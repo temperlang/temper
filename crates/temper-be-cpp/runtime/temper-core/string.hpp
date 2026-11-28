@@ -78,7 +78,7 @@ namespace temper {
 
             inline CodePointed<Str> fromCodepoint(int32_t cp) {
                 if (!isValidCodepoint(cp)) {
-                    return unexpected(InvalidCodePoint::make(cp));
+                    return unexpected(InvalidCodePoint::make());
                 }
                 char bytes[4];
                 return Str(bytes, static_cast<size_t>(encodeUtf8(cp, bytes)));
@@ -88,7 +88,7 @@ namespace temper {
                 std::string result;
                 for (int32_t cp : *codePoints) {
                     if (!isValidCodepoint(cp)) {
-                        return unexpected(InvalidCodePoint::make(cp));
+                        return unexpected(InvalidCodePoint::make());
                     }
                     char bytes[4];
                     result.append(bytes, static_cast<size_t>(encodeUtf8(cp, bytes)));
@@ -287,7 +287,7 @@ namespace temper {
                 size_t start = trimmed.find_first_not_of(" \t\n\r");
                 size_t end_pos = trimmed.find_last_not_of(" \t\n\r");
                 if (start == std::string::npos) {
-                    return parse_error(s, "not a Float64");
+                    return parse_error("invalid Float64");
                 }
                 trimmed = trimmed.substr(start, end_pos - start + 1);
                 if (trimmed == "NaN") {
@@ -304,7 +304,7 @@ namespace temper {
                     i++;
                 }
                 if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                    return parse_error(s, "not a Float64");
+                    return parse_error("invalid Float64");
                 }
                 while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                     i++;
@@ -312,7 +312,7 @@ namespace temper {
                 if (i < trimmed.size() && trimmed[i] == '.') {
                     i++;
                     if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                        return parse_error(s, "not a Float64");
+                        return parse_error("invalid Float64");
                     }
                     while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                         i++;
@@ -324,14 +324,14 @@ namespace temper {
                         i++;
                     }
                     if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                        return parse_error(s, "not a Float64");
+                        return parse_error("invalid Float64");
                     }
                     while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                         i++;
                     }
                 }
                 if (i != trimmed.size()) {
-                    return parse_error(s, "not a Float64");
+                    return parse_error("invalid Float64");
                 }
                 // Not std::stod: it throws out_of_range whenever strtod sets ERANGE, and strtod
                 // sets ERANGE for a result that underflows, subnormal or rounded to zero, as well
@@ -342,7 +342,7 @@ namespace temper {
                 errno = 0;
                 double result = std::strtod(trimmed.c_str(), nullptr);
                 if (errno == ERANGE && std::isinf(result)) {
-                    return parse_error(s, "not a Float64");
+                    return parse_error("invalid Float64");
                 }
                 return result;
             }
@@ -382,7 +382,7 @@ namespace temper {
             inline Parsed<int32_t> toInt32(const Str& s, int32_t base = 10) {
                 NullableParam<int32_t> n = parseInt<int32_t>(s, base);
                 if (!n.has_value) {
-                    return parse_error(s, "not an Int32");
+                    return parse_error("invalid Int32");
                 }
                 return n.value;
             }
@@ -390,7 +390,7 @@ namespace temper {
             inline Parsed<int64_t> toInt64(const Str& s, int32_t base = 10) {
                 NullableParam<int64_t> n = parseInt<int64_t>(s, base);
                 if (!n.has_value) {
-                    return parse_error(s, "not an Int64");
+                    return parse_error("invalid Int64");
                 }
                 return n.value;
             }

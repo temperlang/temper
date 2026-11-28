@@ -1,0 +1,62 @@
+tmpl 1 model 1 library `host-exceptions-error-parameter-s-handler` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {
+    connected get message#17(): String;
+    connected get cause#20(): Error#4?;
+  }
+  interface Console#23 {
+    connected method log#24(message: String): Void;
+  }
+  class Int32#27 {
+    connected method toString#28(radix?: Int32): String;
+  }
+  connected fn getConsole#29(name?: String): Console#23;
+}
+
+module `host-exceptions-error-parameter-s-handler`#0 {
+  let ~console#25: Console#23;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#13(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#14: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#14, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#15: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#15()^, %Int32.neg(1))): Int32;
+  }
+
+  fn said#8(e#16: Error#4): String {
+    return %String.cat(%String.cat(e#16.message#17(), ", caused by "), (value { let subject#18: String? = (value { let subject#19: Error#4? = e#16.cause#20(); (if (isNull(subject#19)) (null): String? else (asNullable(((nonNull(subject#19)): Error#4).message#17())): String?): String? }): String?; (if (isNull(subject#18)) "nothing" else (nonNull(subject#18)): String): String }): String);
+  }
+
+  export fn attempt#9<E#10 extends Error#4>(f#21: fn (): Int32 throws E#10): Int32 {
+    return (catch(f#21()^, e#22: E#10, (value { ~console#25.log#24(%String.cat("caught ", said#8((upcast(e#22)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+  }
+
+  let g#11: Int32;
+
+  let h#12: Int32;
+
+  init {
+    init ~console#25 = getConsole#29(omitted);
+    ~console#25.log#24("before");
+    init g#11 = attempt#9<Oops#2>((fn ~fn#26(): Int32 throws Oops#2 {
+      return hostFails#6(1)^;
+    }): fn (): Int32 throws Oops#2);
+    ~console#25.log#24(%String.cat("after ", g#11.toString#28(omitted)));
+    init h#12 = (orelse(hostFails#6(1)^, %Int32.neg(2))): Int32;
+    ~console#25.log#24(%String.cat("after ", h#12.toString#28(omitted)));
+  }
+}

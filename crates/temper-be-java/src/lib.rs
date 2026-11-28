@@ -367,7 +367,6 @@ public final class {main} {{
 
     public static void main(String[] args) throws ClassNotFoundException {{
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {{
 {loads}        }} finally {{

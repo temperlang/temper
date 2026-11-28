@@ -7,7 +7,6 @@ public final class AngleCallMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("angle_call.AngleCallGlobal");

@@ -135,7 +135,7 @@ namespace temper {
                 || std::isinf(f)
                 || f > static_cast<double>(std::numeric_limits<int32_t>::max())
                 || f < static_cast<double>(std::numeric_limits<int32_t>::min())) {
-                    return parse_error(toString(f), "out of Int32 range");
+                    return parse_error("out of Int32 range");
                 }
                 return static_cast<int32_t>(f);
             }
@@ -149,7 +149,7 @@ namespace temper {
                 const double maxSafe = 9007199254740991.0;
                 const double minSafe = -9007199254740991.0;
                 if (!(f >= minSafe && f <= maxSafe)) {
-                    return parse_error(toString(f), "out of Int64 range");
+                    return parse_error("out of Int64 range");
                 }
                 return static_cast<int64_t>(f);
             }

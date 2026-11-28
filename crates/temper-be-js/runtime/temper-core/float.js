@@ -44,7 +44,7 @@ export const float64Near = (x, y, relTol, absTol) => {
 export const float64ToInt32 = (n) => {
   const i = float64ToInt32Unsafe(n);
   if (!(Math.abs(n - i) < 1)) {
-    throw new ParseError(float64ToString(n), "out of Int32 range");
+    throw new ParseError("out of Int32 range");
   }
   return i;
 }
@@ -72,7 +72,7 @@ export const float64ToInt32Unsafe = (n) => {
 export const float64ToInt64 = (n) => {
   // Also blocks NaNs.
   if (!(n >= Number.MIN_SAFE_INTEGER && n <= Number.MAX_SAFE_INTEGER)) {
-    throw new ParseError(float64ToString(n), "out of Int64 range");
+    throw new ParseError("out of Int64 range");
   }
   return float64ToInt64Unsafe(n);
 }

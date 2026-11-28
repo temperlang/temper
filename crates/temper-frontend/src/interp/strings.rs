@@ -135,10 +135,7 @@ pub(super) fn string_method(text: &str, name: &str, args: &[Val]) -> Option<R> {
         ("toFloat64", []) => {
             return Some(match super::numbers::parse_float(text) {
                 Some(f) => Ok(Val::Float(f)),
-                None => Err(CoreDeclaredError::parse_error(
-                    text.to_string(),
-                    "not a Float64",
-                )),
+                None => Err(CoreDeclaredError::parse_error("invalid Float64")),
             });
         }
         // Splitting by "" gives each code point.
@@ -184,13 +181,12 @@ fn index_of(text: &str, target: &str, start: u32) -> Val {
 /// 2 through 36, else a `ParseError`. Kotlin also takes non-ASCII digits,
 /// which we don't.
 fn parse_int(text: &str, radix: i32, is_64: bool) -> R {
-    let reason = if is_64 {
-        "not an Int64"
+    let message = if is_64 {
+        "invalid Int64"
     } else {
-        "not an Int32"
+        "invalid Int32"
     };
-    parse_int_or_none(text, radix, is_64)
-        .ok_or_else(|| CoreDeclaredError::parse_error(text.to_string(), reason))
+    parse_int_or_none(text, radix, is_64).ok_or_else(|| CoreDeclaredError::parse_error(message))
 }
 
 fn parse_int_or_none(text: &str, radix: i32, is_64: bool) -> Option<Val> {
@@ -246,12 +242,8 @@ pub(super) fn int_to_string(n: i64, radix: i32) -> R {
 /// A code point as a `char`, throwing an `InvalidCodePoint` for
 /// negatives, surrogates, and past `0x10FFFF`.
 fn scalar(code: i32) -> Result<char, Abrupt> {
-    (u32::try_from(code).ok().and_then(char::from_u32)).ok_or_else(|| {
-        Abrupt::Throw(CoreDeclaredError::value(
-            "InvalidCodePoint",
-            vec![("codePoint", Val::Int(code))],
-        ))
-    })
+    (u32::try_from(code).ok().and_then(char::from_u32))
+        .ok_or_else(|| CoreDeclaredError::thrown("InvalidCodePoint"))
 }
 
 /// `String`'s static methods.

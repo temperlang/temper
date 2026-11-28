@@ -61,10 +61,6 @@ public final class HostErrorsTest {
         return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.of("x"), i));
     }
 
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void listRead() {
         Test test = new Test();

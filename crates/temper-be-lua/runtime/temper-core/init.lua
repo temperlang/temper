@@ -846,27 +846,22 @@ do
     -- awaiting a broken promise raises; and `BrokenGenerator`, what a
     -- generator's step raises for its body's failure, its cause.
     temper.CoreError = temper.type("temper.CoreError", temper.Failure)
+    -- They have no fields; a `ParseError`'s message says what was wanted,
+    -- as `invalid Int32`, without repeating the input.
     temper.MissingKey = temper.type("temper.MissingKey", temper.CoreError)
-    function temper.MissingKey.constructor(this, key)
-        this.key = key
-    end
-    function temper.MissingKey.get.message(this)
-        return "missing key (key: " .. tostring(this.key) .. ")"
+    function temper.MissingKey.get.message()
+        return "missing key"
     end
     temper.ParseError = temper.type("temper.ParseError", temper.CoreError)
-    function temper.ParseError.constructor(this, input, reason)
-        this.input = input
-        this.reason = reason
+    function temper.ParseError.constructor(this, message)
+        this._message = message
     end
     function temper.ParseError.get.message(this)
-        return "parse error (input: " .. this.input .. ", reason: " .. this.reason .. ")"
+        return this._message
     end
     temper.InvalidCodePoint = temper.type("temper.InvalidCodePoint", temper.CoreError)
-    function temper.InvalidCodePoint.constructor(this, codePoint)
-        this.codePoint = codePoint
-    end
-    function temper.InvalidCodePoint.get.message(this)
-        return "invalid code point (codePoint: " .. tostring(this.codePoint) .. ")"
+    function temper.InvalidCodePoint.get.message()
+        return "invalid code point"
     end
     temper.BrokenPromise = temper.type("temper.BrokenPromise", temper.CoreError)
     function temper.BrokenPromise.get.message()
@@ -878,16 +873,16 @@ do
     end
 end
 
-function temper.missingkey_constructor(key)
-    return temper.MissingKey(key)
+function temper.missingkey_constructor()
+    return temper.MissingKey()
 end
 
-function temper.parseerror_constructor(input, reason)
-    return temper.ParseError(input, reason)
+function temper.parseerror_constructor(message)
+    return temper.ParseError(message)
 end
 
-function temper.invalidcodepoint_constructor(code_point)
-    return temper.InvalidCodePoint(code_point)
+function temper.invalidcodepoint_constructor()
+    return temper.InvalidCodePoint()
 end
 
 function temper.brokenpromise_constructor()
@@ -898,9 +893,9 @@ function temper.brokengenerator_constructor()
     return temper.BrokenGenerator()
 end
 
--- Raises a `ParseError` of `input`, as text, and why.
-function temper.parse_error(input, reason)
-    error(temper.ParseError(input, reason))
+-- Raises a `ParseError` saying `message`, as `invalid Int32`.
+function temper.parse_error(message)
+    error(temper.ParseError(message))
 end
 -- The integer module's own failed conversions too.
 temper_int.parse_error = temper.parse_error
@@ -1155,7 +1150,7 @@ function temper.float64_toint32(n)
     if temper.is_safe_int32(ret) then
         return ret
     end
-    temper.parse_error(temper.float64_tostring(n), "out of Int32 range")
+    temper.parse_error("out of Int32 range")
 end
 
 function temper.float64_toint32unsafe(n)
@@ -1388,7 +1383,7 @@ do
     local function temper_get(mapped, index)
         local got = mapped[index]
         if got == nil then
-            error(temper.MissingKey(index))
+            error(temper.MissingKey())
         end
         return got
     end
@@ -1573,7 +1568,7 @@ function temper.int64_toint32(n)
     if temper.int32_toint64(result) == n then
         return result
     end
-    temper.parse_error(temper.int64_tostring(n), "out of Int32 range")
+    temper.parse_error("out of Int32 range")
 end
 
 function temper.int32_tofloat64(n)
@@ -1875,7 +1870,7 @@ do
     function temper.string_toint64(s, base)
         local n = parse_int64(s, base)
         if n == temper.null then
-            temper.parse_error(s, "not an Int64")
+            temper.parse_error("invalid Int64")
         end
         return n
     end
@@ -1901,7 +1896,7 @@ function temper.string_fromcodepoint(code_point)
         or (code_point >= 0xD800 and code_point <= 0xDFFF)
         or code_point > 0x10FFFF
     then
-        error(temper.InvalidCodePoint(code_point))
+        error(temper.InvalidCodePoint())
     end
     return temper_utf8.char(code_point)
 end
@@ -2082,7 +2077,7 @@ function temper.string_tofloat64(str)
             end
         end
     end
-    temper.parse_error(str, "not a Float64")
+    temper.parse_error("invalid Float64")
 end
 
 function temper.string_toint32(str, radix)
@@ -2090,13 +2085,13 @@ function temper.string_toint32(str, radix)
         radix = 10
     elseif radix < 2 or radix > 36 then
         -- Not `tonumber`'s error.
-        temper.parse_error(str, "not an Int32")
+        temper.parse_error("invalid Int32")
     end
     local ret = tonumber(str, radix)
     if temper.is_safe_int32(ret) then
         return ret
     end
-    temper.parse_error(str, "not an Int32")
+    temper.parse_error("invalid Int32")
 end
 
 function temper.string_end(str)
@@ -2324,7 +2319,7 @@ end
 function temper.mapbuilder_remove(builder, key)
     local got = builder[key]
     if got == nil then
-        error(temper.MissingKey(key))
+        error(temper.MissingKey())
     end
     rawset(builder, key, nil)
     local key_order_list = rawget(builder, map_key_order)

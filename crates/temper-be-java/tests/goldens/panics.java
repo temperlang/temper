@@ -156,13 +156,13 @@ public final class PanicsGlobal {
         try {
             o = Core.stringFromCodePoints(points);
         } catch (InvalidCodePoint e2) {
-            o = Integer.toString(e2.codePoint, 16);
+            o = e2.getMessage();
         }
         String q;
         try {
             q = appending(-1);
         } catch (InvalidCodePoint e3) {
-            q = Integer.toString(e3.codePoint);
+            q = e3.getMessage();
         }
         Map<String, Integer> builder = new LinkedHashMap<>();
         int r;

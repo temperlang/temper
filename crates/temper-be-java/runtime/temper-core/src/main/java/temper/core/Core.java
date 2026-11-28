@@ -256,23 +256,6 @@ public final class Core {
         }
     }
 
-    private static volatile boolean stackTraces = false;
-
-    /**
-     * Gives core's failures made from now on stack traces, at a cost to
-     * each, which handled failures don't need: a program's main method
-     * calls it, and so may code that wants to see where an uncaught
-     * failure came from.
-     */
-    public static void keepStackTraces() {
-        stackTraces = true;
-    }
-
-    /** Whether core's failures made now get stack traces. */
-    static boolean keepsStackTraces() {
-        return stackTraces;
-    }
-
     /**
      * Throws a declared failure, as an expression: Temper's {@code throw}
      * where Java needs a value.
@@ -319,6 +302,44 @@ public final class Core {
 
     /** Convenience for throwing assertion errors as an expression.  */
     public static <T> T throwAssertionError(String message) { throw new AssertionError(message); }
+
+    /**
+     * Temper's integer {@code /}: Java's, but a zero divisor is Temper's
+     * panic, not Java's {@code ArithmeticException}.
+     * @param a the dividend
+     * @param b the divisor
+     * @return the quotient, rounded toward zero
+     */
+    public static int div(int a, int b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a / b;
+    }
+
+    /** As {@link #div(int, int)}, for longs. @param a the dividend @param b the divisor @return the quotient */
+    public static long div(long a, long b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a / b;
+    }
+
+    /** Temper's integer {@code %}, as {@link #div(int, int)} is its {@code /}. @param a the dividend @param b the divisor @return the remainder */
+    public static int mod(int a, int b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a % b;
+    }
+
+    /** As {@link #mod(int, int)}, for longs. @param a the dividend @param b the divisor @return the remainder */
+    public static long mod(long a, long b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a % b;
+    }
 
     /**
      * Runs {@code block}, giving whether it panicked, for std's
@@ -407,7 +428,7 @@ public final class Core {
             return (int) n;
         } else {
             // NaN should also end up here due to false comparison above.
-            throw new ParseError(float64ToString(n), "out of Int32 range");
+            throw new ParseError("out of Int32 range");
         }
     }
 
@@ -421,7 +442,7 @@ public final class Core {
             return (long) n;
         } else {
             // NaN should also end up here due to false comparison above.
-            throw new ParseError(float64ToString(n), "out of Int64 range");
+            throw new ParseError("out of Int64 range");
         }
     }
 
@@ -461,7 +482,7 @@ public final class Core {
         if (n >= -MANTISSA_LIMIT && n <= MANTISSA_LIMIT) {
             return (double) n;
         } else {
-            throw new ParseError(Long.toString(n), "not exact as Float64");
+            throw new ParseError("not exact as Float64");
         }
     }
 
@@ -476,7 +497,7 @@ public final class Core {
         if (n >= Integer.MIN_VALUE && n <= Integer.MAX_VALUE) {
             return (int) n;
         } else {
-            throw new ParseError(Long.toString(n), "out of Int32 range");
+            throw new ParseError("out of Int32 range");
         }
     }
 
@@ -490,7 +511,7 @@ public final class Core {
             !Character.isValidCodePoint(codePoint)
                 || codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE
         ) {
-            throw new InvalidCodePoint(codePoint);
+            throw new InvalidCodePoint();
         }
     }
 
@@ -728,6 +749,11 @@ public final class Core {
         return listCopyOfTrusted(result);
     }
 
+    /** Text {@link Double#parseDouble} reads as Temper does, trimmed. */
+    private static final java.util.regex.Pattern FLOAT64_TEXT = java.util.regex.Pattern.compile(
+        "[+-]?(?:NaN|Infinity|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+    );
+
     /**
      * @param s the text to parse
      * @throws ParseError if it isn't a number
@@ -735,14 +761,11 @@ public final class Core {
      */
     public static double stringToFloat64(String s) {
         String trimmed = s.trim();
-        if (trimmed.startsWith(".") || trimmed.endsWith(".")) {
-            throw new ParseError(s, "not a Float64");
+        // Checked first, so a failure costs no NumberFormatException.
+        if (!FLOAT64_TEXT.matcher(trimmed).matches()) {
+            throw new ParseError("invalid Float64");
         }
-        try {
-            return Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            throw new ParseError(s, "not a Float64");
-        }
+        return Double.parseDouble(trimmed);
     }
 
     /**
@@ -761,11 +784,7 @@ public final class Core {
      * @return the int it spells
      */
     public static int stringToInt(String s, int radix) {
-        try {
-            return Integer.parseInt(s.trim(), radix);
-        } catch (NumberFormatException e) {
-            throw new ParseError(s, "not an Int32");
-        }
+        return (int) parseWhole(s, radix, Integer.MIN_VALUE, Integer.MAX_VALUE, "invalid Int32");
     }
 
     /**
@@ -784,11 +803,39 @@ public final class Core {
      * @return the long it spells
      */
     public static long stringToInt64(String s, int radix) {
-        try {
-            return Long.parseLong(s.trim(), radix);
-        } catch (NumberFormatException e) {
-            throw new ParseError(s, "not an Int64");
+        return parseWhole(s, radix, Long.MIN_VALUE, Long.MAX_VALUE, "invalid Int64");
+    }
+
+    /**
+     * The whole number trimmed {@code s} spells in {@code radix}, within
+     * {@code [min, max]}, as {@link Long#parseLong} reads it, but throwing
+     * a {@link ParseError} saying {@code message} itself, so a failure
+     * costs no NumberFormatException. It sums negatively, as
+     * {@code parseLong} does, since {@code min} is the larger magnitude.
+     */
+    private static long parseWhole(String s, int radix, long min, long max, String message) {
+        String t = s.trim();
+        int n = t.length();
+        if (n == 0 || radix < Character.MIN_RADIX || radix > Character.MAX_RADIX) {
+            throw new ParseError(message);
         }
+        char first = t.charAt(0);
+        boolean negative = first == '-';
+        int i = negative || first == '+' ? 1 : 0;
+        if (i == n) {
+            throw new ParseError(message);
+        }
+        long limit = negative ? min : -max;
+        long multipleLimit = limit / radix;
+        long result = 0;
+        for (; i < n; i++) {
+            int digit = Character.digit(t.charAt(i), radix);
+            if (digit < 0 || result < multipleLimit || result * radix < limit + digit) {
+                throw new ParseError(message);
+            }
+            result = result * radix - digit;
+        }
+        return negative ? result : -result;
     }
 
     /**
@@ -1721,7 +1768,7 @@ public final class Core {
     public static <K, V> V mappedGet(Map<K, V> map, K key) {
         V value = map.get(key);
         if (value == null && !map.containsKey(key)) {
-            throw new MissingKey(key);
+            throw new MissingKey();
         }
         return value;
     }
@@ -1808,7 +1855,7 @@ public final class Core {
      */
     public static <K, V> V mapBuilderRemove(Map<K, V> map, K key) {
         if(!map.containsKey(key)) {
-            throw new MissingKey(key);
+            throw new MissingKey();
         }
         return map.remove(key);
     }

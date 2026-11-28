@@ -137,7 +137,7 @@ public final class ReadGlobal {
         try {
             t4 = fromCodesNoInline(List.of(65, -1, 56320));
         } catch (InvalidCodePoint e) {
-            t4 = Integer.toString(e.codePoint, 16);
+            t4 = e.getMessage();
         }
         console.log(t4);
         String t5;
@@ -158,7 +158,7 @@ public final class ReadGlobal {
         try {
             t7 = Integer.toString(Core.float64ToInt(1e300));
         } catch (ParseError e4) {
-            t7 = e4.reason;
+            t7 = e4.getMessage();
         }
         console.log(t7);
         long t8;
@@ -185,7 +185,7 @@ public final class ReadGlobal {
         try {
             t9 = Long.toString(Core.stringToInt64("10", 0));
         } catch (ParseError e5) {
-            t9 = e5.reason;
+            t9 = e5.getMessage();
         }
         console.log(t9);
         long t10;

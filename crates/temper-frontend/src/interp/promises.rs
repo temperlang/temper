@@ -64,10 +64,7 @@ impl Promise {
         match &*self.state.borrow() {
             State::Pending(_) => None,
             State::Complete(value) => Some(Ok(value.clone())),
-            State::Broken => Some(Err(Abrupt::Throw(CoreDeclaredError::value(
-                "BrokenPromise",
-                Vec::new(),
-            )))),
+            State::Broken => Some(Err(CoreDeclaredError::thrown("BrokenPromise"))),
         }
     }
 }

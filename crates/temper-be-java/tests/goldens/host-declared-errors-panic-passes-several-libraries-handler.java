@@ -23,7 +23,7 @@ public final class HostDeclaredErrorsPanicPassesSeveralLibrariesHandlerGlobal {
             if (n + m > 2) {
                 throw new AssertionError("panic");
             }
-            p = 10 / (n - m);
+            p = Core.div(10, n - m);
         } catch (RuntimeException caught) {
             if (!(caught instanceof Failure)) {
                 throw caught;

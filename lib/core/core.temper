@@ -67,35 +67,26 @@ export sealed interface CoreError extends Error {}
  * [snippet/type/MapBuilder/method/remove] throw when the key they're
  * given has no value: which keys a map holds depends on data, and
  * checking first costs a second lookup, so callers handle it, unlike a
- * list's index out of range, a bug, which panics. Its [key] is the key
- * that was missing.
+ * list's index out of range, a bug, which panics. Like core's other
+ * errors, it has no fields: its message, `missing key`, doesn't repeat
+ * the key, which may be large or secret, and the caller has it.
  */
 export class MissingKey extends CoreError {
-  public key: AnyValue;
-
   @connected
-  public constructor(key: AnyValue) {
-    this.key = key;
-  }
+  public constructor() {}
 }
 
 /**
  * *ParseError* is what a conversion throws for a value it can't convert:
  * text that isn't a number of the type wanted, as `"x".toInt32()`, or a
- * number out of the type's range, as `1.0e300.toInt32()`. Its [input] is
- * the text, or the number as text, and its [reason] says what's wrong, as
- * `not an Int32` or `out of Int32 range`. Callers that want a default
- * write `s.toInt32() orelse 0`, or `orelse null`.
+ * number out of the type's range, as `1.0e300.toInt32()`. Its message
+ * says what's wrong without repeating the input, as `invalid Int32` or
+ * `out of Int32 range`. Callers that want a default write
+ * `s.toInt32() orelse 0`, or `orelse null`.
  */
 export class ParseError extends CoreError {
-  public input: String;
-  public reason: String;
-
   @connected
-  public constructor(input: String, reason: String) {
-    this.input = input;
-    this.reason = reason;
-  }
+  public constructor(message: String) {}
 }
 
 /**
@@ -104,16 +95,12 @@ export class ParseError extends CoreError {
  * [snippet/type/StringBuilder/method/appendCodePoint] throw for a number
  * that isn't a Unicode scalar value: below 0, above 0x10FFFF, or a
  * surrogate, 0xD800 through 0xDFFF. Code points often come from decoded
- * data, as character references and escapes. Its [codePoint] is the
- * number given.
+ * data, as character references and escapes. Its message is
+ * `invalid code point`.
  */
 export class InvalidCodePoint extends CoreError {
-  public codePoint: Int;
-
   @connected
-  public constructor(codePoint: Int) {
-    this.codePoint = codePoint;
-  }
+  public constructor() {}
 }
 
 /**
@@ -1313,7 +1300,7 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
       }
     }
     if (values.length != 1) {
-      throw new MissingKey(key);
+      throw new MissingKey();
     }
     return values[0];
   }

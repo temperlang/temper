@@ -33,7 +33,7 @@ local t, e = temper.catch(function()
   temper.stringbuilder_appendcodepoint(builder, 55296)
 end, temper.InvalidCodePoint)
 if not t then
-  print("Surrogate 0x" .. temper.int32_tostring(e.codePoint, 16) .. " blocked.")
+  print("Surrogate blocked: " .. e.message .. ".")
 end
 print(temper.stringbuilder_tostring(builder))
 temper.stringbuilder_clear(builder)

@@ -58,7 +58,7 @@ export const mapBuilderRemove = (builder, key) => {
   if (builder.delete(key)) {
     return /** @type {V} */ (result);
   } else {
-    throw new MissingKey(key);
+    throw new MissingKey();
   }
 }
 
@@ -126,7 +126,7 @@ export const mappedGet = (map, key) => {
   // TODO Under compiler-error-free Temper, could undefined values get set?
   // TODO Would Map<?, Void> be impossible to feed once we get checks in place?
   if (result === undefined) {
-    throw new MissingKey(key);
+    throw new MissingKey();
   }
   return result;
 }

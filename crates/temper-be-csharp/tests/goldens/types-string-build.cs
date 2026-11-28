@@ -33,7 +33,7 @@ public static class BuildGlobal
         }
         catch (InvalidCodePoint e)
         {
-            console.Log("Surrogate 0x" + Core.ConvertToString(e.CodePoint, 16) + " blocked.");
+            console.Log("Surrogate blocked: " + e.Message + ".");
         }
         console.Log(builder.ToString());
         builder.Clear();

@@ -768,30 +768,25 @@ fn broken_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYe
     Ok(Expr::New(Box::new(Expr::name("BrokenPromise")), args))
 }
 
-/// `new InvalidCodePoint(codePoint)`, the runtime's class.
+/// `new InvalidCodePoint()`, the runtime's class.
 fn invalid_code_point(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let args = t.in_order(args)?;
     t.import("InvalidCodePoint");
     Ok(Expr::New(Box::new(Expr::name("InvalidCodePoint")), args))
 }
 
-/// `new ParseError(input, reason)`, the runtime's class.
+/// `new ParseError(message)`, the runtime's class.
 fn parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let args = t.in_order(args)?;
     t.import("ParseError");
     Ok(Expr::New(Box::new(Expr::name("ParseError")), args))
 }
 
-/// `new MissingKey(key)`, the runtime's class.
+/// `new MissingKey()`, the runtime's class.
 fn missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let [key] = args else {
-        return Err(NotYet {
-            what: "`MissingKey` without its key".into(),
-        });
-    };
-    let key = t.expr(*key)?;
+    let args = t.in_order(args)?;
     t.import("MissingKey");
-    Ok(Expr::New(Box::new(Expr::name("MissingKey")), vec![key]))
+    Ok(Expr::New(Box::new(Expr::name("MissingKey")), args))
 }
 
 /// `BigInt(n)`, as Kotlin's `Int32.toInt64()`.

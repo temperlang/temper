@@ -12,10 +12,6 @@ public final class TestPanicsTest {
         return Core.listGet(ls, i);
     }
 
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void passesBefore() {
         Test test = new Test();

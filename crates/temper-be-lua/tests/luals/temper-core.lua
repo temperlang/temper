@@ -365,47 +365,41 @@ temper.Failure = {}
 ---@type temper.Type
 temper.CoreError = {}
 
----What a map's `get` raises for a key it doesn't have, with that key.
+---What a map's `get` raises for a key it doesn't have. It has no fields.
 ---@class temper.MissingKey: temper.CoreError
----@field key any
 
 ---Its type, whose call makes one.
 ---@type temper.Type
 temper.MissingKey = {}
 
----A `MissingKey` for `key`.
----@param key any
+---A `MissingKey`.
 ---@return temper.MissingKey
-function temper.missingkey_constructor(key) end
+function temper.missingkey_constructor() end
 
----What a conversion raises for a value it can't convert.
+---What a conversion raises for a value it can't convert. It has no
+---fields; its message says what was wanted, as `invalid Int32`.
 ---@class temper.ParseError: temper.CoreError
----@field input string
----@field reason string
 
 ---Its type, whose call makes one.
 ---@type temper.Type
 temper.ParseError = {}
 
----A `ParseError` of `input`, as text, and why.
----@param input string
----@param reason string
+---A `ParseError` saying `message`.
+---@param message string
 ---@return temper.ParseError
-function temper.parseerror_constructor(input, reason) end
+function temper.parseerror_constructor(message) end
 
 ---What making a string from a code point raises for one that isn't a
----Unicode scalar value, with that number.
+---Unicode scalar value. It has no fields.
 ---@class temper.InvalidCodePoint: temper.CoreError
----@field codePoint integer
 
 ---Its type, whose call makes one.
 ---@type temper.Type
 temper.InvalidCodePoint = {}
 
----An `InvalidCodePoint` for `code_point`.
----@param code_point integer
+---An `InvalidCodePoint`.
 ---@return temper.InvalidCodePoint
-function temper.invalidcodepoint_constructor(code_point) end
+function temper.invalidcodepoint_constructor() end
 
 ---What awaiting a broken promise raises. It has no fields.
 ---@class temper.BrokenPromise: temper.CoreError
@@ -430,11 +424,10 @@ temper.BrokenGenerator = {}
 ---@return temper.BrokenGenerator
 function temper.brokengenerator_constructor() end
 
----Raises a `ParseError` of `input`, as text, and why.
----@param input string
----@param reason string
+---Raises a `ParseError` saying `message`, as `invalid Int32`.
+---@param message string
 ---@return any
-function temper.parse_error(input, reason) end
+function temper.parse_error(message) end
 
 ---Whether a value is a declared failure.
 ---@param err any

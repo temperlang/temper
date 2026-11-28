@@ -7,7 +7,6 @@ public final class PanicCausesUncaughtErrorMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("panic_causes_uncaught_error.PanicCausesUncaughtErrorGlobal");

@@ -7,7 +7,6 @@ public final class HelloFromClassToTopMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("hello_from_class_to_top.HelloFromClassToTopGlobal");

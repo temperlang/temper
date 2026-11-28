@@ -24,10 +24,6 @@ public final class TestFailsTest {
         }
     }
 
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void passesBefore() {
         Test test = new Test();

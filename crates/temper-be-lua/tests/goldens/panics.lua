@@ -245,7 +245,7 @@ local t_1, e2 = temper.catch(function()
   o = temper.string_fromcodepoints(points)
 end, temper.InvalidCodePoint)
 if not t_1 then
-  o = temper.int32_tostring(e2.codePoint, 16)
+  o = e2.message
 end
 ---@type string
 local q
@@ -253,7 +253,7 @@ local t_2, e3 = temper.catch(function()
   q = appending(-1)
 end, temper.InvalidCodePoint)
 if not t_2 then
-  q = tostring(e3.codePoint)
+  q = e3.message
 end
 local builder = temper.mapbuilder_constructor()
 ---@type integer

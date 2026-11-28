@@ -104,7 +104,7 @@ public final class ErrorsInteropGlobal {
 
     public static int mixed(String key, String text) {
         try {
-            return lookup(key) + 10 / sign(text);
+            return lookup(key) + Core.div(10, sign(text));
         } catch (ErrorsInteropException ignored) {
             return -1;
         }

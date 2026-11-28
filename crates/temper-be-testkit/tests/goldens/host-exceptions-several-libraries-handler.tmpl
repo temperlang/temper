@@ -1,0 +1,64 @@
+tmpl 1 model 1 library `host-exceptions-several-libraries-handler` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {
+    connected get message#16(): String;
+    connected get cause#19(): Error#4?;
+  }
+  interface Console#22 {
+    connected method log#23(message: String): Void;
+  }
+  class Int32#31 {
+    connected method toString#32(radix?: Int32): String;
+  }
+  connected fn getConsole#33(name?: String): Console#22;
+}
+
+uses `count-errors`#25 0.0.0 {
+  module ``#26 {
+    class BadCount#27 extends CountError#28 {}
+    interface CountError#28 extends Error#4 {}
+    fn parseCount#29(text: String): Int32 throws BadCount#27;
+  }
+}
+
+module `host-exceptions-several-libraries-handler`#0 {
+  let ~console#24: Console#22;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#12(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#13: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#13, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#14: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#14()^, %Int32.neg(1))): Int32;
+  }
+
+  fn said#8(e#15: Error#4): String {
+    return %String.cat(%String.cat(e#15.message#16(), ", caused by "), (value { let subject#17: String? = (value { let subject#18: Error#4? = e#15.cause#19(); (if (isNull(subject#18)) (null): String? else (asNullable(((nonNull(subject#18)): Error#4).message#16())): String?): String? }): String?; (if (isNull(subject#17)) "nothing" else (nonNull(subject#17)): String): String }): String);
+  }
+
+  export fn attempt#9<E#10 extends Error#4>(f#20: fn (): Int32 throws E#10): Int32 {
+    return (catch(f#20()^, e#21: E#10, (value { ~console#24.log#23(%String.cat("caught ", said#8((upcast(e#21)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+  }
+
+  let j#11: Int32;
+
+  init {
+    init ~console#24 = getConsole#33(omitted);
+    ~console#24.log#23("before");
+    init j#11 = (catch(%Int32.add(parseCount#29("two")^, hostFails#6(1)^), e#30: Error#4, (value { ~console#24.log#23(%String.cat("caught ", e#30.message#16())); %Int32.neg(1) }): Int32)): Int32;
+    ~console#24.log#23(%String.cat("after ", j#11.toString#32(omitted)));
+  }
+}

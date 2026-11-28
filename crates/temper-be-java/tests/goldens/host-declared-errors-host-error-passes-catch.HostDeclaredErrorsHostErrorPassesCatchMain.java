@@ -7,7 +7,6 @@ public final class HostDeclaredErrorsHostErrorPassesCatchMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("host_declared_errors_host_error_passes_catch.HostDeclaredErrorsHostErrorPassesCatchGlobal");

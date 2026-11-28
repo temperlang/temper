@@ -180,58 +180,48 @@ class CoreError(Failure):
     __slots__ = ()
 
 
-class MissingKey(CoreError):
+class MissingKey(CoreError, KeyError):
     """
-    What a map's `get` raises for a key it doesn't have, with that key.
-    (Later perhaps a `KeyError` too, as Python's own lookups raise.)
+    What a map's `get` raises for a key it doesn't have, a `KeyError`
+    too, as Python's own lookups raise. It has no fields, and its message
+    doesn't repeat the key, which may be large or secret.
     """
 
-    __slots__ = ("key",)
-    key: object
-
-    def __init__(self, key: object, /) -> None:
-        self.key = key
+    __slots__ = ()
 
     @property
     def message(self, /) -> str:
-        return f"missing key (key: {self.key})"
+        return "missing key"
 
 
-class ParseError(CoreError):
+class ParseError(CoreError, ValueError):
     """
-    What a conversion raises for a value it can't convert: its input, as
-    text, and why, as `not an Int32`. (Later perhaps a `ValueError` too.)
+    What a conversion raises for a value it can't convert, a `ValueError`
+    too, as `int()` raises. Its message says what was wanted, as
+    `invalid Int32`, without repeating the input.
     """
 
-    __slots__ = ("input", "reason")
-    input: str
-    reason: str
+    __slots__ = ()
 
-    def __init__(self, input: str, reason: str, /) -> None:
-        self.input = input
-        self.reason = reason
+    def __init__(self, message: str, /) -> None:
+        super().__init__(message)
 
     @property
     def message(self, /) -> str:
-        return f"parse error (input: {self.input}, reason: {self.reason})"
+        return str(self.args[0])
 
 
-class InvalidCodePoint(CoreError):
+class InvalidCodePoint(CoreError, ValueError):
     """
     What making a string from a code point raises for one that isn't a
-    Unicode scalar value, with that number. (Later perhaps a `ValueError`
-    too, as `chr` raises.)
+    Unicode scalar value, a `ValueError` too, as `chr` raises.
     """
 
-    __slots__ = ("code_point",)
-    code_point: int
-
-    def __init__(self, code_point: int, /) -> None:
-        self.code_point = code_point
+    __slots__ = ()
 
     @property
     def message(self, /) -> str:
-        return f"invalid code point (codePoint: {self.code_point})"
+        return "invalid code point"
 
 
 class BrokenPromise(CoreError):
@@ -642,7 +632,7 @@ def mapped_get(mapping: Mapping[T, U], key: T) -> U:
     try:
         return mapping[key]
     except KeyError:
-        raise MissingKey(key) from None
+        raise MissingKey() from None
 
 
 def map_builder_remove(mapping: Dict[T, U], key: T) -> U:
@@ -650,7 +640,7 @@ def map_builder_remove(mapping: Dict[T, U], key: T) -> U:
     try:
         return mapping.pop(key)
     except KeyError:
-        raise MissingKey(key) from None
+        raise MissingKey() from None
 
 
 def int_mul(a: int, b: int) -> int:
@@ -735,14 +725,14 @@ def int64_to_float64(value: int) -> float:
     "Implements connected method core.type Int64.toFloat64()."
     if -0x20_0000_0000_0000 < value < 0x20_0000_0000_0000:
         return float(value)
-    raise ParseError(str(value), "not exact as Float64")
+    raise ParseError("not exact as Float64")
 
 
 def int64_to_int32(value: int) -> int:
     "Implements connected method core.type Int64.toInt32()."
     if -0x8000_0000 <= value <= 0x7FFF_FFFF:
         return int(value)
-    raise ParseError(str(value), "out of Int32 range")
+    raise ParseError("out of Int32 range")
 
 
 def int64_to_int32_unsafe(value: int) -> int:
@@ -788,7 +778,7 @@ def float64_to_int(value: float) -> int:
     "Implements connected method core.type Float64.toInt32()."
     if -0x8000_0001 < value < 0x8000_0000:
         return int(value)
-    raise ParseError(float64_to_string(value), "out of Int32 range")
+    raise ParseError("out of Int32 range")
 
 
 def float64_to_int_unsafe(value: float) -> int:
@@ -805,7 +795,7 @@ def float64_to_int64(value: float) -> int:
     "Implements connected method core.type Float64.toInt64()."
     if -0x1F_FFFF_FFFF_FFFF <= value <= 0x1F_FFFF_FFFF_FFFF:
         return int(value)
-    raise ParseError(float64_to_string(value), "out of Int64 range")
+    raise ParseError("out of Int64 range")
 
 
 def float64_to_int64_unsafe(value: float) -> int:
@@ -942,7 +932,7 @@ def string_step(s: str, i: int, by: int) -> int:
 def string_from_code_point(code_point: int) -> str:
     "A code point as a string, raising `InvalidCodePoint` where it isn't a Unicode scalar value."
     if not 0 <= code_point <= 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
-        raise InvalidCodePoint(code_point)
+        raise InvalidCodePoint()
     return chr(code_point)
 
 
@@ -989,7 +979,7 @@ def string_to_float64(string: str) -> float:
     try:
         result = float(string)
     except ValueError:
-        raise ParseError(string, "not a Float64") from None
+        raise ParseError("invalid Float64") from None
     trimmed = string.strip()
     # But guard against things not in Temper.
     if (
@@ -998,11 +988,11 @@ def string_to_float64(string: str) -> float:
         or (isnan(result) and string != "NaN")
         or (isinf(result) and not string.endswith("Infinity"))
     ):
-        raise ParseError(string, "not a Float64")
+        raise ParseError("invalid Float64")
     return result
 
 
-def _parse_int(string: str, radix: Optional[int], low: int, high: int, reason: str) -> int:
+def _parse_int(string: str, radix: Optional[int], low: int, high: int, message: str) -> int:
     "An int in [low, high] that `string` spells in `radix`, else raise ParseError."
     try:
         # A radix of 0 takes a prefix, as Temper doesn't.
@@ -1010,17 +1000,17 @@ def _parse_int(string: str, radix: Optional[int], low: int, high: int, reason: s
     except ValueError:
         value = None
     if value is None or not low <= value <= high:
-        raise ParseError(string, reason)
+        raise ParseError(message)
     return value
 
 
 def string_to_int32(string: str, radix: Optional[int] = None) -> int:
-    return _parse_int(string, radix, -0x8000_0000, 0x7FFF_FFFF, "not an Int32")
+    return _parse_int(string, radix, -0x8000_0000, 0x7FFF_FFFF, "invalid Int32")
 
 
 def string_to_int64(string: str, radix: Optional[int] = None) -> int:
     return _parse_int(
-        string, radix, -0x8000_0000_0000_0000, 0x7FFF_FFFF_FFFF_FFFF, "not an Int64"
+        string, radix, -0x8000_0000_0000_0000, 0x7FFF_FFFF_FFFF_FFFF, "invalid Int64"
     )
 
 

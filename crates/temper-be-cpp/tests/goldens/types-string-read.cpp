@@ -186,7 +186,7 @@ void global_init_init() {
       value4 = *fromCodesNoInlineResult3;
     } else {
       std::shared_ptr<core::InvalidCodePoint> e = fromCodesNoInlineResult3.error();
-      value4 = core::Int::toString(e->codePoint, 16);
+      value4 = e->get_message();
     }
     core::Console::log(temper_globals::console.value, value4);
     core::Str value5;
@@ -213,7 +213,7 @@ void global_init_init() {
       value7 = std::to_string(*Result4);
     } else {
       std::shared_ptr<core::ParseError> e4 = Result4.error();
-      value7 = e4->reason;
+      value7 = e4->get_message();
     }
     core::Console::log(temper_globals::console.value, value7);
     int64_t value8;
@@ -243,7 +243,7 @@ void global_init_init() {
       value9 = std::to_string(*Result6);
     } else {
       std::shared_ptr<core::ParseError> e5 = Result6.error();
-      value9 = e5->reason;
+      value9 = e5->get_message();
     }
     core::Console::log(temper_globals::console.value, value9);
     int64_t value10;

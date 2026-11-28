@@ -139,7 +139,7 @@ throws an *InvalidCodePoint*, a *CoreError*, with the code point.
     console.log(fromCodesNoInline([0x1F43B, 0x200D, 0x2744, 0xFE0F]));
     console.log(fromCodesNoInline([0xD800, 0xDC00]) orelse "no to surrogates");
     console.log(
-      fromCodesNoInline([0x41, -1, 0xDC00]) catch (e) { e.codePoint.toString(16) }
+      fromCodesNoInline([0x41, -1, 0xDC00]) catch (e) { e.message }
     );
     console.log(String.fromCodePoint(0xDFFF) catch (e) { e.message });
 
@@ -156,21 +156,21 @@ From codes
 From codes
 no to surrogates
 From codes
--1
-invalid code point (codePoint: 57343)
+invalid code point
+invalid code point
 ```
 
 ## Parse errors
 
-A conversion that fails throws a *ParseError*, a *CoreError*, with the
-input as text and why.
+A conversion that fails throws a *ParseError*, a *CoreError*, whose
+message says what was wanted, not the input.
 
     console.log("x".toInt32().toString() catch (e) { e.message });
-    console.log((1.0e300).toInt32().toString() catch (e) { e.reason });
+    console.log((1.0e300).toInt32().toString() catch (e) { e.message });
     console.log(("12".toInt64() orelse -1i64).toString());
 
 ```log
-parse error (input: x, reason: not an Int32)
+invalid Int32
 out of Int32 range
 12
 ```
@@ -221,7 +221,7 @@ A radix outside 2 through 36 fails the same way on every backend, even
 
     checkParse("10", 0);
     checkParse("0", 1);
-    console.log("10".toInt64(0).toString() catch (e) { e.reason });
+    console.log("10".toInt64(0).toString() catch (e) { e.message });
     console.log(("10".toInt64(-2) orelse -1i64).toString());
 
 ```log
@@ -238,7 +238,7 @@ Parse 20 -> 34
 Parse 20 -> failed
 Parse 10 -> failed
 Parse 0 -> failed
-not an Int64
+invalid Int64
 -1
 ```
 

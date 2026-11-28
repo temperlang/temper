@@ -39,10 +39,6 @@ public final class AssertsTest {
         return sumOf(helper);
     }
 
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void aTestCase() {
         Test test = new Test();

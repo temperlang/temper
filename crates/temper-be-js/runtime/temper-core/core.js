@@ -153,7 +153,7 @@ export const int64Min = (a, b) => {
  */
 export const int64ToInt32 = (n) => {
   if (n < INT32_MIN || n > INT32_MAX) {
-    throw new ParseError(n.toString(), "out of Int32 range");
+    throw new ParseError("out of Int32 range");
   }
   return int64ToInt32Unsafe(n);
 }
@@ -174,7 +174,7 @@ export const int64ToInt32Unsafe = (n) => {
  */
 export const int64ToFloat64 = (n) => {
   if (n < Number.MIN_SAFE_INTEGER || n > Number.MAX_SAFE_INTEGER) {
-    throw new ParseError(n.toString(), "not exact as Float64");
+    throw new ParseError("not exact as Float64");
   }
   return Number(n);
 }
@@ -304,89 +304,30 @@ export class CoreError extends Error {}
 failureBase(CoreError);
 
 /**
- * What a map's `get` throws for a key it doesn't have, with that key.
- * (Later perhaps a `RangeError` too, or what hosts' lookups throw.)
+ * What a map's `get` throws for a key it doesn't have. It has no fields,
+ * and its message doesn't repeat the key, which may be large or secret.
  */
 export class MissingKey extends CoreError {
-  /** @type {unknown} */
-  #key;
-
-  /** @param {unknown} key */
-  constructor(key) {
-    super();
-    this.#key = key;
-  }
-
-  /** @returns {unknown} */
-  get key() {
-    return this.#key;
-  }
-
   /** @returns {string} */
   get message() {
-    return `missing key (key: ${this.#key})`;
+    return "missing key";
   }
 }
 
 /**
- * What a conversion throws for a value it can't convert: its input, as
- * text, and why, as `not an Int32`.
+ * What a conversion throws for a value it can't convert. Its message says
+ * what was wanted, as `invalid Int32`, without repeating the input.
  */
-export class ParseError extends CoreError {
-  /** @type {string} */
-  #input;
-  /** @type {string} */
-  #reason;
-
-  /**
-   * @param {string} input
-   * @param {string} reason
-   */
-  constructor(input, reason) {
-    super();
-    this.#input = input;
-    this.#reason = reason;
-  }
-
-  /** @returns {string} */
-  get input() {
-    return this.#input;
-  }
-
-  /** @returns {string} */
-  get reason() {
-    return this.#reason;
-  }
-
-  /** @returns {string} */
-  get message() {
-    return `parse error (input: ${this.#input}, reason: ${this.#reason})`;
-  }
-}
+export class ParseError extends CoreError {}
 
 /**
  * What making a string from a code point throws for one that isn't a
- * Unicode scalar value, with that number. (Later perhaps a `RangeError`
- * too, as `String.fromCodePoint` throws.)
+ * Unicode scalar value.
  */
 export class InvalidCodePoint extends CoreError {
-  /** @type {number} */
-  #codePoint;
-
-  /** @param {number} codePoint */
-  constructor(codePoint) {
-    super();
-    this.#codePoint = codePoint;
-  }
-
-  /** @returns {number} */
-  get codePoint() {
-    return this.#codePoint;
-  }
-
   /** @returns {string} */
   get message() {
-    return `invalid code point (codePoint: ${this.#codePoint})`;
+    return "invalid code point";
   }
 }
 

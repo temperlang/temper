@@ -45,7 +45,7 @@ public final class NullablesGlobal {
 
     static int halved(String s, int d) {
         try {
-            return Core.stringToInt(s) / d;
+            return Core.div(Core.stringToInt(s), d);
         } catch (ParseError ignored) {
             return -1;
         }

@@ -174,7 +174,10 @@ package `__init__.py` does `from .<root> import *` and imports every module.
 - Declared errors (RFC 164, in progress): each error type is an
   exception class under one of the library's roots, sealed interfaces it
   declares, `WherewithError(Failure)`, where `temper_core.Failure`, core's `Error`, is an
-  `Exception`; `str(e)` is its message, its cause `__cause__`.
+  `Exception`; `str(e)` is its message, its cause `__cause__`. Core's
+  own errors have no fields (2026-11-28) and are standard errors too:
+  `ParseError` and `InvalidCodePoint` `ValueError`s, `MissingKey` a
+  `KeyError`.
 
 **Naming.** Values, functions, methods and properties are snake_case; types
 keep their case. Reserved words get `_` (`from_`; `to` stays `to`). Internal

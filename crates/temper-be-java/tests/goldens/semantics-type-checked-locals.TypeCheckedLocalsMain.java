@@ -7,7 +7,6 @@ public final class TypeCheckedLocalsMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("type_checked_locals.TypeCheckedLocalsGlobal");

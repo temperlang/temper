@@ -4,10 +4,6 @@ import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class HostErrorTestsTest {
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void hostErrorsArePanics() {
         Test test = new Test();

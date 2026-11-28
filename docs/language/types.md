@@ -1720,8 +1720,9 @@ What [`Mapped.get`](#mappedget) (`m[key]`) and
 [`MapBuilder.remove`](#mapbuilderremove) throw when the key they're given
 has no value: which keys a map holds depends on data, and checking first
 costs a second lookup, so callers handle it, unlike a list's index out of
-range, a bug, which panics. Its `key` is the
-key that was missing; its message, as `missing key (key: z)`, says it.
+range, a bug, which panics. Like core's other errors, it has no fields:
+its message, `missing key`, doesn't repeat the key, which may be large
+or secret, and the caller has it.
 
 ## *class ParseError*
 
@@ -1729,10 +1730,10 @@ key that was missing; its message, as `missing key (key: z)`, says it.
 
 What a conversion throws for a value it can't convert: text that isn't a
 number of the type wanted, as `"x".toInt32()`, or a number out of the
-type's range, as `1.0e300.toInt32()`. Its `input` is the text, or the
-number as text, and its `reason` says what's wrong, as `not an Int32`,
-`out of Int32 range`, or `not exact as Float64`. Callers that want a
-default write `s.toInt32() orelse 0`, or `orelse null`.
+type's range, as `1.0e300.toInt32()`. Its message says what's wrong
+without repeating the input: `invalid Int32`, `out of Int32 range`, or
+`not exact as Float64`. Callers that want a default write
+`s.toInt32() orelse 0`, or `orelse null`.
 
 ## *class InvalidCodePoint*
 
@@ -1743,8 +1744,8 @@ What [`String.fromCodePoint`](#stringfromcodepoint),
 [`StringBuilder.appendCodePoint`](#stringbuilderappendcodepoint) throw for a
 number that isn't a Unicode scalar value: below 0, above 0x10FFFF, or a
 surrogate, 0xD800 through 0xDFFF. Code points often come from decoded
-data, as character references and escapes. Its `codePoint` is the number
-given; its message, as `invalid code point (codePoint: 55296)`, says it.
+data, as character references and escapes. Its message is `invalid code
+point`.
 
 ## *class BrokenPromise*
 

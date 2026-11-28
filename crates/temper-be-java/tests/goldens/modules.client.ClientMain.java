@@ -7,7 +7,6 @@ public final class ClientMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("temper.std.regex.RegexGlobal");

@@ -13,19 +13,15 @@ public final class TestAssertPanicsTest {
     }
 
     static int divide(int a, int b) {
-        return a / b;
+        return Core.div(a, b);
     }
 
     static long remainder(long a, long b) {
-        return a % b;
+        return Core.mod(a, b);
     }
 
     static Square squared(Shape s) {
         return Core.cast(Square.class, s);
-    }
-
-    static {
-        Core.keepStackTraces();
     }
 
     @org.junit.jupiter.api.Test

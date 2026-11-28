@@ -569,13 +569,13 @@ const MANTISSA_MAX_I64: i64 = 1i64 << 53;
 pub fn int64_to_float64(i: i64) -> std::result::Result<f64, ParseError> {
     match () {
         _ if i > -MANTISSA_MAX_I64 && i < MANTISSA_MAX_I64 => Ok(i as f64),
-        _ => Err(ParseError::new(i.to_string(), "not exact as Float64")),
+        _ => Err(ParseError::new("not exact as Float64")),
     }
 }
 
 /// The value as an `i32`, or a `ParseError` out of range.
 pub fn int64_to_int32(i: i64) -> std::result::Result<i32, ParseError> {
-    i32::try_from(i).map_err(|_| ParseError::new(i.to_string(), "out of Int32 range"))
+    i32::try_from(i).map_err(|_| ParseError::new("out of Int32 range"))
 }
 
 pub fn int64_to_string(i: i64, radix: Option<i32>) -> Arc<String> {

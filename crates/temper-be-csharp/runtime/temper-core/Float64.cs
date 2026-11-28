@@ -93,7 +93,7 @@ namespace TemperLang.Core
         {
             if (i64 < -mantissaLimit || i64 > mantissaLimit)
             {
-                throw new ParseError(i64.ToString(System.Globalization.CultureInfo.InvariantCulture), "not exact as Float64");
+                throw new ParseError("not exact as Float64");
             }
             return (double)i64;
         }
@@ -119,7 +119,7 @@ namespace TemperLang.Core
             // Check this way because nans, too.
             if (!(value > int.MinValue - 1.0 && value < int.MaxValue + 1.0))
             {
-                throw new ParseError(Format(value), "out of Int32 range");
+                throw new ParseError("out of Int32 range");
             }
             return (int)value;
         }
@@ -130,7 +130,7 @@ namespace TemperLang.Core
             // Check this way because nans, too.
             if (!(value >= -mantissaLimit && value <= mantissaLimit))
             {
-                throw new ParseError(Format(value), "out of Int64 range");
+                throw new ParseError("out of Int64 range");
             }
             return (long)value;
         }

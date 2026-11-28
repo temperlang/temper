@@ -1025,6 +1025,9 @@ fn host_interop(
                 "panic passes",
                 "known subtype bad sign",
                 "unknown subtype panics: panic",
+                "ParseError is a ValueError: invalid Int32",
+                "MissingKey is a KeyError: missing key",
+                "InvalidCodePoint is a ValueError: invalid code point",
             ]
             .map(String::from),
         )

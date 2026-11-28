@@ -215,7 +215,6 @@ fn take_containers(value: &mut Val, work: &mut Vec<Val>) {
         }
         Val::CoreDeclaredError(failure) => {
             if let Some(failure) = Rc::get_mut(failure) {
-                failure.fields.iter_mut().for_each(|(_, v)| take(v));
                 if let Some(Cause(cause)) = failure.thrown.get_mut().and_then(|t| t.cause.as_mut())
                 {
                     take(cause);
@@ -275,20 +274,26 @@ pub struct Object {
 
 /// A value of one of core's error types, which the interpreter makes
 /// itself where a builtin fails: its type's name, as `MissingKey`, its
-/// public fields' names and values, and where it was first thrown.
+/// message, and where it was first thrown. Core's errors have no fields.
 #[derive(Debug)]
 pub struct CoreDeclaredError {
     type_name: &'static str,
-    fields: Vec<(&'static str, Val)>,
+    message: Rc<str>,
     thrown: OnceCell<Box<Thrown>>,
 }
 
 impl CoreDeclaredError {
-    /// A value of `type_name` with `fields`.
-    fn value(type_name: &'static str, fields: Vec<(&'static str, Val)>) -> Val {
+    /// A value of `type_name`, its message its name in lowercase words,
+    /// as `missing key`.
+    fn value(type_name: &'static str) -> Val {
+        Self::with_message(type_name, declared_errors::words(type_name).into())
+    }
+
+    /// A value of `type_name` saying `message`.
+    fn with_message(type_name: &'static str, message: Rc<str>) -> Val {
         Val::CoreDeclaredError(Rc::new(CoreDeclaredError {
             type_name,
-            fields,
+            message,
             thrown: OnceCell::new(),
         }))
     }
@@ -307,32 +312,28 @@ impl CoreDeclaredError {
         }));
         Val::CoreDeclaredError(Rc::new(CoreDeclaredError {
             type_name,
-            fields: Vec::new(),
+            message: declared_errors::words(type_name).into(),
             thrown,
         }))
     }
 
-    /// Thrown as a `ParseError` of `input`, the text or number converted,
-    /// and `reason`, as `not an Int32`.
-    fn parse_error(input: String, reason: &str) -> Abrupt {
-        let fields = vec![
-            ("input", Val::Str(input.into())),
-            ("reason", Val::Str(reason.into())),
-        ];
-        Abrupt::Throw(CoreDeclaredError::value("ParseError", fields))
+    /// Thrown as a `ParseError` saying `message`, as `invalid Int32`,
+    /// which doesn't repeat the input.
+    fn parse_error(message: &str) -> Abrupt {
+        Abrupt::Throw(CoreDeclaredError::with_message(
+            "ParseError",
+            message.into(),
+        ))
     }
 
-    /// Its message, as a declared error's default one says it: `missing
-    /// key (key: a)`.
+    /// Thrown as a fieldless `type_name`, as `MissingKey`.
+    fn thrown(type_name: &'static str) -> Abrupt {
+        Abrupt::Throw(CoreDeclaredError::value(type_name))
+    }
+
+    /// Its message, as `missing key`.
     fn message(&self) -> String {
-        let mut out = declared_errors::words(self.type_name);
-        let shown: Vec<String> = (self.fields.iter())
-            .map(|(name, value)| format!("{name}: {}", to_string(value)))
-            .collect();
-        if !shown.is_empty() {
-            out.push_str(&format!(" ({})", shown.join(", ")));
-        }
-        out
+        self.message.to_string()
     }
 
     /// The error being handled where it was first thrown, or null.
@@ -939,29 +940,19 @@ impl Interp<'_> {
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "PromiseBuilder" => {
                     Ok(Val::PromiseBuilder(Rc::default()))
                 }
-                Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "BrokenPromise" => {
-                    Ok(CoreDeclaredError::value("BrokenPromise", Vec::new()))
-                }
-                Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "BrokenGenerator" => {
-                    Ok(CoreDeclaredError::value("BrokenGenerator", Vec::new()))
-                }
-                Some((Val::BuiltinType(t), [key])) if TYPES[*t as usize] == "MissingKey" => Ok(
-                    CoreDeclaredError::value("MissingKey", vec![("key", key.clone())]),
-                ),
-                Some((Val::BuiltinType(t), [input, reason]))
+                Some((Val::BuiltinType(t), [Val::Str(message)]))
                     if TYPES[*t as usize] == "ParseError" =>
                 {
-                    let fields = vec![("input", input.clone()), ("reason", reason.clone())];
-                    Ok(CoreDeclaredError::value("ParseError", fields))
-                }
-                Some((Val::BuiltinType(t), [code_point]))
-                    if TYPES[*t as usize] == "InvalidCodePoint" =>
-                {
-                    Ok(CoreDeclaredError::value(
-                        "InvalidCodePoint",
-                        vec![("codePoint", code_point.clone())],
+                    Ok(CoreDeclaredError::with_message(
+                        "ParseError",
+                        message.clone(),
                     ))
                 }
+                Some((Val::BuiltinType(t), [])) => match TYPES[*t as usize] {
+                    name @ ("BrokenPromise" | "BrokenGenerator" | "MissingKey"
+                    | "InvalidCodePoint") => Ok(CoreDeclaredError::value(name)),
+                    _ => Err(fail("new needs a class")),
+                },
                 _ => Err(fail("new needs a class")),
             },
             Val::Builtin(f @ (Function::As | Function::Is)) => {
@@ -2201,10 +2192,6 @@ fn property(object: Val, name: NameId, text: &str) -> R {
         (Val::ValueResult(value), "value") => Ok((**value).clone()),
         (Val::CoreDeclaredError(failure), "message") => Ok(Val::Str(failure.message().into())),
         (Val::CoreDeclaredError(failure), "cause") => Ok(failure.cause()),
-        (Val::CoreDeclaredError(failure), _) => (failure.fields.iter())
-            .find(|(field, _)| *field == text)
-            .map(|(_, value)| value.clone())
-            .ok_or_else(|| fail(format!("No member {text}"))),
         (Val::Generator(generator), "done") => Ok(Val::Bool(generator.frame.borrow().is_none())),
         (Val::PromiseBuilder(promise), "promise") => Ok(Val::Promise(promise.clone())),
         (Val::NetResponse(response), _) => {

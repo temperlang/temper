@@ -2,11 +2,9 @@ tmpl 1 model 1 library panics 0.0.0
 
 uses `temper-core`#10 0.0.0-alpha.0.0 {
   interface Error#11 {
-    connected get message#140(): String;
+    connected get message#133(): String;
   }
-  class InvalidCodePoint#31 extends CoreError#32 {
-    let codePoint#133: Int32;
-  }
+  class InvalidCodePoint#31 extends CoreError#32 {}
   interface CoreError#32 extends Error#11 {}
   class List#40<T#41> extends Listed#42<T#41> {}
   interface Listed#42<T#43> {}
@@ -47,10 +45,10 @@ uses `temper-core`#10 0.0.0-alpha.0.0 {
   }
   class Int64#129 {
     connected method toInt32#130(): Int32 throws ParseError#80;
-    connected method toString#153(radix?: Int32): String;
+    connected method toString#152(radix?: Int32): String;
   }
   class MissingKey#137 extends CoreError#32 {}
-  connected fn getConsole#156(name?: String): Console#111;
+  connected fn getConsole#155(name?: String): Console#111;
 }
 
 uses std#24 0.0.0-alpha.0.0 {
@@ -89,25 +87,25 @@ uses std#24 0.0.0-alpha.0.0 {
   module json#34 {
     interface JsonError#35 extends Error#11 {}
     class JsonTextProducer#61 extends JsonProducer#62 {
-      constructor constructor#148(interchangeContext?: InterchangeContext#147?): JsonTextProducer#61;
-      method startObject#149(): Void;
-      method toJsonString#150(): String throws JsonSyntaxError#124;
+      constructor constructor#147(interchangeContext?: InterchangeContext#146?): JsonTextProducer#61;
+      method startObject#148(): Void;
+      method toJsonString#149(): String throws JsonSyntaxError#124;
     }
     interface JsonProducer#62 {}
     interface JsonSyntaxTree#123 {}
     class JsonSyntaxError#124 extends JsonError#35 {
-      let problem#152: String;
+      let problem#151: String;
     }
     fn parseJson#125(sourceText: String): JsonSyntaxTree#123 throws JsonSyntaxError#124;
-    interface InterchangeContext#147 {}
+    interface InterchangeContext#146 {}
   }
-  module temporal#141 {
-    connected class Date#142 {
-      connected method toString#143(): String;
-      connected constructor constructor#145(year: Int32, month: Int32, day: Int32): Date#142 throws TemporalError#144;
-      connected static fromIsoString#146(isoString: String): Date#142 throws TemporalError#144;
+  module temporal#140 {
+    connected class Date#141 {
+      connected method toString#142(): String;
+      connected constructor constructor#144(year: Int32, month: Int32, day: Int32): Date#141 throws TemporalError#143;
+      connected static fromIsoString#145(isoString: String): Date#141 throws TemporalError#143;
     }
-    interface TemporalError#144 extends Error#11 {}
+    interface TemporalError#143 extends Error#11 {}
   }
 }
 
@@ -224,15 +222,15 @@ module panics#0 {
 
   let v#64: String;
 
-  fn explode#65(n#154: Int32): Int32 throws Positive#5 {
-    if (%Int32.gt(n#154, 0)) {
+  fn explode#65(n#153: Int32): Int32 throws Positive#5 {
+    if (%Int32.gt(n#153, 0)) {
       (panic()): Void;
     }
-    (throw(new constructor#13(n#154))^): Void;
+    (throw(new constructor#13(n#153))^): Void;
   }
 
-  fn noted#66(name#155: String): Int32 {
-    ~console#113.log#112(%String.cat(name#155, " fallback"));
+  fn noted#66(name#154: String): Int32 {
+    ~console#113.log#112(%String.cat(name#154, " fallback"));
     return %Int32.neg(2);
   }
 
@@ -243,7 +241,7 @@ module panics#0 {
   let p#68: Int32;
 
   init {
-    init ~console#113 = getConsole#156(omitted);
+    init ~console#113 = getConsole#155(omitted);
     init zero#18 = (orelse(failing#15(0)^, %Int32.neg(1))): Int32;
     init a#19 = (orelse(failing#15(1)^, %Int32.neg(1))): Int32;
     init b#20 = (orelse(downcast#16((upcast(new constructor#9())): Shape#1)^.side#7, %Int32.neg(2))): Int32;
@@ -261,18 +259,18 @@ module panics#0 {
     init m#38 = (orelse((1.0e20).toInt32#128()^, %Int32.neg(9))): Int32;
     init n#39 = (orelse(5000000000i64.toInt32#130()^, %Int32.neg(10))): Int32;
     init points#44 = (list(65, 1114112)): List#40<Int32>;
-    init o#45 = (catch(fromCodePoints#131((upcast(points#44)): Listed#42<Int32>)^, e#132: InvalidCodePoint#31, e#132.codePoint#133.toString#73(16))): String;
-    init q#46 = (catch(appending#30(%Int32.neg(1))^, e#134: InvalidCodePoint#31, e#134.codePoint#133.toString#73(omitted))): String;
+    init o#45 = (catch(fromCodePoints#131((upcast(points#44)): Listed#42<Int32>)^, e#132: InvalidCodePoint#31, ((upcast(e#132)): Error#11).message#133())): String;
+    init q#46 = (catch(appending#30(%Int32.neg(1))^, e#134: InvalidCodePoint#31, ((upcast(e#134)): Error#11).message#133())): String;
     init builder#55 = new constructor#135<String, Int32>();
     init r#56 = (orelse(builder#55.get#136("x")^, %Int32.neg(11))): Int32;
-    init r2#57 = (catch(builder#55.remove#138("y")^.toString#73(omitted), e#139: MissingKey#137, ((upcast(e#139)): Error#11).message#140())): String;
-    init s#58 = (orelse(new constructor#145(2023, 2, 30)^.toString#143(), "no date")): String;
-    init t#59 = (orelse(fromIsoString#146("2023-13-01")^.toString#143(), "bad date")): String;
+    init r2#57 = (catch(builder#55.remove#138("y")^.toString#73(omitted), e#139: MissingKey#137, ((upcast(e#139)): Error#11).message#133())): String;
+    init s#58 = (orelse(new constructor#144(2023, 2, 30)^.toString#142(), "no date")): String;
+    init t#59 = (orelse(fromIsoString#145("2023-13-01")^.toString#142(), "bad date")): String;
     init u#60 = (orelse(parsing#33("[1,")^, "bad json")): String;
-    init partial#63 = new constructor#148(omitted);
-    partial#63.startObject#149();
-    init v#64 = (catch(partial#63.toJsonString#150()^, e#151: JsonSyntaxError#124, e#151.problem#152)): String;
-    ~console#113.log#112(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(k#36.toString#153(omitted), " "), l#37.toString#73(omitted)), " "), m#38.toString#73(omitted)), " "), n#39.toString#73(omitted)), " "), o#45), " "), q#46), " "), r#56.toString#73(omitted)), " "), r2#57), " "), s#58), " "), t#59), " "), u#60));
+    init partial#63 = new constructor#147(omitted);
+    partial#63.startObject#148();
+    init v#64 = (catch(partial#63.toJsonString#149()^, e#150: JsonSyntaxError#124, e#150.problem#151)): String;
+    ~console#113.log#112(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(k#36.toString#152(omitted), " "), l#37.toString#73(omitted)), " "), m#38.toString#73(omitted)), " "), n#39.toString#73(omitted)), " "), o#45), " "), q#46), " "), r#56.toString#73(omitted)), " "), r2#57), " "), s#58), " "), t#59), " "), u#60));
     ~console#113.log#112(v#64);
     ~console#113.log#112("panicking");
     init p#68 = (orelse(inner#67()^, %Int32.neg(1))): Int32;

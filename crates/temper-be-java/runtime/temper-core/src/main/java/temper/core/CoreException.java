@@ -8,5 +8,7 @@ package temper.core;
  */
 @SuppressWarnings("serial")
 public abstract class CoreException extends RuntimeException implements Failure {
-    protected CoreException() {}
+    protected CoreException(String message) {
+        super(message);
+    }
 }

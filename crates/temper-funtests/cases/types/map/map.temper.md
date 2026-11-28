@@ -88,14 +88,14 @@ From builder: El Salvador, Guatemala, Nicaragua
 Key so far: Honduras
 Was there: Guatemala, Honduras
 Gone
-missing key (key: Belize)
+missing key
 From built: Costa Rica, Honduras
 ```
 
 ## Missing keys
 
-Getting a missing key throws *MissingKey*, a *CoreError*, which says the
-key it didn't find.
+Getting a missing key throws *MissingKey*, a *CoreError*, which says so
+without the key, which may be secret.
 
     let lookUp(code: Int): String throws MissingKey { messages[code] }
     console.log(lookUp(302) catch (e) { e.message });
@@ -103,7 +103,7 @@ key it didn't find.
     console.log((fromBuilder["nope"] catch (e) { -1 }).toString());
 
 ```log
-missing key (key: 302)
+missing key
 -1
 ```
 

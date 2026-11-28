@@ -7,7 +7,6 @@ public final class PanicCausesPanicInOrelseWhoseBodyReturnsMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("panic_causes_panic_in_orelse_whose_body_returns.PanicCausesPanicInOrelseWhoseBodyReturnsGlobal");

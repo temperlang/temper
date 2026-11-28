@@ -30,8 +30,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!(
                 "{}",
-                from_codes_no_inline(Arc::new(vec![65, -1, 56320]))
-                    .unwrap_or_else(|e| temper_core::int_to_string(e.code_point(), Some(16)))
+                from_codes_no_inline(Arc::new(vec![65, -1, 56320])).unwrap_or_else(|e| e.message())
             );
             println!(
                 "{}",
@@ -53,7 +52,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                         temper_core::float64::to_int(1e300)?.to_string(),
                     ))
                 })()
-                .unwrap_or_else(|e4| e4.reason())
+                .unwrap_or_else(|e4| e4.message())
             );
             println!(
                 "{}",
@@ -79,7 +78,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                         temper_core::string::to_int64("10", Some(0))?.to_string(),
                     ))
                 })()
-                .unwrap_or_else(|e5| e5.reason())
+                .unwrap_or_else(|e5| e5.message())
             );
             println!(
                 "{}",

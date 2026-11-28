@@ -345,8 +345,9 @@ const STRICT: &[&str] = &[
 const RUNTIME_WARNINGS: usize = STRICT.len() - 4;
 
 /// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params` and `error-generators`.
-const SPECS: [&str; 2] = ["error-params", "error-generators"];
+/// others don't all yet: `error-params`, `error-generators`, and
+/// `host-exceptions`, whose host code's exception is a panic here.
+const SPECS: [&str; 3] = ["error-params", "error-generators", "host-exceptions"];
 
 fn cases() -> Vec<Case> {
     let tests = [

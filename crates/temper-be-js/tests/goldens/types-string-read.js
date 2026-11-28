@@ -167,7 +167,7 @@ try {
   t$3 = fromCodesNoInline(Object.freeze([65, -1, 56320]));
 } catch (e) {
   if (!(e instanceof InvalidCodePoint)) throw e;
-  t$3 = e.codePoint.toString(16);
+  t$3 = /** @type {Error} */ (/** @type {unknown} */ (e)).message;
 }
 console.log(t$3);
 /** @type {string} */
@@ -194,7 +194,7 @@ try {
   t$6 = float64ToInt32(1e300).toString();
 } catch (e4) {
   if (!(e4 instanceof ParseError)) throw e4;
-  t$6 = e4.reason;
+  t$6 = /** @type {Error} */ (/** @type {unknown} */ (e4)).message;
 }
 console.log(t$6);
 /** @type {bigint} */
@@ -225,7 +225,7 @@ try {
   t$8 = stringToInt64("10", 0).toString();
 } catch (e5) {
   if (!(e5 instanceof ParseError)) throw e5;
-  t$8 = e5.reason;
+  t$8 = /** @type {Error} */ (/** @type {unknown} */ (e5)).message;
 }
 console.log(t$8);
 /** @type {bigint} */

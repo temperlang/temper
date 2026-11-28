@@ -21,7 +21,7 @@ namespace TemperLang.Core
         {
             if (codePoint < 0 || (codePoint >= 0xD800 && codePoint <= 0xDFFF) || codePoint > 0x10FFFF)
             {
-                throw new InvalidCodePoint(codePoint);
+                throw new InvalidCodePoint();
             }
         }
 

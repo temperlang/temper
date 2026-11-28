@@ -27,9 +27,9 @@ before it panicked stays changed.
     }
 
 Integer division by zero panics, as does a cast that fails, on every
-backend, whether it's the host's own error (Java's
-`ArithmeticException`, C#'s `DivideByZeroException`, Rust's panic) or
-the runtime's:
+backend, by the runtime's own check, never a host's exception for it
+(Java's `ArithmeticException`, C#'s `DivideByZeroException`), so it's a
+panic wherever host exceptions aren't (Rust's is its own panic):
 
     interface Shape {}
     class Square extends Shape {}

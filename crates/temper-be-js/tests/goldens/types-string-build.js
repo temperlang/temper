@@ -42,7 +42,7 @@ try {
   stringBuilderAppendCodePoint(builder, 55296);
 } catch (e) {
   if (!(e instanceof InvalidCodePoint)) throw e;
-  console.log(`Surrogate 0x${e.codePoint.toString(16)} blocked.`);
+  console.log(`Surrogate blocked: ${/** @type {Error} */ (/** @type {unknown} */ (e)).message}.`);
 }
 console.log(builder[0]);
 builder[0] = "";

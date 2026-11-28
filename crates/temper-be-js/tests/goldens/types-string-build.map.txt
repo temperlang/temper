@@ -23,7 +23,7 @@
 34:1 -> ../build.temper.md:31:5  console.log(builder[0]); <- console.log(builder.toString
 35:1 -> ../build.temper.md:44:5  try { <- builder.appendCodePoint(0x11
 41:1 -> ../build.temper.md:45:5  try { <- builder.appendCodePoint(0xD8
-45:3 -> ../build.temper.md:46:7  console.log(`Surrogate 0x${e <- console.log("Surrogate 0x${e
+45:3 -> ../build.temper.md:46:7  console.log(`Surrogate block <- console.log("Surrogate block
 47:1 -> ../build.temper.md:51:5  console.log(builder[0]); <- console.log(builder.toString
 48:1 -> ../build.temper.md:62:5  builder[0] = ""; <- builder.clear();  // Now it'
 49:1 -> ../build.temper.md:63:5  builder[0] += "Back to squar <- builder.append("Back to squa

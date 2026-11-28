@@ -1743,7 +1743,7 @@ log 1: uno
 log a: x
 Panicked: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
 
-=== conversions throw ParseError, saying the input and why
+=== conversions throw ParseError, saying what they wanted, not the input
 let a: Int? = "x".toInt32() orelse null;
 let b = "ff".toInt32(16) orelse -1;
 let parse(s: String): Int { s.toInt32() orelse 0 }
@@ -1751,7 +1751,7 @@ let declared(s: String): Int throws ParseError { s.toInt32() }
 let strict(s: String): Int { s.toInt32() }
 console.log("${a ?? 0} ${b} ${parse("7")} ${(2.9).toInt64()} ${declared("8")}");
 console.log(do { "x".toInt32().toString() } catch (e) { e.message });
-console.log(do { "1.5".toInt64().toString() } catch (e) { "${e.input} ${e.reason}" });
+console.log(do { "1.5".toInt64().toString() } catch (e) { e.message });
 console.log(do { "1.5x".toFloat64().toString() } catch (e) { e.message });
 console.log(do { (1.0e300).toInt32().toString() } catch (e) { e.message });
 console.log(do { (2147483647i64 + 1i64).toInt32().toString() } catch (e) { e.message });
@@ -1794,9 +1794,7 @@ console.log(do { (9007199254740993i64).toFloat64().toString() } catch (e) { e.me
     (Call . console \log)
     (Orelse
       (Block (Call (Call . (Call (Call . "1.5" \toInt64)) \toString)))
-      (Block
-        (Let ^e:9 (Call caught))
-        (Call cat (Call . e:9 \input) " " (Call . e:9 \reason)))))
+      (Block (Let ^e:9 (Call caught)) (Call . e:9 \message))))
   (Call
     (Call . console \log)
     (Orelse
@@ -1826,12 +1824,40 @@ console.log(do { (9007199254740993i64).toFloat64().toString() } catch (e) { e.me
   #void)
 error 220..231: Cannot throw ParseError from a function without ParseError in its return type
 log 0 255 7 2 8
-log parse error (input: x, reason: not an Int32)
-log 1.5 not an Int64
-log parse error (input: 1.5x, reason: not a Float64)
-log parse error (input: 1.0e+300, reason: out of Int32 range)
-log parse error (input: 2147483648, reason: out of Int32 range)
-log parse error (input: 9007199254740993, reason: not exact as Float64)
+log invalid Int32
+log invalid Int64
+log invalid Float64
+log out of Int32 range
+log out of Int32 range
+log not exact as Float64
+
+=== core's errors have no fields, and say what's wrong without the input
+let m = new MapBuilder<String, Int>();
+console.log(m.get("secret").toString() catch (e) { e.message });
+console.log(new ParseError("invalid date").message);
+console.log("${new MissingKey().message}; ${new InvalidCodePoint().message}");
+--- settled
+(Block
+  (Let ^m:0 (Call new (Call <> MapBuilder String Int)))
+  (Call
+    (Call . console \log)
+    (Orelse
+      (Call (Call . (Call (Call . m:0 \get) "secret") \toString))
+      (Block (Let ^e:1 (Call caught)) (Call . e:1 \message))))
+  (Call
+    (Call . console \log)
+    (Call . (Call new ParseError "invalid date") \message))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . (Call new MissingKey) \message)
+      "; "
+      (Call . (Call new InvalidCodePoint) \message)))
+  #void)
+log missing key
+log invalid date
+log missing key; invalid code point
 
 === invalid code points throw InvalidCodePoint
 let sb = new StringBuilder();
@@ -1841,8 +1867,8 @@ let many(cs: List<Int>): String throws InvalidCodePoint { String.fromCodePoints(
 let unhandled(c: Int): String { String.fromCodePoint(c) }
 console.log("${one(65) orelse "?"} ${sb.toString()} ${one(66) orelse "?"} ${many([67, 68]) orelse "?"}");
 console.log(one(0xD800) catch (e) { e.message });
-console.log(many([0x41, 0x110000, -1]) catch (e) { e.codePoint.toString(16) });
-sb.appendCodePoint(-1) catch (e) { console.log("${e.codePoint} ${sb.toString()}") };
+console.log(many([0x41, 0x110000, -1]) catch (e) { e.message });
+sb.appendCodePoint(-1) catch (e) { console.log("${e.message} ${sb.toString()}") };
 --- settled
 (Block
   (Let ^sb:0 (Call new StringBuilder))
@@ -1882,22 +1908,20 @@ sb.appendCodePoint(-1) catch (e) { console.log("${e.codePoint} ${sb.toString()}"
     (Call . console \log)
     (Orelse
       (Call many:2 (Call list 65 1114112 (Call - 1)))
-      (Block
-        (Let ^e:8 (Call caught))
-        (Call (Call . (Call . e:8 \codePoint) \toString) 16))))
+      (Block (Let ^e:8 (Call caught)) (Call . e:8 \message))))
   (Orelse
     (Call (Call . sb:0 \appendCodePoint) (Call - 1))
     (Block
       (Let ^e:9 (Call caught))
       (Call
         (Call . console \log)
-        (Call cat (Call . e:9 \codePoint) " " (Call (Call . sb:0 \toString))))))
+        (Call cat (Call . e:9 \message) " " (Call (Call . sb:0 \toString))))))
   #void)
 error 268..291: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
 log A 😀 B CD
-log invalid code point (codePoint: 55296)
-log 110000
-log -1 😀
+log invalid code point
+log invalid code point
+log invalid code point 😀
 
 === a missing key throws MissingKey, and getOr is nullable only with a nullable fallback
 let m = new Map([new Pair("a", 1)]);
@@ -1985,10 +2009,10 @@ console.log((removing("a") catch (e) { console.log(e.message); -1 }).toString())
   #void)
 error 120..124: Cannot throw MissingKey from a function without MissingKey in its return type
 error 319..337: Cannot assign to Int32 from Int32?
-log missing key (key: z)
+log missing key
 log 1 -1 0 -2 -3 -4
 log 1 0
-log missing key (key: a)
+log missing key
 log -1
 
 === static extensions where visible

@@ -54,7 +54,7 @@ export const stringSplit = (s, separator) => {
 export const stringToFloat64 = (s) => {
     // TODO Consider JSON.parse + bonus constants instead? Faster or not?
     if (!/^\s*-?(?:\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|NaN|Infinity)\s*$/.test(s)) {
-        throw new ParseError(s, "not a Float64");
+        throw new ParseError("invalid Float64");
     }
     return Number(s);
 };
@@ -75,23 +75,22 @@ const validRadix = (radix) => radix >= 2 && radix <= 36;
  * @returns {number}
  */
 export const stringToInt32 = (s, radix) => {
-    const input = s;
     // This currently maybe allocates for trim and then also for check.
     // TODO Avoid that with manual char checks? Arbitrary base makes regex harder.
     s = s.trim();
     radix = radix ?? 10;
     if (!validRadix(radix)) {
-        throw new ParseError(input, "not an Int32");
+        throw new ParseError("invalid Int32");
     }
     const result = parseInt(s, radix);
     // This check also catches nan.
     if (!(result >= INT32_MIN && result <= INT32_MAX)) {
-        throw new ParseError(input, "not an Int32");
+        throw new ParseError("invalid Int32");
     }
     const trimmed = s.slice(0, s.length - 1);
     if (parseInt(trimmed, radix) === result) {
         // Extraneous junk was ignored that we disallow.
-        throw new ParseError(input, "not an Int32");
+        throw new ParseError("invalid Int32");
     }
     return result;
 };
@@ -106,7 +105,7 @@ export const stringToInt32 = (s, radix) => {
 export const stringToInt64 = (s, radix) => {
     const result = validRadix(radix ?? 10) ? parseBigInt(s, radix) : null;
     if (result === null || result < INT64_MIN || result > INT64_MAX) {
-        throw new ParseError(s, "not an Int64");
+        throw new ParseError("invalid Int64");
     }
     return result;
 };
@@ -270,6 +269,6 @@ export const stringBuilderAppendCodePoint = (s, c) => {
  */
 const requireScalarValue = (c) => {
     if (c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) {
-        throw new InvalidCodePoint(c);
+        throw new InvalidCodePoint();
     }
 }

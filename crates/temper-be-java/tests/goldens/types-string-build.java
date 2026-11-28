@@ -29,7 +29,7 @@ public final class BuildGlobal {
         try {
             Core.stringBuilderAppendCodePoint(builder, 55296);
         } catch (InvalidCodePoint e) {
-            console.log("Surrogate 0x" + Integer.toString(e.codePoint, 16) + " blocked.");
+            console.log("Surrogate blocked: " + e.getMessage() + ".");
         }
         console.log(builder.toString());
         builder.setLength(0);

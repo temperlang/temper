@@ -51,10 +51,10 @@
 //! may fail with, the error class above its errors
 //! ([`Translator::handled`]); and a
 //! function that fails with an error type says so in a `throws` clause,
-//! which Java doesn't check, for its readers. Errors keep their stack
-//! traces, which Java fills where one is constructed: a cost on the
-//! error path only (core's `BrokenPromise` has none unless
-//! `Core.keepStackTraces()` was called).
+//! which Java doesn't check, for its readers. Every error keeps its stack
+//! trace, which Java fills where one is constructed: a cost on the error
+//! path only, which core's conversions avoid by checking their input
+//! rather than catching the host's own exceptions.
 
 mod classes;
 mod functions;
@@ -1462,8 +1462,7 @@ impl<'a> Translator<'a> {
     /// A module's test class, `NAMETest`, in its package, under
     /// `src/test/java`: what only its tests reach, as statics
     /// ([`Translator::statics_class`]) whose initializer runs the module
-    /// class's first, after keeping core's errors' stack traces
-    /// (`Core.keepStackTraces()`), then continues it, and its tests, as JUnit 5 tests:
+    /// class's first, then continues it, and its tests, as JUnit 5 tests:
     /// each a method named for it in camel case (`twice10` for "twice
     /// ${base}" made "twice 10"), which makes std's `Test`, runs the body,
     /// and then, even if the body threw, ends the test (`Core.endTest`):
@@ -1498,15 +1497,7 @@ impl<'a> Translator<'a> {
                 outside.extend(module_refs(p, *item));
             }
         }
-        let mut statics =
-            self.statics_class(module, &module.test_items, module.test_init, &outside)?;
-        // Tests' core errors keep stack traces, as a program's do, so
-        // one that fails a test says where it came from.
-        if !module.tests.is_empty() {
-            self.import("temper.core.Core");
-            let keep = Expr::name("Core").method("keepStackTraces", Vec::new());
-            statics.init.insert(0, Stmt::Expr(keep));
-        }
+        let statics = self.statics_class(module, &module.test_items, module.test_init, &outside)?;
         self.in_function = true;
         let mut used = BTreeSet::new();
         let mut methods = Vec::new();
@@ -1775,7 +1766,7 @@ impl<'a> Translator<'a> {
             {
                 self.expr(object)?.member("value")
             }
-            // A pair's, an `Entry`'s; core's errors' are public fields.
+            // A pair's, an `Entry`'s.
             Node::GetField { field, object }
                 if by_connection(p, field, crate::connected::connects_std)
                     && self.qname(p.decls.get(field).owner) == "core.type Pair" =>
@@ -1785,10 +1776,6 @@ impl<'a> Translator<'a> {
                     _ => "getValue",
                 };
                 self.expr(object)?.method(getter, Vec::new())
-            }
-            // Core's errors' public fields, by their own names.
-            Node::GetField { field, object } if is_external(p, field) => {
-                self.expr(object)?.member(p.name(field))
             }
             Node::GetField { field, object } => self.expr(object)?.member(self.name(field)),
             // Always through its class: a local could hide its name.

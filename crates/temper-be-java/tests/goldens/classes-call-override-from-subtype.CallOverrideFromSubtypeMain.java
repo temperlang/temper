@@ -7,7 +7,6 @@ public final class CallOverrideFromSubtypeMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("call_override_from_subtype.CallOverrideFromSubtypeGlobal");

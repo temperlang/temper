@@ -1199,30 +1199,23 @@ fn done_result(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::name("DoneResult").method("get", Vec::new()))
 }
 
-/// `new MissingKey(key)`, the runtime's class.
-fn new_missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let key = one(t, args, "MissingKey")?;
+/// `new MissingKey()`, the runtime's class.
+fn new_missing_key(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     t.import("temper.core.MissingKey");
-    Ok(Expr::New("MissingKey".into(), vec![key]))
+    Ok(Expr::New("MissingKey".into(), Vec::new()))
 }
 
-/// `new InvalidCodePoint(codePoint)`, the runtime's class.
-fn new_invalid_code_point(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let code_point = one(t, args, "InvalidCodePoint")?;
+/// `new InvalidCodePoint()`, the runtime's class.
+fn new_invalid_code_point(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     t.import("temper.core.InvalidCodePoint");
-    Ok(Expr::New("InvalidCodePoint".into(), vec![code_point]))
+    Ok(Expr::New("InvalidCodePoint".into(), Vec::new()))
 }
 
-/// `new ParseError(input, reason)`, the runtime's class.
+/// `new ParseError(message)`, the runtime's class.
 fn new_parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let [input, reason] = args else {
-        return Err(NotYet {
-            what: "`ParseError` with other than an input and a reason".into(),
-        });
-    };
-    let (input, reason) = (t.expr(*input)?, t.expr(*reason)?);
+    let message = one(t, args, "ParseError")?;
     t.import("temper.core.ParseError");
-    Ok(Expr::New("ParseError".into(), vec![input, reason]))
+    Ok(Expr::New("ParseError".into(), vec![message]))
 }
 
 /// `new ValueResult<>(value)`.

@@ -351,21 +351,23 @@ pub const PROGRAMS: [&str; 36] = [
 /// handles; and `host-declared-errors`, alike. A
 /// failing program with sections runs each on its own (`runs`), as a
 /// run fails only once.
-pub const FAILING: [&str; 5] = [
+pub const FAILING: [&str; 6] = [
     "errors",
     "panics",
     "panic-causes",
     "host-error-causes",
     "host-declared-errors",
+    "host-exceptions",
 ];
 
 /// The shared programs with host code, in a directory of their own
 /// beside their host files, each backend's as a functional test's
 /// ([`CONNECTED`]), which name their library as the program.
-pub const HOST_CODE: [&str; 3] = [
+pub const HOST_CODE: [&str; 4] = [
     "host-error-causes",
     "host-error-tests",
     "host-declared-errors",
+    "host-exceptions",
 ];
 
 /// The specifications in `programs/`: shared programs of behavior not
@@ -380,39 +382,45 @@ pub const HOST_CODE: [&str; 3] = [
 /// constructor's parameter named `cause`, which C# runs (its
 /// `errors-interop` host code reads them too), while Rust's output
 /// doesn't build yet; and `error-generators` generators whose bodies
-/// throw, which every backend runs. Each
+/// throw, which every backend runs; and `host-exceptions` what handlers
+/// do with a host's own exception, which only an erased error
+/// parameter's catches, and that a panic, division by zero's too,
+/// passes every handler, which Rust and C++ run. Each
 /// says what it assumes of what's still open. Once the interpreter
 /// runs one, it joins [`INTERP_SPECS`]; once tmpl does, [`TMPL_SPECS`];
 /// a backend that runs one lists it with its shared programs ([`cases`]
 /// takes either); and once every backend does, it joins [`PROGRAMS`], as
 /// `declared-errors` and `host-declared-errors` have. One with host code is laid out
 /// as [`HOST_CODE`]'s.
-pub const SPECS: [&str; 5] = [
+pub const SPECS: [&str; 6] = [
     "error-params",
     "error-async",
     "error-jumps",
     "error-causes",
     "error-generators",
+    "host-exceptions",
 ];
 
 /// The specifications ([`SPECS`]) the interpreter runs already, whose
 /// logs are checked there, as [`PROGRAMS`]' are, while tmpl doesn't
 /// translate them yet ([`spec_cases`]).
-pub const INTERP_SPECS: [&str; 4] = [
+pub const INTERP_SPECS: [&str; 5] = [
     "error-params",
     "error-jumps",
     "error-causes",
     "error-generators",
+    "host-exceptions",
 ];
 
 /// The specifications ([`INTERP_SPECS`]) that translate to tmpl already,
 /// whose tmpl is checked against goldens, as [`PROGRAMS`]' is, while
 /// not every backend runs them yet.
-pub const TMPL_SPECS: [&str; 4] = [
+pub const TMPL_SPECS: [&str; 5] = [
     "error-params",
     "error-jumps",
     "error-causes",
     "error-generators",
+    "host-exceptions",
 ];
 
 /// A specification's path and text: `NAME.temper.md`, or in a directory
@@ -552,15 +560,16 @@ pub fn check_test_parts_apart<'a>(
 
 /// The shared programs that are libraries of several modules, or that
 /// import such libraries or are imported, in directories of their own:
-/// what [`Case::libraries`] lists. `host-declared-errors` imports
-/// `count-errors`.
-pub const LIBRARIES: [&str; 6] = [
+/// what [`Case::libraries`] lists. `host-declared-errors` and
+/// `host-exceptions` import `count-errors`.
+pub const LIBRARIES: [&str; 7] = [
     "modules",
     "imports-library",
     "defaults",
     "renamed",
     "count-errors",
     "host-declared-errors",
+    "host-exceptions",
 ];
 
 /// The shared programs' directory.

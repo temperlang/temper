@@ -51,7 +51,7 @@ pub fn sign(x: f64) -> f64 {
 pub fn to_int(x: f64) -> Result<i32, ParseError> {
     match () {
         _ if x > (i32::MIN as f64) - 1.0 && x < (i32::MAX as f64) + 1.0 => Ok(x as i32),
-        _ => Err(ParseError::new(to_string(x), "out of Int32 range")),
+        _ => Err(ParseError::new("out of Int32 range")),
     }
 }
 
@@ -61,7 +61,7 @@ const MANTISSA_MAX: f64 = (1i64 << 53) as f64;
 pub fn to_int64(x: f64) -> Result<i64, ParseError> {
     match () {
         _ if x > -MANTISSA_MAX && x < MANTISSA_MAX => Ok(x as i64),
-        _ => Err(ParseError::new(to_string(x), "out of Int64 range")),
+        _ => Err(ParseError::new("out of Int64 range")),
     }
 }
 

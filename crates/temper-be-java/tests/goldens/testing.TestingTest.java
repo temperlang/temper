@@ -8,7 +8,6 @@ public final class TestingTest {
     static final int base;
 
     static {
-        Core.keepStackTraces();
         TestingGlobal.initStatics();
         runs = 0;
         base = 10;

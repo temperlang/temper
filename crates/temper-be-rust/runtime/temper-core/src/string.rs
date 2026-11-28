@@ -143,7 +143,7 @@ pub fn for_each(text: impl AsStr, action: &dyn Fn(i32)) {
 /// A code point as a `char`, or an `InvalidCodePoint` where it isn't a
 /// Unicode scalar value.
 fn scalar(code: i32) -> Result<char, InvalidCodePoint> {
-    (u32::try_from(code).ok().and_then(char::from_u32)).ok_or_else(|| InvalidCodePoint::new(code))
+    (u32::try_from(code).ok().and_then(char::from_u32)).ok_or_else(|| InvalidCodePoint::new())
 }
 
 // But functions here still produce Arc<String> for convenience.
@@ -261,7 +261,7 @@ pub fn split(text: impl AsStr, sep: impl AsStr) -> List<Arc<String>> {
 /// The number the text spells, or a `ParseError`.
 pub fn to_float64(text: impl AsStr) -> Result<f64, ParseError> {
     let input = text.as_str();
-    float64_or_none(input).ok_or_else(|| ParseError::new(input, "not a Float64"))
+    float64_or_none(input).ok_or_else(|| ParseError::new("invalid Float64"))
 }
 
 fn float64_or_none(text: &str) -> Option<f64> {
@@ -297,7 +297,7 @@ pub fn to_int(text: impl AsStr, radix: Option<i32>) -> Result<i32, ParseError> {
         .contains(&radix)
         .then(|| i32::from_str_radix(text.trim(), radix as u32).ok())
         .flatten()
-        .ok_or_else(|| ParseError::new(text, "not an Int32"))
+        .ok_or_else(|| ParseError::new("invalid Int32"))
 }
 
 /// The `i64` the text spells in the radix, or a `ParseError`.
@@ -309,5 +309,5 @@ pub fn to_int64(text: impl AsStr, radix: Option<i32>) -> Result<i64, ParseError>
         .contains(&radix)
         .then(|| i64::from_str_radix(text.trim(), radix as u32).ok())
         .flatten()
-        .ok_or_else(|| ParseError::new(text, "not an Int64"))
+        .ok_or_else(|| ParseError::new("invalid Int64"))
 }

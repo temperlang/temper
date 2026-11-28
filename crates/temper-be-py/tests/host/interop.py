@@ -190,3 +190,28 @@ try:
         print("unknown subtype caught")
 except BaseException as e:
     print(f"unknown subtype panics: {e}")
+
+
+# Core's errors are Python's standard errors too, with no fields, and
+# messages that don't repeat the input.
+from temper_core import (  # noqa: E402
+    CoreError,
+    InvalidCodePoint,
+    MissingKey,
+    ParseError,
+    mapped_get,
+    string_from_code_point,
+    string_to_int32,
+)
+
+for name, call, standard in [
+    ("ParseError", lambda: string_to_int32("secret"), ValueError),
+    ("MissingKey", lambda: mapped_get(dict[str, int](), "secret"), KeyError),
+    ("InvalidCodePoint", lambda: string_from_code_point(-1), ValueError),
+]:
+    core = raised(call)
+    assert isinstance(core, CoreError) and isinstance(core, standard), core
+    assert "secret" not in str(core) and not vars(core), core
+    print(f"{name} is a {standard.__name__}: {core}")
+assert isinstance(ParseError("x"), ValueError) and not isinstance(KeyError(), MissingKey)
+assert isinstance(MissingKey(), KeyError) and isinstance(InvalidCodePoint(), ValueError)

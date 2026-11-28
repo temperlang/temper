@@ -7,7 +7,6 @@ public final class JavaClassesMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("java_classes.JavaClassesGlobal");

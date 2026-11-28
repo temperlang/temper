@@ -36,91 +36,48 @@ namespace TemperLang.Core
     /// </summary>
     public abstract class CoreException : Exception, IFailure
     {
-        private protected CoreException(Exception? cause)
-            : base(null, cause)
+        private protected CoreException(string message, Exception? cause)
+            : base(message, cause)
         {
         }
     }
 
     /// <summary>
-    /// What a map's <c>get</c> throws for a key it doesn't have, with that
-    /// key. (Later perhaps a <see cref="System.Collections.Generic.KeyNotFoundException"/>
-    /// too, as C#'s own lookups throw.)
+    /// What a map's <c>get</c> throws for a key it doesn't have. It has no
+    /// fields, and its message doesn't repeat the key, which may be large
+    /// or secret.
     /// </summary>
     public sealed class MissingKey : CoreException
     {
-        private readonly object key;
-
-        public MissingKey(object key)
-            : this(key, null)
+        public MissingKey(Exception? cause = null)
+            : base("missing key", cause)
         {
         }
-
-        public MissingKey(object key, Exception? cause)
-            : base(cause)
-        {
-            this.key = key;
-        }
-
-        /// <summary>The key that was missing.</summary>
-        public object Key => this.key;
-
-        public override string Message => "missing key (key: " + this.key + ")";
     }
 
     /// <summary>
-    /// What a conversion throws for a value it can't convert: its input, as
-    /// text, and why, as <c>not an Int32</c>. (Later perhaps a
-    /// <see cref="FormatException"/> too, as C#'s own parsing throws.)
+    /// What a conversion throws for a value it can't convert. Its message
+    /// says what was wanted, as <c>invalid Int32</c>, without repeating the
+    /// input.
     /// </summary>
     public sealed class ParseError : CoreException
     {
-        public ParseError(string input, string reason)
-            : this(input, reason, null)
+        public ParseError(string message, Exception? cause = null)
+            : base(message, cause)
         {
         }
-
-        public ParseError(string input, string reason, Exception? cause)
-            : base(cause)
-        {
-            this.Input = input;
-            this.Reason = reason;
-        }
-
-        /// <summary>The text, or the number as text.</summary>
-        public string Input { get; }
-
-        /// <summary>Why it couldn't be converted.</summary>
-        public string Reason { get; }
-
-        public override string Message =>
-            "parse error (input: " + this.Input + ", reason: " + this.Reason + ")";
     }
 
     /// <summary>
     /// What making a string from a code point throws for one that isn't a
-    /// Unicode scalar value, with that number. (Later perhaps an
-    /// <see cref="ArgumentOutOfRangeException"/> too, as
-    /// <c>char.ConvertFromUtf32</c> throws.)
+    /// Unicode scalar value.
     /// </summary>
     public sealed class InvalidCodePoint : CoreException
     {
-        public InvalidCodePoint(int codePoint)
-            : this(codePoint, null)
+        public InvalidCodePoint(Exception? cause = null)
+            : base("invalid code point", cause)
         {
         }
-
-        public InvalidCodePoint(int codePoint, Exception? cause)
-            : base(cause)
-        {
-            this.CodePoint = codePoint;
-        }
-
-        /// <summary>The number that isn't a Unicode scalar value.</summary>
-        public int CodePoint { get; }
-
-        public override string Message =>
-            "invalid code point (codePoint: " + this.CodePoint + ")";
     }
 
     /// <summary>
@@ -129,37 +86,23 @@ namespace TemperLang.Core
     /// </summary>
     public sealed class BrokenPromise : CoreException
     {
-        public BrokenPromise()
-            : this(null)
+        public BrokenPromise(Exception? cause = null)
+            : base("broken promise", cause)
         {
         }
-
-        public BrokenPromise(Exception? cause)
-            : base(cause)
-        {
-        }
-
-        public override string Message => "broken promise";
     }
 
     /// <summary>
     /// What a generator's <c>next()</c> throws when its body throws a
-    /// declared failure, which is its cause; the generator is done after.
-    /// It has no other fields.
+    /// declared error, which is its cause; the generator is done after.
+    /// It has no fields.
     /// </summary>
     public sealed class BrokenGenerator : CoreException
     {
-        public BrokenGenerator()
-            : this(null)
+        public BrokenGenerator(Exception? cause = null)
+            : base("broken generator", cause)
         {
         }
-
-        public BrokenGenerator(Exception? cause)
-            : base(cause)
-        {
-        }
-
-        public override string Message => "broken generator";
     }
 
     // Declared failures' causes. C# sets an exception's `InnerException`

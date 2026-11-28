@@ -7,9 +7,9 @@
 //! and Kotlin's `.csproj` doesn't) and whose shifts mask their count, as
 //! Temper's do, so they're C#'s own operators, but for division and
 //! remainder, which call the runtime's `Core.Div` and `Core.Mod` to give
-//! `int.MinValue / -1` without C#'s `OverflowException` (a zero divisor
-//! throws C#'s `DivideByZeroException`, a panic; `Float64`'s give IEEE
-//! 754's results), and an unsigned shift, `Core.UShr`, since C# 10
+//! `int.MinValue / -1` without C#'s `OverflowException` and a zero
+//! divisor as Temper's panic, not C#'s `DivideByZeroException`
+//! (`Float64`'s give IEEE 754's results), and an unsigned shift, `Core.UShr`, since C# 10
 //! has no `>>>`. Three-way comparisons of integers and booleans are
 //! `CompareTo`, which gives -1, 0, or 1; `Float64`'s go through the
 //! runtime's `Float64.Compare`, which orders NaN and signed zeros as
@@ -82,7 +82,7 @@ pub fn spelling(op: Op) -> Option<Spelling> {
         (_, _) if compare(op).is_some() => Bin(compare(op)?),
         ("Float64", "pow") => Static("Math", "Pow"),
         // `MinValue / -1` wraps, where C# would throw; a zero divisor
-        // throws C#'s `DivideByZeroException`, a panic.
+        // is Temper's panic.
         ("Int32" | "Int64", "div" | "divSafe") => Static("Core", "Div"),
         ("Int32" | "Int64", "mod" | "modSafe") => Static("Core", "Mod"),
         ("Int32" | "Int64", "ushr") => Static("Core", "UShr"),

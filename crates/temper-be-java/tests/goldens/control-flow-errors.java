@@ -41,10 +41,10 @@ public final class ErrorsGlobal {
 
     static int calcRows(int cols, int total) throws Missing {
         console.log("calcRows(" + cols + ", " + total + ")");
-        if (total % cols != 0) {
+        if (Core.mod(total, cols) != 0) {
             throw new Missing();
         }
-        return total / cols;
+        return Core.div(total, cols);
     }
 
     static int parsed(String s) throws ParseError {

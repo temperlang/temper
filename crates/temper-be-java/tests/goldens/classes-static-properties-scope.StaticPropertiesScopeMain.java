@@ -7,7 +7,6 @@ public final class StaticPropertiesScopeMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("static_properties_scope.StaticPropertiesScopeGlobal");

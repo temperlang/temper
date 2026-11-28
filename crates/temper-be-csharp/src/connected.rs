@@ -653,7 +653,7 @@ return main + frac + exp;",
         body: "string trimmed = s.Trim();
 if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
 {
-    throw new global::TemperLang.Core.ParseError(s, \"not a Float64\");
+    throw new global::TemperLang.Core.ParseError(\"invalid Float64\");
 }
 return trimmed switch
 {
@@ -663,7 +663,7 @@ return trimmed switch
         trimmed,
         global::System.Globalization.NumberStyles.Float,
         global::System.Globalization.CultureInfo.InvariantCulture,
-        out double d) ? d : throw new global::TemperLang.Core.ParseError(s, \"not a Float64\"),
+        out double d) ? d : throw new global::TemperLang.Core.ParseError(\"invalid Float64\"),
 };",
     },
 ];
@@ -1199,10 +1199,10 @@ fn new_map_builder(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet>
     Ok(Expr::name(format!("new TemperLang.Core.OrderedDictionary<{args}")).call(Vec::new()))
 }
 
-/// `new MissingKey(key)`, the runtime's class.
+/// `new MissingKey()`, the runtime's class.
 fn new_missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let key = one(t, args, "MissingKey")?;
-    Ok(t.construct("MissingKey", vec![key]))
+    let args = t.connected_args(args)?;
+    Ok(t.construct("MissingKey", args))
 }
 
 /// `new BrokenGenerator()`, the runtime's class.
@@ -1217,13 +1217,13 @@ fn new_broken_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, N
     Ok(t.construct("BrokenPromise", args))
 }
 
-/// `new InvalidCodePoint(codePoint)`, the runtime's class.
+/// `new InvalidCodePoint()`, the runtime's class.
 fn new_invalid_code_point(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let code_point = one(t, args, "InvalidCodePoint")?;
-    Ok(t.construct("InvalidCodePoint", vec![code_point]))
+    let args = t.connected_args(args)?;
+    Ok(t.construct("InvalidCodePoint", args))
 }
 
-/// `new ParseError(input, reason)`, the runtime's class.
+/// `new ParseError(message)`, the runtime's class.
 fn new_parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let args = t.connected_args(args)?;
     Ok(t.construct("ParseError", args))

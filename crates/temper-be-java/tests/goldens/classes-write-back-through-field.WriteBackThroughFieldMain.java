@@ -7,7 +7,6 @@ public final class WriteBackThroughFieldMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("write_back_through_field.WriteBackThroughFieldGlobal");

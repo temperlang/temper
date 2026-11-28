@@ -13,7 +13,6 @@ from temper_core import (
     float64_to_int as _float64_to_int,
     float_eq as _float_eq,
     int64_to_int32 as _int64_to_int32,
-    int_to_string as _int_to_string,
     map_builder_remove as _map_builder_remove,
     mapped_get as _mapped_get,
     string_from_code_point as _string_from_code_point,
@@ -196,12 +195,12 @@ _o: str
 try:
     _o = _string_from_code_points(_points)
 except _InvalidCodePoint as _e2:
-    _o = _int_to_string(_e2.code_point, 16)
+    _o = _e2.message
 _q: str
 try:
     _q = _appending(-1)
 except _InvalidCodePoint as _e3:
-    _q = str(_e3.code_point)
+    _q = _e3.message
 _builder: dict[str, int] = {}
 _r: int
 try:

@@ -97,7 +97,7 @@ public static class PanicsGlobal
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.ParseError(s, "not a Float64");
+            throw new global::TemperLang.Core.ParseError("invalid Float64");
         }
         return trimmed switch
         {
@@ -107,7 +107,7 @@ public static class PanicsGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.ParseError(s, "not a Float64"),
+                out double d) ? d : throw new global::TemperLang.Core.ParseError("invalid Float64"),
         };
     }
 
@@ -222,7 +222,7 @@ public static class PanicsGlobal
         }
         catch (InvalidCodePoint e2)
         {
-            o = Core.ConvertToString(e2.CodePoint, 16);
+            o = e2.Message;
         }
         string q;
         try
@@ -231,7 +231,7 @@ public static class PanicsGlobal
         }
         catch (InvalidCodePoint e3)
         {
-            q = e3.CodePoint.ToString(CultureInfo.InvariantCulture);
+            q = e3.Message;
         }
         IDictionary<string, int> builder = new TemperLang.Core.OrderedDictionary<string, int>();
         int r;

@@ -7,7 +7,6 @@ public final class EmptyMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("empty.EmptyGlobal");

@@ -234,12 +234,13 @@ Language and frontend:
 - **Core's and std's failing APIs throw declared errors, not
   `Bubble`** (2026-11-25, stage 2 of replacing `Bubble`): conversions
   (`String.toInt32/toInt64/toFloat64`, `Float64.toInt32/toInt64`,
-  `Int64.toInt32/toFloat64`) throw core's `ParseError` (input, reason);
-  `Mapped.get` (`m[k]`) and `MapBuilder.remove` throw `MissingKey` (key);
+  `Int64.toInt32/toFloat64`) throw core's `ParseError`;
+  `Mapped.get` (`m[k]`) and `MapBuilder.remove` throw `MissingKey`;
   code points that aren't Unicode scalar values
   (`String.fromCodePoint(s)`, `StringBuilder.appendCodePoint`) throw
-  `InvalidCodePoint` (codePoint); all three under core's sealed
-  `CoreError`. A radix outside 2 through 36 throws `ParseError` on every
+  `InvalidCodePoint`; all three under core's sealed `CoreError`, with
+  no fields (2026-11-28): messages say what's wrong without the input,
+  as `invalid Int32` (Kotlin's said the input). A radix outside 2 through 36 throws `ParseError` on every
   backend (Kotlin's JS read 0 as 10). `getOr(k, null)` is a
   `V?` (the join of the values' type and the fallback's; Kotlin rejects
   the `null`). std: `new Date(y, m, d)` throws `InvalidDate` and

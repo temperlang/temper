@@ -49,8 +49,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let points: temper_core::List<i32> = Arc::new(vec![65, 1114112]);
             let o =
                 temper_core::string::from_code_points(&*temper_core::Listed::new(points.clone()))
-                    .unwrap_or_else(|e2| temper_core::int_to_string(e2.code_point(), Some(16)));
-            let q = appending(-1).unwrap_or_else(|e3| Arc::new(e3.code_point().to_string()));
+                    .unwrap_or_else(|e2| e2.message());
+            let q = appending(-1).unwrap_or_else(|e3| e3.message());
             let builder: temper_core::MapBuilder<Arc<String>, i32> = temper_core::MapBuilder::new();
             let r =
                 temper_core::MappedTrait::get(&builder, Arc::new("x".to_string())).unwrap_or(-11);

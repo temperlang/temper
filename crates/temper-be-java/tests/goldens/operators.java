@@ -12,11 +12,11 @@ public final class OperatorsGlobal {
     }
 
     static int quot(int a, int b) {
-        return a / b;
+        return Core.div(a, b);
     }
 
     static int rem(int a, int b) {
-        return a % b;
+        return Core.mod(a, b);
     }
 
     static String words(String a, String b) {

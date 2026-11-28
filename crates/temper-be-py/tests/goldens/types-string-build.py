@@ -2,7 +2,6 @@ from temper_core import (
     InvalidCodePoint as _InvalidCodePoint,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
-    int_to_string as _int_to_string,
     string_from_code_point as _string_from_code_point,
     string_step as _string_step,
 )
@@ -41,7 +40,7 @@ except _InvalidCodePoint:
 try:
     _builder.append(_string_from_code_point(55296))
 except _InvalidCodePoint as _e:
-    _console.log(f'Surrogate 0x{_int_to_string(_e.code_point, 16)} blocked.')
+    _console.log(f'Surrogate blocked: {_e.message}.')
 _console.log(''.join(_builder))
 _builder.clear()
 _builder.append('Back to square zero.')

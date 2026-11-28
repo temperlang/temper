@@ -2817,8 +2817,8 @@ impl<'a> Translator<'a> {
             return self.connected(field, &[object]);
         }
         let object = self.expr(object)?;
-        // A pair's, a `KeyValuePair`'s; core's errors' properties, in
-        // Pascal case, as `ParseError.Reason`.
+        // A pair's, a `KeyValuePair`'s; other core properties, in Pascal
+        // case.
         if by_connection(self.p, field, crate::connected::connects_std) {
             let owner = self.qname(self.p.decls.get(field).owner);
             let name = match self.p.name(field) {

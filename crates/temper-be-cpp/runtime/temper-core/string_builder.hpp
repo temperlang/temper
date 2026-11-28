@@ -33,7 +33,7 @@ namespace temper {
 
             inline CodePointed<void> appendCodepoint(const std::shared_ptr<std::ostringstream>& sb, int32_t cp) {
                 if (!String::isValidCodepoint(cp)) {
-                    return unexpected(InvalidCodePoint::make(cp));
+                    return unexpected(InvalidCodePoint::make());
                 }
                 char bytes[4];
                 sb->write(bytes, String::encodeUtf8(cp, bytes));

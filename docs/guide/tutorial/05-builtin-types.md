@@ -112,10 +112,10 @@ interactive#1: 3.5
 $ 1 + (2.5).toInt32()
 interactive#2: 3
 $ 1 + Infinity.toInt32()
-Failed with ParseError: parse error (input: Infinity, reason: out of Int32 range), at -repl-/interactive#3:1:5
+Failed with ParseError: out of Int32 range, at -repl-/interactive#3:1:5
 interactive#3: fail
 $ 1 + NaN.toInt32()
-Failed with ParseError: parse error (input: NaN, reason: out of Int32 range), at -repl-/interactive#4:1:5
+Failed with ParseError: out of Int32 range, at -repl-/interactive#4:1:5
 interactive#4: fail
 ```
 

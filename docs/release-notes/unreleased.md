@@ -599,9 +599,11 @@ let ratio(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 let side(s: Shape): Int? { if (s is Square) { s.side } else { null } }
 ```
 
-`x as T orelse panic()` can drop its `orelse`. Java, C#, and Rust use
-their own division, whose zero-divisor error (`ArithmeticException`,
-`DivideByZeroException`, a Rust panic) is the panic. `@json` decoding
+`x as T orelse panic()` can drop its `orelse`. Every runtime checks
+for a zero divisor itself, so the panic is Temper's own on every
+backend (Java's `Core.div` and `Core.mod`, C#'s `Core.Div` and
+`Core.Mod`), never the host's `ArithmeticException` or
+`DivideByZeroException`; Rust's is its own panic. `@json` decoding
 and std's adapters check a tree's shape with `is`, so decoding JSON of
 another shape still fails as before. This was a first step toward
 [removing `Bubble`](#breaking-change-bubble-and-bubble-are-gone).
@@ -613,15 +615,21 @@ say what went wrong:
 
 - Conversions, `String.toInt32`, `toInt64`, and `toFloat64`,
   `Float64.toInt32` and `toInt64`, and `Int64.toInt32` and `toFloat64`,
-  throw core's `ParseError`, with the `input` (as text) and a `reason`,
-  as `not an Int32` or `out of Int32 range`.
+  throw core's `ParseError`, whose message says what's wrong without
+  the input, as `invalid Int32` or `out of Int32 range`.
 - `Map.get` (`m[key]`) and `MapBuilder.remove` throw core's
-  `MissingKey`, with the `key`. `getOr(key, null)` is nullable (`V?`)
+  `MissingKey`, which has no fields, as core's errors don't. `getOr(key, null)` is nullable (`V?`)
   where the values aren't, and `getOr(key, fallback)` stays a `V`.
 - `String.fromCodePoint`, `String.fromCodePoints`, and
-  `StringBuilder.appendCodePoint` throw core's `InvalidCodePoint`, with
-  the `codePoint`, for what isn't a Unicode scalar value. All three
-  classes are under core's `CoreError`.
+  `StringBuilder.appendCodePoint` throw core's `InvalidCodePoint` for
+  what isn't a Unicode scalar value. All three classes are under core's
+  `CoreError`, and have no fields: their messages say what's wrong
+  without repeating the input, which may be large or secret (host code
+  reading Python's `key`, `input`, `reason`, or `code_point`, or the
+  other backends' spellings, breaks). On Python they're standard errors
+  too: `ParseError` and `InvalidCodePoint` are `ValueError`s, and
+  `MissingKey` a `KeyError`, so plain `except ValueError` catches a
+  failed conversion.
 - std `temporal`: `new Date(year, month, day)` throws `InvalidDate`, and
   `Date.fromIsoString` `InvalidIsoDate`, both under `TemporalError`.
 - std `json`: `parseJson` throws `JsonSyntaxError`, and decoding JSON of
@@ -643,8 +651,7 @@ let port(s: String): Int throws ParseError { s.toInt32() }
 let portOrNull(s: String): Int? { s.toInt32() orelse null }
 ```
 
-`catch (e)` reads the error: `e.message`, `e.input`, `e.key`,
-`e.codePoint`. A custom `decodeFromJson` declares `throws JsonError`.
+`catch (e)` reads the error's `e.message` and `e.cause`. A custom `decodeFromJson` declares `throws JsonError`.
 A bad radix to `toInt32` or `toInt64`, outside 2 through 36, throws
 `ParseError` on every backend (JavaScript read 0 as 10). Each backend's runtime has these classes (Python
 `temper_core.ParseError`, Java `temper.core.ParseError`, and so on);
@@ -823,7 +830,11 @@ types, and loses its bubble:
 - JavaScript: `Bubble`, `isBubble`, and `bubble`; handlers check with
   `instanceof`.
 - Java: `temper.core.Bubble`, `Core.bubble()`, and `Core.throwBubble()`;
-  `Bubble.keepStackTraces()` is now `Core.keepStackTraces()`.
+  `Bubble.keepStackTraces()` is gone too: every error keeps its stack
+  trace, `BrokenPromise` and `BrokenGenerator` included, and core's
+  conversions check their input rather than catching Java's
+  `NumberFormatException`, so a failed `toInt32()` costs only its own
+  `ParseError`.
 - C#: `TemperLang.Core.Bubble` and `Core.Bubble()`.
 - Lua: handlers use `temper.catch` alone.
 - Rust: `temper_core::Error` is now `Arc<dyn Failure>`, any error,

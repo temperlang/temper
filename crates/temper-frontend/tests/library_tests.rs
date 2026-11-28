@@ -293,7 +293,7 @@ fn tests_may_throw_any_error() {
         format!(
             "Testing {root}\n  \
              ok      parses\n  \
-             failed  throws - soft, parse error (input: x, reason: not an Int32)\n  \
+             failed  throws - soft, invalid Int32\n  \
              failed  block throws - expected a panic, but it threw\n\
              Tests passed: 1 of 3\n"
         )

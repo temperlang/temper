@@ -144,7 +144,7 @@ where
         self.0
             .get(&key)
             .cloned()
-            .ok_or_else(|| MissingKey::of(&key))
+            .ok_or_else(|| MissingKey::new())
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {
@@ -219,7 +219,7 @@ where
         K: Send + Sync + 'static,
     {
         let removed = self.0.write().unwrap().shift_remove(&key);
-        removed.ok_or_else(|| MissingKey::of(&key))
+        removed.ok_or_else(|| MissingKey::new())
     }
 
     pub fn set(&self, key: K, value: V) {
@@ -246,7 +246,7 @@ where
 
     fn get(&self, key: K) -> std::result::Result<V, MissingKey> {
         self.get_or_null(key.clone())
-            .ok_or_else(|| MissingKey::of(&key))
+            .ok_or_else(|| MissingKey::new())
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {

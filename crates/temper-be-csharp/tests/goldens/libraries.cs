@@ -514,7 +514,7 @@ public static class LibrariesGlobal
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.ParseError(s, "not a Float64");
+            throw new global::TemperLang.Core.ParseError("invalid Float64");
         }
         return trimmed switch
         {
@@ -524,7 +524,7 @@ public static class LibrariesGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.ParseError(s, "not a Float64"),
+                out double d) ? d : throw new global::TemperLang.Core.ParseError("invalid Float64"),
         };
     }
 

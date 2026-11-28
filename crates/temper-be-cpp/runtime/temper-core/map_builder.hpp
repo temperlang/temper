@@ -28,7 +28,7 @@ namespace temper {
             ) {
                 typename std::map<Key, Value>::iterator it = m->data.find(key);
                 if (it == m->data.end()) {
-                    return unexpected(MissingKey::of(key));
+                    return unexpected(MissingKey::make());
                 }
                 Value result = it->second;
                 m->data.erase(it);

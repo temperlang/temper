@@ -49,7 +49,7 @@ public final class LibrariesGlobal {
     }
 
     static int rows(List<Double> values, int ncols) {
-        return values.size() / ncols;
+        return Core.div(values.size(), ncols);
     }
 
     static Grid scaled(Grid grid) throws NoColumns {

@@ -51,7 +51,7 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
 
     static int ratio(String key, String count) {
         try {
-            return hostLookup(key) / nonzero(CountErrorsGlobal.parseCount(count));
+            return Core.div(hostLookup(key), nonzero(CountErrorsGlobal.parseCount(count)));
         } catch (RuntimeException caught) {
             if (!(caught instanceof Failure)) {
                 throw caught;

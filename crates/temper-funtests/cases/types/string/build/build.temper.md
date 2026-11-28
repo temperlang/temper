@@ -43,7 +43,7 @@ values, meaning no surrogates. Appending one that isn't throws an
 
     builder.appendCodePoint(0x110000) orelse console.log("High code blocked.");
     builder.appendCodePoint(0xD800) catch (e) {
-      console.log("Surrogate 0x${e.codePoint.toString(16)} blocked.");
+      console.log("Surrogate blocked: ${e.message}.");
     }
 
 And we shouldn't have changed content.
@@ -52,7 +52,7 @@ And we shouldn't have changed content.
 
 ```log
 High code blocked.
-Surrogate 0xd800 blocked.
+Surrogate blocked: invalid code point.
 Hi 🌏!!
 Hi 🌏!!
 ```

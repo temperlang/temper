@@ -59,8 +59,8 @@ handles as it does any other, and `catch` binds:
     let m = 1.0e20.toInt32() orelse -9;
     let n = 5000000000i64.toInt32() orelse -10;
     let points = [0x41, 0x110000];
-    let o = String.fromCodePoints(points) catch (e) { e.codePoint.toString(16) };
-    let q = appending(-1) catch (e) { e.codePoint.toString() };
+    let o = String.fromCodePoints(points) catch (e) { e.message };
+    let q = appending(-1) catch (e) { e.message };
     let builder = new MapBuilder<String, Int>();
     let r = builder["x"] orelse -11;
     let r2 = builder.remove("y").toString() catch (e) { e.message };
@@ -92,7 +92,7 @@ after `panicking`, and neither the fallback nor the line after logs:
 
 ```log
 -1 -2 -5 true ? no digits -9
--7 -8 -9 -10 110000 -1 -11 missing key (key: y) no date bad date bad json
+-7 -8 -9 -10 invalid code point invalid code point -11 missing key no date bad date bad json
 expected one JSON value
 panicking
 ```

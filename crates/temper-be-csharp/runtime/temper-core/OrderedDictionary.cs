@@ -60,7 +60,7 @@ namespace TemperLang.Core
         public static TValue Get<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
             TKey key
-        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey(key!);
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey();
 
         public static bool ContainsKey<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
@@ -138,7 +138,7 @@ namespace TemperLang.Core
         public static TValue Get<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,
             TKey key
-        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey(key!);
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey();
 
         public static bool ContainsKey<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,

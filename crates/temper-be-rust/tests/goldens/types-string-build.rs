@@ -24,10 +24,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 println!("High code blocked.");
             }
             if let Err(e) = temper_core::string::builder::append_code_point(&builder, 55296) {
-                println!(
-                    "Surrogate 0x{} blocked.",
-                    temper_core::int_to_string(e.code_point(), Some(16))
-                );
+                println!("Surrogate blocked: {}.", e.message());
             }
             println!("{}", temper_core::string::builder::to_string(&builder));
             temper_core::string::builder::clear(&builder);

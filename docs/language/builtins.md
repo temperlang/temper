@@ -291,8 +291,8 @@ A function that immediately panics, which is unrecoverable inside Temper.
 It might be recoverable in backend code.
 
 An `orelse panic()` keeps the error it replaces as the panic's cause, so
-the report says what the error said, as `caused by ParseError: parse
-error (input: x, reason: not an Int32)`.
+the report says what the error said, as `caused by ParseError: invalid
+Int32`.
 
 ### `throw`
 `throw x` fails with `x`, an [error](types.md#interface-error): a value

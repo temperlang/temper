@@ -61,7 +61,7 @@ void global_init_init() {
     auto Result3 = core::StringBuilder::appendCodepoint(builder, 55296);
     if (!Result3.has_value()) {
       std::shared_ptr<core::InvalidCodePoint> e = Result3.error();
-      core::Console::log(console, "Surrogate 0x" + core::Int::toString(e->codePoint, 16) + " blocked.");
+      core::Console::log(console, "Surrogate blocked: " + e->get_message() + ".");
     }
     core::Console::log(console, core::StringBuilder::toString(builder));
     core::StringBuilder::clear(builder);

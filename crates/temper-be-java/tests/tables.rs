@@ -96,7 +96,6 @@ fn runtime_helpers_are_the_runtimes() {
     for method in [
         "getConsole",
         "initSimpleLogging",
-        "keepStackTraces",
         "throwAssertionError",
         "waitUntilTasksComplete",
     ] {

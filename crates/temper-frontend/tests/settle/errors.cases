@@ -338,7 +338,7 @@ class NotFound(public key: String) extends AppError {}
 let m = new Map([new Pair("a", 1)]);
 let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
 let viaRoot(k: String): Int throws CoreError { m[k] }
-let own(k: String): Int throws MissingKey { throw new MissingKey(k) }
+let own(k: String): Int throws MissingKey { throw new MissingKey() }
 let which(k: String): String {
   do { lookup(k); m[k].toString() } catch (e) {
     when (e) { is MissingKey -> "missing"; is NotFound -> "not found ${e.key}"; else -> "other" }
@@ -370,7 +370,7 @@ viaRoot("y");
     (Fn
       (Let ^k:14 String)
       (Call throws Int MissingKey)
-      (Block (Fail (Call new MissingKey k:14)))))
+      (Block (Fail (Call new MissingKey)))))
   (Let
     ^which:6
     (Fn
@@ -416,9 +416,9 @@ viaRoot("y");
         (Block (Let ^e:19 (Call caught)) (Call . e:19 \message)))))
   (Call viaRoot:4 "y")
   #void)
-error 597..632: Cannot assign to NotFound? from MissingKey?
-log not found a true missing key (key: q)
-Failed with MissingKey: missing key (key: y), at test.temper:5:48
+error 596..631: Cannot assign to NotFound? from MissingKey?
+log not found a true missing key
+Failed with MissingKey: missing key, at test.temper:5:48
 
 === error types: non-generic, sealed interfaces, one root each
 // A root is a sealed interface that extends Error itself; a library may
@@ -891,7 +891,7 @@ console.log(show(new NotFound("new")));
   (Call (Call . console \log) (Call show:9 (Call new NotFound:1 "new")))
   #void)
 log lookup failed (name: port) <- not found (key: port)
-log lookup failed (name: x) <- parse error (input: x, reason: not an Int32)
+log lookup failed (name: x) <- invalid Int32
 log lookup failed (name: a) <- not found (key: x)
 log lookup failed (name: f) <- nothing
 log not found (key: k) <- nothing
@@ -959,7 +959,7 @@ parsed("x");
   (Call parsed:2 "x")
   #void)
 Failed with ParseFailed: parse failed (text: x), at test.temper:4:25
-caused by ParseError: parse error (input: x, reason: not an Int32), at test.temper:4:3
+caused by ParseError: invalid Int32, at test.temper:4:3
 
 === a panic passes catch
 sealed interface AppError extends Error {}

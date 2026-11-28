@@ -65,7 +65,7 @@ namespace temper {
                 const int64_t maxSafe = 9007199254740991LL;
                 const int64_t minSafe = -9007199254740991LL;
                 if (i < minSafe || i > maxSafe) {
-                    return parse_error(Str(std::to_string(i)), "not exact as Float64");
+                    return parse_error("not exact as Float64");
                 }
                 return static_cast<double>(i);
             }
@@ -78,7 +78,7 @@ namespace temper {
             inline Parsed<int32_t> toInt32(int64_t i) {
                 if (i > static_cast<int64_t>(std::numeric_limits<int32_t>::max())
                 || i < static_cast<int64_t>(std::numeric_limits<int32_t>::min())) {
-                    return parse_error(Str(std::to_string(i)), "out of Int32 range");
+                    return parse_error("out of Int32 range");
                 }
                 return static_cast<int32_t>(i);
             }

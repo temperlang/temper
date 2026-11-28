@@ -266,7 +266,7 @@ void global_init_init() {
       o = *Result8;
     } else {
       std::shared_ptr<core::InvalidCodePoint> e2 = Result8.error();
-      o = core::Int::toString(e2->codePoint, 16);
+      o = e2->get_message();
     }
     core::Str q;
     auto appendingResult = appending(-1);
@@ -274,7 +274,7 @@ void global_init_init() {
       q = *appendingResult;
     } else {
       std::shared_ptr<core::InvalidCodePoint> e3 = appendingResult.error();
-      q = std::to_string(e3->codePoint);
+      q = e3->get_message();
     }
     std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> builder = core::Map::make<core::Str, int32_t>();
     int32_t r;

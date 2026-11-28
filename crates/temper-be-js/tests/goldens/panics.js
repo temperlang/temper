@@ -288,7 +288,7 @@ try {
   o = stringFromCodePoints(/** @type {number[]} */ (points));
 } catch (e2) {
   if (!(e2 instanceof InvalidCodePoint)) throw e2;
-  o = e2.codePoint.toString(16);
+  o = /** @type {Error} */ (/** @type {unknown} */ (e2)).message;
 }
 /** @type {string} */
 let q;
@@ -296,7 +296,7 @@ try {
   q = appending(-1);
 } catch (e3) {
   if (!(e3 instanceof InvalidCodePoint)) throw e3;
-  q = e3.codePoint.toString();
+  q = /** @type {Error} */ (/** @type {unknown} */ (e3)).message;
 }
 /** @type {Map<string, number>} */
 const builder = new Map();

@@ -116,6 +116,8 @@ namespace TemperLang.Core
         /// </summary>
         public static Exception Panic(string message) => new Panic(message);
 
+        static Exception DivisionByZero() => new Panic("division by zero");
+
         /// <summary>
         /// A panic with <paramref name="cause"/> as its inner exception,
         /// as <c>orelse panic()</c> throws in place of the failure.
@@ -149,22 +151,22 @@ namespace TemperLang.Core
 
         /// <summary>
         /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
-        /// where C# would throw. A zero divisor throws C#'s
-        /// <c>DivideByZeroException</c>, a panic.
+        /// where C# would throw, and a zero divisor, Temper's panic rather
+        /// than C#'s <c>DivideByZeroException</c>.
         /// </summary>
         public static int Div(this int a, int b)
         {
-            return a == int.MinValue && b == -1 ? int.MinValue : a / b;
+            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? int.MinValue : a / b;
         }
 
         /// <summary>
         /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
-        /// where C# would throw. A zero divisor throws C#'s
-        /// <c>DivideByZeroException</c>, a panic.
+        /// where C# would throw, and a zero divisor, Temper's panic rather
+        /// than C#'s <c>DivideByZeroException</c>.
         /// </summary>
         public static long Div(this long a, long b)
         {
-            return a == long.MinValue && b == -1 ? long.MinValue : a / b;
+            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? long.MinValue : a / b;
         }
 
         public static int UShr(this int a, int b)
@@ -294,13 +296,13 @@ namespace TemperLang.Core
         /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static int Mod(this int a, int b)
         {
-            return a == int.MinValue && b == -1 ? 0 : a % b;
+            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? 0 : a % b;
         }
 
         /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static long Mod(this long a, long b)
         {
-            return a == long.MinValue && b == -1 ? 0L : a % b;
+            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? 0L : a % b;
         }
 
         public static void PureVirtual() => throw new NotSupportedException();
@@ -320,7 +322,7 @@ namespace TemperLang.Core
 #endif
             if (!found)
             {
-                throw new MissingKey(key!);
+                throw new MissingKey();
             }
 #if !NETCOREAPP2_0_OR_GREATER
             dictionary.Remove(key);
@@ -377,7 +379,7 @@ namespace TemperLang.Core
         {
             if (i64 < int.MinValue || i64 > int.MaxValue)
             {
-                throw new ParseError(i64.ToString(System.Globalization.CultureInfo.InvariantCulture), "out of Int32 range");
+                throw new ParseError("out of Int32 range");
             }
             return (int)i64;
         }
@@ -389,14 +391,14 @@ namespace TemperLang.Core
             long? i64 = ParseInt64(text, radix);
             if (i64 is not long n || n < int.MinValue || n > int.MaxValue)
             {
-                throw new ParseError(text, "not an Int32");
+                throw new ParseError("invalid Int32");
             }
             return (int)n;
         }
 
         /// <summary>The long the text spells in the radix, or a ParseError.</summary>
         public static long ToInt64(this string text, int radix = 10) =>
-            ParseInt64(text, radix) ?? throw new ParseError(text, "not an Int64");
+            ParseInt64(text, radix) ?? throw new ParseError("invalid Int64");
 
         /// <summary>The long the text spells in the radix, or null.</summary>
         private static long? ParseInt64(string text, int radix)

@@ -7,7 +7,6 @@ public final class NamedArgsMain {
 
     public static void main(String[] args) throws ClassNotFoundException {
         Core.initSimpleLogging();
-        Core.keepStackTraces();
         Core.beginTopLevel();
         try {
             Class.forName("named_args.NamedArgsGlobal");

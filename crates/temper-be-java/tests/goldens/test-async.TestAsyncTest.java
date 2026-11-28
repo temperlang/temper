@@ -15,10 +15,6 @@ import temper.core.Nullable;
 import temper.std.testing.Test;
 
 public final class TestAsyncTest {
-    static {
-        Core.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void failsInAnAsyncBlock() {
         Test test = new Test();

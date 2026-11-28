@@ -156,7 +156,7 @@ public static class ReadGlobal
         }
         catch (InvalidCodePoint e)
         {
-            t4 = Core.ConvertToString(e.CodePoint, 16);
+            t4 = e.Message;
         }
         console.Log(t4);
         string t5;
@@ -186,7 +186,7 @@ public static class ReadGlobal
         }
         catch (ParseError e4)
         {
-            t7 = e4.Reason;
+            t7 = e4.Message;
         }
         console.Log(t7);
         long t8;
@@ -219,7 +219,7 @@ public static class ReadGlobal
         }
         catch (ParseError e5)
         {
-            t9 = e5.Reason;
+            t9 = e5.Message;
         }
         console.Log(t9);
         long t10;
