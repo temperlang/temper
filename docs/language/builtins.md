@@ -1747,6 +1747,7 @@ In some syntactically similar languages, you can skip the brackets (`{`...`}`) a
 `if` and `else` bodies.
 You can't do that in Temper; always put `{`...`}` around the bodies.
 
+<!-- fmt: off -->
 ```temper
 if (true) console.log("Runs"); else console.log("Does not run");
 // ❌ Expected a TopLevel here!, Expected function type, but got Function!

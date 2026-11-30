@@ -212,8 +212,8 @@ files it checked, and exits with 1 if any need formatting, for CI.
 
 It has no style options and no line width: it sets spacing,
 indentation, and blank lines, keeps line breaks as written except in
-bracketed lists (laid out by their trailing commas and line breaks),
-and never changes strings or prose, or comments' text beyond trailing
+bracketed lists (laid out by their trailing commas and line breaks)
+and blocks over several lines (one statement per line), and never changes strings or prose, or comments' text beyond trailing
 space and their lines' indentation.
 [Formatting rules](fmt.md) has each rule, with examples.
 

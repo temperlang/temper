@@ -688,3 +688,287 @@ let x = (first +
     second) * 2;
 let y = list[first +
   second];
+
+=== in a block written over several lines, each statement starts its own line
+let f(): Void {
+  a(); b();
+  c(); d(); e();
+  if (ok) {
+    g(); h() // after
+  }
+  let x = 1; /* x */ let y = 2;
+  k(); // a comment stays after its statement
+}
+let u = 1; let v = 2;
+--- formatted
+let f(): Void {
+  a();
+  b();
+  c();
+  d();
+  e();
+  if (ok) {
+    g();
+    h() // after
+  }
+  let x = 1;
+  /* x */ let y = 2;
+  k(); // a comment stays after its statement
+}
+let u = 1;
+let v = 2;
+
+=== one-line blocks stay on one line, inside multi-line ones too
+if (ok) { go() }
+let g = { x => x + 1 };
+let h(): Void { a(); b() }
+let k(): Void {
+  if (ok) { a(); b(); }
+}
+--- formatted
+if (ok) { go() }
+let g = { x => x + 1 };
+let h(): Void { a(); b() }
+let k(): Void {
+  if (ok) { a(); b(); }
+}
+
+=== a `for` header's `;`s, `;;` included, aren't statements' ends
+let f(): Void {
+  for (var i = 0; i < 3; ++i) { g(i) }
+  for (var i = 0;; ++i) { if (i > 2) { break } }
+  for (;;) {
+    break;
+  }
+}
+--- formatted
+let f(): Void {
+  for (var i = 0; i < 3; ++i) { g(i) }
+  for (var i = 0;; ++i) { if (i > 2) { break } }
+  for (;;) {
+    break;
+  }
+}
+
+=== a lambda's header stays on its `{` line, and its body starts on a line of its own
+let f(): Void {
+  run { x => a(); b()
+    c()
+  }
+  run { (x: Int): Void => a()
+  }
+  run { x =>
+    a() }
+}
+--- formatted
+let f(): Void {
+  run { x =>
+    a();
+    b()
+    c()
+  }
+  run { (x: Int): Void =>
+    a()
+  }
+  run { x =>
+    a()
+  }
+}
+
+=== a block over several lines puts its contents on lines of their own
+let f(): Void {
+  a(); b(); }
+let g(): Void { a();
+  b() }
+let h(): Void { a()
+}
+let k(): Void {
+  a() }
+do { a();
+  b(); }
+--- formatted
+let f(): Void {
+  a();
+  b();
+}
+let g(): Void {
+  a();
+  b()
+}
+let h(): Void {
+  a()
+}
+let k(): Void {
+  a()
+}
+do {
+  a();
+  b();
+}
+
+=== a block's only statement, starting on the `{` line and ending on the `}` line, hugs its braces
+let f(s: String): StringIndexOption { do {
+  s.next(0)
+} orelse panic() }
+let g(): Void { run { x =>
+  x
+}; }
+run { x => list.map { y =>
+  y + x
+} }
+--- formatted
+let f(s: String): StringIndexOption { do {
+  s.next(0)
+} orelse panic() }
+let g(): Void { run { x =>
+  x
+}; }
+run { x => list.map { y =>
+  y + x
+} }
+
+=== blocks nest, each laid out by its own lines
+let f(): Void { if (ok) { a(); b() }
+  if (ok) { c();
+    d() } }
+let g(): Void { if (ok) {
+  c()
+} }
+--- formatted
+let f(): Void {
+  if (ok) { a(); b() }
+  if (ok) {
+    c();
+    d()
+  }
+}
+let g(): Void { if (ok) {
+  c()
+} }
+
+=== a line comment after `{` stays there; a block comment moves with its statement
+let f(): Void { // starts
+  a(); b()
+}
+let g(): Void { /* starts */ a()
+  b() /* ends */ }
+--- formatted
+let f(): Void { // starts
+  a();
+  b()
+}
+let g(): Void {
+  /* starts */ a()
+  b() /* ends */
+}
+
+=== `} else {` chains and blocks hugged by their call keep their shape
+if (a) { b()
+} else { c() }
+if (a) {
+  b()
+} else if (c) { d() } else {
+  e()
+}
+foo(fn {
+  a(); b()
+})
+--- formatted
+if (a) {
+  b()
+} else { c() }
+if (a) {
+  b()
+} else if (c) { d() } else {
+  e()
+}
+foo(fn {
+  a();
+  b()
+})
+
+=== object literals follow the list rule, not the block rule
+let o = { a: 1,
+  b: 2 };
+--- formatted
+let o = { a: 1, b: 2 };
+
+=== a `<` after a `;` stays on its line, as space before it decides whether it's a bracket
+let f(): Void {
+  a; <A | B>(c)
+  d()
+}
+--- formatted
+let f(): Void {
+  a; <A | B > (c)
+  d()
+}
+
+=== statements on one line stay in a fmt: off region
+let f(): Void {
+  // fmt: off
+  a(); b();
+  // fmt: on
+  c(); d();
+}
+let g(): Void {
+  // fmt: off
+  a(); b(); }
+--- formatted
+let f(): Void {
+  // fmt: off
+  a(); b();
+  // fmt: on
+  c();
+  d();
+}
+let g(): Void {
+  // fmt: off
+  a(); b(); }
+
+=== statements in a code block start their own lines (markdown)
+Prose; more prose.
+
+```temper
+let f(): Void { a();
+  b(); }
+let x = 1; let y = 2;
+```
+
+```temper
+let z = 1; let w = 2;
+```
+
+    let p = 1; let q = 2;
+    let r = 3;
+
+--- formatted
+Prose; more prose.
+
+```temper
+let f(): Void {
+  a();
+  b();
+}
+let x = 1;
+let y = 2;
+```
+
+```temper
+let z = 1; let w = 2;
+```
+
+    let p = 1;
+    let q = 2;
+    let r = 3;
+
+=== a block that a list's trailing comma takes over several lines splits its statements
+let f(): Void { g(a, b,); h() }
+--- formatted
+let f(): Void {
+  g(
+    a,
+    b,
+  );
+  h()
+}

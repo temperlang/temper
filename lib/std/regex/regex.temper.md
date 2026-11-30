@@ -177,18 +177,22 @@ export let End: Special = doPure { (): Special => class End extends Special {}; 
 //   class GraphemeCluster extends Special {}; new GraphemeCluster()
 // };
 export let WordBoundary: Special = doPure { (): Special =>
-  class WordBoundary extends Special {}; new WordBoundary()
+  class WordBoundary extends Special {};
+  new WordBoundary()
 };
 
 export sealed interface SpecialSet extends CodePart & Special {}
 export let Digit: SpecialSet = doPure { (): SpecialSet =>
-  class Digit extends SpecialSet {}; new Digit()
+  class Digit extends SpecialSet {};
+  new Digit()
 };
 export let Space: SpecialSet = doPure { (): SpecialSet =>
-  class Space extends SpecialSet {}; new Space()
+  class Space extends SpecialSet {};
+  new Space()
 };
 export let Word: SpecialSet = doPure { (): SpecialSet =>
-  class Word extends SpecialSet {}; new Word()
+  class Word extends SpecialSet {};
+  new Word()
 };
 ```
 

@@ -222,7 +222,8 @@ pub fn command(name: &str) -> Option<String> {
              \n\
              It sets spacing, indentation, and blank lines, and keeps line breaks\n\
              as written except in bracketed lists, which its trailing commas and\n\
-             line breaks lay out. Strings never change, and comments' text only\n\
+             line breaks lay out, and blocks over several lines, which get one\n\
+             statement per line. Strings never change, and comments' text only\n\
              loses trailing space and moves with its lines (a doc comment's `*`\n\
              gutter lines up). Code that doesn't parse, has a carriage return\n\
              without a line feed, or that formatting would change the meaning of,\n\

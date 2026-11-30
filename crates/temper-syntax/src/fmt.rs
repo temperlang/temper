@@ -1,14 +1,16 @@
 //! `temper fmt`: lays out Temper source in one canonical way.
 //!
 //! The formatter keeps every token as written, and every line break outside
-//! bracketed lists, and rewrites only the space between tokens: each
-//! line's indentation, the space between tokens on a line, trailing space
-//! and blank lines. Line breaks matter in Temper (a `}` ending a line or a
-//! `{` starting one can end a statement), and keeping them makes the
-//! result predictable. Inside a list's brackets, after its commas, a line
-//! break can't end a statement, so lists are laid out as their author's
-//! line breaks and trailing commas ask (notes/fmt.md). There's no line
-//! width.
+//! bracketed lists and blocks, and rewrites only the space between
+//! tokens: each line's indentation, the space between tokens on a line,
+//! trailing space and blank lines. Line breaks matter in Temper (a `}`
+//! ending a line or a `{` starting one can end a statement), and keeping
+//! them makes the result predictable. Inside a list's brackets, after its
+//! commas, a line break can't end a statement, so lists are laid out as
+//! their author's line breaks and trailing commas ask (notes/fmt.md); nor
+//! can one after a block's `{`, before its `}` or after a `;`, so a block
+//! over several lines puts its statements on lines of their own. There's
+//! no line width.
 //!
 //! The rules are the style the compiler's libraries and Temper's own
 //! libraries already use, measured by `compat/fmt_census.py`:
@@ -62,6 +64,14 @@
 //!   with a comment between items, an item that must end its line (a
 //!   multi-quoted string), a line break before a comma, only literals (a
 //!   data table), or in a string keeps its line breaks as written.
+//! - **Blocks** (`{ }` holding statements, and a function literal's body
+//!   after its `=>` header) are on one line, or put each statement on a
+//!   line of its own and their contents on lines between their braces':
+//!   a break after the `{` (or `=>`), after a `;` with the next statement
+//!   on its line, and before the `}`. A block's only statement may hug
+//!   its braces, starting on the `{` line and ending on the `}` line. A
+//!   file's or code block's top level over several lines puts each
+//!   statement on a line of its own too.
 //!
 //! Multi-line block comments and the lines of multi-quoted strings move
 //! with the line they start on (a comment only if none of its lines would
@@ -818,6 +828,9 @@ struct Formatter<'a> {
     layouts: Vec<Layout>,
     /// For the gap before each token, the list that may break there.
     places: Vec<Option<(usize, Place)>>,
+    /// For the gap before each token, whether a statement starting there
+    /// must start its line, planned by `plan`.
+    splits: Vec<bool>,
     /// For each token, whether it's in a `// fmt: off` region, where it and
     /// the space before it stay as written, and whether it ends one.
     kept: Vec<bool>,
@@ -896,6 +909,7 @@ impl<'a> Formatter<'a> {
             lists: Vec::new(),
             layouts: Vec::new(),
             places: Vec::new(),
+            splits: Vec::new(),
             kept: Vec::new(),
             region_ends: Vec::new(),
             line_starts,
@@ -905,9 +919,7 @@ impl<'a> Formatter<'a> {
         (formatter.kept, formatter.region_ends) = formatter.off_regions();
         (formatter.headers, formatter.bodies) = headers(parsed, &formatter.tokens);
         formatter.header_lines = formatter.headers.values().map(|&h| (h, None)).collect();
-        if options.lists {
-            formatter.plan(parsed, &in_string);
-        }
+        formatter.plan(parsed, &in_string);
         formatter
     }
 
@@ -954,7 +966,8 @@ impl<'a> Formatter<'a> {
     }
 
     /// Finds the lists and decides their layouts, inner lists first, so
-    /// an outer list sees its items' line breaks as formatted.
+    /// an outer list sees its items' line breaks as formatted; then the
+    /// blocks' line breaks ([`Self::block_breaks`]).
     fn plan(&mut self, parsed: &Parsed, in_string: &[bool]) {
         let n = self.tokens.len();
         let index: HashMap<u32, usize> = (self.tokens.iter().enumerate())
@@ -1020,7 +1033,8 @@ impl<'a> Formatter<'a> {
             // them are the list's.
             let ends = list.commas.iter().copied().chain([list.close]);
             let starts = [list.open].into_iter().chain(list.commas.iter().copied());
-            let kept = (self.options.keep_data && list.data)
+            let kept = !self.options.lists
+                || (self.options.keep_data && list.data)
                 || in_string[list.open]
                 || prose_before[list.close + 1] > prose_before[list.open + 1]
                 || kept_before[list.close + 1] > kept_before[list.open]
@@ -1045,11 +1059,146 @@ impl<'a> Formatter<'a> {
                 }
             }
         }
+        self.splits = self.block_breaks(parsed, &index, &breaks, in_string);
     }
 
-    /// Whether a list's layout breaks the gap before the current token
-    /// or joins it, or leaves it as written (`None`).
+    /// For the gap before each token, whether the block rule breaks the
+    /// line there: a block (`{ }` holding statements, and a function
+    /// literal's body after its `=>` header) over several lines puts each
+    /// statement on a line of its own, breaking after a `;` with the next
+    /// statement on its line, and its contents on lines of their own,
+    /// breaking after the `{` (or `=>`) and before the `}`; but its only
+    /// statement, if it starts on the `{` line and ends on the `}` line,
+    /// hugs its braces. A file's or code block's top level over several
+    /// lines puts each statement on a line of its own too. Lines are as
+    /// formatted: `breaks` for the gaps, a multi-line token counting too.
+    /// These breaks never make a block span lines, or change whether a
+    /// statement hugs, so formatting again breaks the same gaps.
+    fn block_breaks(
+        &self,
+        parsed: &Parsed,
+        index: &HashMap<u32, usize>,
+        breaks: &[bool],
+        in_string: &[bool],
+    ) -> Vec<bool> {
+        use Operator::*;
+        let (n, tree) = (self.tokens.len(), parsed.tree());
+        // How many line breaks come before each token, from the first.
+        let mut lines = vec![0; n + 1];
+        for j in 1..n {
+            let multi_line = self.text(self.tokens[j - 1]).contains('\n');
+            lines[j] = lines[j - 1] + usize::from(breaks[j] || multi_line);
+        }
+        let at = |id: NodeId| {
+            let token = parsed.token(id).filter(|t| !t.synthetic)?;
+            Some((index.get(&token.start).copied()?, parsed.token_text(token)))
+        };
+        // How many statements the items hold (each a statement, or a `;`
+        // list of them), and the gaps after `;`s with the next statement
+        // on their line.
+        let statements = |items: &[NodeId]| {
+            let (mut count, mut gaps, mut semi) = (0, Vec::new(), None);
+            for &item in items {
+                let parts = match tree.kind(item) {
+                    NodeKind::Op(Semi) => tree.children(item),
+                    _ => std::slice::from_ref(&item),
+                };
+                for &part in parts {
+                    if tree.kind(part) != NodeKind::Token {
+                        count += 1;
+                        gaps.extend(
+                            semi.take()
+                                .filter(|&s: &usize| lines[self.next_code[s + 1]] == lines[s])
+                                .map(|s| s + 1),
+                        );
+                    } else if let Some((s, ";")) = at(part) {
+                        semi = Some(s);
+                    }
+                }
+            }
+            (count, gaps)
+        };
+        let mut splits = vec![false; n + 1];
+        for id in nodes(parsed) {
+            let kind = tree.kind(id);
+            let children = tree.children(id);
+            if !matches!(kind, NodeKind::Op(Curly | CurlyGroup | EscCurly)) {
+                continue;
+            }
+            let opens = |&c: &NodeId| matches!(at(c), Some((_, "{" | "\\{")));
+            let Some(o) = children.iter().position(opens) else {
+                continue;
+            };
+            let (Some((open, _)), Some((close, "}"))) =
+                (at(children[o]), children.last().and_then(|&c| at(c)))
+            else {
+                continue;
+            };
+            let items = &children[o + 1..children.len() - 1];
+            // An object literal's items are a list's.
+            let object = kind != NodeKind::Op(Curly)
+                && matches!(items, [c] if matches!(tree.kind(*c), NodeKind::Op(Comma | LowColon)));
+            if object || in_string[open] || lines[close] == lines[open] {
+                continue;
+            }
+            // A function literal's statements follow its header's `=>`
+            // (or a block's signature's `;;`).
+            let (mut header, mut body) = (open, items.to_vec());
+            let head = (items.first())
+                .filter(|&&c| matches!(tree.kind(c), NodeKind::Op(Arrow | SemiSemi)));
+            if let Some(&head) = head {
+                let parts = tree.children(head);
+                let ends = |&c: &NodeId| matches!(at(c), Some((_, "=>" | ";;")));
+                if let Some(a) = parts.iter().position(ends) {
+                    header = at(parts[a]).map_or(open, |(i, _)| i);
+                    body = parts[a + 1..].iter().chain(&items[1..]).copied().collect();
+                }
+            }
+            let (count, gaps) = statements(&body);
+            let first = self.next_code[header + 1];
+            let hug =
+                count == 1 && lines[first] == lines[header] && lines[close] == lines[close - 1];
+            if hug {
+                continue;
+            }
+            splits[header + 1] |= first < close && lines[first] == lines[header];
+            // Unless a `// fmt: off` region ends at the `}`.
+            splits[close] |= lines[close] == lines[close - 1] && !self.kept[close - 1];
+            for gap in gaps {
+                splits[gap] = true;
+            }
+        }
+        // The top level, in each code block over several lines.
+        let root = parsed.root();
+        let items = match tree.kind(root) {
+            NodeKind::Op(Root) => tree.children(root),
+            _ => std::slice::from_ref(&root),
+        };
+        let range = |i: usize| self.range_of(self.tokens[i].start).map(|r| r.start);
+        let mut extents: HashMap<Option<u32>, (usize, usize)> = HashMap::new();
+        for i in 0..n {
+            extents.entry(range(i)).or_insert((i, i)).1 = i;
+        }
+        for gap in statements(items).1 {
+            let (first, last) = extents[&range(gap)];
+            splits[gap] |= lines[last] > lines[first];
+        }
+        // But not after prose (in markdown, a list item's marker too), nor
+        // before a token that stays put.
+        for (split, pair) in splits[1..].iter_mut().zip(self.tokens.windows(2)) {
+            let prose = pair[0].kind == TokenKind::Comment && !starts_comment(self.text(pair[0]));
+            *split = *split && !prose && !self.stays_put(pair[1]);
+        }
+        splits
+    }
+
+    /// Whether a block or a list's layout breaks the gap before the
+    /// current token, or a list's joins it, or leaves it as written
+    /// (`None`).
     fn wanted_break(&self) -> Option<bool> {
+        if self.splits[self.index] {
+            return Some(true);
+        }
         let (id, place) = self.places.get(self.index).copied().flatten()?;
         match self.layouts[id] {
             Layout::Kept => None,
@@ -1329,6 +1478,15 @@ impl<'a> Formatter<'a> {
         (!stays).then_some(formatted)
     }
 
+    /// Whether a token can't move to or from a line's start: `<`, as space
+    /// before it decides whether it may be a bracket, or one starting
+    /// like a fence in markdown, which could close its block.
+    fn stays_put(&self, token: Token) -> bool {
+        let rest = &self.source[token.start as usize..];
+        self.text(token) == "<"
+            || (!self.standalone && (rest.starts_with("```") || rest.starts_with("~~~")))
+    }
+
     /// Whether a line starting with `first`, indented `actual` past its
     /// margin as written and `formatted` by the rules, stays as
     /// written: in a `// fmt: off` region; left of its margin (markdown,
@@ -1350,14 +1508,12 @@ impl<'a> Formatter<'a> {
     ) -> bool {
         let indent = &self.source[self.line_starts[self.index] as usize..first.start as usize];
         let text = self.text(first);
-        let rest = &self.source[first.start as usize..];
         let string_line = matches!(first.kind, TokenKind::Margin | TokenKind::QuotedString);
         let margin = self.range_of(first.start).map_or(0, |r| r.margin);
         self.kept[self.index]
             || actual < 0
             || ((!self.standalone || string_line) && indent.contains('\t'))
-            || (!self.standalone && (rest.starts_with("```") || rest.starts_with("~~~")))
-            || text == "<"
+            || self.stays_put(first)
             || below.is_some_and(|b| formatted >= b)
             || (first.kind == TokenKind::Comment
                 && text.contains('\n')

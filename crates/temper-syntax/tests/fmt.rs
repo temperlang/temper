@@ -275,8 +275,14 @@ fn formatting_time_grows_linearly() {
     let make = |what: &str, n: usize| match what {
         "a list on one line" => format!("let x = f({});\n", items(n, |i| format!("a{i}"), ", ")),
         "statements on one line" => items(n, |i| format!("let x{i} = {i};"), "") + "\n",
+        // Each to start a line of its own, in a block over several lines.
+        "statements to split" => format!("let x = 0;\n{}\n", items(n, |i| format!("f({i});"), "")),
         "nested parentheses" => format!("let x = {}1{};\n", "(".repeat(n), ")".repeat(n)),
         "nested blocks" => format!("{}{}\n", "if (a) {".repeat(n), "}".repeat(n)),
+        // Each with its contents to put on lines of their own.
+        "blocks to split" => "if (a) { b(); c()\n}\n".repeat(n),
+        // Each one's only statement hugging its braces.
+        "nested hugging blocks" => format!("{}a()\n{}\n", "run { x => ".repeat(n), "} ".repeat(n)),
         // Headers in headers: each function literal a default value in
         // the parameters of the one around it.
         "nested headers" => format!(
@@ -289,8 +295,11 @@ fn formatting_time_grows_linearly() {
     let inputs = [
         "a list on one line",
         "statements on one line",
+        "statements to split",
         "nested parentheses",
         "nested blocks",
+        "blocks to split",
+        "nested hugging blocks",
         "nested headers",
         "comment lines",
     ];

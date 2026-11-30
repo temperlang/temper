@@ -273,6 +273,34 @@ Some places keep a list's line breaks as written:
 break inside a list's brackets, after its commas, can't end a
 statement, so moving it never changes meaning; elsewhere it could.
 
+**Blocks: one line, or one statement per line** (Tom, 2026-11-28),
+the block counterpart of the lists rule: brackets hold lists (laid out
+by the author's two signals) or blocks (`{ }` holding statements, and a
+function literal's body after its `=>` header, or a block signature's
+`;;`). A block over several lines puts each statement on a line of its
+own and its contents on lines between its braces': a break after the
+`{` (or `=>`, the header staying on the `{` line), after a `;` with
+the next statement on its line, and before the `}`; but its only
+statement, starting on the `{` line and ending on the `}` line, hugs
+its braces, as a list's lone item over several lines does its brackets
+(std json's `{ do {` ... `} orelse panic() }`). It's a failsafe against
+a statement hidden at the end of another's line, and safe: a break
+after a `;`, after a block's `{` or before its `}` can't end a
+statement. `block_breaks` works from the parse tree after list layout,
+so lines are as formatted (a list made tall by its trailing comma
+makes its block span lines); its breaks never make a block span lines
+or change whether a statement hugs, so formatting again changes
+nothing. A comment after the `{` stays if the first statement starts
+the next line; one before a statement moves with it. One-line blocks,
+object literals (lists), `for` headers' `;`s, `} else {` chains,
+`fmt: off` regions and statements juxtaposed without a `;` stay as
+written. The top level of a file or code block over several lines
+puts each statement on a line of its own too. A census found nothing
+else in the repository or the Temper libraries to change but four lines in std's regex (`class X extends
+Special {}; new X()`); 225 lambdas already put only their header on
+the `{` line; one docs example of wrong syntax keeps its line with
+`<!-- fmt: off -->`.
+
 ### Why no width
 
 Black, Prettier and rustfmt pick line breaks to fit a width, which
@@ -581,6 +609,8 @@ breaks and trailing commas, items over several lines in any position
 following the same rules (recursively), and comments between items,
 items that must end their line, and data lists kept; `for` headers and
 aligned docs examples by the normal rules;
+blocks over several lines with one statement per line and contents
+between their braces' lines (a lone statement may hug);
 continuation lines indented two spaces, four in any header and in
 `( )` whose contents start on the `(` line, lines starting with `;` or
 `,` lined up with their statement,

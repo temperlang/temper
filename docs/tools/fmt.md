@@ -2,7 +2,7 @@
 
 `temper fmt` ([command line](cli.md#fmt)) lays out Temper code in one
 standard style. It has no options and no line width: it sets the
-spaces, and keeps your line breaks, except in lists.
+spaces, and keeps your line breaks, except in lists and blocks.
 
 ## Spacing
 
@@ -190,9 +190,45 @@ foo(fn {
 A list with a comment between items, only literals (a table of data), or
 a multi-quoted string as an item keeps its line breaks.
 
+## Blocks
+
+Brackets hold lists or blocks. A list is laid out by your two signals
+above, a line break after its open bracket and a trailing comma. A
+block, `{ }` holding statements, is either on one line or puts each
+statement on a line of its own, and its contents on lines between its
+braces', a failsafe against a statement hidden at the end of another's
+line: `fmt` breaks the line after the `{` (after a function literal's
+`=>`, its header staying on the `{` line), after a `;` with the next
+statement on its line, and before the `}`. As a list's lone item may
+span lines between its brackets, a block's only statement may hug its
+braces, starting on the `{` line and ending on the `}` line. Object
+literals are lists, the `;`s in a `for` header don't end statements,
+and the top level of a file or code block over several lines puts each
+statement on a line of its own too.
+
+```temper inert
+let f(): Void { a();
+  b(); }               // before
+let f(): Void {
+  a();
+  b();
+}                      // after
+
+run { x => a(); b()
+}                      // before
+run { x =>
+  a();
+  b()
+}                      // after
+
+let g(): Int { do {
+  a()
+} orelse 0 }           // stays: its only statement hugs
+```
+
 ## What it never changes
 
-- Line breaks outside lists.
+- Line breaks, but in lists and blocks.
 - Comments' text, apart from trailing spaces. A comment on its own line
   indents like the code around it, its lines moving together, unless
   that would take one left of the margin, or one of its lines is
