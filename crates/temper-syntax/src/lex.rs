@@ -685,8 +685,13 @@ impl Lexer {
                 }
             }
             CharKind::Semi => {
+                // `;;;` (before module metadata) or a lone `;`.
                 self.kind = Some(TokenKind::Punctuation);
-                self.run_end(CharKind::Semi);
+                self.end += if self.text[self.end..].starts_with(";;;") {
+                    3
+                } else {
+                    1
+                };
             }
             CharKind::Quote => self.open_quote(c as u8),
         }

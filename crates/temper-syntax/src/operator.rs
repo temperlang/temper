@@ -130,7 +130,6 @@ use OpType::{Infix, Nullary, Postfix, Prefix, Separator};
 operators! {
     Root = op(i32::MIN, "", Prefix).arity(0, MANY),
     SemiSemiSemi = op(-6, ";;;", Separator).right(),
-    SemiSemi = op(-5, ";;", Separator).right(),
     Arrow = op(-5, "=>", Separator).right(),
     Semi = op(-4, ";", Separator).right(),
     // Only for markers like `mixin("name"):` between statements.

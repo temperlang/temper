@@ -982,6 +982,28 @@ to report those inputs as expected.
   `MissingOperator` error ("Missing operators", above). `deviations.py`
   excuses inputs whose output shows one where Kotlin's has an error, as
   `missing-operator`.
+- **`;;` is two `;` tokens** (decided by Tom 2026-11-28). Kotlin lexes a
+  run of `;` as one token, kept for the `;;` block lambda separator that
+  Temper 0.6.0 replaced with `=>`; `for (init;; incr)` was a grammar
+  alternative only because of it. We lex `;;;` (before module metadata)
+  and otherwise single `;`, so `;;;;` is `;;;` then `;`. `deviations.py`
+  excuses inputs whose first difference is at two or four or more `;` in
+  a row, as `semi-semi`.
+- **Statements side by side need a `;`** (decided by Tom 2026-11-30):
+  `f()` then `g()` on the next line, or on one line, is a
+  `MissingSemicolon` error, "Expected `;` between statements", where
+  Kotlin's grammar makes the `;` optional (`TopLevelsInSemi`). A `}`
+  that ends a statement still needs none, whether or not the token
+  adapter inserted one, and the prose between `.temper.md` code blocks
+  doesn't end a statement. Each statement still parses, and a statement
+  next to one that doesn't parse, or after a bracket that recovery
+  inserted, gets no second error. A block lambda's
+  body without a `;` (`{ x => a()` then `b() }`) parses as statements
+  too, so it gets the same error, not "Expected a TopLevel here".
+  `deviations.py` excuses inputs whose output shows one, as
+  `missing-semicolon`. Our funtests differ from Kotlin's copies by the
+  `;`s this added (in `limits`, `defaulting`, `sorting`, and seven
+  more), which Kotlin accepts too, as it does those in `lib/std`.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

@@ -14,6 +14,8 @@ REASONS = {
     "join-spans": "spans of what rewriting a call join makes cover what it wraps",
     "brackets": "brackets that don't balance are recovered from locally",
     "missing-operator": "operands side by side with no operator keep their statement",
+    "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
+    "missing-semicolon": "statements side by side need a `;`, except after a block's `}`",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -30,6 +32,16 @@ def missing_operator(kotlin: list[str], rust: list[str]) -> bool:
     return any(MISSING_OPERATOR.match(line) for line in rust) and any(
         line.startswith("E\t") for line in kotlin
     )
+
+
+# What our grammar step output shows for statements with no `;` between.
+MISSING_SEMICOLON = re.compile(r"E\t\w+\tMissingSemicolon")
+
+
+def missing_semicolon(rust: list[str]) -> bool:
+    """Whether our output reports statements with no `;` between them,
+    which Kotlin accepts."""
+    return any(MISSING_SEMICOLON.match(line) for line in rust)
 
 
 def recovered(rust: list[str]) -> bool:
@@ -50,6 +62,11 @@ KNOWN = {
     "kotlin-token-adapter-tests.cases: stringTemplateWithEmbeddedStatementFragments": ("multi-quoted", "parse"),
     "kotlin-token-adapter-tests.cases: stringsOnStringTemplateLine": "multi-quoted",
     "multi-quoted.cases: *": "multi-quoted",
+    "kotlin-lexer-tests.cases: multiSemis": "semi-semi",
+    "kotlin-parse-tests.cases: colonsAroundFor": "semi-semi",
+    "edge-cases.cases: semicolon runs": "semi-semi",
+    "edge-cases.cases: two semicolons side by side": "semi-semi",
+    "metadata.cases: two semicolons before metadata": "semi-semi",
 }
 
 
@@ -89,6 +106,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "brackets"
     if missing_operator(kotlin, rust):
         return "missing-operator"
+    if missing_semicolon(rust):
+        return "missing-semicolon"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):
@@ -107,6 +126,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "quoted-code"
     if overlaps(multi_quoted_regions(text)):
         return "multi-quoted"
+    if overlaps(semi_semi_regions(text)):
+        return "semi-semi"
     return None
 
 
@@ -192,6 +213,13 @@ def multi_quoted_regions(text: str) -> list[tuple[int, int]]:
             end += len(rest) - len(rest.lstrip())
         regions.append((start, end))
     return regions
+
+
+def semi_semi_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges of runs of `;` that Kotlin lexes as one token and we
+    don't: all but runs of one or three."""
+    data = text.encode("utf-8")
+    return [(m.start(), m.end()) for m in re.finditer(rb";+", data) if len(m.group()) not in (1, 3)]
 
 
 def without_comments(lines: list[str]) -> list[str]:

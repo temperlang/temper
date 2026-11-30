@@ -223,6 +223,23 @@ for (;;) {}
   (Call for (Call %of (Decl ^x) xs) (Fun (Block)))
   (Call for (Fun (Block))))
 
+=== two semicolons side by side
+a;; b;
+for (var i = 0;; ++i) {}
+for (;;) {}
+--- ast
+(Block
+  a
+  b
+  (Call
+    for
+    \__flowInit
+    (Call @ var (Decl ^i \init 0))
+    \incr
+    (Call #desugarOperation ++ i)
+    (Fun (Block)))
+  (Call for (Fun (Block))))
+
 === block lambdas
 f { (x: Int): Int => x + 1 }
 g { (x) extends H => x }
@@ -482,11 +499,13 @@ f(,); (a, b); [a; b]; let = 1; x += (y * ) + 3; @; let @ x;
   (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
   (Error)
   let
+  (Error)
   (Call #desugarOperation @ x)
   #void)
 error 7..11: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 error 37..40: Expected a Expression here
 error 48..49: Expected a TopLevel here
+error 55..56: Expected `;` between statements
 
 === tuple syntax is reserved
 (a, b)
@@ -564,3 +583,277 @@ or(a< 2, a > 0); f(let x y);
 (Block (Error) (Call f (Error)) #void)
 error 0..15: Expected a TopLevel here
 error 19..26: Expected a Argument here
+
+=== missing semicolon between calls on two lines
+f()
+g()
+--- ast
+(Block (Call f) (Error) (Call g))
+error 4..5: Expected `;` between statements
+
+=== missing semicolon between calls on one line
+f() g();
+--- ast
+(Block (Call f) (Error) (Call g) #void)
+error 4..5: Expected `;` between statements
+
+=== missing semicolon before let, var, if, and for
+a()
+let x = 1;
+b()
+var y = 2;
+c()
+if (y) {}
+d()
+for (;;) {}
+--- ast
+(Block
+  (Call a)
+  (Error)
+  (Decl ^x \init 1)
+  (Call b)
+  (Error)
+  (Call @ var (Decl ^y \init 2))
+  (Call c)
+  (Error)
+  (Call if y (Fun (Block)))
+  (Call d)
+  (Error)
+  (Call for (Fun (Block))))
+error 4..7: Expected `;` between statements
+error 19..22: Expected `;` between statements
+error 34..36: Expected `;` between statements
+error 48..51: Expected `;` between statements
+
+=== missing semicolon after a for or while with no body
+for (;;)
+f();
+while (c)
+g();
+--- ast
+(Block (Call for) (Error) (Call f) (Call while c) (Error) (Call g) #void)
+error 9..10: Expected `;` between statements
+error 24..25: Expected `;` between statements
+
+=== missing semicolon inside a block and a block lambda
+let h() { a()
+  b() }
+f { x => a()
+  b() }
+--- ast
+(Block
+  (Call let \word ^h (Fun (Block (Call a) (Error) (Call b))))
+  (Call f (Fun (Block \_complexArg_ x) (Block (Call a) (Error) (Call b)))))
+error 16..17: Expected `;` between statements
+error 37..38: Expected `;` between statements
+
+=== no semicolon needed after a block's close
+if (c) { f() }
+g();
+class C {}
+let x = 1;
+--- ast
+(Block
+  (Call if c (Fun (Block (Call f))))
+  (Call g)
+  (Call class \word ^C (Fun (Block)))
+  (Decl ^x \init 1)
+  #void)
+
+=== missing semicolon reported once, and what follows parses
+f()
+g();
+let x = 1;
+x;
+--- ast
+(Block (Call f) (Error) (Call g) (Decl ^x \init 1) x #void)
+error 4..5: Expected `;` between statements
+
+=== missing semicolon across code blocks (markdown)
+Prose.
+
+    f()
+
+More prose.
+
+    g();
+
+    if (c) { h() }
+
+The block's close ends that one.
+
+    k();
+
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "More prose." #true #true)
+  (Call g)
+  (Call if c (Fun (Block (Call h))))
+  (Call #REM "The block's close ends that one." #true #true)
+  (Call k)
+  #void)
+error 34..35: Expected `;` between statements
+
+=== no error where the next line continues the expression
+f()
+(g)();
+f()
+-b;
+--- ast
+(Block (Call (Call (Call f) g)) (Call #desugarOperation - (Call f) b) #void)
+
+=== no semicolon needed after a block's close in a quote
+let attribute(c: Boolean, x: String): String {
+  q"""
+    ~a='
+    : if (c) { return "none"; }
+    ~${x}'
+}
+--- ast
+(Call
+  let
+  \word
+  ^attribute
+  (Block \_complexArg_ c \type Boolean)
+  (Block \_complexArg_ x \type String)
+  \outType
+  String
+  (Fun
+    (Block
+      (Call
+        #stringExpr
+        q
+        #true
+        \funString
+        (Fun
+          \funString
+          #void
+          (Block
+            \safeStringPart
+            "a='"
+            (Call if c (Fun (Block (Call return "none") #void)))
+            \interpolate
+            x
+            \safeStringPart
+            "'"
+            #void))))))
+
+=== no semicolon needed after a block's close in a quote, where none is inserted (markdown)
+The `${` holes in the first quote make the token adapter skip the `;` after
+the `}` of `if (c)`.
+
+    let counted(n: Int, x: String): String {
+      q"""
+        : var i = 0;
+        : while (i < n) {
+        : i += 1;
+        : if (i == 2) { continue; }
+        ~'${x}'
+        : if (i == 4) { break; }
+        ~${x},
+        : }
+    }
+    console.log(counted(5, "e"));
+    // A `return` inside quotes leaves the string; the other path folds.
+    let attribute(c: Boolean, x: String): String {
+      q"""
+        ~a='
+        : if (c) { return "none"; }
+        ~${x}'
+    }
+
+--- ast
+(Block
+  (Call
+    #REM
+    "The `${` holes in the first quote make the token adapter skip the `;` after\nthe `}` of `if (c)`."
+    #true
+    #true)
+  (Call
+    let
+    \word
+    ^counted
+    (Block \_complexArg_ n \type Int)
+    (Block \_complexArg_ x \type String)
+    \outType
+    String
+    (Fun
+      (Block
+        (Call
+          #stringExpr
+          q
+          #true
+          \funString
+          (Fun
+            \funString
+            #void
+            (Block
+              (Call @ var (Decl ^i \init 0))
+              (Call
+                while
+                (Call #desugarOperation < i n)
+                (Fun
+                  (Block
+                    (Call #desugarOperation += i 1)
+                    (Call
+                      if
+                      (Call #desugarOperation == i 2)
+                      (Fun (Block (Call continue) #void)))
+                    \safeStringPart
+                    "'"
+                    \interpolate
+                    x
+                    \safeStringPart
+                    "'"
+                    (Call
+                      if
+                      (Call #desugarOperation == i 4)
+                      (Fun (Block (Call break) #void)))
+                    \interpolate
+                    x
+                    \safeStringPart
+                    ","
+                    #void)))))))))
+  (Call (Call %. console \log) (Call counted 5 "e"))
+  (Call
+    #REM
+    "A `return` inside quotes leaves the string; the other path folds."
+    #null
+    #false)
+  (Call
+    let
+    \word
+    ^attribute
+    (Block \_complexArg_ c \type Boolean)
+    (Block \_complexArg_ x \type String)
+    \outType
+    String
+    (Fun
+      (Block
+        (Call
+          #stringExpr
+          q
+          #true
+          \funString
+          (Fun
+            \funString
+            #void
+            (Block
+              \safeStringPart
+              "a='"
+              (Call if c (Fun (Block (Call return "none") #void)))
+              \interpolate
+              x
+              \safeStringPart
+              "'"
+              #void)))))))
+
+=== no missing semicolon after a close bracket that recovery inserted
+[1,
+2
+--- ast
+(Block (Call #list 1) 2)
+error 3..3: Expected `]` to close the `[` on line 1

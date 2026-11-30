@@ -22,6 +22,7 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+- [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 
 ## 🚨Breaking change: Rest parameter syntax removed.
 
@@ -473,3 +474,12 @@ them need the new ones.
   code page.
 - `temper build`'s JavaScript source maps name sources on another drive
   than `temper.out` by `file:` URL.
+
+## 🚨Breaking change: `;` between statements
+
+A missing `;` between two statements is now an error, "Expected `;`
+between statements", where Temper 0.6.0 accepted `f()` on one line and
+`g()` on the next. A line break is still enough after a `}` that closes
+a block, as in `if (c) { … }` then `g()`. In a `.temper.md` file, the
+prose between code blocks doesn't end a statement, so the last
+statement before it needs its `;` too.

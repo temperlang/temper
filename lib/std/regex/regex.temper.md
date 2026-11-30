@@ -505,7 +505,7 @@ class RegexFormatter {
   }
 
   public format(regex: RegexNode): String {
-    pushRegex(regex)
+    pushRegex(regex);
     out.toString()
   }
 
