@@ -269,37 +269,36 @@ Some places keep a list's line breaks as written:
   Hrefine, 415 in Ordable, 188 in Chromarite, 184 in Kelpto and 86 in
   tests (against 63, 0, 18, 47 and 14); see below.
 
-**Only lists and continuation lines:** other line breaks stay. A line
-break inside a list's brackets, after its commas, can't end a
-statement, so moving it never changes meaning; elsewhere it could.
+**Only lists and blocks:** other line breaks stay. A line break inside
+a list's brackets, after its commas, can't end a statement, so moving
+it never changes meaning; nor can one after a block's `{` or a `;`, or
+before a block's `}` (next); elsewhere it could.
 
 **Blocks: one line, or one statement per line** (Tom, 2026-11-28),
 the block counterpart of the lists rule: brackets hold lists (laid out
 by the author's two signals) or blocks (`{ }` holding statements, and a
-function literal's body after its `=>` header, or a block signature's
-`;;`). A block over several lines puts each statement on a line of its
-own and its contents on lines between its braces': a break after the
-`{` (or `=>`, the header staying on the `{` line), after a `;` with
-the next statement on its line, and before the `}`; but its only
-statement, starting on the `{` line and ending on the `}` line, hugs
-its braces, as a list's lone item over several lines does its brackets
-(std json's `{ do {` ... `} orelse panic() }`). It's a failsafe against
-a statement hidden at the end of another's line, and safe: a break
-after a `;`, after a block's `{` or before its `}` can't end a
-statement. `block_breaks` works from the parse tree after list layout,
-so lines are as formatted (a list made tall by its trailing comma
-makes its block span lines); its breaks never make a block span lines
-or change whether a statement hugs, so formatting again changes
-nothing. A comment after the `{` stays if the first statement starts
-the next line; one before a statement moves with it. One-line blocks,
-object literals (lists), `for` headers' `;`s, `} else {` chains,
-`fmt: off` regions and statements juxtaposed without a `;` stay as
-written. The top level of a file or code block over several lines
-puts each statement on a line of its own too. A census found nothing
-else in the repository or the Temper libraries to change but four lines in std's regex (`class X extends
-Special {}; new X()`); 225 lambdas already put only their header on
-the `{` line; one docs example of wrong syntax keeps its line with
-`<!-- fmt: off -->`.
+function literal's body after its `=>` header). A block over several
+lines puts each statement on a line of its own and its contents on
+lines between its braces': a break after the `{` (or the header's
+`=>`, the header staying where it is), after a `;` with the next
+statement on its line, and before the `}`; but its only statement,
+starting on the `{` line (after the header) and ending on the `}`
+line, hugs its braces, as a list's lone item does its brackets (std
+json's `{ do {` ... `} orelse panic() }`). It's a failsafe against a
+statement hidden at the end of another's line. `block_breaks` works
+from the parse tree after list layout, so lines are as formatted (a
+list made tall by its trailing comma makes its block span lines); its
+breaks never make a block span lines or change whether a statement
+hugs, so formatting again changes nothing. A comment after the `{`
+stays if the first statement starts the next line; one before a
+statement moves with it. One-line blocks, object literals (lists),
+`for` headers' `;`s, `} else {` lines, `fmt: off` regions, and
+statements juxtaposed without a `;` stay as written. The top level of
+a file or code block over several lines puts each statement on a line
+of its own too. Over the repository and the Temper libraries, only
+four lines in std's regex changed (`class X extends Special {}; new
+X()`); 225 lambdas already put only their header on the `{` line; one
+docs example of wrong syntax keeps its line with `<!-- fmt: off -->`.
 
 ### Why no width
 
@@ -412,11 +411,11 @@ census shows authors already agree on almost everything else.
   literal's first token, to its body's `{`), or four from a `(`'s line
   when it continues the statement starting there (each line and open
   bracket remembers the line it's on): the code before
-  didn't end with `;`, `;;` (a block's signature), `{`, `}`, `,`,
+  didn't end with `;`, `;;` (an old block signature's), `{`, `}`, `,`,
   `=>` or a label's `:` (in `( )` and `[ ]`, `,`,
   or `;` if their contents start on a line of their own, as in
   `for (\n  a;\n  b;`), or it starts with an infix operator, as `.`,
-  `?.` or `&&` (the tree tells). One starting with `;`, `;;` or `,` lines up
+  `?.` or `&&` (the tree tells). One starting with `;` or `,` lines up
   with the statement's first line. Which token is before a line, or
   first on it, is always code: comments are skipped. But a line
   starting a node right after another (statements without a `;`
@@ -456,17 +455,16 @@ census shows authors already agree on almost everything else.
   written; others move with the line the string starts on. Trailing space goes from every
   line of a comment, as from code: "trailing spaces go" with no
   exception to explain, and it's never meaningful.
-- **`// fmt: off` regions:** lines after a
-  `// fmt: off` comment on a line of its own, to a `// fmt: on` on a line
-  of its own, keep their indentation, space, line breaks and trailing
-  space as written; the formatter still tracks their brackets, and lists
-  with a place in a region are laid out as written. The spelling is
-  Black's and ruff's (`# fmt: off`) with Temper's comment, shorter than
-  clang-format's `// clang-format off`. Without a `// fmt: on`, the
-  region ends where the brackets around the `off` close, at the end of
-  its block, much as Black and ruff end one with its indented block: to the end of the file would surprise in a
-  function, and requiring `on` would make a missing one an error for no
-  gain. In `.temper.md`, regions end with their code block, as cells do
+- **`// fmt: off` regions:** lines after a `// fmt: off` comment on a
+  line of its own keep their indentation, space, line breaks and
+  trailing space as written; the formatter still tracks their brackets,
+  and lists with a place in a region are laid out as written. The
+  spelling is Black's and ruff's (`# fmt: off`) with Temper's comment,
+  shorter than clang-format's `// clang-format off`. The region ends at
+  its `// fmt: on` (on a line of its own) or where the brackets around
+  it close, whichever is first, much as Black and ruff end one with its
+  indented block: to the end of the file would surprise in a function,
+  and requiring `on` would make a missing one an error for no gain. In `.temper.md`, regions end with their code block, as cells do
   in notebooks, though blocks continue each other's brackets. The two
   comments themselves indent like any. Comments after code on their
   line, `/* fmt: off */`, `//fmt: off`, and other spellings don't count

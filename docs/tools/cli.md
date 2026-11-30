@@ -205,16 +205,18 @@ Lays out each `.temper` and `.temper.md` file named, or under each
 directory named (the current one by default, skipping `temper.out`,
 `temper.keep`, hidden directories, symbolic links, and what
 [ignore files](#ignore-files) list), in the standard style, rewriting
-only the files that change, each whole or not at all. In `.temper.md` files, only Temper code
-blocks change; prose is left exactly as written. With `--check`, it
+only the files that change, each whole or not at all. In `.temper.md`
+files, only Temper code blocks change; prose is left exactly as
+written. With `--check`, it
 changes nothing, lists the files that need formatting, says how many
 files it checked, and exits with 1 if any need formatting, for CI.
 
 It has no style options and no line width: it sets spacing,
 indentation, and blank lines, keeps line breaks as written except in
 bracketed lists (laid out by their trailing commas and line breaks)
-and blocks over several lines (one statement per line), and never changes strings or prose, or comments' text beyond trailing
-space and their lines' indentation.
+and blocks over several lines (one statement per line), and never
+changes strings or prose, or comments' text beyond trailing space and
+their lines' indentation.
 [Formatting rules](fmt.md) has each rule, with examples.
 
 Code that doesn't parse is left as written, with an error and exit

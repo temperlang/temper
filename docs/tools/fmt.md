@@ -63,8 +63,8 @@ A line that continues a statement indents two spaces from the
 statement's first line. One that starts a statement doesn't, as a
 `{ x }` block on the line after a whole call `f(a)` does (the line break
 ends the call, so the block isn't its argument), or the statement on the
-line after a label (`outer:`). A line starting with `;`, `;;`, or `,`,
-as after a multi-quoted string, lines up with the statement or item it
+line after a label (`outer:`). A line starting with `;` or `,`, as
+after a multi-quoted string, lines up with the statement or item it
 ends, as a close bracket lines up with its open bracket's line.
 
 ```temper inert
@@ -192,19 +192,22 @@ a multi-quoted string as an item keeps its line breaks.
 
 ## Blocks
 
-Brackets hold lists or blocks. A list is laid out by your two signals
-above, a line break after its open bracket and a trailing comma. A
-block, `{ }` holding statements, is either on one line or puts each
-statement on a line of its own, and its contents on lines between its
-braces', a failsafe against a statement hidden at the end of another's
-line: `fmt` breaks the line after the `{` (after a function literal's
-`=>`, its header staying on the `{` line), after a `;` with the next
-statement on its line, and before the `}`. As a list's lone item may
-span lines between its brackets, a block's only statement may hug its
-braces, starting on the `{` line and ending on the `}` line. Object
-literals are lists, the `;`s in a `for` header don't end statements,
-and the top level of a file or code block over several lines puts each
-statement on a line of its own too.
+Brackets hold lists or blocks. A block, `{ }` holding statements, is
+on one line, or puts each statement on a line of its own, so none hides
+at the end of another's line. In a block over several lines, `fmt`
+breaks the line:
+
+- after the `{`, or after a function literal's `=>`, so its header stays
+  where it is;
+- after a `;` with the next statement on its line;
+- before the `}`.
+
+As a list's lone item may span lines between its brackets, a block's
+only statement may hug its braces: starting on the `{` line (after the
+header, if any) and ending on the `}` line. Object literals are lists,
+and the `;`s in a `for` header don't end statements. The top level of a
+file or code block over several lines puts each statement on a line of
+its own too.
 
 ```temper inert
 let f(): Void { a();
@@ -228,7 +231,7 @@ let g(): Int { do {
 
 ## What it never changes
 
-- Line breaks, but in lists and blocks.
+- Line breaks, except in lists and blocks.
 - Comments' text, apart from trailing spaces. A comment on its own line
   indents like the code around it, its lines moving together, unless
   that would take one left of the margin, or one of its lines is
@@ -246,9 +249,9 @@ let g(): Int { do {
 
 Lines between a `// fmt: off` and a `// fmt: on`, each a comment on a
 line of its own, stay exactly as written, as for a table aligned in
-columns; the two comments indent like any other. Without a `// fmt: on`,
-the region ends where the brackets around it close (the end of its
-block), or at the end of the file or, in `.temper.md`, of its code
+columns; the two comments indent like any other. The region ends at
+its `// fmt: on` or where the brackets around it close, whichever is
+first, or else at the end of the file or, in `.temper.md`, of its code
 block. Only those exact comments count: `//fmt: off` and
 `/* fmt: off */` don't, and a `// fmt: on` with no region to end is an
 ordinary comment.

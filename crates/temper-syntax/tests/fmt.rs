@@ -447,6 +447,12 @@ fn mutated_inputs_format_safely() {
             "when (x ||\n y) {\n}",
             " && (\n",
             "if (\n",
+            // Blocks: statements on one line, lambda headers, hugs.
+            "; a(); ",
+            "{ x => ",
+            " => ",
+            "{ a();\n",
+            " } }",
             "\n;",
             "\n, ",
             "\n\n\n",

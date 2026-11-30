@@ -21,8 +21,8 @@
 //!   `.map { x =>` on a continuation line, and the `{` closing a `for (`
 //!   header over several lines each indent their contents one level. A
 //!   line starting with a close bracket lines up with that line. A line
-//!   continuing a statement (the one before didn't end with `;`, `;;` (a
-//!   block's signature), `{`, `}`, `,`, `=>` or a label's `:`, or inside
+//!   continuing a statement (the one before didn't end with `;`, `;;` (an
+//!   old block signature's), `{`, `}`, `,`, `=>` or a label's `:`, or inside
 //!   `( )` and `[ ]` with `,`, or `;` if their contents start on a line of
 //!   their own; or it starts with an infix operator like `.` or `&&`) is
 //!   indented from the statement's first line, once, wherever it breaks; but
@@ -81,8 +81,8 @@
 //!
 //! Lines after a `// fmt: off` comment on a line of its own stay as
 //! written, trailing space included, up to a `// fmt: on` on a line of its
-//! own, or else the end of the brackets around it, of its code block
-//! (markdown) or of the file. Only those exact comments count (but for
+//! own or the end of the brackets around it, whichever is first, or else
+//! the end of its code block (markdown) or of the file. Only those exact comments count (but for
 //! space after them), not `//fmt: off` or `/* fmt: off */`.
 //!
 //! In a literate `.temper.md` file only Temper code blocks change, each
@@ -925,8 +925,8 @@ impl<'a> Formatter<'a> {
 
     /// Which tokens are in `// fmt: off` regions: from the line after a
     /// `// fmt: off` on a line of its own to a `// fmt: on` on a line of its
-    /// own, or else to the end of the brackets around it (a block), of its
-    /// code block (in markdown) or of the file; and which tokens end one
+    /// own or the end of the brackets around it, whichever is first, or
+    /// else to the end of its code block (in markdown) or of the file; and which tokens end one
     /// in its code block (`// fmt: on` or a close bracket), maybe one
     /// with no tokens, whose lines up to theirs stay as written too.
     fn off_regions(&self) -> (Vec<bool>, Vec<bool>) {
@@ -1085,7 +1085,7 @@ impl<'a> Formatter<'a> {
         let (n, tree) = (self.tokens.len(), parsed.tree());
         // How many line breaks come before each token, from the first.
         let mut lines = vec![0; n + 1];
-        for j in 1..n {
+        for j in 1..=n {
             let multi_line = self.text(self.tokens[j - 1]).contains('\n');
             lines[j] = lines[j - 1] + usize::from(breaks[j] || multi_line);
         }
@@ -1155,9 +1155,10 @@ impl<'a> Formatter<'a> {
                 }
             }
             let (count, gaps) = statements(&body);
+            // Its only statement hugs if it starts on the `{` line, after
+            // the header if any, and ends on the `}` line.
             let first = self.next_code[header + 1];
-            let hug =
-                count == 1 && lines[first] == lines[header] && lines[close] == lines[close - 1];
+            let hug = count == 1 && lines[first] == lines[open] && lines[close] == lines[close - 1];
             if hug {
                 continue;
             }
