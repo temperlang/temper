@@ -637,7 +637,7 @@ Punctuation	145	145	sb	-	}
 RightDelimiter	145	145	sb	-	"
 
 === semicolon runs
-a;b;;c;;;d;;;;e;;;;;f
+a;b;;c;;;d;;;;e;;;;;f;;;;;;g
 --- tokens
 Word	0	1	-	-	a
 Punctuation	1	2	-	-	;
@@ -654,6 +654,9 @@ Punctuation	15	18	-	-	;;;
 Punctuation	18	19	-	-	;
 Punctuation	19	20	-	-	;
 Word	20	21	-	-	f
+Punctuation	21	24	-	-	;;;
+Punctuation	24	27	-	-	;;;
+Word	27	28	-	-	g
 
 === unclosed delimiters
 let s = "unclosed

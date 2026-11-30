@@ -992,15 +992,17 @@ to report those inputs as expected.
 - **Statements side by side need a `;`** (decided by Tom 2026-11-30):
   `f()` then `g()` on the next line, or on one line, is a
   `MissingSemicolon` error, "Expected `;` between statements", where
-  Kotlin's grammar makes the `;` optional (`TopLevelsInSemi`). A `}`
-  that ends a statement still needs none, whether or not the token
-  adapter inserted one, and the prose between `.temper.md` code blocks
-  doesn't end a statement. Each statement still parses, and a statement
-  next to one that doesn't parse, or after a bracket that recovery
-  inserted, gets no second error. A block lambda's
-  body without a `;` (`{ x => a()` then `b() }`) parses as statements
+  Kotlin's grammar makes the `;` optional (`TopLevelsInSemi`). Any `}`
+  that ends a statement (a block's or an object literal's) still needs
+  none, whether or not the token adapter inserted one, and the prose
+  between `.temper.md` code blocks doesn't end a statement. Each
+  statement still parses, and a statement next to one that doesn't
+  parse, or after a bracket that recovery inserted (not the synthetic
+  `)` around a string), gets no second error. A block lambda's body
+  without a `;` (`{ x => a()` then `b() }`) parses as statements
   too, so it gets the same error, not "Expected a TopLevel here".
-  `deviations.py` excuses inputs whose output shows one, as
+  `deviations.py` excuses inputs whose output, without these errors and
+  the `Error` nodes at their spans, equals Kotlin's, as
   `missing-semicolon`. Our funtests differ from Kotlin's copies by the
   `;`s this added (in `limits`, `defaulting`, `sorting`, and seven
   more), which Kotlin accepts too, as it does those in `lib/std`.

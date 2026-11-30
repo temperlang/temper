@@ -815,18 +815,22 @@ impl Grammar {
 
     /// Tempest's own: for the statement at `p`, whose events start at
     /// `mark`, an error unless it's the first since `start` or follows a
-    /// `;` or a block's `}`. Kotlin's grammar makes the `;` optional. Next
+    /// `;` or a `}`. Kotlin's grammar makes the `;` optional. Next
     /// to a statement that doesn't parse, or after a bracket that recovery
     /// inserted, the error there says enough.
     fn semicolon_before(&mut self, start: usize, p: usize, mark: usize) {
         let unparsable = |e: Option<&Event>| matches!(e, Some(Event::Error(..)));
-        let last_token = (start..p)
+        let mut tokens = (start..p)
             .rev()
-            .find(|&i| self.parts[i].kind == PartKind::Token);
+            .filter(|&i| self.parts[i].kind == PartKind::Token);
+        let (last, before) = (tokens.next(), tokens.next());
+        // Synthetic, but not the `)` around a string, after its delimiter.
+        let inserted = |i: usize| {
+            self.parts[i].synthetic
+                && before.is_none_or(|b| self.parts[b].token != TokenKind::RightDelimiter)
+        };
         if p == start
-            || last_token.is_some_and(|i| {
-                self.parts[i].synthetic || self.tok(i, ";").or(self.tok(i, "}")).is_some()
-            })
+            || last.is_some_and(|i| inserted(i) || self.tok(i, ";").or(self.tok(i, "}")).is_some())
             || unparsable(self.events.get(mark))
             || unparsable(self.events[..mark].last())
         {

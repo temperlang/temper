@@ -479,7 +479,7 @@ them need the new ones.
 
 A missing `;` between two statements is now an error, "Expected `;`
 between statements", where Temper 0.6.0 accepted `f()` on one line and
-`g()` on the next. A line break is still enough after a `}` that closes
-a block, as in `if (c) { … }` then `g()`. In a `.temper.md` file, the
-prose between code blocks doesn't end a statement, so the last
-statement before it needs its `;` too.
+`g()` on the next. A line break is still enough after a `}`, as in
+`if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
+file, the prose between code blocks doesn't end a statement, so the
+last statement before it needs its `;` too.

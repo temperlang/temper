@@ -857,3 +857,97 @@ the `}` of `if (c)`.
 --- ast
 (Block (Call #list 1) 2)
 error 3..3: Expected `]` to close the `[` on line 1
+
+=== missing semicolon after a statement that ends in a string
+"abc"
+f();
+"doc"
+let x = 1;
+f { x => "a"
+  g() }
+--- ast
+(Block
+  "abc"
+  (Error)
+  (Call f)
+  "doc"
+  (Error)
+  (Decl ^x \init 1)
+  (Call f (Fun (Block \_complexArg_ x) (Block "a" (Error) (Call g)))))
+error 6..7: Expected `;` between statements
+error 17..20: Expected `;` between statements
+error 43..44: Expected `;` between statements
+
+=== missing semicolon between three statements
+f()
+g()
+h()
+--- ast
+(Block (Call f) (Error) (Call g) (Error) (Call h))
+error 4..5: Expected `;` between statements
+error 8..9: Expected `;` between statements
+
+=== missing semicolon with a comment between
+f() /* ; */
+g()
+--- ast
+(Block (Call f) (Error) (Call #REM ";" #null #false) (Call g))
+error 12..13: Expected `;` between statements
+
+=== no semicolon needed after an object literal's close
+let o = { a: 1 }
+f();
+--- ast
+(Block (Decl ^o \init (Call new #void \a 1)) (Call f) #void)
+
+=== for headers with empty parts
+for (var i = 0;;) {}
+for (;; ++i) {}
+for (; c;) {}
+--- ast
+(Block
+  (Call for \__flowInit (Call @ var (Decl ^i \init 0)) (Fun (Block)))
+  (Call for \incr (Call #desugarOperation ++ i) (Fun (Block)))
+  (Call for \cond c (Fun (Block))))
+
+=== missing semicolon across fenced code blocks (markdown)
+Prose.
+
+```temper
+f()
+```
+
+More prose.
+
+```temper
+g();
+```
+
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "More prose." #true #true)
+  (Call g)
+  #void)
+error 50..51: Expected `;` between statements
+
+=== missing semicolon across list item code blocks (markdown)
+- An item:
+
+      f()
+
+- Another:
+
+      g();
+
+--- ast
+(Block
+  (Call #REM "An item:" #true #true)
+  (Call f)
+  (Error)
+  (Call #REM "Another:" #true #true)
+  (Call g)
+  #void)
+error 41..42: Expected `;` between statements

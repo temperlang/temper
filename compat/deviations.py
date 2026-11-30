@@ -15,7 +15,7 @@ REASONS = {
     "brackets": "brackets that don't balance are recovered from locally",
     "missing-operator": "operands side by side with no operator keep their statement",
     "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
-    "missing-semicolon": "statements side by side need a `;`, except after a block's `}`",
+    "missing-semicolon": "statements side by side need a `;`, except after a `}`",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -34,14 +34,23 @@ def missing_operator(kotlin: list[str], rust: list[str]) -> bool:
     )
 
 
-# What our grammar step output shows for statements with no `;` between.
-MISSING_SEMICOLON = re.compile(r"E\t\w+\tMissingSemicolon")
+# What our grammar step output shows for statements with no `;` between:
+# an error, and an Error node with the same span.
+MISSING_SEMICOLON = re.compile(r"E\t\w+\tMissingSemicolon\t(\d+\t\d+)$")
+ERROR_NODE = re.compile(r"X\t\d+\t(\d+\t\d+)$")
 
 
-def missing_semicolon(rust: list[str]) -> bool:
-    """Whether our output reports statements with no `;` between them,
-    which Kotlin accepts."""
-    return any(MISSING_SEMICOLON.match(line) for line in rust)
+def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
+    """Whether our output differs from Kotlin's only by reporting
+    statements with no `;` between them, which Kotlin accepts, apart from
+    positions (the "spans" deviation)."""
+    spans = {m[1] for line in rust if (m := MISSING_SEMICOLON.match(line))}
+    rest = [
+        line
+        for line in rust
+        if not ((m := MISSING_SEMICOLON.match(line) or ERROR_NODE.match(line)) and m[1] in spans)
+    ]
+    return bool(spans) and strip_spans(rest) == strip_spans(kotlin)
 
 
 def recovered(rust: list[str]) -> bool:
@@ -67,6 +76,9 @@ KNOWN = {
     "edge-cases.cases: semicolon runs": "semi-semi",
     "edge-cases.cases: two semicolons side by side": "semi-semi",
     "metadata.cases: two semicolons before metadata": "semi-semi",
+    # Kotlin reports a block lambda's second statement as garbage.
+    "edge-cases.cases: missing semicolon inside a block and a block lambda": "missing-semicolon",
+    "edge-cases.cases: missing semicolon after a statement that ends in a string": "missing-semicolon",
 }
 
 
@@ -106,7 +118,7 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "brackets"
     if missing_operator(kotlin, rust):
         return "missing-operator"
-    if missing_semicolon(rust):
+    if missing_semicolon(kotlin, rust):
         return "missing-semicolon"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"

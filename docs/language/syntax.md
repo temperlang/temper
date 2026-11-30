@@ -71,7 +71,7 @@ TopLevels := (TopLevelsInSemi | TopLevel)*
 ```
 
 Top-levels are separated by semicolons in a module body or block,
-except after a `}` that closes a block, where a line break is enough.
+except after a `}` (a block's or an object literal's), where a line break is enough.
 Two statements side by side, like `f()` on one line and `g()` on the
 next, are an error: "Expected `;` between statements". In a
 `.temper.md` file, the prose between code blocks doesn't end a

@@ -68,7 +68,7 @@ def compare(files: list[str], kotlin: dict, rust: dict, verbose: bool, check: st
             reason = "brackets"
         if theirs != ours and not reason and missing_operator(theirs, ours):
             reason = "missing-operator"
-        if theirs != ours and not reason and missing_semicolon(ours):
+        if theirs != ours and not reason and missing_semicolon(theirs, ours):
             reason = "missing-semicolon"
         if theirs == ours:
             # Whole files of cases may hold some that match.
