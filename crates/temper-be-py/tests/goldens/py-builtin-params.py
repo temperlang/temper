@@ -5,7 +5,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
@@ -205,8 +204,16 @@ def resized(more: bool, /) -> int:
     return len(sizes)
 
 
-class OptionError(_Failure):
+class OptionError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class NotAnOption(OptionError):

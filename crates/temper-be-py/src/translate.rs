@@ -1510,20 +1510,27 @@ impl<'a> Translator<'a> {
     }
 
     /// What a handler around `body` catches, the `except` clause's
-    /// class: the error class nearest above all its declared errors
-    /// (the runtime's `Failure` for core's `Error`, errors of several
-    /// libraries), never what else Python raises, so panics and hosts'
-    /// errors pass.
-    fn handled(&mut self, body: NodeId) -> R<Expr> {
-        let p = self.p;
-        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body).into_iter())
-            .map(|(_, f)| f)
-            .collect();
-        let root = temper_tmpl::declared_errors::root(p);
-        Ok(match temper_tmpl::declared_errors::join(p, root, &fails) {
-            Some(ty) => self.type_ref(ty)?,
+    /// class, and what that clause mustn't catch, which an `except`
+    /// before it raises again ([`temper_tmpl::declared_errors::handled`]):
+    /// an error class, a tuple of several libraries' roots, or for one of
+    /// core's `Error` itself (std's and tests' `throws Error`), `Exception`
+    /// but a test's failure, an
+    /// `AssertionError`, as std's `bail` raises. Panics are
+    /// `BaseException`s, which none catches.
+    fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Expr>)> {
+        use temper_tmpl::declared_errors::Handled;
+        Ok(match temper_tmpl::declared_errors::handled(self.p, body) {
+            Handled::Type(ty) => (self.type_ref(ty)?, None),
+            Handled::Roots(roots) => {
+                let roots = roots.iter().map(|&r| self.type_ref(r));
+                (Expr::Tuple(roots.collect::<R<_>>()?), None)
+            }
+            Handled::Any => (
+                Expr::builtin("Exception"),
+                Some(Expr::builtin("AssertionError")),
+            ),
             // A body that can't fail, which backends drop first: nothing.
-            None => Expr::Tuple(Vec::new()),
+            Handled::Nothing => (Expr::Tuple(Vec::new()), None),
         })
     }
 
@@ -1607,7 +1614,7 @@ impl<'a> Translator<'a> {
                     Sink::Discard => Sink::Discard,
                 };
                 self.value_into(body, sink, &mut tried)?;
-                let class = self.handled(body)?;
+                let (class, passes) = self.handled(body)?;
                 let mut bound = local.map(|l| self.name(l));
                 // `orelse panic()` panics with the error as its cause.
                 match self.p.nodes.get(fallback) {
@@ -1619,6 +1626,7 @@ impl<'a> Translator<'a> {
                 }
                 out.push(Stmt::Try {
                     body: tried,
+                    passes,
                     except: Some((class, bound, caught)),
                     finally: Vec::new(),
                 });
@@ -2886,7 +2894,7 @@ pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
         "core.type DenseBitVector" => ("temper_core", "DenseBitVector"),
         // Core's root of declared errors, which each library's
         // error roots extend.
-        "core.type Error" => ("temper_core", "Failure"),
+        "core.type Error" => ("builtins", "Exception"),
         // Core's own errors, the runtime's classes.
         "core.type CoreError" => ("temper_core", "CoreError"),
         "core.type MissingKey" => ("temper_core", "MissingKey"),

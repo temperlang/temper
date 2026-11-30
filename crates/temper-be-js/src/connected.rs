@@ -82,12 +82,12 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Deque.removeFirst()",
         Connection::Helper("dequeRemoveFirst"),
     ),
-    // A declared error's cause is the standard `cause`, where that's a
-    // declared error; its message, the `message` every error class
-    // has, as a getter over `Error`'s.
+    // Any error's, a host's exception's too: its cause, the standard
+    // `cause` where that's an `Error`; its message, the standard
+    // `message`, which each error class has as a getter over `Error`'s.
     (
         "core.type Error.get cause()",
-        Connection::Helper("failureCause"),
+        Connection::Helper("errorCause"),
     ),
     (
         "core.type Error.get message()",
@@ -141,7 +141,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Generator.next()",
-        Connection::Helper("generatorNext"),
+        Connection::Translate(next_safe),
     ),
     ("core.type Int32.max()", Connection::Math("max")),
     ("core.type Int32.min()", Connection::Math("min")),
@@ -633,9 +633,9 @@ fn promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "promise")?.member("promise"))
 }
 
-/// `g.next()`: a JS generator's step, as Kotlin's, for `nextSafe()`. A
-/// `Generator`'s `next()` is the runtime's `generatorNext(g)`, which
-/// throws a `BrokenGenerator` for what its body throws.
+/// `g.next()`: a JS generator's step, as Kotlin's, for `nextSafe()` and
+/// a `Generator`'s `next()`, whose body throws a `BrokenGenerator` for
+/// what it declares itself (`temper_tmpl::declared_errors::wrap_generator_errors`).
 fn next_safe(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "nextSafe")?.method("next", Vec::new()))
 }
@@ -658,8 +658,9 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::name("panic").call(vec![messages]))
 }
 
-/// `blockPanics(block)`, core's, which catches a panic, anything but a
-/// declared error or a test's failure, for std's `Test.assertPanics`.
+/// `blockPanics(block)`, core's, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {

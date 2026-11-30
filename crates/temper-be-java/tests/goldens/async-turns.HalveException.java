@@ -1,8 +1,6 @@
 package async_turns;
 
-import temper.core.Failure;
-
 @SuppressWarnings("serial")
-public abstract class HalveException extends RuntimeException implements Failure {
+public abstract class HalveException extends RuntimeException {
     protected HalveException() {}
 }

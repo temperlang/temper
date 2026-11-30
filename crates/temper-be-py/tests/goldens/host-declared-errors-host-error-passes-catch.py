@@ -1,4 +1,5 @@
-from temper_core import Failure as _Failure, LoggingConsole as _LoggingConsole
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
+from temper_core import LoggingConsole as _LoggingConsole
 
 __all__ = ('HostDeclaredErrorsError', 'NotFound', 'host_lookup')
 
@@ -14,8 +15,16 @@ class _connected:
         raise NotFound(key)  # noqa: F821
 
 
-class HostDeclaredErrorsError(_Failure):
+class HostDeclaredErrorsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class NotFound(HostDeclaredErrorsError):

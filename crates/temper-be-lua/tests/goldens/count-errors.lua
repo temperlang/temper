@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class count-errors.CountError: temper.Failure
+---@class count-errors.CountError
+---@field message string
+---@field cause any
 
 ---@class count-errors.CountError.type: temper.Type
-local CountError = temper.type("count-errors.CountError", temper.Failure)
+local CountError = temper.error_type("count-errors.CountError")
 
 ---@class count-errors.BadCount: count-errors.CountError
 ---@field text string

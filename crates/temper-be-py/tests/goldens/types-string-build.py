@@ -40,7 +40,7 @@ except _InvalidCodePoint:
 try:
     _builder.append(_string_from_code_point(55296))
 except _InvalidCodePoint as _e:
-    _console.log(f'Surrogate blocked: {_e.message}.')
+    _console.log(f'Surrogate blocked: {str(_e)}.')
 _console.log(''.join(_builder))
 _builder.clear()
 _builder.append('Back to square zero.')

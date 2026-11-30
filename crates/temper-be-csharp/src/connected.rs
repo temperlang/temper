@@ -73,13 +73,13 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Deque.removeFirst()",
         Connection::Static("Listed", "RemoveFirst"),
     ),
-    // A declared error's cause is its `InnerException`, where that's a
-    // declared error (`IFailure`), or one it took after it was made
-    // (the runtime's `Core.WithCause`); its message, `Message`, which every
-    // error class overrides.
+    // Any error's, a host's exception's too: its cause, its
+    // `InnerException`, or one it took after it was made (the runtime's
+    // `Core.WithCause`); its message, `Message`, which every error class
+    // overrides.
     (
         "core.type Error.get cause()",
-        Connection::Static("Core", "FailureCause"),
+        Connection::Static("Core", "Cause"),
     ),
     (
         "core.type Error.get message()",
@@ -736,13 +736,13 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
             namespace: "System",
         },
     ),
-    // Core's root of declared errors, the runtime's marker, which each
-    // library's error roots implement.
+    // Core's root of declared errors, any error: C#'s `Exception`, which
+    // each library's error roots extend.
     (
         "core.type Error",
         TypeConnection {
-            name: "IFailure",
-            namespace: "TemperLang.Core",
+            name: "Exception",
+            namespace: "System",
         },
     ),
     (
@@ -931,8 +931,9 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::Throw(Box::new(exception)))
 }
 
-/// `Core.BlockPanics(block)`, which catches a panic, anything but a
-/// declared error or a test's failure, for std's `Test.assertPanics`.
+/// `Core.BlockPanics(block)`, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {

@@ -28,7 +28,7 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
         yield do_await(_NetRequest('http://127.0.0.1:1/').send())
         _console.log('port 1 answered')
     except _BrokenPromise as e:
-        _console.log(f'no response from port 1: {e.message}')
+        _console.log(f'no response from port 1: {str(e)}')
 
 
 _async_launch(_fn)

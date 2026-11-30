@@ -1,0 +1,29 @@
+# generated line:column -> source:line:column, and the text at each
+5:1 -> ../host-exceptions.temper.md:25:5  /** <- @connected
+10:1 -> ../host-exceptions.temper.md:25:5  export function hostFails(n) <- @connected
+10:17 -> ../host-exceptions.temper.md:26:16 (hostFails)  hostFails(n) { <- hostFails(n: Int): Int throw
+10:26 -> ../host-exceptions.temper.md:25:5  (n) { <- @connected
+14:1 -> ../host-exceptions.temper.md:31:5  /** <- export let specific(f: fn ()
+18:1 -> ../host-exceptions.temper.md:31:5  export function specific(f) <- export let specific(f: fn ()
+18:17 -> ../host-exceptions.temper.md:31:16 (specific)  specific(f) { <- specific(f: fn (): Int throw
+18:25 -> ../host-exceptions.temper.md:31:5  (f) { <- export let specific(f: fn ()
+19:3 -> ../host-exceptions.temper.md:32:7  try { <- f() orelse -1
+27:1 -> ../host-exceptions.temper.md:35:5  /** @returns {Promise<number <- @connected
+28:1 -> ../host-exceptions.temper.md:35:5  export function hostBroken() <- @connected
+28:17 -> ../host-exceptions.temper.md:36:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
+28:27 -> ../host-exceptions.temper.md:35:5  () { <- @connected
+32:1 -> ../host-exceptions.temper.md:22:5  export class OopsError exten <- export sealed interface Oops
+32:14 -> ../host-exceptions.temper.md:22:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
+32:23 -> ../host-exceptions.temper.md:22:5   extends Error {} <- export sealed interface Oops
+36:1 -> ../host-exceptions.temper.md:23:5  export class Oops extends Oo <- export class Oops extends Oo
+36:14 -> ../host-exceptions.temper.md:23:18 (Oops)  Oops extends OopsError { <- Oops extends OopsError {}
+36:18 -> ../host-exceptions.temper.md:23:5   extends OopsError { <- export class Oops extends Oo
+37:3 -> ../host-exceptions.temper.md:23:5  /** @returns {string} */ <- export class Oops extends Oo
+38:3 -> ../host-exceptions.temper.md:23:5  get message() { <- export class Oops extends Oo
+39:5 -> ../host-exceptions.temper.md:23:5  return "oops"; <- export class Oops extends Oo
+43:1 -> ../host-exceptions.temper.md:42:5  console.log("before"); <- console.log("before");
+44:1 -> ../host-exceptions.temper.md:70:5  /** @type {number} */ <- let j = (parseCount("two") +
+45:1 -> ../host-exceptions.temper.md:70:5  export let j; <- let j = (parseCount("two") +
+46:1 -> ../host-exceptions.temper.md:70:5  try { <- let j = (parseCount("two") +
+50:3 -> ../host-exceptions.temper.md:71:7  console.log(`caught ${e.mess <- console.log("caught ${e.mess
+53:1 -> ../host-exceptions.temper.md:74:5  console.log(`after ${j}`); <- console.log("after ${j}");

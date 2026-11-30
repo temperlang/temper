@@ -1,7 +1,6 @@
-from abc import ABCMeta
+from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from temper_core import (
-    Failure,
     arith_int_mod,
     cast_by_type,
     end_test,
@@ -13,8 +12,16 @@ from temper_std.testing import Test
 from unittest import TestCase
 
 
-class _AtError(Failure):
+class _AtError(Exception, metaclass=ABCMeta):
     __slots__ = ()
+
+    @property
+    @abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Unlucky(_AtError):
@@ -26,9 +33,13 @@ class _Unlucky(_AtError):
 
 
 def _at(ls: Sequence[int], i: int, /) -> int:
+    return list_get(ls, i)
+
+
+def _lucky(ls: Sequence[int], i: int, /) -> int:
     if i == 99:
         raise _Unlucky()
-    return list_get(ls, i)
+    return _at(ls, i)
 
 
 class _Shape(metaclass=ABCMeta):
@@ -99,10 +110,21 @@ class TestTestAssertPanics(TestCase):
         with end_test(test):
             def fn() -> None:
                 try:
-                    n = _at((1, 2), 5)
+                    n = _lucky((1, 2), 5)
                 except _Unlucky:
                     n = -1
                 test.assert_(n == -1, lambda: 'caught by an orelse')
+            test.assert_panics(fn)
+
+    def test_passes_when_the_block_panics_for_an_error(self, /) -> None:
+        'passes when the block panics for an error'
+        test: Test = Test()
+        with end_test(test):
+            def fn() -> None:
+                try:
+                    _lucky((1, 2), 99)
+                except _Unlucky as t_0:
+                    raise BaseException('panic') from t_0
             test.assert_panics(fn)
 
     def test_fails_when_the_block_returns(self, /) -> None:
@@ -120,22 +142,6 @@ class TestTestAssertPanics(TestCase):
             def fn() -> None:
                 _at((1, 2), 1)
             test.assert_panics(fn, 'reading index 1 panics')
-
-    def test_fails_when_the_block_throws(self, /) -> None:
-        'fails when the block throws'
-        test: Test = Test()
-        with end_test(test):
-            def fn() -> None:
-                _at((1, 2), 99)
-            test.assert_panics(fn)
-
-    def test_fails_with_its_message_when_the_block_throws(self, /) -> None:
-        'fails with its message when the block throws'
-        test: Test = Test()
-        with end_test(test):
-            def fn() -> None:
-                _at((1, 2), 99)
-            test.assert_panics(fn, 'reading index 99 panics')
 
     def test_goes_on_after_failing(self, /) -> None:
         'goes on after failing'
@@ -194,12 +200,12 @@ class TestTestAssertPanics(TestCase):
         'fails when its body throws'
         test: Test = Test()
         with end_test(test):
-            _at((1, 2), 99)
+            _lucky((1, 2), 99)
 
     def test_passes_after(self, /) -> None:
         'passes after'
         test: Test = Test()
         with end_test(test):
-            actual = _at((1, 2), 0)
+            actual = _lucky((1, 2), 0)
             expected = 1
-            test.assert_(actual == expected, lambda: f'expected at([1, 2], 0) == ({expected}) not ({actual})')
+            test.assert_(actual == expected, lambda: f'expected lucky([1, 2], 0) == ({expected}) not ({actual})')

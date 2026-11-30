@@ -155,9 +155,10 @@ temper.null = {}
 function temper.is_null(a) end
 
 ---Runs a function, as Lua's `pcall`, but catching only what follows
----it, failure types, with their subtypes, as declared failures'
----handlers (`orelse` and `catch`) do; raising anything else again. Gives
----whether it ran without a failure, and what it returned: for a body
+---it, error types, with their subtypes, as errors' handlers (`orelse`
+---and `catch`) do, or with none, anything but a test's failure;
+---raising anything else again. Gives whether it ran without an
+---error, and what it returned: for a body
 ---that jumps out of itself, a jump's signal (`v, "return"` or `"break",
 ---"flow"`); or false and what it caught.
 ---@param f fun(): any?, string?
@@ -347,19 +348,23 @@ function temper.test_failedonassert(test) end
 ---@return temper.Type
 function temper.type(typename, ...) end
 
----A declared failure: an instance of a failure type, under its library's
----base, under `temper.Failure`, the root, core's `Error`. `tostring` gives
----its message.
----@class temper.Failure
+---Makes one of a library's error roots, as `temper.type` makes a type:
+---its instances, and its subtypes', are errors, whose `tostring` gives
+---their message.
+---@param typename string
+---@param ... temper.Type
+---@return temper.Type
+function temper.error_type(typename, ...) end
+
+---Whether a value is an instance of an error type, Temper's own error.
+---@param err any
+---@return boolean
+function temper.is_temper_error(err) end
+
+---An error of core's own.
+---@class temper.CoreError
 ---@field message string
----@field cause temper.Failure|table|nil
-
----The root of failure types.
----@type temper.Type
-temper.Failure = {}
-
----A failure of core's own.
----@class temper.CoreError: temper.Failure
+---@field cause any
 
 ---The root of core's own failure types.
 ---@type temper.Type
@@ -429,28 +434,28 @@ function temper.brokengenerator_constructor() end
 ---@return any
 function temper.parse_error(message) end
 
----Whether a value is a declared failure.
----@param err any
----@return boolean
-function temper.is_failure(err) end
-
----The failure, with the cause given unless it has one already.
----@generic F: temper.Failure
+---The error, with the cause given unless it has one already.
+---@generic F: table
 ---@param failure F
 ---@param cause any
 ---@return F
 function temper.with_cause(failure, cause) end
 
----A failure's cause, if it's a failure, else null.
----@param failure temper.Failure
----@return temper.Failure|temper.Null
-function temper.failure_cause(failure) end
+---An error's message: a table's `message`, else its `tostring`.
+---@param err any
+---@return string
+function temper.error_message(err) end
 
----What a report of a failure nothing handles says, with its causes; nil
----for what isn't a failure.
+---An error's cause, a table's `cause`, else null.
+---@param err any
+---@return any
+function temper.error_cause(err) end
+
+---What a report of an error nothing handles says, with its causes; nil
+---for what isn't Temper's error.
 ---@param err any
 ---@return string?
-function temper.failure_report(err) end
+function temper.error_report(err) end
 
 ---Whether a value is an instance of any of the types.
 ---@param thing any

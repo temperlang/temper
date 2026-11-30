@@ -270,22 +270,17 @@ export const cmpInt64 = (a, b) =>
  */
 export const cmpBoolean = (a, b) => +a - +b;
 
-/** What marks a declared failure, the same in every copy of this runtime. */
-const failureMark = Symbol.for("@temperlang/core.Failure");
-
 /**
- * Makes `base` one of a library's root failure classes (RFC 164's
- * declared failures): generated code declares it as `class WherewithError
- * extends Error {}`, with its failure types below it, and calls this once. Its
- * instances get the marker `isFailure` reads, which host code never
- * needs, and `name`, the class's own name, as `Error`'s says what it is
- * (`NotFound: not found (key: y)`). A failure type's own member named
- * `name` is `name_` in JS, so it doesn't hide this one.
+ * Gives a library's root error class's instances `name`, the class's own
+ * name, as `Error`'s says what it is (`NotFound: not found (key: y)`):
+ * generated code declares a root as `class WherewithError extends Error
+ * {}`, with its error types below it, and calls this once. An error
+ * type's own member named `name` is `name_` in JS, so it doesn't hide
+ * this one.
  *
  * @param {Function} base
  */
-export const failureBase = (base) => {
-  Object.defineProperty(base.prototype, failureMark, { value: true });
+export const namedErrors = (base) => {
   Object.defineProperty(base.prototype, "name", {
     configurable: true,
     get() {
@@ -295,13 +290,13 @@ export const failureBase = (base) => {
 };
 
 /**
- * The root of core's own declared failures, `MissingKey`, `ParseError`,
+ * The root of core's own declared errors, `MissingKey`, `ParseError`,
  * `InvalidCodePoint`, `BrokenPromise`, and `BrokenGenerator`, as each
- * library's roots are its failures'.
+ * library's roots are its errors'.
  */
 export class CoreError extends Error {}
 
-failureBase(CoreError);
+namedErrors(CoreError);
 
 /**
  * What a map's `get` throws for a key it doesn't have. It has no fields,
@@ -343,8 +338,10 @@ export class BrokenPromise extends CoreError {
 }
 
 /**
- * What a generator's `next()` throws when its body throws a declared
- * failure, which is its `cause`; the generator is done after.
+ * What a generator's `next()` throws when its body throws one of the
+ * errors it declares, which is its `cause`; the generator is done after.
+ * The body wraps them itself, in a handler of what it declares, so a
+ * host's exception passes as it is, as a panic does.
  */
 export class BrokenGenerator extends CoreError {
   /** @returns {string} */
@@ -354,46 +351,27 @@ export class BrokenGenerator extends CoreError {
 }
 
 /**
- * A `Generator`'s `next()`: its step, or a `BrokenGenerator` thrown with
- * the declared failure its body threw as the cause, which leaves it done.
- * Anything else, a panic or a host's error, passes as it is.
- *
- * @template T
- * @param {Generator<T>} generator
- * @returns {IteratorResult<T>}
- */
-export const generatorNext = (generator) => {
-  try {
-    return generator.next();
-  } catch (e) {
-    if (!isFailure(e)) {
-      throw e;
-    }
-    throw withCause(new BrokenGenerator(), e);
-  }
-};
-
-/**
- * Whether `e` is a declared failure, made by any copy of this runtime:
- * what generated code catches of failures of several libraries.
+ * Whether `e` is an error, any `Error` but a test framework's failure (an
+ * `AssertionError`, as Node's `assert` and Chai throw): what a handler
+ * of core's `Error` itself catches, as of std's and tests' `throws
+ * Error`. A panic, a plain `Error`, is one too, as JS can't tell them
+ * apart.
  *
  * @param {unknown} e
  * @returns {e is Error}
  */
-export const isFailure = (e) =>
-  typeof e === "object" && e !== null && failureMark in e;
+export const isError = (e) => e instanceof Error && e.name !== "AssertionError";
 
 /**
- * A declared failure's cause, as Temper's `Error.cause` gives it: the
- * failure that was being handled where it was thrown, or `null`, also
- * where that was something else, such as a host's error.
+ * An error's cause, as Temper's `Error.cause` gives it: its standard
+ * `cause`, a host's exception's too, where that's an `Error`.
  *
- * @param {Error} failure
+ * @param {Error} error
  * @returns {Error | null}
  */
-export const failureCause = (failure) => {
-  const cause = failure.cause;
-  return isFailure(cause) ? /** @type {Error} */ (cause) : null;
+export const errorCause = (error) => {
+  const cause = error.cause;
+  return cause instanceof Error ? cause : null;
 };
 
 /**
@@ -430,7 +408,7 @@ export const withCause = (failure, cause) => {
 
 /**
  * Throws a plain `Error`, which no `orelse` catches, with `cause` as its
- * cause if given: the failure an `orelse panic()` replaces.
+ * cause if given: the error an `orelse panic()` replaces.
  *
  * @param {string} [message]
  * @param {unknown} [cause]
@@ -442,10 +420,11 @@ export const panic = (message = "panic", cause = undefined) => {
 
 /**
  * Runs `block`, giving whether it panicked, for std's `Test.assertPanics`:
- * whether it threw anything but a declared failure or a test
- * framework's failure (an `AssertionError`, as Node's `assert` and Chai
- * throw), as on every backend, so `panic`'s `Error` or a host's error,
- * such as a `TypeError`. What isn't passes through.
+ * whether it threw anything but a test framework's failure (an
+ * `AssertionError`, as Node's `assert` and Chai throw), which passes
+ * through. The block can't throw an error, so that's a panic, `panic`'s
+ * `Error`, or a host's exception, such as a `TypeError`, which counts as
+ * one.
  *
  * @param {() => void} block
  * @returns {boolean}
@@ -454,7 +433,7 @@ export const blockPanics = (block) => {
   try {
     block();
   } catch (e) {
-    if (isFailure(e) || (e instanceof Error && e.name === "AssertionError")) {
+    if (e instanceof Error && e.name === "AssertionError") {
       throw e;
     }
     return true;

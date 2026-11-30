@@ -21,28 +21,9 @@ struct Oops : public virtual OopsError {
   temper::core::Str get_message() const override;
 };
 
-// Storage, which the library reads and its init sets; read values
-// through the accessors below.
-namespace temper_globals {
-extern temper::core::GlobalSlot<std::shared_ptr<temper::core::Console::Type>> console;
-}  // namespace temper_globals
-
 temper::core::Expected<int32_t, std::shared_ptr<Oops>> hostFails(int32_t n);
 int32_t specific(std::function<temper::core::Expected<int32_t, std::shared_ptr<Oops>>()> const & f);
-temper::core::Str said(std::shared_ptr<temper::core::Failure> const & e);
-
-template <class E>
-int32_t attempt(std::function<temper::core::Expected<int32_t, E>()> const & f) {
-  global_init_init();
-  auto result = f();
-  if (result.has_value()) {
-    return *result;
-  } else {
-    E e = result.error();
-    temper::core::Console::log(temper_globals::console.value, "caught " + host_exceptions_several_libraries_handler::said(e));
-    return -1;
-  }
-}
+std::shared_ptr<temper::core::Promise<int32_t>> hostBroken();
 
 }  // namespace host_exceptions_several_libraries_handler
 
@@ -54,12 +35,6 @@ int32_t attempt(std::function<temper::core::Expected<int32_t, E>()> const & f) {
 namespace host_exceptions_several_libraries_handler {
 
 namespace core = temper::core;
-
-namespace temper_globals {
-
-core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
-
-}  // namespace temper_globals
 
 std::shared_ptr<Oops> Oops::make() {
   global_init_init();
@@ -86,20 +61,16 @@ int32_t specific(std::function<core::Expected<int32_t, std::shared_ptr<Oops>>()>
   }
 }
 
-core::Str said(std::shared_ptr<core::Failure> const & e) {
-  core::Str string = e->get_message() + ", caused by ";
-  core::Str value = string;
-  std::shared_ptr<core::Failure> subject2 = e->get_cause();
-  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(subject2->get_message());
-  return value + (subject == nullptr ? TEMPER_STR("nothing") : subject.value);
+std::shared_ptr<core::Promise<int32_t>> hostBroken() {
+  global_init_init();
+  return _connected::hostBroken();
 }
 
 void global_init_init() {
   core::init_once([] {
-    temper_globals::console.construct();
     count_errors::global_init_init();
-    temper_globals::console.value = core::Console::get_console();
-    core::Console::log(temper_globals::console.value, TEMPER_STR("before"));
+    std::shared_ptr<core::Console::Type> console = core::Console::get_console();
+    core::Console::log(console, TEMPER_STR("before"));
     int32_t j;
     auto result = [&]() -> core::Expected<int32_t, std::shared_ptr<core::Failure>> {
       auto parseCountResult = count_errors::parseCount(TEMPER_STR("two"));
@@ -117,10 +88,10 @@ void global_init_init() {
       j = *result;
     } else {
       std::shared_ptr<core::Failure> e = result.error();
-      core::Console::log(temper_globals::console.value, "caught " + e->get_message());
+      core::Console::log(console, "caught " + e->get_message());
       j = -1;
     }
-    core::Console::log(temper_globals::console.value, "after " + std::to_string(j));
+    core::Console::log(console, "after " + std::to_string(j));
   });
 }
 

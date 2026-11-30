@@ -1,5 +1,6 @@
 local temper = require("temper-core")
 local parseCount = require("count-errors").parseCount
+local CountError = require("count-errors").CountError
 
 local NotFound
 
@@ -22,10 +23,12 @@ do
   end
 end
 
----@class host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError: temper.Failure
+---@class host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError
+---@field message string
+---@field cause any
 
 ---@class host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError.type: temper.Type
-local HostDeclaredErrorsError = temper.type("host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError", temper.Failure)
+local HostDeclaredErrorsError = temper.error_type("host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError")
 
 ---@class host-declared-errors-host-error-passes-several-libraries-handler.NotFound: host-declared-errors-host-error-passes-several-libraries-handler.HostDeclaredErrorsError
 ---@field key string
@@ -58,9 +61,9 @@ print("before")
 local h
 local t, e = temper.catch(function()
   h = temper.int32_add(parseCount("two"), hostLookup("bug"))
-end, temper.Failure)
+end, CountError, HostDeclaredErrorsError)
 if not t then
-  print("caught " .. e.message)
+  print("caught " .. temper.error_message(e))
   h = -1
 end
 print("after " .. h)

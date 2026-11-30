@@ -15,7 +15,7 @@ interface Shape {
 
     static Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) throws JsonException {
         {
-            JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwFailure(new JsonShapeException("expected Shape JSON object"));
+            JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwError(new JsonShapeException("expected Shape JSON object"));
             @Nullable JsonSyntaxTree valueForRadius = obj.propertyValueOrNull("radius");
             if (valueForRadius != null) {
                 return Circle.jsonAdapter().decodeFromJson(obj, ic);

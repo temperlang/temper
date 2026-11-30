@@ -348,7 +348,10 @@ namespace TemperLang.Core
         /// The task's result, waiting for it if need be.  Waiting inside a
         /// turn for a task not yet settled throws rather than deadlocking,
         /// since what would settle it may need the turn. Each wait for a
-        /// broken promise throws a new <see cref="BrokenPromise"/>.
+        /// broken promise throws a new <see cref="BrokenPromise"/>, its
+        /// stack trace its own, whose inner exception is what broke it:
+        /// <c>breakPromise</c>'s own, or a host's exception, as I/O's; a
+        /// panic passes.
         /// </summary>
         public static T GetPromiseResult<T>(Task<T> task)
         {
@@ -362,15 +365,9 @@ namespace TemperLang.Core
             {
                 return task.GetAwaiter().GetResult();
             }
-            catch (Exception e) when (e is Panic)
+            catch (Exception e) when (!(e is Panic))
             {
-                throw;
-            }
-            catch (Exception e)
-            {
-                // Whatever broke it but a panic, which a host error stays
-                // the inner exception of.
-                throw new BrokenPromise(e is IFailure ? null : e);
+                throw new BrokenPromise(e);
             }
         }
 

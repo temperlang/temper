@@ -519,6 +519,9 @@ impl Settle {
             None => {
                 let t = self.expr_type(object, forced)?;
                 let types = &self.typing.types;
+                // A type parameter's value has its bound's members, as
+                // `e.message` for `e: E` where `E extends Error`.
+                let t = types.upper(t);
                 match (types.get(types.base(t)), types.get(ERROR)) {
                     (&TypeData::Builtin(i), _) => (i, types.args(t).to_vec(), Some(t)),
                     // What an error type doesn't declare is the root's,

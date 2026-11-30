@@ -145,14 +145,15 @@ def string_builder_end(string_builder: list[str]) -> int:
     return len(compacted)
 
 
-class Failure(Exception, metaclass=ABCMeta):
+_Raised = TypeVar("_Raised", bound=BaseException)
+
+
+class CoreError(Exception, metaclass=ABCMeta):
     """
-    Core's `Error`, the root of every Temper library's declared failures
-    (RFC 164): each library's root failure classes, as `WherewithError`,
-    extend it (`class WherewithError(Failure)`), and its failure types
-    extend those. Host code catches a library's roots, not this, which
-    stands for failures of any library. It gives each failure `str(e)`,
-    its `message`; its cause is Python's own `__cause__`.
+    The root of core's own declared errors, `MissingKey`, `ParseError`,
+    `InvalidCodePoint`, `BrokenPromise`, and `BrokenGenerator`, as each
+    library's roots are its errors': an `Exception`, whose `str(e)` is its
+    `message`. Core's `Error`, any error, is Python's `Exception`.
     """
 
     __slots__ = ()
@@ -165,19 +166,6 @@ class Failure(Exception, metaclass=ABCMeta):
 
     def __str__(self, /) -> str:
         return self.message
-
-
-_Raised = TypeVar("_Raised", bound=BaseException)
-
-
-class CoreError(Failure):
-    """
-    The root of core's own declared failures, `MissingKey`, `ParseError`,
-    `InvalidCodePoint`, `BrokenPromise`, and `BrokenGenerator`, as each
-    library's roots are its failures'.
-    """
-
-    __slots__ = ()
 
 
 class MissingKey(CoreError, KeyError):
@@ -240,8 +228,9 @@ class BrokenPromise(CoreError):
 
 class BrokenGenerator(CoreError):
     """
-    What a generator's `next()` raises when its body raises a declared
-    failure, which is its `__cause__`; the generator is done after.
+    What a generator's `next()` raises when its body raises one of the
+    errors it declares, which is its `__cause__`; the generator is done
+    after. The body wraps them itself, so a host's exception passes.
     """
 
     __slots__ = ()
@@ -251,29 +240,13 @@ class BrokenGenerator(CoreError):
         return "broken generator"
 
 
-def generator_next(generator: Iterator[T], /) -> tuple[T] | None:
+def error_cause(error: BaseException, /) -> Exception | None:
     """
-    A `Generator`'s `next()`: its next value as a 1-tuple, `None` once
-    it's done, or a `BrokenGenerator` raised from the declared failure its
-    body raised, which leaves it done. Anything else, a panic or a host's
-    error, passes as it is.
+    An error's cause, as Temper's `Error.cause` gives it: its
+    `__cause__`, a host's exception's too, where that's an `Exception`.
     """
-    try:
-        return (next(generator),)
-    except StopIteration:
-        return None
-    except Failure as e:
-        raise BrokenGenerator() from e
-
-
-def failure_cause(failure: Failure, /) -> Failure | None:
-    """
-    A declared failure's cause, as Temper's `Error.cause` gives it: the
-    failure that was being handled where it was thrown, or `None`, also
-    where that was something else, as a host's error.
-    """
-    cause = getattr(failure, "__cause__", None)
-    return cause if isinstance(cause, Failure) else None
+    cause = error.__cause__
+    return cause if isinstance(cause, Exception) else None
 
 
 def with_cause(failure: _Raised, cause: BaseException, /) -> _Raised:
@@ -298,17 +271,17 @@ def panic(message: str = "panic") -> NoReturn:
 def block_panics(block: Callable[[], None]) -> bool:
     """
     Runs `block`, giving whether it panicked, for std's
-    `Test.assertPanics`: whether it raised anything but a declared failure
-    or a test framework's failure (an `AssertionError`, as unittest's are), as on
-    every backend, so `panic`'s plain `BaseException` or a host's error.
-    Other `BaseException`s, which aren't `Exception`s, such as
-    `KeyboardInterrupt`, `SystemExit`, and pytest's outcomes, aren't
-    failures but exits, and pass through too.
+    `Test.assertPanics`: whether it raised anything but a test framework's
+    failure (an `AssertionError`, as unittest's are). The block can't
+    raise an error, so that's `panic`'s plain `BaseException`, or a host's
+    exception, which counts as one. Other `BaseException`s, which aren't
+    `Exception`s, such as `KeyboardInterrupt`, `SystemExit`, and pytest's
+    outcomes, aren't failures but exits, and pass through too.
     """
     try:
         block()
     except Exception as e:
-        if isinstance(e, (Failure, AssertionError)):
+        if isinstance(e, AssertionError):
             raise
         return True
     except BaseException as e:
@@ -1609,11 +1582,11 @@ def _step_async_coro(
                 result = p.result()
             elif isinstance(exc, Exception):
                 # Each await of a broken promise raises a new
-                # BrokenPromise, whatever broke it, which a host error
-                # stays the cause of; a panic, a BaseException, passes.
+                # BrokenPromise, its trace its own, caused by what broke
+                # it: `break_promise`'s own, or a host's exception, as
+                # I/O's; a panic, a BaseException, passes.
                 broken = BrokenPromise()
-                if not isinstance(exc, Failure):
-                    broken.__cause__ = exc
+                broken.__cause__ = exc
                 exc = broken
         try:
             if exc is not None:

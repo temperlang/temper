@@ -1230,9 +1230,8 @@ fail; a `Never<Error>` argument solves nothing either. Whether a call
 fails comes from its solved signature (`failing.rs`). As built
 (2026-11-26, chunk 14):
 
-- **Bound:** one declared without a bound is bound by `Error`, so
-  generic code may `throw` it, read its `message`, and check it with
-  `is` (`Settle::unwritten_bound`, for core's methods from their
+- **Bound:** one declared without a bound is bound by `Error`
+  (`Settle::unwritten_bound`, for core's methods from their
   signatures); writing `E extends Error` is allowed too. Anything that
   isn't an error is "Type formal <E extends Error> cannot bind to
   String …".
@@ -1242,6 +1241,17 @@ fails comes from its solved signature (`failing.rs`). As built
   `AppError`; under different roots, with `Error`, which only a handler
   takes ("Cannot throw Error, errors under different roots, from a
   function; handle them with orelse or catch").
+- **No handlers of one yet** (Tom, 2026-11-30): a handler (`orelse`,
+  `catch`) whose body may fail with an error parameter, alone or beside
+  other errors, is "Can't handle generic error type E yet; declare
+  `throws E` and let it pass", on every backend, at each place that
+  fails with it (`check_generic_errors`, by `errors_under`). Hosts that
+  erase `E` can't check it, so the handler would catch their own
+  exceptions too. A generator literal's body, an `async` block's too,
+  that may fail with one is "A generator can't throw generic error type
+  E yet", as its `next()` wraps only known types. A handler of a call
+  that solves `E` to a known type is fine. RFC 670's reified checks may
+  allow both later.
 - **Core:** `Listed`'s `map`, `filter`, `reduce`, `reduceFrom`,
   `reduceFromIndex`, `join`, and `sorted`, `List.forEach`,
   `String.forEach`, `ListBuilder.sort`, and `Mapped`'s `forEach`,
@@ -1360,7 +1370,8 @@ one place each, as they may change.
   Typing (`find_errors`), tmpl (`declared_errors::node_error`, by core's
   `BrokenPromise` declaration), and the state machines'
   `getPromiseResultSync` all name it in one place each, which `E` will
-  replace.
+  replace. A promise host code broke with its own exception throws that
+  as it is (2026-11-30).
 - **Generators** (2026-11-26; t1211 2026-11-27): a generator body that
   declares `throws E` (any error type) makes a `Generator<Y>`, whose
   `next()` throws core's `BrokenGenerator` (under `CoreError`), whose
@@ -1371,7 +1382,8 @@ one place each, as they may change.
   `BrokenGenerator` too, the same signature, no covariant override;
   `nextSafe()` is the call that can't fail. Callers handle `next()` with
   `orelse` or `catch`, and `when (e.cause)` tells the body's errors
-  apart. A body passing on an inner generator's error declares `throws
+  apart. `next()` wraps only what the body declares; a host's exception
+  passes as it is. A body passing on an inner generator's error declares `throws
   BrokenGenerator`, as any other: generator bodies have no `throws
   Error` exception (only tests and std, `Settle::may_throw_root`). No
   `Generator<Y, E>`: that needs default type arguments, a language

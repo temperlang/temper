@@ -1,8 +1,8 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Sequence as _Sequence
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
-    failure_cause as _failure_cause,
+    error_cause as _error_cause,
     int_add as _int_add,
     int_div as _int_div,
     list_get as _list_get,
@@ -32,8 +32,16 @@ __all__ = (
 )
 
 
-class ErrorsInteropError(_Failure):
+class ErrorsInteropError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class NotFound(ErrorsInteropError):
@@ -148,24 +156,24 @@ def explained(name: str, /) -> str:
     try:
         return str(setting(name))
     except LookupFailed as e:
-        cause: _Failure | None = _failure_cause(e)
-        why = cause.message if cause is not None else 'nothing'
-        return f'{e.message} for {e.name}, from {why}'
+        cause: Exception | None = _error_cause(e)
+        why = str(cause) if cause is not None else 'nothing'
+        return f'{str(e)} for {e.name}, from {why}'
 
 
 def sign_message(text: str, /) -> str:
     try:
         return str(sign(text))
     except SignError as e:
-        return e.message
+        return str(e)
 
 
 def early_cause(name: str, /) -> str:
     try:
         return str(made_before(name))
     except LookupFailed as e:
-        cause: _Failure | None = _failure_cause(e)
-        return cause.message if cause is not None else 'nothing'
+        cause: Exception | None = _error_cause(e)
+        return str(cause) if cause is not None else 'nothing'
 
 
 def sign_name(e: SignError, /) -> str:

@@ -22,7 +22,7 @@ local function fn()
     print("port 1 answered")
   end, temper.BrokenPromise)
   if not t then
-    print("no response from port 1: " .. e.message)
+    print("no response from port 1: " .. temper.error_message(e))
   end
 end
 

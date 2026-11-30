@@ -24,13 +24,13 @@ fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {
     // a stack trace too, which `lua`'s own handler gives only strings;
     // one that passed a handler, from where it was first raised
     // (`temper.raised_trace`); and a declared error, its report, with
-    // its causes (`temper.failure_report`).
+    // its causes (`temper.error_report`).
     let init = format!("{}/init.lua", library.name);
     let main = format!(
         "local ok, e = xpcall(function() return dofile([==[{init}]==]) end, \
          function(e) local t = package.loaded[\"temper-core\"] \
          local r = type(t) == \"table\" and rawget(t, \"raised_trace\") \
-         local f = type(t) == \"table\" and rawget(t, \"failure_report\") \
+         local f = type(t) == \"table\" and rawget(t, \"error_report\") \
          local said = f and f(e) or tostring(e) \
          return r and r(e) or debug.traceback(said, 2) end) \
          if not ok then io.stderr:write(\"lua: \", e, \"\\n\") os.exit(1) end"

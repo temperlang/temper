@@ -1,0 +1,11 @@
+{
+    "name": "host-exceptions-specific-handler",
+    "type": "module",
+    "exports": {
+        "./host_exceptions_specific_handler": "./host_exceptions_specific_handler.js",
+        ".": "./index.js"
+    },
+    "dependencies": {
+        "@temperlang/core": "0.0.0-alpha.0.0"
+    }
+}

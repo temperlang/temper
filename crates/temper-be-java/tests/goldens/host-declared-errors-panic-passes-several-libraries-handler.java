@@ -1,10 +1,10 @@
 package host_declared_errors_panic_passes_several_libraries_handler;
 
 import count_errors.CountErrorsGlobal;
+import count_errors.CountException;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 
 public final class HostDeclaredErrorsPanicPassesSeveralLibrariesHandlerGlobal {
     private HostDeclaredErrorsPanicPassesSeveralLibrariesHandlerGlobal() {}
@@ -24,10 +24,7 @@ public final class HostDeclaredErrorsPanicPassesSeveralLibrariesHandlerGlobal {
                 throw new AssertionError("panic");
             }
             p = Core.div(10, n - m);
-        } catch (RuntimeException caught) {
-            if (!(caught instanceof Failure)) {
-                throw caught;
-            }
+        } catch (CountException | HostDeclaredErrorsException ignored) {
             p = -1;
         }
         console.log("after " + p);

@@ -1,4 +1,4 @@
-import { failureBase, listedGet, panic } from "@temperlang/core";
+import { listedGet, namedErrors, panic } from "@temperlang/core";
 
 /**
  * @param {number} n
@@ -25,7 +25,7 @@ function read(ls, i) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class NotPositive extends Problem {
   /** @type {number} */

@@ -1,0 +1,12 @@
+{
+    "name": "host-exceptions-several-libraries-handler",
+    "type": "module",
+    "exports": {
+        "./host_exceptions_several_libraries_handler": "./host_exceptions_several_libraries_handler.js",
+        ".": "./index.js"
+    },
+    "dependencies": {
+        "@temperlang/core": "0.0.0-alpha.0.0",
+        "count-errors": "*"
+    }
+}

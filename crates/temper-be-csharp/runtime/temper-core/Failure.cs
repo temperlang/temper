@@ -6,35 +6,13 @@ using System.Runtime.CompilerServices;
 namespace TemperLang.Core
 {
     /// <summary>
-    /// Marks a Temper library's declared failures (RFC 164): each of a
-    /// library's root failure classes, as <c>WherewithException</c>,
-    /// extends <see cref="Exception"/> and implements this, and its failure
-    /// types extend those. Host code catches those, never this, which
-    /// isn't an exception itself; generated code uses it only where it
-    /// can't name a failure type. A failure's message is
-    /// <see cref="Message"/>, Temper's <c>message</c>, and its cause is
-    /// <see cref="InnerException"/>, the failure that was being handled
-    /// where it was made and thrown, if any.
-    /// </summary>
-    public interface IFailure
-    {
-        /// <summary>What went wrong, for people: Temper's <c>message</c>.</summary>
-        string Message { get; }
-
-        /// <summary>
-        /// What was being handled where this was made and thrown, as
-        /// <see cref="Exception"/> has it.
-        /// </summary>
-        Exception? InnerException { get; }
-    }
-
-    /// <summary>
-    /// The root of core's own declared failures, <see cref="MissingKey"/>,
+    /// The root of core's own declared errors, <see cref="MissingKey"/>,
     /// <see cref="ParseError"/>, <see cref="InvalidCodePoint"/>,
     /// <see cref="BrokenPromise"/>, and <see cref="BrokenGenerator"/>, as
-    /// each library's roots are its failures' (Temper's <c>CoreError</c>).
+    /// each library's roots are its errors' (Temper's <c>CoreError</c>).
+    /// Core's <c>Error</c>, any error, is <see cref="Exception"/>.
     /// </summary>
-    public abstract class CoreException : Exception, IFailure
+    public abstract class CoreException : Exception
     {
         private protected CoreException(string message, Exception? cause)
             : base(message, cause)
@@ -93,8 +71,8 @@ namespace TemperLang.Core
     }
 
     /// <summary>
-    /// What a generator's <c>next()</c> throws when its body throws a
-    /// declared error, which is its cause; the generator is done after.
+    /// What a generator's <c>next()</c> throws when its body throws an
+    /// error, which is its cause; the generator is done after.
     /// It has no fields.
     /// </summary>
     public sealed class BrokenGenerator : CoreException
@@ -156,7 +134,8 @@ namespace TemperLang.Core
         /// <summary>
         /// What was being handled where <paramref name="failure"/> was
         /// thrown: its inner exception, else a cause it took after it was
-        /// made (<see cref="WithCause"/>).
+        /// made (<see cref="WithCause"/>). Temper's <c>Error.cause</c>, a
+        /// host exception's too.
         /// </summary>
         public static Exception? Cause(Exception failure)
         {
@@ -171,17 +150,16 @@ namespace TemperLang.Core
         }
 
         /// <summary>
-        /// A declared failure's cause, as Temper's <c>Error.cause</c> gives
-        /// it: the failure that was being handled where it was thrown, or
-        /// null, also where that was something else, as a host's exception.
+        /// Throws an error, as an expression: Temper's <c>throw</c> where
+        /// C# needs a value.
         /// </summary>
-        public static IFailure? FailureCause(IFailure failure) =>
-            failure is Exception e ? Cause(e) as IFailure : null;
+        public static T ThrowError<T>(Exception error) => throw error;
 
         /// <summary>
-        /// Throws a declared failure, as an expression: Temper's
-        /// <c>throw</c> where C# needs a value.
+        /// Whether <paramref name="e"/> is an error, any exception but a
+        /// <see cref="Panic"/> or a test framework's failure: what a
+        /// handler of core's <c>Error</c> itself catches.
         /// </summary>
-        public static T ThrowFailure<T>(Exception failure) => throw failure;
+        public static bool IsError(Exception e) => !(e is Panic) && !IsTestFailure(e);
     }
 }

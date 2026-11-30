@@ -273,17 +273,25 @@ pub struct TestAccess {
 
 impl TestAccess {
     /// What a module's tests file uses of it: what its test parts
-    /// (`analysis::test_parts`) name, and the types they cast to.
+    /// (`analysis::test_parts`) name, the types they cast to, and those
+    /// their handlers catch ([`classes::caught_types`]).
     pub fn of(p: &Program, module: &Module) -> TestAccess {
         let parts = temper_tmpl::analysis::test_parts(p, module);
         let mut used = parts.used;
         for root in module.test_roots() {
             walk(p, root, &mut |id| {
-                if let Node::As { .. } = p.nodes.get(id) {
-                    let cast = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id));
-                    let local = cast.filter(|&t| home(p, t) == Some(module.decl));
-                    used.extend(local.filter(|t| !parts.own.contains(t)));
-                }
+                let types = match p.nodes.get(id) {
+                    Node::As { .. } => {
+                        let cast = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id));
+                        cast.into_iter().collect()
+                    }
+                    Node::OrElse { .. } | Node::Catch { .. } => classes::caught_types(p, id),
+                    _ => Vec::new(),
+                };
+                let local = types
+                    .into_iter()
+                    .filter(|&t| home(p, t) == Some(module.decl));
+                used.extend(local.filter(|t| !parts.own.contains(t)));
             });
         }
         used.sort();
@@ -559,7 +567,8 @@ impl<'a> Translator<'a> {
                     ("core.type GeneratorResult" | "core.type ValueResult", [_])
                     | ("core.type DoneResult", [_]) => "table".to_string(),
                     // Core's error types, the runtime's.
-                    ("core.type Error", []) => "temper.Failure".to_string(),
+                    // Any error, a host's too, which may be a string.
+                    ("core.type Error", []) => "any".to_string(),
                     ("core.type CoreError", []) => "temper.CoreError".to_string(),
                     ("core.type MissingKey", []) => "temper.MissingKey".to_string(),
                     ("core.type ParseError", []) => "temper.ParseError".to_string(),
@@ -2804,17 +2813,13 @@ impl<'a> Translator<'a> {
         ])
     }
 
-    /// What a handler catches, as `temper.catch`'s argument: the error
-    /// type nearest above its body's errors, `temper.Failure` for
-    /// several libraries'; nothing for a body that can't fail, which
-    /// backends drop first.
-    fn caught(&mut self, handler: NodeId) -> R<Option<Expr>> {
-        let p = self.p;
-        let Some(class) = classes::caught_type(p, handler) else {
-            return Ok(None);
-        };
-        self.uses_temper = true;
-        Ok(Some(self.type_ref(class)))
+    /// What a handler catches, as `temper.catch`'s arguments
+    /// ([`classes::caught_types`]): none for one of core's `Error` itself
+    /// (std's and tests' `throws Error`), which catches anything but a
+    /// test's failure, a panic too.
+    fn caught(&mut self, handler: NodeId) -> R<Vec<Expr>> {
+        let types = classes::caught_types(self.p, handler);
+        Ok(types.into_iter().map(|t| self.type_ref(t)).collect())
     }
 
     /// An `if` value, as `c and a or b`, which is right when `a` can't be

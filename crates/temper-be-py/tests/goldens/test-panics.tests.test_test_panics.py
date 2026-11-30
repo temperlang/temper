@@ -1,11 +1,20 @@
+from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
-from temper_core import Failure, end_test, int_add, list_get
+from temper_core import end_test, int_add, list_get
 from temper_std.testing import Test
 from unittest import TestCase
 
 
-class _Problem(Failure):
+class _Problem(Exception, metaclass=ABCMeta):
     __slots__ = ()
+
+    @property
+    @abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Oops(_Problem):

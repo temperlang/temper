@@ -2,19 +2,22 @@
 
 `test.assertPanics { … }` runs its block and passes if the block panics,
 as reading past a list's end does; if the block returns, the test fails,
-saying "expected a panic", or the message given before the block, and
-if it throws an error, which is no panic, the test fails saying so. Like a soft
-`assert`, a failing `assertPanics` lets the test go on. Only a panic in
-the block is caught: one after it fails its test, alone, as ever, and a
-`test.fail` in the block still ends the test. What the block changed
-before it panicked stays changed.
+saying "expected a panic", or the message given before the block. The
+block can't throw an error, so it handles any itself, and anything that
+leaves it is a panic, or a host's own exception, which counts as one
+(`host-error-tests`). Like a soft `assert`, a failing `assertPanics`
+lets the test go on. Only a panic in the block is caught: one after it
+fails its test, alone, as ever, and a `test.fail` in the block still
+ends the test. What the block changed before it panicked stays changed.
 
     sealed interface AtError extends Error {}
     class Unlucky() extends AtError {}
 
-    let at(ls: List<Int>, i: Int): Int throws Unlucky {
+    let at(ls: List<Int>, i: Int): Int { ls[i] }
+
+    let lucky(ls: List<Int>, i: Int): Int throws Unlucky {
       if (i == 99) { throw new Unlucky() }
-      ls[i]
+      at(ls, i)
     }
 
     test("passes before") {
@@ -48,9 +51,13 @@ panic wherever host exceptions aren't (Rust's is its own panic):
 
     test("passes past an orelse") { test =>
       test.assertPanics {
-        let n = at([1, 2], 5) orelse -1;
+        let n = lucky([1, 2], 5) orelse -1;
         assert(n == -1) { "caught by an orelse" };
       };
+    }
+
+    test("passes when the block panics for an error") { test =>
+      test.assertPanics { lucky([1, 2], 99) orelse panic(); };
     }
 
     test("fails when the block returns") { test =>
@@ -59,14 +66,6 @@ panic wherever host exceptions aren't (Rust's is its own panic):
 
     test("fails with its message") { test =>
       test.assertPanics("reading index 1 panics") { at([1, 2], 1); };
-    }
-
-    test("fails when the block throws") { test =>
-      test.assertPanics { at([1, 2], 99); };
-    }
-
-    test("fails with its message when the block throws") { test =>
-      test.assertPanics("reading index 99 panics") { at([1, 2], 99); };
     }
 
     test("goes on after failing") { test =>
@@ -102,11 +101,11 @@ A test's body may throw any error, which fails the test, saying the
 error's message:
 
     test("fails when its body throws") {
-      at([1, 2], 99);
+      lucky([1, 2], 99);
     }
 
     test("passes after") {
-      assert(at([1, 2], 0) == 1);
+      assert(lucky([1, 2], 0) == 1);
     }
 
 Each failing test, with what its failure says:
@@ -114,8 +113,6 @@ Each failing test, with what its failure says:
 ```failures
 fails when the block returns: expected a panic
 fails with its message: reading index 1 panics
-fails when the block throws: expected a panic, but it threw
-fails with its message when the block throws: reading index 99 panics, but it threw
 goes on after failing: expected a panic, went on
 nests: inner returns
 fails on a panic after the block: index 7 out of bounds for length 2

@@ -1,10 +1,10 @@
 package host_declared_errors_host_error_passes_several_libraries_handler;
 
 import count_errors.CountErrorsGlobal;
+import count_errors.CountException;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 
 public final class HostDeclaredErrorsHostErrorPassesSeveralLibrariesHandlerGlobal {
     private HostDeclaredErrorsHostErrorPassesSeveralLibrariesHandlerGlobal() {}
@@ -19,11 +19,7 @@ public final class HostDeclaredErrorsHostErrorPassesSeveralLibrariesHandlerGloba
         int h;
         try {
             h = CountErrorsGlobal.parseCount("two") + hostLookup("bug");
-        } catch (RuntimeException caught) {
-            if (!(caught instanceof Failure)) {
-                throw caught;
-            }
-            Failure e = (Failure) caught;
+        } catch (CountException | HostDeclaredErrorsException e) {
             console.log("caught " + e.getMessage());
             h = -1;
         }

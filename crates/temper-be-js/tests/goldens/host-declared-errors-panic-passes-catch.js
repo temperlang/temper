@@ -1,5 +1,5 @@
 import * as _connected from "./_connected.js";
-import { failureBase, panic } from "@temperlang/core";
+import { namedErrors, panic } from "@temperlang/core";
 
 /**
  * @param {string} key
@@ -27,7 +27,7 @@ export function risky(n) {
 
 export class HostDeclaredErrorsError extends Error {}
 
-failureBase(HostDeclaredErrorsError);
+namedErrors(HostDeclaredErrorsError);
 
 export class NotFound extends HostDeclaredErrorsError {
   /** @type {string} */

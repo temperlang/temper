@@ -780,7 +780,7 @@ local t_6, e = temper.catch(function()
   t_5 = "decoded"
 end, JsonError)
 if not t_6 then
-  t_5 = e.message
+  t_5 = temper.error_message(e)
 end
 print(t_5)
 ---@type string
@@ -790,7 +790,7 @@ local t_8, e2 = temper.catch(function()
   t_7 = "decoded"
 end, JsonError)
 if not t_8 then
-  t_7 = e2.message
+  t_7 = temper.error_message(e2)
 end
 print(t_7)
 

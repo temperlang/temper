@@ -1,10 +1,10 @@
 import {
   BrokenGenerator,
   adaptAwaiter,
-  failureBase,
-  failureCause,
-  generatorNext,
+  errorCause,
   listedJoin,
+  namedErrors,
+  withCause,
 } from "@temperlang/core";
 
 /**
@@ -31,7 +31,7 @@ function safely(make) {
  */
 function why(e) {
   const mine = e instanceof TooBig ? `too big ${/** @type {TooBig} */ (/** @type {unknown} */ (e)).n}` : e.message;
-  const cause = failureCause(e);
+  const cause = errorCause(e);
   if (cause == null) {
     return mine;
   } else {
@@ -56,7 +56,7 @@ function take(g, n) {
     /** @type {IteratorResult<number, void> | null} */
     let held = null;
     try {
-      held = generatorNext(g);
+      held = g.next();
     } catch (failure) {
       if (!(failure instanceof BrokenGenerator)) throw failure;
       caught = failure;
@@ -88,13 +88,20 @@ function upTo(limit) {
    * @returns {Generator<any>}
    */
   function* fn(doAwait) {
-    let i = 1;
-    while (true) {
-      if (i > limit) {
-        throw new TooBig(i);
+    try {
+      {
+        let i = 1;
+        while (true) {
+          if (i > limit) {
+            throw new TooBig(i);
+          }
+          yield i;
+          i = (i + 1) | 0;
+        }
       }
-      yield i;
-      i = (i + 1) | 0;
+    } catch (caught) {
+      if (!(caught instanceof TooBig)) throw caught;
+      throw withCause(new BrokenGenerator(), caught);
     }
   }
   return generated(adaptAwaiter(fn));
@@ -123,19 +130,26 @@ function squares(limit) {
    * @returns {Generator<any>}
    */
   function* fn(doAwait) {
-    /** @type {number} */
-    let t$0;
     try {
-      t$0 = checked(50, limit);
-    } catch (e$) {
-      if (!(e$ instanceof TooBig)) throw e$;
-      t$0 = 0;
-    }
-    yield t$0;
-    let i = 1;
-    while (true) {
-      yield checked(Math.imul(i, i), limit);
-      i = (i + 1) | 0;
+      {
+        /** @type {number} */
+        let t$0;
+        try {
+          t$0 = checked(50, limit);
+        } catch (e$) {
+          if (!(e$ instanceof TooBig)) throw e$;
+          t$0 = 0;
+        }
+        yield t$0;
+        let i = 1;
+        while (true) {
+          yield checked(Math.imul(i, i), limit);
+          i = (i + 1) | 0;
+        }
+      }
+    } catch (caught) {
+      if (!(caught instanceof TooBig)) throw caught;
+      throw withCause(new BrokenGenerator(), caught);
     }
   }
   return generated(adaptAwaiter(fn));
@@ -183,7 +197,7 @@ function firstTwo(g) {
   /** @type {string} */
   let b;
   try {
-    b = shown(generatorNext(/** @type {Generator<number>} */ (/** @type {unknown} */ (g))));
+    b = shown(/** @type {Generator<number>} */ (/** @type {unknown} */ (g)).next());
   } catch (e$) {
     if (!(e$ instanceof BrokenGenerator)) throw e$;
     b = "failed";
@@ -201,14 +215,21 @@ function doubled(inner) {
    * @returns {Generator<any>}
    */
   function* fn(doAwait) {
-    while (true) {
-      /** @type {IteratorResult<number, void>} */
-      const r = generatorNext(inner);
-      if (!r.done) {
-        yield Math.imul(/** @type {IteratorYieldResult<number>} */ (/** @type {unknown} */ (r)).value, 2);
-      } else {
-        break;
+    try {
+      {
+        while (true) {
+          /** @type {IteratorResult<number, void>} */
+          const r = inner.next();
+          if (!r.done) {
+            yield Math.imul(/** @type {IteratorYieldResult<number>} */ (/** @type {unknown} */ (r)).value, 2);
+          } else {
+            break;
+          }
+        }
       }
+    } catch (caught) {
+      if (!(caught instanceof BrokenGenerator)) throw caught;
+      throw withCause(new BrokenGenerator(), caught);
     }
   }
   return generated(adaptAwaiter(fn));
@@ -216,7 +237,7 @@ function doubled(inner) {
 
 class ErrorGeneratorsError extends Error {}
 
-failureBase(ErrorGeneratorsError);
+namedErrors(ErrorGeneratorsError);
 
 class TooBig extends ErrorGeneratorsError {
   /** @type {number} */

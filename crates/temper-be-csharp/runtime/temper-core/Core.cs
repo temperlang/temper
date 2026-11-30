@@ -12,9 +12,47 @@ namespace TemperLang.Core
     // Only put things here if they have no or few things to group with.
     public static partial class Core
     {
-        public static IGenerator<T> AdaptGenerator<T>(Func<IEnumerable<T>> makeEnumerable)
+        /// <summary>
+        /// A generator stepping the iterator <paramref name="makeEnumerable"/>
+        /// makes. Where its body may fail, <paramref name="declared"/> tells
+        /// the errors it declares, which a step throws as a
+        /// <see cref="BrokenGenerator"/>'s inner exception, leaving it done;
+        /// anything else, a panic or a host's exception, passes as it is.
+        /// </summary>
+#if NET6_0_OR_GREATER
+        public static IGenerator<T> AdaptGenerator<T>(
+            Func<IEnumerable<T>> makeEnumerable, Func<Exception, bool>? declared = null)
+#else
+        public static IGenerator<T> AdaptGenerator<T>(
+            Func<IEnumerable<T>> makeEnumerable, Func<Exception, bool> declared = null)
+#endif
         {
-            return new EnumerableWrapper<T>(makeEnumerable());
+            IEnumerable<T> steps = makeEnumerable();
+            return new EnumerableWrapper<T>(declared == null ? steps : Wrapped(steps, declared));
+        }
+
+        private static IEnumerable<T> Wrapped<T>(IEnumerable<T> steps, Func<Exception, bool> declared)
+        {
+            using (IEnumerator<T> enumerator = steps.GetEnumerator())
+            {
+                while (true)
+                {
+                    bool hasNext;
+                    try
+                    {
+                        hasNext = enumerator.MoveNext();
+                    }
+                    catch (Exception e) when (declared(e))
+                    {
+                        throw new BrokenGenerator(e);
+                    }
+                    if (!hasNext)
+                    {
+                        yield break;
+                    }
+                    yield return enumerator.Current;
+                }
+            }
         }
 
         public static IGeneratorResult<T> GeneratorNext<T>(IEnumerable<T> generator)
@@ -22,18 +60,11 @@ namespace TemperLang.Core
             // The `IEnumerable`s returned by `yield return`ing methods
             // are their own IEnumerators so this should be the same object.
             // Cast instead of calling GetEnumerator() to avoid any reset.
+            // What a step throws passes as it is: a `BrokenGenerator`
+            // around an error the body declares (`AdaptGenerator` wraps
+            // them), a panic, or a host's exception.
             IEnumerator<T> enumerator = generator.GetEnumerator();
-            bool hasNext;
-            try
-            {
-                hasNext = enumerator.MoveNext();
-            }
-            catch (Exception e) when (e is IFailure)
-            {
-                // A declared failure of the body's, which leaves it done.
-                throw new BrokenGenerator(e);
-            }
-            if (hasNext)
+            if (enumerator.MoveNext())
             {
                 return new ValueResult<T>(enumerator.Current);
             }
@@ -46,10 +77,9 @@ namespace TemperLang.Core
         /// <summary>
         /// Runs <paramref name="block"/>, giving whether it panicked, for
         /// std's <c>Test.assertPanics</c>: whether it threw anything but a
-        /// declared failure (an <see cref="IFailure"/>) or a test
-        /// framework's failure (MSTest's, NUnit's, or xUnit's), as on every
-        /// backend, so a <see cref="Panic"/> or a host's exception. What
-        /// isn't passes through.
+        /// test framework's failure, which passes through. The block can't
+        /// throw an error, so that's a <see cref="Panic"/>, or a host's
+        /// exception, which counts as one.
         /// </summary>
         public static bool BlockPanics(Action block)
         {
@@ -57,7 +87,7 @@ namespace TemperLang.Core
             {
                 block();
             }
-            catch (Exception e) when (!(e is IFailure) && !IsTestFailure(e))
+            catch (Exception e) when (!IsTestFailure(e))
             {
                 return true;
             }
@@ -69,7 +99,7 @@ namespace TemperLang.Core
             "Microsoft.VisualStudio.TestTools.UnitTesting", "NUnit.Framework", "Xunit",
         };
 
-        /// <summary>Whether <paramref name="e"/> is a test framework's failure, by its type's namespace.</summary>
+        /// <summary>Whether <paramref name="e"/> is a test framework's failure (MSTest's, NUnit's, or xUnit's), by its type's namespace.</summary>
         static bool IsTestFailure(Exception e)
         {
             for (var type = e.GetType(); type != null; type = type.BaseType)

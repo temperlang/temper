@@ -8,7 +8,6 @@ import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 import temper.core.Nullable;
 import temper.std.regex.CodePoints;
 import temper.std.regex.CodeRange;
@@ -69,56 +68,6 @@ public final class ErrorParamsGlobal {
 
     static int applied(IntUnaryOperator f, int n) throws Missing {
         return f.applyAsInt(n);
-    }
-
-    static <T, R> int failures(List<T> xs, Function<T, R> f) {
-        int failed = 0;
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                T x = Core.listGet(xs, i);
-                i = i + 1;
-                try {
-                    f.apply(x);
-                } catch (RuntimeException caught) {
-                    if (!(caught instanceof Failure)) {
-                        throw caught;
-                    }
-                    failed = failed + 1;
-                }
-            }
-        }
-        return failed;
-    }
-
-    static <T> int sumAll(List<T> xs, ToIntFunction<T> f) {
-        int total = 0;
-        @Nullable Failure first = null;
-        {
-            int length = xs.size();
-            int i = 0;
-            while (i < length) {
-                T x = Core.listGet(xs, i);
-                i = i + 1;
-                try {
-                    total = total + f.applyAsInt(x);
-                } catch (RuntimeException caught) {
-                    if (!(caught instanceof Failure)) {
-                        throw caught;
-                    }
-                    Failure e = (Failure) caught;
-                    if (first == null) {
-                        first = e;
-                    }
-                }
-            }
-        }
-        @Nullable Failure failed = first;
-        if (failed != null) {
-            throw (RuntimeException) failed;
-        }
-        return total;
     }
 
     static int both(ToIntFunction<String> a, ToIntFunction<String> b, String key) {
@@ -199,34 +148,17 @@ public final class ErrorParamsGlobal {
             six = -1;
         }
         console.log(Integer.toString(six));
-        int some = failures(List.of("one", "six", "two", "ten"), ErrorParamsGlobal::find);
-        int none = failures(List.of(1, 2), n -> n);
-        console.log(some + " " + none);
-        int summed;
-        try {
-            summed = sumAll(List.of("one", "two"), ErrorParamsGlobal::find);
-        } catch (Missing ignored3) {
-            summed = -1;
-        }
-        int unsummed;
-        try {
-            unsummed = sumAll(List.of("six", "one", "ten"), ErrorParamsGlobal::find);
-        } catch (Missing e) {
-            console.log("first missing " + e.key);
-            unsummed = -1;
-        }
-        console.log(summed + " " + unsummed + " " + sumAll(List.of(1, 2), safe::applyAsInt));
         int twelve;
         try {
             twelve = both(ErrorParamsGlobal::find, k -> 10, "two");
-        } catch (Missing ignored4) {
+        } catch (Missing ignored3) {
             twelve = -1;
         }
         int lost;
         try {
             lost = both(ErrorParamsGlobal::find, ErrorParamsGlobal::find, "six");
-        } catch (Missing e2) {
-            console.log("lost " + e2.key);
+        } catch (Missing e) {
+            console.log("lost " + e.key);
             lost = -1;
         }
         console.log(twelve + " " + lost);
@@ -234,15 +166,15 @@ public final class ErrorParamsGlobal {
         String t;
         try {
             t = parts(List.of("one", "two"));
-        } catch (Missing ignored5) {
+        } catch (Missing ignored4) {
             t = "?";
         }
         console.log(t);
         String t2;
         try {
             t2 = parts(List.of("one", "six"));
-        } catch (Missing e3) {
-            t2 = "missing " + e3.key;
+        } catch (Missing e2) {
+            t2 = "missing " + e2.key;
         }
         console.log(t2);
         console.log(Core.listJoinInt(Core.listSortedInt(List.of(3, 1, 2), (a, b) -> a - b), ",", n -> Integer.toString(n)));
@@ -251,22 +183,22 @@ public final class ErrorParamsGlobal {
         List<Integer> failed;
         try {
             failed = mapTwice(List.of(1, 2), ErrorParamsGlobal::upToTwo);
-        } catch (Missing e4) {
-            console.log("missing " + e4.key);
+        } catch (Missing e3) {
+            console.log("missing " + e3.key);
             failed = List.of();
         }
         console.log(Core.listJoinInt(bumped, ",", n -> Integer.toString(n)) + " " + Core.listJoinInt(twice, ",", n -> Integer.toString(n)) + " " + failed.size());
         String allKeyed;
         try {
             allKeyed = keyed("one+two");
-        } catch (Missing ignored6) {
+        } catch (Missing ignored5) {
             allKeyed = "?";
         }
         String noneKeyed;
         try {
             noneKeyed = keyed("one+six+ten");
-        } catch (Missing e5) {
-            noneKeyed = "missing " + e5.key;
+        } catch (Missing e4) {
+            noneKeyed = "missing " + e4.key;
         }
         String plain = new CodePoints("o").compiled().replace("two", m -> "0");
         console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new CodePoints("w").compiled().replace("two", ErrorParamsGlobal::bracketed));

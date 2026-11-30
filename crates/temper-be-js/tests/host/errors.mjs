@@ -21,6 +21,12 @@ import {
   signName,
   thrownAgain,
 } from "./errors-interop/index.js";
+import * as core from "@temperlang/core";
+
+// A root extends `Error` itself, and the runtime has no marker for errors.
+if (Object.getPrototypeOf(ErrorsInteropError) !== Error || "isFailure" in core) {
+  throw new Error("marked");
+}
 
 try {
   lookup("z");

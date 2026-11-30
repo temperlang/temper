@@ -3,12 +3,12 @@ import {
   cmpFloat64,
   cmpString,
   divIntInt,
-  failureBase,
   float64ToString,
   listBuilderToList,
   listedGet,
   listedJoin,
   listedMap,
+  namedErrors,
   panic,
   stringToFloat64,
   stringToInt32,
@@ -749,7 +749,7 @@ export class Tagged extends type() {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class NoColumns extends Problem {
   /** @returns {string} */

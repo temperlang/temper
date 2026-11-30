@@ -6,7 +6,9 @@
 //! where it left off.
 
 use super::lower::{Code, Exit, Op, Source};
-use super::{Abrupt, Cause, Class, Closure, Interp, R, Thrown, Val, fail, thrown_cell};
+use super::{
+    Abrupt, Cause, Class, Closure, CoreDeclaredError, Interp, R, Thrown, Val, fail, thrown_cell,
+};
 use crate::settle::Settled;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
@@ -254,7 +256,16 @@ impl Interp<'_> {
                 Op::Yield => return Err(Abrupt::Yield(frame.pop())),
                 Op::Await => match frame.pop() {
                     Val::Promise(ref promise) => match promise.outcome() {
-                        Some(outcome) => outcome.map(|value| frame.push(value)),
+                        Some(Ok(value)) => {
+                            frame.push(value);
+                            Ok(())
+                        }
+                        // A `BrokenPromise` of this `await`'s own.
+                        Some(Err(cause)) => {
+                            let at = s.library.tree.span(frame.code.nodes[at as usize]).start;
+                            let broken = CoreDeclaredError::caused("BrokenPromise", cause, at);
+                            Err(Abrupt::Throw(broken))
+                        }
                         None => {
                             // Paused at this op, keeping the promise, to
                             // await it again when resumed.

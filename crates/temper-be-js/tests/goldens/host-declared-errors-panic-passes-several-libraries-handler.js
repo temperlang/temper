@@ -1,6 +1,6 @@
 import * as _connected from "./_connected.js";
-import { divIntInt, failureBase, isFailure, panic } from "@temperlang/core";
-import { parseCount } from "count-errors";
+import { divIntInt, namedErrors, panic } from "@temperlang/core";
+import { CountError, parseCount } from "count-errors";
 
 /**
  * @param {string} key
@@ -13,7 +13,7 @@ export function hostLookup(key) {
 
 export class HostDeclaredErrorsError extends Error {}
 
-failureBase(HostDeclaredErrorsError);
+namedErrors(HostDeclaredErrorsError);
 
 export class NotFound extends HostDeclaredErrorsError {
   /** @type {string} */
@@ -47,7 +47,7 @@ try {
   }
   p = divIntInt(10, (n - m) | 0);
 } catch (e$) {
-  if (!isFailure(e$)) throw e$;
+  if (!(e$ instanceof CountError || e$ instanceof HostDeclaredErrorsError)) throw e$;
   p = -1;
 }
 console.log(`after ${p}`);

@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace DeclaredErrors;
 
-internal abstract class DeclaredErrorsException : Exception, IFailure
+internal abstract class DeclaredErrorsException : Exception
 {
     private protected DeclaredErrorsException(Exception? cause)
         : base(null, cause)

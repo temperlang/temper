@@ -123,25 +123,25 @@ _t_3: str
 try:
     _t_3 = _from_codes_no_inline((65, -1, 56320))
 except _InvalidCodePoint as _e:
-    _t_3 = _e.message
+    _t_3 = str(_e)
 _console.log(_t_3)
 _t_4: str
 try:
     _t_4 = _string_from_code_point(57343)
 except _InvalidCodePoint as _e2:
-    _t_4 = _e2.message
+    _t_4 = str(_e2)
 _console.log(_t_4)
 _t_5: str
 try:
     _t_5 = str(_string_to_int32('x'))
 except _ParseError as _e3:
-    _t_5 = _e3.message
+    _t_5 = str(_e3)
 _console.log(_t_5)
 _t_6: str
 try:
     _t_6 = str(_float64_to_int(1e300))
 except _ParseError as _e4:
-    _t_6 = _e4.message
+    _t_6 = str(_e4)
 _console.log(_t_6)
 _t_7: int
 try:
@@ -166,7 +166,7 @@ _t_8: str
 try:
     _t_8 = str(_string_to_int64('10', 0))
 except _ParseError as _e5:
-    _t_8 = _e5.message
+    _t_8 = str(_e5)
 _console.log(_t_8)
 _t_9: int
 try:

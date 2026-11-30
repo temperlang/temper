@@ -83,12 +83,12 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Deque.removeFirst()",
         Connection::Static("Core", "dequeRemoveFirst"),
     ),
-    // A declared error's cause is Java's own `getCause()`, where that's
-    // a declared error (`temper.core.Failure`); its message,
+    // Any error's, a host's exception's too: its cause, Java's own
+    // `getCause()` where that's a `RuntimeException`; its message,
     // `getMessage()`, which every error class overrides.
     (
         "core.type Error.get cause()",
-        Connection::Static("Core", "failureCause"),
+        Connection::Static("Core", "errorCause"),
     ),
     (
         "core.type Error.get message()",
@@ -651,13 +651,13 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
             import: "java.util.Optional",
         },
     ),
-    // Core's root of declared errors, the runtime's marker, which each
-    // library's error roots implement.
+    // Core's root of declared errors, any error: Java's
+    // `RuntimeException`, which each library's error roots extend.
     (
         "core.type Error",
         TypeConnection {
-            name: "Failure",
-            import: "temper.core.Failure",
+            name: "RuntimeException",
+            import: "",
         },
     ),
     (
@@ -846,8 +846,9 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::name("Core").method("throwAssertionError", vec![messages]))
 }
 
-/// `Core.blockPanics(block)`, which catches a panic, anything but a
-/// declared error or a test's failure, for std's `Test.assertPanics`.
+/// `Core.blockPanics(block)`, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {

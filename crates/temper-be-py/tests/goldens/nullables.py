@@ -1,5 +1,5 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     ParseError as _ParseError,
     boolean_to_string as _boolean_to_string,
@@ -71,8 +71,16 @@ def _halved(s: str, d: int, /) -> int:
         return -1
 
 
-class _Problem(_Failure):
+class _Problem(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Negative(_Problem):

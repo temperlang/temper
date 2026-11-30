@@ -1,4 +1,4 @@
-import { failureBase } from "@temperlang/core";
+import { namedErrors } from "@temperlang/core";
 
 function yay() {
   console.log("yay");
@@ -41,7 +41,7 @@ function i(x) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Oops extends Problem {
   /** @returns {string} */

@@ -1,5 +1,5 @@
 import * as _connected from "./_connected.js";
-import { failureBase } from "@temperlang/core";
+import { namedErrors } from "@temperlang/core";
 
 /**
  * @param {string} key
@@ -12,7 +12,7 @@ export function hostLookup(key) {
 
 export class HostDeclaredErrorsError extends Error {}
 
-failureBase(HostDeclaredErrorsError);
+namedErrors(HostDeclaredErrorsError);
 
 export class NotFound extends HostDeclaredErrorsError {
   /** @type {string} */

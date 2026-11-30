@@ -1,8 +1,6 @@
 package count_errors;
 
-import temper.core.Failure;
-
 @SuppressWarnings("serial")
-public abstract class CountException extends RuntimeException implements Failure {
+public abstract class CountException extends RuntimeException {
     protected CountException() {}
 }

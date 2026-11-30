@@ -26,17 +26,18 @@
 //! `T|temper.Null` for LuaLS. `orelse` and `catch` are the runtime's
 //! `temper.catch` of a function, which an `if` then follows with the
 //! fallback (and redoes a jump out of the body, which returns a signal
-//! saying which); it catches only declared errors, raising anything
-//! else again, so a panic (`error("panic")`, as code with an error
-//! raises too) or a host error passes every handler.
+//! saying which); it catches only the error types its body declares,
+//! raising anything else again, so a panic (`error("panic")`, as code
+//! with an error raises too) or a host error passes every handler, but one
+//! of core's `Error` itself (std's and tests' `throws Error`), which
+//! catches anything but a test's failure, a panic too.
 //! Declared errors (RFC 164) are instances of the runtime's types too,
-//! under each library's roots, `temper.type("lib.LibError",
-//! temper.Failure)`, `__tostring` giving their `message`, and `cause` a
-//! field; `throw` is Lua's `error(x)`, with `temper.with_cause(x, e)` in a
-//! handler, and a handler of them `temper.catch(function() … end,
-//! NotFound)`, which catches only what follows its function, by
-//! `temper.instance_of`, raising anything else again (notes/tmpl/nodes.md,
-//! "Declared errors").
+//! under each library's roots, `temper.error_type("lib.LibError")`,
+//! `__tostring` giving their `message`, and `cause` a field; `throw` is
+//! Lua's `error(x)`, with `temper.with_cause(x, e)` in a handler, and a
+//! handler of them `temper.catch(function() … end, NotFound)`, which
+//! catches only what follows its function, by `temper.instance_of`,
+//! raising anything else again (notes/tmpl/nodes.md, "Declared errors").
 //! What Lua can't write inline (`orelse`,
 //! statements before a value, as `??` makes, and `if` values that Lua's
 //! `and` and `or` can't choose) goes before its statement
@@ -197,6 +198,11 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::declared_errors`).
     let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
     let p = alive.as_ref().unwrap_or(p);
+    // Generators' bodies that may fail in a handler of what they declare,
+    // which throws core's `BrokenGenerator`
+    // (`temper_tmpl::declared_errors::wrap_generator_errors`).
+    let wrapped = temper_tmpl::declared_errors::wrap_generator_errors(p);
+    let p = wrapped.as_ref().unwrap_or(p);
     // Operands that run before an `orelse` or a block's value, which Lua
     // writes as statements before, held first (`temper_tmpl::spill`).
     // `Switch` as `if`s, which Lua has no other way to write.

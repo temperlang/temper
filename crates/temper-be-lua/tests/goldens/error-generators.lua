@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class error-generators.ErrorGeneratorsError: temper.Failure
+---@class error-generators.ErrorGeneratorsError
+---@field message string
+---@field cause any
 
 ---@class error-generators.ErrorGeneratorsError.type: temper.Type
-local ErrorGeneratorsError = temper.type("error-generators.ErrorGeneratorsError", temper.Failure)
+local ErrorGeneratorsError = temper.error_type("error-generators.ErrorGeneratorsError")
 
 ---@class error-generators.TooBig: error-generators.ErrorGeneratorsError
 ---@field n integer
@@ -39,15 +41,15 @@ local function safely(make)
   return make()
 end
 
----@param e temper.Failure
+---@param e any
 ---@return string
 local function why(e)
-  local mine = temper.instance_of(e, TooBig) and "too big " .. (e --[[@as error-generators.TooBig]]).n or e.message
-  local cause = temper.failure_cause(e)
+  local mine = temper.instance_of(e, TooBig) and "too big " .. (e --[[@as error-generators.TooBig]]).n or temper.error_message(e)
+  local cause = temper.error_cause(e)
   if temper.is_null(cause) then
     return mine
   else
-    return mine .. ": " .. why(cause --[[@as temper.Failure]])
+    return mine .. ": " .. why(cause --[[@as any]])
   end
 end
 
@@ -91,13 +93,20 @@ end
 ---@return temper.Generator
 local function upTo(limit)
   local function fn()
-    local i = 1
-    while true do
-      if i > limit then
-        error(TooBig(i))
+    local t, caught = temper.catch(function()
+      do
+        local i = 1
+        while true do
+          if i > limit then
+            error(TooBig(i))
+          end
+          temper.yield(i)
+          i = temper.int32_add(i, 1)
+        end
       end
-      temper.yield(i)
-      i = temper.int32_add(i, 1)
+    end, TooBig)
+    if not t then
+      error(temper.with_cause(temper.brokengenerator_constructor(), caught))
     end
   end
   return generated(temper.adapt_generator_fn(fn))
@@ -117,18 +126,25 @@ end
 ---@return temper.Generator
 local function squares(limit)
   local function fn()
-    ---@type integer
-    local t
-    if not temper.catch(function()
-      t = checked(50, limit)
-    end, TooBig) then
-      t = 0
-    end
-    temper.yield(t)
-    local i = 1
-    while true do
-      temper.yield(checked(temper.int32_mul(i, i), limit))
-      i = temper.int32_add(i, 1)
+    local t_1, caught = temper.catch(function()
+      do
+        ---@type integer
+        local t
+        if not temper.catch(function()
+          t = checked(50, limit)
+        end, TooBig) then
+          t = 0
+        end
+        temper.yield(t)
+        local i = 1
+        while true do
+          temper.yield(checked(temper.int32_mul(i, i), limit))
+          i = temper.int32_add(i, 1)
+        end
+      end
+    end, TooBig)
+    if not t_1 then
+      error(temper.with_cause(temper.brokengenerator_constructor(), caught))
     end
   end
   return generated(temper.adapt_generator_fn(fn))
@@ -177,13 +193,18 @@ end
 ---@return temper.Generator
 local function doubled(inner)
   local function fn()
-    while true do
-      local r = { temper.generator_next(inner) }
-      if r[1] ~= nil then
-        temper.yield(temper.int32_mul((r --[[@as table]])[2], 2))
-      else
-        break
+    local t, caught = temper.catch(function()
+      while true do
+        local r = { temper.generator_next(inner) }
+        if r[1] ~= nil then
+          temper.yield(temper.int32_mul((r --[[@as table]])[2], 2))
+        else
+          break
+        end
       end
+    end, temper.BrokenGenerator)
+    if not t then
+      error(temper.with_cause(temper.brokengenerator_constructor(), caught))
     end
   end
   return generated(temper.adapt_generator_fn(fn))

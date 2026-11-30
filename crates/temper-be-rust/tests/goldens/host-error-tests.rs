@@ -64,7 +64,6 @@ mod tests {
                         r != -1,
                         Arc::new(move || Arc::new("expected r != -1".to_string())),
                     );
-                    Ok(())
                 })
             },
             Some("host error 1"),
@@ -78,7 +77,6 @@ mod tests {
                         r != -1,
                         Arc::new(move || Arc::new("expected r != -1".to_string())),
                     );
-                    Ok(())
                 })
             },
             Some("host error 2"),
@@ -92,7 +90,6 @@ mod tests {
                         r != -1,
                         Arc::new(move || Arc::new("expected r != -1".to_string())),
                     );
-                    Ok(())
                 })
             },
             Some("host error 3"),
@@ -111,7 +108,6 @@ mod tests {
         test.assert_panics(
             Arc::new(move || {
                 super::host_fails_test();
-                Ok(())
             }),
             None::<Arc<String>>,
         );

@@ -13,7 +13,7 @@ local function checkDate(year, month, day)
     t = temper.date_tostring(temper.date_constructor(year, month, day))
   end, TemporalError)
   if not t_1 then
-    t = e.message
+    t = temper.error_message(e)
   end
   return t
 end

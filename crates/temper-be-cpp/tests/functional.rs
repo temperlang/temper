@@ -345,9 +345,8 @@ const STRICT: &[&str] = &[
 const RUNTIME_WARNINGS: usize = STRICT.len() - 4;
 
 /// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params`, `error-generators`, and
-/// `host-exceptions`, whose host code's exception is a panic here.
-const SPECS: [&str; 3] = ["error-params", "error-generators", "host-exceptions"];
+/// others don't all yet: `error-params` and `error-generators`.
+const SPECS: [&str; 2] = ["error-params", "error-generators"];
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -1806,7 +1805,9 @@ fn co_await_interop() {
     let expected: Vec<String> = [
         "got ready",
         "waiting",
+        // An await's own `BrokenPromise`, caused by `breakpromise`'s.
         "broken promise",
+        "caused by: broken promise",
         "done",
         "for 1",
         "for 2",

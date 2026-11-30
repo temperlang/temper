@@ -620,12 +620,12 @@ try:
     _decode(_Point.json_adapter(), '{"x": 1}')
     _t_2 = 'decoded'
 except _JsonError as _e:
-    _t_2 = _e.message
+    _t_2 = str(_e)
 _console.log(_t_2)
 _t_3: str
 try:
     _decode(_Message.json_adapter(), '{"kind": "what", "text": "?"}')
     _t_3 = 'decoded'
 except _JsonError as _e2:
-    _t_3 = _e2.message
+    _t_3 = str(_e2)
 _console.log(_t_3)

@@ -44,7 +44,7 @@
 //! exception from a builtin not declared to fail or from a callback,
 //! passes every handler; declared errors (RFC 164) as exceptions, each
 //! library's error types under its roots, `WherewithException :
-//! Exception, IFailure`, `throw` as C#'s, the cause as `InnerException`,
+//! Exception`, `throw` as C#'s, the cause as `InnerException`,
 //! and handlers that catch exactly what their bodies may fail with
 //! (`translate`'s `declared_errors` module says how); and generics
 //! (`First<T>`, `class Shelf<T> where T : Named`, and explicit type

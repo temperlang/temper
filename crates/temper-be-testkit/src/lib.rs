@@ -304,8 +304,13 @@ pub fn without_net(cases: &mut [Case]) {
 /// code sees them, each backend running host code of its own beside it
 /// (its crate's `tests/host/`), what's particular to one language
 /// included; and `dead-handlers`, tmpl of a `catch` and an `orelse`
-/// whose bodies can't fail, which run their bodies alone.
-pub const PROGRAMS: [&str; 36] = [
+/// whose bodies can't fail, which run their bodies alone; and
+/// `host-exceptions` a host's own exception passing handlers of the
+/// types they declare, a generator's `next()`, which wraps only what its
+/// body declares, and an `await`, and that a panic, division by zero's
+/// too, passes every handler, a run per section, with host code
+/// ([`HOST_CODE`]).
+pub const PROGRAMS: [&str; 37] = [
     "classes",
     "nullables",
     "generics",
@@ -342,6 +347,7 @@ pub const PROGRAMS: [&str; 36] = [
     "host-declared-errors",
     "errors-interop",
     "dead-handlers.tmpl",
+    "host-exceptions",
 ];
 
 /// The shared programs whose run fails, after logging what's expected
@@ -382,45 +388,39 @@ pub const HOST_CODE: [&str; 4] = [
 /// constructor's parameter named `cause`, which C# runs (its
 /// `errors-interop` host code reads them too), while Rust's output
 /// doesn't build yet; and `error-generators` generators whose bodies
-/// throw, which every backend runs; and `host-exceptions` what handlers
-/// do with a host's own exception, which only an erased error
-/// parameter's catches, and that a panic, division by zero's too,
-/// passes every handler, which Rust and C++ run. Each
+/// throw, which every backend runs. Each
 /// says what it assumes of what's still open. Once the interpreter
 /// runs one, it joins [`INTERP_SPECS`]; once tmpl does, [`TMPL_SPECS`];
 /// a backend that runs one lists it with its shared programs ([`cases`]
 /// takes either); and once every backend does, it joins [`PROGRAMS`], as
 /// `declared-errors` and `host-declared-errors` have. One with host code is laid out
 /// as [`HOST_CODE`]'s.
-pub const SPECS: [&str; 6] = [
+pub const SPECS: [&str; 5] = [
     "error-params",
     "error-async",
     "error-jumps",
     "error-causes",
     "error-generators",
-    "host-exceptions",
 ];
 
 /// The specifications ([`SPECS`]) the interpreter runs already, whose
 /// logs are checked there, as [`PROGRAMS`]' are, while tmpl doesn't
 /// translate them yet ([`spec_cases`]).
-pub const INTERP_SPECS: [&str; 5] = [
+pub const INTERP_SPECS: [&str; 4] = [
     "error-params",
     "error-jumps",
     "error-causes",
     "error-generators",
-    "host-exceptions",
 ];
 
 /// The specifications ([`INTERP_SPECS`]) that translate to tmpl already,
 /// whose tmpl is checked against goldens, as [`PROGRAMS`]' is, while
 /// not every backend runs them yet.
-pub const TMPL_SPECS: [&str; 5] = [
+pub const TMPL_SPECS: [&str; 4] = [
     "error-params",
     "error-jumps",
     "error-causes",
     "error-generators",
-    "host-exceptions",
 ];
 
 /// A specification's path and text: `NAME.temper.md`, or in a directory

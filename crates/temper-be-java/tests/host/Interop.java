@@ -58,7 +58,8 @@ public final class Interop {
         }
         System.out.println("for-each " + seen);
 
-        // A generator stepped again after a failed step is done.
+        // A generator stepped again after a failed step is done; a host
+        // exception from its body passes as it is, no BrokenGenerator.
         Generator<Optional<? super Object>> g = AsyncTurnsGlobal.ticks(3, i -> {
             if (i == 1) {
                 throw new IllegalArgumentException("boom");

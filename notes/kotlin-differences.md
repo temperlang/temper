@@ -258,14 +258,18 @@ Language and frontend:
   (2026-11-26, stage 3 of replacing `Bubble`): `find` gives `null` where
   Kotlin's bubbled. A test's function is `Void throws Error` (Kotlin's
   `throws Bubble`), so a declared error in a test needs no handler and
-  fails it with its message; `assertPanics`'s block is `throws Error`
-  too ("but it threw", Kotlin's "but it bubbled"). Only the compiler (a
-  test's result) and std may write `throws Error`. Test: settle-std regex.cases and
+  fails it with its message; `assertPanics`'s block can't throw (since
+  2026-11-30; it was `throws Error`, "but it threw", Kotlin's "but it
+  bubbled"). Only the compiler (a test's result) and std may write
+  `throws Error`. Test: settle-std regex.cases and
   testing.cases; library_tests `tests_may_throw_any_error`; testkit
   test-assert-panics; funtests regex/match, regex/code-sets.
 - **`await` of a broken promise throws core's `BrokenPromise`**
   (2026-11-26), a fieldless `CoreError`, where Kotlin's bubbles; host
-  errors that break a promise (std `net`'s) give it too. An `async`
+  errors that break a promise (std `net`'s, host code's own) give it
+  too. Each `await` throws a new one, whose cause is what broke the
+  promise: the one `breakPromise` made, or the host's error
+  (2026-11-30). An `async`
   block handles it where it awaits, and a generator handles it or
   declares it; a `catch` around an `await` works on every backend, state
   machines (Rust, C++, Java) too. Test:
@@ -281,6 +285,9 @@ Language and frontend:
   fail; a throwing body's factory doesn't fit a `SafeGenerator` place.
   A generator body may declare `throws Error`, which user code can't
   elsewhere, to pass any error on, as Kotlin's bodies pass bubbles.
+  `next()` wraps only what the body declares in a `BrokenGenerator`; a
+  host's exception passes as it is (2026-11-30; testkit
+  host-exceptions).
   Every backend translates them. Test: settle/errors.cases, "a
   generator may throw any error, …" and "a generator that may throw is
   no SafeGenerator, …"; testkit spec error-generators on every
@@ -1172,7 +1179,10 @@ to report those inputs as expected.
   `throws Bubble` for all). So a callback of the wrong type to `filter`
   is reported as a generic call's mismatched arguments ("Actual
   arguments do not match signature: <E extends Error>…"), as `map`'s
-  already was.
+  already was. A handler whose body may fail with one, or a generator
+  body that may, is an error for now (2026-11-30, "Can't handle generic
+  error type E yet; …"; `errors.cases`, "a handler can't take an error
+  parameter yet"): hosts that erase it can't check it.
 - **Operands nested over 1000 deep are an error** (`NestedTooDeeply`),
   where Kotlin overflows its stack, already at about 300 nested calls or
   a 1000-term `a+a+...`.
@@ -2655,28 +2665,27 @@ copied Kotlin's:
   - **`Test.assertPanics { … }`** (2026-11-19): std's `Test` gains
     `assertPanics(block, message = "expected a panic")`, which Kotlin's
     lacks: it passes if the block panics; if the block returns, the
-    test fails with the message, and if it throws an error, with the
-    message and ", but it threw" (", but it bubbled" before 2026-11-26).
+    test fails with the message. Its block can't throw an error (since
+    2026-11-30; before, one failed the test with ", but it threw", ",
+    but it bubbled" before 2026-11-26).
     Soft, like `assert`; a `test.fail` in the
     block still ends the test (where `bail` panics, its body bails
     again). The trailing block goes to `block`, so
     `test.assertPanics("why") { … }` gives the message. Its body calls
     a bodiless `panics(block): Boolean`, each backend catching, in
-    process, any error but a declared one or a test framework's
-    (2026-11-23, one rule everywhere, so a host's error counts): Java
-    all but `Failure`s, opentest4j's errors, and
-    `VirtualMachineError`; C# all but `Failure`s and MSTest's, NUnit's,
-    and xUnit's errors; Python all but `Failure`s, `AssertionError`,
-    and the `BaseException`s that are exits (`KeyboardInterrupt`,
-    `SystemExit`, pytest's outcomes); JS all but declared errors and
-    `AssertionError`s; C++ test builds all but `TemperTestFailure`; Rust `catch_unwind` (with the panic hook quiet
+    process, anything but a test framework's failure, which is a panic,
+    or a host's exception, which counts as one, as no declared error
+    leaves the block (2026-11-30): Java all but opentest4j's and
+    `VirtualMachineError`s; C# all but test frameworks'; Python
+    `Exception`s but `AssertionError`, and plain `BaseException`s; JS
+    all but `AssertionError`s; Lua all but its test failures
+    (`temper.test_assertpanics`, with `pcall`); C++ test builds all but
+    `TemperTestFailure`; Rust `catch_unwind` (with the panic hook quiet
     for caught panics, so a runner reading the first panic message
     still sees the test's own), where a failed assertion is a panic
     too; and the interpreter its program's panics but not its limits
-    (steps, depth, interrupts). Lua's `Test` is the runtime's, so
-    `temper.test_assertpanics` does it all with `pcall`: any error but
-    a declared error or a test failure, Temper's or LuaUnit's, counts as a
-    panic. Test: programs/host-error-tests.temper.md (host errors of
+    (steps, depth, interrupts). From 2026-11-28 to 2026-11-30, only
+    Temper's own panics counted, by markers JS and Lua had then. Test: programs/host-error-tests.temper.md (host errors of
     three kinds and a host test framework's error per backend). C# also writes a
     function literal whose body is just `panic()` as a local function,
     where it said "not yet: a Panic expression".

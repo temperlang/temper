@@ -63,7 +63,7 @@ while _i3 < _length3:
         _tree = _parse_json(_s3)
         _decoded = str(_int32_json_adapter().decode_from_json(_tree, _NullInterchangeContext.instance))
     except _JsonError as _e:
-        _decoded = _e.message
+        _decoded = str(_e)
     _console.log(_decoded)
 _select_code_points: str = '\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f -𐀀--퟿\u2028\u2029\x85'
 _p2 = _JsonTextProducer(_NullInterchangeContext.instance)

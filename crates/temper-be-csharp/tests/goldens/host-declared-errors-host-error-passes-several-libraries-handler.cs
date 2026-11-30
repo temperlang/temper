@@ -22,9 +22,8 @@ public static class HostDeclaredErrorsHostErrorPassesSeveralLibrariesHandlerGlob
         {
             h = CountErrorsGlobal.ParseCount("two") + HostLookup("bug");
         }
-        catch (Exception caught1) when (caught1 is IFailure)
+        catch (Exception e) when (e is CountException || e is HostDeclaredErrorsException)
         {
-            IFailure e = (IFailure)caught1;
             console.Log("caught " + e.Message);
             h = -1;
         }

@@ -1,13 +1,12 @@
 # Host error tests
 
-`test.assertPanics` passes on a panic, which is any failure but a
-declared one or a test's failure, on every backend, so a host's own
-error passes it,
-as it passes every `orelse`. Here connected functions' host code throws
-errors of several kinds (each backend's own, such as a thrown error of
-its runtime's and one from a bad index or a null), and fails the way
-its test framework does; the interpreter, which has no host, runs the
-Temper bodies, which panic:
+`test.assertPanics`' block can't throw an error, so anything that
+leaves it is a panic, and a host's own exception counts as one, which
+passes it, on every backend. Here connected functions' host code
+throws errors of several kinds (each backend's own, such as a thrown
+error of its runtime's and one from a bad index or a null), and fails
+the way its test framework does; the interpreter, which has no host,
+runs the Temper bodies, which panic:
 
     export sealed interface OopsError extends Error {}
     export class Oops extends OopsError {}

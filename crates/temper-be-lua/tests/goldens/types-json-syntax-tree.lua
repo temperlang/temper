@@ -68,7 +68,7 @@ do
       decoded = tostring(int32JsonAdapter():decodeFromJson(tree, NullInterchangeContext.instance))
     end, JsonError)
     if not t then
-      decoded = e.message
+      decoded = temper.error_message(e)
     end
     print(decoded)
   end

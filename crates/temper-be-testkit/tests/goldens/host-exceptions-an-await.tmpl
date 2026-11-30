@@ -1,0 +1,97 @@
+tmpl 1 model 1 library `host-exceptions-an-await` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {
+    connected get cause#27(): Error#4?;
+    connected get message#28(): String;
+  }
+  class Promise#9<R#10> {}
+  class PromiseBuilder#15<R#16> {
+    connected constructor constructor#18(): PromiseBuilder#15<R#16>;
+    connected method breakPromise#19(): Void;
+    connected get promise#20(): Promise#9<R#16>;
+  }
+  interface Console#21 {
+    connected method log#22(message: String): Void;
+  }
+  connected fn async#29(generatorFactory: fn (): SafeGenerator#30<Empty#34>): Void;
+  interface SafeGenerator#30<YIELD#31> extends Generator#32<YIELD#31> {}
+  interface Generator#32<YIELD#33> {}
+  class Empty#34 {}
+  class ValueResult#35<YIELD#36> extends GeneratorResult#37<YIELD#36> {
+    connected constructor constructor#39(value: YIELD#36): ValueResult#35<YIELD#36>;
+  }
+  interface GeneratorResult#37<YIELD#38> {}
+  connected fn doneResult#40<YIELD#41>(): DoneResult#42<YIELD#41>;
+  class DoneResult#42<YIELD#43> extends GeneratorResult#37<YIELD#43> {}
+  connected fn empty#44(): Empty#34;
+  connected fn safeAdaptGeneratorFn#45<YIELD#46>(step: fn (SafeGenerator#30<YIELD#46>): GeneratorResult#37<YIELD#46>): SafeGenerator#30<YIELD#46>;
+  connected fn awakeUpon#47<T#48>(promise: Promise#9<T#48>, generator: SafeGenerator#30<Empty#34>): Void;
+  connected fn getPromiseResultSync#49<T#50>(promise: Promise#9<T#50>): T#50 throws BrokenPromise#51;
+  class BrokenPromise#51 extends CoreError#52 {}
+  interface CoreError#52 extends Error#4 {}
+  class Int32#59 {
+    connected method toString#60(radix?: Int32): String;
+  }
+  connected fn getConsole#66(name?: String): Console#21;
+}
+
+module `host-exceptions-an-await`#0 {
+  let ~console#23: Console#21;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#12(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#13: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#13, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#14: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#14()^, %Int32.neg(1))): Int32;
+  }
+
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#17: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
+    broken#17.breakPromise#19();
+    return broken#17.promise#20();
+  }
+
+  fn caused#11(e#24: Error#4): String {
+    {
+      let subject#25: String? = (value { let subject#26: Error#4? = e#24.cause#27(); (if (isNull(subject#26)) (null): String? else (asNullable(((nonNull(subject#26)): Error#4).message#28())): String?): String? }): String?;
+      if (isNull(subject#25)) {
+        return "nothing";
+      } else {
+        return (nonNull(subject#25)): String;
+      }
+    }
+  }
+
+  init {
+    init ~console#23 = getConsole#66(omitted);
+    ~console#23.log#22("before");
+    async#29((fn generator ~fn#53(): SafeGenerator#30<Empty#34> {
+      let p#54: Promise#9<Int32> = hostBroken#8();
+      let first#55: Int32 = (catch((await(p#54)^): Int32, e#56: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("first caused by ", caused#11((upcast(e#56)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+      let again#57: Int32 = (catch((await(p#54)^): Int32, e#58: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("again caused by ", caused#11((upcast(e#58)): Error#4))); %Int32.neg(2) }): Int32)): Int32;
+      ~console#23.log#22(%String.cat(%String.cat(%String.cat("after ", first#55.toString#60(omitted)), " "), again#57.toString#60(omitted)));
+      let ours#61: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
+      ours#61.breakPromise#19();
+      let o#62: Int32 = (catch((await(ours#61.promise#20())^): Int32, e#63: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("ours caused by ", caused#11((upcast(e#63)): Error#4))); %Int32.neg(3) }): Int32)): Int32;
+      ~console#23.log#22(%String.cat("after ", o#62.toString#60(omitted)));
+      let m#64: Int32 = specific#7((fn ~fn#65(): Int32 throws Oops#2 {
+        return hostFails#6(1)^;
+      }): fn (): Int32 throws Oops#2);
+      ~console#23.log#22(%String.cat("after ", m#64.toString#60(omitted)));
+    }): fn (): SafeGenerator#30<Empty#34>);
+  }
+}

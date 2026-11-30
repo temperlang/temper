@@ -21,9 +21,8 @@ public static class HostDeclaredErrorsSeveralLibrariesGlobal
         {
             return HostLookup(key) + CountErrorsGlobal.ParseCount(count);
         }
-        catch (Exception caught1) when (caught1 is IFailure)
+        catch (Exception e) when (e is HostDeclaredErrorsException || e is CountException)
         {
-            IFailure e = (IFailure)caught1;
             console.Log("caught " + e.Message);
             return e is NotFound ? -1 : -2;
         }
@@ -36,10 +35,9 @@ public static class HostDeclaredErrorsSeveralLibrariesGlobal
         {
             return HostLookup(key) + CountErrorsGlobal.ParseCount(count);
         }
-        catch (Exception caught2) when (caught2 is IFailure)
+        catch (Exception failure) when (failure is HostDeclaredErrorsException || failure is CountException)
         {
-            IFailure failure = (IFailure)caught2;
-            throw new Unreadable(key, (Exception)failure);
+            throw new Unreadable(key, failure);
         }
     }
 
@@ -62,7 +60,7 @@ public static class HostDeclaredErrorsSeveralLibrariesGlobal
         {
             return Core.Div(HostLookup(key), Nonzero(CountErrorsGlobal.ParseCount(count)));
         }
-        catch (Exception failure1) when (failure1 is IFailure)
+        catch (Exception failure1) when (failure1 is HostDeclaredErrorsException || failure1 is Problem || failure1 is CountException)
         {
             return -9;
         }
@@ -82,7 +80,7 @@ public static class HostDeclaredErrorsSeveralLibrariesGlobal
         {
             string @string = e.Message + ", caused by ";
             string? subject;
-            IFailure? subject2 = Core.FailureCause(e);
+            Exception? subject2 = Core.Cause(e);
             subject = subject2 == null ? null : subject2.Message;
             console.Log(@string + (subject == null ? "nothing" : subject));
             r = 0;

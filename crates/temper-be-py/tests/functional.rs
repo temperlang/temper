@@ -65,7 +65,7 @@ use temper_be_testkit::{self as kit, Case, Goldens};
 /// The shared programs that Python's translation covers so far, and the
 /// testkit's specifications `error-params` and `error-generators`
 /// (`kit::SPECS`).
-const PROGRAMS: [&str; 33] = [
+const PROGRAMS: [&str; 34] = [
     "classes",
     "nullables",
     "generics",
@@ -97,6 +97,7 @@ const PROGRAMS: [&str; 33] = [
     "host-declared-errors",
     "errors-interop",
     "dead-handlers.tmpl",
+    "host-exceptions",
     "error-params",
     "error-generators",
 ];

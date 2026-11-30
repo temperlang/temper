@@ -1,4 +1,4 @@
-import { failureBase } from "@temperlang/core";
+import { namedErrors } from "@temperlang/core";
 
 /**
  * @param {string} text
@@ -19,7 +19,7 @@ export function parseCount(text) {
 
 export class CountError extends Error {}
 
-failureBase(CountError);
+namedErrors(CountError);
 
 export class BadCount extends CountError {
   /** @type {string} */

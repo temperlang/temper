@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace ErrorCauses;
 
-public abstract class ErrorCausesException : Exception, IFailure
+public abstract class ErrorCausesException : Exception
 {
     private protected ErrorCausesException(Exception? cause)
         : base(null, cause)

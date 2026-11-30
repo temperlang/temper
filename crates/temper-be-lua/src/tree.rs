@@ -280,7 +280,7 @@ pub enum Stmt {
     Try {
         body: Vec<Stmt>,
         fallback: Vec<Stmt>,
-        caught: Option<Expr>,
+        caught: Vec<Expr>,
     },
     /// A handler whose body jumps out of it, as Kotlin's: `local
     /// ok, value, kind = temper.catch(function() … end, NotFound)`, the body
@@ -291,7 +291,7 @@ pub enum Stmt {
     PCall {
         names: Vec<String>,
         body: Vec<Stmt>,
-        caught: Option<Expr>,
+        caught: Vec<Expr>,
     },
     Break,
     Goto(String),
@@ -558,10 +558,10 @@ fn indent(out: &mut String, depth: usize) {
 }
 
 /// What `temper.catch` catches, as the argument after its function.
-fn caught_args(caught: &Option<Expr>) -> String {
-    caught
-        .as_ref()
-        .map_or(String::new(), |c| format!(", {}", expr(c, TOP)))
+fn caught_args(caught: &[Expr]) -> String {
+    (caught.iter())
+        .flat_map(|c| [", ".to_string(), expr(c, TOP)])
+        .collect()
 }
 
 fn block(out: &mut String, body: &[Stmt], depth: usize) {

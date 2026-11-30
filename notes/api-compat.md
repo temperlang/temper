@@ -133,8 +133,8 @@ effects. File names keep Temper's directory names.
   (`WherewithError extends Error`, natively, not through `type()`), a
   sealed one abstract between, so host code catches
   them with `instanceof`; `message` is a getter, `name` the class's name
-  (set by the runtime's `failureBase`, beside an invisible marker
-  symbol), the cause the standard `cause`, and a function failing with
+  (set by the runtime's `namedErrors`; no marker, 2026-11-28), the
+  cause the standard `cause`, and a function failing with
   one says so with JSDoc's `@throws`. An error type's own member named
   `name`, `stack`, or `cause` takes a `_` (`name_`).
 
@@ -173,8 +173,9 @@ package `__init__.py` does `from .<root> import *` and imports every module.
   a promise argument now needs a cast for strict checkers).
 - Declared errors (RFC 164, in progress): each error type is an
   exception class under one of the library's roots, sealed interfaces it
-  declares, `WherewithError(Failure)`, where `temper_core.Failure`, core's `Error`, is an
-  `Exception`; `str(e)` is its message, its cause `__cause__`. Core's
+  declares, `WherewithError(Exception)` (core's `Error` is `Exception`;
+  no marker, 2026-11-28), with a `__str__` giving its `message`;
+  `str(e)` is its message, its cause `__cause__`. Core's
   own errors have no fields (2026-11-28) and are standard errors too:
   `ParseError` and `InvalidCodePoint` `ValueError`s, `MissingKey` a
   `KeyError`.
@@ -215,7 +216,7 @@ initializer), one file per type, synthetic functional interfaces in
 - Declared errors (RFC 164, in progress): unchecked too. Each error
   type is a class under one of the library's roots, sealed interfaces
   it declares, `public abstract class WherewithException extends
-  RuntimeException implements temper.core.Failure` (`Failure` only a marker); a sealed error
+  RuntimeException` (core's `Error`; no marker, 2026-11-28); a sealed error
   interface is an abstract class between, with a `protected`
   constructor; a type named `…Error` is `…Exception`. `getMessage()` is
   its message, `getCause()` its cause; stack traces kept. Functions list
@@ -254,8 +255,8 @@ sub-namespace and subdirectory; one file per type; module top levels in
 - Exported `let`s are `public static` fields.
 - Declared errors (RFC 164, in progress): each error type is a class
   under one of the library's roots, sealed interfaces it declares,
-  `public abstract class WherewithException : Exception, IFailure` (the
-  runtime's marker), a sealed error interface
+  `public abstract class WherewithException : Exception` (core's
+  `Error`; no marker, 2026-11-28), a sealed error interface
   an abstract class between (no `I`), the rest `sealed`; abstract ones'
   constructors are `private protected`, so only the library extends
   them. `…Error` names say `…Exception`, as in Java. `Message` is
@@ -403,10 +404,10 @@ unexported names.
 
 - Declared errors (RFC 164, in progress): each error type is a
   `temper.type` under one of the library's roots, sealed interfaces it
-  declares, `temper.type("lib.LibError", temper.Failure)`, raised with
+  declares, `temper.error_type("lib.LibError")`, raised with
   `error(x)`; host code catches them with `pcall` and tells them apart
-  with `temper.instance_of(e, lib.NotFound)` (by own type, a root, a
-  sealed interface's, or `temper.Failure`).
+  with `temper.instance_of(e, lib.NotFound)` (by own type, a root, or a
+  sealed interface's).
   `tostring(e)` and `e.message` give the message, `e.cause` the error
   being handled where it was thrown, or `nil`; an error type's member
   named `cause` is `cause_`. A panic stays a string.
@@ -415,7 +416,7 @@ unexported names.
 hex-mangled. No public numbered names.
 
 **Keep:** module paths, names, the class protocol, `temper.null` (see
-Proposed changes), `temper.Failure` and errors' `message` and `cause`.
+Proposed changes), `temper.error_type` and errors' `message` and `cause`.
 
 ## Proposed changes
 

@@ -30,10 +30,6 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/src/main/java/temper/core/CoreException.java"),
     ),
     (
-        "src/main/java/temper/core/Failure.java",
-        include_str!("../runtime/temper-core/src/main/java/temper/core/Failure.java"),
-    ),
-    (
         "src/main/java/temper/core/Generator.java",
         include_str!("../runtime/temper-core/src/main/java/temper/core/Generator.java"),
     ),

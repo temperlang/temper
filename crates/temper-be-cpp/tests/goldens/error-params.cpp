@@ -124,57 +124,6 @@ static core::Expected<int32_t, std::shared_ptr<Missing>> applied(std::function<c
   return f(n);
 }
 
-template <class T, class R, class E>
-static int32_t failures(std::shared_ptr<std::vector<T>> const & xs, std::function<core::Expected<R, E>(T)> const & f) {
-  int32_t failed = 0;
-  {
-    int32_t length = core::List::length<T>(xs);
-    int32_t i = 0;
-    while (i < length) {
-      T x = core::List::get<T>(xs, i);
-      i = core::Int::add(i, 1);
-      auto result = f(x);
-      if (!result.has_value()) {
-        failed = core::Int::add(failed, 1);
-      }
-    }
-  }
-  return failed;
-}
-
-template <class T, class E>
-static core::Expected<int32_t, E> sumAll(std::shared_ptr<std::vector<T>> const & xs, std::function<core::Expected<int32_t, E>(T)> const & f) {
-  int32_t total = 0;
-  core::NullableParam<E> first = nullptr;
-  {
-    int32_t length = core::List::length<T>(xs);
-    int32_t i = 0;
-    while (i < length) {
-      T x = core::List::get<T>(xs, i);
-      i = core::Int::add(i, 1);
-      auto result2 = [&]() -> core::Expected<void, E> {
-        auto result = f(x);
-        if (!result.has_value()) {
-          return core::unexpected(result.error());
-        }
-        total = core::Int::add(total, *result);
-        return {};
-      }();
-      if (!result2.has_value()) {
-        E e = result2.error();
-        if (first == nullptr) {
-          first = e;
-        }
-      }
-    }
-  }
-  core::NullableParam<E> failed = first;
-  if (failed != nullptr) {
-    return core::unexpected(failed.value);
-  }
-  return total;
-}
-
 template <class E>
 static core::Expected<int32_t, E> both(std::function<core::Expected<int32_t, E>(core::Str)> const & a, std::function<core::Expected<int32_t, E>(core::Str)> const & b, core::Str const & key) {
   auto result = a(key);
@@ -345,26 +294,6 @@ void global_init_init() {
       six = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(six));
-    int32_t some = error_params::failures<core::Str, int32_t, std::shared_ptr<Missing>>(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("six"), TEMPER_STR("two"), TEMPER_STR("ten")), find);
-    int32_t none = error_params::failures<int32_t, int32_t, core::Never>(core::List::make<int32_t>(1, 2), [](int32_t n) -> core::Expected<int32_t, core::Never> { return n; });
-    core::Console::log(temper_globals::console.value, std::to_string(some) + " " + std::to_string(none));
-    int32_t summed;
-    auto sumAllResult = error_params::sumAll<core::Str, std::shared_ptr<Missing>>(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two")), find);
-    if (sumAllResult.has_value()) {
-      summed = *sumAllResult;
-    } else {
-      summed = -1;
-    }
-    int32_t unsummed;
-    auto sumAllResult2 = error_params::sumAll<core::Str, std::shared_ptr<Missing>>(core::List::make<core::Str>(TEMPER_STR("six"), TEMPER_STR("one"), TEMPER_STR("ten")), find);
-    if (sumAllResult2.has_value()) {
-      unsummed = *sumAllResult2;
-    } else {
-      std::shared_ptr<Missing> e = sumAllResult2.error();
-      core::Console::log(temper_globals::console.value, "first missing " + e->key);
-      unsummed = -1;
-    }
-    core::Console::log(temper_globals::console.value, std::to_string(summed) + " " + std::to_string(unsummed) + " " + std::to_string(*error_params::sumAll<int32_t, core::Never>(core::List::make<int32_t>(1, 2), safe)));
     int32_t twelve;
     auto bothResult = error_params::both<std::shared_ptr<Missing>>(find, [](core::Str) -> core::Expected<int32_t, std::shared_ptr<Missing>> { return 10; }, TEMPER_STR("two"));
     if (bothResult.has_value()) {
@@ -377,8 +306,8 @@ void global_init_init() {
     if (bothResult2.has_value()) {
       lost = *bothResult2;
     } else {
-      std::shared_ptr<Missing> e2 = bothResult2.error();
-      core::Console::log(temper_globals::console.value, "lost " + e2->key);
+      std::shared_ptr<Missing> e = bothResult2.error();
+      core::Console::log(temper_globals::console.value, "lost " + e->key);
       lost = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(twelve) + " " + std::to_string(lost));
@@ -397,8 +326,8 @@ void global_init_init() {
     if (partsResult2.has_value()) {
       value5 = *partsResult2;
     } else {
-      std::shared_ptr<Missing> e3 = partsResult2.error();
-      value5 = "missing " + e3->key;
+      std::shared_ptr<Missing> e2 = partsResult2.error();
+      value5 = "missing " + e2->key;
     }
     core::Console::log(temper_globals::console.value, value5);
     core::Console::log(temper_globals::console.value, core::List::join(core::List::sorted(core::List::make<int32_t>(3, 1, 2), [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); }), TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
@@ -409,8 +338,8 @@ void global_init_init() {
     if (mapTwiceResult.has_value()) {
       failed = *mapTwiceResult;
     } else {
-      std::shared_ptr<Missing> e4 = mapTwiceResult.error();
-      core::Console::log(temper_globals::console.value, "missing " + e4->key);
+      std::shared_ptr<Missing> e3 = mapTwiceResult.error();
+      core::Console::log(temper_globals::console.value, "missing " + e3->key);
       failed = core::List::make<int32_t>();
     }
     core::Str value6 = core::List::join(bumped, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
@@ -428,8 +357,8 @@ void global_init_init() {
     if (keyedResult2.has_value()) {
       noneKeyed = *keyedResult2;
     } else {
-      std::shared_ptr<Missing> e5 = keyedResult2.error();
-      noneKeyed = "missing " + e5->key;
+      std::shared_ptr<Missing> e4 = keyedResult2.error();
+      noneKeyed = "missing " + e4->key;
     }
     core::Str plain = *temper_std::CodePoints::make(TEMPER_STR("o"))->compiled()->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("0"); });
     core::Console::log(temper_globals::console.value, allKeyed + " " + noneKeyed + " " + plain + " " + *temper_std::CodePoints::make(TEMPER_STR("w"))->compiled()->replace<core::Never>(TEMPER_STR("two"), bracketed));

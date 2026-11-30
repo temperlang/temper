@@ -1,7 +1,7 @@
+from abc import ABCMeta, abstractmethod
 from collections import deque
 from collections.abc import MutableSequence, Sequence
 from temper_core import (
-    Failure,
     deque_remove_first,
     end_test,
     int_add,
@@ -17,8 +17,16 @@ from temper_std.testing import Test
 from unittest import TestCase
 
 
-class _Problem(Failure):
+class _Problem(Exception, metaclass=ABCMeta):
     __slots__ = ()
+
+    @property
+    @abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Oops(_Problem):

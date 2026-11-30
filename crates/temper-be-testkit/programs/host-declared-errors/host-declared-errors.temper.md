@@ -4,7 +4,9 @@ What hosts see of declared errors, as RFC 164 proposes them, written
 ahead as a specification (`SPECS` in the testkit), now built on every
 backend. A connected function's host code throws the library's own
 error type, which Temper code catches like any other, and its own
-host error, which passes every handler, as a panic does. An error
+host error, which passes every handler of declared types, as a panic
+does (only an erased error parameter's catches it: `host-exceptions`).
+An error
 nothing handles ends the run, saying its message and its cause's. Each
 section is a run of its own, as each ends at its error; the
 interpreter, which has no host, runs the Temper body, which panics

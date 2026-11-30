@@ -17,10 +17,10 @@ public static class ErrorGeneratorsGlobal
         return make();
     }
 
-    internal static string Why(IFailure e)
+    internal static string Why(Exception e)
     {
         string mine = e is TooBig ? "too big " + ((TooBig)e).N.ToString(CultureInfo.InvariantCulture) : e.Message;
-        IFailure? cause = Core.FailureCause(e);
+        Exception? cause = Core.Cause(e);
         if (cause == null)
         {
             return mine;
@@ -88,7 +88,7 @@ public static class ErrorGeneratorsGlobal
         }
         IGenerator<int> fn()
         {
-            return Core.AdaptGenerator<int>(fnSteps1);
+            return Core.AdaptGenerator<int>(fnSteps1, e1 => e1 is TooBig);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }
@@ -126,7 +126,7 @@ public static class ErrorGeneratorsGlobal
         }
         IGenerator<int> fn()
         {
-            return Core.AdaptGenerator<int>(fnSteps2);
+            return Core.AdaptGenerator<int>(fnSteps2, e2 => e2 is TooBig);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }
@@ -197,7 +197,7 @@ public static class ErrorGeneratorsGlobal
         }
         IGenerator<int> fn()
         {
-            return Core.AdaptGenerator<int>(fnSteps4);
+            return Core.AdaptGenerator<int>(fnSteps4, e4 => e4 is BrokenGenerator);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }

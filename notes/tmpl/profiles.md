@@ -518,10 +518,10 @@ from an inner loop to a label named for the outer one. Its choices,
 made by the translator for now:
 
 - **Failure: errors.** An error is raised with `error(x)`, a value of
-  its type under `temper.Failure`, and handled by `temper.catch`
-  ([nodes.md](nodes.md), "Declared errors"). An `Error` node is
-  `error("panic")`, as `panic()` is; `temper.int32_div` and `int32_mod`
-  panic on a zero divisor.
+  its type under its root (`temper.error_type`), and handled by
+  `temper.catch` ([nodes.md](nodes.md), "Declared errors"). An `Error`
+  node is `error("panic")`, as `panic()` is; `temper.int32_div` and
+  `int32_mod` panic on a zero divisor.
 - **Module init: eager,** as Kotlin's: a module's chunk runs once, at
   its first `require`, which keeps what it returns in `package.loaded`.
   Module `let`s and `var`s are locals of the chunk, which functions use

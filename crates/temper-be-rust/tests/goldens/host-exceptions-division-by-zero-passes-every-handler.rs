@@ -1,4 +1,3 @@
-use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -6,7 +5,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
     INIT_ONCE
         .get_or_init(|| {
             println!("before");
-            let d = attempt::<Infallible>(Arc::new(move || Ok(divided(0))));
+            let d = divided(0).unwrap_or(-1);
             println!("after {d}");
             Ok(())
         })
@@ -53,27 +52,13 @@ pub fn specific(f: Arc<dyn Fn() -> Result<i32, Oops> + Send + Sync>) -> i32 {
     f().unwrap_or(-1)
 }
 
-pub(crate) fn said(e: Arc<dyn temper_core::Failure>) -> Arc<String> {
-    Arc::new(format!("{}, caused by {}", e.message(), {
-        let subject = {
-            let subject = temper_core::Failure::cause(&*e);
-            subject.as_ref().map(|subject| subject.message())
-        };
-        subject
-            .clone()
-            .unwrap_or_else(|| Arc::new("nothing".to_string()))
-    }))
+pub fn host_broken() -> temper_core::Promise<i32> {
+    crate::_connected::host_broken()
 }
 
-pub fn attempt<E: temper_core::Failure + Clone + Send + Sync + 'static>(
-    f: Arc<dyn Fn() -> Result<i32, E> + Send + Sync>,
-) -> i32 {
-    f().unwrap_or_else(|e| {
-        println!("caught {}", said(temper_core::failure::failure(e.clone())));
-        -1
-    })
-}
-
-pub(crate) fn divided(n: i32) -> i32 {
-    10i32.wrapping_div(n)
+pub(crate) fn divided(n: i32) -> Result<i32, Oops> {
+    if n < 0 {
+        return Err(Oops::new());
+    }
+    Ok(10i32.wrapping_div(n))
 }

@@ -143,10 +143,12 @@ function Counter.methods.bump(this, tag, times)
   print(tag .. " done n=" .. this.n)
 end
 
----@class async-turns.HalveError: temper.Failure
+---@class async-turns.HalveError
+---@field message string
+---@field cause any
 
 ---@class async-turns.HalveError.type: temper.Type
-local HalveError = temper.type("async-turns.HalveError", temper.Failure)
+local HalveError = temper.error_type("async-turns.HalveError")
 
 ---@class async-turns.Odd: async-turns.HalveError
 ---@field n integer

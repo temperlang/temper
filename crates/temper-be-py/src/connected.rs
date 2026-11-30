@@ -77,17 +77,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Deque.removeFirst()",
         Connection::Runtime("deque_remove_first"),
     ),
-    // A declared error's cause is Python's own `__cause__`, as a
-    // `temper_core.Failure`; its message, the property every error
-    // class has, which `str()` gives too.
+    // Any error's, a host's exception's too: its cause, Python's own
+    // `__cause__` where that's an `Exception`; its message, `str()`,
+    // which Temper's errors give as their `message`.
     (
         "core.type Error.get cause()",
-        Connection::Runtime("failure_cause"),
+        Connection::Runtime("error_cause"),
     ),
-    (
-        "core.type Error.get message()",
-        Connection::Attribute("message"),
-    ),
+    ("core.type Error.get message()", Connection::Builtin("str")),
     ("core.type Float64.abs()", Connection::Builtin("abs")),
     (
         "core.type Float64.acos()",
@@ -187,7 +184,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Generator.next()",
-        Connection::Runtime("generator_next"),
+        Connection::Translate(next_safe),
     ),
     ("core.type Int32.max()", Connection::Builtin("max")),
     ("core.type Int32.min()", Connection::Builtin("min")),
@@ -608,9 +605,9 @@ fn boolean_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
     Expr::name(im("boolean_to_string")).call(vec![b])
 }
 
-/// `block_panics(block)`, the runtime's, which catches a panic, anything
-/// but a declared error or a test's failure, for std's `Test.assertPanics` (not named
-/// `test_…`, which pytest would take for a test).
+/// `block_panics(block)`, the runtime's, which catches anything but a
+/// test's failure, for std's `Test.assertPanics`, whose block can't throw
+/// an error (not named `test_…`, which pytest would take for a test).
 fn test_panics(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
     let block = arg(&mut args, 1).unwrap_or(Expr::None);
     Expr::name(im("block_panics")).call(vec![block])
@@ -630,8 +627,9 @@ fn int_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
 /// `GeneratorResult`, with the generator itself yielding bare values for
 /// Python's own loops. A bare `next`, as Kotlin's, raises `StopIteration`
 /// once the generator is done, where `nextSafe` says it's done. A
-/// `Generator`'s `next()` is the runtime's `generator_next`, the same but
-/// raising a `BrokenGenerator` from what the body raises.
+/// `Generator`'s `next()` too, whose body raises a `BrokenGenerator` for
+/// what it declares itself
+/// (`temper_tmpl::declared_errors::wrap_generator_errors`).
 fn next_safe(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
     let g = arg(&mut args, 0).unwrap_or(Expr::None);
     let one = Expr::Lambda(

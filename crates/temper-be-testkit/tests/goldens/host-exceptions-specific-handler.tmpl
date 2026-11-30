@@ -1,21 +1,24 @@
 tmpl 1 model 1 library `host-exceptions-specific-handler` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {
-    connected get message#16(): String;
-    connected get cause#19(): Error#4?;
+  interface Error#4 {}
+  class Promise#9<R#10> {}
+  class PromiseBuilder#15<R#16> {
+    connected constructor constructor#18(): PromiseBuilder#15<R#16>;
+    connected method breakPromise#19(): Void;
+    connected get promise#20(): Promise#9<R#16>;
   }
-  interface Console#22 {
-    connected method log#23(message: String): Void;
+  interface Console#21 {
+    connected method log#22(message: String): Void;
   }
-  class Int32#26 {
-    connected method toString#27(radix?: Int32): String;
+  class Int32#25 {
+    connected method toString#26(radix?: Int32): String;
   }
-  connected fn getConsole#28(name?: String): Console#22;
+  connected fn getConsole#27(name?: String): Console#21;
 }
 
 module `host-exceptions-specific-handler`#0 {
-  let ~console#24: Console#22;
+  let ~console#23: Console#21;
 
   export interface OopsError#1 extends Error#4 {}
 
@@ -37,22 +40,20 @@ module `host-exceptions-specific-handler`#0 {
     return (orelse(f#14()^, %Int32.neg(1))): Int32;
   }
 
-  fn said#8(e#15: Error#4): String {
-    return %String.cat(%String.cat(e#15.message#16(), ", caused by "), (value { let subject#17: String? = (value { let subject#18: Error#4? = e#15.cause#19(); (if (isNull(subject#18)) (null): String? else (asNullable(((nonNull(subject#18)): Error#4).message#16())): String?): String? }): String?; (if (isNull(subject#17)) "nothing" else (nonNull(subject#17)): String): String }): String);
-  }
-
-  export fn attempt#9<E#10 extends Error#4>(f#20: fn (): Int32 throws E#10): Int32 {
-    return (catch(f#20()^, e#21: E#10, (value { ~console#24.log#23(%String.cat("caught ", said#8((upcast(e#21)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#17: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
+    broken#17.breakPromise#19();
+    return broken#17.promise#20();
   }
 
   let h#11: Int32;
 
   init {
-    init ~console#24 = getConsole#28(omitted);
-    ~console#24.log#23("before");
-    init h#11 = specific#7((fn ~fn#25(): Int32 throws Oops#2 {
+    init ~console#23 = getConsole#27(omitted);
+    ~console#23.log#22("before");
+    init h#11 = specific#7((fn ~fn#24(): Int32 throws Oops#2 {
       return hostFails#6(1)^;
     }): fn (): Int32 throws Oops#2);
-    ~console#24.log#23(%String.cat("after ", h#11.toString#27(omitted)));
+    ~console#23.log#22(%String.cat("after ", h#11.toString#26(omitted)));
   }
 }

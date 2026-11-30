@@ -21,10 +21,12 @@ do
   end
 end
 
----@class host-declared-errors-cause.HostDeclaredErrorsError: temper.Failure
+---@class host-declared-errors-cause.HostDeclaredErrorsError
+---@field message string
+---@field cause any
 
 ---@class host-declared-errors-cause.HostDeclaredErrorsError.type: temper.Type
-local HostDeclaredErrorsError = temper.type("host-declared-errors-cause.HostDeclaredErrorsError", temper.Failure)
+local HostDeclaredErrorsError = temper.error_type("host-declared-errors-cause.HostDeclaredErrorsError")
 
 ---@class host-declared-errors-cause.NotFound: host-declared-errors-cause.HostDeclaredErrorsError
 ---@field key string

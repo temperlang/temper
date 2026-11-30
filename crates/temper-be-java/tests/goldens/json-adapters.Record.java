@@ -52,15 +52,15 @@ final class Record {
     }
 
     public static Record decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) throws JsonException {
-        JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwFailure(new JsonShapeException("expected Record JSON object"));
+        JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwError(new JsonShapeException("expected Record JSON object"));
         JsonSyntaxTree nameTree = obj.propertyValueOrThrow("name");
-        JsonString nameJson = nameTree instanceof JsonString ? (JsonString) nameTree : Core.throwFailure(new JsonShapeException("expected String for name"));
+        JsonString nameJson = nameTree instanceof JsonString ? (JsonString) nameTree : Core.throwError(new JsonShapeException("expected String for name"));
         String name = nameJson.content;
         JsonSyntaxTree activeTree = obj.propertyValueOrThrow("is-active");
-        JsonBoolean activeJson = activeTree instanceof JsonBoolean ? (JsonBoolean) activeTree : Core.throwFailure(new JsonShapeException("expected Boolean for is-active"));
+        JsonBoolean activeJson = activeTree instanceof JsonBoolean ? (JsonBoolean) activeTree : Core.throwError(new JsonShapeException("expected Boolean for is-active"));
         boolean active = activeJson.content;
         JsonSyntaxTree scoreTree = obj.propertyValueOrThrow("score");
-        JsonNumeric scoreJson = scoreTree instanceof JsonNumeric ? (JsonNumeric) scoreTree : Core.throwFailure(new JsonShapeException("expected Float64 for score"));
+        JsonNumeric scoreJson = scoreTree instanceof JsonNumeric ? (JsonNumeric) scoreTree : Core.throwError(new JsonShapeException("expected Float64 for score"));
         double score;
         try {
             score = scoreJson.asFloat64();
@@ -68,7 +68,7 @@ final class Record {
             throw Core.withCause(new JsonShapeException("expected Float64 for score"), failure);
         }
         JsonSyntaxTree bigTree = obj.propertyValueOrThrow("big");
-        JsonNumeric bigJson = bigTree instanceof JsonNumeric ? (JsonNumeric) bigTree : Core.throwFailure(new JsonShapeException("expected Int64 for big"));
+        JsonNumeric bigJson = bigTree instanceof JsonNumeric ? (JsonNumeric) bigTree : Core.throwError(new JsonShapeException("expected Int64 for big"));
         long big;
         try {
             big = bigJson.asInt64();

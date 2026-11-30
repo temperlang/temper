@@ -30,9 +30,9 @@ final class Point {
     }
 
     public static Point decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) throws JsonException {
-        JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwFailure(new JsonShapeException("expected Point JSON object"));
+        JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwError(new JsonShapeException("expected Point JSON object"));
         JsonSyntaxTree xTree = obj.propertyValueOrThrow("x");
-        JsonNumeric xJson = xTree instanceof JsonNumeric ? (JsonNumeric) xTree : Core.throwFailure(new JsonShapeException("expected Int for x"));
+        JsonNumeric xJson = xTree instanceof JsonNumeric ? (JsonNumeric) xTree : Core.throwError(new JsonShapeException("expected Int for x"));
         int x;
         try {
             x = xJson.asInt32();
@@ -40,7 +40,7 @@ final class Point {
             throw Core.withCause(new JsonShapeException("expected Int for x"), failure);
         }
         JsonSyntaxTree yTree = obj.propertyValueOrThrow("y");
-        JsonNumeric yJson = yTree instanceof JsonNumeric ? (JsonNumeric) yTree : Core.throwFailure(new JsonShapeException("expected Int for y"));
+        JsonNumeric yJson = yTree instanceof JsonNumeric ? (JsonNumeric) yTree : Core.throwError(new JsonShapeException("expected Int for y"));
         int y;
         try {
             y = yJson.asInt32();

@@ -6,10 +6,12 @@ local CodePoints = require("std/regex").CodePoints
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
----@class host-errors.Problem: temper.Failure
+---@class host-errors.Problem
+---@field message string
+---@field cause any
 
 ---@class host-errors.Problem.type: temper.Type
-local Problem = temper.type("host-errors.Problem", temper.Failure)
+local Problem = temper.error_type("host-errors.Problem")
 
 ---@class host-errors.Oops: host-errors.Problem
 ---@field message string

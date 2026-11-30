@@ -2,28 +2,33 @@ tmpl 1 model 1 library `host-exceptions-several-libraries-handler` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {
-    connected get message#16(): String;
-    connected get cause#19(): Error#4?;
+    connected get message#30(): String;
   }
-  interface Console#22 {
-    connected method log#23(message: String): Void;
+  class Promise#9<R#10> {}
+  class PromiseBuilder#15<R#16> {
+    connected constructor constructor#18(): PromiseBuilder#15<R#16>;
+    connected method breakPromise#19(): Void;
+    connected get promise#20(): Promise#9<R#16>;
+  }
+  interface Console#21 {
+    connected method log#22(message: String): Void;
   }
   class Int32#31 {
     connected method toString#32(radix?: Int32): String;
   }
-  connected fn getConsole#33(name?: String): Console#22;
+  connected fn getConsole#33(name?: String): Console#21;
 }
 
-uses `count-errors`#25 0.0.0 {
-  module ``#26 {
-    class BadCount#27 extends CountError#28 {}
-    interface CountError#28 extends Error#4 {}
-    fn parseCount#29(text: String): Int32 throws BadCount#27;
+uses `count-errors`#24 0.0.0 {
+  module ``#25 {
+    class BadCount#26 extends CountError#27 {}
+    interface CountError#27 extends Error#4 {}
+    fn parseCount#28(text: String): Int32 throws BadCount#26;
   }
 }
 
 module `host-exceptions-several-libraries-handler`#0 {
-  let ~console#24: Console#22;
+  let ~console#23: Console#21;
 
   export interface OopsError#1 extends Error#4 {}
 
@@ -45,20 +50,18 @@ module `host-exceptions-several-libraries-handler`#0 {
     return (orelse(f#14()^, %Int32.neg(1))): Int32;
   }
 
-  fn said#8(e#15: Error#4): String {
-    return %String.cat(%String.cat(e#15.message#16(), ", caused by "), (value { let subject#17: String? = (value { let subject#18: Error#4? = e#15.cause#19(); (if (isNull(subject#18)) (null): String? else (asNullable(((nonNull(subject#18)): Error#4).message#16())): String?): String? }): String?; (if (isNull(subject#17)) "nothing" else (nonNull(subject#17)): String): String }): String);
-  }
-
-  export fn attempt#9<E#10 extends Error#4>(f#20: fn (): Int32 throws E#10): Int32 {
-    return (catch(f#20()^, e#21: E#10, (value { ~console#24.log#23(%String.cat("caught ", said#8((upcast(e#21)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#17: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
+    broken#17.breakPromise#19();
+    return broken#17.promise#20();
   }
 
   let j#11: Int32;
 
   init {
-    init ~console#24 = getConsole#33(omitted);
-    ~console#24.log#23("before");
-    init j#11 = (catch(%Int32.add(parseCount#29("two")^, hostFails#6(1)^), e#30: Error#4, (value { ~console#24.log#23(%String.cat("caught ", e#30.message#16())); %Int32.neg(1) }): Int32)): Int32;
-    ~console#24.log#23(%String.cat("after ", j#11.toString#32(omitted)));
+    init ~console#23 = getConsole#33(omitted);
+    ~console#23.log#22("before");
+    init j#11 = (catch(%Int32.add(parseCount#28("two")^, hostFails#6(1)^), e#29: Error#4, (value { ~console#23.log#22(%String.cat("caught ", e#29.message#30())); %Int32.neg(1) }): Int32)): Int32;
+    ~console#23.log#22(%String.cat("after ", j#11.toString#32(omitted)));
   }
 }

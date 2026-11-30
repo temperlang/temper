@@ -1,10 +1,18 @@
-from temper_core import Failure as _Failure
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 
 __all__ = ('TemporalError', 'InvalidDate', 'InvalidIsoDate')
 
 
-class TemporalError(_Failure):
+class TemporalError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class InvalidDate(TemporalError):

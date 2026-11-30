@@ -1,7 +1,7 @@
 import {
-  failureBase,
   listedGet,
   listedJoin,
+  namedErrors,
   panic,
   withCause,
 } from "@temperlang/core";
@@ -153,7 +153,7 @@ function pair(a, b) {
 
 class DeclaredErrorsError extends Error {}
 
-failureBase(DeclaredErrorsError);
+namedErrors(DeclaredErrorsError);
 
 class NotFound extends DeclaredErrorsError {
   /** @type {string} */
@@ -178,7 +178,7 @@ class NotFound extends DeclaredErrorsError {
 
 class SignError extends Error {}
 
-failureBase(SignError);
+namedErrors(SignError);
 
 class EmptyText extends SignError {
   /** @returns {string} */

@@ -28,7 +28,7 @@ public static class HostDeclaredErrorsPanicPassesSeveralLibrariesHandlerGlobal
             }
             p = Core.Div(10, n - m);
         }
-        catch (Exception failure1) when (failure1 is IFailure)
+        catch (Exception failure1) when (failure1 is CountException || failure1 is HostDeclaredErrorsException)
         {
             p = -1;
         }

@@ -331,7 +331,7 @@ where
     T: Clone,
 {
     /// The result, waiting for it if need be: its value, or for a broken
-    /// promise, a new `BrokenPromise`. Waiting inside an async turn for a
+    /// promise, a new `BrokenPromise`, caused by the one that broke it. Waiting inside an async turn for a
     /// promise not yet resolved panics rather than deadlocking, since what
     /// would resolve it may need the turn.
     pub fn get(&self) -> Result<T, BrokenPromise> {
@@ -416,11 +416,11 @@ where
     }
 
     pub fn break_promise(&self) {
-        self.resolve(None);
+        self.resolve(Err(BrokenPromise::new()));
     }
 
     pub fn complete(&self, value: T) {
-        self.resolve(Some(value));
+        self.resolve(Ok(value));
     }
 
     pub fn promise(&self) -> Promise<T> {
@@ -428,7 +428,7 @@ where
     }
 
     /// The first resolution sticks. Later ones change nothing and wake no one.
-    fn resolve(&self, result: Option<T>) {
+    fn resolve(&self, result: Result<T, BrokenPromise>) {
         let (lock, cvar) = &*self.promise.state;
         let (waiters, wakers) = {
             let mut state = lock.lock().unwrap();
@@ -452,15 +452,18 @@ where
     }
 }
 
-/// What a resolved promise gives: its value, or for a broken one, `None`,
-/// which each wait for it gives as a new `BrokenPromise`.
-fn outcome<T: Clone>(result: &Option<T>) -> Result<T, BrokenPromise> {
-    result.clone().ok_or_else(BrokenPromise::new)
+/// What a resolved promise gives: its value, or for a broken one, a new
+/// `BrokenPromise` for each wait, caused by the one that broke it.
+fn outcome<T: Clone>(result: &Result<T, BrokenPromise>) -> Result<T, BrokenPromise> {
+    match result {
+        Ok(value) => Ok(value.clone()),
+        Err(broken) => Err(crate::with_cause(BrokenPromise::new(), broken.clone())),
+    }
 }
 
 struct PromiseState<T> {
-    /// Once resolved, its value, or `None` if it's broken.
-    result: Option<Option<T>>,
+    /// Once resolved, its value, or the `BrokenPromise` that broke it.
+    result: Option<Result<T, BrokenPromise>>,
     waiters: Vec<Task>,
     /// The tasks of Rust code that `.await`s it ([`Future`]).
     wakers: Vec<Waker>,
@@ -505,6 +508,22 @@ mod tests {
         pb.break_promise();
         assert_eq!(lines(&log), ["first", "second"]);
         assert!(pb.promise().get().is_err());
+    }
+
+    #[test]
+    fn each_wait_on_a_broken_promise_gets_its_own_error_with_the_same_cause() {
+        use crate::{AnyValueTrait, Failure};
+        let pb = PromiseBuilder::<i32>::new();
+        pb.break_promise();
+        let (Err(a), Err(b)) = (pb.promise().get(), pb.promise().get()) else {
+            panic!("not broken");
+        };
+        assert_ne!(a.ptr_id(), b.ptr_id());
+        let (Some(ca), Some(cb)) = (Failure::cause(&a), Failure::cause(&b)) else {
+            panic!("no cause");
+        };
+        assert_eq!(ca.ptr_id(), cb.ptr_id());
+        assert_eq!(*ca.message(), "broken promise");
     }
 
     #[test]

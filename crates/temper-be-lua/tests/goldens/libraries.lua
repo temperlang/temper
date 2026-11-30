@@ -258,10 +258,12 @@ local function rows(values, ncols)
   return temper.int32_div(temper.list_length(values), ncols)
 end
 
----@class libraries.Problem: temper.Failure
+---@class libraries.Problem
+---@field message string
+---@field cause any
 
 ---@class libraries.Problem.type: temper.Type
-local Problem = temper.type("libraries.Problem", temper.Failure)
+local Problem = temper.error_type("libraries.Problem")
 
 ---@class libraries.NoColumns: libraries.Problem
 ---@field message string

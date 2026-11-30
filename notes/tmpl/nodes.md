@@ -646,15 +646,22 @@ Generators and `async`, as Kotlin's `CoroutineStrategy` has them:
   Its value is a factory, typed `fn (T): SafeGenerator<Y>`, whose body
   can't fail, or `fn (T): Generator<Y>`, whose body may fail with any
   error (F4, F6; `declared_errors::generator_error`; 2026-11-26), and whose
-  `next()` throws core's `BrokenGenerator` with that error as its cause:
-  each backend's runtime wraps it at the generator's boundary (its
-  `next`, or the host generator's step; t1211). A `SafeGenerator`'s
+  `next()` throws core's `BrokenGenerator` with that error as its cause,
+  wrapping only what the body declares (2026-11-30): targets whose
+  errors are exceptions put the body in a `catch` of those that throws
+  `BrokenGenerator` (`declared_errors::wrap_generator_errors`), so a
+  host's exception passes, as a panic does; C#, whose iterators can't
+  `yield return` in a `try` with a `catch`, gives `Core.AdaptGenerator`
+  a predicate of what `handled` gives (`e => e is TooBig`); Rust's and
+  C++'s runtimes wrap error values at the step. Each `await` of a broken
+  promise throws a new `BrokenPromise`, its cause what broke it (the one
+  `breakPromise` made, or a host's error, as I/O's). A `SafeGenerator`'s
   `next()`, which core overrides with that signature, is
   `Generator.next()` on the receiver upcast; its `nextSafe()` can't
   fail. Its
   body's `return`s have no value. In its own body (not a literal's in
   it, rule F6), `Await` (`(await(p)^): T`) waits for a `Promise<T>` and
-  throws core's `BrokenPromise`, if the promise is broken
+  throws a new core `BrokenPromise`, if the promise is broken
   (`declared_errors::node_error`, which finds the program's declaration of
   it), and `Yield` pauses, giving its
   value, a `Y` (`yield x;`), or for `Empty`, none (`yield;`).
@@ -778,41 +785,35 @@ program that uses them (`temper_tmpl::declared_errors::not_yet`).
   e#4)^): Int32`, `(catch(f#5()^, e#6: NotFound#1, 0)): Int32`, and
   `interface DeclaredErrorsError#7 extends Error#8 {}`.
 
-**In Python** (chunk 7; t1169): core's `Error` is `temper_core.Failure`,
-an `Exception` giving `__str__` from `message`; a
-root is `class DeclaredErrorsError(Failure)`, the error types
-classes under it (a sealed interface abstract, by `Failure`'s
-`ABCMeta`). `Throw` is `raise`, `raise X(…) from cause` where it makes
+**In Python** (chunk 7; t1169; t1244): core's `Error` is `Exception`;
+a root is `class DeclaredErrorsError(Exception, metaclass=ABCMeta)`,
+with an abstract `message` property and `__str__` giving it, the error
+types classes under it. `Throw` is `raise`, `raise X(…) from cause` where it makes
 the error, else `raise with_cause(x, cause)`, which keeps a cause it
-has. `OrElse` and `Catch` are `try`/`except` of exactly what the body
-may fail with: the join of its errors (`declared_errors::errors_under`,
-`join`), so panics and hosts' errors pass; where the join is core's
-`Error`, `except Failure as e:`. `cause` is `failure_cause(e)`, `__cause__` where it's a
-`Failure`; `~caught` read after a jumping fallback is asserted not
-null for checkers.
+has. `OrElse` and `Catch` are `try`/`except` of what
+`declared_errors::handled` gives (below): `except NotFound`, `except
+(AError, BError)`, or `except AssertionError: raise` then `except
+Exception as e:`. `message` is `str(e)`; `cause` is `error_cause(e)`,
+`__cause__` where it's an `Exception`; `~caught` read after a jumping
+fallback is asserted not null for checkers.
 
-**In Java** (chunk 8): unchecked exceptions. Core's `Error` is
-`temper.core.Failure`, a marker interface (`getMessage()`,
-`getCause()`); a root is `public abstract class DeclaredErrorsException
-extends RuntimeException implements Failure`, a sealed error
+**In Java** (chunk 8; t1244): unchecked exceptions. Core's `Error` is
+`RuntimeException`; a root is `public abstract class DeclaredErrorsException
+extends RuntimeException`, a sealed error
 interface an abstract class under it (Java 8's runtime has no
 `sealed`, and a library's modules are packages of their own), each with
 a `protected` constructor, and error classes `final` under those;
 all `@SuppressWarnings("serial")`. `message` is `getMessage()`; `cause`
-`Core.failureCause(e)`, `getCause()` where it's a `Failure`; a member
+`Core.errorCause(e)`, `getCause()` where it's a `RuntimeException`; a member
 named as another of `Throwable`'s methods is "not yet". `Throw` is
 `throw`, `throw Core.withCause(x, cause)` in a handler (keeps a cause
-it has), `Core.throwFailure(x)` where Java needs a value. `OrElse` and
-`Catch` are `try`/`catch` of exactly the join, so panics
-(`AssertionError`) and host exceptions pass; where the join is core's
-`Error`, `catch (RuntimeException caught)`, what every root extends,
-then `if (!(caught instanceof Failure)) { throw caught; }`, and a
-`catch` binding `Failure e = (Failure)
-caught;`; an `Error` thrown or taken as a cause is cast back to
-`RuntimeException`. A function failing with an error type lists it in
-a `throws` clause. Stack traces are kept (made where the error is
-constructed), unlike core's `BrokenPromise`'s, which has one only after
-`Core.keepStackTraces()`, as a program's generated main calls.
+it has), `Core.throwError(x)` where Java needs a value. `OrElse` and
+`Catch` are `try`/`catch` of what `handled` gives: `catch (NotFound
+e)`, a multi-catch `catch (AException | BException e)`, or `catch
+(RuntimeException e)`; panics (`AssertionError`) and test failures are
+`java.lang.Error`s, which none catches. A function failing with an
+error type lists it in a `throws` clause. Every error keeps its stack
+trace.
 
 **In Rust** (chunk 9): values, not unwinding. A signature failing with
 an error type returns `Result<T, F>`; an error class is a class handle with a
@@ -876,31 +877,32 @@ that fail.
 **In JS** (chunk 11): classes extending JS's `Error`, natively rather
 than through the runtime's `type()` mixin, so `instanceof`, `stack`,
 `name`, and `message` work for hosts: a root is `class DeclaredErrorsError
-extends Error {}` followed by `failureBase(DeclaredErrorsError)`, which gives
-its instances the runtime's marker symbol (`isFailure`) and `name`, the
-class's own; a sealed error interface is a class under it, never made
+extends Error {}` followed by `namedErrors(DeclaredErrorsError)`, which gives
+its instances `name`, the class's own; a sealed error interface is a class under it, never made
 itself, and error classes extend the one error type above them
 (other supertypes, and an error interface's abstract members, are not
 yet). `message` is a getter, the class's own or the generated one,
 over `Error`'s, so it's read when asked, after the fields are set; an
 error type's members named `name`, `stack`, or `cause` are escaped
 (`name_`, by `NamingRules::error_member_reserved`). `cause` is
-`failureCause(e)`, the standard `cause` where it's an error. `Throw`
+`errorCause(e)`, the standard `cause` where it's an `Error`. `Throw`
 is `throw`, `throw withCause(x, cause)` in a handler (keeps a cause it
 has, never itself or a loop; the `{ cause }` option can't go through a
 generated constructor), and where JS needs a value, `(() => { throw x;
 })()`. `OrElse` and `Catch` are `try`/`catch` rethrowing all but what
 the body may fail with: `if (!(e$ instanceof NotFound)) throw e$;`, a
-`catch`'s binding the variable, so TypeScript narrows it; where the join is core's
-`Error`, the runtime's `isFailure(e$)`, a type predicate (`e is
-Error`). A `~caught` read after a
+`catch`'s binding the variable, so TypeScript narrows it; for several
+libraries', `instanceof` each root's class, `||`; for core's `Error`
+itself, the runtime's `isError(e$)`, a type predicate (`e is
+Error`): any `Error` but a test framework's `AssertionError`, a panic
+too, as JS can't tell them apart (only std's and tests' `throws Error`
+have such handlers). A `~caught` read after a
 jumping fallback is cast to its error type. A function failing with
 an error type says so with JSDoc's `@throws`.
 
-**In C#** (chunk 12): exception classes. Core's `Error` is
-`TemperLang.Core.IFailure`, a marker interface (`Message`,
-`InnerException`, both `Exception`'s); a root is `public abstract
-class DeclaredErrorsException : Exception, IFailure`, a sealed error
+**In C#** (chunk 12; t1244): exception classes. Core's `Error` is
+`Exception`; a root is `public abstract
+class DeclaredErrorsException : Exception`, a sealed error
 interface an abstract class under it (no `I`), error classes
 `sealed`; abstract ones' constructors are `private protected` (C# can't
 seal a hierarchy across files). An error's `message` getter is
@@ -916,42 +918,54 @@ every argument given, so an error made among its arguments takes none.
 An error made before and thrown in a handler, or another library's
 (whose internal constructor is out of reach), is `Core.WithCause(x,
 e)`, keeping the cause beside it (a `ConditionalWeakTable`) for
-Temper's `cause` (`Core.FailureCause`) alone, unless it has one. `Throw` is `throw`,
-`Core.ThrowFailure<T>(x)` where C# needs a value. `OrElse` and `Catch`
-catch exactly the join, `catch (NotFound e)`, so panics and host
-exceptions pass; where the join is core's `Error`, `catch
-(Exception caught) when (caught is IFailure)`, and a `catch` binding
-`IFailure e = (IFailure)caught;`; an `Error` thrown or taken as a cause
-is cast back to `Exception`. A `~caught` read takes `!`. A function
+Temper's `cause` (`Core.Cause`) alone, unless it has one. `Throw` is `throw`,
+`Core.ThrowError<T>(x)` where C# needs a value. `OrElse` and `Catch`
+catch what `handled` gives: `catch (NotFound e)`, `catch (Exception e)
+when (e is AException || e is BException)`, or `when
+(Core.IsError(e))`, any but a `Panic` or a test framework's failure. A
+`~caught` read takes `!`. A function
 failing with an error type says so in an XML doc comment, `///
 <exception cref="NotFound">`.
 
-**In Lua** (chunk 13): the runtime's types, as other classes are.
-Core's `Error` is `temper.Failure`, a type whose instances, and those
-of every type under it, have a metatable of their own: `__tostring`
-gives the error's `message`, and `cause` reads as `nil` where there's
-none. A root is `temper.type("failures.DeclaredErrorsError",
-temper.Failure)`, error types under it as other types are, LuaCATS
-classes under `temper.Failure`; an error type's member named `cause` is
-`cause_`. `message` is the getter; `cause` is `temper.failure_cause(e)`,
-the key `cause` where it's an error. `Throw` is `error(x)`,
+**In Lua** (chunk 13; t1244): the runtime's types, as other classes are.
+Core's `Error` is any error value (`any` to LuaLS). A root is
+`temper.error_type("failures.DeclaredErrorsError")`, whose instances,
+and those of every type under it, have a metatable of their own:
+`__tostring` gives the error's `message`, and `cause` reads as `nil`
+where there's none; its LuaCATS class has `message` and `cause` fields;
+an error type's member named `cause` is `cause_`. `message` is
+`temper.error_message(e)` and `cause` `temper.error_cause(e)`, which
+take a host's error too, a string's message itself. `Throw` is `error(x)`,
 `error(temper.with_cause(x, cause))` in a handler (keeps a cause it
 has). `OrElse` and `Catch` are `temper.catch(function() … end,
-NotFound)`, catching exactly the join, by `temper.instance_of`
-(`temper.Failure` where it's core's `Error`), raising anything else
-again unchanged. A
+NotFound)`, catching what `handled` gives, by `temper.instance_of`
+(each root, `…, AError, BError)`), or with no types anything but a
+test's failure, a panic too (only std's and tests' `throws Error` have
+such handlers), raising anything else again unchanged. Panics are
+strings, `error("panic")`. A
 `catch`'s binding is its second result, `local ok, e =
 temper.catch(…)`, or where the body jumps, a local of the fallback.
 `orelse panic()` names an error as its cause by its message. An error
 nothing handles: `temper run` and the tests' runner report it as
 `uncaught failure: LookupFailed: lookup failed (name: port)`, then
-`caused by: …` lines (`temper.failure_report`).
+`caused by: …` lines (`temper.error_report`).
+
+**Handlers on exception hosts** (t1244): `declared_errors::handled(p,
+body)` gives what a handler catches, each target writing it as above:
+`Type(t)`, the join below core's `Error`; `Roots(ts)`, each fail's
+library root where the join is core's `Error` (errors of several
+libraries); `Any`, where a fail is core's `Error` itself (std's and
+tests' `throws Error`), which catches any error but a panic or a test
+framework's failure, a host's exception too; and `Nothing`. So a host's
+exception passes every handler but `Any`'s. A handler of an error
+parameter never gets here: the frontend reports it (typing.md, "Error
+parameters").
 
 **Error parameters** (chunk 15; typing.md, "Failure parameters"): a
 type parameter bound by an error type, `E extends Error`, which the
 frontend gives one a signature fails with (`declared_errors::is_error_param`),
-counts as an error type, so generic code may `throw` one, a `catch` bind
-one, and a function or `@fun` interface fail with one: `fn
+counts as an error type, so a function or `@fun` interface may fail
+with one (no handler takes one yet: the frontend's error): `fn
 mapAll#16<T#17, R#18, E#19 extends Error#9>(xs#48: List#20<T#17>, f#49:
 Mapper#3<T#17, R#18, E#19>): List#20<R#18> throws E#19`. A call gives it
 as a type argument, what its callbacks may fail with, or `Never<Error>`
@@ -966,10 +980,7 @@ target widens it as a `throw` would.
 
 Targets whose errors are unchecked exceptions (Python, Java, JS, C#,
 Lua) erase them (`declared_errors::erase_params`): in code, each is its bound,
-so a handler in generic code is one over core's `Error`, catching by the
-runtime's marker (Python's `Failure`, Java's `temper.core.Failure`, C#'s
-`IFailure`, JS's `isFailure`, Lua's `temper.Failure`), never a panic or
-host error, and a callback's error passes through unchanged. Signatures
+and a callback's error passes through unchanged. Signatures
 keep them, so calls outside still fail with what they give, and handlers
 there catch exactly that. No host signature names one
 (`declared_errors::unchecked_type_params`, `unchecked_args`): Java's `<T, R>

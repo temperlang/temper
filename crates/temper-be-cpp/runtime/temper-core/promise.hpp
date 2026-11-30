@@ -123,8 +123,10 @@ namespace temper {
             // every registered continuation rather than only the most recent one.
             std::vector<std::function<void()>> continuations;
             R value{};
+            // Once broken, the `BrokenPromise` that broke it, each await's
+            // own's cause.
+            std::shared_ptr<BrokenPromise> broken;
             bool ready = false;
-            bool broken = false;
 
             // Queues the continuations, and runs them unless a task that's
             // running settled it: code outside any async block, such as a
@@ -156,10 +158,10 @@ namespace temper {
             }
 
             // Its value once settled, or for a broken one, a new
-            // `BrokenPromise`.
+            // `BrokenPromise`, caused by the one that broke it.
             Awaited<R> result() const {
                 if (state->broken) {
-                    return unexpected(BrokenPromise::make());
+                    return unexpected(with_cause(BrokenPromise::make(), state->broken));
                 }
                 return state->value;
             }
@@ -193,7 +195,7 @@ namespace temper {
         void breakpromise(std::shared_ptr<PromiseBuilder<R>> builder) {
             PromiseState<R>& state = *builder->state;
             if (!state.ready && !state.broken) {
-                state.broken = true;
+                state.broken = BrokenPromise::make();
                 state.settle();
             }
         }

@@ -16,7 +16,7 @@ interface Message {
 
     static Message decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) throws JsonException {
         {
-            JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwFailure(new JsonShapeException("expected Message JSON object"));
+            JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwError(new JsonShapeException("expected Message JSON object"));
             @Nullable JsonSyntaxTree valueForKind = obj.propertyValueOrNull("kind");
             if (valueForKind != null && valueForKind instanceof JsonString) {
                 String subject = ((JsonString) valueForKind).content;

@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class errors-interop.ErrorsInteropError: temper.Failure
+---@class errors-interop.ErrorsInteropError
+---@field message string
+---@field cause any
 
 ---@class errors-interop.ErrorsInteropError.type: temper.Type
-local ErrorsInteropError = temper.type("errors-interop.ErrorsInteropError", temper.Failure)
+local ErrorsInteropError = temper.error_type("errors-interop.ErrorsInteropError")
 
 ---@class errors-interop.NotFound: errors-interop.ErrorsInteropError
 ---@field key string
@@ -179,9 +181,9 @@ local function explained(name)
     t_1 = tostring(setting(name))
   end, LookupFailed)
   if not t_2 then
-    local cause = temper.failure_cause(e)
-    local why = not temper.is_null(cause) and (cause --[[@as temper.Failure]]).message or "nothing"
-    t_1 = e.message .. " for " .. e.name .. ", from " .. why
+    local cause = temper.error_cause(e)
+    local why = not temper.is_null(cause) and temper.error_message(cause --[[@as any]]) or "nothing"
+    t_1 = temper.error_message(e) .. " for " .. e.name .. ", from " .. why
   end
   return t_1
 end
@@ -195,7 +197,7 @@ local function signMessage(text)
     t_1 = tostring(sign(text))
   end, SignError)
   if not t_2 then
-    t_1 = e.message
+    t_1 = temper.error_message(e)
   end
   return t_1
 end
@@ -209,8 +211,8 @@ local function earlyCause(name)
     t_1 = tostring(madeBefore(name))
   end, LookupFailed)
   if not t_2 then
-    local cause = temper.failure_cause(e)
-    t_1 = not temper.is_null(cause) and (cause --[[@as temper.Failure]]).message or "nothing"
+    local cause = temper.error_cause(e)
+    t_1 = not temper.is_null(cause) and temper.error_message(cause --[[@as any]]) or "nothing"
   end
   return t_1
 end

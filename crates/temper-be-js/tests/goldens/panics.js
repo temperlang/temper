@@ -5,11 +5,11 @@ import {
   dateConstructor,
   dateFromIsoString,
   eqFloat64,
-  failureBase,
   float64ToInt32,
   int64ToInt32,
   mapBuilderRemove,
   mappedGet,
+  namedErrors,
   panic,
   stringBuilderAppendCodePoint,
   stringFromCodePoint,
@@ -154,7 +154,7 @@ class Circle extends type(Shape) {}
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Positive extends Problem {
   /** @type {number} */

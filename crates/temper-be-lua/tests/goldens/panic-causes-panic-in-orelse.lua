@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class panic-causes-panic-in-orelse.Problem: temper.Failure
+---@class panic-causes-panic-in-orelse.Problem
+---@field message string
+---@field cause any
 
 ---@class panic-causes-panic-in-orelse.Problem.type: temper.Type
-local Problem = temper.type("panic-causes-panic-in-orelse.Problem", temper.Failure)
+local Problem = temper.error_type("panic-causes-panic-in-orelse.Problem")
 
 ---@class panic-causes-panic-in-orelse.NotPositive: panic-causes-panic-in-orelse.Problem
 ---@field n integer

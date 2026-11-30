@@ -1,7 +1,7 @@
 import {
   ParseError,
   divIntInt,
-  failureBase,
+  namedErrors,
   panic,
   stringToInt32,
   type,
@@ -195,7 +195,7 @@ export class Node extends type() {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Negative extends Problem {
   /** @type {number} */

@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class error-imports.a.AError: temper.Failure
+---@class error-imports.a.AError
+---@field message string
+---@field cause any
 
 ---@class error-imports.a.AError.type: temper.Type
-local AError = temper.type("error-imports.a.AError", temper.Failure)
+local AError = temper.error_type("error-imports.a.AError")
 
 ---@class error-imports.a.NotFound: error-imports.a.AError
 ---@field key string

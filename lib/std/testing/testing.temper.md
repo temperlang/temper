@@ -50,36 +50,35 @@ a block: `test.assertPanics { ls[5]; }` passes if the block panics. If the
 block returns, the test fails, saying "expected a panic", or the message given
 before the block, as in `test.assertPanics("past the end") { ls[5]; }` (a
 trailing block goes to the last function parameter, so the message can be
-last among the parameters, and left out). An error is no panic, so if the
-block throws one, the test fails too, saying so. Like `assert`, a failing
-`assertPanics` lets the test go on.
+last among the parameters, and left out). The block can't throw an error, so
+it handles any itself, maybe by panicking: `parse("x") orelse panic()`. Like
+`assert`, a failing `assertPanics` lets the test go on.
 
-Only a panic in the block is caught, never one before or after it. A panic
-here is any failure but an error or a test's failure, on every backend, so a
-host's own error counts too, and a `test.fail` in the block, or a host test
-framework's failed assertion, still ends the test (on Rust, a host's
-`assert!` is a panic). This is for tests alone: what
-the block changed before it panicked stays changed, maybe half done.
+Only a panic in the block is caught, never one before or after it. As the
+block can't throw an error, anything else that leaves it is a panic, so a
+host's own exception counts as one, but a `test.fail` in the block, or a host
+test framework's failed assertion, still ends the test (on Rust, a host's
+`assert!` is a panic). This is for tests alone: what the block changed before
+it panicked stays changed, maybe half done.
 
       @connected
       public assertPanics(
-        block: fn (): Void throws Error,
+        block: fn (): Void,
         message: String = "expected a panic",
       ): Void {
-        var threw = false;
-        let panicked = panics { block() orelse do { threw = true } };
+        let panicked = panics(block);
         // The block ended the test, by `fail` or a hard assertion, which some
         // backends end the test by panicking.
         if (_failedOnAssert) { bail() }
         if (!panicked) {
           _passing = false;
-          _messages.add(if (threw) { "${message}, but it threw" } else { message });
+          _messages.add(message);
         }
       }
 
-Run a block, giving whether it panicked: whether it failed by anything but an
-error or a test's failure, which pass through, except where a test failure
-is a panic, as `bail` ends a test by panicking on some.
+Run a block, giving whether it panicked: whether anything but a test's failure
+left it, which passes through, except where a test failure is a panic, as
+`bail` ends a test by panicking on some.
 
       @connected
       private panics(block: fn (): Void): Boolean;

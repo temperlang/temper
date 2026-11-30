@@ -10,10 +10,12 @@ do
   end
 end
 
----@class host-error-causes.OopsError: temper.Failure
+---@class host-error-causes.OopsError
+---@field message string
+---@field cause any
 
 ---@class host-error-causes.OopsError.type: temper.Type
-local OopsError = temper.type("host-error-causes.OopsError", temper.Failure)
+local OopsError = temper.error_type("host-error-causes.OopsError")
 
 ---@class host-error-causes.Oops: host-error-causes.OopsError
 ---@field message string

@@ -2,10 +2,10 @@ import {
   BrokenPromise,
   PromiseBuilder,
   adaptAwaiter,
-  failureBase,
   listBuilderToList,
   listedJoin,
   modIntInt,
+  namedErrors,
   runAsync,
   type,
 } from "@temperlang/core";
@@ -195,7 +195,7 @@ class Counter extends type() {
 
 export class HalveError extends Error {}
 
-failureBase(HalveError);
+namedErrors(HalveError);
 
 export class Odd extends HalveError {
   /** @type {number} */

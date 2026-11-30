@@ -303,12 +303,14 @@ pub enum Stmt {
     /// A statement with a comment after its first line: `# pyright:
     /// ignore[…]`, where a checker's rule doesn't fit the code.
     Commented(Box<Stmt>, String),
-    /// `try: …`, then `except Name: …` if `except` gives the class to
-    /// catch (an error class, `Failure` for errors under several
-    /// roots, or a tuple), with `as name` if it names what's
-    /// caught, then `finally: …` if it isn't empty.
+    /// `try: …`, then `except Name: raise` if `passes` gives a class
+    /// the next mustn't catch, then `except Name: …` if `except` gives
+    /// the class to catch (an error class, a tuple, or `Exception`),
+    /// with `as name` if it names what's caught, then `finally: …` if
+    /// it isn't empty.
     Try {
         body: Vec<Stmt>,
+        passes: Option<Expr>,
         except: Option<(Expr, Option<String>, Vec<Stmt>)>,
         finally: Vec<Stmt>,
     },
@@ -769,10 +771,14 @@ impl Qualify<'_> {
             Stmt::Commented(s, _) => self.stmt(s, hidden),
             Stmt::Try {
                 body,
+                passes,
                 except,
                 finally,
             } => {
                 self.stmts(body, hidden);
+                if let Some(passes) = passes {
+                    self.expr(passes, hidden);
+                }
                 if let Some((class, _, except)) = except {
                     self.expr(class, hidden);
                     self.stmts(except, hidden);
@@ -962,6 +968,7 @@ fn bound_by_stmt(s: &Stmt, bound: &mut Vec<String>) {
             body,
             except,
             finally,
+            ..
         } => {
             // What's caught, by its name, too.
             if let Some((_, Some(name), _)) = except {
@@ -1191,11 +1198,18 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
         }
         Stmt::Try {
             body,
+            passes,
             except,
             finally,
         } => {
             out.push_str("try:\n");
             block(out, body, depth + 1);
+            if let Some(passes) = passes {
+                indent(out, depth);
+                let _ = writeln!(out, "except {}:", expr(passes, TOP));
+                indent(out, depth + 1);
+                out.push_str("raise\n");
+            }
             if let Some((class, name, except)) = except {
                 indent(out, depth);
                 let class = expr(class, TOP);

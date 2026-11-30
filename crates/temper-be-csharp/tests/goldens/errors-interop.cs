@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
@@ -104,7 +105,7 @@ public static class ErrorsInteropGlobal
         }
         catch (LookupFailed e)
         {
-            IFailure? cause = Core.FailureCause(e);
+            Exception? cause = Core.Cause(e);
             string why = cause != null ? cause.Message : "nothing";
             return e.Message + " for " + e.Name + ", from " + why;
         }
@@ -130,7 +131,7 @@ public static class ErrorsInteropGlobal
         }
         catch (LookupFailed e)
         {
-            IFailure? cause = Core.FailureCause(e);
+            Exception? cause = Core.Cause(e);
             return cause != null ? cause.Message : "nothing";
         }
     }

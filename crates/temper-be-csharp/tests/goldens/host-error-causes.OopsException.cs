@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace HostErrorCauses;
 
-public abstract class OopsException : Exception, IFailure
+public abstract class OopsException : Exception
 {
     private protected OopsException(Exception? cause)
         : base(null, cause)

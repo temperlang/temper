@@ -1389,6 +1389,14 @@ impl Settle {
                 }
                 self.check_literal_result(node);
                 self.check_errors(node);
+                if !core::fn_supers(&self.lib.tree, node).is_empty() {
+                    let fails = self.fails_in(node);
+                    self.check_generic_errors(fails, true);
+                }
+            }
+            (NodeKind::Orelse, Some(body), _) if count == 2 => {
+                let fails = self.errors_under(body);
+                self.check_generic_errors(fails, false);
             }
             (NodeKind::Fail, Some(value), _) => self.check_value(ERROR, value, Site::Arg),
             (NodeKind::Call, Some(callee), _) if self.is_builtin(callee, Function::Throws) => {

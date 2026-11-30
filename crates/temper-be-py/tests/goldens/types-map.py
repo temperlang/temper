@@ -107,7 +107,7 @@ try:
     _map_builder_remove(_builder2, 'Belize')
     _t_3 = 'removed'
 except _MissingKey as _e:
-    _t_3 = _e.message
+    _t_3 = str(_e)
 _console.log(_t_3)
 _neighbors: _MappingProxyType[str, _Sequence[str]] = _mapped_to_map(_builder2)
 _console.log(f"From built: {_list_join(_mapped_get(_neighbors, 'Nicaragua'), ', ', lambda it: it)}")
@@ -115,7 +115,7 @@ _t_4: str
 try:
     _t_4 = _look_up(302)
 except _MissingKey as _e2:
-    _t_4 = _e2.message
+    _t_4 = str(_e2)
 _console.log(_t_4)
 _from_builder: dict[str, int] = {}
 _t_5: int

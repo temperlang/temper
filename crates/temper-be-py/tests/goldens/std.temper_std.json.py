@@ -4,7 +4,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Failure as _Failure,
     InvalidCodePoint as _InvalidCodePoint,
     MissingKey as _MissingKey,
     ParseError as _ParseError,
@@ -86,8 +85,16 @@ __all__ = (
 _T = _TypeVar('_T')
 
 
-class JsonError(_Failure):
+class JsonError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class JsonSyntaxError(JsonError):

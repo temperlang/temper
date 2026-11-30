@@ -1,8 +1,8 @@
 import {
   divIntInt,
-  failureBase,
-  failureCause,
+  errorCause,
   listedGet,
+  namedErrors,
   panic,
   withCause,
 } from "@temperlang/core";
@@ -110,7 +110,7 @@ export function explained(name) {
     return setting(name).toString();
   } catch (e) {
     if (!(e instanceof LookupFailed)) throw e;
-    const cause = failureCause(e);
+    const cause = errorCause(e);
     const why = cause != null ? cause.message : "nothing";
     return `${e.message} for ${e.name_}, from ${why}`;
   }
@@ -138,7 +138,7 @@ export function earlyCause(name) {
     return madeBefore(name).toString();
   } catch (e) {
     if (!(e instanceof LookupFailed)) throw e;
-    const cause = failureCause(e);
+    const cause = errorCause(e);
     return cause != null ? cause.message : "nothing";
   }
 }
@@ -250,7 +250,7 @@ export function firstMissing(keys) {
 
 export class ErrorsInteropError extends Error {}
 
-failureBase(ErrorsInteropError);
+namedErrors(ErrorsInteropError);
 
 export class NotFound extends ErrorsInteropError {
   /** @type {string} */

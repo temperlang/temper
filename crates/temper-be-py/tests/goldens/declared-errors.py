@@ -1,6 +1,6 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Sequence as _Sequence
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     list_get as _list_get,
@@ -10,8 +10,16 @@ from temper_core import (
 __all__ = ()
 
 
-class _DeclaredErrorsError(_Failure):
+class _DeclaredErrorsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _NotFound(_DeclaredErrorsError):
@@ -61,8 +69,16 @@ def _shown(a: str, b: str, /) -> str:
     return str(total)
 
 
-class _SignError(_Failure):
+class _SignError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _EmptyText(_SignError):

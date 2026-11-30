@@ -13,5 +13,13 @@ inline temper::core::Expected<std::int32_t, std::shared_ptr<Oops>> hostFails(std
     throw std::runtime_error("host io failed");
 }
 
+// A promise host code breaks as Temper does, as C++ has no exception of a
+// promise's.
+inline std::shared_ptr<temper::core::Promise<std::int32_t>> hostBroken() {
+    auto broken = temper::core::PromiseBuilderNs::make<std::int32_t>();
+    temper::core::breakpromise(broken);
+    return temper::core::getpromise(broken);
+}
+
 } // namespace _connected
 } // namespace host_exceptions

@@ -3,10 +3,12 @@ local tested = require("test-panics")["$test"]
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
----@class test-panics.Problem: temper.Failure
+---@class test-panics.Problem
+---@field message string
+---@field cause any
 
 ---@class test-panics.Problem.type: temper.Type
-local Problem = temper.type("test-panics.Problem", temper.Failure)
+local Problem = temper.error_type("test-panics.Problem")
 
 ---@class test-panics.Oops: test-panics.Problem
 ---@field message string

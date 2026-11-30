@@ -1,4 +1,4 @@
-import { BrokenPromise } from "./core.js";
+import { BrokenPromise, withCause } from "./core.js";
 
 
 // Launches waiting for their first step, and I/O in flight
@@ -133,11 +133,12 @@ export const adaptAwaiter = (generatorFactory) => {
      * @param {Promise<R>} p
      */
     const doAwait = (p) => {
-      // Each await of a broken promise throws a new BrokenPromise,
-      // whatever it was rejected with (host code may give any reason).
+      // Each await of a broken promise throws a new `BrokenPromise`, its
+      // trace its own, whose cause is what broke it: `breakPromise`'s own
+      // `BrokenPromise`, or a host's reason, as I/O's error.
       p.then(
         (result) => { step(() => generator.next(result)) },
-        () => { step(() => generator.throw(new BrokenPromise())) },
+        (reason) => { step(() => generator.throw(withCause(new BrokenPromise(), reason))) },
       );
     };
 

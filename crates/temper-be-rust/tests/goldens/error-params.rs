@@ -44,42 +44,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let six = applied(Arc::new(move |n: i32| Ok(n.wrapping_mul(3))), 2).unwrap_or(-1);
             println!("{six}");
-            let some = failures::<_, _, Missing>(
-                Arc::new(vec![
-                    Arc::new("one".to_string()),
-                    Arc::new("six".to_string()),
-                    Arc::new("two".to_string()),
-                    Arc::new("ten".to_string()),
-                ]),
-                Arc::new(|a0: Arc<String>| find(a0)),
-            );
-            let none =
-                failures::<_, _, Infallible>(Arc::new(vec![1, 2]), Arc::new(move |n: i32| Ok(n)));
-            println!("{some} {none}");
-            let summed = sum_all::<_, Missing>(
-                Arc::new(vec![
-                    Arc::new("one".to_string()),
-                    Arc::new("two".to_string()),
-                ]),
-                Arc::new(|a0: Arc<String>| find(a0)),
-            )
-            .unwrap_or(-1);
-            let unsummed = sum_all::<_, Missing>(
-                Arc::new(vec![
-                    Arc::new("six".to_string()),
-                    Arc::new("one".to_string()),
-                    Arc::new("ten".to_string()),
-                ]),
-                Arc::new(|a0: Arc<String>| find(a0)),
-            )
-            .unwrap_or_else(|e| {
-                println!("first missing {}", e.0.key);
-                -1
-            });
-            println!(
-                "{summed} {unsummed} {}",
-                temper_core::into_ok(sum_all::<_, Infallible>(Arc::new(vec![1, 2]), safe.clone()))
-            );
             let twelve = both::<Missing>(
                 Arc::new(|a0: Arc<String>| find(a0)),
                 Arc::new(move |_k: Arc<String>| Ok(10)),
@@ -91,8 +55,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new(|a0: Arc<String>| find(a0)),
                 "six",
             )
-            .unwrap_or_else(|e2| {
-                println!("lost {}", e2.0.key);
+            .unwrap_or_else(|e| {
+                println!("lost {}", e.0.key);
                 -1
             });
             println!("{twelve} {lost}");
@@ -111,7 +75,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("one".to_string()),
                     Arc::new("six".to_string()),
                 ]))
-                .unwrap_or_else(|e3| Arc::new(format!("missing {}", e3.0.key)))
+                .unwrap_or_else(|e2| Arc::new(format!("missing {}", e2.0.key)))
             );
             println!(
                 "{}",
@@ -133,8 +97,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             ));
             let failed: temper_core::List<i32> =
                 map_twice::<_, Missing>(Arc::new(vec![1, 2]), Arc::new(up_to_two)).unwrap_or_else(
-                    |e4| {
-                        println!("missing {}", e4.0.key);
+                    |e3| {
+                        println!("missing {}", e3.0.key);
                         Arc::new(vec![])
                     },
                 );
@@ -154,7 +118,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let all_keyed = keyed("one+two").unwrap_or_else(|_| Arc::new("?".to_string()));
             let none_keyed =
-                keyed("one+six+ten").unwrap_or_else(|e5| Arc::new(format!("missing {}", e5.0.key)));
+                keyed("one+six+ten").unwrap_or_else(|e4| Arc::new(format!("missing {}", e4.0.key)));
             let plain = temper_core::into_ok(
                 temper_std::regex::RegexNodeTrait::compiled(
                     &temper_std::regex::CodePoints::new("o"),
@@ -287,70 +251,6 @@ pub(crate) fn applied(
     n: i32,
 ) -> Result<i32, Missing> {
     f(n)
-}
-
-pub(crate) fn failures<
-    T: Clone + Send + Sync + 'static,
-    R: Clone + Send + Sync + 'static,
-    E: temper_core::Failure + Clone + Send + Sync + 'static,
->(
-    xs: impl temper_core::ToList<T>,
-    f: Arc<dyn Fn(T) -> Result<R, E> + Send + Sync>,
-) -> i32 {
-    let xs = xs.to_list();
-    let mut failed: i32 = 0;
-    {
-        let length = temper_core::ListedTrait::len(&xs);
-        let mut i: i32 = 0;
-        while i < length {
-            let x = temper_core::ListedTrait::get(&xs, i);
-            i = i.wrapping_add(1);
-            if (|| {
-                f(x.clone())?;
-                Ok::<_, E>(())
-            })()
-            .is_err()
-            {
-                {
-                    failed = failed.wrapping_add(1);
-                };
-            }
-        }
-    }
-    failed
-}
-
-pub(crate) fn sum_all<
-    T: Clone + Send + Sync + 'static,
-    E: temper_core::Failure + Clone + Send + Sync + 'static,
->(
-    xs: impl temper_core::ToList<T>,
-    f: Arc<dyn Fn(T) -> Result<i32, E> + Send + Sync>,
-) -> Result<i32, E> {
-    let xs = xs.to_list();
-    let mut total: i32 = 0;
-    let mut first: Option<E> = None;
-    {
-        let length = temper_core::ListedTrait::len(&xs);
-        let mut i: i32 = 0;
-        while i < length {
-            let x = temper_core::ListedTrait::get(&xs, i);
-            i = i.wrapping_add(1);
-            if let Err(e) = (|| {
-                total = total.wrapping_add(f(x.clone())?);
-                Ok::<_, E>(())
-            })() {
-                if first.is_none() {
-                    first = Some(e.clone());
-                }
-            }
-        }
-    }
-    let failed = first.clone();
-    if let Some(failed) = &failed {
-        return Err(failed.clone());
-    }
-    Ok(total)
 }
 
 pub(crate) fn both<E: temper_core::Failure + Clone + Send + Sync + 'static>(

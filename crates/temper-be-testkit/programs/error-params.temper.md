@@ -13,6 +13,8 @@ and, of what's still open:
 - A `@fun interface` takes `E` as any other type parameter.
 - Two callbacks of one function share one `E`, the join of what they
   fail with.
+- Generic code passes `E` on; a handler of it is a compile error for
+  now, as hosts that erase `E` can't check it.
 
 What every section uses:
 
@@ -77,48 +79,6 @@ A function that can't fail fits where one that may is wanted:
 
 ```log
 6
-```
-
-## Handlers in generic code
-
-Generic code handles `E` without knowing what it is:
-
-    let failures<T, R, E extends Error>(xs: List<T>, f: Mapper<T, R, E>): Int {
-      var failed = 0;
-      for (let x of xs) {
-        do { try f(x); } orelse do { failed += 1; }
-      }
-      failed
-    }
-
-    let some = failures(["one", "six", "two", "ten"], find);
-    let none = failures([1, 2], fn (n: Int): Int { n });
-    console.log("${some} ${none}");
-
-```log
-2 0
-```
-
-A handler there may bind the error, keep it, and throw it again:
-
-    let sumAll<T, E extends Error>(xs: List<T>, f: Mapper<T, Int, E>): Int throws E {
-      var total = 0;
-      var first: E? = null;
-      for (let x of xs) {
-        do { total += try f(x); } catch (e) { if (first == null) { first = e; } }
-      }
-      let failed = first;
-      if (failed != null) { throw failed; }
-      total
-    }
-
-    let summed = sumAll(["one", "two"], find) orelse -1;
-    let unsummed = sumAll(["six", "one", "ten"], find) catch (e) { console.log("first missing ${e.key}"); -1 };
-    console.log("${summed} ${unsummed} ${sumAll([1, 2], safe)}");
-
-```log
-first missing six
-3 -1 5
 ```
 
 ## Two callbacks

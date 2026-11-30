@@ -39,7 +39,7 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
     try:
         t_2 = yield do_await(b)
     except _BrokenPromise as e:
-        t_2 = f'Caught {e.message}'
+        t_2 = f'Caught {str(e)}'
     _console.log(t_2)
     b = _new_unbound_promise()
     @_adapt_generator_factory
@@ -52,7 +52,7 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
     try:
         t_3 = yield do_await(b)
     except _BrokenPromise as e:
-        t_3 = f'Caught {e.message} later'
+        t_3 = f'Caught {str(e)} later'
     _console.log(t_3)
     try:
         b2: _TemperFuture[str] = _new_unbound_promise()

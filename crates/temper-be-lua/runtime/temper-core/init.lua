@@ -208,14 +208,14 @@ do
     local again = nil
 
     -- A handler's handler, run where an error is raised: anything but a
-    -- declared failure, raised here first, not again by `caught_by`, has
+    -- Temper error, raised here first, not again by `caught_by`, has
     -- its stack trace kept, which a handler of the program's, as `temper
     -- run`'s, shows (`temper.raised_trace`), as `caught_by` raising it
     -- again starts a stack of its own.
     local function traced(err)
         local raised_again = again ~= nil and rawequal(again, err)
         again = nil
-        if raised_again or temper.is_failure(err) then
+        if raised_again or temper.is_temper_error(err) then
             return err
         end
         local trace = debug.traceback(tostring(err), 2)
@@ -237,11 +237,14 @@ do
         return nil
     end
 
-    -- Whether a handler that catches `caught`, a failure type or a list
-    -- of them, catches `err`.
+    -- Whether a handler that catches `caught`, an error type or a list
+    -- of them, catches `err`; an empty list, anything but a test's
+    -- failure, a panic too, as Lua can't tell them apart.
     local function catches(caught, err)
         if rawget(caught, "typename") ~= nil then
             return temper.instance_of(err, caught)
+        elseif #caught == 0 then
+            return not temper.is_test_failure(err)
         end
         for i = 1, #caught do
             if catches(caught[i], err) then
@@ -259,10 +262,11 @@ do
         error((...), 0)
     end
 
-    -- A handler of declared failures, `orelse` or `catch`: `pcall`, but
-    -- catching only what follows `f`, each a failure type, whose
-    -- subtypes' failures it catches too, raising anything else (a panic,
-    -- a host error, another failure) again, unchanged.
+    -- A handler of errors, `orelse` or `catch`: `pcall`, but catching
+    -- only what follows `f`, each an error type, whose subtypes' errors
+    -- it catches too, raising anything else (a panic, a host's error,
+    -- another error) again, unchanged; with nothing after `f`, as a
+    -- handler of core's `Error` itself, anything but a test's failure.
     function temper.catch(f, ...)
         local caught = select('#', ...) == 1 and ... or { ... }
         return caught_by(caught, xpcall(f, traced))
@@ -300,19 +304,15 @@ end
 -- the coroutine to its next yield, giving `true` and what it yielded, or
 -- nothing once it's done, so Lua's generic `for` loops over it:
 -- `for _ in generator do ... end`. A step that fails leaves it done, and
--- stepping it when done gives nothing again, rather than an error. A
--- declared failure of the body's is raised as a `BrokenGenerator`'s
--- cause; anything else, a panic or a host's error, as it is.
+-- stepping it when done gives nothing again, rather than an error. What
+-- the body raises passes as it is: a `BrokenGenerator` around an error it
+-- declares (the body wraps them itself), a panic, or a host's error.
 local generator_meta = {}
 
 local function generator_stepped(self, co, ok, ...)
     if not ok then
         self.co = nil
-        local err = (...)
-        if temper.is_failure(err) then
-            err = temper.with_cause(temper.BrokenGenerator(), err)
-        end
-        error(err, 0)
+        error((...), 0)
     end
     if coroutine.status(co) == "dead" then
         self.co = nil
@@ -418,6 +418,8 @@ do
         ready[last] = step
     end
 
+    -- Settles a pending promise with `value`, or breaks it with `broken`,
+    -- a `BrokenPromise`, the cause of each await's own.
     local function settle(promise, broken, value)
         local waiters = promise.waiters
         if waiters == nil then
@@ -439,8 +441,8 @@ do
         drain()
     end
 
-    -- The promise's value once it's settled; a new `BrokenPromise` raised
-    -- if it's broken.
+    -- The promise's value once it's settled; if it's broken, a new
+    -- `BrokenPromise` raised, its cause the one that broke it.
     function promise_methods:await()
         if self.waiters ~= nil then
             local co, main = coro_running()
@@ -452,7 +454,7 @@ do
             coro_yield()
         end
         if self.broken then
-            error(temper.BrokenPromise())
+            error(temper.with_cause(temper.BrokenPromise(), self.broken))
         end
         return self.value
     end
@@ -464,11 +466,11 @@ do
     end
 
     function temper.promisebuilder_complete(builder, value)
-        settle(builder.promise, false, value)
+        settle(builder.promise, nil, value)
     end
 
     function temper.promisebuilder_breakpromise(builder)
-        settle(builder.promise, true, nil)
+        settle(builder.promise, temper.BrokenPromise(), nil)
     end
 
     function temper.promisebuilder_promise(builder)
@@ -762,12 +764,12 @@ do
         end
     }
 
-    -- Declared failures (RFC 164): the instances of `temper.Failure`, the
-    -- root of failure types, and of every type under it, have a metatable
-    -- of their own, the instances', with `__tostring` giving the
-    -- failure's `message` and `cause`, the failure being handled where it
-    -- was thrown (`temper.with_cause`), read as `nil` where there's none.
-    local failure_meta = {
+    -- Declared errors (RFC 164): the instances of error types, a library's
+    -- roots (`temper.error_type`) and every type under them, have a
+    -- metatable of their own, the instances', with `__tostring` giving the
+    -- error's `message` and `cause`, the error being handled where it was
+    -- thrown (`temper.with_cause`), read as `nil` where there's none.
+    local error_meta = {
         __index = function(self, k)
             if k == "cause" then
                 return nil
@@ -780,12 +782,12 @@ do
         end
     }
 
-    -- Failure types' own, whose call makes an instance with it.
-    local failure_type_meta = {
+    -- Error types' own, whose call makes an instance with it.
+    local error_type_meta = {
         __call = function(self, ...)
             local inst = {}
             inst[temper.type_tag] = self
-            setmetatable(inst, failure_meta)
+            setmetatable(inst, error_meta)
             self.constructor(inst, ...)
             return inst
         end,
@@ -802,8 +804,8 @@ do
 
         for i = select('#', ...), 1, -1 do
             local t = select(i, ...)
-            if getmetatable(t) == failure_type_meta then
-                meta = failure_type_meta
+            if getmetatable(t) == error_type_meta then
+                meta = error_type_meta
             end
             for k, v in pairs(t.get) do
                 get[k] = v
@@ -834,18 +836,26 @@ do
         return tab
     end
 
-    -- The root of declared failure types, core's `Error`: each library's
-    -- roots are under it, and its failure types under those.
-    temper.Failure = setmetatable(temper.type("temper.Failure"), failure_type_meta)
+    -- One of a library's error roots, as `temper.type` makes a type, its
+    -- error types under it: their instances are errors, whose `tostring`
+    -- is their message.
+    function temper.error_type(typename, ...)
+        return setmetatable(temper.type(typename, ...), error_type_meta)
+    end
 
-    -- Core's own failures, as generated code declares a library's: the
+    -- Whether `err` is an instance of an error type, Temper's own error.
+    function temper.is_temper_error(err)
+        return getmetatable(err) == error_meta
+    end
+
+    -- Core's own errors, as generated code declares a library's: the
     -- root `CoreError`; `MissingKey`, what a map's `get` raises for a key
     -- it doesn't have; `ParseError`, what a conversion raises; and
     -- `InvalidCodePoint`, what making a string from a code point raises
     -- for one that isn't a Unicode scalar value; `BrokenPromise`, what
     -- awaiting a broken promise raises; and `BrokenGenerator`, what a
-    -- generator's step raises for its body's failure, its cause.
-    temper.CoreError = temper.type("temper.CoreError", temper.Failure)
+    -- generator's step raises for its body's error, its cause.
+    temper.CoreError = temper.error_type("temper.CoreError")
     -- They have no fields; a `ParseError`'s message says what was wanted,
     -- as `invalid Int32`, without repeating the input.
     temper.MissingKey = temper.type("temper.MissingKey", temper.CoreError)
@@ -900,13 +910,8 @@ end
 -- The integer module's own failed conversions too.
 temper_int.parse_error = temper.parse_error
 
--- Whether `err` is a declared failure.
-function temper.is_failure(err)
-    return temper.instance_of(err, temper.Failure)
-end
-
 -- `failure`, with `cause` as its cause, for a `throw` in a handler, unless
--- it has one already: a failure thrown again keeps the cause it was first
+-- it has one already: an error thrown again keeps the cause it was first
 -- thrown with. Never itself, nor a loop of causes.
 function temper.with_cause(failure, cause)
     if rawget(failure, "cause") ~= nil then
@@ -925,22 +930,35 @@ function temper.with_cause(failure, cause)
     return failure
 end
 
--- A failure's cause, as Temper's `Error.cause` gives it: the failure that
--- was being handled where it was thrown, or `temper.null`, also where that
--- was something else, such as a host's error.
-function temper.failure_cause(failure)
-    local cause = rawget(failure, "cause")
-    if temper.is_failure(cause) then
-        return cause
+-- An error's message, as Temper's `Error.message` gives it: a table's
+-- `message`, a host's error's too, else its `tostring`, as a string
+-- error's.
+function temper.error_message(err)
+    if type(err) == "table" then
+        local message = err.message
+        if message ~= nil then
+            return message
+        end
     end
-    return temper.null
+    return tostring(err)
 end
 
--- What a report of a failure nothing handled says, as `temper run`
+-- An error's cause, as Temper's `Error.cause` gives it: a table's
+-- `cause`, the error being handled where it was thrown, a host's error's
+-- too, or `temper.null`, as for a string error.
+function temper.error_cause(err)
+    local cause = type(err) == "table" and rawget(err, "cause") or nil
+    if cause == nil then
+        return temper.null
+    end
+    return cause
+end
+
+-- What a report of an error nothing handled says, as `temper run`
 -- shows it: its type's name and message, then its causes', a line each;
--- `nil` for what isn't a failure.
-function temper.failure_report(err)
-    if not temper.is_failure(err) then
+-- `nil` for what isn't Temper's error.
+function temper.error_report(err)
+    if not temper.is_temper_error(err) then
         return nil
     end
     local lines = {}
@@ -949,7 +967,7 @@ function temper.failure_report(err)
     local e = err
     while type(e) == "table" and not seen[e] do
         seen[e] = true
-        if not temper.is_failure(e) then
+        if not temper.is_temper_error(e) then
             break
         end
         local typename = rawget(e, temper.type_tag).typename
@@ -2655,18 +2673,16 @@ function temper.test_softfailtohard(test)
     end
 end
 
--- std's `Test.assertPanics`: passes if the block panics, which is any
--- error but a declared failure or a test's failure,
--- Temper's or LuaUnit's, as on every backend; a test's failure still
--- ends the test, and a block that returns or throws fails the test,
--- which goes on.
+-- std's `Test.assertPanics`: passes if the block panics, which is
+-- anything but a test's failure, Temper's or LuaUnit's, as the block
+-- can't throw an error, so a host's error counts too; a test's failure
+-- still ends the test, and a block that returns fails the test, which
+-- goes on.
 function temper.test_assertpanics(test, block, msg)
     msg = msg or 'expected a panic'
     local ok, err = pcall(block)
     if ok then
         test.failures[#test.failures + 1] = msg
-    elseif temper.is_failure(err) then
-        test.failures[#test.failures + 1] = msg .. ', but it threw'
     elseif temper.is_test_failure(err) then
         error(err, 0)
     end

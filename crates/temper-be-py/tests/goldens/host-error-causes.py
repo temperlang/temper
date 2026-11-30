@@ -1,4 +1,5 @@
-from temper_core import Failure as _Failure, LoggingConsole as _LoggingConsole
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
+from temper_core import LoggingConsole as _LoggingConsole
 
 __all__ = ('OopsError', 'Oops', 'host_fails')
 
@@ -8,8 +9,16 @@ class _connected:
         raise RuntimeError(f"host bug {n}")
 
 
-class OopsError(_Failure):
+class OopsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class Oops(OopsError):

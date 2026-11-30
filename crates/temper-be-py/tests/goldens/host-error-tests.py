@@ -1,4 +1,4 @@
-from temper_core import Failure as _Failure
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 
 __all__ = ('OopsError', 'Oops', 'host_fails', 'host_fails_test')
 
@@ -18,8 +18,16 @@ class _connected:
         TestCase().fail("host test failure")
 
 
-class OopsError(_Failure):
+class OopsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class Oops(OopsError):

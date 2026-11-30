@@ -281,7 +281,7 @@ fn tests_may_throw_any_error() {
                  let parse(s: String): Int throws ParseError { s.toInt32() }\n\
                  test(\"parses\") { assert(parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n\
                  test(\"throws\") { assert(false) { \"soft\" }; assert(parse(\"x\") == 0) }\n\
-                 test(\"block throws\") { test => test.assertPanics { parse(\"x\"); } }\n",
+                 test(\"block panics\") { test => test.assertPanics { parse(\"x\") orelse panic(); } }\n",
             ),
         ],
     );
@@ -294,8 +294,8 @@ fn tests_may_throw_any_error() {
             "Testing {root}\n  \
              ok      parses\n  \
              failed  throws - soft, invalid Int32\n  \
-             failed  block throws - expected a panic, but it threw\n\
-             Tests passed: 1 of 3\n"
+             ok      block panics\n\
+             Tests passed: 2 of 3\n"
         )
     );
     assert!(!passed);

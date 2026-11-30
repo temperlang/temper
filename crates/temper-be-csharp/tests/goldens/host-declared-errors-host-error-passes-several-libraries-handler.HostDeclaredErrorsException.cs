@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace HostDeclaredErrorsHostErrorPassesSeveralLibrariesHandler;
 
-public abstract class HostDeclaredErrorsException : Exception, IFailure
+public abstract class HostDeclaredErrorsException : Exception
 {
     private protected HostDeclaredErrorsException(Exception? cause)
         : base(null, cause)

@@ -35,7 +35,7 @@
 //! from a builtin not declared to fail or from a callback, passes every
 //! handler; and declared errors (RFC 164) as unchecked exceptions, each library's
 //! error types under its roots, `WherewithException extends
-//! RuntimeException implements temper.core.Failure`, `throw` as Java's,
+//! RuntimeException`, `throw` as Java's,
 //! and handlers that catch exactly what their bodies may fail with
 //! (`translate` says how); and generics, with boxed type arguments (`List<Integer>`) and explicit
 //! ones on `new`, core's lists as `java.util.List`s, maps as
@@ -196,6 +196,11 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::declared_errors`).
     let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
     let p = alive.as_ref().unwrap_or(p);
+    // Generators' bodies that may fail in a handler of what they declare,
+    // which throws core's `BrokenGenerator`
+    // (`temper_tmpl::declared_errors::wrap_generator_errors`).
+    let wrapped = temper_tmpl::declared_errors::wrap_generator_errors(p);
+    let p = wrapped.as_ref().unwrap_or(p);
     // Generators as state machines (`temper_tmpl::coroutines`).
     let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
         .map_err(|what| NotYet { what })?;

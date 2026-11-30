@@ -46,7 +46,7 @@
 108:17 -> ../errors-interop.temper.md:71:16 (explained)  explained(name) { <- explained(name: String): Str
 108:26 -> ../errors-interop.temper.md:71:5  (name) { <- export let explained(name: S
 109:3 -> ../errors-interop.temper.md:72:7  try { <- setting(name).toString() cat
-113:5 -> ../errors-interop.temper.md:73:9  const cause = failureCause(e <- let cause = e.cause;
+113:5 -> ../errors-interop.temper.md:73:9  const cause = errorCause(e); <- let cause = e.cause;
 114:5 -> ../errors-interop.temper.md:74:9  const why = cause != null ? <- let why = if (cause != null)
 119:1 -> ../errors-interop.temper.md:79:5  /** <- export let signMessage(text:
 123:1 -> ../errors-interop.temper.md:79:5  export function signMessage( <- export let signMessage(text:
@@ -58,7 +58,7 @@
 136:17 -> ../errors-interop.temper.md:83:16 (earlyCause)  earlyCause(name) { <- earlyCause(name: String): St
 136:27 -> ../errors-interop.temper.md:83:5  (name) { <- export let earlyCause(name:
 137:3 -> ../errors-interop.temper.md:84:7  try { <- madeBefore(name).toString()
-141:5 -> ../errors-interop.temper.md:85:9  const cause = failureCause(e <- let cause = e.cause;
+141:5 -> ../errors-interop.temper.md:85:9  const cause = errorCause(e); <- let cause = e.cause;
 146:1 -> ../errors-interop.temper.md:93:5  /** <- export let signName(e: SignE
 150:1 -> ../errors-interop.temper.md:93:5  export function signName(e) <- export let signName(e: SignE
 150:17 -> ../errors-interop.temper.md:93:16 (signName)  signName(e) { <- signName(e: SignError): Stri

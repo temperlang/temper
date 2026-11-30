@@ -41,8 +41,8 @@
 //!   with 0 as tmpl has them.
 //! - A declared error type (RFC 164) is an unchecked exception: each of
 //!   the library's roots, `public abstract class WherewithException extends
-//!   RuntimeException implements Failure` (the runtime's marker, for
-//!   core's `Error`), a sealed error interface an abstract class under
+//!   RuntimeException` (core's `Error`), a sealed error interface an
+//!   abstract class under
 //!   it, and an error class a final class under the one error type
 //!   above it (not `sealed`: a library's modules are packages of their
 //!   own), each `@SuppressWarnings("serial")`. Its `message` getter is
@@ -832,8 +832,7 @@ impl Translator<'_> {
     /// The class a type extends, if any, and what else it implements (or
     /// for an interface, extends): a declared error type
     /// ([`error_class`]) extends the one error type above it, a root
-    /// `RuntimeException`, implementing the runtime's
-    /// marker, `Failure`, core's `Error`.
+    /// `RuntimeException`, core's `Error`.
     fn supers(&mut self, decl: DeclId, failure: bool) -> R<(Option<String>, Vec<String>)> {
         let p = self.p;
         let root = temper_tmpl::declared_errors::root(p);
@@ -852,7 +851,6 @@ impl Translator<'_> {
             }
             if up == root {
                 extends = Some("RuntimeException".to_string());
-                supers.push(self.ty(s)?);
             } else {
                 extends = Some(self.ty(s)?);
             }

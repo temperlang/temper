@@ -21,7 +21,7 @@ def _check_date(year: int, month: int, day: int, /) -> str:
     try:
         return _date_to_string(_date_of(year, month, day))
     except _TemporalError as e:
-        return e.message
+        return str(e)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

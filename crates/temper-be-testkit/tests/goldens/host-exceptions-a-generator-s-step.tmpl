@@ -1,0 +1,105 @@
+tmpl 1 model 1 library `host-exceptions-a-generator-s-step` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {
+    connected get message#62(): String;
+    connected get cause#63(): Error#4?;
+  }
+  class Promise#9<R#10> {}
+  interface Generator#12<YIELD#13> {
+    connected method next#57(): GeneratorResult#32<YIELD#13> throws BrokenGenerator#53;
+  }
+  class PromiseBuilder#19<R#20> {
+    connected constructor constructor#22(): PromiseBuilder#19<R#20>;
+    connected method breakPromise#23(): Void;
+    connected get promise#24(): Promise#9<R#20>;
+  }
+  interface Console#25 {
+    connected method log#26(message: String): Void;
+  }
+  class ValueResult#30<YIELD#31> extends GeneratorResult#32<YIELD#31> {
+    connected constructor constructor#34(value: YIELD#31): ValueResult#30<YIELD#31>;
+  }
+  interface GeneratorResult#32<YIELD#33> {}
+  connected fn doneResult#35<YIELD#36>(): DoneResult#37<YIELD#36>;
+  class DoneResult#37<YIELD#38> extends GeneratorResult#32<YIELD#38> {}
+  connected fn empty#39(): Empty#40;
+  class Empty#40 {}
+  connected fn safeAdaptGeneratorFn#41<YIELD#42>(step: fn (SafeGenerator#43<YIELD#42>): GeneratorResult#32<YIELD#42>): SafeGenerator#43<YIELD#42>;
+  interface SafeGenerator#43<YIELD#44> extends Generator#12<YIELD#44> {}
+  connected fn awakeUpon#45<T#46>(promise: Promise#9<T#46>, generator: SafeGenerator#43<Empty#40>): Void;
+  connected fn getPromiseResultSync#47<T#48>(promise: Promise#9<T#48>): T#48 throws BrokenPromise#49;
+  class BrokenPromise#49 extends CoreError#50 {}
+  interface CoreError#50 extends Error#4 {}
+  connected fn adaptGeneratorFn#51<YIELD#52>(step: fn (Generator#12<YIELD#52>): GeneratorResult#32<YIELD#52> throws Error#4): Generator#12<YIELD#52>;
+  class BrokenGenerator#53 extends CoreError#50 {
+    connected constructor constructor#54(): BrokenGenerator#53;
+  }
+  class Boolean#65 {
+    connected method toString#66(): String;
+  }
+  connected fn getConsole#67(name?: String): Console#25;
+}
+
+module `host-exceptions-a-generator-s-step`#0 {
+  let ~console#27: Console#25;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#16(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#17: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#17, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#18: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#18()^, %Int32.neg(1))): Int32;
+  }
+
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#21: PromiseBuilder#19<Int32> = new constructor#22<Int32>();
+    broken#21.breakPromise#23();
+    return broken#21.promise#24();
+  }
+
+  fn generated#11(make#28: fn (): Generator#12<Int32>): Generator#12<Int32> {
+    return make#28();
+  }
+
+  fn steps#14(host#29: Boolean): Generator#12<Int32> {
+    return generated#11((fn generator ~fn#55(): Generator#12<Int32> [host#29] {
+      if (host#29) {
+        yield hostFails#6(1)^;
+      }
+      (throw(new constructor#5())^): Void;
+    }): fn (): Generator#12<Int32>);
+  }
+
+  fn stepped#15(g#56: Generator#12<Int32>): String {
+    var ~failed#58: Boolean = false;
+    var ~caught#59: BrokenGenerator#53? = (null): BrokenGenerator#53?;
+    (catch((value { g#56.next#57()^; void }): Void, ~failure#60: BrokenGenerator#53, (value { ~caught#59 = (asNullable(~failure#60)): BrokenGenerator#53?; ~failed#58 = true; void }): Void)): Void;
+    if (~failed#58) {
+      {
+        let e#61: BrokenGenerator#53 = (nonNull(~caught#59)): BrokenGenerator#53;
+        return %String.cat(%String.cat(((upcast(e#61)): Error#4).message#62(), ", caused by an Oops: "), ((value { let ~it#64: Error#4? = ((upcast(e#61)): Error#4).cause#63(); %Boolean.not(isNull(~it#64)) && is((nonNull(~it#64)): Error#4, Oops#2) }): Boolean).toString#66());
+      }
+    }
+    return "no error";
+  }
+
+  init {
+    init ~console#27 = getConsole#67(omitted);
+    ~console#27.log#26("before");
+    ~console#27.log#26(stepped#15(steps#14(false)));
+    ~console#27.log#26(stepped#15(steps#14(true)));
+  }
+}

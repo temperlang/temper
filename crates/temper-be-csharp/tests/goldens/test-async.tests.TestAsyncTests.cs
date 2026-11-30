@@ -29,9 +29,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         }
-        catch (global::System.Exception e1)
+        catch (global::System.Exception e2)
         {
-            failure1 = e1;
+            failure1 = e2;
             throw;
         }
         finally
@@ -58,9 +58,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         }
-        catch (global::System.Exception e2)
+        catch (global::System.Exception e4)
         {
-            failure2 = e2;
+            failure2 = e4;
             throw;
         }
         finally
@@ -124,9 +124,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn3);
         }
-        catch (global::System.Exception e3)
+        catch (global::System.Exception e7)
         {
-            failure3 = e3;
+            failure3 = e7;
             throw;
         }
         finally
@@ -148,9 +148,9 @@ public class TestAsyncTests
                 test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected 1 + 1 == ({expected}) not ({actual})"));
             }
         }
-        catch (global::System.Exception e4)
+        catch (global::System.Exception e8)
         {
-            failure4 = e4;
+            failure4 = e8;
             throw;
         }
         finally
@@ -180,9 +180,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         }
-        catch (global::System.Exception e5)
+        catch (global::System.Exception e10)
         {
-            failure5 = e5;
+            failure5 = e10;
             throw;
         }
         finally
@@ -211,9 +211,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         }
-        catch (global::System.Exception e6)
+        catch (global::System.Exception e12)
         {
-            failure6 = e6;
+            failure6 = e12;
             throw;
         }
         finally
@@ -235,9 +235,9 @@ public class TestAsyncTests
                 test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected 1 + 1 == ({expected}) not ({actual})"));
             }
         }
-        catch (global::System.Exception e7)
+        catch (global::System.Exception e13)
         {
-            failure7 = e7;
+            failure7 = e13;
             throw;
         }
         finally
@@ -291,9 +291,9 @@ public class TestAsyncTests
             }
             global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         }
-        catch (global::System.Exception e8)
+        catch (global::System.Exception e15)
         {
-            failure8 = e8;
+            failure8 = e15;
             throw;
         }
         finally
@@ -330,9 +330,9 @@ public class TestAsyncTests
                 test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected ls[5] == ({expected}) not ({actual})"));
             }
         }
-        catch (global::System.Exception e9)
+        catch (global::System.Exception e17)
         {
-            failure9 = e9;
+            failure9 = e17;
             throw;
         }
         finally

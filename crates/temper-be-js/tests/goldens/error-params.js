@@ -1,6 +1,4 @@
 import {
-  failureBase,
-  isFailure,
   listBuilderToList,
   listedFilter,
   listedGet,
@@ -8,6 +6,7 @@ import {
   listedMap,
   listedReduceFrom,
   listedSorted,
+  namedErrors,
   panic,
 } from "@temperlang/core";
 import {
@@ -100,65 +99,6 @@ function shown(keys) {
  */
 function applied(f, n) {
   return f(n);
-}
-
-/**
- * @template T
- * @template R
- * @param {readonly T[]} xs
- * @param {(arg0: T) => R} f
- * @returns {number}
- */
-function failures(xs, f) {
-  let failed = 0;
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {T[]} */ (xs), i);
-      i = (i + 1) | 0;
-      try {
-        f(x);
-      } catch (e$) {
-        if (!isFailure(e$)) throw e$;
-        failed = (failed + 1) | 0;
-      }
-    }
-  }
-  return failed;
-}
-
-/**
- * @template T
- * @param {readonly T[]} xs
- * @param {(arg0: T) => number} f
- * @returns {number}
- */
-function sumAll(xs, f) {
-  let total = 0;
-  /** @type {Error | null} */
-  let first = null;
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {T[]} */ (xs), i);
-      i = (i + 1) | 0;
-      try {
-        total = (total + f(x)) | 0;
-      } catch (e) {
-        if (!isFailure(e)) throw e;
-        if (first == null) {
-          first = e;
-        }
-      }
-    }
-  }
-  const failed = first;
-  if (failed != null) {
-    throw failed;
-  }
-  return total;
 }
 
 /**
@@ -273,7 +213,7 @@ function bracketed(m) {
 
 class ErrorParamsError extends Error {}
 
-failureBase(ErrorParamsError);
+namedErrors(ErrorParamsError);
 
 class Missing extends ErrorParamsError {
   /** @type {string} */
@@ -340,27 +280,6 @@ try {
   six = -1;
 }
 console.log(six.toString());
-const some = failures(Object.freeze(["one", "six", "two", "ten"]), find);
-const none = failures(Object.freeze([1, 2]), (n) => n);
-console.log(`${some} ${none}`);
-/** @type {number} */
-let summed;
-try {
-  summed = sumAll(Object.freeze(["one", "two"]), find);
-} catch (e$) {
-  if (!(e$ instanceof Missing)) throw e$;
-  summed = -1;
-}
-/** @type {number} */
-let unsummed;
-try {
-  unsummed = sumAll(Object.freeze(["six", "one", "ten"]), find);
-} catch (e) {
-  if (!(e instanceof Missing)) throw e;
-  console.log(`first missing ${e.key}`);
-  unsummed = -1;
-}
-console.log(`${summed} ${unsummed} ${sumAll(Object.freeze([1, 2]), safe)}`);
 /** @type {number} */
 let twelve;
 try {
@@ -373,9 +292,9 @@ try {
 let lost;
 try {
   lost = both(find, find, "six");
-} catch (e2) {
-  if (!(e2 instanceof Missing)) throw e2;
-  console.log(`lost ${e2.key}`);
+} catch (e) {
+  if (!(e instanceof Missing)) throw e;
+  console.log(`lost ${e.key}`);
   lost = -1;
 }
 console.log(`${twelve} ${lost}`);
@@ -393,9 +312,9 @@ console.log(t$0);
 let t$1;
 try {
   t$1 = parts(Object.freeze(["one", "six"]));
-} catch (e3) {
-  if (!(e3 instanceof Missing)) throw e3;
-  t$1 = `missing ${e3.key}`;
+} catch (e2) {
+  if (!(e2 instanceof Missing)) throw e2;
+  t$1 = `missing ${e2.key}`;
 }
 console.log(t$1);
 console.log(listedJoin(/** @type {number[]} */ (listedSorted(/** @type {number[]} */ (Object.freeze([3, 1, 2])), (a, b) => (a - b) | 0)), ",", (n) => n.toString()));
@@ -407,9 +326,9 @@ const twice = mapTwice(Object.freeze([1, 2]), safe);
 let failed;
 try {
   failed = mapTwice(Object.freeze([1, 2]), upToTwo);
-} catch (e4) {
-  if (!(e4 instanceof Missing)) throw e4;
-  console.log(`missing ${e4.key}`);
+} catch (e3) {
+  if (!(e3 instanceof Missing)) throw e3;
+  console.log(`missing ${e3.key}`);
   failed = Object.freeze([]);
 }
 console.log(`${listedJoin(/** @type {number[]} */ (bumped), ",", (n) => n.toString())} ${listedJoin(/** @type {number[]} */ (twice), ",", (n) => n.toString())} ${failed.length}`);
@@ -425,9 +344,9 @@ try {
 let noneKeyed;
 try {
   noneKeyed = keyed("one+six+ten");
-} catch (e5) {
-  if (!(e5 instanceof Missing)) throw e5;
-  noneKeyed = `missing ${e5.key}`;
+} catch (e4) {
+  if (!(e4 instanceof Missing)) throw e4;
+  noneKeyed = `missing ${e4.key}`;
 }
 const plain = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("o"))).compiled().replace("two", (m) => "0");
 console.log(`${allKeyed} ${noneKeyed} ${plain} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled().replace("two", bracketed)}`);

@@ -1551,40 +1551,50 @@ impl<'a> Translator<'a> {
     }
 
     /// A handler's `try` ([`Stmt::Try`]), an `orelse`'s or a `catch`'s,
-    /// catching exactly what its body may fail with: the error class
-    /// nearest above its errors, by `instanceof` (a `catch`'s binding,
-    /// narrowed so for TypeScript), or where that's core's `Error`, for
-    /// errors of several libraries' roots, by the runtime's
-    /// `isFailure(e$)`. Anything else, a panic or a host's error, passes
-    /// it, even where the fallback only panics, whose panic then has what
-    /// it caught as its `cause`, `panic("panic", e$)`.
+    /// catching exactly what its body declares it fails with
+    /// ([`temper_tmpl::declared_errors::handled`]), by `instanceof` (a
+    /// `catch`'s binding, narrowed so for TypeScript): the error class
+    /// nearest above its errors, or each library root's for errors of
+    /// several libraries; for one of core's `Error` itself (std's and tests'
+    /// `throws Error`), any `Error` but a test's failure, a panic too, by
+    /// the runtime's `isError(e$)`. Anything else, a panic or a
+    /// host's exception, passes it, even where the fallback only panics,
+    /// whose panic then has what it caught as its `cause`, `panic("panic",
+    /// e$)`.
     fn try_catch(&mut self, body: Vec<Stmt>, mut catch: Vec<Stmt>, handler: NodeId) -> R<Stmt> {
+        use temper_tmpl::declared_errors::Handled;
         let p = self.p;
         let (body_node, fallback, local) = handler_parts(p, handler);
         let var = match local {
             Some(local) => self.name(local),
             None => "e$".to_string(),
         };
-        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body_node)
-            .into_iter())
-        .map(|(_, f)| f)
-        .collect();
-        let root = temper_tmpl::declared_errors::root(p);
-        let caught = match temper_tmpl::declared_errors::join(p, root, &fails) {
-            Some(ty) if nominal_decl(p, ty) == root => {
-                self.imports.insert("isFailure");
-                Expr::name("isFailure").call(vec![Expr::name(var.clone())])
-            }
-            Some(ty) => {
-                let Some(class) = nominal_decl(p, ty) else {
-                    return not_yet("a handler of an error that isn't a class's");
-                };
-                let class = self.class_ref(class);
-                Expr::bin(Bin::InstanceOf, Expr::name(var.clone()), class)
+        let (classes, mut caught) = match temper_tmpl::declared_errors::handled(p, body_node) {
+            Handled::Type(ty) => (vec![ty], None),
+            Handled::Roots(roots) => (roots, None),
+            Handled::Any => {
+                self.imports.insert("isError");
+                let is_error = Expr::name("isError").call(vec![Expr::name(var.clone())]);
+                (Vec::new(), Some(is_error))
             }
             // A body that can't fail, which backends drop first: nothing.
-            None => Expr::Bool(false),
+            Handled::Nothing => (Vec::new(), Some(Expr::Bool(false))),
         };
+        for ty in classes {
+            let Some(class) = nominal_decl(p, ty) else {
+                return not_yet("a handler of an error that isn't a class's");
+            };
+            let test = Expr::bin(
+                Bin::InstanceOf,
+                Expr::name(var.clone()),
+                self.class_ref(class),
+            );
+            caught = Some(match caught {
+                Some(before) => Expr::bin(Bin::Or, before, test),
+                None => test,
+            });
+        }
+        let caught = caught.unwrap_or(Expr::Bool(false));
         if matches!(p.nodes.get(fallback), Node::Panic {}) {
             let caused =
                 Expr::name("panic").call(vec![Expr::Str("panic".into()), Expr::name(var.clone())]);

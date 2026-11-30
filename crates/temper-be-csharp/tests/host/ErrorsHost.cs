@@ -54,6 +54,12 @@ static class ErrorsHost
             Exception failure = e;
             Console.WriteLine($"base {failure is NotFound}, an Exception {failure.GetType().BaseType?.BaseType == typeof(Exception)}");
         }
+        // A root implements nothing but what Exception does: the runtime
+        // has no marker for errors.
+        if (typeof(ErrorsInteropException).GetInterfaces().Length != typeof(Exception).GetInterfaces().Length)
+        {
+            throw new InvalidOperationException("marked");
+        }
 
         foreach (string text in new[] { "x", "" })
         {

@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace CountErrors;
 
-public abstract class CountException : Exception, IFailure
+public abstract class CountException : Exception
 {
     private protected CountException(Exception? cause)
         : base(null, cause)

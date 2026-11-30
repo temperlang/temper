@@ -3374,6 +3374,57 @@ log broken
 log q broken
 log caught broken promise, a CoreError: true
 
+=== each await of a broken promise throws a BrokenPromise of its own, caused by the one that broke it
+let p = new PromiseBuilder<Int>();
+p.breakPromise();
+async { (): GeneratorResult<Empty> extends GeneratorFn =>
+  let errors = new ListBuilder<BrokenPromise>();
+  await p.promise catch (e) { errors.add(e); 0 };
+  await p.promise catch (e) { errors.add(e); 0 };
+  let a = errors[0];
+  let b = errors[1];
+  let ca = a.cause;
+  let cb = b.cause;
+  console.log("distinct ${a != b}, same cause ${ca != null && ca == cb}, cause ${ca?.message ?? "none"}");
+}
+--- settled
+(Block
+  (Let ^p:0 (Call new (Call <> PromiseBuilder Int)))
+  (Call (Call . p:0 \breakPromise))
+  (Call
+    async
+    (Fn
+      (Call <> GeneratorResult Empty)
+      GeneratorFn
+      (Block
+        (Let ^errors:1 (Call new (Call <> ListBuilder BrokenPromise)))
+        (Orelse
+          (Await @59 (Call . p:0 \promise))
+          (Block (Let ^e:6 (Call caught)) (Call (Call . errors:1 \add) e:6) 0))
+        (Orelse
+          (Await @59 (Call . p:0 \promise))
+          (Block (Let ^e:7 (Call caught)) (Call (Call . errors:1 \add) e:7) 0))
+        (Let ^a:2 (Call [] errors:1 0))
+        (Let ^b:3 (Call [] errors:1 1))
+        (Let ^ca:4 (Call . a:2 \cause))
+        (Let ^cb:5 (Call . b:3 \cause))
+        (Call
+          (Call . console \log)
+          (Call
+            cat
+            "distinct "
+            (Call != a:2 b:3)
+            ", same cause "
+            (If (Call != ca:4 null) (Call == ca:4 cb:5) #false)
+            ", cause "
+            (Block
+              (Let
+                ^subject#8
+                (Block (If (Call == ca:4 #null) #null (Call . ca:4 \message))))
+              (If (Call == subject#8 #null) "none" subject#8))))
+        #void))))
+log distinct true, same cause true, cause broken promise
+
 === BrokenPromise is a CoreError that code may declare and throw
 let check(ok: Boolean): String throws BrokenPromise {
   if (!ok) { throw new BrokenPromise(); }
@@ -3503,6 +3554,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Block (Call (Call . console \log) "still runs") #void))))
 log still runs
 Panicked: panic(), caused by BrokenPromise: broken promise, at test.temper:3:3
+caused by BrokenPromise: broken promise
 
 === await only in an async block's own body
 if (false) { await new PromiseBuilder<Int>().promise; }

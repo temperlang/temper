@@ -380,6 +380,7 @@ impl Translator<'_> {
             .filter_map(|&s| Some((nominal_decl(p, s)?, s)))
             .collect();
         let mut bases = Vec::new();
+        let mut root = false;
         for &(s, ty) in &supers {
             let below = supers
                 .iter()
@@ -389,13 +390,13 @@ impl Translator<'_> {
             }
             // Another library's is imported as its other names are; core's
             // types aren't classes to extend, but for `Error`, which only
-            // a library's error roots extend: the runtime's `Failure`,
-            // an `Exception`.
+            // a library's error roots extend: Python's `Exception`.
             if is_external(p, s) && temper_tmpl::qname::library_of(p, s) == "core" {
                 if temper_tmpl::declared_errors::root(p) != Some(s) {
                     return not_yet("a class extending a core type");
                 }
-                bases.push(self.import("temper_core", "Failure"));
+                bases.push("Exception".into());
+                root = true;
                 continue;
             }
             // With its type arguments, as `Holder[T]`.
@@ -411,7 +412,7 @@ impl Translator<'_> {
             let generic = self.import("typing", "Generic");
             bases.push(format!("{generic}[{}]", names.join(", ")));
         }
-        if interface && p.decls.supers(decl).is_empty() {
+        if interface && (root || p.decls.supers(decl).is_empty()) {
             let meta = self.import("abc", "ABCMeta");
             bases.push(format!("metaclass={meta}"));
         }
@@ -525,6 +526,9 @@ impl Translator<'_> {
         }
         if !interface {
             self.picks(decl, &mut body)?;
+        }
+        if root {
+            self.error_root_hooks(&mut body);
         }
         check_unique(&body)?;
         let name = self.name(decl);
@@ -642,6 +646,37 @@ impl Translator<'_> {
     }
 
     /// `__str__`, by a plain `toString()`.
+    /// What a library's error root, an `Exception`, adds: `message`,
+    /// abstract unless it has its own, and `__str__` giving it, unless it
+    /// has its own, as Temper's errors read in Python (`str(e)`, a
+    /// traceback).
+    fn error_root_hooks(&mut self, body: &mut Vec<Stmt>) {
+        let has = |body: &[Stmt], name: &str| {
+            (body.iter()).any(|s| matches!(s, Stmt::Def { name: n, .. } if n == name))
+        };
+        if !has(body, "message") {
+            let decorators = vec!["property".into(), self.import("abc", "abstractmethod")];
+            body.push(Stmt::Def {
+                decorators,
+                name: "message".into(),
+                params: vec![("self".into(), String::new())],
+                positional: 1,
+                result: "str".into(),
+                body: vec![Stmt::Expr(Expr::Ellipsis)],
+            });
+        }
+        if !has(body, "__str__") {
+            body.push(Stmt::Def {
+                decorators: Vec::new(),
+                name: "__str__".into(),
+                params: vec![("self".into(), String::new())],
+                positional: 1,
+                result: "str".into(),
+                body: vec![Stmt::Return(Some(Expr::name("self").attr("message")))],
+            });
+        }
+    }
+
     fn str_hook(&self, to_string: &str) -> Stmt {
         Stmt::Def {
             decorators: Vec::new(),

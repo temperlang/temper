@@ -164,9 +164,8 @@ const LAYOUT_GAPS: [&str; 12] = [
 const OWN: [&str; 2] = ["class-edges", "nullable-edges"];
 
 /// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params`, `error-generators`, and
-/// `host-exceptions`, whose host code's exception is a panic here.
-const SPECS: [&str; 3] = ["error-params", "error-generators", "host-exceptions"];
+/// others don't all yet: `error-params` and `error-generators`.
+const SPECS: [&str; 2] = ["error-params", "error-generators"];
 
 fn cases() -> Vec<Case> {
     let tests = [

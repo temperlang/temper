@@ -1,9 +1,6 @@
-from count_errors import parse_count as _parse_count
-from temper_core import (
-    Failure as _Failure,
-    LoggingConsole as _LoggingConsole,
-    int_add as _int_add,
-)
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
+from count_errors import CountError as _CountError, parse_count as _parse_count
+from temper_core import LoggingConsole as _LoggingConsole, int_add as _int_add
 
 __all__ = ('HostDeclaredErrorsError', 'NotFound', 'host_lookup')
 
@@ -19,8 +16,16 @@ class _connected:
         raise NotFound(key)  # noqa: F821
 
 
-class HostDeclaredErrorsError(_Failure):
+class HostDeclaredErrorsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class NotFound(HostDeclaredErrorsError):
@@ -48,7 +53,7 @@ _console.log('before')
 _h: int
 try:
     _h = _int_add(_parse_count('two'), host_lookup('bug'))
-except _Failure as _e:
-    _console.log(f'caught {_e.message}')
+except (_CountError, HostDeclaredErrorsError) as _e:
+    _console.log(f'caught {str(_e)}')
     _h = -1
 _console.log(f'after {_h}')

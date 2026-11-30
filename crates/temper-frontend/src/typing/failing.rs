@@ -204,6 +204,25 @@ impl Settle {
         }
     }
 
+    /// Reports each place in a handler's body, or a generator's, that
+    /// may fail with an error parameter, which hosts that erase it can't
+    /// check, so neither a handler nor a generator's `next()`, which
+    /// wraps what its body throws, can tell it from other errors: not
+    /// yet (RFC 670 may let them).
+    pub(super) fn check_generic_errors(&mut self, fails: Vec<(NodeId, TypeId)>, generator: bool) {
+        for (node, fail) in fails {
+            if matches!(self.typing.types.get(fail), TypeData::Param(_)) {
+                let name = self.show(fail);
+                let message = match generator {
+                    true => Message::GenericGeneratorError(name),
+                    false => Message::GenericHandler(name),
+                };
+                let span = self.lib.tree.span(node);
+                self.lib.report(Level::Error, message, span);
+            }
+        }
+    }
+
     /// Reports what may fail in a function that can't, in its parameters'
     /// defaults and its body: "Cannot throw …". What fails with what's
     /// unknown is reported where that's worked out: a `throw` of what

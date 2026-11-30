@@ -70,7 +70,7 @@ void global_init_init() {}
 namespace host_error_tests {
 
 void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = [=]() -> core::Expected<void, std::shared_ptr<core::Failure>> {
+  auto fn = [=]() -> void {
     int32_t r;
     auto hostFailsResult = hostFails(1);
     if (hostFailsResult.has_value()) {
@@ -79,10 +79,9 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
       r = -1;
     }
     test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-    return {};
   };
   test->assertPanics(fn, TEMPER_STR("host error 1"));
-  auto fn3 = [=]() -> core::Expected<void, std::shared_ptr<core::Failure>> {
+  auto fn3 = [=]() -> void {
     int32_t r;
     auto hostFailsResult2 = hostFails(2);
     if (hostFailsResult2.has_value()) {
@@ -91,10 +90,9 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
       r = -1;
     }
     test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-    return {};
   };
   test->assertPanics(fn3, TEMPER_STR("host error 2"));
-  auto fn4 = [=]() -> core::Expected<void, std::shared_ptr<core::Failure>> {
+  auto fn4 = [=]() -> void {
     int32_t r;
     auto hostFailsResult3 = hostFails(3);
     if (hostFailsResult3.has_value()) {
@@ -103,17 +101,12 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
       r = -1;
     }
     test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-    return {};
   };
   test->assertPanics(fn4, TEMPER_STR("host error 3"));
 }
 
 void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = []() -> core::Expected<void, std::shared_ptr<core::Failure>> {
-    hostFailsTest();
-    return {};
-  };
-  test->assertPanics(fn);
+  test->assertPanics([]() -> void { hostFailsTest(); });
 }
 
 }  // namespace host_error_tests

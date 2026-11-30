@@ -21,10 +21,12 @@ do
   end
 end
 
----@class host-error-tests.OopsError: temper.Failure
+---@class host-error-tests.OopsError
+---@field message string
+---@field cause any
 
 ---@class host-error-tests.OopsError.type: temper.Type
-local OopsError = temper.type("host-error-tests.OopsError", temper.Failure)
+local OopsError = temper.error_type("host-error-tests.OopsError")
 
 ---@class host-error-tests.Oops: host-error-tests.OopsError
 ---@field message string
@@ -58,5 +60,5 @@ return {
   Oops = Oops,
   hostFails = hostFails,
   hostFailsTest = hostFailsTest,
-  ["$test"] = { hostFails = hostFails, hostFailsTest = hostFailsTest },
+  ["$test"] = { Oops = Oops, hostFails = hostFails, hostFailsTest = hostFailsTest },
 }

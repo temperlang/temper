@@ -298,13 +298,10 @@ impl CoreDeclaredError {
         }))
     }
 
-    /// A fieldless `type_name` thrown with `cause`, where `cause` was
-    /// first thrown, as a generator's `next()` throws a `BrokenGenerator`
-    /// for what its body threw.
-    fn caused(type_name: &'static str, cause: Val) -> Val {
-        let at = thrown_cell(&cause)
-            .and_then(|c| c.get())
-            .map_or(0, |t| t.at);
+    /// A fieldless `type_name` thrown at `at` with `cause`, as a
+    /// generator's `next()` throws a `BrokenGenerator` for what its body
+    /// threw, and an `await` a `BrokenPromise` for what broke its promise.
+    fn caused(type_name: &'static str, cause: Val, at: u32) -> Val {
         let thrown = OnceCell::new();
         _ = thrown.set(Box::new(Thrown {
             at,
@@ -858,10 +855,14 @@ impl Interp<'_> {
                 ))
             }
             Ok(_) => Ok(Val::DoneResult),
-            Err(Abrupt::Throw(cause)) => Err(Abrupt::Throw(CoreDeclaredError::caused(
-                "BrokenGenerator",
-                cause,
-            ))),
+            Err(Abrupt::Throw(cause)) => {
+                // Where the body threw it.
+                let at = thrown_cell(&cause)
+                    .and_then(|c| c.get())
+                    .map_or(0, |t| t.at);
+                let broken = CoreDeclaredError::caused("BrokenGenerator", cause, at);
+                Err(Abrupt::Throw(broken))
+            }
             Err(abrupt) => Err(abrupt),
         }
     }

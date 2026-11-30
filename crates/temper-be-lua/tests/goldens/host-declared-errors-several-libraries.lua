@@ -1,5 +1,6 @@
 local temper = require("temper-core")
 local parseCount = require("count-errors").parseCount
+local CountError = require("count-errors").CountError
 
 local NotFound
 
@@ -22,10 +23,12 @@ do
   end
 end
 
----@class host-declared-errors-several-libraries.HostDeclaredErrorsError: temper.Failure
+---@class host-declared-errors-several-libraries.HostDeclaredErrorsError
+---@field message string
+---@field cause any
 
 ---@class host-declared-errors-several-libraries.HostDeclaredErrorsError.type: temper.Type
-local HostDeclaredErrorsError = temper.type("host-declared-errors-several-libraries.HostDeclaredErrorsError", temper.Failure)
+local HostDeclaredErrorsError = temper.error_type("host-declared-errors-several-libraries.HostDeclaredErrorsError")
 
 ---@class host-declared-errors-several-libraries.NotFound: host-declared-errors-several-libraries.HostDeclaredErrorsError
 ---@field key string
@@ -61,9 +64,9 @@ local function total(key, count)
   local t
   local t_1, e = temper.catch(function()
     t = temper.int32_add(hostLookup(key), parseCount(count))
-  end, temper.Failure)
+  end, HostDeclaredErrorsError, CountError)
   if not t_1 then
-    print("caught " .. e.message)
+    print("caught " .. temper.error_message(e))
     t = temper.instance_of(e, NotFound) and -1 or -2
   end
   return t
@@ -97,17 +100,19 @@ local function reading(key, count)
   local t
   local t_1, failure = temper.catch(function()
     t = temper.int32_add(hostLookup(key), parseCount(count))
-  end, temper.Failure)
+  end, HostDeclaredErrorsError, CountError)
   if not t_1 then
     error(temper.with_cause(Unreadable(key), failure))
   end
   return t
 end
 
----@class host-declared-errors-several-libraries.Problem: temper.Failure
+---@class host-declared-errors-several-libraries.Problem
+---@field message string
+---@field cause any
 
 ---@class host-declared-errors-several-libraries.Problem.type: temper.Type
-local Problem = temper.type("host-declared-errors-several-libraries.Problem", temper.Failure)
+local Problem = temper.error_type("host-declared-errors-several-libraries.Problem")
 
 ---@class host-declared-errors-several-libraries.Zero: host-declared-errors-several-libraries.Problem
 ---@field message string
@@ -144,7 +149,7 @@ local function ratio(key, count)
   local t
   if not temper.catch(function()
     t = temper.int32_div(hostLookup(key), nonzero(parseCount(count)))
-  end, temper.Failure) then
+  end, HostDeclaredErrorsError, Problem, CountError) then
     t = -9
   end
   return t
@@ -158,9 +163,9 @@ local t, e = temper.catch(function()
   r = reading("a", "x")
 end, Unreadable)
 if not t then
-  local string_ = e.message .. ", caused by "
-  local subject2 = temper.failure_cause(e)
-  local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as temper.Failure]]).message
+  local string_ = temper.error_message(e) .. ", caused by "
+  local subject2 = temper.error_cause(e)
+  local subject = temper.is_null(subject2) and temper.null or temper.error_message(subject2 --[[@as any]])
   print(string_ .. (temper.is_null(subject) and "nothing" or (subject --[[@as string]])))
   r = 0
 end

@@ -1,4 +1,4 @@
-import { failureBase } from "@temperlang/core";
+import { namedErrors } from "@temperlang/core";
 
 /**
  * @param {number} n
@@ -14,7 +14,7 @@ function positive(n) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class NotPositive extends Problem {
   /** @type {number} */

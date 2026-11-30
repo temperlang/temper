@@ -1,5 +1,5 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     ParseError as _ParseError,
     arith_int_mod as _arith_int_mod,
@@ -14,8 +14,16 @@ from typing import NoReturn as _NoReturn
 __all__ = ()
 
 
-class _Problem(_Failure):
+class _Problem(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Missing(_Problem):

@@ -1408,3 +1408,58 @@ fn failing_generators_in_tmpl() {
         assert!(written.contains("throws Error#"), "{written}");
     });
 }
+
+/// For targets whose errors are exceptions, a generator's body that may
+/// fail is wrapped in a `catch` of what it declares, which throws core's
+/// `BrokenGenerator` with that as its cause, so its `next()` wraps only
+/// those and a host's exception passes; it lowers as a state machine
+/// too. One that can't fail stays as it is.
+#[test]
+fn generator_errors_wrapped_in_tmpl() {
+    with_stack(|| {
+        let source = "
+    sealed interface AppError extends Error {}
+    class TooBig(public n: Int) extends AppError {}
+    let make(body: fn (): Generator<Int>): Generator<Int> { body() }
+    let safe(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+    let g = make { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
+      yield 1;
+      throw new TooBig(2);
+    };
+    let s = safe { (): GeneratorResult<Int> extends GeneratorFn => yield 3; };
+    let ok = g.next() is ValueResult<Int> catch (e) { e.message.isEmpty };
+    console.log(\"${ok} ${s.nextSafe() is ValueResult<Int>}\");
+";
+        let program = translate_source("generators", source);
+        let wrapped = temper_tmpl::declared_errors::wrap_generator_errors(&program).unwrap();
+        let problems = validate(&wrapped, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        let written = text::write(&wrapped);
+        let catches = written.matches("~caught#").count();
+        assert!(catches >= 2, "{written}");
+        assert!(written.contains(": TooBig#"), "{written}");
+        assert!(written.contains("throw(new constructor#"), "{written}");
+        assert_eq!(written.matches("(catch(").count(), 2, "{written}");
+        let lowered = lower(&wrapped, CoroutineStrategy::TranslateToRegularFunction)
+            .unwrap()
+            .unwrap();
+        let problems = validate(&lowered, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+    });
+}
+
+/// A type parameter's value has its bound's members, core's too: a
+/// list's type parameter has `length` (t1139). (An error parameter's
+/// value would too, but nothing binds one: handlers of one are errors
+/// for now.)
+#[test]
+fn members_through_type_parameters_bounds() {
+    with_stack(|| {
+        let source = "
+    let size<T extends Listed<Int>>(xs: T): Int { xs.length }
+    console.log(\"${size([1, 2])}\");
+";
+        let (_, output) = translate_and_run("bounds", source);
+        assert_eq!(output, ["2"]);
+    });
+}

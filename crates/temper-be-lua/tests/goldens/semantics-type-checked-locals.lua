@@ -12,10 +12,12 @@ local function boo()
   print("boo")
 end
 
----@class type-checked-locals.Problem: temper.Failure
+---@class type-checked-locals.Problem
+---@field message string
+---@field cause any
 
 ---@class type-checked-locals.Problem.type: temper.Type
-local Problem = temper.type("type-checked-locals.Problem", temper.Failure)
+local Problem = temper.error_type("type-checked-locals.Problem")
 
 ---@class type-checked-locals.Oops: type-checked-locals.Problem
 ---@field message string

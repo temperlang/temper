@@ -54,7 +54,7 @@ impl Translator<'_> {
         let fails = made.and_then(|m| temper_tmpl::analysis::nominal_decl(self.b.program(), m))
             == generator;
         let failing: &[&str] = if fails {
-            &["adaptGeneratorFn", "Error"]
+            &["adaptGeneratorFn", "Error", "BrokenGenerator.constructor"]
         } else {
             &[]
         };

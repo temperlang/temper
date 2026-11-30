@@ -11,7 +11,7 @@ export const hostFails = (n) => {
     case 2:
       return new Array(-n).length;
     default:
-      throw `host bug ${n}`;
+      return /** @type {any} */ (null).length;
   }
 };
 

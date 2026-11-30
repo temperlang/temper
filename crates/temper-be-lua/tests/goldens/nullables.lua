@@ -88,10 +88,12 @@ local function halved(s, d)
   return t
 end
 
----@class nullables.Problem: temper.Failure
+---@class nullables.Problem
+---@field message string
+---@field cause any
 
 ---@class nullables.Problem.type: temper.Type
-local Problem = temper.type("nullables.Problem", temper.Failure)
+local Problem = temper.error_type("nullables.Problem")
 
 ---@class nullables.Negative: nullables.Problem
 ---@field n integer

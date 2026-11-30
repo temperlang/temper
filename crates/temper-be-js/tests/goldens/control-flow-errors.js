@@ -1,8 +1,8 @@
 import {
   ParseError,
   divIntInt,
-  failureBase,
   modIntInt,
+  namedErrors,
   panic,
   stringToInt32,
 } from "@temperlang/core";
@@ -297,7 +297,7 @@ function branch(a, b) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Missing extends Problem {
   /** @returns {string} */

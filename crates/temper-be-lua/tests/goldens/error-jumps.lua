@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class error-jumps.ErrorJumpsError: temper.Failure
+---@class error-jumps.ErrorJumpsError
+---@field message string
+---@field cause any
 
 ---@class error-jumps.ErrorJumpsError.type: temper.Type
-local ErrorJumpsError = temper.type("error-jumps.ErrorJumpsError", temper.Failure)
+local ErrorJumpsError = temper.error_type("error-jumps.ErrorJumpsError")
 
 ---@class error-jumps.NotFound: error-jumps.ErrorJumpsError
 ---@field key string

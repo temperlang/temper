@@ -32,8 +32,8 @@
 //! A declared error type (RFC 164) extends the one error type above
 //! it natively instead, each of the library's roots JS's `Error`, so
 //! hosts' `instanceof`, `stack`, `name`, and `message` work: `class
-//! WherewithError extends Error {}`, then `failureBase(WherewithError)`,
-//! the runtime's marker and `name`; a root, or another sealed error
+//! WherewithError extends Error {}`, then `namedErrors(WherewithError)`,
+//! the runtime's `name`; a root, or another sealed error
 //! interface, is a class that's never made itself; and `message` is a
 //! getter over `Error`'s, read when asked.
 
@@ -80,12 +80,11 @@ impl Translator<'_> {
             let class = self.class(item);
             body.append(&mut self.static_lets);
             body.push(class?);
-            // A library's root error class gets the runtime's marker and
-            // its `name`.
+            // A library's root error class gets its `name`.
             let root = temper_tmpl::declared_errors::root(p);
             if temper_tmpl::declared_errors::is_library_root(p, root, decl) {
-                self.imports.insert("failureBase");
-                let call = Expr::name("failureBase").call(vec![self.class_ref(decl)]);
+                self.imports.insert("namedErrors");
+                let call = Expr::name("namedErrors").call(vec![self.class_ref(decl)]);
                 body.push(Stmt::Expr(call));
             }
         }

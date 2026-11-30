@@ -135,7 +135,9 @@ impl Translator<'_> {
     /// whose body `yield return`s, `IEnumerable<T> fnSteps() { … }`, and
     /// the factory, `IGenerator<T> fn() { return
     /// Core.AdaptGenerator<T>(fnSteps); }`, the literal's value; with
-    /// parameters, `Core.AdaptGenerator<T>(() => fnSteps(x))`.
+    /// parameters, `Core.AdaptGenerator<T>(() => fnSteps(x))`; where its
+    /// body may fail, with a predicate of the errors it declares, which
+    /// its steps wrap in a `BrokenGenerator` (`e => e is NotFound`).
     fn generator(
         &mut self,
         id: NodeId,
@@ -186,9 +188,12 @@ impl Translator<'_> {
                 Expr::Lambda(vec!["()".into()], Box::new(Expr::name(steps).call(args)))
             }
         };
-        let adapt = self
-            .class("Core")
-            .method(format!("AdaptGenerator<{yielded}>"), vec![make]);
+        // With what its step wraps in a `BrokenGenerator`, if it may fail.
+        let wrapped = self.wrapped_errors(body)?;
+        let adapt = self.class("Core").method(
+            format!("AdaptGenerator<{yielded}>"),
+            [make].into_iter().chain(wrapped).collect(),
+        );
         let generator = self.class("IGenerator");
         let generator = match generator {
             Expr::Name(n) => n,

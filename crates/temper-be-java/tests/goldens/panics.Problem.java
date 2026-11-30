@@ -1,8 +1,6 @@
 package panics;
 
-import temper.core.Failure;
-
 @SuppressWarnings("serial")
-abstract class Problem extends RuntimeException implements Failure {
+abstract class Problem extends RuntimeException {
     protected Problem() {}
 }

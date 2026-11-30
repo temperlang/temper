@@ -1,3 +1,4 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import (
     Callable as _Callable,
     MutableSequence as _MutableSequence,
@@ -5,11 +6,9 @@ from collections.abc import (
 from concurrent.futures import Future as _Future
 from temper_core import (
     BrokenGenerator as _BrokenGenerator,
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     adapt_generator_factory as _adapt_generator_factory,
-    failure_cause as _failure_cause,
-    generator_next as _generator_next,
+    error_cause as _error_cause,
     int_add as _int_add,
     int_mul as _int_mul,
     list_join as _list_join,
@@ -21,8 +20,16 @@ __all__ = ()
 _T = _TypeVar('_T')
 
 
-class _ErrorGeneratorsError(_Failure):
+class _ErrorGeneratorsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _TooBig(_ErrorGeneratorsError):
@@ -49,9 +56,9 @@ def _safely(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[
     return make()
 
 
-def _why(e: _Failure, /) -> str:
-    mine = f'too big {e.n}' if isinstance(e, _TooBig) else e.message
-    cause: _Failure | None = _failure_cause(e)
+def _why(e: Exception, /) -> str:
+    mine = f'too big {e.n}' if isinstance(e, _TooBig) else str(e)
+    cause: Exception | None = _error_cause(e)
     if cause is None:
         return mine
     else:
@@ -66,7 +73,7 @@ def _take(g: _Generator[_Any, _Any, None], n: int, /) -> str:
         caught: _BrokenGenerator | None = None
         held: tuple[int] | None | None = None
         try:
-            held = _generator_next(g)
+            held = next(map(lambda v: (v,), g), None)
         except _BrokenGenerator as failure:
             caught = failure
             failed = True
@@ -87,12 +94,15 @@ def _take(g: _Generator[_Any, _Any, None], n: int, /) -> str:
 def _up_to(limit: int, /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
-        i = 1
-        while True:
-            if i > limit:
-                raise _TooBig(i)
-            yield i
-            i = _int_add(i, 1)
+        try:
+            i = 1
+            while True:
+                if i > limit:
+                    raise _TooBig(i)
+                yield i
+                i = _int_add(i, 1)
+        except _TooBig as caught:
+            raise _BrokenGenerator() from caught
     return _generated(fn)
 
 
@@ -105,16 +115,19 @@ def _checked(n: int, limit: int, /) -> int:
 def _squares(limit: int, /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
-        t_0: int
         try:
-            t_0 = _checked(50, limit)
-        except _TooBig:
-            t_0 = 0
-        yield t_0
-        i = 1
-        while True:
-            yield _checked(_int_mul(i, i), limit)
-            i = _int_add(i, 1)
+            t_0: int
+            try:
+                t_0 = _checked(50, limit)
+            except _TooBig:
+                t_0 = 0
+            yield t_0
+            i = 1
+            while True:
+                yield _checked(_int_mul(i, i), limit)
+                i = _int_add(i, 1)
+        except _TooBig as caught:
+            raise _BrokenGenerator() from caught
     return _generated(fn)
 
 
@@ -138,7 +151,7 @@ def _shown(r: tuple[int] | None, /) -> str:
 def _first_two(g: _Generator[_Any, _Any, None], /) -> str:
     a = _shown(next(map(lambda v: (v,), g), None))
     try:
-        b = _shown(_generator_next(g))
+        b = _shown(next(map(lambda v: (v,), g), None))
     except _BrokenGenerator:
         b = 'failed'
     return f'{a} {b}'
@@ -147,12 +160,15 @@ def _first_two(g: _Generator[_Any, _Any, None], /) -> str:
 def _doubled(inner: _Generator[_Any, _Any, None], /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
-        while True:
-            r = _generator_next(inner)
-            if isinstance(r, tuple):
-                yield _int_mul(r[0], 2)
-            else:
-                break
+        try:
+            while True:
+                r = next(map(lambda v: (v,), inner), None)
+                if isinstance(r, tuple):
+                    yield _int_mul(r[0], 2)
+                else:
+                    break
+        except _BrokenGenerator as caught:
+            raise _BrokenGenerator() from caught
     return _generated(fn)
 
 

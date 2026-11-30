@@ -616,10 +616,10 @@ const LUA_PATH: &str = "?.lua;?/init.lua";
 /// Requires each library named on the command line in turn, after a line
 /// naming it, so one process runs them all; an error is a line too.
 /// An uncaught declared error is the line of the runtime's report,
-/// which says its causes too (`temper.failure_report`), as `temper run`'s.
+/// which says its causes too (`temper.error_report`), as `temper run`'s.
 const RUNNER: &str = r#"local function report(err)
   local t = package.loaded["temper-core"]
-  local r = type(t) == "table" and rawget(t, "failure_report")
+  local r = type(t) == "table" and rawget(t, "error_report")
   return r and r(err) or tostring(err)
 end
 for _, name in ipairs(arg) do
@@ -1192,10 +1192,9 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
 
 /// `tests/host/errors.lua`, host code that catches `errors-interop`'s
 /// declared errors with `pcall`, tells them apart with
-/// `temper.instance_of` by their own types, the library's base, a sealed
-/// interface's, and `temper.Failure`, reads their fields, messages, and
-/// causes, raises one of its own, and sees a panic is none of them,
-/// copied into `dir`, beside it.
+/// `temper.instance_of` by their own types, the library's base, and a
+/// sealed interface's, reads their fields, messages, and causes, raises
+/// one of its own, and sees a panic, a string, is none of them, copied into `dir`, beside it.
 fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<String>) {
     let script = dir.join("failures.lua");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/errors.lua");
@@ -1210,7 +1209,7 @@ fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<S
         .chain(
             [
                 "NotFound z: not found (key: z)",
-                "base true, Failure true, sign false, not found (key: y)",
+                "base true, sign false, not found (key: y)",
                 "sign BadSign: bad sign (text: x)",
                 "sign EmptyText: no text",
                 "LookupFailed port lookup failed (name: port), caused by not found (key: port)",
@@ -1219,7 +1218,7 @@ fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<S
                 "made by host not found (key: host) nil",
                 "panic passes, false, string",
                 "known subtype bad sign",
-                "unknown subtype panics, false, panic",
+                "unknown subtype panics, string, panic",
             ]
             .map(String::from),
         )

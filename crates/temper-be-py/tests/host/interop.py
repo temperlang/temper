@@ -137,6 +137,9 @@ def raised(call: Callable[[], object]) -> BaseException | None:
 
 failed = raised(lambda: lookup("y"))
 print(f"base {isinstance(failed, ErrorsInteropError)}, Exception {isinstance(failed, Exception)}")
+# A root extends `Exception` itself: the runtime has no marker type.
+assert ErrorsInteropError.__bases__ == (Exception,), ErrorsInteropError.__bases__
+assert not hasattr(temper_core, "Failure")
 
 for text in ["x", ""]:
     try:

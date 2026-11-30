@@ -52,23 +52,6 @@ pub fn specific(f: Arc<dyn Fn() -> Result<i32, Oops> + Send + Sync>) -> i32 {
     f().unwrap_or(-1)
 }
 
-pub(crate) fn said(e: Arc<dyn temper_core::Failure>) -> Arc<String> {
-    Arc::new(format!("{}, caused by {}", e.message(), {
-        let subject = {
-            let subject = temper_core::Failure::cause(&*e);
-            subject.as_ref().map(|subject| subject.message())
-        };
-        subject
-            .clone()
-            .unwrap_or_else(|| Arc::new("nothing".to_string()))
-    }))
-}
-
-pub fn attempt<E: temper_core::Failure + Clone + Send + Sync + 'static>(
-    f: Arc<dyn Fn() -> Result<i32, E> + Send + Sync>,
-) -> i32 {
-    f().unwrap_or_else(|e| {
-        println!("caught {}", said(temper_core::failure::failure(e.clone())));
-        -1
-    })
+pub fn host_broken() -> temper_core::Promise<i32> {
+    crate::_connected::host_broken()
 }

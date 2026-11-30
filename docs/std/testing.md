@@ -31,9 +31,11 @@ test, saying its message.
 
 To check that something panics, put it in an `assertPanics` block,
 which passes if the block panics. If the block returns, the test fails,
-saying "expected a panic", or the message given before the block; an
-error is no panic, so if the block throws one, the test fails too,
-saying "but it threw". Like `assert`, it lets the test go on:
+saying "expected a panic", or the message given before the block. The
+block can't throw an error, so it handles any itself, maybe by
+panicking (`parse("x") orelse panic()`), and anything else that leaves
+it is a panic, a host's own exception too. Like `assert`, it lets the
+test go on:
 
 ```temper
 test("reads past the end") { test =>

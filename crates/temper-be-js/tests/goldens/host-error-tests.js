@@ -1,5 +1,5 @@
 import * as _connected from "./_connected.js";
-import { failureBase } from "@temperlang/core";
+import { namedErrors } from "@temperlang/core";
 
 /**
  * @param {number} n
@@ -16,7 +16,7 @@ export function hostFailsTest() {
 
 export class OopsError extends Error {}
 
-failureBase(OopsError);
+namedErrors(OopsError);
 
 export class Oops extends OopsError {
   /** @returns {string} */

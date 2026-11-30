@@ -9,14 +9,19 @@ namespace TestAssertPanics;
 [TestClass]
 public class TestAssertPanicsTests
 {
-    /// <exception cref="Unlucky">Where it fails with Unlucky.</exception>
     internal static int At(IReadOnlyList<int> ls, int i)
+    {
+        return Listed.Get(ls, i);
+    }
+
+    /// <exception cref="Unlucky">Where it fails with Unlucky.</exception>
+    internal static int Lucky(IReadOnlyList<int> ls, int i)
     {
         if (i == 99)
         {
             throw new Unlucky();
         }
-        return Listed.Get(ls, i);
+        return At(ls, i);
     }
 
     internal static int Divide(int a, int b)
@@ -123,7 +128,7 @@ public class TestAssertPanicsTests
                 int n;
                 try
                 {
-                    n = At(Listed.CreateReadOnlyList<int>(1, 2), 5);
+                    n = Lucky(Listed.CreateReadOnlyList<int>(1, 2), 5);
                 }
                 catch (Unlucky)
                 {
@@ -145,37 +150,28 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWhenTheBlockReturns()
-    {
-        Test test = new Test();
-        global::System.Exception? failure5 = null;
-        try
-        {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
-        }
-        catch (global::System.Exception e5)
-        {
-            failure5 = e5;
-            throw;
-        }
-        finally
-        {
-            global::TemperLang.Core.Async.EndTest(failure5, test.SoftFailToHard);
-        }
-    }
-
-    [TestMethod]
-    public void FailsWithItsMessage()
+    public void PassesWhenTheBlockPanicsForAnError()
     {
         Test test = new Test();
         global::System.Exception? failure6 = null;
         try
         {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 1), "reading index 1 panics");
+            void fn()
+            {
+                try
+                {
+                    Lucky(Listed.CreateReadOnlyList<int>(1, 2), 99);
+                }
+                catch (Unlucky failure5)
+                {
+                    throw Core.Panic("panic", failure5);
+                }
+            }
+            test.AssertPanics(fn);
         }
-        catch (global::System.Exception e6)
+        catch (global::System.Exception e5)
         {
-            failure6 = e6;
+            failure6 = e5;
             throw;
         }
         finally
@@ -185,17 +181,17 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWhenTheBlockThrows()
+    public void FailsWhenTheBlockReturns()
     {
         Test test = new Test();
         global::System.Exception? failure7 = null;
         try
         {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 99));
+            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
         }
-        catch (global::System.Exception e7)
+        catch (global::System.Exception e6)
         {
-            failure7 = e7;
+            failure7 = e6;
             throw;
         }
         finally
@@ -205,17 +201,17 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWithItsMessageWhenTheBlockThrows()
+    public void FailsWithItsMessage()
     {
         Test test = new Test();
         global::System.Exception? failure8 = null;
         try
         {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 99), "reading index 99 panics");
+            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 1), "reading index 1 panics");
         }
-        catch (global::System.Exception e8)
+        catch (global::System.Exception e7)
         {
-            failure8 = e8;
+            failure8 = e7;
             throw;
         }
         finally
@@ -234,9 +230,9 @@ public class TestAssertPanicsTests
             test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
             test.Assert(false, () => "went on");
         }
-        catch (global::System.Exception e9)
+        catch (global::System.Exception e8)
         {
-            failure9 = e9;
+            failure9 = e8;
             throw;
         }
         finally
@@ -264,9 +260,9 @@ public class TestAssertPanicsTests
             }
             test.AssertPanics(fn);
         }
-        catch (global::System.Exception e10)
+        catch (global::System.Exception e9)
         {
-            failure10 = e10;
+            failure10 = e9;
             throw;
         }
         finally
@@ -291,9 +287,9 @@ public class TestAssertPanicsTests
             test.AssertPanics(fn);
             test.Assert(n == 1, () => "lost the change");
         }
-        catch (global::System.Exception e11)
+        catch (global::System.Exception e10)
         {
-            failure11 = e11;
+            failure11 = e10;
             throw;
         }
         finally
@@ -316,9 +312,9 @@ public class TestAssertPanicsTests
             test.AssertPanics(fn);
             At(Listed.CreateReadOnlyList<int>(1, 2), 7);
         }
-        catch (global::System.Exception e12)
+        catch (global::System.Exception e11)
         {
-            failure12 = e12;
+            failure12 = e11;
             throw;
         }
         finally
@@ -343,9 +339,9 @@ public class TestAssertPanicsTests
             test.Fail("swallowed");
             throw Core.Panic("panic");
         }
-        catch (global::System.Exception e13)
+        catch (global::System.Exception e12)
         {
-            failure13 = e13;
+            failure13 = e12;
             throw;
         }
         finally
@@ -361,11 +357,11 @@ public class TestAssertPanicsTests
         global::System.Exception? failure14 = null;
         try
         {
-            At(Listed.CreateReadOnlyList<int>(1, 2), 99);
+            Lucky(Listed.CreateReadOnlyList<int>(1, 2), 99);
         }
-        catch (global::System.Exception e14)
+        catch (global::System.Exception e13)
         {
-            failure14 = e14;
+            failure14 = e13;
             throw;
         }
         finally
@@ -382,14 +378,14 @@ public class TestAssertPanicsTests
         try
         {
             {
-                int actual = At(Listed.CreateReadOnlyList<int>(1, 2), 0);
+                int actual = Lucky(Listed.CreateReadOnlyList<int>(1, 2), 0);
                 int expected = 1;
-                test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected at([1, 2], 0) == ({expected}) not ({actual})"));
+                test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected lucky([1, 2], 0) == ({expected}) not ({actual})"));
             }
         }
-        catch (global::System.Exception e15)
+        catch (global::System.Exception e14)
         {
-            failure15 = e15;
+            failure15 = e14;
             throw;
         }
         finally

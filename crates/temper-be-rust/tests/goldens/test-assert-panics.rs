@@ -46,12 +46,18 @@ temper_core::impl_failure!(Unlucky, message, cause);
 temper_core::impl_any_value_trait!(Unlucky, [AtError]);
 
 #[cfg(test)]
-pub(crate) fn at(ls: impl temper_core::ToList<i32>, i: i32) -> Result<i32, Unlucky> {
+pub(crate) fn at(ls: impl temper_core::ToList<i32>, i: i32) -> i32 {
+    let ls = ls.to_list();
+    temper_core::ListedTrait::get(&ls, i)
+}
+
+#[cfg(test)]
+pub(crate) fn lucky(ls: impl temper_core::ToList<i32>, i: i32) -> Result<i32, Unlucky> {
     let ls = ls.to_list();
     if i == 99 {
         return Err(Unlucky::new());
     }
-    Ok(temper_core::ListedTrait::get(&ls, i))
+    Ok(at(ls.clone(), i))
 }
 
 #[cfg(test)]
@@ -167,7 +173,7 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
-            let actual = super::at(Arc::new(vec![1, 2]), 1)?;
+            let actual = super::at(Arc::new(vec![1, 2]), 1);
             let expected: i32 = 2;
             test.assert(
                 actual == expected,
@@ -191,8 +197,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert_panics(
             Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 5)?;
-                Ok(())
+                super::at(Arc::new(vec![1, 2]), 5);
             }),
             None::<Arc<String>>,
         );
@@ -216,21 +221,18 @@ mod tests {
         test.assert_panics(
             Arc::new(move || {
                 super::divide(1, 0);
-                Ok(())
             }),
             None::<Arc<String>>,
         );
         test.assert_panics(
             Arc::new(move || {
                 super::remainder(1, 0);
-                Ok(())
             }),
             None::<Arc<String>>,
         );
         test.assert_panics(
             Arc::new(move || {
                 super::squared(super::Shape::new(super::Circle::new()));
-                Ok(())
             }),
             None::<Arc<String>>,
         );
@@ -262,14 +264,32 @@ mod tests {
             {
                 let test = test.clone();
                 Arc::new(move || {
-                    let n = super::at(Arc::new(vec![1, 2]), 5).unwrap_or(-1);
+                    let n = super::lucky(Arc::new(vec![1, 2]), 5).unwrap_or(-1);
                     test.assert(
                         n == -1,
                         Arc::new(move || Arc::new("caught by an orelse".to_string())),
                     );
-                    Ok(())
                 })
             },
+            None::<Arc<String>>,
+        );
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
+    }
+
+    #[test]
+    fn passes_when_the_block_panics_for_an_error() -> temper_core::Result<()> {
+        crate::init(None)?;
+        temper_std::init(None)?;
+        let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
+        test.assert_panics(
+            Arc::new(move || {
+                if let Err(e) = super::lucky(Arc::new(vec![1, 2]), 99) {
+                    panic!("panic\ncaused by: {e}");
+                }
+            }),
             None::<Arc<String>>,
         );
         work.finish();
@@ -285,8 +305,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert_panics(
             Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 0)?;
-                Ok(())
+                super::at(Arc::new(vec![1, 2]), 0);
             }),
             None::<Arc<String>>,
         );
@@ -303,46 +322,9 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert_panics(
             Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 1)?;
-                Ok(())
+                super::at(Arc::new(vec![1, 2]), 1);
             }),
             Some("reading index 1 panics"),
-        );
-        work.finish();
-        test.soft_fail_to_hard();
-        Ok(())
-    }
-
-    #[test]
-    fn fails_when_the_block_throws() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
-        let test = temper_std::testing::Test::new();
-        let work = temper_core::TestWork::begin(crate::support::config().runner());
-        test.assert_panics(
-            Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 99)?;
-                Ok(())
-            }),
-            None::<Arc<String>>,
-        );
-        work.finish();
-        test.soft_fail_to_hard();
-        Ok(())
-    }
-
-    #[test]
-    fn fails_with_its_message_when_the_block_throws() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
-        let test = temper_std::testing::Test::new();
-        let work = temper_core::TestWork::begin(crate::support::config().runner());
-        test.assert_panics(
-            Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 99)?;
-                Ok(())
-            }),
-            Some("reading index 99 panics"),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -357,8 +339,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert_panics(
             Arc::new(move || {
-                super::at(Arc::new(vec![1, 2]), 0)?;
-                Ok(())
+                super::at(Arc::new(vec![1, 2]), 0);
             }),
             None::<Arc<String>>,
         );
@@ -386,8 +367,7 @@ mod tests {
                     );
                     test.assert_panics(
                         Arc::new(move || {
-                            super::at(Arc::new(vec![1, 2]), 0)?;
-                            Ok(())
+                            super::at(Arc::new(vec![1, 2]), 0);
                         }),
                         Some("inner returns"),
                     );
@@ -439,7 +419,7 @@ mod tests {
             }),
             None::<Arc<String>>,
         );
-        super::at(Arc::new(vec![1, 2]), 7)?;
+        super::at(Arc::new(vec![1, 2]), 7);
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -471,7 +451,7 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
-        super::at(Arc::new(vec![1, 2]), 99)?;
+        super::lucky(Arc::new(vec![1, 2]), 99)?;
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -484,13 +464,13 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
-            let actual = super::at(Arc::new(vec![1, 2]), 0)?;
+            let actual = super::lucky(Arc::new(vec![1, 2]), 0)?;
             let expected: i32 = 1;
             test.assert(
                 actual == expected,
                 Arc::new(move || {
                     Arc::new(format!(
-                        "expected at([1, 2], 0) == ({expected}) not ({actual})"
+                        "expected lucky([1, 2], 0) == ({expected}) not ({actual})"
                     ))
                 }),
             );

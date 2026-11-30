@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 import temper.core.Nullable;
 
 public final class ErrorsInteropGlobal {
@@ -69,7 +68,7 @@ public final class ErrorsInteropGlobal {
         try {
             return Integer.toString(setting(name));
         } catch (LookupFailed e) {
-            @Nullable Failure cause = Core.failureCause(e);
+            @Nullable RuntimeException cause = Core.errorCause(e);
             String why = cause != null ? cause.getMessage() : "nothing";
             return e.getMessage() + " for " + e.name + ", from " + why;
         }
@@ -87,7 +86,7 @@ public final class ErrorsInteropGlobal {
         try {
             return Integer.toString(madeBefore(name));
         } catch (LookupFailed e) {
-            @Nullable Failure cause = Core.failureCause(e);
+            @Nullable RuntimeException cause = Core.errorCause(e);
             return cause != null ? cause.getMessage() : "nothing";
         }
     }

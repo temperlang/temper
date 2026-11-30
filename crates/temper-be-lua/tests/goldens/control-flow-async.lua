@@ -30,7 +30,7 @@ local function fn()
       t_3 = temper.promisebuilder_promise(b2):await()
     end, temper.BrokenPromise)
     if not t_4 then
-      t_3 = "Caught " .. e.message
+      t_3 = "Caught " .. temper.error_message(e)
     end
     print(t_3)
   end
@@ -46,7 +46,7 @@ local function fn()
       t = temper.promisebuilder_promise(b2):await()
     end, temper.BrokenPromise)
     if not t_1 then
-      t = "Caught " .. e.message .. " later"
+      t = "Caught " .. temper.error_message(e) .. " later"
     end
     print(t)
   end

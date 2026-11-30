@@ -27,23 +27,26 @@ fn is_root(p: &Program, d: DeclId) -> bool {
         && library_of(p, d) == "core"
 }
 
+/// One of core's declarations, by its name, if the program has it.
+fn core_decl(p: &Program, name: &str) -> Option<DeclId> {
+    let is_it = |d: DeclId| {
+        p.decls.contains(d) && p.name(d) == name && is_external(p, d) && library_of(p, d) == "core"
+    };
+    p.decls.ids().find(|&d| is_it(d))
+}
+
 /// Core's `BrokenPromise`, what `await` of a broken promise throws, if
 /// the program has it, as one that awaits does.
 pub fn broken_promise(p: &Program) -> Option<TypeId> {
-    let is_it = |d: DeclId| {
-        p.decls.contains(d)
-            && p.name(d) == "BrokenPromise"
-            && is_external(p, d)
-            && library_of(p, d) == "core"
-    };
-    p.decls.ids().find(|&d| is_it(d)).map(|d| p.decls.get(d).ty)
+    core_decl(p, "BrokenPromise").map(|d| p.decls.get(d).ty)
 }
 
 /// What a generator literal's body may fail with, for its factory's
 /// signature: core's `Error`, any error, where the factory makes core's
-/// `Generator<Y>`, whose `next()` throws a `BrokenGenerator` with it as
-/// the cause (each backend's runtime wraps it there); nothing where it
-/// makes a `SafeGenerator<Y>`, which can't fail.
+/// `Generator<Y>`, whose `next()` throws a `BrokenGenerator` with what
+/// the body declares as the cause (Rust's and C++'s runtimes wrap it;
+/// elsewhere the body itself, [`wrap_generator_errors`]); nothing where
+/// it makes a `SafeGenerator<Y>`, which can't fail.
 pub fn generator_error(p: &Program, factory: DeclId) -> Option<TypeId> {
     let made = p.signature(factory)?.pass;
     let decl = nominal_decl(p, made)?;
@@ -282,6 +285,67 @@ pub fn drop_dead_handlers(p: &Program) -> Option<Program> {
     Some(b.finish())
 }
 
+/// The program with each generator literal's body that may fail
+/// ([`may_fail`]) in a `catch` that throws core's `BrokenGenerator`, with
+/// what it caught as its cause, for targets whose errors are exceptions:
+/// so a generator's `next()` wraps only the errors its body declares,
+/// checked as handlers check them ([`handled`]), and a host's exception
+/// passes as it is, as a panic does. `None` where there's none. Targets
+/// whose errors are values (Rust, C++) wrap them in their runtimes, where
+/// a host's exception is a panic already, and C#, whose iterators can't
+/// `yield return` in a `try` with a `catch`, gives its runtime's adapter
+/// what [`handled`] gives instead.
+pub fn wrap_generator_errors(p: &Program) -> Option<Program> {
+    let mut bodies = Vec::new();
+    for root in p.modules.iter().flat_map(|m| m.roots()) {
+        walk(p, root, &mut |n| {
+            if let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(n) {
+                let generator = p
+                    .decls
+                    .get(decl)
+                    .facts
+                    .contains(crate::decls::Facts::GENERATOR);
+                if generator && may_fail(p, body) {
+                    bodies.push((decl, body));
+                }
+            }
+        });
+    }
+    let broken = core_decl(p, "BrokenGenerator")?;
+    let ctor = (p.decls.ids()).find(|&d| {
+        p.decls.contains(d)
+            && p.decls.get(d).kind == DeclKind::Constructor
+            && p.decls.get(d).owner == broken
+    })?;
+    if bodies.is_empty() {
+        return None;
+    }
+    let mut b = crate::Builder::from_program(p.clone());
+    for (literal, body) in bodies {
+        let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
+        let caught_ty = join(p, root(p), &fails).expect("a body that may fail");
+        let caught = b.declare_made(DeclKind::Local, &["caught"], literal, caught_ty);
+        let old = b.moved(body);
+        let void = b.void();
+        let tried = b.block_value(TypeId::VOID, &[old], void);
+        let made = b.new_object(ctor, &[]);
+        let cause = b.local(caught);
+        let thrown = b.throw(TypeId::VOID, made, Some(cause));
+        let handler = b.catch(TypeId::VOID, caught, tried, thrown);
+        let stmt = b.expr_statement(handler);
+        let wrapped = b.block(&[stmt]);
+        // Each made node and the local where the body is.
+        let span = p.nodes.span(body);
+        for made in [void, tried, made, cause, thrown, handler, stmt, wrapped] {
+            b.set_span(made, span, true);
+        }
+        b.set_decl_spans(caught, span, span);
+        b.replace_with(body, wrapped);
+    }
+    b.renumber();
+    Some(b.finish())
+}
+
 fn find(p: &Program, id: NodeId, found: &mut Vec<(NodeId, TypeId)>) {
     if let Some(fail) = node_error(p, id) {
         found.push((id, fail));
@@ -317,10 +381,65 @@ pub fn join(p: &Program, root: Option<DeclId>, fails: &[TypeId]) -> Option<TypeI
     root.map(|r| p.decls.get(r).ty)
 }
 
+/// What a handler catches, for targets whose errors are exceptions,
+/// which check what's thrown by its class ([`handled`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Handled {
+    /// Nothing: its body can't fail.
+    Nothing,
+    /// One error type's class, the join below core's `Error`.
+    Type(TypeId),
+    /// Each library root's class, for errors of several libraries.
+    Roots(Vec<TypeId>),
+    /// Any error: what a handler of core's `Error` itself catches, as of
+    /// std's and tests' `throws Error`; never a test's failure, and a
+    /// panic too where the host can't tell one from an error (JS, Lua). (A handler of an
+    /// error parameter, which hosts that erase it can't check, is the
+    /// frontend's error for now.)
+    Any,
+}
+
+/// What a handler around `body` catches ([`Handled`]): the types its
+/// body declares it fails with, never a host's own exceptions, which
+/// pass, as panics do, but where its body fails with core's `Error`
+/// itself, as std's and tests' `throws Error` do.
+pub fn handled(p: &Program, body: NodeId) -> Handled {
+    let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
+    handled_of(p, &fails)
+}
+
+/// What a handler catches of `fails` ([`handled`]).
+fn handled_of(p: &Program, fails: &[TypeId]) -> Handled {
+    let root = root(p);
+    let Some(joined) = join(p, root, fails) else {
+        return Handled::Nothing;
+    };
+    if root.is_none_or(|r| p.decls.get(r).ty != joined) {
+        return Handled::Type(joined);
+    }
+    if fails.iter().any(|&f| is_root_type(p, f)) {
+        return Handled::Any;
+    }
+    let mut roots = Vec::new();
+    for &f in fails {
+        let decl = nominal_decl(p, f);
+        let found = (decl
+            .into_iter()
+            .chain(decl.map_or(Vec::new(), |d| ancestors(p, d))))
+        .find(|&d| is_library_root(p, root, d));
+        match found.map(|d| p.decls.get(d).ty) {
+            Some(ty) if !roots.contains(&ty) => roots.push(ty),
+            Some(_) => {}
+            None => return Handled::Any,
+        }
+    }
+    Handled::Roots(roots)
+}
+
 /// The program with error parameters (RFC 164) erased to their bounds
-/// in code, for targets whose errors are unchecked exceptions, where a
-/// handler in generic code catches what its bound does, by the runtime's
-/// marker for core's `Error`; `None` where it has none. Every node's
+/// in code, for targets whose errors are unchecked exceptions, where
+/// generic code passes them on (a handler of one is the frontend's error
+/// for now, as nothing could check it); `None` where it has none. Every node's
 /// type, type argument, and type payload changes, and the types of what
 /// code declares (locals, a `catch`'s, function literals and their
 /// parameters), but not declarations' signatures, so calls of a generic
@@ -558,6 +677,37 @@ module t#0 {
         assert_eq!(first_use(&p).as_deref(), Some("the error type TError"));
     }
 
+    /// A handler of errors from below two roots catches each root's
+    /// class; one of one type, that class; one of core's `Error`
+    /// itself, anything.
+    #[test]
+    fn handled_roots() {
+        let text = PROGRAM
+            .replace(
+                "  fn f#9",
+                "  export interface UError#10 extends Error#21 {}\n\n  \
+                 export class Gone#11 extends UError#10 {\n    \
+                 constructor constructor#12(): Gone#11 {}\n  }\n\n  fn f#9",
+            )
+            .replace("new constructor#6()", "new constructor#12()")
+            .replace("throws SignError#2", "throws Error#21");
+        let p = crate::text::read(&text).unwrap();
+        let ty = |d: u32| p.decls.get(DeclId(d)).ty;
+        let handlers: Vec<Handled> = (0..p.nodes.len() as u32)
+            .map(NodeId)
+            .filter_map(|n| match p.nodes.get(n) {
+                Node::OrElse { body, fallback } => Some((body, fallback)),
+                _ => None,
+            })
+            .flat_map(|(body, fallback)| [handled(&p, body), handled(&p, fallback)])
+            .collect();
+        assert_eq!(handlers, [Handled::Type(ty(5)), Handled::Type(ty(11))]);
+        let roots = Handled::Roots(vec![ty(1), ty(10)]);
+        assert_eq!(handled_of(&p, &[ty(5), ty(11), ty(3)]), roots);
+        assert_eq!(handled_of(&p, &[ty(5), ty(21)]), Handled::Any);
+        assert_eq!(handled_of(&p, &[]), Handled::Nothing);
+    }
+
     const GENERIC: &str = "tmpl 1 model 1 library t 0.1.0
 
 uses `temper-core`#20 0.1.0 {
@@ -575,7 +725,7 @@ module t#0 {
   }
 
   export fn again#3<E#6 extends Error#21>(f#7: fn (): Int32 throws E#6): Int32 throws E#6 {
-    return (catch(f#7()^, e#8: E#6, (throw(e#8)^): Int32)): Int32;
+    return f#7()^;
   }
 
   fn lookup#4(): Int32 throws NotFound#2 {
@@ -591,7 +741,7 @@ module t#0 {
 ";
 
     /// Erasing error parameters changes code in generic functions, which
-    /// handles their bounds, but not signatures, so a call still fails
+    /// passes their bounds on, but not signatures, so a call still fails
     /// with what it gives the parameter.
     #[test]
     fn erased_error_parameters() {
@@ -602,14 +752,14 @@ module t#0 {
         assert!(is_error_type(&p, root, p.decls.get(DeclId(6)).ty));
         let e = erase_params(&p).unwrap().unwrap();
         let error = e.decls.get(DeclId(21)).ty;
-        assert_eq!(e.decls.get(DeclId(8)).ty, error);
         assert_eq!(e.decls.get(DeclId(3)).ty, p.decls.get(DeclId(3)).ty);
         let module = &e.modules[0];
         let fails = |item: NodeId| -> Vec<TypeId> {
             errors_under(&e, item).iter().map(|&(_, f)| f).collect()
         };
-        // `again`'s `throw e`, now of `Error`; the call in the init block
-        // still fails with `NotFound`, and its handler's body too.
+        // `again`'s call of `f`, now failing with `Error`; the call in
+        // the init block still fails with `NotFound`, and its handler's
+        // body too.
         assert_eq!(fails(module.items[2]), [error]);
         let calls: Vec<TypeId> = (0..e.nodes.len() as u32)
             .map(NodeId)
@@ -617,6 +767,16 @@ module t#0 {
             .filter_map(|n| node_error(&e, n))
             .collect();
         assert_eq!(calls, [p.decls.get(DeclId(2)).ty]);
+        // The init block's handler catches `NotFound`'s class.
+        let handlers: Vec<Handled> = (0..e.nodes.len() as u32)
+            .map(NodeId)
+            .filter_map(|n| match e.nodes.get(n) {
+                Node::Catch { body, .. } | Node::OrElse { body, .. } => Some(handled(&e, body)),
+                _ => None,
+            })
+            .collect();
+        let not_found = p.decls.get(DeclId(2)).ty;
+        assert_eq!(handlers, [Handled::Type(not_found)]);
         assert_eq!(erase_params(&crate::text::read(PROGRAM).unwrap()), Ok(None));
         // An error parameter as a parameter's type: not yet.
         let start = GENERIC.find("module t#0").unwrap();

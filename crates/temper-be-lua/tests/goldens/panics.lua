@@ -44,10 +44,12 @@ local Circle = temper.type("panics.Circle", Shape)
 function Circle.constructor(this)
 end
 
----@class panics.Problem: temper.Failure
+---@class panics.Problem
+---@field message string
+---@field cause any
 
 ---@class panics.Problem.type: temper.Type
-local Problem = temper.type("panics.Problem", temper.Failure)
+local Problem = temper.error_type("panics.Problem")
 
 ---@class panics.Positive: panics.Problem
 ---@field n integer
@@ -245,7 +247,7 @@ local t_1, e2 = temper.catch(function()
   o = temper.string_fromcodepoints(points)
 end, temper.InvalidCodePoint)
 if not t_1 then
-  o = e2.message
+  o = temper.error_message(e2)
 end
 ---@type string
 local q
@@ -253,7 +255,7 @@ local t_2, e3 = temper.catch(function()
   q = appending(-1)
 end, temper.InvalidCodePoint)
 if not t_2 then
-  q = e3.message
+  q = temper.error_message(e3)
 end
 local builder = temper.mapbuilder_constructor()
 ---@type integer
@@ -269,7 +271,7 @@ local t_3, e4 = temper.catch(function()
   r2 = tostring(temper.mapbuilder_remove(builder, "y"))
 end, temper.MissingKey)
 if not t_3 then
-  r2 = e4.message
+  r2 = temper.error_message(e4)
 end
 ---@type string
 local s

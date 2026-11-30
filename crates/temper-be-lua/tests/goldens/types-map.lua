@@ -109,7 +109,7 @@ local t_5, e = temper.catch(function()
   t_4 = "removed"
 end, temper.MissingKey)
 if not t_5 then
-  t_4 = e.message
+  t_4 = temper.error_message(e)
 end
 print(t_4)
 local neighbors = temper.mapped_tomap(builder2)
@@ -120,7 +120,7 @@ local t_7, e2 = temper.catch(function()
   t_6 = lookUp(302)
 end, temper.MissingKey)
 if not t_7 then
-  t_6 = e2.message
+  t_6 = temper.error_message(e2)
 end
 print(t_6)
 local fromBuilder = temper.mapbuilder_constructor()

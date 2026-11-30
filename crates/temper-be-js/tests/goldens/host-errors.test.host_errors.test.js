@@ -2,12 +2,12 @@ import {
   dequeConstructor,
   dequeRemoveFirst,
   endTest,
-  failureBase,
   listBuilderAdd,
   listBuilderRemoveLast,
   listBuilderSet,
   listedGet,
   listedReduce,
+  namedErrors,
   stringGet,
 } from "@temperlang/core";
 import { it } from "node:test";
@@ -122,7 +122,7 @@ function replaced(i) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Oops extends Problem {
   /** @returns {string} */

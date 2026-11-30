@@ -2,8 +2,8 @@
 //! as C# exceptions.
 //!
 //! - **Types:** each library's error types are classes under its roots,
-//!   `public abstract class WherewithException : Exception, IFailure`
-//!   (the runtime's marker, for core's `Error`); a sealed error
+//!   `public abstract class WherewithException : Exception` (core's
+//!   `Error`); a sealed error
 //!   interface is an abstract class under the one error type above it,
 //!   and an error class a `sealed` one. C# can't seal a hierarchy across
 //!   files, so each abstract one's constructor is `private protected`:
@@ -22,22 +22,25 @@
 //!   before and thrown in a handler, or another library's, whose internal
 //!   constructor is out of reach, keeps the `InnerException` it was made
 //!   with; `Core.WithCause(x, e)` keeps the handled one beside it, for
-//!   Temper's `cause` (`Core.FailureCause`) alone, as an error thrown
+//!   Temper's `cause` (`Core.Cause`) alone, as an error thrown
 //!   again keeps its first.
 //! - **Handlers:** an `orelse` or `catch` catches exactly what its body
 //!   may fail with, the error class nearest above its errors, `catch
-//!   (NotFound e)`, or for core's `Error`, `catch (Exception e) when (e
-//!   is IFailure)`, a filter, which leaves the rest unhandled, never
-//!   caught and thrown again: panics and hosts' exceptions pass.
+//!   (NotFound e)`, or for several libraries' errors, `catch (Exception
+//!   e) when (e is AError || e is BError)`, a filter, which leaves the
+//!   rest unhandled, never caught and thrown again: panics and hosts'
+//!   exceptions pass. A handler of core's `Error` itself (std's and
+//!   tests' `throws Error`) catches any error but a panic or a test's
+//!   failure, `when (Core.IsError(e))`.
 //! - **Docs:** a function or method that fails with an error type says
 //!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
 
 use super::{R, Translator, not_yet};
-use crate::tree::{Access, Expr, Member};
+use crate::tree::{Access, Bin, Expr, Member};
 use std::collections::HashSet;
 use temper_tmpl::analysis::nominal_decl;
 use temper_tmpl::qname::is_external;
-use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program, TypeId};
+use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program};
 
 /// `Exception`'s members that an error type's own mustn't hide, as
 /// they'd change what C#'s exceptions do or their types clash: all but
@@ -87,8 +90,8 @@ pub(super) fn is_kept_error(p: &Program, id: NodeId) -> bool {
 
 impl Translator<'_> {
     /// An error type's bases: the one error type above it, or for one
-    /// of the library's roots, `Exception` and the runtime's marker, `IFailure`,
-    /// core's `Error`; then any others.
+    /// of the library's roots, `Exception`, core's `Error`; then any
+    /// others.
     pub(super) fn error_bases(&mut self, decl: DeclId) -> R<Vec<String>> {
         let p = self.p;
         let root = temper_tmpl::declared_errors::root(p);
@@ -103,7 +106,7 @@ impl Translator<'_> {
                 let Expr::Name(exception) = self.class("Exception") else {
                     unreachable!()
                 };
-                parent = Some(vec![exception, self.ty(s)?]);
+                parent = Some(vec![exception]);
             } else if up.is_some_and(|u| error_class(p, u)) {
                 if parent.is_some() {
                     return not_yet("an error type with two error types above it");
@@ -295,37 +298,52 @@ impl Translator<'_> {
         }
     }
 
-    /// What a handler around `body` catches, its `catch` clause's class:
-    /// the error class nearest above all its errors, never what else
-    /// C# throws, so panics and hosts' exceptions pass. Where that's
-    /// core's `Error`, for errors of several libraries' roots, it's the
-    /// runtime's `IFailure` marker, which isn't an exception, so the
-    /// clause catches `Exception` and filters by it (and whether it's
-    /// one, the second result).
-    pub(super) fn handled(&mut self, body: NodeId) -> R<(String, bool)> {
-        let p = self.p;
-        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body).into_iter())
-            .map(|(_, f)| f)
-            .collect();
-        let root = temper_tmpl::declared_errors::root(p);
-        let Some(join) = temper_tmpl::declared_errors::join(p, root, &fails) else {
+    /// What a handler around `body` catches
+    /// ([`temper_tmpl::declared_errors::handled`]): its `catch` clause's
+    /// class, the error class nearest above all its errors; or
+    /// `Exception`, filtered by the types it catches, each library root's
+    /// for errors of several libraries, or by none, for an erased error
+    /// parameter's, which catches any error (`Core.IsError`). Panics,
+    /// and test frameworks' failures, pass.
+    pub(super) fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Vec<String>>)> {
+        use temper_tmpl::declared_errors::Handled;
+        match temper_tmpl::declared_errors::handled(self.p, body) {
+            Handled::Type(ty) => Ok((Expr::name(self.ty(ty)?), None)),
+            Handled::Roots(roots) => {
+                let roots = roots.iter().map(|&r| self.ty(r));
+                let roots = roots.collect::<R<Vec<_>>>()?;
+                Ok((self.class("Exception"), Some(roots)))
+            }
+            Handled::Any => Ok((self.class("Exception"), Some(Vec::new()))),
             // Backends drop handlers whose bodies can't fail first.
-            return not_yet("a handler whose body can't fail");
-        };
-        Ok((self.ty(join)?, nominal_decl(p, join) == root))
+            Handled::Nothing => not_yet("a handler whose body can't fail"),
+        }
     }
 
-    /// An error as an `Exception`, where it's core's `Error`, the
-    /// runtime's `IFailure` marker, which isn't one: cast to it, as every
-    /// error is one.
-    fn exception(&mut self, failure: NodeId) -> R<Expr> {
-        let p = self.p;
-        let root = temper_tmpl::declared_errors::root(p);
-        let value = self.expr(failure)?;
-        Ok(match nominal_decl(p, p.nodes.ty(failure)) == root {
-            true => Expr::Cast("Exception".into(), Box::new(value)),
-            false => value,
-        })
+    /// What a generator's step wraps in a `BrokenGenerator`, the errors
+    /// its body declares ([`Self::handled`]), as `Core.AdaptGenerator`'s
+    /// predicate, `e => e is NotFound`; `None` for a body that can't
+    /// fail. C#'s iterators can't `yield return` in a `try` with a
+    /// `catch`, so the body can't wrap them itself, as other exception
+    /// targets' do (`temper_tmpl::declared_errors::wrap_generator_errors`).
+    pub(super) fn wrapped_errors(&mut self, body: NodeId) -> R<Option<Expr>> {
+        use temper_tmpl::declared_errors::Handled;
+        let e = self.temporary("e");
+        let is = |t: String| Expr::Is(Box::new(Expr::name(e.clone())), t);
+        let test = match temper_tmpl::declared_errors::handled(self.p, body) {
+            Handled::Nothing => return Ok(None),
+            Handled::Type(ty) => is(self.ty(ty)?),
+            Handled::Roots(roots) => {
+                let roots = roots.iter().map(|&r| self.ty(r));
+                let roots = roots.collect::<R<Vec<_>>>()?;
+                let tests = roots.into_iter().map(is);
+                tests
+                    .reduce(|a, b| Expr::bin(Bin::Or, a, b))
+                    .expect("a root")
+            }
+            Handled::Any => (self.class("Core")).method("IsError", vec![Expr::name(e.clone())]),
+        };
+        Ok(Some(Expr::Lambda(vec![e], Box::new(test))))
     }
 
     /// `throw value`'s value, with its cause, the error a handler
@@ -338,7 +356,7 @@ impl Translator<'_> {
     pub(super) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
         let p = self.p;
         let Some(cause) = cause else {
-            return self.exception(value);
+            return self.expr(value);
         };
         match p.nodes.get(value) {
             Node::New { ctor, args, .. } if error_class(p, p.decls.get(ctor).owner) => {
@@ -346,12 +364,12 @@ impl Translator<'_> {
                 let mut args = self.args(p.nodes.list(args))?;
                 let all = p.signature(ctor).map_or(0, |s| s.params.len());
                 args.resize(all.max(args.len()), Expr::name("null"));
-                args.push(self.exception(cause)?);
+                args.push(self.expr(cause)?);
                 Ok(Expr::name(format!("new {ty}")).call(args))
             }
             _ => {
-                let thrown = self.exception(value)?;
-                let cause = self.exception(cause)?;
+                let thrown = self.expr(value)?;
+                let cause = self.expr(cause)?;
                 Ok((self.class("Core")).method("WithCause", vec![thrown, cause]))
             }
         }

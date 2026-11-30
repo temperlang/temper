@@ -44,8 +44,8 @@
 //!
 //! Declared errors (RFC 164; notes/tmpl/nodes.md, "Declared errors")
 //! are unchecked exceptions, each library's error types classes under
-//! its roots, `WherewithException extends RuntimeException implements
-//! Failure` ([`classes`] says how), so callbacks and generic code need
+//! its roots, `WherewithException extends RuntimeException`
+//! ([`classes`] says how), so callbacks and generic code need
 //! nothing of them. `throw` is Java's, its cause, in a handler, set by
 //! `Core.withCause`; an `orelse` or `catch` catches exactly what its body
 //! may fail with, the error class above its errors
@@ -695,55 +695,35 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// What a handler around `body` catches, its `catch` clause's class:
-    /// the error class nearest above all its errors, never what else
-    /// Java throws, so panics (`AssertionError`s) and hosts' exceptions
-    /// pass. Where that's core's `Error`, the runtime's `Failure` marker,
-    /// for errors of several libraries' roots, which isn't an
-    /// exception, the clause catches `RuntimeException`, what every root
-    /// extends, and the marker comes second, for the handler to throw
-    /// again what isn't one.
-    fn handled(&mut self, body: NodeId) -> R<(String, Option<String>)> {
-        let p = self.p;
-        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body).into_iter())
-            .map(|(_, f)| f)
-            .collect();
-        let root = temper_tmpl::declared_errors::root(p);
-        let Some(join) = temper_tmpl::declared_errors::join(p, root, &fails) else {
+    /// What a handler around `body` catches, its `catch` clause's class
+    /// ([`temper_tmpl::declared_errors::handled`]): the error class
+    /// nearest above all its errors, each library root's for errors of
+    /// several libraries (a multi-catch), or for an erased error
+    /// parameter's, `RuntimeException`, any error. Panics, and test
+    /// frameworks' failures, are `java.lang.Error`s, which none catches.
+    fn handled(&mut self, body: NodeId) -> R<String> {
+        use temper_tmpl::declared_errors::Handled;
+        match temper_tmpl::declared_errors::handled(self.p, body) {
+            Handled::Type(ty) => self.ty(ty),
+            Handled::Roots(roots) => {
+                let roots = roots.iter().map(|&r| self.ty(r));
+                Ok(roots.collect::<R<Vec<_>>>()?.join(" | "))
+            }
+            Handled::Any => Ok("RuntimeException".into()),
             // Backends drop handlers whose bodies can't fail first.
-            return not_yet("a handler whose body can't fail");
-        };
-        let class = self.ty(join)?;
-        Ok(match analysis::nominal_decl(p, join) == root {
-            true => ("RuntimeException".into(), Some(class)),
-            false => (class, None),
-        })
-    }
-
-    /// An error as a `Throwable`, where it's core's `Error`, the
-    /// runtime's `Failure` marker, which isn't one: cast to the
-    /// `RuntimeException` every error is.
-    fn throwable(&mut self, failure: NodeId) -> R<Expr> {
-        let p = self.p;
-        let root = temper_tmpl::declared_errors::root(p);
-        let value = self.expr(failure)?;
-        Ok(
-            match analysis::nominal_decl(p, p.nodes.ty(failure)) == root {
-                true => Expr::Cast("RuntimeException".into(), Box::new(value)),
-                false => value,
-            },
-        )
+            Handled::Nothing => not_yet("a handler whose body can't fail"),
+        }
     }
 
     /// `throw value`, as Java's, with its cause, the error a handler
     /// handles, where it's thrown there: `Core.withCause(value, cause)`,
     /// which keeps a cause it has already.
     fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
-        let value = self.throwable(value)?;
+        let value = self.expr(value)?;
         let Some(cause) = cause else {
             return Ok(value);
         };
-        let cause = self.throwable(cause)?;
+        let cause = self.expr(cause)?;
         self.import("temper.core.Core");
         Ok(Expr::name("Core").method("withCause", vec![value, cause]))
     }
@@ -1210,42 +1190,22 @@ impl<'a> Translator<'a> {
                 self.into(&Place::Assign(Expr::name(name.clone())), value, out)
             }
             (_, Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. }) => {
-                let (class, only) = self.handled(body)?;
+                let class = self.handled(body)?;
                 let local = match p.nodes.get(value) {
                     Node::Catch { local, .. } => Some(local),
                     _ => None,
                 };
                 let body = self.sub(|t, o| t.into(into, body, o))?;
-                // What it catches: the binding, where there's one Java
-                // catches by type.
-                let var = match (local, &only) {
-                    (Some(local), None) => self.name(local),
-                    (_, Some(_)) => self.fresh("caught"),
-                    (None, None) if matches!(p.nodes.get(fallback), Node::Panic {}) => {
+                // What it catches: the binding, where there's one.
+                let var = match local {
+                    Some(local) => self.name(local),
+                    None if matches!(p.nodes.get(fallback), Node::Panic {}) => {
                         self.fresh("failure")
                     }
-                    (None, None) => self.fresh("ignored"),
+                    None => self.fresh("ignored"),
                 };
                 let caught = Expr::name(var.clone());
                 let mut handler = Vec::new();
-                // Of all it catches, only errors, throwing the rest
-                // again, then the binding as the error it is.
-                if let Some(only) = only {
-                    let test = Expr::InstanceOf(Box::new(caught.clone()), only);
-                    handler.push(Stmt::If {
-                        cond: Expr::unary(Unary::Not, test),
-                        then: vec![Stmt::Throw(caught.clone())],
-                        els: Vec::new(),
-                    });
-                    if let Some(local) = local {
-                        let ty = self.ty(p.decls.get(local).ty)?;
-                        handler.push(Stmt::Local {
-                            ty: ty.clone(),
-                            name: self.name(local),
-                            value: Some(Expr::Cast(ty, Box::new(caught.clone()))),
-                        });
-                    }
-                }
                 // `orelse panic()` panics with the error as its cause.
                 match p.nodes.get(fallback) {
                     Node::Panic {} => handler.push(Stmt::Throw(Expr::New(
@@ -1877,7 +1837,7 @@ impl<'a> Translator<'a> {
             Node::Throw { value, cause, .. } => {
                 let thrown = self.thrown(value, cause)?;
                 self.import("temper.core.Core");
-                Expr::name("Core").method("throwFailure", vec![thrown])
+                Expr::name("Core").method("throwError", vec![thrown])
             }
             Node::OrElse { .. } | Node::Catch { .. } => {
                 let name = self.temp_for(id)?;

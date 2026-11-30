@@ -1,4 +1,4 @@
-import { endTest, failureBase } from "@temperlang/core";
+import { endTest, namedErrors } from "@temperlang/core";
 import { it } from "node:test";
 import { Test } from "@temperlang/std/testing";
 
@@ -31,7 +31,7 @@ function find(key) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Oops extends Problem {
   /** @returns {string} */

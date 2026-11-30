@@ -17,8 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
@@ -257,14 +257,14 @@ public final class Core {
     }
 
     /**
-     * Throws a declared failure, as an expression: Temper's {@code throw}
-     * where Java needs a value.
+     * Throws an error, as an expression: Temper's {@code throw} where Java
+     * needs a value.
      * @param <T> an arbitrary type; allows this expression to effectively return bottom
-     * @param failure the failure, which has its stack trace from where it was made
+     * @param error the error, which has its stack trace from where it was made
      * @return never
      */
-    public static <T> T throwFailure(RuntimeException failure) {
-        throw failure;
+    public static <T> T throwError(RuntimeException error) {
+        throw error;
     }
 
     /**
@@ -289,15 +289,15 @@ public final class Core {
     }
 
     /**
-     * A declared failure's cause, as Temper's {@code Error.cause} gives it:
-     * the failure that was being handled where it was thrown, or null,
-     * also where that was something else, as a host's exception.
-     * @param failure the failure
-     * @return its cause, if a declared failure, else null
+     * An error's cause, as Temper's {@code Error.cause} gives it: its
+     * {@link Throwable#getCause()}, a host exception's too, where that's
+     * a {@link RuntimeException}, any error, else null.
+     * @param error the error
+     * @return its cause, if an error, else null
      */
-    public static @Nullable Failure failureCause(Failure failure) {
-        Throwable cause = failure.getCause();
-        return cause instanceof Failure ? (Failure) cause : null;
+    public static @Nullable RuntimeException errorCause(RuntimeException error) {
+        Throwable cause = error.getCause();
+        return cause instanceof RuntimeException ? (RuntimeException) cause : null;
     }
 
     /** Convenience for throwing assertion errors as an expression.  */
@@ -343,12 +343,11 @@ public final class Core {
 
     /**
      * Runs {@code block}, giving whether it panicked, for std's
-     * {@code Test.assertPanics}: whether it threw anything but a declared
-     * failure, a test framework's failure (JUnit's, from {@code org.opentest4j}),
-     * or a {@link VirtualMachineError}, as on every backend. Temper's own
-     * panics are {@link AssertionError}s, and a host's exception is a
-     * panic too; a declared failure (a {@link Failure}) is a failure, not
-     * a panic. What isn't passes through.
+     * {@code Test.assertPanics}: whether it threw anything but a test
+     * framework's failure (JUnit's, from {@code org.opentest4j}) or a
+     * {@link VirtualMachineError}, which pass through. The block can't
+     * throw an error, so that's a Temper panic, an {@link AssertionError},
+     * or a host's exception, which counts as one.
      */
     public static boolean blockPanics(Runnable block) {
         try {
@@ -356,7 +355,7 @@ public final class Core {
         } catch (VirtualMachineError e) {
             throw e;
         } catch (Throwable e) {
-            if (e instanceof Failure || isTestFailure(e)) {
+            if (isTestFailure(e)) {
                 throw e;
             }
             return true;
@@ -1912,7 +1911,9 @@ public final class Core {
      * The promise's result, waiting for it if need be.  Waiting inside a
      * turn, for a promise not yet settled, throws instead of deadlocking,
      * since what would settle it may need the turn.  Each wait for a
-     * broken promise throws a new {@link BrokenPromise}.
+     * broken promise throws a new {@link BrokenPromise}, its stack trace
+     * its own, caused by what broke it: {@code breakPromise}'s own, or a
+     * host's exception, as I/O's; a panic (an {@link Error}) passes.
      */
     public static <T> T getPromiseResult(Future<T> future) {
         if (!future.isDone() && TURN.isHeldByCurrentThread()) {
@@ -1924,8 +1925,6 @@ public final class Core {
         try {
             return future.get();
         } catch (ExecutionException e) {
-            // Whatever broke it, which a host's exception stays the cause
-            // of, but a panic (an Error), which passes.
             Throwable cause = e.getCause();
             if (cause instanceof Error) {
                 throw (Error) cause;
@@ -1940,9 +1939,7 @@ public final class Core {
 
     private static BrokenPromise brokenPromise(Throwable cause) {
         BrokenPromise broken = new BrokenPromise();
-        if (!(cause instanceof Failure)) {
-            broken.initCause(cause);
-        }
+        broken.initCause(cause);
         return broken;
     }
 

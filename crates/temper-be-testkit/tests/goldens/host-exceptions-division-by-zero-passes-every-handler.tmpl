@@ -1,21 +1,24 @@
 tmpl 1 model 1 library `host-exceptions-division-by-zero-passes-every-handler` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {
-    connected get message#17(): String;
-    connected get cause#20(): Error#4?;
+  interface Error#4 {}
+  class Promise#9<R#10> {}
+  class PromiseBuilder#16<R#17> {
+    connected constructor constructor#19(): PromiseBuilder#16<R#17>;
+    connected method breakPromise#20(): Void;
+    connected get promise#21(): Promise#9<R#17>;
   }
-  interface Console#23 {
-    connected method log#24(message: String): Void;
+  interface Console#22 {
+    connected method log#23(message: String): Void;
   }
-  class Int32#28 {
-    connected method toString#29(radix?: Int32): String;
+  class Int32#26 {
+    connected method toString#27(radix?: Int32): String;
   }
-  connected fn getConsole#30(name?: String): Console#23;
+  connected fn getConsole#28(name?: String): Console#22;
 }
 
 module `host-exceptions-division-by-zero-passes-every-handler`#0 {
-  let ~console#25: Console#23;
+  let ~console#24: Console#22;
 
   export interface OopsError#1 extends Error#4 {}
 
@@ -37,26 +40,25 @@ module `host-exceptions-division-by-zero-passes-every-handler`#0 {
     return (orelse(f#15()^, %Int32.neg(1))): Int32;
   }
 
-  fn said#8(e#16: Error#4): String {
-    return %String.cat(%String.cat(e#16.message#17(), ", caused by "), (value { let subject#18: String? = (value { let subject#19: Error#4? = e#16.cause#20(); (if (isNull(subject#19)) (null): String? else (asNullable(((nonNull(subject#19)): Error#4).message#17())): String?): String? }): String?; (if (isNull(subject#18)) "nothing" else (nonNull(subject#18)): String): String }): String);
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#18: PromiseBuilder#16<Int32> = new constructor#19<Int32>();
+    broken#18.breakPromise#20();
+    return broken#18.promise#21();
   }
 
-  export fn attempt#9<E#10 extends Error#4>(f#21: fn (): Int32 throws E#10): Int32 {
-    return (catch(f#21()^, e#22: E#10, (value { ~console#25.log#24(%String.cat("caught ", said#8((upcast(e#22)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
-  }
-
-  fn divided#11(n#26: Int32): Int32 {
-    return %Int32.div(10, n#26);
+  fn divided#11(n#25: Int32): Int32 throws Oops#2 {
+    if (%Int32.lt(n#25, 0)) {
+      (throw(new constructor#5())^): Void;
+    }
+    return %Int32.div(10, n#25);
   }
 
   let d#12: Int32;
 
   init {
-    init ~console#25 = getConsole#30(omitted);
-    ~console#25.log#24("before");
-    init d#12 = attempt#9<Never<Error#4>>((fn ~fn#27(): Int32 {
-      return divided#11(0);
-    }): fn (): Int32);
-    ~console#25.log#24(%String.cat("after ", d#12.toString#29(omitted)));
+    init ~console#24 = getConsole#28(omitted);
+    ~console#24.log#23("before");
+    init d#12 = (orelse(divided#11(0)^, %Int32.neg(1))): Int32;
+    ~console#24.log#23(%String.cat("after ", d#12.toString#27(omitted)));
   }
 }

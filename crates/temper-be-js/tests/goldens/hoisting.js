@@ -1,4 +1,4 @@
-import { eqFloat64, failureBase } from "@temperlang/core";
+import { eqFloat64, namedErrors } from "@temperlang/core";
 
 /**
  * @param {number} n
@@ -42,7 +42,7 @@ function sameFloat(a, b) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class TooBig extends Problem {
   /** @returns {string} */

@@ -78,62 +78,6 @@ public static class ErrorParamsGlobal
         return f(n);
     }
 
-    internal static int Failures<T, R>(IReadOnlyList<T> xs, Func<T, R> f)
-    {
-        int failed = 0;
-        {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
-            {
-                T x = Listed.Get(xs, i);
-                i = i + 1;
-                try
-                {
-                    f(x);
-                }
-                catch (Exception failure1) when (failure1 is IFailure)
-                {
-                    failed = failed + 1;
-                }
-            }
-        }
-        return failed;
-    }
-
-    internal static int SumAll<T>(IReadOnlyList<T> xs, Func<T, int> f)
-    {
-        int total = 0;
-        IFailure? first = null;
-        {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
-            {
-                T x = Listed.Get(xs, i);
-                i = i + 1;
-                try
-                {
-                    total = total + f(x);
-                }
-                catch (Exception caught1) when (caught1 is IFailure)
-                {
-                    IFailure e = (IFailure)caught1;
-                    if (first == null)
-                    {
-                        first = e;
-                    }
-                }
-            }
-        }
-        IFailure? failed = first;
-        if (failed != null)
-        {
-            throw (Exception)failed;
-        }
-        return total;
-    }
-
     internal static int Both(Func<string, int> a, Func<string, int> b, string key)
     {
         return a(key) + b(key);
@@ -258,29 +202,6 @@ public static class ErrorParamsGlobal
             six = -1;
         }
         console.Log(six.ToString(CultureInfo.InvariantCulture));
-        int some = Failures(Listed.CreateReadOnlyList<string>("one", "six", "two", "ten"), (Func<string, int>)Find);
-        int none = Failures(Listed.CreateReadOnlyList<int>(1, 2), (int n) => n);
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{some} {none}"));
-        int summed;
-        try
-        {
-            summed = SumAll(Listed.CreateReadOnlyList<string>("one", "two"), (Func<string, int>)Find);
-        }
-        catch (Missing)
-        {
-            summed = -1;
-        }
-        int unsummed;
-        try
-        {
-            unsummed = SumAll(Listed.CreateReadOnlyList<string>("six", "one", "ten"), (Func<string, int>)Find);
-        }
-        catch (Missing e)
-        {
-            console.Log("first missing " + e.Key);
-            unsummed = -1;
-        }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{summed} {unsummed} {SumAll(Listed.CreateReadOnlyList<int>(1, 2), safe)}"));
         int twelve;
         try
         {
@@ -295,9 +216,9 @@ public static class ErrorParamsGlobal
         {
             lost = Both((Func<string, int>)Find, (Func<string, int>)Find, "six");
         }
-        catch (Missing e2)
+        catch (Missing e)
         {
-            console.Log("lost " + e2.Key);
+            console.Log("lost " + e.Key);
             lost = -1;
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{twelve} {lost}"));
@@ -317,9 +238,9 @@ public static class ErrorParamsGlobal
         {
             t2 = Parts(Listed.CreateReadOnlyList<string>("one", "six"));
         }
-        catch (Missing e3)
+        catch (Missing e2)
         {
-            t2 = "missing " + e3.Key;
+            t2 = "missing " + e2.Key;
         }
         console.Log(t2);
         console.Log(Listed.Join(Listed.Sorted(Listed.CreateReadOnlyList<int>(3, 1, 2), (int a, int b) => a - b), ",", (int n) => n.ToString(CultureInfo.InvariantCulture)));
@@ -330,9 +251,9 @@ public static class ErrorParamsGlobal
         {
             failed = MapTwice(Listed.CreateReadOnlyList<int>(1, 2), (Func<int, int>)UpToTwo);
         }
-        catch (Missing e4)
+        catch (Missing e3)
         {
-            console.Log("missing " + e4.Key);
+            console.Log("missing " + e3.Key);
             failed = Listed.CreateReadOnlyList<int>();
         }
         console.Log(Listed.Join(bumped, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + Listed.Join(twice, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + failed.Count.ToString(CultureInfo.InvariantCulture));
@@ -350,9 +271,9 @@ public static class ErrorParamsGlobal
         {
             noneKeyed = Keyed("one+six+ten");
         }
-        catch (Missing e5)
+        catch (Missing e4)
         {
-            noneKeyed = "missing " + e5.Key;
+            noneKeyed = "missing " + e4.Key;
         }
         string plain = ((IRegexNode)new CodePoints("o")).Compiled().Replace("two", (Match m) => "0");
         console.Log(allKeyed + " " + noneKeyed + " " + plain + " " + ((IRegexNode)new CodePoints("w")).Compiled().Replace("two", Bracketed));

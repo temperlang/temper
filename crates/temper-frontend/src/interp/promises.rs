@@ -23,8 +23,9 @@ enum State {
     /// Not resolved yet, with the `async` blocks paused awaiting it.
     Pending(Vec<Rc<Generator>>),
     Complete(Val),
-    /// Broken: `await` throws a `BrokenPromise`, which doesn't say why.
-    Broken,
+    /// Broken, by the `BrokenPromise` here: each `await` throws a new one,
+    /// its cause this one.
+    Broken(Val),
 }
 
 /// Work in the run queue.
@@ -59,12 +60,13 @@ impl Promise {
     }
 
     /// What `await` gives, once the promise is resolved: its value, or
-    /// for a broken one, a new `BrokenPromise` thrown.
-    pub(super) fn outcome(&self) -> Option<R> {
+    /// for a broken one, what broke it, which the `await` throws a new
+    /// `BrokenPromise` for, its cause.
+    pub(super) fn outcome(&self) -> Option<Result<Val, Val>> {
         match &*self.state.borrow() {
             State::Pending(_) => None,
             State::Complete(value) => Some(Ok(value.clone())),
-            State::Broken => Some(Err(CoreDeclaredError::thrown("BrokenPromise"))),
+            State::Broken(broken) => Some(Err(broken.clone())),
         }
     }
 }
@@ -114,7 +116,7 @@ impl Interp<'_> {
                 Task::Job(promise, job) => {
                     let resolution = match job() {
                         Ok(value) => State::Complete(value),
-                        Err(_) => State::Broken,
+                        Err(_) => State::Broken(CoreDeclaredError::value("BrokenPromise")),
                     };
                     self.resolve(&promise, resolution);
                     continue;
@@ -155,7 +157,7 @@ impl Interp<'_> {
     ) -> Option<R> {
         let resolution = match (name, args) {
             ("complete", [value]) => State::Complete(value.clone()),
-            ("breakPromise", []) => State::Broken,
+            ("breakPromise", []) => State::Broken(CoreDeclaredError::value("BrokenPromise")),
             _ => return None,
         };
         self.resolve(promise, resolution);

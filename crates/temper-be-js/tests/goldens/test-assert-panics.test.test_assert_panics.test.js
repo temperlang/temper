@@ -1,9 +1,9 @@
 import {
   divIntInt,
   endTest,
-  failureBase,
   listedGet,
   modInt64,
+  namedErrors,
   panic,
   requireInstanceOf,
   type,
@@ -15,13 +15,22 @@ import { Test } from "@temperlang/std/testing";
  * @param {readonly number[]} ls
  * @param {number} i
  * @returns {number}
- * @throws {Unlucky}
  */
 function at(ls, i) {
+  return listedGet(/** @type {number[]} */ (ls), i);
+}
+
+/**
+ * @param {readonly number[]} ls
+ * @param {number} i
+ * @returns {number}
+ * @throws {Unlucky}
+ */
+function lucky(ls, i) {
   if (i === 99) {
     throw new Unlucky();
   }
-  return listedGet(/** @type {number[]} */ (ls), i);
+  return at(ls, i);
 }
 
 /**
@@ -52,7 +61,7 @@ function squared(s) {
 
 class AtError extends Error {}
 
-failureBase(AtError);
+namedErrors(AtError);
 
 class Unlucky extends AtError {
   /** @returns {string} */
@@ -88,12 +97,10 @@ it("passes when the block panics", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       at(Object.freeze([1, 2]), 5);
     }
     test.assertPanics(fn);
-    /** @throws {Error} */
     function fn2() {
       panic();
     }
@@ -110,17 +117,14 @@ it("passes when division by zero or a cast panics", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       divide(1, 0);
     }
     test.assertPanics(fn);
-    /** @throws {Error} */
     function fn2() {
       remainder(1n, 0n);
     }
     test.assertPanics(fn2);
-    /** @throws {Error} */
     function fn3() {
       squared(new Circle());
     }
@@ -143,12 +147,11 @@ it("passes past an orelse", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       /** @type {number} */
       let n;
       try {
-        n = at(Object.freeze([1, 2]), 5);
+        n = lucky(Object.freeze([1, 2]), 5);
       } catch (e$) {
         if (!(e$ instanceof Unlucky)) throw e$;
         n = -1;
@@ -164,11 +167,31 @@ it("passes past an orelse", async function () {
   }
 });
 
+it("passes when the block panics for an error", async function () {
+  const test = new Test();
+  let failure;
+  try {
+    function fn() {
+      try {
+        lucky(Object.freeze([1, 2]), 99);
+      } catch (e$) {
+        if (!(e$ instanceof Unlucky)) throw e$;
+        panic("panic", e$);
+      }
+    }
+    test.assertPanics(fn);
+  } catch (e) {
+    failure = e;
+    throw e;
+  } finally {
+    await endTest(test, failure);
+  }
+});
+
 it("fails when the block returns", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       at(Object.freeze([1, 2]), 0);
     }
@@ -185,7 +208,6 @@ it("fails with its message", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       at(Object.freeze([1, 2]), 1);
     }
@@ -198,45 +220,10 @@ it("fails with its message", async function () {
   }
 });
 
-it("fails when the block throws", async function () {
-  const test = new Test();
-  let failure;
-  try {
-    /** @throws {Error} */
-    function fn() {
-      at(Object.freeze([1, 2]), 99);
-    }
-    test.assertPanics(fn);
-  } catch (e) {
-    failure = e;
-    throw e;
-  } finally {
-    await endTest(test, failure);
-  }
-});
-
-it("fails with its message when the block throws", async function () {
-  const test = new Test();
-  let failure;
-  try {
-    /** @throws {Error} */
-    function fn() {
-      at(Object.freeze([1, 2]), 99);
-    }
-    test.assertPanics(fn, "reading index 99 panics");
-  } catch (e) {
-    failure = e;
-    throw e;
-  } finally {
-    await endTest(test, failure);
-  }
-});
-
 it("goes on after failing", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       at(Object.freeze([1, 2]), 0);
     }
@@ -254,14 +241,11 @@ it("nests", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
-      /** @throws {Error} */
       function fn2() {
         panic();
       }
       test.assertPanics(fn2);
-      /** @throws {Error} */
       function fn3() {
         at(Object.freeze([1, 2]), 0);
       }
@@ -282,7 +266,6 @@ it("keeps what the block changed", async function () {
   let failure;
   try {
     let n = 0;
-    /** @throws {Error} */
     function fn() {
       n = (n + 1) | 0;
       panic();
@@ -301,7 +284,6 @@ it("fails on a panic after the block", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       panic();
     }
@@ -319,7 +301,6 @@ it("ends on a fail in the block", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @throws {Error} */
     function fn() {
       test.fail("failed inside");
     }
@@ -337,7 +318,7 @@ it("fails when its body throws", async function () {
   const test = new Test();
   let failure;
   try {
-    at(Object.freeze([1, 2]), 99);
+    lucky(Object.freeze([1, 2]), 99);
   } catch (e) {
     failure = e;
     throw e;
@@ -351,9 +332,9 @@ it("passes after", async function () {
   let failure;
   try {
     {
-      const actual = at(Object.freeze([1, 2]), 0);
+      const actual = lucky(Object.freeze([1, 2]), 0);
       const expected = 1;
-      test.assert(actual === expected, () => `expected at([1, 2], 0) == (${expected}) not (${actual})`);
+      test.assert(actual === expected, () => `expected lucky([1, 2], 0) == (${expected}) not (${actual})`);
     }
   } catch (e) {
     failure = e;

@@ -1,6 +1,6 @@
-from count_errors import parse_count as _parse_count
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
+from count_errors import CountError as _CountError, parse_count as _parse_count
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     int_div as _int_div,
@@ -21,8 +21,16 @@ class _connected:
         raise NotFound(key)  # noqa: F821
 
 
-class HostDeclaredErrorsError(_Failure):
+class HostDeclaredErrorsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class NotFound(HostDeclaredErrorsError):
@@ -54,6 +62,6 @@ try:
     if _int_add(_n, _m) > 2:
         raise BaseException('panic')
     _p = _int_div(10, _int_sub(_n, _m))
-except _Failure:
+except (_CountError, HostDeclaredErrorsError):
     _p = -1
 _console.log(f'after {_p}')

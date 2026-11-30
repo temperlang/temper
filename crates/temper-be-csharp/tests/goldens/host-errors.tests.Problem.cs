@@ -1,9 +1,8 @@
 using System;
-using TemperLang.Core;
 
 namespace HostErrors;
 
-internal abstract class Problem : Exception, IFailure
+internal abstract class Problem : Exception
 {
     private protected Problem(Exception? cause)
         : base(null, cause)

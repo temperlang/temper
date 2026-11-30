@@ -9,10 +9,12 @@ local function type_(next_, math_)
   return temper.int32_mul(next_, math_)
 end
 
----@class globals.Problem: temper.Failure
+---@class globals.Problem
+---@field message string
+---@field cause any
 
 ---@class globals.Problem.type: temper.Type
-local Problem = temper.type("globals.Problem", temper.Failure)
+local Problem = temper.error_type("globals.Problem")
 
 ---@class globals.Odd: globals.Problem
 ---@field message string

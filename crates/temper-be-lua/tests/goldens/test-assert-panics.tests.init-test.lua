@@ -5,10 +5,12 @@ local tested = require("test-assert-panics")["$test"]
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
----@class test-assert-panics.AtError: temper.Failure
+---@class test-assert-panics.AtError
+---@field message string
+---@field cause any
 
 ---@class test-assert-panics.AtError.type: temper.Type
-local AtError = temper.type("test-assert-panics.AtError", temper.Failure)
+local AtError = temper.error_type("test-assert-panics.AtError")
 
 ---@class test-assert-panics.Unlucky: test-assert-panics.AtError
 ---@field message string
@@ -31,10 +33,17 @@ end
 ---@param i integer
 ---@return integer
 local function at(ls, i)
+  return temper.list_get(ls, i)
+end
+
+---@param ls integer[]
+---@param i integer
+---@return integer
+local function lucky(ls, i)
   if i == 99 then
     error(Unlucky())
   end
-  return temper.list_get(ls, i)
+  return at(ls, i)
 end
 
 ---@class test-assert-panics.Shape
@@ -121,11 +130,25 @@ function Test_.test_passes_past_an_orelse()
       ---@type integer
       local n
       if not temper.catch(function()
-        n = at({ 1, 2 }, 5)
+        n = lucky({ 1, 2 }, 5)
       end, Unlucky) then
         n = -1
       end
       temper.test_assert(test, n == -1, function() return "caught by an orelse" end)
+    end
+    temper.test_assertpanics(test, fn)
+  end)
+end
+
+function Test_.test_passes_when_the_block_panics_for_an_error()
+  temper.test("passes when the block panics for an error", function(test)
+    local function fn()
+      local t, t_1 = temper.catch(function()
+        lucky({ 1, 2 }, 99)
+      end, Unlucky)
+      if not t then
+        error("panic\ncaused by: " .. tostring(t_1))
+      end
     end
     temper.test_assertpanics(test, fn)
   end)
@@ -140,18 +163,6 @@ end
 function Test_.test_fails_with_its_message()
   temper.test("fails with its message", function(test)
     temper.test_assertpanics(test, function() at({ 1, 2 }, 1) end, "reading index 1 panics")
-  end)
-end
-
-function Test_.test_fails_when_the_block_throws()
-  temper.test("fails when the block throws", function(test)
-    temper.test_assertpanics(test, function() at({ 1, 2 }, 99) end)
-  end)
-end
-
-function Test_.test_fails_with_its_message_when_the_block_throws()
-  temper.test("fails with its message when the block throws", function(test)
-    temper.test_assertpanics(test, function() at({ 1, 2 }, 99) end, "reading index 99 panics")
   end)
 end
 
@@ -206,16 +217,16 @@ end
 
 function Test_.test_fails_when_its_body_throws()
   temper.test("fails when its body throws", function(test)
-    at({ 1, 2 }, 99)
+    lucky({ 1, 2 }, 99)
   end)
 end
 
 function Test_.test_passes_after()
   temper.test("passes after", function(test)
     do
-      local actual = at({ 1, 2 }, 0)
+      local actual = lucky({ 1, 2 }, 0)
       local expected = 1
-      temper.test_assert(test, actual == expected, function() return "expected at([1, 2], 0) == (" .. expected .. ") not (" .. actual .. ")" end)
+      temper.test_assert(test, actual == expected, function() return "expected lucky([1, 2], 0) == (" .. expected .. ") not (" .. actual .. ")" end)
     end
   end)
 end

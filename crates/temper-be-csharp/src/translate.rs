@@ -115,7 +115,6 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("Float64", "TemperLang.Core"),
     ("IDictionary", "System.Collections.Generic"),
     ("IEnumerable", "System.Collections.Generic"),
-    ("IFailure", "TemperLang.Core"),
     ("IGenerator", "TemperLang.Core"),
     ("IList", "System.Collections.Generic"),
     ("ILoggingConsole", "TemperLang.Core"),
@@ -2231,46 +2230,27 @@ impl<'a> Translator<'a> {
             // lines.
             Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. } => {
                 // What it catches ([`Self::handled`]).
-                let (class, marker) = self.handled(body)?;
+                let (class, filtered) = self.handled(body)?;
                 let local = match p.nodes.get(id) {
                     Node::Catch { local, .. } => Some(local),
                     _ => None,
                 };
                 let catch_decl = local;
-                // The binding, unless it's caught as an `Exception` and
-                // then set as the `IFailure` it is, first in the handler.
-                let bound = match (local, marker) {
-                    (Some(local), true) => Some((local, self.temporary("caught"))),
-                    _ => None,
-                };
-                let local = match (local, &bound) {
-                    (_, Some((_, caught))) => Some(caught.clone()),
-                    (local, None) => local.map(|l| self.name(l)),
-                };
+                let local = local.map(|l| self.name(l));
                 let mut tried = Vec::new();
                 self.mark(body, &mut tried);
                 self.sink(body, place, &mut tried)?;
                 let mut caught = Vec::new();
-                if let Some((local, from)) = bound {
-                    let ty = self.ty(p.decls.get(local).ty)?;
-                    let value = Expr::Cast(ty.clone(), Box::new(Expr::name(from)));
-                    caught.push(Stmt::Local {
-                        ty,
-                        name: self.name(local),
-                        value: Some(value),
-                    });
-                }
                 self.mark(fallback, &mut caught);
                 self.sink(fallback, place, &mut caught)?;
                 if yields(&tried) || yields(&caught) {
-                    if marker {
-                        return not_yet("a handler of any error that awaits");
+                    if filtered.is_some() {
+                        return not_yet("a handler of several error types that awaits");
                     }
                     let bound = match (catch_decl, local) {
                         (Some(decl), Some(name)) => Some((self.ty(p.decls.get(decl).ty)?, name)),
                         _ => None,
                     };
-                    let class = Expr::name(class);
                     out.push(self.try_around_yields(class, bound, tried, caught)?);
                     return Ok(());
                 }
@@ -2287,14 +2267,20 @@ impl<'a> Translator<'a> {
                     caught.retain(|s| matches!(s, Stmt::Line(_)));
                     caught.push(Stmt::Throw(panic));
                 }
-                // Core's `Error`: `catch (Exception e) when (e is
-                // IFailure)`, which leaves the rest unhandled.
-                let (class, filter) = match marker {
-                    false => (Expr::name(class), None),
-                    true => {
+                // Several types: `catch (Exception e) when (e is A || e
+                // is B)`, or `when (Core.IsError(e))`, which leaves the
+                // rest unhandled.
+                let filter = match filtered {
+                    None => None,
+                    Some(types) => {
                         let failure = var.get_or_insert_with(|| self.temporary("failure")).clone();
-                        let filter = Expr::Is(Box::new(Expr::name(failure)), class);
-                        (self.class("Exception"), Some(filter))
+                        let e = || Box::new(Expr::name(failure.clone()));
+                        let filter = (types.into_iter())
+                            .map(|t| Expr::Is(e(), t))
+                            .reduce(|a, b| Expr::bin(Bin::Or, a, b));
+                        Some(filter.unwrap_or_else(|| {
+                            (self.class("Core")).method("IsError", vec![Expr::Name(failure)])
+                        }))
                     }
                 };
                 out.push(Stmt::TryCatch {
@@ -3348,11 +3334,11 @@ impl<'a> Translator<'a> {
             Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => {
                 return not_yet("an orelse or a block's value that can't run first");
             }
-            // A `throw` where C# needs a value: `Core.ThrowFailure<T>(x)`.
+            // A `throw` where C# needs a value: `Core.ThrowError<T>(x)`.
             Node::Throw { value, cause, .. } => {
                 let thrown = self.thrown(value, cause)?;
                 let ty = self.ty(p.nodes.ty(id))?;
-                (self.class("Core")).method(format!("ThrowFailure<{ty}>"), vec![thrown])
+                (self.class("Core")).method(format!("ThrowError<{ty}>"), vec![thrown])
             }
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?

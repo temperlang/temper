@@ -1,10 +1,10 @@
 package host_declared_errors_several_libraries;
 
 import count_errors.CountErrorsGlobal;
+import count_errors.CountException;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 import temper.core.Nullable;
 
 public final class HostDeclaredErrorsSeveralLibrariesGlobal {
@@ -19,11 +19,7 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
     static int total(String key, String count) {
         try {
             return hostLookup(key) + CountErrorsGlobal.parseCount(count);
-        } catch (RuntimeException caught) {
-            if (!(caught instanceof Failure)) {
-                throw caught;
-            }
-            Failure e = (Failure) caught;
+        } catch (HostDeclaredErrorsException | CountException e) {
             console.log("caught " + e.getMessage());
             return e instanceof NotFound ? -1 : -2;
         }
@@ -32,12 +28,8 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
     static int reading(String key, String count) throws Unreadable {
         try {
             return hostLookup(key) + CountErrorsGlobal.parseCount(count);
-        } catch (RuntimeException caught) {
-            if (!(caught instanceof Failure)) {
-                throw caught;
-            }
-            Failure failure = (Failure) caught;
-            throw Core.withCause(new Unreadable(key), (RuntimeException) failure);
+        } catch (HostDeclaredErrorsException | CountException failure) {
+            throw Core.withCause(new Unreadable(key), failure);
         }
     }
 
@@ -52,10 +44,7 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
     static int ratio(String key, String count) {
         try {
             return Core.div(hostLookup(key), nonzero(CountErrorsGlobal.parseCount(count)));
-        } catch (RuntimeException caught) {
-            if (!(caught instanceof Failure)) {
-                throw caught;
-            }
+        } catch (HostDeclaredErrorsException | Problem | CountException ignored) {
             return -9;
         }
     }
@@ -69,7 +58,7 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
             r = reading("a", "x");
         } catch (Unreadable e) {
             String t = e.getMessage() + ", caused by ";
-            @Nullable Failure subject2 = Core.failureCause(e);
+            @Nullable RuntimeException subject2 = Core.errorCause(e);
             @Nullable String subject = subject2 == null ? null : subject2.getMessage();
             console.log(t + (subject == null ? "nothing" : subject));
             r = 0;

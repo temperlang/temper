@@ -7,10 +7,12 @@ local CodePart = require("std/regex").CodePart
 local CodeRange = require("std/regex").CodeRange
 local CodePoints = require("std/regex").CodePoints
 
----@class error-params.ErrorParamsError: temper.Failure
+---@class error-params.ErrorParamsError
+---@field message string
+---@field cause any
 
 ---@class error-params.ErrorParamsError.type: temper.Type
-local ErrorParamsError = temper.type("error-params.ErrorParamsError", temper.Failure)
+local ErrorParamsError = temper.error_type("error-params.ErrorParamsError")
 
 ---@class error-params.Missing: error-params.ErrorParamsError
 ---@field key string
@@ -104,60 +106,6 @@ end
 ---@return integer
 local function applied(f, n)
   return f(n)
-end
-
----@generic T
----@generic R
----@param xs T[]
----@param f fun(arg0: T): R
----@return integer
-local function failures(xs, f)
-  local failed = 0
-  do
-    local length = temper.list_length(xs)
-    local i = 0
-    while i < length do
-      local x = temper.list_get(xs, i)
-      i = temper.int32_add(i, 1)
-      if not temper.catch(function()
-        f(x)
-      end, temper.Failure) then
-        failed = temper.int32_add(failed, 1)
-      end
-    end
-  end
-  return failed
-end
-
----@generic T
----@param xs T[]
----@param f fun(arg0: T): integer
----@return integer
-local function sumAll(xs, f)
-  local total = 0
-  ---@type temper.Failure|temper.Null
-  local first = temper.null
-  do
-    local length = temper.list_length(xs)
-    local i = 0
-    while i < length do
-      local x = temper.list_get(xs, i)
-      i = temper.int32_add(i, 1)
-      local t, e = temper.catch(function()
-        total = temper.int32_add(total, f(x))
-      end, temper.Failure)
-      if not t then
-        if temper.is_null(first) then
-          first = e
-        end
-      end
-    end
-  end
-  local failed = first
-  if not temper.is_null(failed) then
-    error(failed --[[@as temper.Failure]])
-  end
-  return total
 end
 
 ---@param a fun(arg0: string): integer
@@ -284,26 +232,6 @@ end, Missing) then
   six = -1
 end
 print(tostring(six))
-local some = failures({ "one", "six", "two", "ten" }, find)
-local none = failures({ 1, 2 }, function(n) return n end)
-print(some .. " " .. none)
----@type integer
-local summed
-if not temper.catch(function()
-  summed = sumAll({ "one", "two" }, find)
-end, Missing) then
-  summed = -1
-end
----@type integer
-local unsummed
-local t, e = temper.catch(function()
-  unsummed = sumAll({ "six", "one", "ten" }, find)
-end, Missing)
-if not t then
-  print("first missing " .. e.key)
-  unsummed = -1
-end
-print(summed .. " " .. unsummed .. " " .. sumAll({ 1, 2 }, safe))
 ---@type integer
 local twelve
 if not temper.catch(function()
@@ -313,42 +241,42 @@ end, Missing) then
 end
 ---@type integer
 local lost
-local t_1, e2 = temper.catch(function()
+local t, e = temper.catch(function()
   lost = both(find, find, "six")
 end, Missing)
-if not t_1 then
-  print("lost " .. e2.key)
+if not t then
+  print("lost " .. e.key)
   lost = -1
 end
 print(twelve .. " " .. lost)
 print(either("one") .. " " .. either("ten"))
 ---@type string
-local t_2
+local t_1
 if not temper.catch(function()
-  t_2 = parts({ "one", "two" })
+  t_1 = parts({ "one", "two" })
 end, Missing) then
-  t_2 = "?"
+  t_1 = "?"
+end
+print(t_1)
+---@type string
+local t_2
+local t_3, e2 = temper.catch(function()
+  t_2 = parts({ "one", "six" })
+end, Missing)
+if not t_3 then
+  t_2 = "missing " .. e2.key
 end
 print(t_2)
----@type string
-local t_3
-local t_4, e3 = temper.catch(function()
-  t_3 = parts({ "one", "six" })
-end, Missing)
-if not t_4 then
-  t_3 = "missing " .. e3.key
-end
-print(t_3)
 print(temper.listed_join(temper.listed_sorted({ 3, 1, 2 }, function(a, b) return temper.int32_sub(a, b) end), ",", function(n) return tostring(n) end))
 local bumped = temper.listed_map({ 1, 2 }, safe)
 local twice = mapTwice({ 1, 2 }, safe)
 ---@type integer[]
 local failed
-local t_5, e4 = temper.catch(function()
+local t_4, e3 = temper.catch(function()
   failed = mapTwice({ 1, 2 }, upToTwo)
 end, Missing)
-if not t_5 then
-  print("missing " .. e4.key)
+if not t_4 then
+  print("missing " .. e3.key)
   failed = {}
 end
 print(temper.listed_join(bumped, ",", function(n) return tostring(n) end) .. " " .. temper.listed_join(twice, ",", function(n) return tostring(n) end) .. " " .. temper.list_length(failed))
@@ -361,11 +289,11 @@ end, Missing) then
 end
 ---@type string
 local noneKeyed
-local t_6, e5 = temper.catch(function()
+local t_5, e4 = temper.catch(function()
   noneKeyed = keyed("one+six+ten")
 end, Missing)
-if not t_6 then
-  noneKeyed = "missing " .. e5.key
+if not t_5 then
+  noneKeyed = "missing " .. e4.key
 end
 local plain = CodePoints("o"):compiled():replace("two", function(m) return "0" end)
 print(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))

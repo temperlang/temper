@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class errors.Problem: temper.Failure
+---@class errors.Problem
+---@field message string
+---@field cause any
 
 ---@class errors.Problem.type: temper.Type
-local Problem = temper.type("errors.Problem", temper.Failure)
+local Problem = temper.error_type("errors.Problem")
 
 ---@class errors.Missing: errors.Problem
 ---@field message string

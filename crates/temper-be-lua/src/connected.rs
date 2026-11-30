@@ -80,16 +80,15 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Deque.removeFirst()",
         Connection::Helper("deque_removefirst"),
     ),
-    // A declared error's cause, the runtime's `failure_cause`, where
-    // it's a declared error; its message, the `message` every error
-    // class has, as a getter.
+    // Any error's, a host's too, which may be a string: its cause and
+    // its message, the runtime's `error_cause` and `error_message`.
     (
         "core.type Error.get cause()",
-        Connection::Helper("failure_cause"),
+        Connection::Helper("error_cause"),
     ),
     (
         "core.type Error.get message()",
-        Connection::Translate(error_message),
+        Connection::Helper("error_message"),
     ),
     ("core.type Float64.abs()", Connection::Math("abs")),
     ("core.type Float64.acos()", Connection::Math("acos")),
@@ -601,16 +600,6 @@ fn int_to_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet
 fn boolean_to_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (b, _) = receiver_and_radix(t, args)?;
     Ok(Expr::name("tostring").call(vec![t.expr(b)?]))
-}
-
-/// `Error.message`: the error's `message`, its class's getter.
-fn error_message(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let [failure] = args else {
-        return Err(NotYet {
-            what: "`Error.message` without its receiver".into(),
-        });
-    };
-    Ok(t.expr(*failure)?.member("message"))
 }
 
 /// `s == ""`, where Kotlin's is `#s == 0`.

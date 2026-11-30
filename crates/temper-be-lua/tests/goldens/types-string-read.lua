@@ -145,7 +145,7 @@ local t_4, e = temper.catch(function()
   t_3 = fromCodesNoInline({ 65, -1, 56320 })
 end, temper.InvalidCodePoint)
 if not t_4 then
-  t_3 = e.message
+  t_3 = temper.error_message(e)
 end
 print(t_3)
 ---@type string
@@ -154,7 +154,7 @@ local t_6, e2 = temper.catch(function()
   t_5 = temper.string_fromcodepoint(57343)
 end, temper.InvalidCodePoint)
 if not t_6 then
-  t_5 = e2.message
+  t_5 = temper.error_message(e2)
 end
 print(t_5)
 ---@type string
@@ -163,7 +163,7 @@ local t_8, e3 = temper.catch(function()
   t_7 = tostring(temper.string_toint32("x"))
 end, temper.ParseError)
 if not t_8 then
-  t_7 = e3.message
+  t_7 = temper.error_message(e3)
 end
 print(t_7)
 ---@type string
@@ -172,7 +172,7 @@ local t_10, e4 = temper.catch(function()
   t_9 = tostring(temper.float64_toint32(1e300))
 end, temper.ParseError)
 if not t_10 then
-  t_9 = e4.message
+  t_9 = temper.error_message(e4)
 end
 print(t_9)
 ---@type integer
@@ -202,7 +202,7 @@ local t_13, e5 = temper.catch(function()
   t_12 = temper.int64_tostring(temper.string_toint64("10", 0))
 end, temper.ParseError)
 if not t_13 then
-  t_12 = e5.message
+  t_12 = temper.error_message(e5)
 end
 print(t_12)
 ---@type integer

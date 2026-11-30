@@ -1755,17 +1755,20 @@ What [`await`](builtins.md#awaitpromise) throws for a promise that's
 broken, by `PromiseBuilder.breakPromise()` or by the host, as for a
 network request that gets no response. A broken network connection is
 something a program can recover from, so it's declared, not a panic. It
-has no fields, as a broken promise doesn't say why; its message is
-`broken promise`. Each `await` of a broken promise throws one, so async
-code handles it, with `orelse` or `catch`, where it awaits.
+has no fields; its message is `broken promise`. Each `await` of a
+broken promise throws a new one, with its own trace, whose
+[`cause`](#errorcause) is what broke the promise: the one
+`breakPromise()` made, or the host's own error. So async code handles
+it, with `orelse` or `catch`, where it awaits.
 
 ## *class BrokenGenerator*
 
 `class BrokenGenerator extends CoreError`
 
 What [`Generator.next`](#generatornext) throws when the generator's body
-throws: its `cause` is the error the body threw, and the generator is
-done. It has no other fields; its message is `broken generator`. A body
+throws one of the errors it declares: its `cause` is the error the body
+threw, and the generator is done. A host's exception or a panic passes
+as it is. It has no other fields; its message is `broken generator`. A body
 passing on an inner generator's error declares `throws BrokenGenerator`,
 as any other error.
 
@@ -2290,6 +2293,28 @@ library should declare its own roots, and throw its own types for its
 own conditions, not core's ([*CoreError*](#interface-coreerror)'s are
 for core's operations, and how a backend maps them to the host's types
 is its own).
+
+A handler checks the types it declares: one of `NotFound` catches
+`NotFound`s, and one of several libraries' errors each library's root.
+A host's own exception, which no Temper type declares, passes them, as
+a panic does, and so does a generator's `next()`, which wraps only what
+its body declares in a [*BrokenGenerator*](#class-brokengenerator).
+Handlers act only on types known where they're written: one of
+an error parameter in generic code, as `f() catch (e) { … }` in
+`retry<E>(f: fn (): Int throws E)`, is an error for now ("Can't handle
+generic error type E yet"), as hosts that erase `E` can't check it;
+generic code declares `throws E` and lets it pass. On each host, *Error* is its common error type, which each library's roots
+extend, with no marker of Temper's:
+
+| Host | *Error* | Panics |
+|---|---|---|
+| C# | `Exception` | `TemperLang.Core.Panic` |
+| C++ | `temper::core::Failure`, a `std::exception`, a value | a `TemperPanic` in tests, else the process ends |
+| Java | `RuntimeException` | `AssertionError` |
+| JavaScript | `Error` | a plain `Error` |
+| Lua | any error value | a string |
+| Python | `Exception` | `BaseException` |
+| Rust | `temper_core::Error`, a value | a Rust panic |
 
 *Error* `extends` [*AnyValue*](#interface-anyvalue)
 

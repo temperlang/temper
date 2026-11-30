@@ -4,7 +4,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Failure as _Failure,
     Pair as _Pair,
     block_panics as _block_panics,
     int_add as _int_add,
@@ -56,19 +55,12 @@ class Test:
     def assert_panics(self, block: _Callable[[], None], message: str | None = None, /) -> None:
         if message is None:
             message = 'expected a panic'
-        threw = False
-        def fn() -> None:
-            nonlocal threw
-            try:
-                block()
-            except _Failure:
-                threw = True
-        panicked = _block_panics(fn)
+        panicked = _block_panics(block)
         if self._failed_on_assert:
             raise AssertionError(str(self.messages_combined()))
         if not panicked:
             self._passing = False
-            self._messages.append(f'{message}, but it threw' if threw else message)
+            self._messages.append(message)
 
     def soft_fail_to_hard(self, /) -> None:
         if self.has_unhandled_fail:
@@ -110,8 +102,10 @@ def process_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]
         try:
             fun(test)
             thrown = None
-        except _Failure as e:
-            thrown = e.message
+        except AssertionError:
+            raise
+        except Exception as e:
+            thrown = str(e)
         _finish_async_work()
         messages = test.messages()
         t_1: _Sequence[str]
@@ -206,6 +200,8 @@ def run_test(test_fun: _Callable[[Test], None], /) -> None:
     test = Test()
     try:
         test_fun(test)
-    except _Failure:
+    except AssertionError:
+        raise
+    except Exception:
         test.assert_(False, lambda: 'error during test running')
     test.soft_fail_to_hard()

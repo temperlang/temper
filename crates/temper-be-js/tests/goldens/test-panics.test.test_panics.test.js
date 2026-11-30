@@ -1,4 +1,4 @@
-import { endTest, failureBase, listedGet, panic } from "@temperlang/core";
+import { endTest, listedGet, namedErrors, panic } from "@temperlang/core";
 import { it } from "node:test";
 import { Test } from "@temperlang/std/testing";
 
@@ -17,7 +17,7 @@ function at(ls, i) {
 
 class Problem extends Error {}
 
-failureBase(Problem);
+namedErrors(Problem);
 
 class Oops extends Problem {
   /** @returns {string} */

@@ -10,10 +10,12 @@ local function noisy(b)
   return b
 end
 
----@class hoisting.Problem: temper.Failure
+---@class hoisting.Problem
+---@field message string
+---@field cause any
 
 ---@class hoisting.Problem.type: temper.Type
-local Problem = temper.type("hoisting.Problem", temper.Failure)
+local Problem = temper.error_type("hoisting.Problem")
 
 ---@class hoisting.Odd: hoisting.Problem
 ---@field message string

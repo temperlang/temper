@@ -532,13 +532,10 @@ that extend core's `Error` (`export sealed interface WherewithError
 extends Error {}`), which each backend makes the host's own exception
 type; classes extend a root, never `Error` itself. In Python, a
 library's error types are exception classes under its roots, as
-`WherewithError(Failure)`, where `temper_core`'s `Failure`, core's
-`Error`, is an `Exception`; host code catches them by those types,
-never a `temper_core` one; `str(e)` is the message, and the
-cause is `__cause__`. In Java, they're unchecked exceptions under the
+`WherewithError(Exception)`; host code catches them by those types;
+`str(e)` is the message, and the cause is `__cause__`. In Java, they're unchecked exceptions under the
 roots, as `WherewithException extends RuntimeException`
-(a type named `…Error` is `…Exception`), implementing the
-`temper.core.Failure` marker; `getMessage()` is the message,
+(a type named `…Error` is `…Exception`); `getMessage()` is the message,
 `getCause()` the cause, and functions list what they may throw in a
 `throws` clause. In Rust, a function that fails returns `Result<T, F>`;
 each error class is a struct implementing `Display` (the message) and
@@ -565,8 +562,8 @@ set where an error is made by a `throw` in a handler (one made before
 keeps its cause for Temper's `cause` alone, as C# can't set
 `InnerException` later), and doc comments say what a function may
 throw with `<exception cref="…">`. In Lua, they're the runtime's types
-under the roots, as `temper.type("wherewith.WherewithError",
-temper.Failure)`, raised with `error(x)`, so host code catches them with
+under the roots, as `temper.error_type("wherewith.WherewithError")`,
+raised with `error(x)`, so host code catches them with
 `pcall` and tells them apart with `temper.instance_of`; `tostring(e)`
 and `message` are the message, `cause` the cause (an error's own member
 named `cause` is `cause_` in Lua), and `temper run` reports one nothing
@@ -675,17 +672,24 @@ let m = r.find(text) ?? panic(); // where a match is certain
 A test may now throw any error, unhandled: a call that throws a
 declared error, as `s.toInt32()` or `new Date(y, m, d)`, needs no
 `orelse panic()` in a test, and the error fails the test, saying its
-message. `test.assertPanics { … }` fails, saying "expected a panic, but
-it threw", where its block throws an error (it said "but it bubbled").
-Tests' functions, and std `testing`'s `TestFun` and `assertPanics`'s
-block, are `throws Error`, which only the compiler and std may write.
+message. Tests' functions, and std `testing`'s `TestFun`, are `throws
+Error`, which only the compiler and std may write.
+
+`test.assertPanics { … }`'s block can't throw an error: it handles any
+itself, maybe by panicking, as `test.assertPanics { parse("x") orelse
+panic(); }`. So anything else that leaves the block is a panic, and a
+host's own exception counts as one, on every backend.
 
 ## 🚨Breaking change: `await` of a broken promise throws `BrokenPromise`
 
 `await` of a broken promise, broken by `PromiseBuilder.breakPromise()` or
 by the host, as std `net`'s requests that get no response, throws core's
 new `BrokenPromise`, under `CoreError`, instead of bubbling. It has no
-fields; its message is `broken promise`. An `async` block can't throw,
+fields; its message is `broken promise`. Each `await` of a broken
+promise throws a `BrokenPromise` of its own, with its own stack trace,
+whose cause is what broke the promise: the `BrokenPromise` that
+`breakPromise()` made, or the host's error, as for a request with no
+response. An `async` block can't throw,
 so it handles each `await` that may fail, as before:
 
 ```temper inert
@@ -775,10 +779,48 @@ seven backends translate generators that throw: Rust's
 `temper_core::Generator<T>`, whose `next()` gives `Result<Option<T>,
 BrokenGenerator>`, and C++'s `core::Generator<T>`, whose `next` gives
 a `core::Expected<…, std::shared_ptr<core::BrokenGenerator>>`;
-elsewhere, each runtime raises its `BrokenGenerator` from the body's
-error (Python `temper_core.generator_next`, JavaScript
-`generatorNext`), and a panic or a host's error passes as it is. Also fixed: Python's
+elsewhere, the body raises its `BrokenGenerator` from the errors it
+declares, and a panic or a host's error passes as it is (Python's
+`temper_core.generator_next` and JavaScript's `generatorNext` are
+gone: `next()` steps the host's generator). Also fixed: Python's
 `yield` of a value with an `orelse` in it.
+
+## 🚨Breaking change: handlers check their types; no error markers
+
+A handler checks the types it declares: one of `Oops` catches `Oops`,
+and one of several libraries' errors catches each library's root, so a
+host's own exception, which no Temper type declares, passes both, as a
+panic does. Before, a handler of several libraries' errors caught any
+Temper error by a marker. A generator's `next()` wraps only the errors
+its body declares in a `BrokenGenerator`.
+
+A handler of an error parameter in generic code, as `f() catch (e) {
+… }` in `attempt<E>(f: fn (): Int throws E)`, is an error for now, on
+every backend: "Can't handle generic error type E yet; declare `throws
+E` and let it pass". Hosts that erase `E` can't check it, so such a
+handler would catch hosts' own exceptions too. A generator body,
+`async` blocks' too, that may throw an error parameter is likewise an
+error. Generic code passes `E` on (`throws E`), as core's callback
+methods do.
+
+Core's `Error` is each host's common error type, with no Temper marker,
+which each library's roots extend: Python `Exception` (a root gets a
+`__str__` giving its `message`), Java `RuntimeException`, C#
+`Exception`, JavaScript `Error`, and in Lua any error value (roots are
+`temper.error_type(…)`). Gone: Python's `temper_core.Failure` and
+`failure_cause`; Java's `temper.core.Failure`, `Core.failureCause`, and
+`Core.throwFailure` (now `Core.throwError`); C#'s `IFailure`,
+`Core.FailureCause` (use `Core.Cause`), and `Core.ThrowFailure` (now
+`Core.ThrowError`); JavaScript's `isFailure`, `failureCause`, and
+`failureBase` (now `namedErrors`, which gives a root's instances their
+`name`); Lua's `temper.Failure`, `temper.is_failure`,
+`temper.failure_cause`, and `temper.failure_report` (now
+`temper.error_report`).
+
+Panics have no marker either: where the host can't tell them from
+errors, as JavaScript's plain `Error` and Lua's string, nothing needs
+to, as no handler of declared types catches one, and
+`test.assertPanics`' block can't throw an error.
 
 ## 🚨Breaking change: `Bubble` and `bubble()` are gone
 

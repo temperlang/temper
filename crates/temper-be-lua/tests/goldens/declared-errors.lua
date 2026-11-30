@@ -1,9 +1,11 @@
 local temper = require("temper-core")
 
----@class declared-errors.DeclaredErrorsError: temper.Failure
+---@class declared-errors.DeclaredErrorsError
+---@field message string
+---@field cause any
 
 ---@class declared-errors.DeclaredErrorsError.type: temper.Type
-local DeclaredErrorsError = temper.type("declared-errors.DeclaredErrorsError", temper.Failure)
+local DeclaredErrorsError = temper.error_type("declared-errors.DeclaredErrorsError")
 
 ---@class declared-errors.NotFound: declared-errors.DeclaredErrorsError
 ---@field key string
@@ -71,10 +73,12 @@ local function shown(a, b)
   return tostring(total)
 end
 
----@class declared-errors.SignError: temper.Failure
+---@class declared-errors.SignError
+---@field message string
+---@field cause any
 
 ---@class declared-errors.SignError.type: temper.Type
-local SignError = temper.type("declared-errors.SignError", temper.Failure)
+local SignError = temper.error_type("declared-errors.SignError")
 
 ---@class declared-errors.EmptyText: declared-errors.SignError
 ---@field message string

@@ -1,7 +1,6 @@
-from abc import ABCMeta as _ABCMeta
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Callable as _Callable, Sequence as _Sequence
 from temper_core import (
-    Failure as _Failure,
     InvalidCodePoint as _InvalidCodePoint,
     LoggingConsole as _LoggingConsole,
     MissingKey as _MissingKey,
@@ -58,8 +57,16 @@ class _Circle(_Shape):
     __slots__ = ()
 
 
-class _Problem(_Failure):
+class _Problem(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Positive(_Problem):
@@ -195,12 +202,12 @@ _o: str
 try:
     _o = _string_from_code_points(_points)
 except _InvalidCodePoint as _e2:
-    _o = _e2.message
+    _o = str(_e2)
 _q: str
 try:
     _q = _appending(-1)
 except _InvalidCodePoint as _e3:
-    _q = _e3.message
+    _q = str(_e3)
 _builder: dict[str, int] = {}
 _r: int
 try:
@@ -211,7 +218,7 @@ _r2: str
 try:
     _r2 = str(_map_builder_remove(_builder, 'y'))
 except _MissingKey as _e4:
-    _r2 = _e4.message
+    _r2 = str(_e4)
 _s: str
 try:
     _s = _date_to_string(_date_of(2023, 2, 30))

@@ -7,7 +7,7 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
 uses std#10 0.0.0-alpha.0.0 {
   module testing#11 {
     class Test#12 {
-      connected method assertPanics#15(block: fn (): Void throws Error#4, message?: String?): Void;
+      connected method assertPanics#15(block: fn (): Void, message?: String?): Void;
       connected method assert#18(success: Boolean, message: fn (): String): Void;
     }
   }
@@ -37,29 +37,29 @@ module `host-error-tests`#0 {
   init {}
 
   test "host errors are panics" ~test#13(test#14: Test#12): Void throws Error#4 {
-    test#14.assertPanics#15((fn ~fn#16(): Void throws Error#4 [test#14] {
+    test#14.assertPanics#15((fn ~fn#16(): Void [test#14] {
       let r#17: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(1))): Int32;
       test#14.assert#18(%Boolean.not(%Int32.eq(r#17, %Int32.neg(1))), (fn ~fn#19(): String {
         return "expected r != -1";
       }): fn (): String);
-    }): fn (): Void throws Error#4, (asNullable("host error 1")): String?);
-    test#14.assertPanics#15((fn ~fn#20(): Void throws Error#4 [test#14] {
+    }): fn (): Void, (asNullable("host error 1")): String?);
+    test#14.assertPanics#15((fn ~fn#20(): Void [test#14] {
       let r#21: Int32 = (orelse(hostFails#6(2)^, %Int32.neg(1))): Int32;
       test#14.assert#18(%Boolean.not(%Int32.eq(r#21, %Int32.neg(1))), (fn ~fn#22(): String {
         return "expected r != -1";
       }): fn (): String);
-    }): fn (): Void throws Error#4, (asNullable("host error 2")): String?);
-    test#14.assertPanics#15((fn ~fn#23(): Void throws Error#4 [test#14] {
+    }): fn (): Void, (asNullable("host error 2")): String?);
+    test#14.assertPanics#15((fn ~fn#23(): Void [test#14] {
       let r#24: Int32 = (orelse(hostFails#6(3)^, %Int32.neg(1))): Int32;
       test#14.assert#18(%Boolean.not(%Int32.eq(r#24, %Int32.neg(1))), (fn ~fn#25(): String {
         return "expected r != -1";
       }): fn (): String);
-    }): fn (): Void throws Error#4, (asNullable("host error 3")): String?);
+    }): fn (): Void, (asNullable("host error 3")): String?);
   }
 
   test "host test failure is no panic" ~test#26(test#27: Test#12): Void throws Error#4 {
-    test#27.assertPanics#15((fn ~fn#28(): Void throws Error#4 {
+    test#27.assertPanics#15((fn ~fn#28(): Void {
       hostFailsTest#7();
-    }): fn (): Void throws Error#4, omitted);
+    }): fn (): Void, omitted);
   }
 }

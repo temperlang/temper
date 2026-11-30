@@ -5,11 +5,15 @@ import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class TestAssertPanicsTest {
-    static int at(List<Integer> ls, int i) throws Unlucky {
+    static int at(List<Integer> ls, int i) {
+        return Core.listGet(ls, i);
+    }
+
+    static int lucky(List<Integer> ls, int i) throws Unlucky {
         if (i == 99) {
             throw new Unlucky();
         }
-        return Core.listGet(ls, i);
+        return at(ls, i);
     }
 
     static int divide(int a, int b) {
@@ -87,7 +91,7 @@ public final class TestAssertPanicsTest {
             Runnable fn = () -> {
                 int n;
                 try {
-                    n = at(List.of(1, 2), 5);
+                    n = lucky(List.of(1, 2), 5);
                 } catch (Unlucky ignored) {
                     n = -1;
                 }
@@ -99,6 +103,27 @@ public final class TestAssertPanicsTest {
             throw e;
         } finally {
             Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void passesWhenTheBlockPanicsForAnError() {
+        Test test = new Test();
+        Throwable failure2 = null;
+        try {
+            Runnable fn = () -> {
+                try {
+                    lucky(List.of(1, 2), 99);
+                } catch (Unlucky failure) {
+                    throw new AssertionError("panic", failure);
+                }
+            };
+            test.assertPanics(fn);
+        } catch (Throwable e) {
+            failure2 = e;
+            throw e;
+        } finally {
+            Core.endTest(failure2, test::softFailToHard);
         }
     }
 
@@ -122,34 +147,6 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             test.assertPanics(() -> at(List.of(1, 2), 1), "reading index 1 panics");
-        } catch (Throwable e) {
-            failure = e;
-            throw e;
-        } finally {
-            Core.endTest(failure, test::softFailToHard);
-        }
-    }
-
-    @org.junit.jupiter.api.Test
-    public void failsWhenTheBlockThrows() {
-        Test test = new Test();
-        Throwable failure = null;
-        try {
-            test.assertPanics(() -> at(List.of(1, 2), 99));
-        } catch (Throwable e) {
-            failure = e;
-            throw e;
-        } finally {
-            Core.endTest(failure, test::softFailToHard);
-        }
-    }
-
-    @org.junit.jupiter.api.Test
-    public void failsWithItsMessageWhenTheBlockThrows() {
-        Test test = new Test();
-        Throwable failure = null;
-        try {
-            test.assertPanics(() -> at(List.of(1, 2), 99), "reading index 99 panics");
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -256,7 +253,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            at(List.of(1, 2), 99);
+            lucky(List.of(1, 2), 99);
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -271,9 +268,9 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = at(List.of(1, 2), 0);
+                int actual = lucky(List.of(1, 2), 0);
                 int expected = 1;
-                test.assert_(actual == expected, () -> "expected at([1, 2], 0) == (" + expected + ") not (" + actual + ")");
+                test.assert_(actual == expected, () -> "expected lucky([1, 2], 0) == (" + expected + ") not (" + actual + ")");
             }
         } catch (Throwable e) {
             failure = e;

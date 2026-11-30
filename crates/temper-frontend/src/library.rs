@@ -254,6 +254,13 @@ pub enum Message {
     ErrorMismatch(String, String),
     /// An error class or interface, named, with type parameters.
     GenericErrorType(String),
+    /// A handler whose body may fail with an error parameter, named,
+    /// which hosts that erase it can't check: not yet.
+    GenericHandler(String),
+    /// A generator's body that may fail with an error parameter, named,
+    /// which its `next()` can't wrap, as it wraps only known types: not
+    /// yet.
+    GenericGeneratorError(String),
     /// An interface, named, that extends the error root but isn't
     /// sealed.
     UnsealedErrorInterface(String),
@@ -563,6 +570,13 @@ impl Message {
             Message::GenericErrorType(name) => {
                 format!("Error type {name} can't have type parameters")
             }
+            Message::GenericHandler(name) => format!(
+                "Can't handle generic error type {name} yet; declare `throws {name}` and let it pass"
+            ),
+            Message::GenericGeneratorError(name) => format!(
+                "A generator can't throw generic error type {name} yet, as its `next()` wraps \
+                 only known types"
+            ),
             Message::UnsealedErrorInterface(name) => {
                 format!("Interface {name} extends {ERROR_ROOT}, so it must be sealed")
             }

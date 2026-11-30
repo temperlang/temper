@@ -1,8 +1,6 @@
 package declared_errors;
 
-import temper.core.Failure;
-
 @SuppressWarnings("serial")
-abstract class SignException extends RuntimeException implements Failure {
+abstract class SignException extends RuntimeException {
     protected SignException() {}
 }

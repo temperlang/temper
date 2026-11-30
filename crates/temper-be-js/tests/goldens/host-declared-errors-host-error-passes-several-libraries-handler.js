@@ -1,6 +1,6 @@
 import * as _connected from "./_connected.js";
-import { failureBase, isFailure } from "@temperlang/core";
-import { parseCount } from "count-errors";
+import { namedErrors } from "@temperlang/core";
+import { CountError, parseCount } from "count-errors";
 
 /**
  * @param {string} key
@@ -13,7 +13,7 @@ export function hostLookup(key) {
 
 export class HostDeclaredErrorsError extends Error {}
 
-failureBase(HostDeclaredErrorsError);
+namedErrors(HostDeclaredErrorsError);
 
 export class NotFound extends HostDeclaredErrorsError {
   /** @type {string} */
@@ -42,7 +42,7 @@ export let h;
 try {
   h = (parseCount("two") + hostLookup("bug")) | 0;
 } catch (e) {
-  if (!isFailure(e)) throw e;
+  if (!(e instanceof CountError || e instanceof HostDeclaredErrorsError)) throw e;
   console.log(`caught ${e.message}`);
   h = -1;
 }

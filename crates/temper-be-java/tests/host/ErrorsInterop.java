@@ -50,6 +50,12 @@ public final class ErrorsInterop {
                 "base " + (failure instanceof NotFound)
                     + ", RuntimeException " + (failure instanceof RuntimeException));
         }
+        // A root extends RuntimeException itself, implementing nothing: the
+        // runtime has no marker for errors.
+        if (ErrorsInteropException.class.getSuperclass() != RuntimeException.class
+                || ErrorsInteropException.class.getInterfaces().length != 0) {
+            throw new IllegalStateException("marked");
+        }
 
         for (String text : new String[] {"x", ""}) {
             try {

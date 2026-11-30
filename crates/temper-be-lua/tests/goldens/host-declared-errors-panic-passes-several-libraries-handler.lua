@@ -1,5 +1,6 @@
 local temper = require("temper-core")
 local parseCount = require("count-errors").parseCount
+local CountError = require("count-errors").CountError
 
 local NotFound
 
@@ -22,10 +23,12 @@ do
   end
 end
 
----@class host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError: temper.Failure
+---@class host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError
+---@field message string
+---@field cause any
 
 ---@class host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError.type: temper.Type
-local HostDeclaredErrorsError = temper.type("host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError", temper.Failure)
+local HostDeclaredErrorsError = temper.error_type("host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError")
 
 ---@class host-declared-errors-panic-passes-several-libraries-handler.NotFound: host-declared-errors-panic-passes-several-libraries-handler.HostDeclaredErrorsError
 ---@field key string
@@ -63,7 +66,7 @@ if not temper.catch(function()
     error("panic")
   end
   p = temper.int32_div(10, temper.int32_sub(n, m))
-end, temper.Failure) then
+end, CountError, HostDeclaredErrorsError) then
   p = -1
 end
 print("after " .. p)

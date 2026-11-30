@@ -1,10 +1,10 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import (
     Callable as _Callable,
     MutableSequence as _MutableSequence,
     Sequence as _Sequence,
 )
 from temper_core import (
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     int_mul as _int_mul,
@@ -31,8 +31,16 @@ _T = _TypeVar('_T')
 _R = _TypeVar('_R')
 
 
-class _ErrorParamsError(_Failure):
+class _ErrorParamsError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class _Missing(_ErrorParamsError):
@@ -93,39 +101,6 @@ def _shown(keys: _Sequence[str], /) -> str:
 
 def _applied(f: _Callable[[int], int], n: int, /) -> int:
     return f(n)
-
-
-def _failures(xs: _Sequence[_T], f: _Callable[[_T], _R], /) -> int:
-    failed = 0
-    length = len(xs)
-    i = 0
-    while i < length:
-        x = _list_get(xs, i)
-        i = _int_add(i, 1)
-        try:
-            f(x)
-        except _Failure:
-            failed = _int_add(failed, 1)
-    return failed
-
-
-def _sum_all(xs: _Sequence[_T], f: _Callable[[_T], int], /) -> int:
-    total = 0
-    first: _Failure | None = None
-    length = len(xs)
-    i = 0
-    while i < length:
-        x = _list_get(xs, i)
-        i = _int_add(i, 1)
-        try:
-            total = _int_add(total, f(x))
-        except _Failure as e:
-            if first is None:  # pyright: ignore[reportUnnecessaryComparison]
-                first = e
-    failed: _Failure | None = first
-    if failed is not None:
-        raise failed
-    return total
 
 
 def _both(a: _Callable[[str], int], b: _Callable[[str], int], key: str, /) -> int:
@@ -226,21 +201,6 @@ try:
 except _Missing:
     _six = -1
 _console.log(str(_six))
-_some: int = _failures(('one', 'six', 'two', 'ten'), _find)
-_none: int = _failures((1, 2), lambda n: n)
-_console.log(f'{_some} {_none}')
-_summed: int
-try:
-    _summed = _sum_all(('one', 'two'), _find)
-except _Missing:
-    _summed = -1
-_unsummed: int
-try:
-    _unsummed = _sum_all(('six', 'one', 'ten'), _find)
-except _Missing as _e:
-    _console.log(f'first missing {_e.key}')
-    _unsummed = -1
-_console.log(f'{_summed} {_unsummed} {_sum_all((1, 2), _safe)}')
 _twelve: int
 try:
     _twelve = _both(_find, lambda k: 10, 'two')
@@ -249,8 +209,8 @@ except _Missing:
 _lost: int
 try:
     _lost = _both(_find, _find, 'six')
-except _Missing as _e2:
-    _console.log(f'lost {_e2.key}')
+except _Missing as _e:
+    _console.log(f'lost {_e.key}')
     _lost = -1
 _console.log(f'{_twelve} {_lost}')
 _console.log(f"{_either('one')} {_either('ten')}")
@@ -263,8 +223,8 @@ _console.log(_t_0)
 _t_1: str
 try:
     _t_1 = _parts(('one', 'six'))
-except _Missing as _e3:
-    _t_1 = f'missing {_e3.key}'
+except _Missing as _e2:
+    _t_1 = f'missing {_e2.key}'
 _console.log(_t_1)
 _console.log(_list_join(_listed_sorted((3, 1, 2), lambda a, b: _int_sub(a, b)), ',', lambda n: str(n)))
 _bumped: _Sequence[int] = _list_map((1, 2), _safe)
@@ -272,8 +232,8 @@ _twice: _Sequence[int] = _map_twice((1, 2), _safe)
 _failed: _Sequence[int]
 try:
     _failed = _map_twice((1, 2), _up_to_two)
-except _Missing as _e4:
-    _console.log(f'missing {_e4.key}')
+except _Missing as _e3:
+    _console.log(f'missing {_e3.key}')
     _failed = ()
 _console.log(f"{_list_join(_bumped, ',', lambda n: str(n))} {_list_join(_twice, ',', lambda n: str(n))} {len(_failed)}")
 _all_keyed: str
@@ -284,7 +244,7 @@ except _Missing:
 _none_keyed: str
 try:
     _none_keyed = _keyed('one+six+ten')
-except _Missing as _e5:
-    _none_keyed = f'missing {_e5.key}'
+except _Missing as _e4:
+    _none_keyed = f'missing {_e4.key}'
 _plain: str = _CodePoints('o').compiled().replace('two', lambda m: '0')
 _console.log(f"{_all_keyed} {_none_keyed} {_plain} {_CodePoints('w').compiled().replace('two', _bracketed)}")

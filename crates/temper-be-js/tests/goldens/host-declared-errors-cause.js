@@ -1,5 +1,5 @@
 import * as _connected from "./_connected.js";
-import { failureBase, withCause } from "@temperlang/core";
+import { namedErrors, withCause } from "@temperlang/core";
 
 /**
  * @param {string} key
@@ -26,7 +26,7 @@ export function setting(name) {
 
 export class HostDeclaredErrorsError extends Error {}
 
-failureBase(HostDeclaredErrorsError);
+namedErrors(HostDeclaredErrorsError);
 
 export class NotFound extends HostDeclaredErrorsError {
   /** @type {string} */

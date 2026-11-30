@@ -1,3 +1,4 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import (
     Callable as _Callable,
     MutableSequence as _MutableSequence,
@@ -6,7 +7,6 @@ from collections.abc import (
 from concurrent.futures import Future as _Future
 from temper_core import (
     BrokenPromise as _BrokenPromise,
-    Failure as _Failure,
     LoggingConsole as _LoggingConsole,
     TemperFuture as _TemperFuture,
     adapt_generator_factory as _adapt_generator_factory,
@@ -132,8 +132,16 @@ class _Counter:
         _console.log(f'{tag} done n={self._n}')
 
 
-class HalveError(_Failure):
+class HalveError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
 class Odd(HalveError):

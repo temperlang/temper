@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -54,10 +55,10 @@ public static class ErrorCausesGlobal
         catch (Wrapped e)
         {
             Wrapped? first = e.First;
-            string inner = first != null && Core.FailureCause(first) == null ? "none" : "some";
+            string inner = first != null && Core.Cause(first) == null ? "none" : "some";
             string @string1 = e.Label + " ";
             string? subject1;
-            IFailure? subject2 = Core.FailureCause(e);
+            Exception? subject2 = Core.Cause(e);
             subject1 = subject2 == null ? null : subject2.Message;
             string? subject3 = first == null ? null : first.Label;
             return @string1 + (subject1 == null ? "none" : subject1) + ", " + (subject3 == null ? "-" : subject3) + " " + inner;
@@ -74,7 +75,7 @@ public static class ErrorCausesGlobal
         {
             string @string2 = e.Reason + " " + e.Tries.ToString(CultureInfo.InvariantCulture) + " ";
             string? subject4;
-            IFailure? subject2 = Core.FailureCause(e);
+            Exception? subject2 = Core.Cause(e);
             subject4 = subject2 == null ? null : subject2.Message;
             return @string2 + (subject4 == null ? "none" : subject4);
         }

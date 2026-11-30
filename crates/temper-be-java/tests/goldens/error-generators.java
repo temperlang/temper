@@ -8,7 +8,6 @@ import java.util.logging.Logger;
 import temper.core.BrokenGenerator;
 import temper.core.Core;
 import temper.core.Core.Console;
-import temper.core.Failure;
 import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
@@ -26,9 +25,9 @@ public final class ErrorGeneratorsGlobal {
         return make.get();
     }
 
-    static String why(Failure e) {
+    static String why(RuntimeException e) {
         String mine = e instanceof TooBig ? "too big " + ((TooBig) e).n : e.getMessage();
-        @Nullable Failure cause = Core.failureCause(e);
+        @Nullable RuntimeException cause = Core.errorCause(e);
         if (cause == null) {
             return mine;
         } else {
@@ -77,6 +76,11 @@ public final class ErrorGeneratorsGlobal {
             }
             final ICell i = new ICell();
             i.value = 0;
+            class CaughtCell {
+                @Nullable TooBig value;
+            }
+            final CaughtCell caught = new CaughtCell();
+            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -84,17 +88,25 @@ public final class ErrorGeneratorsGlobal {
                     switch (caseIndexLocal) {
                         case 0:
                             i.value = 1;
-                            caseIndex.value = 1;
+                            caseIndex.value = 2;
                             break;
                         case 1:
-                            if (i.value > limit) {
-                                throw new TooBig(i.value);
-                            }
-                            caseIndex.value = 2;
-                            return new ValueResult<>(i.value);
+                            throw Core.withCause(new BrokenGenerator(), caught.value);
                         case 2:
+                            try {
+                                if (i.value > limit) {
+                                    throw new TooBig(i.value);
+                                }
+                                caseIndex.value = 3;
+                                return new ValueResult<>(i.value);
+                            } catch (TooBig failure) {
+                                caught.value = failure;
+                                caseIndex.value = 1;
+                            }
+                            break;
+                        case 3:
                             i.value = i.value + 1;
-                            caseIndex.value = 1;
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();
@@ -125,13 +137,18 @@ public final class ErrorGeneratorsGlobal {
             }
             final ICell i = new ICell();
             i.value = 0;
+            class CaughtCell {
+                @Nullable TooBig value;
+            }
+            final CaughtCell caught = new CaughtCell();
+            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0: {
-                            caseIndex.value = 1;
+                            caseIndex.value = 2;
                             int t;
                             try {
                                 t = checked(50, limit);
@@ -141,15 +158,23 @@ public final class ErrorGeneratorsGlobal {
                             return new ValueResult<>(t);
                         }
                         case 1:
-                            i.value = 1;
-                            caseIndex.value = 2;
-                            break;
+                            throw Core.withCause(new BrokenGenerator(), caught.value);
                         case 2:
+                            i.value = 1;
                             caseIndex.value = 3;
-                            return new ValueResult<>(checked(i.value * i.value, limit));
+                            break;
                         case 3:
+                            try {
+                                caseIndex.value = 4;
+                                return new ValueResult<>(checked(i.value * i.value, limit));
+                            } catch (TooBig failure) {
+                                caught.value = failure;
+                                caseIndex.value = 1;
+                            }
+                            break;
+                        case 4:
                             i.value = i.value + 1;
-                            caseIndex.value = 2;
+                            caseIndex.value = 3;
                             break;
                         default:
                             return DoneResult.get();
@@ -237,26 +262,38 @@ public final class ErrorGeneratorsGlobal {
             }
             final RCell r = new RCell();
             r.value = null;
+            class CaughtCell {
+                @Nullable BrokenGenerator value;
+            }
+            final CaughtCell caught = new CaughtCell();
+            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            caseIndex.value = 1;
+                            caseIndex.value = 2;
                             break;
                         case 1:
-                            r.value = inner.get();
-                            if (r.value instanceof ValueResult) {
-                                caseIndex.value = 2;
-                            } else {
-                                caseIndex.value = 3;
+                            throw Core.withCause(new BrokenGenerator(), caught.value);
+                        case 2:
+                            try {
+                                r.value = inner.get();
+                                if (r.value instanceof ValueResult) {
+                                    caseIndex.value = 3;
+                                } else {
+                                    caseIndex.value = 4;
+                                }
+                            } catch (BrokenGenerator failure) {
+                                caught.value = failure;
+                                caseIndex.value = 1;
                             }
                             break;
-                        case 2:
-                            caseIndex.value = 1;
-                            return new ValueResult<>(((ValueResult<Integer>) r.value).value * 2);
                         case 3:
+                            caseIndex.value = 2;
+                            return new ValueResult<>(((ValueResult<Integer>) r.value).value * 2);
+                        case 4:
                             caseIndex.value = -1;
                             continue;
                         default:
