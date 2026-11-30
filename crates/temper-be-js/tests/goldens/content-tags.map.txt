@@ -39,13 +39,13 @@
 63:16 -> ../content-tags.temper.md:114:5  (c, x) { <- let branch(c: Boolean, x: St
 64:3 -> ../content-tags.temper.md:115:7  { <- q"""
 65:5 -> ../content-tags.temper.md:115:7  const collector = Quoting.ne <- q"""
-66:5 -> ../content-tags.temper.md:116:10  { <- ${x}
-67:7 -> ../content-tags.temper.md:116:12  collector.append(TextEscaper <- x}
-68:7 -> ../content-tags.temper.md:117:11  if (c) { <- if (c) {
+66:5 -> ../content-tags.temper.md:116:8  { <- ${x}
+67:7 -> ../content-tags.temper.md:116:10  collector.append(TextEscaper <- x}
+68:7 -> ../content-tags.temper.md:117:8  if (c) { <- if (c) {
 69:9 -> ../content-tags.temper.md:118:10  collector.append("''"); <- ''
-71:7 -> ../content-tags.temper.md:120:10  collector.append(" '"); <-  '${x}'
-72:7 -> ../content-tags.temper.md:120:14  collector.append(QuoteEscape <- x}'
-73:7 -> ../content-tags.temper.md:120:16  collector.append("'"); <- '
+71:7 -> ../content-tags.temper.md:120:8  collector.append(" '"); <-  '${x}'
+72:7 -> ../content-tags.temper.md:120:12  collector.append(QuoteEscape <- x}'
+73:7 -> ../content-tags.temper.md:120:14  collector.append("'"); <- '
 75:5 -> ../content-tags.temper.md:121:5  return Quoting.fromCollector <- }
 79:1 -> ../content-tags.temper.md:125:5  /** <- let each(xs: List<String>):
 83:1 -> ../content-tags.temper.md:125:5  function each(xs) { <- let each(xs: List<String>):
@@ -53,13 +53,13 @@
 83:14 -> ../content-tags.temper.md:125:5  (xs) { <- let each(xs: List<String>):
 84:3 -> ../content-tags.temper.md:126:7  { <- q"""
 85:5 -> ../content-tags.temper.md:126:7  const collector = Quoting.ne <- q"""
-86:5 -> ../content-tags.temper.md:127:11  { <- for (let x of xs) {
-87:7 -> ../content-tags.temper.md:127:11  { <- for (let x of xs) {
-88:9 -> ../content-tags.temper.md:127:11  const length = xs.length; <- for (let x of xs) {
-89:9 -> ../content-tags.temper.md:127:11  let i = 0; <- for (let x of xs) {
-90:9 -> ../content-tags.temper.md:127:11  while (i < length) { <- for (let x of xs) {
-91:11 -> ../content-tags.temper.md:127:11  const x = listedGet(/** @typ <- for (let x of xs) {
-92:11 -> ../content-tags.temper.md:127:11  i = (i + 1) | 0; <- for (let x of xs) {
+86:5 -> ../content-tags.temper.md:127:8  { <- for (let x of xs) {
+87:7 -> ../content-tags.temper.md:127:8  { <- for (let x of xs) {
+88:9 -> ../content-tags.temper.md:127:8  const length = xs.length; <- for (let x of xs) {
+89:9 -> ../content-tags.temper.md:127:8  let i = 0; <- for (let x of xs) {
+90:9 -> ../content-tags.temper.md:127:8  while (i < length) { <- for (let x of xs) {
+91:11 -> ../content-tags.temper.md:127:8  const x = listedGet(/** @typ <- for (let x of xs) {
+92:11 -> ../content-tags.temper.md:127:8  i = (i + 1) | 0; <- for (let x of xs) {
 93:11 -> ../content-tags.temper.md:128:10  collector.append("'"); <- '${x}' ${x};
 94:11 -> ../content-tags.temper.md:128:13  collector.append(QuoteEscape <- x}' ${x};
 95:11 -> ../content-tags.temper.md:128:15  collector.append("' "); <- ' ${x};
@@ -72,17 +72,17 @@
 110:17 -> ../content-tags.temper.md:132:5  (n, x) { <- let counted(n: Int, x: Strin
 111:3 -> ../content-tags.temper.md:133:7  { <- q"""
 112:5 -> ../content-tags.temper.md:133:7  const collector = Quoting.ne <- q"""
-113:5 -> ../content-tags.temper.md:134:11  { <- var i = 0;
-114:7 -> ../content-tags.temper.md:134:11  let i = 0; <- var i = 0;
-115:7 -> ../content-tags.temper.md:135:11  while (i < n) { <- while (i < n) {
-116:9 -> ../content-tags.temper.md:136:11  i = (i + 1) | 0; <- i += 1;
-117:9 -> ../content-tags.temper.md:137:11  if (i === 2) { <- if (i == 2) { continue; }
-118:11 -> ../content-tags.temper.md:137:25  continue; <- continue; }
+113:5 -> ../content-tags.temper.md:134:8  { <- var i = 0;
+114:7 -> ../content-tags.temper.md:134:8  let i = 0; <- var i = 0;
+115:7 -> ../content-tags.temper.md:135:8  while (i < n) { <- while (i < n) {
+116:9 -> ../content-tags.temper.md:136:10  i = (i + 1) | 0; <- i += 1;
+117:9 -> ../content-tags.temper.md:137:10  if (i === 2) { <- if (i == 2) { continue; }
+118:11 -> ../content-tags.temper.md:137:24  continue; <- continue; }
 120:9 -> ../content-tags.temper.md:138:10  collector.append("'"); <- '${x}'
 121:9 -> ../content-tags.temper.md:138:13  collector.append(QuoteEscape <- x}'
 122:9 -> ../content-tags.temper.md:138:15  collector.append("'"); <- '
-123:9 -> ../content-tags.temper.md:139:11  if (i === 4) { <- if (i == 4) { break; }
-124:11 -> ../content-tags.temper.md:139:25  break; <- break; }
+123:9 -> ../content-tags.temper.md:139:10  if (i === 4) { <- if (i == 4) { break; }
+124:11 -> ../content-tags.temper.md:139:24  break; <- break; }
 126:9 -> ../content-tags.temper.md:140:12  collector.append(TextEscaper <- x},
 127:9 -> ../content-tags.temper.md:140:14  collector.append(","); <- ,
 130:5 -> ../content-tags.temper.md:142:5  return Quoting.fromCollector <- }
@@ -92,12 +92,12 @@
 139:19 -> ../content-tags.temper.md:145:5  (c, x) { <- let attribute(c: Boolean, x:
 140:3 -> ../content-tags.temper.md:146:7  { <- q"""
 141:5 -> ../content-tags.temper.md:146:7  const collector = Quoting.ne <- q"""
-142:5 -> ../content-tags.temper.md:147:10  { <- a='
-143:7 -> ../content-tags.temper.md:147:10  collector.append("a='"); <- a='
-144:7 -> ../content-tags.temper.md:148:11  if (c) { <- if (c) { return "none"; }
-145:9 -> ../content-tags.temper.md:148:20  return "none"; <- return "none"; }
-147:7 -> ../content-tags.temper.md:149:12  collector.append(QuoteEscape <- x}'
-148:7 -> ../content-tags.temper.md:149:14  collector.append("'"); <- '
+142:5 -> ../content-tags.temper.md:147:8  { <- a='
+143:7 -> ../content-tags.temper.md:147:8  collector.append("a='"); <- a='
+144:7 -> ../content-tags.temper.md:148:8  if (c) { <- if (c) { return "none"; }
+145:9 -> ../content-tags.temper.md:148:17  return "none"; <- return "none"; }
+147:7 -> ../content-tags.temper.md:149:10  collector.append(QuoteEscape <- x}'
+148:7 -> ../content-tags.temper.md:149:12  collector.append("'"); <- '
 150:5 -> ../content-tags.temper.md:150:5  return Quoting.fromCollector <- }
 154:1 -> ../content-tags.temper.md:153:5  /** <- let opened(xs: List<String>)
 158:1 -> ../content-tags.temper.md:153:5  function opened(xs) { <- let opened(xs: List<String>)
@@ -105,13 +105,13 @@
 158:16 -> ../content-tags.temper.md:153:5  (xs) { <- let opened(xs: List<String>)
 159:3 -> ../content-tags.temper.md:154:7  { <- q"""
 160:5 -> ../content-tags.temper.md:154:7  const accumulator = new Quot <- q"""
-161:5 -> ../content-tags.temper.md:155:11  { <- for (let x of xs) {
-162:7 -> ../content-tags.temper.md:155:11  { <- for (let x of xs) {
-163:9 -> ../content-tags.temper.md:155:11  const length = xs.length; <- for (let x of xs) {
-164:9 -> ../content-tags.temper.md:155:11  let i = 0; <- for (let x of xs) {
-165:9 -> ../content-tags.temper.md:155:11  while (i < length) { <- for (let x of xs) {
-166:11 -> ../content-tags.temper.md:155:11  const x = listedGet(/** @typ <- for (let x of xs) {
-167:11 -> ../content-tags.temper.md:155:11  i = (i + 1) | 0; <- for (let x of xs) {
+161:5 -> ../content-tags.temper.md:155:8  { <- for (let x of xs) {
+162:7 -> ../content-tags.temper.md:155:8  { <- for (let x of xs) {
+163:9 -> ../content-tags.temper.md:155:8  const length = xs.length; <- for (let x of xs) {
+164:9 -> ../content-tags.temper.md:155:8  let i = 0; <- for (let x of xs) {
+165:9 -> ../content-tags.temper.md:155:8  while (i < length) { <- for (let x of xs) {
+166:11 -> ../content-tags.temper.md:155:8  const x = listedGet(/** @typ <- for (let x of xs) {
+167:11 -> ../content-tags.temper.md:155:8  i = (i + 1) | 0; <- for (let x of xs) {
 168:11 -> ../content-tags.temper.md:156:10  accumulator.appendSafe("'"); <- '${x}
 169:11 -> ../content-tags.temper.md:156:13  accumulator.append(x); <- x}
 173:5 -> ../content-tags.temper.md:158:5  return accumulator.accumulat <- }

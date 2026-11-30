@@ -49,13 +49,15 @@ fn first_change(a: &str, b: &str) -> String {
 
 /// Checks that formatting `input` as `output` changed only space, by
 /// checks of the test's own, apart from the formatter's: the text without
-/// spaces, tabs and line breaks is the same; the tokens are, lexed again,
-/// with comments' lines compared without their trailing space and the
-/// indentation they share (doc comments' `*` lines without any), so that
-/// lines inside a comment keep their indentation relative to each other;
-/// and lines in `// fmt: off` regions are as written (`.temper` only).
+/// spaces, tabs, line breaks and `*` (a doc comment's gutter may gain
+/// some) is the same; the tokens are, lexed again, with comments' lines
+/// compared without their trailing space and the indentation they share,
+/// so that lines inside a comment keep their indentation relative to each
+/// other, and doc comments' as their text after the gutter
+/// ([`comment_lines`]); and lines in `// fmt: off` regions are as written
+/// (`.temper` only).
 fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result<(), String> {
-    let squeeze = |s: &str| s.replace([' ', '\t', '\r', '\n'], "");
+    let squeeze = |s: &str| s.replace([' ', '\t', '\r', '\n', '*'], "");
     if squeeze(input) != squeeze(output) {
         return Err("more than space changed".to_string());
     }
@@ -92,26 +94,66 @@ fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result<(),
 }
 
 /// A comment's lines without trailing space or the indentation (spaces
-/// and tabs) they share; a doc comment's with a star gutter (each line
-/// after the first that isn't blank starting with `*`) without the
-/// gutter's indentation.
+/// and tabs) they all share exactly. A doc comment's over several lines
+/// (`/** ... */`) as its text: each line after a star in its gutter (and
+/// one space), or, if it has none, after the indentation such lines share
+/// (at most two columns past the gutter); a `*` is a bullet, not in the
+/// gutter, if a line without one is indented less.
 fn comment_lines(comment: &str) -> String {
-    let lines: Vec<&str> = comment.split('\n').map(str::trim_end).collect();
+    let trim = |l: &str| l.trim_end_matches(['\r', ' ', '\t']).to_string();
     let indent = |l: &str| l.len() - l.trim_start_matches([' ', '\t']).len();
-    let gutter = comment.starts_with("/**")
-        && (lines.iter().skip(1)).all(|l| l.is_empty() || l[indent(l)..].starts_with('*'));
-    let starred = |l: &str| gutter && l[indent(l)..].starts_with('*');
-    let shared = (lines.iter().skip(1))
-        .filter(|l| !l.is_empty() && !starred(l))
-        .map(|l| indent(l))
-        .min()
-        .unwrap_or(0);
-    (lines.iter().enumerate())
-        .map(|(i, l)| match () {
-            _ if i == 0 || l.is_empty() => *l,
-            _ if starred(l) => &l[indent(l)..],
-            _ => &l[shared..],
-        })
+    let common = |a: &str, b: &str| {
+        a.bytes()
+            .zip(b.bytes())
+            .take_while(|(x, y)| x == y && matches!(x, b' ' | b'\t'))
+            .count()
+    };
+    let mut lines: Vec<String> = comment.split('\n').map(trim).collect();
+    let first = lines.remove(0);
+    if comment.starts_with("/**") && comment.ends_with("*/") && !lines.is_empty() {
+        let last = lines.pop().unwrap();
+        lines.push(trim(last.strip_suffix("*/").unwrap()));
+        let star = |l: &str| l[indent(l)..].starts_with('*');
+        let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
+        let plain = (words.iter()).filter(|l| !star(l)).map(|l| indent(l)).min();
+        let gutter = |l: &str| star(l) && plain.is_none_or(|p| indent(l) <= p);
+        let stars = (words.iter())
+            .filter(|l| gutter(l))
+            .map(|l| indent(l))
+            .min();
+        let rest: Vec<&String> = words.iter().copied().filter(|l| !gutter(l)).collect();
+        let shared = (rest.iter().skip(1)).fold(rest.first().map_or(0, |l| indent(l)), |n, l| {
+            n.min(common(rest[0], l))
+        });
+        let base = shared.min(stars.map_or(usize::MAX, |s| s + 2));
+        let text = lines.iter().map(|l| match () {
+            _ if l.is_empty() => String::new(),
+            _ if gutter(l) => {
+                let after = &l[indent(l) + 1..];
+                after.strip_prefix(' ').unwrap_or(after).to_string()
+            }
+            _ => l[base..].to_string(),
+        });
+        return [first]
+            .into_iter()
+            .chain(text)
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
+    let shared = (words.iter().skip(1)).fold(words.first().map_or(0, |l| indent(l)), |n, l| {
+        n.min(common(words[0], l))
+    });
+    let rest = lines.iter().map(|l| {
+        if l.is_empty() {
+            l.clone()
+        } else {
+            l[shared..].to_string()
+        }
+    });
+    [first]
+        .into_iter()
+        .chain(rest)
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -184,6 +226,11 @@ fn only_space_changed_catches_changes() {
     let comment = "/*\n  a\n    b\n*/\nx;\n";
     assert_eq!(ok(comment, "  /*\n    a\n      b\n  */\nx;\n"), Ok(()));
     assert!(ok(comment, "/*\n  a\n  b\n*/\nx;\n").is_err());
+    // A doc comment's text after its gutter, which may be added.
+    let doc = "/**\n  a\n    * b\n*/\nx;\n";
+    assert_eq!(ok(doc, "/**\n * a\n *   * b\n */\nx;\n"), Ok(()));
+    assert!(ok(doc, "/**\n * a\n * b\n */\nx;\n").is_err());
+    assert!(ok(doc, "/**\n * a\n *   * c\n */\nx;\n").is_err());
     // A region kept as written.
     let off = "// fmt: off\nlet  x=1;\n// fmt: on\nf( y );\n";
     assert_eq!(
@@ -413,6 +460,11 @@ fn mutated_inputs_format_safely() {
             " = ",
             "// c\n",
             "/* c\n */",
+            // Doc comments with and without gutters, tabs in comments.
+            "/**\n   a\n     * b\n\n*/",
+            "/**\n * c\n   d */",
+            "\n\t",
+            "/*\n\t e\n */",
             // Lists' line breaks and trailing commas.
             "(\n",
             "[\n",

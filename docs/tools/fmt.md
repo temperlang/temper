@@ -253,18 +253,44 @@ let g(): Int { do {
 
 - Line breaks, except in lists and blocks.
 - Comments' text, apart from trailing spaces. A comment on its own line
-  indents like the code around it, its lines moving together, unless
-  that would take one left of the margin, or one of its lines is
-  indented with tabs (moving would mix tabs and spaces): then it stays
-  where it is. A doc comment over several lines, `/** ... */`, with a
-  star gutter (every line after the first that isn't blank starts with
-  `*`, the closing `*/` too) has its `*` lines one column past the `/`,
-  with what follows each `*` as written. In one without a gutter, lines
-  starting with `*`, such as bullets, move with the rest.
+  indents like the code around it. A block comment over several lines
+  moves as a unit, every line by the same amount, keeping its layout
+  (commented-out code, a diagram, tabs inside it); it stays where it is
+  if moving left would take from a line more indentation than all its
+  lines share exactly with its first line.
 - Strings, `\u{ }` runs included (a space there is part of a code
-  point). A multi-quoted string's lines move with the line it starts
-  on, but lines indented with tabs stay as written.
+  point). The space before a multi-quoted string's margins (`"`, `~`,
+  `:`) is indentation, never content: margins go under a `"""` that
+  starts its line, else one step past the line (`let s = """`); a `:`
+  code line opening a block (`:for (...) {`) indents the lines after it
+  one more step, up to the `:` line closing it (`:}`), with no space
+  after a `:` margin, as what follows is code. Comments on lines of
+  their own between its lines line up with its margins. The `,`, `;` or `)`
+  after the string starts its own line, lined up with what it ends.
 - Prose in `.temper.md` files: only Temper code blocks change.
+
+A doc comment over several lines, `/** ... */`, is the one exception:
+its text stays, but its framing is `fmt`'s. Its star gutter lines up
+one column past the `/`, and lines without one gain it (` * `, or a
+bare ` *` on a blank line), keeping their text after the indentation
+they share, so what the doc says, and its indentation inside, doesn't
+change. A `*` indented more than a line without one is a bullet, part
+of the text. A doc comment on one line stays as it is.
+
+```temper inert
+/**
+  Adds two numbers.
+
+  For example:
+      sum(1, 2)
+*/                     // before
+/**
+ * Adds two numbers.
+ *
+ * For example:
+ *     sum(1, 2)
+ */                    // after
+```
 
 ## Turning it off
 

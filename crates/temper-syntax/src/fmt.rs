@@ -79,11 +79,19 @@
 //!   file's or code block's top level over several lines puts each
 //!   statement on a line of its own too.
 //!
-//! Multi-line block comments and the lines of multi-quoted strings move
-//! with the line they start on (a comment only if none of its lines would
-//! go left of the margin); their text is otherwise kept, but a doc
-//! comment's (`/** ... */`) lines starting with `*` line up one column
-//! past its `/`.
+//! Comment text is never touched, apart from trailing space, but doc
+//! comments' framing is fmt's. A block comment over several lines moves
+//! with the line it starts on as a unit, every line by the same amount
+//! (its layout, tabs too, kept), or stays where it is if moving left would
+//! take more indentation from a line than they all share exactly with its
+//! first ([`comment_move`]). A doc comment over several lines, `/** ...
+//! */`, gets the usual frame: its star gutter one column past its `/`,
+//! inserted where missing, its lines' text after their common indentation
+//! kept ([`doc_lines`]). A multi-quoted string's margins go under its
+//! `"""` if that starts its line, else one step past the line, and one
+//! more step per bracket its `:` lines leave open: the space before them
+//! is never content. No space after a `:` margin, whose line is code.
+//! Comments between its lines line up with its margins.
 //!
 //! Lines after a `// fmt: off` comment on a line of its own stay as
 //! written, trailing space included, up to a `// fmt: on` on a line of its
@@ -96,12 +104,13 @@
 //! columns past its list items' for indented code). Blocks continue each
 //! other's brackets. Lines indented with tabs keep their indentation, as
 //! do lines starting like a fence (```` ``` ````), which moving could make
-//! close their block.
+//! close their block (a block comment's lines too).
 //!
 //! **Safety:** code that doesn't parse is left alone, with an error. After
 //! formatting, the result is parsed again and must have the same tokens,
 //! comments (apart from trailing space and the indentation their lines
-//! share), parse tree and, in markdown, prose; if not, the formatter
+//! share exactly; doc comments as their text, [`comment_shape`]), parse
+//! tree and, in markdown, prose; if not, the formatter
 //! refuses rather than change meaning. Formatting is idempotent:
 //! formatted code formats to itself (tested over every Temper file in the
 //! repository, and fuzzed, with checks of the tests' own that only space
@@ -736,9 +745,14 @@ struct Formatter<'a> {
     line_first: u32,
     /// The bracket depth at the current line's start.
     line_depth: usize,
-    /// How far the line that opened the last multi-quoted string moved,
-    /// which its content lines move too.
-    string_shift: i32,
+    /// For each multi-quoted string that may be open, innermost last, the
+    /// column its content lines align to (under its quotes if they start
+    /// their line, else one step past it) and the bracket depth it opens
+    /// at, where its lines are, or deeper in a template: one at
+    /// that depth or deeper has ended by the time another string opens
+    /// there, or a line of one less deep starts (outside the `${ }` holding
+    /// it).
+    strings: Vec<(i32, usize)>,
     /// The source's line break, for lines the formatter adds.
     newline: &'static str,
     /// The current token's index in `tokens`.
@@ -813,7 +827,7 @@ impl<'a> Formatter<'a> {
             line: Indent::default(),
             line_first: u32::MAX,
             line_depth: 0,
-            string_shift: 0,
+            strings: Vec::new(),
             newline: if parsed.source().contains("\r\n") {
                 "\r\n"
             } else {
@@ -1154,8 +1168,13 @@ impl<'a> Formatter<'a> {
                 self.out
                     .push_str(&source[end as usize..line_start as usize]);
                 self.gap(previous, line_start, token, wanted);
-            } else if self.code_gaps[i] || token.kind == TokenKind::Margin {
+            } else if self.code_gaps[i] || self.string_line(token) {
                 self.gap(previous, end, token, wanted);
+            } else if previous.is_some_and(|p| p.kind == TokenKind::Margin && self.text(p) == ":")
+                && !source[end as usize..token.start as usize].contains('\n')
+            {
+                // A `:` margin's line is code: none after the margin. (The
+                // margin is one character, and code after it lexes alone.)
             } else {
                 self.out
                     .push_str(&source[end as usize..token.start as usize]);
@@ -1343,8 +1362,18 @@ impl<'a> Formatter<'a> {
         self.line_depth = self.stack.len();
         let mut starts_statement = false;
         self.line_header = None;
-        let formatted = if matches!(first.kind, TokenKind::Margin | TokenKind::QuotedString) {
-            actual + self.string_shift
+        let formatted = if first.kind == TokenKind::QuotedString || self.string_line(first) {
+            // Its string's column, one step further for each bracket its
+            // `:` lines left open (a `:` line starting with a close
+            // bracket closes one, if any is open).
+            self.close_strings(self.stack.len() + 1);
+            let closes = self.text(first) == ":"
+                && self.index + 1 < self.tokens.len()
+                && self.closes_bracket(self.index + 1);
+            self.strings.last().map_or(actual, |s| {
+                let open = self.stack.len() - s.1;
+                s.0 + UNIT * open.saturating_sub(usize::from(closes)) as i32
+            })
         } else if self.closes_bracket(self.index) {
             // Its line continues the bracket's, as `} else {` does.
             self.line_depth = self.line_depth.saturating_sub(1);
@@ -1397,6 +1426,34 @@ impl<'a> Formatter<'a> {
         (!stays).then_some(formatted)
     }
 
+    /// Whether a token starts a line of a multi-quoted string's: a margin,
+    /// or a comment on a line of its own between its lines (whose space
+    /// is otherwise the string's), which lines up with its margins. One
+    /// after its last line goes with what follows, as comments do.
+    fn string_line(&self, token: Token) -> bool {
+        let i = self.index;
+        match token.kind {
+            TokenKind::Margin => true,
+            TokenKind::Comment => {
+                !self.code_gaps[i]
+                    && starts_comment(self.text(token))
+                    && i > 0
+                    && self.line_starts[i] >= self.tokens[i - 1].end
+                    && (self.tokens.get(self.next_code[i]))
+                        .is_some_and(|t| t.kind == TokenKind::Margin)
+            }
+            _ => false,
+        }
+    }
+
+    /// Forgets the multi-quoted strings opened at `depth` or deeper, which
+    /// have ended.
+    fn close_strings(&mut self, depth: usize) {
+        while self.strings.last().is_some_and(|s| s.1 >= depth) {
+            self.strings.pop();
+        }
+    }
+
     /// Whether a token can't move to or from a line's start: `<`, as space
     /// before it decides whether it may be a bracket, or one starting
     /// like a fence in markdown, which could close its block.
@@ -1411,13 +1468,12 @@ impl<'a> Formatter<'a> {
     /// written: in a `// fmt: off` region; left of its margin (markdown,
     /// where fenced code may be less indented than its fence); indented
     /// with tabs in markdown (which counts them to the next multiple of
-    /// four) or as a string's line (moving would mix tabs and spaces);
-    /// starting like a fence in markdown, which moving could make close
-    /// its block; starting with `<`, as space before it decides whether
-    /// it may be a bracket; an indented code block's first line, after a
-    /// list item, if formatting would take it to `below`, where it would
-    /// continue the item; or a multi-line block comment whose lines can't
-    /// all move ([`comment_moves`]).
+    /// four); starting like a fence in markdown, which moving could make
+    /// close its block; starting with `<`, as space before it decides
+    /// whether it may be a bracket; an indented code block's first line,
+    /// after a list item, if formatting would take it to `below`, where it
+    /// would continue the item; or a multi-line block comment whose lines
+    /// can't all move ([`comment_move`]).
     fn stays_as_written(
         &self,
         first: Token,
@@ -1427,16 +1483,16 @@ impl<'a> Formatter<'a> {
     ) -> bool {
         let indent = &self.source[self.line_starts[self.index] as usize..first.start as usize];
         let text = self.text(first);
-        let string_line = matches!(first.kind, TokenKind::Margin | TokenKind::QuotedString);
         let margin = self.range_of(first.start).map_or(0, |r| r.margin);
         self.kept[self.index]
             || actual < 0
-            || ((!self.standalone || string_line) && indent.contains('\t'))
+            || (!self.standalone && indent.contains('\t'))
             || self.stays_put(first)
             || below.is_some_and(|b| formatted >= b)
             || (first.kind == TokenKind::Comment
                 && text.contains('\n')
-                && !comment_moves(text, formatted - actual, margin))
+                && comment_move(text, indent, formatted - actual, margin, !self.standalone)
+                    .is_none())
     }
 
     /// The statement a line starting with `first` continues, if the code
@@ -1517,54 +1573,71 @@ impl<'a> Formatter<'a> {
     /// its first, and tracks brackets and statements.
     fn token(&mut self, token: Token) {
         let text = self.text(token);
+        let kept = self.kept[self.index];
         if token.kind == TokenKind::Comment && text.contains('\n') && self.is_code(token) {
-            let kept = self.kept[self.index];
-            // Its first line's shift, if it starts the line.
-            let shift = if self.line_first == token.start && !kept {
-                self.line.formatted - self.line.actual
-            } else {
-                0
-            };
-            // A star gutter's lines put it one column past its `/`, as
-            // written after it, unless a tab comes before it on its line,
-            // whose width spaces can't match: then they stay as written.
-            let before = &self.out[self.out.rfind('\n').map_or(0, |i| i + 1)..];
-            let column = before.chars().count();
-            let star = (has_gutter(text) && !kept && !before.contains('\t')).then_some(column + 1);
-            // Its lines without trailing space, unless kept (or prose).
-            let trim = !kept && starts_comment(text);
+            if kept {
+                self.out.push_str(text);
+                return;
+            }
+            // Its lines without trailing space, unless prose.
+            let trim = starts_comment(text);
             let put = |out: &mut String, line: &str| match trim {
                 true => push_trimmed(out, line),
                 false => out.push_str(line),
             };
+            let doc = doc_lines(text).filter(|_| trim);
             let mut lines = text.split('\n');
+            if let Some(doc) = doc {
+                // Its gutter one column past its `/`, as written before it,
+                // tabs before it on its line kept for their width.
+                let before = &self.out[self.out.rfind('\n').map_or(0, |i| i + 1)..];
+                let pad: String = (before.chars())
+                    .map(|c| if c == '\t' { '\t' } else { ' ' })
+                    .chain([' '])
+                    .collect();
+                put(&mut self.out, lines.next().unwrap());
+                let last = doc.len() - 1;
+                for (i, line) in doc.into_iter().enumerate() {
+                    self.out.push('\n');
+                    self.out.push_str(&pad);
+                    match line.text {
+                        "" if !line.starred && i == last => {}
+                        "" => self.out.push('*'),
+                        text => {
+                            self.out.push_str(if line.starred { "*" } else { "* " });
+                            self.out.push_str(text);
+                        }
+                    }
+                    self.out.push_str(if i == last { "*/" } else { line.cr });
+                }
+                return;
+            }
             put(&mut self.out, lines.next().unwrap());
+            // Its first line's shift, if it starts the line, which all its
+            // lines make by swapping the indentation they share with it
+            // ([`comment_move`]).
+            let shift = if self.line_first == token.start {
+                self.line.formatted - self.line.actual
+            } else {
+                0
+            };
+            let from = &self.source[self.line_starts[self.index] as usize..token.start as usize];
+            let margin = self.range_of(token.start).map_or(0, |r| r.margin);
+            let shared = comment_move(text, from, shift, margin, !self.standalone);
             for line in lines {
                 self.out.push('\n');
-                let indent = indentation(line);
-                let rest = &line[indent.len()..];
-                if let Some(star) = star.filter(|_| rest.starts_with('*')) {
-                    self.out.extend(std::iter::repeat_n(' ', star));
-                    put(&mut self.out, rest);
-                    continue;
+                match shared {
+                    Some(shared) if shift != 0 && !blank(line) => {
+                        let width = (shared as i32 + shift) as usize;
+                        self.out.extend(std::iter::repeat_n(' ', width));
+                        put(&mut self.out, &line[shared..]);
+                    }
+                    _ => put(&mut self.out, line),
                 }
-                if shift == 0 || line.trim().is_empty() {
-                    put(&mut self.out, line);
-                    continue;
-                }
-                // Only space indents it here: a comment with tabs doesn't
-                // move (`line_start`).
-                for _ in 0..(indent.len() as i32 + shift).max(0) {
-                    self.out.push(' ');
-                }
-                put(&mut self.out, rest);
             }
             return;
         }
-        if token.kind == TokenKind::Comment
-            && self.is_code(token)
-            && starts_comment(text)
-            && !self.kept[self.index]
+        if token.kind == TokenKind::Comment && self.is_code(token) && starts_comment(text) && !kept
         {
             push_trimmed(&mut self.out, text);
             return;
@@ -1610,7 +1683,14 @@ impl<'a> Formatter<'a> {
                 }
             }
             TokenKind::LeftDelimiter if text.starts_with("\"\"\"") => {
-                self.string_shift = self.line.formatted - self.line.actual;
+                // Under the quotes if they start their line (after a tag
+                // like `q`); else one step past the line.
+                let before = &self.out[self.out.rfind('\n').map_or(0, |i| i + 1)..];
+                let tag = before[..before.len() - text.len()].trim_start_matches([' ', '\t']);
+                let own_line = tag.chars().all(|c| c.is_alphanumeric() || c == '_');
+                let column = self.line.formatted + if own_line { 0 } else { UNIT };
+                self.close_strings(self.stack.len());
+                self.strings.push((column, self.stack.len()));
             }
             _ => {}
         }
@@ -1741,33 +1821,135 @@ fn push_trimmed(out: &mut String, line: &str) {
     out.push_str(cr);
 }
 
-/// Whether a comment is a doc comment over several lines, `/** ... */`,
-/// with a star gutter: every line after its first that isn't blank starts
-/// with `*` after its indentation, its closing `*/` included. Its gutter's
-/// lines line up one column past its `/`; in one without a gutter, lines
-/// starting with `*` (bullets, say) move with the rest.
-fn has_gutter(comment: &str) -> bool {
-    comment.starts_with("/**")
-        && comment.contains('\n')
-        && comment.split('\n').skip(1).all(|line| {
-            let rest = &line[indentation(line).len()..];
-            line.trim().is_empty() || rest.starts_with('*')
-        })
+/// A doc comment's line after its first, as [`doc_lines`] reads it.
+struct DocLine<'a> {
+    /// Whether it starts with its own gutter star, and `text` is what
+    /// follows the star.
+    starred: bool,
+    /// Its text after its gutter star, or else after the comment's common
+    /// indentation; without trailing space but on its last line (before
+    /// `*/`); empty if blank.
+    text: &'a str,
+    /// Its `\r`, if any.
+    cr: &'a str,
 }
 
-/// Whether a multi-line block comment's lines can all move `shift`
-/// columns with its first: none would go left of `margin` (its code
-/// block's, in markdown) or is indented with tabs, which moving would mix
-/// with spaces. A star gutter's lines follow its first.
-fn comment_moves(comment: &str, shift: i32, margin: i32) -> bool {
-    let gutter = has_gutter(comment);
-    shift == 0
-        || comment.split('\n').skip(1).all(|line| {
-            let indent = indentation(line);
-            line.trim().is_empty()
-                || (gutter && line[indent.len()..].starts_with('*'))
-                || (!indent.contains('\t') && indent.len() as i32 + shift >= margin)
-        })
+/// A doc comment over several lines' (`/** ... */`) lines after its first,
+/// as fmt frames them: a line starting with `*` (after its indentation)
+/// has it in the gutter, unless a line without one is indented less (so
+/// the stars are bullets); others are read after the indentation they
+/// share exactly, but no further than two columns past the gutter's
+/// leftmost star, where its text starts. Linear in the comment.
+fn doc_lines(comment: &str) -> Option<Vec<DocLine<'_>>> {
+    let body = comment.strip_prefix("/**")?.strip_suffix("*/")?;
+    let mut lines: Vec<&str> = body.split('\n').skip(1).collect();
+    if lines.is_empty() {
+        return None;
+    }
+    // The last line's text runs up to the `*/`, not trimmed.
+    let last = lines.len() - 1;
+    for line in &mut lines[..last] {
+        *line = line.trim_end_matches(['\r', ' ', '\t']);
+    }
+    let star = |l: &str| l[indentation(l).len()..].starts_with('*');
+    let plain_min = (lines.iter())
+        .filter(|l| !blank(l) && !star(l))
+        .map(|l| indentation(l).len())
+        .min()
+        .unwrap_or(usize::MAX);
+    let starred = |l: &str| !blank(l) && star(l) && indentation(l).len() <= plain_min;
+    let gutter = (lines.iter())
+        .filter(|l| starred(l))
+        .map(|l| indentation(l).len())
+        .min();
+    let mut shared: Option<&str> = None;
+    for &line in lines.iter().filter(|l| !blank(l) && !starred(l)) {
+        let indent = indentation(line);
+        shared = Some(shared.map_or(indent, |s| common_prefix(s, indent)));
+    }
+    let base = shared
+        .map_or(0, str::len)
+        .min(gutter.map_or(usize::MAX, |g| g + 2));
+    let crs = body
+        .split('\n')
+        .skip(1)
+        .map(|l| if l.ends_with('\r') { "\r" } else { "" });
+    Some(
+        (lines.iter().zip(crs))
+            .map(|(&line, cr)| match () {
+                _ if blank(line) => DocLine {
+                    starred: false,
+                    text: "",
+                    cr,
+                },
+                _ if starred(line) => DocLine {
+                    starred: true,
+                    text: &line[indentation(line).len() + 1..],
+                    cr,
+                },
+                _ => DocLine {
+                    starred: false,
+                    text: &line[base..],
+                    cr,
+                },
+            })
+            .collect(),
+    )
+}
+
+/// The longest prefix two strings share, as whole characters.
+fn common_prefix<'a>(a: &'a str, b: &str) -> &'a str {
+    let n = (a.char_indices().zip(b.chars()))
+        .find(|((_, x), y)| x != y)
+        .map_or(a.len().min(b.len()), |((i, _), _)| i);
+    &a[..n]
+}
+
+/// How a multi-line block comment starting a line indented `from`, as
+/// written, moves `shift` columns with it: each of its later lines swaps
+/// the indentation they all share exactly with `from` (the length
+/// returned) for that many spaces plus `shift`, keeping the rest of the
+/// line, tabs too. None if it can't: moving left, `from` past the shared
+/// part isn't all spaces or is narrower than the move (a line would lose
+/// more than its share, or lines start with different space); in
+/// markdown, a line indented with tabs, one left of `margin`, or one
+/// starting like a fence, which could close its block. A doc comment
+/// moves freely, as its gutter is fmt's ([`doc_lines`]).
+fn comment_move(
+    comment: &str,
+    from: &str,
+    shift: i32,
+    margin: i32,
+    markdown: bool,
+) -> Option<usize> {
+    if shift == 0 || doc_lines(comment).is_some() {
+        return Some(0);
+    }
+    let mut shared = from;
+    for line in comment.split('\n').skip(1) {
+        let indent = indentation(line);
+        let rest = &line[indent.len()..];
+        if blank(line) {
+            continue;
+        }
+        if markdown
+            && (indent.contains('\t')
+                || (indent.len() as i32) + shift < margin
+                || rest.starts_with("```")
+                || rest.starts_with("~~~"))
+        {
+            return None;
+        }
+        shared = common_prefix(shared, indent);
+    }
+    let moves = from[shared.len()..].bytes().all(|b| b == b' ') && shared.len() as i32 + shift >= 0;
+    moves.then_some(shared.len())
+}
+
+/// Whether a line is only spaces and tabs (and its `\r`): other space is
+/// text.
+fn blank(line: &str) -> bool {
+    line.trim_start_matches([' ', '\t', '\r']).is_empty()
 }
 
 /// A line's indentation: the spaces and tabs it starts with, the only
@@ -1810,23 +1992,40 @@ fn lexes_alone(a: &str, space: &str, b: &str) -> bool {
 
 /// A comment's text as formatting must keep it: its lines without
 /// trailing space, and without the indentation (spaces and tabs) they
-/// share, so they may move together but not apart; but a star gutter's
-/// lines line up anew.
+/// all share exactly, so they may move together but not apart; but a doc
+/// comment's text, after its gutter (a star and one space) or the common
+/// indentation ([`doc_lines`]), as fmt frames it anew.
 fn comment_shape(comment: &str) -> String {
-    let gutter = has_gutter(comment);
-    let lines: Vec<&str> = comment.split('\n').map(str::trim_end).collect();
-    let starred = |l: &str| gutter && l[indentation(l).len()..].starts_with('*');
-    let shared = (lines.iter().skip(1))
-        .filter(|l| !l.is_empty() && !starred(l))
-        .map(|l| indentation(l).len())
-        .min()
-        .unwrap_or(0);
-    (lines.iter().enumerate())
-        .map(|(i, &l)| match () {
-            _ if i == 0 || l.is_empty() => l,
-            _ if starred(l) => &l[indentation(l).len()..],
-            _ => &l[shared..],
-        })
+    let mut lines = comment
+        .split('\n')
+        .map(|l| l.trim_end_matches(['\r', ' ', '\t']));
+    let first = lines.next().unwrap_or("");
+    if let Some(doc) = doc_lines(comment) {
+        let text = doc.iter().map(|l| {
+            let text = if l.starred {
+                l.text.strip_prefix(' ').unwrap_or(l.text)
+            } else {
+                l.text
+            };
+            text.trim_end_matches([' ', '\t'])
+        });
+        return [first]
+            .into_iter()
+            .chain(text)
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    let lines: Vec<&str> = lines.collect();
+    let shared = (lines.iter().filter(|l| !l.is_empty()))
+        .map(|l| indentation(l))
+        .reduce(common_prefix)
+        .map_or(0, str::len);
+    let rest = lines
+        .iter()
+        .map(|l| if l.is_empty() { l } else { &l[shared..] });
+    [first]
+        .into_iter()
+        .chain(rest)
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -1962,6 +2161,19 @@ mod tests {
         );
     }
 
+    /// A doc comment's gutter keeps a file's CRLF line breaks.
+    #[test]
+    fn doc_gutter_keeps_crlf() {
+        let text = "class C {\r\n/**\r\n  a  \r\n\r\n    b\r\n*/\r\nlet x;\r\n}\r\n";
+        assert_eq!(
+            format(text, SourceKind::Standalone),
+            Ok(
+                "class C {\r\n  /**\r\n   * a\r\n   *\r\n   *   b\r\n   */\r\n  let x;\r\n}\r\n"
+                    .to_string()
+            )
+        );
+    }
+
     /// A comment's lines may move together, but not apart.
     #[test]
     fn check_keeps_comments_lines_relative_indentation() {
@@ -1971,19 +2183,30 @@ mod tests {
         assert_eq!(ok("/*\n  a   \n    b\n*/\nx;\n"), Ok(()));
         assert!(ok("/*\n  a\n  b\n*/\nx;\n").is_err());
         assert!(ok("/*\n    a\n  b\n*/\nx;\n").is_err());
-        // A star gutter's lines line up anew.
+        // Lines sharing no exact indentation can't move apart either.
+        let tabs = parse("/*\n\t a\n  b\n*/\nx;\n", SourceKind::Standalone);
+        let ok = |text: &str| check_same(&tabs, text, SourceKind::Standalone);
+        assert_eq!(ok("  /*\n  \t a\n    b\n  */\nx;\n"), Ok(()));
+        assert!(ok("/*\n a\n  b\n*/\nx;\n").is_err());
+        // A doc comment's text after its gutter and common indentation:
+        // its gutter lines up anew, and is added where missing.
         let doc = parse(
-            "/**\n   * a\n  *\n    * c\n */\nx;\n",
+            "/**\n   * a\n  *\n    *  c\n */\nx;\n",
             SourceKind::Standalone,
         );
         let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
-        assert_eq!(ok("/**\n * a\n *\n * c\n */\nx;\n"), Ok(()));
-        // Without a gutter (a line without a star), `*` lines are like any
-        // other, as bullets.
-        let doc = parse("/**\n   * a\n  b\n    c\n */\nx;\n", SourceKind::Standalone);
+        assert_eq!(ok("/**\n * a\n *\n *  c\n */\nx;\n"), Ok(()));
+        assert!(ok("/**\n * a\n *\n * c\n */\nx;\n").is_err());
+        let doc = parse("/**\n  a\n\n    b\n*/\nx;\n", SourceKind::Standalone);
         let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
-        assert_eq!(ok("/**\n    * a\n   b\n     c\n  */\nx;\n"), Ok(()));
-        assert!(ok("/**\n * a\n  b\n    c\n */\nx;\n").is_err());
+        assert_eq!(ok("/**\n * a\n *\n *   b\n */\nx;\n"), Ok(()));
+        assert!(ok("/**\n * a\n *\n * b\n */\nx;\n").is_err());
+        assert!(ok("/**\n * a\n *   b\n */\nx;\n").is_err());
+        // Stars indented more than a line without one are bullets.
+        let doc = parse("/**\n a\n   * b\n */\nx;\n", SourceKind::Standalone);
+        let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
+        assert_eq!(ok("/**\n * a\n *   * b\n */\nx;\n"), Ok(()));
+        assert!(ok("/**\n * a\n * b\n */\nx;\n").is_err());
         // Indentation is spaces and tabs only, other space is text.
         let wide = parse("/*\n\u{3000}a\n b\n*/\nx;\n", SourceKind::Standalone);
         let ok = |text: &str| check_same(&wide, text, SourceKind::Standalone);

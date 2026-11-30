@@ -409,15 +409,15 @@ let f(): Void {
 }
 --- formatted
 let s = """
-    "abc
+  "abc
 ;
 let f(): Void {
   let t = """
-      "def
+    "def
   ; // done
   g(
     """
-      "ghi
+    "ghi
     ,
     b,
   );

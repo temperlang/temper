@@ -311,15 +311,15 @@ let f(): Void {
   /* inside */ h();
 }
 
-=== multi-quoted strings move with their statement
+=== multi-quoted strings move with their statement, their lines one step past it
     let s = """
         "Hello,  ${name}!
         "  Bye.
     ;
 --- formatted
 let s = """
-    "Hello,  ${name}!
-    "  Bye.
+  "Hello,  ${name}!
+  "  Bye.
 ;
 
 === strings are never changed
@@ -347,7 +347,7 @@ let d = "${"inner ${x} and ${y}"} ${z}";
 let e = "${f({ a: 1 })}";
 let g = "${xs.map { x => x + 1 }}";
 let h = """
-    "Hello, ${name}!
+  "Hello, ${name}!
 ;
 
 === interpolations over several lines keep their line breaks, tight at the ends
@@ -439,7 +439,7 @@ let c = """
 let a = "\u{41,42} and \u{ 41 } and \u{41, 42}";
 let b = "tab\t\u{1F600}${x}\u{20,${"y"},21}\n";
 let c = """
-    "\u{41,42}  ${f(x)}  \u{ 43 }
+  "\u{41,42}  ${f(x)}  \u{ 43 }
 ;
 
 === code that doesn't parse is left alone

@@ -121,20 +121,273 @@ class C {
   let x: Int;
 }
 
-=== a multi-quoted string's lines indented with tabs stay as written
+=== a multi-quoted string after code on its line: its lines one step past that line
+if (a) {
+  let s = """
+   "x
+    "y
+  ;
+  let t = f(q"""
+"a
+        ~b
+      :c
+  , b);
+}
+--- formatted
+if (a) {
+  let s = """
+    "x
+    "y
+  ;
+  let t = f(q"""
+    "a
+    ~b
+    :c
+  , b);
+}
+
+=== a multi-quoted string starting its line, as a list item: its lines under the quotes
+let s = f(
+  """
+      "text
+  ,
+  b,
+);
+let t = [
+  """
+"text
+  , b
+];
+let u = g(
+  a,
+  q"""
+    :for (let x of xs) {
+      ~'${x}'
+    :}
+  ,
+);
+--- formatted
+let s = f(
+  """
+  "text
+  ,
+  b,
+);
+let t = [
+  """
+  "text
+  , b
+];
+let u = g(
+  a,
+  q"""
+  :for (let x of xs) {
+    ~'${x}'
+  :}
+  ,
+);
+
+=== a multi-quoted string two lists deep aligns at its own item
+let u = f(
+  g(
+    """
+        "deep
+  ),
+);
+--- formatted
+let u = f(
+  g(
+    """
+    "deep
+  ),
+);
+
+=== a multi-quoted string starting a statement's line: its lines under the quotes too
+let page(xs: List<String>): String {
+  q"""
+  :for (let x of xs) {
+  ~'${x}'
+  :}
+}
+--- formatted
+let page(xs: List<String>): String {
+  q"""
+  :for (let x of xs) {
+    ~'${x}'
+  :}
+}
+
+=== a template's `:` lines nest its lines one step per open bracket, their text untouched
+let page = q"""
+  :for (let x of xs) {
+  ~'${x}'
+          :if (x == "") {
+  "  (empty, two spaces kept after the quote)
+  :} else {
+  ~${x}
+  :}
+  :}
+;
+--- formatted
+let page = q"""
+  :for (let x of xs) {
+    ~'${x}'
+    :if (x == "") {
+      "  (empty, two spaces kept after the quote)
+    :} else {
+      ~${x}
+    :}
+  :}
+;
+
+=== any multi-quoted string's `:` blocks nest all its lines, the closing `:` line back out
+"""
+:for (let x of xs) {
+:let n = x.length;
+"text here.
+:}
+
+--- formatted
+"""
+:for (let x of xs) {
+  :let n = x.length;
+  "text here.
+:}
+
+=== nested `:` blocks in a multi-quoted string nest step by step
+let s = """
+  :for (let x of xs) {
+  :if (x != "") {
+  ~${x}
+  :} else {
+  "(empty)
+  :}
+  :}
+;
+--- formatted
+let s = """
+  :for (let x of xs) {
+    :if (x != "") {
+      ~${x}
+    :} else {
+      "(empty)
+    :}
+  :}
+;
+
+=== no space after a `:` margin, at any nesting; `"` and `~` text keeps its space
+let counted(n: Int, x: String): String {
+  q"""
+  : var i = 0;
+  : while (i < n) {
+  :   i += 1;
+  : if (i == 2) { continue; }
+  ~'${x}'
+  :  if (i == 4) { break; }
+  ~${x},
+  ~ ${x} keeps its space,
+  "  as does this.
+  : }
+}
+let s = """
+  :   // a comment
+  :  : x
+;
+--- formatted
+let counted(n: Int, x: String): String {
+  q"""
+  :var i = 0;
+  :while (i < n) {
+    :i += 1;
+    :if (i == 2) { continue; }
+    ~'${x}'
+    :if (i == 4) { break; }
+    ~${x},
+    ~ ${x} keeps its space,
+    "  as does this.
+  :}
+}
+let s = """
+  :// a comment
+  :: x
+;
+
+=== comments on their own lines between a multi-quoted string's lines align with its margins
+let f(xs: List<String>): String {
+  let s = """
+      "a
+// one
+
+      "b
+        /* two
+           three */
+    /*
+      four
+    */
+    "c
+      // after its last line, it stays as written
+  ;
+  q"""
+  :for (let x of xs) {
+// in a block
+      /* and a block
+         comment */
+  ~${x}
+  :}
+}
+--- formatted
+let f(xs: List<String>): String {
+  let s = """
+    "a
+    // one
+
+    "b
+    /* two
+       three */
+    /*
+      four
+    */
+    "c
+      // after its last line, it stays as written
+  ;
+  q"""
+  :for (let x of xs) {
+    // in a block
+    /* and a block
+       comment */
+    ~${x}
+  :}
+}
+
+=== a multi-quoted string's lines indented with tabs align as spaces
 if (a) {
 	let s = """
 		"x
-		"y
+			"y
 	;
 }
 --- formatted
 if (a) {
   let s = """
-		"x
-		"y
+    "x
+    "y
   ;
 }
+
+=== a multi-quoted string in another's hole aligns from its own line, and the outer one's after it
+let s = """
+"x ${ """
+        "in
+      } y
+     "z
+;
+--- formatted
+let s = """
+  "x ${"""
+    "in
+  } y
+  "z
+;
 
 === tabs indenting literate code are kept (markdown)
 Prose.

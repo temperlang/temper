@@ -453,31 +453,51 @@ census shows authors already agree on almost everything else.
   line (`} else {`).
 - **Comments** never move between tokens, so they can't be lost or
   reattached: a comment on its own line is indented like the code
-  around it, a trailing comment keeps its space. A multi-line block
-  comment's later lines move with its first (doc comments' ` * ` lines),
-  and only if all of them can, but a doc comment's (`/** ... */`) star
-  gutter lines up one column past its `/`, as formatted (the usual
-  ` * ` frame), with what follows each `*` as written. A comment has a
-  gutter when every line after its first that isn't blank starts with
-  `*` after its indentation, its closing `*/` included; in one without,
-  `*` lines are text like any other (bullets, say) and move with the
-  rest, as their nesting would otherwise be lost. A gutter after a tab
-  on its first line stays as written, as spaces can't match a tab's
-  width. No stars are added or removed, and no lines joined or split. Before, `*` lines only moved
-  with the first line too, so stars written off that column stayed off
-  it (`  *` under `/**`). Only that column changes,
-  so the framing's other choices (a `/**` line of its own, stars on
-  every line) stay the author's. A comment whose lines can't all move
-  (one would go left of the margin, or is indented with a tab, where
-  moving would mix tabs and spaces) stays where it is, its first line's
-  indentation too, keeping its lines' indentation relative to each
-  other, which the safety check compares (an ASCII diagram mustn't come
-  apart). Indentation is spaces and tabs only: other Unicode space (an
-  ideographic space, NBSP) is the comment's text, and moves with it.
-  Likewise a multi-quoted string's line indented with tabs stays as
-  written; others move with the line the string starts on. Trailing space goes from every
-  line of a comment, as from code: "trailing spaces go" with no
-  exception to explain, and it's never meaningful.
+  around it, a trailing comment keeps its space. The principle (Tom's
+  rules, 2026-11-30): comment text is never touched, apart from
+  trailing space; doc comments' framing is `fmt`'s.
+  - `//` comments move with their code: their leading whitespace is
+    indentation.
+  - A block comment over several lines (not a doc comment) moves as a
+    unit, every line by the same amount, right or left, so its layout
+    (commented-out code, an ASCII diagram, a tab inside) is kept: each
+    later line swaps the indentation all its lines share exactly with
+    the first line's for that many spaces plus the move. Moving left
+    takes only that shared part, and only if what the first line loses
+    beyond it is spaces; otherwise (a line with less, or lines starting
+    with different space, as a tab against spaces) the comment stays
+    where it is, its first line too.
+  - A doc comment over several lines, `/** ... */`, gets the usual
+    frame: its star gutter one column past the `/` (as formatted, tabs
+    before it on its line kept for their width), the closing `*/` under
+    the stars, and lines without a star gain ` * ` (a bare ` *` when
+    blank), keeping their text after the indentation they share
+    exactly, but no further than two columns past the leftmost gutter
+    star, where its text starts. So relative indentation inside the
+    doc (an example, nested bullets) survives, and the extracted text
+    is unchanged. A line's leading `*` is in the gutter unless a line
+    without one is indented less: then it's a bullet, and text. What
+    follows a gutter star stays as written; one-line `/** x */` stays.
+    Before, `fmt` added no stars, and a doc without a full gutter moved
+    as a block; inserting them gives one canonical frame with no
+    exception to explain, and the safety check compares the doc text
+    itself.
+  - Tabs aren't special: earlier rules kept a comment or a multi-quoted
+    string line indented with tabs as written (spaces can't match a
+    tab's width). Now a comment keeps its tabs as part of its moved
+    unit, and a string line's space before its margin is indentation,
+    aligned as below. Only `.temper.md` keeps tab-indented lines, as
+    below.
+  - Indentation is spaces and tabs only: other Unicode space (an
+    ideographic space, NBSP) is the comment's text, and moves with it,
+    and a line of only such space isn't blank (fuzzing found the writer
+    and the check disagreeing there). Trailing space goes from every
+    line of a comment, as from code: "trailing spaces go" with no
+    exception to explain, and it's never meaningful.
+  - In `.temper.md`, a block comment line never moves to start like a
+    fence (```` ``` ```` or `~~~`), which could close its block (the
+    comment stays), and none goes left of its margin; a doc gutter
+    always starts with `*`, so it's safe.
 - **`// fmt: off` regions:** lines after a `// fmt: off` comment on a
   line of its own keep their indentation, space, line breaks and
   trailing space as written; the formatter still tracks their brackets,
@@ -493,9 +513,34 @@ census shows authors already agree on almost everything else.
   line, `/* fmt: off */`, `//fmt: off`, and other spellings don't count
   (one spelling to look for and document), and a `// fmt: on` with no
   region to end is an ordinary comment.
-- **Multi-quoted strings:** their content lines move with the line that
-  opened the string; the margin's indentation is incidental, so their
-  values don't change.
+- **Multi-quoted strings** (Tom, 2026-11-30): the space before their
+  margins (`"`, `~`, `:`, tabs too) is never content, so lines are
+  aligned, not kept at relative offsets. M1: margins go under a `"""`
+  (or `q"""`) that starts its line, anywhere (a statement, a list item,
+  an argument), else one step past the line (`let s = """`,
+  `f("""`). Tom chose this literal rule over one that put a
+  statement's margins one step in (as content-tags and argmas wrote
+  them): it has no exception. M2: the `,`, `;` or `)`
+  after it starts its own line, lined up with what it ends (an item's
+  column, a statement's). M3: in any multi-quoted string, a `:` code
+  line leaving a bracket open (`:for (...) {`) indents all following
+  lines one more step until the `:` line closing it (`:}`), which
+  dedents; the formatter's bracket stack counts them, so it's one
+  rule. No space after a `:` margin (`:for`, `:}`; Tom, 2026-11-30):
+  the line is code, and the margin is one character, so the code after
+  it lexes the same. Text after a `"` or `~` margin is content,
+  untouched. Comments on lines of their own between a string's lines
+  (which don't end it) line up with its margins, nesting in `:` blocks,
+  block comments moving as units; one after its last line goes with
+  what follows, as comments do (a docs example's `// ✅` after a string
+  stays put), and is written as before. Applying it changed
+  content-tags (testkit, margins two columns left and nested under `:`
+  blocks) and a few docs examples; the docs example showing margins
+  needn't line up keeps `<!-- fmt: off -->`. Of the six libraries,
+  only argmas's shell scripts move (209 lines, under their quotes). A string in
+  another's `${ }` hole aligns from its own line, and the outer one's
+  lines after it from the outer's again (tracked by bracket depth, as
+  the lexer's closers are synthetic).
 - **Literate files:** only Temper code blocks are edited, each indented
   from its block's margin (the fence's indentation, or four columns past
   its list items' for indented code); blocks continue each other's
@@ -516,12 +561,21 @@ census shows authors already agree on almost everything else.
 - **Safety:** input with lexing, bracket or parse errors, an unclosed
   block comment, string or `${` is left alone, with the first error.
   After formatting, the result is parsed again and must have the same
-  tokens (commas included), comments (ignoring trailing space and the
-  indentation their lines share), parse tree and markdown outside code;
-  otherwise `fmt` refuses, as a bug. The tests don't rest on that
+  tokens (commas included), comments, parse tree and markdown outside
+  code; otherwise `fmt` refuses, as a bug. Comments compare line by
+  line without trailing space and the indentation all their later lines
+  share exactly (they may move together, not apart); a doc comment
+  over several lines compares as its text: each line after its gutter
+  star and one space, or after the common indentation, by the same
+  reading that frames it (`doc_lines`), so a gutter added or lined up
+  passes and any other change fails. That's stricter than the language
+  server's `doc_text` (crates/temper-analysis), which trims every line
+  and so drops intended indentation (to-do t1150, separate); fmt's
+  reading keeps it. The tests don't rest on that
   check alone: the repository and fuzzing tests check with their own
-  code that only space changed (the text without space is the same, the
-  tokens lexed again are, with comments' relative indentation, and
+  code that only space changed (the text without space and `*` is the
+  same, the tokens lexed again are, with comments' relative indentation
+  and doc comments' text by a reading of the test's own, and
   `// fmt: off` regions' lines are byte for byte), and that a quarter
   of fuzzed inputs at least still parse, so refusing them all can't
   pass. Push CI fuzzes with a fixed seed; nightly.yml's `fmt-fuzz`
@@ -646,8 +700,8 @@ test programs formatted; `--ignorefile` (the repository's
 by `compat/fmt_doc_examples.py` (plain Markdown isn't `fmt`'s:
 `<!-- fmt: off -->` keeps hand-aligned tables and spacing examples);
 both checked in CI's lint job; `// fmt: off` regions (the script also
-honors one as a block's first line), and doc comments' `*` lines lined
-up past their `/`; and fuzzing's finds formatted rather than refused (a
+honors one as a block's first line), and doc comments' star gutter
+lined up past their `/`, and added where missing (2026-11-30); and fuzzing's finds formatted rather than refused (a
 `/` before a spaced `.`, `<</` at the end of a file, which now lexes as
 before a line break, indented code after a list item, and empty `< >`
 holding a comment).
@@ -658,9 +712,9 @@ Left out of this RFC and PR (Tom, 2026-11-24):
   it (rewrapping paragraphs, normalizing lists and emphasis) is a
   Markdown formatter's job; should `fmt` call one, or leave prose to
   editors?
-- Doc comments' framing beyond their `*` column: adding or removing
-  stars, moving `/**` or `*/` to lines of their own, rewrapping their
-  text.
+- Doc comments' framing beyond their gutter (added 2026-11-30):
+  removing stars, moving `/**` or `*/` to lines of their own, rewrapping
+  their text.
 - Tables aligned in columns: perhaps a `// fmt: columns` marker that
   pads them (Tom, 2026-11-30); `// fmt: off` meanwhile.
 

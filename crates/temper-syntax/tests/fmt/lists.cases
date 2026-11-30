@@ -512,12 +512,12 @@ g(
   b,
 );
 let s = f("""
-    "text
+  "text
 , b,
 );
 let t = [
   """
-    "text
+  "text
   , b
 ];
 
@@ -547,10 +547,10 @@ let s = "${f(a,
 --- formatted
 let s = f(a,
   """
-    "text
+  "text
 );
 let t = f("""
-    "text
+  "text
 , b);
 f(x,
   // the last

@@ -521,8 +521,22 @@ The allowed margin characters are:
 // ✅
 ```
 
-When a non-blank line doesn't start with a margin-quote, the
-multi-quoted string ends.
+When a line that isn't blank or a comment doesn't start with a
+margin character, the multi-quoted string ends. Blank lines and
+comments (`//`, `/* */`, even over several lines) between its lines
+don't end it, and add nothing to it.
+
+```temper
+"Line 1\nLine 2\n" ==
+  """
+  "Line 1
+  // A comment doesn't end the string,
+
+  /* nor does a blank line
+     or a block comment. */
+  "Line 2
+// ✅
+```
 
 Quotes can be embedded inside multi-quoted strings.
 
@@ -573,9 +587,9 @@ let action = "count";
 
 let a = """
   ~I am the Count who loves to ${action}!
-  : for (let number of numbers) {
-      ~ ${number}! Ha HA ha.
-  : }
+  :for (let number of numbers) {
+    ~ ${number}! Ha HA ha.
+  :}
 ;
 
 let b = do {
@@ -653,16 +667,18 @@ interpolation `${...}`, or hole `${}` contributes
 
 ```temper
 """
-  "Line 1
-  "Line 2
-  ~Line 3 without LF at end
+"Line 1
+"Line 2
+~Line 3 without LF at end
   == "Line 1\nLine 2\nLine 3 without LF at end"
 // ✅
 ```
 
 Each content line is stripped up to and including the margin character.
-It's good style to line up the margin characters, but not necessary.
+It's good style to line up the margin characters, but not necessary
+(`temper fmt` lines them up).
 
+<!-- fmt: off -->
 ```temper
 """
     " Line 1
@@ -689,9 +705,9 @@ interpolation or hole:
 
 ```temper
 """
-    "Line 1  ${"interpolation"}
-    "Line 2  ${/*hole*/}
-    ~Line 3
+"Line 1  ${"interpolation"}
+"Line 2  ${/*hole*/}
+~Line 3
   == "Line 1  interpolation\nLine 2  \nLine 3"
 // ✅
 ```

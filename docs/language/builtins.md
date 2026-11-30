@@ -2001,7 +2001,7 @@ You can have a raw string with quotes by putting it in a
 
 ```temper
 raw"""
-   ""quo\ted"
+""quo\ted"
 // ✅ "\u0022quo\\ted\u0022"
 ```
 
