@@ -154,6 +154,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "cat",
             "bubble",
             "panic",
+            "index_out_of_bounds",
             "is_null",
             "not_null",
             "print",
@@ -190,8 +191,8 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("mapped.hpp", &["Mapped"]),
     ("map_builder.hpp", &["MapBuilder"]),
     ("map.hpp", &["Map"]),
-    ("deque.hpp", &["Deque"]),
-    ("dense_bit_vector.hpp", &["DenseBitVector"]),
+    ("deque.hpp", &["Queue"]),
+    ("dense_bit_vector.hpp", &["BitVector"]),
     ("date.hpp", &["Date"]),
     ("regex.hpp", &["Regex"]),
     (

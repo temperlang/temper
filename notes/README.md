@@ -19,8 +19,9 @@ This folder holds the plan in parts:
 - [api-compat.md](api-compat.md): the public API each backend must keep, what
   may change, and proposed deliberate changes.
 - [size-and-speed.md](size-and-speed.md): code size today vs. target,
-  speed and memory targets, and what the measurements in
-  [size-and-speed.csv](size-and-speed.csv) show.
+  speed and memory targets, and what the measurements show (in
+  [size-and-speed.csv](https://github.com/temperlang/temper/blob/stats/size-and-speed.csv),
+  on the `stats` branch, with its charts).
 - [output-speed.md](output-speed.md): making generated code faster,
   compatibly first, then with small additions and design changes.
 - [compile-time.md](compile-time.md): macros, constants and inlining:
@@ -51,6 +52,11 @@ This folder holds the plan in parts:
   (a preliminary assessment).
 - [test-speed.md](test-speed.md): fast `tempest test` on every backend,
   with a fast path kept in agreement with the package path (a proposal).
+- [core-bodies.md](core-bodies.md): core's Temper bodies, how each runs
+  in the interpreter and on backends, and where they disagree.
+- [core-capabilities.md](core-capabilities.md): what other libraries
+  may do with each type core exports (`new`, extend, `is`, map keys,
+  statics), what core's declarations say, and the open questions.
 - [tmpl/](tmpl/README.md): tmpl, the backend IR: its crate, nodes,
   types, profiles and lowering, formats, and targets, as a layered
   design with one file per topic.
