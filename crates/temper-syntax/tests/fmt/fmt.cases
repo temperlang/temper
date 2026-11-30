@@ -405,8 +405,7 @@ let d = \(f(
 );
 let e = \{ a,
   b };
-let f = \{ a, b,
-  c, };
+let f = \{ a, b, c, };
 --- formatted
 let a = \{
   let x = 1;

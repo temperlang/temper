@@ -57,17 +57,19 @@
 //! - **Lists** (arguments, parameters, list and object literals, type
 //!   arguments, and single items in `( )`, `[ ]` and `< >`, quasi-quotes'
 //!   `\( )` and `\{ }` as their plain brackets) are laid out
-//!   as their author asks: with a trailing comma, one item per line; else,
+//!   as their author asks: with a trailing comma, one item per line if
+//!   the items are written on one line (no line break around a comma
+//!   between them), else the list's line breaks as written; without one,
 //!   with a line break after the open bracket, the items together on one
 //!   line between the brackets' lines ("hugged"); else on one line,
 //!   however long. Commas are never added or removed. Any item may span
 //!   lines, laid out by its own rules: each item starts on the line the
-//!   one before ends (`}, b`), or with a trailing comma on its own. A list
-//!   with a comment, a `// fmt: off` region or markdown prose between
-//!   items, a line break before a comma, an item that must end its line
-//!   (a multi-quoted string) or starts with `<`, or in a string keeps its
-//!   line breaks as written, as does a `[ ]` list of only literals (a
-//!   data table).
+//!   one before ends (`}, b`), or with a trailing comma on its own; a
+//!   comma starting a line joins the item before it. A list with a
+//!   comment, a `// fmt: off` region or markdown prose between items, an
+//!   item that must end its line (a multi-quoted string, whose comma
+//!   starts the next line) or starts with `<`, or in a string keeps its
+//!   line breaks as written. What the items are never matters.
 //! - **Blocks** (`{ }` holding statements, and a function literal's body
 //!   after its `=>` header) are on one line, or put each statement on a
 //!   line of its own and their contents on lines between their braces':
@@ -527,18 +529,17 @@ struct List {
     open: usize,
     close: usize,
     commas: Vec<usize>,
-    /// Whether a comma ends it, which puts one item per line.
+    /// Whether a comma ends it, which puts one item per line, or keeps
+    /// items written over several lines as written.
     trailing_comma: bool,
-    /// Whether its items, two or more, are all literals, like a row of a
-    /// table.
-    data: bool,
 }
 
-/// Where a list may break: the gap after its open bracket, after one of
-/// its commas, or before its close bracket.
+/// Where a list may break: the gap after its open bracket, before or
+/// after one of its commas, or before its close bracket.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Place {
     AfterOpen,
+    BeforeComma,
     AfterComma,
     BeforeClose,
 }
@@ -546,16 +547,17 @@ enum Place {
 /// How a list is laid out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Layout {
-    /// Its line breaks as written: it has comments between items, a line
-    /// break before a comma, an item that must end its line, or is data,
-    /// or is in a string.
+    /// Its line breaks as written: it has comments between items, an
+    /// item that must end its line, is in a string, or has a trailing
+    /// comma and items written over several lines.
     Kept,
     /// On one line: no line break after its open bracket.
     Flat,
     /// Its items together on one line between the brackets' lines: a line
     /// break after its open bracket, and no trailing comma.
     Hug,
-    /// One item per line: a trailing comma.
+    /// One item per line: a trailing comma, with the items written on
+    /// one line.
     Tall,
 }
 
@@ -566,8 +568,8 @@ impl Layout {
         match self {
             Layout::Kept => written,
             Layout::Flat => false,
-            Layout::Hug => place != Place::AfterComma,
-            Layout::Tall => true,
+            Layout::Hug => matches!(place, Place::AfterOpen | Place::BeforeClose),
+            Layout::Tall => place != Place::BeforeComma,
         }
     }
 }
@@ -617,39 +619,10 @@ fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
                 close,
                 trailing_comma: commas.last() == Some(&(close - 1)),
                 commas,
-                data: !single && brackets.0 == "[" && is_data(parsed, w[1]),
             });
         }
     }
     lists
-}
-
-/// Whether a node is a literal (a number, `true`, `false`, `null`, a
-/// string without holes, maybe negated or tagged as `char'a'`), or a list
-/// of them.
-fn is_data(parsed: &Parsed, id: NodeId) -> bool {
-    use Operator::*;
-    let tree = parsed.tree();
-    let children = tree.children(id);
-    let nodes = || (children.iter().copied()).filter(|&c| tree.kind(c) != NodeKind::Token);
-    match tree.kind(id) {
-        NodeKind::Op(Leaf) => children.iter().all(|&c| {
-            parsed.token(c).is_some_and(|t| {
-                t.kind == TokenKind::Number
-                    || matches!(parsed.token_text(t), "true" | "false" | "null")
-            })
-        }),
-        NodeKind::Op(QuotedGroup) => nodes().all(|c| tree.kind(c) != NodeKind::Op(DollarCurly)),
-        // A string's parentheses, which the parser adds.
-        NodeKind::Op(ParenGroup) => {
-            (children.iter()).all(|&c| parsed.token(c).is_none_or(|t| t.synthetic))
-                && nodes().all(|c| is_data(parsed, c))
-        }
-        NodeKind::Op(PreDash | PrePlus | SquareGroup | Comma) => {
-            nodes().all(|c| is_data(parsed, c))
-        }
-        _ => false,
-    }
 }
 
 /// The tokens to lay out (not space or synthetic tokens), and for each,
@@ -917,6 +890,11 @@ impl<'a> Formatter<'a> {
         self.lists = find_lists(parsed, &index);
         self.places = vec![None; n + 1];
         for (id, list) in self.lists.iter().enumerate() {
+            // Before a comma first: an empty item's gap, also after the
+            // open bracket or a comma, is that place.
+            for &comma in &list.commas {
+                self.places[comma] = Some((id, Place::BeforeComma));
+            }
             self.places[list.open + 1] = Some((id, Place::AfterOpen));
             for &comma in &list.commas {
                 if comma + 1 < list.close {
@@ -974,13 +952,16 @@ impl<'a> Formatter<'a> {
             // them are the list's.
             let ends = list.commas.iter().copied().chain([list.close]);
             let starts = [list.open].into_iter().chain(list.commas.iter().copied());
-            let kept = list.data
-                || prose_before[list.close + 1] > prose_before[list.open + 1]
+            let kept = prose_before[list.close + 1] > prose_before[list.open + 1]
                 || kept_before[list.close + 1] > kept_before[list.open]
                 || starts.zip(ends).any(|(start, end)| {
                     breaks[start + 1] || breaks[end] || !item_fits(start + 1, end)
                 });
-            let layout = if kept {
+            // With a trailing comma, items written over several lines (a
+            // line break around a comma between them) stay as written.
+            let between = list.commas.split_last().map_or(&[][..], |(_, c)| c);
+            let spread = || between.iter().any(|&c| newlines[c] || newlines[c + 1]);
+            let layout = if kept || (list.trailing_comma && spread()) {
                 Layout::Kept
             } else if list.trailing_comma {
                 Layout::Tall

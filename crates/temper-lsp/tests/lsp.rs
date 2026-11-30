@@ -581,7 +581,7 @@ fn apply_edits(text: &str, edits: &Json) -> String {
 #[test]
 fn formatting() {
     let text =
-        "let  x=1;\nlet y = 2;\nf( a ,\n  b );\ng(\n  a,\n  b);\nh(a,\n  b,);\nlet z = x\n+ y;\n";
+        "let  x=1;\nlet y = 2;\nf( a ,\n  b );\ng(\n  a,\n  b);\nh(a, b,);\nlet z = x\n+ y;\n";
     let dir = library("formatting", &[("f.temper", text)]);
     let file = uri(&dir, "f.temper");
     let mut client = Client::start();
@@ -603,7 +603,7 @@ fn formatting() {
     );
     assert_eq!(
         apply_edits(text, &ranged),
-        "let  x=1;\nlet y = 2;\nf(a, b);\ng(\n  a,\n  b);\nh(a,\n  b,);\nlet z = x\n+ y;\n"
+        "let  x=1;\nlet y = 2;\nf(a, b);\ng(\n  a,\n  b);\nh(a, b,);\nlet z = x\n+ y;\n"
     );
     // Formatted, or not parsing: no edits, and no error.
     change(&mut client, &file, 2, "let x = 1;\n");

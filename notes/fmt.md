@@ -197,16 +197,24 @@ width:
 2. **A line break right after the open bracket, and no trailing
    comma:** the items go together on one indented line, and the close
    bracket on a line of its own (`f(\n  a, b\n)`).
-3. **A trailing comma:** one item per line, each with its comma, and the
-   close bracket on a line of its own.
+3. **A trailing comma:** if the items are written on one line (no line
+   break around a comma between them; an item may span lines itself),
+   one item per line, each with its comma, and the close bracket on a
+   line of its own. If they're written over several lines, as a table's
+   rows are, the list's line breaks stay as written, with spacing and
+   indentation normalized (Tom, 2026-11-30).
 
 `fmt` never adds or removes a comma: rule 3's trailing comma is already
 there, and going from one item per line to one line, or to a hugged
-line, is the author's to ask for by deleting it. So the layout always
-says what was asked for, and formatting is idempotent by construction.
-Each list follows its own line breaks, inner lists too: in
-`build(\n  rows(a,\n    b),\n  c,\n)` the outer list goes one item per
-line and `rows(a, b)` joins. Lists are laid out inner ones first, so an
+line, is the author's to ask for by deleting it. To tidy a sloppy
+multi-line list into one item per line, format it without its trailing
+comma (the items join), then with it again. So the layout always says
+what was asked for, and formatting is idempotent by construction: rule
+3's output has its items over several lines, which rule 3 keeps. No
+counting items per line, no columns: a table row with one value too
+many or too few just stays as written. Each list follows its own line
+breaks, inner lists too: in `build(\n  rows(a,\n    b),\n  c,\n)` the
+outer list keeps its lines and `rows(a, b)` joins. Lists are laid out inner ones first, so an
 outer list sees whether its items span lines as formatted.
 
 A single item follows the same rules: `f(\n  x\n)` stays hugged,
@@ -223,7 +231,8 @@ lay out the items in sequence, the same way whatever lines each takes:
 2. The same, starting on the indented line after the open bracket, with
    the close bracket on a line of its own.
 3. Each item starts a line of its own (`}, {` between two objects
-   becomes `},\n  {`).
+   becomes `},\n  {`), or, with items written over several lines, the
+   line it was written on.
 
 An item's interior follows its own rules, recursively: its lists their
 own line breaks, its blocks and continuation lines as anywhere. Its
@@ -255,25 +264,32 @@ Some places keep a list's line breaks as written:
   line's end, so what follows can't join its last line. Moving the next
   item (and its comma) to a line of its own would follow no rule people
   write, so when in doubt, it's left out.
-- **A line break before a comma**, a `// fmt: off` region, and code
-  split between literate code blocks (prose between items).
+- **A `// fmt: off` region**, and code split between literate code
+  blocks (prose between items).
 - **An item starting with `<`**, as space before `<` decides whether
   it's a bracket.
 - **A list in a string's `${ }`**. A `\u{ }` escape's commas aren't a
   list: its text, space included, is the string's (a space there is a
   malformed code point, an error), so it stays exactly as written.
-- **Data**: a `[ ]` list whose items (two or more) are all literals
-  (numbers, `true`, `false`, `null`, strings without holes, `char'a'`,
-  negated numbers) or such lists. Calls aren't data, nor are argument
-  lists (2026-11-30: counting them changed 24 lines in four library
-  files, and kept `check("a",\n "b")` apart while `check(a,\n b)`
-  joined). Tables are written a few
-  values per line: `[\n  0x41, 0x42,\n  0x43, 0x44\n]` would join onto
-  one line by rule 2 (or by rule 1, without the first break), and
-  explode to one value per line by rule 3. So data lists keep their
-  rows. Without this exception the list rules change 590 lines in
-  Hrefine, 415 in Ordable, 188 in Chromarite, 184 in Kelpto and 86 in
-  tests (against 63, 0, 18, 47 and 14); see below.
+
+A comma starting a line is no exception (Tom, 2026-11-30): it joins
+the item before it, and the list follows its signals (but a trailing
+comma's list written over several lines keeps it) (`f(a\n  ,
+b)` becomes `f(a, b)`). Only a multi-quoted string needs its comma on
+the next line, and that list is kept as the item that must end its
+line. No file in the repository or the six libraries changed.
+
+**What the items are never matters** (Tom, 2026-11-30). An earlier
+exception kept `[ ]` lists of only literals (tables) as written; it was
+a guess about intent, beside the author's signals, and it's gone. Rule
+3 keeps a table's rows instead, as tables are written over several
+lines with a trailing comma, and `// fmt: off` keeps columns aligned
+with extra spaces. Against the six libraries as formatted with the
+data exception, 10 lists change: 9 written on one line after the open
+bracket with a trailing comma go one item per line (Chromarite's
+`Color.fromList(space, [\n  a, b, c,\n])` test values, a few string
+lists), and one without a trailing comma joins (12 lines become 65).
+In this repository, nothing changed.
 
 **Only lists and blocks:** other line breaks stay. A line break inside
 a list's brackets, after its commas, can't end a statement, so moving
@@ -325,7 +341,7 @@ each rule for line breaks changes (a line of the output without the
 rule that the output with it doesn't have). With lib/ and test
 programs already formatted (before, core+std changed 67 lines):
 
-| Group | Lines | `fmt` changes | List rules (data lists too) | Continuation indent |
+| Group | Lines | `fmt` changes | List rules (in parentheses: with tables going one value per line) | Continuation indent |
 |---|---|---|---|---|
 | core+std | 4,592 | 13 | 0 (2) | 13 |
 | tests | 10,480 | 123 | 13 (85) | 7 |
@@ -340,8 +356,8 @@ programs already formatted (before, core+std changed 67 lines):
 What changes: lists written one item per line without a trailing comma
 hug (std's `json` signatures, `afterSubstring(\n  string, inString,
 substring\n)`); lists written a few items per line with a trailing
-comma go one per line (Kelpto's and Hrefine's long signatures and
-`tree.add(...)` calls); lists with no break after the bracket join.
+comma went one per line (Kelpto's and Hrefine's long signatures and
+`tree.add(...)` calls; since 2026-11-30 they keep their lines); lists with no break after the bracket join.
 Continuation lines move most in Wherewith, Kelpto, and core and std:
 `( )` continuations from two spaces to four (Wherewith's
 `assert(a ==\n    "...")`, std's `if (a ||\n    b) {`), lines after an
@@ -612,7 +628,7 @@ Done: `temper fmt [PATH]...` and `--check`; the rules above marked as
 proposed; lists, single items too, laid out by the author's line
 breaks and trailing commas, items over several lines in any position
 following the same rules (recursively), and comments between items,
-items that must end their line, and data lists kept; `for` headers and
+items that must end their line kept; `for` headers and
 aligned docs examples by the normal rules;
 blocks over several lines with one statement per line and contents
 between their braces' lines (a lone statement may hug);
@@ -645,6 +661,8 @@ Left out of this RFC and PR (Tom, 2026-11-24):
 - Doc comments' framing beyond their `*` column: adding or removing
   stars, moving `/**` or `*/` to lines of their own, rewrapping their
   text.
+- Tables aligned in columns: perhaps a `// fmt: columns` marker that
+  pads them (Tom, 2026-11-30); `// fmt: off` meanwhile.
 
 The pre-PR tests review (2026-11-24) found and this branch fixed: a CRLF
 file without a final line break got a `\n`; the docs' examples check

@@ -4,7 +4,8 @@
 # no line break after the open bracket joins the list onto one line; a
 # line break there and no trailing comma puts its items together on one
 # line between the brackets' lines; a trailing comma puts one item per
-# line. Format and updating: see tests/fmt.rs.
+# line if the items are written on one line, else keeps the list's line
+# breaks as written. Format and updating: see tests/fmt.rs.
 
 === no line break after the open bracket: one line, however long
 f(a,
@@ -74,10 +75,9 @@ let m: Map<
   String, Int
 > = make();
 
-=== a trailing comma: one item per line
+=== a trailing comma with the items on one line: one item per line
 f(a, b,);
-let xs = [first, second,
-  third,];
+let xs = [first, second, third,];
 let o = { a: 1, b: 2, };
 let combine(
   first: Int, second: Int,
@@ -107,6 +107,56 @@ let combine(
 }
 g(
   a,
+);
+
+=== a trailing comma with the items over several lines: the list's line breaks as written
+let xs = [first, second,
+      third,];
+let combine(
+    first: Int,
+  second: Int,): Int {
+  first
+}
+let ragged = f(
+  a, b,
+    c,
+d, e, f,
+);
+let nested = [
+  [1, 2,], [3,
+  4,],
+  [5, 6],
+];
+g(
+  a
+  , b
+  ,
+);
+--- formatted
+let xs = [first, second,
+  third,];
+let combine(
+  first: Int,
+  second: Int,): Int {
+  first
+}
+let ragged = f(
+  a, b,
+  c,
+  d, e, f,
+);
+let nested = [
+  [
+    1,
+    2,
+  ], [3,
+    4,],
+  [5, 6],
+];
+g(
+  a
+  , b
+  ,
 );
 
 === adding a line break after the open bracket, or removing it
@@ -164,8 +214,7 @@ let nested = outer(short, inner(
 ));
 --- formatted
 let table = build(
-  headings(first, second),
-  rows(source, filter),
+  headings(first, second), rows(source, filter),
   options,
 );
 let nested = outer(short, inner(
@@ -253,8 +302,7 @@ run(
     body();
   }
 );
-run(first,
-  fn {
+run(first, fn {
     body();
   },);
 let r = a(x, b(y,
@@ -304,8 +352,7 @@ serialize(scheme, if (h == null) {
     null
   } else {
     h
-  }, port,
-  fn {
+  }, port, fn {
     body();
   },);
 let rows = [
@@ -436,6 +483,44 @@ run(
   b,
 );
 
+=== commas starting lines follow the list's rules, but after a multi-quoted string
+f(a
+  , b);
+let xs = [
+  first
+  , second
+];
+g(a, b
+  ,
+);
+let s = f("""
+    "text
+  , b,
+);
+let t = [
+  """
+    "text
+  , b
+];
+--- formatted
+f(a, b);
+let xs = [
+  first, second
+];
+g(
+  a,
+  b,
+);
+let s = f("""
+    "text
+, b,
+);
+let t = [
+  """
+    "text
+  , b
+];
+
 === items that must end their line, and comments between items, keep the list's line breaks
 let s = f(a,
   """
@@ -483,33 +568,41 @@ let xs = [
 let s = "${f(a,
   b)}";
 
-=== `[ ]` lists of only literals (data tables) keep their line breaks
+=== tables keep their rows as written, a miscounted one too; `// fmt: off` keeps aligned columns
 let rows = [
   ["a", "b"], ["c", "d"],
   [-1, 2.5], [true, null],
 ];
+let codes = [
+    0x41, 0x42, 0x43, 0x44,
+    0x45, 0x46, 0x47,
+    0x48,   0x49, 0x4A, 0x4B,
+];
 let codes = [0x41, 0x42,
   0x43, 0x44];
+// fmt: off
+let aligned = [
+  [  1,  20, 300],
+  [400,   5,  60],
+];
+// fmt: on
 --- formatted
 let rows = [
   ["a", "b"], ["c", "d"],
   [-1, 2.5], [true, null],
 ];
-let codes = [0x41, 0x42,
-  0x43, 0x44];
-
-=== calls aren't data, nor are argument lists of literals
-let pairs = [
-    new Pair("a", 1), new Pair("b", 2),
-    new Pair("c", 3)
+let codes = [
+  0x41, 0x42, 0x43, 0x44,
+  0x45, 0x46, 0x47,
+  0x48, 0x49, 0x4A, 0x4B,
 ];
-check("a long expected string for this test",
-  "and another string to compare it with");
---- formatted
-let pairs = [
-  new Pair("a", 1), new Pair("b", 2), new Pair("c", 3)
+let codes = [0x41, 0x42, 0x43, 0x44];
+// fmt: off
+let aligned = [
+  [  1,  20, 300],
+  [400,   5,  60],
 ];
-check("a long expected string for this test", "and another string to compare it with");
+// fmt: on
 
 === lists in literate code blocks keep their margins (markdown)
 Prose stays exactly as written, (f(a,
@@ -528,8 +621,12 @@ b, c)).
 
 More prose.
 
-    let built = makeSomething(first,
-      second,);
+    let built = makeSomething(
+      first, second,);
+    let table = [
+        1, 2,
+        3, 4,
+    ];
 
 --- formatted
 Prose stays exactly as written, (f(a,
@@ -550,6 +647,10 @@ More prose.
       first,
       second,
     );
+    let table = [
+      1, 2,
+      3, 4,
+    ];
 
 === an item starting with `<` keeps its line breaks, as space before `<` decides angle brackets
 f(a (< b || c > d,)| c > d)

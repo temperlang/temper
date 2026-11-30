@@ -151,7 +151,9 @@ item, as is an index in brackets, as in `items[i]`. Your line breaks and trailin
 - No line break after the open bracket: all on one line.
 - A line break after the open bracket: the items together on one line
   of their own.
-- A trailing comma: one item per line.
+- A trailing comma, with the items written on one line: one item per
+  line. With the items written over several lines, as in a table, the
+  list keeps its line breaks, with spacing and indentation tidied.
 
 ```temper inert
 f(a,
@@ -171,11 +173,22 @@ f(
   a,
   b,
 );           // after
+
+let codes = [
+    0x41, 0x42, 0x43,
+  0x44,
+];           // before
+let codes = [
+  0x41, 0x42, 0x43,
+  0x44,
+];           // after
 ```
 
 `fmt` never adds or removes a comma, so to put a list back on one line,
-delete its trailing comma. An item may span lines; the next item starts
-on the line it ends.
+delete its trailing comma. To tidy a list with a trailing comma that's
+written over several lines into one item per line, format it twice:
+without the trailing comma (its items join onto one line), then with it
+again. An item may span lines; the next item starts on the line it ends.
 
 ```temper inert
 foo(fn {
@@ -189,10 +202,13 @@ foo(fn {
 
 A list keeps its line breaks where moving one could change meaning, or
 isn't `fmt`'s to move: with a comment, a `// fmt: off` region, or
-`.temper.md` prose between its items, a line break before a comma, an
-item that must end its line (a multi-quoted string) or starts with `<`,
-or in a string's `${ }`. So does a `[ ]` list holding only
-literals or such lists, as a table of data; calls aren't data.
+`.temper.md` prose between its items, an item that must end its line
+(a multi-quoted string, whose comma then starts the next line) or
+starts with `<`, or in a string's `${ }`. Otherwise a comma starting a
+line joins the item before it, as any break between items does, unless
+the list keeps its line breaks for its trailing comma. What the items
+are never matters. To keep a table's aligned columns, wrap it in
+`// fmt: off` ([below](#turning-it-off)).
 
 ## Blocks
 
