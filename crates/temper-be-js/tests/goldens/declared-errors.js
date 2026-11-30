@@ -1,8 +1,12 @@
 import {
+  BrokenPromise,
+  PromiseBuilder,
+  adaptAwaiter,
   listedGet,
   listedJoin,
   namedErrors,
   panic,
+  runAsync,
   withCause,
 } from "@temperlang/core";
 
@@ -149,6 +153,16 @@ function pair(a, b) {
     if (!(e instanceof NotFound)) throw e;
     return `outer ${e.key}`;
   }
+}
+
+/**
+ * @param {string} key
+ * @returns {number}
+ * @throws {NotFound}
+ */
+function noted(key) {
+  console.log(`looking up ${key}`);
+  return lookup(key);
 }
 
 class DeclaredErrorsError extends Error {}
@@ -378,3 +392,82 @@ let total = 0;
   }
 }
 console.log(total.toString());
+try {
+  noted("z");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+}
+try {
+  noted("a");
+} catch (e7) {
+  if (!(e7 instanceof NotFound)) throw e7;
+  console.log(`missing ${e7.key}`);
+}
+try {
+  noted("y");
+} catch (e8) {
+  if (!(e8 instanceof NotFound)) throw e8;
+  console.log(`missing ${e8.key}`);
+}
+/** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
+const ready = new PromiseBuilder();
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn2(doAwait) {
+  /** @type {number} */
+  let before;
+  try {
+    before = lookup("x");
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+    before = -2;
+  }
+  try {
+    noted("w");
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+  }
+  /** @type {number} */
+  let r;
+  try {
+    r = yield doAwait(ready.promise);
+  } catch (e$) {
+    if (!(e$ instanceof BrokenPromise)) throw e$;
+    r = -3;
+  }
+  /** @type {number} */
+  let m;
+  try {
+    m = lookup("v");
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+    m = -2;
+  }
+  /** @type {number} */
+  let c;
+  try {
+    c = lookup("u");
+  } catch (e) {
+    if (!(e instanceof NotFound)) throw e;
+    console.log(`async missing ${e.key}`);
+    c = -1;
+  }
+  try {
+    noted("t");
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+  }
+  try {
+    noted("s");
+  } catch (e2) {
+    if (!(e2 instanceof NotFound)) throw e2;
+    console.log(`async missing ${e2.key}`);
+  }
+  console.log(`async ${before} ${r} ${m} ${c}`);
+}
+
+runAsync(adaptAwaiter(fn2));
+ready.complete(5);

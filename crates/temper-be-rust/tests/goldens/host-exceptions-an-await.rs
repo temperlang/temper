@@ -145,7 +145,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                             9 => {
                                 println!("after {}", temper_core::read_locked(&o));
-                                *m.write().unwrap() = specific(Arc::new(move || host_fails(1)));
+                                *m.write().unwrap() = host_fails(1).unwrap_or(-4);
                                 println!("after {}", temper_core::read_locked(&m));
                                 return None;
                             }

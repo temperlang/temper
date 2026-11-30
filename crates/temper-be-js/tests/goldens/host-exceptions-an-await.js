@@ -108,7 +108,14 @@ function* fn(doAwait) {
     o = -3;
   }
   console.log(`after ${o}`);
-  const m = specific(() => hostFails(1));
+  /** @type {number} */
+  let m;
+  try {
+    m = hostFails(1);
+  } catch (e$) {
+    if (!(e$ instanceof Oops)) throw e$;
+    m = -4;
+  }
   console.log(`after ${m}`);
 }
 

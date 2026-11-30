@@ -296,7 +296,8 @@ pub fn without_net(cases: &mut [Case]) {
 /// root of its own, which `host-declared-errors` imports. Declared errors,
 /// written ahead of them as specifications ([`SPECS`]) until every
 /// backend ran them: `declared-errors` has them thrown, caught, propagated,
-/// grouped by a sealed type, kept as values, and converted;
+/// grouped by a sealed type, kept as values, converted, and handled
+/// with their values dropped and in `async` blocks;
 /// `host-declared-errors` host code's declared errors and host errors, one handler of two
 /// libraries' errors (its own and `count-errors`'), and what a report
 /// says of an error nothing handles, a run per section, with host code

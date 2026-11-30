@@ -1,13 +1,25 @@
 package declared_errors;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
+import temper.core.BrokenPromise;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Generator;
+import temper.core.Generator.DoneResult;
+import temper.core.Generator.Result;
+import temper.core.Generator.ValueResult;
 import temper.core.Nullable;
 
 public final class DeclaredErrorsGlobal {
     private DeclaredErrorsGlobal() {}
+
+    static final Console console;
+    static final CompletableFuture<Integer> ready;
 
     static int lookup(String key) throws NotFound {
         if (key.equals("a")) {
@@ -97,8 +109,13 @@ public final class DeclaredErrorsGlobal {
         }
     }
 
+    static int noted(String key) throws NotFound {
+        console.log("looking up " + key);
+        return lookup(key);
+    }
+
     static {
-        Console console = Core.getConsole(Logger.getLogger("declared_errors"));
+        console = Core.getConsole(Logger.getLogger("declared_errors"));
         int found;
         try {
             found = lookup("a");
@@ -215,5 +232,117 @@ public final class DeclaredErrorsGlobal {
             }
         }
         console.log(Integer.toString(total));
+        try {
+            noted("z");
+        } catch (NotFound ignored6) {
+        }
+        try {
+            noted("a");
+        } catch (NotFound e7) {
+            console.log("missing " + e7.key);
+        }
+        try {
+            noted("y");
+        } catch (NotFound e8) {
+            console.log("missing " + e8.key);
+        }
+        ready = new CompletableFuture<>();
+        Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class BeforeCell {
+                int value;
+            }
+            final BeforeCell before = new BeforeCell();
+            before.value = 0;
+            class RCell {
+                int value;
+            }
+            final RCell r = new RCell();
+            r.value = 0;
+            class M2Cell {
+                int value;
+            }
+            final M2Cell m2 = new M2Cell();
+            m2.value = 0;
+            class CCell {
+                int value;
+            }
+            final CCell c = new CCell();
+            c.value = 0;
+            class AwaitedCell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final AwaitedCell awaited = new AwaitedCell();
+            awaited.value = null;
+            Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            try {
+                                before.value = lookup("x");
+                            } catch (NotFound ignored7) {
+                                before.value = -2;
+                            }
+                            try {
+                                noted("w");
+                            } catch (NotFound ignored8) {
+                            }
+                            caseIndex.value = 3;
+                            break;
+                        case 1:
+                            r.value = -3;
+                            caseIndex.value = 2;
+                            break;
+                        case 2:
+                            try {
+                                m2.value = lookup("v");
+                            } catch (NotFound ignored9) {
+                                m2.value = -2;
+                            }
+                            try {
+                                c.value = lookup("u");
+                            } catch (NotFound e2) {
+                                console.log("async missing " + e2.key);
+                                c.value = -1;
+                            }
+                            try {
+                                noted("t");
+                            } catch (NotFound ignored10) {
+                            }
+                            try {
+                                noted("s");
+                            } catch (NotFound e9) {
+                                console.log("async missing " + e9.key);
+                            }
+                            console.log("async " + before.value + " " + r.value + " " + m2.value + " " + c.value);
+                            return DoneResult.get();
+                        case 3:
+                            awaited.value = ready;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 4:
+                            try {
+                                r.value = Core.getPromiseResult(awaited.value);
+                                caseIndex.value = 2;
+                            } catch (BrokenPromise ignored11) {
+                                caseIndex.value = 1;
+                            }
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        Core.runAsync(fn2);
+        ready.complete(5);
     }
 }

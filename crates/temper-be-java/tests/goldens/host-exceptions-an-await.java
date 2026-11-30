@@ -177,7 +177,11 @@ public final class HostExceptionsAnAwaitGlobal {
                             break;
                         case 9:
                             console.log("after " + o.value);
-                            m.value = specific(() -> hostFails(1));
+                            try {
+                                m.value = hostFails(1);
+                            } catch (Oops ignored) {
+                                m.value = -4;
+                            }
                             console.log("after " + m.value);
                             return DoneResult.get();
                         case 10:

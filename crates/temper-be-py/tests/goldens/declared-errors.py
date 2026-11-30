@@ -1,11 +1,19 @@
 from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
-from collections.abc import Sequence as _Sequence
+from collections.abc import Callable as _Callable, Sequence as _Sequence
+from concurrent.futures import Future as _Future
 from temper_core import (
+    BrokenPromise as _BrokenPromise,
     LoggingConsole as _LoggingConsole,
+    TemperFuture as _TemperFuture,
+    adapt_generator_factory as _adapt_generator_factory,
+    async_launch as _async_launch,
+    complete_promise as _complete_promise,
     int_add as _int_add,
     list_get as _list_get,
     list_join as _list_join,
+    new_unbound_promise as _new_unbound_promise,
 )
+from typing import Any as _Any, Generator as _Generator
 
 __all__ = ()
 
@@ -168,6 +176,11 @@ def _pair(a: str, b: str, /) -> str:
         return f'outer {e.key}'
 
 
+def _noted(key: str, /) -> int:
+    _console.log(f'looking up {key}')
+    return _lookup(key)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _found: int
 try:
@@ -277,3 +290,54 @@ while _i2 < _length2:
         _t2 = _held2
     _total = _int_add(_total, _t2)
 _console.log(str(_total))
+try:
+    _noted('z')
+except _NotFound:
+    pass
+try:
+    _noted('a')
+except _NotFound as _e7:
+    _console.log(f'missing {_e7.key}')
+try:
+    _noted('y')
+except _NotFound as _e8:
+    _console.log(f'missing {_e8.key}')
+_ready: _TemperFuture[int] = _new_unbound_promise()
+
+
+@_adapt_generator_factory
+def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    try:
+        before = _lookup('x')
+    except _NotFound:
+        before = -2
+    try:
+        _noted('w')
+    except _NotFound:
+        pass
+    try:
+        r = yield do_await(_ready)
+    except _BrokenPromise:
+        r = -3
+    try:
+        m = _lookup('v')
+    except _NotFound:
+        m = -2
+    try:
+        c = _lookup('u')
+    except _NotFound as e:
+        _console.log(f'async missing {e.key}')
+        c = -1
+    try:
+        _noted('t')
+    except _NotFound:
+        pass
+    try:
+        _noted('s')
+    except _NotFound as e:
+        _console.log(f'async missing {e.key}')
+    _console.log(f'async {before} {r} {m} {c}')
+
+
+_async_launch(_fn2)
+_complete_promise(_ready, 5)

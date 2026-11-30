@@ -154,7 +154,15 @@ public static class HostExceptionsAnAwaitGlobal
                 OK3: ;
             }
             console.Log("after " + o.ToString(CultureInfo.InvariantCulture));
-            int m = Specific(() => HostFails(1));
+            int m;
+            try
+            {
+                m = HostFails(1);
+            }
+            catch (Oops)
+            {
+                m = -4;
+            }
             console.Log("after " + m.ToString(CultureInfo.InvariantCulture));
         }
         IGenerator<Tuple<object?>> fn()

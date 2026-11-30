@@ -1908,6 +1908,10 @@ impl Translator<'_> {
             }
             NodeKind::Call => {
                 let call = self.expr(node)?;
+                // An operator's value alone, as `-1`, does nothing.
+                if temper_tmpl::spill::does_nothing(self.b.program(), call) {
+                    return Ok(());
+                }
                 // `panic()` alone, typed by its place.
                 let call = self.fit(call, TypeId::VOID);
                 self.b.expr_statement(call)
@@ -3238,6 +3242,14 @@ impl Translator<'_> {
                 self.made(error, last)
             }
             (None, NodeKind::If) => self.if_value_in(last, ty)?,
+            // A `Void` block drops a value of another type, as
+            // `ignore(x)` does, as `f() catch (e) { log(e); -1 };`'s
+            // fallback: its last part as a statement, then `void`.
+            (None, _) if ty == TypeId::VOID && self.has_value(last) => {
+                self.stmt(last, &mut stmts)?;
+                let value = self.b.void();
+                self.made(value, last)
+            }
             (None, _) => self.expr(last)?,
         };
         // Where its type isn't given, its value's.
@@ -3255,6 +3267,14 @@ impl Translator<'_> {
         }
         let made = self.b.block_value(ty, &stmts, value);
         Ok(self.own(made, node))
+    }
+
+    /// Whether a node gives a value other than `Void`'s, one that never
+    /// completes (`Never`), or a `throw`'s.
+    fn has_value(&self, node: FNode) -> bool {
+        !self.is_throw(node)
+            && (self.s.typing.expr(node))
+                .is_some_and(|t| t != ft::VOID && t != ft::NEVER && self.s.typing.types.is_known(t))
     }
 
     /// Whether a node is a `throw` of a declared error.
@@ -3860,6 +3880,20 @@ impl Translator<'_> {
         value
     }
 
+    /// A value whose value is dropped ([`Self::fit_void`]): `void` for
+    /// one that does nothing else, as `f() orelse -1;`'s fallback.
+    fn dropped(&mut self, value: NodeId) -> NodeId {
+        let p = self.b.program();
+        let ty = p.nodes.ty(value);
+        if ty.is_none() || ty == TypeId::VOID || !temper_tmpl::spill::does_nothing(p, value) {
+            return self.fit_void(value);
+        }
+        let span = p.nodes.span(value);
+        let void = self.b.void();
+        self.b.set_span(void, span, true);
+        void
+    }
+
     /// `a == null` or `a != null`, either way round, as `IsNull`.
     fn null_check(&mut self, node: FNode, f: Option<Function>, args: &[FNode]) -> Tx<NodeId> {
         let args = self.plain_args(node, args)?;
@@ -3954,7 +3988,7 @@ impl Translator<'_> {
         });
         // A `Void` one drops its parts' values, whatever their types.
         let (body, fallback) = if ty == TypeId::VOID {
-            (self.fit_void(body), self.fit_void(fallback))
+            (self.fit_void(body), self.dropped(fallback))
         } else {
             (self.fit(body, ty), self.fit(fallback, ty))
         };

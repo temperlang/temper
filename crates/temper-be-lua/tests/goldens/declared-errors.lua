@@ -1,5 +1,8 @@
 local temper = require("temper-core")
 
+---@type temper.PromiseBuilder
+local ready
+
 ---@class declared-errors.DeclaredErrorsError
 ---@field message string
 ---@field cause any
@@ -213,6 +216,13 @@ local function pair(a, b)
   return t_1
 end
 
+---@param key string
+---@return integer
+local function noted(key)
+  print("looking up " .. key)
+  return lookup(key)
+end
+
 ---@type integer
 local found
 if not temper.catch(function()
@@ -350,5 +360,73 @@ do
   end
 end
 print(tostring(total))
+if not temper.catch(function()
+  noted("z")
+end, NotFound) then
+end
+local t_7, e7 = temper.catch(function()
+  noted("a")
+end, NotFound)
+if not t_7 then
+  print("missing " .. e7.key)
+end
+local t_8, e8 = temper.catch(function()
+  noted("y")
+end, NotFound)
+if not t_8 then
+  print("missing " .. e8.key)
+end
+ready = temper.promisebuilder_constructor()
+
+local function fn2()
+  ---@type integer
+  local before
+  if not temper.catch(function()
+    before = lookup("x")
+  end, NotFound) then
+    before = -2
+  end
+  if not temper.catch(function()
+    noted("w")
+  end, NotFound) then
+  end
+  ---@type integer
+  local r
+  if not temper.catch(function()
+    r = temper.promisebuilder_promise(ready):await()
+  end, temper.BrokenPromise) then
+    r = -3
+  end
+  ---@type integer
+  local m
+  if not temper.catch(function()
+    m = lookup("v")
+  end, NotFound) then
+    m = -2
+  end
+  ---@type integer
+  local c
+  local t_1, e = temper.catch(function()
+    c = lookup("u")
+  end, NotFound)
+  if not t_1 then
+    print("async missing " .. e.key)
+    c = -1
+  end
+  if not temper.catch(function()
+    noted("t")
+  end, NotFound) then
+  end
+  local t_2, e2 = temper.catch(function()
+    noted("s")
+  end, NotFound)
+  if not t_2 then
+    print("async missing " .. e2.key)
+  end
+  print("async " .. before .. " " .. r .. " " .. m .. " " .. c)
+end
+
+temper.async(temper.adapt_generator_fn(fn2))
+temper.promisebuilder_complete(ready, 5)
 
 return {}

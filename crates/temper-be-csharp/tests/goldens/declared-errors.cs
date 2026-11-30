@@ -1,11 +1,16 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using TemperLang.Core;
 
 namespace DeclaredErrors;
 
 public static class DeclaredErrorsGlobal
 {
+    internal static readonly ILoggingConsole console;
+    internal static readonly TaskCompletionSource<int> ready;
+
     /// <exception cref="NotFound">Where it fails with NotFound.</exception>
     internal static int Lookup(string key)
     {
@@ -141,9 +146,16 @@ public static class DeclaredErrorsGlobal
         }
     }
 
+    /// <exception cref="NotFound">Where it fails with NotFound.</exception>
+    internal static int Noted(string key)
+    {
+        console.Log("looking up " + key);
+        return Lookup(key);
+    }
+
     static DeclaredErrorsGlobal()
     {
-        ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("DeclaredErrors");
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("DeclaredErrors");
         int found;
         try
         {
@@ -319,5 +331,116 @@ public static class DeclaredErrorsGlobal
             }
         }
         console.Log(total.ToString(CultureInfo.InvariantCulture));
+        try
+        {
+            Noted("z");
+        }
+        catch (NotFound)
+        {
+        }
+        try
+        {
+            Noted("a");
+        }
+        catch (NotFound e7)
+        {
+            console.Log("missing " + e7.Key);
+        }
+        try
+        {
+            Noted("y");
+        }
+        catch (NotFound e8)
+        {
+            console.Log("missing " + e8.Key);
+        }
+        ready = new TaskCompletionSource<int>();
+        IEnumerable<Tuple<object?>> fn2Steps1()
+        {
+            int before;
+            try
+            {
+                before = Lookup("x");
+            }
+            catch (NotFound)
+            {
+                before = -2;
+            }
+            try
+            {
+                Noted("w");
+            }
+            catch (NotFound)
+            {
+            }
+            int r;
+            {
+                Task<int> promise1;
+                try
+                {
+                    promise1 = ready.Task;
+                }
+                catch (BrokenPromise)
+                {
+                    goto CATCH1;
+                }
+                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
+                try
+                {
+                    r = global::TemperLang.Core.Async.GetPromiseResult(promise1);
+                }
+                catch (BrokenPromise)
+                {
+                    goto CATCH1;
+                }
+                goto OK1;
+                CATCH1: ;
+                {
+                    r = -3;
+                }
+                OK1: ;
+            }
+            int m;
+            try
+            {
+                m = Lookup("v");
+            }
+            catch (NotFound)
+            {
+                m = -2;
+            }
+            int c;
+            try
+            {
+                c = Lookup("u");
+            }
+            catch (NotFound e)
+            {
+                console.Log("async missing " + e.Key);
+                c = -1;
+            }
+            try
+            {
+                Noted("t");
+            }
+            catch (NotFound)
+            {
+            }
+            try
+            {
+                Noted("s");
+            }
+            catch (NotFound e2)
+            {
+                console.Log("async missing " + e2.Key);
+            }
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"async {before} {r} {m} {c}"));
+        }
+        IGenerator<Tuple<object?>> fn2()
+        {
+            return Core.AdaptGenerator<Tuple<object?>>(fn2Steps1);
+        }
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn2);
+        global::TemperLang.Core.Async.CompletePromise(ready, 5);
     }
 }

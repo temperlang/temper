@@ -33,7 +33,7 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
   class Int32#59 {
     connected method toString#60(radix?: Int32): String;
   }
-  connected fn getConsole#66(name?: String): Console#21;
+  connected fn getConsole#65(name?: String): Console#21;
 }
 
 module `host-exceptions-an-await`#0 {
@@ -77,7 +77,7 @@ module `host-exceptions-an-await`#0 {
   }
 
   init {
-    init ~console#23 = getConsole#66(omitted);
+    init ~console#23 = getConsole#65(omitted);
     ~console#23.log#22("before");
     async#29((fn generator ~fn#53(): SafeGenerator#30<Empty#34> {
       let p#54: Promise#9<Int32> = hostBroken#8();
@@ -88,9 +88,7 @@ module `host-exceptions-an-await`#0 {
       ours#61.breakPromise#19();
       let o#62: Int32 = (catch((await(ours#61.promise#20())^): Int32, e#63: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("ours caused by ", caused#11((upcast(e#63)): Error#4))); %Int32.neg(3) }): Int32)): Int32;
       ~console#23.log#22(%String.cat("after ", o#62.toString#60(omitted)));
-      let m#64: Int32 = specific#7((fn ~fn#65(): Int32 throws Oops#2 {
-        return hostFails#6(1)^;
-      }): fn (): Int32 throws Oops#2);
+      let m#64: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(4))): Int32;
       ~console#23.log#22(%String.cat("after ", m#64.toString#60(omitted)));
     }): fn (): SafeGenerator#30<Empty#34>);
   }

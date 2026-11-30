@@ -253,6 +253,13 @@ fn hoists_with(p: &Program, id: NodeId, also: &dyn Fn(NodeId) -> bool) -> bool {
     }
 }
 
+/// Whether a value does nothing but give itself ([`simple`]'s values),
+/// so a statement of it alone, its value dropped, does nothing, as
+/// `-1;`'s.
+pub fn does_nothing(p: &Program, id: NodeId) -> bool {
+    simple(p, id, &[])
+}
+
 /// Whether an operand does nothing that running it later could show:
 /// literals, locals (but those in `assigned`), `this`, functions, module
 /// `let`s and statics that aren't `var`, and operators that can't panic,

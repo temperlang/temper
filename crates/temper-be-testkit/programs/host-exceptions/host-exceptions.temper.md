@@ -127,8 +127,8 @@ whose cause is what broke the promise: here host code's own exception,
 `host promise broken`, where the host has one. Lua's, Rust's, and C++'s
 host code breaks it as Temper does, whose own `BrokenPromise` is the
 cause there, as it is for a promise Temper breaks, on every backend.
-Either way, `catch` handles it; then `hostFails`' exception passes
-`specific`'s handler:
+Either way, `catch` handles it; then `hostFails`' exception passes a
+handler of `Oops`:
 
     let caused(e: Error): String { e.cause?.message ?? "nothing" }
 
@@ -141,7 +141,7 @@ Either way, `catch` handles it; then `hostFails`' exception passes
       ours.breakPromise();
       let o = await ours.promise catch (e) { console.log("ours caused by ${caused(e)}"); -3 };
       console.log("after ${o}");
-      let m = specific(fn (): Int throws Oops { hostFails(1) });
+      let m = hostFails(1) orelse -4;
       console.log("after ${m}");
     }
 

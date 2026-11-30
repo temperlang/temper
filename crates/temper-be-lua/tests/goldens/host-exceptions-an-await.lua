@@ -116,7 +116,13 @@ local function fn()
     o = -3
   end
   print("after " .. o)
-  local m = specific(function() return hostFails(1) end)
+  ---@type integer
+  local m
+  if not temper.catch(function()
+    m = hostFails(1)
+  end, Oops) then
+    m = -4
+  end
   print("after " .. m)
 end
 

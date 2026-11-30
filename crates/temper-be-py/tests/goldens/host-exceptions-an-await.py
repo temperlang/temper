@@ -98,7 +98,10 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
         _console.log(f'ours caused by {_caused(e)}')
         o = -3
     _console.log(f'after {o}')
-    m = specific(lambda: host_fails(1))
+    try:
+        m = host_fails(1)
+    except Oops:
+        m = -4
     _console.log(f'after {m}')
 
 

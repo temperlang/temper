@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -117,6 +117,96 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             }
             println!("{total}");
+            let _ = noted("z");
+            if let Err(e7) = noted("a") {
+                println!("missing {}", e7.0.key);
+            }
+            if let Err(e8) = noted("y") {
+                println!("missing {}", e8.0.key);
+            }
+            READY
+                .set(temper_core::PromiseBuilder::new())
+                .unwrap_or_else(|_| panic!());
+            crate::support::run_async(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let before: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let r: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let m: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let c: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                temper_core::SafeGenerator::from_fn({
+                    let before = before.clone();
+                    let r = r.clone();
+                    let m = m.clone();
+                    let c = c.clone();
+                    let case_index = case_index.clone();
+                    let awaited = awaited.clone();
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *before.write().unwrap() = lookup("x").unwrap_or(-2);
+                                let _ = noted("w");
+                                *case_index.write().unwrap() = 3;
+                            }
+                            1 => {
+                                *r.write().unwrap() = -3;
+                                *case_index.write().unwrap() = 2;
+                            }
+                            2 => {
+                                *m.write().unwrap() = lookup("v").unwrap_or(-2);
+                                *c.write().unwrap() = lookup("u").unwrap_or_else(|e| {
+                                    println!("async missing {}", e.0.key);
+                                    -1
+                                });
+                                let _ = noted("t");
+                                if let Err(e) = noted("s") {
+                                    println!("async missing {}", e.0.key);
+                                }
+                                println!(
+                                    "async {} {} {} {}",
+                                    temper_core::read_locked(&before),
+                                    temper_core::read_locked(&r),
+                                    temper_core::read_locked(&m),
+                                    temper_core::read_locked(&c)
+                                );
+                                return None;
+                            }
+                            3 => {
+                                *awaited.write().unwrap() = Some(ready().promise());
+                                *case_index.write().unwrap() = 4;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            4 => {
+                                if (|| {
+                                    *r.write().unwrap() = temper_core::read_locked(&awaited)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    *case_index.write().unwrap() = 2;
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 1;
+                                    };
+                                }
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
+                    })
+                })
+            }));
+            ready().complete(5);
             Ok(())
         })
         .clone()
@@ -338,4 +428,16 @@ pub(crate) fn pair(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
         Ok::<_, NotFound>(Arc::new(format!("{x}+{y}")))
     })()
     .unwrap_or_else(|e| Arc::new(format!("outer {}", e.0.key)))
+}
+
+pub(crate) fn noted(key: impl ToArcString) -> Result<i32, NotFound> {
+    let key = key.to_arc_string();
+    println!("looking up {key}");
+    lookup(key.clone())
+}
+
+static READY: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn ready() -> temper_core::PromiseBuilder<i32> {
+    crate::support::initialized(|| READY.get()).clone()
 }

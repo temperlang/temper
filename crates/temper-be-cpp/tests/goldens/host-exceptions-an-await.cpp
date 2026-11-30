@@ -166,11 +166,17 @@ void global_init_init() {
               *o = -3;
               *caseIndex = 9;
               break;
-            case 9:
+            case 9: {
               core::Console::log(temper_globals::console.value, "after " + std::to_string((*o)));
-              *m = host_exceptions_an_await::specific([]() -> core::Expected<int32_t, std::shared_ptr<Oops>> { return hostFails(1); });
+              auto hostFailsResult = hostFails(1);
+              if (hostFailsResult.has_value()) {
+                *m = *hostFailsResult;
+              } else {
+                *m = -4;
+              }
               core::Console::log(temper_globals::console.value, "after " + std::to_string((*m)));
               return core::doneResult();
+            }
             case 10:
               *awaited3 = core::getpromise((*ours));
               *caseIndex = 11;

@@ -191,3 +191,42 @@ a loop, a handler's block may `break` or `continue`:
 1+0 outer z
 3
 ```
+
+## Handlers as statements, and in async blocks
+
+A handler whose value nothing uses drops it, its fallback's too, and
+handlers work alike in an `async` block, before and after an `await`:
+
+    let noted(key: String): Int throws NotFound {
+      console.log("looking up ${key}");
+      lookup(key)
+    }
+    noted("z") orelse -2;
+    noted("a") catch (e) { console.log("missing ${e.key}"); -1 };
+    noted("y") catch (e) { console.log("missing ${e.key}"); -1 };
+
+    let ready = new PromiseBuilder<Int>();
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      let before = lookup("x") orelse -2;
+      noted("w") orelse -2;
+      let r = await ready.promise orelse -3;
+      let m = lookup("v") orelse -2;
+      let c = lookup("u") catch (e) { console.log("async missing ${e.key}"); -1 };
+      noted("t") orelse -2;
+      noted("s") catch (e) { console.log("async missing ${e.key}"); -1 };
+      console.log("async ${before} ${r} ${m} ${c}");
+    }
+    ready.complete(5);
+
+```log
+looking up z
+looking up a
+looking up y
+missing y
+looking up w
+async missing u
+looking up t
+looking up s
+async missing s
+async -2 5 -2 -1
+```

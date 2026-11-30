@@ -1961,6 +1961,16 @@ impl<'a> Translator<'a> {
     /// A local's name where it's declared: a `BlockValue`'s, moved into
     /// the statement around it, takes a fresh name where another local
     /// could have its own.
+    /// What an assignment to `target` writes: a module `let`'s global, a
+    /// cell's value (`*name`), or a local's name.
+    fn assigned_name(&self, target: DeclId) -> String {
+        match self.p.decls.get(target).kind {
+            DeclKind::ModuleLet => self.top_name(target),
+            _ if self.is_cell(target) => format!("*{}", self.name(target)),
+            _ => self.name(target),
+        }
+    }
+
     fn local_name(&mut self, local: DeclId) -> String {
         let name = self.name(local);
         if !self.in_hoist {
@@ -2182,6 +2192,16 @@ impl<'a> Translator<'a> {
             } if matches!(p.nodes.get(init), Node::OrElse { .. } | Node::Catch { .. }) => {
                 let ty = self.ty(p.decls.get(local).ty)?;
                 let name = self.local_name(local);
+                if self.is_cell(local) {
+                    // A cell, made first, then given its value.
+                    out.push(Stmt::Local {
+                        ty: format!("std::shared_ptr<{ty}>"),
+                        name: name.clone(),
+                        value: Some(Expr::name(format!("std::make_shared<{ty}>")).call(Vec::new())),
+                    });
+                    out.extend(self.deliver(init, &Sink::Assign(format!("*{name}")))?);
+                    return Ok(());
+                }
                 let unused = unused_warns(&ty) && !self.is_read(local);
                 out.push(Stmt::Local {
                     ty,
@@ -2277,10 +2297,7 @@ impl<'a> Translator<'a> {
                     Node::OrElse { .. } | Node::Catch { .. } | Node::Throw { .. }
                 ) =>
             {
-                let target = match p.decls.get(target).kind {
-                    DeclKind::ModuleLet => self.top_name(target),
-                    _ => self.name(target),
-                };
+                let target = self.assigned_name(target);
                 out.extend(self.deliver(value, &Sink::Assign(target))?);
                 return Ok(());
             }
@@ -2302,11 +2319,7 @@ impl<'a> Translator<'a> {
             | Node::SetModuleLet { target, value }
             | Node::InitLet { target, value } => {
                 let value = self.expr(value)?;
-                let target = match p.decls.get(target).kind {
-                    DeclKind::ModuleLet => self.top_name(target),
-                    _ if self.is_cell(target) => format!("*{}", self.name(target)),
-                    _ => self.name(target),
-                };
+                let target = self.assigned_name(target);
                 // `x = x` does nothing.
                 if value == Expr::Name(target.clone()) {
                     out.append(&mut self.pending);

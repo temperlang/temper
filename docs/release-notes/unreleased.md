@@ -461,6 +461,11 @@ writes them, or from a release's packages
   in a string template or has a method called, instead of keeping the
   module from being translated (it panics there; see
   [below](#breaking-change-bubble-and-bubble-are-gone)).
+- A handler whose value nothing uses, as `f() orelse -1;` or
+  `f() catch (e) { log(e); -1 };`, drops its fallback's value, and
+  translates for every backend, in an `async` block too; Java and C++
+  rejected some, and C++ didn't compile `let m = f() orelse -2` after
+  an `await`.
 
 ## Classes' `==`
 
