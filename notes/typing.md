@@ -929,8 +929,8 @@ doesn't report.
   ListBuilder<Int> = new ListBuilder()` makes a `ListBuilder<Int32>`.
 - **Fields** without a declared type take their initializer's, as
   locals do, static ones too: `static srgb = new Space(…)`.
-- **Type aliases:** a top-level `let` naming a type, as `let TestCase =
-  Pair<TestName, TestFun>` or `let TestName = String`, is that type.
+- **Type aliases:** a top-level `let` naming a type, as `let Pairs =
+  List<Pair<String, Int>>` or `let Name = String`, is that type.
 - **Function signatures** come from annotations, which Temper requires at
   module boundaries, so libraries typecheck independently. A function
   needs a return type unless its context gives it one, as a parameter
@@ -1301,8 +1301,9 @@ one place each, as they may change.
 - **`throws E`** (`eval_result`, `check_throws`): `E` is an error type,
   a type parameter, or a `Never`. Anything else is "String isn't an
   error type; …", and the root, "Error is the root of error types;
-  …"; the function's error is then unknown, so nothing more is
-  reported for it. Kotlin Temper 0.6 code's `Bubble` and `bubble()` are
+  …", wherever it's written, std and tests too (2026-11-30); the
+  function's error is then unknown, so nothing more is reported for
+  it. Kotlin Temper 0.6 code's `Bubble` and `bubble()` are
   undeclared names, each saying how to migrate (`Library`'s message for
   `UndeclaredName`): "Bubble has not been declared; Bubble is gone:
   declare an error type and throw it (sealed interface MyError extends
@@ -1421,8 +1422,10 @@ return type, generators (as `async` blocks) too, by what their
 `GeneratorResult<Y> throws E` says; constructors and setters, which
 return `Void`; and function literals without a return type whose place
 wants a function type ("Function literals and target typing", above).
-Module-level code may fail where nothing handles it, and `test` bodies
-with any error, which fails the test.
+Module-level code may fail where nothing handles it, and a `test` body
+without a result type of its own with any error, which fails the test:
+its function's error type is the join of what the body throws
+(`Settle::test_fns`, `Typing::test_errors`).
 
 ## Classes' types
 

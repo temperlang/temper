@@ -98,6 +98,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{} {} {}", via_if(1), via_if(-1), via_if(-9));
             println!("{} {} {}", early(), partly(), steps());
+            println!("{}", escaped("a<b>c"));
             Ok(())
         })
         .clone()
@@ -583,4 +584,35 @@ pub(crate) fn via_if(n: i32) -> Arc<String> {
         Arc::new("neg".to_string())
     };
     Arc::new(format!("s={s}"))
+}
+
+pub(crate) fn escaped(text: impl ToArcString) -> Arc<String> {
+    let text = text.to_arc_string();
+    let out = Arc::new(std::sync::RwLock::new(String::new()));
+    {
+        let mut i: usize = 0usize;
+        while temper_core::string::has_index(&text, i) {
+            let esc: Arc<String>;
+            let subject = temper_core::string::get(&text, i);
+            if subject == 60 {
+                esc = Arc::new("&lt;".to_string());
+            } else if subject == 62 {
+                esc = Arc::new("&gt;".to_string());
+            } else {
+                temper_core::string::builder::append_between(
+                    &out,
+                    text.clone(),
+                    i,
+                    temper_core::string::next(&text, i),
+                );
+                {
+                    i = temper_core::string::next(&text, i);
+                    continue;
+                }
+            }
+            temper_core::string::builder::append(&out, esc.clone());
+            i = temper_core::string::next(&text, i);
+        }
+    }
+    temper_core::string::builder::to_string(&out)
 }

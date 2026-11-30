@@ -113,11 +113,11 @@ pub struct SettledModule {
     pub id: ModuleId,
     pub scope: ScopeId,
     pub top_levels: Vec<NodeId>,
-    /// If it has tests, an expression that runs them, giving a JUnit XML
-    /// report, for [`crate::interp::run_tests`]; not run otherwise.
+    /// If it has tests, `Test([t#test, …])`: std's `Test`, and its tests,
+    /// for [`crate::interp::run_tests`]; not run otherwise.
     pub tests: Option<NodeId>,
     /// Its tests' declarations, in source order: each a top-level `let
-    /// t# = new Pair(name, fn (test: Test): Void throws Error { … })`
+    /// t# = new Pair(name, fn (test: Test): Void { … })`
     /// ([`crate::testing`]).
     pub test_cases: Vec<NodeId>,
 }
@@ -173,7 +173,7 @@ impl Settle {
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
-            root_throws: HashSet::new(),
+            test_fns: HashSet::new(),
             assert_messages: Vec::new(),
             passed: Vec::new(),
             removed: HashSet::new(),
@@ -339,14 +339,13 @@ pub(crate) struct Settle {
     pub(crate) overloads: HashMap<NodeId, Vec<NameId>>,
     /// Which module imports which.
     pub(crate) imports: Vec<(ModuleId, ModuleId)>,
-    /// Each module's tests, by their `let`s' names, and the name its
-    /// `runTestCases` is imported as (`testing`).
+    /// Each module's tests, by their `let`s' names, and the name std's
+    /// `Test` is imported as there (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
     pub(crate) test_runners: Vec<(ModuleId, NodeId)>,
-    /// Where `throws Error` may name the root, beyond std: each test's
-    /// result, `Void throws Error`, which the compiler writes
-    /// ([`Settle::expand_test`]).
-    pub(crate) root_throws: HashSet<NodeId>,
+    /// The test functions without a result type of their own, whose
+    /// errors are what their bodies throw ([`Settle::expand_test`]).
+    pub(crate) test_fns: HashSet<NodeId>,
     /// Each `assert(a == b)`'s message showing both values, with its
     /// plain one, `"expected a == b"`, to use where a value can't be
     /// shown ([`Settle::settle_assert_messages`]).

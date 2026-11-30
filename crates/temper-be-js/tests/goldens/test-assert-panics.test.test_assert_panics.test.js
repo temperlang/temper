@@ -6,6 +6,7 @@ import {
   namedErrors,
   panic,
   requireInstanceOf,
+  stringToInt32,
   type,
 } from "@temperlang/core";
 import { it } from "node:test";
@@ -319,6 +320,20 @@ it("fails when its body throws", async function () {
   let failure;
   try {
     lucky(Object.freeze([1, 2]), 99);
+  } catch (e) {
+    failure = e;
+    throw e;
+  } finally {
+    await endTest(test, failure);
+  }
+});
+
+it("fails when its body throws a core error", async function () {
+  const test = new Test();
+  let failure;
+  try {
+    const i = stringToInt32("x", null);
+    lucky(Object.freeze([1, 2]), i);
   } catch (e) {
     failure = e;
     throw e;

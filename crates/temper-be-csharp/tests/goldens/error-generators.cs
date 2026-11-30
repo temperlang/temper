@@ -120,7 +120,8 @@ public static class ErrorGeneratorsGlobal
             int i = 1;
             while (true)
             {
-                yield return Checked(i * i, limit);
+                int yielded1 = Checked(i * i, limit);
+                yield return yielded1;
                 i = i + 1;
             }
         }
@@ -211,6 +212,15 @@ public static class ErrorGeneratorsGlobal
         console.Log(Take(one, 9));
         console.Log(Take(Squares(10), 9));
         console.Log(Take(Count(2), 9));
+        IEnumerable<int> fnSteps5()
+        {
+            yield return 5;
+        }
+        IGenerator<int> fn()
+        {
+            return Core.AdaptGenerator<int>(fnSteps5);
+        }
+        console.Log(Take(Generated((Func<IEnumerable<int>>)fn), 9));
         console.Log(FirstTwo(Count(1)));
         console.Log(Take(Doubled(UpTo(2)), 9));
         console.Log(Take(Doubled(Count(2)), 9));

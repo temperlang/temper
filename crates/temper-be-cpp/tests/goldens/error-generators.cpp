@@ -294,6 +294,22 @@ void global_init_init() {
     core::Console::log(console, error_generators::take(one, 9));
     core::Console::log(console, error_generators::take(squares(10), 9));
     core::Console::log(console, error_generators::take(core::generator_of(count(2)), 9));
+    auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
+      std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+      auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            *caseIndex = -1;
+            return core::ValueResult<int32_t>::make(5);
+          default:
+            return core::doneResult();
+        }
+      };
+      return core::adapt_generator_fn<int32_t>(convertedCoroutine);
+    };
+    core::Console::log(console, error_generators::take(error_generators::generated<int32_t>(fn), 9));
     core::Console::log(console, error_generators::firstTwo(count(1)));
     core::Console::log(console, error_generators::take(error_generators::doubled(upTo(2)), 9));
     core::Console::log(console, error_generators::take(error_generators::doubled(core::generator_of(count(2))), 9));

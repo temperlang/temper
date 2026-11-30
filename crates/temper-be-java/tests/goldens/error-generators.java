@@ -314,6 +314,26 @@ public final class ErrorGeneratorsGlobal {
         console.log(take(one, 9));
         console.log(take(squares(10), 9));
         console.log(take(count(2), 9));
+        Supplier<Generator<Integer>> fn = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
+                int caseIndexLocal = caseIndex.value;
+                caseIndex.value = -1;
+                switch (caseIndexLocal) {
+                    case 0:
+                        caseIndex.value = -1;
+                        return new ValueResult<>(5);
+                    default:
+                        return DoneResult.get();
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        console.log(take(generated(fn), 9));
         console.log(firstTwo(count(1)));
         console.log(take(doubled(upTo(2)), 9));
         console.log(take(doubled(count(2)), 9));

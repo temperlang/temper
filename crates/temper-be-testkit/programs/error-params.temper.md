@@ -1,8 +1,7 @@
 # Error parameters
 
-A specification, which the interpreter runs and the backends don't yet:
-functions generic over their callbacks' error types, as RFC 164
-proposes (`SPECS` in the testkit). It assumes what `declared-errors` does,
+Functions generic over their callbacks' error types, as RFC 164
+proposes, written ahead as a specification. It assumes what `declared-errors` does,
 and, of what's still open:
 
 - The error type is an ordinary type parameter, written here with its
@@ -143,6 +142,52 @@ callbacks do, and can't where those can't:
 two 3 1+2
 missing six
 1,2,3
+```
+
+The others fail alike: each passes on its callback's first error,
+having run it on what came before:
+
+    let ks = ["one", "two", "six"];
+    let reduced(): String throws Missing { ks.reduce { a, b => if (find(b) > 0) { "${a}${b}" } else { a } } }
+    let sortedByKey(): List<String> throws Missing { ks.sorted { a, b => find(a) - find(b) } }
+    let sortedHere(): Void throws Missing {
+      let b = new ListBuilder<String>();
+      b.addAll(ks);
+      b.sort { x, y => find(y) - find(x) }
+    }
+    let each(): Void throws Missing { ks.forEach { k => console.log("each ${find(k)}"); } }
+    let codes(): Void throws Missing {
+      "ox".forEach { c => console.log("code ${find(if (c == char'o') { "one" } else { "six" })}"); }
+    }
+    let m = new Map([new Pair("one", 1), new Pair("six", 2)]);
+    let entries(): Void throws Missing {
+      m.forEach { k, v => console.log("entry ${k} ${v}"); }
+      m.forEach { k, v => console.log("entry ${find(k)} ${v}"); }
+    }
+    let listed(): List<Int> throws Missing { m.toListWith { k, v => find(k) + v } }
+    let built(): ListBuilder<Int> throws Missing { m.toListBuilderWith { k, v => find(k) + v } }
+    let safeBuilt = m.toListBuilderWith { k, v => v * 10 };
+    safeBuilt.add(30);
+    console.log("${reduced() orelse "r"} ${sortedByKey().length orelse -1}");
+    sortedHere() orelse console.log("sort failed");
+    each() orelse console.log("each failed");
+    codes() orelse console.log("codes failed");
+    entries() orelse console.log("entries failed");
+    console.log("${listed().length orelse -2} ${built().length orelse -3} ${safeBuilt.join(",") { n => n.toString() }}");
+
+```log
+r -1
+sort failed
+each 1
+each 2
+each failed
+code 1
+codes failed
+entry one 1
+entry six 2
+entry 1 1
+entries failed
+-2 -3 10,20,30
 ```
 
 ## Function values passed on

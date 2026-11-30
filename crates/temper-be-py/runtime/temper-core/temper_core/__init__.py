@@ -823,7 +823,7 @@ def date_from_iso_string(iso_string: str) -> Date:
         return Date.fromisoformat(iso_string)
     except ValueError:
         invalid = getattr(import_module("temper_std.temporal"), "InvalidIsoDate")
-        raise invalid(iso_string) from None
+        raise invalid() from None
 
 
 def date_of(year: int, month: int, day: int) -> Date:
@@ -836,7 +836,7 @@ def date_of(year: int, month: int, day: int) -> Date:
         return Date(year, month, day)
     except (ValueError, OverflowError):
         invalid_date = getattr(import_module("temper_std.temporal"), "InvalidDate")
-        raise invalid_date(year, month, day) from None
+        raise invalid_date() from None
 
 
 utc = timezone.utc

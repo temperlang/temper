@@ -27,9 +27,6 @@ module `host-declared-errors-host-error`#0 {
   }
 
   connected export fn hostLookup#7(key#11: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#11, "bug")) {
-      (panic()): Void;
-    }
     if (%String.eq(key#11, "a")) {
       return 1;
     }

@@ -345,14 +345,16 @@ export class DoneResult<@out YIELD extends AnyValue> extends GeneratorResult<YIE
 export let doneResult<YIELD extends AnyValue>(): DoneResult<YIELD> { new DoneResult<YIELD>() }
 
 /**
- * Wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
+ * Wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator]. A
+ * generator literal wraps what its body throws in a
+ * [snippet/type/BrokenGenerator] itself, so its step throws only that.
  */
 class GeneratorFnWrapper<@out YIELD extends AnyValue>
 extends Generator<YIELD> {
-  private let generatorFn: fn (): GeneratorResult<YIELD> throws Error;
+  private let generatorFn: fn (): GeneratorResult<YIELD> throws BrokenGenerator;
   private var _done: builtins.Boolean = false;
 
-  public constructor(generatorFn: fn (): GeneratorResult<YIELD> throws Error) {
+  public constructor(generatorFn: fn (): GeneratorResult<YIELD> throws BrokenGenerator) {
     this.generatorFn = generatorFn;
   }
 
@@ -361,9 +363,7 @@ extends Generator<YIELD> {
       return doneResult<YIELD>();
     }
     this._done = true; // GeneratorFns are not re-entrant.
-    // What the body threw is the BrokenGenerator's cause.
-    let result: GeneratorResult<YIELD> =
-      generatorFn() orelse throw new BrokenGenerator();
+    let result: GeneratorResult<YIELD> = generatorFn();
     when (result) {
       is ValueResult<YIELD> -> do { this._done = false }
       is DoneResult<YIELD> -> void

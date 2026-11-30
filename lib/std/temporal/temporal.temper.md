@@ -87,17 +87,15 @@ Some facts about the Gregorian calendar.
 
 Temporal's errors are under one root. A year, month, and day that
 name no day of the calendar, as February 30th, are an *InvalidDate*,
-and text that isn't an ISO 8601 date is an *InvalidIsoDate*.
+and text that isn't an ISO 8601 date is an *InvalidIsoDate*. Neither
+keeps what it was given, so neither's message echoes input, as core's
+errors don't.
 
     export sealed interface TemporalError extends Error {}
 
-    export class InvalidDate(
-      public year: Int,
-      public month: Int,
-      public day: Int,
-    ) extends TemporalError {}
+    export class InvalidDate extends TemporalError {}
 
-    export class InvalidIsoDate(public text: String) extends TemporalError {}
+    export class InvalidIsoDate extends TemporalError {}
 
 Here's just enough of a Date type to get us started.
 
@@ -136,7 +134,7 @@ Here's just enough of a Date type to get us started.
           this.month = month;
           this.day = day;
         } else {
-          throw new InvalidDate(year, month, day);
+          throw new InvalidDate();
         }
       }
 
@@ -168,7 +166,7 @@ Here's just enough of a Date type to get us started.
         // YYYY-MM^-DD
         let afterMonth = strIndex;
         if (!isoString.hasIndex(afterMonth) || isoString[strIndex] != char'-') {
-          throw new InvalidIsoDate(isoString);
+          throw new InvalidIsoDate();
         }
         strIndex = isoString.prev(isoString.prev(strIndex));
         // YYYY-^MM-DD
@@ -177,12 +175,12 @@ Here's just enough of a Date type to get us started.
         // YYYY^-MM-DD
         if (isoString[strIndex] != char'-' ||
             !isoString.hasAtLeast(String.begin, strIndex, 4)) {
-          throw new InvalidIsoDate(isoString);
+          throw new InvalidIsoDate();
         }
-        let day   = isoString.slice(beforeDay,    end)       .toInt32(10) orelse throw new InvalidIsoDate(isoString);
-        let month = isoString.slice(beforeMonth,  afterMonth).toInt32(10) orelse throw new InvalidIsoDate(isoString);
-        let year  = isoString.slice(String.begin, strIndex)  .toInt32(10) orelse throw new InvalidIsoDate(isoString);
-        return new Date(year, month, day) orelse throw new InvalidIsoDate(isoString);
+        let day   = isoString.slice(beforeDay,    end)       .toInt32(10) orelse throw new InvalidIsoDate();
+        let month = isoString.slice(beforeMonth,  afterMonth).toInt32(10) orelse throw new InvalidIsoDate();
+        let year  = isoString.slice(String.begin, strIndex)  .toInt32(10) orelse throw new InvalidIsoDate();
+        return new Date(year, month, day) orelse throw new InvalidIsoDate();
       }
 
       /**

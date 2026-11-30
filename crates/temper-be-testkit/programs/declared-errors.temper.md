@@ -12,8 +12,9 @@ on every backend. The log is what the interpreter gives. It assumed:
   nothing checks what leaving it out does.
 - `throw x`, `f() catch (e) { … }`, `do { … } catch (e) { … }`, and
   `orelse`, with parentheses wherever precedence might matter.
-- Nothing reads an error's message or cause (`host-declared-errors` shows
-  those), nor depends on how the compiler holds `T throws E`.
+- Nothing reads an error's cause (`host-declared-errors` shows that),
+  nor depends on how the compiler holds `T throws E`. Messages are read
+  in a section of their own.
 - A `for … of` body passes errors through, as one would expect of a
   loop.
 
@@ -192,10 +193,37 @@ a loop, a handler's block may `break` or `continue`:
 3
 ```
 
+## Messages
+
+An error's message, unless its type gives its own, is its type's name in
+lowercase words, then its public fields, not getters, each as Temper
+shows it: a nested error by its type's name, and a list as `List`:
+
+    class Retry(public status: Int, public again: Boolean) extends DeclaredErrorsError {}
+    class Range(public low: Int, public high: Float64, private secret: String) extends DeclaredErrorsError {
+      public note: String? = null;
+      public get hasSecret(): Boolean { !secret.isEmpty }
+    }
+    class Wrapped(public inner: NotFound, public all: List<Int>) extends DeclaredErrorsError {}
+
+    console.log(new Retry(503, true).message);
+    let range = new Range(1, 3.0, "s");
+    console.log("${range.message}, secret ${range.hasSecret}");
+    let wrapped = new Wrapped(new NotFound("z"), [1]);
+    console.log("${wrapped.message}, of ${wrapped.inner.key} ${wrapped.all.length}");
+
+```log
+retry (status: 503, again: true)
+range (low: 1, high: 3.0, note: null), secret true
+wrapped (inner: NotFound, all: List), of z 1
+```
+
 ## Handlers as statements, and in async blocks
 
 A handler whose value nothing uses drops it, its fallback's too, and
-handlers work alike in an `async` block, before and after an `await`:
+handlers work alike in an `async` block, before and after an `await`,
+around one, whose `BrokenPromise` joins what else it handles as
+`Error`, and with one in the handler's block:
 
     let noted(key: String): Int throws NotFound {
       console.log("looking up ${key}");
@@ -206,6 +234,7 @@ handlers work alike in an `async` block, before and after an `await`:
     noted("y") catch (e) { console.log("missing ${e.key}"); -1 };
 
     let ready = new PromiseBuilder<Int>();
+    let later = new PromiseBuilder<Int>();
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
       let before = lookup("x") orelse -2;
       noted("w") orelse -2;
@@ -215,8 +244,21 @@ handlers work alike in an `async` block, before and after an `await`:
       noted("t") orelse -2;
       noted("s") catch (e) { console.log("async missing ${e.key}"); -1 };
       console.log("async ${before} ${r} ${m} ${c}");
+      let around = do { let a = await ready.promise; lookup("r${a}") } catch (e) {
+        when (e) {
+          is NotFound -> console.log("around missing ${e.key}");
+          else -> console.log("around other");
+        }
+        -1
+      };
+      let waited = lookup("q") catch (e) {
+        console.log("waiting, missing ${e.key}");
+        await later.promise orelse -9
+      };
+      console.log("async ${around} ${waited}");
     }
     ready.complete(5);
+    later.complete(7);
 
 ```log
 looking up z
@@ -229,4 +271,7 @@ looking up t
 looking up s
 async missing s
 async -2 5 -2 -1
+around missing r5
+waiting, missing q
+async -1 7
 ```

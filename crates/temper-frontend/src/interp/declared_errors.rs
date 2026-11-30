@@ -56,6 +56,15 @@ impl Interp<'_> {
         out
     }
 
+    /// A thrown error's message, as `e.message` gives it.
+    pub(super) fn thrown_message(&mut self, s: &Settled, error: &Val) -> String {
+        match error {
+            Val::Object(object) => self.error_message(s, object),
+            Val::CoreDeclaredError(core) => core.message(),
+            _ => String::new(),
+        }
+    }
+
     /// An error's message: its type's own `message` getter's, or if it
     /// has none, or that fails, the default ([`default_message`]).
     fn error_message(&mut self, s: &Settled, failure: &Rc<Object>) -> String {

@@ -1,59 +1,142 @@
 tmpl 1 model 1 library `error-jumps` 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {}
-  class List#9<T#10> extends Listed#11<T#10> {
-    connected get length#18(): Int32;
-    connected method get#19(index: Int32): T#10;
+uses `temper-core`#4 0.0.0-alpha.0.0 {
+  interface Error#5 {}
+  class List#12<T#13> extends Listed#14<T#13> {
+    connected get length#29(): Int32;
+    connected method get#30(index: Int32): T#13;
   }
-  interface Listed#11<T#12> {}
-  class Int32#24 {
-    connected method toString#25(radix?: Int32): String;
+  interface Listed#14<T#15> {
+    connected method join#84<E#85 extends Error#5>(separator: String, stringify: fn (T#15): String throws E#85): String throws E#85;
   }
-  interface Console#27 {
-    connected method log#28(message: String): Void;
+  interface Generator#18<YIELD#19> {
+    connected method next#79(): GeneratorResult#49<YIELD#19> throws BrokenGenerator#74;
   }
-  connected fn getConsole#30(name?: String): Console#27;
+  class ListBuilder#21<T#22> extends Listed#14<T#22> {
+    connected constructor constructor#76(): ListBuilder#21<T#22>;
+    connected method add#82(newValue: T#22, at?: Int32): Void;
+  }
+  class Int32#35 {
+    connected method toString#36(radix?: Int32): String;
+  }
+  interface Console#38 {
+    connected method log#39(message: String): Void;
+  }
+  interface SafeGenerator#45<YIELD#46> extends Generator#18<YIELD#46> {}
+  class ValueResult#47<YIELD#48> extends GeneratorResult#49<YIELD#48> {
+    connected constructor constructor#51(value: YIELD#48): ValueResult#47<YIELD#48>;
+    let value#83: YIELD#48;
+  }
+  interface GeneratorResult#49<YIELD#50> {}
+  connected fn doneResult#52<YIELD#53>(): DoneResult#54<YIELD#53>;
+  class DoneResult#54<YIELD#55> extends GeneratorResult#49<YIELD#55> {}
+  connected fn empty#56(): Empty#57;
+  class Empty#57 {}
+  connected fn safeAdaptGeneratorFn#58<YIELD#59>(step: fn (SafeGenerator#45<YIELD#59>): GeneratorResult#49<YIELD#59>): SafeGenerator#45<YIELD#59>;
+  connected fn awakeUpon#60<T#61>(promise: Promise#62<T#61>, generator: SafeGenerator#45<Empty#57>): Void;
+  class Promise#62<R#63> {}
+  connected fn getPromiseResultSync#64<T#65>(promise: Promise#62<T#65>): T#65 throws BrokenPromise#66;
+  class BrokenPromise#66 extends CoreError#67 {}
+  interface CoreError#67 extends Error#5 {}
+  connected fn adaptGeneratorFn#72<YIELD#73>(step: fn (Generator#18<YIELD#73>): GeneratorResult#49<YIELD#73> throws Error#5): Generator#18<YIELD#73>;
+  class BrokenGenerator#74 extends CoreError#67 {
+    connected constructor constructor#75(): BrokenGenerator#74;
+  }
+  connected fn getConsole#88(name?: String): Console#38;
 }
 
 module `error-jumps`#0 {
-  let ~console#29: Console#27;
+  let ~console#40: Console#38;
 
-  export interface ErrorJumpsError#1 extends Error#4 {}
+  export interface ErrorJumpsError#1 extends Error#5 {}
 
   export class NotFound#2 extends ErrorJumpsError#1 {
-    let key#5: String;
-    constructor constructor#6(key#13: String): NotFound#2 {
-      this.key#5 = key#13;
+    let key#6: String;
+    constructor constructor#7(key#24: String): NotFound#2 {
+      this.key#6 = key#24;
     }
-    get message#14(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#5), ")");
+    get message#25(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key#6), ")");
     }
   }
 
-  export fn lookup#7(key#15: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#15, "a")) {
+  export fn lookup#10(key#26: String): Int32 throws NotFound#2 {
+    if (%String.eq(key#26, "a")) {
       return 1;
     }
-    (throw(new constructor#6(key#15))^): Void;
+    (throw(new constructor#7(key#26))^): Void;
   }
 
-  export fn scan#8(keys#16: List#9<String>): String {
-    var out#17: String = "";
+  export fn scan#11(keys#27: List#12<String>): String {
+    var out#28: String = "";
     {
-      let ~length#20: Int32 = keys#16.length#18();
-      var ~i#21: Int32 = 0;
-      ~loop#22: while (%Int32.lt(~i#21, ~length#20)) {
-        let k#23: String = keys#16.get#19(~i#21);
-        ~i#21 = %Int32.add(~i#21, 1);
-        (catch((value { if (%String.eq(k#23, "stop")) { break ~loop#22; } out#17 = %String.cat(out#17, lookup#7(k#23)^.toString#25(omitted)); void }): Void, e#26: NotFound#2, (value { out#17 = %String.cat(%String.cat(out#17, "!"), e#26.key#5); void }): Void)): Void;
+      let ~length#31: Int32 = keys#27.length#29();
+      var ~i#32: Int32 = 0;
+      ~loop#33: while (%Int32.lt(~i#32, ~length#31)) {
+        let k#34: String = keys#27.get#30(~i#32);
+        ~i#32 = %Int32.add(~i#32, 1);
+        (catch((value { if (%String.eq(k#34, "stop")) { break ~loop#33; } out#28 = %String.cat(out#28, lookup#10(k#34)^.toString#36(omitted)); void }): Void, e#37: NotFound#2, (value { out#28 = %String.cat(%String.cat(out#28, "!"), e#37.key#6); void }): Void)): Void;
       }
     }
-    return out#17;
+    return out#28;
   }
 
+  class TooBig#3 extends ErrorJumpsError#1 {
+    let n#8: Int32;
+    constructor constructor#9(n#41: Int32): TooBig#3 {
+      this.n#8 = n#41;
+    }
+    get message#42(): String {
+      return %String.cat(%String.cat("too big (n: ", this.n#8.toString#36(omitted)), ")");
+    }
+  }
+
+  fn checked#16(n#43: Int32): Int32 throws TooBig#3 {
+    if (%Int32.gt(n#43, 2)) {
+      (throw(new constructor#9(n#43))^): Void;
+    }
+    return n#43;
+  }
+
+  fn generated#17(make#44: fn (): Generator#18<Int32>): Generator#18<Int32> {
+    return make#44();
+  }
+
+  let caught#20: Generator#18<Int32>;
+
+  let taken#23: ListBuilder#21<String>;
+
   init {
-    init ~console#29 = getConsole#30(omitted);
-    ~console#29.log#28(scan#8((list("a", "x", "stop", "a")): List#9<String>));
+    init ~console#40 = getConsole#88(omitted);
+    ~console#40.log#39(scan#11((list("a", "x", "stop", "a")): List#12<String>));
+    init caught#20 = generated#17((fn generator ~fn#68(): Generator#18<Int32> {
+      {
+        var i#69: Int32 = 1;
+        ~loop#70: while (%Int32.lt(i#69, 5)) {
+          (catch((value { yield %Int32.mul(i#69, 10); yield checked#16(i#69)^; void }): Void, e#71: TooBig#3, (value { yield %Int32.neg(e#71.n#8); void }): Void)): Void;
+          i#69 = %Int32.add(i#69, 1);
+        }
+      }
+    }): fn (): Generator#18<Int32>);
+    init taken#23 = new constructor#76<String>();
+    ~loop#77: while (true) {
+      var r#78: GeneratorResult#49<Int32>;
+      var ~failed#80: Boolean = false;
+      var ~held#81: GeneratorResult#49<Int32>? = (null): GeneratorResult#49<Int32>?;
+      (orelse((value { ~held#81 = (asNullable(caught#20.next#79()^)): GeneratorResult#49<Int32>?; void }): Void, (value { ~failed#80 = true; void }): Void)): Void;
+      if (~failed#80) {
+        break ~loop#77;
+      } else {
+        r#78 = (nonNull(~held#81)): GeneratorResult#49<Int32>;
+      }
+      if (is(r#78, ValueResult#47<Int32>)) {
+        taken#23.add#82(((downcast(r#78)): ValueResult#47<Int32>).value#83.toString#36(omitted), omitted);
+      } else {
+        break ~loop#77;
+      }
+    }
+    ~console#40.log#39(taken#23.join#84<Never<Error#5>>(" ", (fn ~fn#86(s#87: String): String {
+      return s#87;
+    }): fn (String): String));
   }
 }

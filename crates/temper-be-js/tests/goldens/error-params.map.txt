@@ -1,197 +1,289 @@
 # generated line:column -> source:line:column, and the text at each
-22:1 -> ../error-params.temper.md:24:5  /** <- let find(key: String): Int t
-27:1 -> ../error-params.temper.md:24:5  function find(key) { <- let find(key: String): Int t
-27:10 -> ../error-params.temper.md:24:9 (find)  find(key) { <- find(key: String): Int throw
-27:14 -> ../error-params.temper.md:24:5  (key) { <- let find(key: String): Int t
-28:3 -> ../error-params.temper.md:25:7  if (key === "one") { <- if (key == "one") { return 1
-29:5 -> ../error-params.temper.md:25:27  return 1; <- return 1; }
-31:3 -> ../error-params.temper.md:26:7  if (key === "two") { <- if (key == "two") { return 2
-32:5 -> ../error-params.temper.md:26:27  return 2; <- return 2; }
-34:3 -> ../error-params.temper.md:27:7  throw new Missing(key); <- throw new Missing(key);
-37:1 -> ../error-params.temper.md:32:5  /** <- let mapAll<T, R, E extends E
-44:1 -> ../error-params.temper.md:32:5  function mapAll(xs, f) { <- let mapAll<T, R, E extends E
-44:10 -> ../error-params.temper.md:32:9 (mapAll)  mapAll(xs, f) { <- mapAll<T, R, E extends Error
-44:16 -> ../error-params.temper.md:32:5  (xs, f) { <- let mapAll<T, R, E extends E
-45:3 -> ../error-params.temper.md:33:7  /** @type {R[]} */ <- let out = new ListBuilder<R>
-46:3 -> ../error-params.temper.md:33:7  const out = []; <- let out = new ListBuilder<R>
-47:3 -> ../error-params.temper.md:34:7  { <- for (let x of xs) { out.add(
-48:5 -> ../error-params.temper.md:34:7  const length = xs.length; <- for (let x of xs) { out.add(
-49:5 -> ../error-params.temper.md:34:7  let i = 0; <- for (let x of xs) { out.add(
-50:5 -> ../error-params.temper.md:34:7  while (i < length) { <- for (let x of xs) { out.add(
-51:7 -> ../error-params.temper.md:34:7  const x = listedGet(/** @typ <- for (let x of xs) { out.add(
-52:7 -> ../error-params.temper.md:34:7  i = (i + 1) | 0; <- for (let x of xs) { out.add(
-53:7 -> ../error-params.temper.md:34:27  out.push(f(x)); <- out.add(try f(x)); }
-56:3 -> ../error-params.temper.md:35:7  return listBuilderToList(out <- out.toList()
-59:1 -> ../error-params.temper.md:56:5  /** <- let found(keys: List<String>
-64:1 -> ../error-params.temper.md:56:5  function found(keys) { <- let found(keys: List<String>
-64:10 -> ../error-params.temper.md:56:9 (found)  found(keys) { <- found(keys: List<String>): L
-64:15 -> ../error-params.temper.md:56:5  (keys) { <- let found(keys: List<String>
-65:3 -> ../error-params.temper.md:57:7  return mapAll(keys, (k) => f <- try mapAll(keys, fn (k: Stri
-68:1 -> ../error-params.temper.md:60:5  /** <- let shown(keys: List<String>
-72:1 -> ../error-params.temper.md:60:5  function shown(keys) { <- let shown(keys: List<String>
-72:10 -> ../error-params.temper.md:60:9 (shown)  shown(keys) { <- shown(keys: List<String>): S
-72:15 -> ../error-params.temper.md:60:5  (keys) { <- let shown(keys: List<String>
-73:3 -> ../error-params.temper.md:61:7  /** @type {readonly number[] <- let ns = found(keys) catch (
-74:3 -> ../error-params.temper.md:61:7  let ns; <- let ns = found(keys) catch (
-75:3 -> ../error-params.temper.md:61:16  /** @type {Missing | null} * <- found(keys) catch (e) { retu
-76:3 -> ../error-params.temper.md:61:16  let caught = null; <- found(keys) catch (e) { retu
-77:3 -> ../error-params.temper.md:61:16  /** @type {readonly number[] <- found(keys) catch (e) { retu
-78:3 -> ../error-params.temper.md:61:16  let held = null; <- found(keys) catch (e) { retu
-79:3 -> ../error-params.temper.md:61:16  try { <- found(keys) catch (e) { retu
-80:5 -> ../error-params.temper.md:61:16  held = found(keys); <- found(keys) catch (e) { retu
-83:5 -> ../error-params.temper.md:61:16  caught = failure; <- found(keys) catch (e) { retu
-85:3 -> ../error-params.temper.md:61:16  if (held == null) { <- found(keys) catch (e) { retu
-86:5 -> ../error-params.temper.md:61:35  const e = /** @type {Missing <- e) { return "missing ${e.key
-87:5 -> ../error-params.temper.md:61:40  return `missing ${e.key}`; <- return "missing ${e.key}"; }
-89:5 -> ../error-params.temper.md:61:16  ns = held; <- found(keys) catch (e) { retu
-91:3 -> ../error-params.temper.md:62:7  return listedJoin(/** @type <- ns.join(",") { n => n.toStri
-94:1 -> ../error-params.temper.md:76:5  /** <- let applied(f: Mapper<Int, I
-100:1 -> ../error-params.temper.md:76:5  function applied(f, n) { <- let applied(f: Mapper<Int, I
-100:10 -> ../error-params.temper.md:76:9 (applied)  applied(f, n) { <- applied(f: Mapper<Int, Int,
-100:17 -> ../error-params.temper.md:76:5  (f, n) { <- let applied(f: Mapper<Int, I
-101:3 -> ../error-params.temper.md:76:77  return f(n); <- try f(n) }
-104:1 -> ../error-params.temper.md:89:5  /** <- let both<E extends Error>(a:
-110:1 -> ../error-params.temper.md:89:5  function both(a, b, key) { <- let both<E extends Error>(a:
-110:10 -> ../error-params.temper.md:89:9 (both)  both(a, b, key) { <- both<E extends Error>(a: Map
-110:14 -> ../error-params.temper.md:89:5  (a, b, key) { <- let both<E extends Error>(a:
-111:3 -> ../error-params.temper.md:90:7  return (a(key) + b(key)) | 0 <- (try a(key)) + (try b(key))
-114:1 -> ../error-params.temper.md:108:5  /** <- let word(key: String): Int t
-119:1 -> ../error-params.temper.md:108:5  function word(key) { <- let word(key: String): Int t
-119:10 -> ../error-params.temper.md:108:9 (word)  word(key) { <- word(key: String): Int throw
-119:14 -> ../error-params.temper.md:108:5  (key) { <- let word(key: String): Int t
-120:3 -> ../error-params.temper.md:109:7  if (key === "ten") { <- if (key == "ten") { return 1
-121:5 -> ../error-params.temper.md:109:27  return 10; <- return 10; }
-123:3 -> ../error-params.temper.md:110:7  throw new Unknown(key); <- throw new Unknown(key);
-126:1 -> ../error-params.temper.md:113:5  /** <- let either(key: String): Str
-130:1 -> ../error-params.temper.md:113:5  function either(key) { <- let either(key: String): Str
-130:10 -> ../error-params.temper.md:113:9 (either)  either(key) { <- either(key: String): String
-130:16 -> ../error-params.temper.md:113:5  (key) { <- let either(key: String): Str
-131:3 -> ../error-params.temper.md:114:7  /** @type {number} */ <- let n = both(find, word, key
-132:3 -> ../error-params.temper.md:114:7  let n; <- let n = both(find, word, key
-133:3 -> ../error-params.temper.md:114:15  /** @type {ErrorParamsError <- both(find, word, key) catch
-134:3 -> ../error-params.temper.md:114:15  let caught = null; <- both(find, word, key) catch
-135:3 -> ../error-params.temper.md:114:15  /** @type {number | null} */ <- both(find, word, key) catch
-136:3 -> ../error-params.temper.md:114:15  let held = null; <- both(find, word, key) catch
-137:3 -> ../error-params.temper.md:114:15  try { <- both(find, word, key) catch
-138:5 -> ../error-params.temper.md:114:15  held = both((x) => find(x), <- both(find, word, key) catch
-141:5 -> ../error-params.temper.md:114:15  caught = failure; <- both(find, word, key) catch
-143:3 -> ../error-params.temper.md:114:15  if (held == null) { <- both(find, word, key) catch
-144:5 -> ../error-params.temper.md:114:44  const e = /** @type {ErrorPa <- e) {
-145:5 -> ../error-params.temper.md:115:9  return e instanceof Missing <- return when (e) {
-147:5 -> ../error-params.temper.md:114:15  n = held; <- both(find, word, key) catch
-149:3 -> ../error-params.temper.md:120:7  return n.toString(); <- n.toString()
-152:1 -> ../error-params.temper.md:133:5  /** <- let parts(keys: List<String>
-157:1 -> ../error-params.temper.md:133:5  function parts(keys) { <- let parts(keys: List<String>
-157:10 -> ../error-params.temper.md:133:9 (parts)  parts(keys) { <- parts(keys: List<String>): S
-157:15 -> ../error-params.temper.md:133:5  (keys) { <- let parts(keys: List<String>
-158:3 -> ../error-params.temper.md:134:7  /** @type {readonly string[] <- let found = keys.filter { k
-159:3 -> ../error-params.temper.md:134:7  const found = listedFilter(/ <- let found = keys.filter { k
-160:3 -> ../error-params.temper.md:135:7  const total = listedReduceFr <- let total = keys.reduceFrom(
-161:3 -> ../error-params.temper.md:136:7  return `${listedJoin(/** @ty <- "${found.join(",") { k => k
-164:1 -> ../error-params.temper.md:154:5  /** <- let mapTwice<T, E extends Er
-170:1 -> ../error-params.temper.md:154:5  function mapTwice(xs, f) { <- let mapTwice<T, E extends Er
-170:10 -> ../error-params.temper.md:154:9 (mapTwice)  mapTwice(xs, f) { <- mapTwice<T, E extends Error>
-170:18 -> ../error-params.temper.md:154:5  (xs, f) { <- let mapTwice<T, E extends Er
-171:3 -> ../error-params.temper.md:155:7  /** @type {readonly T[]} */ <- let once = try mapAll(xs, f)
-172:3 -> ../error-params.temper.md:155:7  const once = mapAll(xs, f); <- let once = try mapAll(xs, f)
-173:3 -> ../error-params.temper.md:156:7  return listedMap(/** @type { <- try once.map(f)
-176:1 -> ../error-params.temper.md:159:5  /** <- let upToTwo(n: Int): Int thr
-181:1 -> ../error-params.temper.md:159:5  function upToTwo(n) { <- let upToTwo(n: Int): Int thr
-181:10 -> ../error-params.temper.md:159:9 (upToTwo)  upToTwo(n) { <- upToTwo(n: Int): Int throws
-181:17 -> ../error-params.temper.md:159:5  (n) { <- let upToTwo(n: Int): Int thr
-182:3 -> ../error-params.temper.md:160:7  if (n > 2) { <- if (n > 2) { throw new Missi
-183:5 -> ../error-params.temper.md:160:20  throw new Missing(n.toString <- throw new Missing(n.toString
-185:3 -> ../error-params.temper.md:161:7  return (n + 1) | 0; <- n + 1
-188:1 -> ../error-params.temper.md:183:5  /** <- let keyed(text: String): Str
-193:1 -> ../error-params.temper.md:183:5  function keyed(text) { <- let keyed(text: String): Str
-193:10 -> ../error-params.temper.md:183:9 (keyed)  keyed(text) { <- keyed(text: String): String
-193:15 -> ../error-params.temper.md:183:5  (text) { <- let keyed(text: String): Str
-194:3 -> ../error-params.temper.md:184:30  /** <- { m =>
-199:3 -> ../error-params.temper.md:184:30  function fn(m) { <- { m =>
-200:5 -> ../error-params.temper.md:185:9  console.log(`seen ${m.full.v <- console.log("seen ${m.full.v
-201:5 -> ../error-params.temper.md:186:9  return find(m.full.value).to <- find(m.full.value).toString(
-203:3 -> ../error-params.temper.md:184:7  return /** @type {RegexNode} <- /[a-z]+/.replace(text) { m =
-206:1 -> ../error-params.temper.md:192:5  /** <- let bracketed(m: Match): Str
-210:1 -> ../error-params.temper.md:192:5  function bracketed(m) { <- let bracketed(m: Match): Str
-210:10 -> ../error-params.temper.md:192:9 (bracketed)  bracketed(m) { <- bracketed(m: Match): String
-210:19 -> ../error-params.temper.md:192:5  (m) { <- let bracketed(m: Match): Str
-211:3 -> ../error-params.temper.md:192:39  return `<${m.full.value}>`; <- "<${m.full.value}>" }
-214:1 -> ../error-params.temper.md:21:5  class ErrorParamsError exten <- sealed interface ErrorParams
-214:7 -> ../error-params.temper.md:21:22 (ErrorParamsError)  ErrorParamsError extends Err <- ErrorParamsError extends Err
-214:23 -> ../error-params.temper.md:21:5   extends Error {} <- sealed interface ErrorParams
-218:1 -> ../error-params.temper.md:22:5  class Missing extends ErrorP <- class Missing(public key: St
-218:7 -> ../error-params.temper.md:22:11 (Missing)  Missing extends ErrorParamsE <- Missing(public key: String)
-218:14 -> ../error-params.temper.md:22:5   extends ErrorParamsError { <- class Missing(public key: St
-219:3 -> ../error-params.temper.md:22:26  /** @type {string} */ <- key: String) extends ErrorPa
-220:3 -> ../error-params.temper.md:22:26  #key; <- key: String) extends ErrorPa
-222:3 -> ../error-params.temper.md:22:5  /** @param {string} key */ <- class Missing(public key: St
-223:3 -> ../error-params.temper.md:22:5  constructor(key) { <- class Missing(public key: St
-225:5 -> ../error-params.temper.md:22:26  this.#key = key; <- key: String) extends ErrorPa
-228:3 -> ../error-params.temper.md:22:26  /** @returns {string} */ <- key: String) extends ErrorPa
-229:3 -> ../error-params.temper.md:22:26  get key() { <- key: String) extends ErrorPa
-229:7 -> ../error-params.temper.md:22:26 (key)  key() { <- key: String) extends ErrorPa
-233:3 -> ../error-params.temper.md:22:5  /** @returns {string} */ <- class Missing(public key: St
-234:3 -> ../error-params.temper.md:22:5  get message() { <- class Missing(public key: St
-235:5 -> ../error-params.temper.md:22:5  return `missing (key: ${this <- class Missing(public key: St
-239:1 -> ../error-params.temper.md:106:5  class Unknown extends ErrorP <- class Unknown(public word: S
-239:7 -> ../error-params.temper.md:106:11 (Unknown)  Unknown extends ErrorParamsE <- Unknown(public word: String)
-239:14 -> ../error-params.temper.md:106:5   extends ErrorParamsError { <- class Unknown(public word: S
-240:3 -> ../error-params.temper.md:106:26  /** @type {string} */ <- word: String) extends ErrorP
-241:3 -> ../error-params.temper.md:106:26  #word; <- word: String) extends ErrorP
-243:3 -> ../error-params.temper.md:106:5  /** @param {string} word */ <- class Unknown(public word: S
-244:3 -> ../error-params.temper.md:106:5  constructor(word) { <- class Unknown(public word: S
-246:5 -> ../error-params.temper.md:106:26  this.#word = word; <- word: String) extends ErrorP
-249:3 -> ../error-params.temper.md:106:26  /** @returns {string} */ <- word: String) extends ErrorP
-250:3 -> ../error-params.temper.md:106:26  get word() { <- word: String) extends ErrorP
-250:7 -> ../error-params.temper.md:106:26 (word)  word() { <- word: String) extends ErrorP
-254:3 -> ../error-params.temper.md:106:5  /** @returns {string} */ <- class Unknown(public word: S
-255:3 -> ../error-params.temper.md:106:5  get message() { <- class Unknown(public word: S
-256:5 -> ../error-params.temper.md:106:5  return `unknown (word: ${thi <- class Unknown(public word: S
-260:1 -> ../error-params.temper.md:43:5  /** @type {readonly number[] <- let doubled = mapAll([1, 2,
-261:1 -> ../error-params.temper.md:43:5  const doubled = mapAll(Objec <- let doubled = mapAll([1, 2,
-262:1 -> ../error-params.temper.md:44:5  /** @type {(arg0: number) => <- let safe: Mapper<Int, Int, N
-263:1 -> ../error-params.temper.md:44:5  const safe = (n) => (n + 1) <- let safe: Mapper<Int, Int, N
-264:1 -> ../error-params.temper.md:45:5  console.log(`${listedJoin(/* <- console.log("${doubled.join(
-265:1 -> ../error-params.temper.md:65:5  /** @type {readonly number[] <- let named = mapAll(["two", "
-266:1 -> ../error-params.temper.md:65:5  let named; <- let named = mapAll(["two", "
-267:1 -> ../error-params.temper.md:65:5  try { <- let named = mapAll(["two", "
-273:1 -> ../error-params.temper.md:66:5  console.log(`${shown(Object. <- console.log("${shown(["one",
-274:1 -> ../error-params.temper.md:77:5  /** @type {number} */ <- let six = applied(fn (n: Int
-275:1 -> ../error-params.temper.md:77:5  let six; <- let six = applied(fn (n: Int
-276:1 -> ../error-params.temper.md:77:5  try { <- let six = applied(fn (n: Int
-282:1 -> ../error-params.temper.md:78:5  console.log(six.toString()); <- console.log(six.toString());
-283:1 -> ../error-params.temper.md:93:5  /** @type {number} */ <- let twelve = both(find, fn (
-284:1 -> ../error-params.temper.md:93:5  let twelve; <- let twelve = both(find, fn (
-285:1 -> ../error-params.temper.md:93:5  try { <- let twelve = both(find, fn (
-291:1 -> ../error-params.temper.md:94:5  /** @type {number} */ <- let lost = both(find, find,
-292:1 -> ../error-params.temper.md:94:5  let lost; <- let lost = both(find, find,
-293:1 -> ../error-params.temper.md:94:5  try { <- let lost = both(find, find,
-297:3 -> ../error-params.temper.md:94:52  console.log(`lost ${e.key}`) <- console.log("lost ${e.key}")
-300:1 -> ../error-params.temper.md:95:5  console.log(`${twelve} ${los <- console.log("${twelve} ${los
-301:1 -> ../error-params.temper.md:122:5  console.log(`${either("one") <- console.log("${either("one")
-302:1 -> ../error-params.temper.md:138:5  /** @type {string} */ <- console.log(parts(["one", "t
-303:1 -> ../error-params.temper.md:138:5  let t$0; <- console.log(parts(["one", "t
-304:1 -> ../error-params.temper.md:138:5  try { <- console.log(parts(["one", "t
-310:1 -> ../error-params.temper.md:138:5  console.log(t$0); <- console.log(parts(["one", "t
-311:1 -> ../error-params.temper.md:139:5  /** @type {string} */ <- console.log(parts(["one", "s
-312:1 -> ../error-params.temper.md:139:5  let t$1; <- console.log(parts(["one", "s
-313:1 -> ../error-params.temper.md:139:5  try { <- console.log(parts(["one", "s
-319:1 -> ../error-params.temper.md:139:5  console.log(t$1); <- console.log(parts(["one", "s
-320:1 -> ../error-params.temper.md:140:5  console.log(listedJoin(/** @ <- console.log([3, 1, 2].sorted
-321:1 -> ../error-params.temper.md:164:5  /** @type {readonly number[] <- let bumped = [1, 2].map(safe
-322:1 -> ../error-params.temper.md:164:5  const bumped = listedMap(/** <- let bumped = [1, 2].map(safe
-323:1 -> ../error-params.temper.md:165:5  /** @type {readonly number[] <- let twice = mapTwice([1, 2],
-324:1 -> ../error-params.temper.md:165:5  const twice = mapTwice(Objec <- let twice = mapTwice([1, 2],
-325:1 -> ../error-params.temper.md:166:5  /** @type {readonly number[] <- let failed = mapTwice([1, 2]
-326:1 -> ../error-params.temper.md:166:5  let failed; <- let failed = mapTwice([1, 2]
-327:1 -> ../error-params.temper.md:166:5  try { <- let failed = mapTwice([1, 2]
-331:3 -> ../error-params.temper.md:166:56  console.log(`missing ${e3.ke <- console.log("missing ${e.key
-334:1 -> ../error-params.temper.md:167:5  console.log(`${listedJoin(/* <- console.log("${bumped.join("
-335:1 -> ../error-params.temper.md:190:5  /** @type {string} */ <- let allKeyed = keyed("one+tw
-336:1 -> ../error-params.temper.md:190:5  let allKeyed; <- let allKeyed = keyed("one+tw
-337:1 -> ../error-params.temper.md:190:5  try { <- let allKeyed = keyed("one+tw
-343:1 -> ../error-params.temper.md:191:5  /** @type {string} */ <- let noneKeyed = keyed("one+s
-344:1 -> ../error-params.temper.md:191:5  let noneKeyed; <- let noneKeyed = keyed("one+s
-345:1 -> ../error-params.temper.md:191:5  try { <- let noneKeyed = keyed("one+s
-351:1 -> ../error-params.temper.md:193:5  const plain = /** @type {Reg <- let plain = /o/.replace("two
-352:1 -> ../error-params.temper.md:194:5  console.log(`${allKeyed} ${n <- console.log("${allKeyed} ${n
+30:1 -> ../error-params.temper.md:23:5  /** <- let find(key: String): Int t
+35:1 -> ../error-params.temper.md:23:5  function find(key) { <- let find(key: String): Int t
+35:10 -> ../error-params.temper.md:23:9 (find)  find(key) { <- find(key: String): Int throw
+35:14 -> ../error-params.temper.md:23:5  (key) { <- let find(key: String): Int t
+36:3 -> ../error-params.temper.md:24:7  if (key === "one") { <- if (key == "one") { return 1
+37:5 -> ../error-params.temper.md:24:27  return 1; <- return 1; }
+39:3 -> ../error-params.temper.md:25:7  if (key === "two") { <- if (key == "two") { return 2
+40:5 -> ../error-params.temper.md:25:27  return 2; <- return 2; }
+42:3 -> ../error-params.temper.md:26:7  throw new Missing(key); <- throw new Missing(key);
+45:1 -> ../error-params.temper.md:31:5  /** <- let mapAll<T, R, E extends E
+52:1 -> ../error-params.temper.md:31:5  function mapAll(xs, f) { <- let mapAll<T, R, E extends E
+52:10 -> ../error-params.temper.md:31:9 (mapAll)  mapAll(xs, f) { <- mapAll<T, R, E extends Error
+52:16 -> ../error-params.temper.md:31:5  (xs, f) { <- let mapAll<T, R, E extends E
+53:3 -> ../error-params.temper.md:32:7  /** @type {R[]} */ <- let out = new ListBuilder<R>
+54:3 -> ../error-params.temper.md:32:7  const out = []; <- let out = new ListBuilder<R>
+55:3 -> ../error-params.temper.md:33:7  { <- for (let x of xs) { out.add(
+56:5 -> ../error-params.temper.md:33:7  const length = xs.length; <- for (let x of xs) { out.add(
+57:5 -> ../error-params.temper.md:33:7  let i = 0; <- for (let x of xs) { out.add(
+58:5 -> ../error-params.temper.md:33:7  while (i < length) { <- for (let x of xs) { out.add(
+59:7 -> ../error-params.temper.md:33:7  const x = listedGet(/** @typ <- for (let x of xs) { out.add(
+60:7 -> ../error-params.temper.md:33:7  i = (i + 1) | 0; <- for (let x of xs) { out.add(
+61:7 -> ../error-params.temper.md:33:27  out.push(f(x)); <- out.add(try f(x)); }
+64:3 -> ../error-params.temper.md:34:7  return listBuilderToList(out <- out.toList()
+67:1 -> ../error-params.temper.md:55:5  /** <- let found(keys: List<String>
+72:1 -> ../error-params.temper.md:55:5  function found(keys) { <- let found(keys: List<String>
+72:10 -> ../error-params.temper.md:55:9 (found)  found(keys) { <- found(keys: List<String>): L
+72:15 -> ../error-params.temper.md:55:5  (keys) { <- let found(keys: List<String>
+73:3 -> ../error-params.temper.md:56:7  return mapAll(keys, (k) => f <- try mapAll(keys, fn (k: Stri
+76:1 -> ../error-params.temper.md:59:5  /** <- let shown(keys: List<String>
+80:1 -> ../error-params.temper.md:59:5  function shown(keys) { <- let shown(keys: List<String>
+80:10 -> ../error-params.temper.md:59:9 (shown)  shown(keys) { <- shown(keys: List<String>): S
+80:15 -> ../error-params.temper.md:59:5  (keys) { <- let shown(keys: List<String>
+81:3 -> ../error-params.temper.md:60:7  /** @type {readonly number[] <- let ns = found(keys) catch (
+82:3 -> ../error-params.temper.md:60:7  let ns; <- let ns = found(keys) catch (
+83:3 -> ../error-params.temper.md:60:16  /** @type {Missing | null} * <- found(keys) catch (e) { retu
+84:3 -> ../error-params.temper.md:60:16  let caught = null; <- found(keys) catch (e) { retu
+85:3 -> ../error-params.temper.md:60:16  /** @type {readonly number[] <- found(keys) catch (e) { retu
+86:3 -> ../error-params.temper.md:60:16  let held = null; <- found(keys) catch (e) { retu
+87:3 -> ../error-params.temper.md:60:16  try { <- found(keys) catch (e) { retu
+88:5 -> ../error-params.temper.md:60:16  held = found(keys); <- found(keys) catch (e) { retu
+91:5 -> ../error-params.temper.md:60:16  caught = failure; <- found(keys) catch (e) { retu
+93:3 -> ../error-params.temper.md:60:16  if (held == null) { <- found(keys) catch (e) { retu
+94:5 -> ../error-params.temper.md:60:35  const e = /** @type {Missing <- e) { return "missing ${e.key
+95:5 -> ../error-params.temper.md:60:40  return `missing ${e.key}`; <- return "missing ${e.key}"; }
+97:5 -> ../error-params.temper.md:60:16  ns = held; <- found(keys) catch (e) { retu
+99:3 -> ../error-params.temper.md:61:7  return listedJoin(/** @type <- ns.join(",") { n => n.toStri
+102:1 -> ../error-params.temper.md:75:5  /** <- let applied(f: Mapper<Int, I
+108:1 -> ../error-params.temper.md:75:5  function applied(f, n) { <- let applied(f: Mapper<Int, I
+108:10 -> ../error-params.temper.md:75:9 (applied)  applied(f, n) { <- applied(f: Mapper<Int, Int,
+108:17 -> ../error-params.temper.md:75:5  (f, n) { <- let applied(f: Mapper<Int, I
+109:3 -> ../error-params.temper.md:75:77  return f(n); <- try f(n) }
+112:1 -> ../error-params.temper.md:88:5  /** <- let both<E extends Error>(a:
+118:1 -> ../error-params.temper.md:88:5  function both(a, b, key) { <- let both<E extends Error>(a:
+118:10 -> ../error-params.temper.md:88:9 (both)  both(a, b, key) { <- both<E extends Error>(a: Map
+118:14 -> ../error-params.temper.md:88:5  (a, b, key) { <- let both<E extends Error>(a:
+119:3 -> ../error-params.temper.md:89:7  return (a(key) + b(key)) | 0 <- (try a(key)) + (try b(key))
+122:1 -> ../error-params.temper.md:107:5  /** <- let word(key: String): Int t
+127:1 -> ../error-params.temper.md:107:5  function word(key) { <- let word(key: String): Int t
+127:10 -> ../error-params.temper.md:107:9 (word)  word(key) { <- word(key: String): Int throw
+127:14 -> ../error-params.temper.md:107:5  (key) { <- let word(key: String): Int t
+128:3 -> ../error-params.temper.md:108:7  if (key === "ten") { <- if (key == "ten") { return 1
+129:5 -> ../error-params.temper.md:108:27  return 10; <- return 10; }
+131:3 -> ../error-params.temper.md:109:7  throw new Unknown(key); <- throw new Unknown(key);
+134:1 -> ../error-params.temper.md:112:5  /** <- let either(key: String): Str
+138:1 -> ../error-params.temper.md:112:5  function either(key) { <- let either(key: String): Str
+138:10 -> ../error-params.temper.md:112:9 (either)  either(key) { <- either(key: String): String
+138:16 -> ../error-params.temper.md:112:5  (key) { <- let either(key: String): Str
+139:3 -> ../error-params.temper.md:113:7  /** @type {number} */ <- let n = both(find, word, key
+140:3 -> ../error-params.temper.md:113:7  let n; <- let n = both(find, word, key
+141:3 -> ../error-params.temper.md:113:15  /** @type {ErrorParamsError <- both(find, word, key) catch
+142:3 -> ../error-params.temper.md:113:15  let caught = null; <- both(find, word, key) catch
+143:3 -> ../error-params.temper.md:113:15  /** @type {number | null} */ <- both(find, word, key) catch
+144:3 -> ../error-params.temper.md:113:15  let held = null; <- both(find, word, key) catch
+145:3 -> ../error-params.temper.md:113:15  try { <- both(find, word, key) catch
+146:5 -> ../error-params.temper.md:113:15  held = both((x) => find(x), <- both(find, word, key) catch
+149:5 -> ../error-params.temper.md:113:15  caught = failure; <- both(find, word, key) catch
+151:3 -> ../error-params.temper.md:113:15  if (held == null) { <- both(find, word, key) catch
+152:5 -> ../error-params.temper.md:113:44  const e = /** @type {ErrorPa <- e) {
+153:5 -> ../error-params.temper.md:114:9  return e instanceof Missing <- return when (e) {
+155:5 -> ../error-params.temper.md:113:15  n = held; <- both(find, word, key) catch
+157:3 -> ../error-params.temper.md:119:7  return n.toString(); <- n.toString()
+160:1 -> ../error-params.temper.md:132:5  /** <- let parts(keys: List<String>
+165:1 -> ../error-params.temper.md:132:5  function parts(keys) { <- let parts(keys: List<String>
+165:10 -> ../error-params.temper.md:132:9 (parts)  parts(keys) { <- parts(keys: List<String>): S
+165:15 -> ../error-params.temper.md:132:5  (keys) { <- let parts(keys: List<String>
+166:3 -> ../error-params.temper.md:133:7  /** @type {readonly string[] <- let found = keys.filter { k
+167:3 -> ../error-params.temper.md:133:7  const found = listedFilter(/ <- let found = keys.filter { k
+168:3 -> ../error-params.temper.md:134:7  const total = listedReduceFr <- let total = keys.reduceFrom(
+169:3 -> ../error-params.temper.md:135:7  return `${listedJoin(/** @ty <- "${found.join(",") { k => k
+172:1 -> ../error-params.temper.md:151:5  /** <- let reduced(): String throws
+176:1 -> ../error-params.temper.md:151:5  function reduced() { <- let reduced(): String throws
+176:10 -> ../error-params.temper.md:151:9 (reduced)  reduced() { <- reduced(): String throws Mis
+176:17 -> ../error-params.temper.md:151:5  () { <- let reduced(): String throws
+177:3 -> ../error-params.temper.md:151:54  /** <- { a, b => if (find(b) > 0) {
+183:3 -> ../error-params.temper.md:151:54  function fn(a, b) { <- { a, b => if (find(b) > 0) {
+184:5 -> ../error-params.temper.md:151:64  if (find(b) > 0) { <- if (find(b) > 0) { "${a}${b}
+185:7 -> ../error-params.temper.md:151:83  return a + b; <- "${a}${b}" } else { a } } }
+187:7 -> ../error-params.temper.md:151:103  return a; <- a } } }
+190:3 -> ../error-params.temper.md:151:44  return listedReduce(/** @typ <- ks.reduce { a, b => if (find
+193:1 -> ../error-params.temper.md:152:5  /** <- let sortedByKey(): List<Stri
+197:1 -> ../error-params.temper.md:152:5  function sortedByKey() { <- let sortedByKey(): List<Stri
+197:10 -> ../error-params.temper.md:152:9 (sortedByKey)  sortedByKey() { <- sortedByKey(): List<String>
+197:21 -> ../error-params.temper.md:152:5  () { <- let sortedByKey(): List<Stri
+198:3 -> ../error-params.temper.md:152:54  return listedSorted(/** @typ <- ks.sorted { a, b => find(a)
+201:1 -> ../error-params.temper.md:153:5  /** @throws {Missing} */ <- let sortedHere(): Void throw
+202:1 -> ../error-params.temper.md:153:5  function sortedHere() { <- let sortedHere(): Void throw
+202:10 -> ../error-params.temper.md:153:9 (sortedHere)  sortedHere() { <- sortedHere(): Void throws Mi
+202:20 -> ../error-params.temper.md:153:5  () { <- let sortedHere(): Void throw
+203:3 -> ../error-params.temper.md:154:7  /** @type {string[]} */ <- let b = new ListBuilder<Stri
+204:3 -> ../error-params.temper.md:154:7  const b = []; <- let b = new ListBuilder<Stri
+205:3 -> ../error-params.temper.md:155:7  listBuilderAddAll(b, /** @ty <- b.addAll(ks);
+206:3 -> ../error-params.temper.md:156:7  b.sort((x, y) => (find(y) - <- b.sort { x, y => find(y) - f
+209:1 -> ../error-params.temper.md:158:5  /** @throws {Missing} */ <- let each(): Void throws Miss
+210:1 -> ../error-params.temper.md:158:5  function each() { <- let each(): Void throws Miss
+210:10 -> ../error-params.temper.md:158:9 (each)  each() { <- each(): Void throws Missing
+210:14 -> ../error-params.temper.md:158:5  () { <- let each(): Void throws Miss
+211:3 -> ../error-params.temper.md:158:39  { <- ks.forEach { k => console.lo
+212:5 -> ../error-params.temper.md:158:39  const length = ks.length; <- ks.forEach { k => console.lo
+213:5 -> ../error-params.temper.md:158:39  let i = 0; <- ks.forEach { k => console.lo
+214:5 -> ../error-params.temper.md:158:39  while (i < length) { <- ks.forEach { k => console.lo
+215:7 -> ../error-params.temper.md:158:39  const k = listedGet(/** @typ <- ks.forEach { k => console.lo
+216:7 -> ../error-params.temper.md:158:39  i = (i + 1) | 0; <- ks.forEach { k => console.lo
+217:7 -> ../error-params.temper.md:158:57  console.log(`each ${find(k)} <- console.log("each ${find(k)}
+222:1 -> ../error-params.temper.md:159:5  /** @throws {Missing} */ <- let codes(): Void throws Mis
+223:1 -> ../error-params.temper.md:159:5  function codes() { <- let codes(): Void throws Mis
+223:10 -> ../error-params.temper.md:159:9 (codes)  codes() { <- codes(): Void throws Missing
+223:15 -> ../error-params.temper.md:159:5  () { <- let codes(): Void throws Mis
+224:3 -> ../error-params.temper.md:160:7  { <- "ox".forEach { c => console.
+225:5 -> ../error-params.temper.md:160:7  const string = "ox"; <- "ox".forEach { c => console.
+226:5 -> ../error-params.temper.md:160:7  let i = 0; <- "ox".forEach { c => console.
+227:5 -> ../error-params.temper.md:160:7  while (string.length > i) { <- "ox".forEach { c => console.
+228:7 -> ../error-params.temper.md:160:7  const c = stringGet(string, <- "ox".forEach { c => console.
+229:7 -> ../error-params.temper.md:160:7  i = stringNext(string, i); <- "ox".forEach { c => console.
+230:7 -> ../error-params.temper.md:160:27  console.log(`code ${find(c = <- console.log("code ${find(if
+235:1 -> ../error-params.temper.md:163:5  /** @throws {Missing} */ <- let entries(): Void throws M
+236:1 -> ../error-params.temper.md:163:5  function entries() { <- let entries(): Void throws M
+236:10 -> ../error-params.temper.md:163:9 (entries)  entries() { <- entries(): Void throws Missi
+236:17 -> ../error-params.temper.md:163:5  () { <- let entries(): Void throws M
+237:3 -> ../error-params.temper.md:164:17  /** <- { k, v => console.log("entry
+241:3 -> ../error-params.temper.md:164:17  function fn(k, v) { <- { k, v => console.log("entry
+242:5 -> ../error-params.temper.md:164:27  console.log(`entry ${k} ${v} <- console.log("entry ${k} ${v}
+244:3 -> ../error-params.temper.md:164:7  mappedForEach(m, fn); <- m.forEach { k, v => console.
+245:3 -> ../error-params.temper.md:165:17  /** <- { k, v => console.log("entry
+250:3 -> ../error-params.temper.md:165:17  function fn2(k2, v2) { <- { k, v => console.log("entry
+251:5 -> ../error-params.temper.md:165:27  console.log(`entry ${find(k2 <- console.log("entry ${find(k)
+253:3 -> ../error-params.temper.md:165:7  mappedForEach(m, fn2); <- m.forEach { k, v => console.
+256:1 -> ../error-params.temper.md:167:5  /** <- let listed(): List<Int> thro
+260:1 -> ../error-params.temper.md:167:5  function listed() { <- let listed(): List<Int> thro
+260:10 -> ../error-params.temper.md:167:9 (listed)  listed() { <- listed(): List<Int> throws M
+260:16 -> ../error-params.temper.md:167:5  () { <- let listed(): List<Int> thro
+261:3 -> ../error-params.temper.md:167:46  return mappedToListWith(m, ( <- m.toListWith { k, v => find(
+264:1 -> ../error-params.temper.md:168:5  /** <- let built(): ListBuilder<Int
+268:1 -> ../error-params.temper.md:168:5  function built() { <- let built(): ListBuilder<Int
+268:10 -> ../error-params.temper.md:168:9 (built)  built() { <- built(): ListBuilder<Int> th
+268:15 -> ../error-params.temper.md:168:5  () { <- let built(): ListBuilder<Int
+269:3 -> ../error-params.temper.md:168:52  return mappedToListWith(m, ( <- m.toListBuilderWith { k, v =
+272:1 -> ../error-params.temper.md:199:5  /** <- let mapTwice<T, E extends Er
+278:1 -> ../error-params.temper.md:199:5  function mapTwice(xs, f) { <- let mapTwice<T, E extends Er
+278:10 -> ../error-params.temper.md:199:9 (mapTwice)  mapTwice(xs, f) { <- mapTwice<T, E extends Error>
+278:18 -> ../error-params.temper.md:199:5  (xs, f) { <- let mapTwice<T, E extends Er
+279:3 -> ../error-params.temper.md:200:7  /** @type {readonly T[]} */ <- let once = try mapAll(xs, f)
+280:3 -> ../error-params.temper.md:200:7  const once = mapAll(xs, f); <- let once = try mapAll(xs, f)
+281:3 -> ../error-params.temper.md:201:7  return listedMap(/** @type { <- try once.map(f)
+284:1 -> ../error-params.temper.md:204:5  /** <- let upToTwo(n: Int): Int thr
+289:1 -> ../error-params.temper.md:204:5  function upToTwo(n) { <- let upToTwo(n: Int): Int thr
+289:10 -> ../error-params.temper.md:204:9 (upToTwo)  upToTwo(n) { <- upToTwo(n: Int): Int throws
+289:17 -> ../error-params.temper.md:204:5  (n) { <- let upToTwo(n: Int): Int thr
+290:3 -> ../error-params.temper.md:205:7  if (n > 2) { <- if (n > 2) { throw new Missi
+291:5 -> ../error-params.temper.md:205:20  throw new Missing(n.toString <- throw new Missing(n.toString
+293:3 -> ../error-params.temper.md:206:7  return (n + 1) | 0; <- n + 1
+296:1 -> ../error-params.temper.md:228:5  /** <- let keyed(text: String): Str
+301:1 -> ../error-params.temper.md:228:5  function keyed(text) { <- let keyed(text: String): Str
+301:10 -> ../error-params.temper.md:228:9 (keyed)  keyed(text) { <- keyed(text: String): String
+301:15 -> ../error-params.temper.md:228:5  (text) { <- let keyed(text: String): Str
+302:3 -> ../error-params.temper.md:229:30  /** <- { m =>
+307:3 -> ../error-params.temper.md:229:30  function fn(m) { <- { m =>
+308:5 -> ../error-params.temper.md:230:9  console.log(`seen ${m.full.v <- console.log("seen ${m.full.v
+309:5 -> ../error-params.temper.md:231:9  return find(m.full.value).to <- find(m.full.value).toString(
+311:3 -> ../error-params.temper.md:229:7  return /** @type {RegexNode} <- /[a-z]+/.replace(text) { m =
+314:1 -> ../error-params.temper.md:237:5  /** <- let bracketed(m: Match): Str
+318:1 -> ../error-params.temper.md:237:5  function bracketed(m) { <- let bracketed(m: Match): Str
+318:10 -> ../error-params.temper.md:237:9 (bracketed)  bracketed(m) { <- bracketed(m: Match): String
+318:19 -> ../error-params.temper.md:237:5  (m) { <- let bracketed(m: Match): Str
+319:3 -> ../error-params.temper.md:237:39  return `<${m.full.value}>`; <- "<${m.full.value}>" }
+322:1 -> ../error-params.temper.md:20:5  class ErrorParamsError exten <- sealed interface ErrorParams
+322:7 -> ../error-params.temper.md:20:22 (ErrorParamsError)  ErrorParamsError extends Err <- ErrorParamsError extends Err
+322:23 -> ../error-params.temper.md:20:5   extends Error {} <- sealed interface ErrorParams
+326:1 -> ../error-params.temper.md:21:5  class Missing extends ErrorP <- class Missing(public key: St
+326:7 -> ../error-params.temper.md:21:11 (Missing)  Missing extends ErrorParamsE <- Missing(public key: String)
+326:14 -> ../error-params.temper.md:21:5   extends ErrorParamsError { <- class Missing(public key: St
+327:3 -> ../error-params.temper.md:21:26  /** @type {string} */ <- key: String) extends ErrorPa
+328:3 -> ../error-params.temper.md:21:26  #key; <- key: String) extends ErrorPa
+330:3 -> ../error-params.temper.md:21:5  /** @param {string} key */ <- class Missing(public key: St
+331:3 -> ../error-params.temper.md:21:5  constructor(key) { <- class Missing(public key: St
+333:5 -> ../error-params.temper.md:21:26  this.#key = key; <- key: String) extends ErrorPa
+336:3 -> ../error-params.temper.md:21:26  /** @returns {string} */ <- key: String) extends ErrorPa
+337:3 -> ../error-params.temper.md:21:26  get key() { <- key: String) extends ErrorPa
+337:7 -> ../error-params.temper.md:21:26 (key)  key() { <- key: String) extends ErrorPa
+341:3 -> ../error-params.temper.md:21:5  /** @returns {string} */ <- class Missing(public key: St
+342:3 -> ../error-params.temper.md:21:5  get message() { <- class Missing(public key: St
+343:5 -> ../error-params.temper.md:21:5  return `missing (key: ${this <- class Missing(public key: St
+347:1 -> ../error-params.temper.md:105:5  class Unknown extends ErrorP <- class Unknown(public word: S
+347:7 -> ../error-params.temper.md:105:11 (Unknown)  Unknown extends ErrorParamsE <- Unknown(public word: String)
+347:14 -> ../error-params.temper.md:105:5   extends ErrorParamsError { <- class Unknown(public word: S
+348:3 -> ../error-params.temper.md:105:26  /** @type {string} */ <- word: String) extends ErrorP
+349:3 -> ../error-params.temper.md:105:26  #word; <- word: String) extends ErrorP
+351:3 -> ../error-params.temper.md:105:5  /** @param {string} word */ <- class Unknown(public word: S
+352:3 -> ../error-params.temper.md:105:5  constructor(word) { <- class Unknown(public word: S
+354:5 -> ../error-params.temper.md:105:26  this.#word = word; <- word: String) extends ErrorP
+357:3 -> ../error-params.temper.md:105:26  /** @returns {string} */ <- word: String) extends ErrorP
+358:3 -> ../error-params.temper.md:105:26  get word() { <- word: String) extends ErrorP
+358:7 -> ../error-params.temper.md:105:26 (word)  word() { <- word: String) extends ErrorP
+362:3 -> ../error-params.temper.md:105:5  /** @returns {string} */ <- class Unknown(public word: S
+363:3 -> ../error-params.temper.md:105:5  get message() { <- class Unknown(public word: S
+364:5 -> ../error-params.temper.md:105:5  return `unknown (word: ${thi <- class Unknown(public word: S
+368:1 -> ../error-params.temper.md:42:5  /** @type {readonly number[] <- let doubled = mapAll([1, 2,
+369:1 -> ../error-params.temper.md:42:5  const doubled = mapAll(Objec <- let doubled = mapAll([1, 2,
+370:1 -> ../error-params.temper.md:43:5  /** @type {(arg0: number) => <- let safe: Mapper<Int, Int, N
+371:1 -> ../error-params.temper.md:43:5  const safe = (n) => (n + 1) <- let safe: Mapper<Int, Int, N
+372:1 -> ../error-params.temper.md:44:5  console.log(`${listedJoin(/* <- console.log("${doubled.join(
+373:1 -> ../error-params.temper.md:64:5  /** @type {readonly number[] <- let named = mapAll(["two", "
+374:1 -> ../error-params.temper.md:64:5  let named; <- let named = mapAll(["two", "
+375:1 -> ../error-params.temper.md:64:5  try { <- let named = mapAll(["two", "
+381:1 -> ../error-params.temper.md:65:5  console.log(`${shown(Object. <- console.log("${shown(["one",
+382:1 -> ../error-params.temper.md:76:5  /** @type {number} */ <- let six = applied(fn (n: Int
+383:1 -> ../error-params.temper.md:76:5  let six; <- let six = applied(fn (n: Int
+384:1 -> ../error-params.temper.md:76:5  try { <- let six = applied(fn (n: Int
+390:1 -> ../error-params.temper.md:77:5  console.log(six.toString()); <- console.log(six.toString());
+391:1 -> ../error-params.temper.md:92:5  /** @type {number} */ <- let twelve = both(find, fn (
+392:1 -> ../error-params.temper.md:92:5  let twelve; <- let twelve = both(find, fn (
+393:1 -> ../error-params.temper.md:92:5  try { <- let twelve = both(find, fn (
+399:1 -> ../error-params.temper.md:93:5  /** @type {number} */ <- let lost = both(find, find,
+400:1 -> ../error-params.temper.md:93:5  let lost; <- let lost = both(find, find,
+401:1 -> ../error-params.temper.md:93:5  try { <- let lost = both(find, find,
+405:3 -> ../error-params.temper.md:93:52  console.log(`lost ${e.key}`) <- console.log("lost ${e.key}")
+408:1 -> ../error-params.temper.md:94:5  console.log(`${twelve} ${los <- console.log("${twelve} ${los
+409:1 -> ../error-params.temper.md:121:5  console.log(`${either("one") <- console.log("${either("one")
+410:1 -> ../error-params.temper.md:137:5  /** @type {string} */ <- console.log(parts(["one", "t
+411:1 -> ../error-params.temper.md:137:5  let t$0; <- console.log(parts(["one", "t
+412:1 -> ../error-params.temper.md:137:5  try { <- console.log(parts(["one", "t
+418:1 -> ../error-params.temper.md:137:5  console.log(t$0); <- console.log(parts(["one", "t
+419:1 -> ../error-params.temper.md:138:5  /** @type {string} */ <- console.log(parts(["one", "s
+420:1 -> ../error-params.temper.md:138:5  let t$1; <- console.log(parts(["one", "s
+421:1 -> ../error-params.temper.md:138:5  try { <- console.log(parts(["one", "s
+427:1 -> ../error-params.temper.md:138:5  console.log(t$1); <- console.log(parts(["one", "s
+428:1 -> ../error-params.temper.md:139:5  console.log(listedJoin(/** @ <- console.log([3, 1, 2].sorted
+429:1 -> ../error-params.temper.md:150:5  /** @type {readonly string[] <- let ks = ["one", "two", "six
+430:1 -> ../error-params.temper.md:150:5  const ks = Object.freeze(["o <- let ks = ["one", "two", "six
+431:1 -> ../error-params.temper.md:162:5  /** @type {Map<string, numbe <- let m = new Map([new Pair("o
+432:1 -> ../error-params.temper.md:162:5  const m = mapConstructor(/** <- let m = new Map([new Pair("o
+433:1 -> ../error-params.temper.md:169:5  /** @type {number[]} */ <- let safeBuilt = m.toListBuil
+434:1 -> ../error-params.temper.md:169:5  const safeBuilt = mappedToLi <- let safeBuilt = m.toListBuil
+435:1 -> ../error-params.temper.md:170:5  safeBuilt.push(30); <- safeBuilt.add(30);
+436:1 -> ../error-params.temper.md:171:5  /** @type {string} */ <- console.log("${reduced() ore
+437:1 -> ../error-params.temper.md:171:5  let t$2; <- console.log("${reduced() ore
+438:1 -> ../error-params.temper.md:171:5  try { <- console.log("${reduced() ore
+444:1 -> ../error-params.temper.md:171:5  /** @type {number} */ <- console.log("${reduced() ore
+445:1 -> ../error-params.temper.md:171:5  let t$3; <- console.log("${reduced() ore
+446:1 -> ../error-params.temper.md:171:5  try { <- console.log("${reduced() ore
+452:1 -> ../error-params.temper.md:171:5  console.log(`${t$2} ${t$3}`) <- console.log("${reduced() ore
+453:1 -> ../error-params.temper.md:172:5  try { <- sortedHere() orelse console.
+459:1 -> ../error-params.temper.md:173:5  try { <- each() orelse console.log("e
+465:1 -> ../error-params.temper.md:174:5  try { <- codes() orelse console.log("
+471:1 -> ../error-params.temper.md:175:5  try { <- entries() orelse console.log
+477:1 -> ../error-params.temper.md:176:5  /** @type {number} */ <- console.log("${listed().leng
+478:1 -> ../error-params.temper.md:176:5  let t$4; <- console.log("${listed().leng
+479:1 -> ../error-params.temper.md:176:5  try { <- console.log("${listed().leng
+485:1 -> ../error-params.temper.md:176:5  /** @type {number} */ <- console.log("${listed().leng
+486:1 -> ../error-params.temper.md:176:5  let t$5; <- console.log("${listed().leng
+487:1 -> ../error-params.temper.md:176:5  try { <- console.log("${listed().leng
+493:1 -> ../error-params.temper.md:176:5  console.log(`${t$4} ${t$5} $ <- console.log("${listed().leng
+494:1 -> ../error-params.temper.md:209:5  /** @type {readonly number[] <- let bumped = [1, 2].map(safe
+495:1 -> ../error-params.temper.md:209:5  const bumped = listedMap(/** <- let bumped = [1, 2].map(safe
+496:1 -> ../error-params.temper.md:210:5  /** @type {readonly number[] <- let twice = mapTwice([1, 2],
+497:1 -> ../error-params.temper.md:210:5  const twice = mapTwice(Objec <- let twice = mapTwice([1, 2],
+498:1 -> ../error-params.temper.md:211:5  /** @type {readonly number[] <- let failed = mapTwice([1, 2]
+499:1 -> ../error-params.temper.md:211:5  let failed; <- let failed = mapTwice([1, 2]
+500:1 -> ../error-params.temper.md:211:5  try { <- let failed = mapTwice([1, 2]
+504:3 -> ../error-params.temper.md:211:56  console.log(`missing ${e3.ke <- console.log("missing ${e.key
+507:1 -> ../error-params.temper.md:212:5  console.log(`${listedJoin(/* <- console.log("${bumped.join("
+508:1 -> ../error-params.temper.md:235:5  /** @type {string} */ <- let allKeyed = keyed("one+tw
+509:1 -> ../error-params.temper.md:235:5  let allKeyed; <- let allKeyed = keyed("one+tw
+510:1 -> ../error-params.temper.md:235:5  try { <- let allKeyed = keyed("one+tw
+516:1 -> ../error-params.temper.md:236:5  /** @type {string} */ <- let noneKeyed = keyed("one+s
+517:1 -> ../error-params.temper.md:236:5  let noneKeyed; <- let noneKeyed = keyed("one+s
+518:1 -> ../error-params.temper.md:236:5  try { <- let noneKeyed = keyed("one+s
+524:1 -> ../error-params.temper.md:238:5  const plain = /** @type {Reg <- let plain = /o/.replace("two
+525:1 -> ../error-params.temper.md:239:5  console.log(`${allKeyed} ${n <- console.log("${allKeyed} ${n

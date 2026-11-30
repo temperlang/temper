@@ -52,6 +52,7 @@ void keepsWhatTheBlockChanged(std::shared_ptr<temper_std::Test> const & test);
 void failsOnAPanicAfterTheBlock(std::shared_ptr<temper_std::Test> const & test);
 void endsOnAFailInTheBlock(std::shared_ptr<temper_std::Test> const & test);
 void failsWhenItsBodyThrows(std::shared_ptr<temper_std::Test> const &);
+void failsWhenItsBodyThrowsACoreError(std::shared_ptr<temper_std::Test> const &);
 void passesAfter(std::shared_ptr<temper_std::Test> const & test);
 #endif
 
@@ -219,6 +220,18 @@ void failsWhenItsBodyThrows(std::shared_ptr<temper_std::Test> const &) {
   }
 }
 
+void failsWhenItsBodyThrowsACoreError(std::shared_ptr<temper_std::Test> const &) {
+  auto Result = core::String::toInt32(TEMPER_STR("x"));
+  if (!Result.has_value()) {
+    core::uncaught_failure(Result.error());
+  }
+  int32_t i = *Result;
+  auto luckyResult = test_assert_panics::lucky(core::List::make<int32_t>(1, 2), i);
+  if (!luckyResult.has_value()) {
+    core::uncaught_failure(luckyResult.error());
+  }
+}
+
 void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
   {
     auto luckyResult = test_assert_panics::lucky(core::List::make<int32_t>(1, 2), 0);
@@ -352,6 +365,14 @@ int main() {
       {"fails when its body throws", [] {
         auto test = temper_std::Test::make();
         test_assert_panics::failsWhenItsBodyThrows(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"fails when its body throws a core error", [] {
+        auto test = temper_std::Test::make();
+        test_assert_panics::failsWhenItsBodyThrowsACoreError(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),

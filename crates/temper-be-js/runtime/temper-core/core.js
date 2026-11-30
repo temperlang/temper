@@ -353,9 +353,9 @@ export class BrokenGenerator extends CoreError {
 /**
  * Whether `e` is an error, any `Error` but a test framework's failure (an
  * `AssertionError`, as Node's `assert` and Chai throw): what a handler
- * of core's `Error` itself catches, as of std's and tests' `throws
- * Error`. A panic, a plain `Error`, is one too, as JS can't tell them
- * apart.
+ * of core's `Error` itself catches, an error parameter solved to it
+ * (errors of several libraries). A panic, a plain `Error`, is one too,
+ * as JS can't tell them apart.
  *
  * @param {unknown} e
  * @returns {e is Error}

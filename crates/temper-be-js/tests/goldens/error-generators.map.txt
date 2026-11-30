@@ -84,49 +84,49 @@
 146:11 -> ../error-generators.temper.md:93:11  yield checked(Math.imul(i, i <- yield try checked(i * i, lim
 147:11 -> ../error-generators.temper.md:94:11  i = (i + 1) | 0; <- i += 1;
 155:3 -> ../error-generators.temper.md:89:7  return generated(adaptAwaite <- generated { (): GeneratorRes
-158:1 -> ../error-generators.temper.md:109:5  /** <- let count(n: Int): SafeGener
-162:1 -> ../error-generators.temper.md:109:5  function count(n) { <- let count(n: Int): SafeGener
-162:10 -> ../error-generators.temper.md:109:9 (count)  count(n) { <- count(n: Int): SafeGenerator
-162:15 -> ../error-generators.temper.md:109:5  (n) { <- let count(n: Int): SafeGener
-163:3 -> ../error-generators.temper.md:110:14  /** <- { (): GeneratorResult<Int> e
-167:3 -> ../error-generators.temper.md:110:14  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
-168:5 -> ../error-generators.temper.md:111:9  { <- for (var i = 1; i <= n; i +=
-169:7 -> ../error-generators.temper.md:111:14  let i = 1; <- var i = 1; i <= n; i += 1) {
-170:7 -> ../error-generators.temper.md:111:9  while (i <= n) { <- for (var i = 1; i <= n; i +=
-171:9 -> ../error-generators.temper.md:111:43  yield i; <- yield i; }
-172:9 -> ../error-generators.temper.md:111:33  i = (i + 1) | 0; <- i += 1) { yield i; }
-176:3 -> ../error-generators.temper.md:110:7  return safely(adaptAwaiter(f <- safely { (): GeneratorResult
-179:1 -> ../error-generators.temper.md:124:5  /** <- let shown(r: GeneratorResult
-183:1 -> ../error-generators.temper.md:124:5  function shown(r) { <- let shown(r: GeneratorResult
-183:10 -> ../error-generators.temper.md:124:9 (shown)  shown(r) { <- shown(r: GeneratorResult<Int
-183:15 -> ../error-generators.temper.md:124:5  (r) { <- let shown(r: GeneratorResult
-184:3 -> ../error-generators.temper.md:125:7  if (!r.done) { <- if (r is ValueResult<Int>) {
-185:5 -> ../error-generators.temper.md:125:36  return /** @type {IteratorYi <- r.value.toString() } else {
-187:5 -> ../error-generators.temper.md:125:64  return "done"; <- "done" }
-191:1 -> ../error-generators.temper.md:128:5  /** <- let firstTwo(g: SafeGenerato
-195:1 -> ../error-generators.temper.md:128:5  function firstTwo(g) { <- let firstTwo(g: SafeGenerato
-195:10 -> ../error-generators.temper.md:128:9 (firstTwo)  firstTwo(g) { <- firstTwo(g: SafeGenerator<In
-195:18 -> ../error-generators.temper.md:128:5  (g) { <- let firstTwo(g: SafeGenerato
-196:3 -> ../error-generators.temper.md:129:7  const a = shown(g.next()); <- let a = shown(g.nextSafe());
-197:3 -> ../error-generators.temper.md:130:7  /** @type {string} */ <- let b = shown(g.next()) orel
-198:3 -> ../error-generators.temper.md:130:7  let b; <- let b = shown(g.next()) orel
-199:3 -> ../error-generators.temper.md:130:7  try { <- let b = shown(g.next()) orel
-205:3 -> ../error-generators.temper.md:131:7  return `${a} ${b}`; <- "${a} ${b}"
-208:1 -> ../error-generators.temper.md:145:5  /** <- let doubled(inner: Generator
-212:1 -> ../error-generators.temper.md:145:5  function doubled(inner) { <- let doubled(inner: Generator
-212:10 -> ../error-generators.temper.md:145:9 (doubled)  doubled(inner) { <- doubled(inner: Generator<Int
-212:17 -> ../error-generators.temper.md:145:5  (inner) { <- let doubled(inner: Generator
-213:3 -> ../error-generators.temper.md:146:17  /** <- { (): GeneratorResult<Int> t
-217:3 -> ../error-generators.temper.md:146:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
-218:5 -> ../error-generators.temper.md:147:9  try { <- while (true) {
-219:7 -> ../error-generators.temper.md:147:9  { <- while (true) {
-220:9 -> ../error-generators.temper.md:147:9  while (true) { <- while (true) {
-221:11 -> ../error-generators.temper.md:148:11  /** @type {IteratorResult<nu <- let r = try inner.next();
-222:11 -> ../error-generators.temper.md:148:11  const r = inner.next(); <- let r = try inner.next();
-223:11 -> ../error-generators.temper.md:149:11  if (!r.done) { <- if (r is ValueResult<Int>) {
-224:13 -> ../error-generators.temper.md:149:40  yield Math.imul(/** @type {I <- yield r.value * 2; } else {
-226:13 -> ../error-generators.temper.md:149:68  break; <- break; }
-235:3 -> ../error-generators.temper.md:146:7  return generated(adaptAwaite <- generated { (): GeneratorRes
+158:1 -> ../error-generators.temper.md:110:5  /** <- let count(n: Int): SafeGener
+162:1 -> ../error-generators.temper.md:110:5  function count(n) { <- let count(n: Int): SafeGener
+162:10 -> ../error-generators.temper.md:110:9 (count)  count(n) { <- count(n: Int): SafeGenerator
+162:15 -> ../error-generators.temper.md:110:5  (n) { <- let count(n: Int): SafeGener
+163:3 -> ../error-generators.temper.md:111:14  /** <- { (): GeneratorResult<Int> e
+167:3 -> ../error-generators.temper.md:111:14  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
+168:5 -> ../error-generators.temper.md:112:9  { <- for (var i = 1; i <= n; i +=
+169:7 -> ../error-generators.temper.md:112:14  let i = 1; <- var i = 1; i <= n; i += 1) {
+170:7 -> ../error-generators.temper.md:112:9  while (i <= n) { <- for (var i = 1; i <= n; i +=
+171:9 -> ../error-generators.temper.md:112:43  yield i; <- yield i; }
+172:9 -> ../error-generators.temper.md:112:33  i = (i + 1) | 0; <- i += 1) { yield i; }
+176:3 -> ../error-generators.temper.md:111:7  return safely(adaptAwaiter(f <- safely { (): GeneratorResult
+179:1 -> ../error-generators.temper.md:127:5  /** <- let shown(r: GeneratorResult
+183:1 -> ../error-generators.temper.md:127:5  function shown(r) { <- let shown(r: GeneratorResult
+183:10 -> ../error-generators.temper.md:127:9 (shown)  shown(r) { <- shown(r: GeneratorResult<Int
+183:15 -> ../error-generators.temper.md:127:5  (r) { <- let shown(r: GeneratorResult
+184:3 -> ../error-generators.temper.md:128:7  if (!r.done) { <- if (r is ValueResult<Int>) {
+185:5 -> ../error-generators.temper.md:128:36  return /** @type {IteratorYi <- r.value.toString() } else {
+187:5 -> ../error-generators.temper.md:128:64  return "done"; <- "done" }
+191:1 -> ../error-generators.temper.md:131:5  /** <- let firstTwo(g: SafeGenerato
+195:1 -> ../error-generators.temper.md:131:5  function firstTwo(g) { <- let firstTwo(g: SafeGenerato
+195:10 -> ../error-generators.temper.md:131:9 (firstTwo)  firstTwo(g) { <- firstTwo(g: SafeGenerator<In
+195:18 -> ../error-generators.temper.md:131:5  (g) { <- let firstTwo(g: SafeGenerato
+196:3 -> ../error-generators.temper.md:132:7  const a = shown(g.next()); <- let a = shown(g.nextSafe());
+197:3 -> ../error-generators.temper.md:133:7  /** @type {string} */ <- let b = shown(g.next()) orel
+198:3 -> ../error-generators.temper.md:133:7  let b; <- let b = shown(g.next()) orel
+199:3 -> ../error-generators.temper.md:133:7  try { <- let b = shown(g.next()) orel
+205:3 -> ../error-generators.temper.md:134:7  return `${a} ${b}`; <- "${a} ${b}"
+208:1 -> ../error-generators.temper.md:148:5  /** <- let doubled(inner: Generator
+212:1 -> ../error-generators.temper.md:148:5  function doubled(inner) { <- let doubled(inner: Generator
+212:10 -> ../error-generators.temper.md:148:9 (doubled)  doubled(inner) { <- doubled(inner: Generator<Int
+212:17 -> ../error-generators.temper.md:148:5  (inner) { <- let doubled(inner: Generator
+213:3 -> ../error-generators.temper.md:149:17  /** <- { (): GeneratorResult<Int> t
+217:3 -> ../error-generators.temper.md:149:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
+218:5 -> ../error-generators.temper.md:150:9  try { <- while (true) {
+219:7 -> ../error-generators.temper.md:150:9  { <- while (true) {
+220:9 -> ../error-generators.temper.md:150:9  while (true) { <- while (true) {
+221:11 -> ../error-generators.temper.md:151:11  /** @type {IteratorResult<nu <- let r = try inner.next();
+222:11 -> ../error-generators.temper.md:151:11  const r = inner.next(); <- let r = try inner.next();
+223:11 -> ../error-generators.temper.md:152:11  if (!r.done) { <- if (r is ValueResult<Int>) {
+224:13 -> ../error-generators.temper.md:152:40  yield Math.imul(/** @type {I <- yield r.value * 2; } else {
+226:13 -> ../error-generators.temper.md:152:68  break; <- break; }
+235:3 -> ../error-generators.temper.md:149:7  return generated(adaptAwaite <- generated { (): GeneratorRes
 238:1 -> ../error-generators.temper.md:20:5  class ErrorGeneratorsError e <- sealed interface ErrorGenera
 238:7 -> ../error-generators.temper.md:20:22 (ErrorGeneratorsError)  ErrorGeneratorsError extends <- ErrorGeneratorsError extends
 238:27 -> ../error-generators.temper.md:20:5   extends Error {} <- sealed interface ErrorGenera
@@ -150,7 +150,11 @@
 266:1 -> ../error-generators.temper.md:70:5  console.log(take(one, 9)); <- console.log(take(one, 9));
 267:1 -> ../error-generators.temper.md:71:5  console.log(take(one, 9)); <- console.log(take(one, 9));
 268:1 -> ../error-generators.temper.md:99:5  console.log(take(squares(10) <- console.log(take(squares(10)
-269:1 -> ../error-generators.temper.md:115:5  console.log(take(/** @type { <- console.log(take(count(2), 9
-270:1 -> ../error-generators.temper.md:134:5  console.log(firstTwo(count(1 <- console.log(firstTwo(count(1
-271:1 -> ../error-generators.temper.md:154:5  console.log(take(doubled(upT <- console.log(take(doubled(upT
-272:1 -> ../error-generators.temper.md:155:5  console.log(take(doubled(/** <- console.log(take(doubled(cou
+269:1 -> ../error-generators.temper.md:116:5  console.log(take(/** @type { <- console.log(take(count(2), 9
+271:1 -> ../error-generators.temper.md:117:32  /** <- { (): GeneratorResult<Int> e
+275:1 -> ../error-generators.temper.md:117:32  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
+276:3 -> ../error-generators.temper.md:117:82  yield 5; <- yield 5; }, 9));
+279:1 -> ../error-generators.temper.md:117:5  console.log(take(generated(a <- console.log(take(generated {
+280:1 -> ../error-generators.temper.md:137:5  console.log(firstTwo(count(1 <- console.log(firstTwo(count(1
+281:1 -> ../error-generators.temper.md:157:5  console.log(take(doubled(upT <- console.log(take(doubled(upT
+282:1 -> ../error-generators.temper.md:158:5  console.log(take(doubled(/** <- console.log(take(doubled(cou

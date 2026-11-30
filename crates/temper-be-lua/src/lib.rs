@@ -29,8 +29,9 @@
 //! saying which); it catches only the error types its body declares,
 //! raising anything else again, so a panic (`error("panic")`, as code
 //! with an error raises too) or a host error passes every handler, but one
-//! of core's `Error` itself (std's and tests' `throws Error`), which
-//! catches anything but a test's failure, a panic too.
+//! of core's `Error` itself (an error parameter solved to it, errors of
+//! several libraries), which catches anything but a test's failure, a
+//! panic too.
 //! Declared errors (RFC 164) are instances of the runtime's types too,
 //! under each library's roots, `temper.error_type("lib.LibError")`,
 //! `__tostring` giving their `message`, and `cause` a field; `throw` is

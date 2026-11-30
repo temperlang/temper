@@ -458,6 +458,19 @@ mod tests {
     }
 
     #[test]
+    fn fails_when_its_body_throws_a_core_error() -> temper_core::Result<()> {
+        crate::init(None)?;
+        temper_std::init(None)?;
+        let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
+        let i = temper_core::string::to_int("x", None)?;
+        super::lucky(Arc::new(vec![1, 2]), i)?;
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
+    }
+
+    #[test]
     fn passes_after() -> temper_core::Result<()> {
         crate::init(None)?;
         temper_std::init(None)?;

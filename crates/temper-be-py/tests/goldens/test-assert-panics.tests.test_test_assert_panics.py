@@ -7,6 +7,7 @@ from temper_core import (
     int_add,
     int_div,
     list_get,
+    string_to_int32,
 )
 from temper_std.testing import Test
 from unittest import TestCase
@@ -201,6 +202,13 @@ class TestTestAssertPanics(TestCase):
         test: Test = Test()
         with end_test(test):
             _lucky((1, 2), 99)
+
+    def test_fails_when_its_body_throws_a_core_error(self, /) -> None:
+        'fails when its body throws a core error'
+        test: Test = Test()
+        with end_test(test):
+            i = string_to_int32('x')
+            _lucky((1, 2), i)
 
     def test_passes_after(self, /) -> None:
         'passes after'

@@ -3,15 +3,11 @@
 What hosts see of declared errors, as RFC 164 proposes them, written
 ahead as a specification (`SPECS` in the testkit), now built on every
 backend. A connected function's host code throws the library's own
-error type, which Temper code catches like any other, and its own
-host error, which passes every handler of declared types, as a panic
-does (only an erased error parameter's catches it: `host-exceptions`).
-An error
-nothing handles ends the run, saying its message and its cause's. Each
-section is a run of its own, as each ends at its error; the
-interpreter, which has no host, runs the Temper body, which panics
-where host code has its own error. It assumes what `declared-errors` does,
-and, of what's still open:
+error type, which Temper code catches like any other (`host-exceptions`
+shows a host's own exception passing every handler). An error nothing
+handles ends the run, saying its message and its cause's. Each section
+is a run of its own, as each ends at its error. It assumes what
+`declared-errors` does, and, of what's still open:
 
 - Each error type is a host type under its root's, which host code
   makes and throws as its language does (on Rust and C++ by returning
@@ -32,7 +28,6 @@ section's:
 
     @connected
     export let hostLookup(key: String): Int throws NotFound {
-      if (key == "bug") { panic() }
       if (key == "a") { return 1; }
       throw new NotFound(key);
     }
@@ -57,26 +52,6 @@ got -1 1
 
 ```stderr
 not found (key: y)
-```
-
-## Host error passes catch
-
-Host code's own error isn't a declared error, so no handler catches it, and it
-ends the run saying what it said:
-
-    let h = hostLookup("bug") orelse -1;
-    console.log("after ${h}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic()
-```
-
-```stderr ~interp
-host bug
 ```
 
 ## Cause
@@ -128,35 +103,6 @@ expired 3 days ago
 
 ```stderr-absent
 expired (days: 3)
-```
-
-## Panic passes catch
-
-A panic isn't an error either, so it passes every handler:
-
-    let risky(n: Int): Int throws NotFound {
-      if (n > 1) { panic() }
-      if (n > 0) { throw new NotFound("n"); }
-      n
-    }
-
-    let r = risky(2) orelse -1;
-    console.log("after ${r}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic()
-```
-
-```stderr ~interp
-panic
-```
-
-```stderr-absent
-not found
 ```
 
 ## Several libraries
@@ -212,54 +158,4 @@ unreadable (key: a), caused by bad count (text: x)
 
 ```stderr
 bad count (text: x)
-```
-
-## Host error passes several libraries' handler
-
-Host code's own error passes a handler of two libraries' errors too:
-
-    let { parseCount } = import("count-errors");
-
-    let h = (parseCount("two") + hostLookup("bug")) catch (e) {
-      console.log("caught ${e.message}");
-      -1
-    };
-    console.log("after ${h}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic()
-```
-
-```stderr ~interp
-host bug
-```
-
-## Panic passes several libraries' handler
-
-So does a panic:
-
-    let { parseCount } = import("count-errors");
-
-    let p = do {
-      let n = try parseCount("two");
-      let m = try hostLookup("a");
-      if (n + m > 2) { panic() }
-      10 / (n - m)
-    } orelse -1;
-    console.log("after ${p}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic()
-```
-
-```stderr ~interp
-panic
 ```

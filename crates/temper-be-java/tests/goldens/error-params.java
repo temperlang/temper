@@ -1,7 +1,10 @@
 package error_params;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
@@ -19,6 +22,8 @@ public final class ErrorParamsGlobal {
     private ErrorParamsGlobal() {}
 
     static final Console console;
+    static final List<String> ks;
+    static final Map<String, Integer> m;
 
     static int find(String key) throws Missing {
         if (key.equals("one")) {
@@ -105,6 +110,64 @@ public final class ErrorParamsGlobal {
         return Core.listJoinObj(found, ",", k3 -> k3) + " " + total + " " + Core.listJoinObj(keys, "+", k4 -> Integer.toString(find(k4)));
     }
 
+    static String reduced() throws Missing {
+        BiFunction<String, String, String> fn = (a, b) -> {
+            if (find(b) > 0) {
+                return a + b;
+            } else {
+                return a;
+            }
+        };
+        return Core.listedReduceObj(ks, fn::apply);
+    }
+
+    static List<String> sortedByKey() throws Missing {
+        return Core.listSorted(ks, (a, b) -> find(a) - find(b));
+    }
+
+    static void sortedHere() throws Missing {
+        List<String> b = new ArrayList<>();
+        Core.listAddAll(b, ks);
+        Core.listSort(b, (x, y) -> find(y) - find(x));
+    }
+
+    static void each() throws Missing {
+        {
+            int length = ks.size();
+            int i = 0;
+            while (i < length) {
+                String k = Core.listGet(ks, i);
+                i = i + 1;
+                console.log("each " + find(k));
+            }
+        }
+    }
+
+    static void codes() throws Missing {
+        {
+            String string = "ox";
+            int i = 0;
+            while (Core.stringHasIndex(string, i)) {
+                int c = Core.stringGet(string, i);
+                i = Core.stringNext(string, i);
+                console.log("code " + find(c == 111 ? "one" : "six"));
+            }
+        }
+    }
+
+    static void entries() throws Missing {
+        Core.mappedForEach(m, (k, v) -> console.log("entry " + k + " " + v));
+        Core.mappedForEach(m, (k2, v2) -> console.log("entry " + find(k2) + " " + v2));
+    }
+
+    static List<Integer> listed() throws Missing {
+        return Core.mappedToListWith(m, (k, v) -> find(k) + v);
+    }
+
+    static List<Integer> built() throws Missing {
+        return new ArrayList<>(Core.mappedToListWith(m, (k, v) -> find(k) + v));
+    }
+
     static <T> List<T> mapTwice(List<T> xs, Function<T, T> f) {
         List<T> once = mapAll(xs, f);
         return Core.listMapObjToObj(once, f);
@@ -178,6 +241,58 @@ public final class ErrorParamsGlobal {
         }
         console.log(t2);
         console.log(Core.listJoinInt(Core.listSortedInt(List.of(3, 1, 2), (a, b) -> a - b), ",", n -> Integer.toString(n)));
+        ks = List.of("one", "two", "six");
+        m = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("one", 1), new SimpleImmutableEntry<>("six", 2)));
+        List<Integer> safeBuilt = new ArrayList<>(Core.mappedToListWith(m, (k, v) -> v * 10));
+        safeBuilt.add(30);
+        String t3;
+        try {
+            t3 = reduced();
+        } catch (Missing ignored5) {
+            t3 = "r";
+        }
+        String t4 = t3 + " ";
+        int t5;
+        try {
+            t5 = sortedByKey().size();
+        } catch (Missing ignored6) {
+            t5 = -1;
+        }
+        console.log(t4 + t5);
+        try {
+            sortedHere();
+        } catch (Missing ignored7) {
+            console.log("sort failed");
+        }
+        try {
+            each();
+        } catch (Missing ignored8) {
+            console.log("each failed");
+        }
+        try {
+            codes();
+        } catch (Missing ignored9) {
+            console.log("codes failed");
+        }
+        try {
+            entries();
+        } catch (Missing ignored10) {
+            console.log("entries failed");
+        }
+        int t6;
+        try {
+            t6 = listed().size();
+        } catch (Missing ignored11) {
+            t6 = -2;
+        }
+        String t7 = t6 + " ";
+        int t8;
+        try {
+            t8 = built().size();
+        } catch (Missing ignored12) {
+            t8 = -3;
+        }
+        console.log(t7 + t8 + " " + Core.listJoinInt(safeBuilt, ",", n -> Integer.toString(n)));
         List<Integer> bumped = Core.listMapIntToInt(List.of(1, 2), safe);
         List<Integer> twice = mapTwice(List.of(1, 2), safe::applyAsInt);
         List<Integer> failed;
@@ -191,7 +306,7 @@ public final class ErrorParamsGlobal {
         String allKeyed;
         try {
             allKeyed = keyed("one+two");
-        } catch (Missing ignored5) {
+        } catch (Missing ignored13) {
             allKeyed = "?";
         }
         String noneKeyed;
@@ -200,7 +315,7 @@ public final class ErrorParamsGlobal {
         } catch (Missing e4) {
             noneKeyed = "missing " + e4.key;
         }
-        String plain = new CodePoints("o").compiled().replace("two", m -> "0");
+        String plain = new CodePoints("o").compiled().replace("two", m2 -> "0");
         console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new CodePoints("w").compiled().replace("two", ErrorParamsGlobal::bracketed));
     }
 }

@@ -3,11 +3,14 @@ from collections.abc import Callable as _Callable, Sequence as _Sequence
 from concurrent.futures import Future as _Future
 from temper_core import (
     BrokenPromise as _BrokenPromise,
+    CoreError as _CoreError,
     LoggingConsole as _LoggingConsole,
     TemperFuture as _TemperFuture,
     adapt_generator_factory as _adapt_generator_factory,
     async_launch as _async_launch,
+    boolean_to_string as _boolean_to_string,
     complete_promise as _complete_promise,
+    float64_to_string as _float64_to_string,
     int_add as _int_add,
     list_get as _list_get,
     list_join as _list_join,
@@ -176,6 +179,84 @@ def _pair(a: str, b: str, /) -> str:
         return f'outer {e.key}'
 
 
+class _Retry(_DeclaredErrorsError):
+    __slots__ = ('_status', '_again')
+    _status: int
+    _again: bool
+
+    def __init__(self, /, status: int, again: bool) -> None:
+        self._status = status
+        self._again = again
+
+    @property
+    def status(self, /) -> int:
+        return self._status
+
+    @property
+    def again(self, /) -> bool:
+        return self._again
+
+    @property
+    def message(self, /) -> str:
+        return f'retry (status: {self._status}, again: {_boolean_to_string(self._again)})'
+
+
+class _Range(_DeclaredErrorsError):
+    __slots__ = ('_low', '_high', '_secret', '_note')
+    _low: int
+    _high: float
+    _secret: str
+    _note: str | None
+
+    def __init__(self, /, low: int, high: float, secret: str) -> None:
+        self._low = low
+        self._high = high
+        self._secret = secret
+        self._note = None
+
+    @property
+    def low(self, /) -> int:
+        return self._low
+
+    @property
+    def high(self, /) -> float:
+        return self._high
+
+    @property
+    def note(self, /) -> str | None:
+        return self._note
+
+    @property
+    def has_secret(self, /) -> bool:
+        return not not self._secret
+
+    @property
+    def message(self, /) -> str:
+        return f"range (low: {self._low}, high: {_float64_to_string(self._high)}, note: {'null' if self._note is None else self._note})"
+
+
+class _Wrapped(_DeclaredErrorsError):
+    __slots__ = ('_inner', '_all')
+    _inner: _NotFound
+    _all: _Sequence[int]
+
+    def __init__(self, /, inner: _NotFound, all: _Sequence[int]) -> None:
+        self._inner = inner
+        self._all = all
+
+    @property
+    def inner(self, /) -> _NotFound:
+        return self._inner
+
+    @property
+    def all(self, /) -> _Sequence[int]:
+        return self._all
+
+    @property
+    def message(self, /) -> str:
+        return 'wrapped (inner: NotFound, all: List)'
+
+
 def _noted(key: str, /) -> int:
     _console.log(f'looking up {key}')
     return _lookup(key)
@@ -290,6 +371,11 @@ while _i2 < _length2:
         _t2 = _held2
     _total = _int_add(_total, _t2)
 _console.log(str(_total))
+_console.log(str(_Retry(503, True)))
+_range: _Range = _Range(1, 3.0, 's')
+_console.log(f'{str(_range)}, secret {_boolean_to_string(_range.has_secret)}')
+_wrapped: _Wrapped = _Wrapped(_NotFound('z'), (1,))
+_console.log(f'{str(_wrapped)}, of {_wrapped.inner.key} {len(_wrapped.all)}')
 try:
     _noted('z')
 except _NotFound:
@@ -303,6 +389,7 @@ try:
 except _NotFound as _e8:
     _console.log(f'missing {_e8.key}')
 _ready: _TemperFuture[int] = _new_unbound_promise()
+_later: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
@@ -337,7 +424,28 @@ def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     except _NotFound as e:
         _console.log(f'async missing {e.key}')
     _console.log(f'async {before} {r} {m} {c}')
+    try:
+        a = yield do_await(_ready)
+        around = _lookup(f'r{a}')
+    except (_CoreError, _DeclaredErrorsError) as e2:
+        if isinstance(e2, _NotFound):
+            _console.log(f'around missing {e2.key}')
+        else:
+            _console.log('around other')
+        around = -1
+    try:
+        waited = _lookup('q')
+    except _NotFound as e:
+        _console.log(f'waiting, missing {e.key}')
+        t_0: int
+        try:
+            t_0 = yield do_await(_later)
+        except _BrokenPromise:
+            t_0 = -9
+        waited = t_0
+    _console.log(f'async {around} {waited}')
 
 
 _async_launch(_fn2)
 _complete_promise(_ready, 5)
+_complete_promise(_later, 7)

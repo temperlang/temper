@@ -498,11 +498,10 @@ impl Settle {
         types.pass(result)
     }
 
-    /// Whether a function literal declares its result type, and isn't a
-    /// generator's.
+    /// Whether a function literal declares its result type, as a
+    /// generator's does what its factory makes ([`Settle::fn_signature`]).
     fn declares_result(&self, f: NodeId) -> bool {
-        let tree = &self.lib.tree;
-        core::fn_parts(tree, f).1.is_some() && core::fn_supers(tree, f).is_empty()
+        core::fn_parts(&self.lib.tree, f).1.is_some()
     }
 
     /// A solved call's type, with the type parameters its arguments leave

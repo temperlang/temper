@@ -489,6 +489,33 @@ local function viaIf(n)
   return "s=" .. s
 end
 
+---@param text string
+---@return string
+local function escaped(text)
+  local out = temper.stringbuilder_constructor()
+  do
+    local i = 1
+    while temper.string_hasindex(text, i) do
+      ---@type string
+      local esc
+      local subject = temper.string_get(text, i)
+      if subject == 60 then
+        esc = "&lt;"
+      elseif subject == 62 then
+        esc = "&gt;"
+      else
+        temper.stringbuilder_appendbetween(out, text, i, temper.string_next(text, i))
+        i = temper.string_next(text, i)
+        goto continue
+      end
+      temper.stringbuilder_append(out, esc)
+      i = temper.string_next(text, i)
+      ::continue::
+    end
+  end
+  return temper.stringbuilder_tostring(out)
+end
+
 steps = 0
 local part = next_(1)
 local part2 = next_(temper.null)
@@ -508,5 +535,6 @@ print(nested({ 1, temper.null, temper.null, 4 }, { 0, 7, temper.null, 0 }) .. " 
 print(gridded({ { 1, 2 }, { 3, -1, 4 }, { 5, temper.null, 6 }, { 7 } }) .. " " .. firstBig({ { 1, 3 }, { temper.null, 1 }, { 4 }, { 9 }, { 1 } }, { 7, temper.null, temper.null, temper.null, temper.null }))
 print(viaIf(1) .. " " .. viaIf(-1) .. " " .. viaIf(-9))
 print(early() .. " " .. partly() .. " " .. steps)
+print(escaped("a<b>c"))
 
 return {}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using TemperLang.Core;
 
 namespace JumpValues;
@@ -563,6 +564,38 @@ public static class JumpValuesGlobal
         return "s=" + s;
     }
 
+    internal static string Escaped(string text)
+    {
+        StringBuilder @out = new StringBuilder();
+        {
+            int i = 0;
+            while (StringUtil.HasIndex(text, i))
+            {
+                string esc;
+                int subject = StringUtil.Get(text, i);
+                if (subject == 60)
+                {
+                    esc = "&lt;";
+                }
+                else if (subject == 62)
+                {
+                    esc = "&gt;";
+                }
+                else
+                {
+                    StringUtil.AppendBetween(@out, text, i, StringUtil.Next(text, i));
+                    {
+                        i = StringUtil.Next(text, i);
+                        continue;
+                    }
+                }
+                @out.Append(esc);
+                i = StringUtil.Next(text, i);
+            }
+        }
+        return @out.ToString();
+    }
+
     static JumpValuesGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("JumpValues");
@@ -585,5 +618,6 @@ public static class JumpValuesGlobal
         console.Log(Gridded(global::TemperLang.Core.Listed.CreateReadOnlyList<IReadOnlyList<int?>>(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, 2), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(3, -1, 4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(5, null, 6), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(7))) + " " + FirstBig(global::TemperLang.Core.Listed.CreateReadOnlyList<IReadOnlyList<int?>>(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, 3), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(null, 1), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(9), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1)), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(7, null, null, null, null)));
         console.Log(ViaIf(1) + " " + ViaIf(-1) + " " + ViaIf(-9));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Early()} {Partly()} {steps}"));
+        console.Log(Escaped("a<b>c"));
     }
 }

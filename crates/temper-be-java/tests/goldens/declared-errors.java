@@ -9,6 +9,7 @@ import java.util.logging.Logger;
 import temper.core.BrokenPromise;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.CoreException;
 import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
@@ -20,6 +21,7 @@ public final class DeclaredErrorsGlobal {
 
     static final Console console;
     static final CompletableFuture<Integer> ready;
+    static final CompletableFuture<Integer> later;
 
     static int lookup(String key) throws NotFound {
         if (key.equals("a")) {
@@ -232,6 +234,11 @@ public final class DeclaredErrorsGlobal {
             }
         }
         console.log(Integer.toString(total));
+        console.log(new Retry(503, true).getMessage());
+        Range range = new Range(1, 3.0, "s");
+        console.log(range.getMessage() + ", secret " + range.isHasSecret());
+        Wrapped wrapped = new Wrapped(new NotFound("z"), List.of(1));
+        console.log(wrapped.getMessage() + ", of " + wrapped.inner.key + " " + wrapped.all.size());
         try {
             noted("z");
         } catch (NotFound ignored6) {
@@ -247,6 +254,7 @@ public final class DeclaredErrorsGlobal {
             console.log("missing " + e8.key);
         }
         ready = new CompletableFuture<>();
+        later = new CompletableFuture<>();
         Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
             class CaseIndexCell {
                 int value;
@@ -273,11 +281,46 @@ public final class DeclaredErrorsGlobal {
             }
             final CCell c = new CCell();
             c.value = 0;
+            class AroundCell {
+                int value;
+            }
+            final AroundCell around = new AroundCell();
+            around.value = 0;
+            class ACell {
+                int value;
+            }
+            final ACell a = new ACell();
+            a.value = 0;
+            class WaitedCell {
+                int value;
+            }
+            final WaitedCell waited = new WaitedCell();
+            waited.value = 0;
             class AwaitedCell {
                 @Nullable CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
             awaited.value = null;
+            class E10Cell {
+                @Nullable RuntimeException value;
+            }
+            final E10Cell e10 = new E10Cell();
+            e10.value = null;
+            class Awaited2Cell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final Awaited2Cell awaited2 = new Awaited2Cell();
+            awaited2.value = null;
+            class E11Cell {
+                @Nullable NotFound value;
+            }
+            final E11Cell e11 = new E11Cell();
+            e11.value = null;
+            class Awaited3Cell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final Awaited3Cell awaited3 = new Awaited3Cell();
+            awaited3.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -321,7 +364,8 @@ public final class DeclaredErrorsGlobal {
                                 console.log("async missing " + e9.key);
                             }
                             console.log("async " + before.value + " " + r.value + " " + m2.value + " " + c.value);
-                            return DoneResult.get();
+                            caseIndex.value = 7;
+                            break;
                         case 3:
                             awaited.value = ready;
                             caseIndex.value = 4;
@@ -335,6 +379,63 @@ public final class DeclaredErrorsGlobal {
                                 caseIndex.value = 1;
                             }
                             break;
+                        case 5:
+                            if (e10.value instanceof NotFound) {
+                                console.log("around missing " + ((NotFound) e10.value).key);
+                            } else {
+                                console.log("around other");
+                            }
+                            around.value = -1;
+                            caseIndex.value = 6;
+                            break;
+                        case 6:
+                            try {
+                                waited.value = lookup("q");
+                                caseIndex.value = 10;
+                            } catch (NotFound failure) {
+                                e11.value = failure;
+                                caseIndex.value = 9;
+                            }
+                            break;
+                        case 7:
+                            awaited2.value = ready;
+                            caseIndex.value = 8;
+                            Core.awakeUpon(awaited2.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 8:
+                            try {
+                                a.value = Core.getPromiseResult(awaited2.value);
+                                around.value = lookup("r" + a.value);
+                                caseIndex.value = 6;
+                            } catch (CoreException | DeclaredErrorsException failure) {
+                                e10.value = failure;
+                                caseIndex.value = 5;
+                            }
+                            break;
+                        case 9:
+                            console.log("waiting, missing " + e11.value.key);
+                            caseIndex.value = 12;
+                            break;
+                        case 10:
+                            console.log("async " + around.value + " " + waited.value);
+                            return DoneResult.get();
+                        case 11:
+                            waited.value = -9;
+                            caseIndex.value = 10;
+                            break;
+                        case 12:
+                            awaited3.value = later;
+                            caseIndex.value = 13;
+                            Core.awakeUpon(awaited3.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 13:
+                            try {
+                                waited.value = Core.getPromiseResult(awaited3.value);
+                                caseIndex.value = 10;
+                            } catch (BrokenPromise ignored12) {
+                                caseIndex.value = 11;
+                            }
+                            break;
                         default:
                             return DoneResult.get();
                     }
@@ -344,5 +445,6 @@ public final class DeclaredErrorsGlobal {
         };
         Core.runAsync(fn2);
         ready.complete(5);
+        later.complete(7);
     }
 }

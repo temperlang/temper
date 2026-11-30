@@ -261,11 +261,11 @@ fn tests_and_asserts() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/testing"]);
         let testing = "export class Test {\n\
-                         public assert(ok: Boolean, message: fn (): String): Void { if (!ok) { messages.add(message()) } }\n\
-                         public messages: ListBuilder<String> = new ListBuilder<String>();\n}\n\
-                       export let runTestCases(cases: List<Pair<String, fn (Test): Void>>): String {\n\
-                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t); \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
-                           .join(\"\\n\") { it => it }\n}";
+                         public assert(ok: Boolean, message: fn (): String): Void { if (!ok) { failures.add(message()) } }\n\
+                         public failures: ListBuilder<String> = new ListBuilder<String>();\n\
+                         public get passing(): Boolean { failures.isEmpty }\n\
+                         public get failedOnAssert(): Boolean { false }\n\
+                         public messages(): List<String> { failures.toList() }\n}";
         library.add_file(
             "-std-/testing/testing.temper",
             testing,
@@ -282,15 +282,24 @@ fn tests_and_asserts() {
         let run = run(&settled, Some(1_000_000));
         assert_eq!((run.output, run.failure), (vec!["ran".to_string()], None));
         let run = run_tests(&settled, Some(1_000_000));
-        let expected = [
-            "ran",
-            "one 1: expected n == (2) not (1), expected n > 2",
-            "two: expected n != 1, no",
-        ];
-        assert_eq!(
-            (run.output, run.failure),
-            (expected.map(String::from).to_vec(), None)
-        );
+        let failed = |name: &str, why: &str| {
+            [
+                "<testsuites>".to_string(),
+                "  <testsuite name='suite' tests='1' failures='1' time='0.0'>".into(),
+                format!("    <testcase name='{name}' classname='{name}' time='0.0'>"),
+                format!("      <failure message='{why}' />"),
+                "    </testcase>".into(),
+                "  </testsuite>".into(),
+                "</testsuites>".into(),
+            ]
+        };
+        let mut expected = vec!["ran".to_string()];
+        expected.extend(failed(
+            "one 1",
+            "expected n == (2) not (1), expected n &gt; 2",
+        ));
+        expected.extend(failed("two", "expected n != 1, no"));
+        assert_eq!((run.output, run.failure), (expected, None));
     });
 }
 

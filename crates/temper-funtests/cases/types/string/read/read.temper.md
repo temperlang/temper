@@ -130,7 +130,7 @@ We can convert individual integer code points or lists of them.
 
 The first one can inline in the front end, but the others shouldn't. A
 code point that isn't a Unicode scalar value, as 0x110000 or a surrogate,
-throws an *InvalidCodePoint*, a *CoreError*, with the code point.
+throws an *InvalidCodePoint*, a *CoreError*, which says only `invalid code point`.
 
     console.log(String.fromCodePoint(0x1F30D));
     console.log(fromCodeNoInline(0x1F30D));

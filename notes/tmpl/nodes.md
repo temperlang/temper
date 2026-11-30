@@ -895,8 +895,9 @@ the body may fail with: `if (!(e$ instanceof NotFound)) throw e$;`, a
 libraries', `instanceof` each root's class, `||`; for core's `Error`
 itself, the runtime's `isError(e$)`, a type predicate (`e is
 Error`): any `Error` but a test framework's `AssertionError`, a panic
-too, as JS can't tell them apart (only std's and tests' `throws Error`
-have such handlers). A `~caught` read after a
+too, as JS can't tell them apart (only handlers of a generic call
+whose error parameter is solved to core's `Error`, errors of several
+libraries, are such). A `~caught` read after a
 jumping fallback is cast to its error type. A function failing with
 an error type says so with JSDoc's `@throws`.
 
@@ -940,8 +941,9 @@ take a host's error too, a string's message itself. `Throw` is `error(x)`,
 has). `OrElse` and `Catch` are `temper.catch(function() … end,
 NotFound)`, catching what `handled` gives, by `temper.instance_of`
 (each root, `…, AError, BError)`), or with no types anything but a
-test's failure, a panic too (only std's and tests' `throws Error` have
-such handlers), raising anything else again unchanged. Panics are
+test's failure, a panic too (only handlers of an error parameter
+solved to core's `Error` are such), raising anything else again
+unchanged. Panics are
 strings, `error("panic")`. A
 `catch`'s binding is its second result, `local ok, e =
 temper.catch(…)`, or where the body jumps, a local of the fallback.
@@ -954,9 +956,11 @@ nothing handles: `temper run` and the tests' runner report it as
 body)` gives what a handler catches, each target writing it as above:
 `Type(t)`, the join below core's `Error`; `Roots(ts)`, each fail's
 library root where the join is core's `Error` (errors of several
-libraries); `Any`, where a fail is core's `Error` itself (std's and
-tests' `throws Error`), which catches any error but a panic or a test
-framework's failure, a host's exception too; and `Nothing`. So a host's
+libraries); `Any`, where a fail is core's `Error` itself, which no
+source may write after `throws`, but a generic call whose error
+parameter is solved to it fails with (errors of several libraries'
+callbacks), which catches any error but a panic or a test framework's
+failure, a host's exception too; and `Nothing`. So a host's
 exception passes every handler but `Any`'s. A handler of an error
 parameter never gets here: the frontend reports it (typing.md, "Error
 parameters").
@@ -1121,8 +1125,9 @@ many times. Golden tests list problems as `RULE @node: message`.
   M1: a module refers to another of the program's modules only for its
   exported top-level declarations, of a module before it in
   `Program::modules`, and assigns or initializes only its own module
-  `let`s. M2: a test's signature is `fn (Test): Void throws Error`, with
-  std's `testing` module's `Test`. M3 (2026-11-18): a module's library
+  `let`s. M2: a test's signature is `fn (Test): Void`, with std's
+  `testing` module's `Test`, maybe throwing an error, what its body
+  throws (2026-11-30; it was `throws Error`). M3 (2026-11-18): a module's library
   parts, its items and init block, use nothing of its test parts, its
   test items and test init.
 

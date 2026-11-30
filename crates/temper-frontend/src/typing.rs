@@ -46,7 +46,7 @@ use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// Builtin types whose members core's table has in full, and whose values
 /// are never functions.
-const FULL_TYPES: [&str; 10] = [
+const FULL_TYPES: [&str; 17] = [
     "Boolean",
     "Float64",
     "Int",
@@ -57,6 +57,13 @@ const FULL_TYPES: [&str; 10] = [
     "Map",
     "MapBuilder",
     "String",
+    crate::builtins::ERROR_ROOT,
+    "CoreError",
+    "MissingKey",
+    "ParseError",
+    "InvalidCodePoint",
+    "BrokenPromise",
+    "BrokenGenerator",
 ];
 
 mod connected;
@@ -159,6 +166,10 @@ pub struct Typing {
     literal_passes: HashMap<NodeId, TypeId>,
     /// What such literals' bodies may fail with, if anything.
     literal_errors: HashMap<NodeId, Option<TypeId>>,
+    /// What each test function without a result type of its own may
+    /// fail with, its body's errors' join, where it may
+    /// ([`Settle::test_fns`]).
+    pub test_errors: HashMap<NodeId, TypeId>,
 }
 
 const UNSET: TypeId = TypeId(u32::MAX);
@@ -816,32 +827,23 @@ impl Settle {
         self.typing.types.result(pass, fail)
     }
 
-    /// Reports `T throws E` where `E` isn't a declared error type, an error parameter, or a `Never`, or is the root itself,
-    /// where it may not be ([`Settle::may_throw_root`]).
+    /// Reports `T throws E` where `E` isn't a declared error type, an
+    /// error parameter, or a `Never`, or is the root itself, which no
+    /// source may write.
     fn check_throws(&mut self, node: NodeId) {
         let Some(&fail) = self.lib.tree.children(node).get(2) else {
             return;
         };
         let t = self.eval_type(fail);
-        let may_throw_root = self.may_throw_root(fail);
         let types = &self.typing.types;
         let message = match types.get(t) {
             TypeData::Unknown | TypeData::Param(_) | TypeData::NeverOf(_) => return,
             _ if types.is_error(t) => return,
-            _ if t == ERROR && may_throw_root => return,
             _ if t == ERROR => Message::ThrowsRoot,
             _ => Message::NotAnErrorType(self.show(t)),
         };
         let span = self.lib.tree.span(fail);
         self.lib.report(Level::Error, message, span);
-    }
-
-    /// Whether `throws Error`, any error, may name the root here, as
-    /// `name` does: in std, whose `testing` runs tests, and in a test's
-    /// result, which the compiler writes ([`Settle::root_throws`]). A
-    /// test may throw any error, which fails it.
-    fn may_throw_root(&self, name: NodeId) -> bool {
-        self.root_throws.contains(&name) || self.lib.in_std(self.lib.tree.span(name).start)
     }
 
     /// Whether `node` names builtin function `f`.

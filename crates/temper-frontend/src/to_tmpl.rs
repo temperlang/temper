@@ -1415,8 +1415,9 @@ impl Translator<'_> {
         }
     }
 
-    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void
-    /// throws Error { … })`.
+    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void {
+    /// … })`, which fails with what its body throws, as typing joins it,
+    /// or as its own result type says.
     fn test(&mut self, case: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, case).2;
         let parts = init.map(|i| self.children(i).to_vec()).unwrap_or_default();
@@ -1429,7 +1430,6 @@ impl Translator<'_> {
         if self.kind(f) != NodeKind::Fn {
             return self.not_yet(f, "a test's form");
         }
-        // `fn (test: Test): Void throws Error`, as `testing` makes it.
         let mut types = Vec::new();
         for p in core::fn_parts(&self.s.library.tree, f).0 {
             let ty = match self.s.typing.decls.get(&p) {
@@ -1438,8 +1438,17 @@ impl Translator<'_> {
             };
             types.push(ty);
         }
-        let error = self.ty(ft::ERROR, f)?;
-        let result = self.b.result(TypeId::VOID, error);
+        let result = match self.s.typing.test_errors.get(&f) {
+            Some(&error) => {
+                let error = self.ty(error, f)?;
+                self.b.result(TypeId::VOID, error)
+            }
+            None => {
+                let ty = self.expr_ty(f)?;
+                let sig = self.b.program().types.signature(ty);
+                sig.map_or(TypeId::VOID, |s| s.returns)
+            }
+        };
         let sig = self.b.function_type(&types, result);
         let decl = self
             .b
@@ -2040,7 +2049,7 @@ impl Translator<'_> {
     }
 
     /// Whether a `let`'s initializer is an `if` (or a `when`, which is
-    /// one) with a branch that jumps, as std's `escapeXml` has:
+    /// one) with a branch that jumps, as
     /// `let esc = when (c) { … -> continue; else -> "…" }`.
     fn jumps_in_init(&self, node: FNode) -> bool {
         let init = core::let_parts(&self.s.library.tree, node).2;
@@ -3761,6 +3770,17 @@ impl Translator<'_> {
     /// A call of core's method `key` on `object`, with the type arguments
     /// typing solved, or of a static function of its type.
     fn core_method(&mut self, node: FNode, key: &str, object: FNode, args: &[FNode]) -> Tx<NodeId> {
+        // A list builder of what a map's entries give is their list's, as
+        // core's `toListWith` is its builder's list: backends connect only
+        // `toListWith`.
+        if key == "Mapped.toListBuilderWith" {
+            let list = self.core_method(node, "Mapped.toListWith", object, args)?;
+            let Some(member) = self.core_decl("List.toListBuilder") else {
+                return self.not_yet(node, "core's List.toListBuilder");
+            };
+            let made = self.b.call_method(member, list, &[]);
+            return Ok(self.made(made, node));
+        }
         let Some(member) = self.core_decl(key) else {
             return self.not_yet(node, format!("core's {key}"));
         };

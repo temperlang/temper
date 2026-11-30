@@ -17,7 +17,10 @@ backend: each runtime checks for it, rather than leaving it to a host's
 exception. Each section is a run of its own, as each ends at what
 nothing handles; the interpreter, which has no host, runs the Temper
 bodies, of which `hostFails` panics. A host exception's `message` and
-`cause` are its host's own.
+`cause` are its host's own: a report of one nothing handles says both,
+where the host keeps causes. Python's is a `ValueError`, as Python's
+`ParseError` is too, so a handler of `ParseError` there checks Temper's
+class, not the host's.
 
     export sealed interface OopsError extends Error {}
     export class Oops extends OopsError {}
@@ -58,6 +61,50 @@ Panicked: panic()
 
 ```stderr ~interp
 host io failed
+```
+
+```stderr csharp java js py
+disk full
+```
+
+## A handler of core's ParseError, and orelse panic()
+
+Neither does `orelse panic()`, whose panic it isn't, nor a handler of
+`ParseError`, though Python's host exception is a `ValueError`:
+
+    let parsed(text: String): Int throws ParseError {
+      let n = text.toInt32();
+      n + (hostFails(1) orelse panic())
+    }
+    let v = parsed("1") orelse -1;
+    console.log("after ${v}");
+
+```log
+before
+```
+
+```stderr interp
+Panicked: panic()
+```
+
+```stderr ~interp
+host io failed
+```
+
+```stderr-absent csharp
+Panic: panic
+```
+
+```stderr-absent java
+AssertionError: panic
+```
+
+```stderr-absent js
+Error: panic
+```
+
+```stderr-absent py
+BaseException: panic
 ```
 
 ## Several libraries' handler
@@ -118,6 +165,32 @@ Panicked: panic()
 
 ```stderr ~interp
 host io failed
+```
+
+## A panic in a generator's step
+
+A panic in a generator's body passes its `next()` as it is too:
+
+    let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
+    let outOfBounds = generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
+      let ls = [1];
+      yield ls[5];
+      throw new Oops();
+    };
+    let r = outOfBounds.next() catch (e) { console.log("caught ${e.message}"); null };
+    console.log("after ${r == null}");
+
+```log
+before
+```
+
+```stderr
+index 5 out of bounds for length 1
+```
+
+```stderr-absent
+broken generator
+caught
 ```
 
 ## An await
@@ -186,4 +259,55 @@ A panic passes a handler, as division by zero's does:
 
 ```log
 before
+```
+
+## A failed cast passes every handler
+
+A failed `as` panics, which passes a handler of two libraries' errors:
+
+    let { parseCount } = import("count-errors");
+
+    export interface Shape {}
+    export class Square(public side: Int) extends Shape {}
+    export class Circle extends Shape {}
+
+    let checked(n: Int): Int throws Oops {
+      if (n < 0) { throw new Oops(); }
+      n
+    }
+    let shapes: List<Shape> = [new Square(2), new Circle()];
+    let total = do {
+      let side = (shapes[1] as Square).side;
+      parseCount("two") + checked(side)
+    } catch (e) {
+      console.log("caught ${e.message}");
+      -1
+    };
+    console.log("after ${total}");
+
+```log
+before
+```
+
+```stderr-absent
+caught
+```
+
+## A remainder by zero passes every handler
+
+So does `%` by zero, past a `catch`:
+
+    let remainder(n: Int): Int throws Oops {
+      if (n < 0) { throw new Oops(); }
+      10 % n
+    }
+    let m = remainder(0) catch (e) { console.log("caught ${e.message}"); -1 };
+    console.log("after ${m}");
+
+```log
+before
+```
+
+```stderr-absent
+caught
 ```

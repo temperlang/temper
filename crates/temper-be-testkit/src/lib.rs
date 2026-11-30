@@ -288,8 +288,7 @@ pub fn without_net(cases: &mut [Case]) {
 /// `return`, `break`, and `continue` as values of type `Never`;
 /// `panic-causes` a panic keeping the error it replaces as its cause,
 /// and what an uncaught error or panic says, a run per section; and
-/// `host-error-causes` a host's error passing `orelse panic()`, with
-/// host code ([`HOST_CODE`]), as has `host-error-tests`, whose host
+/// `host-error-tests`, with host code ([`HOST_CODE`]), whose host
 /// error passes `assertPanics` too, run as tests; and `sealed-whens`
 /// `when`s that cover a sealed interface without `else`, as values
 /// wherever one is wanted; and `count-errors` a library with an error
@@ -307,11 +306,14 @@ pub fn without_net(cases: &mut [Case]) {
 /// included; and `dead-handlers`, tmpl of a `catch` and an `orelse`
 /// whose bodies can't fail, which run their bodies alone; and
 /// `host-exceptions` a host's own exception passing handlers of the
-/// types they declare, a generator's `next()`, which wraps only what its
-/// body declares, and an `await`, and that a panic, division by zero's
-/// too, passes every handler, a run per section, with host code
-/// ([`HOST_CODE`]).
-pub const PROGRAMS: [&str; 37] = [
+/// types they declare, `orelse panic()`, a generator's `next()`, which
+/// wraps only what its body declares, and an `await`, and that a panic,
+/// a failed cast's and division by zero's too, passes every handler, a
+/// run per section, with host code ([`HOST_CODE`]); `error-params`
+/// functions generic over their callbacks' error types, core's
+/// callback methods among them; and `error-generators` generators whose
+/// bodies throw.
+pub const PROGRAMS: [&str; 38] = [
     "classes",
     "nullables",
     "generics",
@@ -340,7 +342,6 @@ pub const PROGRAMS: [&str; 37] = [
     "test-async",
     "jump-values",
     "panic-causes",
-    "host-error-causes",
     "host-error-tests",
     "sealed-whens",
     "count-errors",
@@ -349,20 +350,20 @@ pub const PROGRAMS: [&str; 37] = [
     "errors-interop",
     "dead-handlers.tmpl",
     "host-exceptions",
+    "error-params",
+    "error-generators",
 ];
 
 /// The shared programs whose run fails, after logging what's expected
 /// ([`Case::fails`]): `errors`, whose errors panic, `panics`, whose
-/// panic no `orelse` stops, and
-/// `panic-causes` and `host-error-causes`, whose errors nothing
-/// handles; and `host-declared-errors`, alike. A
+/// panic no `orelse` stops, and `panic-causes`, `host-declared-errors`,
+/// and `host-exceptions`, whose errors or panics nothing handles. A
 /// failing program with sections runs each on its own (`runs`), as a
 /// run fails only once.
-pub const FAILING: [&str; 6] = [
+pub const FAILING: [&str; 5] = [
     "errors",
     "panics",
     "panic-causes",
-    "host-error-causes",
     "host-declared-errors",
     "host-exceptions",
 ];
@@ -370,8 +371,7 @@ pub const FAILING: [&str; 6] = [
 /// The shared programs with host code, in a directory of their own
 /// beside their host files, each backend's as a functional test's
 /// ([`CONNECTED`]), which name their library as the program.
-pub const HOST_CODE: [&str; 4] = [
-    "host-error-causes",
+pub const HOST_CODE: [&str; 3] = [
     "host-error-tests",
     "host-declared-errors",
     "host-exceptions",
@@ -379,50 +379,32 @@ pub const HOST_CODE: [&str; 4] = [
 
 /// The specifications in `programs/`: shared programs of behavior not
 /// built yet everywhere, written ahead with the logs they should give,
-/// which only backends that have it run: `error-params` functions
-/// generic over their callbacks' error types, which every backend
-/// runs, to join [`PROGRAMS`] in a change of its own; `error-async`
-/// promises
-/// broken with errors; `error-jumps` a `catch` whose body jumps out
-/// of its loop, which Lua runs, while Rust and C++ say not yet; and
+/// which only backends that have it run: `error-async` promises
+/// broken with errors, as the open `Promise<T, E>` design would have
+/// them; `error-jumps` a `catch` whose body jumps out
+/// of its loop, and a generator's body that yields in a handler, which
+/// Python, JS, Java, C#, and Lua run, while Rust and C++ say not yet; and
 /// `error-causes` errors made among a thrown one's arguments, and a
 /// constructor's parameter named `cause`, which C# runs (its
 /// `errors-interop` host code reads them too), while Rust's output
-/// doesn't build yet; and `error-generators` generators whose bodies
-/// throw, which every backend runs. Each
+/// doesn't build yet. Each
 /// says what it assumes of what's still open. Once the interpreter
 /// runs one, it joins [`INTERP_SPECS`]; once tmpl does, [`TMPL_SPECS`];
 /// a backend that runs one lists it with its shared programs ([`cases`]
 /// takes either); and once every backend does, it joins [`PROGRAMS`], as
-/// `declared-errors` and `host-declared-errors` have. One with host code is laid out
+/// `declared-errors`, `error-params`, and `error-generators` have. One with host code is laid out
 /// as [`HOST_CODE`]'s.
-pub const SPECS: [&str; 5] = [
-    "error-params",
-    "error-async",
-    "error-jumps",
-    "error-causes",
-    "error-generators",
-];
+pub const SPECS: [&str; 3] = ["error-async", "error-jumps", "error-causes"];
 
 /// The specifications ([`SPECS`]) the interpreter runs already, whose
 /// logs are checked there, as [`PROGRAMS`]' are, while tmpl doesn't
 /// translate them yet ([`spec_cases`]).
-pub const INTERP_SPECS: [&str; 4] = [
-    "error-params",
-    "error-jumps",
-    "error-causes",
-    "error-generators",
-];
+pub const INTERP_SPECS: [&str; 2] = ["error-jumps", "error-causes"];
 
 /// The specifications ([`INTERP_SPECS`]) that translate to tmpl already,
 /// whose tmpl is checked against goldens, as [`PROGRAMS`]' is, while
 /// not every backend runs them yet.
-pub const TMPL_SPECS: [&str; 4] = [
-    "error-params",
-    "error-jumps",
-    "error-causes",
-    "error-generators",
-];
+pub const TMPL_SPECS: [&str; 2] = ["error-jumps", "error-causes"];
 
 /// A specification's path and text: `NAME.temper.md`, or in a directory
 /// of its own beside its host code.

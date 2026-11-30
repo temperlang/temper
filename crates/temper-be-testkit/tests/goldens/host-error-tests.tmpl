@@ -36,7 +36,7 @@ module `host-error-tests`#0 {
 
   init {}
 
-  test "host errors are panics" ~test#13(test#14: Test#12): Void throws Error#4 {
+  test "host errors are panics" ~test#13(test#14: Test#12): Void {
     test#14.assertPanics#15((fn ~fn#16(): Void [test#14] {
       let r#17: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(1))): Int32;
       test#14.assert#18(%Boolean.not(%Int32.eq(r#17, %Int32.neg(1))), (fn ~fn#19(): String {
@@ -57,7 +57,7 @@ module `host-error-tests`#0 {
     }): fn (): Void, (asNullable("host error 3")): String?);
   }
 
-  test "host test failure is no panic" ~test#26(test#27: Test#12): Void throws Error#4 {
+  test "host test failure is no panic" ~test#26(test#27: Test#12): Void {
     test#27.assertPanics#15((fn ~fn#28(): Void {
       hostFailsTest#7();
     }): fn (): Void, omitted);

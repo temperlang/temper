@@ -483,8 +483,8 @@ pub fn run_streaming(settled: &Settled, fuel: Option<u64>, out: &mut dyn FnMut(&
 }
 
 /// Runs a library as [`run`] does, then each module's tests, if it has
-/// any, adding their reports, JUnit XML from std's `runTestCases`, to the
-/// output. With `fuel`, the top-level code and each test get that many
+/// any, adding their reports, JUnit XML as std's other runners write it,
+/// to the output. With `fuel`, the top-level code and each test get that many
 /// steps; a test that runs out, or ends abruptly otherwise, fails alone,
 /// with a report of its own, and the others still run.
 pub fn run_tests(settled: &Settled, fuel: Option<u64>) -> Run {
@@ -579,11 +579,13 @@ struct TestCase {
 }
 
 impl Interp<'_> {
-    /// Runs a module's tests, `r#([t#test, …])` ([`crate::settle::SettledModule::tests`]),
-    /// each alone, as `r#([t#test])`, with `budget` steps, then what it
-    /// queued. A test that ends abruptly fails alone, with a report of
-    /// its own; an interrupt stops them all, as does a runner that can't
-    /// be made.
+    /// Runs a module's tests, `Test([t#test, …])`
+    /// ([`crate::settle::SettledModule::tests`]), each alone, with a new
+    /// std `Test`, and `budget` steps, then what it queued, as other
+    /// targets' runners do. A test fails for what it asserted, or what it
+    /// threw, after its own failures unless it ended on one, or how else
+    /// it ended abruptly, in a report of its own; an interrupt stops them
+    /// all, as does a runner that can't be made.
     fn run_test_cases(
         &mut self,
         settled: &Settled,
@@ -591,34 +593,30 @@ impl Interp<'_> {
         test_run: NodeId,
         budget: u64,
     ) -> Result<Vec<TestCase>, Abrupt> {
-        let [runner, list] = *settled.library.tree.children(test_run) else {
+        let [test_class, list] = *settled.library.tree.children(test_run) else {
             return Err(fail("Tests gave no report"));
         };
-        let code = self.lowering.expression(settled, scope, runner);
-        let runner = self.run_top(settled, code)?;
+        let code = self.lowering.expression(settled, scope, test_class);
+        let Val::Class(ref test_class) = self.run_top(settled, code)? else {
+            return Err(fail("Tests have no Test"));
+        };
         let code = self.lowering.expression(settled, scope, list);
         let Val::List(ref cases) = self.run_top(settled, code)? else {
             return Err(fail("Tests gave no report"));
         };
         let mut ran = Vec::new();
         for case in cases.iter() {
-            let name = match case {
-                Val::Pair(pair) => to_string(&pair.0),
-                _ => String::new(),
+            let Val::Pair(pair) = case else {
+                return Err(fail("Tests gave no report"));
             };
+            let (name, fun) = (to_string(&pair.0), pair.1.clone());
             self.fuel = budget.min(SLICE);
             self.reserve = budget - self.fuel;
             self.depth = 0;
-            let report = self.apply(
-                settled,
-                runner.clone(),
-                vec![Val::List(Rc::from([case.clone()]))],
-            );
-            let tasks = self.run_tasks(settled);
+            let failures = self.run_test(settled, test_class, fun);
             let steps = budget - (self.fuel + self.reserve);
-            let report = match report.and_then(|report| tasks.map(|()| report)) {
-                Ok(Val::Str(ref report)) => report.lines().map(String::from).collect(),
-                Ok(_) => junit_failure(&name, "Tests gave no report"),
+            let report = match failures {
+                Ok(failures) => junit(&name, failures.as_deref()),
                 Err(Abrupt::Panic(why)) if why == INTERRUPTED => {
                     return Err(Abrupt::Panic(why));
                 }
@@ -627,7 +625,7 @@ impl Interp<'_> {
                     if why == OUT_OF_STEPS {
                         why = format!("{why} (each test may take {budget})");
                     }
-                    junit_failure(&name, &why)
+                    junit(&name, Some(&why))
                 }
             };
             ran.push(TestCase {
@@ -637,6 +635,47 @@ impl Interp<'_> {
             });
         }
         Ok(ran)
+    }
+
+    /// Runs a test with a new `Test`, then the async work it started,
+    /// giving its failures, joined, if any: its `Test`'s messages, then
+    /// what it threw, unless it ended on a failure of its own.
+    fn run_test(
+        &mut self,
+        s: &Settled,
+        test_class: &Rc<Class>,
+        fun: Val,
+    ) -> Result<Option<String>, Abrupt> {
+        let test = self.construct(s, test_class.clone(), Vec::new())?;
+        let thrown = match self.apply(s, fun, vec![test.clone()]) {
+            Ok(_) => None,
+            Err(Abrupt::Throw(error)) => Some(self.thrown_message(s, &error)),
+            Err(abrupt) => return Err(abrupt),
+        };
+        self.run_tasks(s)?;
+        let mut member = |name: &str, call: bool| -> R {
+            let name = s
+                .library
+                .names
+                .find(name)
+                .ok_or_else(|| fail(format!("Test has no {name}")))?;
+            match call {
+                true => self.call_method(s, &test, name, Vec::new(), None),
+                false => self.get_property(s, test.clone(), name, None),
+            }
+        };
+        let passing = matches!(member("passing", false)?, Val::Bool(true));
+        let ended = matches!(member("failedOnAssert", false)?, Val::Bool(true));
+        let mut failures: Vec<String> = match member("messages", true)? {
+            Val::List(ref messages) => messages.iter().map(to_string).collect(),
+            _ => Vec::new(),
+        };
+        match thrown {
+            None if passing => return Ok(None),
+            Some(thrown) if !ended => failures.push(thrown),
+            _ => {}
+        }
+        Ok(Some(failures.join(", ")))
     }
 }
 
@@ -664,26 +703,53 @@ fn is_limit(why: &str) -> bool {
     [INTERRUPTED, NO_STEPS, TOO_DEEP].contains(&why)
 }
 
-/// A JUnit report, as std's `reportTestResults` writes it, of one test
-/// that failed without a report of its own.
-fn junit_failure(name: &str, why: &str) -> Vec<String> {
-    let escape = |text: &str| {
-        text.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('\'', "&#39;")
-            .replace('"', "&#34;")
+/// A JUnit report of one test, with its failures, if it failed, as other
+/// targets' runners write one.
+fn junit(name: &str, failures: Option<&str>) -> Vec<String> {
+    let name = escape_xml(name);
+    let basics = format!("name='{name}' classname='{name}' time='0.0'");
+    let suite = |failed: usize| {
+        format!("  <testsuite name='suite' tests='1' failures='{failed}' time='0.0'>")
     };
-    let name = escape(name);
-    vec![
-        "<testsuites>".into(),
-        "  <testsuite name='suite' tests='1' failures='1' time='0.0'>".into(),
-        format!("    <testcase name='{name}' classname='{name}' time='0.0'>"),
-        format!("      <failure message='{}' />", escape(why)),
-        "    </testcase>".into(),
-        "  </testsuite>".into(),
-        "</testsuites>".into(),
-    ]
+    let mut report = vec!["<testsuites>".to_string()];
+    match failures {
+        None => {
+            report.push(suite(0));
+            report.push(format!("    <testcase {basics} />"));
+        }
+        Some(why) => {
+            report.push(suite(1));
+            report.push(format!("    <testcase {basics}>"));
+            report.push(format!("      <failure message='{}' />", escape_xml(why)));
+            report.push("    </testcase>".into());
+        }
+    }
+    report.push("  </testsuite>".into());
+    report.push("</testsuites>".into());
+    report
+}
+
+/// Text as an XML attribute's value with the same meaning, as std
+/// `testing`'s runner escaped it: `&`, `<`, `>`, and quotes as entities;
+/// and what XML 1.0 can't hold, as `[0x1]`, which no one unescapes by
+/// accident. Newlines and tabs stay.
+fn escape_xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '\'' => out.push_str("&#39;"),
+            '"' => out.push_str("&#34;"),
+            '\n' | '\r' | '\t' => out.push(c),
+            c if c < ' ' || c == '\u{FFFE}' || c == '\u{FFFF}' => {
+                out.push_str(&format!("[0x{:x}]", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// Where console output goes: to a sink, as it's logged, or kept, up to
@@ -1757,15 +1823,11 @@ impl Interp<'_> {
 
     /// A bodiless `@connected` function that the interpreter implements:
     /// std `net`'s `sendRequest`, and what its host does, as the REPL's
-    /// own functions; or one whose Temper body it replaces ([`implements`]).
+    /// own functions.
     fn connected_function(&mut self, s: &Settled, decl: NodeId, args: Vec<Val>) -> R {
         let name = core::let_parts(&s.library.tree, decl).0;
         match s.library.name(name).map(|n| s.library.names.get(n)) {
             Some("sendRequest") if in_std(s, decl, "net") => self.send_request(args),
-            // Runs the async work a test started, failing as it does.
-            Some("finishAsyncWork") if in_std(s, decl, "testing") => {
-                self.run_tasks(s).map(|()| Val::Void)
-            }
             name => match self.host.clone().and_then(|host| host(s, decl, &args)) {
                 // Stopped as Ctrl-C stops code, not failed.
                 Some(Err(why)) if why == INTERRUPTED => Err(Abrupt::Panic(why)),
@@ -2084,19 +2146,7 @@ fn check_access(
     )))
 }
 
-/// A `Class` node's name.
 /// Whether a node is in a std module, as `temporal` for `std/temporal`.
-/// Whether the interpreter implements a `@connected` function that has a
-/// Temper body, which backends without their own use: std `testing`'s
-/// `finishAsyncWork`, which runs the async work a test started.
-fn implements(s: &Settled, decl: NodeId) -> bool {
-    let name = core::let_parts(&s.library.tree, decl).0;
-    let name = s.library.name(name).map(|n| s.library.names.get(n));
-    name == Some("finishAsyncWork")
-        && s.library.connected.contains_key(&decl)
-        && in_std(s, decl, "testing")
-}
-
 fn in_std(s: &Settled, node: NodeId, module: &str) -> bool {
     let file = s.library.locate(s.library.tree.span(node).start).0;
     let path = &s.library.files[file.0 as usize].path;

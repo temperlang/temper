@@ -38,9 +38,6 @@ module `host-declared-errors-several-libraries`#0 {
   }
 
   connected export fn hostLookup#13(key#21: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#21, "bug")) {
-      (panic()): Void;
-    }
     if (%String.eq(key#21, "a")) {
       return 1;
     }

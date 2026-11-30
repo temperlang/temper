@@ -837,8 +837,9 @@ pub fn classy(p: &Program, id: NodeId, classy: &HashSet<DeclId>) -> bool {
 /// tables, as `temper.catch`'s arguments
 /// ([`temper_tmpl::declared_errors::handled`]): the one nearest above
 /// the errors its body may fail with, or each library root's for several
-/// libraries'; none for one of core's `Error` itself (std's and tests'
-/// `throws Error`), which catches any error, nor for a body that can't
+/// libraries'; none for one of core's `Error` itself (an error parameter
+/// solved to it, errors of several libraries), which catches any error,
+/// nor for a body that can't
 /// fail, which backends drop first.
 pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
     use temper_tmpl::declared_errors::Handled;

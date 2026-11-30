@@ -16,7 +16,7 @@
 //! (`temper_be_testkit::LOOPS_AND_CLASSES`), and of generators, `async`,
 //! and `await`, as `function*`s (`temper_be_testkit::ASYNC`), and
 //! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, and its specification `error-params` ([`SPECS`]),
+//! `errors-interop`, and its specification `error-jumps` ([`SPECS`]),
 //! and this crate's own programs (`tests/programs/`,
 //! [`OWN`]).
 //!
@@ -64,8 +64,8 @@ use temper_be_testkit::{self as kit, Case, Goldens};
 use temper_tmpl::source_map::{Segment, decode_mappings};
 
 /// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params` and `error-generators`.
-const SPECS: [&str; 2] = ["error-params", "error-generators"];
+/// others don't all yet: `error-jumps`.
+const SPECS: [&str; 1] = ["error-jumps"];
 
 fn cases() -> Vec<Case> {
     let tests = [

@@ -117,6 +117,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             }
             println!("{total}");
+            println!("{}", Retry::new(503, true).message());
+            let range = Range::new(1, 3.0, "s");
+            println!("{}, secret {}", range.message(), range.has_secret());
+            let wrapped = Wrapped::new(NotFound::new("z"), Arc::new(vec![1]));
+            println!(
+                "{}, of {} {}",
+                wrapped.message(),
+                wrapped.0.inner.0.key,
+                temper_core::ListedTrait::len(&wrapped.0.all)
+            );
             let _ = noted("z");
             if let Err(e7) = noted("a") {
                 println!("missing {}", e7.0.key);
@@ -127,21 +137,41 @@ pub(crate) fn init() -> temper_core::Result<()> {
             READY
                 .set(temper_core::PromiseBuilder::new())
                 .unwrap_or_else(|_| panic!());
+            LATER
+                .set(temper_core::PromiseBuilder::new())
+                .unwrap_or_else(|_| panic!());
             crate::support::run_async(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let before: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let r: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let m: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let c: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let around: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let a: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let waited: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                let e2: Arc<RwLock<Option<Arc<dyn temper_core::Failure>>>> =
+                    Arc::new(RwLock::new(None));
+                let awaited2: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                let e3: Arc<RwLock<Option<NotFound>>> = Arc::new(RwLock::new(None));
+                let awaited3: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
                     Arc::new(RwLock::new(None));
                 temper_core::SafeGenerator::from_fn({
                     let before = before.clone();
                     let r = r.clone();
                     let m = m.clone();
                     let c = c.clone();
+                    let around = around.clone();
+                    let a = a.clone();
+                    let e2 = e2.clone();
+                    let waited = waited.clone();
+                    let e3 = e3.clone();
                     let case_index = case_index.clone();
                     let awaited = awaited.clone();
+                    let awaited2 = awaited2.clone();
+                    let awaited3 = awaited3.clone();
                     Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
                         let case_index_local = temper_core::read_locked(&case_index);
                         *case_index.write().unwrap() = -1;
@@ -172,7 +202,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     temper_core::read_locked(&m),
                                     temper_core::read_locked(&c)
                                 );
-                                return None;
+                                *case_index.write().unwrap() = 7;
                             }
                             3 => {
                                 *awaited.write().unwrap() = Some(ready().promise());
@@ -199,6 +229,109 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     };
                                 }
                             }
+                            5 => {
+                                *around.write().unwrap() = {
+                                    {
+                                        if temper_core::is::<NotFound>(
+                                            temper_core::read_locked(&e2).unwrap(),
+                                        ) {
+                                            println!(
+                                                "around missing {}",
+                                                temper_core::cast::<NotFound>(
+                                                    temper_core::read_locked(&e2).unwrap(),
+                                                )
+                                                .unwrap()
+                                                .0
+                                                .key
+                                            );
+                                        } else {
+                                            println!("around other");
+                                        }
+                                    }
+                                    -1
+                                };
+                                *case_index.write().unwrap() = 6;
+                            }
+                            6 => {
+                                if let Err(failure) = (|| {
+                                    *waited.write().unwrap() = lookup("q")?;
+                                    *case_index.write().unwrap() = 10;
+                                    Ok::<_, NotFound>(())
+                                })() {
+                                    *e3.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 9;
+                                }
+                            }
+                            7 => {
+                                *awaited2.write().unwrap() = Some(ready().promise());
+                                *case_index.write().unwrap() = 8;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited2).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            8 => {
+                                if let Err(failure) = (|| {
+                                    *a.write().unwrap() = temper_core::read_locked(&awaited2)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    *around.write().unwrap() = lookup(Arc::new(format!(
+                                        "r{}",
+                                        temper_core::read_locked(&a)
+                                    )))?;
+                                    *case_index.write().unwrap() = 6;
+                                    Ok::<_, Arc<dyn temper_core::Failure>>(())
+                                })() {
+                                    *e2.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 5;
+                                }
+                            }
+                            9 => {
+                                println!(
+                                    "waiting, missing {}",
+                                    temper_core::read_locked(&e3).as_ref().unwrap().0.key
+                                );
+                                *case_index.write().unwrap() = 12;
+                            }
+                            10 => {
+                                println!(
+                                    "async {} {}",
+                                    temper_core::read_locked(&around),
+                                    temper_core::read_locked(&waited)
+                                );
+                                return None;
+                            }
+                            11 => {
+                                *waited.write().unwrap() = -9;
+                                *case_index.write().unwrap() = 10;
+                            }
+                            12 => {
+                                *awaited3.write().unwrap() = Some(later().promise());
+                                *case_index.write().unwrap() = 13;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited3).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            13 => {
+                                if (|| {
+                                    *waited.write().unwrap() = temper_core::read_locked(&awaited3)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    *case_index.write().unwrap() = 10;
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 11;
+                                    };
+                                }
+                            }
                             _ => {
                                 return None;
                             }
@@ -207,6 +340,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 })
             }));
             ready().complete(5);
+            later().complete(7);
             Ok(())
         })
         .clone()
@@ -216,12 +350,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
 pub(crate) enum DeclaredErrorsError {
     NotFound(NotFound),
     ConfigError(ConfigError),
+    Retry(Retry),
+    Range(Range),
+    Wrapped(Wrapped),
 }
 
 temper_core::impl_failure_enum!(
     DeclaredErrorsError,
     NotFound(NotFound),
-    ConfigError(ConfigError)
+    ConfigError(ConfigError),
+    Retry(Retry),
+    Range(Range),
+    Wrapped(Wrapped)
 );
 
 struct NotFoundStruct {
@@ -430,6 +570,109 @@ pub(crate) fn pair(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
     .unwrap_or_else(|e| Arc::new(format!("outer {}", e.0.key)))
 }
 
+struct RetryStruct {
+    status: i32,
+    again: bool,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Retry(Arc<RetryStruct>);
+
+impl Retry {
+    pub fn new(status: i32, again: bool) -> Retry {
+        Retry(Arc::new(RetryStruct {
+            status,
+            again,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!(
+            "retry (status: {}, again: {})",
+            self.0.status, self.0.again
+        ))
+    }
+}
+
+temper_core::impl_failure!(Retry, message, cause);
+
+temper_core::impl_any_value_trait!(Retry, [DeclaredErrorsError]);
+
+struct RangeStruct {
+    low: i32,
+    high: f64,
+    secret: Arc<String>,
+    note: Option<Arc<String>>,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Range(Arc<RangeStruct>);
+
+impl Range {
+    pub fn new(low: i32, high: f64, secret: impl ToArcString) -> Range {
+        let secret = secret.to_arc_string();
+        Range(Arc::new(RangeStruct {
+            low,
+            high,
+            secret,
+            note: None,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn has_secret(&self) -> bool {
+        !self.0.secret.is_empty()
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!(
+            "range (low: {}, high: {}, note: {})",
+            self.0.low,
+            temper_core::float64::to_string(self.0.high),
+            if self.0.note.is_none() {
+                Arc::new("null".to_string())
+            } else {
+                self.0.note.clone().unwrap()
+            }
+        ))
+    }
+}
+
+temper_core::impl_failure!(Range, message, cause);
+
+temper_core::impl_any_value_trait!(Range, [DeclaredErrorsError]);
+
+struct WrappedStruct {
+    inner: NotFound,
+    all: temper_core::List<i32>,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Wrapped(Arc<WrappedStruct>);
+
+impl Wrapped {
+    pub fn new(inner: NotFound, all: impl temper_core::ToList<i32>) -> Wrapped {
+        let all = all.to_list();
+        Wrapped(Arc::new(WrappedStruct {
+            inner,
+            all,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new("wrapped (inner: NotFound, all: List)".to_string())
+    }
+}
+
+temper_core::impl_failure!(Wrapped, message, cause);
+
+temper_core::impl_any_value_trait!(Wrapped, [DeclaredErrorsError]);
+
 pub(crate) fn noted(key: impl ToArcString) -> Result<i32, NotFound> {
     let key = key.to_arc_string();
     println!("looking up {key}");
@@ -440,4 +683,10 @@ static READY: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
 
 pub(crate) fn ready() -> temper_core::PromiseBuilder<i32> {
     crate::support::initialized(|| READY.get()).clone()
+}
+
+static LATER: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn later() -> temper_core::PromiseBuilder<i32> {
+    crate::support::initialized(|| LATER.get()).clone()
 }

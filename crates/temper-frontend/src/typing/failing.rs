@@ -180,8 +180,23 @@ impl Settle {
     /// and its body, but its result type doesn't let it
     /// ([`Settle::allowed_error`]): any error where it can't fail,
     /// and otherwise one that isn't of its error type (notes/typing.md,
-    /// "Declared errors").
+    /// "Declared errors"). A test without a result type of its own may
+    /// throw any error: what its body throws is its error type.
     pub(super) fn check_errors(&mut self, f: NodeId) {
+        // A test may throw any error, its body's, which fails it.
+        if self.test_fns.contains(&f) {
+            let fails = self.fails_in(f);
+            if let Some(joined) = self.join_errors(&fails) {
+                // Where it's unknown, as for an undeclared type, any error.
+                let types = &self.typing.types;
+                let joined = match joined == ERROR || types.is_error(joined) {
+                    true => joined,
+                    false => ERROR,
+                };
+                self.typing.test_errors.insert(f, joined);
+            }
+            return;
+        }
         match self.allowed_error(f) {
             Allowed::Unchecked => {}
             Allowed::Nothing => match self.unfailing_place(f) {

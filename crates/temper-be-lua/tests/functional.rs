@@ -26,7 +26,7 @@
 //! nullables beyond those tests, the testkit's programs of declared
 //! errors, `declared-errors`, `host-declared-errors`, and `errors-interop` (with
 //! host code that catches its errors, `tests/host/errors.lua`), and
-//! the specifications `error-jumps` and `error-params` ([`SPECS`]),
+//! the specification `error-jumps` ([`SPECS`]),
 //! and on
 //! programs of Lua's own ([`HIDING`], [`HOISTING`], [`MEMBERS`],
 //! [`REPEATS`], [`locals`], and [`ERROR_IMPORTS`]).
@@ -485,9 +485,8 @@ fn cases() -> Vec<Case> {
 }
 
 /// The testkit's specifications (`kit::SPECS`) Lua runs, which other
-/// backends don't all yet: `error-jumps`, `error-params`, and
-/// `error-generators`.
-const SPECS: [&str; 3] = ["error-jumps", "error-params", "error-generators"];
+/// backends don't all yet: `error-jumps`.
+const SPECS: [&str; 1] = ["error-jumps"];
 
 /// A library whose root module handles errors of a type only its
 /// module `a` names, which the root then requires for `temper.catch` to

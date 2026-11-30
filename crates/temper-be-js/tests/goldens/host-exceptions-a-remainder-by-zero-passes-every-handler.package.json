@@ -1,0 +1,11 @@
+{
+    "name": "host-exceptions-a-remainder-by-zero-passes-every-handler",
+    "type": "module",
+    "exports": {
+        "./host_exceptions_a_remainder_by_zero_passes_every_handler": "./host_exceptions_a_remainder_by_zero_passes_every_handler.js",
+        ".": "./index.js"
+    },
+    "dependencies": {
+        "@temperlang/core": "0.0.0-alpha.0.0"
+    }
+}

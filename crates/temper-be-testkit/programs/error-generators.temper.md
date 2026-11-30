@@ -104,7 +104,8 @@ A body handles one error itself and passes another on with `try`:
 
 ## A generator that can't fail
 
-Where a `Generator<Int>` is wanted, a `SafeGenerator<Int>` fits:
+Where a `Generator<Int>` is wanted, a `SafeGenerator<Int>` fits, and so
+does a literal of one where a function that makes a `Generator<Int>` is:
 
     let count(n: Int): SafeGenerator<Int> {
       safely { (): GeneratorResult<Int> extends GeneratorFn =>
@@ -113,9 +114,11 @@ Where a `Generator<Int>` is wanted, a `SafeGenerator<Int>` fits:
     }
 
     console.log(take(count(2), 9));
+    console.log(take(generated { (): GeneratorResult<Int> extends GeneratorFn => yield 5; }, 9));
 
 ```log
 1 2 done
+5 done
 ```
 
 Its `nextSafe()` needs no handling; its `next()` does, as

@@ -261,7 +261,31 @@ namespace TemperLang.Core
             Func<T, T, int> compare
         )
         {
-            return list.OrderBy(it => it, compare.ToComparer()).ToList();
+            // .NET wraps what a comparison throws in an
+            // InvalidOperationException, so what `compare` threw, an error
+            // or a panic, is thrown as it was.
+            Exception thrown = null;
+            int Compare(T a, T b)
+            {
+                try
+                {
+                    return compare(a, b);
+                }
+                catch (Exception e)
+                {
+                    thrown = e;
+                    throw;
+                }
+            }
+            try
+            {
+                return list.OrderBy(it => it, ((Func<T, T, int>)Compare).ToComparer()).ToList();
+            }
+            catch (InvalidOperationException) when (thrown != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(thrown).Throw();
+                throw;
+            }
         }
 
         public static IReadOnlyList<T> Splice<T>(

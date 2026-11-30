@@ -44,7 +44,7 @@ module `test-fails`#0 {
 
   init {}
 
-  test "passes before" ~test#15(test#16: Test#14): Void throws Error#4 {
+  test "passes before" ~test#15(test#16: Test#14): Void {
     test#16.assert#17(tries#6((fn ~fn#18(): Void throws Oops#2 [test#16] {
       {
         let actual#19: Int32? = find#7("one");
@@ -58,14 +58,14 @@ module `test-fails`#0 {
     }): fn (): String);
   }
 
-  test "fails past an orelse" ~test#25(test#26: Test#14): Void throws Error#4 {
+  test "fails past an orelse" ~test#25(test#26: Test#14): Void {
     tries#6((fn ~fn#27(): Void throws Oops#2 [test#26] {
       test#26.fail#28("failed on purpose");
     }): fn (): Void throws Oops#2);
     test#26.fail#28("swallowed");
   }
 
-  test "narrows after fail" ~test#29(test#30: Test#14): Void throws Error#4 {
+  test "narrows after fail" ~test#29(test#30: Test#14): Void {
     let n#31: Int32? = find#7("one");
     if (isNull(n#31)) {
       test#30.fail#28("one not found");
@@ -79,7 +79,7 @@ module `test-fails`#0 {
     }
   }
 
-  test "fails before narrowing" ~test#35(test#36: Test#14): Void throws Error#4 {
+  test "fails before narrowing" ~test#35(test#36: Test#14): Void {
     let n#37: Int32? = find#7("two");
     if (isNull(n#37)) {
       test#36.fail#28("two not found");
@@ -89,7 +89,7 @@ module `test-fails`#0 {
     }): fn (): String);
   }
 
-  test "collects soft failures" ~test#39(test#40: Test#14): Void throws Error#4 {
+  test "collects soft failures" ~test#39(test#40: Test#14): Void {
     test#40.assert#17(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn#41(): String {
       return "first";
     }): fn (): String);
@@ -101,14 +101,14 @@ module `test-fails`#0 {
     }): fn (): String);
   }
 
-  test "fails hard after soft failures" ~test#44(test#45: Test#14): Void throws Error#4 {
+  test "fails hard after soft failures" ~test#44(test#45: Test#14): Void {
     test#45.assert#17(false, (fn ~fn#46(): String {
       return "soft before";
     }): fn (): String);
     test#45.fail#28("then hard");
   }
 
-  test "fails a hard assertion past an orelse" ~test#47(test#48: Test#14): Void throws Error#4 {
+  test "fails a hard assertion past an orelse" ~test#47(test#48: Test#14): Void {
     tries#6((fn ~fn#49(): Void throws Oops#2 [test#48] {
       test#48.assertHard#50(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn#51(): String {
         return "hard assertion";
@@ -117,7 +117,7 @@ module `test-fails`#0 {
     test#48.fail#28("swallowed");
   }
 
-  test "hardens soft failures past an orelse" ~test#52(test#53: Test#14): Void throws Error#4 {
+  test "hardens soft failures past an orelse" ~test#52(test#53: Test#14): Void {
     test#53.assert#17(false, (fn ~fn#54(): String {
       return "soft only";
     }): fn (): String);
@@ -127,7 +127,7 @@ module `test-fails`#0 {
     test#53.fail#28("swallowed");
   }
 
-  test "passes after" ~test#57(test#58: Test#14): Void throws Error#4 {
+  test "passes after" ~test#57(test#58: Test#14): Void {
     {
       let actual#59: Int32? = find#7("one");
       let expected#60: Int32 = 1;

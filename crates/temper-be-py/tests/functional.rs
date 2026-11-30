@@ -22,7 +22,8 @@
 //! the testkit's test server; and for generators, `async`,
 //! and `await`, as Python's generators, the testkit's `ASYNC`; and for
 //! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, and its specification `error-params`.
+//! `errors-interop`, `error-params`, and `error-generators`, and its
+//! specification `error-jumps`.
 //!
 //! - `goldens`: each test's generated Python, laid out as Kotlin's, with
 //!   its root module matching the golden in `tests/goldens/`, named for
@@ -63,8 +64,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far, and the
-/// testkit's specifications `error-params` and `error-generators`
-/// (`kit::SPECS`).
+/// testkit's specification `error-jumps` (`kit::SPECS`).
 const PROGRAMS: [&str; 34] = [
     "classes",
     "nullables",
@@ -90,7 +90,6 @@ const PROGRAMS: [&str; 34] = [
     "test-async",
     "jump-values",
     "panic-causes",
-    "host-error-causes",
     "host-error-tests",
     "sealed-whens",
     "declared-errors",
@@ -100,6 +99,7 @@ const PROGRAMS: [&str; 34] = [
     "host-exceptions",
     "error-params",
     "error-generators",
+    "error-jumps",
 ];
 
 fn cases() -> Vec<Case> {

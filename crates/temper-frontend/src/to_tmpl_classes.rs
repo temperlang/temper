@@ -781,6 +781,9 @@ impl Translator<'_> {
             if let Some(made) = self.wider_failing_ref(value, h, w, want) {
                 return made;
             }
+            if self.wider_generator(value, h, w, want) {
+                return value;
+            }
         }
         if let Some(plain) = have_sig.filter(|_| have_sig == want_sig) {
             let kind = self.b.program().nodes.kind(value);
@@ -873,6 +876,29 @@ impl Translator<'_> {
             self.b.set_span(node, span, true);
         }
         Some(literal)
+    }
+
+    /// Whether `value` is a generator's literal, a factory of `have`, that
+    /// now makes what `want`'s does, a supertype of what it made, as a
+    /// `SafeGenerator<Y>`'s where a `Generator<Y>` is wanted: its adapter
+    /// makes the generator, so it can make either.
+    fn wider_generator(&mut self, value: NodeId, have: TypeId, want: TypeId, ty: TypeId) -> bool {
+        let p = self.b.program();
+        let Node::FunctionLiteral { decl, .. } = p.nodes.get(value) else {
+            return false;
+        };
+        let (Some(h), Some(w)) = (p.types.signature(have), p.types.signature(want)) else {
+            return false;
+        };
+        let fits = p.decls.get(decl).facts.contains(Facts::GENERATOR)
+            && (h.params, h.optional) == (w.params, w.optional)
+            && is_subtype(p, h.pass, w.pass);
+        let fits = fits && self.generator_helpers(true).is_none();
+        if fits {
+            self.b.retype(value, ty);
+            self.b.set_decl_type(decl, want);
+        }
+        fits
     }
 
     /// Each argument fit to its parameter's type.

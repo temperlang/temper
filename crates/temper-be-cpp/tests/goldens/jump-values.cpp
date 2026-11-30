@@ -461,6 +461,31 @@ static core::Str viaIf(int32_t n) {
   return "s=" + s;
 }
 
+static core::Str escaped(core::Str const & text) {
+  std::shared_ptr<std::ostringstream> out = core::StringBuilder::make();
+  {
+    int32_t i = core::String::begin();
+    while (core::String::hasIndex(text, i)) {
+      core::Str esc;
+      int32_t subject = core::String::get(text, i);
+      if (subject == 60) {
+        esc = TEMPER_STR("&lt;");
+      } else if (subject == 62) {
+        esc = TEMPER_STR("&gt;");
+      } else {
+        core::StringBuilder::appendBetween(out, text, i, core::String::next(text, i));
+        {
+          i = core::String::next(text, i);
+          continue;
+        }
+      }
+      core::StringBuilder::append(out, esc);
+      i = core::String::next(text, i);
+    }
+  }
+  return core::StringBuilder::toString(out);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -490,6 +515,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, viaIf(1) + " " + viaIf(-1) + " " + viaIf(-9));
     int32_t value5 = partly();
     core::Console::log(temper_globals::console.value, std::to_string(early()) + " " + std::to_string(value5) + " " + std::to_string(temper_globals::steps.value));
+    core::Console::log(temper_globals::console.value, jump_values::escaped(TEMPER_STR("a<b>c")));
   });
 }
 

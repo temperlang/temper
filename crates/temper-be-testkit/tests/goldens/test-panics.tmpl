@@ -38,7 +38,7 @@ module `test-panics`#0 {
 
   init {}
 
-  test "passes before" ~test#18(test#19: Test#17): Void throws Error#4 {
+  test "passes before" ~test#18(test#19: Test#17): Void {
     {
       let actual#20: Int32 = %Int32.add(1, 1);
       let expected#21: Int32 = 2;
@@ -48,7 +48,7 @@ module `test-panics`#0 {
     }
   }
 
-  test "panics reading past the end" ~test#26(test#27: Test#17): Void throws Error#4 {
+  test "panics reading past the end" ~test#26(test#27: Test#17): Void {
     let n#28: Int32 = (orelse(at#6((list(1, 2)): List#7<Int32>, 5)^, %Int32.neg(1))): Int32;
     {
       let actual#29: Int32 = n#28;
@@ -59,17 +59,17 @@ module `test-panics`#0 {
     }
   }
 
-  test "dies outright" ~test#32(test#33: Test#17): Void throws Error#4 {
+  test "dies outright" ~test#32(test#33: Test#17): Void {
     (panic()): Void;
   }
 
-  test "fails an assertion" ~test#34(test#35: Test#17): Void throws Error#4 {
+  test "fails an assertion" ~test#34(test#35: Test#17): Void {
     test#35.assert#22(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn#36(): String {
       return "wrong on purpose";
     }): fn (): String);
   }
 
-  test "passes after" ~test#37(test#38: Test#17): Void throws Error#4 {
+  test "passes after" ~test#37(test#38: Test#17): Void throws Oops#2 {
     {
       let actual#39: Int32 = at#6((list(1, 2)): List#7<Int32>, 1)^;
       let expected#40: Int32 = 2;
@@ -79,7 +79,7 @@ module `test-panics`#0 {
     }
   }
 
-  test "dies after failing" ~test#42(test#43: Test#17): Void throws Error#4 {
+  test "dies after failing" ~test#42(test#43: Test#17): Void {
     test#43.assert#22(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn#44(): String {
       return "failed before";
     }): fn (): String);

@@ -3,148 +3,172 @@ tmpl 1 model 1 library `error-params` 0.0.0
 uses `temper-core`#8 0.0.0-alpha.0.0 {
   interface Error#9 {}
   class List#20<T#21> extends Listed#22<T#21> {
-    connected get length#63(): Int32;
-    connected method get#64(index: Int32): T#21;
+    connected get length#82(): Int32;
+    connected method get#83(index: Int32): T#21;
+    connected method toListBuilder#214(): ListBuilder#56<T#21>;
   }
   interface Listed#22<T#23> {
-    connected method join#78<E#79 extends Error#9>(separator: String, stringify: fn (T#23): String throws E#79): String throws E#79;
-    connected method filter#120<E#121 extends Error#9>(predicate: fn (T#23): Boolean throws E#121): List#20<T#23> throws E#121;
-    connected method reduceFrom#125<O#126, E#127 extends Error#9>(initial: O#126, accumulate: fn (O#126, T#23): O#126 throws E#127): O#126 throws E#127;
-    connected method sorted#136<E#137 extends Error#9>(compare: fn (T#23, T#23): Int32 throws E#137): List#20<T#23> throws E#137;
-    connected method map#146<O#147, E#148 extends Error#9>(transform: fn (T#23): O#147 throws E#148): List#20<O#147> throws E#148;
+    connected method join#97<E#98 extends Error#9>(separator: String, stringify: fn (T#23): String throws E#98): String throws E#98;
+    connected method filter#139<E#140 extends Error#9>(predicate: fn (T#23): Boolean throws E#140): List#20<T#23> throws E#140;
+    connected method reduceFrom#144<O#145, E#146 extends Error#9>(initial: O#145, accumulate: fn (O#145, T#23): O#145 throws E#146): O#145 throws E#146;
+    connected method sorted#155<E#156 extends Error#9>(compare: fn (T#23, T#23): Int32 throws E#156): List#20<T#23> throws E#156;
+    connected method reduce#162<E#163 extends Error#9>(accumulate: fn (T#23, T#23): T#23 throws E#163): T#23 throws E#163;
+    connected method map#224<O#225, E#226 extends Error#9>(transform: fn (T#23): O#225 throws E#226): List#20<O#225> throws E#226;
   }
-  class ListBuilder#59<T#60> extends Listed#22<T#60> {
-    connected constructor constructor#62(): ListBuilder#59<T#60>;
-    connected method add#69(newValue: T#60, at?: Int32): Void;
-    connected method toList#70(): List#20<T#60>;
+  class Map#44<K#45 extends MapKey#47<K#45>, V#46> extends Mapped#49<K#45, V#46> {
+    connected constructor constructor#192(entries: List#20<Pair#193<K#45, V#46>>): Map#44<K#45, V#46>;
   }
-  interface Console#75 {
-    connected method log#76(message: String): Void;
+  interface MapKey#47<EQ#48> {}
+  interface Mapped#49<K#50 extends MapKey#47<K#50>, V#51> {
+    connected method forEach#197<E#198 extends Error#9>(func: fn (K#50, V#51): Void throws E#198): Void throws E#198;
+    connected method toListWith#205<T#206, E#207 extends Error#9>(func: fn (K#50, V#51): T#206 throws E#207): List#20<T#206> throws E#207;
   }
-  class Int32#82 {
-    connected method toString#83(radix?: Int32): String;
+  class ListBuilder#56<T#57> extends Listed#22<T#57> {
+    connected constructor constructor#81(): ListBuilder#56<T#57>;
+    connected method add#88(newValue: T#57, at?: Int32): Void;
+    connected method toList#89(): List#20<T#57>;
+    connected method addAll#171(newValues: Listed#22<T#57>, at?: Int32): Void;
+    connected method sort#172<E#173 extends Error#9>(compare: fn (T#57, T#57): Int32 throws E#173): Void throws E#173;
+    connected get length#218(): Int32;
   }
-  connected fn getConsole#188(name?: String): Console#75;
+  interface Console#94 {
+    connected method log#95(message: String): Void;
+  }
+  class Int32#101 {
+    connected method toString#102(radix?: Int32): String;
+  }
+  class String#181 {
+    connected method hasIndex#182(index: StringIndex#183): Boolean;
+    connected method get#185(index: StringIndex#183): Int32;
+    connected static let begin#186: StringIndex#183;
+    connected method next#187(index: StringIndex#183): StringIndex#183;
+  }
+  class StringIndex#183 extends StringIndexOption#184 {}
+  interface StringIndexOption#184 {}
+  class Pair#193<K#194, V#195> {
+    connected constructor constructor#196(key: K#194, value: V#195): Pair#193<K#194, V#195>;
+  }
+  connected fn getConsole#266(name?: String): Console#94;
 }
 
-uses std#49 0.0.0-alpha.0.0 {
-  module regex#50 {
-    class Match#51 {
-      let full#180: Group#178;
+uses std#70 0.0.0-alpha.0.0 {
+  module regex#71 {
+    class Match#72 {
+      let full#258: Group#256;
     }
-    class Regex#156 {
-      method replace#157<E#158 extends Error#9>(text: String, format: fn (Match#51): String throws E#158): String throws E#158;
+    class Regex#234 {
+      method replace#235<E#236 extends Error#9>(text: String, format: fn (Match#72): String throws E#236): String throws E#236;
     }
-    interface RegexNode#159 {
-      method compiled#160(): Regex#156;
+    interface RegexNode#237 {
+      method compiled#238(): Regex#234;
     }
-    class Repeat#161 extends RegexNode#159 {
-      let item#162: RegexNode#159;
-      let min#163: Int32;
-      let max#164: Int32?;
-      let reluctant#165: Boolean;
-      constructor constructor#166(item: RegexNode#159, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat#161;
+    class Repeat#239 extends RegexNode#237 {
+      let item#240: RegexNode#237;
+      let min#241: Int32;
+      let max#242: Int32?;
+      let reluctant#243: Boolean;
+      constructor constructor#244(item: RegexNode#237, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat#239;
     }
-    class CodeSet#167 extends RegexNode#159 {
-      let items#169: List#20<CodePart#168>;
-      let negated#170: Boolean;
-      constructor constructor#171(items: List#20<CodePart#168>, negated?: Boolean?): CodeSet#167;
+    class CodeSet#245 extends RegexNode#237 {
+      let items#247: List#20<CodePart#246>;
+      let negated#248: Boolean;
+      constructor constructor#249(items: List#20<CodePart#246>, negated?: Boolean?): CodeSet#245;
     }
-    interface CodePart#168 extends RegexNode#159 {}
-    class CodeRange#172 extends CodePart#168 {
-      let min#173: Int32;
-      let max#174: Int32;
-      constructor constructor#175(min: Int32, max: Int32): CodeRange#172;
+    interface CodePart#246 extends RegexNode#237 {}
+    class CodeRange#250 extends CodePart#246 {
+      let min#251: Int32;
+      let max#252: Int32;
+      constructor constructor#253(min: Int32, max: Int32): CodeRange#250;
     }
-    class Group#178 {
-      let value#179: String;
+    class Group#256 {
+      let value#257: String;
     }
-    class CodePoints#183 extends CodePart#168 {
-      let value#184: String;
-      constructor constructor#185(value: String): CodePoints#183;
+    class CodePoints#261 extends CodePart#246 {
+      let value#262: String;
+      constructor constructor#263(value: String): CodePoints#261;
     }
   }
 }
 
 module `error-params`#0 {
-  let ~console#77: Console#75;
+  let ~console#96: Console#94;
 
   interface ErrorParamsError#1 extends Error#9 {}
 
   class Missing#2 extends ErrorParamsError#1 {
     let key#10: String;
-    constructor constructor#11(key#53: String): Missing#2 {
-      this.key#10 = key#53;
+    constructor constructor#11(key#74: String): Missing#2 {
+      this.key#10 = key#74;
     }
-    get message#54(): String {
+    get message#75(): String {
       return %String.cat(%String.cat("missing (key: ", this.key#10), ")");
     }
   }
 
-  fn find#15(key#55: String): Int32 throws Missing#2 {
-    if (%String.eq(key#55, "one")) {
+  fn find#15(key#76: String): Int32 throws Missing#2 {
+    if (%String.eq(key#76, "one")) {
       return 1;
     }
-    if (%String.eq(key#55, "two")) {
+    if (%String.eq(key#76, "two")) {
       return 2;
     }
-    (throw(new constructor#11(key#55))^): Void;
+    (throw(new constructor#11(key#76))^): Void;
   }
 
   fun interface Mapper#3<T#5, R#6, E#7 extends Error#9> {
-    abstract method apply#12(x#56: T#5): R#6 throws E#7;
+    abstract method apply#12(x#77: T#5): R#6 throws E#7;
   }
 
-  fn mapAll#16<T#17, R#18, E#19 extends Error#9>(xs#57: List#20<T#17>, f#58: Mapper#3<T#17, R#18, E#19>): List#20<R#18> throws E#19 {
-    let out#61: ListBuilder#59<R#18> = new constructor#62<R#18>();
+  fn mapAll#16<T#17, R#18, E#19 extends Error#9>(xs#78: List#20<T#17>, f#79: Mapper#3<T#17, R#18, E#19>): List#20<R#18> throws E#19 {
+    let out#80: ListBuilder#56<R#18> = new constructor#81<R#18>();
     {
-      let ~length#65: Int32 = xs#57.length#63();
-      var ~i#66: Int32 = 0;
-      ~loop#67: while (%Int32.lt(~i#66, ~length#65)) {
-        let x#68: T#17 = xs#57.get#64(~i#66);
-        ~i#66 = %Int32.add(~i#66, 1);
-        out#61.add#69(f#58(x#68)^, omitted);
+      let ~length#84: Int32 = xs#78.length#82();
+      var ~i#85: Int32 = 0;
+      ~loop#86: while (%Int32.lt(~i#85, ~length#84)) {
+        let x#87: T#17 = xs#78.get#83(~i#85);
+        ~i#85 = %Int32.add(~i#85, 1);
+        out#80.add#88(f#79(x#87)^, omitted);
       }
     }
-    return out#61.toList#70();
+    return out#80.toList#89();
   }
 
   let doubled#24: List#20<Int32>;
 
   let safe#25: Mapper#3<Int32, Int32, Never<Error#9>>;
 
-  fn found#26(keys#84: List#20<String>): List#20<Int32> throws Missing#2 {
-    return mapAll#16<String, Int32, Missing#2>(keys#84, (fn ~fn#85(k#86: String): Int32 throws Missing#2 {
-      return find#15(k#86)^;
+  fn found#26(keys#103: List#20<String>): List#20<Int32> throws Missing#2 {
+    return mapAll#16<String, Int32, Missing#2>(keys#103, (fn ~fn#104(k#105: String): Int32 throws Missing#2 {
+      return find#15(k#105)^;
     }): Mapper#3<String, Int32, Missing#2>)^;
   }
 
-  fn shown#27(keys#87: List#20<String>): String {
-    var ns#88: List#20<Int32>;
-    var ~caught#89: Missing#2? = (null): Missing#2?;
-    var ~held#91: List#20<Int32>? = (null): List#20<Int32>?;
-    (catch((value { ~held#91 = (asNullable(found#26(keys#87)^)): List#20<Int32>?; void }): Void, ~failure#90: Missing#2, (value { ~caught#89 = (asNullable(~failure#90)): Missing#2?; void }): Void)): Void;
-    if (isNull(~held#91)) {
-      let e#92: Missing#2 = (nonNull(~caught#89)): Missing#2;
-      return %String.cat("missing ", e#92.key#10);
+  fn shown#27(keys#106: List#20<String>): String {
+    var ns#107: List#20<Int32>;
+    var ~caught#108: Missing#2? = (null): Missing#2?;
+    var ~held#110: List#20<Int32>? = (null): List#20<Int32>?;
+    (catch((value { ~held#110 = (asNullable(found#26(keys#106)^)): List#20<Int32>?; void }): Void, ~failure#109: Missing#2, (value { ~caught#108 = (asNullable(~failure#109)): Missing#2?; void }): Void)): Void;
+    if (isNull(~held#110)) {
+      let e#111: Missing#2 = (nonNull(~caught#108)): Missing#2;
+      return %String.cat("missing ", e#111.key#10);
     } else {
-      ns#88 = (nonNull(~held#91)): List#20<Int32>;
+      ns#107 = (nonNull(~held#110)): List#20<Int32>;
     }
-    return ns#88.join#78<Never<Error#9>>(",", (fn ~fn#93(n#94: Int32): String {
-      return n#94.toString#83(omitted);
+    return ns#107.join#97<Never<Error#9>>(",", (fn ~fn#112(n#113: Int32): String {
+      return n#113.toString#102(omitted);
     }): fn (Int32): String);
   }
 
   let named#28: List#20<Int32>;
 
-  fn applied#29(f#95: Mapper#3<Int32, Int32, Missing#2>, n#96: Int32): Int32 throws Missing#2 {
-    return f#95(n#96)^;
+  fn applied#29(f#114: Mapper#3<Int32, Int32, Missing#2>, n#115: Int32): Int32 throws Missing#2 {
+    return f#114(n#115)^;
   }
 
   let six#30: Int32;
 
-  fn both#31<E#32 extends Error#9>(a#99: Mapper#3<String, Int32, E#32>, b#100: Mapper#3<String, Int32, E#32>, key#101: String): Int32 throws E#32 {
-    return %Int32.add(a#99(key#101)^, b#100(key#101)^);
+  fn both#31<E#32 extends Error#9>(a#118: Mapper#3<String, Int32, E#32>, b#119: Mapper#3<String, Int32, E#32>, key#120: String): Int32 throws E#32 {
+    return %Int32.add(a#118(key#120)^, b#119(key#120)^);
   }
 
   let twelve#33: Int32;
@@ -153,127 +177,216 @@ module `error-params`#0 {
 
   class Unknown#4 extends ErrorParamsError#1 {
     let word#13: String;
-    constructor constructor#14(word#105: String): Unknown#4 {
-      this.word#13 = word#105;
+    constructor constructor#14(word#124: String): Unknown#4 {
+      this.word#13 = word#124;
     }
-    get message#106(): String {
+    get message#125(): String {
       return %String.cat(%String.cat("unknown (word: ", this.word#13), ")");
     }
   }
 
-  fn word#35(key#107: String): Int32 throws Unknown#4 {
-    if (%String.eq(key#107, "ten")) {
+  fn word#35(key#126: String): Int32 throws Unknown#4 {
+    if (%String.eq(key#126, "ten")) {
       return 10;
     }
-    (throw(new constructor#14(key#107))^): Void;
+    (throw(new constructor#14(key#126))^): Void;
   }
 
-  fn either#36(key#108: String): String {
-    var n#109: Int32;
-    var ~caught#114: ErrorParamsError#1? = (null): ErrorParamsError#1?;
-    var ~held#116: Int32? = (null): Int32?;
-    (catch((value { ~held#116 = (asNullable(both#31<ErrorParamsError#1>((fn ~fn#110(~x#111: String): Int32 throws ErrorParamsError#1 { return find#15(~x#111)^; }): Mapper#3<String, Int32, ErrorParamsError#1>, (fn ~fn#112(~x#113: String): Int32 throws ErrorParamsError#1 { return word#35(~x#113)^; }): Mapper#3<String, Int32, ErrorParamsError#1>, key#108)^)): Int32?; void }): Void, ~failure#115: ErrorParamsError#1, (value { ~caught#114 = (asNullable(~failure#115)): ErrorParamsError#1?; void }): Void)): Void;
-    if (isNull(~held#116)) {
-      let e#117: ErrorParamsError#1 = (nonNull(~caught#114)): ErrorParamsError#1;
-      return (if (is(e#117, Missing#2)) %String.cat("no ", ((downcast(e#117)): Missing#2).key#10) else (if (is(e#117, Unknown#4)) %String.cat("unknown ", ((downcast(e#117)): Unknown#4).word#13) else (panic()): String): String): String;
+  fn either#36(key#127: String): String {
+    var n#128: Int32;
+    var ~caught#133: ErrorParamsError#1? = (null): ErrorParamsError#1?;
+    var ~held#135: Int32? = (null): Int32?;
+    (catch((value { ~held#135 = (asNullable(both#31<ErrorParamsError#1>((fn ~fn#129(~x#130: String): Int32 throws ErrorParamsError#1 { return find#15(~x#130)^; }): Mapper#3<String, Int32, ErrorParamsError#1>, (fn ~fn#131(~x#132: String): Int32 throws ErrorParamsError#1 { return word#35(~x#132)^; }): Mapper#3<String, Int32, ErrorParamsError#1>, key#127)^)): Int32?; void }): Void, ~failure#134: ErrorParamsError#1, (value { ~caught#133 = (asNullable(~failure#134)): ErrorParamsError#1?; void }): Void)): Void;
+    if (isNull(~held#135)) {
+      let e#136: ErrorParamsError#1 = (nonNull(~caught#133)): ErrorParamsError#1;
+      return (if (is(e#136, Missing#2)) %String.cat("no ", ((downcast(e#136)): Missing#2).key#10) else (if (is(e#136, Unknown#4)) %String.cat("unknown ", ((downcast(e#136)): Unknown#4).word#13) else (panic()): String): String): String;
     } else {
-      n#109 = (nonNull(~held#116)): Int32;
+      n#128 = (nonNull(~held#135)): Int32;
     }
-    return n#109.toString#83(omitted);
+    return n#128.toString#102(omitted);
   }
 
-  fn parts#37(keys#118: List#20<String>): String throws Missing#2 {
-    let found#119: List#20<String> = keys#118.filter#120<Missing#2>((fn ~fn#122(k#123: String): Boolean throws Missing#2 {
-      return %Int32.gt(find#15(k#123)^, 1);
+  fn parts#37(keys#137: List#20<String>): String throws Missing#2 {
+    let found#138: List#20<String> = keys#137.filter#139<Missing#2>((fn ~fn#141(k#142: String): Boolean throws Missing#2 {
+      return %Int32.gt(find#15(k#142)^, 1);
     }): fn (String): Boolean throws Missing#2)^;
-    let total#124: Int32 = keys#118.reduceFrom#125<Int32, Missing#2>(0, (fn ~fn#128(n#129: Int32, k#130: String): Int32 throws Missing#2 {
-      return %Int32.add(n#129, find#15(k#130)^);
+    let total#143: Int32 = keys#137.reduceFrom#144<Int32, Missing#2>(0, (fn ~fn#147(n#148: Int32, k#149: String): Int32 throws Missing#2 {
+      return %Int32.add(n#148, find#15(k#149)^);
     }): fn (Int32, String): Int32 throws Missing#2)^;
-    return %String.cat(%String.cat(%String.cat(%String.cat(found#119.join#78<Never<Error#9>>(",", (fn ~fn#131(k#132: String): String {
-      return k#132;
-    }): fn (String): String), " "), total#124.toString#83(omitted)), " "), keys#118.join#78<Missing#2>("+", (fn ~fn#133(k#134: String): String throws Missing#2 {
-      return find#15(k#134)^.toString#83(omitted);
+    return %String.cat(%String.cat(%String.cat(%String.cat(found#138.join#97<Never<Error#9>>(",", (fn ~fn#150(k#151: String): String {
+      return k#151;
+    }): fn (String): String), " "), total#143.toString#102(omitted)), " "), keys#137.join#97<Missing#2>("+", (fn ~fn#152(k#153: String): String throws Missing#2 {
+      return find#15(k#153)^.toString#102(omitted);
     }): fn (String): String throws Missing#2)^);
   }
 
-  fn mapTwice#38<T#39, E#40 extends Error#9>(xs#143: List#20<T#39>, f#144: Mapper#3<T#39, T#39, E#40>): List#20<T#39> throws E#40 {
-    let once#145: List#20<T#39> = mapAll#16<T#39, T#39, E#40>(xs#143, f#144)^;
-    return once#145.map#146<T#39, E#40>((fromFun(f#144)): fn (T#39): T#39 throws E#40)^;
+  let ks#38: List#20<String>;
+
+  fn reduced#39(): String throws Missing#2 {
+    return ks#38.reduce#162<Missing#2>((fn ~fn#164(a#165: String, b#166: String): String throws Missing#2 {
+      if (%Int32.gt(find#15(b#166)^, 0)) {
+        return %String.cat(a#165, b#166);
+      } else {
+        return a#165;
+      }
+    }): fn (String, String): String throws Missing#2)^;
   }
 
-  fn upToTwo#41(n#149: Int32): Int32 throws Missing#2 {
-    if (%Int32.gt(n#149, 2)) {
-      (throw(new constructor#11(n#149.toString#83(omitted)))^): Void;
+  fn sortedByKey#40(): List#20<String> throws Missing#2 {
+    return ks#38.sorted#155<Missing#2>((fn ~fn#167(a#168: String, b#169: String): Int32 throws Missing#2 {
+      return %Int32.sub(find#15(a#168)^, find#15(b#169)^);
+    }): fn (String, String): Int32 throws Missing#2)^;
+  }
+
+  fn sortedHere#41(): Void throws Missing#2 {
+    let b#170: ListBuilder#56<String> = new constructor#81<String>();
+    b#170.addAll#171((upcast(ks#38)): Listed#22<String>, omitted);
+    b#170.sort#172<Missing#2>((fn ~fn#174(x#175: String, y#176: String): Int32 throws Missing#2 {
+      return %Int32.sub(find#15(y#176)^, find#15(x#175)^);
+    }): fn (String, String): Int32 throws Missing#2)^;
+  }
+
+  fn each#42(): Void throws Missing#2 {
+    {
+      let ~length#177: Int32 = ks#38.length#82();
+      var ~i#178: Int32 = 0;
+      ~loop#179: while (%Int32.lt(~i#178, ~length#177)) {
+        let k#180: String = ks#38.get#83(~i#178);
+        ~i#178 = %Int32.add(~i#178, 1);
+        ~console#96.log#95(%String.cat("each ", find#15(k#180)^.toString#102(omitted)));
+      }
     }
-    return %Int32.add(n#149, 1);
   }
 
-  let bumped#42: List#20<Int32>;
-
-  let twice#43: List#20<Int32>;
-
-  let failed#44: List#20<Int32>;
-
-  fn keyed#45(text#155: String): String throws Missing#2 {
-    return ((upcast(new constructor#166((upcast(new constructor#171((list((upcast(new constructor#175(97, 122))): CodePart#168)): List#20<CodePart#168>, (asNullable(false)): Boolean?))): RegexNode#159, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#159).compiled#160().replace#157<Missing#2>(text#155, (fn ~fn#176(m#177: Match#51): String throws Missing#2 {
-      ~console#77.log#76(%String.cat("seen ", m#177.full#180.value#179));
-      return find#15(m#177.full#180.value#179)^.toString#83(omitted);
-    }): fn (Match#51): String throws Missing#2)^;
+  fn codes#43(): Void throws Missing#2 {
+    {
+      let ~string#188: String = "ox";
+      var ~i#189: StringIndex#183 = begin#186;
+      ~loop#190: while (~string#188.hasIndex#182(~i#189)) {
+        let c#191: Int32 = ~string#188.get#185(~i#189);
+        ~i#189 = ~string#188.next#187(~i#189);
+        ~console#96.log#95(%String.cat("code ", find#15((if (%Int32.eq(c#191, 111)) "one" else "six"): String)^.toString#102(omitted)));
+      }
+    }
   }
 
-  let allKeyed#46: String;
+  let m#52: Map#44<String, Int32>;
 
-  let noneKeyed#47: String;
-
-  fn bracketed#48(m#182: Match#51): String {
-    return %String.cat(%String.cat("<", m#182.full#180.value#179), ">");
+  fn entries#53(): Void throws Missing#2 {
+    m#52.forEach#197<Never<Error#9>>((fn ~fn#199(k#200: String, v#201: Int32): Void {
+      ~console#96.log#95(%String.cat(%String.cat(%String.cat("entry ", k#200), " "), v#201.toString#102(omitted)));
+    }): fn (String, Int32): Void);
+    m#52.forEach#197<Missing#2>((fn ~fn#202(k#203: String, v#204: Int32): Void throws Missing#2 {
+      ~console#96.log#95(%String.cat(%String.cat(%String.cat("entry ", find#15(k#203)^.toString#102(omitted)), " "), v#204.toString#102(omitted)));
+    }): fn (String, Int32): Void throws Missing#2)^;
   }
 
-  let plain#52: String;
+  fn listed#54(): List#20<Int32> throws Missing#2 {
+    return m#52.toListWith#205<Int32, Missing#2>((fn ~fn#208(k#209: String, v#210: Int32): Int32 throws Missing#2 {
+      return %Int32.add(find#15(k#209)^, v#210);
+    }): fn (String, Int32): Int32 throws Missing#2)^;
+  }
+
+  fn built#55(): ListBuilder#56<Int32> throws Missing#2 {
+    return m#52.toListWith#205<Int32, Missing#2>((fn ~fn#211(k#212: String, v#213: Int32): Int32 throws Missing#2 {
+      return %Int32.add(find#15(k#212)^, v#213);
+    }): fn (String, Int32): Int32 throws Missing#2)^.toListBuilder#214();
+  }
+
+  let safeBuilt#58: ListBuilder#56<Int32>;
+
+  fn mapTwice#59<T#60, E#61 extends Error#9>(xs#221: List#20<T#60>, f#222: Mapper#3<T#60, T#60, E#61>): List#20<T#60> throws E#61 {
+    let once#223: List#20<T#60> = mapAll#16<T#60, T#60, E#61>(xs#221, f#222)^;
+    return once#223.map#224<T#60, E#61>((fromFun(f#222)): fn (T#60): T#60 throws E#61)^;
+  }
+
+  fn upToTwo#62(n#227: Int32): Int32 throws Missing#2 {
+    if (%Int32.gt(n#227, 2)) {
+      (throw(new constructor#11(n#227.toString#102(omitted)))^): Void;
+    }
+    return %Int32.add(n#227, 1);
+  }
+
+  let bumped#63: List#20<Int32>;
+
+  let twice#64: List#20<Int32>;
+
+  let failed#65: List#20<Int32>;
+
+  fn keyed#66(text#233: String): String throws Missing#2 {
+    return ((upcast(new constructor#244((upcast(new constructor#249((list((upcast(new constructor#253(97, 122))): CodePart#246)): List#20<CodePart#246>, (asNullable(false)): Boolean?))): RegexNode#237, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#237).compiled#238().replace#235<Missing#2>(text#233, (fn ~fn#254(m#255: Match#72): String throws Missing#2 {
+      ~console#96.log#95(%String.cat("seen ", m#255.full#258.value#257));
+      return find#15(m#255.full#258.value#257)^.toString#102(omitted);
+    }): fn (Match#72): String throws Missing#2)^;
+  }
+
+  let allKeyed#67: String;
+
+  let noneKeyed#68: String;
+
+  fn bracketed#69(m#260: Match#72): String {
+    return %String.cat(%String.cat("<", m#260.full#258.value#257), ">");
+  }
+
+  let plain#73: String;
 
   init {
-    init ~console#77 = getConsole#188(omitted);
-    init doubled#24 = mapAll#16<Int32, Int32, Never<Error#9>>((list(1, 2, 3)): List#20<Int32>, (fn ~fn#71(n#72: Int32): Int32 {
-      return %Int32.mul(n#72, 2);
+    init ~console#96 = getConsole#266(omitted);
+    init doubled#24 = mapAll#16<Int32, Int32, Never<Error#9>>((list(1, 2, 3)): List#20<Int32>, (fn ~fn#90(n#91: Int32): Int32 {
+      return %Int32.mul(n#91, 2);
     }): Mapper#3<Int32, Int32, Never<Error#9>>);
-    init safe#25 = (fn ~fn#73(n#74: Int32): Int32 {
-      return %Int32.add(n#74, 1);
+    init safe#25 = (fn ~fn#92(n#93: Int32): Int32 {
+      return %Int32.add(n#93, 1);
     }): Mapper#3<Int32, Int32, Never<Error#9>>;
-    ~console#77.log#76(%String.cat(%String.cat(doubled#24.join#78<Never<Error#9>>(",", (fn ~fn#80(n#81: Int32): String {
-      return n#81.toString#83(omitted);
-    }): fn (Int32): String), " "), safe#25(1).toString#83(omitted)));
+    ~console#96.log#95(%String.cat(%String.cat(doubled#24.join#97<Never<Error#9>>(",", (fn ~fn#99(n#100: Int32): String {
+      return n#100.toString#102(omitted);
+    }): fn (Int32): String), " "), safe#25(1).toString#102(omitted)));
     init named#28 = (orelse(mapAll#16<String, Int32, Missing#2>((list("two", "one")): List#20<String>, (ref(find#15)): Mapper#3<String, Int32, Missing#2>)^, (list()): List#20<Int32>)): List#20<Int32>;
-    ~console#77.log#76(%String.cat(%String.cat(%String.cat(%String.cat(shown#27((list("one", "two")): List#20<String>), " "), shown#27((list("one", "six", "ten")): List#20<String>)), " "), named#28.length#63().toString#83(omitted)));
-    init six#30 = (orelse(applied#29((fn ~fn#97(n#98: Int32): Int32 throws Missing#2 {
-      return %Int32.mul(n#98, 3);
+    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(shown#27((list("one", "two")): List#20<String>), " "), shown#27((list("one", "six", "ten")): List#20<String>)), " "), named#28.length#82().toString#102(omitted)));
+    init six#30 = (orelse(applied#29((fn ~fn#116(n#117: Int32): Int32 throws Missing#2 {
+      return %Int32.mul(n#117, 3);
     }): Mapper#3<Int32, Int32, Missing#2>, 2)^, %Int32.neg(1))): Int32;
-    ~console#77.log#76(six#30.toString#83(omitted));
-    init twelve#33 = (orelse(both#31<Missing#2>((ref(find#15)): Mapper#3<String, Int32, Missing#2>, (fn ~fn#102(k#103: String): Int32 throws Missing#2 {
+    ~console#96.log#95(six#30.toString#102(omitted));
+    init twelve#33 = (orelse(both#31<Missing#2>((ref(find#15)): Mapper#3<String, Int32, Missing#2>, (fn ~fn#121(k#122: String): Int32 throws Missing#2 {
       return 10;
     }): Mapper#3<String, Int32, Missing#2>, "two")^, %Int32.neg(1))): Int32;
-    init lost#34 = (catch(both#31<Missing#2>((ref(find#15)): Mapper#3<String, Int32, Missing#2>, (ref(find#15)): Mapper#3<String, Int32, Missing#2>, "six")^, e#104: Missing#2, (value { ~console#77.log#76(%String.cat("lost ", e#104.key#10)); %Int32.neg(1) }): Int32)): Int32;
-    ~console#77.log#76(%String.cat(%String.cat(twelve#33.toString#83(omitted), " "), lost#34.toString#83(omitted)));
-    ~console#77.log#76(%String.cat(%String.cat(either#36("one"), " "), either#36("ten")));
-    ~console#77.log#76((orelse(parts#37((list("one", "two")): List#20<String>)^, "?")): String);
-    ~console#77.log#76((catch(parts#37((list("one", "six")): List#20<String>)^, e#135: Missing#2, %String.cat("missing ", e#135.key#10))): String);
-    ~console#77.log#76(((list(3, 1, 2)): List#20<Int32>).sorted#136<Never<Error#9>>((fn ~fn#138(a#139: Int32, b#140: Int32): Int32 {
-      return %Int32.sub(a#139, b#140);
-    }): fn (Int32, Int32): Int32).join#78<Never<Error#9>>(",", (fn ~fn#141(n#142: Int32): String {
-      return n#142.toString#83(omitted);
+    init lost#34 = (catch(both#31<Missing#2>((ref(find#15)): Mapper#3<String, Int32, Missing#2>, (ref(find#15)): Mapper#3<String, Int32, Missing#2>, "six")^, e#123: Missing#2, (value { ~console#96.log#95(%String.cat("lost ", e#123.key#10)); %Int32.neg(1) }): Int32)): Int32;
+    ~console#96.log#95(%String.cat(%String.cat(twelve#33.toString#102(omitted), " "), lost#34.toString#102(omitted)));
+    ~console#96.log#95(%String.cat(%String.cat(either#36("one"), " "), either#36("ten")));
+    ~console#96.log#95((orelse(parts#37((list("one", "two")): List#20<String>)^, "?")): String);
+    ~console#96.log#95((catch(parts#37((list("one", "six")): List#20<String>)^, e#154: Missing#2, %String.cat("missing ", e#154.key#10))): String);
+    ~console#96.log#95(((list(3, 1, 2)): List#20<Int32>).sorted#155<Never<Error#9>>((fn ~fn#157(a#158: Int32, b#159: Int32): Int32 {
+      return %Int32.sub(a#158, b#159);
+    }): fn (Int32, Int32): Int32).join#97<Never<Error#9>>(",", (fn ~fn#160(n#161: Int32): String {
+      return n#161.toString#102(omitted);
     }): fn (Int32): String));
-    init bumped#42 = ((list(1, 2)): List#20<Int32>).map#146<Int32, Never<Error#9>>((fromFun(safe#25)): fn (Int32): Int32);
-    init twice#43 = mapTwice#38<Int32, Never<Error#9>>((list(1, 2)): List#20<Int32>, safe#25);
-    init failed#44 = (catch(mapTwice#38<Int32, Missing#2>((list(1, 2)): List#20<Int32>, (ref(upToTwo#41)): Mapper#3<Int32, Int32, Missing#2>)^, e#150: Missing#2, (value { ~console#77.log#76(%String.cat("missing ", e#150.key#10)); (list()): List#20<Int32> }): List#20<Int32>)): List#20<Int32>;
-    ~console#77.log#76(%String.cat(%String.cat(%String.cat(%String.cat(bumped#42.join#78<Never<Error#9>>(",", (fn ~fn#151(n#152: Int32): String {
-      return n#152.toString#83(omitted);
-    }): fn (Int32): String), " "), twice#43.join#78<Never<Error#9>>(",", (fn ~fn#153(n#154: Int32): String {
-      return n#154.toString#83(omitted);
-    }): fn (Int32): String)), " "), failed#44.length#63().toString#83(omitted)));
-    init allKeyed#46 = (orelse(keyed#45("one+two")^, "?")): String;
-    init noneKeyed#47 = (catch(keyed#45("one+six+ten")^, e#181: Missing#2, %String.cat("missing ", e#181.key#10))): String;
-    init plain#52 = ((upcast(new constructor#185("o"))): RegexNode#159).compiled#160().replace#157<Never<Error#9>>("two", (fn ~fn#186(m#187: Match#51): String {
+    init ks#38 = (list("one", "two", "six")): List#20<String>;
+    init m#52 = new constructor#192<String, Int32>((list(new constructor#196<String, Int32>("one", 1), new constructor#196<String, Int32>("six", 2))): List#20<Pair#193<String, Int32>>);
+    init safeBuilt#58 = m#52.toListWith#205<Int32, Never<Error#9>>((fn ~fn#215(k#216: String, v#217: Int32): Int32 {
+      return %Int32.mul(v#217, 10);
+    }): fn (String, Int32): Int32).toListBuilder#214();
+    safeBuilt#58.add#88(30, omitted);
+    ~console#96.log#95(%String.cat(%String.cat((orelse(reduced#39()^, "r")): String, " "), ((orelse(sortedByKey#40()^.length#82(), %Int32.neg(1))): Int32).toString#102(omitted)));
+    (orelse(sortedHere#41()^, ~console#96.log#95("sort failed"))): Void;
+    (orelse(each#42()^, ~console#96.log#95("each failed"))): Void;
+    (orelse(codes#43()^, ~console#96.log#95("codes failed"))): Void;
+    (orelse(entries#53()^, ~console#96.log#95("entries failed"))): Void;
+    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(listed#54()^.length#82(), %Int32.neg(2))): Int32).toString#102(omitted), " "), ((orelse(built#55()^.length#218(), %Int32.neg(3))): Int32).toString#102(omitted)), " "), safeBuilt#58.join#97<Never<Error#9>>(",", (fn ~fn#219(n#220: Int32): String {
+      return n#220.toString#102(omitted);
+    }): fn (Int32): String)));
+    init bumped#63 = ((list(1, 2)): List#20<Int32>).map#224<Int32, Never<Error#9>>((fromFun(safe#25)): fn (Int32): Int32);
+    init twice#64 = mapTwice#59<Int32, Never<Error#9>>((list(1, 2)): List#20<Int32>, safe#25);
+    init failed#65 = (catch(mapTwice#59<Int32, Missing#2>((list(1, 2)): List#20<Int32>, (ref(upToTwo#62)): Mapper#3<Int32, Int32, Missing#2>)^, e#228: Missing#2, (value { ~console#96.log#95(%String.cat("missing ", e#228.key#10)); (list()): List#20<Int32> }): List#20<Int32>)): List#20<Int32>;
+    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(bumped#63.join#97<Never<Error#9>>(",", (fn ~fn#229(n#230: Int32): String {
+      return n#230.toString#102(omitted);
+    }): fn (Int32): String), " "), twice#64.join#97<Never<Error#9>>(",", (fn ~fn#231(n#232: Int32): String {
+      return n#232.toString#102(omitted);
+    }): fn (Int32): String)), " "), failed#65.length#82().toString#102(omitted)));
+    init allKeyed#67 = (orelse(keyed#66("one+two")^, "?")): String;
+    init noneKeyed#68 = (catch(keyed#66("one+six+ten")^, e#259: Missing#2, %String.cat("missing ", e#259.key#10))): String;
+    init plain#73 = ((upcast(new constructor#263("o"))): RegexNode#237).compiled#238().replace#235<Never<Error#9>>("two", (fn ~fn#264(m#265: Match#72): String {
       return "0";
-    }): fn (Match#51): String);
-    ~console#77.log#76(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(allKeyed#46, " "), noneKeyed#47), " "), plain#52), " "), ((upcast(new constructor#185("w"))): RegexNode#159).compiled#160().replace#157<Never<Error#9>>("two", (ref(bracketed#48)): fn (Match#51): String)));
+    }): fn (Match#72): String);
+    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(allKeyed#67, " "), noneKeyed#68), " "), plain#73), " "), ((upcast(new constructor#263("w"))): RegexNode#237).compiled#238().replace#235<Never<Error#9>>("two", (ref(bracketed#69)): fn (Match#72): String)));
   }
 }

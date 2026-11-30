@@ -32,7 +32,7 @@ namespace TemperLang.Std.Temporal
             System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None,
             out var date
-        ) ? date : throw new InvalidIsoDate(isoString);
+        ) ? date : throw new InvalidIsoDate();
 
         /// The date, throwing std's InvalidDate where there's no such date.
         public static DateTime Date(int year, int month, int day)
@@ -43,7 +43,7 @@ namespace TemperLang.Std.Temporal
             }
             catch (ArgumentOutOfRangeException)
             {
-                throw new InvalidDate(year, month, day);
+                throw new InvalidDate();
             }
         }
     }

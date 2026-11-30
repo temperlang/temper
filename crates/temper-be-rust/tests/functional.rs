@@ -23,8 +23,7 @@
 //! this crate's own (`tests/programs/`), which cover what's particular
 //! to Rust ([`OWN`]), and the testkit's programs of declared errors
 //! (`declared-errors`, `host-declared-errors`, whose host code returns its failures in
-//! `Err`s, and `errors-interop`), and its specification `error-params`
-//! ([`SPECS`]).
+//! `Err`s, and `errors-interop`).
 //! - `goldens`: each program's generated crate, laid out as Kotlin's,
 //!   with its `src/mod.rs` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.rs`), its other modules'
@@ -163,10 +162,6 @@ const LAYOUT_GAPS: [&str; 12] = [
 /// particular to Rust.
 const OWN: [&str; 2] = ["class-edges", "nullable-edges"];
 
-/// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params` and `error-generators`.
-const SPECS: [&str; 2] = ["error-params", "error-generators"];
-
 fn cases() -> Vec<Case> {
     let tests = [
         &kit::CLASSES[..],
@@ -188,8 +183,7 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("rust", &programs, &tests);
+    let mut cases = kit::cases_with("rust", &kit::PROGRAMS, &tests);
     // A library named a Rust keyword (`regex/match`'s `match`), which
     // cargo refuses as a package's name, by its key (`regex-match`).
     for case in &mut cases {

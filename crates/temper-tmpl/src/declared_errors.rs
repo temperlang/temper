@@ -74,8 +74,9 @@ pub fn is_guarded_elsewhere(p: &Program, id: NodeId) -> bool {
         })
 }
 
-/// Whether `ty` is core's `Error`, any error: a test's failure, and
-/// what std's `testing` takes.
+/// Whether `ty` is core's `Error`, any error: what a test may fail
+/// with, and an error parameter solved to it (errors of several
+/// libraries).
 pub fn is_root_type(p: &Program, ty: TypeId) -> bool {
     nominal_decl(p, ty).is_some_and(|d| is_root(p, d))
 }
@@ -391,8 +392,10 @@ pub enum Handled {
     Type(TypeId),
     /// Each library root's class, for errors of several libraries.
     Roots(Vec<TypeId>),
-    /// Any error: what a handler of core's `Error` itself catches, as of
-    /// std's and tests' `throws Error`; never a test's failure, and a
+    /// Any error: what a handler of core's `Error` itself catches, of a
+    /// generic call whose error parameter is solved to it (errors of
+    /// several libraries; no source may write `throws Error`); never a
+    /// test's failure, and a
     /// panic too where the host can't tell one from an error (JS, Lua). (A handler of an
     /// error parameter, which hosts that erase it can't check, is the
     /// frontend's error for now.)
@@ -402,7 +405,8 @@ pub enum Handled {
 /// What a handler around `body` catches ([`Handled`]): the types its
 /// body declares it fails with, never a host's own exceptions, which
 /// pass, as panics do, but where its body fails with core's `Error`
-/// itself, as std's and tests' `throws Error` do.
+/// itself, as a generic call whose error parameter is solved to it
+/// does (errors of several libraries).
 pub fn handled(p: &Program, body: NodeId) -> Handled {
     let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
     handled_of(p, &fails)

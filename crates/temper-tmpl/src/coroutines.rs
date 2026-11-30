@@ -193,6 +193,9 @@ struct Machine<'a> {
     /// Every state number set, as its literal, and the state it names,
     /// which [`Machine::step_body`] renumbers.
     targets: Vec<(NodeId, usize)>,
+    /// Whether a state goes to another without returning, so the step
+    /// loops back to dispatch it.
+    loops_back: bool,
 }
 
 type R<T> = Result<T, String>;
@@ -285,6 +288,7 @@ fn to_state_machine(b: &mut Builder, h: &Helpers, literal: NodeId) -> R<()> {
         loops: HashMap::new(),
         hoisted: Vec::new(),
         targets: Vec::new(),
+        loops_back: false,
     };
     m.hoist_locals(body)?;
     let first = m.new_state();
@@ -545,6 +549,7 @@ impl Machine<'_> {
         let set = self.set_state(to);
         self.emit(set);
         self.end();
+        self.loops_back = true;
     }
 
     /// Goes to `then` or `els` by `cond`; straight to one where `cond`
@@ -760,6 +765,7 @@ impl Machine<'_> {
         });
         for n in jumps {
             let mut stmts = Vec::new();
+            self.loops_back |= !matches!(self.p().nodes.get(n), Node::Return { .. });
             match self.p().nodes.get(n) {
                 Node::Break { label } => {
                     stmts.push(self.set_state(self.loops[&label].1));
@@ -1042,6 +1048,8 @@ impl Machine<'_> {
                 stmts.push(self.return_done());
             }
             if let Some(handler) = state.handler {
+                // Its fallback goes to the handler's state.
+                self.loops_back = true;
                 let void = self.b.void();
                 let body = self.b.block_value(TypeId::VOID, &stmts, void);
                 let set = self.set_state(handler.state);
@@ -1089,8 +1097,8 @@ impl Machine<'_> {
         let failed = self.b.int32(-1);
         let failed = self.b.assign(self.state, failed);
         let stmts = vec![read, failed, switch];
-        // One state, which ends by returning, needs no loop.
-        if self.states.len() == 1 {
+        // States that each end by returning need no loop, as one alone.
+        if self.states.len() == 1 || !self.loops_back {
             self.b.remove_decl(self.label);
             return self.b.block(&stmts);
         }

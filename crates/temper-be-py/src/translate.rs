@@ -1513,8 +1513,8 @@ impl<'a> Translator<'a> {
     /// class, and what that clause mustn't catch, which an `except`
     /// before it raises again ([`temper_tmpl::declared_errors::handled`]):
     /// an error class, a tuple of several libraries' roots, or for one of
-    /// core's `Error` itself (std's and tests' `throws Error`), `Exception`
-    /// but a test's failure, an
+    /// core's `Error` itself (an error parameter solved to it, errors of
+    /// several libraries), `Exception` but a test's failure, an
     /// `AssertionError`, as std's `bail` raises. Panics are
     /// `BaseException`s, which none catches.
     fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Expr>)> {

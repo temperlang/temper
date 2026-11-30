@@ -10,9 +10,6 @@ import { NotFound } from "./host_declared_errors_own_message.js";
  * @throws {NotFound}
  */
 export const hostLookup = (key) => {
-  if (key === "bug") {
-    throw new TypeError("host bug");
-  }
   if (key === "a") {
     return 1;
   }

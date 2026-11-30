@@ -267,6 +267,16 @@ console.log(take(one, 9));
 console.log(take(one, 9));
 console.log(take(squares(10), 9));
 console.log(take(/** @type {Generator<number>} */ (/** @type {unknown} */ (count(2))), 9));
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn(doAwait) {
+  yield 5;
+}
+
+console.log(take(generated(adaptAwaiter(fn)), 9));
 console.log(firstTwo(count(1)));
 console.log(take(doubled(upTo(2)), 9));
 console.log(take(doubled(/** @type {Generator<number>} */ (/** @type {unknown} */ (count(2)))), 9));

@@ -98,10 +98,15 @@ panic wherever host exceptions aren't (Rust's is its own panic):
     }
 
 A test's body may throw any error, which fails the test, saying the
-error's message:
+error's message, its own library's or another's, as `ParseError`:
 
     test("fails when its body throws") {
       lucky([1, 2], 99);
+    }
+
+    test("fails when its body throws a core error") {
+      let i = "x".toInt32();
+      lucky([1, 2], i);
     }
 
     test("passes after") {
@@ -118,6 +123,7 @@ nests: inner returns
 fails on a panic after the block: index 7 out of bounds for length 2
 ends on a fail in the block: failed inside
 fails when its body throws: unlucky
+fails when its body throws a core error: invalid Int32
 ```
 
 What no failure says:

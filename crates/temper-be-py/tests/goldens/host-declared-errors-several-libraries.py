@@ -14,8 +14,6 @@ __all__ = ('HostDeclaredErrorsError', 'NotFound', 'host_lookup')
 # module this code joins, as the Python backend names it.
 class _connected:
     def host_lookup(key: str) -> int:
-        if key == "bug":
-            raise RuntimeError("host bug")
         if key == "a":
             return 1
         raise NotFound(key)  # noqa: F821

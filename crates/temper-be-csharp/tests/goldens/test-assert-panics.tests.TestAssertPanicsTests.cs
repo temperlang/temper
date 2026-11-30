@@ -371,17 +371,14 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void PassesAfter()
+    public void FailsWhenItsBodyThrowsACoreError()
     {
         Test test = new Test();
         global::System.Exception? failure15 = null;
         try
         {
-            {
-                int actual = Lucky(Listed.CreateReadOnlyList<int>(1, 2), 0);
-                int expected = 1;
-                test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected lucky([1, 2], 0) == ({expected}) not ({actual})"));
-            }
+            int i = Core.ToInt("x");
+            Lucky(Listed.CreateReadOnlyList<int>(1, 2), i);
         }
         catch (global::System.Exception e14)
         {
@@ -391,6 +388,30 @@ public class TestAssertPanicsTests
         finally
         {
             global::TemperLang.Core.Async.EndTest(failure15, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void PassesAfter()
+    {
+        Test test = new Test();
+        global::System.Exception? failure16 = null;
+        try
+        {
+            {
+                int actual = Lucky(Listed.CreateReadOnlyList<int>(1, 2), 0);
+                int expected = 1;
+                test.Assert(actual == expected, () => string.Create(CultureInfo.InvariantCulture, $"expected lucky([1, 2], 0) == ({expected}) not ({actual})"));
+            }
+        }
+        catch (global::System.Exception e15)
+        {
+            failure16 = e15;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure16, test.SoftFailToHard);
         }
     }
 }

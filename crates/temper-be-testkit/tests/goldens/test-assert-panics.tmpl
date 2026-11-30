@@ -9,6 +9,11 @@ uses `temper-core`#6 0.0.0-alpha.0.0 {
   class Int32#40 {
     connected method toString#41(radix?: Int32): String;
   }
+  class String#95 {
+    connected method toInt32#96(radix?: Int32): Int32 throws ParseError#97;
+  }
+  class ParseError#97 extends CoreError#98 {}
+  interface CoreError#98 extends Error#7 {}
 }
 
 uses std#31 0.0.0-alpha.0.0 {
@@ -66,7 +71,7 @@ module `test-assert-panics`#0 {
 
   init {}
 
-  test "passes before" ~test#34(test#35: Test#33): Void throws Error#7 {
+  test "passes before" ~test#34(test#35: Test#33): Void {
     {
       let actual#36: Int32 = at#11((list(1, 2)): List#12<Int32>, 1);
       let expected#37: Int32 = 2;
@@ -76,7 +81,7 @@ module `test-assert-panics`#0 {
     }
   }
 
-  test "passes when the block panics" ~test#42(test#43: Test#33): Void throws Error#7 {
+  test "passes when the block panics" ~test#42(test#43: Test#33): Void {
     test#43.assertPanics#44((fn ~fn#45(): Void {
       at#11((list(1, 2)): List#12<Int32>, 5);
     }): fn (): Void, omitted);
@@ -85,7 +90,7 @@ module `test-assert-panics`#0 {
     }): fn (): Void, omitted);
   }
 
-  test "passes when division by zero or a cast panics" ~test#47(test#48: Test#33): Void throws Error#7 {
+  test "passes when division by zero or a cast panics" ~test#47(test#48: Test#33): Void {
     test#48.assertPanics#44((fn ~fn#49(): Void {
       divide#17(1, 0);
     }): fn (): Void, omitted);
@@ -105,7 +110,7 @@ module `test-assert-panics`#0 {
     }
   }
 
-  test "passes past an orelse" ~test#55(test#56: Test#33): Void throws Error#7 {
+  test "passes past an orelse" ~test#55(test#56: Test#33): Void {
     test#56.assertPanics#44((fn ~fn#57(): Void [test#56] {
       let n#58: Int32 = (orelse(lucky#16((list(1, 2)): List#12<Int32>, 5)^, %Int32.neg(1))): Int32;
       test#56.assert#38(%Int32.eq(n#58, %Int32.neg(1)), (fn ~fn#59(): String {
@@ -114,25 +119,25 @@ module `test-assert-panics`#0 {
     }): fn (): Void, omitted);
   }
 
-  test "passes when the block panics for an error" ~test#60(test#61: Test#33): Void throws Error#7 {
+  test "passes when the block panics for an error" ~test#60(test#61: Test#33): Void {
     test#61.assertPanics#44((fn ~fn#62(): Void {
       (orelse(lucky#16((list(1, 2)): List#12<Int32>, 99)^, (panic()): Void)): Void;
     }): fn (): Void, omitted);
   }
 
-  test "fails when the block returns" ~test#63(test#64: Test#33): Void throws Error#7 {
+  test "fails when the block returns" ~test#63(test#64: Test#33): Void {
     test#64.assertPanics#44((fn ~fn#65(): Void {
       at#11((list(1, 2)): List#12<Int32>, 0);
     }): fn (): Void, omitted);
   }
 
-  test "fails with its message" ~test#66(test#67: Test#33): Void throws Error#7 {
+  test "fails with its message" ~test#66(test#67: Test#33): Void {
     test#67.assertPanics#44((fn ~fn#68(): Void {
       at#11((list(1, 2)): List#12<Int32>, 1);
     }): fn (): Void, (asNullable("reading index 1 panics")): String?);
   }
 
-  test "goes on after failing" ~test#69(test#70: Test#33): Void throws Error#7 {
+  test "goes on after failing" ~test#69(test#70: Test#33): Void {
     test#70.assertPanics#44((fn ~fn#71(): Void {
       at#11((list(1, 2)): List#12<Int32>, 0);
     }): fn (): Void, omitted);
@@ -141,7 +146,7 @@ module `test-assert-panics`#0 {
     }): fn (): String);
   }
 
-  test "nests" ~test#73(test#74: Test#33): Void throws Error#7 {
+  test "nests" ~test#73(test#74: Test#33): Void {
     test#74.assertPanics#44((fn ~fn#75(): Void [test#74] {
       test#74.assertPanics#44((fn ~fn#76(): Void {
         (panic()): Void;
@@ -153,7 +158,7 @@ module `test-assert-panics`#0 {
     }): fn (): Void, omitted);
   }
 
-  test "keeps what the block changed" ~test#78(test#79: Test#33): Void throws Error#7 {
+  test "keeps what the block changed" ~test#78(test#79: Test#33): Void {
     var n#80: Int32 = 0;
     test#79.assertPanics#44((fn ~fn#81(): Void [n#80] {
       n#80 = %Int32.add(n#80, 1);
@@ -164,30 +169,35 @@ module `test-assert-panics`#0 {
     }): fn (): String);
   }
 
-  test "fails on a panic after the block" ~test#83(test#84: Test#33): Void throws Error#7 {
+  test "fails on a panic after the block" ~test#83(test#84: Test#33): Void {
     test#84.assertPanics#44((fn ~fn#85(): Void {
       (panic()): Void;
     }): fn (): Void, omitted);
     at#11((list(1, 2)): List#12<Int32>, 7);
   }
 
-  test "ends on a fail in the block" ~test#86(test#87: Test#33): Void throws Error#7 {
+  test "ends on a fail in the block" ~test#86(test#87: Test#33): Void {
     test#87.assertPanics#44((fn ~fn#88(): Void [test#87] {
       test#87.fail#89("failed inside");
     }): fn (): Void, omitted);
     test#87.fail#89("swallowed");
   }
 
-  test "fails when its body throws" ~test#90(test#91: Test#33): Void throws Error#7 {
+  test "fails when its body throws" ~test#90(test#91: Test#33): Void throws Unlucky#2 {
     lucky#16((list(1, 2)): List#12<Int32>, 99)^;
   }
 
-  test "passes after" ~test#92(test#93: Test#33): Void throws Error#7 {
+  test "fails when its body throws a core error" ~test#92(test#93: Test#33): Void throws Error#7 {
+    let i#94: Int32 = "x".toInt32#96(omitted)^;
+    lucky#16((list(1, 2)): List#12<Int32>, i#94)^;
+  }
+
+  test "passes after" ~test#99(test#100: Test#33): Void throws Unlucky#2 {
     {
-      let actual#94: Int32 = lucky#16((list(1, 2)): List#12<Int32>, 0)^;
-      let expected#95: Int32 = 1;
-      test#93.assert#38(%Int32.eq(actual#94, expected#95), (fn ~fn#96(): String [actual#94, expected#95] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected lucky([1, 2], 0) == (", expected#95.toString#41(omitted)), ") not ("), actual#94.toString#41(omitted)), ")");
+      let actual#101: Int32 = lucky#16((list(1, 2)): List#12<Int32>, 0)^;
+      let expected#102: Int32 = 1;
+      test#100.assert#38(%Int32.eq(actual#101, expected#102), (fn ~fn#103(): String [actual#101, expected#102] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected lucky([1, 2], 0) == (", expected#102.toString#41(omitted)), ") not ("), actual#101.toString#41(omitted)), ")");
       }): fn (): String);
     }
   }

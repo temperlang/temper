@@ -79,8 +79,9 @@ A test that panics (a list read past the end, `panic()`) fails alone,
 with the panic's message, even after failed `assert`s or failing async
 work, which are said after it where the runner shows more, and the
 other tests still run: the runner
-catches it, test by test, though no `orelse` does, nor `runTest` and
-`processTestCases`. Each backend runs tests with its own framework (see [target languages](../backends/README.md)),
+catches it, test by test, though no `orelse` does. A test may throw
+any error, which fails it, saying the error's message. Each backend
+runs tests with its own framework (see [target languages](../backends/README.md)),
 and `temper test` runs them on any backend or on the interpreter
 ([the command line](../tools/cli.md)).
 
@@ -93,6 +94,5 @@ and `temper test` runs them on any backend or on the interpreter
 | `Test.assertPanics(message) { … }` | Records a failure, with `message` (by default "expected a panic"), unless the block panics |
 | `Test.softFailToHard()` | Ends the test, as `fail` does, if it has failures so far |
 | `Test.passing`, `messages()` | Whether it passes so far, and its failure messages |
-| `runTest(f)`, `runTestCases(cases)`, `processTestCases(cases)`, `reportTestResults(…)` | How backends and the interpreter run a module's tests |
 
 Source: [testing.temper.md](../../lib/std/testing/testing.temper.md).

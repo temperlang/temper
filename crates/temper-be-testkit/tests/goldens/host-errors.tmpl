@@ -119,14 +119,14 @@ module `host-errors`#0 {
 
   init {}
 
-  test "list read" ~test#76(test#77: Test#75): Void throws Error#4 {
+  test "list read" ~test#76(test#77: Test#75): Void {
     let r#78: Int32 = (orelse(read#12((upcast((list(1, 2)): List#20<Int32>)): Listed#10<Int32>, 5)^, %Int32.neg(1))): Int32;
     test#77.assert#79(%Boolean.not(%Int32.eq(r#78, %Int32.neg(1))), (fn ~fn#80(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "list read at the end" ~test#81(test#82: Test#75): Void throws Error#4 {
+  test "list read at the end" ~test#81(test#82: Test#75): Void {
     let ls#83: List#20<Int32> = (list(1, 2)): List#20<Int32>;
     let r#84: Int32 = (orelse(read#12((upcast(ls#83)): Listed#10<Int32>, ls#83.length#85())^, %Int32.neg(1))): Int32;
     test#82.assert#79(%Boolean.not(%Int32.eq(r#84, %Int32.neg(1))), (fn ~fn#86(): String {
@@ -134,21 +134,21 @@ module `host-errors`#0 {
     }): fn (): String);
   }
 
-  test "negative index" ~test#87(test#88: Test#75): Void throws Error#4 {
+  test "negative index" ~test#87(test#88: Test#75): Void {
     let r#89: Int32 = (orelse(read#12((upcast(built#7())): Listed#10<Int32>, %Int32.neg(1))^, %Int32.neg(1))): Int32;
     test#88.assert#79(%Boolean.not(%Int32.eq(r#89, %Int32.neg(1))), (fn ~fn#90(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "set" ~test#91(test#92: Test#75): Void throws Error#4 {
+  test "set" ~test#91(test#92: Test#75): Void {
     let r#93: Int32 = (orelse(write#13(built#7(), 5)^, %Int32.neg(1))): Int32;
     test#92.assert#79(%Boolean.not(%Int32.eq(r#93, %Int32.neg(1))), (fn ~fn#94(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "set at the end" ~test#95(test#96: Test#75): Void throws Error#4 {
+  test "set at the end" ~test#95(test#96: Test#75): Void {
     let lb#97: ListBuilder#8<Int32> = built#7();
     let r#98: Int32 = (orelse(write#13(lb#97, lb#97.length#35())^, %Int32.neg(1))): Int32;
     test#96.assert#79(%Boolean.not(%Int32.eq(r#98, %Int32.neg(1))), (fn ~fn#99(): String {
@@ -156,14 +156,14 @@ module `host-errors`#0 {
     }): fn (): String);
   }
 
-  test "insert" ~test#100(test#101: Test#75): Void throws Error#4 {
+  test "insert" ~test#100(test#101: Test#75): Void {
     let r#102: Int32 = (orelse(insert#14(built#7(), 5)^, %Int32.neg(1))): Int32;
     test#101.assert#79(%Boolean.not(%Int32.eq(r#102, %Int32.neg(1))), (fn ~fn#103(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "insert past the end" ~test#104(test#105: Test#75): Void throws Error#4 {
+  test "insert past the end" ~test#104(test#105: Test#75): Void {
     let lb#106: ListBuilder#8<Int32> = built#7();
     let r#107: Int32 = (orelse(insert#14(lb#106, %Int32.add(lb#106.length#35(), 1))^, %Int32.neg(1))): Int32;
     test#105.assert#79(%Boolean.not(%Int32.eq(r#107, %Int32.neg(1))), (fn ~fn#108(): String {
@@ -171,7 +171,7 @@ module `host-errors`#0 {
     }): fn (): String);
   }
 
-  test "insert at the end appends" ~test#109(test#110: Test#75): Void throws Error#4 {
+  test "insert at the end appends" ~test#109(test#110: Test#75): Void {
     let lb#111: ListBuilder#8<Int32> = built#7();
     let n#112: Int32 = (orelse(insert#14(lb#111, lb#111.length#35())^, %Int32.neg(1))): Int32;
     test#110.assert#79(%Int32.eq(n#112, 2) && %Int32.eq(lb#111.get#31(1), 2), (fn ~fn#113(): String {
@@ -179,35 +179,35 @@ module `host-errors`#0 {
     }): fn (): String);
   }
 
-  test "remove last" ~test#114(test#115: Test#75): Void throws Error#4 {
+  test "remove last" ~test#114(test#115: Test#75): Void {
     let r#116: Int32 = (orelse(removeLast#15(new constructor#27<Int32>(), 0)^, %Int32.neg(1))): Int32;
     test#115.assert#79(%Boolean.not(%Int32.eq(r#116, %Int32.neg(1))), (fn ~fn#117(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "remove first" ~test#118(test#119: Test#75): Void throws Error#4 {
+  test "remove first" ~test#118(test#119: Test#75): Void {
     let r#120: Int32 = (orelse(removeFirst#16(new constructor#121<Int32>(), 0)^, %Int32.neg(1))): Int32;
     test#119.assert#79(%Boolean.not(%Int32.eq(r#120, %Int32.neg(1))), (fn ~fn#122(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "reduce" ~test#123(test#124: Test#75): Void throws Error#4 {
+  test "reduce" ~test#123(test#124: Test#75): Void {
     let r#125: Int32 = (orelse(sum#19((list()): List#20<Int32>, 0)^, %Int32.neg(1))): Int32;
     test#124.assert#79(%Boolean.not(%Int32.eq(r#125, %Int32.neg(1))), (fn ~fn#126(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "string read" ~test#127(test#128: Test#75): Void throws Error#4 {
+  test "string read" ~test#127(test#128: Test#75): Void {
     let r#129: Int32 = (orelse(codeAt#22("ab", 0)^, %Int32.neg(1))): Int32;
     test#128.assert#79(%Boolean.not(%Int32.eq(r#129, %Int32.neg(1))), (fn ~fn#130(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "replace callback" ~test#131(test#132: Test#75): Void throws Error#4 {
+  test "replace callback" ~test#131(test#132: Test#75): Void {
     let r#133: String = (orelse(replaced#23(3)^, "")): String;
     test#132.assert#79(%Boolean.not(%String.eq(r#133, "")), (fn ~fn#134(): String {
       return "caught";

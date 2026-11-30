@@ -4,9 +4,6 @@ package host_declared_errors_cause;
 // package, as the Java backend names it.
 class HostDeclaredErrorsCauseConnected {
     static int hostLookup(String key) {
-        if (key.equals("bug")) {
-            throw new IllegalStateException("host bug");
-        }
         if (key.equals("a")) {
             return 1;
         }

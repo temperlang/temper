@@ -179,6 +179,14 @@ _console.log(_take(_one, 9))
 _console.log(_take(_one, 9))
 _console.log(_take(_squares(10), 9))
 _console.log(_take(_count(2), 9))
+
+
+@_adapt_generator_factory
+def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    yield 5
+
+
+_console.log(_take(_generated(_fn), 9))
 _console.log(_first_two(_count(1)))
 _console.log(_take(_doubled(_up_to(2)), 9))
 _console.log(_take(_doubled(_count(2)), 9))

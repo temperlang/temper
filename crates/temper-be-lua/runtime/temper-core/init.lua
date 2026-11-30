@@ -2433,7 +2433,7 @@ do
     function temper.date_constructor(year, month, day)
         local date = date_or_nil(year, month, day)
         if date == nil then
-            error(require("std/temporal").InvalidDate(year, month, day))
+            error(require("std/temporal").InvalidDate())
         end
         return date
     end
@@ -2499,7 +2499,7 @@ function temper.date_fromisostring(isostring)
     local year, month, day = string_match(isostring, "^(%d%d%d%d)-(%d%d)-(%d%d)$")
     local date = year and temper.date_or_nil(tonumber(year), tonumber(month), tonumber(day))
     if not date then
-        error(require("std/temporal").InvalidIsoDate(isostring))
+        error(require("std/temporal").InvalidIsoDate())
     end
     return date
 end

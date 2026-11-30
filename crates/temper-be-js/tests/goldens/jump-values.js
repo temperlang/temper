@@ -1,6 +1,8 @@
 import {
   ParseError,
   listedGet,
+  stringGet,
+  stringNext,
   stringSplit,
   stringToInt32,
 } from "@temperlang/core";
@@ -619,6 +621,36 @@ function viaIf(n) {
   return `s=${s}`;
 }
 
+/**
+ * @param {string} text
+ * @returns {string}
+ */
+function escaped(text) {
+  const out = [""];
+  {
+    let i = 0;
+    while (text.length > i) {
+      /** @type {string} */
+      let esc;
+      const subject = stringGet(text, i);
+      if (subject === 60) {
+        esc = "&lt;";
+      } else if (subject === 62) {
+        esc = "&gt;";
+      } else {
+        out[0] += text.substring(i, stringNext(text, i));
+        {
+          i = stringNext(text, i);
+          continue;
+        }
+      }
+      out[0] += esc;
+      i = stringNext(text, i);
+    }
+  }
+  return out[0];
+}
+
 let steps = 0;
 /** @type {string} */
 let t$23;
@@ -648,3 +680,4 @@ console.log(`${nested(Object.freeze([1, null, null, 4]), Object.freeze([0, 7, nu
 console.log(`${gridded(Object.freeze([Object.freeze([1, 2]), Object.freeze([3, -1, 4]), Object.freeze([5, null, 6]), Object.freeze([7])]))} ${firstBig(Object.freeze([Object.freeze([1, 3]), Object.freeze([null, 1]), Object.freeze([4]), Object.freeze([9]), Object.freeze([1])]), Object.freeze([7, null, null, null, null]))}`);
 console.log(`${viaIf(1)} ${viaIf(-1)} ${viaIf(-9)}`);
 console.log(`${early()} ${partly()} ${steps}`);
+console.log(escaped("a<b>c"));

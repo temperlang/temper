@@ -16,6 +16,9 @@ struct SignError;
 struct EmptyText;
 struct BadSign;
 struct ConfigError;
+struct Retry;
+struct Range;
+struct Wrapped;
 
 struct DeclaredErrorsError : public virtual temper::core::Failure {};
 
@@ -47,6 +50,37 @@ struct ConfigError : public virtual DeclaredErrorsError {
   temper::core::Str get_setting() const;
 };
 
+struct Retry : public virtual DeclaredErrorsError {
+  int32_t status;
+  bool again;
+  static std::shared_ptr<Retry> make(int32_t status, bool again);
+  temper::core::Str get_message() const override;
+  int32_t get_status() const;
+  bool get_again() const;
+};
+
+struct Range : public virtual DeclaredErrorsError {
+  int32_t low;
+  double high;
+  temper::core::Str secret;
+  temper::core::NullableParam<temper::core::Str> note;
+  static std::shared_ptr<Range> make(int32_t low, double high, temper::core::Str const & secret);
+  bool get_hasSecret() const;
+  temper::core::Str get_message() const override;
+  int32_t get_low() const;
+  double get_high() const;
+  temper::core::NullableParam<temper::core::Str> get_note() const;
+};
+
+struct Wrapped : public virtual DeclaredErrorsError {
+  std::shared_ptr<NotFound> inner;
+  std::shared_ptr<std::vector<int32_t>> all;
+  static std::shared_ptr<Wrapped> make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<std::vector<int32_t>> const & all);
+  temper::core::Str get_message() const override;
+  std::shared_ptr<NotFound> get_inner() const;
+  std::shared_ptr<std::vector<int32_t>> get_all() const;
+};
+
 }  // namespace declared_errors
 
 // init.cpp
@@ -60,6 +94,7 @@ namespace temper_globals {
 
 static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> ready;
+static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> later;
 
 }  // namespace temper_globals
 
@@ -225,6 +260,73 @@ static core::Str pair(core::Str const & a, core::Str const & b) {
   }
 }
 
+std::shared_ptr<Retry> Retry::make(int32_t status, bool again) {
+  std::shared_ptr<Retry> self = std::make_shared<Retry>();
+  self->status = status;
+  self->again = again;
+  return self;
+}
+
+core::Str Retry::get_message() const {
+  return "retry (status: " + std::to_string(this->status) + ", again: " + core::Boolean::toString(this->again) + ")";
+}
+
+int32_t Retry::get_status() const {
+  return this->status;
+}
+
+bool Retry::get_again() const {
+  return this->again;
+}
+
+std::shared_ptr<Range> Range::make(int32_t low, double high, core::Str const & secret) {
+  std::shared_ptr<Range> self = std::make_shared<Range>();
+  self->low = low;
+  self->high = high;
+  self->secret = secret;
+  self->note = nullptr;
+  return self;
+}
+
+bool Range::get_hasSecret() const {
+  return !this->secret.empty();
+}
+
+core::Str Range::get_message() const {
+  return "range (low: " + std::to_string(this->low) + ", high: " + core::Float64::toString(this->high) + ", note: " + (this->note == nullptr ? TEMPER_STR("null") : this->note.value) + ")";
+}
+
+int32_t Range::get_low() const {
+  return this->low;
+}
+
+double Range::get_high() const {
+  return this->high;
+}
+
+core::NullableParam<core::Str> Range::get_note() const {
+  return this->note;
+}
+
+std::shared_ptr<Wrapped> Wrapped::make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<std::vector<int32_t>> const & all) {
+  std::shared_ptr<Wrapped> self = std::make_shared<Wrapped>();
+  self->inner = inner;
+  self->all = all;
+  return self;
+}
+
+core::Str Wrapped::get_message() const {
+  return TEMPER_STR("wrapped (inner: NotFound, all: List)");
+}
+
+std::shared_ptr<NotFound> Wrapped::get_inner() const {
+  return this->inner;
+}
+
+std::shared_ptr<std::vector<int32_t>> Wrapped::get_all() const {
+  return this->all;
+}
+
 static core::Expected<int32_t, std::shared_ptr<NotFound>> noted(core::Str const & key) {
   core::Console::log(temper_globals::console.value, "looking up " + key);
   return declared_errors::lookup(key);
@@ -234,6 +336,7 @@ void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
     temper_globals::ready.construct();
+    temper_globals::later.construct();
     temper_globals::console.value = core::Console::get_console();
     int32_t found;
     auto lookupResult = declared_errors::lookup(TEMPER_STR("a"));
@@ -368,6 +471,12 @@ void global_init_init() {
       }
     }
     core::Console::log(temper_globals::console.value, std::to_string(total));
+    core::Console::log(temper_globals::console.value, Retry::make(503, true)->get_message());
+    std::shared_ptr<Range> range = Range::make(1, 3.0, TEMPER_STR("s"));
+    core::Console::log(temper_globals::console.value, range->get_message() + ", secret " + core::Boolean::toString(range->get_hasSecret()));
+    std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::List::make<int32_t>(1));
+    core::Str string = wrapped->get_message();
+    core::Console::log(temper_globals::console.value, string + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));
     if (!notedResult.has_value()) {
     }
@@ -382,13 +491,21 @@ void global_init_init() {
       core::Console::log(temper_globals::console.value, "missing " + e8->key);
     }
     temper_globals::ready.value = core::PromiseBuilderNs::make<int32_t>();
+    temper_globals::later.value = core::PromiseBuilderNs::make<int32_t>();
     auto fn2 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> before = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> r = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> m2 = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> c = std::make_shared<int32_t>(0);
+      std::shared_ptr<int32_t> around = std::make_shared<int32_t>(0);
+      std::shared_ptr<int32_t> a = std::make_shared<int32_t>(0);
+      std::shared_ptr<int32_t> waited = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Failure>> e10 = std::make_shared<std::shared_ptr<core::Failure>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited2 = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
+      std::shared_ptr<std::shared_ptr<NotFound>> e11 = std::make_shared<std::shared_ptr<NotFound>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited3 = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
         while (true) {
           int32_t caseIndexLocal = (*caseIndex);
@@ -435,7 +552,8 @@ void global_init_init() {
                 core::Console::log(temper_globals::console.value, "async missing " + e9->key);
               }
               core::Console::log(temper_globals::console.value, "async " + std::to_string((*before)) + " " + std::to_string((*r)) + " " + std::to_string((*m2)) + " " + std::to_string((*c)));
-              return core::doneResult();
+              *caseIndex = 7;
+              break;
             }
             case 3:
               *awaited = core::getpromise(temper_globals::ready.value);
@@ -452,6 +570,82 @@ void global_init_init() {
               }
               break;
             }
+            case 5:
+              {
+                if (dynamic_cast<NotFound const *>((*e10).get()) != nullptr) {
+                  core::Console::log(temper_globals::console.value, "around missing " + core::checked_cast<NotFound>((*e10))->key);
+                } else {
+                  core::Console::log(temper_globals::console.value, TEMPER_STR("around other"));
+                }
+              }
+              *around = -1;
+              *caseIndex = 6;
+              break;
+            case 6: {
+              auto lookupResult10 = declared_errors::lookup(TEMPER_STR("q"));
+              if (lookupResult10.has_value()) {
+                *waited = *lookupResult10;
+                *caseIndex = 10;
+              } else {
+                std::shared_ptr<NotFound> failure = lookupResult10.error();
+                *e11 = failure;
+                *caseIndex = 9;
+              }
+              break;
+            }
+            case 7:
+              *awaited2 = core::getpromise(temper_globals::ready.value);
+              *caseIndex = 8;
+              core::awake_upon((*awaited2), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+            case 8: {
+              auto result = [&]() -> core::Expected<void, std::shared_ptr<core::Failure>> {
+                auto Result2 = core::get_promise_result_sync((*awaited2));
+                if (!Result2.has_value()) {
+                  return core::unexpected(Result2.error());
+                }
+                *a = *Result2;
+                auto lookupResult11 = declared_errors::lookup("r" + std::to_string((*a)));
+                if (!lookupResult11.has_value()) {
+                  return core::unexpected(lookupResult11.error());
+                }
+                *around = *lookupResult11;
+                *caseIndex = 6;
+                return {};
+              }();
+              if (!result.has_value()) {
+                std::shared_ptr<core::Failure> failure = result.error();
+                *e10 = failure;
+                *caseIndex = 5;
+              }
+              break;
+            }
+            case 9:
+              core::Console::log(temper_globals::console.value, "waiting, missing " + (*e11)->key);
+              *caseIndex = 12;
+              break;
+            case 10:
+              core::Console::log(temper_globals::console.value, "async " + std::to_string((*around)) + " " + std::to_string((*waited)));
+              return core::doneResult();
+            case 11:
+              *waited = -9;
+              *caseIndex = 10;
+              break;
+            case 12:
+              *awaited3 = core::getpromise(temper_globals::later.value);
+              *caseIndex = 13;
+              core::awake_upon((*awaited3), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+            case 13: {
+              auto Result3 = core::get_promise_result_sync((*awaited3));
+              if (Result3.has_value()) {
+                *waited = *Result3;
+                *caseIndex = 10;
+              } else {
+                *caseIndex = 11;
+              }
+              break;
+            }
             default:
               return core::doneResult();
           }
@@ -461,6 +655,7 @@ void global_init_init() {
     };
     core::async_run(fn2);
     core::complete(temper_globals::ready.value, 5);
+    core::complete(temper_globals::later.value, 7);
   });
 }
 

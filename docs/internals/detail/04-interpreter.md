@@ -275,7 +275,7 @@ call, 2026-11-06 ([kotlin-differences.md](../../../notes/kotlin-differences.md),
   as any language's own runner has none, and `temper run` passes none.
   With tests ([`run_tests`](../../../crates/temper-frontend/src/interp.rs)),
   the top-level code gets the budget, then each test gets it afresh: it
-  runs alone, `runTestCases([test])`, and if it runs out, or ends
+  runs alone, with a `Test` of its own, and if it runs out, or ends
   abruptly some other way, it fails alone with a report of its own
   ("ran out of steps (each test may take N)") and the rest still run.
   [`FUEL`](../../../crates/temper-frontend/src/interp.rs), 50 million,
@@ -392,19 +392,21 @@ failing block, where Kotlin's is silent
 tests, not for real I/O. Everything is `Rc` and `RefCell`, so a run is
 tied to one thread.
 
-### Tests report through std's own runner
+### Tests run in the interpreter's own runner
 
-**Chosen:** settling turns `test` blocks into a test run per module,
-which calls std's `runTestCases` and returns JUnit XML as a string.
-[`run_tests`](../../../crates/temper-frontend/src/interp.rs) appends
-that report to the output, and
+**Chosen:** settling turns `test` blocks into a list of tests per
+module, with std's `Test`, which
+[`run_tests`](../../../crates/temper-frontend/src/interp.rs) runs
+itself, as other targets' frameworks do, a test at a time, writing
+JUnit XML as std's runner did, appended to the output, and
 [`run_settled_tests`](../../../crates/temper-frontend/src/library_tests.rs)
 splits it back out of the output lines at `<testsuites>` and reads it
 ([`parse_junit`](../../../crates/temper-frontend/src/library_tests.rs)).
 
-**Pros:** the same report as every backend's runner gives, from the
-same Temper code, so `temper test` and `temper test -b py` print
-alike.
+**Pros:** the same report as every backend's runner gives, so `temper
+test` and `temper test -b py` print alike, with no Temper code that
+handles any error, which no source can write (2026-11-30; std's runner
+did so before).
 
 **Cons:** the report travels in the log. A program that logs a line
 reading `<testsuites>` would confuse the split. Returning the report as

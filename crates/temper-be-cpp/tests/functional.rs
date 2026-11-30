@@ -17,8 +17,7 @@
 //! `Float64.toString` across its range ([`FLOAT_FORMAT`]), and objects
 //! a call frees while it runs ([`LIFETIMES`]); and the testkit's programs
 //! of declared errors (`declared-errors`, `host-declared-errors`, whose host code
-//! returns its failures in `Expected`s, and `errors-interop`), and its specification
-//! `error-params` ([`SPECS`]).
+//! returns its failures in `Expected`s, and `errors-interop`).
 //!
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `init.cpp` matching the golden in `tests/goldens/`, named
@@ -344,10 +343,6 @@ const STRICT: &[&str] = &[
 /// directory (`-I`).
 const RUNTIME_WARNINGS: usize = STRICT.len() - 4;
 
-/// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params` and `error-generators`.
-const SPECS: [&str; 2] = ["error-params", "error-generators"];
-
 fn cases() -> Vec<Case> {
     let tests = [
         &kit::CLASSES[..],
@@ -369,10 +364,9 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("cpp", &programs, &tests);
+    let mut cases = kit::cases_with("cpp", &kit::PROGRAMS, &tests);
     cases.iter_mut().for_each(rename_host_code);
-    let all = kit::all_libraries(&programs, &tests);
+    let all = kit::all_libraries(&kit::PROGRAMS, &tests);
     // Kotlin's suite expects std `net`'s tests to fail on C++, which has
     // no `net`; here they pass where libcurl's headers are.
     if !curl() {

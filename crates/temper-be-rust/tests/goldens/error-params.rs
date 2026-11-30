@@ -88,6 +88,51 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|n: i32| Arc::new(n.to_string())),
                 )
             );
+            KS.set(Arc::new(vec![
+                Arc::new("one".to_string()),
+                Arc::new("two".to_string()),
+                Arc::new("six".to_string()),
+            ]))
+            .unwrap_or_else(|_| panic!());
+            M.set(temper_core::Map::new(Arc::new(vec![
+                (Arc::new("one".to_string()), 1),
+                (Arc::new("six".to_string()), 2),
+            ])))
+            .unwrap_or_else(|_| panic!());
+            let safe_built: temper_core::ListBuilder<i32> =
+                temper_core::ListedTrait::to_list_builder(&temper_core::mapped_to_list_with(
+                    &m(),
+                    &(|_k: Arc<String>, v: i32| v.wrapping_mul(10)),
+                ));
+            temper_core::listed::add(&safe_built, 30, None);
+            println!(
+                "{} {}",
+                reduced().unwrap_or_else(|_| Arc::new("r".to_string())),
+                (|| Ok::<_, Missing>(temper_core::ListedTrait::len(&sorted_by_key()?)))()
+                    .unwrap_or(-1)
+            );
+            if sorted_here().is_err() {
+                println!("sort failed");
+            }
+            if each().is_err() {
+                println!("each failed");
+            }
+            if codes().is_err() {
+                println!("codes failed");
+            }
+            if entries().is_err() {
+                println!("entries failed");
+            }
+            println!(
+                "{} {} {}",
+                (|| Ok::<_, Missing>(temper_core::ListedTrait::len(&listed()?)))().unwrap_or(-2),
+                (|| Ok::<_, Missing>(temper_core::ListedTrait::len(&built()?)))().unwrap_or(-3),
+                temper_core::listed::join(
+                    &safe_built,
+                    Arc::new(",".to_string()),
+                    &(|n: i32| Arc::new(n.to_string())),
+                )
+            );
             let bumped: temper_core::List<i32> = temper_core::into_ok(
                 temper_core::listed::try_map::<_, _, Infallible>(&Arc::new(vec![1, 2]), &*safe),
             );
@@ -356,6 +401,103 @@ pub(crate) fn parts(keys: impl temper_core::ToList<Arc<String>>) -> Result<Arc<S
             &(|k: Arc<String>| Ok(Arc::new(find(k.clone())?.to_string()))),
         )?
     )))
+}
+
+static KS: OnceLock<temper_core::List<Arc<String>>> = OnceLock::new();
+
+pub(crate) fn ks() -> temper_core::List<Arc<String>> {
+    crate::support::initialized(|| KS.get()).clone()
+}
+
+pub(crate) fn reduced() -> Result<Arc<String>, Missing> {
+    temper_core::listed::try_reduce::<_, Missing>(
+        &ks(),
+        &(|a: Arc<String>, b: Arc<String>| {
+            if find(b.clone())? > 0 {
+                Ok(Arc::new(format!("{a}{b}")))
+            } else {
+                Ok(a.clone())
+            }
+        }),
+    )
+}
+
+pub(crate) fn sorted_by_key() -> Result<temper_core::List<Arc<String>>, Missing> {
+    temper_core::listed::try_sorted::<_, Missing>(
+        &ks(),
+        &(|a: Arc<String>, b: Arc<String>| Ok(find(a.clone())?.wrapping_sub(find(b.clone())?))),
+    )
+}
+
+pub(crate) fn sorted_here() -> Result<(), Missing> {
+    let b: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+    temper_core::listed::add_all(&b, temper_core::Listed::new(ks()), None);
+    temper_core::listed::try_sort::<_, Missing>(
+        &b,
+        &(|x: Arc<String>, y: Arc<String>| Ok(find(y.clone())?.wrapping_sub(find(x.clone())?))),
+    )?;
+    Ok(())
+}
+
+pub(crate) fn each() -> Result<(), Missing> {
+    let length = temper_core::ListedTrait::len(&ks());
+    let mut i: i32 = 0;
+    while i < length {
+        let k = temper_core::ListedTrait::get(&ks(), i);
+        i = i.wrapping_add(1);
+        println!("each {}", find(k.clone())?);
+    }
+    Ok(())
+}
+
+pub(crate) fn codes() -> Result<(), Missing> {
+    let string = Arc::new("ox".to_string());
+    let mut i: usize = 0usize;
+    while temper_core::string::has_index(&string, i) {
+        let c = temper_core::string::get(&string, i);
+        i = temper_core::string::next(&string, i);
+        println!("code {}", find(if c == 111 { "one" } else { "six" })?);
+    }
+    Ok(())
+}
+
+static M: OnceLock<temper_core::Map<Arc<String>, i32>> = OnceLock::new();
+
+pub(crate) fn m() -> temper_core::Map<Arc<String>, i32> {
+    crate::support::initialized(|| M.get()).clone()
+}
+
+pub(crate) fn entries() -> Result<(), Missing> {
+    temper_core::MappedTrait::for_each(
+        &m(),
+        &(|k: Arc<String>, v: i32| {
+            println!("entry {k} {v}");
+        }),
+    );
+    temper_core::mapped_try_for_each::<_, _, Missing>(
+        &m(),
+        &(|k: Arc<String>, v: i32| {
+            println!("entry {} {v}", find(k.clone())?);
+            Ok(())
+        }),
+    )?;
+    Ok(())
+}
+
+pub(crate) fn listed() -> Result<temper_core::List<i32>, Missing> {
+    temper_core::mapped_try_to_list_with::<_, _, _, Missing>(
+        &m(),
+        &(|k: Arc<String>, v: i32| Ok(find(k.clone())?.wrapping_add(v))),
+    )
+}
+
+pub(crate) fn built() -> Result<temper_core::ListBuilder<i32>, Missing> {
+    Ok(temper_core::ListedTrait::to_list_builder(
+        &temper_core::mapped_try_to_list_with::<_, _, _, Missing>(
+            &m(),
+            &(|k: Arc<String>, v: i32| Ok(find(k.clone())?.wrapping_add(v))),
+        )?,
+    ))
 }
 
 pub(crate) fn map_twice<

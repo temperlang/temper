@@ -1,7 +1,9 @@
 import {
   BrokenPromise,
+  CoreError,
   PromiseBuilder,
   adaptAwaiter,
+  float64ToString,
   listedGet,
   listedJoin,
   namedErrors,
@@ -243,6 +245,143 @@ class ConfigError extends DeclaredErrorsError {
   }
 }
 
+class Retry extends DeclaredErrorsError {
+  /** @type {number} */
+  #status;
+  /** @type {boolean} */
+  #again;
+
+  /**
+   * @param {{ status: number, again: boolean }} props
+   * @returns {Retry}
+   */
+  static new(props) {
+    return new Retry(props.status, props.again);
+  }
+
+  /**
+   * @param {number} status
+   * @param {boolean} again
+   */
+  constructor(status, again) {
+    super();
+    this.#status = status;
+    this.#again = again;
+  }
+
+  /** @returns {number} */
+  get status() {
+    return this.#status;
+  }
+
+  /** @returns {boolean} */
+  get again() {
+    return this.#again;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `retry (status: ${this.#status}, again: ${this.#again})`;
+  }
+}
+
+class Range extends DeclaredErrorsError {
+  /** @type {number} */
+  #low;
+  /** @type {number} */
+  #high;
+  /** @type {string} */
+  #secret;
+  /** @type {string | null} */
+  #note;
+
+  /**
+   * @param {{ low: number, high: number, secret: string }} props
+   * @returns {Range}
+   */
+  static new(props) {
+    return new Range(props.low, props.high, props.secret);
+  }
+
+  /**
+   * @param {number} low
+   * @param {number} high
+   * @param {string} secret
+   */
+  constructor(low, high, secret) {
+    super();
+    this.#low = low;
+    this.#high = high;
+    this.#secret = secret;
+    this.#note = null;
+  }
+
+  /** @returns {number} */
+  get low() {
+    return this.#low;
+  }
+
+  /** @returns {number} */
+  get high() {
+    return this.#high;
+  }
+
+  /** @returns {string | null} */
+  get note() {
+    return this.#note;
+  }
+
+  /** @returns {boolean} */
+  get hasSecret() {
+    return !!this.#secret;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `range (low: ${this.#low}, high: ${float64ToString(this.#high)}, note: ${this.#note == null ? "null" : this.#note})`;
+  }
+}
+
+class Wrapped extends DeclaredErrorsError {
+  /** @type {NotFound} */
+  #inner;
+  /** @type {readonly number[]} */
+  #all;
+
+  /**
+   * @param {{ inner: NotFound, all: readonly number[] }} props
+   * @returns {Wrapped}
+   */
+  static new(props) {
+    return new Wrapped(props.inner, props.all);
+  }
+
+  /**
+   * @param {NotFound} inner
+   * @param {readonly number[]} all
+   */
+  constructor(inner, all) {
+    super();
+    this.#inner = inner;
+    this.#all = all;
+  }
+
+  /** @returns {NotFound} */
+  get inner() {
+    return this.#inner;
+  }
+
+  /** @returns {readonly number[]} */
+  get all() {
+    return this.#all;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return "wrapped (inner: NotFound, all: List)";
+  }
+}
+
 /** @type {number} */
 let found;
 try {
@@ -392,6 +531,11 @@ let total = 0;
   }
 }
 console.log(total.toString());
+console.log(new Retry(503, true).message);
+const range = new Range(1, 3.0, "s");
+console.log(`${range.message}, secret ${range.hasSecret}`);
+const wrapped = new Wrapped(new NotFound("z"), Object.freeze([1]));
+console.log(`${wrapped.message}, of ${wrapped.inner.key} ${wrapped.all.length}`);
 try {
   noted("z");
 } catch (e$) {
@@ -411,6 +555,8 @@ try {
 }
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const ready = new PromiseBuilder();
+/** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
+const later = new PromiseBuilder();
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
@@ -467,7 +613,42 @@ function* fn2(doAwait) {
     console.log(`async missing ${e2.key}`);
   }
   console.log(`async ${before} ${r} ${m} ${c}`);
+  /** @type {number} */
+  let around;
+  try {
+    const a = yield doAwait(ready.promise);
+    around = lookup(`r${a}`);
+  } catch (e3) {
+    if (!(e3 instanceof CoreError || e3 instanceof DeclaredErrorsError)) throw e3;
+    {
+      if (e3 instanceof NotFound) {
+        console.log(`around missing ${/** @type {NotFound} */ (/** @type {unknown} */ (e3)).key}`);
+      } else {
+        console.log("around other");
+      }
+    }
+    around = -1;
+  }
+  /** @type {number} */
+  let waited;
+  try {
+    waited = lookup("q");
+  } catch (e4) {
+    if (!(e4 instanceof NotFound)) throw e4;
+    console.log(`waiting, missing ${e4.key}`);
+    /** @type {number} */
+    let t$2;
+    try {
+      t$2 = yield doAwait(later.promise);
+    } catch (e$) {
+      if (!(e$ instanceof BrokenPromise)) throw e$;
+      t$2 = -9;
+    }
+    waited = t$2;
+  }
+  console.log(`async ${around} ${waited}`);
 }
 
 runAsync(adaptAwaiter(fn2));
 ready.complete(5);
+later.complete(7);

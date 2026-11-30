@@ -104,7 +104,8 @@ story for Python whose datetime.MIN_YEAR == 1.
 
 A year, month, and day that name no day of the calendar throw an
 *InvalidDate*, under std temporal's *TemporalError*, and parsing text
-that isn't a date throws an *InvalidIsoDate*.
+that isn't a date throws an *InvalidIsoDate*. Neither says what it was
+given.
 
     let checkDate(year: Int, month: Int, day: Int): String {
       new Date(year, month, day).toString() catch (e) { e.message }
@@ -116,7 +117,7 @@ that isn't a date throws an *InvalidIsoDate*.
     console.log(parsed.join(" ") { it => it });
 
 ```log
-2024-02-29 invalid date (year: 2023, month: 2, day: 29)
+2024-02-29 invalid date
 2024-02-29 none none
 ```
 

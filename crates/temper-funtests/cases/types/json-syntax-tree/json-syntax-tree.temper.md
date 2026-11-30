@@ -53,18 +53,18 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
 
 ```log
 `[` has error: Expected ']', but got end-of-file
-`]` has error: Expected JSON value, but got `]`
-`[,]` has error: Expected JSON value, but got `,]`
-`[]]` has error: Extraneous JSON `]`
-`[1,]` has error: Expected JSON value, but got `]`
-`[1,,2]` has error: Expected JSON value, but got `,2]`
+`]` has error: Expected JSON value
+`[,]` has error: Expected JSON value
+`[]]` has error: Extraneous JSON after the value
+`[1,]` has error: Expected JSON value
+`[1,,2]` has error: Expected JSON value
 ```
 
 ## Errors
 
 *parseJson* throws a *JsonSyntaxError* for text that isn't JSON, and an
 adapter throws a *JsonShapeError* for JSON of another shape than its
-type's, both under *JsonError*.
+type's, both under *JsonError*. Neither echoes the text.
 
     for (let s of ['[1,]', '"a"', '7']) {
       let decoded = do {
@@ -75,7 +75,7 @@ type's, both under *JsonError*.
     }
 
 ```log
-json syntax error (problem: Expected JSON value, but got `]`)
+json syntax error (problem: Expected JSON value)
 json shape error (problem: expected Int)
 7
 ```

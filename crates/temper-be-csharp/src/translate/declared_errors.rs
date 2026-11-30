@@ -29,9 +29,9 @@
 //!   (NotFound e)`, or for several libraries' errors, `catch (Exception
 //!   e) when (e is AError || e is BError)`, a filter, which leaves the
 //!   rest unhandled, never caught and thrown again: panics and hosts'
-//!   exceptions pass. A handler of core's `Error` itself (std's and
-//!   tests' `throws Error`) catches any error but a panic or a test's
-//!   failure, `when (Core.IsError(e))`.
+//!   exceptions pass. A handler of core's `Error` itself (an error
+//!   parameter solved to it, errors of several libraries) catches any
+//!   error but a panic or a test's failure, `when (Core.IsError(e))`.
 //! - **Docs:** a function or method that fails with an error type says
 //!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
 

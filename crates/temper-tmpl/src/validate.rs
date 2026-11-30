@@ -1009,8 +1009,8 @@ impl Validator {
         }
     }
 
-    /// M2: a test's signature, `fn (Test): Void throws Error`, with
-    /// std's `Test` and core's `Error`.
+    /// M2: a test's signature, `fn (Test): Void`, with std's `Test`,
+    /// maybe throwing an error, whatever its body throws.
     fn test_signature(&mut self, p: &Program, test: NodeId, decl: DeclId) {
         let Some(sig) = p.signature(decl) else { return };
         let is_test = |t: TypeId| match p.types.get(t) {
@@ -1024,12 +1024,13 @@ impl Validator {
         };
         let fits = matches!(sig.params[..], [t] if p.types.contains(t) && is_test(t))
             && sig.pass == TypeId::VOID
-            && sig
-                .fail
-                .is_some_and(|f| crate::declared_errors::is_root_type(p, f));
+            && sig.fail.is_none_or(|f| {
+                crate::declared_errors::is_error_type(p, crate::declared_errors::root(p), f)
+            });
         if !fits {
             let message =
-                "a test's signature is fn (Test): Void throws Error, with std's Test".into();
+                "a test's signature is fn (Test): Void, maybe throwing an error, with std's Test"
+                    .into();
             self.node_problem(Rule::M2, test, message);
         }
     }

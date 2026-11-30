@@ -34,8 +34,8 @@ fn every_backend_translates_declared_errors() {
     let goldens = spec_goldens();
     assert_eq!(
         goldens.len(),
-        9,
-        "declared-errors, and host-declared-errors' eight runs"
+        5,
+        "declared-errors, and host-declared-errors' four runs"
     );
     for (name, golden) in goldens {
         let p = text::read(&golden).unwrap_or_else(|e| panic!("{name}: {e}"));

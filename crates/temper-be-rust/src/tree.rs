@@ -134,6 +134,9 @@ pub enum Expr {
     Cast(Box<Expr>, String),
     Try(Box<Expr>),
     If(Box<Expr>, Block, Block),
+    /// A `match` as a value, as [`Stmt::Match`]'s arms, each with its
+    /// value as its block's tail.
+    Match(Box<Expr>, Vec<(String, Block)>),
     /// `let pattern = e`, as an `if`'s condition.
     Let(String, Box<Expr>),
     Block(Block),
@@ -201,9 +204,12 @@ impl Expr {
             Expr::Cast(..) => AS,
             Expr::Bin(op, ..) => op.prec(),
             // Never an operand or a receiver without parentheses.
-            Expr::If(..) | Expr::Let(..) | Expr::Closure(..) | Expr::Move(_) | Expr::Return(_) => {
-                JUMP
-            }
+            Expr::If(..)
+            | Expr::Match(..)
+            | Expr::Let(..)
+            | Expr::Closure(..)
+            | Expr::Move(_)
+            | Expr::Return(_) => JUMP,
         }
     }
 }
@@ -1068,7 +1074,7 @@ fn flat_made(e: &Expr) -> Option<String> {
         }
         Expr::Closure(params, body) if body.stmts.is_empty() => {
             let tail = body.tail.as_deref()?;
-            if matches!(tail, Expr::Block(_) | Expr::If(..)) {
+            if matches!(tail, Expr::Block(_) | Expr::If(..) | Expr::Match(..)) {
                 return None;
             }
             format!("|{}| {}", params.join(", "), flat(tail)?)
@@ -1098,7 +1104,7 @@ fn flat_made(e: &Expr) -> Option<String> {
             format!("{name} {{ {body} }}")
         }
         Expr::Move(c) => format!("move {}", flat(c)?),
-        Expr::If(..) | Expr::Block(_) | Expr::Closure(..) => return None,
+        Expr::If(..) | Expr::Match(..) | Expr::Block(_) | Expr::Closure(..) => return None,
     })
 }
 
@@ -1177,6 +1183,7 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
         Expr::Macro(name, args) => call(&format!("{name}!"), args, indent, col, false),
         Expr::Method(..) | Expr::Field(..) | Expr::Try(_) => chain(e, indent, col, 0),
         Expr::If(c, t, f) => if_else(c, t, f, indent, col),
+        Expr::Match(s, arms) => match_arms(s, arms, indent),
         Expr::Let(pattern, x) => {
             let head = format!("let {pattern} = ");
             format!("{head}{}", layout(x, indent, col + width(&head)))
@@ -1514,6 +1521,27 @@ fn chain(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
     out
 }
 
+/// `match scrutinee { pattern => { … } … }`, at `indent`; an arm that's
+/// only a value that fits on its line is that, as rustfmt writes it,
+/// `pattern => value,`.
+fn match_arms(scrutinee: &Expr, arms: &[(String, Block)], indent: usize) -> String {
+    let head = condition(scrutinee, indent, indent + 6);
+    let mut body = String::from("{\n");
+    for (pattern, arm) in arms {
+        let start = format!("{}{pattern} => ", pad(indent + 4));
+        let value = match (&arm.stmts[..], arm.tail.as_deref().and_then(flat)) {
+            ([], Some(value)) if width(&start) + width(&value) < MAX => Some(value),
+            _ => None,
+        };
+        match value {
+            Some(value) => body.push_str(&format!("{start}{value},\n")),
+            None => body.push_str(&format!("{start}{}\n", braced(arm, indent + 4))),
+        }
+    }
+    body.push_str(&format!("{}}}", pad(indent)));
+    format!("match {}{}", head.0, open_brace(&head, indent, body))
+}
+
 fn if_else(c: &Expr, t: &Block, f: &Block, indent: usize, col: usize) -> String {
     let cond = condition(c, indent, col + 3);
     let then = open_brace(&cond, indent, braced(t, indent));
@@ -1708,7 +1736,12 @@ fn rhs(e: &Expr, indent: usize, col: usize) -> String {
         let next = indent + 4;
         let breakable = !matches!(
             e,
-            Expr::Closure(..) | Expr::Move(_) | Expr::Block(_) | Expr::If(..) | Expr::Struct(..)
+            Expr::Closure(..)
+                | Expr::Move(_)
+                | Expr::Block(_)
+                | Expr::If(..)
+                | Expr::Match(..)
+                | Expr::Struct(..)
         );
         // rustfmt counts a value's last `?`s twice, as `chain_too_wide`.
         let tries = 2 * (text.len() - text.trim_end_matches('?').len());
@@ -1839,16 +1872,7 @@ fn stmt(s: &Stmt, indent: usize) -> String {
             let body = open_brace(&cond, indent, braced(body, indent));
             format!("{p}{head}{}{body}\n", cond.0)
         }
-        Stmt::Match { scrutinee, arms } => {
-            let head = condition(scrutinee, indent, indent + 6);
-            let mut body = String::from("{\n");
-            for (pattern, arm) in arms {
-                let arm = braced(arm, indent + 4);
-                body.push_str(&format!("{}{pattern} => {arm}\n", pad(indent + 4)));
-            }
-            body.push_str(&format!("{p}}}"));
-            format!("{p}match {}{}\n", head.0, open_brace(&head, indent, body))
-        }
+        Stmt::Match { scrutinee, arms } => format!("{p}{}\n", match_arms(scrutinee, arms, indent)),
         Stmt::Loop { label: l, body } => {
             format!("{p}{}loop {}\n", label(l), braced(body, indent))
         }
@@ -2037,6 +2061,9 @@ fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
         Expr::If(c, t, f) => {
             retarget_expr(c, fail) && retarget_block(t, fail) && retarget_block(f, fail)
         }
+        Expr::Match(x, arms) => {
+            retarget_expr(x, fail) && arms.iter_mut().all(|(_, b)| retarget_block(b, fail))
+        }
         Expr::Block(b) => retarget_block(b, fail),
         Expr::Let(_, x) => retarget_expr(x, fail),
         Expr::Return(x) => x.as_mut().is_none_or(|x| retarget_expr(x, fail)),
@@ -2090,6 +2117,7 @@ fn expr_leaves(e: &Expr) -> bool {
         Expr::Bin(_, a, b) => expr_leaves(a) || expr_leaves(b),
         Expr::Unary(_, x) | Expr::Cast(x, _) | Expr::Field(x, _) => expr_leaves(x),
         Expr::If(c, t, f) => expr_leaves(c) || block_leaves(t) || block_leaves(f),
+        Expr::Match(x, arms) => expr_leaves(x) || arms.iter().any(|(_, b)| block_leaves(b)),
         Expr::Block(b) => block_leaves(b),
         Expr::Let(_, x) => expr_leaves(x),
         Expr::Struct(_, fields) => {

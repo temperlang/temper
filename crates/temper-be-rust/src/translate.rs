@@ -2906,10 +2906,10 @@ fn float(value: f64) -> Expr {
 
 /// Whether a `return` continues in a function's last statement, so it
 /// may end the function as its value instead: a `return` with a value,
-/// or an `if` … `else` whose branches each end so, or panic, one at least
-/// ending so. A block that ends the statements, as a `when`'s in an `if`'s
-/// branch, needn't end before they do, so its statements join them
-/// first, at any depth.
+/// or an `if` … `else`, or a `match`, whose branches each end so, or
+/// panic, one at least ending so. A block that ends the statements, as a
+/// `when`'s in an `if`'s branch, needn't end before they do, so its
+/// statements join them first, at any depth.
 fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
     // A block last, as a statement or one dropped as a value (an
     // `orelse` whose body can't fail, as std json's), is its statements.
@@ -2921,21 +2921,36 @@ fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
             stmts.extend(b.stmts);
         }
     }
+    // A branch's value, or none for one ending in a panic.
+    let branch = |stmts: &mut Vec<Stmt>| match tail_of(stmts) {
+        Some(tail) => Some(Some(Box::new(tail))),
+        None => matches!(stmts.last(), Some(Stmt::Expr(e)) if panics(e)).then_some(None),
+    };
     match stmts.last() {
         Some(Stmt::Return(Some(_))) => match stmts.pop() {
             Some(Stmt::Return(value)) => value,
             _ => None,
         },
+        Some(Stmt::Match { arms, .. }) => {
+            let mut arms = arms.clone();
+            let mut tails = Vec::new();
+            for (_, arm) in &mut arms {
+                arm.tail = branch(&mut arm.stmts)?;
+                tails.push(arm.tail.is_some());
+            }
+            if !tails.contains(&true) {
+                return None;
+            }
+            let Some(Stmt::Match { scrutinee, .. }) = stmts.pop() else {
+                return None;
+            };
+            Some(Expr::Match(Box::new(scrutinee), arms))
+        }
         Some(Stmt::If {
             els: Some(els),
             then,
             ..
         }) => {
-            // A branch's value, or none for one ending in a panic.
-            let branch = |stmts: &mut Vec<Stmt>| match tail_of(stmts) {
-                Some(tail) => Some(Some(Box::new(tail))),
-                None => matches!(stmts.last(), Some(Stmt::Expr(e)) if panics(e)).then_some(None),
-            };
             let (mut then, mut els) = (then.clone(), els.clone());
             let then_tail = branch(&mut then.stmts)?;
             let els_tail = branch(&mut els.stmts)?;

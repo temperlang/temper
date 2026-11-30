@@ -221,6 +221,13 @@ function Test_.test_fails_when_its_body_throws()
   end)
 end
 
+function Test_.test_fails_when_its_body_throws_a_core_error()
+  temper.test("fails when its body throws a core error", function(test)
+    local i = temper.string_toint32("x")
+    lucky({ 1, 2 }, i)
+  end)
+end
+
 function Test_.test_passes_after()
   temper.test("passes after", function(test)
     do

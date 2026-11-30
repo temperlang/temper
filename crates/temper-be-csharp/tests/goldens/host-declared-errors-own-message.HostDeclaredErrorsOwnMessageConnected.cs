@@ -1,5 +1,3 @@
-using System;
-
 namespace HostDeclaredErrorsOwnMessage
 {
     // A specification: `NotFound` is the library's own error class, in
@@ -8,10 +6,6 @@ namespace HostDeclaredErrorsOwnMessage
     {
         internal static int HostLookup(string key)
         {
-            if (key == "bug")
-            {
-                throw new InvalidOperationException("host bug");
-            }
             if (key == "a")
             {
                 return 1;

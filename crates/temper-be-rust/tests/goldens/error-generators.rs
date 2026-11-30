@@ -10,6 +10,28 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{}", take(one.clone(), 9));
             println!("{}", take(squares(10), 9));
             println!("{}", take(temper_core::Generator::from(count(2)), 9));
+            println!(
+                "{}",
+                take(
+                    generated(Arc::new(move || {
+                        let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                        temper_core::Generator::from_fn({
+                            let case_index = case_index.clone();
+                            Arc::new(move |_generator: temper_core::Generator<i32>| {
+                                let case_index_local = temper_core::read_locked(&case_index);
+                                *case_index.write().unwrap() = -1;
+                                if case_index_local == 0 {
+                                    *case_index.write().unwrap() = -1;
+                                    Ok(Some(5))
+                                } else {
+                                    Ok(None)
+                                }
+                            })
+                        })
+                    })),
+                    9,
+                )
+            );
             println!("{}", first_two(count(1)));
             println!("{}", take(doubled(up_to(2)), 9));
             println!(

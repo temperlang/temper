@@ -22,7 +22,7 @@ public final class Core {
         try {
             return LocalDate.of(year, month, day);
         } catch (DateTimeException e) {
-            throw new InvalidDate(year, month, day);
+            throw new InvalidDate();
         }
     }
 
@@ -36,7 +36,7 @@ public final class Core {
         try {
             return LocalDate.parse(isoString);
         } catch (DateTimeException e) {
-            throw new InvalidIsoDate(isoString);
+            throw new InvalidIsoDate();
         }
     }
 }

@@ -634,13 +634,17 @@ say what went wrong:
   failed conversion.
 - std `temporal`: `new Date(year, month, day)` throws `InvalidDate`, and
   `Date.fromIsoString` `InvalidIsoDate`, both under `TemporalError`.
+  Neither has fields, as core's errors don't, so neither's message
+  repeats the input (`invalid date`, `invalid iso date`).
 - std `json`: `parseJson` throws `JsonSyntaxError`, and decoding JSON of
   another shape, by an adapter or `@json`'s, `JsonShapeError`, both under
   `JsonError`; `JsonObject.propertyValueOrBubble` is now
   `propertyValueOrThrow`, throwing `JsonShapeError` for a missing
   property; `JsonNumeric.asInt32()` and its siblings throw
   `ParseError`; `JsonTextProducer.toJsonString()` throws
-  `JsonSyntaxError` unless one whole value was produced.
+  `JsonSyntaxError` unless one whole value was produced. A syntax
+  error's problem no longer quotes the text (`Expected JSON value`,
+  not ``Expected JSON value, but got `,2]` ``).
 
 `orelse` handles them as it handled bubbles, so `s.toInt32() orelse 0`
 is unchanged. What changes is a function that passes one on:
@@ -677,8 +681,12 @@ let m = r.find(text) ?? panic(); // where a match is certain
 A test may now throw any error, unhandled: a call that throws a
 declared error, as `s.toInt32()` or `new Date(y, m, d)`, needs no
 `orelse panic()` in a test, and the error fails the test, saying its
-message. Tests' functions, and std `testing`'s `TestFun`, are `throws
-Error`, which only the compiler and std may write.
+message. A test's function throws what its body does, the join of its
+errors. No code may write `throws Error`, core's root, std's and
+tests' included. std `testing`'s runner functions (`runTest`,
+`runTestCases`, `processTestCases`, `reportTestResults`) and its
+aliases (`TestCase`, `TestFun`, and the like) are gone: each target's
+own test framework runs tests, and the interpreter runs them itself.
 
 `test.assertPanics { … }`'s block can't throw an error: it handles any
 itself, maybe by panicking, as `test.assertPanics { parse("x") orelse
@@ -750,7 +758,10 @@ Also on Rust, a plain function value that can't fail, passed where a
 generic function's parameter `fn (…): R throws E` gets `E` as "can't
 fail", now returns `Ok`s; such calls didn't build before. Also fixed: a module's
 `let` of a `@fun` interface, `let inc: Mapper<Int, Int> = fn …`, and
-`let xs = f() orelse []`, which failed on every backend.
+`let xs = f() orelse []`, which failed on every backend;
+`Mapped.toListBuilderWith`, which didn't translate on any backend; and
+on C#, `sorted` and `ListBuilder.sort` with a callback that fails,
+whose error .NET's sort wrapped in an `InvalidOperationException`.
 
 ## 🚨Breaking change: generators throw errors, not bubbles
 
@@ -763,7 +774,7 @@ before; its `next()` throws `BrokenGenerator` too, as before it bubbled,
 and `nextSafe()` can't fail. Callers handle `next()` with `orelse` or
 `catch`, and `when` over `e.cause` tells the body's errors apart. A body
 passing on an inner generator's error declares `throws BrokenGenerator`,
-as any other error (`throws Error` stays only for tests and std):
+as any other error (no code may write `throws Error`):
 
 ```temper inert
 let g = make { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
@@ -825,7 +836,24 @@ which each library's roots extend: Python `Exception` (a root gets a
 Panics have no marker either: where the host can't tell them from
 errors, as JavaScript's plain `Error` and Lua's string, nothing needs
 to, as no handler of declared types catches one, and
-`test.assertPanics`' block can't throw an error.
+`test.assertPanics`' block can't throw an error. One exception remains:
+a handler of a generic call whose error parameter is solved to core's
+`Error`, callbacks failing with several libraries' errors, catches any
+error, and on JavaScript and Lua a panic too.
+
+A handler's binding of core's `Error`, as for errors of several
+libraries, has only `message` and `cause`: reading another member, as
+`e.key`, is "No member key in Error", where it translated on no
+backend before; narrow with `when (e) { is NotFound -> e.key; … }`.
+Core's own error types' members are checked alike.
+
+Also fixed: a generator literal that can't fail, passed where a
+function that makes a `Generator<T>` is wanted, which didn't translate
+(it fits, as its `SafeGenerator<T>` does), nor solved a generic
+function's `T`; on C#, a handler of several libraries' errors around
+an `await` or `yield`, and a `yield` of a value that may fail in one;
+and on Java, Rust, and C++, a generator whose steps never loop back is
+no longer a loop, which clippy rejected on Rust.
 
 ## 🚨Breaking change: `Bubble` and `bubble()` are gone
 

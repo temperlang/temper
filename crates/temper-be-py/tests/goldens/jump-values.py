@@ -7,6 +7,8 @@ from temper_core import (
     int_add as _int_add,
     int_mul as _int_mul,
     list_get as _list_get,
+    string_get as _string_get,
+    string_next as _string_next,
     string_split as _string_split,
     string_to_int32 as _string_to_int32,
 )
@@ -351,6 +353,25 @@ def _via_if(n: int, /) -> str:
     return f's={s}'
 
 
+def _escaped(text: str, /) -> str:
+    out = ['']
+    i = 0
+    while len(text) > i:
+        esc: str
+        subject = _string_get(text, i)
+        if subject == 60:
+            esc = '&lt;'
+        elif subject == 62:
+            esc = '&gt;'
+        else:
+            out.append(text[i : _string_next(text, i)])
+            i = _string_next(text, i)
+            continue
+        out.append(esc)
+        i = _string_next(text, i)
+    return ''.join(out)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _steps: int = 0
 _console.log(f"{'null' if (_part := _next(1)) is None else str(_part)} {'null' if (_part2 := _next(None)) is None else str(_part2)}")
@@ -369,3 +390,4 @@ _console.log(f"{_nested((1, None, None, 4), (0, 7, None, 0))} {_via_orelse(('1',
 _console.log(f'{_gridded(((1, 2), (3, -1, 4), (5, None, 6), (7,)))} {_first_big(((1, 3), (None, 1), (4,), (9,), (1,)), (7, None, None, None, None))}')
 _console.log(f'{_via_if(1)} {_via_if(-1)} {_via_if(-9)}')
 _console.log(f'{_early()} {_partly()} {_steps}')
+_console.log(_escaped('a<b>c'))

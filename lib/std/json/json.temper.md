@@ -16,7 +16,8 @@ For the purposes of this document, "JSON" is defined by [ECMA-404],
 
 JSON's errors are under one root. Text that isn't JSON is a
 *JsonSyntaxError*, and JSON that doesn't fit the type being decoded is a
-*JsonShapeError*, each saying what's wrong.
+*JsonShapeError*, each saying what's wrong without echoing the text, as
+core's errors don't.
 
     export sealed interface JsonError extends Error {}
 
@@ -739,12 +740,8 @@ Some helpers let us route errors:
       out: JsonProducer,
       shortExplanation: String,
     ): Void {
-      let gotten = if (sourceText.hasIndex(i)) {
-        "`${ sourceText.slice(i, sourceText.end) }`"
-      } else {
-        "end-of-file"
-      };
-      storeJsonError(out, "Expected ${shortExplanation}, but got ${gotten}");
+      let gotten = if (sourceText.hasIndex(i)) { "" } else { ", but got end-of-file" };
+      storeJsonError(out, "Expected ${shortExplanation}${gotten}");
     }
 
     let storeJsonError(out: JsonProducer, explanation: String): Void {
@@ -759,7 +756,7 @@ Next, a JSON string parser that drives a *JsonProducer*.
       if (afterValue is StringIndex) { // else parseJsonValue must have stored an error
         i = skipJsonSpaces(sourceText, afterValue);
         if (sourceText.hasIndex(i) && out.parseErrorReceiver != null) {
-          storeJsonError(out, "Extraneous JSON `${sourceText.slice(i, sourceText.end)}`");
+          storeJsonError(out, "Extraneous JSON after the value");
         }
       }
     }

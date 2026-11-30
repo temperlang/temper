@@ -46,32 +46,11 @@ impl Translator<'_> {
         if yields.is_none() {
             return self.not_yet(f, "a generator of unknown type");
         }
-        // What backends that write generators as state machines call
-        // (`temper_tmpl::coroutines`), declared with it: for a
-        // `Generator<Y>`, whose body may fail, `adaptGeneratorFn` and
-        // the `Error` its step fails with.
         let generator = self.core_decl("Generator");
         let fails = made.and_then(|m| temper_tmpl::analysis::nominal_decl(self.b.program(), m))
             == generator;
-        let failing: &[&str] = if fails {
-            &["adaptGeneratorFn", "Error", "BrokenGenerator.constructor"]
-        } else {
-            &[]
-        };
-        for &helper in [
-            "ValueResult.constructor",
-            "doneResult",
-            "empty",
-            "safeAdaptGeneratorFn",
-            "awakeUpon",
-            "getPromiseResultSync",
-        ]
-        .iter()
-        .chain(failing)
-        {
-            if self.core_decl(helper).is_none() {
-                return self.not_yet(f, format!("core's {helper}"));
-            }
+        if let Some(missing) = self.generator_helpers(fails) {
+            return self.not_yet(f, format!("core's {missing}"));
         }
         let decl = self
             .b
@@ -92,6 +71,30 @@ impl Translator<'_> {
         let captures = temper_tmpl::analysis::captures(self.b.program(), made);
         self.b.set_captures(decl, &captures);
         Ok(self.own(made, f))
+    }
+
+    /// Declares what backends that write generators as state machines
+    /// call (`temper_tmpl::coroutines`): for a `Generator<Y>`, whose body
+    /// may fail, `adaptGeneratorFn` and the `Error` its step fails with
+    /// too. The first core lacks, if any.
+    pub(super) fn generator_helpers(&mut self, fails: bool) -> Option<&'static str> {
+        let failing: &[&'static str] = if fails {
+            &["adaptGeneratorFn", "Error", "BrokenGenerator.constructor"]
+        } else {
+            &[]
+        };
+        [
+            "ValueResult.constructor",
+            "doneResult",
+            "empty",
+            "safeAdaptGeneratorFn",
+            "awakeUpon",
+            "getPromiseResultSync",
+        ]
+        .iter()
+        .chain(failing)
+        .find(|&&helper| self.core_decl(helper).is_none())
+        .copied()
     }
 
     /// What the generator literal being translated yields, `Y`, if its

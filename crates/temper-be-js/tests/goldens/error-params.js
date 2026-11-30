@@ -1,13 +1,21 @@
 import {
+  listBuilderAddAll,
   listBuilderToList,
   listedFilter,
   listedGet,
   listedJoin,
   listedMap,
+  listedReduce,
   listedReduceFrom,
   listedSorted,
+  mapConstructor,
+  mappedForEach,
+  mappedToListWith,
   namedErrors,
+  pairConstructor,
   panic,
+  stringGet,
+  stringNext,
 } from "@temperlang/core";
 import {
   CodePart,
@@ -159,6 +167,106 @@ function parts(keys) {
   const found = listedFilter(/** @type {string[]} */ (keys), (k) => find(k) > 1);
   const total = listedReduceFrom(/** @type {string[]} */ (keys), 0, (n, k2) => (n + find(k2)) | 0);
   return `${listedJoin(/** @type {string[]} */ (found), ",", (k3) => k3)} ${total} ${listedJoin(/** @type {string[]} */ (keys), "+", (k4) => find(k4).toString())}`;
+}
+
+/**
+ * @returns {string}
+ * @throws {Missing}
+ */
+function reduced() {
+  /**
+   * @param {string} a
+   * @param {string} b
+   * @returns {string}
+   * @throws {Missing}
+   */
+  function fn(a, b) {
+    if (find(b) > 0) {
+      return a + b;
+    } else {
+      return a;
+    }
+  }
+  return listedReduce(/** @type {string[]} */ (ks), fn);
+}
+
+/**
+ * @returns {readonly string[]}
+ * @throws {Missing}
+ */
+function sortedByKey() {
+  return listedSorted(/** @type {string[]} */ (ks), (a, b) => (find(a) - find(b)) | 0);
+}
+
+/** @throws {Missing} */
+function sortedHere() {
+  /** @type {string[]} */
+  const b = [];
+  listBuilderAddAll(b, /** @type {string[]} */ (ks));
+  b.sort((x, y) => (find(y) - find(x)) | 0);
+}
+
+/** @throws {Missing} */
+function each() {
+  {
+    const length = ks.length;
+    let i = 0;
+    while (i < length) {
+      const k = listedGet(/** @type {string[]} */ (ks), i);
+      i = (i + 1) | 0;
+      console.log(`each ${find(k)}`);
+    }
+  }
+}
+
+/** @throws {Missing} */
+function codes() {
+  {
+    const string = "ox";
+    let i = 0;
+    while (string.length > i) {
+      const c = stringGet(string, i);
+      i = stringNext(string, i);
+      console.log(`code ${find(c === 111 ? "one" : "six")}`);
+    }
+  }
+}
+
+/** @throws {Missing} */
+function entries() {
+  /**
+   * @param {string} k
+   * @param {number} v
+   */
+  function fn(k, v) {
+    console.log(`entry ${k} ${v}`);
+  }
+  mappedForEach(m, fn);
+  /**
+   * @param {string} k2
+   * @param {number} v2
+   * @throws {Missing}
+   */
+  function fn2(k2, v2) {
+    console.log(`entry ${find(k2)} ${v2}`);
+  }
+  mappedForEach(m, fn2);
+}
+
+/**
+ * @returns {readonly number[]}
+ * @throws {Missing}
+ */
+function listed() {
+  return mappedToListWith(m, (k, v) => (find(k) + v) | 0);
+}
+
+/**
+ * @returns {number[]}
+ * @throws {Missing}
+ */
+function built() {
+  return mappedToListWith(m, (k, v) => (find(k) + v) | 0).slice();
 }
 
 /**
@@ -318,6 +426,71 @@ try {
 }
 console.log(t$1);
 console.log(listedJoin(/** @type {number[]} */ (listedSorted(/** @type {number[]} */ (Object.freeze([3, 1, 2])), (a, b) => (a - b) | 0)), ",", (n) => n.toString()));
+/** @type {readonly string[]} */
+const ks = Object.freeze(["one", "two", "six"]);
+/** @type {Map<string, number>} */
+const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("one", 1), pairConstructor("six", 2)])));
+/** @type {number[]} */
+const safeBuilt = mappedToListWith(m, (k, v) => Math.imul(v, 10)).slice();
+safeBuilt.push(30);
+/** @type {string} */
+let t$2;
+try {
+  t$2 = reduced();
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  t$2 = "r";
+}
+/** @type {number} */
+let t$3;
+try {
+  t$3 = sortedByKey().length;
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  t$3 = -1;
+}
+console.log(`${t$2} ${t$3}`);
+try {
+  sortedHere();
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  console.log("sort failed");
+}
+try {
+  each();
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  console.log("each failed");
+}
+try {
+  codes();
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  console.log("codes failed");
+}
+try {
+  entries();
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  console.log("entries failed");
+}
+/** @type {number} */
+let t$4;
+try {
+  t$4 = listed().length;
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  t$4 = -2;
+}
+/** @type {number} */
+let t$5;
+try {
+  t$5 = built().length;
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  t$5 = -3;
+}
+console.log(`${t$4} ${t$5} ${listedJoin(safeBuilt, ",", (n) => n.toString())}`);
 /** @type {readonly number[]} */
 const bumped = listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), safe);
 /** @type {readonly number[]} */

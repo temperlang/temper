@@ -2,6 +2,8 @@ local temper = require("temper-core")
 
 ---@type temper.PromiseBuilder
 local ready
+---@type temper.PromiseBuilder
+local later
 
 ---@class declared-errors.DeclaredErrorsError
 ---@field message string
@@ -216,6 +218,87 @@ local function pair(a, b)
   return t_1
 end
 
+---@class declared-errors.Retry: declared-errors.DeclaredErrorsError
+---@field status integer
+---@field again boolean
+---@field message string
+
+---@class declared-errors.Retry.type: temper.Type
+---@operator call: declared-errors.Retry
+local Retry = temper.type("declared-errors.Retry", DeclaredErrorsError)
+
+---@param this declared-errors.Retry
+---@param status integer
+---@param again boolean
+function Retry.constructor(this, status, again)
+  this.status = status
+  this.again = again
+end
+
+---@param this declared-errors.Retry
+---@return string
+function Retry.get.message(this)
+  return "retry (status: " .. this.status .. ", again: " .. tostring(this.again) .. ")"
+end
+
+---@class declared-errors.Range: declared-errors.DeclaredErrorsError
+---@field low integer
+---@field high number
+---@field secret string
+---@field note string|temper.Null
+---@field hasSecret boolean
+---@field message string
+
+---@class declared-errors.Range.type: temper.Type
+---@operator call: declared-errors.Range
+local Range = temper.type("declared-errors.Range", DeclaredErrorsError)
+
+---@param this declared-errors.Range
+---@param low integer
+---@param high number
+---@param secret string
+function Range.constructor(this, low, high, secret)
+  this.low = low
+  this.high = high
+  this.secret = secret
+  this.note = temper.null
+end
+
+---@param this declared-errors.Range
+---@return boolean
+function Range.get.hasSecret(this)
+  return this.secret ~= ""
+end
+
+---@param this declared-errors.Range
+---@return string
+function Range.get.message(this)
+  return "range (low: " .. this.low .. ", high: " .. temper.float64_tostring(this.high) .. ", note: " .. (temper.is_null(this.note) and "null" or (this.note --[[@as string]])) .. ")"
+end
+
+---@class declared-errors.Wrapped: declared-errors.DeclaredErrorsError
+---@field inner declared-errors.NotFound
+---@field all integer[]
+---@field message string
+
+---@class declared-errors.Wrapped.type: temper.Type
+---@operator call: declared-errors.Wrapped
+local Wrapped = temper.type("declared-errors.Wrapped", DeclaredErrorsError)
+
+---@param this declared-errors.Wrapped
+---@param inner declared-errors.NotFound
+---@param all integer[]
+function Wrapped.constructor(this, inner, all)
+  this.inner = inner
+  this.all = all
+end
+
+---@param this declared-errors.Wrapped
+---@return string
+function Wrapped.get.message(this)
+  return "wrapped (inner: NotFound, all: List)"
+end
+
 ---@param key string
 ---@return integer
 local function noted(key)
@@ -360,6 +443,11 @@ do
   end
 end
 print(tostring(total))
+print(temper.error_message(Retry(503, true)))
+local range = Range(1, 3.0, "s")
+print(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))
+local wrapped = Wrapped(NotFound("z"), { 1 })
+print(temper.error_message(wrapped) .. ", of " .. wrapped.inner.key .. " " .. temper.list_length(wrapped.all))
 if not temper.catch(function()
   noted("z")
 end, NotFound) then
@@ -377,6 +465,7 @@ if not t_8 then
   print("missing " .. e8.key)
 end
 ready = temper.promisebuilder_constructor()
+later = temper.promisebuilder_constructor()
 
 local function fn2()
   ---@type integer
@@ -424,9 +513,41 @@ local function fn2()
     print("async missing " .. e2.key)
   end
   print("async " .. before .. " " .. r .. " " .. m .. " " .. c)
+  ---@type integer
+  local around
+  local t_3, e3 = temper.catch(function()
+    local a = temper.promisebuilder_promise(ready):await()
+    around = lookup("r" .. a)
+  end, temper.CoreError, DeclaredErrorsError)
+  if not t_3 then
+    if temper.instance_of(e3, NotFound) then
+      print("around missing " .. (e3 --[[@as declared-errors.NotFound]]).key)
+    else
+      print("around other")
+    end
+    around = -1
+  end
+  ---@type integer
+  local waited
+  local t_5, e4 = temper.catch(function()
+    waited = lookup("q")
+  end, NotFound)
+  if not t_5 then
+    print("waiting, missing " .. e4.key)
+    ---@type integer
+    local t_4
+    if not temper.catch(function()
+      t_4 = temper.promisebuilder_promise(later):await()
+    end, temper.BrokenPromise) then
+      t_4 = -9
+    end
+    waited = t_4
+  end
+  print("async " .. around .. " " .. waited)
 end
 
 temper.async(temper.adapt_generator_fn(fn2))
 temper.promisebuilder_complete(ready, 5)
+temper.promisebuilder_complete(later, 7)
 
 return {}

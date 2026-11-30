@@ -445,7 +445,7 @@ As built (2026-10-30), with modules and tests:
   ```text
     init {}
 
-    test "twice" ~test#14(~test#15: Test#7): Void throws Error#18 {
+    test "twice" ~test#14(~test#15: Test#7): Void {
       addTwice#12(1);
     }
   ```

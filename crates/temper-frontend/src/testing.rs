@@ -3,25 +3,27 @@
 //! `AssertMacro` do, over std's `testing` module.
 //!
 //! - `test(name, block)` is a top-level `let t#test = new Pair(name, fn
-//!   (test#: Test): Void throws Error { block })`, as `processTestCases`
-//!   takes them. A block with a parameter, `{ t => … }`, keeps it, typed
-//!   `Test` if untyped, and its result type, `Void throws Error` if it
-//!   has none: a test may throw any error, which fails it. No source
-//!   but std's may write `throws Error`.
-//!   The first test in a module also adds `let { Test, runTestCases as
-//!   r# } = import("std/testing")` to its file, as Kotlin does, so `Test`
-//!   is in scope there.
+//!   (test#: Test): Void { block })`. A block with a parameter, `{ t =>
+//!   … }`, keeps it, typed `Test` if untyped, and its result type, `Void`
+//!   if it has none. A test may throw any error, which fails it: one
+//!   without a result type of its own throws what its body does, their
+//!   join ([`Settle::test_fns`]), as no source may write `throws Error`.
+//!   The first test in a module also adds `let { Test } =
+//!   import("std/testing")` to its file, as Kotlin does, so `Test` is in
+//!   scope there.
 //! - `assert(c, message)` is `t.assert(c, message)`, where `t` is the
 //!   nearest enclosing function's parameter named `test` or typed `Test`.
 //!   Without a message, it's `"expected c"`, from the source text, or for
 //!   `assert(a == b)`, `do { let a# = a; let b# = b; t.assert(a# == b#, fn
 //!   { "expected a == (${b#}) not (${a#})" }) }`, or the plain message
 //!   where `a` or `b` has no `toString()`, once typing knows.
-//! - Each module with tests gets an expression running them,
-//!   `r#([t#test, …])`, a JUnit XML report ([`crate::settle::SettledModule::tests`]),
-//!   which [`crate::interp::run_tests`] evaluates after the program runs.
+//! - Each module with tests gets an expression of them, `Test([t#test,
+//!   …])`, std's `Test` class and the tests
+//!   ([`crate::settle::SettledModule::tests`]), which
+//!   [`crate::interp::run_tests`] runs after the program, a test at a
+//!   time, each with a `Test` of its own.
 
-use crate::builtins::{Builtin, ERROR_ROOT, Function};
+use crate::builtins::{Builtin, Function};
 use crate::core::{self, FN_OUT_TYPE, LET_INIT, LET_TYPE};
 use crate::library::{Message, ModuleId};
 use crate::scope::{ScopeId, ScopeKind, SymbolId};
@@ -67,8 +69,9 @@ impl Settle {
                 let param = self.make_let(param, Some(ty), None, 0, span, call);
                 let result = self.test_result(span, call);
                 let data = 1 | FN_OUT_TYPE;
-                self.lib
-                    .add(NodeKind::Fn, span, data, &[param, result, block], call)
+                let f = (self.lib).add(NodeKind::Fn, span, data, &[param, result, block], call);
+                self.test_fns.insert(f);
+                f
             }
             None => {
                 self.lower_fun(body);
@@ -92,6 +95,7 @@ impl Settle {
                     children.insert(at, result);
                     let data = self.lib.tree.data(body) | FN_OUT_TYPE;
                     self.rewrite(body, NodeKind::Fn, data, &children);
+                    self.test_fns.insert(body);
                 }
                 body
             }
@@ -123,18 +127,11 @@ impl Settle {
         true
     }
 
-    /// `Void throws Error`, a test function's result type, its `Error`
-    /// kept in [`Settle::root_throws`], as only std may write one.
+    /// `Void`, a test function's result type, whose errors are its
+    /// body's ([`Settle::test_fns`]).
     fn test_result(&mut self, span: Span, like: NodeId) -> NodeId {
-        let mut name = |b: Builtin| {
-            let symbol = self.scopes.hidden(b);
-            self.builtin_name(symbol, span, like)
-        };
-        let throws = name(Builtin::Function(Function::Throws));
-        let void = name(Builtin::named("Void").unwrap());
-        let error = name(Builtin::named(ERROR_ROOT).unwrap());
-        self.root_throws.insert(error);
-        (self.lib).add(NodeKind::Call, span, 0, &[throws, void, error], like)
+        let symbol = self.scopes.hidden(Builtin::named("Void").unwrap());
+        self.builtin_name(symbol, span, like)
     }
 
     fn test_type(&mut self, span: Span, like: NodeId) -> NodeId {
@@ -142,8 +139,8 @@ impl Settle {
         self.lib.add_name(NodeKind::RightName, name, span, like)
     }
 
-    /// Adds `let { Test, runTestCases as r# } = import("std/testing")` to
-    /// the end of a file's block, returning `r#`'s name node.
+    /// Adds `let { Test } = import("std/testing")` to the end of a file's
+    /// block, returning `Test`'s name node.
     fn import_testing(&mut self, root: NodeId, span: Span, like: NodeId) -> NodeId {
         let lib = &mut self.lib;
         let mut name = |text: &str, kind| {
@@ -152,30 +149,17 @@ impl Settle {
         };
         let curlies = name("{}", NodeKind::BuiltinName);
         let test = name("Test", NodeKind::LeftName);
-        let run = name("runTestCases", NodeKind::LeftName);
         let import = name("import", NodeKind::RightName);
-        let runner = lib.names.temporary("runTestCases");
-        let runner = lib.add_name(NodeKind::LeftName, runner, span, like);
-        let key = |lib: &mut crate::library::Library, text: &str| {
-            let symbol = Value::Symbol(lib.names.intern(text));
-            lib.add_value(symbol, span, like)
-        };
-        let as_key = key(lib, "as");
-        let init_key = key(lib, "init");
-        let targets = lib.add(
-            NodeKind::Call,
-            span,
-            0,
-            &[curlies, test, run, as_key, runner],
-            like,
-        );
+        let init_key = Value::Symbol(lib.names.intern("init"));
+        let init_key = lib.add_value(init_key, span, like);
+        let targets = lib.add(NodeKind::Call, span, 0, &[curlies, test], like);
         let path = lib.add_value(Value::String("std/testing".into()), span, like);
         let init = lib.add(NodeKind::Call, span, 0, &[import, path], like);
         let decl = lib.add(NodeKind::Decl, span, 0, &[targets, init_key, init], like);
         let mut children = self.lib.tree.children(root).to_vec();
         children.push(decl);
         self.set_children(root, &children);
-        runner
+        test
     }
 
     /// `assert(c)` or `assert(c, message)`, in a test function.
@@ -345,8 +329,9 @@ impl Settle {
             .collect()
     }
 
-    /// For a module with tests, `r#([t#test, …])`, which runs them: of
-    /// those declared from the `from`th test on.
+    /// For a module with tests, `Test([t#test, …])`, std's `Test`, which
+    /// each test takes one of, and the tests: of those declared from the
+    /// `from`th test on.
     pub(crate) fn test_run(&mut self, module: ModuleId, from: usize) -> Option<NodeId> {
         let &(_, runner) = self.test_runners.iter().find(|&&(m, _)| m == module)?;
         let runner = self.scopes.resolved(runner)?;

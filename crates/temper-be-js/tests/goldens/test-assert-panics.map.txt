@@ -1,131 +1,134 @@
 # generated line:column -> source:line:column, and the text at each
-14:1 -> ../../test-assert-panics.temper.md:16:5  /** <- let at(ls: List<Int>, i: Int
-19:1 -> ../../test-assert-panics.temper.md:16:5  function at(ls, i) { <- let at(ls: List<Int>, i: Int
-19:10 -> ../../test-assert-panics.temper.md:16:9 (at)  at(ls, i) { <- at(ls: List<Int>, i: Int): I
-19:12 -> ../../test-assert-panics.temper.md:16:5  (ls, i) { <- let at(ls: List<Int>, i: Int
-20:3 -> ../../test-assert-panics.temper.md:16:42  return listedGet(/** @type { <- ls[i] }
-23:1 -> ../../test-assert-panics.temper.md:18:5  /** <- let lucky(ls: List<Int>, i:
-29:1 -> ../../test-assert-panics.temper.md:18:5  function lucky(ls, i) { <- let lucky(ls: List<Int>, i:
-29:10 -> ../../test-assert-panics.temper.md:18:9 (lucky)  lucky(ls, i) { <- lucky(ls: List<Int>, i: Int)
-29:15 -> ../../test-assert-panics.temper.md:18:5  (ls, i) { <- let lucky(ls: List<Int>, i:
-30:3 -> ../../test-assert-panics.temper.md:19:7  if (i === 99) { <- if (i == 99) { throw new Unl
-31:5 -> ../../test-assert-panics.temper.md:19:22  throw new Unlucky(); <- throw new Unlucky() }
-33:3 -> ../../test-assert-panics.temper.md:20:7  return at(ls, i); <- at(ls, i)
-36:1 -> ../../test-assert-panics.temper.md:40:5  /** <- let divide(a: Int, b: Int):
-41:1 -> ../../test-assert-panics.temper.md:40:5  function divide(a, b) { <- let divide(a: Int, b: Int):
-41:10 -> ../../test-assert-panics.temper.md:40:9 (divide)  divide(a, b) { <- divide(a: Int, b: Int): Int
-41:16 -> ../../test-assert-panics.temper.md:40:5  (a, b) { <- let divide(a: Int, b: Int):
-42:3 -> ../../test-assert-panics.temper.md:40:39  return divIntInt(a, b); <- a / b }
-45:1 -> ../../test-assert-panics.temper.md:41:5  /** <- let remainder(a: Int64, b: I
-50:1 -> ../../test-assert-panics.temper.md:41:5  function remainder(a, b) { <- let remainder(a: Int64, b: I
-50:10 -> ../../test-assert-panics.temper.md:41:9 (remainder)  remainder(a, b) { <- remainder(a: Int64, b: Int64
-50:19 -> ../../test-assert-panics.temper.md:41:5  (a, b) { <- let remainder(a: Int64, b: I
-51:3 -> ../../test-assert-panics.temper.md:41:48  return modInt64(a, b); <- a % b }
-54:1 -> ../../test-assert-panics.temper.md:42:5  /** <- let squared(s: Shape): Squar
-58:1 -> ../../test-assert-panics.temper.md:42:5  function squared(s) { <- let squared(s: Shape): Squar
-58:10 -> ../../test-assert-panics.temper.md:42:9 (squared)  squared(s) { <- squared(s: Shape): Square {
-58:17 -> ../../test-assert-panics.temper.md:42:5  (s) { <- let squared(s: Shape): Squar
-59:3 -> ../../test-assert-panics.temper.md:42:37  return requireInstanceOf(s, <- s as Square }
-62:1 -> ../../test-assert-panics.temper.md:13:5  class AtError extends Error <- sealed interface AtError ext
-62:7 -> ../../test-assert-panics.temper.md:13:22 (AtError)  AtError extends Error {} <- AtError extends Error {}
-62:14 -> ../../test-assert-panics.temper.md:13:5   extends Error {} <- sealed interface AtError ext
-66:1 -> ../../test-assert-panics.temper.md:14:5  class Unlucky extends AtErro <- class Unlucky() extends AtEr
-66:7 -> ../../test-assert-panics.temper.md:14:11 (Unlucky)  Unlucky extends AtError { <- Unlucky() extends AtError {}
-66:14 -> ../../test-assert-panics.temper.md:14:5   extends AtError { <- class Unlucky() extends AtEr
-67:3 -> ../../test-assert-panics.temper.md:14:5  /** @returns {string} */ <- class Unlucky() extends AtEr
-68:3 -> ../../test-assert-panics.temper.md:14:5  get message() { <- class Unlucky() extends AtEr
-69:5 -> ../../test-assert-panics.temper.md:14:5  return "unlucky"; <- class Unlucky() extends AtEr
-73:1 -> ../../test-assert-panics.temper.md:37:5  class Shape extends type() { <- interface Shape {}
-73:7 -> ../../test-assert-panics.temper.md:37:15 (Shape)  Shape extends type() {} <- Shape {}
-73:12 -> ../../test-assert-panics.temper.md:37:5   extends type() {} <- interface Shape {}
-75:1 -> ../../test-assert-panics.temper.md:38:5  class Square extends type(Sh <- class Square extends Shape {
-75:7 -> ../../test-assert-panics.temper.md:38:11 (Square)  Square extends type(Shape) { <- Square extends Shape {}
-75:13 -> ../../test-assert-panics.temper.md:38:5   extends type(Shape) {} <- class Square extends Shape {
-77:1 -> ../../test-assert-panics.temper.md:39:5  class Circle extends type(Sh <- class Circle extends Shape {
-77:7 -> ../../test-assert-panics.temper.md:39:11 (Circle)  Circle extends type(Shape) { <- Circle extends Shape {}
-77:13 -> ../../test-assert-panics.temper.md:39:5   extends type(Shape) {} <- class Circle extends Shape {
-79:1 -> ../../test-assert-panics.temper.md:23:5  it("passes before", async fu <- test("passes before") {
-83:5 -> ../../test-assert-panics.temper.md:24:7  { <- assert(at([1, 2], 1) == 2);
-84:7 -> ../../test-assert-panics.temper.md:24:7  const actual = at(Object.fre <- assert(at([1, 2], 1) == 2);
-85:7 -> ../../test-assert-panics.temper.md:24:7  const expected = 2; <- assert(at([1, 2], 1) == 2);
-86:7 -> ../../test-assert-panics.temper.md:24:7  test.assert(actual === expec <- assert(at([1, 2], 1) == 2);
-96:1 -> ../../test-assert-panics.temper.md:27:5  it("passes when the block pa <- test("passes when the block
-100:5 -> ../../test-assert-panics.temper.md:28:25  function fn() { <- { at([1, 2], 5); };
-101:7 -> ../../test-assert-panics.temper.md:28:27  at(Object.freeze([1, 2]), 5) <- at([1, 2], 5); };
-103:5 -> ../../test-assert-panics.temper.md:28:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
-104:5 -> ../../test-assert-panics.temper.md:29:25  function fn2() { <- { panic(); };
-105:7 -> ../../test-assert-panics.temper.md:29:27  panic(); <- panic(); };
-107:5 -> ../../test-assert-panics.temper.md:29:7  test.assertPanics(fn2); <- test.assertPanics { panic();
-116:1 -> ../../test-assert-panics.temper.md:44:5  it("passes when division by <- test("passes when division b
-120:5 -> ../../test-assert-panics.temper.md:45:25  function fn() { <- { divide(1, 0); };
-121:7 -> ../../test-assert-panics.temper.md:45:27  divide(1, 0); <- divide(1, 0); };
-123:5 -> ../../test-assert-panics.temper.md:45:7  test.assertPanics(fn); <- test.assertPanics { divide(1
-124:5 -> ../../test-assert-panics.temper.md:46:25  function fn2() { <- { remainder(1i64, 0i64); };
-125:7 -> ../../test-assert-panics.temper.md:46:27  remainder(1n, 0n); <- remainder(1i64, 0i64); };
-127:5 -> ../../test-assert-panics.temper.md:46:7  test.assertPanics(fn2); <- test.assertPanics { remainde
-128:5 -> ../../test-assert-panics.temper.md:47:25  function fn3() { <- { squared(new Circle()); };
-129:7 -> ../../test-assert-panics.temper.md:47:27  squared(new Circle()); <- squared(new Circle()); };
-131:5 -> ../../test-assert-panics.temper.md:47:7  test.assertPanics(fn3); <- test.assertPanics { squared(
-132:5 -> ../../test-assert-panics.temper.md:48:7  squared(new Square()); <- squared(new Square());
-133:5 -> ../../test-assert-panics.temper.md:49:7  { <- assert(divide(-7, 2) == -3);
-134:7 -> ../../test-assert-panics.temper.md:49:7  const actual = divide(-7, 2) <- assert(divide(-7, 2) == -3);
-135:7 -> ../../test-assert-panics.temper.md:49:7  const expected = -3; <- assert(divide(-7, 2) == -3);
-136:7 -> ../../test-assert-panics.temper.md:49:7  test.assert(actual === expec <- assert(divide(-7, 2) == -3);
-146:1 -> ../../test-assert-panics.temper.md:52:5  it("passes past an orelse", <- test("passes past an orelse"
-150:5 -> ../../test-assert-panics.temper.md:53:25  function fn() { <- {
-151:7 -> ../../test-assert-panics.temper.md:54:9  /** @type {number} */ <- let n = lucky([1, 2], 5) ore
-152:7 -> ../../test-assert-panics.temper.md:54:9  let n; <- let n = lucky([1, 2], 5) ore
-153:7 -> ../../test-assert-panics.temper.md:54:9  try { <- let n = lucky([1, 2], 5) ore
-159:7 -> ../../test-assert-panics.temper.md:55:9  test.assert(n === -1, () => <- assert(n == -1) { "caught by
-161:5 -> ../../test-assert-panics.temper.md:53:7  test.assertPanics(fn); <- test.assertPanics {
-170:1 -> ../../test-assert-panics.temper.md:59:5  it("passes when the block pa <- test("passes when the block
-174:5 -> ../../test-assert-panics.temper.md:60:25  function fn() { <- { lucky([1, 2], 99) orelse p
-175:7 -> ../../test-assert-panics.temper.md:60:27  try { <- lucky([1, 2], 99) orelse pan
-182:5 -> ../../test-assert-panics.temper.md:60:7  test.assertPanics(fn); <- test.assertPanics { lucky([1
-191:1 -> ../../test-assert-panics.temper.md:63:5  it("fails when the block ret <- test("fails when the block r
-195:5 -> ../../test-assert-panics.temper.md:64:25  function fn() { <- { at([1, 2], 0); };
-196:7 -> ../../test-assert-panics.temper.md:64:27  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
-198:5 -> ../../test-assert-panics.temper.md:64:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
-207:1 -> ../../test-assert-panics.temper.md:67:5  it("fails with its message", <- test("fails with its message
-211:5 -> ../../test-assert-panics.temper.md:68:51  function fn() { <- { at([1, 2], 1); };
-212:7 -> ../../test-assert-panics.temper.md:68:53  at(Object.freeze([1, 2]), 1) <- at([1, 2], 1); };
-214:5 -> ../../test-assert-panics.temper.md:68:7  test.assertPanics(fn, "readi <- test.assertPanics("reading i
-223:1 -> ../../test-assert-panics.temper.md:71:5  it("goes on after failing", <- test("goes on after failing"
-227:5 -> ../../test-assert-panics.temper.md:72:25  function fn() { <- { at([1, 2], 0); };
-228:7 -> ../../test-assert-panics.temper.md:72:27  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
-230:5 -> ../../test-assert-panics.temper.md:72:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
-231:5 -> ../../test-assert-panics.temper.md:73:7  test.assert(false, () => "we <- assert(false) { "went on" };
-240:1 -> ../../test-assert-panics.temper.md:76:5  it("nests", async function ( <- test("nests") { test =>
-244:5 -> ../../test-assert-panics.temper.md:77:25  function fn() { <- {
-245:7 -> ../../test-assert-panics.temper.md:78:27  function fn2() { <- { panic(); };
-246:9 -> ../../test-assert-panics.temper.md:78:29  panic(); <- panic(); };
-248:7 -> ../../test-assert-panics.temper.md:78:9  test.assertPanics(fn2); <- test.assertPanics { panic();
-249:7 -> ../../test-assert-panics.temper.md:79:44  function fn3() { <- { at([1, 2], 0); };
-250:9 -> ../../test-assert-panics.temper.md:79:46  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
-252:7 -> ../../test-assert-panics.temper.md:79:9  test.assertPanics(fn3, "inne <- test.assertPanics("inner ret
-253:7 -> ../../test-assert-panics.temper.md:80:9  panic(); <- panic();
-255:5 -> ../../test-assert-panics.temper.md:77:7  test.assertPanics(fn); <- test.assertPanics {
-264:1 -> ../../test-assert-panics.temper.md:84:5  it("keeps what the block cha <- test("keeps what the block c
-268:5 -> ../../test-assert-panics.temper.md:85:7  let n = 0; <- var n = 0;
-269:5 -> ../../test-assert-panics.temper.md:86:25  function fn() { <- { n += 1; panic(); };
-270:7 -> ../../test-assert-panics.temper.md:86:27  n = (n + 1) | 0; <- n += 1; panic(); };
-271:7 -> ../../test-assert-panics.temper.md:86:35  panic(); <- panic(); };
-273:5 -> ../../test-assert-panics.temper.md:86:7  test.assertPanics(fn); <- test.assertPanics { n += 1;
-274:5 -> ../../test-assert-panics.temper.md:87:7  test.assert(n === 1, () => " <- assert(n == 1) { "lost the c
-283:1 -> ../../test-assert-panics.temper.md:90:5  it("fails on a panic after t <- test("fails on a panic after
-287:5 -> ../../test-assert-panics.temper.md:91:25  function fn() { <- { panic(); };
-288:7 -> ../../test-assert-panics.temper.md:91:27  panic(); <- panic(); };
-290:5 -> ../../test-assert-panics.temper.md:91:7  test.assertPanics(fn); <- test.assertPanics { panic();
-291:5 -> ../../test-assert-panics.temper.md:92:7  at(Object.freeze([1, 2]), 7) <- at([1, 2], 7);
-300:1 -> ../../test-assert-panics.temper.md:95:5  it("ends on a fail in the bl <- test("ends on a fail in the
-304:5 -> ../../test-assert-panics.temper.md:96:25  function fn() { <- { test.fail("failed inside")
-305:7 -> ../../test-assert-panics.temper.md:96:27  test.fail("failed inside"); <- test.fail("failed inside");
-307:5 -> ../../test-assert-panics.temper.md:96:7  test.assertPanics(fn); <- test.assertPanics { test.fai
-308:5 -> ../../test-assert-panics.temper.md:97:7  test.fail("swallowed"); <- test.fail("swallowed");
-317:1 -> ../../test-assert-panics.temper.md:103:5  it("fails when its body thro <- test("fails when its body th
-321:5 -> ../../test-assert-panics.temper.md:104:7  lucky(Object.freeze([1, 2]), <- lucky([1, 2], 99);
-330:1 -> ../../test-assert-panics.temper.md:107:5  it("passes after", async fun <- test("passes after") {
-334:5 -> ../../test-assert-panics.temper.md:108:7  { <- assert(lucky([1, 2], 0) == 1
-335:7 -> ../../test-assert-panics.temper.md:108:7  const actual = lucky(Object. <- assert(lucky([1, 2], 0) == 1
-336:7 -> ../../test-assert-panics.temper.md:108:7  const expected = 1; <- assert(lucky([1, 2], 0) == 1
-337:7 -> ../../test-assert-panics.temper.md:108:7  test.assert(actual === expec <- assert(lucky([1, 2], 0) == 1
+15:1 -> ../../test-assert-panics.temper.md:16:5  /** <- let at(ls: List<Int>, i: Int
+20:1 -> ../../test-assert-panics.temper.md:16:5  function at(ls, i) { <- let at(ls: List<Int>, i: Int
+20:10 -> ../../test-assert-panics.temper.md:16:9 (at)  at(ls, i) { <- at(ls: List<Int>, i: Int): I
+20:12 -> ../../test-assert-panics.temper.md:16:5  (ls, i) { <- let at(ls: List<Int>, i: Int
+21:3 -> ../../test-assert-panics.temper.md:16:42  return listedGet(/** @type { <- ls[i] }
+24:1 -> ../../test-assert-panics.temper.md:18:5  /** <- let lucky(ls: List<Int>, i:
+30:1 -> ../../test-assert-panics.temper.md:18:5  function lucky(ls, i) { <- let lucky(ls: List<Int>, i:
+30:10 -> ../../test-assert-panics.temper.md:18:9 (lucky)  lucky(ls, i) { <- lucky(ls: List<Int>, i: Int)
+30:15 -> ../../test-assert-panics.temper.md:18:5  (ls, i) { <- let lucky(ls: List<Int>, i:
+31:3 -> ../../test-assert-panics.temper.md:19:7  if (i === 99) { <- if (i == 99) { throw new Unl
+32:5 -> ../../test-assert-panics.temper.md:19:22  throw new Unlucky(); <- throw new Unlucky() }
+34:3 -> ../../test-assert-panics.temper.md:20:7  return at(ls, i); <- at(ls, i)
+37:1 -> ../../test-assert-panics.temper.md:40:5  /** <- let divide(a: Int, b: Int):
+42:1 -> ../../test-assert-panics.temper.md:40:5  function divide(a, b) { <- let divide(a: Int, b: Int):
+42:10 -> ../../test-assert-panics.temper.md:40:9 (divide)  divide(a, b) { <- divide(a: Int, b: Int): Int
+42:16 -> ../../test-assert-panics.temper.md:40:5  (a, b) { <- let divide(a: Int, b: Int):
+43:3 -> ../../test-assert-panics.temper.md:40:39  return divIntInt(a, b); <- a / b }
+46:1 -> ../../test-assert-panics.temper.md:41:5  /** <- let remainder(a: Int64, b: I
+51:1 -> ../../test-assert-panics.temper.md:41:5  function remainder(a, b) { <- let remainder(a: Int64, b: I
+51:10 -> ../../test-assert-panics.temper.md:41:9 (remainder)  remainder(a, b) { <- remainder(a: Int64, b: Int64
+51:19 -> ../../test-assert-panics.temper.md:41:5  (a, b) { <- let remainder(a: Int64, b: I
+52:3 -> ../../test-assert-panics.temper.md:41:48  return modInt64(a, b); <- a % b }
+55:1 -> ../../test-assert-panics.temper.md:42:5  /** <- let squared(s: Shape): Squar
+59:1 -> ../../test-assert-panics.temper.md:42:5  function squared(s) { <- let squared(s: Shape): Squar
+59:10 -> ../../test-assert-panics.temper.md:42:9 (squared)  squared(s) { <- squared(s: Shape): Square {
+59:17 -> ../../test-assert-panics.temper.md:42:5  (s) { <- let squared(s: Shape): Squar
+60:3 -> ../../test-assert-panics.temper.md:42:37  return requireInstanceOf(s, <- s as Square }
+63:1 -> ../../test-assert-panics.temper.md:13:5  class AtError extends Error <- sealed interface AtError ext
+63:7 -> ../../test-assert-panics.temper.md:13:22 (AtError)  AtError extends Error {} <- AtError extends Error {}
+63:14 -> ../../test-assert-panics.temper.md:13:5   extends Error {} <- sealed interface AtError ext
+67:1 -> ../../test-assert-panics.temper.md:14:5  class Unlucky extends AtErro <- class Unlucky() extends AtEr
+67:7 -> ../../test-assert-panics.temper.md:14:11 (Unlucky)  Unlucky extends AtError { <- Unlucky() extends AtError {}
+67:14 -> ../../test-assert-panics.temper.md:14:5   extends AtError { <- class Unlucky() extends AtEr
+68:3 -> ../../test-assert-panics.temper.md:14:5  /** @returns {string} */ <- class Unlucky() extends AtEr
+69:3 -> ../../test-assert-panics.temper.md:14:5  get message() { <- class Unlucky() extends AtEr
+70:5 -> ../../test-assert-panics.temper.md:14:5  return "unlucky"; <- class Unlucky() extends AtEr
+74:1 -> ../../test-assert-panics.temper.md:37:5  class Shape extends type() { <- interface Shape {}
+74:7 -> ../../test-assert-panics.temper.md:37:15 (Shape)  Shape extends type() {} <- Shape {}
+74:12 -> ../../test-assert-panics.temper.md:37:5   extends type() {} <- interface Shape {}
+76:1 -> ../../test-assert-panics.temper.md:38:5  class Square extends type(Sh <- class Square extends Shape {
+76:7 -> ../../test-assert-panics.temper.md:38:11 (Square)  Square extends type(Shape) { <- Square extends Shape {}
+76:13 -> ../../test-assert-panics.temper.md:38:5   extends type(Shape) {} <- class Square extends Shape {
+78:1 -> ../../test-assert-panics.temper.md:39:5  class Circle extends type(Sh <- class Circle extends Shape {
+78:7 -> ../../test-assert-panics.temper.md:39:11 (Circle)  Circle extends type(Shape) { <- Circle extends Shape {}
+78:13 -> ../../test-assert-panics.temper.md:39:5   extends type(Shape) {} <- class Circle extends Shape {
+80:1 -> ../../test-assert-panics.temper.md:23:5  it("passes before", async fu <- test("passes before") {
+84:5 -> ../../test-assert-panics.temper.md:24:7  { <- assert(at([1, 2], 1) == 2);
+85:7 -> ../../test-assert-panics.temper.md:24:7  const actual = at(Object.fre <- assert(at([1, 2], 1) == 2);
+86:7 -> ../../test-assert-panics.temper.md:24:7  const expected = 2; <- assert(at([1, 2], 1) == 2);
+87:7 -> ../../test-assert-panics.temper.md:24:7  test.assert(actual === expec <- assert(at([1, 2], 1) == 2);
+97:1 -> ../../test-assert-panics.temper.md:27:5  it("passes when the block pa <- test("passes when the block
+101:5 -> ../../test-assert-panics.temper.md:28:25  function fn() { <- { at([1, 2], 5); };
+102:7 -> ../../test-assert-panics.temper.md:28:27  at(Object.freeze([1, 2]), 5) <- at([1, 2], 5); };
+104:5 -> ../../test-assert-panics.temper.md:28:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
+105:5 -> ../../test-assert-panics.temper.md:29:25  function fn2() { <- { panic(); };
+106:7 -> ../../test-assert-panics.temper.md:29:27  panic(); <- panic(); };
+108:5 -> ../../test-assert-panics.temper.md:29:7  test.assertPanics(fn2); <- test.assertPanics { panic();
+117:1 -> ../../test-assert-panics.temper.md:44:5  it("passes when division by <- test("passes when division b
+121:5 -> ../../test-assert-panics.temper.md:45:25  function fn() { <- { divide(1, 0); };
+122:7 -> ../../test-assert-panics.temper.md:45:27  divide(1, 0); <- divide(1, 0); };
+124:5 -> ../../test-assert-panics.temper.md:45:7  test.assertPanics(fn); <- test.assertPanics { divide(1
+125:5 -> ../../test-assert-panics.temper.md:46:25  function fn2() { <- { remainder(1i64, 0i64); };
+126:7 -> ../../test-assert-panics.temper.md:46:27  remainder(1n, 0n); <- remainder(1i64, 0i64); };
+128:5 -> ../../test-assert-panics.temper.md:46:7  test.assertPanics(fn2); <- test.assertPanics { remainde
+129:5 -> ../../test-assert-panics.temper.md:47:25  function fn3() { <- { squared(new Circle()); };
+130:7 -> ../../test-assert-panics.temper.md:47:27  squared(new Circle()); <- squared(new Circle()); };
+132:5 -> ../../test-assert-panics.temper.md:47:7  test.assertPanics(fn3); <- test.assertPanics { squared(
+133:5 -> ../../test-assert-panics.temper.md:48:7  squared(new Square()); <- squared(new Square());
+134:5 -> ../../test-assert-panics.temper.md:49:7  { <- assert(divide(-7, 2) == -3);
+135:7 -> ../../test-assert-panics.temper.md:49:7  const actual = divide(-7, 2) <- assert(divide(-7, 2) == -3);
+136:7 -> ../../test-assert-panics.temper.md:49:7  const expected = -3; <- assert(divide(-7, 2) == -3);
+137:7 -> ../../test-assert-panics.temper.md:49:7  test.assert(actual === expec <- assert(divide(-7, 2) == -3);
+147:1 -> ../../test-assert-panics.temper.md:52:5  it("passes past an orelse", <- test("passes past an orelse"
+151:5 -> ../../test-assert-panics.temper.md:53:25  function fn() { <- {
+152:7 -> ../../test-assert-panics.temper.md:54:9  /** @type {number} */ <- let n = lucky([1, 2], 5) ore
+153:7 -> ../../test-assert-panics.temper.md:54:9  let n; <- let n = lucky([1, 2], 5) ore
+154:7 -> ../../test-assert-panics.temper.md:54:9  try { <- let n = lucky([1, 2], 5) ore
+160:7 -> ../../test-assert-panics.temper.md:55:9  test.assert(n === -1, () => <- assert(n == -1) { "caught by
+162:5 -> ../../test-assert-panics.temper.md:53:7  test.assertPanics(fn); <- test.assertPanics {
+171:1 -> ../../test-assert-panics.temper.md:59:5  it("passes when the block pa <- test("passes when the block
+175:5 -> ../../test-assert-panics.temper.md:60:25  function fn() { <- { lucky([1, 2], 99) orelse p
+176:7 -> ../../test-assert-panics.temper.md:60:27  try { <- lucky([1, 2], 99) orelse pan
+183:5 -> ../../test-assert-panics.temper.md:60:7  test.assertPanics(fn); <- test.assertPanics { lucky([1
+192:1 -> ../../test-assert-panics.temper.md:63:5  it("fails when the block ret <- test("fails when the block r
+196:5 -> ../../test-assert-panics.temper.md:64:25  function fn() { <- { at([1, 2], 0); };
+197:7 -> ../../test-assert-panics.temper.md:64:27  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
+199:5 -> ../../test-assert-panics.temper.md:64:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
+208:1 -> ../../test-assert-panics.temper.md:67:5  it("fails with its message", <- test("fails with its message
+212:5 -> ../../test-assert-panics.temper.md:68:51  function fn() { <- { at([1, 2], 1); };
+213:7 -> ../../test-assert-panics.temper.md:68:53  at(Object.freeze([1, 2]), 1) <- at([1, 2], 1); };
+215:5 -> ../../test-assert-panics.temper.md:68:7  test.assertPanics(fn, "readi <- test.assertPanics("reading i
+224:1 -> ../../test-assert-panics.temper.md:71:5  it("goes on after failing", <- test("goes on after failing"
+228:5 -> ../../test-assert-panics.temper.md:72:25  function fn() { <- { at([1, 2], 0); };
+229:7 -> ../../test-assert-panics.temper.md:72:27  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
+231:5 -> ../../test-assert-panics.temper.md:72:7  test.assertPanics(fn); <- test.assertPanics { at([1, 2
+232:5 -> ../../test-assert-panics.temper.md:73:7  test.assert(false, () => "we <- assert(false) { "went on" };
+241:1 -> ../../test-assert-panics.temper.md:76:5  it("nests", async function ( <- test("nests") { test =>
+245:5 -> ../../test-assert-panics.temper.md:77:25  function fn() { <- {
+246:7 -> ../../test-assert-panics.temper.md:78:27  function fn2() { <- { panic(); };
+247:9 -> ../../test-assert-panics.temper.md:78:29  panic(); <- panic(); };
+249:7 -> ../../test-assert-panics.temper.md:78:9  test.assertPanics(fn2); <- test.assertPanics { panic();
+250:7 -> ../../test-assert-panics.temper.md:79:44  function fn3() { <- { at([1, 2], 0); };
+251:9 -> ../../test-assert-panics.temper.md:79:46  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
+253:7 -> ../../test-assert-panics.temper.md:79:9  test.assertPanics(fn3, "inne <- test.assertPanics("inner ret
+254:7 -> ../../test-assert-panics.temper.md:80:9  panic(); <- panic();
+256:5 -> ../../test-assert-panics.temper.md:77:7  test.assertPanics(fn); <- test.assertPanics {
+265:1 -> ../../test-assert-panics.temper.md:84:5  it("keeps what the block cha <- test("keeps what the block c
+269:5 -> ../../test-assert-panics.temper.md:85:7  let n = 0; <- var n = 0;
+270:5 -> ../../test-assert-panics.temper.md:86:25  function fn() { <- { n += 1; panic(); };
+271:7 -> ../../test-assert-panics.temper.md:86:27  n = (n + 1) | 0; <- n += 1; panic(); };
+272:7 -> ../../test-assert-panics.temper.md:86:35  panic(); <- panic(); };
+274:5 -> ../../test-assert-panics.temper.md:86:7  test.assertPanics(fn); <- test.assertPanics { n += 1;
+275:5 -> ../../test-assert-panics.temper.md:87:7  test.assert(n === 1, () => " <- assert(n == 1) { "lost the c
+284:1 -> ../../test-assert-panics.temper.md:90:5  it("fails on a panic after t <- test("fails on a panic after
+288:5 -> ../../test-assert-panics.temper.md:91:25  function fn() { <- { panic(); };
+289:7 -> ../../test-assert-panics.temper.md:91:27  panic(); <- panic(); };
+291:5 -> ../../test-assert-panics.temper.md:91:7  test.assertPanics(fn); <- test.assertPanics { panic();
+292:5 -> ../../test-assert-panics.temper.md:92:7  at(Object.freeze([1, 2]), 7) <- at([1, 2], 7);
+301:1 -> ../../test-assert-panics.temper.md:95:5  it("ends on a fail in the bl <- test("ends on a fail in the
+305:5 -> ../../test-assert-panics.temper.md:96:25  function fn() { <- { test.fail("failed inside")
+306:7 -> ../../test-assert-panics.temper.md:96:27  test.fail("failed inside"); <- test.fail("failed inside");
+308:5 -> ../../test-assert-panics.temper.md:96:7  test.assertPanics(fn); <- test.assertPanics { test.fai
+309:5 -> ../../test-assert-panics.temper.md:97:7  test.fail("swallowed"); <- test.fail("swallowed");
+318:1 -> ../../test-assert-panics.temper.md:103:5  it("fails when its body thro <- test("fails when its body th
+322:5 -> ../../test-assert-panics.temper.md:104:7  lucky(Object.freeze([1, 2]), <- lucky([1, 2], 99);
+331:1 -> ../../test-assert-panics.temper.md:107:5  it("fails when its body thro <- test("fails when its body th
+335:5 -> ../../test-assert-panics.temper.md:108:7  const i = stringToInt32("x", <- let i = "x".toInt32();
+336:5 -> ../../test-assert-panics.temper.md:109:7  lucky(Object.freeze([1, 2]), <- lucky([1, 2], i);
+345:1 -> ../../test-assert-panics.temper.md:112:5  it("passes after", async fun <- test("passes after") {
+349:5 -> ../../test-assert-panics.temper.md:113:7  { <- assert(lucky([1, 2], 0) == 1
+350:7 -> ../../test-assert-panics.temper.md:113:7  const actual = lucky(Object. <- assert(lucky([1, 2], 0) == 1
+351:7 -> ../../test-assert-panics.temper.md:113:7  const expected = 1; <- assert(lucky([1, 2], 0) == 1
+352:7 -> ../../test-assert-panics.temper.md:113:7  test.assert(actual === expec <- assert(lucky([1, 2], 0) == 1

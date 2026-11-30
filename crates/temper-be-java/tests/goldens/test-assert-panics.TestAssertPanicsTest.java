@@ -263,6 +263,21 @@ public final class TestAssertPanicsTest {
     }
 
     @org.junit.jupiter.api.Test
+    public void failsWhenItsBodyThrowsACoreError() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            int i = Core.stringToInt("x");
+            lucky(List.of(1, 2), i);
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
     public void passesAfter() {
         Test test = new Test();
         Throwable failure = null;

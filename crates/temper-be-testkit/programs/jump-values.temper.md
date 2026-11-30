@@ -204,6 +204,21 @@ is what the interpreter gives.
     console.log("${viaIf(1)} ${viaIf(-1)} ${viaIf(-9)}");
     console.log("${early()} ${partly()} ${steps}");
 
+    // A `let`'s `when` whose branch continues the loop.
+    let escaped(text: String): String {
+      let out = new StringBuilder();
+      for (var i = String.begin; text.hasIndex(i); i = text.next(i)) {
+        let esc = when (text[i]) {
+          char'<' -> "&lt;";
+          char'>' -> "&gt;";
+          else -> do { out.appendBetween(text, i, text.next(i)); continue };
+        };
+        out.append(esc);
+      }
+      out.toString()
+    }
+    console.log(escaped("a<b>c"));
+
 ```log
 2 null
 4 3
@@ -228,4 +243,5 @@ s=pos s=neg low
 step 2
 step 3
 7 3 8
+a&lt;b&gt;c
 ```

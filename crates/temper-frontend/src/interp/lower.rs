@@ -899,12 +899,10 @@ impl Lowering {
             NodeKind::Let => {
                 let (name, _, init) = core::let_parts(tree, node);
                 let connected = tree.data(node) & MEMBER_CONNECTED != 0;
-                // A `@connected` function's Temper body is a fallback,
-                // unless the interpreter implements it.
-                let own = super::implements(s, node);
+                // A `@connected` function's Temper body is a fallback.
                 match init {
-                    Some(init) if !own => self.store(s, name, false, |me| me.expr(s, init, true)),
-                    _ if connected || own => self.store(s, name, false, |me| {
+                    Some(init) => self.store(s, name, false, |me| me.expr(s, init, true)),
+                    _ if connected => self.store(s, name, false, |me| {
                         _ = me.emit(Op::Const(Val::Connected(node)))
                     }),
                     _ => self.store(s, name, false, |me| _ = me.emit(Op::Const(Val::Uninit))),
@@ -1113,8 +1111,7 @@ impl Lowering {
                 }),
                 NodeKind::Let if tree.data(statement) & LET_VAR == 0 => {
                     let (name, _, init) = core::let_parts(tree, statement);
-                    let own = super::implements(s, statement);
-                    if let Some(init) = init.filter(|&i| tree.kind(i) == NodeKind::Fn && !own) {
+                    if let Some(init) = init.filter(|&i| tree.kind(i) == NodeKind::Fn) {
                         self.store(s, name, false, |me| me.make_fn(s, init));
                     }
                 }

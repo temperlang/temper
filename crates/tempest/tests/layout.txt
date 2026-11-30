@@ -336,7 +336,6 @@ java * temper-core/src/main/java/temper/core/BrokenGenerator.java
 java * temper-core/src/main/java/temper/core/BrokenPromise.java
 java * temper-core/src/main/java/temper/core/Core.java
 java * temper-core/src/main/java/temper/core/CoreException.java
-java * temper-core/src/main/java/temper/core/Failure.java
 java * temper-core/src/main/java/temper/core/Generator.java
 java * temper-core/src/main/java/temper/core/InvalidCodePoint.java
 java * temper-core/src/main/java/temper/core/MissingKey.java

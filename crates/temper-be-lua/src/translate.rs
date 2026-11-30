@@ -2815,8 +2815,8 @@ impl<'a> Translator<'a> {
 
     /// What a handler catches, as `temper.catch`'s arguments
     /// ([`classes::caught_types`]): none for one of core's `Error` itself
-    /// (std's and tests' `throws Error`), which catches anything but a
-    /// test's failure, a panic too.
+    /// (an error parameter solved to it, errors of several libraries),
+    /// which catches anything but a test's failure, a panic too.
     fn caught(&mut self, handler: NodeId) -> R<Vec<Expr>> {
         let types = classes::caught_types(self.p, handler);
         Ok(types.into_iter().map(|t| self.type_ref(t)).collect())

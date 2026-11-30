@@ -1,0 +1,99 @@
+# generated line:column -> source:line:column, and the text at each
+9:1 -> ../error-jumps.temper.md:11:5  /** <- export let lookup(key: Strin
+14:1 -> ../error-jumps.temper.md:11:5  export function lookup(key) <- export let lookup(key: Strin
+14:17 -> ../error-jumps.temper.md:11:16 (lookup)  lookup(key) { <- lookup(key: String): Int thr
+14:23 -> ../error-jumps.temper.md:11:5  (key) { <- export let lookup(key: Strin
+15:3 -> ../error-jumps.temper.md:12:7  if (key === "a") { <- if (key == "a") { return 1;
+16:5 -> ../error-jumps.temper.md:12:25  return 1; <- return 1; }
+18:3 -> ../error-jumps.temper.md:13:7  throw new NotFound(key); <- throw new NotFound(key);
+21:1 -> ../error-jumps.temper.md:16:5  /** <- export let scan(keys: List<S
+25:1 -> ../error-jumps.temper.md:16:5  export function scan(keys) { <- export let scan(keys: List<S
+25:17 -> ../error-jumps.temper.md:16:16 (scan)  scan(keys) { <- scan(keys: List<String>): St
+25:21 -> ../error-jumps.temper.md:16:5  (keys) { <- export let scan(keys: List<S
+26:3 -> ../error-jumps.temper.md:17:7  let out = ""; <- var out = "";
+27:3 -> ../error-jumps.temper.md:18:7  { <- for (let k of keys) {
+28:5 -> ../error-jumps.temper.md:18:7  const length = keys.length; <- for (let k of keys) {
+29:5 -> ../error-jumps.temper.md:18:7  let i = 0; <- for (let k of keys) {
+30:5 -> ../error-jumps.temper.md:18:7  while (i < length) { <- for (let k of keys) {
+31:7 -> ../error-jumps.temper.md:18:7  const k = listedGet(/** @typ <- for (let k of keys) {
+32:7 -> ../error-jumps.temper.md:18:7  i = (i + 1) | 0; <- for (let k of keys) {
+33:7 -> ../error-jumps.temper.md:19:9  try { <- do {
+34:9 -> ../error-jumps.temper.md:20:11  if (k === "stop") { <- if (k == "stop") { break; }
+35:11 -> ../error-jumps.temper.md:20:30  break; <- break; }
+37:9 -> ../error-jumps.temper.md:21:11  out = `${out}${lookup(k)}`; <- out = "${out}${lookup(k)}";
+40:9 -> ../error-jumps.temper.md:23:11  out = `${out}!${e.key}`; <- out = "${out}!${e.key}";
+44:3 -> ../error-jumps.temper.md:26:7  return out; <- out
+47:1 -> ../error-jumps.temper.md:38:5  /** <- let checked(n: Int): Int thr
+52:1 -> ../error-jumps.temper.md:38:5  function checked(n) { <- let checked(n: Int): Int thr
+52:10 -> ../error-jumps.temper.md:38:9 (checked)  checked(n) { <- checked(n: Int): Int throws
+52:17 -> ../error-jumps.temper.md:38:5  (n) { <- let checked(n: Int): Int thr
+53:3 -> ../error-jumps.temper.md:39:7  if (n > 2) { <- if (n > 2) { throw new TooBi
+54:5 -> ../error-jumps.temper.md:39:20  throw new TooBig(n); <- throw new TooBig(n); }
+56:3 -> ../error-jumps.temper.md:40:7  return n; <- n
+59:1 -> ../error-jumps.temper.md:43:5  /** <- let generated(make: fn (): G
+63:1 -> ../error-jumps.temper.md:43:5  function generated(make) { <- let generated(make: fn (): G
+63:10 -> ../error-jumps.temper.md:43:9 (generated)  generated(make) { <- generated(make: fn (): Gener
+63:19 -> ../error-jumps.temper.md:43:5  (make) { <- let generated(make: fn (): G
+64:3 -> ../error-jumps.temper.md:43:66  return make(); <- make() }
+67:1 -> ../error-jumps.temper.md:8:5  export class ErrorJumpsError <- export sealed interface Erro
+67:14 -> ../error-jumps.temper.md:8:29 (ErrorJumpsError)  ErrorJumpsError extends Erro <- ErrorJumpsError extends Erro
+67:29 -> ../error-jumps.temper.md:8:5   extends Error {} <- export sealed interface Erro
+71:1 -> ../error-jumps.temper.md:9:5  export class NotFound extend <- export class NotFound(public
+71:14 -> ../error-jumps.temper.md:9:18 (NotFound)  NotFound extends ErrorJumpsE <- NotFound(public key: String)
+71:22 -> ../error-jumps.temper.md:9:5   extends ErrorJumpsError { <- export class NotFound(public
+72:3 -> ../error-jumps.temper.md:9:34  /** @type {string} */ <- key: String) extends ErrorJu
+73:3 -> ../error-jumps.temper.md:9:34  #key; <- key: String) extends ErrorJu
+75:3 -> ../error-jumps.temper.md:9:5  /** @param {string} key */ <- export class NotFound(public
+76:3 -> ../error-jumps.temper.md:9:5  constructor(key) { <- export class NotFound(public
+78:5 -> ../error-jumps.temper.md:9:34  this.#key = key; <- key: String) extends ErrorJu
+81:3 -> ../error-jumps.temper.md:9:34  /** @returns {string} */ <- key: String) extends ErrorJu
+82:3 -> ../error-jumps.temper.md:9:34  get key() { <- key: String) extends ErrorJu
+82:7 -> ../error-jumps.temper.md:9:34 (key)  key() { <- key: String) extends ErrorJu
+86:3 -> ../error-jumps.temper.md:9:5  /** @returns {string} */ <- export class NotFound(public
+87:3 -> ../error-jumps.temper.md:9:5  get message() { <- export class NotFound(public
+88:5 -> ../error-jumps.temper.md:9:5  return `not found (key: ${th <- export class NotFound(public
+92:1 -> ../error-jumps.temper.md:37:5  class TooBig extends ErrorJu <- class TooBig(public n: Int)
+92:7 -> ../error-jumps.temper.md:37:11 (TooBig)  TooBig extends ErrorJumpsErr <- TooBig(public n: Int) extend
+92:13 -> ../error-jumps.temper.md:37:5   extends ErrorJumpsError { <- class TooBig(public n: Int)
+93:3 -> ../error-jumps.temper.md:37:25  /** @type {number} */ <- n: Int) extends ErrorJumpsEr
+94:3 -> ../error-jumps.temper.md:37:25  #n; <- n: Int) extends ErrorJumpsEr
+96:3 -> ../error-jumps.temper.md:37:5  /** @param {number} n */ <- class TooBig(public n: Int)
+97:3 -> ../error-jumps.temper.md:37:5  constructor(n) { <- class TooBig(public n: Int)
+99:5 -> ../error-jumps.temper.md:37:25  this.#n = n; <- n: Int) extends ErrorJumpsEr
+102:3 -> ../error-jumps.temper.md:37:25  /** @returns {number} */ <- n: Int) extends ErrorJumpsEr
+103:3 -> ../error-jumps.temper.md:37:25  get n() { <- n: Int) extends ErrorJumpsEr
+103:7 -> ../error-jumps.temper.md:37:25 (n)  n() { <- n: Int) extends ErrorJumpsEr
+107:3 -> ../error-jumps.temper.md:37:5  /** @returns {string} */ <- class TooBig(public n: Int)
+108:3 -> ../error-jumps.temper.md:37:5  get message() { <- class TooBig(public n: Int)
+109:5 -> ../error-jumps.temper.md:37:5  return `too big (n: ${this.# <- class TooBig(public n: Int)
+113:1 -> ../error-jumps.temper.md:29:5  console.log(scan(Object.free <- console.log(scan(["a", "x",
+115:1 -> ../error-jumps.temper.md:44:28  /** <- { (): GeneratorResult<Int> e
+119:1 -> ../error-jumps.temper.md:44:28  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
+120:3 -> ../error-jumps.temper.md:45:7  { <- for (var i = 1; i < 5; i +=
+121:5 -> ../error-jumps.temper.md:45:12  let i = 1; <- var i = 1; i < 5; i += 1) {
+122:5 -> ../error-jumps.temper.md:45:7  while (i < 5) { <- for (var i = 1; i < 5; i +=
+123:7 -> ../error-jumps.temper.md:46:9  try { <- do {
+124:9 -> ../error-jumps.temper.md:47:11  yield Math.imul(i, 10); <- yield i * 10;
+125:9 -> ../error-jumps.temper.md:48:11  yield checked(i); <- yield checked(i);
+128:9 -> ../error-jumps.temper.md:50:11  yield -e.n | 0; <- yield -e.n;
+130:7 -> ../error-jumps.temper.md:45:30  i = (i + 1) | 0; <- i += 1) {
+135:1 -> ../error-jumps.temper.md:44:5  /** @type {Generator<number> <- let caught = generated { ():
+136:1 -> ../error-jumps.temper.md:44:5  const caught = generated(ada <- let caught = generated { ():
+137:1 -> ../error-jumps.temper.md:54:5  /** @type {string[]} */ <- let taken = new ListBuilder<
+138:1 -> ../error-jumps.temper.md:54:5  const taken = []; <- let taken = new ListBuilder<
+139:1 -> ../error-jumps.temper.md:55:5  while (true) { <- while (true) {
+140:3 -> ../error-jumps.temper.md:56:7  /** @type {IteratorResult<nu <- let r = caught.next() orelse
+141:3 -> ../error-jumps.temper.md:56:7  let r; <- let r = caught.next() orelse
+142:3 -> ../error-jumps.temper.md:56:15  let failed = false; <- caught.next() orelse break;
+143:3 -> ../error-jumps.temper.md:56:15  /** @type {IteratorResult<nu <- caught.next() orelse break;
+144:3 -> ../error-jumps.temper.md:56:15  let held = null; <- caught.next() orelse break;
+145:3 -> ../error-jumps.temper.md:56:15  try { <- caught.next() orelse break;
+146:5 -> ../error-jumps.temper.md:56:15  held = caught.next(); <- caught.next() orelse break;
+149:5 -> ../error-jumps.temper.md:56:15  failed = true; <- caught.next() orelse break;
+151:3 -> ../error-jumps.temper.md:56:15  if (failed) { <- caught.next() orelse break;
+152:5 -> ../error-jumps.temper.md:56:36  break; <- break;
+154:5 -> ../error-jumps.temper.md:56:15  r = /** @type {IteratorResul <- caught.next() orelse break;
+156:3 -> ../error-jumps.temper.md:57:7  if (!r.done) { <- if (r is ValueResult<Int>) {
+157:5 -> ../error-jumps.temper.md:57:36  taken.push(/** @type {Iterat <- taken.add(r.value.toString()
+159:5 -> ../error-jumps.temper.md:57:76  break; <- break; }
+162:1 -> ../error-jumps.temper.md:59:5  console.log(listedJoin(taken <- console.log(taken.join(" ")

@@ -6,15 +6,24 @@ from collections.abc import (
 )
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
     int_add as _int_add,
     int_mul as _int_mul,
     int_sub as _int_sub,
+    list_builder_add_all as _list_builder_add_all,
+    list_builder_sort as _list_builder_sort,
     list_filter as _list_filter,
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
+    listed_reduce as _listed_reduce,
     listed_reduce_from as _listed_reduce_from,
     listed_sorted as _listed_sorted,
+    map_constructor as _map_constructor,
+    mapped_for_each as _mapped_for_each,
+    mapped_to_list_with as _mapped_to_list_with,
+    string_get as _string_get,
+    string_next as _string_next,
 )
 from temper_std.regex import (
     CodePoints as _CodePoints,
@@ -23,7 +32,8 @@ from temper_std.regex import (
     Match as _Match,
     Repeat as _Repeat,
 )
-from typing import TypeVar as _TypeVar
+from types import MappingProxyType as _MappingProxyType
+from typing import Any as _Any, TypeVar as _TypeVar, cast as _cast
 
 __all__ = ()
 
@@ -162,6 +172,60 @@ def _parts(keys: _Sequence[str], /) -> str:
     return f"{_list_join(found, ',', lambda k: k)} {total} {_list_join(keys, '+', lambda k: str(_find(k)))}"
 
 
+def _reduced() -> str:
+    def fn(a: str, b: str, /) -> str:
+        if _find(b) > 0:
+            return a + b
+        else:
+            return a
+    return _listed_reduce(_ks, fn)
+
+
+def _sorted_by_key() -> _Sequence[str]:
+    return _listed_sorted(_ks, lambda a, b: _int_sub(_find(a), _find(b)))
+
+
+def _sorted_here() -> None:
+    b: _MutableSequence[str] = []
+    _list_builder_add_all(b, _ks)
+    _list_builder_sort(_cast('list[_Any]', b), lambda x, y: _int_sub(_find(y), _find(x)))
+
+
+def _each() -> None:
+    length = len(_ks)
+    i = 0
+    while i < length:
+        k = _list_get(_ks, i)
+        i = _int_add(i, 1)
+        _console.log(f'each {_find(k)}')
+
+
+def _codes() -> None:
+    string = 'ox'
+    i = 0
+    while len(string) > i:
+        c = _string_get(string, i)
+        i = _string_next(string, i)
+        _console.log(f"code {_find('one' if c == 111 else 'six')}")
+
+
+def _entries() -> None:
+    def fn(k: str, v: int, /) -> None:
+        _console.log(f'entry {k} {v}')
+    _mapped_for_each(_m, fn)
+    def fn2(k: str, v: int, /) -> None:
+        _console.log(f'entry {_find(k)} {v}')
+    _mapped_for_each(_m, fn2)
+
+
+def _listed() -> _Sequence[int]:
+    return _mapped_to_list_with(_m, lambda k, v: _int_add(_find(k), v))
+
+
+def _built() -> _MutableSequence[int]:
+    return list(_mapped_to_list_with(_m, lambda k, v: _int_add(_find(k), v)))
+
+
 def _map_twice(xs: _Sequence[_T], f: _Callable[[_T], _T], /) -> _Sequence[_T]:
     once = _map_all(xs, f)
     return _list_map(once, f)
@@ -227,6 +291,48 @@ except _Missing as _e2:
     _t_1 = f'missing {_e2.key}'
 _console.log(_t_1)
 _console.log(_list_join(_listed_sorted((3, 1, 2), lambda a, b: _int_sub(a, b)), ',', lambda n: str(n)))
+_ks: _Sequence[str] = ('one', 'two', 'six')
+_m: _MappingProxyType[str, int] = _map_constructor((_Pair('one', 1), _Pair('six', 2)))
+_safe_built: _MutableSequence[int] = list(_mapped_to_list_with(_m, lambda k, v: _int_mul(v, 10)))
+_safe_built.append(30)
+_t_2: str
+try:
+    _t_2 = _reduced()
+except _Missing:
+    _t_2 = 'r'
+_t_3: int
+try:
+    _t_3 = len(_sorted_by_key())
+except _Missing:
+    _t_3 = -1
+_console.log(f'{_t_2} {_t_3}')
+try:
+    _sorted_here()
+except _Missing:
+    _console.log('sort failed')
+try:
+    _each()
+except _Missing:
+    _console.log('each failed')
+try:
+    _codes()
+except _Missing:
+    _console.log('codes failed')
+try:
+    _entries()
+except _Missing:
+    _console.log('entries failed')
+_t_4: int
+try:
+    _t_4 = len(_listed())
+except _Missing:
+    _t_4 = -2
+_t_5: int
+try:
+    _t_5 = len(_built())
+except _Missing:
+    _t_5 = -3
+_console.log(f"{_t_4} {_t_5} {_list_join(_safe_built, ',', lambda n: str(n))}")
 _bumped: _Sequence[int] = _list_map((1, 2), _safe)
 _twice: _Sequence[int] = _map_twice((1, 2), _safe)
 _failed: _Sequence[int]

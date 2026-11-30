@@ -413,6 +413,29 @@ public final class JumpValuesGlobal {
         return "s=" + s;
     }
 
+    static String escaped(String text) {
+        StringBuilder out = new StringBuilder();
+        {
+            int i = 0;
+            while (Core.stringHasIndex(text, i)) {
+                String esc;
+                int subject = Core.stringGet(text, i);
+                if (subject == 60) {
+                    esc = "&lt;";
+                } else if (subject == 62) {
+                    esc = "&gt;";
+                } else {
+                    Core.stringBuilderAppendBetween(out, text, i, Core.stringNext(text, i));
+                    i = Core.stringNext(text, i);
+                    continue;
+                }
+                out.append(esc);
+                i = Core.stringNext(text, i);
+            }
+        }
+        return out.toString();
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("jump_values"));
         steps = 0;
@@ -435,5 +458,6 @@ public final class JumpValuesGlobal {
         console.log(gridded(List.of(Core.listOf(1, 2), Core.listOf(3, -1, 4), Core.listOf(5, null, 6), Core.listOf(7))) + " " + firstBig(List.of(Core.listOf(1, 3), Core.listOf(null, 1), Core.listOf(4), Core.listOf(9), Core.listOf(1)), Core.listOf(7, null, null, null, null)));
         console.log(viaIf(1) + " " + viaIf(-1) + " " + viaIf(-9));
         console.log(early() + " " + partly() + " " + steps);
+        console.log(escaped("a<b>c"));
     }
 }

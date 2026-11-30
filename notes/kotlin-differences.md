@@ -247,7 +247,10 @@ Language and frontend:
   `Date.fromIsoString` `InvalidIsoDate` (std temporal's `TemporalError`);
   json's `parseJson` throws `JsonSyntaxError`, adapters and `@json`
   `JsonShapeError` (std json's `JsonError`), as does `toJsonString` on a
-  partial value (`JsonSyntaxError`). `orelse` handles these as it did bubbles, but a
+  partial value (`JsonSyntaxError`). std's errors don't repeat the
+  input either (2026-11-30): `InvalidDate` and `InvalidIsoDate` have no
+  fields, and a syntax error says `Expected JSON value`, where Kotlin's
+  added ``but got `,2]` ``. `orelse` handles these as it did bubbles, but a
   function that passes one on declares it (`throws ParseError`), where
   Kotlin's said `throws Bubble`. Test: settle/run.cases, "conversions
   throw ParseError, …", "a missing key throws MissingKey, …", "invalid
@@ -1698,7 +1701,9 @@ Other differences we won't copy:
     before (tmpl then stopped at it), and fails where it runs. Only for
     a class's value or a builtin type whose members core's table has in
     full (`Boolean`, `Float64`, `Int`, `Int32`, `Int64`, `List`,
-    `ListBuilder`, `Map`, `MapBuilder`, and `String`), and not where an
+    `ListBuilder`, `Map`, `MapBuilder`, and `String`, and core's
+    `Error` and its own error types, 2026-11-30, so `e.key` of a
+    `catch` binding of several libraries' errors is one), and not where an
     error is reported already (Kotlin reports only the tie for a method
     inherited twice); not yet for an interface's value or a type
     parameter's. A nullable value's member is an error of its own ("A

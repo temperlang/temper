@@ -41,7 +41,8 @@ public static class HostExceptionsAGeneratorSStepGlobal
         {
             if (host)
             {
-                yield return HostFails(1);
+                int yielded1 = HostFails(1);
+                yield return yielded1;
             }
             throw new Oops();
         }

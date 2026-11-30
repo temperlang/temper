@@ -743,8 +743,8 @@ def _store_json_error(out: JsonProducer, explanation: str, /) -> None:
 
 
 def _expected_token_error(source_text: str, i: int, out: JsonProducer, short_explanation: str, /) -> None:
-    gotten = f'`{source_text[i : len(source_text)]}`' if len(source_text) > i else 'end-of-file'
-    _store_json_error(out, f'Expected {short_explanation}, but got {gotten}')
+    gotten = '' if len(source_text) > i else ', but got end-of-file'
+    _store_json_error(out, f'Expected {short_explanation}{gotten}')
 
 
 def _skip_json_spaces(source_text: str, i: int, /) -> int:
@@ -1105,7 +1105,7 @@ def parse_json_to_producer(source_text: str, out: JsonProducer, /) -> None:
     if after_value >= 0:
         i = _skip_json_spaces(source_text, after_value)
         if len(source_text) > i and out.parse_error_receiver is not None:
-            _store_json_error(out, f'Extraneous JSON `{source_text[i : len(source_text)]}`')
+            _store_json_error(out, 'Extraneous JSON after the value')
 
 
 def parse_json(source_text: str, /) -> JsonSyntaxTree:

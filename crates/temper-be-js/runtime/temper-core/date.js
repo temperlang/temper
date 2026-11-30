@@ -28,13 +28,13 @@ const dateOrNull = (year, month, day) => {
  * @param {number} year
  * @param {number} month
  * @param {number} day
- * @param {new (year: number, month: number, day: number) => Error} invalidDate
+ * @param {new () => Error} invalidDate
  * @returns {Date}
  */
 export const dateConstructor = (year, month, day, invalidDate) => {
   const d = dateOrNull(year, month, day);
   if (d === null) {
-    throw new invalidDate(year, month, day);
+    throw new invalidDate();
   }
   return d;
 };
@@ -44,14 +44,14 @@ export const dateConstructor = (year, month, day, invalidDate) => {
  * `InvalidIsoDate`, which generated code gives, for what isn't a date
  * such as "2000-12-31".
  * @param {string} isoString
- * @param {new (text: string) => Error} invalidIsoDate
+ * @param {new () => Error} invalidIsoDate
  * @returns {Date}
  */
 export const dateFromIsoString = (isoString, invalidIsoDate) => {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoString);
   const d = parts && dateOrNull(+parts[1], +parts[2], +parts[3]);
   if (!d) {
-    throw new invalidIsoDate(isoString);
+    throw new invalidIsoDate();
   }
   return d;
 };

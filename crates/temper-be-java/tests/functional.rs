@@ -18,7 +18,7 @@
 //! generators, `async`, and `await`, as state machines
 //! (`temper_be_testkit::ASYNC`), and tests run as tests with std (`temper_be_testkit::TESTS`);
 //! and declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, and its specification `error-params` ([`SPECS`]);
+//! `errors-interop`, and its specification `error-jumps` ([`SPECS`]);
 //! and on this crate's own programs, in `tests/programs/` ([`OWN`]).
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
@@ -83,8 +83,8 @@ const RUNTIME_OPTIONS: &[&str] = &[
 ];
 
 /// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-params` and `error-generators`.
-const SPECS: [&str; 2] = ["error-params", "error-generators"];
+/// others don't all yet: `error-jumps`.
+const SPECS: [&str; 1] = ["error-jumps"];
 
 fn cases() -> Vec<Case> {
     let tests = [

@@ -1555,8 +1555,9 @@ impl<'a> Translator<'a> {
     /// ([`temper_tmpl::declared_errors::handled`]), by `instanceof` (a
     /// `catch`'s binding, narrowed so for TypeScript): the error class
     /// nearest above its errors, or each library root's for errors of
-    /// several libraries; for one of core's `Error` itself (std's and tests'
-    /// `throws Error`), any `Error` but a test's failure, a panic too, by
+    /// several libraries; for one of core's `Error` itself (an error
+    /// parameter solved to it, errors of several libraries), any `Error`
+    /// but a test's failure, a panic too, by
     /// the runtime's `isError(e$)`. Anything else, a panic or a
     /// host's exception, passes it, even where the fallback only panics,
     /// whose panic then has what it caught as its `cause`, `panic("panic",

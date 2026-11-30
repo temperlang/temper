@@ -2244,14 +2244,11 @@ impl<'a> Translator<'a> {
                 self.mark(fallback, &mut caught);
                 self.sink(fallback, place, &mut caught)?;
                 if yields(&tried) || yields(&caught) {
-                    if filtered.is_some() {
-                        return not_yet("a handler of several error types that awaits");
-                    }
                     let bound = match (catch_decl, local) {
                         (Some(decl), Some(name)) => Some((self.ty(p.decls.get(decl).ty)?, name)),
                         _ => None,
                     };
-                    out.push(self.try_around_yields(class, bound, tried, caught)?);
+                    out.push(self.try_around_yields(class, filtered, bound, tried, caught)?);
                     return Ok(());
                 }
                 // `orelse panic()` panics with the error as its inner
@@ -2274,13 +2271,7 @@ impl<'a> Translator<'a> {
                     None => None,
                     Some(types) => {
                         let failure = var.get_or_insert_with(|| self.temporary("failure")).clone();
-                        let e = || Box::new(Expr::name(failure.clone()));
-                        let filter = (types.into_iter())
-                            .map(|t| Expr::Is(e(), t))
-                            .reduce(|a, b| Expr::bin(Bin::Or, a, b));
-                        Some(filter.unwrap_or_else(|| {
-                            (self.class("Core")).method("IsError", vec![Expr::Name(failure)])
-                        }))
+                        Some(self.filter(types, &failure))
                     }
                 };
                 out.push(Stmt::TryCatch {
@@ -2383,6 +2374,7 @@ impl<'a> Translator<'a> {
     fn try_around_yields(
         &mut self,
         class: Expr,
+        filtered: Option<Vec<String>>,
         bound: Option<(String, String)>,
         tried: Vec<Stmt>,
         caught: Vec<Stmt>,
@@ -2391,20 +2383,27 @@ impl<'a> Translator<'a> {
         let ok_label = self.temporary("OK");
         // A `catch`'s local, declared first, which each run's `catch`
         // sets from its own before jumping to the fallback.
-        let (decls, bound) = match bound {
+        let (decls, local) = match bound {
             Some((ty, name)) => {
                 let local = Stmt::Local {
                     ty,
                     name: name.clone(),
                     value: None,
                 };
-                (vec![local], Some((name, self.temporary("failure"))))
+                (vec![local], Some(name))
             }
             None => (Vec::new(), None),
         };
+        let var = (local.is_some() || filtered.is_some()).then(|| self.temporary("failure"));
+        let filter = match (filtered, &var) {
+            (Some(types), Some(var)) => Some(self.filter(types, var)),
+            _ => None,
+        };
         let mut split = Split {
             class,
-            bound,
+            local,
+            var,
+            filter,
             catch: catch_label.clone(),
             decls,
             out: Vec::new(),
@@ -2477,6 +2476,18 @@ impl<'a> Translator<'a> {
             }
         }
         Ok(())
+    }
+
+    /// A `catch`'s filter of several types, `e is A || e is B`, for its
+    /// `var`; or with none, for any error, `Core.IsError(e)`.
+    fn filter(&mut self, types: Vec<String>, var: &str) -> Expr {
+        let e = || Box::new(Expr::name(var.to_string()));
+        let filter = (types.into_iter())
+            .map(|t| Expr::Is(e(), t))
+            .reduce(|a, b| Expr::bin(Bin::Or, a, b));
+        filter.unwrap_or_else(|| {
+            (self.class("Core")).method("IsError", vec![Expr::name(var.to_string())])
+        })
     }
 
     /// `panic()`, and code with an error: throws the runtime's `Panic`,
@@ -2779,9 +2790,22 @@ impl<'a> Translator<'a> {
                 // without effects, else `_ = e;`.
                 self.sink(expr, &Sink::Drop, out)?;
             }
-            // What a generator yields is the runtime's business.
+            // What a generator yields is the runtime's business. A value
+            // that may fail is a local's first, so a handler around it,
+            // which can't hold the `yield return`, holds that.
             Node::Yield { value } => {
                 let value = match value {
+                    Some(v) if temper_tmpl::declared_errors::may_fail(p, v) => {
+                        let ty = self.ty(p.nodes.ty(v))?;
+                        let name = self.temporary("yielded");
+                        let value = Some(self.expr(v)?);
+                        out.push(Stmt::Local {
+                            ty,
+                            name: name.clone(),
+                            value,
+                        });
+                        Expr::name(name)
+                    }
                     Some(v) => self.expr(v)?,
                     None => Expr::name("default!"),
                 };
@@ -3960,9 +3984,13 @@ fn block_writes(p: &Program) -> HashSet<DeclId> {
 /// far, and the run of statements not yet in a `try`.
 struct Split {
     class: Expr,
-    /// A `catch`'s local, and the name each run's `catch` gives what it
-    /// catches, which it sets the local to.
-    bound: Option<(String, String)>,
+    /// A `catch`'s local, which each run's `catch` sets to what it caught.
+    local: Option<String>,
+    /// The name each run's `catch` gives what it catches, where it's
+    /// read: by the local, or by the filter.
+    var: Option<String>,
+    /// The types it catches of its class, where there are several.
+    filter: Option<Expr>,
     catch: String,
     decls: Vec<Stmt>,
     out: Vec<Stmt>,
@@ -3975,7 +4003,7 @@ impl Split {
     fn flush(&mut self) {
         if !self.run.is_empty() {
             let mut catch = Vec::new();
-            if let Some((local, var)) = &self.bound {
+            if let (Some(local), Some(var)) = (&self.local, &self.var) {
                 catch.push(Stmt::Assign {
                     target: Expr::name(local.clone()),
                     value: Expr::name(var.clone()),
@@ -3985,8 +4013,8 @@ impl Split {
             self.out.push(Stmt::TryCatch {
                 body: std::mem::take(&mut self.run),
                 class: self.class.clone(),
-                var: self.bound.as_ref().map(|(_, var)| var.clone()),
-                filter: None,
+                var: self.var.clone(),
+                filter: self.filter.clone(),
                 catch,
             });
         }

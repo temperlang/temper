@@ -185,11 +185,11 @@ let decoded = Date.decodeFromJson(
   new JsonString("2023-02-29"), NullInterchangeContext.instance
 ).toString() catch (e) {
   let cause = e.cause;
-  "${e.message}, cause ${if (cause is InvalidIsoDate) { cause.text } else { "lost" }}"
+  "${e.message}, cause ${if (cause is InvalidIsoDate) { cause.message } else { "lost" }}"
 };
 console.log(decoded);
 --- settled
-log json shape error (problem: expected Date), cause 2023-02-29
+log json shape error (problem: expected Date), cause invalid iso date
 
 === what @json can't derive
 @json interface I {}

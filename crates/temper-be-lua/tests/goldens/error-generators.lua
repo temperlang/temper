@@ -216,6 +216,12 @@ print(take(one, 9))
 print(take(one, 9))
 print(take(squares(10), 9))
 print(take(count(2), 9))
+
+local function fn()
+  temper.yield(5)
+end
+
+print(take(generated(temper.adapt_generator_fn(fn)), 9))
 print(firstTwo(count(1)))
 print(take(doubled(upTo(2)), 9))
 print(take(doubled(count(2)), 9))

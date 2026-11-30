@@ -50,6 +50,8 @@ namespace core = temper::core;
 namespace temper_globals {
 
 static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> ks;
+static core::GlobalSlot<std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>>> m;
 
 }  // namespace temper_globals
 
@@ -233,6 +235,136 @@ static core::Expected<core::Str, std::shared_ptr<Missing>> parts(std::shared_ptr
   return join + " " + std::to_string(total) + " " + *Result3;
 }
 
+static core::Expected<core::Str, std::shared_ptr<Missing>> reduced() {
+  auto fn = [](core::Str a, core::Str b) -> core::Expected<core::Str, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(b);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    if (*findResult > 0) {
+      return a + b;
+    } else {
+      return a;
+    }
+  };
+  return core::List::tryReduce(temper_globals::ks.value, fn);
+}
+
+static core::Expected<std::shared_ptr<std::vector<core::Str>>, std::shared_ptr<Missing>> sortedByKey() {
+  auto fn = [](core::Str a, core::Str b) -> core::Expected<int32_t, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(a);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    int32_t int32 = *findResult;
+    auto findResult2 = error_params::find(b);
+    if (!findResult2.has_value()) {
+      return core::unexpected(findResult2.error());
+    }
+    return core::Int::sub(int32, *findResult2);
+  };
+  return core::List::trySorted(temper_globals::ks.value, fn);
+}
+
+static core::Expected<void, std::shared_ptr<Missing>> sortedHere() {
+  std::shared_ptr<std::vector<core::Str>> b = core::ListBuilder::make<core::Str>();
+  core::ListBuilder::addAll<core::Str>(b, temper_globals::ks.value);
+  auto fn = [](core::Str x, core::Str y) -> core::Expected<int32_t, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(y);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    int32_t int32 = *findResult;
+    auto findResult2 = error_params::find(x);
+    if (!findResult2.has_value()) {
+      return core::unexpected(findResult2.error());
+    }
+    return core::Int::sub(int32, *findResult2);
+  };
+  auto Result = core::ListBuilder::trySort(b, fn);
+  if (!Result.has_value()) {
+    return core::unexpected(Result.error());
+  }
+  return {};
+}
+
+static core::Expected<void, std::shared_ptr<Missing>> each() {
+  {
+    int32_t length = core::List::length<core::Str>(temper_globals::ks.value);
+    int32_t i = 0;
+    while (i < length) {
+      core::Str k = core::List::get<core::Str>(temper_globals::ks.value, i);
+      i = core::Int::add(i, 1);
+      auto findResult = error_params::find(k);
+      if (!findResult.has_value()) {
+        return core::unexpected(findResult.error());
+      }
+      core::Console::log(temper_globals::console.value, "each " + std::to_string(*findResult));
+    }
+  }
+  return {};
+}
+
+static core::Expected<void, std::shared_ptr<Missing>> codes() {
+  {
+    core::Str string = TEMPER_STR("ox");
+    int32_t i = core::String::begin();
+    while (core::String::hasIndex(string, i)) {
+      int32_t c = core::String::get(string, i);
+      i = core::String::next(string, i);
+      auto findResult = error_params::find(c == 111 ? TEMPER_STR("one") : TEMPER_STR("six"));
+      if (!findResult.has_value()) {
+        return core::unexpected(findResult.error());
+      }
+      core::Console::log(temper_globals::console.value, "code " + std::to_string(*findResult));
+    }
+  }
+  return {};
+}
+
+static core::Expected<void, std::shared_ptr<Missing>> entries() {
+  core::Mapped::forEach(temper_globals::m.value, [](core::Str k, int32_t v) -> void { core::Console::log(temper_globals::console.value, "entry " + k + " " + std::to_string(v)); });
+  auto fn2 = [](core::Str k2, int32_t v2) -> core::Expected<void, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(k2);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    core::Console::log(temper_globals::console.value, "entry " + std::to_string(*findResult) + " " + std::to_string(v2));
+    return {};
+  };
+  auto Result = core::Mapped::tryForEach(temper_globals::m.value, fn2);
+  if (!Result.has_value()) {
+    return core::unexpected(Result.error());
+  }
+  return {};
+}
+
+static core::Expected<std::shared_ptr<std::vector<int32_t>>, std::shared_ptr<Missing>> listed() {
+  auto fn = [](core::Str k, int32_t v) -> core::Expected<int32_t, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(k);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    return core::Int::add(*findResult, v);
+  };
+  return core::Mapped::tryToListWith(temper_globals::m.value, fn);
+}
+
+static core::Expected<std::shared_ptr<std::vector<int32_t>>, std::shared_ptr<Missing>> built() {
+  auto fn = [](core::Str k, int32_t v) -> core::Expected<int32_t, std::shared_ptr<Missing>> {
+    auto findResult = error_params::find(k);
+    if (!findResult.has_value()) {
+      return core::unexpected(findResult.error());
+    }
+    return core::Int::add(*findResult, v);
+  };
+  auto Result = core::Mapped::tryToListWith(temper_globals::m.value, fn);
+  if (!Result.has_value()) {
+    return core::unexpected(Result.error());
+  }
+  return core::List::toListBuilder<int32_t>(*Result);
+}
+
 template <class T, class E>
 static core::Expected<std::shared_ptr<std::vector<T>>, E> mapTwice(std::shared_ptr<std::vector<T>> const & xs, std::function<core::Expected<T, E>(T)> const & f) {
   auto mapAllResult = error_params::mapAll<T, T, E>(xs, f);
@@ -270,6 +402,8 @@ static core::Str bracketed(std::shared_ptr<temper_std::Match> const & m) {
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
+    temper_globals::ks.construct();
+    temper_globals::m.construct();
     temper_std::global_init_regex();
     temper_globals::console.value = core::Console::get_console();
     std::shared_ptr<std::vector<int32_t>> doubled = *error_params::mapAll<int32_t, int32_t, core::Never>(core::List::make<int32_t>(1, 2, 3), [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::mul(n, 2); });
@@ -283,9 +417,9 @@ void global_init_init() {
     } else {
       named = core::List::make<int32_t>();
     }
-    core::Str string = error_params::shown(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two")));
-    core::Str value2 = error_params::shown(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("six"), TEMPER_STR("ten")));
-    core::Console::log(temper_globals::console.value, string + " " + value2 + " " + std::to_string(core::List::length<int32_t>(named)));
+    core::Str value2 = error_params::shown(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two")));
+    core::Str value3 = error_params::shown(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("six"), TEMPER_STR("ten")));
+    core::Console::log(temper_globals::console.value, value2 + " " + value3 + " " + std::to_string(core::List::length<int32_t>(named)));
     int32_t six;
     auto appliedResult = error_params::applied([](int32_t n) -> core::Expected<int32_t, std::shared_ptr<Missing>> { return core::Int::mul(n, 3); }, 2);
     if (appliedResult.has_value()) {
@@ -311,26 +445,80 @@ void global_init_init() {
       lost = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(twelve) + " " + std::to_string(lost));
-    core::Str value3 = error_params::either(TEMPER_STR("one"));
-    core::Console::log(temper_globals::console.value, value3 + " " + error_params::either(TEMPER_STR("ten")));
-    core::Str value4;
+    core::Str value4 = error_params::either(TEMPER_STR("one"));
+    core::Console::log(temper_globals::console.value, value4 + " " + error_params::either(TEMPER_STR("ten")));
+    core::Str value5;
     auto partsResult = error_params::parts(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two")));
     if (partsResult.has_value()) {
-      value4 = *partsResult;
+      value5 = *partsResult;
     } else {
-      value4 = TEMPER_STR("?");
-    }
-    core::Console::log(temper_globals::console.value, value4);
-    core::Str value5;
-    auto partsResult2 = error_params::parts(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("six")));
-    if (partsResult2.has_value()) {
-      value5 = *partsResult2;
-    } else {
-      std::shared_ptr<Missing> e2 = partsResult2.error();
-      value5 = "missing " + e2->key;
+      value5 = TEMPER_STR("?");
     }
     core::Console::log(temper_globals::console.value, value5);
+    core::Str value6;
+    auto partsResult2 = error_params::parts(core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("six")));
+    if (partsResult2.has_value()) {
+      value6 = *partsResult2;
+    } else {
+      std::shared_ptr<Missing> e2 = partsResult2.error();
+      value6 = "missing " + e2->key;
+    }
+    core::Console::log(temper_globals::console.value, value6);
     core::Console::log(temper_globals::console.value, core::List::join(core::List::sorted(core::List::make<int32_t>(3, 1, 2), [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); }), TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
+    temper_globals::ks.value = core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two"), TEMPER_STR("six"));
+    std::shared_ptr<core::Pair<core::Str, int32_t>> pair = core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("one"), 1);
+    temper_globals::m.value = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(pair, core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("six"), 2)));
+    std::shared_ptr<std::vector<int32_t>> safeBuilt = core::List::toListBuilder<int32_t>(core::Mapped::toListWith(temper_globals::m.value, [](core::Str, int32_t v) -> int32_t { return core::Int::mul(v, 10); }));
+    core::ListBuilder::add<int32_t>(safeBuilt, 30);
+    core::Str value7;
+    auto reducedResult = reduced();
+    if (reducedResult.has_value()) {
+      value7 = *reducedResult;
+    } else {
+      value7 = TEMPER_STR("r");
+    }
+    core::Str value8 = value7;
+    int32_t value9;
+    auto sortedByKeyResult = sortedByKey();
+    if (sortedByKeyResult.has_value()) {
+      value9 = core::List::length<core::Str>(*sortedByKeyResult);
+    } else {
+      value9 = -1;
+    }
+    core::Console::log(temper_globals::console.value, value8 + " " + std::to_string(value9));
+    auto sortedHereResult = sortedHere();
+    if (!sortedHereResult.has_value()) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("sort failed"));
+    }
+    auto eachResult = each();
+    if (!eachResult.has_value()) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("each failed"));
+    }
+    auto codesResult = codes();
+    if (!codesResult.has_value()) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("codes failed"));
+    }
+    auto entriesResult = entries();
+    if (!entriesResult.has_value()) {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("entries failed"));
+    }
+    int32_t value10;
+    auto listedResult = listed();
+    if (listedResult.has_value()) {
+      value10 = core::List::length<int32_t>(*listedResult);
+    } else {
+      value10 = -2;
+    }
+    int32_t int32 = value10;
+    int32_t value11;
+    auto builtResult = built();
+    if (builtResult.has_value()) {
+      value11 = core::List::length<int32_t>(*builtResult);
+    } else {
+      value11 = -3;
+    }
+    int32_t value12 = value11;
+    core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(value12) + " " + core::List::join(safeBuilt, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
     std::shared_ptr<std::vector<int32_t>> bumped = *core::List::tryMap(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> twice = *error_params::mapTwice<int32_t, core::Never>(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> failed;
@@ -342,9 +530,9 @@ void global_init_init() {
       core::Console::log(temper_globals::console.value, "missing " + e3->key);
       failed = core::List::make<int32_t>();
     }
-    core::Str value6 = core::List::join(bumped, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
-    core::Str value7 = core::List::join(twice, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
-    core::Console::log(temper_globals::console.value, value6 + " " + value7 + " " + std::to_string(core::List::length<int32_t>(failed)));
+    core::Str value13 = core::List::join(bumped, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    core::Str value14 = core::List::join(twice, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    core::Console::log(temper_globals::console.value, value13 + " " + value14 + " " + std::to_string(core::List::length<int32_t>(failed)));
     core::Str allKeyed;
     auto keyedResult = error_params::keyed(TEMPER_STR("one+two"));
     if (keyedResult.has_value()) {
