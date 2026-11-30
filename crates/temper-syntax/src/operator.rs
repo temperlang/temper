@@ -40,9 +40,8 @@ pub enum Spacing {
     Tight,
     /// None before, one after: `a, b`, `x: Int`.
     After,
-    /// As written, but a run of spaces and tabs becomes one: `a..b`,
-    /// `A::B`, a label's `:`, postfix `!`, and words like `is`, which need
-    /// their space.
+    /// As written, but a run of spaces and tabs becomes one: words like
+    /// `is`, which need their space, `;;;` and a marker's `:`.
     AsWritten,
 }
 
@@ -65,8 +64,8 @@ pub struct Info {
     /// `+=` as `=`, or a custom `<+>` as `<`.
     pub customizable: bool,
     /// How `temper fmt` spaces it: by default one space around infix
-    /// punctuation and none after prefix punctuation, or inside brackets;
-    /// words and the rest as written.
+    /// punctuation, none next to prefix and postfix punctuation, or inside
+    /// brackets; words and the rest as written.
     pub spacing: Spacing,
 }
 
@@ -97,7 +96,7 @@ const fn op(precedence: i32, text: &'static str, op_type: OpType) -> Info {
         customizable: punctuation,
         spacing: match op_type {
             OpType::Infix if punctuation => Spaced,
-            OpType::Prefix if punctuation => Tight,
+            OpType::Prefix | OpType::Postfix if punctuation => Tight,
             _ => AsWritten,
         },
     }
@@ -168,7 +167,7 @@ operators! {
     Arrow = op(-5, "=>", Separator).right().spacing(Spaced),
     Semi = op(-4, ";", Separator).right().spacing(After),
     // Only for markers like `mixin("name"):` between statements.
-    SelectivePostColon = op(-3, ":", Postfix).fixed(),
+    SelectivePostColon = op(-3, ":", Postfix).fixed().spacing(AsWritten),
     ThinArrow = op(-2, "->", Infix).right(),
     InfixGiven = op(-1, "given", Infix),
     PrefixGiven = op(-1, "given", Prefix),
@@ -178,7 +177,7 @@ operators! {
     Of = op(-1, "of", Infix).right(),
     Comma = op(0, ",", Separator).right().spacing(After),
     // `label: stmt`, below comma so `{ a: b, c: d }` works as a bag.
-    LowColon = op(1, ":", Infix).fixed().spacing(AsWritten),
+    LowColon = op(1, ":", Infix).fixed().spacing(After),
     PreCase = op(1, "case", Prefix),
     At = op(2, "@", Prefix).arity(1, 2),
     Eq = op(3, "=", Infix).right(),
@@ -235,7 +234,7 @@ operators! {
     LtLt = op(17, "<<", Infix),
     GtGt = op(17, ">>", Infix),
     GtGtGt = op(17, ">>>", Infix),
-    ColonColon = op(18, "::", Infix).right().spacing(AsWritten),
+    ColonColon = op(18, "::", Infix).right().spacing(Tight),
     Plus = op(19, "+", Infix),
     Dash = op(19, "-", Infix),
     Star = op(20, "*", Infix),
@@ -259,7 +258,7 @@ operators! {
     PostQuest = op(23, "?", Postfix),
     Dot = op(24, ".", Infix).spacing(Tight),
     ChainNull = op(24, "?.", Infix).spacing(Tight),
-    DotDot = op(24, "..", Infix).right().spacing(AsWritten),
+    DotDot = op(24, "..", Infix).right().spacing(Tight),
     CurlyGroup = op(24, "{", Prefix).closer().arity(0, MANY).spacing(Spaced),
     ParenGroup = op(24, "(", Prefix).closer().arity(0, MANY),
     SquareGroup = op(24, "[", Prefix).closer().min(0),
@@ -270,8 +269,9 @@ operators! {
     EscParen = op(24, "\\(", Prefix).closer(),
     EscCurly = op(24, "\\{", Prefix).closer().spacing(Spaced),
     DollarCurly = op(24, "${", Prefix).closer().arity(0, 1),
-    // Its space is the string's: `\u{ 41 }` has malformed code points.
-    UnicodeRun = op(24, "\\u{", Prefix).closer().arity(0, MANY).spacing(AsWritten),
+    // Its space is the string's (`\u{ 41 }` has malformed code points),
+    // so it's not in the docs' table.
+    UnicodeRun = op(24, "\\u{", Prefix).closer().arity(0, MANY),
     New = op(24, "new", Prefix).min(0),
     // A quoted string's parts: delimiters, content and holes.
     QuotedGroup = op(25, "", Prefix).closer().arity(0, MANY),
@@ -504,9 +504,13 @@ mod tests {
     /// order, a bracket as its pair, and a text that's in more than one
     /// class marked with its kind.
     fn spacing_table() -> String {
-        // The operators written in code (`callJoin:` the parser inserts).
+        // The operators written in code (`callJoin:` the parser inserts;
+        // `\u{` is in strings).
         let written: Vec<Operator> = (ALL.iter().copied())
-            .filter(|&op| !op.info().text.is_empty() && op != Operator::CallJoin)
+            .filter(|&op| {
+                !op.info().text.is_empty()
+                    && !matches!(op, Operator::CallJoin | Operator::UnicodeRun)
+            })
             .collect();
         let entry = |op: Operator| match op.partner() {
             Some(close) if op.closer() => format!("{} {close}", op.info().text),

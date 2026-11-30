@@ -21,6 +21,85 @@ let p: {key:Int} = { key:  1 };
 let o = { a: 1, b: 2 };
 let p: { key: Int } = { key: 1 };
 
+=== no space inside `( )` and `[ ]`, around a `{ }` too
+let a = f( { a: 1 } );
+let b = [ { a: 1 }];
+let c = g(a ,b );
+--- formatted
+let a = f({ a: 1 });
+let b = [{ a: 1 }];
+let c = g(a, b);
+
+=== one space inside `{ }`, a run of them too; empty braces stay as written
+let n = {   };
+let m = {};
+let k = {a: 1};
+--- formatted
+let n = { };
+let m = {};
+let k = { a: 1 };
+
+=== a word after a `}` gets one space
+if(a){b()}else{c()}
+--- formatted
+if (a) { b() } else { c() }
+
+=== `while`, `when` and `catch` get a space before `(`
+while(a){f()}
+when(x){ 1 -> f(); else -> g() }
+catch(e)
+--- formatted
+while (a) { f() }
+when (x) { 1 -> f(); else -> g() }
+catch (e)
+
+=== no space around `..` and `::`, after `...`, or before a postfix operator
+let r = x  ..  y;
+let t = A :: B;
+f(a, ... b);
+let u = x !;
+let v: String ? = null;
+i ++;
+--- formatted
+let r = x..y;
+let t = A::B;
+f(a, ...b);
+let u = x!;
+let v: String? = null;
+i++;
+
+=== words keep their space as written, a run becoming one
+let f(): Int { return  x }
+let g(): Boolean { x  is  T }
+--- formatted
+let f(): Int { return x }
+let g(): Boolean { x is T }
+
+=== `;;;` and a marker's `:` keep their space as written, a run becoming one
+x  ;;;  { a: 1 }
+f();
+mixin("a")  :
+g();
+--- formatted
+x ;;; { a: 1 }
+f();
+mixin("a") :
+g();
+
+=== a label's `:` gets none before and one after, as a type colon does
+outer :
+for (;;) { f() }
+inner:  while (a) { f() }
+--- formatted
+outer:
+for (;;) { f() }
+inner: while (a) { f() }
+
+=== no space just inside a string's `${ }`, before a closer after a `;` too
+let s = "${ a; } and ${ b }";
+--- formatted
+let s = "${a;} and ${b}";
+
 === space after `;` within a line
 for (var i = 0;i < n;i += 1) { f(i) }
 --- formatted
@@ -379,7 +458,7 @@ let y =
   2;
   ```
 
-=== a statement started in a fmt: off region continues from its line as written
+=== a statement started in a fmt: off region continues from its line as written, and the `// fmt: on` indents with the code after it, as comments do
 class C {
   // fmt: off
     let

@@ -6,11 +6,13 @@ spaces, and keeps your line breaks, except in lists and blocks.
 
 ## Spacing
 
-One space goes around operators, after commas, semicolons, and colons
-in types and object literals, and inside `{ }`; none goes inside `( )`
-and `[ ]`, or between a called name and `(`, except after `if`,
+One space goes around operators, after commas, semicolons, and colons,
+inside `{ }`, and between a `}` and a word (`} else`); none goes inside
+`( )` and `[ ]`, or between a called name and `(`, except after `if`,
 `while`, `for`, `when`, `catch`, and `fn`, which take one (`if (ok)`,
-but `f(ok)`), whatever they name. Runs of spaces and tabs become one.
+but `f(ok)`), whatever they name. Words such as `return` and `is` keep
+their space as written, as do `;;;`, a marker's `:`, and empty braces
+(`{}`), but runs of spaces and tabs become one.
 
 ```temper inert
 let x:Int=f( a ,b )+1;          // before
@@ -22,24 +24,22 @@ let p = { x: 1, y: 2 };         // after
 ```
 
 Each operator's spacing is declared in the parser's operator table:
-around an infix operator, after a prefix one, inside brackets. Followers
-space as themselves (the `,` in `extends A, B`), and an object literal's
-`:` as a type's. Space before `<` always stays as written, as it decides
+around an infix operator, after a prefix one, before a postfix one,
+inside brackets. Followers space as themselves (the `,` in `extends A,
+B`). Space before `<` always stays as written, as it decides
 whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
 | One space around, or inside | `=>`, `->`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `{ }`, `\{ }` |
-| None around, after, or inside | `@`, `< >`, `++` (prefix), `--` (prefix), `+` (prefix), `-` (prefix), `!` (prefix), `~` (prefix), `&` (prefix), `*` (prefix), `...`, `.`, `?.`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
-| None before, one after | `;`, `,`, `:` (type) |
-| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker), `given`, `return`, `throw`, `yield`, `of`, `:` (label), `case`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `in`, `instanceof`, `is`, `as`, `::`, `await`, `++` (postfix), `--` (postfix), `!` (postfix), `?`, `..`, `\u{ }`, `new` |
+| None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
+| None before, one after | `;`, `,`, `:` (label), `:` (type) |
+| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker), `given`, `return`, `throw`, `yield`, `of`, `case`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `in`, `instanceof`, `is`, `as`, `await`, `new` |
 
 No space goes just inside a string's `${ }`, as in Kotlin, Python's
 f-strings, and JavaScript's template literals; one over several lines
 keeps its line breaks. Quasi-quotes space, indent, and lay out lists as
-their plain brackets do (`\(a + b)`, `\{ f(x) }`). A string's `\u{ }`
-is the string's own text, where a space would be part of a code point
-(an error), so it stays exactly as written.
+their plain brackets do (`\(a + b)`, `\{ f(x) }`).
 
 ```temper inert
 "hi, ${ name }, ${ f({ a: 1 }) }"   // before
@@ -187,8 +187,12 @@ foo(fn {
 }, b);       // after
 ```
 
-A list with a comment between items, only literals (a table of data), or
-a multi-quoted string as an item keeps its line breaks.
+A list keeps its line breaks where moving one could change meaning, or
+isn't `fmt`'s to move: with a comment, a `// fmt: off` region, or
+`.temper.md` prose between its items, a line break before a comma, an
+item that must end its line (a multi-quoted string) or starts with `<`,
+or in a string's `${ }`. So does a `[ ]` list holding only
+literals or such lists, as a table of data; calls aren't data.
 
 ## Blocks
 
@@ -241,7 +245,8 @@ let g(): Int { do {
   `*`, the closing `*/` too) has its `*` lines one column past the `/`,
   with what follows each `*` as written. In one without a gutter, lines
   starting with `*`, such as bullets, move with the rest.
-- Strings. A multi-quoted string's lines move with the line it starts
+- Strings, `\u{ }` runs included (a space there is part of a code
+  point). A multi-quoted string's lines move with the line it starts
   on, but lines indented with tabs stay as written.
 - Prose in `.temper.md` files: only Temper code blocks change.
 

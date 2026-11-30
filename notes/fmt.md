@@ -35,7 +35,8 @@ the dominant style; "lines changed" is what applying it changes.
 | `{` on the line of what it follows | 100% | same line (kept: line breaks stay) | 0 |
 | `} else` on one line | 99.5% | one line (kept: line breaks stay) | 0 |
 | Space around infix operators | one 99.8% | one | 62 |
-| Label and object colons (`a: 1` in `{ }`) | one 50%, none 50% | keep as written | 0 |
+| Label and object colons (`a: 1` in `{ }`) | one 50%, none 50% | none before, one after, as a type's (2026-11-30) | 0 |
+| `..`, `::`, before postfix `!`, `?`, `++`, `--` | none 100% | none (2026-11-30) | 0 |
 | Space before `<` | none 61%, one 39% (type arguments, comparisons) | keep as written (it decides angle brackets) | 0 |
 | `.` and `?.` | none 100% | none | 2 |
 | `,` | none before 100%, one after 100% | same | 11 |
@@ -254,14 +255,19 @@ Some places keep a list's line breaks as written:
   line's end, so what follows can't join its last line. Moving the next
   item (and its comma) to a line of its own would follow no rule people
   write, so when in doubt, it's left out.
-- **A line break before a comma**, and code split between literate
-  code blocks.
+- **A line break before a comma**, a `// fmt: off` region, and code
+  split between literate code blocks (prose between items).
+- **An item starting with `<`**, as space before `<` decides whether
+  it's a bracket.
 - **A list in a string's `${ }`**. A `\u{ }` escape's commas aren't a
   list: its text, space included, is the string's (a space there is a
   malformed code point, an error), so it stays exactly as written.
-- **Data**: a list whose items (two or more) are all literals (numbers, `true`,
-  `false`, `null`, strings without holes, `char'a'`, negated numbers) or
-  lists or calls of them (`new Pair("a", 1)`). Tables are written a few
+- **Data**: a `[ ]` list whose items (two or more) are all literals
+  (numbers, `true`, `false`, `null`, strings without holes, `char'a'`,
+  negated numbers) or such lists. Calls aren't data, nor are argument
+  lists (2026-11-30: counting them changed 24 lines in four library
+  files, and kept `check("a",\n "b")` apart while `check(a,\n b)`
+  joined). Tables are written a few
   values per line: `[\n  0x41, 0x42,\n  0x43, 0x44\n]` would join onto
   one line by rule 2 (or by rule 1, without the first break), and
   explode to one value per line by rule 3. So data lists keep their
@@ -312,7 +318,8 @@ that's the author's to fix, by breaking after the bracket.
 
 ### The numbers
 
-`rules_census` in `crates/temper-syntax/tests/fmt.rs` counts, over the
+A census test (removed on 2026-11-30, with the formatter's options for
+measuring; these numbers are its record) counted, over the
 repository and the six libraries, the lines `fmt` changes and the lines
 each rule for line breaks changes (a line of the output without the
 rule that the output with it doesn't have). With lib/ and test

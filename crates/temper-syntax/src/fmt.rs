@@ -7,7 +7,7 @@
 //! ending a line or a `{` starting one can end a statement), and keeping
 //! them makes the result predictable. Inside a list's brackets, after its
 //! commas, a line break can't end a statement, so lists are laid out as
-//! their author's line breaks and trailing commas ask (notes/fmt.md); nor
+//! their author's line breaks and trailing commas ask (docs/tools/fmt.md); nor
 //! can one after a block's `{`, before its `}` or after a `;`, so a block
 //! over several lines puts its statements on lines of their own. There's
 //! no line width.
@@ -37,16 +37,18 @@
 //!   body from the header's first line. Lines starting a node right after
 //!   another (statements with no `;` between them) start statements, and
 //!   comment lines go with the code after them.
-//! - **Spacing on a line:** one space around infix operators (not `.`,
-//!   `?.`, `..`, `::`, `<`/`>` of type arguments or label colons), after
-//!   `,` and `;` and type and object literals' colons, around `{ }`
-//!   and `\{ }` contents, and between a word like `if` or `fn` and `(`;
-//!   none before `,`, `;` and those colons, inside `( )`, `\( )` and
-//!   `[ ]` and a string's `${x}`, between a called name and `(`, or
-//!   after prefix operators and `@`. Runs of spaces and tabs become one.
-//!   Space next to comments, inside strings (a `\u{...}` escape's too),
-//!   and before `<` (which decides whether it may be an angle bracket)
-//!   is left as written.
+//! - **Spacing on a line:** as the operator table says
+//!   ([`Spacing`]): one space around infix operators (not `.`, `?.`,
+//!   `..`, `::` or `<`/`>` of type arguments), after `,`, `;` and colons,
+//!   around `{ }` and `\{ }` contents (but `{}` as written), between a
+//!   `}` and a word (`} else`), and between a word like `if` or `fn` and
+//!   `(`; none before `,`, `;` and colons, inside `( )`, `\( )`, `[ ]`
+//!   and a string's `${x}`, between a called name and `(`, after prefix
+//!   operators and `@`, or before postfix ones. Words (`return`, `is`),
+//!   `;;;` and a marker's `:` keep their space, and runs of spaces and
+//!   tabs become one. Space next to comments, inside strings (a
+//!   `\u{...}` escape's too), and before `<` (which decides whether it
+//!   may be an angle bracket) is left as written.
 //! - **Lines:** no trailing space (after comments too, on each of their
 //!   lines), blank lines as written but at most one in a row (at a
 //!   markdown code block's start and end too), none at the start of a
@@ -61,9 +63,11 @@
 //!   however long. Commas are never added or removed. Any item may span
 //!   lines, laid out by its own rules: each item starts on the line the
 //!   one before ends (`}, b`), or with a trailing comma on its own. A list
-//!   with a comment between items, an item that must end its line (a
-//!   multi-quoted string), a line break before a comma, only literals (a
-//!   data table), or in a string keeps its line breaks as written.
+//!   with a comment, a `// fmt: off` region or markdown prose between
+//!   items, a line break before a comma, an item that must end its line
+//!   (a multi-quoted string) or starts with `<`, or in a string keeps its
+//!   line breaks as written, as does a `[ ]` list of only literals (a
+//!   data table).
 //! - **Blocks** (`{ }` holding statements, and a function literal's body
 //!   after its `=>` header) are on one line, or put each statement on a
 //!   line of its own and their contents on lines between their braces':
@@ -126,32 +130,6 @@ const UNIT: i32 = 2;
 /// the space before their `(` as written.)
 const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "fn"];
 
-/// Choices `temper fmt` makes, for measuring alternatives
-/// (`rules_census` in tests/fmt.rs); [`format`] uses the defaults.
-#[doc(hidden)]
-#[derive(Clone, Copy, Debug)]
-pub struct Options {
-    /// Whether lists are laid out by their rules, or keep their line
-    /// breaks as written.
-    pub lists: bool,
-    /// Whether lists of literals (data tables) keep their line breaks.
-    pub keep_data: bool,
-    /// Whether continuation lines are indented by the rules (once, twice
-    /// in a header), or keep their offset from their
-    /// statement's first line as written.
-    pub continuations: bool,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Options {
-            lists: true,
-            keep_data: true,
-            continuations: true,
-        }
-    }
-}
-
 /// Why a source was left as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FmtError {
@@ -187,16 +165,6 @@ pub fn format(source: &str, kind: SourceKind) -> Result<String, FmtError> {
 /// Formats a source already parsed, as the language server keeps an open
 /// document's parse; `kind` is the one it was parsed as.
 pub fn format_parsed(parsed: &Parsed, kind: SourceKind) -> Result<String, FmtError> {
-    format_with(parsed, kind, Options::default())
-}
-
-/// [`format_parsed`] with other [`Options`].
-#[doc(hidden)]
-pub fn format_with(
-    parsed: &Parsed,
-    kind: SourceKind,
-    options: Options,
-) -> Result<String, FmtError> {
     if let Some(at) = lone_carriage_return(parsed.source()) {
         let line = parsed.source()[..at].matches('\n').count() + 1;
         return Err(FmtError::Unsupported(format!(
@@ -208,7 +176,7 @@ pub fn format_with(
         return Err(FmtError::Unparseable(why));
     }
     let ranges = code_ranges(parsed.source(), kind);
-    let text = Formatter::new(parsed, &ranges, kind, options).run();
+    let text = Formatter::new(parsed, &ranges, kind).run();
     check_same(parsed, &text, kind)?;
     Ok(text)
 }
@@ -649,7 +617,7 @@ fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
                 close,
                 trailing_comma: commas.last() == Some(&(close - 1)),
                 commas,
-                data: !single && is_data(parsed, w[1]),
+                data: !single && brackets.0 == "[" && is_data(parsed, w[1]),
             });
         }
     }
@@ -658,7 +626,7 @@ fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
 
 /// Whether a node is a literal (a number, `true`, `false`, `null`, a
 /// string without holes, maybe negated or tagged as `char'a'`), or a list
-/// of them, or a call of a name with them, as `new Pair("a", 1)`.
+/// of them.
 fn is_data(parsed: &Parsed, id: NodeId) -> bool {
     use Operator::*;
     let tree = parsed.tree();
@@ -679,22 +647,6 @@ fn is_data(parsed: &Parsed, id: NodeId) -> bool {
         }
         NodeKind::Op(PreDash | PrePlus | SquareGroup | Comma) => {
             nodes().all(|c| is_data(parsed, c))
-        }
-        NodeKind::Op(Paren) => {
-            let mut nodes = nodes();
-            let name = |id: NodeId| {
-                tree.kind(id) == NodeKind::Op(Leaf)
-                    && (tree.children(id).iter())
-                        .all(|&c| parsed.token(c).is_some_and(|t| t.kind == TokenKind::Word))
-            };
-            let callee = nodes.next().is_some_and(|c| match tree.kind(c) {
-                NodeKind::Op(New) => {
-                    let parts = tree.children(c);
-                    parts.len() == 2 && name(parts[1])
-                }
-                _ => name(c),
-            });
-            callee && nodes.all(|c| is_data(parsed, c))
         }
         _ => false,
     }
@@ -814,7 +766,6 @@ struct Formatter<'a> {
     /// How far the line that opened the last multi-quoted string moved,
     /// which its content lines move too.
     string_shift: i32,
-    options: Options,
     /// The source's line break, for lines the formatter adds.
     newline: &'static str,
     /// The current token's index in `tokens`.
@@ -842,18 +793,10 @@ struct Formatter<'a> {
     /// For each token, the index of the first token from it on that isn't
     /// a comment (or the end).
     next_code: Vec<usize>,
-    /// Where object literals' colons start, as in `{ a: 1 }`, unlike
-    /// labels' (`outer: while`).
-    properties: HashSet<u32>,
 }
 
 impl<'a> Formatter<'a> {
-    fn new(
-        parsed: &'a Parsed,
-        ranges: &'a [CodeRange],
-        kind: SourceKind,
-        options: Options,
-    ) -> Self {
+    fn new(parsed: &'a Parsed, ranges: &'a [CodeRange], kind: SourceKind) -> Self {
         let (tokens, code_gaps, in_string) = code_gaps(parsed.source(), parsed.lexed());
         let source = parsed.source();
         let mut line_starts = Vec::with_capacity(tokens.len());
@@ -898,7 +841,6 @@ impl<'a> Formatter<'a> {
             line_first: u32::MAX,
             line_depth: 0,
             string_shift: 0,
-            options,
             newline: if parsed.source().contains("\r\n") {
                 "\r\n"
             } else {
@@ -914,7 +856,6 @@ impl<'a> Formatter<'a> {
             region_ends: Vec::new(),
             line_starts,
             next_code,
-            properties: property_colons(parsed),
         };
         (formatter.kept, formatter.region_ends) = formatter.off_regions();
         (formatter.headers, formatter.bodies) = headers(parsed, &formatter.tokens);
@@ -1033,9 +974,7 @@ impl<'a> Formatter<'a> {
             // them are the list's.
             let ends = list.commas.iter().copied().chain([list.close]);
             let starts = [list.open].into_iter().chain(list.commas.iter().copied());
-            let kept = !self.options.lists
-                || (self.options.keep_data && list.data)
-                || in_string[list.open]
+            let kept = list.data
                 || prose_before[list.close + 1] > prose_before[list.open + 1]
                 || kept_before[list.close + 1] > kept_before[list.open]
                 || starts.zip(ends).any(|(start, end)| {
@@ -1443,9 +1382,7 @@ impl<'a> Formatter<'a> {
                 .stack
                 .last()
                 .is_some_and(|o| o.paren && o.line == statement);
-            if !self.options.continuations {
-                statement.formatted + actual - statement.actual
-            } else if matches!(self.text(code), ";" | ";;" | ",")
+            if matches!(self.text(code), ";" | ";;" | ",")
                 && self.role(code).is_some_and(|r| r.0 == Role::Separator)
             {
                 // A separator on a line of its own, as after a multi-quoted
@@ -1751,34 +1688,22 @@ impl<'a> Formatter<'a> {
         if tb == "<" {
             return None;
         }
-        // Each token's role and operator, and its spacing (an object
-        // literal's colon spaced as a type's).
+        // Each token's role and spacing.
         let (ra, rb) = (self.role(a), self.role(b));
         let spacing = |t: Token, r: Option<(Role, Operator)>| {
-            let (role, op) = r?;
-            let spacing = match self.properties.contains(&t.start) {
-                true => After,
-                false => op.spacing(self.text(t)),
-            };
-            Some((role, spacing))
+            r.map(|(role, op)| (role, op.spacing(self.text(t))))
         };
         let (sa, sb) = (spacing(a, ra), spacing(b, rb));
         let is = |s: Option<(Role, Spacing)>, role: Role, spacing| s == Some((role, spacing));
+        let empty = opens(ta) && closes(tb);
         // The first rule that applies decides; `None` keeps the space.
         let rules = [
-            // A string's `${x}`: none inside, before a closer after a
-            // separator too (`${a; }`), unlike other brackets.
-            (
-                ra == Some((Open, Operator::DollarCurly))
-                    || rb == Some((Close, Operator::DollarCurly)),
-                Some(""),
-            ),
-            // `,`, `;` and colons: none before, one after, but `,` and `;`
-            // before a closer as written.
+            // `(a)`, `a[i]`, `List<T>`, `${a}`: none inside.
+            (is(sa, Open, Tight) || is(sb, Close, Tight), Some("")),
+            // `,`, `;` and colons: none before, one after.
             (is(sb, Separator, After) || is(sb, Infix, After), Some("")),
-            (is(sa, Separator, After), (!closes(tb)).then_some(" ")),
+            (is(sa, Separator, After) || is(sa, Infix, After), Some(" ")),
             (is(sa, Infix, Tight) || is(sb, Infix, Tight), Some("")),
-            (is(sa, Infix, After), Some(" ")),
             (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
             // `if (` and `fn (`, but `f(`.
             (
@@ -1789,15 +1714,17 @@ impl<'a> Formatter<'a> {
                     ""
                 }),
             ),
-            // `{ a }`, `f {`, but `({` and `{}` as written.
-            (is(sb, Open, Spaced), (!opens(ta)).then_some(" ")),
-            (is(sa, Open, Spaced), (!closes(tb)).then_some(" ")),
-            (is(sb, Close, Spaced), Some(" ")),
-            // `(a)`, `a[i]`, `List<T>`, `-a`.
+            // `{ a }`, `f {`, `} else`, but `{}` as written.
             (
-                is(sa, Open, Tight) || is(sb, Close, Tight) || is(sa, Prefix, Tight),
-                Some(""),
+                !empty
+                    && (is(sa, Open, Spaced)
+                        || is(sb, Open, Spaced)
+                        || is(sb, Close, Spaced)
+                        || (is(sa, Close, Spaced) && b.kind == Word)),
+                Some(" "),
             ),
+            // `-a`, `x!`.
+            (is(sa, Prefix, Tight) || is(sb, Postfix, Tight), Some("")),
             // Runs of spaces and tabs.
             (
                 gap != " " && !gap.is_empty() && gap.bytes().all(|c| c == b' ' || c == b'\t'),
@@ -1831,35 +1758,6 @@ fn push_trimmed(out: &mut String, line: &str) {
     let (body, cr) = line.strip_suffix('\r').map_or((line, ""), |b| (b, "\r"));
     out.push_str(body.trim_end_matches([' ', '\t']));
     out.push_str(cr);
-}
-
-/// Where object literals' (and object types') colons start, as in
-/// `{ a: 1 }`: those of a `{ }` group's items. A block's statements, as
-/// labels, aren't in one.
-fn property_colons(parsed: &Parsed) -> HashSet<u32> {
-    use Operator::*;
-    let tree = parsed.tree();
-    let mut colons = HashSet::new();
-    let colon = |id: NodeId| {
-        let tokens = || tree.children(id).iter().filter_map(|&c| parsed.token(c));
-        (tree.kind(id) == NodeKind::Op(LowColon))
-            .then(|| tokens().find(|t| !t.synthetic && parsed.token_text(*t) == ":"))
-            .flatten()
-            .map(|t| t.start)
-    };
-    for id in nodes(parsed) {
-        if tree.kind(id) != NodeKind::Op(CurlyGroup) {
-            continue;
-        }
-        for &c in tree.children(id) {
-            let items = match tree.kind(c) {
-                NodeKind::Op(Comma) => tree.children(c),
-                _ => std::slice::from_ref(&c),
-            };
-            colons.extend(items.iter().filter_map(|&i| colon(i)));
-        }
-    }
-    colons
 }
 
 /// Whether a comment is a doc comment over several lines, `/** ... */`,

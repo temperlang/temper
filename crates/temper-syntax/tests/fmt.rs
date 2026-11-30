@@ -17,14 +17,12 @@
 //! - `formatting_time_grows_linearly` checks that formatting four times
 //!   the code takes about four times as long (under eight, where quadratic
 //!   work takes sixteen), on long lines and deep nesting.
-//! - `rules_census` (ignored) counts the lines each rule changes over the
-//!   repository and libraries, for notes/fmt.md.
 
 mod common;
 
 use common::{Rng, case_files, check_cases, env_number, mutate};
 use std::{fs, path::Path, time::Instant};
-use temper_syntax::fmt::{FmtError, Options, format, format_with};
+use temper_syntax::fmt::{FmtError, format, format_parsed};
 use temper_syntax::lex::{SourceKind, TokenKind, lex};
 use temper_syntax::parse::parse;
 
@@ -571,18 +569,11 @@ fn format_speed() {
             SourceKind::Standalone
         };
         let rounds = 20;
-        let time = |options: Options| {
-            let start = std::time::Instant::now();
-            for _ in 0..rounds {
-                format_with(&parse(&text, kind), kind, options).unwrap();
-            }
-            start.elapsed().as_secs_f64() * 1000.0 / rounds as f64
-        };
-        let unlisted = time(Options {
-            lists: false,
-            ..Options::default()
-        });
-        let ms = time(Options::default());
+        let start = std::time::Instant::now();
+        for _ in 0..rounds {
+            format_parsed(&parse(&text, kind), kind).unwrap();
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / rounds as f64;
         let start = std::time::Instant::now();
         for _ in 0..rounds {
             parse(&text, kind);
@@ -590,129 +581,9 @@ fn format_speed() {
         let parsing = start.elapsed().as_secs_f64() * 1000.0 / rounds as f64;
         let name = path.strip_prefix(&root).unwrap().display();
         println!(
-            "{name}: {} KiB, {} lines, {ms:.1} ms ({unlisted:.1} ms without list rules; \
-             parsing once {parsing:.1} ms)",
+            "{name}: {} KiB, {} lines, {ms:.1} ms (parsing once {parsing:.1} ms)",
             text.len() / 1024,
             text.lines().count()
         );
-    }
-}
-
-/// Counts the lines `temper fmt` changes, by group of files, and those
-/// each of its rules for line breaks changes: the list rules (with data
-/// lists kept as written, and with them too), and indenting continuation
-/// lines twice (against keeping their offset). Over the repository's
-/// Temper files (core and std in lib/, tests in crates/, docs' examples)
-/// and the libraries in `FMT_CENSUS_LIBS` (paths separated by `:`). A line
-/// changed is one of the input's that the output doesn't have (as a
-/// multiset). Run with
-/// `cargo test --release --test fmt rules_census -- --ignored --nocapture`.
-#[test]
-#[ignore]
-fn rules_census() {
-    use std::collections::HashMap;
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut groups: Vec<(String, Vec<std::path::PathBuf>)> = Vec::new();
-    for (name, dir) in [
-        ("core+std", "lib"),
-        ("tests", "crates"),
-        ("benchmarks", "benchmarks"),
-    ] {
-        let mut files = Vec::new();
-        temper_files(&root.join(dir), &mut files);
-        groups.push((name.to_string(), files));
-    }
-    let mut docs = Vec::new();
-    markdown_files(&root.join("docs"), &mut docs);
-    groups.push(("docs".to_string(), docs));
-    for dir in std::env::var("FMT_CENSUS_LIBS")
-        .unwrap_or_default()
-        .split(':')
-    {
-        if dir.is_empty() {
-            continue;
-        }
-        let mut files = Vec::new();
-        temper_files(Path::new(dir), &mut files);
-        let name = Path::new(dir)
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .to_string();
-        groups.push((name, files));
-    }
-    let changed = |a: &str, b: &str| -> usize {
-        let mut counts: HashMap<&str, isize> = HashMap::new();
-        for line in b.lines() {
-            *counts.entry(line).or_default() += 1;
-        }
-        let mut n = 0;
-        for line in a.lines() {
-            let c = counts.entry(line).or_default();
-            if *c > 0 {
-                *c -= 1;
-            } else {
-                n += 1;
-            }
-        }
-        n
-    };
-    println!(
-        "group: files formatted (of all), code lines; lines fmt changes; of its output's, \
-         lines the list rules change (data lists kept / not), and continuation indent"
-    );
-    let all = Options::default();
-    for (name, files) in &groups {
-        let (mut done, mut lines) = (0, 0);
-        let [mut total, mut lists, mut data, mut continuations] = [0; 4];
-        for path in files {
-            let text = fs::read_to_string(path).unwrap();
-            let kind = if path.extension().is_some_and(|e| e == "md") {
-                SourceKind::Markdown
-            } else {
-                SourceKind::Standalone
-            };
-            let parsed = parse(&text, kind);
-            let run = |options: Options| format_with(&parsed, kind, options).unwrap();
-            let Ok(out) = format_with(&parsed, kind, all) else {
-                continue;
-            };
-            done += 1;
-            lines += text.lines().count();
-            total += changed(&text, &out);
-            let no_lists = run(Options {
-                lists: false,
-                ..all
-            });
-            lists += changed(&no_lists, &out);
-            let with_data = run(Options {
-                keep_data: false,
-                ..all
-            });
-            data += changed(&no_lists, &with_data);
-            let kept = run(Options {
-                continuations: false,
-                ..all
-            });
-            continuations += changed(&kept, &out);
-        }
-        println!(
-            "{name}: {done} files (of {}), {lines} lines; {total} changed; \
-             lists {lists}/{data}, continuations {continuations}",
-            files.len()
-        );
-    }
-}
-
-fn markdown_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for path in entries.map(|e| e.unwrap().path()) {
-        if path.is_dir() {
-            markdown_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "md") {
-            out.push(path);
-        }
     }
 }

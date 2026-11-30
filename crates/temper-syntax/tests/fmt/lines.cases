@@ -908,15 +908,9 @@ foo(fn {
   b()
 })
 
-=== object literals follow the list rule, not the block rule
-let o = { a: 1,
-  b: 2 };
---- formatted
-let o = { a: 1, b: 2 };
-
-=== a `<` after a `;` stays on its line, as space before it decides whether it's a bracket (not valid Temper: only the `<` matters)
+=== a `<` after a `;` stays on its line, as space before it decides whether it's a bracket (not valid Temper: only the `<` and the lines matter, so the input is spaced as it comes out)
 let f(): Void {
-  a; <A | B>(c)
+  a; <A | B > (c)
   d()
 }
 --- formatted
