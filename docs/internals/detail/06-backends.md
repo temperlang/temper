@@ -213,6 +213,7 @@ patches that made them (other docs cite these numbers):
 | Lua | 0025 | `float64_max` and `float64_min` NaN if either argument is, where LuaJIT's `math.max` and `math.min` drop a NaN first argument (so `Float64.near` with a NaN tolerance, too) |
 | Lua | 0026 | List each module in the rockspec's `build.modules`, so `luarocks make` installs what `require` finds; powersort's early returns as `return`s, not `goto`s, so it loads on Lua 5.1 |
 | Lua | 0032 | A list builder's `splice` clamps its index and count, as core says, where it bubbled or removed past the end; `splice` and `addAll` move the values after the change once, not once per value, so 200,000 values take linear time, not quadratic; both copy a builder's own values first |
+| Lua | 0034 | `Float64.log10` on Lua 5.1, whose `math.log` takes no base: `math.log10` where Lua has it |
 | Python | 0007 | Run async steps one at a time on one runner, settle promises by queueing waiters, and make promises awaitable from asyncio |
 | Python | 0013 | Annotate promises and std/net's futures as `TemperFuture`, so strict checkers take a bare `await` of them |
 | Python | 0027 | Index a `Pair` as its key and value: `__getitem__`, which was misspelled `__subscript__` |

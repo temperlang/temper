@@ -861,8 +861,13 @@ function temper.float64_expm1(x)
     return math_exp(x) - 1
 end
 
-function temper.float64_log10(x)
+-- Lua 5.1's math.log takes no base, and 5.4 has no math.log10.
+local math_log10 = math.log10 or function(x)
     return math_log(x, 10)
+end
+
+function temper.float64_log10(x)
+    return math_log10(x)
 end
 
 function temper.float64_log1p(x)
