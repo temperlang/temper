@@ -104,6 +104,8 @@ Body against native, in the interpreter:
 
 - `listedMap`, `listedReduceFrom`: when the callback changes the
   builder, the bodies follow its live length; natives snapshot it.
+  Fixed 2026-12-01: natives follow the live length too, as every
+  backend's walks do.
 
 Fixed since, as decided: `listedReduceFromIndex` got a native (past the
 end gives the initial value; a negative index panics, as the body

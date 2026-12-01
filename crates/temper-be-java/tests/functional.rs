@@ -349,6 +349,78 @@ public final class ModuleStateThreads {
 }
 ";
 
+/// Walks of lists host code passes in: an `ArrayList`, which is
+/// `RandomAccess`, as every list Temper makes is, walks by index while
+/// it's shorter than the index, so a callback sees its changes; a
+/// `LinkedList` walks with its own iterator, so its own rules hold, and
+/// a change throws its `ConcurrentModificationException`.
+const FOREIGN_WALKS: &str = "import java.util.*;
+import temper.core.Core;
+
+public final class ForeignWalks {
+    private ForeignWalks() {}
+
+    public static void main(String[] args) {
+        List<String> array = new ArrayList<>(Arrays.asList(\"a\", \"b\"));
+        List<String> mapped = Core.listMapObjToObj(array, s -> {
+            if (array.size() < 4) { array.add(\"c\"); }
+            return s;
+        });
+        System.out.println(\"array \" + String.join(\",\", mapped));
+        List<Integer> numbers = new ArrayList<>(Arrays.asList(1, 2, 3, 4));
+        int sum = Core.listedReduceIntToInt(Core.listFrom(numbers, 1), 0, (n, x) -> {
+            numbers.remove(numbers.size() - 1);
+            return n * 10 + x;
+        });
+        System.out.println(\"from index \" + sum);
+        List<String> linked = new LinkedList<>(Arrays.asList(\"x\", \"y\"));
+        System.out.println(\"linked \" + String.join(\",\", Core.listMapObjToObj(linked, s -> s)));
+        try {
+            Core.listMapObjToObj(linked, s -> { linked.add(\"z\"); return s; });
+            System.out.println(\"linked changed\");
+        } catch (ConcurrentModificationException e) {
+            System.out.println(\"linked ConcurrentModificationException\");
+        }
+    }
+}
+";
+
+#[test]
+fn foreign_list_walks() {
+    let (Some((javac_tool, version)), Some((java, _))) = (
+        kit::tool_with("JAVAC", "javac", "--version"),
+        kit::tool_with("JAVA", "java", "--version"),
+    ) else {
+        kit::missing("no javac or java (on PATH, or named by JAVAC and JAVA)");
+        return;
+    };
+    let runtime = runtime_classes(&javac_tool, &version);
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-foreign-walks");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let source = out.join("ForeignWalks.java");
+    fs::write(&source, FOREIGN_WALKS).unwrap();
+    let build = javac(&javac_tool, LINTS, Some(&runtime), &out, &[source]);
+    assert!(
+        build.status.success(),
+        "javac:\n{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+    let classpath = env::join_paths([&out, &runtime]).unwrap();
+    let run = Command::new(java)
+        .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+        .arg(&classpath)
+        .arg("ForeignWalks")
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "array a,b,c,c\nfrom index 23\nlinked x,y\nlinked ConcurrentModificationException\n",
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
+
 /// A run as tests, as Kotlin's `RunJava`: std's package and the
 /// library's main sources compiled with JUnit, then the library's test
 /// sources against them, as Maven compiles them, its tests run

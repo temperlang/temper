@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace TemperLang.Core
 {
@@ -155,26 +156,68 @@ namespace TemperLang.Core
             list[index] = value;
         }
 
+        // Walks (Map, Filter, Join, and the Reduces) read item 0, 1, 2,
+        // ... while the index is less than the list's count at that
+        // moment, so a callback that changes the builder it walks sees
+        // its changes as they happen, where an enumerator would throw.
+
         /// <summary>
-        /// Reduces from the first value, panicking if there's none, as
-        /// reading it does, where <c>Aggregate</c> throws.
+        /// Temper's map, a walk.
         /// </summary>
-        public static T Reduce<T>(IEnumerable<T> list, Func<T, T, T> accumulate)
+        public static IReadOnlyList<TOut> Map<T, TOut>(IReadOnlyList<T> list, Func<T, TOut> transform)
         {
-            using (IEnumerator<T> values = list.GetEnumerator())
+            var result = ImmutableList.CreateBuilder<TOut>();
+            for (int i = 0; i < list.Count; i += 1)
             {
-                if (!values.MoveNext())
-                {
-                    Core.IndexOutOfBounds(0, 0);
-                }
-                T result = values.Current;
-                while (values.MoveNext())
-                {
-                    result = accumulate(result, values.Current);
-                }
-                return result;
+                result.Add(transform(list[i]));
             }
+            return result.ToImmutable();
         }
+
+        /// <summary>
+        /// Temper's filter, a walk.
+        /// </summary>
+        public static IReadOnlyList<T> Filter<T>(IReadOnlyList<T> list, Func<T, bool> predicate)
+        {
+            var result = ImmutableList.CreateBuilder<T>();
+            for (int i = 0; i < list.Count; i += 1)
+            {
+                T item = list[i];
+                if (predicate(item))
+                {
+                    result.Add(item);
+                }
+            }
+            return result.ToImmutable();
+        }
+
+        public static IReadOnlyList<T> Filter<T>(IList<T> list, Func<T, bool> predicate) =>
+            Filter(list.AsReadOnly(), predicate);
+
+        /// <summary>
+        /// Reduces from the first value, a walk, panicking if there's
+        /// none, as reading it does.
+        /// </summary>
+        public static T Reduce<T>(IReadOnlyList<T> list, Func<T, T, T> accumulate)
+        {
+            if (list.Count == 0)
+            {
+                Core.IndexOutOfBounds(0, 0);
+            }
+            return ReduceFromIndex(list, list[0], 1, accumulate);
+        }
+
+        public static T Reduce<T>(IList<T> list, Func<T, T, T> accumulate) =>
+            Reduce(list.AsReadOnly(), accumulate);
+
+        /// <summary>
+        /// Reduces from <paramref name="initial"/>, a walk.
+        /// </summary>
+        public static TOut ReduceFrom<T, TOut>(
+            IReadOnlyList<T> list,
+            TOut initial,
+            Func<TOut, T, TOut> accumulate
+        ) => ReduceFromIndex(list, initial, 0, accumulate);
 
         public static T GetOr<T>(this IReadOnlyList<T> list, int index, T alternative)
         {
@@ -191,18 +234,36 @@ namespace TemperLang.Core
         public static T GetOr<T>(this IList<T> list, int index, T alternative) =>
             list.AsReadOnly().GetOr(index, alternative);
 
+        /// <summary>
+        /// Temper's join, a walk.
+        /// </summary>
         public static string Join<T>(
-            this IEnumerable<T> values,
+            IReadOnlyList<T> list,
             string separator,
             Func<T, string> stringify
-        ) => string.Join(separator, values.Select(stringify));
+        )
+        {
+            var result = new StringBuilder();
+            for (int i = 0; i < list.Count; i += 1)
+            {
+                if (i > 0)
+                {
+                    result.Append(separator);
+                }
+                result.Append(stringify(list[i]));
+            }
+            return result.ToString();
+        }
+
+        public static string Join<T>(IList<T> list, string separator, Func<T, string> stringify) =>
+            Join(list.AsReadOnly(), separator, stringify);
 
         /// <summary>
-        /// Reduces from <paramref name="index"/>, none past the end. A
-        /// negative index panics as reading there does.
+        /// Reduces from <paramref name="index"/>, a walk, none past the
+        /// end. A negative index panics as reading there does.
         /// </summary>
         public static TOut ReduceFromIndex<T, TOut>(
-            IEnumerable<T> list,
+            IReadOnlyList<T> list,
             TOut initial,
             int index,
             Func<TOut, T, TOut> accumulate
@@ -210,9 +271,14 @@ namespace TemperLang.Core
         {
             if (index < 0)
             {
-                Core.IndexOutOfBounds(index, list.Count());
+                Core.IndexOutOfBounds(index, list.Count);
             }
-            return list.Skip(index).Aggregate(initial, accumulate);
+            TOut result = initial;
+            for (int i = index; i < list.Count; i += 1)
+            {
+                result = accumulate(result, list[i]);
+            }
+            return result;
         }
 
         public static T RemoveLast<T>(this IList<T> list)

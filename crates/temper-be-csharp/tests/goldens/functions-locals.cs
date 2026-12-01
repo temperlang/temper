@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Locals;
@@ -42,14 +41,14 @@ public static class LocalsGlobal
     internal static void ConstantCapture(IReadOnlyList<int> x, int a)
     {
         int b = a * 1;
-        IReadOnlyList<int> @out = Listed.ToReadOnlyList(Enumerable.Select(x, (int n) => n + b));
+        IReadOnlyList<int> @out = Listed.Map(x, (int n) => n + b);
         console.Log("constantCapture = " + Show(@out));
     }
 
     internal static void ConstantCaptureNested(IReadOnlyList<int> x, int a)
     {
         int b = a * 1;
-        IReadOnlyList<int> @out = NestBlock(() => Listed.ToReadOnlyList(Enumerable.Select(x, (int n) => n + b)));
+        IReadOnlyList<int> @out = NestBlock(() => Listed.Map(x, (int n) => n + b));
         console.Log("constantCaptureNested = " + Show(@out));
     }
 
@@ -61,7 +60,7 @@ public static class LocalsGlobal
             sum = sum + n;
             return sum;
         }
-        IReadOnlyList<int> @out = Listed.ToReadOnlyList(Enumerable.Select(x, (Func<int, int>)fn));
+        IReadOnlyList<int> @out = Listed.Map(x, (Func<int, int>)fn);
         console.Log("mutableCapture = " + Show(@out) + "; sum=" + sum.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -75,7 +74,7 @@ public static class LocalsGlobal
                 sum = sum + n;
                 return sum;
             }
-            return Listed.ToReadOnlyList(Enumerable.Select(x, (Func<int, int>)fn2));
+            return Listed.Map(x, (Func<int, int>)fn2);
         }
         IReadOnlyList<int> @out = NestBlock((Func<IReadOnlyList<int>>)fn);
         console.Log("mutableCaptureNested = " + Show(@out) + "; sum=" + sum.ToString(CultureInfo.InvariantCulture));
@@ -84,7 +83,7 @@ public static class LocalsGlobal
     public static void Thresh(IReadOnlyList<int> values, int value)
     {
         value = value + 1;
-        IReadOnlyList<int> result = Listed.ToReadOnlyList(Enumerable.Where(values, (int it) => it > value));
+        IReadOnlyList<int> result = Listed.Filter(values, (int it) => it > value);
         console.Log("thresh length = " + result.Count.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -92,7 +91,7 @@ public static class LocalsGlobal
     {
         int value2 = value;
         value2 = value2 + 1;
-        IReadOnlyList<int> result = Listed.ToReadOnlyList(Enumerable.Where(values, (int it) => it > value2));
+        IReadOnlyList<int> result = Listed.Filter(values, (int it) => it > value2);
         console.Log("thresh2 length = " + result.Count.ToString(CultureInfo.InvariantCulture));
     }
 

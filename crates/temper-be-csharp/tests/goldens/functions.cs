@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Functions;
@@ -215,8 +214,8 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"twice {addTwo(5)} {ApplyTo(AddOne, 1)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"triple {ApplyTo(Scaler.Triple, 4)} {Twice(Scaler.Triple)(2)}"));
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(5, 2, 8, 1, 4);
-        IReadOnlyList<int> doubled = Listed.ToReadOnlyList(Enumerable.Select(ns, (int n) => n * 2));
-        IReadOnlyList<int> big = Listed.ToReadOnlyList(Enumerable.Where(doubled, (int n) => n > 4));
+        IReadOnlyList<int> doubled = Listed.Map(ns, (int n) => n * 2);
+        IReadOnlyList<int> big = Listed.Filter(doubled, (int n) => n > 4);
         console.Log(Listed.Join(big, ", ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
         IReadOnlyList<int> order = Listed.Sorted(ns, (int a, int b) => a - b);
         console.Log(Listed.Join(order, " ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
@@ -279,8 +278,8 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{IntOrZero(none)} {ListFirstOr(Listed.CreateReadOnlyList<int>(4, 5), 0)} {ListFirstOr(Listed.CreateReadOnlyList<string>("x"), "-")}"));
         console.Log(StringPadded("ab", 2) + " " + StringPadded("ab", 1, "*"));
         console.Log(gate.Passed(4).ToString(CultureInfo.InvariantCulture) + " " + GatePassed(gate, "gate"));
-        IReadOnlyList<string> tags = Listed.ToReadOnlyList(Enumerable.Select(ns, (int n) => "<" + n.ToString(CultureInfo.InvariantCulture) + ">"));
-        string digits = Enumerable.Aggregate(ns, "", (string s, int n) => s + n.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyList<string> tags = Listed.Map(ns, (int n) => "<" + n.ToString(CultureInfo.InvariantCulture) + ">");
+        string digits = Listed.ReduceFrom(ns, "", (string s, int n) => s + n.ToString(CultureInfo.InvariantCulture));
         IReadOnlyDictionary<string, int> named = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
         IReadOnlyList<string> entries = Mapped.ToListWith(named, (string k, int v) => k + "=" + v.ToString(CultureInfo.InvariantCulture));
         console.Log(Listed.Get(tags, 0) + Listed.Get(tags, 4) + " " + digits + " " + Listed.Join(entries, ",", (string e) => e));

@@ -31,7 +31,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        */
       @connected
       public get length(): Int {
-        toListBuilder().length
+        toList().length
       }
 
       /**
@@ -39,16 +39,14 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        */
       @connected
       public get(key: K): V throws Bubble {
-        var values = new ListBuilder<V>();
-        forEach { (k: K, v: V): Void =>
-          if (key == k) {
-            values.add(v);
+        let entries = toList();
+        for (var i = 0; i < entries.length; i += 1) {
+          let entry = entries[i];
+          if (key == entry.key) {
+            return entry.value;
           }
         }
-        if (values.length != 1) {
-          bubble();
-        }
-        return values[0];
+        bubble()
       }
 
       /**
@@ -74,11 +72,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        */
       @connected
       public keys(): Listed<K> {
-        var all = new ListBuilder<K>();
-        forEach { key, value =>
-          all.add(key);
-        }
-        return all;
+        listedMap(toList()) { (entry: Pair<K, V>): K => entry.key }
       }
 
       /**
@@ -86,11 +80,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        */
       @connected
       public values(): Listed<V> {
-        var all = new ListBuilder<V>();
-        forEach { key, value =>
-          all.add(value);
-        }
-        return all;
+        listedMap(toList()) { (entry: Pair<K, V>): V => entry.value }
       }
 
       /**
@@ -113,9 +103,11 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
       @connected
       public toMapBuilder(): MapBuilder<K, V> {
         var builder = new MapBuilder<K, V>();
-        forEach { key, value =>
-          builder[key] = value;
-        };
+        let entries = toList();
+        for (var i = 0; i < entries.length; i += 1) {
+          let entry = entries[i];
+          builder[entry.key] = entry.value;
+        }
         return builder;
       }
 
@@ -126,9 +118,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        * for each key and value in the [snippet/type/Mapped].
        */
       @connected
-      public toList(): List<Pair<K, V>> {
-        toListBuilder().toList()
-      }
+      public toList(): List<Pair<K, V>>;
 
       /**
        * Constructs a [Pair][snippet/type/Pair]<[snippet/type/Mapped/typeFormal/K], [snippet/type/Mapped/typeFormal/V]>
@@ -136,51 +126,18 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        */
       @connected
       public toListBuilder(): ListBuilder<Pair<K, V>> {
-        mappedToListBuilderWith(this) { (key: K, value: V): Pair<K, V> =>
-          new Pair(key, value)
-        }
+        toList().toListBuilder()
       }
-
-      /**
-       * Calls the provided binary function func on each key and value for the side effect
-       *
-       * This method is more likely to change or be removed before Temper 1.0 than most
-       */
-      @connected
-      public forEach(func: fn(K, V): Void): Void;
-    }
-
-## Mapped extensions
-
-Mapped's generic methods are extensions, as Listed's are.
-
-`mappedToListWith` (`mapped.toListWith(…)`) is similar to [snippet/type/Mapped/method/toListBuilderWith].
-
-Calls [func] on each key and value in the [snippet/type/Mapped].
-
-    @extension("toListWith")
-    @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn(K, V): T): List<T> {
-      mappedToListBuilderWith(mapped, func).toList()
-    }
-
-`mappedToListBuilderWith` (`mapped.toListBuilderWith(…)`) returns a [snippet/type/ListBuilder]<*T*>.
-
-Calls [func] on each key and value in the [snippet/type/Mapped].
-
-    @extension("toListBuilderWith")
-    @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn(K, V): T): ListBuilder<T> {
-      var builder = new ListBuilder<T>();
-      mapped.forEach { key, value =>
-        builder.add(func(key, value));
-      }
-      return builder;
     }
 
 ## Map
 
 *Map* is a read-only key-value collection.
+
+A map's walks, which call back on each key and value in order, are a
+`Map`'s alone: nothing changes a `Map`, so no walk sees its map change.
+A `MapBuilder` is walked as its `toList()` gives it, which needs no
+hashing and calls back with `Pair`s, or as its `toMap()` gives it.
 
     @connected
     @partialImu
@@ -192,6 +149,48 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
        */
       @connected
       public constructor(entries: List<Pair<K, V>>);
+
+      /**
+       * Calls the provided binary function func on each key and value for the side effect
+       *
+       * This method is more likely to change or be removed before Temper 1.0 than most
+       */
+      @connected
+      public forEach(func: fn(K, V): Void): Void {
+        let entries = toList();
+        for (var i = 0; i < entries.length; i += 1) {
+          let entry = entries[i];
+          func(entry.key, entry.value);
+        }
+      }
+    }
+
+## Map extensions
+
+Map's generic methods are extensions, as Listed's are.
+
+`mappedToListWith` (`map.toListWith(…)`) is similar to [snippet/type/Map/method/toListBuilderWith].
+
+Calls [func] on each key and value in the [snippet/type/Map].
+
+    @extension("toListWith")
+    @connected
+    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn(K, V): T): List<T> {
+      mappedToListBuilderWith(mapped, func).toList()
+    }
+
+`mappedToListBuilderWith` (`map.toListBuilderWith(…)`) returns a [snippet/type/ListBuilder]<*T*>.
+
+Calls [func] on each key and value in the [snippet/type/Map].
+
+    @extension("toListBuilderWith")
+    @connected
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn(K, V): T): ListBuilder<T> {
+      var builder = new ListBuilder<T>();
+      mapped.forEach { key, value =>
+        builder.add(func(key, value));
+      }
+      return builder;
     }
 
 ## MapBuilder

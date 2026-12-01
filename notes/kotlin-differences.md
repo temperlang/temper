@@ -188,7 +188,7 @@ Language and frontend:
 - **One type representation** (`types.rs`), where Kotlin has `type/` and
   `type2/` bridged by `hackMapOldStyleToNew`. Done.
 - **Core's generic interface methods** (`Listed.map<O>`, `reduceFrom<O>`,
-  `reduceFromIndex<O>`, `Mapped.toListWith<T>`, `toListBuilderWith<T>`)
+  `reduceFromIndex<O>`, `Map.toListWith<T>`, `toListBuilderWith<T>`)
   are `@extension` functions in tempest's core (`listedMap`,
   `listedReduceFrom`, `listedReduceFromIndex`, `mappedToListWith`,
   `mappedToListBuilderWith`), so core needs no exemption from
@@ -706,7 +706,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Function literals' errors** ([typing.md](typing.md), "Function
   literals and target typing"): a block's result that isn't `Void`
   where `Void` is wanted is reported for users' functions and
-  `Mapped.forEach`, but not for builtin methods with an
+  `Map.forEach`, but not for builtin methods with an
   `@inlineUnrealizedGoal` parameter, as `Listed.forEach`, nor users'
   methods with one; tempest reports none of them yet. A null, `Void`, or
   `panic()` result where an `Int` is wanted is "but got Never<Empty>?",
@@ -1096,22 +1096,27 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   given; Java, C#, and Lua splice in the builder as the removal left
   it, and Lua's `addAll(self, at)` inserts values already moved.
   Here, `addAll` and `splice` add the builder's values as they were
-  before the call, as Python's do; Rust's and C++'s callbacks walk a
-  snapshot, as the interpreter does (Rust's `MapBuilder.forEach` still
-  stops where the map shrinks, safely); JS's `filter` copies a
+  before the call, as Python's do; JS's `filter` copies a
   builder. A `sort` whose comparison adds or removes values panics on
   every backend (decided 2026-11-19), where Kotlin's interpreter, C#,
   JS, and Lua drop or keep what it added, and Java and Python throw
   exceptions that `orelse` catches. Every backend sorts a copy, so a
   comparison that changes the builder but not its length, as by setting
   an item, has its change replaced by the sorted copy (2026-11-23; Python
-  failed with an `IndexError`, and Java and Lua kept the change). Which
-  values other callbacks see when they change what they walk is open
-  ([#671](https://github.com/temperlang/temper/issues/671)): the
-  interpreter, Rust, and C++ walk a snapshot, Python and Java the live
-  builder, and C# and Java throw their own exceptions for some.
+  failed with an `IndexError`, and Java and Lua kept the change).
+  Walks (2026-12-01, [#671](https://github.com/temperlang/temper/issues/671),
+  [typing.md](typing.md), "Walks"): every list walk reads item 0, 1,
+  2, … while the index is less than the length at that moment, on
+  every backend and the interpreter, so a callback's changes are seen
+  as they happen and none throws, where Kotlin's backends walked a
+  snapshot, the live builder, or a cached length, and C#'s and Java's
+  threw their own exceptions. Map walks (`forEach`, `toListWith`,
+  `toListBuilderWith`) are a `Map`'s alone: walking a `MapBuilder` or
+  a `Mapped` is a compile error saying to walk its `toList()` or
+  `toMap()`, where Kotlin's core puts them on `Mapped`.
   Test: programs/callback-changes, which C++ runs under
-  AddressSanitizer.
+  AddressSanitizer; settle/builtins.cases, "map walks are a Map's
+  alone"; Java's `foreign_list_walks`.
 - **temper-regex-parser drops the code before a trailing dash** in a set:
   `/[a-]/` parses as `[-]`. Tempest keeps both (`regex.rs`).
   Test: temper-frontend/src/regex.rs, `parses_the_dialect`.

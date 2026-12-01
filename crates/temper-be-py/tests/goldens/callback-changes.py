@@ -17,10 +17,7 @@ from temper_core import (
     list_map as _list_map,
     listed_reduce as _listed_reduce,
     listed_reduce_from as _listed_reduce_from,
-    map_builder_set as _map_builder_set,
-    mapped_for_each as _mapped_for_each,
-    mapped_has as _mapped_has,
-    mapped_to_list_with as _mapped_to_list_with,
+    listed_reduce_from_index as _listed_reduce_from_index,
 )
 from typing import Any as _Any, cast as _cast
 
@@ -38,106 +35,6 @@ def _words() -> _MutableSequence[str]:
         w.append(f'w{i}')
         i = _int_add(i, 1)
     return w
-
-
-def _reduce_from_growing() -> int:
-    g: _MutableSequence[int] = list((1, 2))
-    def fn(sum: int, n: int, /) -> int:
-        if len(g) < 4:
-            g.append(9)
-        return _int_add(_int_mul(sum, 10), n)
-    return _listed_reduce_from(g, 0, fn)
-
-
-def _map_shrinking() -> int:
-    w = _words()
-    def fn(s: str, /) -> str:
-        if len(w) > 1:
-            _list_builder_remove_last(w)
-        return s
-    return len(_list_map(w, fn))
-
-
-def _reduce_shrinking() -> int:
-    w = _words()
-    def fn(all: str, s: str, /) -> str:
-        if len(w) > 1:
-            _list_builder_remove_last(w)
-        return all
-    all2 = _listed_reduce(w, fn)
-    if not all2:
-        return 0
-    else:
-        return 1
-
-
-def _filter_growing() -> int:
-    g: _MutableSequence[int] = list((1, 2))
-    def fn(n: int, /) -> bool:
-        if len(g) < 4:
-            g.append(9)
-        return True
-    return len(_list_filter(g, fn))
-
-
-def _join_growing() -> int:
-    g: _MutableSequence[int] = list((1, 2))
-    def fn(n: int, /) -> str:
-        if len(g) < 4:
-            g.append(9)
-        return str(n)
-    joined = _list_join(g, ',', fn)
-    if not joined:
-        return 0
-    else:
-        return 1
-
-
-def _letters() -> dict[str, int]:
-    m: dict[str, int] = {}
-    _map_builder_set(m, f'a{1}', 1)
-    _map_builder_set(m, f'b{2}', 2)
-    _map_builder_set(m, f'c{3}', 3)
-    return m
-
-
-def _for_each_removing() -> int:
-    m = _letters()
-    sum = 0
-    def fn(k: str, v: int, /) -> None:
-        nonlocal sum
-        if _mapped_has(m, 'c3'):
-            try:
-                m.pop('c3')
-            except Exception:
-                pass
-        sum = _int_add(sum, v)
-    _mapped_for_each(m, fn)
-    return sum
-
-
-def _for_each_adding() -> int:
-    m = _letters()
-    count = 0
-    def fn(k: str, v: int, /) -> None:
-        nonlocal count
-        count = _int_add(count, 1)
-        if len(m) < 30:
-            _map_builder_set(m, f'k{len(m)}', 1)
-    _mapped_for_each(m, fn)
-    return count
-
-
-def _to_list_with_removing() -> int:
-    m = _letters()
-    def fn(k: str, v: int, /) -> int:
-        if _mapped_has(m, 'c3'):
-            try:
-                m.pop('c3')
-            except Exception:
-                pass
-        return v
-    return len(_mapped_to_list_with(m, fn))
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -164,76 +61,110 @@ def _fn2(a: int, z: int, /) -> int:
 
 _list_builder_sort(_cast('list[_Any]', _f), _fn2)
 _console.log(f'peeking {_show(_f)}')
-_t_0: int
-try:
-    _t_0 = _reduce_from_growing()
-except Exception:
-    _t_0 = -1
-_t_1: int
-try:
-    _t_1 = _map_shrinking()
-except Exception:
-    _t_1 = -1
-_t_2: int
-try:
-    _t_2 = _reduce_shrinking()
-except Exception:
-    _t_2 = -1
-_t_3: int
-try:
-    _t_3 = _filter_growing()
-except Exception:
-    _t_3 = -1
-_t_4: int
-try:
-    _t_4 = _join_growing()
-except Exception:
-    _t_4 = -1
-_t_5: int
-try:
-    _t_5 = _for_each_removing()
-except Exception:
-    _t_5 = -1
-_t_6: int
-try:
-    _t_6 = _for_each_adding()
-except Exception:
-    _t_6 = -1
-_t_7: int
-try:
-    _t_7 = _to_list_with_removing()
-except Exception:
-    _t_7 = -1
-_walked: _Sequence[int] = (_t_0, _t_1, _t_2, _t_3, _t_4, _t_5, _t_6, _t_7)
-_console.log(f'walks {_show(_walked)}')
+_g: _MutableSequence[int] = list((1, 2))
+
+
+def _fn3(sum: int, n: int, /) -> int:
+    if len(_g) < 4:
+        _g.append(9)
+    return _int_add(_int_mul(sum, 10), n)
+
+
+_grown: int = _listed_reduce_from(_g, 0, _fn3)
+_console.log(f'reduceFrom growing {_grown}')
+_w: _MutableSequence[str] = _words()
+
+
+def _fn4(s: str, /) -> str:
+    if len(_w) > 1:
+        _list_builder_remove_last(_w)
+    return s
+
+
+_shrunk: _Sequence[str] = _list_map(_w, _fn4)
+_console.log(f"map shrinking {_list_join(_shrunk, ',', lambda s: s)}")
+_v: _MutableSequence[str] = _words()
+
+
+def _fn6(acc: str, s: str, /) -> str:
+    if len(_v) > 1:
+        _list_builder_remove_last(_v)
+    return acc + s
+
+
+_all: str = _listed_reduce(_v, _fn6)
+_console.log(f'reduce shrinking {_all}')
+_h: _MutableSequence[int] = list((1, 2))
+
+
+def _fn7(n: int, /) -> bool:
+    if len(_h) < 4:
+        _h.append(9)
+    return True
+
+
+_filtered: _Sequence[int] = _list_filter(_h, _fn7)
+_console.log(f'filter growing {_show(_filtered)}')
+_j: _MutableSequence[int] = list((1, 2))
+
+
+def _fn8(n: int, /) -> str:
+    if len(_j) < 4:
+        _j.append(9)
+    return str(n)
+
+
+_joined: str = _list_join(_j, ',', _fn8)
+_console.log(f'join growing {_joined}')
+_k: _MutableSequence[int] = list((1, 2, 3))
+
+
+def _fn9(n: int, /) -> int:
+    if n == 1:
+        _list_builder_set(_k, 1, 7)
+    return n
+
+
+_seen: _Sequence[int] = _list_map(_k, _fn9)
+_console.log(f'map setting {_show(_seen)}')
+_r: _MutableSequence[int] = list((1, 2, 3, 4))
+
+
+def _fn10(sum: int, n: int, /) -> int:
+    _list_builder_remove_last(_r)
+    return _int_add(_int_mul(sum, 10), n)
+
+
+_from_index: int = _listed_reduce_from_index(_r, 0, 1, _fn10)
+_console.log(f'reduceFromIndex shrinking {_from_index}')
 _t: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn3(a: int, z: int, /) -> int:
+def _fn11(a: int, z: int, /) -> int:
     _list_builder_set(_t, 0, 99)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _t), _fn3)
+_list_builder_sort(_cast('list[_Any]', _t), _fn11)
 _u: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn4(a: int, z: int, /) -> int:
+def _fn12(a: int, z: int, /) -> int:
     last = _list_builder_remove_last(_u)
     _u.append(_int_add(last, 10))
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _u), _fn4)
+_list_builder_sort(_cast('list[_Any]', _u), _fn12)
 _console.log(f'same length {_show(_t)} {_show(_u)}')
 _s: _MutableSequence[int] = list((3, 1, 2))
 
 
-def _fn5(a: int, z: int, /) -> int:
+def _fn13(a: int, z: int, /) -> int:
     if len(_s) < 40:
         _s.append(0)
     return _int_sub(a, z)
 
 
-_list_builder_sort(_cast('list[_Any]', _s), _fn5)
+_list_builder_sort(_cast('list[_Any]', _s), _fn13)
 _console.log(f'sorted {len(_s)}')

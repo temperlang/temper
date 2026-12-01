@@ -81,25 +81,15 @@ namespace temper {
                 return result;
             }
 
-            // The entries in order, copied, for those that call back
-            // (`forEach` and `toListWith`), which walk them as the
-            // interpreter walks a snapshot: the callback may change a map
-            // builder it walks, which would free or shrink the storage a
-            // walk of `order` itself reads, or remove a key it looks up.
-            template<class Key, class Value>
-            std::vector<std::pair<Key, Value>> entries(const std::shared_ptr<Ordered<Key, Value>>& m) {
-                std::vector<std::pair<Key, Value>> result;
-                result.reserve(m->order.size());
-                for (const Key& k : m->order) {
-                    result.emplace_back(k, m->data.at(k));
-                }
-                return result;
-            }
-
+            // Those that call back (`forEach` and `toListWith`) walk only a
+            // `Map`, which nothing changes, so its entries as they are,
+            // holding the map, which the callback might otherwise free by
+            // reassigning what `m` refers to.
             template<class Key, class Value, class F>
             void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    fn(entry.first, entry.second);
+                const std::shared_ptr<Ordered<Key, Value>> held = m;
+                for (const Key& k : held->order) {
+                    fn(k, held->data.at(k));
                 }
             }
 
@@ -107,6 +97,7 @@ namespace temper {
             std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> toList(const std::shared_ptr<Ordered<Key, Value>>& m) {
                 std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> result =
                 std::make_shared<std::vector<std::shared_ptr<Pair<Key, Value>>>>();
+                result->reserve(m->order.size());
                 for (const Key& k : m->order) {
                     result->push_back(std::make_shared<Pair<Key, Value>>(k, m->data.at(k)));
                 }
@@ -123,8 +114,10 @@ namespace temper {
                 -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()))>> {
                 using R = decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()));
                 std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    result->push_back(fn(entry.first, entry.second));
+                const std::shared_ptr<Ordered<Key, Value>> held = m;
+                result->reserve(held->order.size());
+                for (const Key& k : held->order) {
+                    result->push_back(fn(k, held->data.at(k)));
                 }
                 return result;
             }

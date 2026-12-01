@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
@@ -32,6 +33,27 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+
+## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
+
+`forEach`, `toListWith`, and `toListBuilderWith` are now `Map`'s
+alone, not `Mapped`'s, so no map walk sees its map change. Walking a
+`MapBuilder`, or a `Mapped` that may be one, is an error ("No member
+forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()`
+instead"): walk `builder.toList()`, which needs no hashing and gives
+`Pair`s, or `builder.toMap()`.
+
+A list walk (`map`, `filter`, `join`, `reduce`, `reduceFrom`,
+`reduceFromIndex`, and `List.forEach`, so `for … of`) reads item 0, 1,
+2, … while the index is less than the list's length at that moment, on
+every backend
+([#671](https://github.com/temperlang/temper/issues/671)): a callback
+that changes the `ListBuilder` it walks sees its changes as they
+happen, an item it adds walked and one it removes not, and nothing
+throws, where C#'s and Java's collections threw their own exceptions
+and other backends walked a copy or stopped at the first length. Java
+walks a list host code passes that isn't `RandomAccess`, as a
+`LinkedList`, with that list's own iterator.
 
 ## 🚨Breaking change: backend settings are typed config values
 

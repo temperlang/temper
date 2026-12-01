@@ -1753,10 +1753,23 @@ impl Settle {
         let tree = &self.lib.tree;
         let callee = (self.typing.parent(node))
             .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
-        if !known
-            || self.lib.diagnostics.iter().any(overlaps)
-            || (callee && self.extension_visible(scope, name, node))
-        {
+        if self.lib.diagnostics.iter().any(overlaps) {
+            return;
+        }
+        // A map's walks are a `Map`'s alone (core's `Map`): a builder's,
+        // or a `Mapped`'s that may be one, are its `toList()`'s or
+        // `toMap()`'s.
+        let text = self.lib.names.get(name);
+        let builder = matches!(
+            self.typing.types.builtin_name(base),
+            Some("MapBuilder" | "Mapped")
+        );
+        if builder && (core_members::core_class("Map").members.iter()).any(|m| m.name == text) {
+            let message = Message::MapWalkOfBuilder(text.to_string(), self.show(t));
+            self.lib.report(Level::Error, message, span);
+            return;
+        }
+        if !known || (callee && self.extension_visible(scope, name, node)) {
             return;
         }
         // A setter-only property assigned, as `c.p = 5` for `set p(v: Int)`.

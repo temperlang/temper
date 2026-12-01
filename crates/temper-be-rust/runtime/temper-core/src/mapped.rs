@@ -186,9 +186,8 @@ where
     fn for_each(&self, action: &dyn Fn(K, V)) {
         for index in 0..self.len() {
             let Some((key, value)) = self.get_index(index) else {
-                // This should only happen if the map builder changes during
-                // iteration. For now, just exit early, but we need to decide on
-                // consistent semantics for mutation while looping.
+                // Only if host code changes the builder while walking it:
+                // Temper code walks only a `Map`.
                 return;
             };
             action(key, value);

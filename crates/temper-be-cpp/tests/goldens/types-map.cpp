@@ -61,7 +61,7 @@ static void printMap(core::Str const & name, std::shared_ptr<core::Mapped::Order
 
 static void printMapBuilder(core::Str const & name, std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> const & map) {
   core::Console::log(temper_globals::console.value, "--- " + name + " ---");
-  core::Mapped::forEach(map, [](core::Str key, core::Str value) -> void { core::Console::log(temper_globals::console.value, key + " = " + value); });
+  core::Mapped::forEach(core::Mapped::toMap<core::Str, core::Str>(map), [](core::Str key, core::Str value) -> void { core::Console::log(temper_globals::console.value, key + " = " + value); });
 }
 
 void global_init_init() {
@@ -135,7 +135,7 @@ void global_init_init() {
         core::Console::log(temper_globals::console.value, "getOr(\"" + color + "\") found " + got + " but wanted " + want);
       }
     };
-    core::Mapped::forEach(temper_globals::eightColors.value, fn9);
+    core::Mapped::forEach(core::Mapped::toMap<core::Str, std::shared_ptr<std::vector<bool>>>(temper_globals::eightColors.value), fn9);
     std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> map = core::Map::make<core::Str, core::Str>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::Str>>>(core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("key"), TEMPER_STR("value")), core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("other key"), TEMPER_STR("other value"))));
     map::printMap(TEMPER_STR("map"), map);
     std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> builder = core::Mapped::toMapBuilder<core::Str, core::Str>(map);

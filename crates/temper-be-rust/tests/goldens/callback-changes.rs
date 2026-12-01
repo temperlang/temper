@@ -44,17 +44,107 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("peeking {}", show(f()));
-            let walked: temper_core::List<i32> = Arc::new(vec![
-                reduce_from_growing().unwrap_or(-1),
-                map_shrinking().unwrap_or(-1),
-                reduce_shrinking().unwrap_or(-1),
-                filter_growing().unwrap_or(-1),
-                join_growing().unwrap_or(-1),
-                for_each_removing().unwrap_or(-1),
-                for_each_adding().unwrap_or(-1),
-                to_list_with_removing().unwrap_or(-1),
-            ]);
-            println!("walks {}", show(walked.clone()));
+            G.set(temper_core::ListedTrait::to_list_builder(
+                &Arc::new(vec![1, 2]),
+            ))
+            .unwrap_or_else(|_| panic!());
+            let grown = temper_core::listed::reduce_from(
+                &g(),
+                0,
+                &(|sum: i32, n: i32| {
+                    if temper_core::ListedTrait::len(&g()) < 4 {
+                        temper_core::listed::add(&g(), 9, None);
+                    }
+                    sum.wrapping_mul(10).wrapping_add(n)
+                }),
+            );
+            println!("reduceFrom growing {grown}");
+            W.set(words()).unwrap_or_else(|_| panic!());
+            let shrunk: temper_core::List<Arc<String>> = temper_core::listed::map(
+                &w(),
+                &(|s: Arc<String>| {
+                    if temper_core::ListedTrait::len(&w()) > 1 {
+                        temper_core::listed::remove_last(&w());
+                    }
+                    s.clone()
+                }),
+            );
+            println!(
+                "map shrinking {}",
+                temper_core::listed::join(
+                    &shrunk,
+                    Arc::new(",".to_string()),
+                    &(|s: Arc<String>| s.clone()),
+                )
+            );
+            V.set(words()).unwrap_or_else(|_| panic!());
+            let all = temper_core::listed::reduce(
+                &v(),
+                &(|acc: Arc<String>, s: Arc<String>| {
+                    if temper_core::ListedTrait::len(&v()) > 1 {
+                        temper_core::listed::remove_last(&v());
+                    }
+                    Arc::new(format!("{acc}{s}"))
+                }),
+            );
+            println!("reduce shrinking {all}");
+            H.set(temper_core::ListedTrait::to_list_builder(
+                &Arc::new(vec![1, 2]),
+            ))
+            .unwrap_or_else(|_| panic!());
+            let filtered: temper_core::List<i32> = temper_core::listed::filter(
+                &h(),
+                &(|_n: i32| {
+                    if temper_core::ListedTrait::len(&h()) < 4 {
+                        temper_core::listed::add(&h(), 9, None);
+                    }
+                    true
+                }),
+            );
+            println!("filter growing {}", show(filtered.clone()));
+            J.set(temper_core::ListedTrait::to_list_builder(
+                &Arc::new(vec![1, 2]),
+            ))
+            .unwrap_or_else(|_| panic!());
+            let joined = temper_core::listed::join(
+                &j(),
+                Arc::new(",".to_string()),
+                &(|n: i32| {
+                    if temper_core::ListedTrait::len(&j()) < 4 {
+                        temper_core::listed::add(&j(), 9, None);
+                    }
+                    Arc::new(n.to_string())
+                }),
+            );
+            println!("join growing {joined}");
+            K.set(temper_core::ListedTrait::to_list_builder(
+                &Arc::new(vec![1, 2, 3]),
+            ))
+            .unwrap_or_else(|_| panic!());
+            let seen: temper_core::List<i32> = temper_core::listed::map(
+                &k(),
+                &(|n: i32| {
+                    if n == 1 {
+                        temper_core::listed::set(&k(), 1, 7);
+                    }
+                    n
+                }),
+            );
+            println!("map setting {}", show(seen.clone()));
+            R.set(temper_core::ListedTrait::to_list_builder(
+                &Arc::new(vec![1, 2, 3, 4]),
+            ))
+            .unwrap_or_else(|_| panic!());
+            let from_index = temper_core::listed::reduce_from_index(
+                &r(),
+                0,
+                1,
+                &(|sum: i32, n: i32| {
+                    temper_core::listed::remove_last(&r());
+                    sum.wrapping_mul(10).wrapping_add(n)
+                }),
+            );
+            println!("reduceFromIndex shrinking {from_index}");
             T.set(temper_core::ListedTrait::to_list_builder(
                 &Arc::new(vec![3, 1, 2]),
             ))
@@ -131,139 +221,46 @@ pub(crate) fn words() -> temper_core::ListBuilder<Arc<String>> {
     w.clone()
 }
 
-pub(crate) fn reduce_from_growing() -> temper_core::Result<i32> {
-    let g: temper_core::ListBuilder<i32> =
-        temper_core::ListedTrait::to_list_builder(&Arc::new(vec![1, 2]));
-    Ok(temper_core::listed::reduce_from(
-        &g,
-        0,
-        &(|sum: i32, n: i32| {
-            if temper_core::ListedTrait::len(&g) < 4 {
-                temper_core::listed::add(&g, 9, None);
-            }
-            sum.wrapping_mul(10).wrapping_add(n)
-        }),
-    ))
+static G: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn g() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| G.get()).clone()
 }
 
-pub(crate) fn map_shrinking() -> temper_core::Result<i32> {
-    let w: temper_core::ListBuilder<Arc<String>> = words();
-    Ok(temper_core::ListedTrait::len(&temper_core::listed::map(
-        &w,
-        &(|s: Arc<String>| {
-            if temper_core::ListedTrait::len(&w) > 1 {
-                temper_core::listed::remove_last(&w);
-            }
-            s.clone()
-        }),
-    )))
+static W: OnceLock<temper_core::ListBuilder<Arc<String>>> = OnceLock::new();
+
+pub(crate) fn w() -> temper_core::ListBuilder<Arc<String>> {
+    crate::support::initialized(|| W.get()).clone()
 }
 
-pub(crate) fn reduce_shrinking() -> temper_core::Result<i32> {
-    let w: temper_core::ListBuilder<Arc<String>> = words();
-    let all = temper_core::listed::reduce(
-        &w,
-        &(|all: Arc<String>, _s: Arc<String>| {
-            if temper_core::ListedTrait::len(&w) > 1 {
-                temper_core::listed::remove_last(&w);
-            }
-            all.clone()
-        }),
-    );
-    if all.is_empty() {
-        Ok(0)
-    } else {
-        Ok(1)
-    }
+static V: OnceLock<temper_core::ListBuilder<Arc<String>>> = OnceLock::new();
+
+pub(crate) fn v() -> temper_core::ListBuilder<Arc<String>> {
+    crate::support::initialized(|| V.get()).clone()
 }
 
-pub(crate) fn filter_growing() -> temper_core::Result<i32> {
-    let g: temper_core::ListBuilder<i32> =
-        temper_core::ListedTrait::to_list_builder(&Arc::new(vec![1, 2]));
-    Ok(temper_core::ListedTrait::len(&temper_core::listed::filter(
-        &g,
-        &(|_n: i32| {
-            if temper_core::ListedTrait::len(&g) < 4 {
-                temper_core::listed::add(&g, 9, None);
-            }
-            true
-        }),
-    )))
+static H: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn h() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| H.get()).clone()
 }
 
-pub(crate) fn join_growing() -> temper_core::Result<i32> {
-    let g: temper_core::ListBuilder<i32> =
-        temper_core::ListedTrait::to_list_builder(&Arc::new(vec![1, 2]));
-    let joined = temper_core::listed::join(
-        &g,
-        Arc::new(",".to_string()),
-        &(|n: i32| {
-            if temper_core::ListedTrait::len(&g) < 4 {
-                temper_core::listed::add(&g, 9, None);
-            }
-            Arc::new(n.to_string())
-        }),
-    );
-    if joined.is_empty() {
-        Ok(0)
-    } else {
-        Ok(1)
-    }
+static J: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn j() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| J.get()).clone()
 }
 
-pub(crate) fn letters() -> temper_core::MapBuilder<Arc<String>, i32> {
-    let m: temper_core::MapBuilder<Arc<String>, i32> = temper_core::MapBuilder::new();
-    temper_core::MapBuilder::set(&m, Arc::new(format!("a{}", 1i32)), 1);
-    temper_core::MapBuilder::set(&m, Arc::new(format!("b{}", 2i32)), 2);
-    temper_core::MapBuilder::set(&m, Arc::new(format!("c{}", 3i32)), 3);
-    m.clone()
+static K: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn k() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| K.get()).clone()
 }
 
-pub(crate) fn for_each_removing() -> temper_core::Result<i32> {
-    let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
-    let sum: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-    temper_core::MappedTrait::for_each(
-        &m,
-        &(|_k: Arc<String>, v: i32| {
-            if temper_core::MappedTrait::has(&m, Arc::new("c3".to_string())) {
-                let _ = temper_core::MapBuilder::remove(&m, Arc::new("c3".to_string()));
-            }
-            *sum.write().unwrap() = temper_core::read_locked(&sum).wrapping_add(v);
-        }),
-    );
-    Ok(temper_core::read_locked(&sum))
-}
+static R: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();
 
-pub(crate) fn for_each_adding() -> temper_core::Result<i32> {
-    let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
-    let count: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-    temper_core::MappedTrait::for_each(
-        &m,
-        &(|_k: Arc<String>, _v: i32| {
-            *count.write().unwrap() = temper_core::read_locked(&count).wrapping_add(1);
-            if temper_core::MappedTrait::len(&m) < 30 {
-                temper_core::MapBuilder::set(
-                    &m,
-                    Arc::new(format!("k{}", temper_core::MappedTrait::len(&m))),
-                    1,
-                );
-            }
-        }),
-    );
-    Ok(temper_core::read_locked(&count))
-}
-
-pub(crate) fn to_list_with_removing() -> temper_core::Result<i32> {
-    let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
-    Ok(temper_core::ListedTrait::len(&temper_core::mapped_to_list_with(
-        &m,
-        &(|_k: Arc<String>, v: i32| {
-            if temper_core::MappedTrait::has(&m, Arc::new("c3".to_string())) {
-                let _ = temper_core::MapBuilder::remove(&m, Arc::new("c3".to_string()));
-            }
-            v
-        }),
-    )))
+pub(crate) fn r() -> temper_core::ListBuilder<i32> {
+    crate::support::initialized(|| R.get()).clone()
 }
 
 static T: OnceLock<temper_core::ListBuilder<i32>> = OnceLock::new();

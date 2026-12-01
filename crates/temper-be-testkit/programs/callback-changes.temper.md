@@ -1,8 +1,8 @@
 # Callback changes
 
 What runtimes do when a builder is added to or spliced into itself, when
-a callback changes the builder or map it walks, and when a sort's
-comparison changes the builder it sorts. Each must stay memory safe and
+a callback changes the builder it walks, and when a sort's comparison
+changes the builder it sorts. Each must stay memory safe and
 never deadlock: no runtime holds a lock, an iterator, or a range over
 its own storage while a callback runs.
 
@@ -41,12 +41,12 @@ sees it as it was, since every backend sorts a copy:
     f.sort { (a: Int, z: Int): Int => peeks += f.length; a - z };
     console.log("peeking ${show(f)}");
 
-Callbacks that change what they walk. Which values they see is open
-([#671](https://github.com/temperlang/temper/issues/671)), and backends
-differ (the interpreter walks a snapshot; Python and Java walk the live
-builder; C#, Java, and Python's maps throw their own exceptions, which
-`orelse` catches there, as -1), so each backend's values are pinned
-below, to notice when one changes. The items are strings made at run
+A walk of a builder (`map`, `filter`, `join`, and the `reduce`s) reads
+item 0, 1, 2, … while the index is less than the builder's length at
+that moment, so a callback's changes are seen as they happen: an item
+added is walked, an item removed isn't, and an item set is read as set.
+None copies the builder or throws
+([#671](https://github.com/temperlang/temper/issues/671)). The items are strings made at run
 time, so that reading a removed one is a use after free that
 AddressSanitizer reports:
 
@@ -55,87 +55,52 @@ AddressSanitizer reports:
       for (var i = 0; i < 3; i += 1) { w.add("w${i}"); }
       w
     }
-    let reduceFromGrowing(): Int throws Bubble {
-      let g = [1, 2].toListBuilder();
-      g.reduceFrom(0) { (sum: Int, n: Int): Int =>
-        if (g.length < 4) { g.add(9); }
-        sum * 10 + n
-      }
-    }
-    let mapShrinking(): Int throws Bubble {
-      let w = words();
-      w.map { (s: String): String =>
-        if (w.length > 1) { w.removeLast(); }
-        s
-      }.length
-    }
-    let reduceShrinking(): Int throws Bubble {
-      let w = words();
-      let all = w.reduce { (all: String, s: String): String =>
-        if (w.length > 1) { w.removeLast(); }
-        all
-      };
-      if (all.isEmpty) { 0 } else { 1 }
-    }
-    let filterGrowing(): Int throws Bubble {
-      let g = [1, 2].toListBuilder();
-      g.filter { (n: Int): Boolean =>
-        if (g.length < 4) { g.add(9); }
-        true
-      }.length
-    }
-    let joinGrowing(): Int throws Bubble {
-      let g = [1, 2].toListBuilder();
-      let joined = g.join(",") { (n: Int): String =>
-        if (g.length < 4) { g.add(9); }
-        n.toString()
-      };
-      if (joined.isEmpty) { 0 } else { 1 }
-    }
-    let letters(): MapBuilder<String, Int> {
-      let m = new MapBuilder<String, Int>();
-      m.set("a${1}", 1);
-      m.set("b${2}", 2);
-      m.set("c${3}", 3);
-      m
-    }
-    let forEachRemoving(): Int throws Bubble {
-      let m = letters();
-      var sum = 0;
-      m.forEach { (k: String, v: Int): Void =>
-        if (m.has("c3")) { m.remove("c3") orelse void; }
-        sum += v;
-      };
-      sum
-    }
-    let forEachAdding(): Int throws Bubble {
-      let m = letters();
-      var count = 0;
-      m.forEach { (k: String, v: Int): Void =>
-        count += 1;
-        if (m.length < 30) { m.set("k${m.length}", 1); }
-      };
-      count
-    }
-    let toListWithRemoving(): Int throws Bubble {
-      let m = letters();
-      m.toListWith { (k: String, v: Int): Int =>
-        if (m.has("c3")) { m.remove("c3") orelse void; }
-        v
-      }.length
-    }
+    let g = [1, 2].toListBuilder();
+    let grown = g.reduceFrom(0) { (sum: Int, n: Int): Int =>
+      if (g.length < 4) { g.add(9); }
+      sum * 10 + n
+    };
+    console.log("reduceFrom growing ${grown}");
+    let w = words();
+    let shrunk = w.map { (s: String): String =>
+      if (w.length > 1) { w.removeLast(); }
+      s
+    };
+    console.log("map shrinking ${shrunk.join(",") { (s: String): String => s }}");
+    let v = words();
+    let all = v.reduce { (acc: String, s: String): String =>
+      if (v.length > 1) { v.removeLast(); }
+      "${acc}${s}"
+    };
+    console.log("reduce shrinking ${all}");
+    let h = [1, 2].toListBuilder();
+    let filtered = h.filter { (n: Int): Boolean =>
+      if (h.length < 4) { h.add(9); }
+      true
+    };
+    console.log("filter growing ${show(filtered)}");
+    let j = [1, 2].toListBuilder();
+    let joined = j.join(",") { (n: Int): String =>
+      if (j.length < 4) { j.add(9); }
+      n.toString()
+    };
+    console.log("join growing ${joined}");
+    let k = [1, 2, 3].toListBuilder();
+    let seen = k.map { (n: Int): Int =>
+      if (n == 1) { k[1] = 7; }
+      n
+    };
+    console.log("map setting ${show(seen)}");
+    let r = [1, 2, 3, 4].toListBuilder();
+    let fromIndex = r.reduceFromIndex(0, 1) { (sum: Int, n: Int): Int =>
+      r.removeLast();
+      sum * 10 + n
+    };
+    console.log("reduceFromIndex shrinking ${fromIndex}");
 
-    let walked = [
-      reduceFromGrowing() orelse -1,
-      mapShrinking() orelse -1,
-      reduceShrinking() orelse -1,
-      filterGrowing() orelse -1,
-      joinGrowing() orelse -1,
-      forEachRemoving() orelse -1,
-      forEachAdding() orelse -1,
-      toListWithRemoving() orelse -1,
-    ];
-    console.log("walks ${show(walked)}");
+A map has no walks while it's built: `forEach` and `toListWith` are a
+`Map`'s, which nothing changes, so a `MapBuilder` is walked as its
+`toList()` or `toMap()` gives it.
 
 A comparison that changes the builder it sorts but not its length, as
 by setting an item, or removing one and adding one, doesn't change
@@ -176,34 +141,13 @@ ListBuilder changed length during sort
 self 1,2,1,2 1,1,2,2 1,1,2,3,3 2
 filter 1,2 1,2,3
 peeking 1,2,3
-```
-
-```log interp cpp
-walks 12,3,1,2,1,6,3,3
-```
-
-```log csharp
-walks -1,-1,-1,-1,-1,-1,-1,-1
-```
-
-```log java
-walks 1299,-1,1,-1,-1,-1,-1,-1
-```
-
-```log js
-walks 12,3,1,4,1,3,30,2
-```
-
-```log lua
-walks 12,2,1,2,1,3,30,2
-```
-
-```log py
-walks 1299,2,1,4,1,-1,-1,-1
-```
-
-```log rust
-walks 12,3,1,2,1,3,3,2
+reduceFrom growing 1299
+map shrinking w0,w1
+reduce shrinking w0w1
+filter growing 1,2,9,9
+join growing 1,2,9,9
+map setting 1,7,3
+reduceFromIndex shrinking 23
 ```
 
 ```log
