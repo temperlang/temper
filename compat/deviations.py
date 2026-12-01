@@ -16,6 +16,7 @@ REASONS = {
     "missing-operator": "operands side by side with no operator keep their statement",
     "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
     "missing-semicolon": "statements side by side need a `;`, except after a `}`",
+    "unclosed-fence": "fenced code that its container ends keeps its last line as code",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -79,6 +80,9 @@ KNOWN = {
     # Kotlin reports a block lambda's second statement as garbage.
     "edge-cases.cases: missing semicolon inside a block and a block lambda": "missing-semicolon",
     "edge-cases.cases: missing semicolon after a statement that ends in a string": "missing-semicolon",
+    "edge-cases.cases: fenced code that a list item ends keeps its last line": "unclosed-fence",
+    "edge-cases.cases: empty fenced code that a list item ends leaves the next block code": "unclosed-fence",
+    "edge-cases.cases: one line of fenced code that a list item ends": "unclosed-fence",
 }
 
 
@@ -136,6 +140,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
                 return "nested-hole"
     if markdown and overlaps(quoted_regions(text)):
         return "quoted-code"
+    if markdown and overlaps(unclosed_fence_regions(text)):
+        return "unclosed-fence"
     if overlaps(multi_quoted_regions(text)):
         return "multi-quoted"
     if overlaps(semi_semi_regions(text)):
@@ -193,6 +199,14 @@ def quoted_regions(text: str) -> list[tuple[int, int]]:
             else:
                 regions.append((starts[i], starts[i + 1]))
     return regions
+
+
+def unclosed_fence_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges from the first fence that may be in a container (after
+    indentation, `>` or a list marker) to the end of the text: where its
+    container may end it unclosed."""
+    m = re.search(rb"^[ \t>]*(?:[-+*]|\d{1,9}[.)])?[ \t]*(?<=[ \t>.)*+-])(```|~~~)", text.encode("utf-8"), re.M)
+    return [(m.start(), len(text.encode("utf-8")))] if m else []
 
 
 def multi_quoted_regions(text: str) -> list[tuple[int, int]]:

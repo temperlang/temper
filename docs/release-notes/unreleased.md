@@ -417,6 +417,9 @@ writes them, or from a release's packages
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the
   module from being translated.
+- In a `.temper.md` file, fenced code that a list item or block quote
+  ends without a closing fence keeps its last line as code; that line
+  was silently skipped.
 
 ## Classes' `==`
 

@@ -232,6 +232,10 @@ Literate source:
   in Kotlin anyway. Done.
   Test: temper-syntax/tests/edge-cases.cases, "blockquote with indented
   code then a lazy line, which crashed Kotlin".
+- **Fenced code that its container ends keeps its last line.** Done
+  ("Lexer and parser", below).
+  Test: temper-syntax/tests/parse/edge-cases.cases, "fenced code that a
+  list item ends ...".
 - **Multi-quoted strings** follow clearer rules of our own. Done
   ("Lexer and parser", below, "Multi-quoted strings").
   Test: temper-syntax/tests/kotlin-lexer-tests.cases (the multi-quoted
@@ -943,6 +947,14 @@ to report those inputs as expected.
   longer listed (2026-10-31); `deviations.py` still excuses fuzzed
   inputs whose differences start in a block quote, until a fuzz run
   shows Kotlin agrees there too.
+- **Fenced code that its list item or block quote ends** (with no
+  closing fence) runs to the end of its last line, as unclosed code at the
+  end of the file does. Kotlin takes that last line as the closing fence,
+  so it was silently skipped, and an empty such fence gave an end before
+  its start, which made the rest of the file prose and lost the next code
+  block. Kotlin did the same for a lone opening fence line at the end of
+  the file. `deviations.py` excuses fuzzed inputs whose differences start
+  at or after a fence in a container, as `unclosed-fence`.
 - **Multi-quoted strings** (`tests/parse/multi-quoted.cases`):
   - Blocks a scriptlet line leaves open are kept per string, and come back
     in order at the next scriptlet line. Kotlin reverses them, and its stash
