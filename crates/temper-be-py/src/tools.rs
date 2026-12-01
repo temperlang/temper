@@ -18,6 +18,8 @@ use temper_tmpl::{TestResults, Tested, Tools};
 
 pub const TOOLS: Tools = Tools {
     prepare: Some(install),
+    build_dirs: &[],
+    note: None,
     test,
     run,
     dirs: &[".deps"],

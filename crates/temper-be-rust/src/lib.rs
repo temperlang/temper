@@ -60,6 +60,9 @@ pub struct Variant {
     pub rules: NamingRules,
     /// The `rust-version` its crates declare, as Kotlin's.
     pub rust_version: &'static str,
+    /// What code splits under ([`tree::Limits`]); tests set them low, to
+    /// see the split shape on small programs.
+    pub limits: tree::Limits,
 }
 
 /// The first variant: Kotlin-compatible API and names, pretty bodies.
@@ -73,6 +76,7 @@ pub static RUST: Variant = Variant {
     },
     rules: names::RULES,
     rust_version: "1.71.1",
+    limits: tree::LIMITS,
 };
 
 /// Every variant, by name.
@@ -344,6 +348,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let cargo_name = &translate::rust_name(package, p.metadata());
     let krate = names::crate_name(cargo_name);
     let mut translator = translate::Translator::new(p, &names);
+    translator.limits = variant.limits;
     // Each module's file, by its path; parents without a module of their
     // own get a file declaring their children.
     let mut files: Vec<(String, Vec<tree::Item>)> = Vec::new();
@@ -437,8 +442,14 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // std's modules with support code that this crate imports, whose
     // features it turns on, as Kotlin's.
     let mut std_features: Vec<&str> = Vec::new();
+    // std's classes connected to the runtime's types (`Queue`) need
+    // nothing of `temper-std`.
+    let connected = |d| temper_tmpl::qname::connected_type(p, d, connected::connects_std);
     for module in &p.modules {
         for import in temper_tmpl::analysis::module_imports(p, module) {
+            if !import.decls.is_empty() && import.decls.iter().all(|&d| connected(d)) {
+                continue;
+            }
             if let Some(library) = library_decl(p, import.from) {
                 if !used.contains(&library) {
                     used.push(library);

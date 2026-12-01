@@ -405,6 +405,7 @@ fn cases() -> Vec<Case> {
         &kit::CLASSES[..],
         &kit::NULLABLES[..],
         &kit::GENERICS[..],
+        &kit::NAMES[..],
         &kit::FUNCTIONS[..],
         &kit::DEFAULTS[..],
         &kit::CORE_TYPES[..],
@@ -413,6 +414,7 @@ fn cases() -> Vec<Case> {
         &kit::LOOPS_AND_CLASSES[..],
         &kit::TYPING[..],
         &kit::ANY_VALUES[..],
+        &kit::CORE_CHECKS[..],
         &kit::ERRORS[..],
         &kit::TYPE_VALUES[..],
         &kit::ASYNC[..],
@@ -469,10 +471,27 @@ fn cases() -> Vec<Case> {
     cases
 }
 
-/// A case's generated files.
+/// A case's generated files; `kit::split_shape`'s at [`shape_variant`]'s
+/// low limits, so `runs` runs split code on every push.
 fn generate(case: &Case) -> Vec<OutFile> {
-    translate(&kit::program_for(case, &LUA.rules), &LUA)
-        .unwrap_or_else(|e| panic!("{}: {e}", case.key))
+    let program = kit::program_for(case, &LUA.rules);
+    let files = match case.key == kit::split_shape().key {
+        true => translate(&program, &shape_variant()),
+        false => translate(&program, &LUA),
+    };
+    files.unwrap_or_else(|e| panic!("{}: {e}", case.key))
+}
+
+/// Lua with limits low enough that `kit::split_shape`'s list and map
+/// literals go in parts (`translate::Limits`).
+fn shape_variant() -> temper_be_lua::Variant {
+    temper_be_lua::Variant {
+        name: LUA.name,
+        profile: LUA.profile.clone(),
+        rules: names::RULES,
+        lua_version: LUA.lua_version,
+        limits: temper_be_lua::translate::Limits { list_part: 4 },
+    }
 }
 
 /// The rockspec for a library without a version or dependencies, as
@@ -802,18 +821,10 @@ fn luarc(libraries: &[&Path]) -> String {
 
 /// Tests that the runtime gets wrong on LuaJIT and Lua 5.1, Kotlin's
 /// bugs, which these run on Lua 5.4 to show: LuaJIT's `tonumber(s, 10)`
-/// takes `"2.0"` and `"0x10"` (`String.toInt32()`, `types/string/read`);
-/// and `float64_max` and `float64_min` check only their second argument
-/// for NaN, where LuaJIT's `math.max(nan, 2)` gives 2
-/// (`types/float/ops`).
+/// takes `"2.0"` and `"0x10"` (`String.toInt32()`, `types/string/read`).
 /// The runtime's regex engine needs Lua 5.3's `utf8` too (`regex/match`
 /// and `regex/zero-advance`).
-const NEEDS_LUA53: [&str; 4] = [
-    "types-float-ops",
-    "types-string-read",
-    "regex-match",
-    "regex-zero-advance",
-];
+const NEEDS_LUA53: [&str; 3] = ["types-string-read", "regex-match", "regex-zero-advance"];
 
 /// Whether a library imports std's modules, which it then runs beside
 /// ([`kit::Case::needs_std`]; a run as tests needs only the runtime's
@@ -858,7 +869,7 @@ fn runs() {
         let _ = fs::remove_dir_all(&out);
         let dir = out.join("lua");
         kit::copy_dir(&runtime(), &dir.join("temper-core"), &[]);
-        let mut cases = cases();
+        let mut cases = kit::with_split_programs(cases());
         // std `net`'s tests, with LuaSocket's client where a Lua loads it,
         // else as Kotlin's suite expects them to fail on Lua.
         let net = net_lua(&lua);
@@ -1003,10 +1014,15 @@ fn runs() {
             // A run expected to fail (`semantics/broken`) ends with the
             // runner's line for the error.
             let failed = log.last().is_some_and(|l| l.starts_with("!!> "));
+            // One that must panic ends with its panic's message.
+            let panicked = match &case.panic {
+                Some(message) => log.last().is_some_and(|l| kit::ends_line(l, "", message)),
+                None => true,
+            };
             if case.fails && failed {
                 log.pop();
             }
-            if !run.status.success() || log != case.expected || case.fails != failed {
+            if !run.status.success() || log != case.expected || case.fails != failed || !panicked {
                 failures.push(format!(
                     "{}: expected {:?}, got {log:?}\n{}",
                     case.key,
@@ -1328,4 +1344,56 @@ fn check(luals: &str, out: &Path, dir: &Path, std: Option<&Path>) -> Vec<String>
             String::from_utf8_lossy(&check.stderr)
         )]
     }
+}
+
+/// Translating a template's chain of `String.cat`s takes work linear in
+/// its parts, counted, not timed: passes that looked over each operand's
+/// whole subtree at every level of the chain made it quadratic.
+#[test]
+fn template_work_is_linear() {
+    kit::with_stack(|| {
+        let growth = kit::template_work_growth(
+            |case| kit::program_for(case, &LUA.rules),
+            |program| drop(translate(program, &LUA).unwrap()),
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
+    });
+}
+
+/// `kit::split_shape`'s program at [`shape_variant`]'s low limits,
+/// matching its golden, `split-shape.lua`, on every push, as `runs` runs
+/// it; long lines are `tree`'s unit tests'. `huge_splits` and `runs`
+/// take the huge program at the real limits, nightly (`TEMPER_HUGE`).
+#[test]
+fn split_shape() {
+    kit::with_stack(|| {
+        let files = generate(&kit::split_shape());
+        let source = (files.iter())
+            .find(|f| f.text.contains("list_of_parts"))
+            .unwrap_or(&files[0]);
+        assert!(
+            source
+                .text
+                .contains("temper.list_of_parts((function() return {")
+        );
+        let mut goldens = Goldens::new(env!("CARGO_MANIFEST_DIR"));
+        goldens.check("split-shape.lua", &source.text);
+        goldens.finish();
+    });
+}
+
+/// The huge program (`kit::huge`)'s list literal in parts, each a
+/// function of its own, under Lua 5.1's constants a function; `runs`
+/// runs it. Nightly (`TEMPER_HUGE`).
+#[test]
+fn huge_splits() {
+    kit::with_stack(|| {
+        if !kit::huge_on() {
+            eprintln!("skipped: the huge program, nightly (TEMPER_HUGE)");
+            return;
+        }
+        let files = generate(&kit::huge());
+        let text: String = files.iter().map(|f| f.text.as_str()).collect();
+        assert!(text.contains("temper.list_of_parts((function() return {"));
+    });
 }

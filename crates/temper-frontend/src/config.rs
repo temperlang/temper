@@ -963,9 +963,9 @@ mod tests {
     }
 
     /// Compile-time code takes a step for each byte it makes, so making
-    /// too much, by doubling a string or a list, joining, or growing a
-    /// bit vector, fails as running out of steps does, before memory
-    /// runs out.
+    /// too much, by doubling a string or a list, or joining, fails as
+    /// running out of steps does, before memory runs out. (Std's
+    /// `BitVector` is out of reach, as configs import nothing.)
     #[test]
     fn data_takes_steps() {
         let texts = [
@@ -984,9 +984,6 @@ mod tests {
     let parts = new ListBuilder<String>();
     for (var i = 0; i < 1000; i += 1) { parts.add(s); }
     export let description = parts.join(\"\", fn (p: String): String { p });
-",
-            "    let bits = new DenseBitVector(2000000000);
-    bits.set(2000000000, true);
 ",
         ];
         for (text, said) in texts.iter().zip(settle_configs(&texts, &both())) {

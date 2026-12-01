@@ -28,26 +28,26 @@ public final class NullableGenericsGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("nullable_generics"));
-        List<@Nullable String> strings = Core.listOf(null, "b");
-        List<@Nullable String> noStrings = Core.listOf();
-        List<@Nullable Integer> ints = Core.listOf(null, 2);
+        List<@Nullable String> strings = Core.<@Nullable String>listOf(null, "b");
+        List<@Nullable String> noStrings = Core.<@Nullable String>listOf();
+        List<@Nullable Integer> ints = Core.<@Nullable Integer>listOf(null, 2);
         @Nullable String a = firstOrNull(strings);
         @Nullable String b = firstOrNull(noStrings);
         @Nullable Integer c = firstOrNull(ints);
         console.log((a == null) + " " + (b == null) + " " + (c == null));
-        @Nullable String subject = firstOrNull(List.of("x"));
+        @Nullable String subject = firstOrNull(List.<String>of("x"));
         console.log(subject == null ? "none" : subject);
         @Nullable Integer subject2 = firstOrNull(Core.listSlice(ints, 1, 2));
         String t = (subject2 == null ? -1 : subject2) + " ";
-        @Nullable Integer subject3 = firstOrNull(List.of(3));
+        @Nullable Integer subject3 = firstOrNull(List.<Integer>of(3));
         console.log(t + (subject3 == null ? -1 : subject3));
         Slot<@Nullable String> slot = new Slot<@Nullable String>(null);
         console.log((slot.kept(true) == null) + " " + (slot.kept(false) == null));
         @Nullable String subject4 = new Slot<@Nullable String>("s").kept(true);
         console.log(subject4 == null ? "none" : subject4);
-        List<@Nullable Named> nameds = Core.listOf((Named) null);
-        List<Named> noNameds = List.of();
-        @Nullable Named n = firstOrNull(List.of(new Named("n")));
+        List<@Nullable Named> nameds = Core.<@Nullable Named>listOf((Named) null);
+        List<Named> noNameds = List.<Named>of();
+        @Nullable Named n = firstOrNull(List.<Named>of(new Named("n")));
         String t2 = (firstOrNull(nameds) == null) + " " + (firstOrNull(noNameds) == null) + " ";
         @Nullable String subject5 = n == null ? null : n.name;
         console.log(t2 + (subject5 == null ? "none" : subject5));

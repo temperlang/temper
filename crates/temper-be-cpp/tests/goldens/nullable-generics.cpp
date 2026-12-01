@@ -1,7 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
+#include <memory>
+#include <vector>
 
 namespace nullable_generics {
 
@@ -76,6 +80,12 @@ T withDefault(T x) {
 
 // init.cpp
 #include <nullable-generics/init.hpp>
+
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <string>
 
 namespace nullable_generics {
 

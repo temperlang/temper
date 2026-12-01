@@ -44,7 +44,7 @@ public final class ModuleStateGlobal {
         total = 10;
         ticks = 0;
         int local = 1;
-        prefixes = List.of("p-");
+        prefixes = List.<String>of("p-");
         Palette.warm = Palette.named("warm");
         favorite = Palette.warm;
         local = local + limit;

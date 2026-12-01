@@ -117,10 +117,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     i2 = i2.wrapping_add(1);
                 }
             }
-            let text = temper_core::string::from_code_points(&*temper_core::Listed::new(
-                temper_core::ListedTrait::to_list(&codes),
-            ))
-            .unwrap_or_else(|_| Arc::new(String::new()));
+            let text =
+                temper_core::string::from_code_points(&temper_core::ListedTrait::to_list(&codes))
+                    .unwrap_or_else(|_| Arc::new(String::new()));
             let four = temper_core::string::next(
                 &text,
                 temper_core::string::next(

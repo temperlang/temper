@@ -161,8 +161,6 @@ pub struct Translated {
     /// its declaration in `temper_globals`: `temper::core::GlobalSlot<T>
     /// name`.
     pub template_storage: Vec<String>,
-    /// Whether it has a lock, and so includes `<mutex>`.
-    pub uses_mutex: bool,
     /// Exported functions' prototypes, without the `;`.
     pub exported_functions: Vec<String>,
     /// The headers of the modules it imports, as `<lib/helpers.hpp>`.
@@ -187,7 +185,7 @@ pub struct Translated {
     /// Whether it takes a function or class from host code, and so its
     /// `.cpp` includes the module's `_connected.hpp`.
     pub host: bool,
-    /// The runtime's headers beyond `core.hpp` that its `.cpp` includes,
+    /// The runtime's headers outside `core.hpp` that its `.cpp` includes,
     /// as `<temper-core/net.hpp>` ([`crate::connected::BODILESS`]).
     pub runtime_includes: Vec<String>,
 }
@@ -258,7 +256,7 @@ pub struct Translator<'a> {
     in_function: bool,
     /// Whether the module's lock is held where translating.
     locked: bool,
-    /// The runtime's headers the module's `.cpp` needs beyond `core.hpp`.
+    /// The runtime's headers outside `core.hpp` that the module's `.cpp` needs.
     runtime_includes: Vec<String>,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
@@ -278,6 +276,8 @@ pub struct Translator<'a> {
     locals: HashSet<String>,
     /// Each test's function's name, by its declaration.
     pub test_names: HashMap<DeclId, String>,
+    /// What code splits under ([`tree::Limits`]): the variant's.
+    pub limits: tree::Limits,
     /// The names of members that may change their object, which aren't
     /// `const` ([`mutating_members`]).
     pub mutating: HashSet<String>,
@@ -383,6 +383,7 @@ impl<'a> Translator<'a> {
             deferred: 0,
             locals: HashSet::new(),
             test_names: HashMap::new(),
+            limits: tree::LIMITS,
             mutating: HashSet::new(),
             namespace: names::namespace(&p.library.name),
             here: DeclId::NONE,
@@ -584,7 +585,12 @@ impl<'a> Translator<'a> {
                 let qname = self.qname(decl);
                 let args = self.template_args(self.p.types.list(args))?;
                 match connected::lookup_type(&qname) {
-                    Some(c) => c.to_string(),
+                    Some(c) => {
+                        let item = (args.strip_prefix('<'))
+                            .and_then(|a| a.strip_suffix('>'))
+                            .unwrap_or_default();
+                        c.replace("{item}", item)
+                    }
                     // Core's lists and maps, as Kotlin's.
                     None if qname == "core.type List"
                         || qname == "core.type Listed"
@@ -600,12 +606,6 @@ impl<'a> Translator<'a> {
                         || qname == "core.type MapBuilder" =>
                     {
                         format!("std::shared_ptr<{CORE}::Mapped::Ordered{args}>")
-                    }
-                    None if qname == "core.type Deque" => {
-                        let item = (args.strip_prefix('<'))
-                            .and_then(|a| a.strip_suffix('>'))
-                            .unwrap_or_default();
-                        format!("std::shared_ptr<std::deque<{item}>>")
                     }
                     None if qname == "core.type Pair" => {
                         format!("std::shared_ptr<{CORE}::Pair{args}>")
@@ -720,8 +720,17 @@ impl<'a> Translator<'a> {
         let mut accessors = Vec::new();
         let mut exported_variables = Vec::new();
         let mut init_locals = Vec::new();
+        // Not std's classes connected to a type of the runtime's (`Queue`,
+        // a `std::deque`), which aren't declared.
+        let connected = |i: NodeId| match p.nodes.get(i) {
+            Node::Class { decl, .. } => {
+                temper_tmpl::qname::connected_type(p, decl, crate::connected::connects_std)
+            }
+            _ => false,
+        };
         let parts: Vec<(NodeId, bool)> = (module.items.iter().map(|&i| (i, false)))
             .chain(module.test_items.iter().map(|&i| (i, true)))
+            .filter(|&(i, _)| !connected(i))
             .collect();
         for &(item, tests) in &parts {
             if let Node::ModuleLet { decl } = p.nodes.get(item) {
@@ -1182,10 +1191,7 @@ impl<'a> Translator<'a> {
         {
             return not_yet("a template in a header that takes its module's lock");
         }
-        let mut header_includes = includes(p, &imports);
-        if mentions_type(p) {
-            header_includes.push("<typeindex>".into());
-        }
+        let header_includes = includes(p, &imports);
         let test_includes: Vec<String> = includes(p, &test_imports(p, module))
             .into_iter()
             .filter(|i| !header_includes.contains(i))
@@ -1197,12 +1203,11 @@ impl<'a> Translator<'a> {
                 aliases: vec![(CORE.into(), "temper::core".into())],
                 items,
                 init: String::new(),
-                init_body: init,
+                init_body: tree::group_runs(init, &self.limits),
                 tests: test_functions,
             },
             exported_variables,
             template_storage,
-            uses_mutex: self.mutex.is_some(),
             exported_functions,
             header_includes,
             test_includes,
@@ -2773,11 +2778,25 @@ impl<'a> Translator<'a> {
                 let args = self.program_args(p.nodes.list(args))?;
                 Expr::name(format!("{}{targs}::make", self.top_name(class))).call(args)
             }
-            // `core::List::make<T>(…)`, as Kotlin's.
+            // `core::List::make<T>(…)`, as Kotlin's; a long one in parts
+            // ([`tree::Limits::list_part`]).
             Node::ListLit { items } => {
                 let targs = self.template_args(p.types.args(p.nodes.ty(id)))?;
                 let items = self.program_args(p.nodes.list(items))?;
-                self.core(&format!("List::make{targs}")).call(items)
+                let make = self.core(&format!("List::make{targs}"));
+                if items.len() <= self.limits.list_part {
+                    make.call(items)
+                } else {
+                    let result = self.ty(p.nodes.ty(id))?;
+                    let parts = (temper_tmpl::chunks::parts(items, self.limits.list_part)
+                        .into_iter())
+                    .map(|part| Expr::Run {
+                        result: result.clone(),
+                        body: vec![Stmt::Return(Some(make.clone().call(part)))],
+                    })
+                    .collect();
+                    self.core(&format!("List::make_parts{targs}")).call(parts)
+                }
             }
             Node::CallMethod {
                 method,
@@ -2897,9 +2916,12 @@ impl<'a> Translator<'a> {
             Node::Is { ty, value } => {
                 let class = self.pointee(ty)?;
                 let from = p.nodes.ty(value);
-                let polymorphic = temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
-                    p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
-                });
+                // From an interface, a class with interfaces, or an
+                // `AnyValue`, which every class's struct is.
+                let polymorphic = p.types.non_null(from) == TypeId::ANY_VALUE
+                    || temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
+                        p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
+                    });
                 if !polymorphic {
                     return not_yet("`is` on a class without interfaces");
                 }
@@ -3176,11 +3198,15 @@ impl<'a> Translator<'a> {
         let effects: Vec<Effect> = (nodes.iter())
             .map(|n| n.map_or(Effect::default(), |n| self.effect(n)))
             .collect();
+        // Everything each part's later ones do, together: a part
+        // conflicts with one of them just when it conflicts with that.
+        let mut later = vec![Effect::default(); effects.len()];
+        for i in (1..effects.len()).rev() {
+            later[i - 1] = later[i].and(effects[i]);
+        }
         let mut out = Vec::new();
         for (i, part) in parts.into_iter().enumerate() {
-            let hoist = effects[i + 1..]
-                .iter()
-                .any(|&later| effects[i].conflicts(later));
+            let hoist = effects[i].conflicts(later[i]);
             let (n, convert) = match part {
                 Part::Lit(s) => {
                     out.push(Expr::Str(s));
@@ -3351,28 +3377,6 @@ fn depends(p: &Program, t: TypeId) -> bool {
         }
         TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&t| depends(p, t)),
     }
-}
-
-/// Whether a program has types as values, `std::type_index`es, which
-/// `<typeindex>` declares.
-fn mentions_type(p: &Program) -> bool {
-    fn has(p: &Program, t: TypeId) -> bool {
-        if !p.types.contains(t) {
-            return false;
-        }
-        match p.types.get(t) {
-            TypeData::Never(inner) => has(p, inner),
-            TypeData::Scalar(s) => s == Scalar::Type,
-            TypeData::Nullable(inner) => has(p, inner),
-            TypeData::Function { params, result, .. } => {
-                p.types.list(params).iter().any(|&t| has(p, t)) || has(p, result)
-            }
-            TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&t| has(p, t)),
-            TypeData::TypeParam { .. } => false,
-        }
-    }
-    (p.decls.ids()).any(|d| p.decls.contains(d) && has(p, p.decls.get(d).ty))
-        || (0..p.nodes.len()).any(|i| p.nodes.ty(NodeId(i as u32)) == TypeId::TYPE)
 }
 
 /// The headers of the modules in `imports`, as `<lib/path.hpp>`.

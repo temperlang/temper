@@ -1,7 +1,9 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <memory>
 
 namespace generic_null_checks {
 
@@ -40,6 +42,13 @@ T orElse(T x, T y) {
 
 // init.cpp
 #include <generic-null-checks/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <string>
 
 namespace generic_null_checks {
 

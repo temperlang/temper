@@ -14,7 +14,7 @@ public static class NullableGenericsGlobal
         }
         else
         {
-            return ls[0];
+            return Listed.Get(ls, 0);
         }
     }
 

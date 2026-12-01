@@ -24,7 +24,7 @@ public final class BigListsGlobal {
         List<Integer> b = new ArrayList<>();
         Core.listAddAll(b, values);
         Core.listAddAll(b, values, 0);
-        b.add(n, -1);
+        Core.listAdd(b, -1, n);
         Core.listAddAll(b, values, n);
         console.log(b.size() + " " + Core.listGet(b, 0) + " " + Core.listGet(b, n - 1) + " " + Core.listGet(b, n) + " " + Core.listGet(b, 2 * n) + " " + Core.listGet(b, 2 * n + 1) + " " + Core.listGet(b, 3 * n));
         List<Integer> twice = new ArrayList<>();

@@ -294,6 +294,14 @@ The name is the `name` export, or else the first line as a slug, or
 else the root's path, or else `unnamed`, as Kotlin's `libraryNameFor`
 decides; two libraries of one name stop the command
 ([`duplicate_names`](../../../crates/temper-frontend/src/project.rs)).
+`temper-core` is core's name, and `std` std's: a library taking one
+fails to load, but for that library's own source in the checkout the
+compiler was built from, recognized by its build path, not by a layout
+any library could copy
+([`is_checkout`](../../../crates/temper-frontend/src/project.rs)), or
+the copy of the built-in one that editors write, file for file, so no
+library gets core's or std's powers or writes over their output. Std from either builds and settles
+as std, under its own root (`Library::std_root`).
 
 **Alternatives:** read `export let` lines without running them, as this
 compiler once did, with a checker of its own; or inject the classes'
@@ -515,7 +523,7 @@ library's tests with what that backend's `tools` module says
 | Backend | Runs | Overridden by |
 |---|---|---|
 | C++ | CMake on the generated `CMakeLists.txt`, then the test program | `CMAKE`, `CXX` |
-| C# | `dotnet test --logger:junit`, then `build-server shutdown` | `DOTNET` |
+| C# | `dotnet build` and `dotnet test --logger:junit` over a solution of every library's tests (`prepare`), then `build-server shutdown` | `DOTNET` |
 | Java | `javac` against JUnit 5's jars in `~/.m2`, and a small launcher runner | `JAVAC`, `JAVA` |
 | JS | Mocha with its xunit reporter, packages linked into `node_modules` (`prepare`) | `MOCHA` |
 | Lua | `tests/init-test.lua` with LuaUnit written beside (`prepare`) | `LUA` |
@@ -825,7 +833,8 @@ What has to change first, found while writing this:
   passing and failing tests, quiet output, the work root and skipped
   directories, `.gitignore` files, not-run tests and errors, std built
   in or from a directory, a library in memory, library names, imports
-  between libraries, duplicate names, and runaway code
+  between libraries, duplicate names, core's reserved name, and runaway
+  code
   (`runaway_tests_fail_alone`, `runaway_top_level_is_cut_short`).
 - **JUnit reading**: unit tests in [`tools.rs`](../../../crates/temper-tmpl/src/tools.rs).
 - **Real libraries**, nightly: each library in
