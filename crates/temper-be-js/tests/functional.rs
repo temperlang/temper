@@ -15,8 +15,8 @@
 //! of labeled loops' jumps and classes declared in functions
 //! (`temper_be_testkit::LOOPS_AND_CLASSES`), and of generators, `async`,
 //! and `await`, as `function*`s (`temper_be_testkit::ASYNC`),
-//! and this crate's own programs (`tests/programs/`): `hoisting`, for what JS
-//! writes as statements before the expression they're in.
+//! and this crate's own program (`tests/programs/`), `hoisting`, for what
+//! JS writes as statements before the expression they're in.
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
 //!   with its root module's `.internal.js` matching the golden in
@@ -66,6 +66,7 @@ fn cases() -> Vec<Case> {
         &kit::CLASSES[..],
         &kit::NULLABLES[..],
         &kit::GENERICS[..],
+        &kit::NAMES[..],
         &kit::FUNCTIONS[..],
         &kit::DEFAULTS[..],
         &kit::CORE_TYPES[..],
@@ -74,6 +75,7 @@ fn cases() -> Vec<Case> {
         &kit::LOOPS_AND_CLASSES[..],
         &kit::TYPING[..],
         &kit::ANY_VALUES[..],
+        &kit::CORE_CHECKS[..],
         &kit::ERRORS[..],
         &kit::TYPE_VALUES[..],
         &kit::ASYNC[..],
@@ -83,26 +85,24 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("js", &kit::PROGRAMS, &tests);
-    // This crate's own programs, in `tests/programs/`.
+    // This crate's own program, in `tests/programs/`.
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/programs");
-    // A list, so more may follow.
-    #[allow(clippy::single_element_loop)]
-    for name in ["hoisting"] {
-        let path = dir.join(format!("{name}.temper.md"));
-        let text = fs::read_to_string(&path).unwrap();
-        cases.push(Case {
-            key: name.into(),
-            library: name.into(),
-            expected: log_block(&text),
-            sources: vec![(path.to_string_lossy().into_owned(), text)],
-            dir: dir.clone(),
-            libraries: Vec::new(),
-            host_files: Vec::new(),
-            no_connected: false,
-            tests: None,
-            fails: false,
-        });
-    }
+    let name = "hoisting";
+    let path = dir.join(format!("{name}.temper.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    cases.push(Case {
+        key: name.into(),
+        library: name.into(),
+        expected: log_block(&text),
+        sources: vec![(path.to_string_lossy().into_owned(), text)],
+        dir,
+        libraries: Vec::new(),
+        host_files: Vec::new(),
+        no_connected: false,
+        tests: None,
+        fails: false,
+        panic: None,
+    });
     cases
 }
 
@@ -644,7 +644,7 @@ fn file_url_path(url: &str) -> PathBuf {
     let mut bytes = Vec::new();
     let mut rest = path.as_bytes();
     while let Some((&b, after)) = rest.split_first() {
-        let hex = |i: usize| (after.get(i).and_then(|h| (*h as char).to_digit(16)));
+        let hex = |i: usize| after.get(i).and_then(|h| (*h as char).to_digit(16));
         match (b, hex(0), hex(1)) {
             (b'%', Some(high), Some(low)) => {
                 bytes.push((high * 16 + low) as u8);
@@ -852,7 +852,7 @@ fn runs() {
         let assert = out.join("assert.d.ts");
         fs::write(&assert, ASSERT_TYPES).unwrap();
         checked.push(assert);
-        for case in cases() {
+        for case in kit::with_split_programs(cases()) {
             let root = out.join(&case.key);
             let package = root.join(&case.library);
             let prefix = relative(&package, &case.dir);
@@ -878,7 +878,10 @@ fn runs() {
                         .map(|f| modules.join(&f.path)),
                 );
             }
-            for map in files.iter().filter(|f| f.path.ends_with(".map")) {
+            // A case given as text (`kit::huge`) has no source file for
+            // its map to point to.
+            let maps = files.iter().filter(|_| !case.dir.as_os_str().is_empty());
+            for map in maps.filter(|f| f.path.ends_with(".map")) {
                 let module = root.join(map.path.strip_suffix(".map").unwrap());
                 failures.extend(node_reads_map(&node, &case, &module, &read_map(&map.text)));
             }
@@ -912,7 +915,7 @@ fn runs() {
                 .current_dir(&out)
                 .output()
                 .unwrap();
-            kit::check_case(&mut failures, &case.key, &run, &case);
+            kit::check_case(&mut failures, "js", &case.key, &run, &case);
             // Ill-typed code runs as written, which tsc would reject.
             if kit::ill_typed(&case) {
                 continue;
@@ -975,5 +978,79 @@ fn std_package_name() {
         let package = files.iter().find(|f| f.path == "std/package.json");
         let text = &package.expect("std/package.json").text;
         assert!(text.contains("\"name\": \"@temperlang/std\""), "{text}");
+    });
+}
+
+/// A std class whose constructor JS connects is made by the host, so
+/// its shell declares no private fields, which only that constructor
+/// would set (tsc's TS2564); one with private fields must connect every
+/// member too, or a member's Temper body would read a field the shell
+/// lacks.
+#[test]
+fn host_made_std_classes_are_shells() {
+    use temper_tmpl::Node;
+    use temper_tmpl::qname::connected_member_node;
+    kit::with_stack(|| {
+        let p = kit::std_program();
+        let connects = temper_be_js::connected::connects_std;
+        let mut host_made = Vec::new();
+        for module in &p.modules {
+            for item in module.all_items() {
+                let Node::Class { decl, members, .. } = p.nodes.get(item) else {
+                    continue;
+                };
+                let members = p.nodes.list(members);
+                let is_constructor = |&m: &temper_tmpl::NodeId| match p.nodes.get(m) {
+                    Node::Method { decl, .. } | Node::AbstractMethod { decl, .. } => {
+                        p.decls.get(decl).kind == temper_tmpl::DeclKind::Constructor
+                    }
+                    _ => false,
+                };
+                let made = (members.iter())
+                    .any(|m| is_constructor(m) && connected_member_node(&p, *m, connects));
+                if !made {
+                    continue;
+                }
+                let name = p.strings.get(p.decls.get(decl).name).to_string();
+                let private = (members.iter()).any(|&m| match p.nodes.get(m) {
+                    Node::Field { decl } => p
+                        .decls
+                        .get(decl)
+                        .facts
+                        .contains(temper_tmpl::Facts::PRIVATE),
+                    _ => false,
+                });
+                if !private {
+                    continue;
+                }
+                for &m in members {
+                    let is_member = matches!(
+                        p.nodes.get(m),
+                        Node::Method { .. } | Node::AbstractMethod { .. }
+                    );
+                    assert!(
+                        !is_member || connected_member_node(&p, m, connects),
+                        "{name}: a member isn't connected"
+                    );
+                }
+                host_made.push(name);
+            }
+        }
+        host_made.sort();
+        assert_eq!(host_made, ["BitVector", "Queue"]);
+        let files = translate(&p, &JS).unwrap();
+        let collections = files
+            .iter()
+            .find(|f| f.path.ends_with("collections.internal.js"));
+        let text = &collections.expect("std's collections.internal.js").text;
+        for class in ["Queue", "BitVector"] {
+            let start = text.find(&format!("class {class} ")).expect(class);
+            let body = &text[start..];
+            let body = &body[..body.find("\n}").unwrap_or(body.len())];
+            assert!(
+                !body.contains('#'),
+                "{class} declares private fields:\n{body}"
+            );
+        }
     });
 }

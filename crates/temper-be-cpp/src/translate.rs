@@ -124,8 +124,8 @@ use crate::tree::{self, Bin, Expr, Item, Labels, Stmt, Unary};
 use crate::{NAMES, NotYet};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{
-    self, Effect, Import, calls_nothing, module_imports, module_refs, module_state, module_writes,
-    test_imports,
+    self, Effect, Import, calls_nothing, checks_type_param, module_imports, module_refs,
+    module_state, module_writes, test_imports,
 };
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::{self, NameMap};
@@ -161,8 +161,6 @@ pub struct Translated {
     /// its declaration in `temper_globals`: `temper::core::GlobalSlot<T>
     /// name`.
     pub template_storage: Vec<String>,
-    /// Whether it has a lock, and so includes `<mutex>`.
-    pub uses_mutex: bool,
     /// Exported functions' prototypes, without the `;`.
     pub exported_functions: Vec<String>,
     /// The headers of the modules it imports, as `<lib/helpers.hpp>`.
@@ -187,7 +185,7 @@ pub struct Translated {
     /// Whether it takes a function or class from host code, and so its
     /// `.cpp` includes the module's `_connected.hpp`.
     pub host: bool,
-    /// The runtime's headers beyond `core.hpp` that its `.cpp` includes,
+    /// The runtime's headers outside `core.hpp` that its `.cpp` includes,
     /// as `<temper-core/net.hpp>` ([`crate::connected::BODILESS`]).
     pub runtime_includes: Vec<String>,
 }
@@ -258,7 +256,7 @@ pub struct Translator<'a> {
     in_function: bool,
     /// Whether the module's lock is held where translating.
     locked: bool,
-    /// The runtime's headers the module's `.cpp` needs beyond `core.hpp`.
+    /// The runtime's headers outside `core.hpp` that the module's `.cpp` needs.
     runtime_includes: Vec<String>,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
@@ -278,11 +276,15 @@ pub struct Translator<'a> {
     locals: HashSet<String>,
     /// Each test's function's name, by its declaration.
     pub test_names: HashMap<DeclId, String>,
+    /// What code splits under ([`tree::Limits`]): the variant's.
+    pub limits: tree::Limits,
     /// The names of members that may change their object, which aren't
     /// `const` ([`mutating_members`]).
     pub mutating: HashSet<String>,
     /// The library's namespace.
     namespace: String,
+    /// The module translated.
+    here: DeclId,
     /// Each class's and interface's node, by its declaration.
     class_nodes: HashMap<DeclId, NodeId>,
     /// The class or interface whose member is being translated.
@@ -381,8 +383,10 @@ impl<'a> Translator<'a> {
             deferred: 0,
             locals: HashSet::new(),
             test_names: HashMap::new(),
+            limits: tree::LIMITS,
             mutating: HashSet::new(),
             namespace: names::namespace(&p.library.name),
+            here: DeclId::NONE,
             class_nodes,
             class: None,
             this_expr: None,
@@ -395,6 +399,17 @@ impl<'a> Translator<'a> {
             call: NodeId(0),
             cells: temper_tmpl::analysis::assigned_captures(p),
         }
+    }
+
+    /// A generic declaration's own type parameters as arguments, `<T,
+    /// U>`, or nothing.
+    pub(crate) fn own_type_args(&self, decl: DeclId) -> String {
+        let params = self.p.decls.type_params(decl);
+        if params.is_empty() {
+            return String::new();
+        }
+        let names: Vec<&str> = params.iter().map(|&t| self.p.name(t)).collect();
+        format!("<{}>", names.join(", "))
     }
 
     /// A generic declaration's `template <class T>` line, or nothing.
@@ -439,6 +454,21 @@ impl<'a> Translator<'a> {
         self.effects.node_with(self.p, id, self.names)
     }
 
+    /// Whether code here may read a static field's storage, private to
+    /// its class ([`classes`]): in the class's members, the module's init
+    /// (its friend), or for a private field, wherever Temper reads it.
+    fn reaches_statics(&self, field: DeclId) -> bool {
+        let p = self.p;
+        let owner = p.decls.get(field).owner;
+        let in_group = self.group.as_ref().is_some_and(|g| g.top);
+        p.decls.get(field).facts.contains(Facts::PRIVATE)
+            || !in_group
+                && (self.class.as_ref().is_some_and(|c| c.decl == owner)
+                    || !self.in_function
+                        && !is_external(p, field)
+                        && temper_tmpl::analysis::home(p, owner) == Some(self.here))
+    }
+
     /// A module-level declaration: its name, or another library's,
     /// qualified by its namespace.
     fn top(&self, decl: DeclId) -> Expr {
@@ -449,7 +479,7 @@ impl<'a> Translator<'a> {
     /// namespace, and a class's static member or constructor with its
     /// class's name (`Rect::make`). Module values kept past the init and
     /// static fields are their storage (`temper_globals::x.value`,
-    /// `Rect::temper_statics::unit.value`). Inside a class's member, a
+    /// `Rect::temper_statics::unit.value`; [`Self::reaches_statics`]). Inside a class's member, a
     /// name that one of its members takes, which would hide it, is
     /// qualified too.
     fn top_name(&self, decl: DeclId) -> String {
@@ -555,7 +585,12 @@ impl<'a> Translator<'a> {
                 let qname = self.qname(decl);
                 let args = self.template_args(self.p.types.list(args))?;
                 match connected::lookup_type(&qname) {
-                    Some(c) => c.to_string(),
+                    Some(c) => {
+                        let item = (args.strip_prefix('<'))
+                            .and_then(|a| a.strip_suffix('>'))
+                            .unwrap_or_default();
+                        c.replace("{item}", item)
+                    }
                     // Core's lists and maps, as Kotlin's.
                     None if qname == "core.type List"
                         || qname == "core.type Listed"
@@ -571,12 +606,6 @@ impl<'a> Translator<'a> {
                         || qname == "core.type MapBuilder" =>
                     {
                         format!("std::shared_ptr<{CORE}::Mapped::Ordered{args}>")
-                    }
-                    None if qname == "core.type Deque" => {
-                        let item = (args.strip_prefix('<'))
-                            .and_then(|a| a.strip_suffix('>'))
-                            .unwrap_or_default();
-                        format!("std::shared_ptr<std::deque<{item}>>")
                     }
                     None if qname == "core.type Pair" => {
                         format!("std::shared_ptr<{CORE}::Pair{args}>")
@@ -660,6 +689,7 @@ impl<'a> Translator<'a> {
     /// Translates a module.
     pub fn module(&mut self, module: &Module) -> R<Translated> {
         let p = self.p;
+        self.here = module.decl;
         for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
             let name = self.names.get(d);
             if !is_external(p, d) && names::reserved_for_implementation(name) {
@@ -690,8 +720,17 @@ impl<'a> Translator<'a> {
         let mut accessors = Vec::new();
         let mut exported_variables = Vec::new();
         let mut init_locals = Vec::new();
+        // Not std's classes connected to a type of the runtime's (`Queue`,
+        // a `std::deque`), which aren't declared.
+        let connected = |i: NodeId| match p.nodes.get(i) {
+            Node::Class { decl, .. } => {
+                temper_tmpl::qname::connected_type(p, decl, crate::connected::connects_std)
+            }
+            _ => false,
+        };
         let parts: Vec<(NodeId, bool)> = (module.items.iter().map(|&i| (i, false)))
             .chain(module.test_items.iter().map(|&i| (i, true)))
+            .filter(|&(i, _)| !connected(i))
             .collect();
         for &(item, tests) in &parts {
             if let Node::ModuleLet { decl } = p.nodes.get(item) {
@@ -884,7 +923,7 @@ impl<'a> Translator<'a> {
                     let any = arities.contains(&(decl, usize::MAX));
                     let live_any = live_arities.contains(&(decl, usize::MAX));
                     made.extend(
-                        (overloads(&f, k).into_iter())
+                        (overloads(&f, k, &self.own_type_args(decl)).into_iter())
                             .filter(|o| {
                                 f.exported || any || arities.contains(&(decl, o.params.len()))
                             })
@@ -1152,10 +1191,7 @@ impl<'a> Translator<'a> {
         {
             return not_yet("a template in a header that takes its module's lock");
         }
-        let mut header_includes = includes(p, &imports);
-        if mentions_type(p) {
-            header_includes.push("<typeindex>".into());
-        }
+        let header_includes = includes(p, &imports);
         let test_includes: Vec<String> = includes(p, &test_imports(p, module))
             .into_iter()
             .filter(|i| !header_includes.contains(i))
@@ -1167,12 +1203,11 @@ impl<'a> Translator<'a> {
                 aliases: vec![(CORE.into(), "temper::core".into())],
                 items,
                 init: String::new(),
-                init_body: init,
+                init_body: tree::group_runs(init, &self.limits),
                 tests: test_functions,
             },
             exported_variables,
             template_storage,
-            uses_mutex: self.mutex.is_some(),
             exported_functions,
             header_includes,
             test_includes,
@@ -2743,11 +2778,25 @@ impl<'a> Translator<'a> {
                 let args = self.program_args(p.nodes.list(args))?;
                 Expr::name(format!("{}{targs}::make", self.top_name(class))).call(args)
             }
-            // `core::List::make<T>(…)`, as Kotlin's.
+            // `core::List::make<T>(…)`, as Kotlin's; a long one in parts
+            // ([`tree::Limits::list_part`]).
             Node::ListLit { items } => {
                 let targs = self.template_args(p.types.args(p.nodes.ty(id)))?;
                 let items = self.program_args(p.nodes.list(items))?;
-                self.core(&format!("List::make{targs}")).call(items)
+                let make = self.core(&format!("List::make{targs}"));
+                if items.len() <= self.limits.list_part {
+                    make.call(items)
+                } else {
+                    let result = self.ty(p.nodes.ty(id))?;
+                    let parts = (temper_tmpl::chunks::parts(items, self.limits.list_part)
+                        .into_iter())
+                    .map(|part| Expr::Run {
+                        result: result.clone(),
+                        body: vec![Stmt::Return(Some(make.clone().call(part)))],
+                    })
+                    .collect();
+                    self.core(&format!("List::make_parts{targs}")).call(parts)
+                }
             }
             Node::CallMethod {
                 method,
@@ -2790,6 +2839,12 @@ impl<'a> Translator<'a> {
             {
                 self.call = id;
                 return self.connected(target, &[]);
+            }
+            // A class's members, and the module's init, read its storage;
+            // other code, the public accessor, as host code does.
+            Node::GetStatic { target } if !self.reaches_statics(target) => {
+                let class = self.top_name(p.decls.get(target).owner);
+                Expr::name(format!("{class}::{}", self.name(target))).call(Vec::new())
             }
             Node::GetStatic { target } => self.top(target),
             // A class's `shared_ptr` converts to its interfaces' through
@@ -2861,9 +2916,12 @@ impl<'a> Translator<'a> {
             Node::Is { ty, value } => {
                 let class = self.pointee(ty)?;
                 let from = p.nodes.ty(value);
-                let polymorphic = temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
-                    p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
-                });
+                // From an interface, a class with interfaces, or an
+                // `AnyValue`, which every class's struct is.
+                let polymorphic = p.types.non_null(from) == TypeId::ANY_VALUE
+                    || temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
+                        p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
+                    });
                 if !polymorphic {
                     return not_yet("`is` on a class without interfaces");
                 }
@@ -2997,6 +3055,14 @@ impl<'a> Translator<'a> {
                 self.core(&format!("panic<{ty}>")).call(Vec::new())
             }
             Node::Null {} => Expr::name("nullptr"),
+            // A bare `T`'s, which may be bound to a type that `nullptr`
+            // doesn't compare with (`int32_t`): `core::is_null(x)`.
+            Node::IsNull { value } if checks_type_param(p, value) => {
+                let Node::AsNullable { value: v } = p.nodes.get(value) else {
+                    return not_yet("a type parameter's null check");
+                };
+                Expr::name(format!("{CORE}::is_null")).call(vec![self.expr(v)?])
+            }
             Node::IsNull { value } => Expr::bin(Bin::Eq, self.expr(value)?, Expr::name("nullptr")),
             Node::NonNull { value } => {
                 let pointer = self.ty(p.nodes.ty(id))?.starts_with("std::shared_ptr<");
@@ -3132,11 +3198,15 @@ impl<'a> Translator<'a> {
         let effects: Vec<Effect> = (nodes.iter())
             .map(|n| n.map_or(Effect::default(), |n| self.effect(n)))
             .collect();
+        // Everything each part's later ones do, together: a part
+        // conflicts with one of them just when it conflicts with that.
+        let mut later = vec![Effect::default(); effects.len()];
+        for i in (1..effects.len()).rev() {
+            later[i - 1] = later[i].and(effects[i]);
+        }
         let mut out = Vec::new();
         for (i, part) in parts.into_iter().enumerate() {
-            let hoist = effects[i + 1..]
-                .iter()
-                .any(|&later| effects[i].conflicts(later));
+            let hoist = effects[i].conflicts(later[i]);
             let (n, convert) = match part {
                 Part::Lit(s) => {
                     out.push(Expr::Str(s));
@@ -3309,28 +3379,6 @@ fn depends(p: &Program, t: TypeId) -> bool {
     }
 }
 
-/// Whether a program has types as values, `std::type_index`es, which
-/// `<typeindex>` declares.
-fn mentions_type(p: &Program) -> bool {
-    fn has(p: &Program, t: TypeId) -> bool {
-        if !p.types.contains(t) {
-            return false;
-        }
-        match p.types.get(t) {
-            TypeData::Never(inner) => has(p, inner),
-            TypeData::Scalar(s) => s == Scalar::Type,
-            TypeData::Nullable(inner) => has(p, inner),
-            TypeData::Function { params, result, .. } => {
-                p.types.list(params).iter().any(|&t| has(p, t)) || has(p, result)
-            }
-            TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&t| has(p, t)),
-            TypeData::TypeParam { .. } => false,
-        }
-    }
-    (p.decls.ids()).any(|d| p.decls.contains(d) && has(p, p.decls.get(d).ty))
-        || (0..p.nodes.len()).any(|i| p.nodes.ty(NodeId(i as u32)) == TypeId::TYPE)
-}
-
 /// The headers of the modules in `imports`, as `<lib/path.hpp>`.
 fn includes(p: &Program, imports: &[Import]) -> Vec<String> {
     (imports.iter())
@@ -3462,9 +3510,12 @@ pub(crate) fn trailing_optional(p: &Program, params: temper_tmpl::Kids) -> usize
 
 /// Overloads of a function whose last `k` parameters are optional, as
 /// Kotlin's: each leaves out one more, passing null for it, which gives
-/// its default. A member's calls the member by its own name.
-pub(crate) fn overloads(f: &tree::Function, k: usize) -> Vec<tree::Function> {
-    let callee = f.name.rsplit("::").next().unwrap_or(&f.name).to_string();
+/// its default. A member's calls the member by its own name, and a
+/// generic one's with its type parameters, `type_args` (`<T>`), which
+/// C++ can't deduce from a `nullptr` for a `NullableParam<T>`.
+pub(crate) fn overloads(f: &tree::Function, k: usize, type_args: &str) -> Vec<tree::Function> {
+    let callee = f.name.rsplit("::").next().unwrap_or(&f.name);
+    let callee = format!("{callee}{type_args}");
     (1..=k)
         .map(|j| {
             let n = f.params.len() - j;

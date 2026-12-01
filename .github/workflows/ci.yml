@@ -7,26 +7,30 @@
 # - `lint`: formatting, clippy (with and without default features), the
 #   workflows parsed as YAML, the docs' links, Temper's functional
 #   tests (crates/temper-funtests/cases/) on Temper's interpreter, the
-#   size and speed charts, and release tags' rules (release.yml); then
+#   size and speed charts (drawn from the `stats` branch's data), and
+#   release tags' rules (release.yml); then
 #   `core`'s tests: every crate's but the backends' and `tempest`'s, and
 #   again without default features (no backends, no `net`), `tempest`'s
 #   included;
 # - `cli`: `temper`'s tests with every backend, so with every
-#   toolchain: `temper test`, `build`, and `run` on small libraries;
+#   toolchain: `temper test`, `build`, and `run` on small libraries
+#   (but not those that fetch packages from registries, which
+#   nightly.yml runs);
 # - `backends`, two jobs, each with only its backends' toolchains
 #   (.github/actions/toolchains): generated Python run and type checked
 #   by mypy and pyright, strict; generated JS run under Node and type
-#   checked by TypeScript, strict; generated Lua run by Lua 5.4.6 and by
-#   LuaJIT, parsed by luac, and type checked by LuaLS; and generated Rust
-#   built, run, and linted by clippy; then generated Java compiled by
-#   javac with every lint an error, and run; generated C# compiled by csc
-#   with nullable reference types and every warning and .NET analyzer an
-#   error, and run; and generated C++ compiled by g++ with every warning
-#   an error, and run, also under AddressSanitizer,
+#   checked by TypeScript, strict; generated Lua run by Lua 5.4.6, Lua
+#   5.1.5, and LuaJIT, parsed by luac, and type checked by LuaLS; and
+#   generated Rust built, run, and linted by clippy; then generated
+#   Java compiled by javac with every lint an error, and run; generated
+#   C# compiled by csc with nullable reference types and every warning
+#   and .NET analyzer an error, and run; and generated C++ compiled by
+#   g++ with every warning an error, and run, also under AddressSanitizer,
 #   UndefinedBehaviorSanitizer, and ThreadSanitizer, and compiled at -O2
-#   by g++ 12 and 14 (14 at -O3 too) and clang++, every warning an error;
-#   and the version's spellings, sorted by each ecosystem's own
-#   comparator (npm's, PEP 440's, Maven's, NuGet's, and LuaRocks');
+#   by clang++, every warning an error (nightly.yml adds g++ 12 and 14
+#   at -O2, and 14 at -O3); and the version's spellings, sorted by
+#   each ecosystem's own comparator (npm's, PEP 440's, Maven's,
+#   NuGet's, and LuaRocks');
 # - `release`: `temper`'s release build, the VS Code extension (type
 #   checked, bundled, packaged, and tested in a real VS Code against
 #   that build), the docs' examples on it, and the docs site (built,
@@ -52,7 +56,9 @@
 # from Ubuntu's archive can't change underneath the tests: noble's
 # lua5.4 is 5.4.6, its lua-socket 3.1.0, and its g++ 13. Each caches its
 # own build (Swatinem/rust-cache, keyed by job), saved only from main,
-# which pull requests read, so their caches don't crowd main's out. The
+# which pull requests read, so their caches don't crowd main's out; the
+# jobs that compile C++ keep ccache's cache the same way
+# (.github/actions/ccache). The
 # jobs whose builds say their version (`cli` and `release`) check out
 # the whole history and its tags, so it's a real dev build's
 # (`0.7.0-alpha.0.123`), as `temper --version` and the playground's
@@ -63,6 +69,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # By hand, on any pushed branch, before it has a pull request: with no
+  # base to compare with, every job runs.
+  workflow_dispatch:
 
 # Read-only token: nothing here writes to the repository.
 permissions:
@@ -82,7 +91,7 @@ jobs:
   #   transcripts test, and `release`'s docs' examples and docs site; or
   #   blog, the submodule, which the docs site builds.
   #
-  # notes/ is read only by `lint` (its links and charts), which always
+  # notes/ is read only by `lint` (its links), which always
   # runs. With nothing to compare with (a new branch, or a base that
   # can't be fetched), both are "true". The other jobs check for
   # "false", not "true", so if this job fails they run.
@@ -167,7 +176,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo clippy --locked --workspace --all-targets --no-default-features -- -D warnings
       # GitHub rejects a whole workflow over one bad line, so each must
-      # parse, the local action too.
+      # parse, the local actions too.
       - name: Workflows parse
         if: ${{ !cancelled() }}
         run: |
@@ -186,9 +195,33 @@ jobs:
       - name: Functional tests
         if: ${{ !cancelled() }}
         run: uv run compat/check_functional.py
-      - name: Size and speed charts are current
+      # Drawn from the `stats` branch's data (stats.yml records it there
+      # nightly), into a temporary copy, so a change that breaks the
+      # charts fails here, not the next night. Skipped where there's no
+      # `stats` (a fork).
+      - name: Size and speed charts
         if: ${{ !cancelled() }}
-        run: uv run compat/size_speed_charts.py --check
+        run: |
+          # 2: no such branch; any other failure fails the step.
+          found=0
+          git ls-remote --exit-code origin refs/heads/stats > /dev/null || found=$?
+          if [ "$found" = 2 ]; then
+            echo "::notice::No stats branch to draw the charts from; skipped"
+            exit 0
+          fi
+          [ "$found" = 0 ] || exit "$found"
+          git fetch -q --no-tags --depth=1 origin stats
+          mkdir "$RUNNER_TEMP/stats"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/stats"
+          uv run compat/size_speed_charts.py --stats "$RUNNER_TEMP/stats"
+      # The size and speed scripts' rows, written and drawn, and the
+      # commit to `stats` (with a fake `gh`), each in a temporary
+      # directory; and stats.yml's permissions and guards.
+      - name: Size and speed scripts' tests
+        if: ${{ !cancelled() }}
+        run: |
+          uv run compat/test_size_speed.py
+          uv run .github/ci-tools/test_commit_stats.py
       # Which tags release.yml takes (.github/ci-tools/release.py).
       - name: Release tags' rules
         if: ${{ !cancelled() }}
@@ -231,10 +264,21 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: py js lua java csharp cpp rust
+      # CMake's C++ builds through ccache (.github/actions/ccache), in
+      # the temporary directories the tests make.
+      - uses: ./.github/actions/ccache
+        with:
+          name: cli
+          temp-builds: "true"
       - name: Tests
         run: cargo test --locked -p tempest
         env:
           TEMPER_REQUIRE_CHECKERS: "1"
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/ccache
+        with:
+          name: cli
+          stage: end
 
   # Each backend's crate, its functional tests running generated code
   # with only its group's toolchains set up (.github/actions/toolchains
@@ -251,13 +295,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Lua 5.1 (and its luac) for the Lua 5.1 checks, and LuaRocks
+          # for `rockspecs_install`, which installs rocks by their
+          # rockspecs.
           - id: checked
             name: py, js, lua, rust
             backends: py js lua rust
+            apt: lua5.1 luarocks
           - id: compiled
             name: java, csharp, cpp
             backends: java csharp cpp
-            apt: g++-12 g++-14 clang
+            apt: clang
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
@@ -278,6 +326,13 @@ jobs:
         with:
           backends: ${{ matrix.backends }}
           apt: ${{ matrix.apt }}
+      # The C++ backend's tests run g++ and clang++ themselves, so those
+      # go through ccache by name (.github/actions/ccache).
+      - if: contains(matrix.backends, 'cpp')
+        uses: ./.github/actions/ccache
+        with:
+          name: ${{ matrix.id }}
+          compilers: g++ clang++
       - name: Python
         if: ${{ !cancelled() && contains(matrix.backends, 'py') }}
         run: cargo test --locked -p temper-be-py
@@ -302,6 +357,15 @@ jobs:
           make -C "$RUNNER_TEMP/luajit-src" -j4 -s PREFIX="$RUNNER_TEMP/luajit"
           make -C "$RUNNER_TEMP/luajit-src" -s install PREFIX="$RUNNER_TEMP/luajit"
           LUA="$RUNNER_TEMP/luajit/bin/luajit" cargo test --locked -p temper-be-lua --test functional runs
+      # And under PUC Lua 5.1, Ubuntu's 5.1.5 (the matrix's `apt`), with
+      # lua-socket's 5.1 build, so std `net`'s client runs on 5.1 too,
+      # where a request can't yield through LuaSocket and so blocks.
+      - name: Lua under Lua 5.1
+        if: ${{ !cancelled() && contains(matrix.backends, 'lua') }}
+        run: |
+          lua5.1 -v 2>&1 | grep -F "Lua 5.1.5"
+          lua5.1 -e "require('socket.http')"
+          LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional runs
       # With the Rust runtime's own unit tests, which the workspace
       # (excluding crates/temper-be-rust/runtime/) leaves out.
       - name: Rust
@@ -341,14 +405,22 @@ jobs:
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
         run: cargo test --locked -p temper-be-cpp -- --exact --skip strict
       # `strict`: all generated C++ built at -O2, every warning an
-      # error, as other people's release builds might, by the oldest
-      # and newest g++ (the runner's g++ is 13) and clang++, which the
-      # container lacks, so only CI checks it.
+      # error, as other people's release builds might, here by clang++
+      # alone, which the container lacks, so only CI checks it; the
+      # previous step's g++ 13 builds already have every warning an
+      # error, at -O1. The oldest and newest g++ (12 and 14) at -O2, and
+      # 14 at -O3, which see more of GCC's path-following warnings, run
+      # nightly (nightly.yml's `strict`), and locally by default.
       - name: C++, strict
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
         run: cargo test --locked -p temper-be-cpp --test functional -- --exact strict
         env:
-          TEMPER_STRICT_CXX: g++-12 g++-14 clang++
+          TEMPER_STRICT_CXX: clang++
+      - if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
+        uses: ./.github/actions/ccache
+        with:
+          name: ${{ matrix.id }}
+          stage: end
 
   # `temper`'s release build (the small profile, as released), and what
   # runs on it; and the wasm build, with every backend, as released, and
@@ -410,7 +482,8 @@ jobs:
       - name: VS Code extension
         if: ${{ !cancelled() && steps.small.outcome == 'success' }}
         run: uv run editors/vscode/build.py --temper target/small/temper --test
-      # Each marked ```temper block in docs/ runs on the release build as its
+      # Each marked ```temper block in docs/, and each marked example in
+      # lib/'s literate Markdown, runs on the small-profile build as its
       # marker says, or as its `<!-- known: In -->` comment says.
       - name: Docs' examples
         if: ${{ !cancelled() && steps.small.outcome == 'success' }}

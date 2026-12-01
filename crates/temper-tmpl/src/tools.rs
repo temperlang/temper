@@ -8,9 +8,54 @@ use crate::TestResults;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// A tool named by an environment variable, or else by its usual name.
+/// A tool named by an environment variable, or else by its usual name,
+/// which on Windows is found on `PATH` as [`find_on_path`] finds it:
+/// there `Command` looks only for `NAME.exe`, and npm and Maven are
+/// `npm.cmd` and `mvn.cmd`.
 pub fn tool(var: &str, name: &str) -> String {
-    std::env::var(var).unwrap_or_else(|_| name.to_string())
+    if let Ok(named) = std::env::var(var) {
+        return named;
+    }
+    if cfg!(windows) {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let dirs: Vec<PathBuf> = std::env::split_paths(&path).collect();
+        let pathext = std::env::var("PATHEXT").unwrap_or_default();
+        if let Some(found) = find_on_path(name, &dirs, &pathext, |p| p.is_file()) {
+            return found.to_string_lossy().into_owned();
+        }
+    }
+    name.to_string()
+}
+
+/// Where Windows would find a program named `name` without its
+/// extension: the first of `dirs` holding `NAME.exe`, `NAME.cmd`, or
+/// `NAME.bat`, or else another of `pathext`'s extensions (`;`-separated,
+/// as `PATHEXT` is), as `exists` says. A `name` with an extension or a
+/// directory is left to `Command`.
+pub fn find_on_path(
+    name: &str,
+    dirs: &[PathBuf],
+    pathext: &str,
+    exists: impl Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    if Path::new(name).extension().is_some() || name.contains(['/', '\\']) {
+        return None;
+    }
+    let mut exts: Vec<String> = [".exe", ".cmd", ".bat"].map(String::from).into();
+    for ext in pathext
+        .split(';')
+        .map(str::trim)
+        .filter(|e| e.starts_with('.'))
+    {
+        if !exts.iter().any(|known| known.eq_ignore_ascii_case(ext)) {
+            exts.push(ext.to_ascii_lowercase());
+        }
+    }
+    dirs.iter().find_map(|dir| {
+        exts.iter()
+            .map(|ext| dir.join(format!("{name}{ext}")))
+            .find(|candidate| exists(candidate))
+    })
 }
 
 /// Whether compiler warnings on generated code fail a library's tests
@@ -49,6 +94,90 @@ pub fn program(command: &mut Command, what: &str) -> Result<bool, String> {
     crate::children::program(command, what)
 }
 
+/// Installs the packages that libraries' configs list (`dependencies`)
+/// into `dir`, as `temper.out/py/.deps`, which no library's name can
+/// be, with `install`, once for each list of them and tool: `manifest`
+/// says what to install, as the language's tools spell it, and is
+/// written as the file `manifest_name` there; `install` runs there,
+/// saying so on stderr at a terminal, unless the last install was of the same manifest
+/// by the same tool, as `tool` names it (its path and version, which
+/// [`identity`] gives), recorded as `.installed` once it succeeds, so
+/// another Python or Node, whose compiled packages differ, installs
+/// again. Nothing is installed, and `dir` is removed, for an empty
+/// manifest. Whether there are packages.
+pub fn install_once(
+    dir: &Path,
+    manifest_name: &str,
+    manifest: &str,
+    tool: impl FnOnce() -> String,
+    install: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<bool, String> {
+    let done = dir.join(".installed");
+    if manifest.is_empty() {
+        let _ = std::fs::remove_dir_all(dir);
+        return Ok(false);
+    }
+    let record = format!("{}\n{manifest}", tool());
+    if std::fs::read_to_string(&done).is_ok_and(|d| d == record) {
+        return Ok(true);
+    }
+    let _ = std::fs::remove_dir_all(dir);
+    let at = |e: std::io::Error| format!("{}: {e}", dir.display());
+    std::fs::create_dir_all(dir).map_err(at)?;
+    std::fs::write(dir.join(manifest_name), manifest).map_err(at)?;
+    // For people waiting at a terminal; not in output that tools read.
+    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        eprintln!(
+            "Installing the packages that configs list into {}",
+            dir.display()
+        );
+    }
+    install(dir)?;
+    std::fs::write(&done, record).map_err(at)?;
+    Ok(true)
+}
+
+/// A tool's identity for [`install_once`]: the program, and what it
+/// prints, run with `args`, as its version; or why it didn't run.
+pub fn identity(program: &str, args: &[&str]) -> String {
+    let ran = output(Command::new(program).args(args), program);
+    let said = match ran {
+        Ok(out) => String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).into_owned(),
+        Err(why) => why,
+    };
+    format!("{program} {}", said.trim())
+}
+
+/// Removes `path`, a file, a link, or a directory and all it holds, if
+/// it's there, but only where it's under `root` by plain names (no `..`,
+/// no root of its own, which `Path::join` would take instead of `root`'s),
+/// as names from configs make paths, and not through a link, which would
+/// lead elsewhere; an error otherwise.
+pub fn remove_within(root: &Path, path: &Path) -> Result<(), String> {
+    use std::path::Component;
+    let rest = path.strip_prefix(root).ok().filter(|rest| {
+        rest.components().next().is_some()
+            && rest.components().all(|c| matches!(c, Component::Normal(_)))
+    });
+    let Some(rest) = rest else {
+        return Err(format!("{} isn't in {}", path.display(), root.display()));
+    };
+    let mut at = root.to_path_buf();
+    for part in rest.parent().into_iter().flat_map(Path::components) {
+        at.push(part);
+        if std::fs::symlink_metadata(&at).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(format!(
+                "{} is a link, which may lead out of {}",
+                at.display(),
+                root.display()
+            ));
+        }
+    }
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_dir_all(path);
+    Ok(())
+}
+
 /// The end of what a tool printed, which says most, as a traceback's.
 pub fn tool_output(run: &Output) -> String {
     let text = format!(
@@ -58,6 +187,86 @@ pub fn tool_output(run: &Output) -> String {
     );
     let lines: Vec<&str> = text.lines().collect();
     lines[lines.len().saturating_sub(40)..].join("\n")
+}
+
+/// Whether a build directory was built as `key` says (its tool, flags,
+/// and the like), by the stamp file `stamp` that [`write_stamp`] wrote
+/// there; a missing or unreadable stamp isn't.
+pub fn stamp_matches(stamp: &Path, key: &str) -> bool {
+    std::fs::read_to_string(stamp).is_ok_and(|text| text == key)
+}
+
+/// Notes in `stamp` that a build directory was built as `key` says.
+pub fn write_stamp(stamp: &Path, key: &str) {
+    let _ = crate::files::write_if_changed(stamp, key.as_bytes());
+}
+
+/// Whether a build directory `dir` can be reused, as it was built as
+/// `key` says ([`stamp_matches`]); where it can't, it's removed, with
+/// `stamp`, so it's built afresh, and nothing of an old build stays.
+pub fn reuse_or_clear(dir: &Path, stamp: &Path, key: &str) -> bool {
+    if dir.is_dir() && stamp_matches(stamp, key) {
+        return true;
+    }
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_file(stamp);
+    false
+}
+
+/// A tool's file, as [`tool`] names it: itself where it's a path, else
+/// the first of that name on `PATH`.
+pub fn tool_file(name: &str) -> Option<PathBuf> {
+    let given = Path::new(name);
+    if given.components().count() > 1 {
+        return given.is_file().then(|| given.to_path_buf());
+    }
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(&file))
+        .find(|f| f.is_file())
+}
+
+/// What tells one version of a tool from another without running it:
+/// its file's path, size, and time, following links, as an upgrade
+/// replaces the file; or its name alone where it isn't found.
+pub fn tool_identity(name: &str) -> String {
+    let Some(file) = tool_file(name) else {
+        return name.to_string();
+    };
+    let meta = std::fs::metadata(&file).ok();
+    let time = (meta.as_ref())
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let size = meta.map_or(0, |m| m.len());
+    format!("{} {size} {time}", file.display())
+}
+
+/// Removes the build directories under `dir` that `patterns` name, as
+/// [`crate::Tools::build_dirs`] lists them: paths from `dir`, each `*`
+/// any one name there. It follows no symbolic link: one named is
+/// removed as a link, and one on the way leads nowhere.
+pub fn remove_build_dirs(dir: &Path, patterns: &[&str]) {
+    fn remove(dir: &Path, parts: &[&str]) {
+        match parts {
+            [] => {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+            // A directory, not a link to one, to look in.
+            _ if !std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir()) => {}
+            ["*", rest @ ..] => {
+                for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                    remove(&entry.path(), rest);
+                }
+            }
+            [name, rest @ ..] => remove(&dir.join(name), rest),
+        }
+    }
+    for pattern in patterns {
+        let parts: Vec<&str> = pattern.split('/').collect();
+        remove(dir, &parts);
+    }
 }
 
 /// The tests in a JUnit XML file, each name through `name`, with why
@@ -257,7 +466,224 @@ pub fn unescape_xml(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::junit;
+    use super::{
+        find_on_path, install_once, junit, remove_build_dirs, remove_within, tool_identity,
+    };
+    use std::cell::Cell;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    /// A fresh directory for a test.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("temper-tools-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A tool, by its path, is told apart by its size (and time), so
+    /// another version of it builds afresh; a missing one is its name.
+    #[test]
+    fn tools_are_told_apart() {
+        let dir = scratch("identity");
+        let tool = dir.join("cxx");
+        fs::write(&tool, "one").unwrap();
+        let first = tool_identity(&tool.to_string_lossy());
+        assert_eq!(tool_identity(&tool.to_string_lossy()), first);
+        fs::write(&tool, "another").unwrap();
+        assert_ne!(tool_identity(&tool.to_string_lossy()), first);
+        let missing = dir.join("missing").to_string_lossy().into_owned();
+        assert_eq!(tool_identity(&missing), missing);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// Build directories by their patterns, each `*` any one directory,
+    /// and nothing else.
+    #[test]
+    fn build_dirs_go() {
+        let dir = scratch("build-dirs");
+        for path in [
+            ".build/x",
+            "a/target/temper/x",
+            "a/target/kept",
+            "a/src/x",
+            "b/target/temper",
+        ] {
+            fs::create_dir_all(dir.join(path)).unwrap();
+        }
+        fs::write(dir.join("c"), "a file, not a directory").unwrap();
+        remove_build_dirs(&dir, &[".build", "*/target/temper"]);
+        assert!(!dir.join(".build").exists());
+        assert!(!dir.join("a/target/temper").exists());
+        assert!(!dir.join("b/target/temper").exists());
+        assert!(dir.join("a/target/kept").is_dir());
+        assert!(dir.join("a/src/x").is_dir());
+        assert!(dir.join("c").is_file());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// A build directory that's a symbolic link is removed as a link,
+    /// and none is followed on the way to one: what they point to stays.
+    #[test]
+    #[cfg(unix)]
+    fn build_dirs_follow_no_links() {
+        use std::os::unix::fs::symlink;
+        let dir = scratch("build-dir-links");
+        let outside = dir.join("outside");
+        fs::create_dir_all(outside.join("temper")).unwrap();
+        fs::write(outside.join("temper/keep"), "keep").unwrap();
+        let out = dir.join("out");
+        fs::create_dir_all(out.join("a")).unwrap();
+        fs::create_dir_all(out.join("b")).unwrap();
+        symlink(&outside, out.join(".build")).unwrap();
+        symlink(&outside, out.join("a/target")).unwrap();
+        symlink(&outside, out.join("linked")).unwrap();
+        remove_build_dirs(&out, &[".build", "*/target/temper"]);
+        assert!(fs::symlink_metadata(out.join(".build")).is_err());
+        assert_eq!(
+            fs::read_to_string(outside.join("temper/keep")).unwrap(),
+            "keep"
+        );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// Finds a tool as Windows would: the first directory on the path
+    /// with the name and `.exe`, `.cmd`, or `.bat`, in that order in each
+    /// directory, or another of `PATHEXT`'s extensions; not a name with
+    /// an extension or a directory.
+    #[test]
+    fn finds_tools_as_windows_does() {
+        let dirs = [PathBuf::from("a"), PathBuf::from("b"), PathBuf::from("c")];
+        let present = [
+            "b/npm.cmd",
+            "c/npm.exe",
+            "b/mvn.bat",
+            "b/mvn.cmd",
+            "a/run.ps1",
+        ];
+        let exists = |p: &Path| present.iter().any(|f| Path::new(f) == p);
+        let find = |name: &str, pathext: &str| find_on_path(name, &dirs, pathext, exists);
+        assert_eq!(find("npm", ""), Some(PathBuf::from("b/npm.cmd")));
+        assert_eq!(find("mvn", ".COM;.EXE"), Some(PathBuf::from("b/mvn.cmd")));
+        assert_eq!(find("run", ""), None);
+        assert_eq!(
+            find("run", ".COM;.EXE;.PS1"),
+            Some(PathBuf::from("a/run.ps1"))
+        );
+        assert_eq!(find("node", ".EXE;.CMD"), None);
+        assert_eq!(find("npm.cmd", ""), None);
+        assert_eq!(find("b/npm", ""), None);
+    }
+
+    /// Installs once per manifest and tool: not for an empty manifest,
+    /// which removes the directory; again for a changed one, or another
+    /// tool; and again after a failed install, which leaves no record
+    /// that it succeeded.
+    #[test]
+    fn installs_once_per_manifest() {
+        let root = scratch("install-once");
+        let deps = root.join(".deps");
+        let runs = Cell::new(0);
+        let install = |ok: bool| {
+            let runs = &runs;
+            move |dir: &Path| {
+                runs.set(runs.get() + 1);
+                assert!(dir.join("m.txt").is_file());
+                if ok {
+                    Ok(())
+                } else {
+                    Err("failed".to_string())
+                }
+            }
+        };
+        let tool = || "tool 1".to_string();
+        assert_eq!(
+            install_once(&deps, "m.txt", "", tool, install(true)),
+            Ok(false)
+        );
+        assert_eq!((runs.get(), deps.exists()), (0, false));
+        assert_eq!(
+            install_once(&deps, "m.txt", "a\n", tool, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 1);
+        assert_eq!(std::fs::read_to_string(deps.join("m.txt")).unwrap(), "a\n");
+        assert_eq!(
+            install_once(&deps, "m.txt", "a\n", tool, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 1);
+        assert_eq!(
+            install_once(&deps, "m.txt", "b\n", tool, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 2);
+        let failed = install_once(&deps, "m.txt", "c\n", tool, install(false));
+        assert_eq!((failed, runs.get()), (Err("failed".to_string()), 3));
+        assert!(!deps.join(".installed").exists());
+        assert_eq!(
+            install_once(&deps, "m.txt", "c\n", tool, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 4);
+        // Another tool, as another Python, installs again.
+        let other = || "tool 2".to_string();
+        assert_eq!(
+            install_once(&deps, "m.txt", "c\n", other, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 5);
+        assert_eq!(
+            install_once(&deps, "m.txt", "c\n", other, install(true)),
+            Ok(true)
+        );
+        assert_eq!(runs.get(), 5);
+        assert_eq!(
+            install_once(&deps, "m.txt", "", tool, install(true)),
+            Ok(false)
+        );
+        assert_eq!((runs.get(), deps.exists()), (5, false));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Removes only what's under its root by plain names.
+    #[test]
+    fn removes_only_within() {
+        let root = scratch("remove-within");
+        let modules = root.join("node_modules");
+        let kept = root.join("kept");
+        std::fs::create_dir_all(modules.join("@s/x/y")).unwrap();
+        std::fs::create_dir_all(&kept).unwrap();
+        assert_eq!(remove_within(&modules, &modules.join("@s/x")), Ok(()));
+        assert!(!modules.join("@s/x").exists() && modules.join("@s").exists());
+        assert_eq!(remove_within(&modules, &modules.join("absent")), Ok(()));
+        // Not through a link, but a link itself.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&kept, modules.join("@l")).unwrap();
+            std::fs::create_dir_all(kept.join("x")).unwrap();
+            assert!(remove_within(&modules, &modules.join("@l/x")).is_err());
+            assert!(kept.join("x").exists());
+            assert_eq!(remove_within(&modules, &modules.join("@l")), Ok(()));
+            assert!(kept.join("x").exists() && !modules.join("@l").exists());
+        }
+        for outside in [
+            modules.join("../kept"),
+            modules.join("@s/../../kept"),
+            modules.join(&kept),
+            modules.clone(),
+            root.clone(),
+            kept.clone(),
+        ] {
+            assert!(
+                remove_within(&modules, &outside).is_err(),
+                "{}",
+                outside.display()
+            );
+        }
+        assert!(kept.exists() && modules.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     fn causes(xml: &str) -> Vec<(String, Option<String>)> {
         junit(xml)
