@@ -48,7 +48,8 @@ their plain brackets do (`\(a + b)`, `\{ f(x) }`).
 
 ## Indentation and continuations
 
-Each bracket level indents two spaces.
+Each bracket level indents two spaces, up to 256 levels (far past real
+code); lines nested deeper indent no further.
 
 ```temper inert
 if (ok) {
@@ -319,10 +320,7 @@ Code that doesn't parse is left as written, with an error, as is a
 file with a carriage return not followed by a line feed (a line break to
 some editors but not to Temper; `fmt` takes `\n` and `\r\n`), a
 `.temper` file starting with a byte-order mark (which the compiler
-doesn't take either), or brackets nested more than 256 levels deep
-(which no real code reaches, and whose indentation would grow the
-output with the square of the input). `fmt`
-also checks its own work: if formatting would change a file's tokens,
+doesn't take either). `fmt` also checks its own work: if formatting would change a file's tokens,
 comments, or parse tree, it leaves the file alone and says so. A bug
 that stops formatting a file costs only that file: `fmt` reports it and
 goes on.

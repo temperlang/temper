@@ -24,13 +24,12 @@
 //!   if not, the formatter refuses rather than change meaning.
 //!
 //! **Refusals** leave the source as written: code that doesn't parse, a
-//! lone `\r`, a byte-order mark starting a `.temper` file, or brackets
-//! nested more than `MAX_DEPTH` levels deep.
+//! lone `\r`, or a byte-order mark starting a `.temper` file.
 //!
-//! **Speed:** linear in its input plus its output, and the output is at
-//! most the input plus indentation for at most `MAX_DEPTH` levels per
-//! line (tested by `formatting_time_grows_linearly` and
-//! `deep_nesting_is_refused`).
+//! **Speed:** linear in its input. Indentation stops growing past
+//! `MAX_LEVEL` bracket levels, so the output is at most the input plus a
+//! constant per line (tested by `formatting_time_grows_linearly` and
+//! `deep_nesting_caps_indentation`).
 
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
@@ -43,9 +42,10 @@ use std::fmt;
 /// Spaces per indentation level.
 const UNIT: i32 = 2;
 
-/// The deepest bracket nesting formatted: far past real code, and a cap
-/// on output, as each nested line's indentation grows with its depth.
-const MAX_DEPTH: usize = 256;
+/// The deepest bracket level that indents: far past real code. Brackets
+/// deeper indent their contents no further, which caps each line's
+/// indentation, so output grows at most linearly with the input.
+const MAX_LEVEL: usize = 256;
 
 /// Words that get a space before their call's `(`, as a style choice:
 /// `if (x)` and `fn (x)`, but `f(x)`. Temper has no keywords: the lexer
@@ -66,9 +66,8 @@ pub enum FmtError {
     /// prose: a bug in the formatter.
     Unsafe(String),
     /// The source has what the formatter doesn't take: a lone `\r`, a
-    /// line break to some editors but not to Temper; a byte-order mark
-    /// starting a `.temper` file; or brackets nested deeper than 256
-    /// levels.
+    /// line break to some editors but not to Temper; or a byte-order mark
+    /// starting a `.temper` file.
     Unsupported(String),
 }
 
@@ -652,6 +651,16 @@ struct Open {
     round: bool,
     /// Whether its contents start on a line of their own.
     contents_own_line: bool,
+    /// Whether its contents indent a step past `base`: not past
+    /// `MAX_LEVEL` levels.
+    indents: bool,
+}
+
+impl Open {
+    /// The indentation of its contents' lines.
+    fn contents(&self) -> i32 {
+        self.base.formatted + UNIT * i32::from(self.indents)
+    }
 }
 
 struct Formatter<'a> {
@@ -1122,12 +1131,6 @@ impl<'a> Formatter<'a> {
                     .push_str(&source[end as usize..token.start as usize]);
             }
             self.token(token);
-            if self.stack.len() > MAX_DEPTH {
-                let line = source[..token.start as usize].matches('\n').count() + 1;
-                return Err(FmtError::Unsupported(format!(
-                    "line {line}: brackets nested deeper than {MAX_DEPTH} levels"
-                )));
-            }
             end = token.end;
         }
         let rest = &source[end as usize..];
@@ -1319,7 +1322,7 @@ impl<'a> Formatter<'a> {
                 && self.index + 1 < self.tokens.len()
                 && self.closes_bracket(self.index + 1);
             self.strings.last().map_or(actual, |s| {
-                let open = self.stack.len() - s.1;
+                let open = self.stack.len().min(MAX_LEVEL).saturating_sub(s.1);
                 s.0 + UNIT * open.saturating_sub(usize::from(closes)) as i32
             })
         } else if self.closes_bracket(self.index) {
@@ -1356,7 +1359,7 @@ impl<'a> Formatter<'a> {
             }
         } else {
             starts_statement = true;
-            self.stack.last().map_or(0, |o| o.base.formatted + UNIT)
+            self.stack.last().map_or(0, Open::contents)
         };
         // Never left of the margin, even under a line kept there.
         let formatted = formatted.max(0);
@@ -1617,15 +1620,28 @@ impl<'a> Formatter<'a> {
                 let next = self.tokens.get(self.next_code[self.index + 1]);
                 let contents = next.map_or(self.source.len(), |t| t.start as usize);
                 let contents_own_line = self.source[token.end as usize..contents].contains('\n');
-                self.stack.push(Open {
+                let mut open = Open {
                     start: token.start,
                     base,
                     line: self.line,
                     paren: text.ends_with('('),
                     round: !text.ends_with('{'),
                     contents_own_line,
-                });
-                self.statements.push(Some(self.line));
+                    indents: true,
+                };
+                let mut statement = self.line;
+                if self.stack.len() >= MAX_LEVEL {
+                    // Past the cap, indented as the bracket around it,
+                    // its contents no further, and continuing from the
+                    // statement around it, so lines don't step right
+                    // level by level.
+                    let around = self.stack.last().unwrap();
+                    open.base.formatted = around.contents();
+                    open.indents = false;
+                    statement = self.statements.last().unwrap().unwrap_or(self.line);
+                }
+                self.stack.push(open);
+                self.statements.push(Some(statement));
             }
             _ if self.closes_bracket(self.index) => {
                 if self.stack.pop().is_some() {

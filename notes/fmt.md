@@ -600,12 +600,16 @@ census shows authors already agree on almost everything else.
   repository and randomly edited inputs (with lists' line breaks and
   trailing commas added and removed).
 - **Speed:** one lex and parse, a linear pass, and one more parse for
-  the check. Linear in the input plus the output, long lines and deep
-  nesting too. Output can grow with the square of the nesting depth (each
-  nested line's indentation grows), so brackets nested more than 256
-  levels deep are refused (the code review, 2026-12-01: 20,000 levels
-  over lines, 60 KB, made 800 MB in 7.6 s, and would hit the language
-  server on save); the refusal comes before the growth. Per token:
+  the check. Linear in the input, long lines and deep nesting too.
+  Indentation stops growing past 256 bracket levels (`MAX_LEVEL`):
+  deeper brackets indent their contents no further, and continue from
+  the statement around them, so no line steps right level by level.
+  Each line's indentation is then under a constant, and the output at
+  most the input plus that per line. (The code review, 2026-12-01,
+  found 20,000 levels over lines, 60 KB, made 800 MB in 7.6 s; a
+  refusal past 256 levels followed, then this cap, as formatting is
+  expected on every file and a refusal would be a language limit, Tom,
+  2026-12-01.) Per token:
   where each token's line starts, and how many tokens before each are
   kept or after prose, are found in one pass beforehand, not by looking
   back per token, which took quadratic time on a 600 KiB line (40k
@@ -655,8 +659,7 @@ census shows authors already agree on almost everything else.
   without a line break counts UTF-16 units. A document formatting
   refuses gets no edits and no error. One that doesn't parse gets
   nothing more, as its syntax error is already a diagnostic (Tom,
-  2026-11-24); the surprising refusals (a lone `\r`, a byte-order mark, nesting past
-  256 levels, or a bug) get a
+  2026-11-24); the surprising refusals (a lone `\r`, a byte-order mark, or a bug) get a
   `window/showMessage` warning saying why, once per version of the
   document, so saving again doesn't nag. The VS Code
   extension formats on save by default (`editor.formatOnSave` for
@@ -786,7 +789,7 @@ indentation. The VS Code extension's server settings are now
 machine-scoped (a workspace can't pick the binary).
 
 The pre-PR code review (2026-12-01) found and this branch fixed:
-quadratic output on deep nesting (now capped at 256 levels); quadratic
+quadratic output on deep nesting (indentation now capped at 256 levels); quadratic
 range widening; block comments after code not moving as a unit (S8);
 a temporary file readable before its permissions were set; a stale
 temporary file blocking a run; the module docs' "linear" claim; and,
