@@ -620,6 +620,10 @@ struct Analysis<'a> {
     /// `foldAnalyses`, if the class has it and `exportAnalyses`, what it
     /// gave last, and whether it ever failed.
     fold: Option<Val>,
+    /// The accumulator's optional `checkBeforeHole` static, called with
+    /// the state before each hole, for problems the hole's own
+    /// propagation can't see, as a hole right after another.
+    check_before_hole: Option<Val>,
     analyses: Val,
     fold_failed: bool,
     /// The effects since the last branch or join, for `foldAnalyses`.
@@ -694,6 +698,7 @@ impl<'a> Analysis<'a> {
             (Some(fold), Some(_)) => Some(fold),
             _ => None,
         };
+        let check_before_hole = static_value(ev, "checkBeforeHole");
         let (callout, callouts) = ct::callout();
         let mut a = Analysis {
             s,
@@ -710,6 +715,7 @@ impl<'a> Analysis<'a> {
             append_effect,
             event_effect,
             fold,
+            check_before_hole,
             analyses: Val::Null,
             fold_failed: false,
             segment: Vec::new(),
@@ -1103,6 +1109,14 @@ impl<'a> Analysis<'a> {
             start: tree.span(node).start,
             end: tree.span(node).start,
         });
+        if !safe && let Some(check) = self.check_before_hole.clone() {
+            let args = vec![state.clone(), self.callout.clone()];
+            let checked = self.ev.call(s, check, args);
+            self.drain(at);
+            if checked.is_err() || self.error {
+                return self.failed();
+            }
+        }
         let args = vec![
             self.propagator.clone(),
             state,
