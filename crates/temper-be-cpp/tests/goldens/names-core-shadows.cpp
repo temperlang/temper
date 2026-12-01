@@ -1,7 +1,8 @@
 // mine.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace core_shadows {
 
@@ -33,6 +34,9 @@ int32_t summary();
 
 // mine.cpp
 #include <core-shadows/mine.hpp>
+
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
 
 namespace core_shadows {
 
@@ -94,7 +98,6 @@ void global_init_mine() {
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
 #include <core-shadows/mine.hpp>
 
 namespace core_shadows {
@@ -108,6 +111,16 @@ void global_init_init();
 
 // init.cpp
 #include <core-shadows/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace core_shadows {
 

@@ -167,12 +167,12 @@ module map#0 {
     eightColors#29.forEach#101((fn ~fn#102(color#103: String, bits#104: List#10<Boolean>): Void {
       var foundByGetOr#105: List#10<Boolean> = eightColors#29.getOr#106(color#103, (list()): List#10<Boolean>);
       if (%Boolean.not(%Int32.eq(foundByGetOr#105.length#107(), 3))) {
-        ~console#62.log#61(%String.cat(%String.cat(%String.cat(%String.cat("getOr(", "\""), color#103), "\""), ") failed to find key"));
+        ~console#62.log#61(%String.cat(%String.cat("getOr(\"", color#103), "\") failed to find key"));
       }
       var want#108: String = colorToHex#25(bits#104);
       var got#109: String = colorToHex#25(foundByGetOr#105);
       if (%Boolean.not(%String.eq(want#108, got#109))) {
-        ~console#62.log#61(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("getOr(", "\""), color#103), "\""), ") found "), got#109), " but wanted "), want#108));
+        ~console#62.log#61(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("getOr(\"", color#103), "\") found "), got#109), " but wanted "), want#108));
       }
     }): fn (String, List#10<Boolean>): Void);
     init map#32 = new constructor#53<String, String>((list(new constructor#54<String, String>("key", "value"), new constructor#54<String, String>("other key", "other value"))): List#10<Pair#47<String, String>>);

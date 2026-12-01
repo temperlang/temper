@@ -546,6 +546,15 @@ pub(crate) fn index_out_of_bounds(index: impl fmt::Display, length: usize) -> ! 
 
 pub fn ignore<T>(_: T) {}
 
+// Parts
+
+/// Runs `part`, a part of a function too big for rustc to compile
+/// quickly in one (a long list literal, or a long run of statements), as
+/// a function of its own, which a closure is.
+pub fn part<T>(part: impl FnOnce() -> T) -> T {
+    part()
+}
+
 // Int
 
 pub fn int_div(a: i32, b: i32) -> Result<i32> {

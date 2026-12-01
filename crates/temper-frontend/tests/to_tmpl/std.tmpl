@@ -626,13 +626,13 @@ module regex#1 in "regex" {
         } else if (regex#556.eq#208((upcast(End#485)): RegexNode#23)) {
           this.out#172.append#450("$");
         } else if (regex#556.eq#208((upcast(WordBoundary#486)): RegexNode#23)) {
-          this.out#172.append#450(%String.cat("\\", "b"));
+          this.out#172.append#450("\\b");
         } else if (regex#556.eq#208((upcast(Digit#487)): RegexNode#23)) {
-          this.out#172.append#450(%String.cat("\\", "d"));
+          this.out#172.append#450("\\d");
         } else if (regex#556.eq#208((upcast(Space#488)): RegexNode#23)) {
-          this.out#172.append#450(%String.cat("\\", "s"));
+          this.out#172.append#450("\\s");
         } else if (regex#556.eq#208((upcast(Word#489)): RegexNode#23)) {
-          this.out#172.append#450(%String.cat("\\", "w"));
+          this.out#172.append#450("\\w");
         }
       }
     }
@@ -1174,12 +1174,12 @@ module json#2 in "json" {
     var emitted#735: StringIndex#150 = i#734;
     ~loop#736: while (x#732.hasIndex#573(i#734)) {
       let cp#737: Int32 = x#732.get#444(i#734);
-      let replacement#738: String = (if (%Int32.eq(cp#737, 8)) %String.cat("\\", "b") else (if (%Int32.eq(cp#737, 9)) %String.cat("\\", "t") else (if (%Int32.eq(cp#737, 10)) %String.cat("\\", "n") else (if (%Int32.eq(cp#737, 12)) %String.cat("\\", "f") else (if (%Int32.eq(cp#737, 13)) %String.cat("\\", "r") else (if (%Int32.eq(cp#737, 34)) %String.cat("\\", "\"") else (if (%Int32.eq(cp#737, 92)) %String.cat("\\", "\\") else (if (%Int32.lt(cp#737, 32) || %Int32.le(55296, cp#737) && %Int32.le(cp#737, 57343)) %String.cat("\\", "u") else ""): String): String): String): String): String): String): String): String;
+      let replacement#738: String = (if (%Int32.eq(cp#737, 8)) "\\b" else (if (%Int32.eq(cp#737, 9)) "\\t" else (if (%Int32.eq(cp#737, 10)) "\\n" else (if (%Int32.eq(cp#737, 12)) "\\f" else (if (%Int32.eq(cp#737, 13)) "\\r" else (if (%Int32.eq(cp#737, 34)) "\\\"" else (if (%Int32.eq(cp#737, 92)) "\\\\" else (if (%Int32.lt(cp#737, 32) || %Int32.le(55296, cp#737) && %Int32.le(cp#737, 57343)) "\\u" else ""): String): String): String): String): String): String): String): String;
       let nextI#739: StringIndex#150 = x#732.next#446(i#734);
       if (%Boolean.not(%String.eq(replacement#738, ""))) {
         buffer#733.appendBetween#449(x#732, emitted#735, i#734);
         buffer#733.append#450(replacement#738);
-        if (%String.eq(replacement#738, %String.cat("\\", "u"))) {
+        if (%String.eq(replacement#738, "\\u")) {
           encodeHex4#642(cp#737, buffer#733);
         }
         emitted#735 = nextI#739;

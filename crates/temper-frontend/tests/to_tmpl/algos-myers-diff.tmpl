@@ -197,7 +197,7 @@ module `myers-diff`#0 {
     init ChangeTypeAddition#23 = "Addition";
     init ChangeTypeDeletion#24 = "Deletion";
     init ChangeTypeUnchanged#26 = "Unchanged";
-    ~console#113.log#112(formatPatch#25(diff#27<String>(%String.cat(%String.cat("Hello,", "\n"), "World!").split#115("\n"), %String.cat(%String.cat("Hello,", "\n"), "Cosmos!").split#115("\n"), (fn ~fn#116(a#117: String, b#118: String): Boolean {
+    ~console#113.log#112(formatPatch#25(diff#27<String>("Hello,\nWorld!".split#115("\n"), "Hello,\nCosmos!".split#115("\n"), (fn ~fn#116(a#117: String, b#118: String): Boolean {
       return %String.eq(a#117, b#118);
     }): fn (String, String): Boolean)^)^);
   }

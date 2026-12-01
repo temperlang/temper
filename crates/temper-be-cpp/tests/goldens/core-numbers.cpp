@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace core_numbers {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,18 @@ void global_init_init();
 
 // init.cpp
 #include <core-numbers/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/int64.hpp>
+#include <temper-core/float64.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace core_numbers {
 

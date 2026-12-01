@@ -26,7 +26,7 @@ public final class CoreNumbersGlobal {
         console.log(Long.toString(big64 + 1L) + " " + Long.toString(small64 - 1L) + " " + Long.toString(one64 - 1L));
         int zero = one - one;
         console.log(Integer.signum(big) + " " + Integer.signum(small) + " " + Integer.signum(zero) + " " + Integer.signum(one) + " " + Integer.signum(zero - one) + " " + Integer.signum(small + 1));
-        digits = List.of(1, 2, 3);
+        digits = List.<Integer>of(1, 2, 3);
         console.log(from(0) + " " + from(1) + " " + from(3) + " " + from(7));
         double inf = 1e308 * 10.0;
         double nan = inf - inf;

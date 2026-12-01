@@ -41,7 +41,7 @@ public final class CallbackChangesGlobal {
     }
 
     static int reduceFromGrowing() {
-        List<Integer> g = new ArrayList<>(List.of(1, 2));
+        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
         IntBinaryOperator fn = (sum, n) -> {
             if (g.size() < 4) {
                 g.add(9);
@@ -79,7 +79,7 @@ public final class CallbackChangesGlobal {
     }
 
     static int filterGrowing() {
-        List<Integer> g = new ArrayList<>(List.of(1, 2));
+        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
         IntPredicate fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
@@ -90,7 +90,7 @@ public final class CallbackChangesGlobal {
     }
 
     static int joinGrowing() {
-        List<Integer> g = new ArrayList<>(List.of(1, 2));
+        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
         IntFunction<String> fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
@@ -166,18 +166,18 @@ public final class CallbackChangesGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("callback_changes"));
-        List<Integer> b = new ArrayList<>(List.of(1, 2));
+        List<Integer> b = new ArrayList<>(List.<Integer>of(1, 2));
         Core.listAddAll(b, b);
-        List<Integer> c = new ArrayList<>(List.of(1, 2));
+        List<Integer> c = new ArrayList<>(List.<Integer>of(1, 2));
         Core.listAddAll(c, c, 1);
-        List<Integer> d = new ArrayList<>(List.of(1, 2, 3));
+        List<Integer> d = new ArrayList<>(List.<Integer>of(1, 2, 3));
         List<Integer> removed = Core.listSplice(d, 1, 1, d);
         console.log("self " + show(b) + " " + show(c) + " " + show(d) + " " + show(removed));
-        List<Integer> e = new ArrayList<>(List.of(1, 2));
+        List<Integer> e = new ArrayList<>(List.<Integer>of(1, 2));
         List<Integer> kept = Core.listFilterInt(e, n -> n > 0);
         e.add(3);
         console.log("filter " + show(kept) + " " + show(e));
-        f = new ArrayList<>(List.of(3, 1, 2));
+        f = new ArrayList<>(List.<Integer>of(3, 1, 2));
         peeks = 0;
         IntBinaryOperator fn2 = (a, z) -> {
             peeks = peeks + f.size();
@@ -240,15 +240,15 @@ public final class CallbackChangesGlobal {
         } catch (RuntimeException ignored8) {
             t16 = -1;
         }
-        List<Integer> walked = List.of(t3, t5, t7, t9, t11, t13, t15, t16);
+        List<Integer> walked = List.<Integer>of(t3, t5, t7, t9, t11, t13, t15, t16);
         console.log("walks " + show(walked));
-        t = new ArrayList<>(List.of(3, 1, 2));
+        t = new ArrayList<>(List.<Integer>of(3, 1, 2));
         IntBinaryOperator fn3 = (a, z) -> {
             Core.listSet(t, 0, 99);
             return a - z;
         };
         Core.listSortInt(t, fn3);
-        u = new ArrayList<>(List.of(3, 1, 2));
+        u = new ArrayList<>(List.<Integer>of(3, 1, 2));
         IntBinaryOperator fn4 = (a, z) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
@@ -256,7 +256,7 @@ public final class CallbackChangesGlobal {
         };
         Core.listSortInt(u, fn4);
         console.log("same length " + show(t) + " " + show(u));
-        s = new ArrayList<>(List.of(3, 1, 2));
+        s = new ArrayList<>(List.<Integer>of(3, 1, 2));
         IntBinaryOperator fn5 = (a, z) -> {
             if (s.size() < 40) {
                 s.add(0);

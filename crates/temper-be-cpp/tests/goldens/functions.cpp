@@ -1,7 +1,12 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
+#include <functional>
+#include <memory>
 
 namespace functions_program {
 
@@ -50,6 +55,22 @@ struct Gate : public std::enable_shared_from_this<Gate> {
 
 // init.cpp
 #include <functions-program/init.hpp>
+
+#include <temper-core/pair.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/compare.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/list_builder.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
+#include <temper-core/generator.hpp>
+#include <string>
+#include <vector>
 
 namespace functions_program {
 
@@ -396,8 +417,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, std::to_string(value7) + " " + functions_program::gatePassed(gate, TEMPER_STR("gate")));
     std::shared_ptr<std::vector<core::Str>> tags = core::List::map(ns, [](int32_t n) -> core::Str { return "<" + std::to_string(n) + ">"; });
     core::Str digits = core::List::reduceFrom(ns, core::Str(), [](core::Str s, int32_t n) -> core::Str { return s + std::to_string(n); });
-    std::shared_ptr<core::Pair<core::Str, int32_t>> pair = core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1);
-    std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> named = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(pair, core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
+    std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> named = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
     std::shared_ptr<std::vector<core::Str>> entries = core::Mapped::toListWith(named, [](core::Str k, int32_t v) -> core::Str { return k + "=" + std::to_string(v); });
     core::Str get = core::List::get<core::Str>(tags, 0);
     core::Str string = core::List::get<core::Str>(tags, 4);

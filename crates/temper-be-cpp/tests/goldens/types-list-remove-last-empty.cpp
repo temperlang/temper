@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace remove_last_empty {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,13 @@ void global_init_init();
 
 // init.cpp
 #include <remove-last-empty/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <memory>
+#include <vector>
 
 namespace remove_last_empty {
 

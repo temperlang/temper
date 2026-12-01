@@ -1,7 +1,8 @@
 // core.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
 
 namespace core_named {
 
@@ -17,6 +18,9 @@ int32_t share(int32_t n, int32_t d);
 
 // core.cpp
 #include <core-named/core.hpp>
+
+#include <temper-core/temper_bubble.hpp>
+#include <temper-core/int.hpp>
 
 namespace core_named {
 
@@ -41,7 +45,8 @@ void global_init_core() {}
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <cstdint>
+#include <memory>
 #include <core-named/core.hpp>
 
 namespace core_named {
@@ -63,6 +68,12 @@ struct String : public std::enable_shared_from_this<String> {
 
 // init.cpp
 #include <core-named/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
 
 namespace core_named {
 

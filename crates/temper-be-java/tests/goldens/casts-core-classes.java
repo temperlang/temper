@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Map.Entry;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -31,14 +32,14 @@ public final class CoreClassesGlobal {
     static {
         Console console = Core.getConsole(Logger.getLogger("core_classes"));
         BitSet bits = new BitSet(8);
-        List<Integer> ints = List.of(1, 2);
+        List<Integer> ints = List.<Integer>of(1, 2);
         console.log(describe(new Thing()));
-        console.log(describe(new SimpleImmutableEntry<>("a", 1)));
+        console.log(describe(new SimpleImmutableEntry<String, Integer>("a", 1)));
         console.log(describe(bits));
         console.log(describe("s"));
         console.log(describe(1));
         console.log(describe(ints));
-        console.log(describe(Core.mapConstructor(List.of(new SimpleImmutableEntry<>("m", 2)))));
+        console.log(describe(Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("m", 2)))));
         console.log(describe(new ArrayList<>()));
         console.log(describe(new ArrayDeque<>()));
         console.log(Boolean.toString(isThing(new Thing())));

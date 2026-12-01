@@ -18,7 +18,7 @@ public final class CoreShadowsGlobal {
         console.log(Integer.toString(MineGlobal.summary()));
         String s = "core's string";
         console.log(s);
-        List<Integer> xs = List.of(1, 2);
+        List<Integer> xs = List.<Integer>of(1, 2);
         console.log(Integer.toString(xs.size()));
         console.log(Integer.toString(bump(5)));
     }

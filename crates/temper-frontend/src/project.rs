@@ -15,10 +15,12 @@
 //!   (`# Hi There!` gives `hi-there`), or else its root's path under the
 //!   work root, with `-` between directories, or else `unnamed`, as
 //!   Kotlin's `libraryNameFor` decides ([`Config`]). Two libraries of one
-//!   name are an error, as in Kotlin, and so is a library named
-//!   `temper-core`, core's name, or `std`, std's, but for that library
-//!   in the compiler's own Temper checkout ([`is_checkout`]), or the copy
-//!   of the built-in one that editors write, which they open.
+//!   name are an error, as in Kotlin, as is a configured name that isn't
+//!   a dashed identifier ([`bad_names`]), since it names directories, and
+//!   so is a library named `temper-core`, core's name, or `std`, std's,
+//!   but for that library in the compiler's own Temper checkout
+//!   ([`is_checkout`]), or the copy of the built-in one that editors
+//!   write, which they open.
 //! - An import's path may start with a library's name, as
 //!   `import("other-lib/sub")`, naming that library's `sub` directory,
 //!   as Kotlin resolves it; the library's modules then build with the
@@ -276,6 +278,14 @@ pub fn library_of<'a>(libraries: &'a [LibrarySources], dir: &str) -> Option<&'a 
     (libraries.iter())
         .filter(|l| holds(&l.root))
         .max_by_key(|l| l.root.len())
+}
+
+/// The libraries whose configured names aren't dashed identifiers,
+/// which name directories and go into build files, so must be plain.
+pub fn bad_names(libraries: &[LibrarySources]) -> Vec<&LibrarySources> {
+    (libraries.iter())
+        .filter(|l| dashed(&l.config.name).is_none())
+        .collect()
 }
 
 /// The names that more than one library has, each once, in path order.

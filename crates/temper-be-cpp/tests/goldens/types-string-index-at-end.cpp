@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace index_at_end {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,14 @@ void global_init_init();
 
 // init.cpp
 #include <index-at-end/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
 
 namespace index_at_end {
 

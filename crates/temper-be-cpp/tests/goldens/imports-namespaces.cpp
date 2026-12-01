@@ -1,7 +1,10 @@
 // shapes.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/module_init.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace namespaces {
 
@@ -62,6 +65,8 @@ T Box<T>::get_value() const {
 // shapes.cpp
 #include <namespaces/shapes.hpp>
 
+#include <temper-core/int.hpp>
+
 namespace namespaces {
 
 namespace core = temper::core;
@@ -114,7 +119,8 @@ void global_init_shapes() {
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <cstdint>
+#include <memory>
 #include <namespaces/shapes.hpp>
 
 namespace namespaces {
@@ -137,6 +143,14 @@ struct Circle : public virtual Shape {
 
 // init.cpp
 #include <namespaces/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
+#include <vector>
 
 namespace namespaces {
 

@@ -21,7 +21,7 @@ public final class NamespacesGlobal {
         console.log(Integer.toString(ShapesGlobal.unit));
         console.log(Integer.toString(ShapesGlobal.twice(21)));
         Box<Integer> box = new Box<Integer>(3);
-        List<Shape> squares = List.of(new Square(4), new Square(ShapesGlobal.unit), Square.sized(5));
+        List<Shape> squares = List.<Shape>of(new Square(4), new Square(ShapesGlobal.unit), Square.sized(5));
         {
             int length = squares.size();
             int i = 0;
@@ -31,7 +31,7 @@ public final class NamespacesGlobal {
                 console.log("area " + s.area());
             }
         }
-        List<Shape> mixed = List.of(new Circle(2), new Square(2));
+        List<Shape> mixed = List.<Shape>of(new Circle(2), new Square(2));
         {
             int length2 = mixed.size();
             int i2 = 0;

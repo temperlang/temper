@@ -14,9 +14,9 @@ public final class ReduceEmptyGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("reduce_empty"));
-        console.log(Integer.toString(sum(List.of(1, 2, 3))));
+        console.log(Integer.toString(sum(List.<Integer>of(1, 2, 3))));
         console.log("before");
-        console.log(Integer.toString(sum(List.of())));
+        console.log(Integer.toString(sum(List.<Integer>of())));
         console.log("not reached");
     }
 }

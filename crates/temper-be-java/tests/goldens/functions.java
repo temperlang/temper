@@ -4,6 +4,7 @@ import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
@@ -195,7 +196,7 @@ public final class FunctionsGlobal {
         IntUnaryOperator addTwo = twice(FunctionsGlobal::addOne);
         console.log("twice " + addTwo.applyAsInt(5) + " " + applyTo(FunctionsGlobal::addOne, 1));
         console.log("triple " + applyTo(Scaler::triple, 4) + " " + twice(Scaler::triple).applyAsInt(2));
-        List<Integer> ns = List.of(5, 2, 8, 1, 4);
+        List<Integer> ns = List.<Integer>of(5, 2, 8, 1, 4);
         List<Integer> doubled = Core.listMapIntToInt(ns, n -> n * 2);
         List<Integer> big = Core.listFilterInt(doubled, n -> n > 4);
         console.log(Core.listJoinInt(big, ", ", n -> Integer.toString(n)));
@@ -307,16 +308,16 @@ public final class FunctionsGlobal {
         console.log("gate " + gate.allows(1) + " " + gate.allows(2) + " " + gate.passed(4));
         @Nullable Integer none = gate.allows(0) ? Integer.valueOf(3) : null;
         console.log(stringIsPalindrome("step on no pets") + " " + stringIsPalindrome("steps"));
-        console.log(intOrZero(none) + " " + listFirstOr(List.of(4, 5), 0) + " " + listFirstOr(List.of("x"), "-"));
+        console.log(intOrZero(none) + " " + listFirstOr(List.<Integer>of(4, 5), 0) + " " + listFirstOr(List.<String>of("x"), "-"));
         console.log(stringPadded("ab", 2) + " " + stringPadded("ab", 1, "*"));
         console.log(gate.passed(4) + " " + gatePassed(gate, "gate"));
         List<String> tags = Core.listMapIntToObj(ns, n -> "<" + n + ">");
         String digits = Core.listedReduceIntToObj(ns, "", (s, n) -> s + n);
-        Map<String, Integer> named = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("a", 1), new SimpleImmutableEntry<>("b", 2)));
+        Map<String, Integer> named = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
         List<String> entries = Core.mappedToListWith(named, (k, v) -> k + "=" + v);
         console.log(Core.listGet(tags, 0) + Core.listGet(tags, 4) + " " + digits + " " + Core.listJoinObj(entries, ",", e -> e));
-        String hashed = listFirstThrough(List.of(3), n -> "#" + n);
-        int bumped = listFirstThrough(List.of(3), n -> n + 1);
-        console.log(hashed + " " + bumped + " " + listFirstOr(List.of(4, 5), 0));
+        String hashed = listFirstThrough(List.<Integer>of(3), n -> "#" + n);
+        int bumped = listFirstThrough(List.<Integer>of(3), n -> n + 1);
+        console.log(hashed + " " + bumped + " " + listFirstOr(List.<Integer>of(4, 5), 0));
     }
 }

@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace builder_set_negative {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,16 @@ void global_init_init();
 
 // init.cpp
 #include <builder-set-negative/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace builder_set_negative {
 

@@ -14,7 +14,7 @@ public final class IndexPastEndGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("index_past_end"));
-        List<String> letters = List.of("a", "b", "c");
+        List<String> letters = List.<String>of("a", "b", "c");
         console.log(at(letters, 2));
         console.log("before");
         console.log(at(letters, 3));

@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
 #include <std/collections.hpp>
 
 namespace bit_growth {
@@ -15,6 +14,13 @@ void global_init_init();
 
 // init.cpp
 #include <bit-growth/init.hpp>
+
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/dense_bit_vector.hpp>
+#include <memory>
+#include <vector>
 
 namespace bit_growth {
 

@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
 #include <std/collections.hpp>
 
 namespace queue {
@@ -15,6 +14,18 @@ void global_init_init();
 
 // init.cpp
 #include <queue/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/deque.hpp>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <string>
 
 namespace queue {
 
