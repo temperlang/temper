@@ -242,19 +242,21 @@ fn declared_class(type_name: &str) -> Option<&'static CoreClass> {
 
 /// A type core declares that typing doesn't read, as `Console` for an
 /// editor or `MapKey` for its type parameters, read the first time it's
-/// wanted.
+/// wanted. A name core doesn't declare, as `Void`, is remembered too, as
+/// typing asks for every type name it evaluates
+/// ([`core_type_arity`]), and looking for a declaration reads all of core.
 fn other_class(name: &str) -> Option<&'static CoreClass> {
-    static OTHERS: std::sync::Mutex<Vec<(String, &'static CoreClass)>> =
+    static OTHERS: std::sync::Mutex<Vec<(String, Option<&'static CoreClass>)>> =
         std::sync::Mutex::new(Vec::new());
     let mut others = OTHERS.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, class)) = others.iter().find(|(n, _)| n == name) {
-        return Some(class);
+    if let Some(&(_, class)) = others.iter().find(|(n, _)| n == name) {
+        return class;
     }
-    declaration(name, false)?;
-    // A handful at most, kept for the process's life.
-    let class: &'static CoreClass = Box::leak(Box::new(read_class(name)));
+    // A few dozen names at most, kept for the process's life.
+    let class = declaration(name, false)
+        .map(|_| -> &'static CoreClass { Box::leak(Box::new(read_class(name))) });
     others.push((name.to_string(), class));
-    Some(class)
+    class
 }
 
 /// A builtin type's public member, as editors show it.
@@ -892,5 +894,21 @@ mod tests {
         }
         assert_eq!(core_declaration("panic"), None);
         assert_eq!(core_declaration("Str"), None);
+    }
+
+    /// Typing asks for the arity of every type name it evaluates, so a
+    /// name core doesn't declare, as `Void`, mustn't read all of core each
+    /// time: that cost a fifth of a library's build time.
+    #[test]
+    fn type_arity_is_cheap_for_undeclared_names() {
+        assert_eq!(core_type_arity("Map"), Some(2));
+        assert_eq!(core_type_arity("Void"), None);
+        let start = std::time::Instant::now();
+        for _ in 0..20_000 {
+            assert_eq!(core_type_arity("Void"), None);
+            assert_eq!(core_type_arity("Bubble"), None);
+        }
+        let took = start.elapsed();
+        assert!(took.as_secs() < 1, "took {took:?}");
     }
 }
