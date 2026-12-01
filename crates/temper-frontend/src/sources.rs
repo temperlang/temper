@@ -130,6 +130,19 @@ impl Sources {
         Ok(entries)
     }
 
+    /// A directory's path with links resolved, from the first layer on
+    /// disk that has it, or `None` from other layers, whose paths are
+    /// already their own. Scans use it to see a directory again through
+    /// a link, so a link to an ancestor doesn't loop.
+    pub fn real_dir(&self, dir: &str) -> Option<String> {
+        (self.layers_for(dir).into_iter()).find_map(|(source, start)| match source {
+            Source::Disk(base) => fs::canonicalize(on_disk(base, &dir[start..]))
+                .ok()
+                .map(|p| p.to_string_lossy().into_owned()),
+            _ => None,
+        })
+    }
+
     /// The layers a path goes to, those with the longest prefix it's
     /// under, each with where the path within it starts.
     fn layers_for(&self, path: &str) -> Vec<(&Source, usize)> {
@@ -178,12 +191,19 @@ impl Source {
 
     fn list(&self, dir: &str) -> io::Result<Vec<Entry>> {
         match self {
+            // A symlink to a directory is one, as a library linked into a
+            // work root is: `fs::metadata` follows links, where the entry's
+            // own type doesn't. A broken link is neither.
             Source::Disk(base) => Ok(fs::read_dir(on_disk(base, dir))?
                 .filter_map(|e| {
                     let e = e.ok()?;
+                    let file_type = e.file_type().ok()?;
+                    let is_dir = file_type.is_dir()
+                        || (file_type.is_symlink()
+                            && fs::metadata(e.path()).is_ok_and(|m| m.is_dir()));
                     Some(Entry {
                         name: e.file_name().into_string().ok()?,
-                        is_dir: e.file_type().ok()?.is_dir(),
+                        is_dir,
                     })
                 })
                 .collect()),

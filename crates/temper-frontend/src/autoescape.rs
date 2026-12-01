@@ -758,9 +758,12 @@ impl<'a> Analysis<'a> {
         a.flush();
         let check = a.names.check_end_state;
         let callout = a.callout.clone();
-        a.ev.call_member(s, &a.class, check, vec![state, callout])
-            .ok()?;
+        let checked = a.ev.call_member(s, &a.class, check, vec![state, callout]);
         a.drain(span);
+        // As where propagation fails after a called-out error: report it.
+        if checked.is_err() && !a.error {
+            return None;
+        }
         if a.fold_failed {
             let class = s.library.name(core::class_parts(tree, u.class).0)?;
             let text = format!("{}.foldAnalyses failed", s.library.names.get(class));
@@ -1107,8 +1110,11 @@ impl<'a> Analysis<'a> {
             self.same_state.clone(),
             self.callout.clone(),
         ];
-        let after = self.ev.call(s, self.propagate_over.clone(), args).ok()?;
+        let after = self.ev.call(s, self.propagate_over.clone(), args);
         self.drain(at);
+        let Ok(after) = after else {
+            return self.failed();
+        };
         let Val::List(ref effect_values) = self.ev.get(s, &after, self.names.effects).ok()? else {
             return None;
         };
@@ -1135,8 +1141,11 @@ impl<'a> Analysis<'a> {
         } else {
             let args = vec![state.clone(), self.callout.clone()];
             let pick = self.names.escaper_for;
-            let escaper = self.ev.call_member(s, &self.picker, pick, args).ok()?;
+            let escaper = self.ev.call_member(s, &self.picker, pick, args);
             self.drain(tree.span(node));
+            let Ok(escaper) = escaper else {
+                return self.failed();
+            };
             Some(self.unravel(&escaper, 0)?)
         };
         self.changes.push(Change {
@@ -1206,6 +1215,16 @@ impl<'a> Analysis<'a> {
         if let Some(span) = self.segment_span {
             self.drain(span);
         }
+    }
+
+    /// Where the library's propagation or picker fails, as where it panics
+    /// on fixed text after a hole it refused: if it has called out an
+    /// error by then, the use isn't folded and its problems are reported,
+    /// rather than left silently to fail at run time. Otherwise it's left
+    /// to run time, as other failures are.
+    fn failed<T>(&mut self) -> Option<T> {
+        self.unfoldable |= self.error;
+        None
     }
 
     fn fail_fold(&mut self) {

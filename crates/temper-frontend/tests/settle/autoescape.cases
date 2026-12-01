@@ -511,8 +511,8 @@ log '([c])' [c];'([d])' [d];
 
 === content tags left to run time
 // A toy content tag, following Kotlin's pass's conventions: a value
-// is escaped as [x], and inside single quotes as ([x]), and a fixed "!"
-// becomes a mark.
+// is escaped as [x], and inside single quotes as ([x]), a fixed "!"
+// becomes a mark, and a fixed "@" panics.
 export interface Effect { enactOn(c: Buffer): Void; }
 export class AppendParseEffect(public text: String) extends Effect {
   public enactOn(c: Buffer): Void { c.append(text) }
@@ -531,6 +531,8 @@ export let propagateOver(
 ): After {
   if (known == null) { return new After([], before); }
   if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
+  // A fixed "@" has no transition, as a table's input it can't parse.
+  if (known == "@") { panic(); }
   let angles = known.split("<").length;
   if (angles > 1) { callout("angle bracket in fixed text", false); }
   if (!same(before, before)) { callout("states differ from themselves", true); }
@@ -745,163 +747,207 @@ class Texting extends ContextualAutoescapingAccumulator {
 }
 let texting = Texting;
 console.log("undone ${texting"n=${3}"}");
+
+// A picker that refuses a hole, as a content tag refuses an attribute
+// name, after which the fixed text that follows doesn't propagate, and
+// the end check fails: the error it called out is reported, not lost
+// with the failed propagation or check.
+class Refuser {
+  public escaperFor(inQuote: Boolean, callout: Callout): Escaper {
+    callout("a hole here is refused", true);
+    TextEscaper.instance
+  }
+}
+class Refusing extends ContextualAutoescapingAccumulator {
+  public static newCollector(): Buffer { new Buffer() }
+  public static initialState(): Boolean { false }
+  public static propagator(): Propagator { new Propagator("'") }
+  public static picker(): Refuser { new Refuser() }
+  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+    fn (a: Boolean, b: Boolean): Boolean { a == b }
+  }
+  public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
+  public static checkEndState(inQuote: Boolean, callout: Callout): Void { panic() }
+  public static fromCollector(c: Buffer): String { c.toString() }
+  public static enact(m: Mark, c: Buffer): Void { c.mark(m) }
+  private var inQuote: Boolean = false;
+  private collector: Buffer = new Buffer();
+  public appendSafe(x: String): Void {
+    let after = propagateOver(Refusing.propagator(), inQuote, x, Refusing.sameStatePredicate(), ignore);
+    inQuote = after.stateAfter;
+    for (let e of after.effects) { e.enactOn(collector); }
+  }
+  public append(x: String): Void {
+    let escaped = Refusing.picker().escaperFor(inQuote, ignore).apply(x);
+    collector.append(escaped);
+  }
+  public get accumulated(): String { collector.toString() }
+}
+let refusing = Refusing;
+let refused(x: String): String { refusing"a${x}@" }
+// So is one whose end check fails after the hole.
+let refusedAtEnd(x: String): String { refusing"a${x}" }
+// Without a callout first, a propagation that fails is left to run time
+// silently.
+let unparsed(x: String): String { q"a${x}@" }
 --- settled
 (Block
-  (Class ^Mark:3 (Param ^label:42 String))
+  (Class ^Mark:3 (Param ^label:48 String))
   (Class
     ^Buffer:14
-    (Let private ^sb:79 StringBuilder (Call new StringBuilder))
+    (Let private ^sb:85 StringBuilder (Call new StringBuilder))
     (Method
-      ^append:80
-      (Fn (Let ^x:83 String) Void (Block (Call (Call . sb:79 \append) x:83))))
+      ^append:86
+      (Fn (Let ^x:89 String) Void (Block (Call (Call . sb:85 \append) x:89))))
     (Method
-      ^mark:81
+      ^mark:87
       (Fn
-        (Let ^m:84 Mark:3)
+        (Let ^m:90 Mark:3)
         Void
         (Block
-          (Call (Call . sb:79 \append) (Call cat "{" (Call . m:84 \label) "}")))))
-    (Method ^toString:82 (Fn String (Block (Call (Call . sb:79 \toString))))))
+          (Call (Call . sb:85 \append) (Call cat "{" (Call . m:90 \label) "}")))))
+    (Method ^toString:88 (Fn String (Block (Call (Call . sb:85 \toString))))))
   (Interface
     ^Effect:0
-    (Method ^enactOn:31 (Signature (Let ^c:32 Buffer:14) Void)))
+    (Method ^enactOn:37 (Signature (Let ^c:38 Buffer:14) Void)))
   (Class
     ^AppendParseEffect:1
     Effect:0
-    (Param ^text:34 String)
+    (Param ^text:40 String)
     (Method
-      ^enactOn:35
+      ^enactOn:41
       (Fn
-        (Let ^c:36 Buffer:14)
+        (Let ^c:42 Buffer:14)
         Void
-        (Block (Call (Call . c:36 \append) text:34)))))
+        (Block (Call (Call . c:42 \append) text:40)))))
   (Class
     ^EventParseEffect:2
     Effect:0
-    (Param ^event:38 Mark:3)
+    (Param ^event:44 Mark:3)
     (Method
-      ^enactOn:39
+      ^enactOn:45
       (Fn
-        (Let ^c:40 Buffer:14)
+        (Let ^c:46 Buffer:14)
         Void
-        (Block (Call (Call . c:40 \mark) event:38)))))
+        (Block (Call (Call . c:46 \mark) event:44)))))
   (Class
     ^After:4
-    (Param ^effects:44 (Call <> List Effect:0))
-    (Param ^stateAfter:45 Boolean))
-  (Class ^Propagator:5 (Param ^quote:47 String))
+    (Param ^effects:50 (Call <> List Effect:0))
+    (Param ^stateAfter:51 Boolean))
+  (Class ^Propagator:5 (Param ^quote:53 String))
   (Let ^Callout:6 (Call FnType String Boolean Void))
   (Let
     ^ignore:7
     (Fn
-      (Let ^problem:48 String)
-      (Let ^isError:49 Boolean)
+      (Let ^problem:54 String)
+      (Let ^isError:55 Boolean)
       Void
       (Block
         (If
-          isError:49
-          (Block (Call (Call . console \log) problem:48) #void)
+          isError:55
+          (Block (Call (Call . console \log) problem:54) #void)
           (Block)))))
   (Let
     ^propagateOver:8
     (Fn
-      (Let ^p:50 Propagator:5)
-      (Let ^before:51 Boolean)
-      (Let ^known:52 (Call ? String))
-      (Let ^same:53 (Call FnType Boolean Boolean Boolean))
-      (Let ^callout:54 Callout:6)
+      (Let ^p:56 Propagator:5)
+      (Let ^before:57 Boolean)
+      (Let ^known:58 (Call ? String))
+      (Let ^same:59 (Call FnType Boolean Boolean Boolean))
+      (Let ^callout:60 Callout:6)
       After:4
       (Block
         (If
-          (Call == known:52 null)
-          (Block (Return @776 (Call new After:4 (Call list) before:51)) #void)
+          (Call == known:58 null)
+          (Block (Return @796 (Call new After:4 (Call list) before:57)) #void)
           (Block))
         (If
-          (Call == known:52 "!")
+          (Call == known:58 "!")
           (Block
-            (Return @776
+            (Return @796
               (Call
                 new
                 After:4
                 (Call
                   list
                   (Call new EventParseEffect:2 (Call new Mark:3 "bang")))
-                before:51))
+                before:57))
             #void)
           (Block))
-        (Let ^angles:55 (Call . (Call (Call . known:52 \split) "<") \length))
+        (If (Call == known:58 "@") (Block (Call panic) #void) (Block))
+        (Let ^angles:61 (Call . (Call (Call . known:58 \split) "<") \length))
         (If
-          (Call > angles:55 1)
-          (Block (Call callout:54 "angle bracket in fixed text" false) #void)
+          (Call > angles:61 1)
+          (Block (Call callout:60 "angle bracket in fixed text" false) #void)
           (Block))
         (If
-          (Call ! (Call same:53 before:51 before:51))
-          (Block (Call callout:54 "states differ from themselves" true) #void)
+          (Call ! (Call same:59 before:57 before:57))
+          (Block (Call callout:60 "states differ from themselves" true) #void)
           (Block))
         (Let
-          ^quotes:56
+          ^quotes:62
           (Call
             -
             (Call
               .
-              (Call (Call . known:52 \split) (Call . p:50 \quote))
+              (Call (Call . known:58 \split) (Call . p:56 \quote))
               \length)
             1))
         (Call
           new
           After:4
-          (Call list (Call new AppendParseEffect:1 known:52))
+          (Call list (Call new AppendParseEffect:1 known:58))
           (If
-            (Call == (Call % quotes:56 2) 1)
-            (Block (Call ! before:51))
-            (Block before:51))))))
+            (Call == (Call % quotes:62 2) 1)
+            (Block (Call ! before:57))
+            (Block before:57))))))
   (Interface
     ^Escaper:9
-    (Method ^applyString:58 (Signature (Let ^x:59 String) String)))
+    (Method ^applyString:64 (Signature (Let ^x:65 String) String)))
   (Class
     ^TextEscaper:10
     Escaper:9
-    (Let static ^instance:61 TextEscaper:10 (Call new TextEscaper:10))
+    (Let static ^instance:67 TextEscaper:10 (Call new TextEscaper:10))
     (Method
-      ^applyString:62
-      (Fn (Let ^x:63 String) String (Block (Call cat "[" x:63 "]")))))
+      ^applyString:68
+      (Fn (Let ^x:69 String) String (Block (Call cat "[" x:69 "]")))))
   (Class
     ^QuoteEscaper:11
     Escaper:9
-    (Let static ^instance:65 QuoteEscaper:11 (Call new QuoteEscaper:11))
+    (Let static ^instance:71 QuoteEscaper:11 (Call new QuoteEscaper:11))
     (Method
-      ^applyString:66
-      (Fn (Let ^x:67 String) String (Block (Call cat "(" x:67 ")")))))
+      ^applyString:72
+      (Fn (Let ^x:73 String) String (Block (Call cat "(" x:73 ")")))))
   (Class
     ^Both:12
     Escaper:9
-    (Param ^first:69 Escaper:9)
-    (Param ^second:70 Escaper:9)
+    (Param ^first:75 Escaper:9)
+    (Param ^second:76 Escaper:9)
     (Method
-      ^applyString:71
+      ^applyString:77
       (Fn
-        (Let ^x:72 String)
+        (Let ^x:78 String)
         String
         (Block
           (Call
-            (Call . second:70 \applyString)
-            (Call (Call . first:69 \applyString) x:72))))))
+            (Call . second:76 \applyString)
+            (Call (Call . first:75 \applyString) x:78))))))
   (Class
     ^Picker:13
-    (Param ^strict:74 Boolean)
+    (Param ^strict:80 Boolean)
     (Method
-      ^escaperFor:75
+      ^escaperFor:81
       (Fn
-        (Let ^inQuote:76 Boolean)
-        (Let ^callout:77 Callout:6)
+        (Let ^inQuote:82 Boolean)
+        (Let ^callout:83 Callout:6)
         Escaper:9
         (Block
           (If
-            (If strict:74 inQuote:76 #false)
-            (Block (Call callout:77 "a value in quotes" false) #void)
+            (If strict:80 inQuote:82 #false)
+            (Block (Call callout:83 "a value in quotes" false) #void)
             (Block))
           (If
-            inQuote:76
+            inQuote:82
             (Block
               (Call
                 new
@@ -911,141 +957,141 @@ console.log("undone ${texting"n=${3}"}");
             (Block (Call . TextEscaper:10 \instance)))))))
   (Interface
     ^ContextualAutoescapingAccumulator:15
-    (Get ^accumulated:86 (Signature String)))
+    (Get ^accumulated:92 (Signature String)))
   (Class
     ^Quoting:16
     ContextualAutoescapingAccumulator:15
-    (Method static ^newCollector:88 (Fn Buffer:14 (Block (Call new Buffer:14))))
-    (Method static ^initialState:89 (Fn Boolean (Block false)))
+    (Method static ^newCollector:94 (Fn Buffer:14 (Block (Call new Buffer:14))))
+    (Method static ^initialState:95 (Fn Boolean (Block false)))
     (Method static
-      ^propagator:90
+      ^propagator:96
       (Fn Propagator:5 (Block (Call new Propagator:5 "'"))))
-    (Method static ^picker:91 (Fn Picker:13 (Block (Call new Picker:13 false))))
+    (Method static ^picker:97 (Fn Picker:13 (Block (Call new Picker:13 false))))
     (Method static
-      ^sameStatePredicate:92
+      ^sameStatePredicate:98
       (Fn
         (Call FnType Boolean Boolean Boolean)
         (Block
           (Fn
-            (Let ^a:102 Boolean)
-            (Let ^b:103 Boolean)
+            (Let ^a:108 Boolean)
+            (Let ^b:109 Boolean)
             Boolean
-            (Block (Call == a:102 b:103))))))
+            (Block (Call == a:108 b:109))))))
     (Method static
-      ^mergeStates:93
+      ^mergeStates:99
       (Fn
-        (Let ^a:104 Boolean)
-        (Let ^b:105 Boolean)
-        (Let ^callout:106 Callout:6)
+        (Let ^a:110 Boolean)
+        (Let ^b:111 Boolean)
+        (Let ^callout:112 Callout:6)
         Boolean
         (Block
           (If
-            (Call != a:104 b:105)
+            (Call != a:110 b:111)
             (Block
-              (Call callout:106 "branches end in different contexts" true)
+              (Call callout:112 "branches end in different contexts" true)
               #void)
             (Block))
-          a:104)))
+          a:110)))
     (Method static
-      ^checkEndState:94
+      ^checkEndState:100
       (Fn
-        (Let ^inQuote:107 Boolean)
-        (Let ^callout:108 Callout:6)
+        (Let ^inQuote:113 Boolean)
+        (Let ^callout:114 Callout:6)
         Void
         (Block
           (If
-            inQuote:107
-            (Block (Call callout:108 "ends inside quotes" true) #void)
+            inQuote:113
+            (Block (Call callout:114 "ends inside quotes" true) #void)
             (Block)))))
     (Method static
-      ^fromCollector:95
-      (Fn (Let ^c:109 Buffer:14) String (Block (Call (Call . c:109 \toString)))))
+      ^fromCollector:101
+      (Fn (Let ^c:115 Buffer:14) String (Block (Call (Call . c:115 \toString)))))
     (Method static
-      ^enact:96
+      ^enact:102
       (Fn
-        (Let ^m:110 Mark:3)
-        (Let ^c:111 Buffer:14)
+        (Let ^m:116 Mark:3)
+        (Let ^c:117 Buffer:14)
         Void
-        (Block (Call (Call . c:111 \mark) m:110))))
-    (Var private ^inQuote:97 Boolean false)
-    (Let private ^collector:98 Buffer:14 (Call new Buffer:14))
+        (Block (Call (Call . c:117 \mark) m:116))))
+    (Var private ^inQuote:103 Boolean false)
+    (Let private ^collector:104 Buffer:14 (Call new Buffer:14))
     (Method
-      ^appendSafe:99
+      ^appendSafe:105
       (Fn
-        (Let ^x:112 String)
+        (Let ^x:118 String)
         Void
         (Block
           (Let
-            ^after:113
+            ^after:119
             (Call
               propagateOver:8
               (Call (Call . Quoting:16 \propagator))
-              inQuote:97
-              x:112
+              inQuote:103
+              x:118
               (Call (Call . Quoting:16 \sameStatePredicate))
               ignore:7))
-          (Assign inQuote:97 (Call . after:113 \stateAfter))
+          (Assign inQuote:103 (Call . after:119 \stateAfter))
           (Loop
             (Block
               (Call
-                (Call . (Call . after:113 \effects) \forEach)
+                (Call . (Call . after:119 \effects) \forEach)
                 (Fn
-                  (Let ^e:114)
-                  (Block (Call (Call . e:114 \enactOn) collector:98) #void)))
-              (Break @3816))))))
+                  (Let ^e:120)
+                  (Block (Call (Call . e:120 \enactOn) collector:104) #void)))
+              (Break @3940))))))
     (Method
-      ^append:100
+      ^append:106
       (Fn
-        (Let ^x:115 String)
+        (Let ^x:121 String)
         Void
         (Block
           (Let
-            ^escaped:116
+            ^escaped:122
             (Call
               (Call
                 .
                 (Call
                   (Call . (Call (Call . Quoting:16 \picker)) \escaperFor)
-                  inQuote:97
+                  inQuote:103
                   ignore:7)
                 \applyString)
-              x:115))
-          (Call (Call . collector:98 \append) escaped:116)
+              x:121))
+          (Call (Call . collector:104 \append) escaped:122)
           #void)))
     (Get
-      ^accumulated:101
-      (Fn String (Block (Call (Call . collector:98 \toString))))))
+      ^accumulated:107
+      (Fn String (Block (Call (Call . collector:104 \toString))))))
   (Let ^q:17 Quoting:16)
   (Let
     ^mixed:18
     (Fn
-      (Let ^c:117 Boolean)
-      (Let ^x:118 String)
+      (Let ^c:123 Boolean)
+      (Let ^x:124 String)
       String
       (Block
         (Block
-          (Let ^accumulator#119 (Call new q:17))
+          (Let ^accumulator#125 (Call new q:17))
           (Block
             (If
-              c:117
-              (Block (Call (Call . accumulator#119 \appendSafe) "'") #void)
+              c:123
+              (Block (Call (Call . accumulator#125 \appendSafe) "'") #void)
               (Block))
-            (Call (Call . accumulator#119 \append) x:118)
+            (Call (Call . accumulator#125 \append) x:124)
             #void)
-          (Call . accumulator#119 \accumulated)))))
+          (Call . accumulator#125 \accumulated)))))
   (Let
     ^mixedRt:19
     (Fn
-      (Let ^c:120 Boolean)
-      (Let ^x:121 String)
+      (Let ^c:126 Boolean)
+      (Let ^x:127 String)
       String
       (Block
         (Block
-          (Let ^t:122 (Call new Quoting:16))
-          (If c:120 (Block (Call (Call . t:122 \appendSafe) "'") #void) (Block))
-          (Call (Call . t:122 \append) x:121)
-          (Let ^u:123 t:122)
-          (Call . t:122 \accumulated)))))
+          (Let ^t:128 (Call new Quoting:16))
+          (If c:126 (Block (Call (Call . t:128 \appendSafe) "'") #void) (Block))
+          (Call (Call . t:128 \append) x:127)
+          (Let ^u:129 t:128)
+          (Call . t:128 \accumulated)))))
   (Call
     (Call . console \log)
     (Call
@@ -1058,251 +1104,251 @@ console.log("undone ${texting"n=${3}"}");
     ^Silent:20
     ContextualAutoescapingAccumulator:15
     (Method static
-      ^newCollector:125
+      ^newCollector:131
       (Fn Buffer:14 (Block (Call new Buffer:14))))
-    (Method static ^initialState:126 (Fn Boolean (Block false)))
+    (Method static ^initialState:132 (Fn Boolean (Block false)))
     (Method static
-      ^propagator:127
+      ^propagator:133
       (Fn Propagator:5 (Block (Call new Propagator:5 "'"))))
     (Method static
-      ^picker:128
+      ^picker:134
       (Fn Picker:13 (Block (Call new Picker:13 false))))
     (Method static
-      ^sameStatePredicate:129
+      ^sameStatePredicate:135
       (Fn
         (Call FnType Boolean Boolean Boolean)
         (Block
           (Fn
-            (Let ^a:139 Boolean)
-            (Let ^b:140 Boolean)
+            (Let ^a:145 Boolean)
+            (Let ^b:146 Boolean)
             Boolean
-            (Block (Call == a:139 b:140))))))
+            (Block (Call == a:145 b:146))))))
     (Method static
-      ^mergeStates:130
+      ^mergeStates:136
       (Fn
-        (Let ^a:141 Boolean)
-        (Let ^b:142 Boolean)
-        (Let ^callout:143 Callout:6)
+        (Let ^a:147 Boolean)
+        (Let ^b:148 Boolean)
+        (Let ^callout:149 Callout:6)
         Boolean
-        (Block a:141)))
+        (Block a:147)))
     (Method static
-      ^checkEndState:131
-      (Fn (Let ^inQuote:144 Boolean) (Let ^callout:145 Callout:6) Void (Block)))
+      ^checkEndState:137
+      (Fn (Let ^inQuote:150 Boolean) (Let ^callout:151 Callout:6) Void (Block)))
     (Method static
-      ^fromCollector:132
-      (Fn (Let ^c:146 Buffer:14) String (Block (Call (Call . c:146 \toString)))))
+      ^fromCollector:138
+      (Fn (Let ^c:152 Buffer:14) String (Block (Call (Call . c:152 \toString)))))
     (Method static
-      ^enact:133
+      ^enact:139
       (Fn
-        (Let ^m:147 Mark:3)
-        (Let ^c:148 Buffer:14)
+        (Let ^m:153 Mark:3)
+        (Let ^c:154 Buffer:14)
         Void
-        (Block (Call (Call . c:148 \mark) m:147))))
-    (Var private ^inQuote:134 Boolean false)
-    (Let private ^collector:135 Buffer:14 (Call new Buffer:14))
+        (Block (Call (Call . c:154 \mark) m:153))))
+    (Var private ^inQuote:140 Boolean false)
+    (Let private ^collector:141 Buffer:14 (Call new Buffer:14))
     (Method
-      ^appendSafe:136
+      ^appendSafe:142
       (Fn
-        (Let ^x:149 String)
+        (Let ^x:155 String)
         Void
         (Block
           (Let
-            ^after:150
+            ^after:156
             (Call
               propagateOver:8
               (Call (Call . Silent:20 \propagator))
-              inQuote:134
-              x:149
+              inQuote:140
+              x:155
               (Call (Call . Silent:20 \sameStatePredicate))
               ignore:7))
-          (Assign inQuote:134 (Call . after:150 \stateAfter))
+          (Assign inQuote:140 (Call . after:156 \stateAfter))
           (Loop
             (Block
               (Call
-                (Call . (Call . after:150 \effects) \forEach)
+                (Call . (Call . after:156 \effects) \forEach)
                 (Fn
-                  (Let ^e:151)
-                  (Block (Call (Call . e:151 \enactOn) collector:135) #void)))
-              (Break @5758))))))
+                  (Let ^e:157)
+                  (Block (Call (Call . e:157 \enactOn) collector:141) #void)))
+              (Break @5882))))))
     (Method
-      ^append:137
+      ^append:143
       (Fn
-        (Let ^x:152 String)
+        (Let ^x:158 String)
         Void
         (Block
           (Let
-            ^escaped:153
+            ^escaped:159
             (Call
               (Call
                 .
                 (Call
                   (Call . (Call (Call . Silent:20 \picker)) \escaperFor)
-                  inQuote:134
+                  inQuote:140
                   ignore:7)
                 \applyString)
-              x:152))
-          (Call (Call . collector:135 \append) escaped:153)
+              x:158))
+          (Call (Call . collector:141 \append) escaped:159)
           #void)))
     (Get
-      ^accumulated:138
-      (Fn String (Block (Call (Call . collector:135 \toString))))))
+      ^accumulated:144
+      (Fn String (Block (Call (Call . collector:141 \toString))))))
   (Let ^silent:21 Silent:20)
   (Let
     ^under:22
     (Fn
-      (Let ^c:154 Boolean)
-      (Let ^x:155 String)
+      (Let ^c:160 Boolean)
+      (Let ^x:161 String)
       String
       (Block
         (Block
-          (Let ^accumulator#156 (Call new silent:21))
+          (Let ^accumulator#162 (Call new silent:21))
           (Block
             (If
-              c:154
-              (Block (Call (Call . accumulator#156 \appendSafe) "a") #void)
-              (Block (Call (Call . accumulator#156 \appendSafe) "'") #void))
-            (Call (Call . accumulator#156 \append) x:155)
+              c:160
+              (Block (Call (Call . accumulator#162 \appendSafe) "a") #void)
+              (Block (Call (Call . accumulator#162 \appendSafe) "'") #void))
+            (Call (Call . accumulator#162 \append) x:161)
             #void)
-          (Call . accumulator#156 \accumulated)))))
+          (Call . accumulator#162 \accumulated)))))
   (Let
     ^underRt:23
     (Fn
-      (Let ^c:157 Boolean)
-      (Let ^x:158 String)
+      (Let ^c:163 Boolean)
+      (Let ^x:164 String)
       String
       (Block
         (Block
-          (Let ^t:159 (Call new Silent:20))
+          (Let ^t:165 (Call new Silent:20))
           (If
-            c:157
-            (Block (Call (Call . t:159 \appendSafe) "a") #void)
-            (Block (Call (Call . t:159 \appendSafe) "'") #void))
-          (Call (Call . t:159 \append) x:158)
-          (Let ^u:160 t:159)
-          (Call . t:159 \accumulated)))))
+            c:163
+            (Block (Call (Call . t:165 \appendSafe) "a") #void)
+            (Block (Call (Call . t:165 \appendSafe) "'") #void))
+          (Call (Call . t:165 \append) x:164)
+          (Let ^u:166 t:165)
+          (Call . t:165 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "under " (Call under:22 true "f") " " (Call underRt:23 true "f")))
   (Class
     ^Wrap:24
     Escaper:9
-    (Param ^mark:162 String)
-    (Let static ^instance:163 Wrap:24 (Call new Wrap:24 "default"))
+    (Param ^mark:168 String)
+    (Let static ^instance:169 Wrap:24 (Call new Wrap:24 "default"))
     (Method
-      ^applyString:164
-      (Fn (Let ^x:165 String) String (Block (Call cat mark:162 ":" x:165)))))
+      ^applyString:170
+      (Fn (Let ^x:171 String) String (Block (Call cat mark:168 ":" x:171)))))
   (Class
     ^Picker2:25
     (Method
-      ^escaperFor:167
+      ^escaperFor:173
       (Fn
-        (Let ^inQuote:168 Boolean)
-        (Let ^callout:169 Callout:6)
+        (Let ^inQuote:174 Boolean)
+        (Let ^callout:175 Callout:6)
         Escaper:9
         (Block (Call new Wrap:24 "quoted")))))
   (Class
     ^Wrapping:26
     ContextualAutoescapingAccumulator:15
     (Method static
-      ^newCollector:171
+      ^newCollector:177
       (Fn Buffer:14 (Block (Call new Buffer:14))))
-    (Method static ^initialState:172 (Fn Boolean (Block false)))
+    (Method static ^initialState:178 (Fn Boolean (Block false)))
     (Method static
-      ^propagator:173
+      ^propagator:179
       (Fn Propagator:5 (Block (Call new Propagator:5 "'"))))
-    (Method static ^picker:174 (Fn Picker2:25 (Block (Call new Picker2:25))))
+    (Method static ^picker:180 (Fn Picker2:25 (Block (Call new Picker2:25))))
     (Method static
-      ^sameStatePredicate:175
+      ^sameStatePredicate:181
       (Fn
         (Call FnType Boolean Boolean Boolean)
         (Block
           (Fn
-            (Let ^a:186 Boolean)
-            (Let ^b:187 Boolean)
+            (Let ^a:192 Boolean)
+            (Let ^b:193 Boolean)
             Boolean
-            (Block (Call == a:186 b:187))))))
+            (Block (Call == a:192 b:193))))))
     (Method static
-      ^mergeStates:176
+      ^mergeStates:182
       (Fn
-        (Let ^a:188 Boolean)
-        (Let ^b:189 Boolean)
-        (Let ^callout:190 Callout:6)
+        (Let ^a:194 Boolean)
+        (Let ^b:195 Boolean)
+        (Let ^callout:196 Callout:6)
         Boolean
-        (Block a:188)))
+        (Block a:194)))
     (Method static
-      ^checkEndState:177
-      (Fn (Let ^inQuote:191 Boolean) (Let ^callout:192 Callout:6) Void (Block)))
+      ^checkEndState:183
+      (Fn (Let ^inQuote:197 Boolean) (Let ^callout:198 Callout:6) Void (Block)))
     (Method static
-      ^fromCollector:178
-      (Fn (Let ^c:193 Buffer:14) String (Block (Call (Call . c:193 \toString)))))
+      ^fromCollector:184
+      (Fn (Let ^c:199 Buffer:14) String (Block (Call (Call . c:199 \toString)))))
     (Method static
-      ^enact:179
+      ^enact:185
       (Fn
-        (Let ^m:194 Mark:3)
-        (Let ^c:195 Buffer:14)
+        (Let ^m:200 Mark:3)
+        (Let ^c:201 Buffer:14)
         Void
-        (Block (Call (Call . c:195 \mark) m:194))))
-    (Var private ^inQuote:180 Boolean false)
-    (Let private ^collector:181 Buffer:14 (Call new Buffer:14))
+        (Block (Call (Call . c:201 \mark) m:200))))
+    (Var private ^inQuote:186 Boolean false)
+    (Let private ^collector:187 Buffer:14 (Call new Buffer:14))
     (Method
-      ^appendSafe:182
+      ^appendSafe:188
       (Fn
-        (Let ^x:196 String)
+        (Let ^x:202 String)
         Void
         (Block
           (Let
-            ^after:197
+            ^after:203
             (Call
               propagateOver:8
               (Call (Call . Wrapping:26 \propagator))
-              inQuote:180
-              x:196
+              inQuote:186
+              x:202
               (Call (Call . Wrapping:26 \sameStatePredicate))
               ignore:7))
-          (Assign inQuote:180 (Call . after:197 \stateAfter))
+          (Assign inQuote:186 (Call . after:203 \stateAfter))
           (Loop
             (Block
               (Call
-                (Call . (Call . after:197 \effects) \forEach)
+                (Call . (Call . after:203 \effects) \forEach)
                 (Fn
-                  (Let ^e:198)
-                  (Block (Call (Call . e:198 \enactOn) collector:181) #void)))
-              (Break @7723))))))
+                  (Let ^e:204)
+                  (Block (Call (Call . e:204 \enactOn) collector:187) #void)))
+              (Break @7847))))))
     (Method
-      ^appendStr:183
+      ^appendStr:189
       (Fn
-        (Let ^x:199 String)
+        (Let ^x:205 String)
         Void
         (Block
           (Let
-            ^escaped:200
+            ^escaped:206
             (Call
               (Call
                 .
                 (Call
                   (Call . (Call (Call . Wrapping:26 \picker)) \escaperFor)
-                  inQuote:180
+                  inQuote:186
                   ignore:7)
                 \applyString)
-              x:199))
-          (Call (Call . collector:181 \append) escaped:200)
+              x:205))
+          (Call (Call . collector:187 \append) escaped:206)
           #void)))
     (Method
-      ^appendInt:184
+      ^appendInt:190
       (Fn
-        (Let ^x:201 Int)
+        (Let ^x:207 Int)
         Void
         (Block
           (Let
-            ^escaped:202
+            ^escaped:208
             (Call
               (Call . (Call . TextEscaper:10 \instance) \applyString)
-              (Call (Call . x:201 \toString))))
-          (Call (Call . collector:181 \append) escaped:202)
+              (Call (Call . x:207 \toString))))
+          (Call (Call . collector:187 \append) escaped:208)
           #void)))
     (Get
-      ^accumulated:185
-      (Fn String (Block (Call (Call . collector:181 \toString))))))
+      ^accumulated:191
+      (Fn String (Block (Call (Call . collector:187 \toString))))))
   (Let ^wrapping:27 Wrapping:26)
   (Call
     (Call . console \log)
@@ -1310,104 +1356,104 @@ console.log("undone ${texting"n=${3}"}");
       cat
       "settings "
       (Block
-        (Let ^accumulator#203 (Call new wrapping:27))
+        (Let ^accumulator#209 (Call new wrapping:27))
         (Block
-          (Call (Call . accumulator#203 \appendSafe) "'")
-          (Call (Call . accumulator#203 \appendStr) "k")
-          (Call (Call . accumulator#203 \appendSafe) "'"))
-        (Call . accumulator#203 \accumulated))))
+          (Call (Call . accumulator#209 \appendSafe) "'")
+          (Call (Call . accumulator#209 \appendStr) "k")
+          (Call (Call . accumulator#209 \appendSafe) "'"))
+        (Call . accumulator#209 \accumulated))))
   (Class
     ^Texting:28
     ContextualAutoescapingAccumulator:15
     (Method static
-      ^newCollector:205
+      ^newCollector:211
       (Fn Buffer:14 (Block (Call new Buffer:14))))
-    (Method static ^initialState:206 (Fn Boolean (Block false)))
+    (Method static ^initialState:212 (Fn Boolean (Block false)))
     (Method static
-      ^propagator:207
+      ^propagator:213
       (Fn Propagator:5 (Block (Call new Propagator:5 "'"))))
     (Method static
-      ^picker:208
+      ^picker:214
       (Fn Picker:13 (Block (Call new Picker:13 false))))
     (Method static
-      ^sameStatePredicate:209
+      ^sameStatePredicate:215
       (Fn
         (Call FnType Boolean Boolean Boolean)
         (Block
           (Fn
-            (Let ^a:219 Boolean)
-            (Let ^b:220 Boolean)
+            (Let ^a:225 Boolean)
+            (Let ^b:226 Boolean)
             Boolean
-            (Block (Call == a:219 b:220))))))
+            (Block (Call == a:225 b:226))))))
     (Method static
-      ^mergeStates:210
+      ^mergeStates:216
       (Fn
-        (Let ^a:221 Boolean)
-        (Let ^b:222 Boolean)
-        (Let ^callout:223 Callout:6)
+        (Let ^a:227 Boolean)
+        (Let ^b:228 Boolean)
+        (Let ^callout:229 Callout:6)
         Boolean
-        (Block a:221)))
+        (Block a:227)))
     (Method static
-      ^checkEndState:211
-      (Fn (Let ^inQuote:224 Boolean) (Let ^callout:225 Callout:6) Void (Block)))
+      ^checkEndState:217
+      (Fn (Let ^inQuote:230 Boolean) (Let ^callout:231 Callout:6) Void (Block)))
     (Method static
-      ^fromCollector:212
-      (Fn (Let ^c:226 Buffer:14) String (Block (Call (Call . c:226 \toString)))))
+      ^fromCollector:218
+      (Fn (Let ^c:232 Buffer:14) String (Block (Call (Call . c:232 \toString)))))
     (Method static
-      ^enact:213
+      ^enact:219
       (Fn
-        (Let ^m:227 Mark:3)
-        (Let ^c:228 Buffer:14)
+        (Let ^m:233 Mark:3)
+        (Let ^c:234 Buffer:14)
         Void
-        (Block (Call (Call . c:228 \mark) m:227))))
-    (Var private ^inQuote:214 Boolean false)
-    (Let private ^collector:215 Buffer:14 (Call new Buffer:14))
+        (Block (Call (Call . c:234 \mark) m:233))))
+    (Var private ^inQuote:220 Boolean false)
+    (Let private ^collector:221 Buffer:14 (Call new Buffer:14))
     (Method
-      ^appendSafe:216
+      ^appendSafe:222
       (Fn
-        (Let ^x:229 String)
+        (Let ^x:235 String)
         Void
         (Block
           (Let
-            ^after:230
+            ^after:236
             (Call
               propagateOver:8
               (Call (Call . Texting:28 \propagator))
-              inQuote:214
-              x:229
+              inQuote:220
+              x:235
               (Call (Call . Texting:28 \sameStatePredicate))
               ignore:7))
-          (Assign inQuote:214 (Call . after:230 \stateAfter))
+          (Assign inQuote:220 (Call . after:236 \stateAfter))
           (Loop
             (Block
               (Call
-                (Call . (Call . after:230 \effects) \forEach)
+                (Call . (Call . after:236 \effects) \forEach)
                 (Fn
-                  (Let ^e:231)
-                  (Block (Call (Call . e:231 \enactOn) collector:215) #void)))
-              (Break @9292))))))
+                  (Let ^e:237)
+                  (Block (Call (Call . e:237 \enactOn) collector:221) #void)))
+              (Break @9416))))))
     (Method
-      ^appendInt:217
+      ^appendInt:223
       (Fn
-        (Let ^x:232 Int)
+        (Let ^x:238 Int)
         Void
         (Block
           (Let
-            ^escaped:233
+            ^escaped:239
             (Call
               (Call
                 .
                 (Call
                   (Call . (Call (Call . Texting:28 \picker)) \escaperFor)
-                  inQuote:214
+                  inQuote:220
                   ignore:7)
                 \applyString)
-              (Call (Call . x:232 \toString))))
-          (Call (Call . collector:215 \append) escaped:233)
+              (Call (Call . x:238 \toString))))
+          (Call (Call . collector:221 \append) escaped:239)
           #void)))
     (Get
-      ^accumulated:218
-      (Fn String (Block (Call (Call . collector:215 \toString))))))
+      ^accumulated:224
+      (Fn String (Block (Call (Call . collector:221 \toString))))))
   (Let ^texting:29 Texting:28)
   (Call
     (Call . console \log)
@@ -1415,13 +1461,158 @@ console.log("undone ${texting"n=${3}"}");
       cat
       "undone "
       (Block
-        (Let ^accumulator#234 (Call new texting:29))
+        (Let ^accumulator#240 (Call new texting:29))
         (Block
-          (Call (Call . accumulator#234 \appendSafe) "n=")
-          (Call (Call . accumulator#234 \appendInt) 3))
-        (Call . accumulator#234 \accumulated))))
-  #void)
-error 4452..4452: content tag reported:branches end in different contexts
+          (Call (Call . accumulator#240 \appendSafe) "n=")
+          (Call (Call . accumulator#240 \appendInt) 3))
+        (Call . accumulator#240 \accumulated))))
+  (Class
+    ^Refuser:30
+    (Method
+      ^escaperFor:242
+      (Fn
+        (Let ^inQuote:243 Boolean)
+        (Let ^callout:244 Callout:6)
+        Escaper:9
+        (Block
+          (Call callout:244 "a hole here is refused" true)
+          (Call . TextEscaper:10 \instance)))))
+  (Class
+    ^Refusing:31
+    ContextualAutoescapingAccumulator:15
+    (Method static
+      ^newCollector:246
+      (Fn Buffer:14 (Block (Call new Buffer:14))))
+    (Method static ^initialState:247 (Fn Boolean (Block false)))
+    (Method static
+      ^propagator:248
+      (Fn Propagator:5 (Block (Call new Propagator:5 "'"))))
+    (Method static ^picker:249 (Fn Refuser:30 (Block (Call new Refuser:30))))
+    (Method static
+      ^sameStatePredicate:250
+      (Fn
+        (Call FnType Boolean Boolean Boolean)
+        (Block
+          (Fn
+            (Let ^a:260 Boolean)
+            (Let ^b:261 Boolean)
+            Boolean
+            (Block (Call == a:260 b:261))))))
+    (Method static
+      ^mergeStates:251
+      (Fn
+        (Let ^a:262 Boolean)
+        (Let ^b:263 Boolean)
+        (Let ^callout:264 Callout:6)
+        Boolean
+        (Block a:262)))
+    (Method static
+      ^checkEndState:252
+      (Fn
+        (Let ^inQuote:265 Boolean)
+        (Let ^callout:266 Callout:6)
+        Void
+        (Block (Call panic))))
+    (Method static
+      ^fromCollector:253
+      (Fn (Let ^c:267 Buffer:14) String (Block (Call (Call . c:267 \toString)))))
+    (Method static
+      ^enact:254
+      (Fn
+        (Let ^m:268 Mark:3)
+        (Let ^c:269 Buffer:14)
+        Void
+        (Block (Call (Call . c:269 \mark) m:268))))
+    (Var private ^inQuote:255 Boolean false)
+    (Let private ^collector:256 Buffer:14 (Call new Buffer:14))
+    (Method
+      ^appendSafe:257
+      (Fn
+        (Let ^x:270 String)
+        Void
+        (Block
+          (Let
+            ^after:271
+            (Call
+              propagateOver:8
+              (Call (Call . Refusing:31 \propagator))
+              inQuote:255
+              x:270
+              (Call (Call . Refusing:31 \sameStatePredicate))
+              ignore:7))
+          (Assign inQuote:255 (Call . after:271 \stateAfter))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . after:271 \effects) \forEach)
+                (Fn
+                  (Let ^e:272)
+                  (Block (Call (Call . e:272 \enactOn) collector:256) #void)))
+              (Break @11162))))))
+    (Method
+      ^append:258
+      (Fn
+        (Let ^x:273 String)
+        Void
+        (Block
+          (Let
+            ^escaped:274
+            (Call
+              (Call
+                .
+                (Call
+                  (Call . (Call (Call . Refusing:31 \picker)) \escaperFor)
+                  inQuote:255
+                  ignore:7)
+                \applyString)
+              x:273))
+          (Call (Call . collector:256 \append) escaped:274)
+          #void)))
+    (Get
+      ^accumulated:259
+      (Fn String (Block (Call (Call . collector:256 \toString))))))
+  (Let ^refusing:32 Refusing:31)
+  (Let
+    ^refused:33
+    (Fn
+      (Let ^x:275 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#276 (Call new refusing:32))
+          (Block
+            (Call (Call . accumulator#276 \appendSafe) "a")
+            (Call (Call . accumulator#276 \append) x:275)
+            (Call (Call . accumulator#276 \appendSafe) "@"))
+          (Call . accumulator#276 \accumulated)))))
+  (Let
+    ^refusedAtEnd:34
+    (Fn
+      (Let ^x:277 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#278 (Call new refusing:32))
+          (Block
+            (Call (Call . accumulator#278 \appendSafe) "a")
+            (Call (Call . accumulator#278 \append) x:277))
+          (Call . accumulator#278 \accumulated)))))
+  (Let
+    ^unparsed:35
+    (Fn
+      (Let ^x:279 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#280 (Call new q:17))
+          (Block
+            (Call (Call . accumulator#280 \appendSafe) "a")
+            (Call (Call . accumulator#280 \append) x:279)
+            (Call (Call . accumulator#280 \appendSafe) "@"))
+          (Call . accumulator#280 \accumulated))))))
+error 4576..4576: content tag reported:branches end in different contexts
+error 11497..11498: content tag reported:a hole here is refused
+error 11605..11606: content tag reported:a hole here is refused
 log mixed [e] [e]
 log under a[f] a[f]
 log settings 'quoted:k'
