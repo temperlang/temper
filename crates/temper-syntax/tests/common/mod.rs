@@ -9,6 +9,8 @@
 
 #![allow(dead_code)] // Each test crate uses some of these.
 
+pub mod fmt;
+
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -221,6 +223,20 @@ fn boundary(text: &str, i: usize) -> usize {
 
 /// A small xorshift generator, so runs repeat for a given seed.
 pub struct Rng(pub u64);
+
+/// A generator for one mutant, from the run's seed and what the mutant
+/// is of (its file, case and round, say), so that each failure repeats
+/// alone, whatever else the run holds.
+pub fn rng_for(seed: u64, what: &[&str]) -> Rng {
+    // FNV-1a over the seed and the parts, each part ended by a 0.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in
+        (seed.to_le_bytes().iter()).chain(what.iter().flat_map(|w| w.as_bytes().iter().chain(&[0])))
+    {
+        hash = (hash ^ u64::from(*byte)).wrapping_mul(0x100_0000_01b3);
+    }
+    Rng(hash.max(1))
+}
 
 impl Rng {
     pub fn below(&mut self, n: usize) -> usize {

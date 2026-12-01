@@ -656,3 +656,43 @@ More prose.
 f(a (< b || c > d,)| c > d)
 --- formatted
 f(a(< b || c > d,) | c > d)
+
+=== empty lists over lines stay as written, and an empty item between commas is an item
+f(
+);
+let xs = [
+];
+let o = {
+};
+f(,);
+--- formatted
+f(
+);
+let xs = [
+];
+let o = {
+};
+f(
+  ,
+);
+
+=== blank lines around hugged items stay, but not between items
+f(
+
+  a, b
+
+);
+g(
+  a,
+
+  b
+);
+--- formatted
+f(
+
+  a, b
+
+);
+g(
+  a, b
+);

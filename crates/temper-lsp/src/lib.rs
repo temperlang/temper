@@ -25,8 +25,10 @@
 //! - **Formatting** (`temper fmt`'s, for the whole document or the lines
 //!   of a range) answers from the open text alone, without analysis,
 //!   reusing its unit's parse when that's current. Its edits are the runs
-//!   of changed lines ([`line_edits`]), clipped to a range's lines
-//!   ([`clip`]). A document formatting refuses gets no edits and no
+//!   of changed lines ([`line_edits`]), or for a range, the pieces of the
+//!   change within its lines, widened to whole comments and strings
+//!   ([`range_edits`]), checked as formatting checks its own result
+//!   ([`check_same`]). A document formatting refuses gets no edits and no
 //!   error. If it doesn't parse, that's all, as its syntax error is
 //!   already a diagnostic; otherwise (a lone `\r`, or, a bug, the result
 //!   would change the code) a `window/showMessage` warning says why, once
@@ -44,6 +46,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -54,7 +57,8 @@ use temper_frontend::project::{find_libraries, library_of, load_imports, load_li
 use temper_frontend::settle::settle;
 use temper_frontend::sources::{Source, Sources};
 use temper_frontend::{corelib, stdlib};
-use temper_syntax::fmt::{FmtError, format, format_parsed};
+use temper_syntax::fmt::{FmtError, check_same, format_parsed};
+use temper_syntax::lex::{SourceKind, Token, TokenKind, lex};
 
 /// How long typing must pause before stale documents are analyzed again.
 const DEBOUNCE: Duration = Duration::from_millis(250);
@@ -681,7 +685,9 @@ impl<W: Write> Server<W> {
     /// (a diagnostic already says so). A
     /// range's last line is left out if it ends at the line's start, as a
     /// selection of whole lines does. Each edit is a run of changed lines
-    /// ([`line_edits`]), clipped to the range's lines ([`clip`]).
+    /// ([`line_edits`]), or the range's pieces of the change, widened to
+    /// whole comments and strings ([`range_edits`]), their result checked
+    /// as formatting checks its own ([`check_same`]).
     fn format(&mut self, path: &str, range: Option<lsp::Range>) -> Vec<lsp::TextEdit> {
         let Some(i) = self.docs.iter().position(|d| d.path == path) else {
             return Vec::new();
@@ -691,21 +697,36 @@ impl<W: Write> Server<W> {
         };
         let doc = &self.docs[i];
         // Its unit's parse, if that's of this text.
-        let parsed = (self.units.iter())
+        let reused = (self.units.iter())
             .flat_map(|u| &u.analysis.settled.library.files)
             .find(|f| f.path == path && f.parsed.source() == doc.text)
             .map(|f| &f.parsed);
-        let formatted = match parsed {
-            Some(parsed) => {
-                if let Some(hook) = &mut self.hook {
-                    hook.format_parses_reused += 1;
-                }
-                format_parsed(parsed, kind)
+        if let (Some(hook), Some(_)) = (&mut self.hook, reused) {
+            hook.format_parses_reused += 1;
+        }
+        let own;
+        let parsed = match reused {
+            Some(parsed) => parsed,
+            None => {
+                own = temper_syntax::parse::parse(&doc.text, kind);
+                &own
             }
-            None => format(&doc.text, kind),
         };
-        let text = match formatted {
-            Ok(text) => text,
+        let wanted = range.map(|r| {
+            let whole_lines = r.end.character == 0 && r.end.line > r.start.line;
+            let last = (r.end.line - u32::from(whole_lines)).max(r.start.line);
+            r.start.line as usize..last as usize + 1
+        });
+        let old = &doc.text;
+        let edits = format_parsed(parsed, kind).and_then(|text| match wanted {
+            None => Ok(line_edits(old, &text, kind)),
+            Some(wanted) => {
+                let edits = range_edits(old, &text, kind, wanted);
+                check_same(parsed, &apply_edits(old, &edits), kind).map(|()| edits)
+            }
+        });
+        let edits = match edits {
+            Ok(edits) => edits,
             Err(why) => {
                 if matches!(why, FmtError::Unsafe(_)) {
                     eprintln!("temper lsp: formatting {path}: {why}");
@@ -735,16 +756,7 @@ impl<W: Write> Server<W> {
             true => lsp::Position::new(line as u32, 0),
             false => *end.get_or_init(|| position(old, old.len() as u32)),
         };
-        let wanted = range.map(|r| {
-            let whole_lines = r.end.character == 0 && r.end.line > r.start.line;
-            let last = (r.end.line - u32::from(whole_lines)).max(r.start.line);
-            r.start.line as usize..last as usize + 1
-        });
-        (line_edits(old, &text).into_iter())
-            .filter_map(|e| match &wanted {
-                Some(lines) => clip(e, lines.clone()),
-                None => Some(e),
-            })
+        (edits.into_iter())
             .map(|e| lsp::TextEdit {
                 range: lsp::Range::new(at(e.old.start), at(e.old.end)),
                 new_text: e.new_text,
@@ -1016,149 +1028,155 @@ pub struct LineEdit {
     pub new_text: String,
 }
 
-/// The part of an edit within the lines `wanted` (as a range of line
-/// numbers), if any: an edit that keeps its number of lines, as most
-/// formatting does, line for line; one that doesn't (lines joined or
-/// split) whole if it lies within them, else none, as its lines can't be
-/// told apart; an insertion if it's at one of their starts.
-pub fn clip(edit: LineEdit, wanted: std::ops::Range<usize>) -> Option<LineEdit> {
-    let old = edit.old.clone();
-    if old.is_empty() {
-        return wanted.contains(&old.start).then_some(edit);
+/// The edits formatting `old` as `new` makes in the lines `wanted` (as a
+/// range of line numbers): the [`pieces`] of the change within them, once
+/// they're widened to take in whole every comment and string over
+/// several lines that they touch, as those move as a unit.
+pub fn range_edits(old: &str, new: &str, kind: SourceKind, wanted: Range<usize>) -> Vec<LineEdit> {
+    let tokens = token_lines(old, kind);
+    // Each comment's lines, and each string's, nested ones too.
+    let mut spans = Vec::new();
+    let mut opens = Vec::new();
+    for (t, lines) in &tokens {
+        match t.kind {
+            TokenKind::Comment => spans.push(lines.clone()),
+            TokenKind::LeftDelimiter => opens.push(lines.start),
+            TokenKind::RightDelimiter => {
+                if let Some(start) = opens.pop() {
+                    spans.push(start..lines.end);
+                }
+            }
+            _ => {}
+        }
     }
-    let new: Vec<&str> = edit.new_text.split_inclusive('\n').collect();
-    if new.len() == old.len() {
-        let (from, to) = (old.start.max(wanted.start), old.end.min(wanted.end));
-        return (from < to).then(|| LineEdit {
-            old: from..to,
-            new_text: new[from - old.start..to - old.start].concat(),
-        });
+    spans.retain(|s| s.len() > 1);
+    let mut wanted = wanted;
+    loop {
+        let before = wanted.clone();
+        for s in &spans {
+            if s.start < wanted.end && wanted.start < s.end {
+                wanted = wanted.start.min(s.start)..wanted.end.max(s.end);
+            }
+        }
+        if wanted == before {
+            break;
+        }
     }
-    (wanted.start <= old.start && old.end <= wanted.end).then_some(edit)
+    (pieces(old, new, &tokens, &token_lines(new, kind)).into_iter())
+        .filter(|e| wanted.start <= e.old.start && e.old.end <= wanted.end)
+        .collect()
 }
 
-/// Diffs that differ in more lines than this are one edit.
-const MAX_DIFF: usize = 500;
+/// `old` with `edits` made, as runs of its lines in order.
+pub fn apply_edits(old: &str, edits: &[LineEdit]) -> String {
+    let mut lines: Vec<&str> = old.split_inclusive('\n').collect();
+    for e in edits.iter().rev() {
+        lines.splice(e.old.clone(), [e.new_text.as_str()]);
+    }
+    lines.concat()
+}
 
-/// The runs of lines that differ between `old` and `new`, by Myers'
-/// diff, so an editor's cursor and folds stay where nothing changed. A
-/// line's break counts as part of it.
-pub fn line_edits(old: &str, new: &str) -> Vec<LineEdit> {
-    if old == new {
-        return Vec::new();
-    }
-    let a: Vec<&str> = old.split_inclusive('\n').collect();
-    let b: Vec<&str> = new.split_inclusive('\n').collect();
-    // Common lines at the ends need no search.
-    let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    let suffix = (a[prefix..].iter().rev())
-        .zip(b[prefix..].iter().rev())
-        .take_while(|(x, y)| x == y)
-        .count();
-    let (a_mid, b_mid) = (&a[prefix..a.len() - suffix], &b[prefix..b.len() - suffix]);
-    let whole = || {
-        vec![LineEdit {
-            old: prefix..a.len() - suffix,
-            new_text: b_mid.concat(),
-        }]
-    };
-    let Some(script) = myers(a_mid, b_mid) else {
-        return whole();
-    };
-    // Each run of deletions and insertions between equal lines is an edit.
+/// The runs of lines that differ between `old` and `new`, its formatted
+/// text, so an editor's cursor and folds stay where nothing changed: the
+/// [`pieces`] of the change, those next to each other joined. A line's
+/// break counts as part of it.
+pub fn line_edits(old: &str, new: &str, kind: SourceKind) -> Vec<LineEdit> {
     let mut edits: Vec<LineEdit> = Vec::new();
-    let (mut i, mut j) = (0, 0);
-    let mut run: Option<(usize, usize)> = None;
-    let mut flush = |run: &mut Option<(usize, usize)>, i: usize, j: usize| {
-        if let Some((i0, j0)) = run.take() {
-            edits.push(LineEdit {
-                old: prefix + i0..prefix + i,
-                new_text: b_mid[j0..j].concat(),
-            });
-        }
-    };
-    for step in script {
-        match step {
-            Step::Same => {
-                flush(&mut run, i, j);
-                i += 1;
-                j += 1;
+    for piece in pieces(old, new, &token_lines(old, kind), &token_lines(new, kind)) {
+        match edits.last_mut() {
+            Some(last) if last.old.end == piece.old.start => {
+                last.old.end = piece.old.end;
+                last.new_text += &piece.new_text;
             }
-            Step::Delete => {
-                run.get_or_insert((i, j));
-                i += 1;
-            }
-            Step::Insert => {
-                run.get_or_insert((i, j));
-                j += 1;
-            }
+            _ => edits.push(piece),
         }
     }
-    flush(&mut run, i, j);
     edits
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Step {
-    Same,
-    Delete,
-    Insert,
+/// Each token of `text` with its lines (from 0, the end excluded), space
+/// aside. A token's last line is its last character's (a line comment's
+/// ends with its line break), or an empty one's its line (a multi-quoted
+/// string's close quote is at the start of the line after its last).
+fn token_lines(text: &str, kind: SourceKind) -> Vec<(Token, Range<usize>)> {
+    let breaks: Vec<usize> = (text.match_indices('\n')).map(|(i, _)| i).collect();
+    let line = |at: u32| breaks.partition_point(|&b| b < at as usize);
+    (lex(text, kind).into_iter())
+        .filter(|t| t.kind != TokenKind::Space)
+        .map(|t| {
+            let lines = line(t.start)..line(t.end.max(t.start + 1) - 1) + 1;
+            (t, lines)
+        })
+        .collect()
 }
 
-/// The shortest edit script from `a` to `b`, or `None` past [`MAX_DIFF`]
-/// changes. It keeps each round's frontier, so memory grows with the
-/// square of the changes, not with the text.
-fn myers(a: &[&str], b: &[&str]) -> Option<Vec<Step>> {
-    let (n, m) = (a.len() as isize, b.len() as isize);
-    let max = (a.len() + b.len()).min(MAX_DIFF) as isize;
-    let offset = max + 1;
-    let mut v = vec![0isize; 2 * offset as usize + 1];
-    let mut trace: Vec<Vec<isize>> = Vec::new();
-    let at = |k: isize| (offset + k) as usize;
-    let mut found = None;
-    'search: for d in 0..=max {
-        for k in (-d..=d).step_by(2) {
-            let mut x = if k == -d || (k != d && v[at(k - 1)] < v[at(k + 1)]) {
-                v[at(k + 1)]
-            } else {
-                v[at(k - 1)] + 1
-            };
-            let mut y = x - k;
-            while x < n && y < m && a[x as usize] == b[y as usize] {
-                x += 1;
-                y += 1;
+/// The smallest pieces in which `old` and `new` differ, each some lines
+/// of `old` and those of `new` that hold the same tokens (`old_tokens`
+/// and `new_tokens`, by [`token_lines`]), as formatting, which changes only
+/// space, keeps them: a line respaced, lines joined or split, a comment
+/// moved; and between those, blank lines respaced, removed or added.
+/// Texts whose tokens differ in number (no formatting's) are one piece,
+/// their lines that differ.
+fn pieces(
+    old: &str,
+    new: &str,
+    old_tokens: &[(Token, Range<usize>)],
+    new_tokens: &[(Token, Range<usize>)],
+) -> Vec<LineEdit> {
+    let a: Vec<&str> = old.split_inclusive('\n').collect();
+    let b: Vec<&str> = new.split_inclusive('\n').collect();
+    let real = |tokens: &[(Token, Range<usize>)]| -> Vec<Range<usize>> {
+        (tokens.iter())
+            .filter(|(t, _)| t.synthetic.is_none())
+            .map(|(_, lines)| lines.clone())
+            .collect()
+    };
+    let (ta, tb) = (real(old_tokens), real(new_tokens));
+    // Each piece's lines in `old` and in `new`.
+    let mut pairs = Vec::new();
+    if ta.len() == tb.len() {
+        // Blank lines between pieces: respaced one for one, the rest
+        // removed or added.
+        let blanks = |pairs: &mut Vec<_>, old: Range<usize>, new: Range<usize>| {
+            let n = old.len().min(new.len());
+            for k in 0..n {
+                pairs.push((
+                    old.start + k..old.start + k + 1,
+                    new.start + k..new.start + k + 1,
+                ));
             }
-            v[at(k)] = x;
-            if x >= n && y >= m {
-                trace.push(v[at(-d)..=at(d)].to_vec());
-                found = Some(d);
-                break 'search;
+            pairs.push((old.start + n..old.end, new.start + n..new.end));
+        };
+        // The next lines of each not in a piece yet, and the next token.
+        let (mut i, mut j, mut k) = (0, 0, 0);
+        while k < ta.len() {
+            let (i0, j0) = (ta[k].start, tb[k].start);
+            blanks(&mut pairs, i..i0, j..j0);
+            // The tokens starting on the piece's lines on either side.
+            (i, j) = (ta[k].end, tb[k].end);
+            k += 1;
+            while k < ta.len() && (ta[k].start < i || tb[k].start < j) {
+                (i, j) = (i.max(ta[k].end), j.max(tb[k].end));
+                k += 1;
             }
+            pairs.push((i0..i, j0..j));
         }
-        trace.push(v[at(-d)..=at(d)].to_vec());
+        blanks(&mut pairs, i..a.len(), j..b.len());
+    } else {
+        let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let rest = (a[same..].iter().rev())
+            .zip(b[same..].iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
+        pairs.push((same..a.len() - rest, same..b.len() - rest));
     }
-    // Back from the end, each round's one step and the equal lines after it.
-    let mut steps = Vec::new();
-    let (mut x, mut y) = (n, m);
-    for d in (1..=found?).rev() {
-        let k = x - y;
-        let previous = &trace[d as usize - 1];
-        let get = |k: isize| previous[(k + d - 1) as usize];
-        let down = k == -d || (k != d && get(k - 1) < get(k + 1));
-        let k0 = if down { k + 1 } else { k - 1 };
-        let x0 = get(k0);
-        let y0 = x0 - k0;
-        // The step goes to `x0 + 1` across, or down, then equal lines.
-        while x > x0 + isize::from(!down) {
-            steps.push(Step::Same);
-            x -= 1;
-        }
-        steps.push(if down { Step::Insert } else { Step::Delete });
-        (x, y) = (x0, y0);
-    }
-    steps.extend(std::iter::repeat_n(Step::Same, x as usize));
-    steps.reverse();
-    Some(steps)
+    (pairs.into_iter())
+        .filter(|(old, new)| a[old.clone()] != b[new.clone()])
+        .map(|(old, new)| LineEdit {
+            old,
+            new_text: b[new].concat(),
+        })
+        .collect()
 }
 
 /// An LSP position: a line from 0 and a UTF-16 character in it.
@@ -1339,30 +1357,28 @@ mod tests {
 
     #[test]
     fn line_edits_are_runs_of_changed_lines() {
-        let apply = |old: &str, edits: &[LineEdit]| {
-            let mut lines: Vec<String> = old.split_inclusive('\n').map(String::from).collect();
-            for e in edits.iter().rev() {
-                lines.splice(e.old.clone(), [e.new_text.clone()]);
-            }
-            lines.concat()
-        };
-        let old = "a\nb\nc\nd\ne\nf\n";
-        let new = "a\nB\nc\nd\nx\ny\nf\n";
-        let edits = line_edits(old, new);
+        // A line respaced, one split, and blank lines removed.
+        let old = "a\nb\nc\n\n\nd\ne f\ng\n";
+        let new = "a\n  b\nc\n\nd\ne\nf\ng\n";
+        let edits = line_edits(old, new, SourceKind::Standalone);
         assert_eq!(
             edits,
             [
                 LineEdit {
                     old: 1..2,
-                    new_text: "B\n".to_string()
+                    new_text: "  b\n".to_string()
                 },
                 LineEdit {
                     old: 4..5,
-                    new_text: "x\ny\n".to_string()
+                    new_text: String::new()
+                },
+                LineEdit {
+                    old: 6..7,
+                    new_text: "e\nf\n".to_string()
                 },
             ]
         );
-        assert_eq!(apply(old, &edits), new);
+        assert_eq!(apply_edits(old, &edits), new);
         // Insertions, deletions, a last line without a break, and nothing.
         for (old, new) in [
             ("a\nb\n", "a\nx\nb\n"),
@@ -1373,7 +1389,8 @@ mod tests {
             ("x\ny\nz\n", "z\ny\nx\n"),
             ("same\n", "same\n"),
         ] {
-            assert_eq!(apply(old, &line_edits(old, new)), new, "{old:?} to {new:?}");
+            let edits = line_edits(old, new, SourceKind::Standalone);
+            assert_eq!(apply_edits(old, &edits), new, "{old:?} to {new:?}");
         }
         // Random texts of a few distinct lines.
         let mut seed: u64 = 1;
@@ -1390,7 +1407,7 @@ mod tests {
         for _ in 0..500 {
             let (old, new) = (text(), text());
             assert_eq!(
-                apply(&old, &line_edits(&old, &new)),
+                apply_edits(&old, &line_edits(&old, &new, SourceKind::Standalone)),
                 new,
                 "{old:?} to {new:?}"
             );

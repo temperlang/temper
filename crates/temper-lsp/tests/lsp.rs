@@ -590,7 +590,7 @@ fn formatting() {
     let options = json!({"tabSize": 2, "insertSpaces": true});
     let params = json!({"textDocument": doc(&file), "options": options});
     let edits = client.request("textDocument/formatting", params.clone());
-    assert_eq!(edits.as_array().unwrap().len(), 5, "{edits}");
+    assert_eq!(edits.as_array().unwrap().len(), 4, "{edits}");
     assert_eq!(
         apply_edits(text, &edits),
         "let x = 1;\nlet y = 2;\nf(a, b);\ng(\n  a, b\n);\nh(\n  a,\n  b,\n);\nlet z = x\n  + y;\n"
@@ -683,10 +683,9 @@ fn formatting_reuses_the_parse() {
 /// Range formatting, as for VS Code's `formatOnSaveMode: "modifications"`:
 /// edits stay within the range's lines. A range of whole lines, which
 /// editors end at the next line's character 0, leaves that next line
-/// alone; a run of changed lines that keeps its number of lines is
-/// clipped to the range, line by line (past 500 changed lines too, where
-/// the whole run between unchanged ends is one edit); and one that doesn't
-/// (lines joined or split) is formatted only if the range holds all of it.
+/// alone; changed lines are formatted line by line, but lines joined or
+/// split only if the range holds them all, and a comment or string over
+/// several lines whole if the range holds any of it.
 /// Markdown prose gets no edits; an edit to the end of a last line
 /// without a line break ends at its UTF-16 length; CRLF lines keep their
 /// line breaks; and a document that isn't open gets no edits.
@@ -699,6 +698,11 @@ fn formatting_ranges_and_documents() {
     let notes = "# Notes\n\nSome  prose.  \n\n    let a=1;\n";
     let wide = "let s = \"😀\";  ";
     let crlf = "let  x=1;\r\nlet y = 2;\r\n";
+    // Block comments and a multi-quoted string that must move, each as a
+    // unit, so a range with only some of their lines widens to them all.
+    let comment = "let f(): Void {\n/*\n  a\n    b\n*/\n}\n";
+    let comments = "if (a) {\n/* one\n   two\n     three\n*/\nx();\n}\n";
+    let string = "if (a) {\nlet s = \"\"\"\n\"one\n  \"two\n;\nx();\n}\n";
     let dir = library(
         "formatting-ranges",
         &[
@@ -709,6 +713,9 @@ fn formatting_ranges_and_documents() {
             ("notes.temper.md", notes),
             ("wide.temper", wide),
             ("crlf.temper", crlf),
+            ("comment.temper", comment),
+            ("comments.temper", comments),
+            ("string.temper", string),
         ],
     );
     let mut client = Client::start();
@@ -755,6 +762,21 @@ fn formatting_ranges_and_documents() {
     );
     let (formatted, _) = format("many.temper", &many, Some([0, 0, 600, 0]));
     assert_eq!(formatted, "let x = 1;\n".repeat(600));
+    let (formatted, _) = format("comment.temper", comment, Some([0, 0, 3, 0]));
+    assert_eq!(
+        formatted,
+        "let f(): Void {\n  /*\n    a\n      b\n  */\n}\n"
+    );
+    let (formatted, _) = format("comments.temper", comments, Some([2, 0, 4, 0]));
+    assert_eq!(
+        formatted,
+        "if (a) {\n  /* one\n     two\n       three\n  */\nx();\n}\n"
+    );
+    let (formatted, _) = format("string.temper", string, Some([3, 0, 3, 3]));
+    assert_eq!(
+        formatted,
+        "if (a) {\n  let s = \"\"\"\n    \"one\n    \"two\n  ;\nx();\n}\n"
+    );
     let (formatted, edits) = format("notes.temper.md", notes, None);
     assert_eq!(formatted, "# Notes\n\nSome  prose.  \n\n    let a = 1;\n");
     assert_eq!(edits.as_array().unwrap().len(), 1, "{edits}");

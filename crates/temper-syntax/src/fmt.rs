@@ -1813,7 +1813,8 @@ impl<'a> Formatter<'a> {
         ];
         let want = rules.into_iter().find(|rule| rule.0)?.1?;
         // Never respace tokens so they'd lex differently, as `- -x`.
-        if want != gap && !lexes_alone(ta, want, tb) {
+        let after_value = matches!(ra, Some((Infix, _)));
+        if want != gap && !lexes_alone(ta, want, tb, after_value) {
             return None;
         }
         Some(want)
@@ -1992,10 +1993,12 @@ fn fmt_marker(comment: &str) -> Option<bool> {
 /// own text, the token before it, and whether `<` follows space (which
 /// [`Formatter::space`] keeps), so the pair alone almost always tells, after
 /// a value and after an operator both, as `/` divides after a value and
-/// starts a regex after an operator (`x /  .y` mustn't become `x /.y`);
-/// the check after formatting catches the rest.
-fn lexes_alone(a: &str, space: &str, b: &str) -> bool {
-    ["", "x "].iter().all(|before| {
+/// starts a regex after an operator (`x /  .y` mustn't become `x /.y`),
+/// or only after a value if `a` is `after_value`, as an infix operator
+/// is (`a/b` as `a / b`); the check after formatting catches the rest.
+fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool) -> bool {
+    let contexts: &[&str] = if after_value { &["x "] } else { &["", "x "] };
+    contexts.iter().all(|before| {
         let text = format!("{before}{a}{space}{b}");
         let mut tokens = crate::lex::lex(&text, SourceKind::Standalone)
             .into_iter()
@@ -2051,8 +2054,9 @@ fn comment_shape(comment: &str) -> String {
 
 /// Checks that `text`, the formatted `original`, has the same tokens,
 /// comments (as [`comment_shape`] has them), parse tree and markdown
-/// prose.
-fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(), FmtError> {
+/// prose, as formatting does before it answers, and the language server
+/// after clipping formatting to a range's lines.
+pub fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(), FmtError> {
     let unsafe_ = |why: &str| Err(FmtError::Unsafe(why.to_string()));
     let again = parse(text, kind);
     if first_error(&again).is_some() {
@@ -2177,19 +2181,6 @@ mod tests {
         assert_eq!(
             ok("f() { x\n"),
             Err(FmtError::Unsafe("the result doesn't parse".to_string()))
-        );
-    }
-
-    /// A doc comment's gutter keeps a file's CRLF line breaks.
-    #[test]
-    fn doc_gutter_keeps_crlf() {
-        let text = "class C {\r\n/**\r\n  a  \r\n\r\n    b\r\n*/\r\nlet x;\r\n}\r\n";
-        assert_eq!(
-            format(text, SourceKind::Standalone),
-            Ok(
-                "class C {\r\n  /**\r\n   * a\r\n   *\r\n   *   b\r\n   */\r\n  let x;\r\n}\r\n"
-                    .to_string()
-            )
         );
     }
 

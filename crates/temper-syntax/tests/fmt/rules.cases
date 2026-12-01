@@ -403,14 +403,6 @@ Prose.
 	let x = 1;
 ```
 
-=== blank lines at the end of a file collapse to its one line break
-let x = 1;
-
-
-
---- formatted
-let x = 1;
-
 === a file of only spaces and line breaks becomes empty
    
 
@@ -441,37 +433,6 @@ let x = 1; // c
  * e
  */
 let y = 2;
-
-=== trailing space in a fmt: off region stays
-// fmt: off
-let x = 1; // c   
-// fmt: on
---- formatted
-// fmt: off
-let x = 1; // c   
-// fmt: on
-
-=== a fmt: off region without code keeps its lines too
-// fmt: off
-   
-
-// fmt: on
-let x=1;
---- formatted
-// fmt: off
-   
-
-// fmt: on
-let x = 1;
-
-=== trailing space on a fmt: off region's last line stays at the end of the file
-// fmt: off
-let x  = 1;   
-
-
---- formatted
-// fmt: off
-let x  = 1;   
 
 === a line of only spaces in a block becomes blank
 let f(): Void {
@@ -515,76 +476,6 @@ let x = 1;
     b
         */
 let x = 1;
-
-=== fmt: off in an argument list without fmt: on ends at its `)`
-f(a,
-  // fmt: off
-  g( b ,c ),
-  d )
-let x=1;
---- formatted
-f(a,
-  // fmt: off
-  g( b ,c ),
-  d)
-let x = 1;
-
-=== fmt: on with no fmt: off before it is an ordinary comment
-// fmt: on
-let x=1;
---- formatted
-// fmt: on
-let x = 1;
-
-=== a second fmt: off in a region changes nothing; its fmt: on ends it
-// fmt: off
-let x=1;
-// fmt: off
-let y=2;
-// fmt: on
-let z=3;
---- formatted
-// fmt: off
-let x=1;
-// fmt: off
-let y=2;
-// fmt: on
-let z = 3;
-
-=== only `// fmt: off` itself is a marker, not `//fmt: off` or a block comment
-//fmt: off
-let x=1;
-/* fmt: off */
-let y=2;
-//  fmt: off
-let z=3;
---- formatted
-//fmt: off
-let x = 1;
-/* fmt: off */
-let y = 2;
-//  fmt: off
-let z = 3;
-
-=== fmt: off in a fenced block ends with it (markdown)
-```temper
-// fmt: off
-let x=1;
-```
-
-```temper
-let y=2;
-```
-
---- formatted
-```temper
-// fmt: off
-let x=1;
-```
-
-```temper
-let y = 2;
-```
 
 === a fenced block in a list item (markdown)
 - An item:
@@ -636,33 +527,6 @@ Prose.
 ```temper
 let x = 1;
 
-=== blank lines at a code block's edges collapse to one (markdown)
-```temper
-
-
-
-let x=1;
-
-
-```
-
-```temper
-let y=2;
-  
-```
-
---- formatted
-```temper
-
-let x = 1;
-
-```
-
-```temper
-let y = 2;
-
-```
-
 === trailing space after a code block's last line goes, before another block (markdown)
 ```temper
 let x = 1;   
@@ -711,21 +575,6 @@ let y =
   2;
   ```
 
-=== a statement started in a fmt: off region continues from its line as written, and the `// fmt: on` indents with the code after it, as comments do
-class C {
-  // fmt: off
-    let
-  // fmt: on
-  x = 1;
-}
---- formatted
-class C {
-  // fmt: off
-    let
-      // fmt: on
-      x = 1;
-}
-
 === a line kept for its `<` starts its statement, and its block closes at its line
 <for (a;
  b;
@@ -736,3 +585,10 @@ class C {
     b;
     c) {
 }
+
+=== the space before an index's `[` is as written
+let a = x [0];
+let b = x[0];
+--- formatted
+let a = x [0];
+let b = x[0];

@@ -572,6 +572,96 @@ mod tests {
         );
     }
 
+    /// `temper fmt` spaces each operator written in code as its declared
+    /// [`Spacing`] says: a use of each (that the parser reads as that
+    /// operator), written tight and loose, formats as its class asks, so
+    /// the table and the formatter can't drift apart. `«` is the space
+    /// before the operator's token (inside an open bracket), `»` after
+    /// it (before the close bracket).
+    #[test]
+    fn fmt_spaces_operators_as_declared() {
+        use crate::fmt::format;
+        use crate::lex::SourceKind;
+        use crate::parse::parse;
+        use crate::tree::NodeId;
+        use Operator as O;
+        let template = |op: Operator| match op {
+            O::SemiSemiSemi | O::SemiSemi => "x«OP»{ a: 1 }\nf();\n",
+            O::Arrow => "f { x«OP»x };\n",
+            O::Semi => "a«OP»b;\n",
+            O::SelectivePostColon => "mixin(\"a\")«OP\ng();\n",
+            O::ThinArrow => "when (s) {\n  1«OP»f();\n}\n",
+            O::PrefixGiven => "x(OP»y);\n",
+            O::Comma => "f(a«OP»b);\n",
+            O::LowColon => "outer«OP»for (;;) { f() }\n",
+            O::PreCase => "when (x) {\n  OP»1 -> f();\n}\n",
+            O::At => "@»D let x = 1;\n",
+            O::ExtendsComma | O::ImplementsComma | O::ForbidsComma | O::SupportsComma => {
+                "class C«OP»D {}\n"
+            }
+            // In a list, whose commas aren't the operator's.
+            O::ExtendsNoComma | O::ImplementsNoComma | O::ForbidsNoComma | O::SupportsNoComma => {
+                "class C<T«OP»D, U> {}\n"
+            }
+            // The space before `<` is as written, as it decides whether
+            // `<` may be an angle bracket.
+            O::Lt => "a <»b;\n",
+            O::HighColon => "let x«OP»Int;\n",
+            O::Throws => "let f(): Int«OP»E { 1 }\n",
+            O::Angle => "let x: List<«Int»>;\n",
+            O::In => "for (x«OP»xs) {}\n",
+            O::PreIs => "when (x) {\n  OP»T -> f();\n}\n",
+            O::PostQuest => "let x: Int«OP;\n",
+            O::Ellipsis | O::PreStar => "f(OP»a);\n",
+            O::CurlyGroup => "{«a()»}\n",
+            O::Curly => "f {«a»};\n",
+            O::ParenGroup => "let y = («a»);\n",
+            O::Paren => "f(«a»);\n",
+            O::SquareGroup => "let y = [«a»];\n",
+            O::Square => "a[«0»];\n",
+            O::Esc => "let q = OP»a;\n",
+            O::EscParen => "let q = \\(«a»);\n",
+            O::EscCurly => "let q = \\{«a»};\n",
+            O::DollarCurly => "let s = \"${«a»}\";\n",
+            O::Return | O::Throw | O::Yield | O::Await | O::New => "f { OP»a };\n",
+            _ => match op.op_type() {
+                Prefix => "let y = OP»a;\n",
+                Postfix => "a«OP;\n",
+                _ => "a«OP»b;\n",
+            },
+        };
+        let mut failures = Vec::new();
+        for &op in ALL {
+            let info = op.info();
+            if info.text.is_empty() || matches!(op, O::CallJoin | O::UnicodeRun) {
+                continue;
+            }
+            let template = template(op).replace("OP", info.text);
+            // Space written before and after, and expected.
+            let cases = match info.spacing {
+                Spaced => [["", "", " ", " "], ["  ", "\t ", " ", " "]],
+                Tight => [["", "", "", ""], ["  ", "\t ", "", ""]],
+                After => [["", "", "", " "], ["  ", "\t ", "", " "]],
+                AsWritten => [[" ", " ", " ", " "], ["  ", "\t ", " ", " "]],
+            };
+            for [before, after, before_wanted, after_wanted] in cases {
+                let fill = |b: &str, a: &str| template.replace('«', b).replace('»', a);
+                let (input, wanted) = (fill(before, after), fill(before_wanted, after_wanted));
+                let parsed = parse(&input, SourceKind::Standalone);
+                let tree = parsed.tree();
+                if !(0..tree.len()).any(|i| tree.op(NodeId(i as u32)) == Some(op)) {
+                    failures.push(format!("{op:?}: {input:?} doesn't use it"));
+                    continue;
+                }
+                match format(&input, SourceKind::Standalone) {
+                    Ok(got) if got == wanted => {}
+                    got => failures.push(format!("{op:?}: {input:?} gave {got:?}, not {wanted:?}")),
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
     #[test]
     fn longest_text_is_longest() {
         assert_eq!(INFO.iter().map(|i| i.text.len()).max(), Some(LONGEST_TEXT));

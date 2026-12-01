@@ -9,22 +9,28 @@
 //!   tree, comments and markdown prose (the formatter checks those itself
 //!   and refuses otherwise, so a refusal fails the test), and, apart from
 //!   the formatter's own check, that only space changed ([`only_space_changed`]).
-//! - `mutated_inputs_format_safely` does the same for randomly edited
-//!   copies of the formatter, parser and lexer cases (`FMT_FUZZ_SEED`,
-//!   `FMT_FUZZ_ROUNDS`), which also exercises the refusal for code that
-//!   doesn't parse; a share of the mutants must still parse, so the test
-//!   can't pass by refusing them all.
+//! - `mutated_inputs_format_safely` does the same for the formatter,
+//!   parser and lexer cases, as written (so formatting them twice changes
+//!   nothing) and randomly edited (`FMT_FUZZ_SEED`, `FMT_FUZZ_ROUNDS`, and
+//!   `FMT_FUZZ_CASE` for one case's name, as a failure's rerun line says;
+//!   each mutant is seeded alone), which also exercises the refusal for
+//!   code that doesn't parse; a share of the mutants must still parse, so
+//!   the test can't pass by refusing them all. The checks of its own are
+//!   in `tests/common/fmt.rs`, shared with the language server's range
+//!   formatting tests.
 //! - `formatting_time_grows_linearly` checks that formatting four times
 //!   the code takes about four times as long (under eight, where quadratic
-//!   work takes sixteen), on long lines, deep nesting, and chained
-//!   trailing blocks.
+//!   work takes sixteen), on long lines, deep nesting, chained trailing
+//!   blocks, strings, comments, `fmt: off` regions, lists, infix chains
+//!   and markdown code blocks.
 
 mod common;
 
-use common::{Rng, case_files, check_cases, env_number, mutate};
+use common::fmt::{FMT_PIECES, off_regions, only_space_changed};
+use common::{case_files, check_cases, env_number, mutate, rng_for};
 use std::{fs, path::Path, time::Instant};
 use temper_syntax::fmt::{FmtError, format, format_parsed};
-use temper_syntax::lex::{SourceKind, TokenKind, lex};
+use temper_syntax::lex::SourceKind;
 use temper_syntax::parse::parse;
 
 /// Formats twice, checking the second run changes nothing.
@@ -46,166 +52,6 @@ fn first_change(a: &str, b: &str) -> String {
         a.lines().nth(i),
         b.lines().nth(i)
     )
-}
-
-/// Checks that formatting `input` as `output` changed only space, by
-/// checks of the test's own, apart from the formatter's: the text without
-/// spaces, tabs, line breaks and `*` (a doc comment's gutter may gain
-/// some) is the same; the tokens are, lexed again, with comments' lines
-/// compared without their trailing space and the indentation they share,
-/// so that lines inside a comment keep their indentation relative to each
-/// other, and doc comments' as their text after the gutter
-/// ([`comment_lines`]); and lines in `// fmt: off` regions are as written
-/// (`.temper` only).
-fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result<(), String> {
-    let squeeze = |s: &str| s.replace([' ', '\t', '\r', '\n', '*'], "");
-    if squeeze(input) != squeeze(output) {
-        return Err("more than space changed".to_string());
-    }
-    let tokens = |s: &str| -> Vec<String> {
-        (lex(s, kind).into_iter())
-            .filter(|t| t.kind != TokenKind::Space && t.synthetic.is_none())
-            .map(|t| match t.kind {
-                TokenKind::Comment => comment_lines(&t.text(s)),
-                _ => t.text(s).into_owned(),
-            })
-            .collect()
-    };
-    let (before, after) = (tokens(input), tokens(output));
-    if before != after {
-        let i = before
-            .iter()
-            .zip(&after)
-            .take_while(|(a, b)| a == b)
-            .count();
-        return Err(format!(
-            "token {i} differs: {:?} became {:?}",
-            before.get(i),
-            after.get(i)
-        ));
-    }
-    if kind == SourceKind::Standalone {
-        for region in off_regions(input) {
-            if !output.contains(region) {
-                return Err(format!("a fmt: off region changed: {region:?}"));
-            }
-        }
-    }
-    Ok(())
-}
-
-/// A comment's lines without trailing space or the indentation (spaces
-/// and tabs) they all share exactly. A doc comment's over several lines
-/// (`/** ... */`) as its text: each line after a star in its gutter (and
-/// one space), or, if it has none, after the indentation such lines share
-/// (at most two columns past the gutter); a `*` is a bullet, not in the
-/// gutter, if a line without one is indented less.
-fn comment_lines(comment: &str) -> String {
-    let trim = |l: &str| l.trim_end_matches(['\r', ' ', '\t']).to_string();
-    let indent = |l: &str| l.len() - l.trim_start_matches([' ', '\t']).len();
-    let common = |a: &str, b: &str| {
-        a.bytes()
-            .zip(b.bytes())
-            .take_while(|(x, y)| x == y && matches!(x, b' ' | b'\t'))
-            .count()
-    };
-    let mut lines: Vec<String> = comment.split('\n').map(trim).collect();
-    let first = lines.remove(0);
-    if comment.starts_with("/**") && comment.ends_with("*/") && !lines.is_empty() {
-        let last = lines.pop().unwrap();
-        lines.push(trim(last.strip_suffix("*/").unwrap()));
-        let star = |l: &str| l[indent(l)..].starts_with('*');
-        let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
-        let plain = (words.iter()).filter(|l| !star(l)).map(|l| indent(l)).min();
-        let gutter = |l: &str| star(l) && plain.is_none_or(|p| indent(l) <= p);
-        let stars = (words.iter())
-            .filter(|l| gutter(l))
-            .map(|l| indent(l))
-            .min();
-        let rest: Vec<&String> = words.iter().copied().filter(|l| !gutter(l)).collect();
-        let shared = (rest.iter().skip(1)).fold(rest.first().map_or(0, |l| indent(l)), |n, l| {
-            n.min(common(rest[0], l))
-        });
-        let base = shared.min(stars.map_or(usize::MAX, |s| s + 2));
-        let text = lines.iter().map(|l| match () {
-            _ if l.is_empty() => String::new(),
-            _ if gutter(l) => {
-                let after = &l[indent(l) + 1..];
-                after.strip_prefix(' ').unwrap_or(after).to_string()
-            }
-            _ => l[base..].to_string(),
-        });
-        return [first]
-            .into_iter()
-            .chain(text)
-            .collect::<Vec<_>>()
-            .join("\n");
-    }
-    let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
-    let shared = (words.iter().skip(1)).fold(words.first().map_or(0, |l| indent(l)), |n, l| {
-        n.min(common(words[0], l))
-    });
-    let rest = lines.iter().map(|l| {
-        if l.is_empty() {
-            l.clone()
-        } else {
-            l[shared..].to_string()
-        }
-    });
-    [first]
-        .into_iter()
-        .chain(rest)
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-/// The text of each `// fmt: off` region's whole lines in a `.temper`
-/// source, found apart from the formatter: from the line after a
-/// `// fmt: off` on a line of its own, up to the line of a `// fmt: on` on
-/// a line of its own or of the close bracket ending the brackets around
-/// it, or else to the end of the last line with code in it, if any.
-fn off_regions(source: &str) -> Vec<&str> {
-    let line_start = |at: usize| source[..at].rfind('\n').map_or(0, |i| i + 1);
-    let line_end = |at: usize| source[at..].find('\n').map_or(source.len(), |i| at + i);
-    let own_line = |at: usize| {
-        source[line_start(at)..at]
-            .trim_matches([' ', '\t'])
-            .is_empty()
-    };
-    let tokens: Vec<_> = (lex(source, SourceKind::Standalone).into_iter())
-        .filter(|t| t.kind != TokenKind::Space && t.synthetic.is_none())
-        .collect();
-    let mut regions = Vec::new();
-    let mut depth = 0usize;
-    let mut off: Option<(usize, usize)> = None; // Its depth and first line.
-    let mut last = None; // Where the last token in the region ends.
-    for t in &tokens {
-        let text = t.text(source);
-        let at = t.start as usize;
-        let marker = (t.kind == TokenKind::Comment && own_line(at)).then(|| text.trim_end());
-        let closer = t.kind == TokenKind::Punctuation && matches!(&*text, ")" | "]" | "}");
-        if let Some((d, from)) = off {
-            if marker == Some("// fmt: on") || (closer && depth == d) {
-                regions.push(&source[from..line_start(at).max(from)]);
-                off = None;
-            } else {
-                last = Some(t.end as usize);
-            }
-        }
-        if t.kind == TokenKind::Punctuation && text.ends_with(['(', '[', '{']) {
-            depth += 1;
-        } else if closer {
-            depth = depth.saturating_sub(1);
-        }
-        if off.is_none() && marker == Some("// fmt: off") {
-            let from = (line_end(at) + 1).min(source.len());
-            (off, last) = (Some((depth, from)), None);
-        }
-    }
-    if let (Some((_, from)), Some(last)) = (off, last) {
-        regions.push(&source[from..line_end(last).max(from)]);
-    }
-    regions
 }
 
 /// Formats twice, as [`format_twice`], and checks that only space changed.
@@ -240,10 +86,16 @@ fn only_space_changed_catches_changes() {
     );
     assert!(ok(off, "// fmt: off\nlet x = 1;\n// fmt: on\nf(y);\n").is_err());
     let open = "f(\n  // fmt: off\n  a ,b,\n  c)\n";
-    assert_eq!(off_regions(open), ["  a ,b,\n"]);
-    assert_eq!(off_regions("// fmt: off\nx  ;  \n\n"), ["x  ;  "]);
-    assert_eq!(off_regions("// fmt: off\n  \n// fmt: on\n"), ["  \n"]);
-    assert!(off_regions("x;\n// fmt: off\n  \n").is_empty());
+    let standalone = |text| off_regions(text, SourceKind::Standalone);
+    assert_eq!(standalone(open), ["  a ,b,\n"]);
+    assert_eq!(standalone("// fmt: off\nx  ;  \n\n"), ["x  ;  "]);
+    assert_eq!(standalone("// fmt: off\n  \n// fmt: on\n"), ["  \n"]);
+    assert!(standalone("x;\n// fmt: off\n  \n").is_empty());
+    // In markdown, up to its code block's end, and prose isn't code.
+    let markdown = "```temper\n// fmt: off\nx  ;\n```\n\n    y ;\n// prose\n";
+    assert_eq!(off_regions(markdown, SourceKind::Markdown), ["x  ;"]);
+    let md = |a: &str, b: &str| only_space_changed(a, b, SourceKind::Markdown);
+    assert!(md(markdown, &markdown.replace("x  ;", "x ;")).is_err());
 }
 
 /// Formatting a file with CRLF line breaks writes CRLF where it adds or
@@ -265,6 +117,10 @@ fn crlf_files_keep_their_line_breaks() {
             "if (a) {\r\n\r\n  g();\r\n}\r\n",
         ),
         (" \r\n\r\n", ""),
+        // Mixed: lines keep their own, and an end added or rewritten is
+        // CRLF if the file has any.
+        ("a=1;\r\nb=2;\nc=3;\n", "a = 1;\r\nb = 2;\nc = 3;\r\n"),
+        ("a=1;\nb=2;\r\n", "a = 1;\nb = 2;\r\n"),
     ];
     for (input, expected) in standalone {
         assert_eq!(
@@ -277,6 +133,19 @@ fn crlf_files_keep_their_line_breaks() {
     assert_eq!(
         format_checked(markdown, SourceKind::Markdown).as_deref(),
         Ok("Prose.\r\n\r\n```temper\r\n\r\nlet x = 1;\r\nf(\r\n  a,\r\n  b,\r\n)\r\n\r\n```\r\n")
+    );
+}
+
+/// A doc comment's gutter keeps a file's CRLF line breaks.
+#[test]
+fn doc_gutter_keeps_crlf() {
+    let text = "class C {\r\n/**\r\n  a  \r\n\r\n    b\r\n*/\r\nlet x;\r\n}\r\n";
+    assert_eq!(
+        format(text, SourceKind::Standalone),
+        Ok(
+            "class C {\r\n  /**\r\n   * a\r\n   *\r\n   *   b\r\n   */\r\n  let x;\r\n}\r\n"
+                .to_string()
+        )
     );
 }
 
@@ -339,6 +208,27 @@ fn formatting_time_grows_linearly() {
         // Each call's header holding all the calls before it.
         "chained trailing blocks" => format!("let x = a{};\n", ".f { 1 }".repeat(n)),
         "chained trailing blocks on lines" => format!("let x = a{};\n", "\n.f { 1 }".repeat(n)),
+        "interpolations" => format!("let s = \"{}\";\n", "${ f(x) } and ".repeat(n)),
+        // Shapes of several lines each, a quarter as many.
+        "multi-quoted strings" => {
+            "if (a) {\nlet s = \"\"\"\n    \"a ${x}\n  :if (b) {\n    \"c\n  :}\n;\n}\n"
+                .repeat(n / 4)
+        }
+        "doc comments" => "class C {\n/**\n  a\n    * b\n\n*/\nlet x;\n}\n".repeat(n / 4),
+        "block comments" => "if (a) {\n/*\n  a\n    b\n*/\nf();\n}\n".repeat(n / 4),
+        "fmt: off regions" => "// fmt: off\nlet  x=1;\n// fmt: on\nlet  y=2;\n".repeat(n / 4),
+        // One list, split an item per line by its trailing comma.
+        "a list split by its trailing comma" => {
+            format!("f({},);\n", items(n, |i| format!("a{i}"), ", "))
+        }
+        // One list, hugged: its items over many lines onto one.
+        "a hugged list over lines" => format!("f(\n{}\n);\n", items(n, |i| format!("a{i}"), ",\n")),
+        "an infix chain over lines" => {
+            format!("let x = a{};\n", items(n, |i| format!("\n+ b{i}"), ""))
+        }
+        // The parser is quadratic in the number of code blocks, so a
+        // quarter as many, where formatting's own pass dominates.
+        "markdown code blocks" => "Prose  .\n\n```temper\nlet x=1;\n```\n".repeat(n / 4),
         _ => "// c\n".repeat(4 * n) + "x;\n",
     };
     let inputs = [
@@ -352,14 +242,27 @@ fn formatting_time_grows_linearly() {
         "nested headers",
         "chained trailing blocks",
         "chained trailing blocks on lines",
+        "multi-quoted strings",
+        "interpolations",
+        "doc comments",
+        "block comments",
+        "fmt: off regions",
+        "a list split by its trailing comma",
+        "a hugged list over lines",
+        "an infix chain over lines",
+        "markdown code blocks",
         "comment lines",
     ];
     let (n, step, bound) = (1000, 4, 8.0);
     for what in inputs {
         let (small, large) = (make(what, n), make(what, step * n));
+        let kind = match what.starts_with("markdown") {
+            true => SourceKind::Markdown,
+            false => SourceKind::Standalone,
+        };
         let time = |text: &str| {
             let start = Instant::now();
-            format(text, SourceKind::Standalone).unwrap();
+            format(text, kind).unwrap();
             start.elapsed().as_secs_f64()
         };
         let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);
@@ -396,20 +299,6 @@ fn cases_format_as_expected() {
             Err(error) => format!("error: {error}\n"),
         }
     });
-}
-
-#[test]
-fn formatting_twice_changes_nothing() {
-    for (path, cases) in common::case_files("tests/fmt", "formatted") {
-        for case in cases {
-            if let Ok(once) = format(&case.input, case.kind) {
-                let twice = format(&once, case.kind).unwrap_or_else(|e| {
-                    panic!("{} case {:?}: second run: {e}", path.display(), case.name)
-                });
-                assert_eq!(once, twice, "{} case {:?}", path.display(), case.name);
-            }
-        }
-    }
 }
 
 #[test]
@@ -452,94 +341,8 @@ fn repo_files_format_safely() {
 fn mutated_inputs_format_safely() {
     let seed = env_number("FMT_FUZZ_SEED", 1);
     let rounds = env_number("FMT_FUZZ_ROUNDS", 20);
-    let mut rng = Rng(seed.max(1));
-    let pieces: Vec<&str> = common::PIECES
-        .iter()
-        .chain(&[
-            "\n  ",
-            "  ",
-            "{\n",
-            "\n}",
-            "(",
-            ")",
-            ",",
-            " = ",
-            "// c\n",
-            "/* c\n */",
-            // Doc comments with and without gutters, tabs in comments.
-            "/**\n   a\n     * b\n\n*/",
-            "/**\n * c\n   d */",
-            "\n\t",
-            "/*\n\t e\n */",
-            // Lists' line breaks and trailing commas.
-            "(\n",
-            "[\n",
-            ",\n",
-            ",)",
-            ",\n]",
-            // Items over several lines, in any position.
-            ", fn {\n",
-            "\n})",
-            "(\n  x\n)",
-            "fn {\n  x();\n}, ",
-            ", fn {\n  x();\n}",
-            "[\n  a,\n], ",
-            "g(\n  a\n), ",
-            "}, ",
-            "\n},",
-            " +\n  ",
-            "\"\"\"\n  \"s\n",
-            // Breaks at operators and before words, lines starting with a
-            // separator, blank lines, and comments that look like code.
-            " &&\n",
-            "\n  .",
-            "\n    extends ",
-            // Control statements' conditions, continued and broken after
-            // `(`, with brackets opened on their continuation lines.
-            "if (a ||\n  b) {\n}",
-            "} else if (a &&\n",
-            "while (a &&\n  (\n    b\n  )) {\n}",
-            "for (a;\n b;\n c) {\n}",
-            "when (x ||\n y) {\n}",
-            " && (\n",
-            "if (\n",
-            // Blocks: statements on one line, lambda headers, hugs.
-            "; a(); ",
-            "{ x => ",
-            " => ",
-            "{ a();\n",
-            " } }",
-            "\n;",
-            "\n, ",
-            "\n\n\n",
-            "{\n\n",
-            "\n\n}",
-            " // x {\n",
-            " // =\n",
-            // Interpolations, padded, over several lines, and nested.
-            "\"a ${ b } c\"",
-            "\"${\n  x\n}\"",
-            "\"${ f({ a: 1 }) }\"",
-            "\"${ \"${ x }\" }\"",
-            "${ ",
-            " }",
-            // `// fmt: off` regions, and doc comments' framing.
-            "\n// fmt: off\n",
-            "\n  // fmt: on\n",
-            "\n/**\n   * d\n *  e\n f\n  */\n",
-            // Whitespace other than spaces, tabs leading comment lines,
-            // and doc comments with and without a star gutter.
-            "\u{3000}",
-            "\u{a0}",
-            "\u{2003}",
-            "/*\n\t x\n */",
-            "\n/**\n\t * a\n\t */\n",
-            "\n/**\n  a\n    * b\n */\n",
-            "\t\"",
-            "\r",
-        ])
-        .copied()
-        .collect();
+    let only = std::env::var("FMT_FUZZ_CASE").ok();
+    let pieces: Vec<&str> = (common::PIECES.iter()).chain(FMT_PIECES).copied().collect();
     // How many inputs were formatted, and how many refused as not parsing.
     let (mut formatted, mut refused) = (0, 0);
     for (dir, separator) in [
@@ -547,20 +350,17 @@ fn mutated_inputs_format_safely() {
         ("tests/parse", "tree"),
         ("tests", "tokens"),
     ] {
-        for (path, cases) in case_files(dir, separator) {
+        for (_, cases) in case_files(dir, separator) {
             for case in cases {
+                if only.as_ref().is_some_and(|name| *name != case.name) {
+                    continue;
+                }
                 for round in 0..=rounds {
                     let text = if round == 0 {
                         case.input.clone()
                     } else {
-                        mutate(&case.input, &pieces, &mut rng)
-                    };
-                    let context = || {
-                        format!(
-                            "{} case {:?} round {round} (seed {seed})",
-                            path.display(),
-                            case.name
-                        )
+                        let what = [dir, &case.file, &case.name, &round.to_string()];
+                        mutate(&case.input, &pieces, &mut rng_for(seed, &what))
                     };
                     for kind in [SourceKind::Standalone, SourceKind::Markdown] {
                         if let Err(FmtError::Unparseable(_) | FmtError::Unsupported(_)) =
@@ -570,7 +370,13 @@ fn mutated_inputs_format_safely() {
                             continue;
                         }
                         if let Err(e) = format_checked(&text, kind) {
-                            panic!("{} as {kind:?}: {e}\ninput: {text:?}", context());
+                            panic!(
+                                "{dir}/{} case {:?} round {round} as {kind:?}: {e}\n\
+                                 input: {text:?}\nrerun: FMT_FUZZ_SEED={seed} \
+                                 FMT_FUZZ_ROUNDS={round} FMT_FUZZ_CASE={:?} cargo test \
+                                 -p temper-syntax --test fmt mutated_inputs_format_safely",
+                                case.file, case.name, case.name
+                            );
                         }
                         formatted += 1;
                     }
@@ -580,7 +386,7 @@ fn mutated_inputs_format_safely() {
     }
     println!("seed {seed}: {formatted} inputs formatted, {refused} refused as not parsing");
     assert!(
-        formatted * 4 >= formatted + refused,
+        only.is_some() || formatted * 4 >= formatted + refused,
         "seed {seed}: only {formatted} of {} inputs parse",
         formatted + refused
     );

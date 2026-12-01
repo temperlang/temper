@@ -99,12 +99,15 @@ Each is a method of `Analysis`, shared by the server and the playground:
 Formatting isn't a query of `Analysis`: it's
 [`temper fmt`](../../notes/fmt.md)'s, over the open text alone, reusing
 its unit's parse when that's current. Its edits are the runs of changed
-lines ([`line_edits`](../../crates/temper-lsp/src/lib.rs), Myers' diff),
-for the whole document or those within a range's lines
-([`clip`](../../crates/temper-lsp/src/lib.rs): a run that keeps its
-number of lines line for line, one that joins or splits lines only if
-the range holds all of it; a range ending at a line's character 0
-leaves that line out, as a selection of whole lines ends there), so
+lines ([`line_edits`](../../crates/temper-lsp/src/lib.rs)), lined up by
+their tokens, which formatting keeps: each piece is lines holding the
+same tokens before and after, a line respaced, lines joined or split.
+For a range, they're the pieces within its lines
+([`range_edits`](../../crates/temper-lsp/src/lib.rs)), widened to take
+in whole any comment or string over several lines it touches, and the
+result is checked as formatting checks its own, or there are none and a
+warning; a range ending at a line's character 0 leaves that line out,
+as a selection of whole lines ends there. So
 `formatOnSaveMode: "modifications"` touches only what changed. A
 document formatting refuses gets no edits and no error. One that
 doesn't parse gets nothing more, as its syntax error is already a

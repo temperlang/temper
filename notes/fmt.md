@@ -629,14 +629,18 @@ census shows authors already agree on almost everything else.
   6 to 30 ms (`format_speed` in `crates/temper-lsp/tests/lsp.rs`).
 - **Language server:** `textDocument/formatting` and `rangeFormatting`
   format the open text, reusing its unit's parse when that's current,
-  and answer with the runs of changed lines (Myers' diff), all of them
-  or those within a range's lines (a range ending at a line's
-  character 0, as a selection of whole lines does, leaves that line
-  out). A run that keeps its number of lines is clipped to the range
-  line for line; one that joins or splits lines is taken only if the
-  range holds all of it, so `formatOnSaveMode: "modifications"` never
-  touches lines outside what changed. Past 500 changed lines the diff
-  stops and everything between the unchanged ends is one run. Edits'
+  and answer with the runs of changed lines, all of them or those
+  within a range's lines (a range ending at a line's character 0, as a
+  selection of whole lines does, leaves that line out). Lines line up
+  by their tokens, which formatting keeps, in pieces: lines holding the
+  same tokens before and after (a line respaced, lines joined or split,
+  a comment moved), linear, with no search. A range takes the pieces it
+  holds whole, widened first to any comment or string over several
+  lines it touches, as those move as a unit (a review, 2026-12-01: line
+  for line clipping changed a block comment's text), and its result is
+  checked as formatting checks its own, or it gets no edits and a
+  warning; so `formatOnSaveMode: "modifications"` never touches lines
+  outside what changed. Edits'
   positions are line starts, so only an edit to the end of a last line
   without a line break counts UTF-16 units. A document formatting
   refuses gets no edits and no error. One that doesn't parse gets
@@ -733,6 +737,20 @@ comments kept, a space-only file kept, blank lines at a code block's
 edges kept, `{a:1}` left tight; `fmt --check | head` panicking; a range
 ending at character 0 taking the next line; and `UPDATE_SNAPSHOTS=0`
 updating goldens.
+
+The second pre-PR tests review (2026-12-01) found and this branch
+fixed: range formatting moving only some lines of a block
+comment, changing its text (range edits are now pieces of lines
+holding the same tokens, widened to whole comments and strings, the
+result checked; this replaced the Myers diff); `a/b` and `a /  b` not
+respaced as `a / b` (a generated test now formats each operator in the
+table, tight and loose); and gaps the tests now cover: `--check`
+failing on a refusal alone, mixed line endings, empty lists, bodyless
+and block-lambda headers, linear time for strings, comments, lists,
+`fmt: off` and markdown, and fuzzing seeded per mutant with a rerun
+line, more pieces, markdown's `fmt: off`, and ranges. Parser quadratics
+it found predate this branch (many markdown code blocks, `else if`
+chains, many `<` in one statement).
 
 The pre-PR code review (2026-11-24) found and this branch fixed: a
 panic on comment lines indented with Unicode space (and a panic or

@@ -629,6 +629,7 @@ Division by zero has [*Bubble*](types.md#class-bubble).
 
 Float64 division by zero is a *Bubble* too.
 
+<!-- fmt: off -->
 ```temper
 console.log("${(0.0 /  0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"
 console.log("${(1.0 /  0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"

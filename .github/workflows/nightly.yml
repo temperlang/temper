@@ -284,11 +284,12 @@ jobs:
           VERSIONS: ${{ steps.checkers.outputs.versions }}
           TEMPER_REQUIRE_CHECKERS: "1"
 
-  # `temper fmt`'s fuzzing (temper-syntax's tests/fmt.rs) with a new seed
-  # each night and many more rounds than ci.yml's fixed seed, so it keeps
-  # finding new inputs, not only those the commit that tuned it saw. A
-  # failure names its seed; `FMT_FUZZ_SEED=<seed> FMT_FUZZ_ROUNDS=500`
-  # repeats it.
+  # `temper fmt`'s fuzzing (temper-syntax's tests/fmt.rs, and range
+  # formatting's, temper-lsp's tests/ranges.rs) with a new seed each night
+  # and many more rounds than ci.yml's fixed seed, so it keeps finding new
+  # inputs, not only those the commit that tuned it saw, in release with
+  # overflow checks, so indentation arithmetic can't wrap silently. A
+  # failure prints the line that reruns it.
   fmt-fuzz:
     if: github.event_name != 'schedule' || github.event.schedule == '41 3 * * *'
     runs-on: ubuntu-latest
@@ -303,6 +304,10 @@ jobs:
           echo "FMT_FUZZ_SEED=$seed"
           FMT_FUZZ_SEED=$seed FMT_FUZZ_ROUNDS=500 cargo test --locked --release \
             -p temper-syntax --test fmt mutated_inputs_format_safely -- --nocapture
+          FMT_FUZZ_SEED=$seed FMT_FUZZ_ROUNDS=500 cargo test --locked --release \
+            -p temper-lsp --test ranges -- --nocapture
+        env:
+          CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS: "true"
 
   # The platforms binaries.yml releases for but Linux x64, which ci.yml
   # covers on every push, natively, on each OS and architecture's own

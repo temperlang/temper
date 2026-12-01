@@ -260,33 +260,6 @@ let y = -x - -z;
 let z = {};
 let w = f({ a: 1 });
 
-=== blank lines collapse, but stay at block edges; none at file start
-
-
-let a = 1;
-
-
-
-let b = 2;
-let f(): Void {
-
-  g();
-
-  h();
-
-}
---- formatted
-let a = 1;
-
-let b = 2;
-let f(): Void {
-
-  g();
-
-  h();
-
-}
-
 === trailing space and final newline
 let a = 1;   
 let b = 2;

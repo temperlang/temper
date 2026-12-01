@@ -332,11 +332,13 @@ is the cue to fix the backend or the tests before bumping that pin.
 
 ## `temper fmt` fuzzing, nightly
 
-Push CI fuzzes the formatter with a fixed seed, the same inputs each
-time. The nightly `fmt-fuzz` job runs it with a new seed (the time) and
-500 rounds, so it keeps trying new inputs. A failure prints its seed;
-`FMT_FUZZ_SEED=<seed> FMT_FUZZ_ROUNDS=500 cargo test -p temper-syntax
---test fmt mutated` repeats it.
+Push CI fuzzes the formatter, and the language server's range
+formatting, with a fixed seed, the same inputs each time. The nightly
+`fmt-fuzz` job runs them with a new seed (the time) and 500 rounds, so
+it keeps trying new inputs, in release with overflow checks on. Each
+mutant is seeded from the seed, its case and its round, so a failure
+repeats alone: it prints the line that reruns it
+(`FMT_FUZZ_SEED=… FMT_FUZZ_ROUNDS=… FMT_FUZZ_CASE=… cargo test …`).
 
 ## Real libraries' Python types, nightly
 

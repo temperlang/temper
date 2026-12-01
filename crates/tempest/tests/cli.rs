@@ -1803,6 +1803,37 @@ fn fmt() {
     let (code, _, err) = tempest(&["fmt", &path("notes.txt")]);
     assert_eq!(code, 2, "{err}");
     assert_eq!(tempest(&["fmt", "--bogus", &path("")]).0, 2);
+
+    // A refusal alone fails `--check`, though nothing needs formatting:
+    // code that doesn't parse, and a lone `\r` in either mode, the file
+    // kept byte for byte.
+    let lone_cr = "let a = 1;\rlet b = 2;\n";
+    for (sub, name, text) in [
+        ("refused", "c.temper", broken),
+        ("lone-cr", "r.temper", lone_cr),
+    ] {
+        fs::create_dir_all(dir.join(sub)).unwrap();
+        fs::write(dir.join(sub).join("ok.temper"), tidy).unwrap();
+        fs::write(dir.join(sub).join(name), text).unwrap();
+        let modes: &[&[&str]] = match sub {
+            "refused" => &[&["--check"]],
+            _ => &[&["--check"], &[]],
+        };
+        let sub_path = path(sub);
+        for mode in modes {
+            let args = [&["fmt"], *mode, &[sub_path.as_str()]].concat();
+            let (code, out, err) = tempest(&args);
+            assert_eq!(code, 1, "{sub} {mode:?}: {out}{err}");
+            assert_eq!(out, "", "{sub} {mode:?}");
+            let summary = "temper fmt: 2 files checked, 0 need formatting\n";
+            assert!(
+                mode.is_empty() || err.ends_with(summary),
+                "{sub} {mode:?}: {err}"
+            );
+            assert!(err.contains(&format!("{name}: ")), "{sub} {mode:?}: {err}");
+            assert_eq!(fs::read(dir.join(sub).join(name)).unwrap(), text.as_bytes());
+        }
+    }
     let _ = fs::remove_dir_all(&dir);
 }
 

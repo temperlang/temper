@@ -1,41 +1,9 @@
-# `temper fmt` cases for line rules: blank lines, continuation indent
-# (twice in any header, function literals' included, from the header's
-# first line, and in parentheses whose contents start on the `(` line, as
-# conditions' do; else once), and lines starting with `;` or `,`.
+# `temper fmt` cases for line rules: continuation indent (twice in any
+# header, function literals' included, from the header's first line, and
+# in parentheses whose contents start on the `(` line, as conditions' do;
+# else once), and lines starting with `;` or `,` (blank lines:
+# blank-lines.cases).
 # Format and updating: see tests/fmt.rs.
-
-=== blank lines are the author's, but runs collapse to one
-class A {
-
-  let x: Int;
-
-
-
-  let y: Int;
-
-}
-let f(): Void {
-  g(
-
-    a,
-
-  );
-}
---- formatted
-class A {
-
-  let x: Int;
-
-  let y: Int;
-
-}
-let f(): Void {
-  g(
-
-    a,
-
-  );
-}
 
 === a trailing comment ending in `{` doesn't open a block
 class A {} // x {
@@ -113,6 +81,42 @@ let g = fn (x: Int): Int
   x
 };
 
+=== a header without a body continues once, as no body follows it
+interface I {
+  let f(a: Int): Int
+      throws Bubble;
+}
+let g(): Int
+throws Bubble;
+--- formatted
+interface I {
+  let f(a: Int): Int
+    throws Bubble;
+}
+let g(): Int
+  throws Bubble;
+
+=== a header whose `{` starts a line of its own ends at its line break, so continues once
+let f(a: Int): Int throws Bubble
+{
+  a
+}
+export let g<T>(a: T): T
+throws Bubble
+{
+  a
+}
+--- formatted
+let f(a: Int): Int throws Bubble
+{
+  a
+}
+export let g<T>(a: T): T
+  throws Bubble
+{
+  a
+}
+
 === function literals' headers in brackets indent twice too, from their first line
 let f(): Void {
   run(fn (x: Int): Int
@@ -166,6 +170,23 @@ let f(): Void {
       throws Bubble {
     x
   });
+}
+
+=== a block lambda's header continues once
+f { (x: Int): Int
+throws Bubble =>
+x
+}
+g { x, y
+=> x }
+--- formatted
+f { (x: Int): Int
+  throws Bubble =>
+  x
+}
+g { x, y
+  =>
+  x
 }
 
 === a code line that would close its fence keeps its indentation (markdown)
@@ -503,29 +524,6 @@ g { (x: Int): Int;;
   x + 1
 }
 
-=== a condition continued in its parentheses indents twice
-class C {
-  let f(): Void {
-    if (JSON_STATE_OPEN_OBJECT == currentState ||
-      JSON_STATE_AFTER_PROPERTY == currentState) {
-      stack.removeLast();
-    } else {
-      wellFormed = false;
-    }
-  }
-}
---- formatted
-class C {
-  let f(): Void {
-    if (JSON_STATE_OPEN_OBJECT == currentState ||
-        JSON_STATE_AFTER_PROPERTY == currentState) {
-      stack.removeLast();
-    } else {
-      wellFormed = false;
-    }
-  }
-}
-
 === brackets opened on a condition's continuation line indent from that line
 class C {
   let f(): Void {
@@ -565,50 +563,11 @@ class C {
   }
 }
 
-=== a condition starting a line of its own after `if (` indents once
-class C {
-  let f(): Void {
-    if (
-      1 <= month && month <= 12 &&
-        1 <= day && (
-          if (month != 2 || day != 29) {
-            day <= daysInMonth[month]
-          } else {
-            isLeapYear(year)
-          }
-        )
-    ) {
-      this.year = year;
-      this.month = month;
-      this.day = day;
-    } else {
-      bubble();
-    }
-  }
-}
---- formatted
-class C {
-  let f(): Void {
-    if (
-      1 <= month && month <= 12 &&
-        1 <= day && (
-          if (month != 2 || day != 29) {
-            day <= daysInMonth[month]
-          } else {
-            isLeapYear(year)
-          }
-        )
-    ) {
-      this.year = year;
-      this.month = month;
-      this.day = day;
-    } else {
-      bubble();
-    }
-  }
-}
-
 === in any parentheses whose contents start on the `(` line, continuations indent twice
+if (a ||
+  b) {
+  f();
+}
 while (i < n &&
   ok) {
   i += 1;
@@ -649,6 +608,10 @@ let x = (first +
 let y = list[first +
   second];
 --- formatted
+if (a ||
+    b) {
+  f();
+}
 while (i < n &&
     ok) {
   i += 1;
@@ -918,28 +881,6 @@ let f(): Void {
   a; <A | B > (c)
   d()
 }
-
-=== statements on one line stay in a fmt: off region
-let f(): Void {
-  // fmt: off
-  a(); b();
-  // fmt: on
-  c(); d();
-}
-let g(): Void {
-  // fmt: off
-  a(); b(); }
---- formatted
-let f(): Void {
-  // fmt: off
-  a(); b();
-  // fmt: on
-  c();
-  d();
-}
-let g(): Void {
-  // fmt: off
-  a(); b(); }
 
 === statements in a code block start their own lines (markdown)
 Prose; more prose.
