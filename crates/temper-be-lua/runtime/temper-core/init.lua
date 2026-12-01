@@ -56,6 +56,14 @@ local table_insert = table.insert
 local table_remove = table.remove
 local table_unpack = unpack or table.unpack
 
+-- Panics for a 0-based index out of bounds of a list or string of
+-- `length`, as core's docs say reading or writing there does, with the
+-- message every backend gives for a list; for a string, in its own units
+-- (here UTF-8 bytes). Unlike other backends', `orelse` still catches it,
+-- as it does `panic()` (notes/kotlin-differences.md).
+local function index_out_of_bounds(index, length)
+    error("index " .. tostring(index) .. " out of bounds for length " .. tostring(length), 2)
+end
 
 function temper.wrap_func(f)
     return f
@@ -198,6 +206,58 @@ local function utf8len(str, index)
     end
 end
 
+-- Yielding from inside `pcall`, as `await` and a generator's yield do
+-- under `orelse`, works on Lua 5.2 and later and on LuaJIT, but not on
+-- PUC Lua 5.1, whose `pcall` is a C function. There, as coxpcall does,
+-- `pcall` in a coroutine runs its function in a coroutine of its own,
+-- passing on what that yields and what resumes it, and
+-- `blocked_coroutine` finds the coroutine that a yield really parks.
+-- Elsewhere both are Lua's own, so nothing changes.
+local coro_create = coroutine.create
+local coro_resume = coroutine.resume
+local coro_running = coroutine.running
+local coro_status = coroutine.status
+local yieldable_pcall = pcall
+local blocked_coroutine = coro_running
+do
+    local probe = coro_create(function()
+        pcall(coro_yield)
+    end)
+    coro_resume(probe)
+    if coro_status(probe) ~= "suspended" then
+        -- Each pcall's coroutine's caller, weakly held.
+        local caller_of = setmetatable({}, { __mode = "k" })
+
+        local function resumed(co, ok, ...)
+            if not ok then
+                return false, ...
+            elseif coro_status(co) == "dead" then
+                return true, ...
+            end
+            return resumed(co, coro_resume(co, coro_yield(...)))
+        end
+
+        function yieldable_pcall(f, ...)
+            local caller = coro_running()
+            if caller == nil then
+                -- On the main thread, nothing can yield anyway.
+                return pcall(f, ...)
+            end
+            local co = coro_create(f)
+            caller_of[co] = caller
+            return resumed(co, coro_resume(co, ...))
+        end
+
+        function blocked_coroutine()
+            local co = coro_running()
+            while caller_of[co] ~= nil do
+                co = caller_of[co]
+            end
+            return co
+        end
+    end
+end
+
 do
     local bubble_meta = {
         __tostring = function(self)
@@ -211,7 +271,7 @@ do
 
     if TEMPER_LUA_DEBUG_PCALL then
         function temper.pcall(f, ...)
-            local res = {pcall(f, ...)}
+            local res = {yieldable_pcall(f, ...)}
             if res[1] then
                 return table_unpack(res)
             end
@@ -223,7 +283,7 @@ do
             end
         end
     else
-        temper.pcall = pcall
+        temper.pcall = yieldable_pcall
     end
 
     function temper.bubble(msg)
@@ -293,9 +353,6 @@ end
 -- only `temper.async`, `await`, and the promise builders, never the
 -- queue, so the queue stays swappable (one per isolate, say).
 do
-    local coro_resume = coroutine.resume
-    local coro_running = coroutine.running
-
     local promise_methods = {}
     local promise_meta = { __index = promise_methods }
 
@@ -381,7 +438,7 @@ do
     -- The promise's value once it's settled, or a bubble if it's broken.
     function promise_methods:await()
         if self.waiters ~= nil then
-            local co, main = coro_running()
+            local co, main = blocked_coroutine()
             if co == nil or main then
                 error("await outside an async block")
             end
@@ -430,9 +487,21 @@ do
         if not (ok and ok_http and ok_ltn12) then
             return nil
         end
-        local coro_create = coroutine.create
-        local coro_status = coroutine.status
         local table_insert = table.insert
+        -- Whether a request can yield inside `http.request`, through
+        -- `socket.protect`, a C function: not on Lua 5.1 or LuaJIT, where
+        -- each request blocks until it's done instead.
+        local can_yield = false
+        if socket.protect ~= nil then
+            local protected = socket.protect(function()
+                coro_yield()
+            end)
+            local probe = coro_create(function()
+                protected()
+            end)
+            coro_resume(probe)
+            can_yield = coro_status(probe) == "suspended"
+        end
         -- Requests in flight, each a coroutine running `http.request` over
         -- a socket that yields instead of blocking: waiting[co] is the
         -- socket and whether it waits to read ("r") or write ("w").
@@ -558,9 +627,9 @@ do
                     headers = headers,
                     source = body and ltn12.source.string(body) or nil,
                     sink = ltn12.sink.table(chunks),
-                    create = function()
+                    create = can_yield and function()
                         return yielding(socket.tcp())
-                    end,
+                    end or nil,
                 })
                 count = count - 1
                 -- 1, the status, and the headers, or nil and why.
@@ -792,8 +861,13 @@ function temper.float64_expm1(x)
     return math_exp(x) - 1
 end
 
-function temper.float64_log10(x)
+-- Lua 5.1's math.log takes no base, and 5.4 has no math.log10.
+local math_log10 = math.log10 or function(x)
     return math_log(x, 10)
+end
+
+function temper.float64_log10(x)
+    return math_log10(x)
 end
 
 function temper.float64_log1p(x)
@@ -801,8 +875,11 @@ function temper.float64_log1p(x)
 end
 
 function temper.float64_max(x, y)
-    if y ~= y then
-        -- Nan if either is nan
+    -- NaN if either is NaN. Lua 5.x's `math.max` keeps a NaN first
+    -- argument, but LuaJIT's drops it, so check both.
+    if x ~= x then
+        return x
+    elseif y ~= y then
         return y
     else
         return math_max(x, y)
@@ -810,8 +887,11 @@ function temper.float64_max(x, y)
 end
 
 function temper.float64_min(x, y)
-    if y ~= y then
-        -- Nan if either is nan
+    -- NaN if either is NaN. Lua 5.x's `math.min` keeps a NaN first
+    -- argument, but LuaJIT's drops it, so check both.
+    if x ~= x then
+        return x
+    elseif y ~= y then
         return y
     else
         return math_min(x, y)
@@ -821,8 +901,16 @@ end
 function temper.float64_near(x, y, rel_tol, abs_tol)
     rel_tol = temper.null_to_nil(rel_tol) or 1e-9
     abs_tol = temper.null_to_nil(abs_tol) or 0.0
+    -- Equal by Temper's `==`, so NaN is near NaN, or finite and within the
+    -- margin, which a NaN margin never is: `float64_max` keeps NaN.
     local scale = temper.float64_max(temper.float64_abs(x), temper.float64_abs(y))
     local margin = temper.float64_max(scale * rel_tol, abs_tol)
+    if temper.float_eq(x, y) then
+        return true
+    end
+    if x == math_huge or x == -math_huge or y == math_huge or y == -math_huge then
+        return false
+    end
     return temper.float64_abs(x - y) <= margin
 end
 
@@ -941,6 +1029,20 @@ function temper.listof(...)
     return {...}
 end
 
+-- A list literal too long for one function, whose constants Lua 5.1
+-- limits, as its parts, each a list made by a function of its own.
+function temper.list_of_parts(...)
+    local all, n = {}, 0
+    for p = 1, select('#', ...) do
+        local part = select(p, ...)
+        for i = 1, #part do
+            all[n + i] = part[i]
+        end
+        n = n + #part
+    end
+    return all
+end
+
 function temper.listbuilder_constructor(list)
     local ret = {
         [temper.type_tag] = 'ListBuilder'
@@ -960,32 +1062,33 @@ function temper.list_length(list)
     return #list
 end
 
-function temper.deque_constructor()
+function temper.queue_constructor()
     return {
         head = 1,
         tail = 1,
-        [temper.type_tag] = 'Deque'
+        [temper.type_tag] = 'Queue'
     }
 end
 
-function temper.deque_add(deque, obj)
-    local tail = deque.tail
-    deque[tail] = obj
-    deque.tail = tail + 1
+function temper.queue_add(queue, obj)
+    local tail = queue.tail
+    queue[tail] = obj
+    queue.tail = tail + 1
 end
 
-function temper.deque_isempty(deque)
-    return deque.head == deque.tail
+function temper.queue_isempty(queue)
+    return queue.head == queue.tail
 end
 
-function temper.deque_removefirst(deque)
-    local head = deque.head
-    if head == deque.tail then
-        return temper.bubble("core.type Deque.removeFirst() on empty deque")
+function temper.queue_removefirst(queue)
+    local head = queue.head
+    if head == queue.tail then
+        -- Panics, as reading a list out of bounds does.
+        index_out_of_bounds(0, 0)
     end
-    local first = deque[head]
-    deque.head = head + 1
-    deque[head] = nil
+    local first = queue[head]
+    queue.head = head + 1
+    queue[head] = nil
     return first
 end
 
@@ -1009,6 +1112,15 @@ do
 
     function temper.listed_reducefrom(list, initial, accumulate)
         return temper_reduce_from_index(list, initial, 1, accumulate)
+    end
+
+    -- From the 0-based `index`, none past the end; a negative index fails
+    -- as `listed_get` does.
+    function temper.listed_reducefromindex(list, initial, index, accumulate)
+        if index < 0 then
+            temper.listed_get(list, index)
+        end
+        return temper_reduce_from_index(list, initial, index + 1, accumulate)
     end
 end
 
@@ -1130,7 +1242,7 @@ do
     local function temper_get(list, index)
         local got = list[index + 1]
         if got == nil then
-            return temper.bubble("core.type Listed.get(" .. tostring(index) .. ") index out of bounds 0 .. " .. tostring(#list))
+            index_out_of_bounds(index, #list)
         end
         return got
     end
@@ -1238,33 +1350,62 @@ function temper.list_foreach(list, func)
 end
 
 function temper.listbuilder_set(list, index, value)
+    -- Only a present value's slot, since a list holds no `nil`s.
+    if list[index + 1] == nil then
+        index_out_of_bounds(index, #list)
+    end
     list[index + 1] = value
 end
 
 -- Defer loading powersort, because it also loads temper-core.
 local powersort
+-- Sorts a copy, as other backends do, so a comparison may read the
+-- builder and change it: the sorted copy replaces a change that keeps its
+-- length, and one that changes its length panics.
 function temper.listbuilder_sort(list, compare)
     if powersort == nil then
         powersort = require("temper-core/powersort").powersort
     end
-    powersort(list, compare)
+    local items = {}
+    for i = 1, #list do
+        items[i] = list[i]
+    end
+    powersort(items, compare)
+    if #list ~= #items then
+        error("ListBuilder changed length during sort")
+    end
+    for i = 1, #items do
+        list[i] = items[i]
+    end
 end
 
 function temper.import(mod, ent)
     return require(mod)[ent]
 end
 
+-- Removes `remove` values from `at`, both clamped to the builder's bounds,
+-- as core says, and puts `new` in their place, moving the rest once each
+-- way, so it takes time in proportion to the builder's length and the
+-- new values', where removing and inserting one at a time took time in
+-- proportion to their product.
 function temper.listbuilder_splice(builder, at, remove, new)
     local len = #builder
-    at = temper.null_to_nil(at) or 0
-    remove = temper.null_to_nil(remove) or len
+    at = math.min(math.max(temper.null_to_nil(at) or 0, 0), len)
+    remove = math.min(math.max(temper.null_to_nil(remove) or len, 0), len - at)
     new = temper.null_to_nil(new) or {}
-    if at < 0 or at > len then
-        return temper.bubble("core.type ListBuilder.splice() index to high or too many to remove")
+    if new == builder then
+        -- Its values as they were, before the removal changes them.
+        new = temper.listbuilder_tolist(builder)
     end
     local ret = {}
     for i = 1, remove do
-        ret[i] = table_remove(builder, at + 1)
+        ret[i] = builder[at + i]
+    end
+    for i = at + remove + 1, len do
+        builder[i - remove] = builder[i]
+    end
+    for i = len - remove + 1, len do
+        builder[i] = nil
     end
     temper.listbuilder_addall(builder, new, at)
     return ret
@@ -1273,22 +1414,24 @@ end
 function temper.ignore()
 end
 
+-- Puts `from`'s values in at `at`, copied first if `from` is the builder,
+-- moving the values after it once, not once per value.
 function temper.listbuilder_addall(builder, from, at)
     local len = #builder
     at = temper.null_to_nil(at) or len
     if at < 0 or at > len then
-        return temper.bubble("core.type ListBuilder.addAll() index " .. tostring(at) .. "out of range 0 .. " .. tostring(len))
+        index_out_of_bounds(at, len)
     end
-    if at == len then
-        for read = 1, #from do
-            at = at + 1
-            builder[at] = from[read]
-        end
-    else
-        for read = 1, #from do
-            at = at + 1
-            table_insert(builder, at, from[read])
-        end
+    if from == builder then
+        -- Its values as they were, before inserting moves them.
+        from = temper.listbuilder_tolist(builder)
+    end
+    local n = #from
+    for i = len, at + 1, -1 do
+        builder[i + n] = builder[i]
+    end
+    for i = 1, n do
+        builder[at + i] = from[i]
     end
 end
 
@@ -1296,7 +1439,7 @@ function temper.listbuilder_add(builder, obj, at)
     local len = #builder
     at = temper.null_to_nil(at) or len
     if at < 0 or at > len then
-        return temper.bubble("core.type ListBuilder.add() index " .. tostring(at) .. "out of range 0 .. " .. tostring(len))
+        index_out_of_bounds(at, len)
     end
     if at == len then
         builder[at + 1] = obj
@@ -1328,6 +1471,16 @@ function temper.int64_toint32(n)
     return temper.bubble("core.type Int64.toInt32() failed")
 end
 
+-- -1, 0, or 1, by `n`'s sign.
+function temper.int32_signum(n)
+    if n > 0 then
+        return 1
+    elseif n < 0 then
+        return -1
+    end
+    return 0
+end
+
 function temper.int32_tofloat64(n)
     return n
 end
@@ -1336,8 +1489,21 @@ function temper.void(...)
     return nil
 end
 
-function temper.log(msg)
-    print(msg)
+-- Lua's `print`, but on PUC Lua 5.1, whose `print` stops at a NUL, so
+-- a message with one is written whole there.
+if _VERSION == "Lua 5.1" and jit == nil and io ~= nil and io.stdout ~= nil then
+    local stdout = io.stdout
+    function temper.log(msg)
+        if string_find(msg, "\0", 1, true) then
+            stdout:write(msg, "\n")
+        else
+            print(msg)
+        end
+    end
+else
+    function temper.log(msg)
+        print(msg)
+    end
 end
 
 function temper.bool_not(a)
@@ -1748,7 +1914,7 @@ end
 function temper.listbuilder_removelast(lb)
     local len = #lb
     if len == 0 then
-        return temper.bubble("core.type ListBuilder.removeLast() on empty list")
+        index_out_of_bounds(-1, 0)
     end
     local got = lb[len]
     lb[len] = nil
@@ -1820,7 +1986,9 @@ function temper.string_tofloat64(str)
         if dot == "" or frac ~= "" then
             ret = tonumber(str)
             if ret == 0 and sign == "-" then -- and dot == "", but meh
-                ret = -0.0
+                -- Not `-0.0`: Lua 5.1 keeps one constant per function
+                -- for equal numbers, so it would be the `0` above.
+                ret = -1 / math_huge
             end
             if ret then
                 return ret
@@ -1835,8 +2003,15 @@ function temper.string_toint32(str, radix)
         radix = 10
     end
     local ret = tonumber(str, radix)
-    if temper.is_safe_int32(ret) then
+    if ret ~= nil and temper.is_safe_int32(ret) then
         return ret
+    end
+    -- Lua 5.1 reads a negative number in a radix other than 10 as
+    -- unsigned, so too big, and the sign is read here instead.
+    local digits = string_match(str, "^%s*%-(%w.*)$")
+    ret = digits and tonumber(digits, radix)
+    if ret ~= nil and temper.is_safe_int32(-ret) then
+        return -ret
     end
     temper.bubble("core.type String.toInt32() failed")
 end
@@ -1857,7 +2032,8 @@ end
 
 function temper.string_get(str, i)
     if i > #str then
-        temper.bubble("core.type String.get() failed")
+        -- As a 0-based offset, as other backends give it.
+        index_out_of_bounds(i - 1, #str)
     end
     local ok, cp = pcall(temper_utf8.codepoint, str, i)
     if ok then return cp; end
@@ -2236,20 +2412,31 @@ function temper.date_yearsbetween(start, end_)
     return yearDelta + adj
 end
 
-function temper.densebitvector_constructor(size)
+function temper.bitvector_constructor(size)
     local vec = {
-        [temper.type_tag] = 'DenseBitVector'
+        [temper.type_tag] = 'BitVector'
     }
     return vec
 end
 
-function temper.densebitvector_get(vec, key)
-    return not not vec[key]
+function temper.bitvector_get(vec, key)
+    return vec[key] == true
 end
 
-function temper.densebitvector_set(vec, key, setto)
+function temper.bitvector_set(vec, key, setto)
+    if key < 0 then
+        -- Panics, even to set false, as a list's set out of bounds does,
+        -- for length 0: a bit vector has none.
+        index_out_of_bounds(key, 0)
+    end
     vec[key] = setto
 end
+
+-- Core's old names, which the regex engine's compiled runtime
+-- (`regex/runtime.lua`) calls.
+temper.densebitvector_constructor = temper.bitvector_constructor
+temper.densebitvector_get = temper.bitvector_get
+temper.densebitvector_set = temper.bitvector_set
 
 function temper.cast_to_boolean(thing)
     if type(thing) ~= 'boolean' then
@@ -2335,23 +2522,28 @@ function temper.cast_to_null(thing)
     return thing
 end
 
+-- Whether a value is of a class's or interface's type. Other values, as
+-- strings and core's tables, whose tags are names, as 'Pair', aren't.
+local function is_of(thing, want)
+    if type(thing) ~= "table" then
+        return false
+    end
+    local tag = thing[temper.type_tag]
+    return type(tag) == "table" and tag.super[want.typename] ~= nil
+end
+
 function temper.cast_to(thing, type)
-    if thing and thing[temper.type_tag].super[type.typename] then
+    if is_of(thing, type) then
         return thing
     else
-        return temper.bubble("cast to " .. tostring(type) .. " type (was a " .. tostring(thing[temper.type_tag]) .. ")")
+        return temper.bubble("cast to " .. tostring(type) .. " type")
     end
 end
 
 function temper.instance_of(thing, ...)
-    if type(thing) ~= "table" then
-        return false
-    end
     local n = select('#', ...)
-    local type_tag = temper.type_tag
     for i=1,n do
-        local tag = select(i, ...)
-        if thing[type_tag].super[tag.typename] then
+        if is_of(thing, select(i, ...)) then
             return true
         end
     end

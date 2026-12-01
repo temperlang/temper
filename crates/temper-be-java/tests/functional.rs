@@ -31,8 +31,9 @@
 //! - `runs`: without Maven, `javac` (or `JAVAC`) compiles
 //!   `temper-core` (`crates/temper-be-java/runtime/temper-core`) once, for Java 8
 //!   as its `pom.xml` says, into `CARGO_TARGET_TMPDIR`, reused until its
-//!   sources or the JDK change; then every generated package, and a
-//!   harness that runs `module-state` from 8 threads, in one more `javac`,
+//!   sources or the JDK change; then every generated package, a
+//!   harness that runs `module-state` from 8 threads, and host code
+//!   (`tests/host/`) using `async-turns`, `java-statics`, and `module-state`, in one more `javac`,
 //!   for Java 17, with every lint as an error ([`LINTS`]), or one per
 //!   batch where two libraries share a name; then `java` (or
 //!   `JAVA`) runs each program's main class, which logs what the test
@@ -85,6 +86,7 @@ fn cases() -> Vec<Case> {
         &kit::CLASSES[..],
         &kit::NULLABLES[..],
         &kit::GENERICS[..],
+        &kit::NAMES[..],
         &kit::FUNCTIONS[..],
         &kit::DEFAULTS[..],
         &kit::CORE_TYPES[..],
@@ -93,6 +95,7 @@ fn cases() -> Vec<Case> {
         &kit::LOOPS_AND_CLASSES[..],
         &kit::TYPING[..],
         &kit::ANY_VALUES[..],
+        &kit::CORE_CHECKS[..],
         &kit::ERRORS[..],
         &kit::TYPE_VALUES[..],
         &kit::ASYNC[..],
@@ -116,7 +119,14 @@ fn cases() -> Vec<Case> {
 
 /// This crate's own programs, in `tests/programs/`: Temper, with what
 /// each logs in a log block.
-const OWN: &[&str] = &["java-classes", "java-nullables", "java-generics"];
+const OWN: &[&str] = &[
+    "java-classes",
+    "java-nullables",
+    "java-generics",
+    "java-statics",
+    "java-long-literals",
+    "java-split",
+];
 
 /// The lines of a program's log block.
 fn log_block(text: &str) -> Vec<String> {
@@ -128,10 +138,52 @@ fn log_block(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// A case's generated files.
+/// A case's generated files; `kit::split_shape`'s at [`low_limits`], so
+/// `runs` runs split code on every push.
 fn generate(case: &Case) -> Vec<OutFile> {
-    translate(&kit::program_for(case, &JAVA.rules), &JAVA)
-        .unwrap_or_else(|e| panic!("{}: {e}", case.key))
+    let program = kit::program_for(case, &JAVA.rules);
+    let files = match case.key == kit::split_shape().key {
+        true => translate(&program, &low_limits()),
+        false => translate(&program, &JAVA),
+    };
+    files.unwrap_or_else(|e| panic!("{}: {e}", case.key))
+}
+
+/// Java with limits low enough that small literals and static
+/// initializers split (`temper_be_java::split`).
+fn low_limits() -> temper_be_java::Variant {
+    temper_be_java::Variant {
+        name: JAVA.name,
+        profile: JAVA.profile.clone(),
+        rules: temper_be_java::names::RULES,
+        java_release: JAVA.java_release,
+        limits: temper_be_java::split::Limits {
+            method: 40,
+            constants: 1_000_000,
+            list: 10,
+            part: 30,
+            string: 16,
+        },
+    }
+}
+
+/// `java-split`'s module class at [`low_limits`], where each of its
+/// literals and its static initializer split, matching its golden,
+/// `java-split.split.java`; with the JVM's own limits it's as written
+/// (`goldens`). `runs` runs `kit::split_shape` at these limits.
+#[test]
+fn split_shape() {
+    kit::with_stack(|| {
+        let variant = low_limits();
+        let case = cases().into_iter().find(|c| c.key == "java-split").unwrap();
+        let files = translate(&kit::program_for(&case, &variant.rules), &variant).unwrap();
+        let global = (files.iter())
+            .find(|f| f.path.ends_with("JavaSplitGlobal.java"))
+            .unwrap();
+        let mut goldens = Goldens::new(env!("CARGO_MANIFEST_DIR"));
+        goldens.check("java-split.split.java", &global.text);
+        goldens.finish();
+    });
 }
 
 /// A library's package and class names' start, as Kotlin makes them.
@@ -406,13 +458,14 @@ fn runs() {
         let runtime = runtime_classes(&javac_tool, &version);
         let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java");
         let _ = fs::remove_dir_all(&out);
-        let cases = cases();
+        let cases = kit::with_split_programs(cases());
         // Libraries of one name (`types/int/basics` and
         // `types/float/basics`) share a package, so each batch of
         // sources has each name once, with its own `javac`.
         let mut batches: Vec<(Vec<String>, Vec<PathBuf>)> = Vec::new();
         let mut mains = Vec::new();
         let mut interop = None;
+        let mut statics = None;
         // std's main sources, for each batch with a case that imports
         // std's modules.
         let mut std_sources = Vec::new();
@@ -456,6 +509,18 @@ fn runs() {
                 batches[at].1.push(host);
                 interop = Some((case, at));
             }
+            // Host code that uses `java-statics`' statics from outside,
+            // and `module-state`'s, in the first batch with it.
+            if case.key == "java-statics" {
+                assert_eq!(at, 0, "java-statics must share module-state's batch");
+                let host = out.join("src/statics/Statics.java");
+                fs::create_dir_all(host.parent().unwrap()).unwrap();
+                let source =
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Statics.java");
+                fs::copy(source, &host).unwrap();
+                batches[at].1.push(host);
+                statics = Some((case, at));
+            }
         }
         let threads = out.join("src/threads/ModuleStateThreads.java");
         fs::create_dir_all(threads.parent().unwrap()).unwrap();
@@ -486,7 +551,7 @@ fn runs() {
                 .unwrap()
         };
         for (case, at, main) in &mains {
-            kit::check_case(&mut failures, &case.key, &java_run(*at, main), case);
+            kit::check_case(&mut failures, "java", &case.key, &java_run(*at, main), case);
         }
         let mut run = |name: &str, at: usize, main: &str, expected: &[String]| {
             let out = java_run(at, main);
@@ -514,6 +579,29 @@ fn runs() {
                 )
                 .collect();
             run("host interop", at, "interop.Interop", &expected);
+        }
+        // `tests/host/Statics.java`: loading `module-state`'s `Palette`
+        // first, then `Policy`, runs each module's init, whose logs come
+        // first; their statics read right through getters, and none is a
+        // field it reaches.
+        if let Some((case, at)) = statics {
+            let state = cases.iter().find(|c| c.library == "module-state").unwrap();
+            let expected: Vec<String> = (state.expected.iter().cloned())
+                .chain(case.expected.iter().cloned())
+                .chain(
+                    [
+                        "palette p-warm p-warm",
+                        "standard a b",
+                        "default [a b]",
+                        "textOnly []",
+                        "strict false",
+                        "literals 3 policy true",
+                        "public static fields []",
+                    ]
+                    .map(String::from),
+                )
+                .collect();
+            run("host statics", at, "statics.Statics", &expected);
         }
         // Init logs as `module-state` does, then the threads tick.
         run(
@@ -561,6 +649,98 @@ fn missing_host_code() {
             case.host_files.retain(|(path, _)| path != file);
             let error = translate(&kit::program_for(&case, &JAVA.rules), &JAVA).unwrap_err();
             assert!(error.what.contains(file), "{key}: {error}");
+        }
+    });
+}
+
+/// A static's getter named as a method that takes nothing is `NotYet`,
+/// naming the getter, where it would be a duplicate method in `javac`:
+/// a method `getLimit()` beside a static `limit`, `isStrict()` beside a
+/// `Boolean` static `strict`, and an instance property's getter beside
+/// a static of its name; and the same inherited from an interface,
+/// where `javac` rejects a static method hiding an instance one.
+#[test]
+fn static_getters_named_as_methods() {
+    kit::with_stack(|| {
+        let class = |members: &str| format!("export class Policy {{\n  {members}\n}}");
+        let cases = [
+            (
+                class("public static limit = 3;\n  public getLimit(): Int { 4 }"),
+                "getLimit()",
+            ),
+            (
+                class("public static strict = true;\n  public isStrict(): Boolean { false }"),
+                "isStrict()",
+            ),
+            (
+                class("public static standard = 1;\n  public get standard(): Int { 2 }"),
+                "getStandard()",
+            ),
+            (
+                "export interface Limited {\n  public getLimit(): Int { 1 }\n}\n\
+                 export class Policy extends Limited {\n  public static limit = 3;\n}"
+                    .to_string(),
+                "getLimit()",
+            ),
+            (
+                "export interface Sized {\n  public get size(): Int { 1 }\n}\n\
+                 export interface Measured extends Sized {}\n\
+                 export class Policy extends Measured {\n  public static size = 3;\n}"
+                    .to_string(),
+                "getSize()",
+            ),
+        ];
+        for (text, getter) in cases {
+            let text = format!("    {}\n", text.replace('\n', "\n    "));
+            let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+            let program = kit::program_for(&case, &JAVA.rules);
+            let said = match translate(&program, &JAVA) {
+                Ok(_) => "translated".to_string(),
+                Err(e) => e.to_string(),
+            };
+            assert!(
+                said.contains(&format!(
+                    "a static getter, {getter}, that a method's name takes"
+                )),
+                "{getter}: {said}"
+            );
+        }
+    });
+}
+
+/// Translating a template's chain of `String.cat`s takes work linear in
+/// its parts, counted, not timed: passes that looked over each operand's
+/// whole subtree at every level of the chain made it quadratic.
+#[test]
+fn template_work_is_linear() {
+    kit::with_stack(|| {
+        let growth = kit::template_work_growth(
+            |case| kit::program_for(case, &JAVA.rules),
+            |program| drop(translate(program, &JAVA).unwrap()),
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
+    });
+}
+
+/// The huge program (`kit::huge`) under the JVM's limits: its big list
+/// in nested classes' parts, its long string in pieces, and its static
+/// initializer in groups; `runs` compiles and runs it. Nightly
+/// (`TEMPER_HUGE`); `split_shape` checks the shape on every push.
+#[test]
+fn huge_splits() {
+    kit::with_stack(|| {
+        if !kit::huge_on() {
+            eprintln!("skipped: the huge program, nightly (TEMPER_HUGE)");
+            return;
+        }
+        let files = generate(&kit::huge());
+        let text: String = files.iter().map(|f| f.text.as_str()).collect();
+        for part in [
+            "Core.<String>listOfParts(Part",
+            "String.join(\"\", ",
+            "Init1.run();",
+        ] {
+            assert!(text.contains(part), "{part}");
         }
     });
 }

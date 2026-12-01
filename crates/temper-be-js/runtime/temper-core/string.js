@@ -1,5 +1,5 @@
 import {
-    bubble, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, parseBigInt
+    bubble, indexOutOfBounds, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, parseBigInt
 } from "./core.js";
 
 /**
@@ -21,8 +21,16 @@ export const stringFromCodePoints = (codePoints) => {
     for (const codePoint of codePoints) {
         denySurrogate(codePoint);
     }
-    // TODO Append in batches if codePoints is long?
-    return String.fromCodePoint(...codePoints);
+    // In chunks, as spreading overflows the stack past about 120,000.
+    const chunk = 8192;
+    if (codePoints.length <= chunk) {
+        return String.fromCodePoint(...codePoints);
+    }
+    const parts = [];
+    for (let i = 0; i < codePoints.length; i += chunk) {
+        parts.push(String.fromCodePoint(...codePoints.slice(i, i + chunk)));
+    }
+    return parts.join("");
 };
 
 /**
@@ -121,7 +129,7 @@ export const stringCountBetween = (s, begin, end) => {
 export const stringGet = (s, i) => {
     const c = s.codePointAt(i);
     if (c === undefined) {
-        throw new Error();
+        return indexOutOfBounds(i, s.length);
     }
     return c;
 };

@@ -21,7 +21,7 @@ the language server for:
 - formatting, as [`temper fmt`](cli.md#fmt) does, on save by default
   ([in editors](fmt.md#in-editors)).
 
-Blocks tagged `temper inert`, Temper shown for reading but not compiled,
+Blocks tagged `temper inert`, Temper that isn't compiled with its file,
 are highlighted too, tinted and labeled "inert" in the editor, the
 preview, and on this site; the language server leaves them alone.
 

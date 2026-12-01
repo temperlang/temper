@@ -128,14 +128,16 @@ def main(argv: list[str] | None = None) -> int:
     for page in pages(args.paths):
         text, _ = read_page(page)
         for m in FENCE.finditer(text):
-            if kept(text, m.start()) or off_inside(m.group(2)):
+            if m.group(2) or "*" in m.group(1):
+                continue  # Inert, or in a doc comment: not formatted here.
+            if kept(text, m.start()) or off_inside(m.group(3)):
                 off += 1
             else:
-                blocks.append((page, text, m, indent(m.group(2))))
+                blocks.append((page, text, m, indent(m.group(3))))
     with tempfile.TemporaryDirectory() as tmp:
         files = []
         for i, (_, _, m, own) in enumerate(blocks):
-            body = "".join(ln.removeprefix(own) for ln in m.group(2).splitlines(keepends=True))
+            body = "".join(ln.removeprefix(own) for ln in m.group(3).splitlines(keepends=True))
             files.append(Path(tmp, f"{i:05}.temper"))
             files[-1].write_text(body, "utf-8")
         canary = Path(tmp, "canary.temper")
@@ -175,10 +177,10 @@ def main(argv: list[str] | None = None) -> int:
             problems.append(f"{at}: {why}")
             continue
         new = "".join(own + ln if ln.strip() else ln for ln in new.splitlines(keepends=True))
-        if new != m.group(2):
+        if new != m.group(3):
             if args.check:
                 print(at)
-            changed.setdefault(page, []).append((m.start(2), m.end(2), new))
+            changed.setdefault(page, []).append((m.start(3), m.end(3), new))
     if not args.check:
         for page, edits in changed.items():
             text, crlf = read_page(page)

@@ -628,9 +628,10 @@ census shows authors already agree on almost everything else.
   `formatting_time_grows_linearly` checks that twice the code takes
   under three times as long, in debug. Finding statements, lists and operators' roles in the tree
   isn't slow: each is one walk over the tree, no searching. In release,
-  with the machine quiet, `core.temper` (50 KiB) takes 6 to 8 ms, of
-  which its two parses are 3.5 to 5 ms, so the formatter's own pass,
-  tree walks included, is 2 to 3 ms; `json.temper.md` (43 KiB) 9 to 10
+  with the machine quiet, `core.temper` (50 KiB, before core became
+  literate Markdown) took 6 to 8 ms, of which its two parses were 3.5
+  to 5 ms, so the formatter's own pass, tree walks included, was 2 to 3
+  ms; `json.temper.md` (43 KiB) 9 to 10
   ms (parses 5 to 6). The list rules cost about a millisecond at most
   (timed with and without them), and the rules for multi-line items
   and single items nothing measurable (the CLI with and without,
