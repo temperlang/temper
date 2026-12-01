@@ -15,8 +15,8 @@ Use the builtin instance `console` for default logging needs.
       /**
        * Log a message at default informational level to this console.
        */
-       @connected
-       public log(message: String): Void;
+      @connected
+      public log(message: String): Void;
 
       // Additional methods are expected in the future.
     }
