@@ -271,12 +271,6 @@ mod tests {
             },
             None::<Arc<String>>,
         );
-        test.assert_panics(
-            Arc::new(move || {
-                temper_std::temporal::Date::new(2023, 2, 30);
-            }),
-            None::<Arc<String>>,
-        );
         {
             let actual = temper_core::MappedTrait::get(&m, Arc::new("a".to_string()));
             let expected: i32 = 1;

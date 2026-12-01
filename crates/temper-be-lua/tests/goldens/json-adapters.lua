@@ -3,16 +3,19 @@ local int64_123456789012 = temper.int64_constructor(28, 3197704724)
 local JsonAdapter = require("std/json").JsonAdapter
 local JsonProducer = require("std/json").JsonProducer
 local JsonSyntaxTree = require("std/json").JsonSyntaxTree
-local InterchangeContext = require("std/json").InterchangeContext
+local JsonDecodingContext = require("std/json").JsonDecodingContext
 local JsonObject = require("std/json").JsonObject
-local JsonNumeric = require("std/json").JsonNumeric
+local int32JsonAdapter = require("std/json").int32JsonAdapter
 local OrNullJsonAdapter = require("std/json").OrNullJsonAdapter
 local stringJsonAdapter = require("std/json").stringJsonAdapter
 local listJsonAdapter = require("std/json").listJsonAdapter
+local booleanJsonAdapter = require("std/json").booleanJsonAdapter
+local float64JsonAdapter = require("std/json").float64JsonAdapter
+local int64JsonAdapter = require("std/json").int64JsonAdapter
 local JsonString = require("std/json").JsonString
-local JsonBoolean = require("std/json").JsonBoolean
-local JsonNull = require("std/json").JsonNull
 local JsonTextProducer = require("std/json").JsonTextProducer
+local InterchangeContext = require("std/json").InterchangeContext
+local decodeFromJson = require("std/json").decodeFromJson
 local parseJson = require("std/json").parseJson
 local NullInterchangeContext = require("std/json").NullInterchangeContext
 
@@ -20,7 +23,7 @@ local Point, Record, Circle, Rect, ShapeJsonAdapter, Hello, Bye, MessageJsonAdap
 
 ---@class json-adapters.PointJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.PointJsonAdapter, x: json-adapters.Point, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.PointJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Point|temper.Null
+---@field decodeFromJson fun(self: json-adapters.PointJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Point
 
 ---@class json-adapters.PointJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.PointJsonAdapter
@@ -39,10 +42,10 @@ end
 
 ---@param this json-adapters.PointJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Point|temper.Null
-function PointJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Point.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Point
+function PointJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Point.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Point
@@ -74,62 +77,12 @@ function Point.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Point|temper.Null
-function Point.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local xTree
-  local subject = obj:propertyValueOrNull("x")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    xTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local xJson
-  if temper.instance_of(xTree, JsonNumeric) then
-    xJson = xTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local x
-  local subject2 = xJson:asInt32()
-  if temper.is_null(subject2) then
-    return temper.null
-  else
-    x = subject2 --[[@as integer]]
-  end
-  ---@type std.json.JsonSyntaxTree
-  local yTree
-  local subject3 = obj:propertyValueOrNull("y")
-  if temper.is_null(subject3) then
-    return temper.null
-  else
-    yTree = subject3 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local yJson
-  if temper.instance_of(yTree, JsonNumeric) then
-    yJson = yTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local y
-  local subject4 = yJson:asInt32()
-  if temper.is_null(subject4) then
-    return temper.null
-  else
-    y = subject4 --[[@as integer]]
-  end
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Point
+function Point.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local x = int32JsonAdapter():decodeFromJson(d:expectProperty(obj, "x"), d)
+  local y = int32JsonAdapter():decodeFromJson(d:expectProperty(obj, "y"), d)
   return Point(x, y)
 end
 
@@ -140,7 +93,7 @@ end
 
 ---@class json-adapters.RecordJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.RecordJsonAdapter, x: json-adapters.Record, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.RecordJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Record|temper.Null
+---@field decodeFromJson fun(self: json-adapters.RecordJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Record
 
 ---@class json-adapters.RecordJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.RecordJsonAdapter
@@ -159,10 +112,10 @@ end
 
 ---@param this json-adapters.RecordJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Record|temper.Null
-function RecordJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Record.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Record
+function RecordJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Record.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Record
@@ -214,131 +167,16 @@ function Record.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Record|temper.Null
-function Record.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local nameTree
-  local subject = obj:propertyValueOrNull("name")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    nameTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonString
-  local nameJson
-  if temper.instance_of(nameTree, JsonString) then
-    nameJson = nameTree --[[@as std.json.JsonString]]
-  else
-    return temper.null
-  end
-  local name = nameJson.content
-  ---@type std.json.JsonSyntaxTree
-  local activeTree
-  local subject2 = obj:propertyValueOrNull("is-active")
-  if temper.is_null(subject2) then
-    return temper.null
-  else
-    activeTree = subject2 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonBoolean
-  local activeJson
-  if temper.instance_of(activeTree, JsonBoolean) then
-    activeJson = activeTree --[[@as std.json.JsonBoolean]]
-  else
-    return temper.null
-  end
-  local active = activeJson.content
-  ---@type std.json.JsonSyntaxTree
-  local scoreTree
-  local subject3 = obj:propertyValueOrNull("score")
-  if temper.is_null(subject3) then
-    return temper.null
-  else
-    scoreTree = subject3 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local scoreJson
-  if temper.instance_of(scoreTree, JsonNumeric) then
-    scoreJson = scoreTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type number
-  local score
-  local subject4 = scoreJson:asFloat64()
-  if temper.is_null(subject4) then
-    return temper.null
-  else
-    score = subject4 --[[@as number]]
-  end
-  ---@type std.json.JsonSyntaxTree
-  local bigTree
-  local subject5 = obj:propertyValueOrNull("big")
-  if temper.is_null(subject5) then
-    return temper.null
-  else
-    bigTree = subject5 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local bigJson
-  if temper.instance_of(bigTree, JsonNumeric) then
-    bigJson = bigTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local big
-  local subject6 = bigJson:asInt64()
-  if temper.is_null(subject6) then
-    return temper.null
-  else
-    big = subject6 --[[@as integer]]
-  end
-  ---@type std.json.JsonSyntaxTree
-  local nicknameTree
-  local subject7 = obj:propertyValueOrNull("nickname")
-  if temper.is_null(subject7) then
-    return temper.null
-  else
-    nicknameTree = subject7 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type string|temper.Null
-  local nickname
-  if temper.instance_of(nicknameTree, JsonNull) then
-    nickname = temper.null
-  else
-    local subject8 = stringJsonAdapter():decodeFromJson(nicknameTree, ic)
-    if temper.is_null(subject8) then
-      return temper.null
-    else
-      nickname = subject8
-    end
-  end
-  ---@type json-adapters.Point[]
-  local points
-  local value = listJsonAdapter(Point.jsonAdapter())
-  ---@type std.json.JsonSyntaxTree
-  local t2
-  local subject10 = obj:propertyValueOrNull("points")
-  if temper.is_null(subject10) then
-    return temper.null
-  else
-    t2 = subject10 --[[@as std.json.JsonSyntaxTree]]
-  end
-  local subject9 = value:decodeFromJson(t2, ic)
-  if temper.is_null(subject9) then
-    return temper.null
-  else
-    points = subject9 --[=[@as json-adapters.Point[]]=]
-  end
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Record
+function Record.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local name = stringJsonAdapter():decodeFromJson(d:expectProperty(obj, "name"), d)
+  local active = booleanJsonAdapter():decodeFromJson(d:expectProperty(obj, "is-active"), d)
+  local score = float64JsonAdapter():decodeFromJson(d:expectProperty(obj, "score"), d)
+  local big = int64JsonAdapter():decodeFromJson(d:expectProperty(obj, "big"), d)
+  local nickname = OrNullJsonAdapter(stringJsonAdapter()):decodeFromJson(d:expectProperty(obj, "nickname"), d)
+  local points = listJsonAdapter(Point.jsonAdapter()):decodeFromJson(d:expectProperty(obj, "points"), d)
   return Record(name, active, score, big, nickname, points)
 end
 
@@ -349,7 +187,7 @@ end
 
 ---@class json-adapters.CircleJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.CircleJsonAdapter, x: json-adapters.Circle, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.CircleJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Circle|temper.Null
+---@field decodeFromJson fun(self: json-adapters.CircleJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Circle
 
 ---@class json-adapters.CircleJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.CircleJsonAdapter
@@ -368,10 +206,10 @@ end
 
 ---@param this json-adapters.CircleJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Circle|temper.Null
-function CircleJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Circle.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Circle
+function CircleJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Circle.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Shape
@@ -381,25 +219,19 @@ end
 local Shape = temper.type("json-adapters.Shape")
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Shape|temper.Null
-function Shape.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Shape
+function Shape.decodeFromJson(t, d)
   do
-    ---@type std.json.JsonObject
-    local obj
-    if temper.instance_of(t, JsonObject) then
-      obj = t --[[@as std.json.JsonObject]]
-    else
-      return temper.null
-    end
+    local obj = d:expectObject(t)
     local valueForRadius = obj:propertyValueOrNull("radius")
     if not temper.is_null(valueForRadius) then
-      return Circle.jsonAdapter():decodeFromJson(obj, ic)
+      return Circle.jsonAdapter():decodeFromJson(obj, d)
     end
     if temper.is_null(valueForRadius) then
-      return Rect.jsonAdapter():decodeFromJson(obj, ic)
+      return Rect.jsonAdapter():decodeFromJson(obj, d)
     end
-    return temper.null
+    return d:fail(Circle.jsonAdapter():decodeFromJson(obj, d))
   end
 end
 
@@ -432,39 +264,11 @@ function Circle.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Circle|temper.Null
-function Circle.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local radiusTree
-  local subject = obj:propertyValueOrNull("radius")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    radiusTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local radiusJson
-  if temper.instance_of(radiusTree, JsonNumeric) then
-    radiusJson = radiusTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local radius
-  local subject2 = radiusJson:asInt32()
-  if temper.is_null(subject2) then
-    return temper.null
-  else
-    radius = subject2 --[[@as integer]]
-  end
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Circle
+function Circle.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local radius = int32JsonAdapter():decodeFromJson(d:expectProperty(obj, "radius"), d)
   return Circle(radius)
 end
 
@@ -475,7 +279,7 @@ end
 
 ---@class json-adapters.RectJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.RectJsonAdapter, x: json-adapters.Rect, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.RectJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Rect|temper.Null
+---@field decodeFromJson fun(self: json-adapters.RectJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Rect
 
 ---@class json-adapters.RectJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.RectJsonAdapter
@@ -494,10 +298,10 @@ end
 
 ---@param this json-adapters.RectJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Rect|temper.Null
-function RectJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Rect.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Rect
+function RectJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Rect.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Rect: json-adapters.Shape
@@ -529,62 +333,12 @@ function Rect.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Rect|temper.Null
-function Rect.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local widthTree
-  local subject = obj:propertyValueOrNull("width")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    widthTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local widthJson
-  if temper.instance_of(widthTree, JsonNumeric) then
-    widthJson = widthTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local width
-  local subject2 = widthJson:asInt32()
-  if temper.is_null(subject2) then
-    return temper.null
-  else
-    width = subject2 --[[@as integer]]
-  end
-  ---@type std.json.JsonSyntaxTree
-  local heightTree
-  local subject3 = obj:propertyValueOrNull("height")
-  if temper.is_null(subject3) then
-    return temper.null
-  else
-    heightTree = subject3 --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonNumeric
-  local heightJson
-  if temper.instance_of(heightTree, JsonNumeric) then
-    heightJson = heightTree --[[@as std.json.JsonNumeric]]
-  else
-    return temper.null
-  end
-  ---@type integer
-  local height
-  local subject4 = heightJson:asInt32()
-  if temper.is_null(subject4) then
-    return temper.null
-  else
-    height = subject4 --[[@as integer]]
-  end
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Rect
+function Rect.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local width = int32JsonAdapter():decodeFromJson(d:expectProperty(obj, "width"), d)
+  local height = int32JsonAdapter():decodeFromJson(d:expectProperty(obj, "height"), d)
   return Rect(width, height)
 end
 
@@ -595,7 +349,7 @@ end
 
 ---@class json-adapters.ShapeJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.ShapeJsonAdapter, x: json-adapters.Shape, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.ShapeJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Shape|temper.Null
+---@field decodeFromJson fun(self: json-adapters.ShapeJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Shape
 
 ---@class json-adapters.ShapeJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.ShapeJsonAdapter
@@ -614,15 +368,15 @@ end
 
 ---@param this json-adapters.ShapeJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Shape|temper.Null
-function ShapeJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Shape.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Shape
+function ShapeJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Shape.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.HelloJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.HelloJsonAdapter, x: json-adapters.Hello, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.HelloJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Hello|temper.Null
+---@field decodeFromJson fun(self: json-adapters.HelloJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Hello
 
 ---@class json-adapters.HelloJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.HelloJsonAdapter
@@ -641,10 +395,10 @@ end
 
 ---@param this json-adapters.HelloJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Hello|temper.Null
-function HelloJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Hello.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Hello
+function HelloJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Hello.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Message
@@ -654,27 +408,21 @@ end
 local Message = temper.type("json-adapters.Message")
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Message|temper.Null
-function Message.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Message
+function Message.decodeFromJson(t, d)
   do
-    ---@type std.json.JsonObject
-    local obj
-    if temper.instance_of(t, JsonObject) then
-      obj = t --[[@as std.json.JsonObject]]
-    else
-      return temper.null
-    end
+    local obj = d:expectObject(t)
     local valueForKind = obj:propertyValueOrNull("kind")
     if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
       local subject = (valueForKind --[[@as std.json.JsonString]]).content
       if subject == "hello" then
-        return Hello.jsonAdapter():decodeFromJson(obj, ic)
+        return Hello.jsonAdapter():decodeFromJson(obj, d)
       elseif subject == "bye" then
-        return Bye.jsonAdapter():decodeFromJson(obj, ic)
+        return Bye.jsonAdapter():decodeFromJson(obj, d)
       end
     end
-    return temper.null
+    return d:fail(Hello.jsonAdapter():decodeFromJson(obj, d))
   end
 end
 
@@ -709,32 +457,11 @@ function Hello.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Hello|temper.Null
-function Hello.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local textTree
-  local subject = obj:propertyValueOrNull("text")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    textTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonString
-  local textJson
-  if temper.instance_of(textTree, JsonString) then
-    textJson = textTree --[[@as std.json.JsonString]]
-  else
-    return temper.null
-  end
-  local text = textJson.content
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Hello
+function Hello.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local text = stringJsonAdapter():decodeFromJson(d:expectProperty(obj, "text"), d)
   return Hello(text)
 end
 
@@ -745,7 +472,7 @@ end
 
 ---@class json-adapters.ByeJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.ByeJsonAdapter, x: json-adapters.Bye, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.ByeJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Bye|temper.Null
+---@field decodeFromJson fun(self: json-adapters.ByeJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Bye
 
 ---@class json-adapters.ByeJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.ByeJsonAdapter
@@ -764,10 +491,10 @@ end
 
 ---@param this json-adapters.ByeJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Bye|temper.Null
-function ByeJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Bye.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Bye
+function ByeJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Bye.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Bye: json-adapters.Message
@@ -796,32 +523,11 @@ function Bye.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Bye|temper.Null
-function Bye.decodeFromJson(t, ic)
-  ---@type std.json.JsonObject
-  local obj
-  if temper.instance_of(t, JsonObject) then
-    obj = t --[[@as std.json.JsonObject]]
-  else
-    return temper.null
-  end
-  ---@type std.json.JsonSyntaxTree
-  local textTree
-  local subject = obj:propertyValueOrNull("text")
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    textTree = subject --[[@as std.json.JsonSyntaxTree]]
-  end
-  ---@type std.json.JsonString
-  local textJson
-  if temper.instance_of(textTree, JsonString) then
-    textJson = textTree --[[@as std.json.JsonString]]
-  else
-    return temper.null
-  end
-  local text = textJson.content
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Bye
+function Bye.decodeFromJson(t, d)
+  local obj = d:expectObject(t)
+  local text = stringJsonAdapter():decodeFromJson(d:expectProperty(obj, "text"), d)
   return Bye(text)
 end
 
@@ -832,7 +538,7 @@ end
 
 ---@class json-adapters.MessageJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.MessageJsonAdapter, x: json-adapters.Message, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.MessageJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Message|temper.Null
+---@field decodeFromJson fun(self: json-adapters.MessageJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Message
 
 ---@class json-adapters.MessageJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.MessageJsonAdapter
@@ -851,15 +557,15 @@ end
 
 ---@param this json-adapters.MessageJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Message|temper.Null
-function MessageJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Message.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Message
+function MessageJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Message.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.CelsiusJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.CelsiusJsonAdapter, x: json-adapters.Celsius, p: std.json.JsonProducer)
----@field decodeFromJson fun(self: json-adapters.CelsiusJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Celsius|temper.Null
+---@field decodeFromJson fun(self: json-adapters.CelsiusJsonAdapter, t: std.json.JsonSyntaxTree, d: std.json.JsonDecodingContext): json-adapters.Celsius
 
 ---@class json-adapters.CelsiusJsonAdapter.type: temper.Type
 ---@operator call: json-adapters.CelsiusJsonAdapter
@@ -878,10 +584,10 @@ end
 
 ---@param this json-adapters.CelsiusJsonAdapter
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Celsius|temper.Null
-function CelsiusJsonAdapter.methods.decodeFromJson(this, t, ic)
-  return Celsius.decodeFromJson(t, ic)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Celsius
+function CelsiusJsonAdapter.methods.decodeFromJson(this, t, d)
+  return Celsius.decodeFromJson(t, d)
 end
 
 ---@class json-adapters.Celsius
@@ -905,18 +611,10 @@ function Celsius.methods.encodeToJson(this, p)
 end
 
 ---@param t std.json.JsonSyntaxTree
----@param ic std.json.InterchangeContext
----@return json-adapters.Celsius|temper.Null
-function Celsius.decodeFromJson(t, ic)
-  ---@type integer
-  local t2
-  local subject = temper.cast_to(t, JsonNumeric):asInt32()
-  if temper.is_null(subject) then
-    return temper.null
-  else
-    t2 = subject --[[@as integer]]
-  end
-  return Celsius(t2)
+---@param d std.json.JsonDecodingContext
+---@return json-adapters.Celsius
+function Celsius.decodeFromJson(t, d)
+  return Celsius(int32JsonAdapter():decodeFromJson(t, d))
 end
 
 ---@return std.json.JsonAdapter
@@ -947,7 +645,7 @@ local function decode(adapter, text)
   else
     t = subject --[[@as std.json.JsonSyntaxTree]]
   end
-  return adapter:decodeFromJson(t, NullInterchangeContext.instance)
+  return decodeFromJson(adapter, t, NullInterchangeContext.instance)
 end
 
 ---@generic T
@@ -984,5 +682,9 @@ local noY = decode(Point.jsonAdapter(), '{"x": 1}')
 print(temper.is_null(noY) and "no y" or "decoded")
 local noKind = decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}')
 print(temper.is_null(noKind) and "no such kind" or "decoded")
+local notPoint = decode(Point.jsonAdapter(), "[1, 2]")
+local badPoints = decode(listJsonAdapter(Point.jsonAdapter()), '[{"x": 1, "y": 2}, {"x": true, "y": 2}]')
+local badRecord = decode(Record.jsonAdapter(), '{"name": "Cy", "is-active": true, "score": 1, "big": 1, "nickname": null, "points": [{"x": 1}]}')
+print(tostring(temper.is_null(notPoint)) .. " " .. tostring(temper.is_null(badPoints)) .. " " .. tostring(temper.is_null(badRecord)))
 
 return {}

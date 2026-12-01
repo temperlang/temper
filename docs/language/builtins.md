@@ -2121,6 +2121,9 @@ prod(2, null) == 2
 // ✅
 ```
 
+A left side that can't be null, such as an `Int`, is an error, as the
+`??` would do nothing. A type parameter's value may be null for now.
+
 ### `@`
 Decorators like `@Foo` allow adapting or adjusting the behavior of definitions.
 
@@ -2400,9 +2403,9 @@ a JSON property per backed field.
 
 ```temper
 let {
-  InterchangeContext,
   NullInterchangeContext,
   JsonTextProducer,
+  decodeFromJson,
   parseJson,
 } = import("std/json");
 
@@ -2424,8 +2427,9 @@ console.log(jsonTextProducer.toJsonString());
 
 // Decode a point
 let jsonSyntaxTree = parseJson("{\"x\":3,\"y\":4}") ?? panic();
-let p = IntPoint.jsonAdapter()
-    .decodeFromJson(jsonSyntaxTree, NullInterchangeContext.instance) ?? panic();
+let p = decodeFromJson(
+  IntPoint.jsonAdapter(), jsonSyntaxTree, NullInterchangeContext.instance
+) ?? panic();
 
 console.log("x is ${p.x.toString()}, y is ${p.y.toString()}");
 //!outputs "x is 3, y is 4"
@@ -2440,12 +2444,11 @@ auto-generated.
 
 ```temper
 let {
-  InterchangeContext,
-  JsonInt,
-  JsonNumeric,
+  JsonDecodingContext,
   JsonProducer,
   JsonSyntaxTree,
   JsonTextProducer,
+  int32JsonAdapter,
 } = import("std/json");
 
 @json class IntWrapper(
@@ -2455,8 +2458,10 @@ let {
     p.int32Value(i);
   }
 
-  public static decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): IntWrapper? {
-    new IntWrapper((t as JsonNumeric).asInt32() ?? return null)
+  // What doesn't fit tells `d` and gives a placeholder, as `Int`'s
+  // adapter does: decoding goes on, and gives null at the end.
+  public static decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): IntWrapper {
+    new IntWrapper(Int.jsonAdapter().decodeFromJson(t, d))
   }
 }
 
@@ -2538,8 +2543,8 @@ have otherwise similar JSON structure in their JSON wire formats.
 
 ```temper
 let {
-  InterchangeContext,
   NullInterchangeContext,
+  decodeFromJson,
   parseJson,
 } = import("std/json");
 
@@ -2574,13 +2579,13 @@ let jsonSyntaxTreeV2 = parseJson(
   "{"v": 2.0, "name": "a"}
 ) ?? panic();
 
-FooRequest.jsonAdapter()
-  .decodeFromJson(jsonSyntaxTreeV1, NullInterchangeContext.instance)
-  is FooRequestVersion1
+decodeFromJson(
+  FooRequest.jsonAdapter(), jsonSyntaxTreeV1, NullInterchangeContext.instance
+) is FooRequestVersion1
 &&
-FooRequest.jsonAdapter()
-  .decodeFromJson(jsonSyntaxTreeV2, NullInterchangeContext.instance)
-  is FooRequestVersion2
+decodeFromJson(
+  FooRequest.jsonAdapter(), jsonSyntaxTreeV2, NullInterchangeContext.instance
+) is FooRequestVersion2
 // ✅
 ```
 

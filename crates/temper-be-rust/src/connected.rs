@@ -316,6 +316,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::MappedTrait::get_or"),
     ),
     (
+        "core.type Mapped.getOrNull()",
+        Connection::Ufcs("temper_core::MappedTrait::get_or_null"),
+    ),
+    (
         "core.type Mapped.has()",
         Connection::Ufcs("temper_core::MappedTrait::has"),
     ),

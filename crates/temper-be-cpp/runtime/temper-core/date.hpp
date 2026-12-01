@@ -100,21 +100,23 @@ namespace temper {
                 return day <= last;
             }
 
-            /// Panics unless there's such a day in the proleptic Gregorian calendar.
-            inline void requireValid(int32_t year, int32_t month, int32_t day) {
-                if (!isValid(year, month, day)) {
-                    panic("no such date");
-                }
-            }
-
+            /// A day that exists in the proleptic Gregorian calendar.
             template<class D>
             std::shared_ptr<D> makeDate(int32_t year, int32_t month, int32_t day) {
-                requireValid(year, month, day);
                 std::shared_ptr<D> d = std::make_shared<D>();
                 d->year = year;
                 d->month = month;
                 d->day = day;
                 return d;
+            }
+
+            /// The day, or null where there's none.
+            template<class D>
+            std::shared_ptr<D> fromYmd(int32_t year, int32_t month, int32_t day) {
+                if (!isValid(year, month, day)) {
+                    return nullptr;
+                }
+                return makeDate<D>(year, month, day);
             }
 
             template<class D>
@@ -144,10 +146,7 @@ namespace temper {
                 } catch (const std::exception&) {
                     return nullptr;
                 }
-                if (!isValid(y, m, d)) {
-                    return nullptr;
-                }
-                return makeDate<D>(y, m, d);
+                return fromYmd<D>(y, m, d);
             }
 
             template<class D>

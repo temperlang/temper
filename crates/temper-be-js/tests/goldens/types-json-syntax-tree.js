@@ -2,6 +2,7 @@ import { listedGet, panic, requireInstanceOf } from "@temperlang/core";
 import {
   InterchangeContext,
   JsonArray,
+  JsonDecodingContext,
   JsonNull,
   JsonNumeric,
   JsonObject,
@@ -72,17 +73,19 @@ const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e
   const yAst = obj.propertyValueOrNull("y") ?? panic();
   console.log(`for x, got JSON null: ${xAst instanceof JsonNull}`);
   console.log(`for y, got JSON numeric: ${yAst instanceof JsonNumeric}`);
+  const d = new JsonDecodingContext(/** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
   /** @type {OrNullJsonAdapter<number>} */
   const intOrNullAdapter2 = new OrNullJsonAdapter(int32JsonAdapter());
-  const x2 = intOrNullAdapter2.decodeFromJson(xAst, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
-  const y2 = intOrNullAdapter2.decodeFromJson(yAst, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
+  const x2 = intOrNullAdapter2.decodeFromJson(xAst, d);
+  const y2 = intOrNullAdapter2.decodeFromJson(yAst, d);
   console.log(`x ?? -1 -> ${x2 == null ? -1 : x2}`);
   console.log(`y ?? -1 -> ${y2 == null ? -1 : y2}`);
   const zAst = obj.propertyValueOrNull("z") ?? panic();
   /** @type {OrNullJsonAdapter<bigint>} */
   const int64OrNullAdapter = new OrNullJsonAdapter(int64JsonAdapter());
-  const z = int64OrNullAdapter.decodeFromJson(zAst, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
+  const z = int64OrNullAdapter.decodeFromJson(zAst, d);
   console.log(`z ?? -1 -> ${(z == null ? -1n : z).toString()}`);
+  console.log(`all fit: ${!d.failed}`);
 }
 const normalJson = new JsonTextProducer();
 parseJsonToProducer('{\n  "foo": "bar",\n  "baz": [\n    "boo",\n    { "f": 1, "a": null, "r": 123.0 }\n  ]\n}\n', /** @type {JsonProducer} */ (/** @type {unknown} */ (normalJson)));

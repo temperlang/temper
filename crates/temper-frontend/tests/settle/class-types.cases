@@ -917,7 +917,7 @@ let a2(c: C): Boolean { c is D }
 let a3(x: Int?): Boolean { x is String }
 let a4(c: C?): Boolean { c is D? }
 let a5(x: Int): String { x as String }
-let a6(x: Float64): Int { (x as Int) ?? 0 }
+let a6(x: Float64): Int { x as Int }
 let a7(x: Int): Boolean { x is Int64 }
 let a8(x: Void): Boolean { x is Int }
 // Unrelated.
@@ -933,7 +933,7 @@ let b9(i: I): Boolean { when (i) { is D -> true; is J -> false; else -> false } 
 // Final builtin types are @mayDowncastTo(false) in core.
 let c1(x: AnyValue): Boolean { x is String }
 let c2(x: AnyValue?): Boolean { x is Int }
-let c3(x: AnyValue): String { (x as String) ?? "" }
+let c3(x: AnyValue): String { x as String }
 // Type parameters.
 let d1<T>(x: AnyValue): Boolean { x is T }
 let d2<T>(i: I): Boolean { i is T }
@@ -955,7 +955,7 @@ let f4(x: AnyValue): Boolean { x is C }
 let f5(i: I): Boolean { i is K }
 let f6(x: Int): Boolean { x is AnyValue }
 let f7(x: Int?): Boolean { x is Int }
-let f8(i: I): D { (i as D) ?? panic() }
+let f8(i: I): D { i as D }
 // Judged by declared types, whatever the values: Kotlin Temper folds
 // names of literals first, so calls g1 unnecessary and g2 impossible.
 let g: AnyValue = "a";
@@ -967,7 +967,7 @@ let g2(): Boolean { h is Int }
 let g3(): Boolean { v is Int }
 let g4(): Boolean { k is E }
 let g5(): Boolean { let s: AnyValue = "a"; s is Int }
-let g6(): Int { let s: AnyValue = 1; (s as Int) ?? 0 }
+let g6(): Int { let s: AnyValue = 1; s as Int }
 v = 2;
 // An unrelated check doesn't narrow.
 let takeI(i: I): Void {}
@@ -989,104 +989,80 @@ let h1(i: I): Void { if (i is J) { takeI(i); } }
     ^a4:9
     (Fn (Let ^c:64 (Call ? C:3)) Boolean (Block (Call is c:64 (Call ? D:4)))))
   (Let ^a5:10 (Fn (Let ^x:65 Int) String (Block (Call as x:65 String))))
-  (Let
-    ^a6:11
-    (Fn
-      (Let ^x:66 Float64)
-      Int
-      (Block
-        (Block
-          (Let ^subject#67 (Call as x:66 Int))
-          (If (Call == subject#67 #null) 0 subject#67)))))
-  (Let ^a7:12 (Fn (Let ^x:68 Int) Boolean (Block (Call is x:68 Int64))))
-  (Let ^a8:13 (Fn (Let ^x:69 Void) Boolean (Block (Call is x:69 Int))))
-  (Let ^b1:14 (Fn (Let ^i:70 I:0) Boolean (Block (Call is i:70 J:1))))
-  (Let ^b2:15 (Fn (Let ^c:71 C:3) Boolean (Block (Call is c:71 I:0))))
-  (Let ^b3:16 (Fn (Let ^i:72 I:0) Boolean (Block (Call is i:72 C:3))))
-  (Let ^b4:17 (Fn (Let ^x:73 Int) Boolean (Block (Call is x:73 I:0))))
-  (Let ^b5:18 (Fn (Let ^i:74 I:0) Boolean (Block (Call is i:74 Int))))
+  (Let ^a6:11 (Fn (Let ^x:66 Float64) Int (Block (Call as x:66 Int))))
+  (Let ^a7:12 (Fn (Let ^x:67 Int) Boolean (Block (Call is x:67 Int64))))
+  (Let ^a8:13 (Fn (Let ^x:68 Void) Boolean (Block (Call is x:68 Int))))
+  (Let ^b1:14 (Fn (Let ^i:69 I:0) Boolean (Block (Call is i:69 J:1))))
+  (Let ^b2:15 (Fn (Let ^c:70 C:3) Boolean (Block (Call is c:70 I:0))))
+  (Let ^b3:16 (Fn (Let ^i:71 I:0) Boolean (Block (Call is i:71 C:3))))
+  (Let ^b4:17 (Fn (Let ^x:72 Int) Boolean (Block (Call is x:72 I:0))))
+  (Let ^b5:18 (Fn (Let ^i:73 I:0) Boolean (Block (Call is i:73 Int))))
   (Let
     ^b6:19
-    (Fn (Let ^i:75 (Call ? I:0)) Boolean (Block (Call is i:75 (Call ? J:1)))))
-  (Let ^b7:20 (Fn (Let ^x:76 AnyValue) Boolean (Block (Call is x:76 Void))))
+    (Fn (Let ^i:74 (Call ? I:0)) Boolean (Block (Call is i:74 (Call ? J:1)))))
+  (Let ^b7:20 (Fn (Let ^x:75 AnyValue) Boolean (Block (Call is x:75 Void))))
   (Let
     ^b8:21
-    (Fn (Let ^f:77 (Call FnType Int Int)) Boolean (Block (Call is f:77 Int))))
+    (Fn (Let ^f:76 (Call FnType Int Int)) Boolean (Block (Call is f:76 Int))))
   (Let
     ^b9:22
     (Fn
-      (Let ^i:78 I:0)
+      (Let ^i:77 I:0)
       Boolean
       (Block
-        (Block (If (Call is i:78 D:4) true (If (Call is i:78 J:1) false false))))))
-  (Let ^c1:23 (Fn (Let ^x:79 AnyValue) Boolean (Block (Call is x:79 String))))
+        (Block (If (Call is i:77 D:4) true (If (Call is i:77 J:1) false false))))))
+  (Let ^c1:23 (Fn (Let ^x:78 AnyValue) Boolean (Block (Call is x:78 String))))
   (Let
     ^c2:24
-    (Fn (Let ^x:80 (Call ? AnyValue)) Boolean (Block (Call is x:80 Int))))
-  (Let
-    ^c3:25
-    (Fn
-      (Let ^x:81 AnyValue)
-      String
-      (Block
-        (Block
-          (Let ^subject#82 (Call as x:81 String))
-          (If (Call == subject#82 #null) "" subject#82)))))
+    (Fn (Let ^x:79 (Call ? AnyValue)) Boolean (Block (Call is x:79 Int))))
+  (Let ^c3:25 (Fn (Let ^x:80 AnyValue) String (Block (Call as x:80 String))))
   (Let
     ^d1:26
     (Fn
-      (TypeParam ^T:83)
-      (Let ^x:84 AnyValue)
+      (TypeParam ^T:81)
+      (Let ^x:82 AnyValue)
       Boolean
-      (Block (Call is x:84 T:83))))
+      (Block (Call is x:82 T:81))))
   (Let
     ^d2:27
-    (Fn (TypeParam ^T:85) (Let ^i:86 I:0) Boolean (Block (Call is i:86 T:85))))
+    (Fn (TypeParam ^T:83) (Let ^i:84 I:0) Boolean (Block (Call is i:84 T:83))))
   (Let
     ^d3:28
     (Fn
-      (TypeParam ^T:87 I:0)
-      (Let ^i:88 I:0)
+      (TypeParam ^T:85 I:0)
+      (Let ^i:86 I:0)
       Boolean
-      (Block (Call is i:88 T:87))))
+      (Block (Call is i:86 T:85))))
   (Class
     ^G:29
-    (TypeParam ^T:89)
+    (TypeParam ^T:87)
     (Method
-      ^f:91
-      (Fn (Let ^x:92 (Call ? AnyValue)) Boolean (Block (Call is x:92 T:89)))))
-  (Let ^e1:30 (Fn (Let ^x:93 Int) Boolean (Block (Call is x:93 Int))))
-  (Let ^e2:31 (Fn (Let ^d:94 D:4) Boolean (Block (Call is d:94 I:0))))
-  (Let ^e3:32 (Fn (Let ^d:95 D:4) D:4 (Block (Call as d:95 D:4))))
+      ^f:89
+      (Fn (Let ^x:90 (Call ? AnyValue)) Boolean (Block (Call is x:90 T:87)))))
+  (Let ^e1:30 (Fn (Let ^x:91 Int) Boolean (Block (Call is x:91 Int))))
+  (Let ^e2:31 (Fn (Let ^d:92 D:4) Boolean (Block (Call is d:92 I:0))))
+  (Let ^e3:32 (Fn (Let ^d:93 D:4) D:4 (Block (Call as d:93 D:4))))
   (Let
     ^e4:33
-    (Fn (Let ^s:96 String) Boolean (Block (Call is s:96 (Call ? String)))))
-  (Let ^e5:34 (Fn (Let ^x:97 AnyValue) Boolean (Block (Call is x:97 AnyValue))))
-  (Let ^f1:35 (Fn (Let ^d:98 D:4) I:0 (Block (Call as d:98 I:0))))
+    (Fn (Let ^s:94 String) Boolean (Block (Call is s:94 (Call ? String)))))
+  (Let ^e5:34 (Fn (Let ^x:95 AnyValue) Boolean (Block (Call is x:95 AnyValue))))
+  (Let ^f1:35 (Fn (Let ^d:96 D:4) I:0 (Block (Call as d:96 I:0))))
   (Let
     ^f2:36
-    (Fn (Let ^s:99 (Call ? String)) Boolean (Block (Call is s:99 String))))
+    (Fn (Let ^s:97 (Call ? String)) Boolean (Block (Call is s:97 String))))
   (Let
     ^f3:37
     (Fn
-      (Let ^s:100 (Call ? String))
+      (Let ^s:98 (Call ? String))
       Boolean
-      (Block (Call is s:100 (Call ? String)))))
-  (Let ^f4:38 (Fn (Let ^x:101 AnyValue) Boolean (Block (Call is x:101 C:3))))
-  (Let ^f5:39 (Fn (Let ^i:102 I:0) Boolean (Block (Call is i:102 K:2))))
-  (Let ^f6:40 (Fn (Let ^x:103 Int) Boolean (Block (Call is x:103 AnyValue))))
+      (Block (Call is s:98 (Call ? String)))))
+  (Let ^f4:38 (Fn (Let ^x:99 AnyValue) Boolean (Block (Call is x:99 C:3))))
+  (Let ^f5:39 (Fn (Let ^i:100 I:0) Boolean (Block (Call is i:100 K:2))))
+  (Let ^f6:40 (Fn (Let ^x:101 Int) Boolean (Block (Call is x:101 AnyValue))))
   (Let
     ^f7:41
-    (Fn (Let ^x:104 (Call ? Int)) Boolean (Block (Call is x:104 Int))))
-  (Let
-    ^f8:42
-    (Fn
-      (Let ^i:105 I:0)
-      D:4
-      (Block
-        (Block
-          (Let ^subject#106 (Call as i:105 D:4))
-          (If (Call == subject#106 #null) (Call panic) subject#106)))))
+    (Fn (Let ^x:102 (Call ? Int)) Boolean (Block (Call is x:102 Int))))
+  (Let ^f8:42 (Fn (Let ^i:103 I:0) D:4 (Block (Call as i:103 D:4))))
   (Let ^g:43 AnyValue "a")
   (Let ^h:44 g:43)
   (Var ^v:45 AnyValue 1)
@@ -1098,61 +1074,53 @@ let h1(i: I): Void { if (i is J) { takeI(i); } }
   (Let ^g4:50 (Fn Boolean (Block (Call is k:46 E:5))))
   (Let
     ^g5:51
-    (Fn Boolean (Block (Let ^s:107 AnyValue "a") (Call is s:107 Int))))
-  (Let
-    ^g6:52
-    (Fn
-      Int
-      (Block
-        (Let ^s:108 AnyValue 1)
-        (Block
-          (Let ^subject#109 (Call as s:108 Int))
-          (If (Call == subject#109 #null) 0 subject#109)))))
-  (Let ^takeI:53 (Fn (Let ^i:110 I:0) Void (Block)))
+    (Fn Boolean (Block (Let ^s:104 AnyValue "a") (Call is s:104 Int))))
+  (Let ^g6:52 (Fn Int (Block (Let ^s:105 AnyValue 1) (Call as s:105 Int))))
+  (Let ^takeI:53 (Fn (Let ^i:106 I:0) Void (Block)))
   (Let
     ^h1:54
     (Fn
-      (Let ^i:111 I:0)
+      (Let ^i:107 I:0)
       Void
       (Block
-        (If (Call is i:111 J:1) (Block (Call takeI:53 i:111) #void) (Block))))))
+        (If (Call is i:107 J:1) (Block (Call takeI:53 i:107) #void) (Block))))))
 error 195..206: Runtime type check from Int32 to String can never succeed
 error 233..239: Runtime type check from C to D can never succeed
 error 269..280: Runtime type check from Int32 to String can never succeed
 error 308..315: Runtime type check from C to D can never succeed
 error 343..354: Runtime type check from Int32 to String can never succeed
-error 384..392: Runtime type check from Float64 to Int32 can never succeed
-error 427..437: Runtime type check from Int32 to Int64 can never succeed
-error 467..468: Expected subtype of AnyValue?, but got Void
-error 467..475: Runtime type check from Void to Int32 can never succeed
-error 516..522: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 549..555: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
-error 582..588: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-error 617..623: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
-error 650..658: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
-error 686..693: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
-error 727..736: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
-error 775..783: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
-error 838..839: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 957..968: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1003..1011: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
-error 1045..1056: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1120..1126: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 1156..1162: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
-error 1202..1208: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
-error 1260..1266: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
-hint 1354..1362: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-hint 1389..1395: Unnecessary type check to I from expression with type D which is a subtype
-hint 1416..1422: Unnecessary type check to D from expression with type D which is a subtype
-hint 1454..1466: Unnecessary type check to String? from expression with type String which is a subtype
-hint 1500..1513: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
-hint 1626..1638: Unnecessary type check to String? from expression with type String? which is a subtype
-error 2070..2081: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 2104..2112: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2135..2143: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2218..2226: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2267..2275: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2379..2385: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error 383..391: Runtime type check from Float64 to Int32 can never succeed
+error 420..430: Runtime type check from Int32 to Int64 can never succeed
+error 460..461: Expected subtype of AnyValue?, but got Void
+error 460..468: Runtime type check from Void to Int32 can never succeed
+error 509..515: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error 542..548: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
+error 575..581: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+error 610..616: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
+error 643..651: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
+error 679..686: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
+error 720..729: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
+error 768..776: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
+error 831..832: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error 950..961: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error 996..1004: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
+error 1037..1048: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error 1105..1111: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error 1141..1147: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
+error 1187..1193: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
+error 1245..1251: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
+hint 1339..1347: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+hint 1374..1380: Unnecessary type check to I from expression with type D which is a subtype
+hint 1401..1407: Unnecessary type check to D from expression with type D which is a subtype
+hint 1439..1451: Unnecessary type check to String? from expression with type String which is a subtype
+hint 1485..1498: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
+hint 1611..1623: Unnecessary type check to String? from expression with type String? which is a subtype
+error 2042..2053: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error 2076..2084: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 2107..2115: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 2190..2198: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 2238..2246: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 2344..2350: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
 
 === as checks, which panic where they fail
 interface I {}
@@ -1163,14 +1131,14 @@ let a2(x: Int?): Int { x as Int }
 let a3(i: I?): I { i as I }
 let a4(i: I?): D { i as D }
 let a5(x: AnyValue): D { x as D }
-let a6(x: AnyValue): Int { (x as Int) ?? 0 }
+let a6(x: AnyValue): Int { x as Int }
 let a7(x: Int): Int { x as Int }
 let a8(d: D): I { d as I }
 let a9(x: Int): String { x as String }
 let b1(c: C): D { c as D }
 let b2(i: I): Boolean { if (i is D) { i as D; true } else { false } }
 let b3(i: I): D? { i as D }
-let b4(i: I): D { (i as D) ?? panic() }
+let b4(i: I): D { i as D }
 let b5(i: I): Void { let f(): D { i as D }; }
 let b6<T>(x: AnyValue): Void { x as T; }
 let b7(i: I): Void { i as C; }
@@ -1185,63 +1153,47 @@ let b8(i: I?): I? { i as I? }
   (Let ^a3:5 (Fn (Let ^i:25 (Call ? I:0)) I:0 (Block (Call as i:25 I:0))))
   (Let ^a4:6 (Fn (Let ^i:26 (Call ? I:0)) D:1 (Block (Call as i:26 D:1))))
   (Let ^a5:7 (Fn (Let ^x:27 AnyValue) D:1 (Block (Call as x:27 D:1))))
-  (Let
-    ^a6:8
-    (Fn
-      (Let ^x:28 AnyValue)
-      Int
-      (Block
-        (Block
-          (Let ^subject#29 (Call as x:28 Int))
-          (If (Call == subject#29 #null) 0 subject#29)))))
-  (Let ^a7:9 (Fn (Let ^x:30 Int) Int (Block (Call as x:30 Int))))
-  (Let ^a8:10 (Fn (Let ^d:31 D:1) I:0 (Block (Call as d:31 I:0))))
-  (Let ^a9:11 (Fn (Let ^x:32 Int) String (Block (Call as x:32 String))))
-  (Let ^b1:12 (Fn (Let ^c:33 C:2) D:1 (Block (Call as c:33 D:1))))
+  (Let ^a6:8 (Fn (Let ^x:28 AnyValue) Int (Block (Call as x:28 Int))))
+  (Let ^a7:9 (Fn (Let ^x:29 Int) Int (Block (Call as x:29 Int))))
+  (Let ^a8:10 (Fn (Let ^d:30 D:1) I:0 (Block (Call as d:30 I:0))))
+  (Let ^a9:11 (Fn (Let ^x:31 Int) String (Block (Call as x:31 String))))
+  (Let ^b1:12 (Fn (Let ^c:32 C:2) D:1 (Block (Call as c:32 D:1))))
   (Let
     ^b2:13
     (Fn
-      (Let ^i:34 I:0)
+      (Let ^i:33 I:0)
       Boolean
       (Block
-        (If (Call is i:34 D:1) (Block (Call as i:34 D:1) true) (Block false)))))
-  (Let ^b3:14 (Fn (Let ^i:35 I:0) (Call ? D:1) (Block (Call as i:35 D:1))))
-  (Let
-    ^b4:15
-    (Fn
-      (Let ^i:36 I:0)
-      D:1
-      (Block
-        (Block
-          (Let ^subject#37 (Call as i:36 D:1))
-          (If (Call == subject#37 #null) (Call panic) subject#37)))))
+        (If (Call is i:33 D:1) (Block (Call as i:33 D:1) true) (Block false)))))
+  (Let ^b3:14 (Fn (Let ^i:34 I:0) (Call ? D:1) (Block (Call as i:34 D:1))))
+  (Let ^b4:15 (Fn (Let ^i:35 I:0) D:1 (Block (Call as i:35 D:1))))
   (Let
     ^b5:16
     (Fn
-      (Let ^i:38 I:0)
+      (Let ^i:36 I:0)
       Void
-      (Block (Let ^f:39 (Fn D:1 (Block (Call as i:38 D:1)))) #void)))
+      (Block (Let ^f:37 (Fn D:1 (Block (Call as i:36 D:1)))) #void)))
   (Let
     ^b6:17
     (Fn
-      (TypeParam ^T:40)
-      (Let ^x:41 AnyValue)
+      (TypeParam ^T:38)
+      (Let ^x:39 AnyValue)
       Void
-      (Block (Call as x:41 T:40) #void)))
-  (Let ^b7:18 (Fn (Let ^i:42 I:0) Void (Block (Call as i:42 C:2) #void)))
+      (Block (Call as x:39 T:38) #void)))
+  (Let ^b7:18 (Fn (Let ^i:40 I:0) Void (Block (Call as i:40 C:2) #void)))
   (Let
     ^b8:19
     (Fn
-      (Let ^i:43 (Call ? I:0))
+      (Let ^i:41 (Call ? I:0))
       (Call ? I:0)
-      (Block (Call as i:43 (Call ? I:0))))))
-error 226..234: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-hint 265..273: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-error 328..339: Runtime type check from Int32 to String can never succeed
-error 360..366: Runtime type check from C to D can never succeed
-error 584..590: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 615..621: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-hint 645..652: Unnecessary type check to I? from expression with type I? which is a subtype
+      (Block (Call as i:41 (Call ? I:0))))))
+error 225..233: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+hint 258..266: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+error 321..332: Runtime type check from Int32 to String can never succeed
+error 353..359: Runtime type check from C to D can never succeed
+error 564..570: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error 595..601: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+hint 625..632: Unnecessary type check to I? from expression with type I? which is a subtype
 
 === is and as checks with nullable targets, which null passes
 interface I {}

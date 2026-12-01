@@ -288,7 +288,7 @@ fn the_fixture_matches_core_temper() {
     // members without function types (subset B), those with them
     // (function values), and the core types and members that the
     // functional tests use next (core's fixture gaps), and coroutines'.
-    assert_eq!(fixture.len(), 127);
+    assert_eq!(fixture.len(), 128);
     let core = core_members();
     let mut names: Vec<&String> = fixture.keys().collect();
     names.sort();

@@ -1,7 +1,7 @@
 # REPL sessions: std imports, regexes, async across inputs, and UTF-8.
 === std imports
 let { Date } = import("std/temporal");
-new Date(2024, 2, 29).toString()
+(Date.fromYmd(2024, 2, 29) ?? panic()).toString()
 let { ... } = import("std/regex");
 let { Test } = import("std/testing");
 --- transcript

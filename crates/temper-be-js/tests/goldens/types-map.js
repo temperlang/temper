@@ -7,6 +7,7 @@ import {
   mappedForEach,
   mappedGet,
   mappedGetOr,
+  mappedGetOrNull,
   mappedToList,
   mappedToListWith,
   mappedToMap,
@@ -81,6 +82,15 @@ function printMapBuilder(name, map) {
     console.log(`${key} = ${value}`);
   }
   mappedForEach(map, fn);
+}
+
+/**
+ * @param {Map<string, number>} mapped
+ * @param {string} key
+ * @returns {string}
+ */
+function lookup(mapped, key) {
+  return (mappedGetOrNull(mapped, key) ?? -1).toString();
 }
 
 /** @type {Map<number, string>} */
@@ -195,3 +205,7 @@ let madeByAndJokes = new Map(madeBy);
 madeByAndJokes.set("milk", "milking a cow");
 printMapBuilder("made by (and a joke about milk)", madeByAndJokes);
 printMapBuilder("made by (not changed from a change to a copy)", madeBy);
+/** @type {Map<string, number>} */
+const codes = new Map();
+codes.set("OK", 200);
+console.log(`Or null: ${mappedGetOrNull(messages, 404) ?? "none"}, ${mappedGetOrNull(messages, 302) ?? "none"}, ${mappedGetOrNull(codes, "OK") ?? -1}, ${lookup(codes, "Found")}, ${lookup(mappedToMap(codes), "OK")}`);

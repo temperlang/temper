@@ -70,22 +70,6 @@ impl Settle {
             Macro::Await => self.expand_pause(call, scope, &args, NodeKind::Await),
             Macro::Break => self.expand_jump(call, scope, &args, true),
             Macro::Continue => self.expand_jump(call, scope, &args, false),
-            // Temper has no failures: `bubble()` is an error, which
-            // panics where it runs; `a orelse b` and `T throws E` are
-            // their first part, with an error.
-            Macro::Bubble => {
-                self.error(call, Message::NoFailures(m));
-                true
-            }
-            Macro::Orelse | Macro::Throws => match *args {
-                [a, _, ..] => {
-                    let span = self.lib.tree.span(call);
-                    self.lib.report(Level::Error, Message::NoFailures(m), span);
-                    self.become_node(call, a);
-                    true
-                }
-                _ => false,
-            },
             Macro::Assign => match *args {
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
@@ -146,6 +130,8 @@ impl Settle {
                         self.subject(a, "subject", call)
                     };
                     let null_check = self.null_check(name, span, call);
+                    let a_span = self.lib.tree.span(a);
+                    self.typing.coalesce_checks.insert(null_check, a_span);
                     let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,

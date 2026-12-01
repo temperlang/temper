@@ -228,8 +228,10 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
-    /// `bubble()`, `orelse`, or `throws`: Temper has no failures.
-    NoFailures(crate::builtins::Macro),
+    /// `a ?? b` where `a` can't be null: `a`'s type.
+    NeverNull(String),
+    /// `m.getOrNull(k)` where `m`'s values may be null: their type.
+    NullableMapValues(String),
     /// `x is T` or `x as T` that can never succeed: `x`'s type, not
     /// null, and `T`. Kotlin's `ImpossibleRttiCheck`.
     ImpossibleRttiCheck(String, String),
@@ -488,14 +490,11 @@ impl Message {
             Message::NoCalleeMatches(inputs, among) => {
                 format!("No callee matches inputs [{inputs}] among [{among}]")
             }
-            Message::NoFailures(m) => {
-                use crate::builtins::Macro;
-                let instead = match m {
-                    Macro::Orelse => "no `orelse`: use `??` on a nullable value",
-                    Macro::Throws => "no `throws`: return a nullable type",
-                    _ => "no `bubble()`: return null, or `panic()` for a bug",
-                };
-                format!("Temper has no failures, so {instead}")
+            Message::NullableMapValues(ty) => format!(
+                "getOrNull needs values that can't be null, not {ty}; check with has instead"
+            ),
+            Message::NeverNull(ty) => {
+                format!("Needless `??`: the left side's type, {ty}, can't be null")
             }
             Message::ImpossibleRttiCheck(from, to) => {
                 format!("Runtime type check from {from} to {to} can never succeed")

@@ -145,6 +145,8 @@ pub struct Typing {
     unreachable: HashSet<NodeId>,
     /// Each sealed interface's subtypes, by its symbol, once one's needed.
     sealed_subtypes: Option<HashMap<SymbolId, Vec<SymbolId>>>,
+    /// The null checks `a ?? b` expands to, by the check, with `a`'s span.
+    pub(crate) coalesce_checks: HashMap<NodeId, Span>,
 }
 
 const UNSET: TypeId = TypeId(u32::MAX);
@@ -1469,6 +1471,57 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
+    /// `a ?? b`, whose null check reads `a` as `subject`: an error if `a`
+    /// can't be null. A type parameter's value may be, for now, as the
+    /// RFC on bare `T` hasn't settled whether it admits null.
+    fn check_coalesce(&mut self, subject: NodeId, span: Span) {
+        let t = self.known_type(subject);
+        let may_be_null = matches!(
+            self.typing.types.get(t),
+            TypeData::Unknown
+                | TypeData::Never
+                | TypeData::Null
+                | TypeData::Nullable(_)
+                | TypeData::NeverOf(_)
+                | TypeData::Param(_)
+        );
+        if !may_be_null {
+            let message = Message::NeverNull(self.show(t));
+            self.lib.report(Level::Error, message, span);
+        }
+    }
+
+    /// `m.getOrNull(k)`, which is only for a `Mapped` whose values can't
+    /// be null, as its null means only that the key is missing.
+    fn check_get_or_null(&mut self, callee: NodeId) {
+        let Some((object, key)) = self.dot_parts(callee) else {
+            return;
+        };
+        if self
+            .lib
+            .symbol(key)
+            .is_none_or(|n| self.lib.names.get(n) != "getOrNull")
+        {
+            return;
+        }
+        let Some(index) = crate::builtins::TYPES.iter().position(|&t| t == "Mapped") else {
+            return;
+        };
+        let mapped = self.typing.types.builtin(index as u8);
+        let t = self.known_type(object);
+        let Some(as_mapped) = self.typing.types.supertype_as(t, mapped) else {
+            return;
+        };
+        let value = self.typing.types.args(as_mapped).get(1).copied();
+        if let Some(value) = value.filter(|&v| self.typing.types.nullable(v) == v) {
+            if value != UNKNOWN {
+                let message = Message::NullableMapValues(self.show(value));
+                let span = self.lib.tree.span(key);
+                self.lib.report(Level::Error, message, span);
+            }
+        }
+    }
+
     /// The expressions whose values a body gives as its result.
     fn results(&self, node: NodeId, out: &mut Vec<NodeId>) {
         let children = self.lib.tree.children(node);
@@ -1494,6 +1547,10 @@ impl Settle {
         let Some((&callee, args)) = children.split_first() else {
             return;
         };
+        if let Some(&span) = self.typing.coalesce_checks.get(&node) {
+            self.check_coalesce(args[0], span);
+        }
+        self.check_get_or_null(callee);
         let params = match self.scopes.resolved_builtin(callee) {
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => self.constructor_type(class),

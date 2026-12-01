@@ -1,24 +1,47 @@
 # generated line:column -> source:line:column, and the text at each
-10:1 -> ../date.temper.md:36:5  const d = dateConstructor(20 <- let d = { year: 2023, month:
-11:1 -> ../date.temper.md:40:5  console.log(`year    = ${d.g <- console.log(
-12:1 -> ../date.temper.md:58:5  console.log(`ISO 8601: ${d.t <- console.log("ISO 8601: ${ d
-13:1 -> ../date.temper.md:67:5  const yonksAgo = dateConstru <- let yonksAgo = { year: 12, m
-14:1 -> ../date.temper.md:69:5  console.log(`ISO 8601 yonks: <- console.log("ISO 8601 yonks:
-15:1 -> ../date.temper.md:74:5  console.log(`yonksAgo.year = <- console.log("yonksAgo.year =
-16:1 -> ../date.temper.md:85:5  { <- for (let y of [1700, 1800, 1
-17:3 -> ../date.temper.md:85:19  /** @type {readonly number[] <- [1700, 1800, 1900, 2000, 210
-18:3 -> ../date.temper.md:85:19  const list = Object.freeze([ <- [1700, 1800, 1900, 2000, 210
-19:3 -> ../date.temper.md:85:5  const length = list.length; <- for (let y of [1700, 1800, 1
-20:3 -> ../date.temper.md:85:5  let i = 0; <- for (let y of [1700, 1800, 1
-21:3 -> ../date.temper.md:85:5  while (i < length) { <- for (let y of [1700, 1800, 1
-22:5 -> ../date.temper.md:85:5  const y = listedGet(/** @typ <- for (let y of [1700, 1800, 1
-23:5 -> ../date.temper.md:85:5  i = (i + 1) | 0; <- for (let y of [1700, 1800, 1
-24:5 -> ../date.temper.md:86:7  console.log(`${y}: Jan 1 wee <- console.log(
-27:1 -> ../date.temper.md:108:5  dateToday(); <- Date.today();
-28:1 -> ../date.temper.md:114:5  const start = dateConstructo <- let start = new Date(2010, 3
-29:1 -> ../date.temper.md:115:5  const firstYears = dateYears <- let firstYears = Date.yearsB
-30:1 -> ../date.temper.md:116:5  console.log(`First years bet <- console.log("First years bet
-31:1 -> ../date.temper.md:117:5  const secondYears = dateYear <- let secondYears = Date.years
-32:1 -> ../date.temper.md:118:5  console.log(`Second years be <- console.log("Second years be
-33:1 -> ../date.temper.md:129:5  const rdc = dateFromIsoStrin <- let rdc = Date.fromIsoString
-34:1 -> ../date.temper.md:130:5  console.log(`Happy birthday, <- console.log(
+10:1 -> ../date.temper.md:37:5  /** <- let date(year: Int, month: I
+16:1 -> ../date.temper.md:37:5  function date(year, month, d <- let date(year: Int, month: I
+16:10 -> ../date.temper.md:37:9 (date)  date(year, month, day) { <- date(year: Int, month: Int,
+16:14 -> ../date.temper.md:37:5  (year, month, day) { <- let date(year: Int, month: I
+17:3 -> ../date.temper.md:38:7  { <- Date.fromYmd(year, month, da
+18:5 -> ../date.temper.md:38:7  const subject = dateFromYmd( <- Date.fromYmd(year, month, da
+19:5 -> ../date.temper.md:38:7  if (subject == null) { <- Date.fromYmd(year, month, da
+20:7 -> ../date.temper.md:38:41  panic(); <- panic()
+22:7 -> ../date.temper.md:38:7  return subject; <- Date.fromYmd(year, month, da
+27:1 -> ../date.temper.md:107:5  /** <- let check(year: Int, month:
+33:1 -> ../date.temper.md:107:5  function check(year, month, <- let check(year: Int, month:
+33:10 -> ../date.temper.md:107:9 (check)  check(year, month, day) { <- check(year: Int, month: Int,
+33:15 -> ../date.temper.md:107:5  (year, month, day) { <- let check(year: Int, month:
+34:3 -> ../date.temper.md:108:7  { <- Date.fromYmd(year, month, da
+35:5 -> ../date.temper.md:108:7  /** @type {string | null} */ <- Date.fromYmd(year, month, da
+36:5 -> ../date.temper.md:108:7  let t$0; <- Date.fromYmd(year, month, da
+37:5 -> ../date.temper.md:108:7  { <- Date.fromYmd(year, month, da
+38:7 -> ../date.temper.md:108:7  const subject2 = dateFromYmd <- Date.fromYmd(year, month, da
+41:5 -> ../date.temper.md:108:7  const subject = t$0; <- Date.fromYmd(year, month, da
+42:5 -> ../date.temper.md:108:7  if (subject == null) { <- Date.fromYmd(year, month, da
+43:7 -> ../date.temper.md:108:53  return "none"; <- "none"
+45:7 -> ../date.temper.md:108:7  return subject; <- Date.fromYmd(year, month, da
+50:1 -> ../date.temper.md:40:5  const d = date(2023, 6, 29); <- let d = date(2023, /* June *
+51:1 -> ../date.temper.md:44:5  console.log(`year    = ${d.g <- console.log(
+52:1 -> ../date.temper.md:62:5  console.log(`ISO 8601: ${d.t <- console.log("ISO 8601: ${ d
+53:1 -> ../date.temper.md:71:5  const yonksAgo = date(12, 11 <- let yonksAgo = date(12, 11,
+54:1 -> ../date.temper.md:73:5  console.log(`ISO 8601 yonks: <- console.log("ISO 8601 yonks:
+55:1 -> ../date.temper.md:78:5  console.log(`yonksAgo.year = <- console.log("yonksAgo.year =
+56:1 -> ../date.temper.md:89:5  { <- for (let y of [1700, 1800, 1
+57:3 -> ../date.temper.md:89:19  /** @type {readonly number[] <- [1700, 1800, 1900, 2000, 210
+58:3 -> ../date.temper.md:89:19  const list = Object.freeze([ <- [1700, 1800, 1900, 2000, 210
+59:3 -> ../date.temper.md:89:5  const length = list.length; <- for (let y of [1700, 1800, 1
+60:3 -> ../date.temper.md:89:5  let i = 0; <- for (let y of [1700, 1800, 1
+61:3 -> ../date.temper.md:89:5  while (i < length) { <- for (let y of [1700, 1800, 1
+62:5 -> ../date.temper.md:89:5  const y = listedGet(/** @typ <- for (let y of [1700, 1800, 1
+63:5 -> ../date.temper.md:89:5  i = (i + 1) | 0; <- for (let y of [1700, 1800, 1
+64:5 -> ../date.temper.md:90:7  console.log(`${y}: Jan 1 wee <- console.log(
+67:1 -> ../date.temper.md:110:5  console.log(`${check(2024, 2 <- console.log(
+68:1 -> ../date.temper.md:126:5  dateToday(); <- Date.today();
+69:1 -> ../date.temper.md:132:5  const start = date(2010, 3, <- let start = date(2010, 3, 21
+70:1 -> ../date.temper.md:133:5  const firstYears = dateYears <- let firstYears = Date.yearsB
+71:1 -> ../date.temper.md:134:5  console.log(`First years bet <- console.log("First years bet
+72:1 -> ../date.temper.md:135:5  const secondYears = dateYear <- let secondYears = Date.years
+73:1 -> ../date.temper.md:136:5  console.log(`Second years be <- console.log("Second years be
+74:1 -> ../date.temper.md:147:5  const rdc = dateFromIsoStrin <- let rdc = Date.fromIsoString
+75:1 -> ../date.temper.md:148:5  console.log(`Happy birthday, <- console.log(

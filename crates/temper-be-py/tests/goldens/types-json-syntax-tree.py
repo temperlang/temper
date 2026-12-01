@@ -7,6 +7,7 @@ from temper_core import (
 )
 from temper_std.json import (
     JsonArray as _JsonArray,
+    JsonDecodingContext as _JsonDecodingContext,
     JsonNull as _JsonNull,
     JsonNumeric as _JsonNumeric,
     JsonObject as _JsonObject,
@@ -80,9 +81,10 @@ else:
 _y_ast = _t_2
 _console.log(f'for x, got JSON null: {_boolean_to_string(isinstance(_x_ast, _JsonNull))}')
 _console.log(f'for y, got JSON numeric: {_boolean_to_string(isinstance(_y_ast, _JsonNumeric))}')
+_d = _JsonDecodingContext(_NullInterchangeContext.instance)
 _int_or_null_adapter2 = _OrNullJsonAdapter(_int32_json_adapter())
-_x2: int | None = _int_or_null_adapter2.decode_from_json(_x_ast, _NullInterchangeContext.instance)
-_y2: int | None = _int_or_null_adapter2.decode_from_json(_y_ast, _NullInterchangeContext.instance)
+_x2: int | None = _int_or_null_adapter2.decode_from_json(_x_ast, _d)
+_y2: int | None = _int_or_null_adapter2.decode_from_json(_y_ast, _d)
 _console.log(f'x ?? -1 -> {-1 if _x2 is None else _x2}')
 _console.log(f'y ?? -1 -> {-1 if _y2 is None else _y2}')
 _t_3: _JsonSyntaxTree
@@ -92,8 +94,9 @@ else:
     _t_3 = _subject4
 _z_ast = _t_3
 _int64_or_null_adapter = _OrNullJsonAdapter(_int64_json_adapter())
-_z: int | None = _int64_or_null_adapter.decode_from_json(_z_ast, _NullInterchangeContext.instance)
+_z: int | None = _int64_or_null_adapter.decode_from_json(_z_ast, _d)
 _console.log(f'z ?? -1 -> {str(-1 if _z is None else _z)}')
+_console.log(f'all fit: {_boolean_to_string(not _d.failed)}')
 _normal_json: _JsonTextProducer = _JsonTextProducer()
 _parse_json_to_producer('{\n  "foo": "bar",\n  "baz": [\n    "boo",\n    { "f": 1, "a": null, "r": 123.0 }\n  ]\n}\n', _normal_json)
 _console.log('Normalized:')

@@ -1,17 +1,19 @@
-import { panic, requireInstanceOf, type } from "@temperlang/core";
+import { panic, type } from "@temperlang/core";
 import {
   InterchangeContext,
   JsonAdapter,
-  JsonBoolean,
-  JsonNull,
-  JsonNumeric,
-  JsonObject,
+  JsonDecodingContext,
   JsonProducer,
   JsonString,
   JsonSyntaxTree,
   JsonTextProducer,
   NullInterchangeContext,
   OrNullJsonAdapter,
+  booleanJsonAdapter,
+  decodeFromJson,
+  float64JsonAdapter,
+  int32JsonAdapter,
+  int64JsonAdapter,
   listJsonAdapter,
   parseJson,
   stringJsonAdapter,
@@ -36,6 +38,7 @@ function encode(adapter, value) {
  * @returns {T | null}
  */
 function decode(adapter, text) {
+  const t$1 = adapter;
   /** @type {JsonSyntaxTree} */
   let t$0;
   {
@@ -49,7 +52,7 @@ function decode(adapter, text) {
     }
     t$0 = t;
   }
-  return adapter.decodeFromJson(t$0, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
+  return decodeFromJson(t$1, t$0, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
 }
 
 /**
@@ -75,11 +78,11 @@ class PointJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Point | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Point}
    */
-  decodeFromJson(t, ic) {
-    return Point.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Point.decodeFromJson(t, d);
   }
 }
 
@@ -129,63 +132,13 @@ class Point extends type() {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Point | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Point}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let xTree;
-    const subject = obj.propertyValueOrNull("x");
-    if (subject == null) {
-      return null;
-    } else {
-      xTree = subject;
-    }
-    /** @type {JsonNumeric} */
-    let xJson;
-    if (xTree instanceof JsonNumeric) {
-      xJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (xTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let x;
-    const subject2 = xJson.asInt32();
-    if (subject2 == null) {
-      return null;
-    } else {
-      x = subject2;
-    }
-    /** @type {JsonSyntaxTree} */
-    let yTree;
-    const subject3 = obj.propertyValueOrNull("y");
-    if (subject3 == null) {
-      return null;
-    } else {
-      yTree = subject3;
-    }
-    /** @type {JsonNumeric} */
-    let yJson;
-    if (yTree instanceof JsonNumeric) {
-      yJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (yTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let y;
-    const subject4 = yJson.asInt32();
-    if (subject4 == null) {
-      return null;
-    } else {
-      y = subject4;
-    }
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const x = int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "x"), d);
+    const y = int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "y"), d);
     return new Point(x, y);
   }
 
@@ -206,11 +159,11 @@ class RecordJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Record | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Record}
    */
-  decodeFromJson(t, ic) {
-    return Record.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Record.decodeFromJson(t, d);
   }
 }
 
@@ -304,137 +257,18 @@ class Record extends type() {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Record | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Record}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let nameTree;
-    const subject = obj.propertyValueOrNull("name");
-    if (subject == null) {
-      return null;
-    } else {
-      nameTree = subject;
-    }
-    /** @type {JsonString} */
-    let nameJson;
-    if (nameTree instanceof JsonString) {
-      nameJson = /** @type {JsonString} */ (/** @type {unknown} */ (nameTree));
-    } else {
-      return null;
-    }
-    const name = nameJson.content;
-    /** @type {JsonSyntaxTree} */
-    let activeTree;
-    const subject2 = obj.propertyValueOrNull("is-active");
-    if (subject2 == null) {
-      return null;
-    } else {
-      activeTree = subject2;
-    }
-    /** @type {JsonBoolean} */
-    let activeJson;
-    if (activeTree instanceof JsonBoolean) {
-      activeJson = /** @type {JsonBoolean} */ (/** @type {unknown} */ (activeTree));
-    } else {
-      return null;
-    }
-    const active = activeJson.content;
-    /** @type {JsonSyntaxTree} */
-    let scoreTree;
-    const subject3 = obj.propertyValueOrNull("score");
-    if (subject3 == null) {
-      return null;
-    } else {
-      scoreTree = subject3;
-    }
-    /** @type {JsonNumeric} */
-    let scoreJson;
-    if (scoreTree instanceof JsonNumeric) {
-      scoreJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (scoreTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let score;
-    const subject4 = scoreJson.asFloat64();
-    if (subject4 == null) {
-      return null;
-    } else {
-      score = subject4;
-    }
-    /** @type {JsonSyntaxTree} */
-    let bigTree;
-    const subject5 = obj.propertyValueOrNull("big");
-    if (subject5 == null) {
-      return null;
-    } else {
-      bigTree = subject5;
-    }
-    /** @type {JsonNumeric} */
-    let bigJson;
-    if (bigTree instanceof JsonNumeric) {
-      bigJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (bigTree));
-    } else {
-      return null;
-    }
-    /** @type {bigint} */
-    let big;
-    const subject6 = bigJson.asInt64();
-    if (subject6 == null) {
-      return null;
-    } else {
-      big = subject6;
-    }
-    /** @type {JsonSyntaxTree} */
-    let nicknameTree;
-    const subject7 = obj.propertyValueOrNull("nickname");
-    if (subject7 == null) {
-      return null;
-    } else {
-      nicknameTree = subject7;
-    }
-    /** @type {string | null} */
-    let nickname;
-    if (nicknameTree instanceof JsonNull) {
-      nickname = null;
-    } else {
-      const subject8 = stringJsonAdapter().decodeFromJson(nicknameTree, ic);
-      if (subject8 == null) {
-        return null;
-      } else {
-        nickname = subject8;
-      }
-    }
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const name = stringJsonAdapter().decodeFromJson(d.expectProperty(obj, "name"), d);
+    const active = booleanJsonAdapter().decodeFromJson(d.expectProperty(obj, "is-active"), d);
+    const score = float64JsonAdapter().decodeFromJson(d.expectProperty(obj, "score"), d);
+    const big = int64JsonAdapter().decodeFromJson(d.expectProperty(obj, "big"), d);
+    const nickname = new OrNullJsonAdapter(stringJsonAdapter()).decodeFromJson(d.expectProperty(obj, "nickname"), d);
     /** @type {readonly Point[]} */
-    let points;
-    /** @type {JsonSyntaxTree} */
-    let t$1;
-    {
-      /** @type {JsonSyntaxTree} */
-      let t2;
-      const subject10 = obj.propertyValueOrNull("points");
-      if (subject10 == null) {
-        return null;
-      } else {
-        t2 = subject10;
-      }
-      t$1 = t2;
-    }
-    /** @type {readonly Point[] | null} */
-    const subject9 = listJsonAdapter(Point.jsonAdapter()).decodeFromJson(t$1, ic);
-    if (subject9 == null) {
-      return null;
-    } else {
-      points = subject9;
-    }
+    const points = listJsonAdapter(Point.jsonAdapter()).decodeFromJson(d.expectProperty(obj, "points"), d);
     return new Record(name, active, score, big, nickname, points);
   }
 
@@ -455,11 +289,11 @@ class CircleJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Circle | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Circle}
    */
-  decodeFromJson(t, ic) {
-    return Circle.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Circle.decodeFromJson(t, d);
   }
 }
 
@@ -469,28 +303,22 @@ class Shape extends type() {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Shape | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Shape}
    */
-  static decodeFromJson(t, ic) {
+  static decodeFromJson(t, d) {
     {
-      /** @type {JsonObject} */
-      let obj;
-      if (t instanceof JsonObject) {
-        obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-      } else {
-        return null;
-      }
+      const obj = d.expectObject(t);
       const valueForRadius = obj.propertyValueOrNull("radius");
       {
         if (valueForRadius != null) {
-          return /** @type {Shape | null} */ (/** @type {unknown} */ (Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic)));
+          return Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d);
         }
         if (valueForRadius == null) {
-          return /** @type {Shape | null} */ (/** @type {unknown} */ (Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic)));
+          return Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d);
         }
       }
-      return null;
+      return d.fail(Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d));
     }
   }
 
@@ -525,40 +353,12 @@ class Circle extends type(Shape) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Circle | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Circle}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let radiusTree;
-    const subject = obj.propertyValueOrNull("radius");
-    if (subject == null) {
-      return null;
-    } else {
-      radiusTree = subject;
-    }
-    /** @type {JsonNumeric} */
-    let radiusJson;
-    if (radiusTree instanceof JsonNumeric) {
-      radiusJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (radiusTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let radius;
-    const subject2 = radiusJson.asInt32();
-    if (subject2 == null) {
-      return null;
-    } else {
-      radius = subject2;
-    }
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const radius = int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "radius"), d);
     return new Circle(radius);
   }
 
@@ -579,11 +379,11 @@ class RectJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Rect | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Rect}
    */
-  decodeFromJson(t, ic) {
-    return Rect.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Rect.decodeFromJson(t, d);
   }
 }
 
@@ -633,63 +433,13 @@ class Rect extends type(Shape) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Rect | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Rect}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let widthTree;
-    const subject = obj.propertyValueOrNull("width");
-    if (subject == null) {
-      return null;
-    } else {
-      widthTree = subject;
-    }
-    /** @type {JsonNumeric} */
-    let widthJson;
-    if (widthTree instanceof JsonNumeric) {
-      widthJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (widthTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let width;
-    const subject2 = widthJson.asInt32();
-    if (subject2 == null) {
-      return null;
-    } else {
-      width = subject2;
-    }
-    /** @type {JsonSyntaxTree} */
-    let heightTree;
-    const subject3 = obj.propertyValueOrNull("height");
-    if (subject3 == null) {
-      return null;
-    } else {
-      heightTree = subject3;
-    }
-    /** @type {JsonNumeric} */
-    let heightJson;
-    if (heightTree instanceof JsonNumeric) {
-      heightJson = /** @type {JsonNumeric} */ (/** @type {unknown} */ (heightTree));
-    } else {
-      return null;
-    }
-    /** @type {number} */
-    let height;
-    const subject4 = heightJson.asInt32();
-    if (subject4 == null) {
-      return null;
-    } else {
-      height = subject4;
-    }
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const width = int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "width"), d);
+    const height = int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "height"), d);
     return new Rect(width, height);
   }
 
@@ -710,11 +460,11 @@ class ShapeJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Shape | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Shape}
    */
-  decodeFromJson(t, ic) {
-    return Shape.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Shape.decodeFromJson(t, d);
   }
 }
 
@@ -729,11 +479,11 @@ class HelloJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Hello | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Hello}
    */
-  decodeFromJson(t, ic) {
-    return Hello.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Hello.decodeFromJson(t, d);
   }
 }
 
@@ -743,30 +493,24 @@ class Message extends type() {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Message | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Message}
    */
-  static decodeFromJson(t, ic) {
+  static decodeFromJson(t, d) {
     {
-      /** @type {JsonObject} */
-      let obj;
-      if (t instanceof JsonObject) {
-        obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-      } else {
-        return null;
-      }
+      const obj = d.expectObject(t);
       const valueForKind = obj.propertyValueOrNull("kind");
       {
         if (valueForKind != null && valueForKind instanceof JsonString) {
           const subject = /** @type {JsonString} */ (/** @type {unknown} */ (valueForKind)).content;
           if (subject === "hello") {
-            return /** @type {Message | null} */ (/** @type {unknown} */ (Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic)));
+            return Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d);
           } else if (subject === "bye") {
-            return /** @type {Message | null} */ (/** @type {unknown} */ (Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic)));
+            return Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d);
           }
         }
       }
-      return null;
+      return d.fail(Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), d));
     }
   }
 
@@ -803,33 +547,12 @@ class Hello extends type(Message) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Hello | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Hello}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let textTree;
-    const subject = obj.propertyValueOrNull("text");
-    if (subject == null) {
-      return null;
-    } else {
-      textTree = subject;
-    }
-    /** @type {JsonString} */
-    let textJson;
-    if (textTree instanceof JsonString) {
-      textJson = /** @type {JsonString} */ (/** @type {unknown} */ (textTree));
-    } else {
-      return null;
-    }
-    const text = textJson.content;
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const text = stringJsonAdapter().decodeFromJson(d.expectProperty(obj, "text"), d);
     return new Hello(text);
   }
 
@@ -850,11 +573,11 @@ class ByeJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Bye | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Bye}
    */
-  decodeFromJson(t, ic) {
-    return Bye.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Bye.decodeFromJson(t, d);
   }
 }
 
@@ -885,33 +608,12 @@ class Bye extends type(Message) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Bye | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Bye}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {JsonObject} */
-    let obj;
-    if (t instanceof JsonObject) {
-      obj = /** @type {JsonObject} */ (/** @type {unknown} */ (t));
-    } else {
-      return null;
-    }
-    /** @type {JsonSyntaxTree} */
-    let textTree;
-    const subject = obj.propertyValueOrNull("text");
-    if (subject == null) {
-      return null;
-    } else {
-      textTree = subject;
-    }
-    /** @type {JsonString} */
-    let textJson;
-    if (textTree instanceof JsonString) {
-      textJson = /** @type {JsonString} */ (/** @type {unknown} */ (textTree));
-    } else {
-      return null;
-    }
-    const text = textJson.content;
+  static decodeFromJson(t, d) {
+    const obj = d.expectObject(t);
+    const text = stringJsonAdapter().decodeFromJson(d.expectProperty(obj, "text"), d);
     return new Bye(text);
   }
 
@@ -932,11 +634,11 @@ class MessageJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Message | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Message}
    */
-  decodeFromJson(t, ic) {
-    return Message.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Message.decodeFromJson(t, d);
   }
 }
 
@@ -951,11 +653,11 @@ class CelsiusJsonAdapter extends type(JsonAdapter) {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Celsius | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Celsius}
    */
-  decodeFromJson(t, ic) {
-    return Celsius.decodeFromJson(t, ic);
+  decodeFromJson(t, d) {
+    return Celsius.decodeFromJson(t, d);
   }
 }
 
@@ -981,24 +683,11 @@ class Celsius extends type() {
 
   /**
    * @param {JsonSyntaxTree} t
-   * @param {InterchangeContext} ic
-   * @returns {Celsius | null}
+   * @param {JsonDecodingContext} d
+   * @returns {Celsius}
    */
-  static decodeFromJson(t, ic) {
-    /** @type {number} */
-    let t$2;
-    {
-      /** @type {number} */
-      let t2;
-      const subject = requireInstanceOf(t, JsonNumeric).asInt32();
-      if (subject == null) {
-        return null;
-      } else {
-        t2 = subject;
-      }
-      t$2 = t2;
-    }
-    return new Celsius(t$2);
+  static decodeFromJson(t, d) {
+    return new Celsius(int32JsonAdapter().decodeFromJson(t, d));
   }
 
   /** @returns {JsonAdapter<Celsius>} */
@@ -1030,3 +719,8 @@ const noY = decode(Point.jsonAdapter(), '{"x": 1}');
 console.log(noY == null ? "no y" : "decoded");
 const noKind = decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}');
 console.log(noKind == null ? "no such kind" : "decoded");
+const notPoint = decode(Point.jsonAdapter(), "[1, 2]");
+/** @type {readonly Point[] | null} */
+const badPoints = decode(listJsonAdapter(Point.jsonAdapter()), '[{"x": 1, "y": 2}, {"x": true, "y": 2}]');
+const badRecord = decode(Record.jsonAdapter(), '{"name": "Cy", "is-active": true, "score": 1, "big": 1, "nickname": null, "points": [{"x": 1}]}');
+console.log(`${notPoint == null} ${badPoints == null} ${badRecord == null}`);

@@ -88,9 +88,10 @@ void global_init_init() {
       std::shared_ptr<temper_std::JsonSyntaxTree> yAst = subject3;
       core::Console::log(console, "for x, got JSON null: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNull const *>(xAst.get()) != nullptr));
       core::Console::log(console, "for y, got JSON numeric: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNumeric const *>(yAst.get()) != nullptr));
+      std::shared_ptr<temper_std::JsonDecodingContext> d = temper_std::JsonDecodingContext::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
       std::shared_ptr<temper_std::OrNullJsonAdapter<int32_t>> intOrNullAdapter2 = temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter());
-      core::NullableParam<int32_t> x2 = intOrNullAdapter2->decodeFromJson(xAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
-      core::NullableParam<int32_t> y2 = intOrNullAdapter2->decodeFromJson(yAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+      core::NullableParam<int32_t> x2 = intOrNullAdapter2->decodeFromJson(xAst, d);
+      core::NullableParam<int32_t> y2 = intOrNullAdapter2->decodeFromJson(yAst, d);
       core::Console::log(console, "x ?\? -1 -> " + std::to_string(x2 == nullptr ? -1 : x2.value));
       core::Console::log(console, "y ?\? -1 -> " + std::to_string(y2 == nullptr ? -1 : y2.value));
       std::shared_ptr<temper_std::JsonSyntaxTree> subject4 = obj->propertyValueOrNull(TEMPER_STR("z"));
@@ -99,8 +100,9 @@ void global_init_init() {
       }
       std::shared_ptr<temper_std::JsonSyntaxTree> zAst = subject4;
       std::shared_ptr<temper_std::OrNullJsonAdapter<int64_t>> int64OrNullAdapter = temper_std::OrNullJsonAdapter<int64_t>::make(temper_std::int64JsonAdapter());
-      core::NullableParam<int64_t> z = int64OrNullAdapter->decodeFromJson(zAst, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+      core::NullableParam<int64_t> z = int64OrNullAdapter->decodeFromJson(zAst, d);
       core::Console::log(console, "z ?\? -1 -> " + std::to_string(z == nullptr ? int64_t{-1} : z.value));
+      core::Console::log(console, "all fit: " + core::Boolean::toString(!d->failed));
     }
     std::shared_ptr<temper_std::JsonTextProducer> normalJson = temper_std::JsonTextProducer::make();
     temper_std::parseJsonToProducer(TEMPER_STR("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n"), core::to_base<temper_std::JsonProducer>(normalJson));

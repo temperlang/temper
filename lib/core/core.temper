@@ -1146,8 +1146,8 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
 
   /**
    * Get the value associated with [key]; panics if no key is found, as a
-   * list's index out of bounds does. Check with [has], or use [getOr],
-   * where the key may be missing.
+   * list's index out of bounds does. Check with [has], or use [getOr] or
+   * [getOrNull], where the key may be missing.
    */
   @connected
   public get(key: K): V {
@@ -1169,6 +1169,16 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
   @connected
   public getOr(key: K, fallback: V): V {
     if (has(key)) { this[key] } else { fallback }
+  }
+
+  /**
+   * Get the value associated with [key], or null if no key is found, in
+   * one lookup. Only for maps whose values can't be null, so null means
+   * only that the key is missing; elsewhere, check with [has].
+   */
+  @connected
+  public getOrNull(key: K): V? {
+    if (has(key)) { this[key] } else { null }
   }
 
   /**

@@ -699,12 +699,12 @@ def date_from_iso_string(iso_string: str) -> Optional[Date]:
         return None
 
 
-def date_of(year: int, month: int, day: int) -> Date:
-    "Implements std/temporal's Date constructor, panicking for no such date."
+def date_from_ymd(year: int, month: int, day: int) -> Optional[Date]:
+    "Implements std/temporal's Date.fromYmd, None for no such date."
     try:
         return Date(year, month, day)
-    except (ValueError, OverflowError) as e:
-        panic(str(e))
+    except (ValueError, OverflowError):
+        return None
 
 
 utc = timezone.utc

@@ -1,5 +1,4 @@
 import {
-  dateConstructor,
   divIntInt,
   endTest,
   listedGet,
@@ -170,10 +169,6 @@ it("passes when builtins' bugs panic", async function () {
       requireNotNull(nothing);
     }
     test.assertPanics(fn6);
-    function fn7() {
-      dateConstructor(2023, 2, 30);
-    }
-    test.assertPanics(fn7);
     {
       const actual = mappedGet(m, "a");
       const expected = 1;

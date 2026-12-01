@@ -3,21 +3,21 @@ from collections.abc import Sequence as _Sequence
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
-    cast_by_type as _cast_by_type,
 )
 from temper_std.json import (
-    InterchangeContext as _InterchangeContext,
     JsonAdapter as _JsonAdapter,
-    JsonBoolean as _JsonBoolean,
-    JsonNull as _JsonNull,
-    JsonNumeric as _JsonNumeric,
-    JsonObject as _JsonObject,
+    JsonDecodingContext as _JsonDecodingContext,
     JsonProducer as _JsonProducer,
     JsonString as _JsonString,
     JsonSyntaxTree as _JsonSyntaxTree,
     JsonTextProducer as _JsonTextProducer,
     NullInterchangeContext as _NullInterchangeContext,
     OrNullJsonAdapter as _OrNullJsonAdapter,
+    boolean_json_adapter as _boolean_json_adapter,
+    decode_from_json as _decode_from_json,
+    float64_json_adapter as _float64_json_adapter,
+    int32_json_adapter as _int32_json_adapter,
+    int64_json_adapter as _int64_json_adapter,
     list_json_adapter as _list_json_adapter,
     parse_json as _parse_json,
     string_json_adapter as _string_json_adapter,
@@ -55,46 +55,10 @@ class _Point:
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Point | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        x_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('x')
-        if subject is None:
-            return None
-        else:
-            x_tree = subject
-        x_json: _JsonNumeric
-        if isinstance(x_tree, _JsonNumeric):
-            x_json = x_tree
-        else:
-            return None
-        x: int
-        subject2: int | None = x_json.as_int32()
-        if subject2 is None:
-            return None
-        else:
-            x = subject2
-        y_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('y')
-        if subject is None:
-            return None
-        else:
-            y_tree = subject
-        y_json: _JsonNumeric
-        if isinstance(y_tree, _JsonNumeric):
-            y_json = y_tree
-        else:
-            return None
-        y: int
-        subject2 = y_json.as_int32()
-        if subject2 is None:
-            return None
-        else:
-            y = subject2
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Point':
+        obj = d.expect_object(t)
+        x = _int32_json_adapter().decode_from_json(d.expect_property(obj, 'x'), d)
+        y = _int32_json_adapter().decode_from_json(d.expect_property(obj, 'y'), d)
         return _Point(x, y)
 
     @staticmethod
@@ -108,8 +72,8 @@ class _PointJsonAdapter(_JsonAdapter[_Point]):
     def encode_to_json(self, x: _Point, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Point | None:
-        return _Point.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Point:
+        return _Point.decode_from_json(t, d)
 
 
 class _Record:
@@ -170,97 +134,14 @@ class _Record:
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Record | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        name_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('name')
-        if subject is None:
-            return None
-        else:
-            name_tree = subject
-        name_json: _JsonString
-        if isinstance(name_tree, _JsonString):
-            name_json = name_tree
-        else:
-            return None
-        name = name_json.content
-        active_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('is-active')
-        if subject is None:
-            return None
-        else:
-            active_tree = subject
-        active_json: _JsonBoolean
-        if isinstance(active_tree, _JsonBoolean):
-            active_json = active_tree
-        else:
-            return None
-        active = active_json.content
-        score_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('score')
-        if subject is None:
-            return None
-        else:
-            score_tree = subject
-        score_json: _JsonNumeric
-        if isinstance(score_tree, _JsonNumeric):
-            score_json = score_tree
-        else:
-            return None
-        score: float
-        subject2: float | None = score_json.as_float64()
-        if subject2 is None:
-            return None
-        else:
-            score = subject2
-        big_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('big')
-        if subject is None:
-            return None
-        else:
-            big_tree = subject
-        big_json: _JsonNumeric
-        if isinstance(big_tree, _JsonNumeric):
-            big_json = big_tree
-        else:
-            return None
-        big: int
-        subject3: int | None = big_json.as_int64()
-        if subject3 is None:
-            return None
-        else:
-            big = subject3
-        nickname_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('nickname')
-        if subject is None:
-            return None
-        else:
-            nickname_tree = subject
-        nickname: str | None
-        if isinstance(nickname_tree, _JsonNull):
-            nickname = None
-        else:
-            subject4: str | None = _string_json_adapter().decode_from_json(nickname_tree, ic)
-            if subject4 is None:
-                return None
-            else:
-                nickname = subject4
-        points: _Sequence[_Point]
-        t_0 = _list_json_adapter(_Point.json_adapter())
-        subject = obj.property_value_or_null('points')
-        if subject is None:
-            return None
-        else:
-            t = subject
-        subject5: _Sequence[_Point] | None = t_0.decode_from_json(t, ic)
-        if subject5 is None:
-            return None
-        else:
-            points = subject5
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Record':
+        obj = d.expect_object(t)
+        name = _string_json_adapter().decode_from_json(d.expect_property(obj, 'name'), d)
+        active = _boolean_json_adapter().decode_from_json(d.expect_property(obj, 'is-active'), d)
+        score = _float64_json_adapter().decode_from_json(d.expect_property(obj, 'score'), d)
+        big = _int64_json_adapter().decode_from_json(d.expect_property(obj, 'big'), d)
+        nickname: str | None = _OrNullJsonAdapter(_string_json_adapter()).decode_from_json(d.expect_property(obj, 'nickname'), d)
+        points = _list_json_adapter(_Point.json_adapter()).decode_from_json(d.expect_property(obj, 'points'), d)
         return _Record(name, active, score, big, nickname, points)
 
     @staticmethod
@@ -274,8 +155,8 @@ class _RecordJsonAdapter(_JsonAdapter[_Record]):
     def encode_to_json(self, x: _Record, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Record | None:
-        return _Record.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Record:
+        return _Record.decode_from_json(t, d)
 
 
 class _Shape(metaclass=_ABCMeta):
@@ -286,18 +167,14 @@ class _Shape(metaclass=_ABCMeta):
         ...
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Shape | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Shape':
+        obj = d.expect_object(t)
         value_for_radius: _JsonSyntaxTree | None = obj.property_value_or_null('radius')
         if value_for_radius is not None:
-            return _Circle.json_adapter().decode_from_json(obj, ic)
+            return _Circle.json_adapter().decode_from_json(obj, d)
         if value_for_radius is None:
-            return _Rect.json_adapter().decode_from_json(obj, ic)
-        return None
+            return _Rect.json_adapter().decode_from_json(obj, d)
+        return d.fail(_Circle.json_adapter().decode_from_json(obj, d))
 
     @staticmethod
     def json_adapter() -> '_JsonAdapter[_Shape]':
@@ -322,29 +199,9 @@ class _Circle(_Shape):
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Circle | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        radius_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('radius')
-        if subject is None:
-            return None
-        else:
-            radius_tree = subject
-        radius_json: _JsonNumeric
-        if isinstance(radius_tree, _JsonNumeric):
-            radius_json = radius_tree
-        else:
-            return None
-        radius: int
-        subject2: int | None = radius_json.as_int32()
-        if subject2 is None:
-            return None
-        else:
-            radius = subject2
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Circle':
+        obj = d.expect_object(t)
+        radius = _int32_json_adapter().decode_from_json(d.expect_property(obj, 'radius'), d)
         return _Circle(radius)
 
     @staticmethod
@@ -358,8 +215,8 @@ class _CircleJsonAdapter(_JsonAdapter[_Circle]):
     def encode_to_json(self, x: _Circle, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Circle | None:
-        return _Circle.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Circle:
+        return _Circle.decode_from_json(t, d)
 
 
 class _Rect(_Shape):
@@ -388,46 +245,10 @@ class _Rect(_Shape):
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Rect | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        width_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('width')
-        if subject is None:
-            return None
-        else:
-            width_tree = subject
-        width_json: _JsonNumeric
-        if isinstance(width_tree, _JsonNumeric):
-            width_json = width_tree
-        else:
-            return None
-        width: int
-        subject2: int | None = width_json.as_int32()
-        if subject2 is None:
-            return None
-        else:
-            width = subject2
-        height_tree: _JsonSyntaxTree
-        subject = obj.property_value_or_null('height')
-        if subject is None:
-            return None
-        else:
-            height_tree = subject
-        height_json: _JsonNumeric
-        if isinstance(height_tree, _JsonNumeric):
-            height_json = height_tree
-        else:
-            return None
-        height: int
-        subject2 = height_json.as_int32()
-        if subject2 is None:
-            return None
-        else:
-            height = subject2
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Rect':
+        obj = d.expect_object(t)
+        width = _int32_json_adapter().decode_from_json(d.expect_property(obj, 'width'), d)
+        height = _int32_json_adapter().decode_from_json(d.expect_property(obj, 'height'), d)
         return _Rect(width, height)
 
     @staticmethod
@@ -441,8 +262,8 @@ class _RectJsonAdapter(_JsonAdapter[_Rect]):
     def encode_to_json(self, x: _Rect, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Rect | None:
-        return _Rect.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Rect:
+        return _Rect.decode_from_json(t, d)
 
 
 class _ShapeJsonAdapter(_JsonAdapter[_Shape]):
@@ -451,8 +272,8 @@ class _ShapeJsonAdapter(_JsonAdapter[_Shape]):
     def encode_to_json(self, x: _Shape, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Shape | None:
-        return _Shape.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Shape:
+        return _Shape.decode_from_json(t, d)
 
 
 class _Message(metaclass=_ABCMeta):
@@ -463,20 +284,16 @@ class _Message(metaclass=_ABCMeta):
         ...
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Message | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Message':
+        obj = d.expect_object(t)
         value_for_kind: _JsonSyntaxTree | None = obj.property_value_or_null('kind')
         if value_for_kind is not None and isinstance(value_for_kind, _JsonString):
             subject = value_for_kind.content
             if subject == 'hello':
-                return _Hello.json_adapter().decode_from_json(obj, ic)
+                return _Hello.json_adapter().decode_from_json(obj, d)
             elif subject == 'bye':
-                return _Bye.json_adapter().decode_from_json(obj, ic)
-        return None
+                return _Bye.json_adapter().decode_from_json(obj, d)
+        return d.fail(_Hello.json_adapter().decode_from_json(obj, d))
 
     @staticmethod
     def json_adapter() -> '_JsonAdapter[_Message]':
@@ -503,24 +320,9 @@ class _Hello(_Message):
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Hello | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        text_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('text')
-        if subject is None:
-            return None
-        else:
-            text_tree = subject
-        text_json: _JsonString
-        if isinstance(text_tree, _JsonString):
-            text_json = text_tree
-        else:
-            return None
-        text = text_json.content
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Hello':
+        obj = d.expect_object(t)
+        text = _string_json_adapter().decode_from_json(d.expect_property(obj, 'text'), d)
         return _Hello(text)
 
     @staticmethod
@@ -534,8 +336,8 @@ class _HelloJsonAdapter(_JsonAdapter[_Hello]):
     def encode_to_json(self, x: _Hello, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Hello | None:
-        return _Hello.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Hello:
+        return _Hello.decode_from_json(t, d)
 
 
 class _Bye(_Message):
@@ -558,24 +360,9 @@ class _Bye(_Message):
         p.end_object()
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Bye | None':
-        obj: _JsonObject
-        if isinstance(t, _JsonObject):
-            obj = t
-        else:
-            return None
-        text_tree: _JsonSyntaxTree
-        subject: _JsonSyntaxTree | None = obj.property_value_or_null('text')
-        if subject is None:
-            return None
-        else:
-            text_tree = subject
-        text_json: _JsonString
-        if isinstance(text_tree, _JsonString):
-            text_json = text_tree
-        else:
-            return None
-        text = text_json.content
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Bye':
+        obj = d.expect_object(t)
+        text = _string_json_adapter().decode_from_json(d.expect_property(obj, 'text'), d)
         return _Bye(text)
 
     @staticmethod
@@ -589,8 +376,8 @@ class _ByeJsonAdapter(_JsonAdapter[_Bye]):
     def encode_to_json(self, x: _Bye, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Bye | None:
-        return _Bye.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Bye:
+        return _Bye.decode_from_json(t, d)
 
 
 class _MessageJsonAdapter(_JsonAdapter[_Message]):
@@ -599,8 +386,8 @@ class _MessageJsonAdapter(_JsonAdapter[_Message]):
     def encode_to_json(self, x: _Message, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Message | None:
-        return _Message.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Message:
+        return _Message.decode_from_json(t, d)
 
 
 class _Celsius:
@@ -618,14 +405,8 @@ class _Celsius:
         p.int32_value(self._degrees)
 
     @staticmethod
-    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Celsius | None':
-        t2: int
-        subject: int | None = _cast_by_type(t, _JsonNumeric).as_int32()  # type: ignore[type-abstract]
-        if subject is None:
-            return None
-        else:
-            t2 = subject
-        return _Celsius(t2)
+    def decode_from_json(t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> '_Celsius':
+        return _Celsius(_int32_json_adapter().decode_from_json(t, d))
 
     @staticmethod
     def json_adapter() -> '_JsonAdapter[_Celsius]':
@@ -638,8 +419,8 @@ class _CelsiusJsonAdapter(_JsonAdapter[_Celsius]):
     def encode_to_json(self, x: _Celsius, p: _JsonProducer, /) -> None:
         x.encode_to_json(p)
 
-    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Celsius | None:
-        return _Celsius.decode_from_json(t, ic)
+    def decode_from_json(self, t: _JsonSyntaxTree, d: _JsonDecodingContext, /) -> _Celsius:
+        return _Celsius.decode_from_json(t, d)
 
 
 def _encode(adapter: _JsonAdapter[_T], value: _T, /) -> str:
@@ -655,7 +436,7 @@ def _decode(adapter: _JsonAdapter[_T], text: str, /) -> _T | None:
         return None
     else:
         t = subject
-    return adapter.decode_from_json(t, _NullInterchangeContext.instance)
+    return _decode_from_json(adapter, t, _NullInterchangeContext.instance)
 
 
 def _round_trip(adapter: _JsonAdapter[_T], value: _T, /) -> None:
@@ -699,3 +480,7 @@ _no_y: _Point | None = _decode(_Point.json_adapter(), '{"x": 1}')
 _console.log('no y' if _no_y is None else 'decoded')
 _no_kind: _Message | None = _decode(_Message.json_adapter(), '{"kind": "what", "text": "?"}')
 _console.log('no such kind' if _no_kind is None else 'decoded')
+_not_point: _Point | None = _decode(_Point.json_adapter(), '[1, 2]')
+_bad_points: _Sequence[_Point] | None = _decode(_list_json_adapter(_Point.json_adapter()), '[{"x": 1, "y": 2}, {"x": true, "y": 2}]')
+_bad_record: _Record | None = _decode(_Record.json_adapter(), '{"name": "Cy", "is-active": true, "score": 1, "big": 1, "nickname": null, "points": [{"x": 1}]}')
+_console.log(f'{_boolean_to_string(_not_point is None)} {_boolean_to_string(_bad_points is None)} {_boolean_to_string(_bad_record is None)}')

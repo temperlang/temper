@@ -6,14 +6,15 @@
 //! it adds, by the first strategy that fits:
 //!
 //! - **Custom:** the type writes `encodeToJson(p)` and a static
-//!   `decodeFromJson(t, ic)` itself. Only `jsonAdapter()` is added.
+//!   `decodeFromJson(t, d)` itself. Only `jsonAdapter()` is added.
 //! - **Concrete class:** `encodeToJson(p)` writes a JSON object with a
 //!   property per backed field (`@jsonName("key")` renames one), then one
 //!   per `@jsonExtra("key", value)` on the class, and the static
-//!   `decodeFromJson(t, ic)` reads the constructor's fields back and
-//!   calls it. A field of type `Boolean`, `Int`, `Int64`, `Float64` or
-//!   `String` is read and written directly; others through adapters:
-//!   `T.jsonAdapter()`, `List`'s, and `OrNullJsonAdapter` for `T?`.
+//!   `decodeFromJson(t, d)` reads the constructor's fields back, each
+//!   through its type's adapter, and calls it. A field of type `Boolean`,
+//!   `Int`, `Int64`, `Float64` or `String` is written directly; others
+//!   through adapters: `T.jsonAdapter()`, `List`'s, and
+//!   `OrNullJsonAdapter` for `T?`.
 //! - **Sealed interface:** `encodeToJson(p)` is abstract, as each
 //!   subtype has its own (Kotlin's passes `this` to its class's adapter),
 //!   and `decodeFromJson` picks the class by which properties the object
@@ -21,6 +22,13 @@
 //!   Kotlin's `buildDecisionTree` builds it. The subtypes are those of the
 //!   module, through sealed interfaces, so the decoder is written once
 //!   the module's scope is complete ([`Settle::json_sealed_body`]).
+//!
+//! Decoders go on past what doesn't fit, as std's adapters do: they tell
+//! the `JsonDecodingContext`, `d`, and give a placeholder, a value made
+//! of placeholders, so std's `decodeFromJson` gives null. A sealed
+//! decoder that finds no subtype makes one of a subtype whose fields
+//! are all built-in types, lists, or nullable, where there is one, so a
+//! recursive type's placeholder ends.
 //!
 //! Each also gets `jsonAdapter()`, making a `CJsonAdapter`, a class
 //! declared after the type, whose methods call the type's. Names from
@@ -72,6 +80,10 @@ pub(crate) struct JsonState {
     /// Names resolved in a std module's exports, not the scope they're
     /// in, by the module's import path.
     pub std_refs: HashMap<NodeId, &'static str>,
+    /// `@json` classes whose fields all decode from JSON's `null`
+    /// without decoding another class: built-in types, lists, and
+    /// nullables, by `Class`.
+    pub leaves: std::collections::HashSet<NodeId>,
 }
 
 /// A sealed interface's generated decoder, waiting for its module.
@@ -135,18 +147,6 @@ impl Prim {
             Prim::Int => "int32Value",
             Prim::Int64 => "int64Value",
             Prim::String => "stringValue",
-        }
-    }
-
-    /// The tree type to cast to, and the method to call or (`None`) its
-    /// `content`.
-    fn reader(self) -> (&'static str, Option<&'static str>) {
-        match self {
-            Prim::Boolean => ("JsonBoolean", None),
-            Prim::Float64 => ("JsonNumeric", Some("asFloat64")),
-            Prim::Int => ("JsonNumeric", Some("asInt32")),
-            Prim::Int64 => ("JsonNumeric", Some("asInt64")),
-            Prim::String => ("JsonString", None),
         }
     }
 
@@ -389,6 +389,14 @@ impl Settle {
             fields.iter().map(|f| (f.key.clone(), None)).collect();
         shape.extend(extras.iter().map(|(k, v)| (k.clone(), Some(v.clone()))));
         self.json.shapes.insert(call, shape);
+        let leaf = fields.iter().all(|f| {
+            f.ty.is_some_and(|ty| {
+                self.prim(ty).is_some() || self.nullable_inner(ty).is_some() || self.is_list(ty)
+            })
+        });
+        if leaf {
+            self.json.leaves.insert(call);
+        }
         let report = |s: &mut Self, text: String| {
             s.lib.report(
                 crate::library::Level::Error,
@@ -435,10 +443,10 @@ impl Settle {
             }
         } else if sealed {
             let module = self.lib.files[self.lib.locate(span.start).0.0 as usize].module;
-            let (producer, tree_ty, ic) = (
+            let (producer, tree_ty, d) = (
                 g.std("JsonProducer"),
                 g.std("JsonSyntaxTree"),
-                g.std("InterchangeContext"),
+                g.std("JsonDecodingContext"),
             );
             let decode = g.ph(Sub::Sealed(SealedBody {
                 class: call,
@@ -453,7 +461,7 @@ impl Settle {
             writeln!(
                 body,
                 "public encodeToJson(p: {producer}): Void;\n\
-                 public static decodeFromJson(t: {tree_ty}, ic: {ic}): {me}? {{ {decode}() }}"
+                 public static decodeFromJson(t: {tree_ty}, d: {d}): {me} {{ {decode}() }}"
             )
             .unwrap();
         } else {
@@ -538,6 +546,18 @@ impl Settle {
             "String" => Prim::String,
             _ => return None,
         })
+    }
+
+    /// Whether a type is written `List<…>`.
+    fn is_list(&self, ty: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        match (tree.kind(ty), tree.children(ty)) {
+            (NodeKind::Call, &[callee, base, ..]) => {
+                self.lib.value(callee) == Some(&Value::Builtin(SyntaxBuiltin::Angle))
+                    && self.lib.name(base).map(|n| self.lib.names.get(n)) == Some("List")
+            }
+            _ => false,
+        }
     }
 
     /// `T` for a type written `T?`.
@@ -703,20 +723,16 @@ impl Settle {
         encode.push_str("  p.endObject();\n}\n");
 
         // Decoding reads each constructor parameter's field, by name,
-        // into a local named for it, unless that's taken.
-        let (tree_ty, ic_ty, object) = (
-            g.std("JsonSyntaxTree"),
-            g.std("InterchangeContext"),
-            g.std("JsonObject"),
-        );
+        // into a local named for it, unless that's taken, through its
+        // type's adapter. A tree of another shape, or a missing property,
+        // fails, telling `d`, and decoding goes on.
+        let (tree_ty, d_ty) = (g.std("JsonSyntaxTree"), g.std("JsonDecodingContext"));
         let me = g.ph(Sub::Name(class));
-        // A tree of another shape, or a missing property, gives null:
-        // `as` panics, so shapes are checked with `is`.
         let mut decode = format!(
-            "public static decodeFromJson(t: {tree_ty}, ic: {ic_ty}): {me}? {{\n  \
-             let obj = if (t is {object}) {{ t }} else {{ return null }};\n"
+            "public static decodeFromJson(t: {tree_ty}, d: {d_ty}): {me} {{\n  \
+             let obj = d.expectObject(t);\n"
         );
-        let mut taken: Vec<String> = ["t", "ic", "obj"].map(String::from).to_vec();
+        let mut taken: Vec<String> = ["t", "d", "obj"].map(String::from).to_vec();
         let mut args = Vec::new();
         for &param in ctor {
             let param_text = self.lib.names.get(param).to_string();
@@ -732,58 +748,11 @@ impl Settle {
             let local_ph = g.ph(Sub::Name(local_name));
             let ty_ph = g.ph(Sub::Copy(ty));
             let key = g.string(&f.key);
-            let tree_expr = format!("(obj.propertyValueOrNull({key}) ?? return null)");
-            let value = match self.prim(ty) {
-                Some(prim) => {
-                    // The cast in a local of its own, where Kotlin reads
-                    // from the cast, `(tree as JsonNumeric).asInt32()`:
-                    // pyright types an inline cast as its argument.
-                    let (cast, method) = prim.reader();
-                    let cast = g.std(cast);
-                    let cast_local = Self::fresh(&mut taken, &format!("{param_text}Json"));
-                    let cast_name = self.lib.names.intern(&cast_local);
-                    let (a, b) = (g.ph(Sub::Name(cast_name)), g.ph(Sub::Name(cast_name)));
-                    let tree_local = Self::fresh(&mut taken, &format!("{param_text}Tree"));
-                    let tree_name = self.lib.names.intern(&tree_local);
-                    let [t1, t2, t3] = [(); 3].map(|_| g.ph(Sub::Name(tree_name)));
-                    writeln!(
-                        decode,
-                        "  let {t1} = {tree_expr};\n  \
-                         let {a} = if ({t2} is {cast}) {{ {t3} }} else {{ return null }};"
-                    )
-                    .unwrap();
-                    match method {
-                        Some(m) => format!("{b}.{m}() ?? return null"),
-                        None => format!("{b}.content"),
-                    }
-                }
-                // A nullable property is null for JSON's `null`, and
-                // otherwise must fit its type.
-                None => match self.nullable_inner(ty) {
-                    Some(inner) => {
-                        // Reported for the encoder.
-                        let Some(adapter) = self.adapter_expr(g, inner) else {
-                            continue;
-                        };
-                        let json_null = g.std("JsonNull");
-                        let tree_local = Self::fresh(&mut taken, &format!("{param_text}Tree"));
-                        let tree_name = self.lib.names.intern(&tree_local);
-                        let [t1, t2, t3] = [(); 3].map(|_| g.ph(Sub::Name(tree_name)));
-                        writeln!(decode, "  let {t1} = {tree_expr};").unwrap();
-                        format!(
-                            "if ({t2} is {json_null}) {{ null }} else {{ \
-                             {adapter}.decodeFromJson({t3}, ic) ?? return null }}"
-                        )
-                    }
-                    None => match self.adapter_expr(g, ty) {
-                        Some(adapter) => {
-                            format!("{adapter}.decodeFromJson({tree_expr}, ic) ?? return null")
-                        }
-                        // Reported for the encoder.
-                        None => continue,
-                    },
-                },
+            // Reported for the encoder.
+            let Some(adapter) = self.adapter_expr(g, ty) else {
+                continue;
             };
+            let value = format!("{adapter}.decodeFromJson(d.expectProperty(obj, {key}), d)");
             writeln!(decode, "  let {local_ph}: {ty_ph} = {value};").unwrap();
             args.push(g.ph(Sub::Name(local_name)));
         }
@@ -810,16 +779,16 @@ impl Settle {
         let adapter = g.ph(Sub::Name(adapter));
         let json_adapter = g.std("JsonAdapter");
         let [m1, m2, m3, m4] = [(); 4].map(|_| g.ph(Sub::Name(class)));
-        let (producer, tree_ty, ic) = (
+        let (producer, tree_ty, d) = (
             g.std("JsonProducer"),
             g.std("JsonSyntaxTree"),
-            g.std("InterchangeContext"),
+            g.std("JsonDecodingContext"),
         );
         format!(
             "class {adapter} extends {json_adapter}<{m1}> {{\n\
              public encodeToJson(x: {m2}, p: {producer}): Void {{\n  x.encodeToJson(p);\n}}\n\
-             public decodeFromJson(t: {tree_ty}, ic: {ic}): {m3}? {{\n  \
-             {m4}.decodeFromJson(t, ic)\n}}\n}}\n"
+             public decodeFromJson(t: {tree_ty}, d: {d}): {m3} {{\n  \
+             {m4}.decodeFromJson(t, d)\n}}\n}}\n"
         )
     }
 
@@ -960,7 +929,7 @@ impl Settle {
             Err(text) => {
                 self.lib
                     .report(crate::library::Level::Error, Message::JsonInterop(text), at);
-                "do { null }".into()
+                "do { panic() }".into()
             }
         };
         let Some(root) = self.adopt(g, &source, span, call) else {
@@ -1090,12 +1059,25 @@ impl Settle {
         };
         let cases: Vec<usize> = (0..subtypes.len()).collect();
         let tree = decision_tree(&cases, &features, &categorize);
-        let object = g.std("JsonObject");
-        let mut text =
-            format!("do {{\n  let obj = if (t is {object}) {{ t }} else {{ return null }};\n");
+        let mut text = "do {\n  let obj = d.expectObject(t);\n".to_string();
         let mut names = Vec::new();
         self.plant_tree(g, &tree, subtypes, class_text, &mut names, &mut text, 1)?;
-        text.push_str("  null\n}\n");
+        // No subtype fits: a placeholder, of a subtype whose own
+        // placeholder decodes no other class, if one has.
+        let fallback = (subtypes.iter())
+            .find(|(c, _)| self.json.leaves.contains(c))
+            .or(subtypes.first());
+        match fallback {
+            Some(&(_, name)) => {
+                let sub = g.ph(Sub::Name(name));
+                writeln!(
+                    text,
+                    "  d.fail({sub}.jsonAdapter().decodeFromJson(obj, d))\n}}"
+                )
+                .unwrap();
+            }
+            None => text.push_str("  panic()\n}\n"),
+        }
         Ok(text)
     }
 
@@ -1119,7 +1101,7 @@ impl Settle {
                     let sub = g.ph(Sub::Name(subtypes[case].1));
                     writeln!(
                         out,
-                        "{indent}return {sub}.jsonAdapter().decodeFromJson(obj, ic);"
+                        "{indent}return {sub}.jsonAdapter().decodeFromJson(obj, d);"
                     )
                     .unwrap();
                 }

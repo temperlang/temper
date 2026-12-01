@@ -29,37 +29,10 @@ internal class Bye : IMessage
         p.EndObject();
     }
 
-    public static Bye? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static Bye DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj;
-        if (t is JsonObject)
-        {
-            obj = (JsonObject)t;
-        }
-        else
-        {
-            return null;
-        }
-        IJsonSyntaxTree textTree;
-        IJsonSyntaxTree? subject = obj.PropertyValueOrNull("text");
-        if (subject == null)
-        {
-            return null;
-        }
-        else
-        {
-            textTree = subject;
-        }
-        JsonString textJson;
-        if (textTree is JsonString)
-        {
-            textJson = (JsonString)textTree;
-        }
-        else
-        {
-            return null;
-        }
-        string text = textJson.Content;
+        JsonObject obj = d.ExpectObject(t);
+        string text = JsonGlobal.StringJsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "text"), d);
         return new Bye(text);
     }
 

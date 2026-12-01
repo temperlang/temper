@@ -297,6 +297,33 @@ pub(crate) fn init() {
             "made by (not changed from a change to a copy)",
             made_by.clone(),
         );
+        let codes: temper_core::MapBuilder<Arc<String>, i32> = temper_core::MapBuilder::new();
+        temper_core::MapBuilder::set(&codes, Arc::new("OK".to_string()), 200);
+        println!(
+            "Or null: {}, {}, {}, {}, {}",
+            {
+                let subject = temper_core::MappedTrait::get_or_null(&messages(), 404);
+                subject
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            {
+                let subject2 = temper_core::MappedTrait::get_or_null(&messages(), 302);
+                subject2
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            {
+                let subject3 =
+                    temper_core::MappedTrait::get_or_null(&codes, Arc::new("OK".to_string()));
+                subject3.unwrap_or(-1)
+            },
+            lookup(temper_core::Mapped::new(codes.clone()), "Found"),
+            lookup(
+                temper_core::Mapped::new(temper_core::MappedTrait::to_map(&codes)),
+                "OK",
+            )
+        );
     });
 }
 
@@ -368,4 +395,18 @@ pub(crate) fn print_map_builder(
             println!("{key} = {value}");
         }),
     );
+}
+
+pub(crate) fn lookup(
+    mapped: temper_core::Mapped<Arc<String>, i32>,
+    key: impl ToArcString,
+) -> Arc<String> {
+    let key = key.to_arc_string();
+    Arc::new(
+        {
+            let subject = temper_core::MappedTrait::get_or_null(&*mapped, key.clone());
+            subject.unwrap_or(-1)
+        }
+        .to_string(),
+    )
 }

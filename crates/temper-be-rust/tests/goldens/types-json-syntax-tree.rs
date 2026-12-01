@@ -115,20 +115,15 @@ pub(crate) fn init() {
                 "for y, got JSON numeric: {}",
                 temper_core::is::<temper_std::json::JsonNumeric>(y_ast.clone())
             );
+            let d = temper_std::json::JsonDecodingContext::new(
+                temper_std::json::InterchangeContext::new(
+                    temper_std::json::NullInterchangeContext::instance(),
+                ),
+            );
             let int_or_null_adapter2: temper_std::json::OrNullJsonAdapter<i32> =
                 temper_std::json::OrNullJsonAdapter::new(temper_std::json::int32_json_adapter());
-            let x2 = int_or_null_adapter2.decode_from_json(
-                x_ast.clone(),
-                temper_std::json::InterchangeContext::new(
-                    temper_std::json::NullInterchangeContext::instance(),
-                ),
-            );
-            let y2 = int_or_null_adapter2.decode_from_json(
-                y_ast.clone(),
-                temper_std::json::InterchangeContext::new(
-                    temper_std::json::NullInterchangeContext::instance(),
-                ),
-            );
+            let x2 = int_or_null_adapter2.decode_from_json(x_ast.clone(), d.clone());
+            let y2 = int_or_null_adapter2.decode_from_json(y_ast.clone(), d.clone());
             println!("x ?? -1 -> {}", x2.unwrap_or(-1));
             println!("y ?? -1 -> {}", y2.unwrap_or(-1));
             let z_ast = {
@@ -137,13 +132,9 @@ pub(crate) fn init() {
             };
             let int64_or_null_adapter: temper_std::json::OrNullJsonAdapter<i64> =
                 temper_std::json::OrNullJsonAdapter::new(temper_std::json::int64_json_adapter());
-            let z = int64_or_null_adapter.decode_from_json(
-                z_ast.clone(),
-                temper_std::json::InterchangeContext::new(
-                    temper_std::json::NullInterchangeContext::instance(),
-                ),
-            );
+            let z = int64_or_null_adapter.decode_from_json(z_ast.clone(), d.clone());
             println!("z ?? -1 -> {}", z.unwrap_or(-1));
+            println!("all fit: {}", !d.failed());
         }
         let normal_json = temper_std::json::JsonTextProducer::new(None);
         temper_std::json::parse_json_to_producer(

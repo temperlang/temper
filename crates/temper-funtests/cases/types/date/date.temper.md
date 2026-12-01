@@ -31,9 +31,13 @@ stringify and compare dates per https://hackmd.io/@temper/ByBe5Ztco
 but in the meantime, lets make sure we can at least
 stringify them to an ISO date consistently across backends.
 
-We can create a date:
+We can create a date from its year, month, and day, or get null if
+they name no day:
 
-    let d = { year: 2023, month: /* June */ 6, day: 29 };
+    let date(year: Int, month: Int, day: Int): Date {
+      Date.fromYmd(year, month, day) ?? panic()
+    }
+    let d = date(2023, /* June */ 6, 29);
 
 Let's look at the fields programmatically:
 
@@ -64,7 +68,7 @@ ISO 8601: 2023-06-29
 Doing some stuff with a legitimately 2-digit year
 flushes out a surprising number of bugs.
 
-    let yonksAgo = { year: 12, month: 11, day: 10 };
+    let yonksAgo = date(12, 11, 10);
 
     console.log("ISO 8601 yonks: ${ yonksAgo }");
 
@@ -84,7 +88,7 @@ than in 2000, since 2000 is a leap year and the others are not.
 
     for (let y of [1700, 1800, 1900, 2000, 2100, 2400]) {
       console.log(
-        "${y}: Jan 1 weekday ${new Date(y, 1, 1).dayOfWeek}, Mar 1 weekday ${new Date(y, 3, 1).dayOfWeek}"
+        "${y}: Jan 1 weekday ${date(y, 1, 1).dayOfWeek}, Mar 1 weekday ${date(y, 3, 1).dayOfWeek}"
       );
     }
 
@@ -95,6 +99,20 @@ than in 2000, since 2000 is a leap year and the others are not.
 2000: Jan 1 weekday 6, Mar 1 weekday 3
 2100: Jan 1 weekday 5, Mar 1 weekday 1
 2400: Jan 1 weekday 6, Mar 1 weekday 3
+```
+
+Months run from 1 to 12, and a day must be in its month, February 29
+only in a leap year:
+
+    let check(year: Int, month: Int, day: Int): String {
+      Date.fromYmd(year, month, day)?.toString() ?? "none"
+    }
+    console.log(
+      "${check(2024, 2, 29)} ${check(2023, 2, 29)} ${check(1900, 2, 29)} ${check(2023, 4, 31)} ${check(2023, 13, 1)} ${check(2023, 0, 1)} ${check(2023, 1, 0)} ${check(2023, 12, 31)}"
+    );
+
+```log
+2024-02-29 none none none none none none 2023-12-31
 ```
 
 TODO: test negative year support once we've got a
@@ -111,10 +129,10 @@ be, though. Could test some bounds, but eh.
 
 We don't have lots of date math yet, but test what we do have.
 
-    let start = new Date(2010, 3, 21);
-    let firstYears = Date.yearsBetween(start, new Date(2012, 3, 20));
+    let start = date(2010, 3, 21);
+    let firstYears = Date.yearsBetween(start, date(2012, 3, 20));
     console.log("First years between: ${firstYears}");
-    let secondYears = Date.yearsBetween(start, new Date(2012, 3, 21));
+    let secondYears = Date.yearsBetween(start, date(2012, 3, 21));
     console.log("Second years between: ${secondYears}");
 
 ```log

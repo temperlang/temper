@@ -51,6 +51,11 @@ static void printMapBuilder(core::Str const & name, std::shared_ptr<core::Mapped
   core::Mapped::forEach(map, [](core::Str key, core::Str value) -> void { core::Console::log(temper_globals::console.value, key + " = " + value); });
 }
 
+static core::Str lookup(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & mapped, core::Str const & key) {
+  core::NullableParam<int32_t> subject = core::Mapped::getOrNull<core::Str, int32_t>(mapped, key);
+  return std::to_string(subject == nullptr ? -1 : subject.value);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -142,6 +147,16 @@ void global_init_init() {
     core::MapBuilder::set<core::Str, core::Str>(madeByAndJokes, TEMPER_STR("milk"), TEMPER_STR("milking a cow"));
     map::printMapBuilder(TEMPER_STR("made by (and a joke about milk)"), madeByAndJokes);
     map::printMapBuilder(TEMPER_STR("made by (not changed from a change to a copy)"), madeBy);
+    std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> codes = core::Map::make<core::Str, int32_t>();
+    core::MapBuilder::set<core::Str, int32_t>(codes, TEMPER_STR("OK"), 200);
+    core::NullableParam<core::Str> subject = core::Mapped::getOrNull<int32_t, core::Str>(temper_globals::messages.value, 404);
+    core::Str string = subject == nullptr ? TEMPER_STR("none") : subject.value;
+    core::NullableParam<core::Str> subject2 = core::Mapped::getOrNull<int32_t, core::Str>(temper_globals::messages.value, 302);
+    core::Str value5 = subject2 == nullptr ? TEMPER_STR("none") : subject2.value;
+    core::NullableParam<int32_t> subject3 = core::Mapped::getOrNull<core::Str, int32_t>(codes, TEMPER_STR("OK"));
+    int32_t int32 = subject3 == nullptr ? -1 : subject3.value;
+    core::Str value6 = map::lookup(codes, TEMPER_STR("Found"));
+    core::Console::log(temper_globals::console.value, "Or null: " + string + ", " + value5 + ", " + std::to_string(int32) + ", " + value6 + ", " + map::lookup(core::Mapped::toMap<core::Str, int32_t>(codes), TEMPER_STR("OK")));
   });
 }
 

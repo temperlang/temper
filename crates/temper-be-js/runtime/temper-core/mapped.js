@@ -143,6 +143,18 @@ export const mappedGetOr = (map, key, fallback) => {
 }
 
 /**
+ * The key's value, or null if it's missing: Temper's `getOrNull`, which
+ * is only for values that can't be null.
+ * @template K, V
+ * @param {Map<K, V>} map
+ * @param {K} key
+ * @returns {V | null}
+ */
+export const mappedGetOrNull = (map, key) => {
+  return map.get(key) ?? null;
+}
+
+/**
  * @template K, V
  * @param {Map<K, V>} map
  * @param {K} key

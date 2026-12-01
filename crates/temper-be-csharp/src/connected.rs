@@ -329,6 +329,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Mapped.getOr()",
         Connection::Static("Mapped", "GetOrDefault"),
     ),
+    (
+        "core.type Mapped.getOrNull()",
+        Connection::Static("Mapped", "GetOrNull"),
+    ),
     ("core.type Mapped.has()", Connection::Method("ContainsKey")),
     (
         "core.type Mapped.keys()",
@@ -526,16 +530,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("RegexSupport", "CompileFormatted"),
     ),
     (
-        "std/temporal.type Date.constructor()",
-        Connection::Static("TemporalSupport", "Date"),
-    ),
-    (
         "std/temporal.type Date.day",
         Connection::Translate(date_day),
     ),
     (
         "std/temporal.type Date.fromIsoString()",
         Connection::Static("TemporalSupport", "FromIsoString"),
+    ),
+    (
+        "std/temporal.type Date.fromYmd()",
+        Connection::Static("TemporalSupport", "FromYmd"),
     ),
     (
         "std/temporal.type Date.get dayOfWeek()",
@@ -1222,6 +1226,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.constructor()",
     "std/temporal.type Date.day",
     "std/temporal.type Date.fromIsoString()",
+    "std/temporal.type Date.fromYmd()",
     "std/temporal.type Date.get dayOfWeek()",
     "std/temporal.type Date.month",
     "std/temporal.type Date.toString()",

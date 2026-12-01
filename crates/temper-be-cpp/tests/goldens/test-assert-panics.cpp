@@ -4,7 +4,6 @@
 #include <temper-core/core.hpp>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
-#include <std/temporal.hpp>
 #endif
 
 namespace test_assert_panics {
@@ -129,7 +128,6 @@ void passesWhenBuiltinsBugsPanic(std::shared_ptr<temper_std::Test> const & test)
   test->assertPanics([=]() -> void { core::MapBuilder::remove<core::Str, int32_t>(mb, TEMPER_STR("b")); });
   core::NullableParam<core::Str> nothing = nullptr;
   test->assertPanics([=]() -> void { core::not_null(nothing); });
-  test->assertPanics([]() -> void { core::Date::makeDate<temper_std::Date>(2023, 2, 30); });
   {
     int32_t actual = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("a"));
     int32_t expected = 1;
@@ -223,7 +221,6 @@ int main() {
   temper::core::install_stack_traces();
   test_assert_panics::global_init_init();
   temper_std::global_init_testing();
-  temper_std::global_init_temporal();
   return temper::core::run_tests({
       {"passes before", [] {
         auto test = temper_std::Test::make();

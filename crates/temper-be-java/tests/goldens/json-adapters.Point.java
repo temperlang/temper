@@ -1,9 +1,8 @@
 package json_adapters;
 
-import temper.core.Nullable;
-import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
-import temper.std.json.JsonNumeric;
+import temper.std.json.JsonDecodingContext;
+import temper.std.json.JsonGlobal;
 import temper.std.json.JsonObject;
 import temper.std.json.JsonProducer;
 import temper.std.json.JsonSyntaxTree;
@@ -26,53 +25,10 @@ final class Point {
         p.endObject();
     }
 
-    public static @Nullable Point decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        JsonObject obj;
-        if (t instanceof JsonObject) {
-            obj = (JsonObject) t;
-        } else {
-            return null;
-        }
-        JsonSyntaxTree xTree;
-        @Nullable JsonSyntaxTree subject = obj.propertyValueOrNull("x");
-        if (subject == null) {
-            return null;
-        } else {
-            xTree = subject;
-        }
-        JsonNumeric xJson;
-        if (xTree instanceof JsonNumeric) {
-            xJson = (JsonNumeric) xTree;
-        } else {
-            return null;
-        }
-        int x;
-        @Nullable Integer subject2 = xJson.asInt32();
-        if (subject2 == null) {
-            return null;
-        } else {
-            x = subject2;
-        }
-        JsonSyntaxTree yTree;
-        @Nullable JsonSyntaxTree subject3 = obj.propertyValueOrNull("y");
-        if (subject3 == null) {
-            return null;
-        } else {
-            yTree = subject3;
-        }
-        JsonNumeric yJson;
-        if (yTree instanceof JsonNumeric) {
-            yJson = (JsonNumeric) yTree;
-        } else {
-            return null;
-        }
-        int y;
-        @Nullable Integer subject4 = yJson.asInt32();
-        if (subject4 == null) {
-            return null;
-        } else {
-            y = subject4;
-        }
+    public static Point decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj = d.expectObject(t);
+        int x = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "x"), d);
+        int y = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "y"), d);
         return new Point(x, y);
     }
 

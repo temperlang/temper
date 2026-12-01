@@ -51,6 +51,12 @@ public static class MapGlobal
         Mapped.ForEach(map, (string key, string value) => console.Log(key + " = " + value));
     }
 
+    internal static string Lookup(IReadOnlyDictionary<string, int> mapped, string key)
+    {
+        int? subject1 = Optional.ToNullable<int>(Mapped.GetOrNull(mapped, key));
+        return (subject1 == null ? -1 : subject1.Value).ToString(CultureInfo.InvariantCulture);
+    }
+
     static MapGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Map");
@@ -140,5 +146,11 @@ public static class MapGlobal
         madeByAndJokes["milk"] = "milking a cow";
         PrintMapBuilder("made by (and a joke about milk)", madeByAndJokes);
         PrintMapBuilder("made by (not changed from a change to a copy)", madeBy);
+        IDictionary<string, int> codes = new TemperLang.Core.OrderedDictionary<string, int>();
+        codes["OK"] = 200;
+        string? subject4 = Optional.OrNull<string>(Mapped.GetOrNull(messages, 404));
+        string? subject2 = Optional.OrNull<string>(Mapped.GetOrNull(messages, 302));
+        int? subject3 = Optional.ToNullable<int>(Mapped.GetOrNull(codes, "OK"));
+        console.Log("Or null: " + (subject4 == null ? "none" : subject4) + ", " + (subject2 == null ? "none" : subject2) + ", " + (subject3 == null ? -1 : subject3.Value).ToString(CultureInfo.InvariantCulture) + ", " + Lookup(Mapped.AsReadOnly(codes), "Found") + ", " + Lookup(Mapped.ToMap(codes), "OK"));
     }
 }

@@ -2,7 +2,6 @@ local temper = require("temper-core")
 local int64_1 = temper.int64_constructor(1)
 local int64_0 = temper.int64_constructor(0)
 local tested = require("test-assert-panics")["$test"]
-local Date = require("std/temporal").Date
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
@@ -108,7 +107,6 @@ function Test_.test_passes_when_builtins_bugs_panic()
     temper.test_assertpanics(test, function() temper.mapbuilder_remove(mb, "b") end)
     local nothing = temper.null
     temper.test_assertpanics(test, function() temper.cast_to_string(nothing) end)
-    temper.test_assertpanics(test, function() temper.date_constructor(2023, 2, 30) end)
     do
       local actual = temper.mapped_get(m, "a")
       local expected = 1

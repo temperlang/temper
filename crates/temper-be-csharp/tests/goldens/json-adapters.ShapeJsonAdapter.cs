@@ -1,4 +1,3 @@
-using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -14,13 +13,8 @@ internal class ShapeJsonAdapter : IJsonAdapter<IShape>
         x.EncodeToJson(p);
     }
 
-    Optional<IShape> IJsonAdapter<IShape>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public IShape DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        return Optional.Of<IShape>(DecodeFromJson(t, ic));
-    }
-
-    public IShape? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
-    {
-        return IShape.DecodeFromJson(t, ic);
+        return IShape.DecodeFromJson(t, d);
     }
 }

@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class MapGlobal {
     private MapGlobal() {}
@@ -45,6 +46,11 @@ public final class MapGlobal {
     static void printMapBuilder(String name, Map<String, String> map) {
         console.log("--- " + name + " ---");
         Core.mappedForEach(map, (key, value) -> console.log(key + " = " + value));
+    }
+
+    static String lookup(Map<String, Integer> mapped, String key) {
+        @Nullable Integer subject = mapped.get(key);
+        return Integer.toString(subject == null ? -1 : subject);
     }
 
     static {
@@ -130,5 +136,13 @@ public final class MapGlobal {
         madeByAndJokes.put("milk", "milking a cow");
         printMapBuilder("made by (and a joke about milk)", madeByAndJokes);
         printMapBuilder("made by (not changed from a change to a copy)", madeBy);
+        Map<String, Integer> codes = new LinkedHashMap<>();
+        codes.put("OK", 200);
+        @Nullable String subject = messages.get(404);
+        String t = "Or null: " + (subject == null ? "none" : subject) + ", ";
+        @Nullable String subject2 = messages.get(302);
+        String t2 = t + (subject2 == null ? "none" : subject2) + ", ";
+        @Nullable Integer subject3 = codes.get("OK");
+        console.log(t2 + (subject3 == null ? -1 : subject3) + ", " + lookup(codes, "Found") + ", " + lookup(Core.mappedToMap(codes), "OK"));
     }
 }

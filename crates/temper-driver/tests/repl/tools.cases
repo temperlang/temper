@@ -497,9 +497,9 @@ v = 2;
 v
 translate(2, "py")
 let { Date } = import("std/temporal")
-let d1 = new Date(2020, 1, 2)
+let d1 = Date.fromYmd(2020, 1, 2) ?? panic()
 let { Date } = import("std/temporal")
-"${d1.toString()} ${new Date(2021, 3, 4).toString()}"
+"${d1.toString()} ${(Date.fromYmd(2021, 3, 4) ?? panic()).toString()}"
 translate(7, "py")
 --- transcript
 interactive#0: void
@@ -517,10 +517,24 @@ interactive#6: void
 interactive#7: "2020-01-02 2021-03-04"
 # interactive/interactive/interactive.py
 from datetime import date as _date
-from temper_core import date_of as _date_of, date_to_string as _date_to_string
+from temper_core import (
+    date_from_ymd as _date_from_ymd,
+    date_to_string as _date_to_string,
+)
 
 __all__ = ()
 
-_d1: _date = _date_of(2020, 1, 2)
-f'{_date_to_string(_d1)} {_date_to_string(_date_of(2021, 3, 4))}'
+_t_0: _date
+if (_subject := _date_from_ymd(2020, 1, 2)) is None:
+    raise BaseException('panic')
+else:
+    _t_0 = _subject
+_d1: _date = _t_0
+_t_2 = _date_to_string(_d1)
+_t_1: _date
+if (_subject2 := _date_from_ymd(2021, 3, 4)) is None:
+    raise BaseException('panic')
+else:
+    _t_1 = _subject2
+f'{_t_2} {_date_to_string(_t_1)}'
 interactive#8: void

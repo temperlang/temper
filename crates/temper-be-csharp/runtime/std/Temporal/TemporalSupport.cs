@@ -35,8 +35,8 @@ namespace TemperLang.Std.Temporal
             out var date
         ) ? date : null;
 
-        /// The date, panicking where there's no such date.
-        public static DateTime Date(int year, int month, int day)
+        /// The date, else null where there's no such date.
+        public static DateTime? FromYmd(int year, int month, int day)
         {
             try
             {
@@ -44,7 +44,7 @@ namespace TemperLang.Std.Temporal
             }
             catch (ArgumentOutOfRangeException)
             {
-                throw new TemperLang.Core.Panic("no such date");
+                return null;
             }
         }
     }

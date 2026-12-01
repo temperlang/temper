@@ -2137,6 +2137,7 @@ impl<'a> Translator<'a> {
                     || q.ends_with(".get length()")
                     || q.ends_with(".get isEmpty()")
                     || q == "core.type Mapped.has()"
+                    || q == "core.type Mapped.getOrNull()"
             }
             Node::BoolLit { .. }
             | Node::Int32Lit { .. }
@@ -2923,7 +2924,9 @@ impl<'a> Translator<'a> {
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
                 self.call = id;
-                self.connected(method, &all)?
+                // A `T?` result, as `getOrNull`'s, is `Optional<T>`.
+                let call = self.connected(method, &all)?;
+                self.optional_result(method, id, call)?
             }
             Node::Op { op, args, .. } => {
                 let Some(spelling) = ops::spelling(op) else {

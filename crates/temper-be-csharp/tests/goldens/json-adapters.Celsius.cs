@@ -1,4 +1,3 @@
-using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -25,19 +24,9 @@ internal class Celsius
         p.Int32_Value(this.degrees);
     }
 
-    public static Celsius? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static Celsius DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        int t22;
-        int? subject11 = Core.Cast<IJsonNumeric>(t).AsInt32();
-        if (subject11 == null)
-        {
-            return null;
-        }
-        else
-        {
-            t22 = subject11.Value;
-        }
-        return new Celsius(t22);
+        return new Celsius(JsonGlobal.Int32_JsonAdapter().DecodeFromJson(t, d));
     }
 
     public static IJsonAdapter<Celsius> JsonAdapter()

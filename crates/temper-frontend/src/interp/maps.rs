@@ -3,7 +3,7 @@
 //! keys were first added in. Keys are `Int` or `String` values
 //! (`MapKey`; Kotlin's core has a TODO about `Int64`). A missing key
 //! panics `get` and `remove`, as an index out of bounds panics a list's
-//! `get`; `has` and `getOr` check first.
+//! `get`; `has`, `getOr`, and `getOrNull` check first.
 
 use super::{Abrupt, Interp, R, Val, fail};
 use crate::settle::Settled;
@@ -124,6 +124,7 @@ impl Interp<'_> {
             ("getOr", [k, fallback]) => {
                 Ok(with_entries(this, |e| e.get(k))?.unwrap_or_else(|| fallback.clone()))
             }
+            ("getOrNull", [k]) => Ok(with_entries(this, |e| e.get(k))?.unwrap_or(Val::Null)),
             ("has", [k]) => Ok(Val::Bool(with_entries(this, |e| e.get(k))?.is_some())),
             ("keys" | "values", []) => {
                 let keys = name == "keys";

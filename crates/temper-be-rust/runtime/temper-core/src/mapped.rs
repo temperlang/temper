@@ -20,6 +20,9 @@ where
 
     fn get_or(&self, key: K, fallback: V) -> V;
 
+    /// The key's value, or `None` if the key is missing.
+    fn get_or_null(&self, key: K) -> Option<V>;
+
     fn has(&self, key: K) -> bool;
 
     fn keys(&self) -> Listed<K>;
@@ -107,6 +110,10 @@ where
 
     fn get_or(&self, key: K, fallback: V) -> V {
         self.0.get(&key).cloned().unwrap_or(fallback)
+    }
+
+    fn get_or_null(&self, key: K) -> Option<V> {
+        self.0.get(&key).cloned()
     }
 
     fn has(&self, key: K) -> bool {
@@ -212,6 +219,10 @@ where
             .get(&key)
             .cloned()
             .unwrap_or(fallback)
+    }
+
+    fn get_or_null(&self, key: K) -> Option<V> {
+        self.0.read().unwrap().get(&key).cloned()
     }
 
     fn has(&self, key: K) -> bool {

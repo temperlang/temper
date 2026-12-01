@@ -5,6 +5,7 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
 
     let {
       JsonArray,
+      JsonDecodingContext,
       JsonNull,
       JsonNumeric,
       JsonObject,
@@ -116,7 +117,9 @@ Let's encode and decode a JSON object with one null property and one-non-null.
 {"x":null,"y":123}
 ```
 
-Now to decode:
+Now to decode. An adapter decodes in a context that records whether
+anything didn't fit, so an `OrNullJsonAdapter` gives null only for
+JSON's `null`:
 
     do {
       let s = '{"x":null,"y":123,"z":123456789012}';
@@ -129,9 +132,10 @@ Now to decode:
       console.log("for x, got JSON null: ${xAst is JsonNull}");
       console.log("for y, got JSON numeric: ${yAst is JsonNumeric}");
 
+      let d = new JsonDecodingContext(NullInterchangeContext.instance);
       let intOrNullAdapter = new OrNullJsonAdapter<Int>(Int.jsonAdapter());
-      let x: Int? = intOrNullAdapter.decodeFromJson(xAst, NullInterchangeContext.instance);
-      let y: Int? = intOrNullAdapter.decodeFromJson(yAst, NullInterchangeContext.instance);
+      let x: Int? = intOrNullAdapter.decodeFromJson(xAst, d);
+      let y: Int? = intOrNullAdapter.decodeFromJson(yAst, d);
 
       console.log("x ?? -1 -> ${x ?? -1}");
       console.log("y ?? -1 -> ${y ?? -1}");
@@ -140,8 +144,9 @@ Also prove that Int64 works.
 
       let zAst = obj.propertyValueOrNull("z") ?? panic();
       let int64OrNullAdapter = new OrNullJsonAdapter<Int64>(Int64.jsonAdapter());
-      let z: Int64? = int64OrNullAdapter.decodeFromJson(zAst, NullInterchangeContext.instance);
+      let z: Int64? = int64OrNullAdapter.decodeFromJson(zAst, d);
       console.log("z ?? -1 -> ${z ?? -1i64}");
+      console.log("all fit: ${!d.failed}");
     }
 
 ```log
@@ -150,6 +155,7 @@ for y, got JSON numeric: true
 x ?? -1 -> -1
 y ?? -1 -> 123
 z ?? -1 -> 123456789012
+all fit: true
 ```
 
 ## Parsing can normalize JSON

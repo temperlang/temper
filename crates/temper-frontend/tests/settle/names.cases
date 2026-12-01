@@ -63,19 +63,11 @@ error 35..42: missing has not been declared
 log before
 Panicked: missing has not been declared
 
-=== an error caught by ??
-do { console.log(missing) } ?? console.log("caught");
+=== an undeclared name panics where it runs
+console.log(missing);
 --- settled
-(Block
-  (Block
-    (Let ^subject#0 (Block (Call (Call . console \log) (Error))))
-    (If
-      (Call == subject#0 #null)
-      (Call (Call . console \log) "caught")
-      subject#0))
-  #void)
-error 17..24: missing has not been declared
-error 0..52: Void expressions cannot be used as values
+(Block (Call (Call . console \log) (Error)) #void)
+error 12..19: missing has not been declared
 Panicked: missing has not been declared
 
 === a local named like a macro shadows it for later statements

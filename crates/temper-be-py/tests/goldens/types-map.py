@@ -58,6 +58,10 @@ def _print_map_builder(name: str, map: dict[str, str], /) -> None:
     _mapped_for_each(map, fn)
 
 
+def _lookup(mapped: _Mapping[str, int], key: str, /) -> str:
+    return str(-1 if (subject := mapped.get(key)) is None else subject)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _messages: _MappingProxyType[int, str] = _map_constructor((_Pair(200, 'OK'), _Pair(404, 'Not Found'), _Pair(500, 'Internal Server Error')))
 _message: str = _mapped_get(_messages, 200)
@@ -140,3 +144,6 @@ _made_by_and_jokes: dict[str, str] = dict(_made_by)
 _map_builder_set(_made_by_and_jokes, 'milk', 'milking a cow')
 _print_map_builder('made by (and a joke about milk)', _made_by_and_jokes)
 _print_map_builder('made by (not changed from a change to a copy)', _made_by)
+_codes: dict[str, int] = {}
+_map_builder_set(_codes, 'OK', 200)
+_console.log(f"Or null: {'none' if (_subject := _messages.get(404)) is None else _subject}, {'none' if (_subject2 := _messages.get(302)) is None else _subject2}, {-1 if (_subject3 := _codes.get('OK')) is None else _subject3}, {_lookup(_codes, 'Found')}, {_lookup(_mapped_to_map(_codes), 'OK')}")

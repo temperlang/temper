@@ -171,103 +171,85 @@ let c5(a: String?): Void {
   label: do { if (a == null) { break label; }; take(a); }
   take(a);
 }
-let c6(a: String?): Void {
-  do { if (a == null) { panic() } } ?? void;
-  take(a);
-}
 let c7(a: String?): Void { while (a == null) { take(a) } }
 let c8(a: String?): Void { while (a == null) { return; }; take(a) }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^s:9 String) Void (Block)))
+  (Let ^take:0 (Fn (Let ^s:8 String) Void (Block)))
   (Let
     ^c1:1
     (Fn
-      (Let ^a:10 (Call ? String))
+      (Let ^a:9 (Call ? String))
       Void
       (Block
-        (Var ^b:11 a:10)
-        (If (Call != b:11 null) (Block (Call take:0 b:11)) (Block)))))
+        (Var ^b:10 a:9)
+        (If (Call != b:10 null) (Block (Call take:0 b:10)) (Block)))))
   (Let
     ^c2:2
     (Fn
-      (Let ^a:12 (Call ? String))
+      (Let ^a:11 (Call ? String))
       Void
       (Block
-        (Let ^c:13 (Call != a:12 null))
-        (If c:13 (Block (Call take:0 a:12)) (Block)))))
+        (Let ^c:12 (Call != a:11 null))
+        (If c:12 (Block (Call take:0 a:11)) (Block)))))
   (Let
     ^c3:3
     (Fn
-      (Let ^a:14 (Call ? String))
+      (Let ^a:13 (Call ? String))
       Void
       (Block
-        (If (Call is a:14 (Call ? String)) (Block (Call take:0 a:14)) (Block)))))
+        (If (Call is a:13 (Call ? String)) (Block (Call take:0 a:13)) (Block)))))
   (Let
     ^c4:4
     (Fn
-      (Let ^a:15 (Call ? String))
-      (Let ^b:16 (Call ? String))
+      (Let ^a:14 (Call ? String))
+      (Let ^b:15 (Call ? String))
       Void
       (Block
         (If
-          (If (Call != a:15 null) #true (Call != b:16 null))
-          (Block (Call take:0 a:15))
+          (If (Call != a:14 null) #true (Call != b:15 null))
+          (Block (Call take:0 a:14))
           (Block)))))
   (Let
     ^c5:5
     (Fn
-      (Let ^a:17 (Call ? String))
+      (Let ^a:16 (Call ? String))
       Void
       (Block
         (Block
           (Block
-            (If (Call == a:17 null) (Block (Break @332) #void) (Block))
-            (Call take:0 a:17)
+            (If (Call == a:16 null) (Block (Break @332) #void) (Block))
+            (Call take:0 a:16)
             #void))
-        (Call take:0 a:17)
+        (Call take:0 a:16)
         #void)))
   (Let
-    ^c6:6
+    ^c7:6
+    (Fn
+      (Let ^a:17 (Call ? String))
+      Void
+      (Block
+        (Loop (If (Call == a:17 null) (Block (Call take:0 a:17)) (Break @428))))))
+  (Let
+    ^c8:7
     (Fn
       (Let ^a:18 (Call ? String))
       Void
       (Block
-        (Block
-          (Let
-            ^subject#19
-            (Block (If (Call == a:18 null) (Block (Call panic)) (Block))))
-          (If (Call == subject#19 #null) void subject#19))
-        (Call take:0 a:18)
-        #void)))
-  (Let
-    ^c7:7
-    (Fn
-      (Let ^a:20 (Call ? String))
-      Void
-      (Block
-        (Loop (If (Call == a:20 null) (Block (Call take:0 a:20)) (Break @513))))))
-  (Let
-    ^c8:8
-    (Fn
-      (Let ^a:21 (Call ? String))
-      Void
-      (Block
         (Loop
           (If
-            (Call == a:21 null)
-            (Block (Return @545 #void) #void)
-            (Break @572)))
-        (Call take:0 a:21)))))
+            (Call == a:18 null)
+            (Block (Return @460 #void) #void)
+            (Break @487)))
+        (Call take:0 a:18)))))
 error 89..90: Expected subtype of String, but got String?
 error 156..157: Expected subtype of String, but got String?
 hint 194..206: Unnecessary type check to String? from expression with type String? which is a subtype
 error 215..216: Expected subtype of String, but got String?
 error 296..297: Expected subtype of String, but got String?
 error 395..396: Expected subtype of String, but got String?
-error 430..471: Void expressions cannot be used as values
-error 538..539: Expected subtype of String, but got String?
-error 608..609: Expected subtype of String, but got String?
+error 453..454: Expected subtype of String, but got String?
+error 523..524: Expected subtype of String, but got String?
 
 === narrowed beyond Kotlin Temper
 let take(s: String): Void {}
@@ -1097,9 +1079,8 @@ hint 1063..1069: Unnecessary type check to I from expression with type D which i
 error 1473..1474: Expected subtype of D, but got I
 
 === locals read before they're assigned on some path, as Kotlin Temper's UseBeforeInit reports them
-// Kotlin also says where the paths that miss it are. An ??'s
-// fallback follows what may fail in its body, as the division, but not
-// the assignment of s.
+// Kotlin also says where the paths that miss it are. A ??'s fallback
+// runs only when its left side is null, so q may be missed.
 let d(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 let maybe(b: Boolean): Int {
   let a, c;
@@ -1128,9 +1109,9 @@ let loops(b: Boolean, xs: List<Int>): Int {
 }
 let failing(b: Boolean, n: Int): Int {
   let q;
-  let r = do { q = d(10, n); 0 } ?? 2;
+  let r = d(10, n) ?? do { q = 2; 0 };
   let s;
-  (s = n) ?? panic();
+  s = n;
   let t;
   when (b) {
     true -> t = 1;
@@ -1185,14 +1166,14 @@ console.log("after");
       Int
       (Block
         (Var ^w:15)
-        (Loop (If b:13 (Block (Assign w:15 1) #void) (Break @482)))
+        (Loop (If b:13 (Block (Assign w:15 1) #void) (Break @455)))
         (Let ^y:16)
         (Loop
           (Block
             (Call
               (Call . xs:14 \forEach)
               (Fn (Let ^x:18) (Block (Assign y:16 x:18) #void)))
-            (Break @514)))
+            (Break @487)))
         (Var ^z:17)
         (Assign z:17 (Call + z:17 1))
         (Call + (Call + w:15 y:16) z:17))))
@@ -1207,39 +1188,37 @@ console.log("after");
         (Let
           ^r:22
           (Block
-            (Let ^subject#25 (Block (Assign q:21 (Call d:0 10 n:20)) 0))
-            (If (Call == subject#25 #null) 2 subject#25)))
+            (Let ^subject#25 (Call d:0 10 n:20))
+            (If (Call == subject#25 #null) (Block (Assign q:21 2) 0) subject#25)))
         (Let ^s:23)
-        (Block
-          (Let ^subject#26 (Assign s:23 n:20))
-          (If (Call == subject#26 #null) (Call panic) subject#26))
+        (Assign s:23 n:20)
         (Let ^t:24)
         (Block (If (Call == b:19 true) (Assign t:24 1) (Block)))
         (Call + (Call + (Call + q:21 r:22) s:23) t:24))))
   (Let
     ^once:5
     (Fn
-      (Let ^b:27 Boolean)
+      (Let ^b:26 Boolean)
       Int
       (Block
-        (Let ^u:28)
-        (If b:27 (Block (Assign u:28 1) #void) (Block))
-        (Let ^f:29 (Fn Int (Block u:28)))
-        (Let ^g:30 (Fn Int (Block (Let ^v:31) v:31)))
-        (Call + (Call + (Call + u:28 u:28) (Call f:29)) (Call g:30)))))
+        (Let ^u:27)
+        (If b:26 (Block (Assign u:27 1) #void) (Block))
+        (Let ^f:28 (Fn Int (Block u:27)))
+        (Let ^g:29 (Fn Int (Block (Let ^v:30) v:30)))
+        (Call + (Call + (Call + u:27 u:27) (Call f:28)) (Call g:29)))))
   (Call (Call . console \log) (Call (Call . (Call maybe:1 true) \toString)))
   (Call (Call . console \log) "after")
   #void)
-error 741..742: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 317..318: a is not initialized along branches
-error 321..322: c is not initialized along branches
-error 410..411: x is not initialized along branches
-error 554..555: z is not initialized along branches
-error 564..565: w is not initialized along branches
-error 568..569: y is not initialized along branches
-error 753..754: t is not initialized along branches
-error 985..986: v is not initialized along branches
-error 992..993: u is not initialized along branches
+error 290..291: a is not initialized along branches
+error 294..295: c is not initialized along branches
+error 383..384: x is not initialized along branches
+error 527..528: z is not initialized along branches
+error 537..538: w is not initialized along branches
+error 541..542: y is not initialized along branches
+error 701..702: q is not initialized along branches
+error 713..714: t is not initialized along branches
+error 945..946: v is not initialized along branches
+error 952..953: u is not initialized along branches
 Panicked: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them

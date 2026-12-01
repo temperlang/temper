@@ -160,7 +160,7 @@ let dropped(): Void { one(); }
 let pick(c: Boolean): Int { if (c) { 1 } else { "x" } }
 let early(c: Boolean): Int { if (c) { return 1 }; return "y" }
 let nothing(): Int { return }
-let either(c: Boolean): String { do { 1 } ?? "z" }
+let either(c: String?): String { c ?? 1 }
 let cases(c: Boolean): Int { when (c) { true -> 1; else -> "w" } }
 let loops(): Int { while (true) { return 1 } }
 let stops(): Int { panic() }
@@ -192,39 +192,36 @@ let fallback(x: Int?): Int { x ?? 1 }
   (Let
     ^either:8
     (Fn
-      (Let ^c:19 Boolean)
+      (Let ^c:19 (Call ? String))
       String
-      (Block
-        (Block
-          (Let ^subject#20 (Block 1))
-          (If (Call == subject#20 #null) "z" subject#20)))))
+      (Block (Block (If (Call == c:19 #null) 1 c:19)))))
   (Let
     ^cases:9
-    (Fn (Let ^c:21 Boolean) Int (Block (Block (If (Call == c:21 true) 1 "w")))))
+    (Fn (Let ^c:20 Boolean) Int (Block (Block (If (Call == c:20 true) 1 "w")))))
   (Let
     ^loops:10
-    (Fn Int (Block (Loop (If true (Block (Return @425 1)) (Break @444))))))
+    (Fn Int (Block (Loop (If true (Block (Return @416 1)) (Break @435))))))
   (Let ^stops:11 (Fn Int (Block (Call panic))))
   (Let
     ^fine:12
     (Fn
-      (Let ^x:22 Int)
+      (Let ^x:21 Int)
       Boolean
-      (Block (If (Call == x:22 1) #true (Call > x:22 3)))))
+      (Block (If (Call == x:21 1) #true (Call > x:21 3)))))
   (Let
     ^fallback:13
     (Fn
-      (Let ^x:23 (Call ? Int))
+      (Let ^x:22 (Call ? Int))
       Int
-      (Block (Block (If (Call == x:23 #null) 1 x:23))))))
+      (Block (Block (If (Call == x:22 #null) 1 x:22))))))
 error 31..37: Cannot assign to Void from Int32
 error 70..71: Cannot assign to Void from Int32
 error 119..124: Cannot assign to Void from Int32
 error 206..209: Cannot assign to Int32 from String
 error 264..274: Cannot assign to Int32 from String
 error 298..304: Cannot assign to Int32 from Void
-error 340..355: Cannot assign to String from Int32
-error 417..420: Cannot assign to Int32 from String
+error 345..346: Cannot assign to String from Int32
+error 408..411: Cannot assign to Int32 from String
 
 === if and ?? values whose branches have no common type
 // Each branch is assigned on its own, as Kotlin Temper does (Kotlin: at
@@ -984,6 +981,7 @@ error 602..605: Void expressions cannot be used as values
 error 624..627: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
 error 647..657: Cannot assign to Int32 from Void
 error 692..696: Void expressions cannot be used as values
+error 784..794: Needless `??`: the left side's type, Void, can't be null
 error 784..808: Void expressions cannot be used as values
 error 843..877: Void expressions cannot be used as values
 Panicked: Void expressions cannot be used as values
@@ -3422,6 +3420,7 @@ error 105..106: Cannot assign to DenseBitVector from Int32
 error 135..138: Cannot assign to StringIndexOption from String
 error 163..175: Cannot assign to NoStringIndex from StringIndex
 error 233..237: Expected subtype of StringBuilder, but got StringBuilder?
+error 272..280: Needless `??`: the left side's type, StringBuilder, can't be null
 log 4
 
 === calling a function value that may be null, as Kotlin Temper reports it
@@ -3697,3 +3696,134 @@ error 903..924: Type GPlain has method fail with signature fail(): T, but it sho
 error 939..944: Never needs the type it stands for, as Never<Int> or Never<Void>
 error 974..979: Never needs the type it stands for, as Never<Int> or Never<Void>
 log 1
+
+=== ?? whose left side can't be null is an error
+let p(s: String): Int? { s.toInt32() }
+let formal(n: Int): Int { n ?? 0 }
+let call(s: String): Int { s.countBetween(String.begin, s.end) ?? 0 }
+let literal(): String { "a" ?? "b" }
+let narrowed(n: Int?): Int { if (n != null) { n ?? 1 } else { 2 } }
+let nullable(n: Int?): Int { n ?? 3 }
+let returned(): Int { p("4") ?? 4 }
+let generic<T>(t: T, u: T): T { t ?? u }
+let bounded<T extends AnyValue>(t: T?, u: T): T { t ?? u }
+class C(public x: Int?, public y: Int) {}
+let member(c: C): Int { (c.x ?? c.y) + (c.y ?? 5) }
+let chained(c: C?): Int { c?.y ?? 6 }
+console.log("${nullable(null)} ${returned()} ${generic<Int?>(null, 7)} ${bounded<Int>(null, 8)} ${chained(null)}");
+--- settled
+(Block
+  (Let
+    ^p:0
+    (Fn (Let ^s:12 String) (Call ? Int) (Block (Call (Call . s:12 \toInt32)))))
+  (Let
+    ^formal:1
+    (Fn (Let ^n:13 Int) Int (Block (Block (If (Call == n:13 #null) 0 n:13)))))
+  (Let
+    ^call:2
+    (Fn
+      (Let ^s:14 String)
+      Int
+      (Block
+        (Block
+          (Let
+            ^subject#15
+            (Call
+              (Call . s:14 \countBetween)
+              (Call . String \begin)
+              (Call . s:14 \end)))
+          (If (Call == subject#15 #null) 0 subject#15)))))
+  (Let
+    ^literal:3
+    (Fn
+      String
+      (Block
+        (Block
+          (Let ^subject#16 "a")
+          (If (Call == subject#16 #null) "b" subject#16)))))
+  (Let
+    ^narrowed:4
+    (Fn
+      (Let ^n:17 (Call ? Int))
+      Int
+      (Block
+        (If
+          (Call != n:17 null)
+          (Block (Block (If (Call == n:17 #null) 1 n:17)))
+          (Block 2)))))
+  (Let
+    ^nullable:5
+    (Fn
+      (Let ^n:18 (Call ? Int))
+      Int
+      (Block (Block (If (Call == n:18 #null) 3 n:18)))))
+  (Let
+    ^returned:6
+    (Fn
+      Int
+      (Block
+        (Block
+          (Let ^subject#19 (Call p:0 "4"))
+          (If (Call == subject#19 #null) 4 subject#19)))))
+  (Let
+    ^generic:7
+    (Fn
+      (TypeParam ^T:20)
+      (Let ^t:21 T:20)
+      (Let ^u:22 T:20)
+      T:20
+      (Block (Block (If (Call == t:21 #null) u:22 t:21)))))
+  (Let
+    ^bounded:8
+    (Fn
+      (TypeParam ^T:23 AnyValue)
+      (Let ^t:24 (Call ? T:23))
+      (Let ^u:25 T:23)
+      T:23
+      (Block (Block (If (Call == t:24 #null) u:25 t:24)))))
+  (Class ^C:9 (Param ^x:27 (Call ? Int)) (Param ^y:28 Int))
+  (Let
+    ^member:10
+    (Fn
+      (Let ^c:29 C:9)
+      Int
+      (Block
+        (Call
+          +
+          (Block
+            (Let ^subject#30 (Call . c:29 \x))
+            (If (Call == subject#30 #null) (Call . c:29 \y) subject#30))
+          (Block
+            (Let ^subject#31 (Call . c:29 \y))
+            (If (Call == subject#31 #null) 5 subject#31))))))
+  (Let
+    ^chained:11
+    (Fn
+      (Let ^c:32 (Call ? C:9))
+      Int
+      (Block
+        (Block
+          (Let
+            ^subject#33
+            (Block (If (Call == c:32 #null) #null (Call . c:32 \y))))
+          (If (Call == subject#33 #null) 6 subject#33)))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call nullable:5 null)
+      " "
+      (Call returned:6)
+      " "
+      (Call generic:7 \typeArg (Call ? Int) null 7)
+      " "
+      (Call bounded:8 \typeArg Int null 8)
+      " "
+      (Call chained:11 null)))
+  #void)
+error 65..66: Needless `??`: the left side's type, Int32, can't be null
+error 101..136: Needless `??`: the left side's type, Int32, can't be null
+error 168..171: Needless `??`: the left side's type, String, can't be null
+error 227..228: Needless `??`: the left side's type, Int32, can't be null
+error 505..508: Needless `??`: the left side's type, Int32, can't be null
+log 3 4 7 8 6

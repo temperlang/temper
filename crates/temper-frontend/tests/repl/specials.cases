@@ -265,9 +265,9 @@ interactive#9: void
 
 === the module drops an import repeated, rather than renaming it
 let { Date } = import("std/temporal")
-let d1 = new Date(2020, 1, 2)
+let d1 = Date.fromYmd(2020, 1, 2) ?? panic()
 let { Date } = import("std/temporal")
-let d2(): Date { new Date(2021, 3, 4) ?? panic() }
+let d2(): Date { Date.fromYmd(2021, 3, 4) ?? panic() }
 "${d2().toString()} ${d1.toString()}"
 describe(4, "module")
 let { CodePoints } = import("std/regex")
@@ -277,7 +277,7 @@ let { Capture, CodePoints } = import("std/regex")
 describe(9, "module")
 class Date(public x: Int) {}
 let { Date } = import("std/temporal")
-new Date(2022, 5, 6).toString()
+(Date.fromYmd(2022, 5, 6) ?? panic()).toString()
 describe(13, "module")
 --- transcript
 interactive#0: void
@@ -288,10 +288,10 @@ interactive#4: "2021-03-04 2020-01-02"
 // interactive#0
 let { Date } = import("std/temporal");
 // interactive#1
-let d1 = new Date(2020, 1, 2);
+let d1 = Date.fromYmd(2020, 1, 2) ?? panic();
 // interactive#2
 // interactive#3
-let d2(): Date { new Date(2021, 3, 4) ?? panic() };
+let d2(): Date { Date.fromYmd(2021, 3, 4) ?? panic() };
 // interactive#4
 "${d2().toString()} ${d1.toString()}";
 interactive#5: void
@@ -314,7 +314,7 @@ interactive#13: "2022-05-06"
 // interactive#12
 let { Date } = import("std/temporal");
 // interactive#13
-new Date(2022, 5, 6).toString();
+(Date.fromYmd(2022, 5, 6) ?? panic()).toString();
 interactive#14: void
 
 === runTests runs input 0's tests again, against the newest declarations

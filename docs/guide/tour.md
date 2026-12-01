@@ -156,8 +156,8 @@ in its correctness and also build confidence in each translation's fidelity.
 
 ```temper
 test("age") {
-  let person = new Person(new Date(1987, 6, 5));
-  let age = person.ageAt(new Date(2023, 2, 1));
+  let person = new Person(Date.fromYmd(1987, 6, 5) ?? panic());
+  let age = person.ageAt(Date.fromYmd(2023, 2, 1) ?? panic());
   // You can give a custom failure message callback.
   assert(age == 35) { "Bad age: ${age}" }
   // Or just use automatic messaging.

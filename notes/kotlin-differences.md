@@ -2899,17 +2899,17 @@ copied Kotlin's:
   checkers.
 - **`@json`** (2026-11-13): adapters as Kotlin's `JsonInteropPass`
   generates them, with its names and JSON (`PointJsonAdapter`,
-  `encodeToJson(p)`, static `decodeFromJson(t, ic)` and `jsonAdapter()`;
+  `encodeToJson(p)`, static `decodeFromJson(t, d)` and `jsonAdapter()`;
   the custom, concrete class, and sealed interface strategies;
   `@jsonName`, `@jsonExtra`, and nullable and list fields), written as
   Temper text and settled as written code is ([json.rs](../crates/temper-frontend/src/json.rs)).
   Differences: a sealed interface's `encodeToJson` is abstract, where
   Kotlin's switches on `this`'s class to call its adapter, as each
   `@json` subtype has its own (C++'s `const` methods can't give `this`
-  out); a decoder casts each built-in field's tree into a local of its
-  own (`let xJson = obj.propertyValueOrBubble("x") as JsonNumeric;`),
-  where Kotlin's reads from the cast, which pyright types as its
-  argument; locals are declared with their values, where Kotlin's
+  out); a decoder reads each field through its type's adapter and a
+  `JsonDecodingContext`, `decodeFromJson(t, d)`, going on past what
+  doesn't fit with placeholders (option 0: no failures), where Kotlin's
+  casts and bubbles; locals are declared with their values, where Kotlin's
   assigns them after; a field outside the constructor is encoded but
   not decoded, where Kotlin's passes it as a named argument the
   constructor lacks; a known `null` from `@jsonExtra` is tested with

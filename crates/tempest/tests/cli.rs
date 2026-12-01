@@ -522,7 +522,7 @@ fn built_in_std() {
     let files = [(
         "a.temper",
         "let { Date } = import(\"std/temporal\");\n\
-         test(\"a\") { assert(new Date(2024, 3, 5).year == 2024) }\n",
+         test(\"a\") { assert(Date.fromYmd(2024, 3, 5)?.year == 2024) }\n",
     )];
     with_library("std", &files, |dir| {
         let (code, out, err) = tempest(&["test", dir]);

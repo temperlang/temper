@@ -29,17 +29,16 @@ console.log("${test.passing} ${test.messages().length}");
 log 2 3 4
 log true 0
 
-=== Test.fail records its message and ends the test, past any ??
+=== Test.fail records its message and ends the test
 // Outside a test runner, its failure ends the run, saying the test's
 // messages, the soft ones before it too.
 let { Test } = import("std/testing");
-let tries(f: fn (): Void): Void { f() ?? console.log("swallowed"); }
+let tries(f: fn (): Void): Void { f(); console.log("not reached"); }
 let test = new Test();
 test.assert(false) { "soft" };
 tries { test.fail("hard") };
 console.log("went on");
 --- settled
-error 184..215: Void expressions cannot be used as values
 soft, hard
 
 === a local's null check that leaves through Test.fail narrows it

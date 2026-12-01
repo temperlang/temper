@@ -13,17 +13,17 @@ public final class Core {
     }
 
     /**
-     * The date, panicking where there's no such date.
+     * The date, else null where there's no such date.
      * @param year the year
      * @param month the month, from 1
      * @param day the day of the month, from 1
      * @return the date
      */
-    public static LocalDate dateOf(int year, int month, int day) {
+    public static @Nullable LocalDate dateFromYmd(int year, int month, int day) {
         try {
             return LocalDate.of(year, month, day);
         } catch (DateTimeException e) {
-            throw new AssertionError(e.getMessage(), e);
+            return null;
         }
     }
 

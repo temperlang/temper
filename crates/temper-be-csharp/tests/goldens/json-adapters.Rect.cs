@@ -39,75 +39,11 @@ internal class Rect : IShape
         p.EndObject();
     }
 
-    public static Rect? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static Rect DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj;
-        if (t is JsonObject)
-        {
-            obj = (JsonObject)t;
-        }
-        else
-        {
-            return null;
-        }
-        IJsonSyntaxTree widthTree;
-        IJsonSyntaxTree? subject = obj.PropertyValueOrNull("width");
-        if (subject == null)
-        {
-            return null;
-        }
-        else
-        {
-            widthTree = subject;
-        }
-        IJsonNumeric widthJson;
-        if (widthTree is IJsonNumeric)
-        {
-            widthJson = (IJsonNumeric)widthTree;
-        }
-        else
-        {
-            return null;
-        }
-        int width;
-        int? subject2 = widthJson.AsInt32();
-        if (subject2 == null)
-        {
-            return null;
-        }
-        else
-        {
-            width = subject2.Value;
-        }
-        IJsonSyntaxTree heightTree;
-        IJsonSyntaxTree? subject3 = obj.PropertyValueOrNull("height");
-        if (subject3 == null)
-        {
-            return null;
-        }
-        else
-        {
-            heightTree = subject3;
-        }
-        IJsonNumeric heightJson;
-        if (heightTree is IJsonNumeric)
-        {
-            heightJson = (IJsonNumeric)heightTree;
-        }
-        else
-        {
-            return null;
-        }
-        int height;
-        int? subject4 = heightJson.AsInt32();
-        if (subject4 == null)
-        {
-            return null;
-        }
-        else
-        {
-            height = subject4.Value;
-        }
+        JsonObject obj = d.ExpectObject(t);
+        int width = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "width"), d);
+        int height = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "height"), d);
         return new Rect(width, height);
     }
 

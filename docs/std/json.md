@@ -10,7 +10,7 @@ Most code only decorates its classes with `@json`, which gives a class
 a static `jsonAdapter()` that encodes and decodes it:
 
 ```temper
-let { JsonTextProducer, parseJson, NullInterchangeContext } = import("std/json");
+let { JsonTextProducer, decodeFromJson, parseJson, NullInterchangeContext } = import("std/json");
 
 @json
 class Point(public x: Int, public y: Int) {}
@@ -21,7 +21,7 @@ let text = p.toJsonString();
 console.log(text); //!outputs "{\"x\":1,\"y\":2}"
 
 let tree = parseJson(text) ?? panic();
-let back = Point.jsonAdapter().decodeFromJson(tree, NullInterchangeContext.instance) ?? panic();
+let back = decodeFromJson(Point.jsonAdapter(), tree, NullInterchangeContext.instance) ?? panic();
 console.log(back.y.toString()); //!outputs "2"
 // ✅
 ```
@@ -48,8 +48,13 @@ instead, and reports errors to the producer's `parseErrorReceiver`.
 ## Adapters
 
 A `JsonAdapter<T>` has `encodeToJson(x, producer)` and
-`decodeFromJson(tree, context)`, which gives null where the tree doesn't
-fit the type (`OrNullJsonAdapter`'s null is also JSON's `null`). `Boolean`, `Int`, `Int64`, `Float64`,
+`decodeFromJson(tree, d)`. Decoding goes on past what doesn't fit: that
+part tells the `JsonDecodingContext` `d` (`d.fail(placeholder)`) and
+gives a placeholder, so null inside decoding is only JSON's `null`. The
+function `decodeFromJson(adapter, tree, context)` decodes a whole tree,
+giving null if any part doesn't fit; its type can't be nullable, so to
+read a top-level JSON `null`, check for a `JsonNull` tree first.
+`Boolean`, `Int`, `Int64`, `Float64`,
 `String`, and `List` have them too (`Int.jsonAdapter()`,
 `List.jsonAdapter(Int.jsonAdapter())`), and `OrNullJsonAdapter` makes
 one for a nullable type. An `InterchangeContext` lets an adapter look at

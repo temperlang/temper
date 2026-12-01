@@ -1583,13 +1583,19 @@ The number of key value pairs in the [*Mapped*](#interface-mapped).
 
 `:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv)
 
-Get the value associated with [key]; it [panics](builtins.md#panic) if no key is found, which `getOr` and `has` check.
+Get the value associated with [key]; it [panics](builtins.md#panic) if no key is found, which `getOr`, `getOrNull`, and `has` check.
 
 #### `Mapped.getOr`
 
 `:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk), [*V*](#mappedv)`):` [*V*](#mappedv)
 
 Get the value associated with [key], falling back to [fallback] when no such key exists.
+
+#### `Mapped.getOrNull`
+
+`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv)`?`
+
+Get the value associated with [key], or null if no key is found, in one lookup. Only for maps whose values can't be null, so null means only that the key is missing; elsewhere, check with `has`.
 
 #### `Mapped.has`
 

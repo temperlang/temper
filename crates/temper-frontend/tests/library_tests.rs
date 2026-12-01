@@ -320,7 +320,7 @@ fn std_built_in_or_from_a_directory() {
             (
                 "lib/a.temper",
                 "let { Date } = import(\"std/temporal\");\n\
-                 test(\"date\") { assert(new Date(2024, 3, 5).year == 2024) }\n",
+                 test(\"date\") { assert(Date.fromYmd(2024, 3, 5)?.year == 2024) }\n",
             ),
             ("other/config.temper.md", CONFIG),
             (
@@ -386,7 +386,7 @@ fn library_in_memory() {
         (
             "app/a.temper",
             "let { Date } = import(\"std/temporal\");\nlet { b } = import(\"./b\");\n\
-             test(\"date\") { assert(new Date(2024, 3, 5).year == b) }\n",
+             test(\"date\") { assert(Date.fromYmd(2024, 3, 5)?.year == b) }\n",
         ),
         ("app/b/b.temper", "export let b = 2024;\n"),
     ];

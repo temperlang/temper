@@ -1153,6 +1153,11 @@ do
     temper.mapbuilder_getor = temper_getor
 end
 
+-- Only for values that can't be null, so nil means only a missing key.
+function temper.mapped_getornull(mapped, key)
+    return mapped[key]
+end
+
 function temper.mapped_has(mapped, key)
     return mapped[key] ~= nil
 end
@@ -2136,11 +2141,10 @@ do
         return 1 <= month and month <= 12
             and 1 <= day and day <= days_in_month_of_year(year, month)
     end
-    temper.is_date = is_date
 
-    function temper.date_constructor(year, month, day)
+    function temper.date_fromymd(year, month, day)
         if not is_date(year, month, day) then
-            error("no such date " .. year .. "-" .. month .. "-" .. day, 2)
+            return temper.null
         end
         return {
             year = year,
@@ -2212,10 +2216,10 @@ function temper.date_fromisostring(isostring)
     local year  = tonumber(string_sub(isostring, 1, 4))
     local month = tonumber(string_sub(isostring, 6, 7))
     local day   = tonumber(string_sub(isostring, 9, 10))
-    if year == nil or month == nil or day == nil or not temper.is_date(year, month, day) then
+    if year == nil or month == nil or day == nil then
         return temper.null
     end
-    return temper.date_constructor(year, month, day)
+    return temper.date_fromymd(year, month, day)
 end
 
 function temper.date_today()

@@ -119,15 +119,21 @@ Here's just enough of a Date type to get us started.
       @connected
       public day: Int;
 
-      /** Panics for a day that doesn't exist, as February 30. */
+      /** Only for a day that exists, which [of] checks. */
       @connected
-      public constructor(year: Int, month: Int, day: Int): Void {
-        if (!isDate(year, month, day)) {
-          panic();
-        }
+      private constructor(year: Int, month: Int, day: Int): Void {
         this.year = year;
         this.month = month;
         this.day = day;
+      }
+
+      /**
+       * The date of a year, month (1 to 12), and day of the month, or null
+       * if they name no day, as February 30.
+       */
+      @connected
+      public static fromYmd(year: Int, month: Int, day: Int): Date? {
+        if (isDate(year, month, day)) { new Date(year, month, day) } else { null }
       }
 
       /** An ISO 8601 Date string with dashes like "2000-12-31". */
@@ -171,10 +177,7 @@ Here's just enough of a Date type to get us started.
         let day   = isoString.slice(beforeDay,    end)       .toInt32(10) ?? return null;
         let month = isoString.slice(beforeMonth,  afterMonth).toInt32(10) ?? return null;
         let year  = isoString.slice(String.begin, strIndex)  .toInt32(10) ?? return null;
-        if (!isDate(year, month, day)) {
-          return null;
-        }
-        return new Date(year, month, day);
+        return Date.fromYmd(year, month, day);
       }
 
       /**
@@ -265,16 +268,17 @@ Here's just enough of a Date type to get us started.
 
       public static decodeFromJson(
         t: JsonSyntaxTree,
-        ic: InterchangeContext,
-      ): Date? {
-        if (t is JsonString) { Date.fromIsoString(t.content) } else { null }
+        d: JsonDecodingContext,
+      ): Date {
+        let date = if (t is JsonString) { Date.fromIsoString(t.content) } else { null };
+        date ?? d.fail(new Date(1970, 1, 1))
       }
     };
 
 Dates marshal to and from JSON via the ISO string form.
 
     let {
-      InterchangeContext,
+      JsonDecodingContext,
       JsonProducer,
       JsonString,
       JsonSyntaxTree

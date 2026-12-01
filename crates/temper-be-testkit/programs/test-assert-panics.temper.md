@@ -40,10 +40,8 @@ the runtime's:
     }
 
 Builtins whose failure is a bug panic too: an invalid code point, a
-missing map key, a null cast to a non-null type, and a day that doesn't
-exist:
+missing map key, and a null cast to a non-null type:
 
-    let { Date } = import("std/temporal");
     let codePoint(n: Int): Int { n }
 
     test("passes when builtins' bugs panic") { test =>
@@ -56,7 +54,6 @@ exist:
       test.assertPanics { mb.remove("b"); };
       let nothing: String? = null;
       test.assertPanics { nothing as String; };
-      test.assertPanics { new Date(2023, 2, 30); };
       assert(m["a"] == 1);
       assert(m.getOr("b", 7) == 7);
       assert(String.fromCodePoint(codePoint(0x41)) == "A");

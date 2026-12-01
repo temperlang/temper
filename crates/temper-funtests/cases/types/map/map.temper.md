@@ -294,3 +294,21 @@ milk = milking a cow
 --- made by (not changed from a change to a copy) ---
 temper = temper systems
 ```
+
+## Missing Keys
+
+A read of a missing key panics. Where values can't be null, `getOrNull`
+gives null for a missing key instead, with one lookup.
+
+    let codes = new MapBuilder<String, Int>();
+    codes["OK"] = 200;
+    let lookup(mapped: Mapped<String, Int>, key: String): String {
+      (mapped.getOrNull(key) ?? -1).toString()
+    }
+    console.log(
+      "Or null: ${messages.getOrNull(404) ?? "none"}, ${messages.getOrNull(302) ?? "none"}, ${codes.getOrNull("OK") ?? -1}, ${lookup(codes, "Found")}, ${lookup(codes.toMap(), "OK")}"
+    );
+
+```log
+Or null: Not Found, none, 200, -1, 200
+```

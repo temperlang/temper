@@ -6,6 +6,7 @@
 #include <vector>
 #include "temper_panic.hpp"
 #include "base_types.hpp"
+#include "nullable_param.hpp"
 #include "pair.hpp"
 
 namespace temper {
@@ -40,6 +41,29 @@ namespace temper {
                     return it->second;
                 }
                 return defaultValue;
+            }
+
+            // A value's nullable type, as the translator writes `V?`: a
+            // `shared_ptr` itself, which may be null, else a `NullableParam`.
+            template<class Value>
+            struct NullableOf {
+                using type = NullableParam<Value>;
+            };
+
+            template<class U>
+            struct NullableOf<std::shared_ptr<U>> {
+                using type = std::shared_ptr<U>;
+            };
+
+            // Only for values that can't be null, so null means only a
+            // missing key.
+            template<class Key, class Value>
+            typename NullableOf<Value>::type getOrNull(const std::shared_ptr<Ordered<Key, Value>>& m, Key key) {
+                typename std::map<Key, Value>::iterator it = m->data.find(key);
+                if (it != m->data.end()) {
+                    return it->second;
+                }
+                return nullptr;
             }
 
             template<class Key, class Value>

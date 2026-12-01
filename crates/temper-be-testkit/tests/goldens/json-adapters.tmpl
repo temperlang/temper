@@ -4,146 +4,105 @@ uses std#19 0.0.0-alpha.0.0 {
   module json#20 {
     interface JsonAdapter#21<T#22> {
       method encodeToJson#24(x: T#22, p: JsonProducer#23): Void;
-      method decodeFromJson#27(t: JsonSyntaxTree#25, ic: InterchangeContext#26): T#22?;
+      method decodeFromJson#27(t: JsonSyntaxTree#25, d: JsonDecodingContext#26): T#22;
     }
     interface JsonProducer#23 {
-      method startObject#125(): Void;
-      method objectKey#126(key: String): Void;
-      method int32Value#127(x: Int32): Void;
-      method endObject#128(): Void;
-      method stringValue#153(x: String): Void;
-      method booleanValue#154(x: Boolean): Void;
-      method float64Value#155(x: Float64): Void;
-      method int64Value#156(x: Int64): Void;
+      method startObject#128(): Void;
+      method objectKey#129(key: String): Void;
+      method int32Value#130(x: Int32): Void;
+      method endObject#131(): Void;
+      method stringValue#148(x: String): Void;
+      method booleanValue#149(x: Boolean): Void;
+      method float64Value#150(x: Float64): Void;
+      method int64Value#151(x: Int64): Void;
     }
     interface JsonSyntaxTree#25 {}
-    interface InterchangeContext#26 {}
-    class JsonObject#131 extends JsonSyntaxTree#25 {
-      method propertyValueOrNull#135(propertyKey: String): JsonSyntaxTree#25?;
+    class JsonDecodingContext#26 {
+      method expectObject#136(t: JsonSyntaxTree#25): JsonObject#134;
+      method expectProperty#139(obj: JsonObject#134, key: String): JsonSyntaxTree#25;
+      method fail#211<T#212>(placeholder: T#212): T#212;
     }
-    interface JsonNumeric#136 extends JsonSyntaxTree#25 {
-      method asInt32#140(): Int32?;
-      method asFloat64#185(): Float64?;
-      method asInt64#191(): Int64?;
+    class JsonObject#134 extends JsonSyntaxTree#25 {
+      method propertyValueOrNull#210(propertyKey: String): JsonSyntaxTree#25?;
     }
-    class OrNullJsonAdapter#157<T#158> extends JsonAdapter#21<T#158?> {
-      method encodeToJson#159(x: T#158?, p: JsonProducer#23): Void;
-      private let adapterForT#160: JsonAdapter#21<T#158>;
-      constructor constructor#161(adapterForT: JsonAdapter#21<T#158>): OrNullJsonAdapter#157<T#158>;
+    fn int32JsonAdapter#138(): JsonAdapter#21<Int32>;
+    class OrNullJsonAdapter#152<T#153> extends JsonAdapter#21<T#153?> {
+      method encodeToJson#154(x: T#153?, p: JsonProducer#23): Void;
+      private let adapterForT#155: JsonAdapter#21<T#153>;
+      constructor constructor#156(adapterForT: JsonAdapter#21<T#153>): OrNullJsonAdapter#152<T#153>;
+      method decodeFromJson#171(t: JsonSyntaxTree#25, d: JsonDecodingContext#26): T#153?;
     }
-    fn stringJsonAdapter#162(): JsonAdapter#21<String>;
-    fn listJsonAdapter#163<T#164>(adapterForT: JsonAdapter#21<T#164>): JsonAdapter#21<List#46<T#164>>;
-    class JsonString#170 extends JsonSyntaxTree#25 {
-      let content#173: String;
+    fn stringJsonAdapter#157(): JsonAdapter#21<String>;
+    fn listJsonAdapter#158<T#159>(adapterForT: JsonAdapter#21<T#159>): JsonAdapter#21<List#46<T#159>>;
+    fn booleanJsonAdapter#165(): JsonAdapter#21<Boolean>;
+    fn float64JsonAdapter#167(): JsonAdapter#21<Float64>;
+    fn int64JsonAdapter#169(): JsonAdapter#21<Int64>;
+    class JsonString#242 extends JsonSyntaxTree#25 {
+      let content#244: String;
     }
-    class JsonBoolean#176 extends JsonSyntaxTree#25 {
-      let content#179: Boolean;
+    class JsonTextProducer#255 extends JsonProducer#23 {
+      constructor constructor#258(interchangeContext?: InterchangeContext#257?): JsonTextProducer#255;
+      method toJsonString#259(): String;
     }
-    class JsonNull#195 extends JsonSyntaxTree#25 {}
-    class JsonTextProducer#298 extends JsonProducer#23 {
-      constructor constructor#300(interchangeContext?: InterchangeContext#26?): JsonTextProducer#298;
-      method toJsonString#301(): String;
-    }
-    fn parseJson#306(sourceText: String): JsonSyntaxTree#25?;
-    class NullInterchangeContext#307 extends InterchangeContext#26 {
-      static let instance#308: NullInterchangeContext#307;
+    interface InterchangeContext#257 {}
+    fn decodeFromJson#262<T#263>(adapter: JsonAdapter#21<T#263>, t: JsonSyntaxTree#25, ic: InterchangeContext#257): T#263?;
+    fn parseJson#266(sourceText: String): JsonSyntaxTree#25?;
+    class NullInterchangeContext#267 extends InterchangeContext#257 {
+      static let instance#268: NullInterchangeContext#267;
     }
   }
 }
 
 uses `temper-core`#45 0.0.0-alpha.0.0 {
   class List#46<T#47> extends Listed#48<T#47> {
-    connected get length#325(): Int32;
+    connected get length#285(): Int32;
   }
   interface Listed#48<T#49> {}
-  interface Console#315 {
-    connected method log#316(message: String): Void;
+  interface Console#275 {
+    connected method log#276(message: String): Void;
   }
-  class Int32#319 {
-    connected method toString#320(radix?: Int32): String;
+  class Int32#279 {
+    connected method toString#280(radix?: Int32): String;
   }
-  class Boolean#322 {
-    connected method toString#323(): String;
+  class Boolean#282 {
+    connected method toString#283(): String;
   }
-  connected fn getConsole#326(name?: String): Console#315;
+  connected fn getConsole#286(name?: String): Console#275;
 }
 
 module `json-adapters`#0 {
-  let ~console#317: Console#315;
+  let ~console#277: Console#275;
 
   class PointJsonAdapter#1 extends JsonAdapter#21<Point#2> {
     constructor constructor#30(): PointJsonAdapter#1 {}
-    method encodeToJson#28(x#120: Point#2, p#121: JsonProducer#23): Void {
-      x#120.encodeToJson#33(p#121);
+    method encodeToJson#28(x#123: Point#2, p#124: JsonProducer#23): Void {
+      x#123.encodeToJson#33(p#124);
     }
-    method decodeFromJson#29(t#122: JsonSyntaxTree#25, ic#123: InterchangeContext#26): Point#2? {
-      return decodeFromJson#34(t#122, ic#123);
+    method decodeFromJson#29(t#125: JsonSyntaxTree#25, d#126: JsonDecodingContext#26): Point#2 {
+      return decodeFromJson#34(t#125, d#126);
     }
   }
 
   class Point#2 {
     let x#31: Int32;
     let y#32: Int32;
-    constructor constructor#36(x#146: Int32, y#147: Int32): Point#2 {
-      this.x#31 = x#146;
-      this.y#32 = y#147;
+    constructor constructor#36(x#141: Int32, y#142: Int32): Point#2 {
+      this.x#31 = x#141;
+      this.y#32 = y#142;
     }
-    method encodeToJson#33(p#124: JsonProducer#23): Void {
-      p#124.startObject#125();
-      p#124.objectKey#126("x");
-      p#124.int32Value#127(this.x#31);
-      p#124.objectKey#126("y");
-      p#124.int32Value#127(this.y#32);
-      p#124.endObject#128();
+    method encodeToJson#33(p#127: JsonProducer#23): Void {
+      p#127.startObject#128();
+      p#127.objectKey#129("x");
+      p#127.int32Value#130(this.x#31);
+      p#127.objectKey#129("y");
+      p#127.int32Value#130(this.y#32);
+      p#127.endObject#131();
     }
-    static fn decodeFromJson#34(t#129: JsonSyntaxTree#25, ic#130: InterchangeContext#26): Point#2? {
-      var obj#132: JsonObject#131;
-      if (is(t#129, JsonObject#131)) {
-        obj#132 = (downcast(t#129)): JsonObject#131;
-      } else {
-        return (null): Point#2?;
-      }
-      var xTree#133: JsonSyntaxTree#25;
-      let subject#134: JsonSyntaxTree#25? = obj#132.propertyValueOrNull#135("x");
-      if (isNull(subject#134)) {
-        return (null): Point#2?;
-      } else {
-        xTree#133 = (nonNull(subject#134)): JsonSyntaxTree#25;
-      }
-      var xJson#137: JsonNumeric#136;
-      if (is(xTree#133, JsonNumeric#136)) {
-        xJson#137 = (downcast(xTree#133)): JsonNumeric#136;
-      } else {
-        return (null): Point#2?;
-      }
-      var x#138: Int32;
-      let subject#139: Int32? = xJson#137.asInt32#140();
-      if (isNull(subject#139)) {
-        return (null): Point#2?;
-      } else {
-        x#138 = (nonNull(subject#139)): Int32;
-      }
-      var yTree#141: JsonSyntaxTree#25;
-      let subject#142: JsonSyntaxTree#25? = obj#132.propertyValueOrNull#135("y");
-      if (isNull(subject#142)) {
-        return (null): Point#2?;
-      } else {
-        yTree#141 = (nonNull(subject#142)): JsonSyntaxTree#25;
-      }
-      var yJson#143: JsonNumeric#136;
-      if (is(yTree#141, JsonNumeric#136)) {
-        yJson#143 = (downcast(yTree#141)): JsonNumeric#136;
-      } else {
-        return (null): Point#2?;
-      }
-      var y#144: Int32;
-      let subject#145: Int32? = yJson#143.asInt32#140();
-      if (isNull(subject#145)) {
-        return (null): Point#2?;
-      } else {
-        y#144 = (nonNull(subject#145)): Int32;
-      }
-      return (asNullable(new constructor#36(x#138, y#144))): Point#2?;
+    static fn decodeFromJson#34(t#132: JsonSyntaxTree#25, d#133: JsonDecodingContext#26): Point#2 {
+      let obj#135: JsonObject#134 = d#133.expectObject#136(t#132);
+      let x#137: Int32 = int32JsonAdapter#138().decodeFromJson#27(d#133.expectProperty#139(obj#135, "x"), d#133);
+      let y#140: Int32 = int32JsonAdapter#138().decodeFromJson#27(d#133.expectProperty#139(obj#135, "y"), d#133);
+      return new constructor#36(x#137, y#140);
     }
     static fn jsonAdapter#35(): JsonAdapter#21<Point#2> {
       return (upcast(new constructor#30())): JsonAdapter#21<Point#2>;
@@ -152,11 +111,11 @@ module `json-adapters`#0 {
 
   class RecordJsonAdapter#3 extends JsonAdapter#21<Record#4> {
     constructor constructor#39(): RecordJsonAdapter#3 {}
-    method encodeToJson#37(x#148: Record#4, p#149: JsonProducer#23): Void {
-      x#148.encodeToJson#51(p#149);
+    method encodeToJson#37(x#143: Record#4, p#144: JsonProducer#23): Void {
+      x#143.encodeToJson#51(p#144);
     }
-    method decodeFromJson#38(t#150: JsonSyntaxTree#25, ic#151: InterchangeContext#26): Record#4? {
-      return decodeFromJson#52(t#150, ic#151);
+    method decodeFromJson#38(t#145: JsonSyntaxTree#25, d#146: JsonDecodingContext#26): Record#4 {
+      return decodeFromJson#52(t#145, d#146);
     }
   }
 
@@ -167,131 +126,39 @@ module `json-adapters`#0 {
     let big#43: Int64;
     let nickname#44: String?;
     let points#50: List#46<Point#2>;
-    constructor constructor#54(name#201: String, active#202: Boolean, score#203: Float64, big#204: Int64, nickname#205: String?, points#206: List#46<Point#2>): Record#4 {
-      this.name#40 = name#201;
-      this.active#41 = active#202;
-      this.score#42 = score#203;
-      this.big#43 = big#204;
-      this.nickname#44 = nickname#205;
-      this.points#50 = points#206;
+    constructor constructor#54(name#173: String, active#174: Boolean, score#175: Float64, big#176: Int64, nickname#177: String?, points#178: List#46<Point#2>): Record#4 {
+      this.name#40 = name#173;
+      this.active#41 = active#174;
+      this.score#42 = score#175;
+      this.big#43 = big#176;
+      this.nickname#44 = nickname#177;
+      this.points#50 = points#178;
     }
-    method encodeToJson#51(p#152: JsonProducer#23): Void {
-      p#152.startObject#125();
-      p#152.objectKey#126("name");
-      p#152.stringValue#153(this.name#40);
-      p#152.objectKey#126("is-active");
-      p#152.booleanValue#154(this.active#41);
-      p#152.objectKey#126("score");
-      p#152.float64Value#155(this.score#42);
-      p#152.objectKey#126("big");
-      p#152.int64Value#156(this.big#43);
-      p#152.objectKey#126("nickname");
-      new constructor#161<String>(stringJsonAdapter#162()).encodeToJson#159(this.nickname#44, p#152);
-      p#152.objectKey#126("points");
-      listJsonAdapter#163<Point#2>(jsonAdapter#35()).encodeToJson#24(this.points#50, p#152);
-      p#152.endObject#128();
+    method encodeToJson#51(p#147: JsonProducer#23): Void {
+      p#147.startObject#128();
+      p#147.objectKey#129("name");
+      p#147.stringValue#148(this.name#40);
+      p#147.objectKey#129("is-active");
+      p#147.booleanValue#149(this.active#41);
+      p#147.objectKey#129("score");
+      p#147.float64Value#150(this.score#42);
+      p#147.objectKey#129("big");
+      p#147.int64Value#151(this.big#43);
+      p#147.objectKey#129("nickname");
+      new constructor#156<String>(stringJsonAdapter#157()).encodeToJson#154(this.nickname#44, p#147);
+      p#147.objectKey#129("points");
+      listJsonAdapter#158<Point#2>(jsonAdapter#35()).encodeToJson#24(this.points#50, p#147);
+      p#147.endObject#131();
     }
-    static fn decodeFromJson#52(t#165: JsonSyntaxTree#25, ic#166: InterchangeContext#26): Record#4? {
-      var obj#167: JsonObject#131;
-      if (is(t#165, JsonObject#131)) {
-        obj#167 = (downcast(t#165)): JsonObject#131;
-      } else {
-        return (null): Record#4?;
-      }
-      var nameTree#168: JsonSyntaxTree#25;
-      let subject#169: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("name");
-      if (isNull(subject#169)) {
-        return (null): Record#4?;
-      } else {
-        nameTree#168 = (nonNull(subject#169)): JsonSyntaxTree#25;
-      }
-      var nameJson#171: JsonString#170;
-      if (is(nameTree#168, JsonString#170)) {
-        nameJson#171 = (downcast(nameTree#168)): JsonString#170;
-      } else {
-        return (null): Record#4?;
-      }
-      let name#172: String = nameJson#171.content#173;
-      var activeTree#174: JsonSyntaxTree#25;
-      let subject#175: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("is-active");
-      if (isNull(subject#175)) {
-        return (null): Record#4?;
-      } else {
-        activeTree#174 = (nonNull(subject#175)): JsonSyntaxTree#25;
-      }
-      var activeJson#177: JsonBoolean#176;
-      if (is(activeTree#174, JsonBoolean#176)) {
-        activeJson#177 = (downcast(activeTree#174)): JsonBoolean#176;
-      } else {
-        return (null): Record#4?;
-      }
-      let active#178: Boolean = activeJson#177.content#179;
-      var scoreTree#180: JsonSyntaxTree#25;
-      let subject#181: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("score");
-      if (isNull(subject#181)) {
-        return (null): Record#4?;
-      } else {
-        scoreTree#180 = (nonNull(subject#181)): JsonSyntaxTree#25;
-      }
-      var scoreJson#182: JsonNumeric#136;
-      if (is(scoreTree#180, JsonNumeric#136)) {
-        scoreJson#182 = (downcast(scoreTree#180)): JsonNumeric#136;
-      } else {
-        return (null): Record#4?;
-      }
-      var score#183: Float64;
-      let subject#184: Float64? = scoreJson#182.asFloat64#185();
-      if (isNull(subject#184)) {
-        return (null): Record#4?;
-      } else {
-        score#183 = (nonNull(subject#184)): Float64;
-      }
-      var bigTree#186: JsonSyntaxTree#25;
-      let subject#187: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("big");
-      if (isNull(subject#187)) {
-        return (null): Record#4?;
-      } else {
-        bigTree#186 = (nonNull(subject#187)): JsonSyntaxTree#25;
-      }
-      var bigJson#188: JsonNumeric#136;
-      if (is(bigTree#186, JsonNumeric#136)) {
-        bigJson#188 = (downcast(bigTree#186)): JsonNumeric#136;
-      } else {
-        return (null): Record#4?;
-      }
-      var big#189: Int64;
-      let subject#190: Int64? = bigJson#188.asInt64#191();
-      if (isNull(subject#190)) {
-        return (null): Record#4?;
-      } else {
-        big#189 = (nonNull(subject#190)): Int64;
-      }
-      var nicknameTree#192: JsonSyntaxTree#25;
-      let subject#193: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("nickname");
-      if (isNull(subject#193)) {
-        return (null): Record#4?;
-      } else {
-        nicknameTree#192 = (nonNull(subject#193)): JsonSyntaxTree#25;
-      }
-      var nickname#194: String?;
-      if (is(nicknameTree#192, JsonNull#195)) {
-        nickname#194 = (null): String?;
-      } else {
-        let subject#196: String? = stringJsonAdapter#162().decodeFromJson#27(nicknameTree#192, ic#166);
-        if (isNull(subject#196)) {
-          return (null): Record#4?;
-        } else {
-          nickname#194 = subject#196;
-        }
-      }
-      var points#197: List#46<Point#2>;
-      let subject#198: List#46<Point#2>? = listJsonAdapter#163<Point#2>(jsonAdapter#35()).decodeFromJson#27((value { var ~t#199: JsonSyntaxTree#25; let subject#200: JsonSyntaxTree#25? = obj#167.propertyValueOrNull#135("points"); if (isNull(subject#200)) { return (null): Record#4?; } else { ~t#199 = (nonNull(subject#200)): JsonSyntaxTree#25; } ~t#199 }): JsonSyntaxTree#25, ic#166);
-      if (isNull(subject#198)) {
-        return (null): Record#4?;
-      } else {
-        points#197 = (nonNull(subject#198)): List#46<Point#2>;
-      }
-      return (asNullable(new constructor#54(name#172, active#178, score#183, big#189, nickname#194, points#197))): Record#4?;
+    static fn decodeFromJson#52(t#160: JsonSyntaxTree#25, d#161: JsonDecodingContext#26): Record#4 {
+      let obj#162: JsonObject#134 = d#161.expectObject#136(t#160);
+      let name#163: String = stringJsonAdapter#157().decodeFromJson#27(d#161.expectProperty#139(obj#162, "name"), d#161);
+      let active#164: Boolean = booleanJsonAdapter#165().decodeFromJson#27(d#161.expectProperty#139(obj#162, "is-active"), d#161);
+      let score#166: Float64 = float64JsonAdapter#167().decodeFromJson#27(d#161.expectProperty#139(obj#162, "score"), d#161);
+      let big#168: Int64 = int64JsonAdapter#169().decodeFromJson#27(d#161.expectProperty#139(obj#162, "big"), d#161);
+      let nickname#170: String? = new constructor#156<String>(stringJsonAdapter#157()).decodeFromJson#171(d#161.expectProperty#139(obj#162, "nickname"), d#161);
+      let points#172: List#46<Point#2> = listJsonAdapter#158<Point#2>(jsonAdapter#35()).decodeFromJson#27(d#161.expectProperty#139(obj#162, "points"), d#161);
+      return new constructor#54(name#163, active#164, score#166, big#168, nickname#170, points#172);
     }
     static fn jsonAdapter#53(): JsonAdapter#21<Record#4> {
       return (upcast(new constructor#39())): JsonAdapter#21<Record#4>;
@@ -300,53 +167,29 @@ module `json-adapters`#0 {
 
   class CircleJsonAdapter#5 extends JsonAdapter#21<Circle#6> {
     constructor constructor#57(): CircleJsonAdapter#5 {}
-    method encodeToJson#55(x#207: Circle#6, p#208: JsonProducer#23): Void {
-      x#207.encodeToJson#59(p#208);
+    method encodeToJson#55(x#179: Circle#6, p#180: JsonProducer#23): Void {
+      x#179.encodeToJson#59(p#180);
     }
-    method decodeFromJson#56(t#209: JsonSyntaxTree#25, ic#210: InterchangeContext#26): Circle#6? {
-      return decodeFromJson#60(t#209, ic#210);
+    method decodeFromJson#56(t#181: JsonSyntaxTree#25, d#182: JsonDecodingContext#26): Circle#6 {
+      return decodeFromJson#60(t#181, d#182);
     }
   }
 
   class Circle#6 extends Shape#10 {
     let radius#58: Int32;
-    constructor constructor#62(radius#220: Int32): Circle#6 {
-      this.radius#58 = radius#220;
+    constructor constructor#62(radius#188: Int32): Circle#6 {
+      this.radius#58 = radius#188;
     }
-    method encodeToJson#59(p#211: JsonProducer#23): Void {
-      p#211.startObject#125();
-      p#211.objectKey#126("radius");
-      p#211.int32Value#127(this.radius#58);
-      p#211.endObject#128();
+    method encodeToJson#59(p#183: JsonProducer#23): Void {
+      p#183.startObject#128();
+      p#183.objectKey#129("radius");
+      p#183.int32Value#130(this.radius#58);
+      p#183.endObject#131();
     }
-    static fn decodeFromJson#60(t#212: JsonSyntaxTree#25, ic#213: InterchangeContext#26): Circle#6? {
-      var obj#214: JsonObject#131;
-      if (is(t#212, JsonObject#131)) {
-        obj#214 = (downcast(t#212)): JsonObject#131;
-      } else {
-        return (null): Circle#6?;
-      }
-      var radiusTree#215: JsonSyntaxTree#25;
-      let subject#216: JsonSyntaxTree#25? = obj#214.propertyValueOrNull#135("radius");
-      if (isNull(subject#216)) {
-        return (null): Circle#6?;
-      } else {
-        radiusTree#215 = (nonNull(subject#216)): JsonSyntaxTree#25;
-      }
-      var radiusJson#217: JsonNumeric#136;
-      if (is(radiusTree#215, JsonNumeric#136)) {
-        radiusJson#217 = (downcast(radiusTree#215)): JsonNumeric#136;
-      } else {
-        return (null): Circle#6?;
-      }
-      var radius#218: Int32;
-      let subject#219: Int32? = radiusJson#217.asInt32#140();
-      if (isNull(subject#219)) {
-        return (null): Circle#6?;
-      } else {
-        radius#218 = (nonNull(subject#219)): Int32;
-      }
-      return (asNullable(new constructor#62(radius#218))): Circle#6?;
+    static fn decodeFromJson#60(t#184: JsonSyntaxTree#25, d#185: JsonDecodingContext#26): Circle#6 {
+      let obj#186: JsonObject#134 = d#185.expectObject#136(t#184);
+      let radius#187: Int32 = int32JsonAdapter#138().decodeFromJson#27(d#185.expectProperty#139(obj#186, "radius"), d#185);
+      return new constructor#62(radius#187);
     }
     static fn jsonAdapter#61(): JsonAdapter#21<Circle#6> {
       return (upcast(new constructor#57())): JsonAdapter#21<Circle#6>;
@@ -355,77 +198,34 @@ module `json-adapters`#0 {
 
   class RectJsonAdapter#7 extends JsonAdapter#21<Rect#8> {
     constructor constructor#65(): RectJsonAdapter#7 {}
-    method encodeToJson#63(x#221: Rect#8, p#222: JsonProducer#23): Void {
-      x#221.encodeToJson#68(p#222);
+    method encodeToJson#63(x#189: Rect#8, p#190: JsonProducer#23): Void {
+      x#189.encodeToJson#68(p#190);
     }
-    method decodeFromJson#64(t#223: JsonSyntaxTree#25, ic#224: InterchangeContext#26): Rect#8? {
-      return decodeFromJson#69(t#223, ic#224);
+    method decodeFromJson#64(t#191: JsonSyntaxTree#25, d#192: JsonDecodingContext#26): Rect#8 {
+      return decodeFromJson#69(t#191, d#192);
     }
   }
 
   class Rect#8 extends Shape#10 {
     let width#66: Int32;
     let height#67: Int32;
-    constructor constructor#71(width#239: Int32, height#240: Int32): Rect#8 {
-      this.width#66 = width#239;
-      this.height#67 = height#240;
+    constructor constructor#71(width#199: Int32, height#200: Int32): Rect#8 {
+      this.width#66 = width#199;
+      this.height#67 = height#200;
     }
-    method encodeToJson#68(p#225: JsonProducer#23): Void {
-      p#225.startObject#125();
-      p#225.objectKey#126("width");
-      p#225.int32Value#127(this.width#66);
-      p#225.objectKey#126("height");
-      p#225.int32Value#127(this.height#67);
-      p#225.endObject#128();
+    method encodeToJson#68(p#193: JsonProducer#23): Void {
+      p#193.startObject#128();
+      p#193.objectKey#129("width");
+      p#193.int32Value#130(this.width#66);
+      p#193.objectKey#129("height");
+      p#193.int32Value#130(this.height#67);
+      p#193.endObject#131();
     }
-    static fn decodeFromJson#69(t#226: JsonSyntaxTree#25, ic#227: InterchangeContext#26): Rect#8? {
-      var obj#228: JsonObject#131;
-      if (is(t#226, JsonObject#131)) {
-        obj#228 = (downcast(t#226)): JsonObject#131;
-      } else {
-        return (null): Rect#8?;
-      }
-      var widthTree#229: JsonSyntaxTree#25;
-      let subject#230: JsonSyntaxTree#25? = obj#228.propertyValueOrNull#135("width");
-      if (isNull(subject#230)) {
-        return (null): Rect#8?;
-      } else {
-        widthTree#229 = (nonNull(subject#230)): JsonSyntaxTree#25;
-      }
-      var widthJson#231: JsonNumeric#136;
-      if (is(widthTree#229, JsonNumeric#136)) {
-        widthJson#231 = (downcast(widthTree#229)): JsonNumeric#136;
-      } else {
-        return (null): Rect#8?;
-      }
-      var width#232: Int32;
-      let subject#233: Int32? = widthJson#231.asInt32#140();
-      if (isNull(subject#233)) {
-        return (null): Rect#8?;
-      } else {
-        width#232 = (nonNull(subject#233)): Int32;
-      }
-      var heightTree#234: JsonSyntaxTree#25;
-      let subject#235: JsonSyntaxTree#25? = obj#228.propertyValueOrNull#135("height");
-      if (isNull(subject#235)) {
-        return (null): Rect#8?;
-      } else {
-        heightTree#234 = (nonNull(subject#235)): JsonSyntaxTree#25;
-      }
-      var heightJson#236: JsonNumeric#136;
-      if (is(heightTree#234, JsonNumeric#136)) {
-        heightJson#236 = (downcast(heightTree#234)): JsonNumeric#136;
-      } else {
-        return (null): Rect#8?;
-      }
-      var height#237: Int32;
-      let subject#238: Int32? = heightJson#236.asInt32#140();
-      if (isNull(subject#238)) {
-        return (null): Rect#8?;
-      } else {
-        height#237 = (nonNull(subject#238)): Int32;
-      }
-      return (asNullable(new constructor#71(width#232, height#237))): Rect#8?;
+    static fn decodeFromJson#69(t#194: JsonSyntaxTree#25, d#195: JsonDecodingContext#26): Rect#8 {
+      let obj#196: JsonObject#134 = d#195.expectObject#136(t#194);
+      let width#197: Int32 = int32JsonAdapter#138().decodeFromJson#27(d#195.expectProperty#139(obj#196, "width"), d#195);
+      let height#198: Int32 = int32JsonAdapter#138().decodeFromJson#27(d#195.expectProperty#139(obj#196, "height"), d#195);
+      return new constructor#71(width#197, height#198);
     }
     static fn jsonAdapter#70(): JsonAdapter#21<Rect#8> {
       return (upcast(new constructor#65())): JsonAdapter#21<Rect#8>;
@@ -434,34 +234,29 @@ module `json-adapters`#0 {
 
   class ShapeJsonAdapter#9 extends JsonAdapter#21<Shape#10> {
     constructor constructor#74(): ShapeJsonAdapter#9 {}
-    method encodeToJson#72(x#241: Shape#10, p#242: JsonProducer#23): Void {
-      x#241.encodeToJson#75(p#242);
+    method encodeToJson#72(x#201: Shape#10, p#202: JsonProducer#23): Void {
+      x#201.encodeToJson#75(p#202);
     }
-    method decodeFromJson#73(t#243: JsonSyntaxTree#25, ic#244: InterchangeContext#26): Shape#10? {
-      return decodeFromJson#76(t#243, ic#244);
+    method decodeFromJson#73(t#203: JsonSyntaxTree#25, d#204: JsonDecodingContext#26): Shape#10 {
+      return decodeFromJson#76(t#203, d#204);
     }
   }
 
   interface Shape#10 {
-    abstract method encodeToJson#75(p#245: JsonProducer#23): Void;
-    static fn decodeFromJson#76(t#246: JsonSyntaxTree#25, ic#247: InterchangeContext#26): Shape#10? {
+    abstract method encodeToJson#75(p#205: JsonProducer#23): Void;
+    static fn decodeFromJson#76(t#206: JsonSyntaxTree#25, d#207: JsonDecodingContext#26): Shape#10 {
       {
-        var obj#248: JsonObject#131;
-        if (is(t#246, JsonObject#131)) {
-          obj#248 = (downcast(t#246)): JsonObject#131;
-        } else {
-          return (null): Shape#10?;
-        }
-        let valueForRadius#249: JsonSyntaxTree#25? = obj#248.propertyValueOrNull#135("radius");
+        let obj#208: JsonObject#134 = d#207.expectObject#136(t#206);
+        let valueForRadius#209: JsonSyntaxTree#25? = obj#208.propertyValueOrNull#210("radius");
         {
-          if (%Boolean.not(isNull(valueForRadius#249))) {
-            return (upcast(jsonAdapter#61().decodeFromJson#27((upcast(obj#248)): JsonSyntaxTree#25, ic#247))): Shape#10?;
+          if (%Boolean.not(isNull(valueForRadius#209))) {
+            return (upcast(jsonAdapter#61().decodeFromJson#27((upcast(obj#208)): JsonSyntaxTree#25, d#207))): Shape#10;
           }
-          if (isNull(valueForRadius#249)) {
-            return (upcast(jsonAdapter#70().decodeFromJson#27((upcast(obj#248)): JsonSyntaxTree#25, ic#247))): Shape#10?;
+          if (isNull(valueForRadius#209)) {
+            return (upcast(jsonAdapter#70().decodeFromJson#27((upcast(obj#208)): JsonSyntaxTree#25, d#207))): Shape#10;
           }
         }
-        return (null): Shape#10?;
+        return (upcast(d#207.fail#211<Circle#6>(jsonAdapter#61().decodeFromJson#27((upcast(obj#208)): JsonSyntaxTree#25, d#207)))): Shape#10;
       }
     }
     static fn jsonAdapter#77(): JsonAdapter#21<Shape#10> {
@@ -471,49 +266,31 @@ module `json-adapters`#0 {
 
   class HelloJsonAdapter#11 extends JsonAdapter#21<Hello#12> {
     constructor constructor#80(): HelloJsonAdapter#11 {}
-    method encodeToJson#78(x#250: Hello#12, p#251: JsonProducer#23): Void {
-      x#250.encodeToJson#82(p#251);
+    method encodeToJson#78(x#213: Hello#12, p#214: JsonProducer#23): Void {
+      x#213.encodeToJson#82(p#214);
     }
-    method decodeFromJson#79(t#252: JsonSyntaxTree#25, ic#253: InterchangeContext#26): Hello#12? {
-      return decodeFromJson#83(t#252, ic#253);
+    method decodeFromJson#79(t#215: JsonSyntaxTree#25, d#216: JsonDecodingContext#26): Hello#12 {
+      return decodeFromJson#83(t#215, d#216);
     }
   }
 
   class Hello#12 extends Message#16 {
     let text#81: String;
-    constructor constructor#85(text#262: String): Hello#12 {
-      this.text#81 = text#262;
+    constructor constructor#85(text#222: String): Hello#12 {
+      this.text#81 = text#222;
     }
-    method encodeToJson#82(p#254: JsonProducer#23): Void {
-      p#254.startObject#125();
-      p#254.objectKey#126("text");
-      p#254.stringValue#153(this.text#81);
-      p#254.objectKey#126("kind");
-      p#254.stringValue#153("hello");
-      p#254.endObject#128();
+    method encodeToJson#82(p#217: JsonProducer#23): Void {
+      p#217.startObject#128();
+      p#217.objectKey#129("text");
+      p#217.stringValue#148(this.text#81);
+      p#217.objectKey#129("kind");
+      p#217.stringValue#148("hello");
+      p#217.endObject#131();
     }
-    static fn decodeFromJson#83(t#255: JsonSyntaxTree#25, ic#256: InterchangeContext#26): Hello#12? {
-      var obj#257: JsonObject#131;
-      if (is(t#255, JsonObject#131)) {
-        obj#257 = (downcast(t#255)): JsonObject#131;
-      } else {
-        return (null): Hello#12?;
-      }
-      var textTree#258: JsonSyntaxTree#25;
-      let subject#259: JsonSyntaxTree#25? = obj#257.propertyValueOrNull#135("text");
-      if (isNull(subject#259)) {
-        return (null): Hello#12?;
-      } else {
-        textTree#258 = (nonNull(subject#259)): JsonSyntaxTree#25;
-      }
-      var textJson#260: JsonString#170;
-      if (is(textTree#258, JsonString#170)) {
-        textJson#260 = (downcast(textTree#258)): JsonString#170;
-      } else {
-        return (null): Hello#12?;
-      }
-      let text#261: String = textJson#260.content#173;
-      return (asNullable(new constructor#85(text#261))): Hello#12?;
+    static fn decodeFromJson#83(t#218: JsonSyntaxTree#25, d#219: JsonDecodingContext#26): Hello#12 {
+      let obj#220: JsonObject#134 = d#219.expectObject#136(t#218);
+      let text#221: String = stringJsonAdapter#157().decodeFromJson#27(d#219.expectProperty#139(obj#220, "text"), d#219);
+      return new constructor#85(text#221);
     }
     static fn jsonAdapter#84(): JsonAdapter#21<Hello#12> {
       return (upcast(new constructor#80())): JsonAdapter#21<Hello#12>;
@@ -522,49 +299,31 @@ module `json-adapters`#0 {
 
   class ByeJsonAdapter#13 extends JsonAdapter#21<Bye#14> {
     constructor constructor#88(): ByeJsonAdapter#13 {}
-    method encodeToJson#86(x#263: Bye#14, p#264: JsonProducer#23): Void {
-      x#263.encodeToJson#90(p#264);
+    method encodeToJson#86(x#223: Bye#14, p#224: JsonProducer#23): Void {
+      x#223.encodeToJson#90(p#224);
     }
-    method decodeFromJson#87(t#265: JsonSyntaxTree#25, ic#266: InterchangeContext#26): Bye#14? {
-      return decodeFromJson#91(t#265, ic#266);
+    method decodeFromJson#87(t#225: JsonSyntaxTree#25, d#226: JsonDecodingContext#26): Bye#14 {
+      return decodeFromJson#91(t#225, d#226);
     }
   }
 
   class Bye#14 extends Message#16 {
     let text#89: String;
-    constructor constructor#93(text#275: String): Bye#14 {
-      this.text#89 = text#275;
+    constructor constructor#93(text#232: String): Bye#14 {
+      this.text#89 = text#232;
     }
-    method encodeToJson#90(p#267: JsonProducer#23): Void {
-      p#267.startObject#125();
-      p#267.objectKey#126("text");
-      p#267.stringValue#153(this.text#89);
-      p#267.objectKey#126("kind");
-      p#267.stringValue#153("bye");
-      p#267.endObject#128();
+    method encodeToJson#90(p#227: JsonProducer#23): Void {
+      p#227.startObject#128();
+      p#227.objectKey#129("text");
+      p#227.stringValue#148(this.text#89);
+      p#227.objectKey#129("kind");
+      p#227.stringValue#148("bye");
+      p#227.endObject#131();
     }
-    static fn decodeFromJson#91(t#268: JsonSyntaxTree#25, ic#269: InterchangeContext#26): Bye#14? {
-      var obj#270: JsonObject#131;
-      if (is(t#268, JsonObject#131)) {
-        obj#270 = (downcast(t#268)): JsonObject#131;
-      } else {
-        return (null): Bye#14?;
-      }
-      var textTree#271: JsonSyntaxTree#25;
-      let subject#272: JsonSyntaxTree#25? = obj#270.propertyValueOrNull#135("text");
-      if (isNull(subject#272)) {
-        return (null): Bye#14?;
-      } else {
-        textTree#271 = (nonNull(subject#272)): JsonSyntaxTree#25;
-      }
-      var textJson#273: JsonString#170;
-      if (is(textTree#271, JsonString#170)) {
-        textJson#273 = (downcast(textTree#271)): JsonString#170;
-      } else {
-        return (null): Bye#14?;
-      }
-      let text#274: String = textJson#273.content#173;
-      return (asNullable(new constructor#93(text#274))): Bye#14?;
+    static fn decodeFromJson#91(t#228: JsonSyntaxTree#25, d#229: JsonDecodingContext#26): Bye#14 {
+      let obj#230: JsonObject#134 = d#229.expectObject#136(t#228);
+      let text#231: String = stringJsonAdapter#157().decodeFromJson#27(d#229.expectProperty#139(obj#230, "text"), d#229);
+      return new constructor#93(text#231);
     }
     static fn jsonAdapter#92(): JsonAdapter#21<Bye#14> {
       return (upcast(new constructor#88())): JsonAdapter#21<Bye#14>;
@@ -573,36 +332,31 @@ module `json-adapters`#0 {
 
   class MessageJsonAdapter#15 extends JsonAdapter#21<Message#16> {
     constructor constructor#96(): MessageJsonAdapter#15 {}
-    method encodeToJson#94(x#276: Message#16, p#277: JsonProducer#23): Void {
-      x#276.encodeToJson#97(p#277);
+    method encodeToJson#94(x#233: Message#16, p#234: JsonProducer#23): Void {
+      x#233.encodeToJson#97(p#234);
     }
-    method decodeFromJson#95(t#278: JsonSyntaxTree#25, ic#279: InterchangeContext#26): Message#16? {
-      return decodeFromJson#98(t#278, ic#279);
+    method decodeFromJson#95(t#235: JsonSyntaxTree#25, d#236: JsonDecodingContext#26): Message#16 {
+      return decodeFromJson#98(t#235, d#236);
     }
   }
 
   interface Message#16 {
-    abstract method encodeToJson#97(p#280: JsonProducer#23): Void;
-    static fn decodeFromJson#98(t#281: JsonSyntaxTree#25, ic#282: InterchangeContext#26): Message#16? {
+    abstract method encodeToJson#97(p#237: JsonProducer#23): Void;
+    static fn decodeFromJson#98(t#238: JsonSyntaxTree#25, d#239: JsonDecodingContext#26): Message#16 {
       {
-        var obj#283: JsonObject#131;
-        if (is(t#281, JsonObject#131)) {
-          obj#283 = (downcast(t#281)): JsonObject#131;
-        } else {
-          return (null): Message#16?;
-        }
-        let valueForKind#284: JsonSyntaxTree#25? = obj#283.propertyValueOrNull#135("kind");
+        let obj#240: JsonObject#134 = d#239.expectObject#136(t#238);
+        let valueForKind#241: JsonSyntaxTree#25? = obj#240.propertyValueOrNull#210("kind");
         {
-          if (%Boolean.not(isNull(valueForKind#284)) && is((nonNull(valueForKind#284)): JsonSyntaxTree#25, JsonString#170)) {
-            let subject#285: String = ((downcast((nonNull(valueForKind#284)): JsonSyntaxTree#25)): JsonString#170).content#173;
-            if (%String.eq(subject#285, "hello")) {
-              return (upcast(jsonAdapter#84().decodeFromJson#27((upcast(obj#283)): JsonSyntaxTree#25, ic#282))): Message#16?;
-            } else if (%String.eq(subject#285, "bye")) {
-              return (upcast(jsonAdapter#92().decodeFromJson#27((upcast(obj#283)): JsonSyntaxTree#25, ic#282))): Message#16?;
+          if (%Boolean.not(isNull(valueForKind#241)) && is((nonNull(valueForKind#241)): JsonSyntaxTree#25, JsonString#242)) {
+            let subject#243: String = ((downcast((nonNull(valueForKind#241)): JsonSyntaxTree#25)): JsonString#242).content#244;
+            if (%String.eq(subject#243, "hello")) {
+              return (upcast(jsonAdapter#84().decodeFromJson#27((upcast(obj#240)): JsonSyntaxTree#25, d#239))): Message#16;
+            } else if (%String.eq(subject#243, "bye")) {
+              return (upcast(jsonAdapter#92().decodeFromJson#27((upcast(obj#240)): JsonSyntaxTree#25, d#239))): Message#16;
             }
           }
         }
-        return (null): Message#16?;
+        return (upcast(d#239.fail#211<Hello#12>(jsonAdapter#84().decodeFromJson#27((upcast(obj#240)): JsonSyntaxTree#25, d#239)))): Message#16;
       }
     }
     static fn jsonAdapter#99(): JsonAdapter#21<Message#16> {
@@ -612,45 +366,45 @@ module `json-adapters`#0 {
 
   class CelsiusJsonAdapter#17 extends JsonAdapter#21<Celsius#18> {
     constructor constructor#102(): CelsiusJsonAdapter#17 {}
-    method encodeToJson#100(x#286: Celsius#18, p#287: JsonProducer#23): Void {
-      x#286.encodeToJson#104(p#287);
+    method encodeToJson#100(x#245: Celsius#18, p#246: JsonProducer#23): Void {
+      x#245.encodeToJson#104(p#246);
     }
-    method decodeFromJson#101(t#288: JsonSyntaxTree#25, ic#289: InterchangeContext#26): Celsius#18? {
-      return decodeFromJson#105(t#288, ic#289);
+    method decodeFromJson#101(t#247: JsonSyntaxTree#25, d#248: JsonDecodingContext#26): Celsius#18 {
+      return decodeFromJson#105(t#247, d#248);
     }
   }
 
   class Celsius#18 {
     let degrees#103: Int32;
-    constructor constructor#107(degrees#295: Int32): Celsius#18 {
-      this.degrees#103 = degrees#295;
+    constructor constructor#107(degrees#252: Int32): Celsius#18 {
+      this.degrees#103 = degrees#252;
     }
-    method encodeToJson#104(p#290: JsonProducer#23): Void {
-      p#290.int32Value#127(this.degrees#103);
+    method encodeToJson#104(p#249: JsonProducer#23): Void {
+      p#249.int32Value#130(this.degrees#103);
     }
-    static fn decodeFromJson#105(t#291: JsonSyntaxTree#25, ic#292: InterchangeContext#26): Celsius#18? {
-      return (asNullable(new constructor#107((value { var ~t#293: Int32; let subject#294: Int32? = ((as(t#291)): JsonNumeric#136).asInt32#140(); if (isNull(subject#294)) { return (null): Celsius#18?; } else { ~t#293 = (nonNull(subject#294)): Int32; } ~t#293 }): Int32))): Celsius#18?;
+    static fn decodeFromJson#105(t#250: JsonSyntaxTree#25, d#251: JsonDecodingContext#26): Celsius#18 {
+      return new constructor#107(int32JsonAdapter#138().decodeFromJson#27(t#250, d#251));
     }
     static fn jsonAdapter#106(): JsonAdapter#21<Celsius#18> {
       return (upcast(new constructor#102())): JsonAdapter#21<Celsius#18>;
     }
   }
 
-  fn encode#108<T#109>(adapter#296: JsonAdapter#21<T#109>, value#297: T#109): String {
-    let p#299: JsonTextProducer#298 = new constructor#300(omitted);
-    adapter#296.encodeToJson#24(value#297, (upcast(p#299)): JsonProducer#23);
-    return p#299.toJsonString#301();
+  fn encode#108<T#109>(adapter#253: JsonAdapter#21<T#109>, value#254: T#109): String {
+    let p#256: JsonTextProducer#255 = new constructor#258(omitted);
+    adapter#253.encodeToJson#24(value#254, (upcast(p#256)): JsonProducer#23);
+    return p#256.toJsonString#259();
   }
 
-  fn decode#110<T#111>(adapter#302: JsonAdapter#21<T#111>, text#303: String): T#111? {
-    return adapter#302.decodeFromJson#27((value { var ~t#304: JsonSyntaxTree#25; let subject#305: JsonSyntaxTree#25? = parseJson#306(text#303); if (isNull(subject#305)) { return (null): T#111?; } else { ~t#304 = (nonNull(subject#305)): JsonSyntaxTree#25; } ~t#304 }): JsonSyntaxTree#25, (upcast(instance#308)): InterchangeContext#26);
+  fn decode#110<T#111>(adapter#260: JsonAdapter#21<T#111>, text#261: String): T#111? {
+    return decodeFromJson#262<T#111>(adapter#260, (value { var ~t#264: JsonSyntaxTree#25; let subject#265: JsonSyntaxTree#25? = parseJson#266(text#261); if (isNull(subject#265)) { return (null): T#111?; } else { ~t#264 = (nonNull(subject#265)): JsonSyntaxTree#25; } ~t#264 }): JsonSyntaxTree#25, (upcast(instance#268)): InterchangeContext#257);
   }
 
-  fn roundTrip#112<T#113>(adapter#309: JsonAdapter#21<T#113>, value#310: T#113): Void {
-    let text#311: String = encode#108<T#113>(adapter#309, value#310);
-    let back#312: T#113 = (value { let subject#313: T#113? = decode#110<T#113>(adapter#309, text#311); (if (isNull(subject#313)) (panic()): T#113 else (nonNull(subject#313)): T#113): T#113 }): T#113;
-    let again#314: String = encode#108<T#113>(adapter#309, back#312);
-    ~console#317.log#316((if (%String.eq(again#314, text#311)) text#311 else %String.cat(%String.cat(text#311, " became "), again#314)): String);
+  fn roundTrip#112<T#113>(adapter#269: JsonAdapter#21<T#113>, value#270: T#113): Void {
+    let text#271: String = encode#108<T#113>(adapter#269, value#270);
+    let back#272: T#113 = (value { let subject#273: T#113? = decode#110<T#113>(adapter#269, text#271); (if (isNull(subject#273)) (panic()): T#113 else (nonNull(subject#273)): T#113): T#113 }): T#113;
+    let again#274: String = encode#108<T#113>(adapter#269, back#272);
+    ~console#277.log#276((if (%String.eq(again#274, text#271)) text#271 else %String.cat(%String.cat(text#271, " became "), again#274)): String);
   }
 
   let shapes#114: List#46<Shape#10>;
@@ -665,28 +419,38 @@ module `json-adapters`#0 {
 
   let noKind#119: Message#16?;
 
+  let notPoint#120: Point#2?;
+
+  let badPoints#121: List#46<Point#2>?;
+
+  let badRecord#122: Record#4?;
+
   init {
-    init ~console#317 = getConsole#326(omitted);
+    init ~console#277 = getConsole#286(omitted);
     roundTrip#112<Point#2>(jsonAdapter#35(), new constructor#36(1, %Int32.neg(2)));
     roundTrip#112<Record#4>(jsonAdapter#53(), new constructor#54("Ada", true, 1.5, 123456789012i64, (null): String?, (list(new constructor#36(3, 4))): List#46<Point#2>));
     init shapes#114 = (list((upcast(new constructor#62(2))): Shape#10, (upcast(new constructor#71(3, 4))): Shape#10)): List#46<Shape#10>;
-    roundTrip#112<List#46<Shape#10>>(listJsonAdapter#163<Shape#10>(jsonAdapter#77()), shapes#114);
+    roundTrip#112<List#46<Shape#10>>(listJsonAdapter#158<Shape#10>(jsonAdapter#77()), shapes#114);
     init messages#115 = (list((upcast(new constructor#85("hi"))): Message#16, (upcast(new constructor#93("so long"))): Message#16)): List#46<Message#16>;
-    roundTrip#112<List#46<Message#16>>(listJsonAdapter#163<Message#16>(jsonAdapter#99()), messages#115);
+    roundTrip#112<List#46<Message#16>>(listJsonAdapter#158<Message#16>(jsonAdapter#99()), messages#115);
     roundTrip#112<Celsius#18>(jsonAdapter#106(), new constructor#107(21));
-    init shape#116 = (value { let subject#318: Shape#10? = decode#110<Shape#10>(jsonAdapter#77(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "height"), "\""), ": 6, "), "\""), "width"), "\""), ": 5}")); (if (isNull(subject#318)) (panic()): Shape#10 else (nonNull(subject#318)): Shape#10): Shape#10 }): Shape#10;
+    init shape#116 = (value { let subject#278: Shape#10? = decode#110<Shape#10>(jsonAdapter#77(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "height"), "\""), ": 6, "), "\""), "width"), "\""), ": 5}")); (if (isNull(subject#278)) (panic()): Shape#10 else (nonNull(subject#278)): Shape#10): Shape#10 }): Shape#10;
     {
       if (is(shape#116, Rect#8)) {
-        ~console#317.log#316(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape#116)): Rect#8).width#66.toString#320(omitted)), "x"), ((downcast(shape#116)): Rect#8).height#67.toString#320(omitted)));
+        ~console#277.log#276(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape#116)): Rect#8).width#66.toString#280(omitted)), "x"), ((downcast(shape#116)): Rect#8).height#67.toString#280(omitted)));
       } else {
-        ~console#317.log#316("not a rect");
+        ~console#277.log#276("not a rect");
       }
     }
-    init record#117 = (value { let subject#321: Record#4? = decode#110<Record#4>(jsonAdapter#53(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Bo"), "\""), ", "), "\""), "is-active"), "\""), ": false, "), "\""), "score"), "\""), ": 2, "), "\""), "big"), "\""), ": 7, "), "\""), "nickname"), "\""), ": "), "\""), "B"), "\""), ", "), "\""), "points"), "\""), ": []}")); (if (isNull(subject#321)) (panic()): Record#4 else (nonNull(subject#321)): Record#4): Record#4 }): Record#4;
-    ~console#317.log#316(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record#117.name#40, " "), record#117.active#41.toString#323()), " "), (value { let subject#324: String? = record#117.nickname#44; (if (isNull(subject#324)) "none" else (nonNull(subject#324)): String): String }): String), " "), record#117.points#50.length#325().toString#320(omitted)));
+    init record#117 = (value { let subject#281: Record#4? = decode#110<Record#4>(jsonAdapter#53(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Bo"), "\""), ", "), "\""), "is-active"), "\""), ": false, "), "\""), "score"), "\""), ": 2, "), "\""), "big"), "\""), ": 7, "), "\""), "nickname"), "\""), ": "), "\""), "B"), "\""), ", "), "\""), "points"), "\""), ": []}")); (if (isNull(subject#281)) (panic()): Record#4 else (nonNull(subject#281)): Record#4): Record#4 }): Record#4;
+    ~console#277.log#276(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record#117.name#40, " "), record#117.active#41.toString#283()), " "), (value { let subject#284: String? = record#117.nickname#44; (if (isNull(subject#284)) "none" else (nonNull(subject#284)): String): String }): String), " "), record#117.points#50.length#285().toString#280(omitted)));
     init noY#118 = decode#110<Point#2>(jsonAdapter#35(), %String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "x"), "\""), ": 1}"));
-    ~console#317.log#316((if (isNull(noY#118)) "no y" else "decoded"): String);
+    ~console#277.log#276((if (isNull(noY#118)) "no y" else "decoded"): String);
     init noKind#119 = decode#110<Message#16>(jsonAdapter#99(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "kind"), "\""), ": "), "\""), "what"), "\""), ", "), "\""), "text"), "\""), ": "), "\""), "?"), "\""), "}"));
-    ~console#317.log#316((if (isNull(noKind#119)) "no such kind" else "decoded"): String);
+    ~console#277.log#276((if (isNull(noKind#119)) "no such kind" else "decoded"): String);
+    init notPoint#120 = decode#110<Point#2>(jsonAdapter#35(), "[1, 2]");
+    init badPoints#121 = decode#110<List#46<Point#2>>(listJsonAdapter#158<Point#2>(jsonAdapter#35()), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("[{", "\""), "x"), "\""), ": 1, "), "\""), "y"), "\""), ": 2}, {"), "\""), "x"), "\""), ": true, "), "\""), "y"), "\""), ": 2}]"));
+    init badRecord#122 = decode#110<Record#4>(jsonAdapter#53(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Cy"), "\""), ", "), "\""), "is-active"), "\""), ": true, "), "\""), "score"), "\""), ": 1, "), "\""), "big"), "\""), ": 1, "), "\""), "nickname"), "\""), ": null, "), "\""), "points"), "\""), ": [{"), "\""), "x"), "\""), ": 1}]}"));
+    ~console#277.log#276(%String.cat(%String.cat(%String.cat(%String.cat(isNull(notPoint#120).toString#283(), " "), isNull(badPoints#121).toString#283()), " "), isNull(badRecord#122).toString#283()));
   }
 }

@@ -6,7 +6,7 @@ supports it. Each of its modules is imported by path:
 ```temper
 let { Date } = import("std/temporal");
 
-console.log(new Date(2000, 12, 31).toString()); //!outputs "2000-12-31"
+console.log((Date.fromYmd(2000, 12, 31) ?? panic()).toString()); //!outputs "2000-12-31"
 // ✅
 ```
 

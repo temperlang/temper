@@ -130,7 +130,7 @@ class Ok {
   public a: Int;
   public constructor(xs: List<Int>) {
     var i = 0;
-    while (true) { this.a = xs[i] ?? 0; break; }
+    while (true) { this.a = xs[i]; break; }
     console.log(this.twice().toString());
   }
   public twice(): Int { a * 2 }
@@ -159,11 +159,7 @@ new Ok([3]);
             (If
               true
               (Block
-                (Assign
-                  (Call . this#2 \a)
-                  (Block
-                    (Let ^subject#8 (Call [] xs:6 i:7))
-                    (If (Call == subject#8 #null) 0 subject#8)))
+                (Assign (Call . this#2 \a) (Call [] xs:6 i:7))
                 (Break @85)
                 #void)
               (Break @85)))
@@ -174,27 +170,27 @@ new Ok([3]);
     (Method ^twice:5 (Fn Int (Block (Call * a:3 2)))))
   (Class
     ^Bad:1
-    (Let ^a:10 Int)
+    (Let ^a:9 Int)
     (Constructor
-      ^constructor:11
+      ^constructor:10
       (Fn
-        (Let ^xs:13 (Call <> List Int))
+        (Let ^xs:12 (Call <> List Int))
         (Block
           (Loop
             (Block
               (Call
-                (Call . xs:13 \forEach)
-                (Fn (Let ^x:14) (Block (Assign (Call . this#9 \a) x:14) #void)))
-              (Break @281)))
+                (Call . xs:12 \forEach)
+                (Fn (Let ^x:13) (Block (Assign (Call . this#8 \a) x:13) #void)))
+              (Break @276)))
           (Call
             (Call . console \log)
-            (Call (Call . (Call (Call . this#9 \twice)) \toString)))
+            (Call (Call . (Call (Call . this#8 \twice)) \toString)))
           #void)))
-    (Method ^twice:12 (Fn Int (Block (Call * a:10 2)))))
+    (Method ^twice:11 (Fn Int (Block (Call * a:9 2)))))
   (Call new Ok:0 (Call list 3))
   #void)
-error 248..259: Property a not initialized in constructor
-error 331..341: Calling this.twice() before a is set
+error 243..254: Property a not initialized in constructor
+error 326..336: Calling this.twice() before a is set
 log 6
 
 === a closure capturing this

@@ -1,76 +1,99 @@
 tmpl 1 model 1 library date 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module temporal#2 {
-    connected class Date#3 {
-      connected constructor constructor#10(year: Int32, month: Int32, day: Int32): Date#3;
-      connected let year#17: Int32;
-      connected let month#18: Int32;
-      connected let day#19: Int32;
-      connected get dayOfWeek#20(): Int32;
-      connected method toString#21(): String;
-      connected static today#33(): Date#3;
-      connected static yearsBetween#34(start: Date#3, end: Date#3): Int32;
-      connected static fromIsoString#36(isoString: String): Date#3?;
+uses std#2 0.0.0-alpha.0.0 {
+  module temporal#3 {
+    connected class Date#4 {
+      connected static fromYmd#16(year: Int32, month: Int32, day: Int32): Date#4?;
+      connected let year#23: Int32;
+      connected let month#24: Int32;
+      connected let day#25: Int32;
+      connected get dayOfWeek#26(): Int32;
+      connected method toString#27(): String;
+      connected static today#44(): Date#4;
+      connected static yearsBetween#45(start: Date#4, end: Date#4): Int32;
+      connected static fromIsoString#47(isoString: String): Date#4?;
     }
   }
 }
 
-uses `temper-core`#11 0.0.0-alpha.0.0 {
-  interface Console#12 {
-    connected method log#13(message: String): Void;
+uses `temper-core`#17 0.0.0-alpha.0.0 {
+  interface Console#18 {
+    connected method log#19(message: String): Void;
   }
-  class Int32#15 {
-    connected method toString#16(radix?: Int32): String;
+  class Int32#21 {
+    connected method toString#22(radix?: Int32): String;
   }
-  class List#22<T#23> extends Listed#24<T#23> {
-    connected get length#26(): Int32;
-    connected method get#27(index: Int32): T#23;
+  class List#28<T#29> extends Listed#30<T#29> {
+    connected get length#32(): Int32;
+    connected method get#33(index: Int32): T#29;
   }
-  interface Listed#24<T#25> {}
-  connected fn getConsole#37(name?: String): Console#12;
+  interface Listed#30<T#31> {}
+  connected fn getConsole#48(name?: String): Console#18;
 }
 
 module date#0 {
-  let ~console#14: Console#12;
+  let ~console#20: Console#18;
 
-  let d#4: Date#3;
-
-  let yonksAgo#5: Date#3;
-
-  let start#6: Date#3;
-
-  let firstYears#7: Int32;
-
-  let secondYears#8: Int32;
-
-  let rdc#9: Date#3;
-
-  init {
-    init ~console#14 = getConsole#37(omitted);
-    init d#4 = new constructor#10(2023, 6, 29);
-    ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d#4.year#17.toString#16(omitted)), "\nmonth   = "), d#4.month#18.toString#16(omitted)), "\nday     = "), d#4.day#19.toString#16(omitted)), "\nweekday = "), d#4.dayOfWeek#20().toString#16(omitted)));
-    ~console#14.log#13(%String.cat("ISO 8601: ", d#4.toString#21()));
-    init yonksAgo#5 = new constructor#10(12, 11, 10);
-    ~console#14.log#13(%String.cat("ISO 8601 yonks: ", yonksAgo#5.toString#21()));
-    ~console#14.log#13(%String.cat("yonksAgo.year = ", yonksAgo#5.year#17.toString#16(omitted)));
+  fn date#1(year#12: Int32, month#13: Int32, day#14: Int32): Date#4 {
     {
-      let ~list#28: List#22<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List#22<Int32>;
-      let ~length#29: Int32 = ~list#28.length#26();
-      var ~i#30: Int32 = 0;
-      ~loop#31: while (%Int32.lt(~i#30, ~length#29)) {
-        let y#32: Int32 = ~list#28.get#27(~i#30);
-        ~i#30 = %Int32.add(~i#30, 1);
-        ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(y#32.toString#16(omitted), ": Jan 1 weekday "), new constructor#10(y#32, 1, 1).dayOfWeek#20().toString#16(omitted)), ", Mar 1 weekday "), new constructor#10(y#32, 3, 1).dayOfWeek#20().toString#16(omitted)));
+      let subject#15: Date#4? = fromYmd#16(year#12, month#13, day#14);
+      if (isNull(subject#15)) {
+        (panic()): Void;
+      } else {
+        return (nonNull(subject#15)): Date#4;
       }
     }
-    today#33();
-    init start#6 = new constructor#10(2010, 3, 21);
-    init firstYears#7 = yearsBetween#34(start#6, new constructor#10(2012, 3, 20));
-    ~console#14.log#13(%String.cat("First years between: ", firstYears#7.toString#16(omitted)));
-    init secondYears#8 = yearsBetween#34(start#6, new constructor#10(2012, 3, 21));
-    ~console#14.log#13(%String.cat("Second years between: ", secondYears#8.toString#16(omitted)));
-    init rdc#9 = (value { let subject#35: Date#3? = fromIsoString#36("1596-03-31"); (if (isNull(subject#35)) (panic()): Date#3 else (nonNull(subject#35)): Date#3): Date#3 }): Date#3;
-    ~console#14.log#13(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc#9.day#19.toString#16(omitted)), ", month="), rdc#9.month#18.toString#16(omitted)), ", year="), rdc#9.year#17.toString#16(omitted)));
+  }
+
+  let d#5: Date#4;
+
+  let yonksAgo#6: Date#4;
+
+  fn check#7(year#39: Int32, month#40: Int32, day#41: Int32): String {
+    {
+      let subject#42: String? = (value { let subject#43: Date#4? = fromYmd#16(year#39, month#40, day#41); (if (isNull(subject#43)) (null): String? else (asNullable(((nonNull(subject#43)): Date#4).toString#27())): String?): String? }): String?;
+      if (isNull(subject#42)) {
+        return "none";
+      } else {
+        return (nonNull(subject#42)): String;
+      }
+    }
+  }
+
+  let start#8: Date#4;
+
+  let firstYears#9: Int32;
+
+  let secondYears#10: Int32;
+
+  let rdc#11: Date#4;
+
+  init {
+    init ~console#20 = getConsole#48(omitted);
+    init d#5 = date#1(2023, 6, 29);
+    ~console#20.log#19(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d#5.year#23.toString#22(omitted)), "\nmonth   = "), d#5.month#24.toString#22(omitted)), "\nday     = "), d#5.day#25.toString#22(omitted)), "\nweekday = "), d#5.dayOfWeek#26().toString#22(omitted)));
+    ~console#20.log#19(%String.cat("ISO 8601: ", d#5.toString#27()));
+    init yonksAgo#6 = date#1(12, 11, 10);
+    ~console#20.log#19(%String.cat("ISO 8601 yonks: ", yonksAgo#6.toString#27()));
+    ~console#20.log#19(%String.cat("yonksAgo.year = ", yonksAgo#6.year#23.toString#22(omitted)));
+    {
+      let ~list#34: List#28<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List#28<Int32>;
+      let ~length#35: Int32 = ~list#34.length#32();
+      var ~i#36: Int32 = 0;
+      ~loop#37: while (%Int32.lt(~i#36, ~length#35)) {
+        let y#38: Int32 = ~list#34.get#33(~i#36);
+        ~i#36 = %Int32.add(~i#36, 1);
+        ~console#20.log#19(%String.cat(%String.cat(%String.cat(%String.cat(y#38.toString#22(omitted), ": Jan 1 weekday "), date#1(y#38, 1, 1).dayOfWeek#26().toString#22(omitted)), ", Mar 1 weekday "), date#1(y#38, 3, 1).dayOfWeek#26().toString#22(omitted)));
+      }
+    }
+    ~console#20.log#19(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(check#7(2024, 2, 29), " "), check#7(2023, 2, 29)), " "), check#7(1900, 2, 29)), " "), check#7(2023, 4, 31)), " "), check#7(2023, 13, 1)), " "), check#7(2023, 0, 1)), " "), check#7(2023, 1, 0)), " "), check#7(2023, 12, 31)));
+    today#44();
+    init start#8 = date#1(2010, 3, 21);
+    init firstYears#9 = yearsBetween#45(start#8, date#1(2012, 3, 20));
+    ~console#20.log#19(%String.cat("First years between: ", firstYears#9.toString#22(omitted)));
+    init secondYears#10 = yearsBetween#45(start#8, date#1(2012, 3, 21));
+    ~console#20.log#19(%String.cat("Second years between: ", secondYears#10.toString#22(omitted)));
+    init rdc#11 = (value { let subject#46: Date#4? = fromIsoString#47("1596-03-31"); (if (isNull(subject#46)) (panic()): Date#4 else (nonNull(subject#46)): Date#4): Date#4 }): Date#4;
+    ~console#20.log#19(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc#11.day#25.toString#22(omitted)), ", month="), rdc#11.month#24.toString#22(omitted)), ", year="), rdc#11.year#23.toString#22(omitted)));
   }
 }

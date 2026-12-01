@@ -5,17 +5,19 @@ built-in types read and written directly, a nullable field, a list of
 another `@json` class, and a field `@jsonName` renames; a sealed
 interface whose decoder tells its classes apart by their properties,
 and one by a `@jsonExtra` value; and a class that encodes itself.
-Decoding gives null on a missing property and on a value no class has.
-The log is what the interpreter gives.
+Decoding gives null on a missing property, on a value no class has,
+and on what doesn't fit anywhere inside. The log is what the
+interpreter gives.
 
     let {
-      InterchangeContext,
       JsonAdapter,
-      JsonNumeric,
+      JsonDecodingContext,
       JsonProducer,
       JsonSyntaxTree,
       JsonTextProducer,
       NullInterchangeContext,
+      decodeFromJson,
+      int32JsonAdapter,
       listJsonAdapter,
       parseJson,
     } = import("std/json");
@@ -48,9 +50,9 @@ The log is what the interpreter gives.
 
       public static decodeFromJson(
         t: JsonSyntaxTree,
-        ic: InterchangeContext,
-      ): Celsius? {
-        new Celsius((t as JsonNumeric).asInt32() ?? return null)
+        d: JsonDecodingContext,
+      ): Celsius {
+        new Celsius(Int.jsonAdapter().decodeFromJson(t, d))
       }
     }
 
@@ -60,11 +62,11 @@ The log is what the interpreter gives.
       p.toJsonString()
     }
 
-    let decode<T>(adapter: JsonAdapter<T>, text: String): T? {
-      adapter.decodeFromJson((parseJson(text) ?? return null), NullInterchangeContext.instance)
+    let decode<T extends AnyValue>(adapter: JsonAdapter<T>, text: String): T? {
+      decodeFromJson(adapter, (parseJson(text) ?? return null), NullInterchangeContext.instance)
     }
 
-    let roundTrip<T>(adapter: JsonAdapter<T>, value: T): Void {
+    let roundTrip<T extends AnyValue>(adapter: JsonAdapter<T>, value: T): Void {
       let text = encode(adapter, value);
       let back = decode(adapter, text) ?? panic();
       let again = encode(adapter, back);
@@ -96,6 +98,16 @@ The log is what the interpreter gives.
     console.log(if (noY == null) { "no y" } else { "decoded" });
     let noKind = decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
     console.log(if (noKind == null) { "no such kind" } else { "decoded" });
+    let notPoint = decode(Point.jsonAdapter(), "[1, 2]");
+    let badPoints = decode(
+      List.jsonAdapter(Point.jsonAdapter()),
+      "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]",
+    );
+    let badRecord = decode(
+      Record.jsonAdapter(),
+      "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}",
+    );
+    console.log("${notPoint == null} ${badPoints == null} ${badRecord == null}");
 
 ```log
 {"x":1,"y":-2}
@@ -107,4 +119,5 @@ rect 5x6
 Bo false B 0
 no y
 no such kind
+true true true
 ```

@@ -27,46 +27,10 @@ internal class Circle : IShape
         p.EndObject();
     }
 
-    public static Circle? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static Circle DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj;
-        if (t is JsonObject)
-        {
-            obj = (JsonObject)t;
-        }
-        else
-        {
-            return null;
-        }
-        IJsonSyntaxTree radiusTree;
-        IJsonSyntaxTree? subject = obj.PropertyValueOrNull("radius");
-        if (subject == null)
-        {
-            return null;
-        }
-        else
-        {
-            radiusTree = subject;
-        }
-        IJsonNumeric radiusJson;
-        if (radiusTree is IJsonNumeric)
-        {
-            radiusJson = (IJsonNumeric)radiusTree;
-        }
-        else
-        {
-            return null;
-        }
-        int radius;
-        int? subject2 = radiusJson.AsInt32();
-        if (subject2 == null)
-        {
-            return null;
-        }
-        else
-        {
-            radius = subject2.Value;
-        }
+        JsonObject obj = d.ExpectObject(t);
+        int radius = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "radius"), d);
         return new Circle(radius);
     }
 

@@ -44,6 +44,13 @@ namespace TemperLang.Core
             TValue fallback
         ) => dictionary.TryGetValue(key, out var value) ? value : fallback;
 
+        /// Temper's getOrNull, only for values that can't be null: the
+        /// key's value, or none if it's missing.
+        public static Optional<TValue> GetOrNull<TKey, TValue>(
+            this IReadOnlyDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) => dictionary.TryGetValue(key, out var value) ? Optional.Some(value) : Optional<TValue>.None;
+
         /// Temper's get: the key's value, panicking if it's missing.
         public static TValue Get<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
@@ -112,6 +119,11 @@ namespace TemperLang.Core
         ) => dictionary.ContainsKey(key)
             ? dictionary[key]
             : fallback;
+
+        public static Optional<TValue> GetOrNull<TKey, TValue>(
+            this IDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) => dictionary.TryGetValue(key, out var value) ? Optional.Some(value) : Optional<TValue>.None;
 
         public static TValue Get<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,

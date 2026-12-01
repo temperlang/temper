@@ -593,6 +593,13 @@ function temper.mapped_get(mapped, key) end
 ---@return V
 function temper.mapped_getor(mapped, key, otherwise) end
 
+---A key's value, or nil if the key is missing.
+---@generic K, V
+---@param mapped table<K, V>
+---@param key K
+---@return V?
+function temper.mapped_getornull(mapped, key) end
+
 ---Whether a map has a key.
 ---@generic K, V
 ---@param mapped table<K, V>
@@ -870,12 +877,12 @@ function temper.float64_near(x, y, rel_tol, abs_tol) end
 -- std's `Date`, a table of `year`, `month`, and `day`, which std's
 -- connected members are on Lua, as Kotlin's.
 
----Panics for a date that doesn't exist.
+---Null for a date that doesn't exist.
 ---@param year integer
 ---@param month integer
 ---@param day integer
 ---@return any
-function temper.date_constructor(year, month, day) end
+function temper.date_fromymd(year, month, day) end
 
 ---@param date any
 ---@return integer

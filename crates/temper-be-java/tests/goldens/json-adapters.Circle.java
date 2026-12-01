@@ -1,9 +1,8 @@
 package json_adapters;
 
-import temper.core.Nullable;
-import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
-import temper.std.json.JsonNumeric;
+import temper.std.json.JsonDecodingContext;
+import temper.std.json.JsonGlobal;
 import temper.std.json.JsonObject;
 import temper.std.json.JsonProducer;
 import temper.std.json.JsonSyntaxTree;
@@ -22,33 +21,9 @@ final class Circle implements Shape {
         p.endObject();
     }
 
-    public static @Nullable Circle decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        JsonObject obj;
-        if (t instanceof JsonObject) {
-            obj = (JsonObject) t;
-        } else {
-            return null;
-        }
-        JsonSyntaxTree radiusTree;
-        @Nullable JsonSyntaxTree subject = obj.propertyValueOrNull("radius");
-        if (subject == null) {
-            return null;
-        } else {
-            radiusTree = subject;
-        }
-        JsonNumeric radiusJson;
-        if (radiusTree instanceof JsonNumeric) {
-            radiusJson = (JsonNumeric) radiusTree;
-        } else {
-            return null;
-        }
-        int radius;
-        @Nullable Integer subject2 = radiusJson.asInt32();
-        if (subject2 == null) {
-            return null;
-        } else {
-            radius = subject2;
-        }
+    public static Circle decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj = d.expectObject(t);
+        int radius = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "radius"), d);
         return new Circle(radius);
     }
 

@@ -30,7 +30,7 @@ public final class JsonAdaptersGlobal {
         } else {
             t = subject;
         }
-        return adapter.decodeFromJson(t, NullInterchangeContext.instance);
+        return JsonGlobal.decodeFromJson(adapter, t, NullInterchangeContext.instance);
     }
 
     static <T> void roundTrip(JsonAdapter<T> adapter, T value) {
@@ -66,5 +66,9 @@ public final class JsonAdaptersGlobal {
         console.log(noY == null ? "no y" : "decoded");
         @Nullable Message noKind = decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
         console.log(noKind == null ? "no such kind" : "decoded");
+        @Nullable Point notPoint = decode(Point.jsonAdapter(), "[1, 2]");
+        @Nullable List<Point> badPoints = decode(JsonGlobal.listJsonAdapter(Point.jsonAdapter()), "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]");
+        @Nullable Record badRecord = decode(Record.jsonAdapter(), "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}");
+        console.log((notPoint == null) + " " + (badPoints == null) + " " + (badRecord == null));
     }
 }

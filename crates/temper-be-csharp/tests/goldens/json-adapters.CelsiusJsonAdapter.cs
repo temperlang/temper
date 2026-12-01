@@ -1,4 +1,3 @@
-using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -14,13 +13,8 @@ internal class CelsiusJsonAdapter : IJsonAdapter<Celsius>
         x.EncodeToJson(p);
     }
 
-    Optional<Celsius> IJsonAdapter<Celsius>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public Celsius DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        return Optional.Of<Celsius>(DecodeFromJson(t, ic));
-    }
-
-    public Celsius? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
-    {
-        return Celsius.DecodeFromJson(t, ic);
+        return Celsius.DecodeFromJson(t, d);
     }
 }

@@ -1149,7 +1149,7 @@ mod tests {
     #[test]
     fn runs_with_built_in_std() {
         let source = "let { Date } = import(\"std/temporal\");\n\
-                      console.log(new Date(2024, 3, 5).month.toString());";
+                      console.log((Date.fromYmd(2024, 3, 5) ?? panic()).month.toString());";
         assert_eq!(run_source(source), "3\n");
     }
 }

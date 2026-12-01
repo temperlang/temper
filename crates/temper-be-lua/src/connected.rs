@@ -318,6 +318,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Mapped.getOr()",
         Connection::Helper("mapped_getor"),
     ),
+    (
+        "core.type Mapped.getOrNull()",
+        Connection::Helper("mapped_getornull"),
+    ),
     ("core.type Mapped.has()", Connection::Helper("mapped_has")),
     ("core.type Mapped.keys()", Connection::Helper("mapped_keys")),
     (

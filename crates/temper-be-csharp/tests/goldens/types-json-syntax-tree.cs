@@ -97,9 +97,10 @@ public static class JsonSyntaxTreeGlobal
             yAst = jsonSyntaxTree2;
             console.Log("for x, got JSON null: " + (xAst is JsonNull ? "true" : "false"));
             console.Log("for y, got JSON numeric: " + (yAst is IJsonNumeric ? "true" : "false"));
+            JsonDecodingContext d = new JsonDecodingContext(NullInterchangeContext.Instance);
             OrNullJsonAdapter<int> intOrNullAdapter2 = new OrNullJsonAdapter<int>(JsonGlobal.Int32_JsonAdapter());
-            int? x2 = Optional.ToNullable<int>(intOrNullAdapter2.DecodeFromJson(xAst, NullInterchangeContext.Instance));
-            int? y2 = Optional.ToNullable<int>(intOrNullAdapter2.DecodeFromJson(yAst, NullInterchangeContext.Instance));
+            int? x2 = Optional.ToNullable<int>(intOrNullAdapter2.DecodeFromJson(xAst, d));
+            int? y2 = Optional.ToNullable<int>(intOrNullAdapter2.DecodeFromJson(yAst, d));
             console.Log("x ?? -1 -> " + (x2 == null ? -1 : x2.Value).ToString(CultureInfo.InvariantCulture));
             console.Log("y ?? -1 -> " + (y2 == null ? -1 : y2.Value).ToString(CultureInfo.InvariantCulture));
             IJsonSyntaxTree zAst;
@@ -115,8 +116,9 @@ public static class JsonSyntaxTreeGlobal
             }
             zAst = jsonSyntaxTree3;
             OrNullJsonAdapter<long> int64OrNullAdapter = new OrNullJsonAdapter<long>(JsonGlobal.Int64_JsonAdapter());
-            long? z = Optional.ToNullable<long>(int64OrNullAdapter.DecodeFromJson(zAst, NullInterchangeContext.Instance));
+            long? z = Optional.ToNullable<long>(int64OrNullAdapter.DecodeFromJson(zAst, d));
             console.Log("z ?? -1 -> " + (z == null ? -1L : z.Value).ToString(CultureInfo.InvariantCulture));
+            console.Log("all fit: " + (!d.Failed ? "true" : "false"));
         }
         JsonTextProducer normalJson = new JsonTextProducer();
         JsonGlobal.ParseJsonToProducer("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n", normalJson);

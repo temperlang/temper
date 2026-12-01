@@ -957,17 +957,6 @@ impl Settle {
             {
                 return self.regex_literal(node, forced);
             }
-            // `T throws E`, which the grammar names directly: gone, with
-            // an error ([`Macro::Throws`](crate::builtins::Macro::Throws)).
-            NodeKind::BuiltinName
-                if self
-                    .lib
-                    .name(callee)
-                    .is_some_and(|n| self.lib.names.get(n) == "throws") =>
-            {
-                self.expand(node, scope, crate::builtins::Macro::Throws);
-                return Ok(true);
-            }
             NodeKind::RightName => {
                 self.resolve_name(callee, scope, forced)?;
                 match self.scopes.resolved_builtin(callee) {

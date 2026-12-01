@@ -12,7 +12,7 @@ has one: `DateTime` in C#, `java.time.LocalDate` in Java, JavaScript's
 ```temper
 let { Date } = import("std/temporal");
 
-let d = new Date(2024, 2, 29);
+let d = Date.fromYmd(2024, 2, 29) ?? panic();
 console.log(d.toString());                    //!outputs "2024-02-29"
 console.log(d.dayOfWeek.toString());          //!outputs "4"
 let later = Date.fromIsoString("2026-03-01") ?? panic();
@@ -22,7 +22,7 @@ console.log(Date.yearsBetween(d, later).toString()); //!outputs "2"
 
 | Member | What it does |
 |---|---|
-| `new Date(year, month, day)` | A date; `month` is 1 to 12 and `day` 1 to 31, checked against the month; panics if out of range |
+| `Date.fromYmd(year, month, day)` | A date; `month` is 1 to 12 and `day` 1 to 31, checked against the month; null if there's no such day |
 | `year`, `month`, `day` | Its parts; 1900 means 1900, and January is 1 |
 | `toString()` | ISO 8601 with dashes, as `"2000-12-31"` |
 | `Date.fromIsoString(s)` | Parses that form back; null if malformed |

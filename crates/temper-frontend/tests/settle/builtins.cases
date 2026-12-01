@@ -353,7 +353,7 @@ let k(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>)
 let r(m: Map<String, Int>, ls: List<Int>): Int {
   let a1 = m["k"];
   let a2 = m.get("k");
-  let a3 = m["k"] ?? 0;
+  let a3 = m["k"];
   ls[0]
 }
 let h(xs: List<Int>?): Int { xs.length }
@@ -433,18 +433,14 @@ let h(xs: List<Int>?): Int { xs.length }
       (Block
         (Let ^a1:49 (Call [] m:47 "k"))
         (Let ^a2:50 (Call (Call . m:47 \get) "k"))
-        (Let
-          ^a3:51
-          (Block
-            (Let ^subject#52 (Call [] m:47 "k"))
-            (If (Call == subject#52 #null) 0 subject#52)))
+        (Let ^a3:51 (Call [] m:47 "k"))
         (Call [] ls:48 0))))
   (Let
     ^h:5
     (Fn
-      (Let ^xs:53 (Call ? (Call <> List Int)))
+      (Let ^xs:52 (Call ? (Call <> List Int)))
       Int
-      (Block (Call . xs:53 \length)))))
+      (Block (Call . xs:52 \length)))))
 error 593..602: Cannot assign to String from Int32
 error 623..628: Cannot assign to String from Int32
 error 649..658: Cannot assign to String from Int32
@@ -474,7 +470,7 @@ error 1414..1415: Expected subtype of String, but got Int32
 error 1442..1450: Cannot assign to Listed<Int32> from Listed<String>
 error 1471..1485: Cannot assign to String from Int32
 error 1513..1523: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1685..1694: No member length in List<Int32>?
+error 1680..1689: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s

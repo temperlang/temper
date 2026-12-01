@@ -49,6 +49,14 @@ local function printMapBuilder(name, map)
   temper.mapped_foreach(map, function(key, value) print(key .. " = " .. value) end)
 end
 
+---@param mapped table<string, integer>
+---@param key string
+---@return string
+local function lookup(mapped, key)
+  local subject = temper.mapped_getornull(mapped, key)
+  return tostring(temper.is_null(subject) and -1 or (subject --[[@as integer]]))
+end
+
 messages = temper.map_constructor({ temper.pair_constructor(200, "OK"), temper.pair_constructor(404, "Not Found"), temper.pair_constructor(500, "Internal Server Error") })
 local message = temper.mapped_get(messages, 200)
 print("Message: " .. message)
@@ -134,5 +142,11 @@ local madeByAndJokes = temper.mapped_tomapbuilder(madeBy)
 temper.mapbuilder_set(madeByAndJokes, "milk", "milking a cow")
 printMapBuilder("made by (and a joke about milk)", madeByAndJokes)
 printMapBuilder("made by (not changed from a change to a copy)", madeBy)
+local codes = temper.mapbuilder_constructor()
+temper.mapbuilder_set(codes, "OK", 200)
+local subject = temper.mapped_getornull(messages, 404)
+local subject2 = temper.mapped_getornull(messages, 302)
+local subject3 = temper.mapped_getornull(codes, "OK")
+print("Or null: " .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. ", " .. (temper.is_null(subject2) and "none" or (subject2 --[[@as string]])) .. ", " .. (temper.is_null(subject3) and -1 or (subject3 --[[@as integer]])) .. ", " .. lookup(codes, "Found") .. ", " .. lookup(temper.mapped_tomap(codes), "OK"))
 
 return {}

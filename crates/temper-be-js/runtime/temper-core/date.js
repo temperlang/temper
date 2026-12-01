@@ -1,14 +1,13 @@
-import { panic } from "./core.js";
-
 /**
- * A UTC date, or null where there's no such day: JS rolls a day or month
- * out of range over into the next.
+ * Implements std/temporal.type Date.fromYmd(): a UTC date, or null where
+ * there's no such day, as JS rolls a day or month out of range over into
+ * the next.
  * @param {number} year
  * @param {number} month
  * @param {number} day
  * @returns {Date | null}
  */
-const dateOrNull = (year, month, day) => {
+export const dateFromYmd = (year, month, day) => {
   let d = new Date(0);
   // If we were to pass year into `new Date`, then it would
   // have 1900 added when in the range [0, 99].
@@ -24,17 +23,6 @@ const dateOrNull = (year, month, day) => {
 };
 
 /**
- * Implements std/temporal.type Date.constructor(), panicking for no such
- * day.
- * @param {number} year
- * @param {number} month
- * @param {number} day
- * @returns {Date}
-  */
-export const dateConstructor = (year, month, day) =>
-  dateOrNull(year, month, day) ?? panic("no such date");
-
-/**
  * Implements std/temporal.type Date.fromIsoString(), null for what isn't
  * a date such as "2000-12-31".
  * @param {string} isoString
@@ -42,7 +30,7 @@ export const dateConstructor = (year, month, day) =>
  */
 export const dateFromIsoString = (isoString) => {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoString);
-  return parts && dateOrNull(+parts[1], +parts[2], +parts[3]);
+  return parts && dateFromYmd(+parts[1], +parts[2], +parts[3]);
 };
 
 /**

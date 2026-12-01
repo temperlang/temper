@@ -28,7 +28,7 @@ public static class JsonAdaptersGlobal
         {
             t1 = subject1;
         }
-        return adapter.DecodeFromJson(t1, NullInterchangeContext.Instance);
+        return JsonGlobal.DecodeFromJson(adapter, t1, NullInterchangeContext.Instance);
     }
 
     internal static void RoundTrip<T>(IJsonAdapter<T> adapter, T value)
@@ -95,11 +95,15 @@ public static class JsonAdaptersGlobal
         }
         record = record2;
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
-        string? subject31 = record.Nickname;
-        console.Log(@string + (subject31 == null ? "none" : subject31) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
+        string? subject3 = record.Nickname;
+        console.Log(@string + (subject3 == null ? "none" : subject3) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
         Point? noY = Optional.OrNull<Point>(Decode(Point.JsonAdapter(), "{\"x\": 1}"));
         console.Log(noY == null ? "no y" : "decoded");
         IMessage? noKind = Optional.OrNull<IMessage>(Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"));
         console.Log(noKind == null ? "no such kind" : "decoded");
+        Point? notPoint = Optional.OrNull<Point>(Decode(Point.JsonAdapter(), "[1, 2]"));
+        IReadOnlyList<Point>? badPoints = Optional.OrNull<IReadOnlyList<Point>>(Decode(JsonGlobal.ListJsonAdapter(Point.JsonAdapter()), "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]"));
+        Record? badRecord = Optional.OrNull<Record>(Decode(Record.JsonAdapter(), "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}"));
+        console.Log((notPoint == null ? "true" : "false") + " " + (badPoints == null ? "true" : "false") + " " + (badRecord == null ? "true" : "false"));
     }
 }

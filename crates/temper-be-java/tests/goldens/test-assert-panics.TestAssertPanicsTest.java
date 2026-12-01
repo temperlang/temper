@@ -98,7 +98,6 @@ public final class TestAssertPanicsTest {
             test.assertPanics(() -> Core.mapBuilderRemove(mb, "b"));
             @Nullable String nothing = null;
             test.assertPanics(() -> Core.requireNonNull(nothing));
-            test.assertPanics(() -> temper.std.temporal.Core.dateOf(2023, 2, 30));
             {
                 int actual = Core.mappedGet(m, "a");
                 int expected = 1;

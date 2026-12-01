@@ -5,7 +5,6 @@ from temper_core import (
     arith_int_mod,
     cast_by_type,
     cast_none,
-    date_of,
     end_test,
     int_add,
     int_div,
@@ -115,9 +114,6 @@ class TestTestAssertPanics(TestCase):
             def fn6() -> None:
                 cast_none(nothing)
             test.assert_panics(fn6)
-            def fn7() -> None:
-                date_of(2023, 2, 30)
-            test.assert_panics(fn7)
             actual = mapped_get(m, 'a')
             expected = 1
             test.assert_(actual == expected, lambda: f'expected m["a"] == ({expected}) not ({actual})')

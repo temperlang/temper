@@ -77,6 +77,7 @@ const READS_HERE: &[&str] = &[
     "core.type Mapped.get length()",
     "core.type Mapped.get()",
     "core.type Mapped.getOr()",
+    "core.type Mapped.getOrNull()",
     "core.type Mapped.has()",
 ];
 

@@ -1336,7 +1336,7 @@ mod tests {
             "describe(1)",
             "y",
             "let { Date } = import(\"std/temporal\")",
-            "new Date(2020, 1, 2)",
+            "Date.fromYmd(2020, 1, 2)",
             "let z = x * 3",
             "z",
         ] {

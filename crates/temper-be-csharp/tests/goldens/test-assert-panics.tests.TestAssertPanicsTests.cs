@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using TemperLang.Core;
-using TemperLang.Std.Temporal;
 using TemperLang.Std.Testing;
 
 namespace TestAssertPanics;
@@ -129,7 +128,6 @@ public class TestAssertPanicsTests
             test.AssertPanics(() => Core.RemoveGet(mb, "b"));
             string? nothing = null;
             test.AssertPanics(() => Core.CastToNonNull<string>(nothing));
-            test.AssertPanics(() => TemporalSupport.Date(2023, 2, 30));
             {
                 int actual = Mapped.Get(m, "a");
                 int expected = 1;

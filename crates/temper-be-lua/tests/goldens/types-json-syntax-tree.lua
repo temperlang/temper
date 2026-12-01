@@ -14,6 +14,7 @@ local int32JsonAdapter = require("std/json").int32JsonAdapter
 local JsonObject = require("std/json").JsonObject
 local JsonNull = require("std/json").JsonNull
 local JsonNumeric = require("std/json").JsonNumeric
+local JsonDecodingContext = require("std/json").JsonDecodingContext
 local int64JsonAdapter = require("std/json").int64JsonAdapter
 
 do
@@ -73,16 +74,18 @@ do
   local yAst = temper.is_null(subject3) and error("panic") or (subject3 --[[@as std.json.JsonSyntaxTree]])
   print("for x, got JSON null: " .. tostring(temper.instance_of(xAst, JsonNull)))
   print("for y, got JSON numeric: " .. tostring(temper.instance_of(yAst, JsonNumeric)))
+  local d = JsonDecodingContext(NullInterchangeContext.instance)
   local intOrNullAdapter2 = OrNullJsonAdapter(int32JsonAdapter())
-  local x2 = intOrNullAdapter2:decodeFromJson(xAst, NullInterchangeContext.instance)
-  local y2 = intOrNullAdapter2:decodeFromJson(yAst, NullInterchangeContext.instance)
+  local x2 = intOrNullAdapter2:decodeFromJson(xAst, d)
+  local y2 = intOrNullAdapter2:decodeFromJson(yAst, d)
   print("x ?? -1 -> " .. (temper.is_null(x2) and -1 or (x2 --[[@as integer]])))
   print("y ?? -1 -> " .. (temper.is_null(y2) and -1 or (y2 --[[@as integer]])))
   local subject4 = obj:propertyValueOrNull("z")
   local zAst = temper.is_null(subject4) and error("panic") or (subject4 --[[@as std.json.JsonSyntaxTree]])
   local int64OrNullAdapter = OrNullJsonAdapter(int64JsonAdapter())
-  local z = int64OrNullAdapter:decodeFromJson(zAst, NullInterchangeContext.instance)
+  local z = int64OrNullAdapter:decodeFromJson(zAst, d)
   print("z ?? -1 -> " .. temper.int64_tostring(temper.is_null(z) and int64_neg1 or (z --[[@as integer]])))
+  print("all fit: " .. tostring(not d.failed))
 end
 local normalJson = JsonTextProducer()
 parseJsonToProducer('{\n  "foo": "bar",\n  "baz": [\n    "boo",\n    { "f": 1, "a": null, "r": 123.0 }\n  ]\n}\n', normalJson)

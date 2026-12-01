@@ -28,10 +28,10 @@
 ## 🚨Breaking change: no failures, only nullables and panics
 
 Temper no longer has failures (bubbles): `throws`, `bubble()`, `orelse`,
-and the `Bubble` type are gone, and each is an error saying what to use
-instead. What may have no value gives null, which `??`, `?.`, and null
-checks read, and `return`, `break`, and `continue` fit after `??`; a
-bug panics, which no Temper code handles:
+and the `Bubble` type are gone, so code using them doesn't compile. What
+may have no value gives null, which `??`, `?.`, and null checks read,
+and `return`, `break`, and `continue` fit after `??`; a bug panics,
+which no Temper code handles:
 
 ```temper inert
 let parsed(s: String): Int? { s.toInt32() }
@@ -41,15 +41,29 @@ let n = parsed("12") ?? return null;
 - Conversions that may not fit give null: `String.toInt32()`,
   `toInt64()`, `toFloat64()`, `Int64.toInt32()`, `Float64.toInt32()`,
   and the like; so do `Regex.find`, `Date.fromIsoString`, `parseJson`,
-  `JsonNumeric`'s `asInt32()`, `asInt64()`, and `asFloat64()` (their
-  `…Safe` twins are gone), and a `JsonAdapter`'s `decodeFromJson`,
-  which gives null where the tree doesn't fit; `propertyValueOrBubble`
-  is gone (use `propertyValueOrNull`).
+  and `JsonNumeric`'s `asInt32()`, `asInt64()`, and `asFloat64()` (their
+  `…Safe` twins are gone); `propertyValueOrBubble` is gone (use
+  `propertyValueOrNull`).
 - Bugs panic: integer division by zero, a failed `as`, a map read or
   remove of a missing key, an invalid code point
-  (`String.fromCodePoint(s)`, `appendCodePoint`), a bad radix, a day
-  that doesn't exist (`new Date(…)`), and a misused `JsonTextProducer`.
-  `Float64` `/` and `%` give IEEE 754's infinities and NaN.
+  (`String.fromCodePoint(s)`, `appendCodePoint`), a bad radix, and a
+  misused `JsonTextProducer`. `Float64` `/` and `%` give IEEE 754's
+  infinities and NaN.
+- `m.getOrNull(key)` reads a `Map` or `MapBuilder` in one lookup, null
+  for a missing key; it's an error where the values may be null, as
+  null couldn't tell a missing key from a null value there.
+- `Date`'s constructor is private: `Date.fromYmd(year, month, day)`
+  gives a `Date?`, null for a day that doesn't exist.
+- JSON decoding goes on past what doesn't fit: an adapter's
+  `decodeFromJson(tree, d)` tells the `JsonDecodingContext` `d` and
+  gives a placeholder, so null inside decoding means only JSON's `null`,
+  and a list of nullable values decodes its `null` elements. std's
+  `decodeFromJson(adapter, tree, context)` decodes a whole tree, null if
+  anything didn't fit; to read a top-level JSON `null`, check for a
+  `JsonNull` tree first. `@json` classes' static `decodeFromJson` takes
+  the decoding context too.
+- `a ?? b` where `a` can't be null, such as an `Int`, is an error (a
+  type parameter's value may still be null).
 - std/net's `send()` gives a `Promise<NetResponse?>`, null where no
   response came; promises can't be broken (`breakPromise` is gone).
 - Code with an error panics where it runs, on every backend and the

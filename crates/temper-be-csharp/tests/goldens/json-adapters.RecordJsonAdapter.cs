@@ -1,4 +1,3 @@
-using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -14,13 +13,8 @@ internal class RecordJsonAdapter : IJsonAdapter<Record>
         x.EncodeToJson(p);
     }
 
-    Optional<Record> IJsonAdapter<Record>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public Record DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        return Optional.Of<Record>(DecodeFromJson(t, ic));
-    }
-
-    public Record? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
-    {
-        return Record.DecodeFromJson(t, ic);
+        return Record.DecodeFromJson(t, d);
     }
 }
