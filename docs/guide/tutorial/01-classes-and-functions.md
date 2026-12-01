@@ -221,8 +221,8 @@ Temper also has top-level functions. Let's make one:
 let areaPerPerimeter(rectangle: Rectangle): Float64 {
   // Destructuring works on any getter.
   let { perimeter } = rectangle;
-  // Float64 division fails on division by zero, so say what then.
-  rectangle.area() / perimeter orelse panic()
+  // Float64 division by zero gives Infinity or NaN.
+  rectangle.area() / perimeter
 }
 ```
 
@@ -246,7 +246,7 @@ lets us sneak a peek into backend translation. Let's say our definition for
 $ let areaPerPerimeter(rectangle: Rectangle): Float64 {
     // Destructuring works on any getter as well as simple properties.
     let { perimeter } = rectangle;
-    rectangle.area() / perimeter orelse panic()
+    rectangle.area() / perimeter
   }
 interactive#6: void
 ```

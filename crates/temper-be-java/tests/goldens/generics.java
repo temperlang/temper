@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -127,7 +126,10 @@ public final class GenericsGlobal {
         console.log(locals + " " + x + " " + y + " " + fields + " " + same + " " + p.n + " " + q.n + " " + items + " " + Core.listGet(a, 0) + " " + Core.listGet(b, 0));
     }
 
-    static int bump(String key) {
+    static @Nullable Integer bump(String key) {
+        if (!tally.containsKey(key)) {
+            return null;
+        }
         tally.put(key, Core.mappedGet(tally, key) - 1);
         int t = Core.mappedGet(tally, key);
         tally.put(key, t + 1);
@@ -169,61 +171,25 @@ public final class GenericsGlobal {
         List<String> built = List.copyOf(builder);
         console.log(built.size() + " " + Core.listGetOr(built, 5, "?") + " " + Core.listGet(Core.listSlice(built, 1, 2), 0));
         Map<String, Integer> m = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("a", 1), new SimpleImmutableEntry<>("b", 2)));
-        int t;
-        try {
-            t = Core.mappedGet(m, "b");
-        } catch (Bubble ignored) {
-            t = -1;
-        }
-        String t2 = t + " ";
-        int t3;
-        try {
-            t3 = Core.mappedGet(m, "c");
-        } catch (Bubble ignored2) {
-            t3 = -1;
-        }
-        console.log(t2 + t3 + " " + m.containsKey("a") + " " + m.size());
+        console.log(m.getOrDefault("b", -1) + " " + m.getOrDefault("c", -1) + " " + m.containsKey("a") + " " + m.size());
         Map<String, @Nullable Integer> mb = new LinkedHashMap<>();
         mb.put("q", 5);
         mb.put("n", null);
         @Nullable Integer subject3 = mb.getOrDefault("q", 0);
-        String t4 = (subject3 == null ? -2 : subject3) + " ";
+        String t = (subject3 == null ? -2 : subject3) + " ";
         @Nullable Integer subject4 = mb.getOrDefault("n", 0);
-        console.log(t4 + (subject4 == null ? -2 : subject4) + " " + mb.containsKey("n"));
-        @Nullable Integer subject6;
-        try {
-            subject6 = Core.mapBuilderRemove(mb, "q");
-        } catch (Bubble ignored3) {
-            subject6 = 0;
-        }
-        @Nullable String subject5 = subject6 == null ? null : Integer.toString(subject6);
-        console.log(subject5 == null ? "null" : subject5);
+        console.log(t + (subject4 == null ? -2 : subject4) + " " + mb.containsKey("n"));
+        @Nullable Integer subject5 = Core.mapBuilderRemove(mb, "q");
+        console.log(Integer.toString(subject5 == null ? 0 : subject5));
         console.log(Integer.toString(List.copyOf(mb.keySet()).size()));
         indexed();
         both();
         tally = new LinkedHashMap<>();
         tally.put("k", 2);
-        int t5;
-        try {
-            t5 = bump("k");
-        } catch (Bubble ignored4) {
-            t5 = -1;
-        }
-        String t6 = t5 + " ";
-        int t7;
-        try {
-            t7 = bump("z");
-        } catch (Bubble ignored5) {
-            t7 = -1;
-        }
-        String t8 = t6 + t7 + " ";
-        int t9;
-        try {
-            t9 = Core.mappedGet(tally, "k");
-        } catch (Bubble ignored6) {
-            t9 = -1;
-        }
-        console.log(t8 + t9);
+        @Nullable Integer subject6 = bump("k");
+        String t2 = (subject6 == null ? -1 : subject6) + " ";
+        @Nullable Integer subject7 = bump("z");
+        console.log(t2 + (subject7 == null ? -1 : subject7) + " " + tally.getOrDefault("k", -1));
         console.log(firstSame(List.of(1000), List.of(1000)) + " " + firstSame(List.of(1000), List.of(7)));
     }
 }

@@ -51,17 +51,6 @@ void global_init_init() {
     core::StringBuilder::append(builder, TEMPER_STR("\n"));
     core::StringBuilder::append(builder, built);
     core::Console::log(console, core::StringBuilder::toString(builder));
-    try {
-      core::StringBuilder::appendCodepoint(builder, 1114112);
-    } catch (core::TemperBubble const &) {
-      core::Console::log(console, TEMPER_STR("High code blocked."));
-    }
-    try {
-      core::StringBuilder::appendCodepoint(builder, 55296);
-    } catch (core::TemperBubble const &) {
-      core::Console::log(console, TEMPER_STR("Surrogate blocked."));
-    }
-    core::Console::log(console, core::StringBuilder::toString(builder));
     core::StringBuilder::clear(builder);
     core::StringBuilder::append(builder, TEMPER_STR("Back to square zero."));
     core::Console::log(console, core::StringBuilder::toString(builder));
@@ -72,17 +61,9 @@ void global_init_init() {
     core::Console::log(console, "Same: " + core::Boolean::toString(marks == TEMPER_STR("a?\?=b?\?/c?\?>d?\?\?e")));
     core::StringBuilder::clear(builder);
     core::StringBuilder::append(builder, TEMPER_STR("?\?"));
-    try {
-      core::StringBuilder::appendCodepoint(builder, 1);
-    } catch (core::TemperBubble const &) {
-      core::Console::log(console, TEMPER_STR("No U+1."));
-    }
+    core::StringBuilder::appendCodepoint(builder, 1);
     core::StringBuilder::append(builder, TEMPER_STR("0"));
-    try {
-      core::StringBuilder::appendCodepoint(builder, 8364);
-    } catch (core::TemperBubble const &) {
-      core::Console::log(console, TEMPER_STR("No euro."));
-    }
+    core::StringBuilder::appendCodepoint(builder, 8364);
     core::StringBuilder::append(builder, TEMPER_STR("1"));
     core::Console::log(console, "Digits after escapes: " + core::Boolean::toString(core::StringBuilder::toString(builder) == TEMPER_STR("?\?\u00010€1")));
     std::shared_ptr<StringBuilderOwner> owner = StringBuilderOwner::make(core::StringBuilder::make());

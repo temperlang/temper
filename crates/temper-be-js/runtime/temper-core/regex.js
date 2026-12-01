@@ -1,6 +1,5 @@
 // @ts-check
 
-import { bubble } from "./core.js";
 
 export const regexCompiledFound = (_, compiled, text) => {
   compiled.lastIndex = 0;
@@ -14,14 +13,11 @@ export const regexCompiledFound = (_, compiled, text) => {
  * @param {string} text
  * @param {number} begin
  * @param {{ readonly match: M }} regexRefs
- * @returns {M}
+ * @returns {M | null}
  */
 export const regexCompiledFind = (_, compiled, text, begin, regexRefs) => {
   const match = regexCompiledFindEx(_, /** @type {RegExp} */ (compiled), text, begin, regexRefs);
-  if (match === undefined) {
-    bubble();
-  }
-  return match;
+  return match ?? null;
 };
 
 /**

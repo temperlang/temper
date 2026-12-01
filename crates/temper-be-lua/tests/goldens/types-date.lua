@@ -23,7 +23,8 @@ local firstYears = temper.date_yearsbetween(start, temper.date_constructor(2012,
 print("First years between: " .. firstYears)
 local secondYears = temper.date_yearsbetween(start, temper.date_constructor(2012, 3, 21))
 print("Second years between: " .. secondYears)
-local rdc = temper.date_fromisostring("1596-03-31")
+local subject = temper.date_fromisostring("1596-03-31")
+local rdc = temper.is_null(subject) and error("panic") or (subject --[[@as std.temporal.Date]])
 print("Happy birthday, René: day=" .. temper.date_day(rdc) .. ", month=" .. temper.date_month(rdc) .. ", year=" .. temper.date_year(rdc))
 
 return {}

@@ -1,10 +1,7 @@
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     list_get as _list_get,
-    require_no_string_index as _require_no_string_index,
-    require_string_index as _require_string_index,
     string_builder_end as _string_builder_end,
     string_from_code_point as _string_from_code_point,
     string_get as _string_get,
@@ -26,17 +23,7 @@ def _index_of_char(s: str, c: int, /) -> int:
 def _compare_positions(s: str, a: int, b: int, /) -> None:
     delta = _index_of_char(s, a) - _index_of_char(s, b)
     rel_pos = 'before' if delta < 0 else 'at' if delta == 0 else 'after'
-    t_0: str
-    try:
-        t_0 = _string_from_code_point(a)
-    except _Bubble:
-        t_0 = '?'
-    t_1: str
-    try:
-        t_1 = _string_from_code_point(b)
-    except _Bubble:
-        t_1 = '?'
-    _console.log(f'\'{t_0}\' is {rel_pos} \'{t_1}\' in "{s}".')
+    _console.log(f'\'{_string_from_code_point(a)}\' is {rel_pos} \'{_string_from_code_point(b)}\' in "{s}".')
 
 
 def _has0(s: str, c: int, /) -> bool:
@@ -55,20 +42,12 @@ def _has2(s: str, c: int, /) -> bool:
 
 def _has3(s: str, c: int, /) -> bool:
     i = _index_of_char(s, c)
-    try:
-        _require_string_index(i)
-        return True
-    except _Bubble:
-        return False
+    return i >= 0
 
 
 def _has4(s: str, c: int, /) -> bool:
     i = _index_of_char(s, c)
-    try:
-        _require_no_string_index(i)
-        return False
-    except _Bubble:
-        return True
+    return not i < 0
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -85,12 +64,7 @@ _i = 0
 while _i < _length:
     _c = _list_get(_list, _i)
     _i = _int_add(_i, 1)
-    _t_0: str
-    try:
-        _t_0 = _string_from_code_point(_c)
-    except _Bubble:
-        _t_0 = '?'
-    _console.log(f"'{_t_0}' in \"{_s}\": {'y' if _has0(_s, _c) else 'n'}, {'y' if _has1(_s, _c) else 'n'}, {'y' if _has2(_s, _c) else 'n'}, {'y' if _has3(_s, _c) else 'n'}, {'y' if _has4(_s, _c) else 'n'}")
+    _console.log(f"'{_string_from_code_point(_c)}' in \"{_s}\": {'y' if _has0(_s, _c) else 'n'}, {'y' if _has1(_s, _c) else 'n'}, {'y' if _has2(_s, _c) else 'n'}, {'y' if _has3(_s, _c) else 'n'}, {'y' if _has4(_s, _c) else 'n'}")
 _string_builder = ['']
 _string_builder.append('Hello')
 _string_builder.append(',')

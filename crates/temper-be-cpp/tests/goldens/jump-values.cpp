@@ -43,7 +43,7 @@ static int32_t pair(int32_t a, int32_t b) {
   return core::Int::add(core::Int::mul(a, 10), b);
 }
 
-static int32_t parse(core::Str const & s) {
+static core::NullableParam<int32_t> parse(core::Str const & s) {
   return core::String::toInt32(s);
 }
 
@@ -84,15 +84,11 @@ static int32_t sumUntilBad(std::shared_ptr<std::vector<core::Str>> const & words
   int32_t i = 0;
   while (i < core::List::length<core::Str>(words)) {
     int32_t t;
-    core::NullableParam<int32_t> held = nullptr;
-    try {
-      held = jump_values::parse(core::List::get<core::Str>(words, i));
-    } catch (core::TemperBubble const &) {
-    }
-    if (held == nullptr) {
+    core::NullableParam<int32_t> subject = jump_values::parse(core::List::get<core::Str>(words, i));
+    if (subject == nullptr) {
       break;
     } else {
-      t = held.value;
+      t = subject.value;
     }
     sum = core::Int::add(sum, t);
     i = core::Int::add(i, 1);
@@ -101,18 +97,14 @@ static int32_t sumUntilBad(std::shared_ptr<std::vector<core::Str>> const & words
 }
 
 static int32_t parsedOr(core::Str const & s) {
-  int32_t t;
-  core::NullableParam<int32_t> held = nullptr;
-  try {
-    held = jump_values::parse(s);
-  } catch (core::TemperBubble const &) {
+  {
+    core::NullableParam<int32_t> subject = jump_values::parse(s);
+    if (subject == nullptr) {
+      return -1;
+    } else {
+      return subject.value;
+    }
   }
-  if (held == nullptr) {
-    return -1;
-  } else {
-    t = held.value;
-  }
-  return t;
 }
 
 static core::NullableParam<int32_t> after(int32_t i) {
@@ -417,18 +409,14 @@ static core::Str firstBig(std::shared_ptr<std::vector<std::shared_ptr<std::vecto
   return seen;
 }
 
-static core::Str viaOrelse(std::shared_ptr<std::vector<core::Str>> const & words) {
+static core::Str viaFallback(std::shared_ptr<std::vector<core::Str>> const & words) {
   core::Str seen = core::Str();
   {
     int32_t i = 0;
     while (i < core::List::length<core::Str>(words)) {
       int32_t n;
-      core::NullableParam<int32_t> held = nullptr;
-      try {
-        held = jump_values::parse(core::List::get<core::Str>(words, i));
-      } catch (core::TemperBubble const &) {
-      }
-      if (held == nullptr) {
+      core::NullableParam<int32_t> subject = jump_values::parse(core::List::get<core::Str>(words, i));
+      if (subject == nullptr) {
         seen = seen + "!";
         if (i > 2) {
           break;
@@ -438,7 +426,7 @@ static core::Str viaOrelse(std::shared_ptr<std::vector<core::Str>> const & words
           continue;
         }
       } else {
-        n = held.value;
+        n = subject.value;
       }
       seen = seen + std::to_string(n);
       i = core::Int::add(i, 1);
@@ -485,7 +473,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, jump_values::doJumps(core::List::make<core::NullableParam<int32_t>>(1, nullptr, 2, nullptr, 3)) + " " + jump_values::doReturn(1, 0) + " " + jump_values::doReturn(nullptr, 9) + " " + jump_values::doReturn(nullptr, 1) + " " + jump_values::doReturn(nullptr, 0));
     core::Console::log(temper_globals::console.value, std::to_string(jump_values::ordered(core::List::make<core::NullableParam<int32_t>>(1, nullptr))));
     core::Str value4 = jump_values::nested(core::List::make<core::NullableParam<int32_t>>(1, nullptr, nullptr, 4), core::List::make<core::NullableParam<int32_t>>(0, 7, nullptr, 0));
-    core::Console::log(temper_globals::console.value, value4 + " " + jump_values::viaOrelse(core::List::make<core::Str>(TEMPER_STR("1"), TEMPER_STR("x"), TEMPER_STR("2"), TEMPER_STR("y"), TEMPER_STR("z"), TEMPER_STR("3"))));
+    core::Console::log(temper_globals::console.value, value4 + " " + jump_values::viaFallback(core::List::make<core::Str>(TEMPER_STR("1"), TEMPER_STR("x"), TEMPER_STR("2"), TEMPER_STR("y"), TEMPER_STR("z"), TEMPER_STR("3"))));
     core::Console::log(temper_globals::console.value, jump_values::gridded(core::List::make<std::shared_ptr<std::vector<core::NullableParam<int32_t>>>>(core::List::make<core::NullableParam<int32_t>>(1, 2), core::List::make<core::NullableParam<int32_t>>(3, -1, 4), core::List::make<core::NullableParam<int32_t>>(5, nullptr, 6), core::List::make<core::NullableParam<int32_t>>(7))) + " " + jump_values::firstBig(core::List::make<std::shared_ptr<std::vector<core::NullableParam<int32_t>>>>(core::List::make<core::NullableParam<int32_t>>(1, 3), core::List::make<core::NullableParam<int32_t>>(nullptr, 1), core::List::make<core::NullableParam<int32_t>>(4), core::List::make<core::NullableParam<int32_t>>(9), core::List::make<core::NullableParam<int32_t>>(1)), core::List::make<core::NullableParam<int32_t>>(7, nullptr, nullptr, nullptr, nullptr)));
     core::Console::log(temper_globals::console.value, viaIf(1) + " " + viaIf(-1) + " " + viaIf(-9));
     int32_t value5 = partly();

@@ -44,11 +44,11 @@ namespace TemperLang.Core
             TValue fallback
         ) => dictionary.TryGetValue(key, out var value) ? value : fallback;
 
-        /// Temper's get: the key's value, bubbling if it's missing.
+        /// Temper's get: the key's value, panicking if it's missing.
         public static TValue Get<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
             TKey key
-        ) => dictionary.TryGetValue(key, out var value) ? value : throw new Bubble();
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new Panic("no such key");
 
         public static bool ContainsKey<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
@@ -116,7 +116,7 @@ namespace TemperLang.Core
         public static TValue Get<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,
             TKey key
-        ) => dictionary.TryGetValue(key, out var value) ? value : throw new Bubble();
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new Panic("no such key");
 
         public static bool ContainsKey<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,

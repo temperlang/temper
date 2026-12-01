@@ -2,21 +2,17 @@
 
 A test that panics fails alone, saying why, and the tests after it
 still run and report, on every backend: only the test runner catches a
-panic, test by test, never an `orelse`, as the one here around a read
-past a list's end. A failing assertion fails its own test, as ever, and
+panic, test by test, as the one here reading past a list's end. A failing assertion fails its own test, as ever, and
 the others pass:
 
-    let at(ls: List<Int>, i: Int): Int throws Bubble {
-      if (i == 99) { bubble() }
-      ls[i]
-    }
+    let at(ls: List<Int>, i: Int): Int { ls[i] }
 
     test("passes before") {
       assert(1 + 1 == 2);
     }
 
     test("panics reading past the end") {
-      let n = at([1, 2], 5) orelse -1;
+      let n = at([1, 2], 5);
       assert(n == -1);
     }
 

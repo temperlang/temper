@@ -10,11 +10,11 @@ uses `temper-core`#4 0.0.0-alpha.0.0 {
 module `panic-causes-uncaught-panic`#0 {
   let ~console#7: Console#5;
 
-  fn positive#1(n#3: Int32): Int32 throws Bubble {
+  fn positive#1(n#3: Int32): Int32? {
     if (%Int32.le(n#3, 0)) {
-      (bubble()^): Void;
+      return (null): Int32?;
     }
-    return n#3;
+    return (asNullable(n#3)): Int32?;
   }
 
   fn boom#2(n#8: Int32): Int32 {

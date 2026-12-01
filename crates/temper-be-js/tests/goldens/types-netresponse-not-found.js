@@ -1,6 +1,5 @@
 import {
   adaptAwaiter,
-  isBubble,
   netResponseGetBodyContent,
   netResponseGetStatus,
   runAsync,
@@ -14,22 +13,16 @@ const url = `http://127.0.0.1:${28461}/missing`;
  * @returns {Generator<any>}
  */
 function* fn(doAwait) {
-  try {
-    const resp = yield doAwait(new NetRequest(url).send());
+  const resp = yield doAwait(new NetRequest(url).send());
+  if (resp == null) {
+    console.log("no response");
+  } else {
     console.log(`status ${netResponseGetStatus(resp)}`);
     const body = (yield doAwait(netResponseGetBodyContent(resp))) ?? "missing";
     console.log(`body ${body}`);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    console.log("broken promise");
   }
-  try {
-    yield doAwait(new NetRequest("http://127.0.0.1:1/").send());
-    console.log("port 1 answered");
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    console.log("no response from port 1");
-  }
+  const none = yield doAwait(new NetRequest("http://127.0.0.1:1/").send());
+  console.log(none == null ? "no response from port 1" : "port 1 answered");
 }
 
 runAsync(adaptAwaiter(fn));

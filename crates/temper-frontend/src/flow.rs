@@ -153,13 +153,7 @@ impl Settle {
                 }
                 env
             }
-            // The fallback may follow a failure anywhere in the body.
-            NodeKind::Orelse if children.len() == 2 => {
-                let body = self.flow(children[0], env.clone(), walk);
-                let fallback = self.flow(children[1], env, walk);
-                self.merge(body, fallback)
-            }
-            NodeKind::Return | NodeKind::Break | NodeKind::Continue | NodeKind::Fail => {
+            NodeKind::Return | NodeKind::Break | NodeKind::Continue => {
                 if tree.kind(node) == NodeKind::Break {
                     walk.targets.insert(NodeId(tree.data(node)));
                 }

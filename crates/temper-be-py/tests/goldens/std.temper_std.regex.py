@@ -5,7 +5,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Bubble as _Bubble,
     Pair as _Pair,
     int_add as _int_add,
     list_get as _list_get,
@@ -63,7 +62,7 @@ class RegexNode(metaclass=_ABCMeta):
     def found(self, text: str, /) -> bool:
         return self.compiled().found(text)
 
-    def find(self, text: str, /) -> 'Match':
+    def find(self, text: str, /) -> 'Match | None':
         return self.compiled().find(text)
 
     def replace(self, text: str, format: '_Callable[[Match], str]', /) -> str:
@@ -565,27 +564,24 @@ class _RegexFormatter:
         self._out.append(')')
 
     def _push_code(self, code: int, inside_code_set: bool, /) -> None:
-        try:
-            special_escape = 'r' if code == _Codes.carriage_return else 'n' if code == _Codes.newline else 't' if code == _Codes.tab else ''
-            if special_escape != '':
+        special_escape = 'r' if code == _Codes.carriage_return else 'n' if code == _Codes.newline else 't' if code == _Codes.tab else ''
+        if special_escape != '':
+            self._out.append('\\')
+            self._out.append(special_escape)
+            return
+        if code <= 127:
+            escape_need = _list_get(_escape_needs, code)
+            if escape_need == _needs_simple_escape or inside_code_set and code == _Codes.dash:
                 self._out.append('\\')
-                self._out.append(special_escape)
-                return
-            if code <= 127:
-                escape_need = _list_get(_escape_needs, code)
-                if escape_need == _needs_simple_escape or inside_code_set and code == _Codes.dash:
-                    self._out.append('\\')
-                    self._out.append(_string_from_code_point(code))
-                    return
-                elif escape_need == _needs_no_escape:
-                    self._out.append(_string_from_code_point(code))
-                    return
-            if code >= _Codes.supplemental_min or code > _Codes.high_control_max and not (_Codes.surrogate_min <= code and code <= _Codes.surrogate_max or code == _Codes.uint16_max):
                 self._out.append(_string_from_code_point(code))
-            else:
-                _regex_formatter_push_code_to(self, self._out, code, inside_code_set)
-        except _Bubble as t_0:
-            raise BaseException('panic') from t_0
+                return
+            elif escape_need == _needs_no_escape:
+                self._out.append(_string_from_code_point(code))
+                return
+        if code >= _Codes.supplemental_min or code > _Codes.high_control_max and not (_Codes.surrogate_min <= code and code <= _Codes.surrogate_max or code == _Codes.uint16_max):
+            self._out.append(_string_from_code_point(code))
+        else:
+            _regex_formatter_push_code_to(self, self._out, code, inside_code_set)
 
     def _push_code_points(self, code_points: CodePoints, inside_code_set: bool, /) -> None:
         value = code_points.value
@@ -719,7 +715,7 @@ class Regex:
     def found(self, text: str, /) -> bool:
         return _regex_compiled_found(self, self._compiled, text)
 
-    def find(self, text: str, begin: int | None = None, /) -> Match:
+    def find(self, text: str, begin: int | None = None, /) -> Match | None:
         if begin is None:
             begin = 0
         return _regex_compiled_find(self, self._compiled, text, begin, _regex_refs)

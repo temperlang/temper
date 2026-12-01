@@ -1,4 +1,4 @@
-use super::{i32_to_usize, Error, List, Listed, Result, ToList};
+use super::{List, Listed, ToList};
 use indexmap::IndexMap;
 use std::{
     cell::RefCell,
@@ -15,7 +15,8 @@ where
 
     // TODO Receive &K? And more references all throughout be-rust?
     // TODO &Q where K: Borrow<Q>? See also indexmap::Equivalent.
-    fn get(&self, key: K) -> Result<V>;
+    /// The key's value; panics if the key is missing.
+    fn get(&self, key: K) -> V;
 
     fn get_or(&self, key: K, fallback: V) -> V;
 
@@ -100,8 +101,8 @@ where
         }
     }
 
-    fn get(&self, key: K) -> Result<V> {
-        Ok(self.0.get(&key).ok_or_else(Error::new)?.clone())
+    fn get(&self, key: K) -> V {
+        self.0.get(&key).expect("no such key").clone()
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {
@@ -159,18 +160,18 @@ where
 
     // Not public!
     fn get_index(&self, index: i32) -> Option<(K, V)> {
-        let index = i32_to_usize(index).unwrap();
+        let index = usize::try_from(index).expect("a negative index");
         let internal = self.0.read().unwrap();
         let (key, value) = internal.get_index(index)?;
         Some(((*key).clone(), (*value).clone()))
     }
 
-    pub fn remove(&self, key: K) -> Result<V> {
+    pub fn remove(&self, key: K) -> V {
         self.0
             .write()
             .unwrap()
             .shift_remove(&key)
-            .ok_or_else(Error::new)
+            .expect("no such key")
     }
 
     pub fn set(&self, key: K, value: V) {
@@ -195,14 +196,13 @@ where
         }
     }
 
-    fn get(&self, key: K) -> Result<V> {
-        Ok(self
-            .0
+    fn get(&self, key: K) -> V {
+        self.0
             .read()
             .unwrap()
             .get(&key)
-            .ok_or_else(Error::new)?
-            .clone())
+            .expect("no such key")
+            .clone()
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {

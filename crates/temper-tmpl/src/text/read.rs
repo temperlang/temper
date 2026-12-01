@@ -8,8 +8,7 @@
 //! second reads bodies, where locals and labels must be defined before
 //! they're used. The reader checks what text alone decides: syntax, ids
 //! defined once, names matching their declarations, written types
-//! matching the local rules, and `^` marking exactly the calls that may
-//! bubble. Everything else is the validator's.
+//! matching the local rules. Everything else is the validator's.
 
 use super::{FORMAT_VERSION, MODEL_VERSION, writing_order};
 use crate::Program;
@@ -680,7 +679,7 @@ impl Reader {
         self.error("expected a type")
     }
 
-    /// `fn (A, _?: B): R`, maybe `throws Bubble`: a function type.
+    /// `fn (A, _?: B): R`: a function type.
     fn function_type(&mut self) -> Read<TypeId> {
         self.next();
         self.expect("(")?;
@@ -697,10 +696,8 @@ impl Reader {
             params.push(self.ty()?);
             optional.push(opt);
         }
-        let (result, bubbles) = self.result()?;
-        Ok(self
-            .b
-            .function_type_with(&params, &optional, result, bubbles))
+        let result = self.result()?;
+        Ok(self.b.function_type_with(&params, &optional, result))
     }
 
     /// `<A, B>`, if there: a call's or type's type arguments.
@@ -1034,26 +1031,19 @@ impl Reader {
             self.expect(":")?;
             types.push(self.ty()?);
         }
-        let (result, bubbles) = self.result()?;
+        let result = self.result()?;
         self.expect(";")?;
-        let sig = self
-            .b
-            .function_type_with(&types, &optional, result, bubbles);
+        let sig = self.b.function_type_with(&types, &optional, result);
         self.b.program_mut().decls.get_mut(decl).ty = sig;
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         self.b.set_param_names(decl, &names);
         Ok(())
     }
 
-    /// `: Result`, and `throws Bubble` if it may bubble.
-    fn result(&mut self) -> Read<(TypeId, bool)> {
+    /// `: Result`.
+    fn result(&mut self) -> Read<TypeId> {
         self.expect(":")?;
-        let result = self.ty()?;
-        let bubbles = self.eat_word("throws");
-        if bubbles {
-            self.expect_word("Bubble")?;
-        }
-        Ok((result, bubbles))
+        self.ty()
     }
 
     /// ` extends A#1, B#2`, if there, as a class's or interface's
@@ -1372,10 +1362,8 @@ impl Reader {
             types.push(ty);
             optional.push(opt);
         }
-        let (result, bubbles) = self.result()?;
-        let sig = self
-            .b
-            .function_type_with(&types, &optional, result, bubbles);
+        let result = self.result()?;
+        let sig = self.b.function_type_with(&types, &optional, result);
         self.b.program_mut().decls.get_mut(decl).ty = sig;
         Ok(params)
     }
@@ -1765,7 +1753,6 @@ impl Reader {
             if self.is_punct("(") {
                 let args = self.args(DeclId::NONE, None, &[])?;
                 receiver = self.b.call_value(receiver, &args);
-                self.caret(receiver)?;
                 continue;
             }
             if !self.eat(".") {
@@ -1784,7 +1771,6 @@ impl Reader {
                     receiver = self
                         .b
                         .call_method_generic(member, &type_args, receiver, &args);
-                    self.caret(receiver)?;
                 }
                 DeclKind::StaticField => {
                     self.pos -= 1;
@@ -1901,7 +1887,6 @@ impl Reader {
                 self.next();
                 let args = self.args(DeclId::NONE, None, &[])?;
                 let call = self.b.op(op, &args);
-                self.caret(call)?;
                 Ok(call)
             }
             Tok::Decl { .. } => {
@@ -1925,7 +1910,6 @@ impl Reader {
                     }
                     let args = self.args(decl, None, &type_args)?;
                     let call = self.b.call_generic(decl, &type_args, &args);
-                    self.caret(call)?;
                     return Ok(call);
                 }
                 match kind {
@@ -1955,7 +1939,6 @@ impl Reader {
         let type_args = self.type_args()?;
         let args = self.args(ctor, None, &type_args)?;
         let new = self.b.new_generic(ctor, &type_args, &args);
-        self.caret(new)?;
         Ok(new)
     }
 
@@ -1997,25 +1980,6 @@ impl Reader {
             args.push(self.expr()?);
         }
         Ok(args)
-    }
-
-    /// Checks that `^` follows exactly the calls that may bubble.
-    fn caret(&mut self, call: NodeId) -> Read<()> {
-        let marked = self.eat("^");
-        let bubbles = self
-            .b
-            .program()
-            .nodes
-            .flags(call)
-            .contains(Flags::MAY_BUBBLE);
-        match (marked, bubbles) {
-            (true, false) => {
-                self.pos -= 1;
-                self.error("`^` marks a call that can't bubble")
-            }
-            (false, true) => self.error("a call that may bubble needs `^`"),
-            _ => Ok(()),
-        }
     }
 
     /// `(e)`, `(e): T`, or a form whose type is always written.
@@ -2093,13 +2057,8 @@ impl Reader {
             self.pos += 2;
             let promise = self.expr()?;
             self.expect(")")?;
-            let flags = if self.eat("^") {
-                Flags::MAY_BUBBLE
-            } else {
-                Flags::NONE
-            };
             let ty = self.written_type()?;
-            return Ok(self.b.raw(Kind::Await, ty, (0, 0), flags, &[promise]));
+            return Ok(self.b.await_promise(ty, promise));
         }
         if self.is_word("ref") && *self.peek_at(1) == Tok::Punct("(") {
             self.pos += 2;
@@ -2144,26 +2103,13 @@ impl Reader {
             let ty = self.written_type()?;
             return Ok(self.b.null(ty));
         }
-        for word in ["bubble", "panic"] {
-            if !(self.is_word(word)
-                && *self.peek_at(1) == Tok::Punct("(")
-                && *self.peek_at(2) == Tok::Punct(")"))
-            {
-                continue;
-            }
+        if self.is_word("panic")
+            && *self.peek_at(1) == Tok::Punct("(")
+            && *self.peek_at(2) == Tok::Punct(")")
+        {
             self.pos += 3;
-            let flags = if self.eat("^") {
-                Flags::MAY_BUBBLE
-            } else {
-                Flags::NONE
-            };
             let ty = self.written_type()?;
-            let kind = if word == "bubble" {
-                Kind::Bubble
-            } else {
-                Kind::Panic
-            };
-            return Ok(self.b.raw(kind, ty, (0, 0), flags, &[]));
+            return Ok(self.b.panic(ty));
         }
         if self.is_word("coalesce") && *self.peek_at(1) == Tok::Punct("(") {
             self.pos += 2;
@@ -2175,15 +2121,6 @@ impl Reader {
             return Ok(self
                 .b
                 .raw(Kind::Coalesce, ty, (0, 0), Flags::NONE, &[left, right]));
-        }
-        if self.is_word("orelse") && *self.peek_at(1) == Tok::Punct("(") {
-            self.pos += 2;
-            let body = self.expr()?;
-            self.expect(",")?;
-            let fallback = self.expr()?;
-            self.expect(")")?;
-            let ty = self.written_type()?;
-            return Ok(self.b.or_else(ty, body, fallback));
         }
         for word in ["nonNull", "asNullable"] {
             if !(self.is_word(word) && *self.peek_at(1) == Tok::Punct("(")) {
@@ -2208,16 +2145,11 @@ impl Reader {
             self.next();
             let value = self.expr()?;
             self.expect(")")?;
-            let flags = if word == "as" && self.eat("^") {
-                Flags::MAY_BUBBLE
-            } else {
-                Flags::NONE
-            };
             let ty = self.written_type()?;
             return Ok(match word {
                 "upcast" => self.b.upcast(ty, value),
                 "downcast" => self.b.downcast(ty, value),
-                _ => self.b.raw(Kind::As, ty, (0, 0), flags, &[value]),
+                _ => self.b.as_cast(ty, value),
             });
         }
         let expr = self.expr()?;

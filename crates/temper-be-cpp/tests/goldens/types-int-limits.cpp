@@ -26,22 +26,16 @@ static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 }  // namespace temper_globals
 
 static void checkParse32(core::Str const & string) {
-  core::Str converted;
-  try {
-    converted = std::to_string(core::String::toInt32(string, 16));
-  } catch (core::TemperBubble const &) {
-    converted = TEMPER_STR("failed");
-  }
+  core::NullableParam<int32_t> subject2 = core::String::toInt32(string, 16);
+  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject2.value));
+  core::Str converted = subject == nullptr ? TEMPER_STR("failed") : subject.value;
   core::Console::log(temper_globals::console.value, "Parse " + string + " -> " + converted);
 }
 
 static void checkParse64(core::Str const & string) {
-  core::Str converted;
-  try {
-    converted = std::to_string(core::String::toInt64(string, 16));
-  } catch (core::TemperBubble const &) {
-    converted = TEMPER_STR("failed");
-  }
+  core::NullableParam<int64_t> subject2 = core::String::toInt64(string, 16);
+  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject2.value));
+  core::Str converted = subject == nullptr ? TEMPER_STR("failed") : subject.value;
   core::Console::log(temper_globals::console.value, "Parse " + string + " -> " + converted);
 }
 
@@ -99,13 +93,9 @@ void global_init_init() {
     limits::checkParse32(TEMPER_STR("80000000"));
     limits::checkParse32(TEMPER_STR("-80000001"));
     core::Console::log(temper_globals::console.value, "Not so big: " + std::to_string(core::Int64::toInt32Unsafe(notSoBig)));
-    core::Str value;
-    try {
-      value = std::to_string(core::Int64::toInt32(big64));
-    } catch (core::TemperBubble const &) {
-      value = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "Actually big: " + value);
+    core::NullableParam<int32_t> subject2 = core::Int64::toInt32(big64);
+    core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject2.value));
+    core::Console::log(temper_globals::console.value, "Actually big: " + (subject == nullptr ? TEMPER_STR("no") : subject.value));
     limits::checkParse64(TEMPER_STR("7FFFFFFFFFFFFFFF"));
     limits::checkParse64(TEMPER_STR("-8000000000000000"));
     limits::checkParse64(TEMPER_STR("8000000000000000"));

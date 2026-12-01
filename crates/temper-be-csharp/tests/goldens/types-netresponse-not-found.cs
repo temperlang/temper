@@ -18,76 +18,27 @@ public static class NetresponseNotFoundGlobal
         url = "http://127.0.0.1:" + 28461.ToString(CultureInfo.InvariantCulture) + "/missing";
         IEnumerable<Tuple<object?>> fnSteps1()
         {
+            Task<INetResponse?> promise1 = new NetRequest(url).Send();
+            yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
+            INetResponse? resp = global::TemperLang.Core.Async.GetPromiseResult(promise1);
+            if (resp == null)
             {
-                Task<INetResponse> promise1;
-                INetResponse resp;
+                console.Log("no response");
+            }
+            else
+            {
+                console.Log("status " + resp.Status.ToString(CultureInfo.InvariantCulture));
                 string body;
-                Task<string?> promise2;
-                string? subject;
-                try
-                {
-                    promise1 = new NetRequest(url).Send();
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH1;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                try
-                {
-                    resp = global::TemperLang.Core.Async.GetPromiseResult(promise1);
-                    console.Log("status " + resp.Status.ToString(CultureInfo.InvariantCulture));
-                    promise2 = resp.BodyContent;
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH1;
-                }
+                Task<string?> promise2 = resp.BodyContent;
                 yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                try
-                {
-                    subject = global::TemperLang.Core.Async.GetPromiseResult(promise2);
-                    body = subject == null ? "missing" : subject;
-                    console.Log("body " + body);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH1;
-                }
-                goto OK1;
-                CATCH1: ;
-                {
-                    console.Log("broken promise");
-                }
-                OK1: ;
+                string? subject = global::TemperLang.Core.Async.GetPromiseResult(promise2);
+                body = subject == null ? "missing" : subject;
+                console.Log("body " + body);
             }
-            {
-                Task<INetResponse> promise3;
-                try
-                {
-                    promise3 = new NetRequest("http://127.0.0.1:1/").Send();
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH2;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise3);
-                try
-                {
-                    _ = global::TemperLang.Core.Async.GetPromiseResult(promise3);
-                    console.Log("port 1 answered");
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH2;
-                }
-                goto OK2;
-                CATCH2: ;
-                {
-                    console.Log("no response from port 1");
-                }
-                OK2: ;
-            }
+            Task<INetResponse?> promise3 = new NetRequest("http://127.0.0.1:1/").Send();
+            yield return global::TemperLang.Core.Async.AwakeUpon(promise3);
+            INetResponse? none = global::TemperLang.Core.Async.GetPromiseResult(promise3);
+            console.Log(none == null ? "no response from port 1" : "port 1 answered");
         }
         IGenerator<Tuple<object?>> fn()
         {

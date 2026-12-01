@@ -1,18 +1,15 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            hello("directly");
-            call_it(Arc::new(|a0: Arc<String>| hello(a0)));
-            DelayedFunction::new(Arc::new(|a0: Arc<String>| hello(a0))).call_it();
-            println!("Is 5 even? {}", is_even(5));
-            println!("Is 6 even? {}", is_even(6));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        hello("directly");
+        call_it(Arc::new(|a0: Arc<String>| hello(a0)));
+        DelayedFunction::new(Arc::new(|a0: Arc<String>| hello(a0))).call_it();
+        println!("Is 5 even? {}", is_even(5));
+        println!("Is 6 even? {}", is_even(6));
+    });
 }
 
 pub(crate) fn hello(how: impl ToArcString) {

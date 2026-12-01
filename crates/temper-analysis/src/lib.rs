@@ -39,7 +39,7 @@ use temper_frontend::core::{
 use temper_frontend::library::{FileId, Level};
 use temper_frontend::scope::{BUILTINS, ScopeId, Scopes, SymbolId, SymbolKind};
 use temper_frontend::settle::Settled;
-use temper_frontend::types::{self, TypeData, TypeId, show_result};
+use temper_frontend::types::{self, TypeData, TypeId};
 use temper_frontend::typing::Resolved;
 use temper_syntax::adapt::CommentKind;
 use temper_syntax::ast::Value;
@@ -842,9 +842,7 @@ impl Analysis<'_> {
             })
             .collect();
         let ret = match t.or_else(|| typing.expr(f)).map(|t| typing.types.get(t)) {
-            Some(TypeData::Fn { ret, throws, .. }) => {
-                show_result(self.show_in(*ret, subst), *throws)
-            }
+            Some(TypeData::Fn { ret, .. }) => self.show_in(*ret, subst),
             _ => "?".into(),
         };
         (params, ret)

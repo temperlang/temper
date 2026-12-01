@@ -16,6 +16,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -76,7 +77,7 @@ public final class Core {
     public static void doNothing(Object val) {}
 
     /**
-     * Temper's `as`: bubbles if value is null or not an instance.
+     * Temper's `as`: panics if value is null or not an instance.
      * @param klass the class literal to cast to
      * @param value the value to cast
      * @return the value cast to the new type
@@ -84,13 +85,13 @@ public final class Core {
      */
     public static <T> T cast(Class<? extends T> klass, Object value) {
         if (!klass.isInstance(value)) {
-            throw bubble();
+            throw new AssertionError("failed cast");
         }
         return klass.cast(value);
     }
 
     /**
-     * Casts, bubbling if value is null or not an instance, as {@link #cast}.
+     * Casts, panicking if value is null or not an instance, as {@link #cast}.
      * @param klass the class literal to cast to
      * @param value the value to cast
      * @return the value cast to the new type
@@ -101,7 +102,7 @@ public final class Core {
     }
 
     /**
-     * Temper's `as` to a generic class: bubbles if value is null or not
+     * Temper's `as` to a generic class: panics if value is null or not
      * an instance of klass, else gives it back with its own type, for a
      * Java cast to the type with its arguments that then can't fail.
      * @param klass the class literal to check against
@@ -111,7 +112,7 @@ public final class Core {
      */
     public static <T> T check(Class<?> klass, T value) {
         if (!klass.isInstance(value)) {
-            throw bubble();
+            throw new AssertionError("failed cast");
         }
         return value;
     }
@@ -119,12 +120,12 @@ public final class Core {
     /**
      * Temper's `as` from a nullable type to its non-null one.
      * @param value the value to check
-     * @return value, bubbling if it's null
+     * @return value, panicking if it's null
      * @param <T> value's type
      */
     public static <T> T requireNonNull(T value) {
         if (value == null) {
-            throw bubble();
+            throw new AssertionError("failed cast");
         }
         return value;
     }
@@ -135,7 +136,7 @@ public final class Core {
      */
     public static int requireNoStringIndex(int i) {
         if (i < 0) { return -1; }
-        throw new Bubble("Required NoStringIndex but got " + i);
+        throw new AssertionError("failed cast: required NoStringIndex but got " + i);
     }
 
     /**
@@ -144,7 +145,7 @@ public final class Core {
      */
     public static int requireStringIndex(int i) {
         if (i >= 0) { return i; }
-        throw new Bubble("Required StringIndex but got " + i);
+        throw new AssertionError("failed cast: required StringIndex but got " + i);
     }
 
     /**
@@ -239,58 +240,6 @@ public final class Core {
     }
 
     /**
-     * Integer division, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static int divIntInt(int left, int right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left / right;
-    }
-
-    /**
-     * 64-bit integer division, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static long divIntInt(long left, long right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left / right;
-    }
-
-    /**
-     * Integer modulo, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static int modIntInt(int left, int right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left % right;
-    }
-
-    /**
-     * 64-bit integer modulo, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static long modIntInt(long left, long right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left % right;
-    }
-
-    /**
      * <p>Generic comparison; assumes elements implements Comparable.
      * </p>
      * @param left an instance of Comparable
@@ -308,32 +257,13 @@ public final class Core {
         }
     }
 
-    /**
-     * <p>Obtain or create an exception that can be thrown for Temper bubbling.
-     * </p>
-     * <p>This must be `throw`n by the caller, to help the compiler with flow analysis.
-     * </p>
-     */
-    public static Bubble bubble() {
-        return new Bubble();
-    }
-
-    /**
-     * <p>Throws an exception for Temper bubbling.
-     * </p>
-     * @param <T> an arbitrary type; allows this expression to effectively return bottom
-     */
-    public static <T> T throwBubble() {
-        throw bubble();
-    }
-
     /** Convenience for throwing assertion errors as an expression.  */
     public static <T> T throwAssertionError(String message) { throw new AssertionError(message); }
 
     /**
      * Runs {@code block}, giving whether it panicked, for std's
-     * {@code Test.assertPanics}: whether it threw anything but a bubble,
-     * a test framework's failure (JUnit's, from {@code org.opentest4j}),
+     * {@code Test.assertPanics}: whether it threw anything but a test
+     * framework's failure (JUnit's, from {@code org.opentest4j}),
      * or a {@link VirtualMachineError}, as on every backend. Temper's own
      * panics are {@link AssertionError}s, and a host's exception is a
      * panic too. What isn't passes through.
@@ -341,7 +271,7 @@ public final class Core {
     public static boolean blockPanics(Runnable block) {
         try {
             block.run();
-        } catch (Bubble | VirtualMachineError e) {
+        } catch (VirtualMachineError e) {
             throw e;
         } catch (Throwable e) {
             if (isTestFailure(e)) {
@@ -407,31 +337,28 @@ public final class Core {
 
     /**
      * @param n the value to convert to an int
-     * @throws Bubble if the result can't be expressed with less than an error of 1
-     * @return the value as an int
+     * @return the value as an int, or null if it can't be expressed with
+     *     less than an error of 1
      */
-    public static int float64ToInt(double n) {
-        // Use double 1.0 here for immediate promotion.
+    public static @Nullable Integer float64ToInt(double n) {
+        // Use double 1.0 here for immediate promotion. NaN fails both.
         if (n > Integer.MIN_VALUE - 1.0 && n < Integer.MAX_VALUE + 1.0) {
             return (int) n;
-        } else {
-            // NaN should also end up here due to false comparison above.
-            throw bubble();
         }
+        return null;
     }
 
     /**
      * @param n the value to convert to a long
-     * @throws Bubble if the result can't be expressed with less than an error of 1
-     * @return the value as a long
+     * @return the value as a long, or null if it can't be expressed with
+     *     less than an error of 1
      */
-    public static long float64ToInt64(double n) {
+    public static @Nullable Long float64ToInt64(double n) {
+        // NaN fails both.
         if (n >= -MANTISSA_LIMIT && n <= MANTISSA_LIMIT) {
             return (long) n;
-        } else {
-            // NaN should also end up here due to false comparison above.
-            throw bubble();
         }
+        return null;
     }
 
     /**
@@ -463,33 +390,29 @@ public final class Core {
 
     /**
      * @param n the value to convert to a double
-     * @throws Bubble if the result can't be expressed
-     * @return the value as a double
+     * @return the value as a double, or null if it can't be expressed
      */
-    public static double int64ToFloat64(long n) {
+    public static @Nullable Double int64ToFloat64(long n) {
         if (n >= -MANTISSA_LIMIT && n <= MANTISSA_LIMIT) {
             return (double) n;
-        } else {
-            throw bubble();
         }
+        return null;
     }
 
     private static final long MANTISSA_LIMIT = (1L << 53) - 1;
 
     /**
      * @param n the value to convert to an int
-     * @throws Bubble if the result can't be expressed
-     * @return the value as an int
+     * @return the value as an int, or null if it can't be expressed
      */
-    public static int int64ToInt(long n) {
+    public static @Nullable Integer int64ToInt(long n) {
         if (n >= Integer.MIN_VALUE && n <= Integer.MAX_VALUE) {
             return (int) n;
-        } else {
-            throw bubble();
         }
+        return null;
     }
 
-    /** Bubbles unless codePoint is a Unicode scalar value: in range and not a surrogate. */
+    /** Panics unless codePoint is a Unicode scalar value: in range and not a surrogate. */
     private static void denySurrogate(int codePoint) {
         // Use custom logic because Character.isSurrogate works on char, not int.
         if (
@@ -497,7 +420,7 @@ public final class Core {
                 || codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE
         ) {
             // Focus on Unicode scalar value wording, because it might explain motive better than avoiding surrogates.
-            throw new Bubble(String.format("Not a valid Unicode scalar value: 0x%X", codePoint));
+            throw new AssertionError(String.format("Not a valid Unicode scalar value: 0x%X", codePoint));
         }
     }
 
@@ -735,39 +658,39 @@ public final class Core {
         return listCopyOfTrusted(result);
     }
 
-    public static double stringToFloat64(String s) {
+    public static @Nullable Double stringToFloat64(String s) {
         String trimmed = s.trim();
         if (trimmed.startsWith(".") || trimmed.endsWith(".")) {
-            throw bubble();
+            return null;
         }
         try {
             return Double.parseDouble(s);
         } catch (NumberFormatException e) {
-            throw new Bubble(e.getMessage(), e);
+            return null;
         }
     }
 
-    public static int stringToInt(String s) {
+    public static @Nullable Integer stringToInt(String s) {
         return stringToInt(s, 10);
     }
 
-    public static int stringToInt(String s, int radix) {
+    public static @Nullable Integer stringToInt(String s, int radix) {
         try {
             return Integer.parseInt(s.trim(), radix);
         } catch (NumberFormatException e) {
-            throw new Bubble(e.getMessage(), e);
+            return null;
         }
     }
 
-    public static long stringToInt64(String s) {
+    public static @Nullable Long stringToInt64(String s) {
         return stringToInt64(s, 10);
     }
 
-    public static long stringToInt64(String s, int radix) {
+    public static @Nullable Long stringToInt64(String s, int radix) {
         try {
             return Long.parseLong(s.trim(), radix);
         } catch (NumberFormatException e) {
-            throw new Bubble(e.getMessage(), e);
+            return null;
         }
     }
 
@@ -1701,7 +1624,7 @@ public final class Core {
     public static <K, V> V mappedGet(Map<K, V> map, K key) {
         V value = map.get(key);
         if (value == null && !map.containsKey(key)) {
-            throw bubble();
+            throw new NoSuchElementException("no such key");
         }
         return value;
     }
@@ -1786,8 +1709,8 @@ public final class Core {
      * @param <V> the value type
      */
     public static <K, V> V mapBuilderRemove(Map<K, V> map, K key) {
-        if(!map.containsKey(key)) {
-            throw bubble();
+        if (!map.containsKey(key)) {
+            throw new NoSuchElementException("no such key");
         }
         return map.remove(key);
     }
@@ -1843,8 +1766,8 @@ public final class Core {
     /**
      * The promise's result, waiting for it if need be.  Waiting inside a
      * turn, for a promise not yet settled, throws instead of deadlocking,
-     * since what would settle it may need the turn.  A broken promise
-     * bubbles.
+     * since what would settle it may need the turn.  Temper's promises
+     * can't be broken; a host's broken one throws its error, a panic.
      */
     public static <T> T getPromiseResult(Future<T> future) {
         if (!future.isDone() && TURN.isHeldByCurrentThread()) {
@@ -1856,18 +1779,14 @@ public final class Core {
         try {
             return future.get();
         } catch (ExecutionException e) {
-            // A broken promise bubbles, whatever broke it, but a panic
-            // (an Error) passes.
             Throwable cause = e.getCause();
             if (cause instanceof Error) {
                 throw (Error) cause;
             }
-            if (cause instanceof Bubble) {
-                throw (Bubble) cause;
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
             }
-            throw new Bubble(String.valueOf(cause), cause);
-        } catch (CancellationException e) {
-            throw new Bubble("cancelled", e);
+            throw new RuntimeException(cause);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -2081,7 +2000,7 @@ public final class Core {
      * body's own failure wins, which its test then rethrows, and the async
      * work's wins over the soft failures; what fails besides is added to
      * the failure that wins as suppressed, which JUnit reports, or, where
-     * that keeps no suppressed exceptions (a bubble), written to stderr.
+     * that keeps no suppressed exceptions, written to stderr.
      *
      * @param failure what the test's body threw, if anything
      * @param softFailToHard the test's {@code softFailToHard}

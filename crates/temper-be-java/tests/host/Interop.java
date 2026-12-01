@@ -87,13 +87,8 @@ public final class Interop {
         }
         System.out.println("collatz " + String.join(",", steps));
 
-        // A Temper failure is a RuntimeException, as notes/api-compat.md
-        // promises.
-        try {
-            System.out.println("halve returned " + AsyncTurnsGlobal.halve(3));
-        } catch (RuntimeException e) {
-            System.out.println("halve " + AsyncTurnsGlobal.halve(8) + " caught");
-        }
+        // A Temper null is `null`.
+        System.out.println("halve " + (AsyncTurnsGlobal.halve(3) == null ? "null" : "some") + " " + AsyncTurnsGlobal.halve(8));
         Core.waitUntilTasksComplete();
     }
 }

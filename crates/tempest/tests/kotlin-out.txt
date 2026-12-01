@@ -158,13 +158,6 @@ write-back-through-field py file write-back-through-field/write_back_through_fie
 write-back-through-field py file write-back-through-field/write_back_through_field/write_back_through_field.py.map
 write-back-through-field py meta name write-back-through-field
 write-back-through-field py meta version 0.0.1
-bubble py file bubble/bubble/__init__.py
-bubble py file bubble/bubble/__init__.py.map
-bubble py file bubble/bubble/bubble.py
-bubble py file bubble/bubble/bubble.py.map
-bubble py file bubble/pyproject.toml
-bubble py meta name bubble
-bubble py meta version 0.0.1
 limits py file limits/limits/__init__.py
 limits py file limits/limits/__init__.py.map
 limits py file limits/limits/limits.py
@@ -379,15 +372,6 @@ write-back-through-field rust file write-back-through-field/src/mod.rs.map
 write-back-through-field rust file write-back-through-field/src/support/mod.rs
 write-back-through-field rust meta name write-back-through-field
 write-back-through-field rust meta version 0.0.1
-bubble rust file bubble/Cargo.toml
-bubble rust file bubble/src/lib.rs
-bubble rust file bubble/src/lib.rs.map
-bubble rust file bubble/src/main.rs
-bubble rust file bubble/src/mod.rs
-bubble rust file bubble/src/mod.rs.map
-bubble rust file bubble/src/support/mod.rs
-bubble rust meta name bubble
-bubble rust meta version 0.0.1
 limits rust file limits/Cargo.toml
 limits rust file limits/src/lib.rs
 limits rust file limits/src/lib.rs.map
@@ -575,13 +559,6 @@ write-back-through-field js file write-back-through-field/write_back_through_fie
 write-back-through-field js file write-back-through-field/write_back_through_field.js
 write-back-through-field js file write-back-through-field/write_back_through_field.js.map
 write-back-through-field js meta name write-back-through-field
-bubble js file bubble/bubble.internal.js
-bubble js file bubble/bubble.internal.js.map
-bubble js file bubble/bubble.js
-bubble js file bubble/bubble.js.map
-bubble js file bubble/index.js
-bubble js file bubble/package.json
-bubble js meta name bubble
 limits js file limits/index.js
 limits js file limits/limits.internal.js
 limits js file limits/limits.internal.js.map
@@ -875,14 +852,6 @@ write-back-through-field java file write-back-through-field/src/main/java/write_
 write-back-through-field java meta group write_back_through_field
 write-back-through-field java meta name write-back-through-field
 write-back-through-field java meta version 0.0.1
-bubble java file bubble/pom.xml
-bubble java file bubble/src/main/java/bubble/BubbleGlobal.java
-bubble java file bubble/src/main/java/bubble/BubbleGlobal.java.map
-bubble java file bubble/src/main/java/bubble/BubbleMain.java
-bubble java file bubble/src/main/java/bubble/BubbleMain.java.map
-bubble java meta group bubble
-bubble java meta name bubble
-bubble java meta version 0.0.1
 limits java file limits/pom.xml
 limits java file limits/src/main/java/limits/LimitsGlobal.java
 limits java file limits/src/main/java/limits/LimitsGlobal.java.map
@@ -1160,13 +1129,6 @@ write-back-through-field csharp file write-back-through-field/src/WriteBackThrou
 write-back-through-field csharp file write-back-through-field/src/WriteBackThroughFieldGlobal.cs
 write-back-through-field csharp file write-back-through-field/src/WriteBackThroughFieldGlobal.cs.map
 write-back-through-field csharp meta name WriteBackThroughField
-bubble csharp file bubble/program/BubbleProgram.csproj
-bubble csharp file bubble/program/Program.cs
-bubble csharp file bubble/src/Bubble.csproj
-bubble csharp file bubble/src/BubbleGlobal.cs
-bubble csharp file bubble/src/BubbleGlobal.cs.map
-bubble csharp file bubble/src/Logging.cs
-bubble csharp meta name Bubble
 limits csharp file limits/program/LimitsProgram.csproj
 limits csharp file limits/program/Program.cs
 limits csharp file limits/src/Limits.csproj
@@ -1323,11 +1285,6 @@ write-back-through-field cpp file write-back-through-field/init.cpp.map
 write-back-through-field cpp file write-back-through-field/init.hpp
 write-back-through-field cpp file write-back-through-field/init.hpp.map
 write-back-through-field cpp file write-back-through-field/main.cpp
-bubble cpp file bubble/init.cpp
-bubble cpp file bubble/init.cpp.map
-bubble cpp file bubble/init.hpp
-bubble cpp file bubble/init.hpp.map
-bubble cpp file bubble/main.cpp
 limits cpp file limits/init.cpp
 limits cpp file limits/init.cpp.map
 limits cpp file limits/init.hpp
@@ -1475,12 +1432,6 @@ write-back-through-field lua file write-back-through-field/write-back-through-fi
 write-back-through-field lua file write-back-through-field/write-back-through-field.zip
 write-back-through-field lua meta name write-back-through-field
 write-back-through-field lua meta version dev-1
-bubble lua file bubble/bubble-dev-1.rockspec
-bubble lua file bubble/bubble.zip
-bubble lua file bubble/init.lua
-bubble lua file bubble/init.lua.map
-bubble lua meta name bubble
-bubble lua meta version dev-1
 limits lua file limits/init.lua
 limits lua file limits/init.lua.map
 limits lua file limits/limits-dev-1.rockspec

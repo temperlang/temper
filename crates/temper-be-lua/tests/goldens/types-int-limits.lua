@@ -6,25 +6,17 @@ local int64_neg1 = temper.int64_constructor(-1)
 
 ---@param string_ string
 local function checkParse32(string_)
-  ---@type string
-  local converted
-  if not temper.pcall(function()
-    converted = tostring(temper.string_toint32(string_, 16))
-  end) then
-    converted = "failed"
-  end
+  local subject2 = temper.string_toint32(string_, 16)
+  local subject = temper.is_null(subject2) and temper.null or tostring(subject2 --[[@as integer]])
+  local converted = temper.is_null(subject) and "failed" or (subject --[[@as string]])
   print("Parse " .. string_ .. " -> " .. converted)
 end
 
 ---@param string_ string
 local function checkParse64(string_)
-  ---@type string
-  local converted
-  if not temper.pcall(function()
-    converted = temper.int64_tostring(temper.string_toint64(string_, 16))
-  end) then
-    converted = "failed"
-  end
+  local subject2 = temper.string_toint64(string_, 16)
+  local subject = temper.is_null(subject2) and temper.null or temper.int64_tostring(subject2 --[[@as integer]])
+  local converted = temper.is_null(subject) and "failed" or (subject --[[@as string]])
   print("Parse " .. string_ .. " -> " .. converted)
 end
 
@@ -78,14 +70,9 @@ checkParse32("-80000000")
 checkParse32("80000000")
 checkParse32("-80000001")
 print("Not so big: " .. temper.int64_toint32unsafe(notSoBig))
----@type string
-local t
-if not temper.pcall(function()
-  t = tostring(temper.int64_toint32(big64))
-end) then
-  t = "no"
-end
-print("Actually big: " .. t)
+local subject2 = temper.int64_toint32(big64)
+local subject = temper.is_null(subject2) and temper.null or tostring(subject2 --[[@as integer]])
+print("Actually big: " .. (temper.is_null(subject) and "no" or (subject --[[@as string]])))
 checkParse64("7FFFFFFFFFFFFFFF")
 checkParse64("-8000000000000000")
 checkParse64("8000000000000000")

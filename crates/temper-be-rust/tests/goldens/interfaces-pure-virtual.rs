@@ -1,19 +1,16 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let greeter = Greeter::new(HiGreeter::new());
-            greeter.greet();
-            let box_wrapper: Wrapper<Box> = Wrapper::new(BoxWrapper::new());
-            let int_wrapper: Wrapper<i32> = Wrapper::new(IntWrapper::new());
-            println!("{}", box_wrapper.wrap(Box::new("box")).0.label);
-            println!("{}", int_wrapper.wrap(41));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let greeter = Greeter::new(HiGreeter::new());
+        greeter.greet();
+        let box_wrapper: Wrapper<Box> = Wrapper::new(BoxWrapper::new());
+        let int_wrapper: Wrapper<i32> = Wrapper::new(IntWrapper::new());
+        println!("{}", box_wrapper.wrap(Box::new("box")).0.label);
+        println!("{}", int_wrapper.wrap(41));
+    });
 }
 
 pub(crate) trait GreeterTrait:

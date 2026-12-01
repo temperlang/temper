@@ -24,18 +24,9 @@
 //! imports between them and from other libraries, and tests, and classes
 //! and interfaces, each a file of its own as Kotlin's
 //! (`translate::classes` says how); and nullable types, as Kotlin's,
-//! `@Nullable` and boxed (`@Nullable Integer`), with `orelse` as a `try`
-//! and `catch (Bubble …)`, `bubble()` as `throw Core.bubble()`, and
-//! `panic()` as an `AssertionError`, which no `orelse` catches; unlike
-//! Kotlin's, `catch (RuntimeException …)`, a handler catches only the
-//! runtime's `temper.core.Bubble` (unchecked, without a stack trace), which
-//! `as` and every builtin that bubbles throw, the runtime turning host
-//! failures (`NumberFormatException`, `DateTimeException`, a broken
-//! promise's `ExecutionException`) into one; so anything else, a host
-//! exception from a builtin not declared to bubble or from a callback,
-//! passes every `orelse`, and a library's host code (its `.java` files)
-//! bubbles only by throwing a `Bubble` (`throw Core.bubble()`); and
-//! generics, with boxed type arguments (`List<Integer>`) and explicit
+//! `@Nullable` and boxed (`@Nullable Integer`), with `panic()` as an
+//! `AssertionError`, which no Temper code catches (Temper has no
+//! failures: the runtime's conversions give null); and generics, with boxed type arguments (`List<Integer>`) and explicit
 //! ones on `new`, core's lists as `java.util.List`s, maps as
 //! `LinkedHashMap`s, and pairs as `Map.Entry`s, as Kotlin's, but with two
 //! boxes compared by value; lists that may hold null are made by
@@ -73,7 +64,7 @@ pub struct Variant {
 
 /// The first variant: Kotlin-compatible API and names, pretty bodies,
 /// Java 17. Everything is native: statements inside expressions (a
-/// block's value, `orelse`) the translator puts before the statement
+/// block's value) the translator puts before the statement
 /// around them itself, until a hoisting pass does.
 pub static JAVA: Variant = Variant {
     name: "java",
@@ -335,8 +326,7 @@ fn loads(p: &Program, module: &temper_tmpl::Module) -> Vec<String> {
     external.into_iter().chain(order).map(class).collect()
 }
 
-/// The entry point, as Kotlin's: logging to stdout, bubbles with stack
-/// traces (so one that escapes says where), then the module's
+/// The entry point, as Kotlin's: logging to stdout, then the module's
 /// class loaded, after those of the modules it imports
 /// ([`loads`]), which runs their static initializers, in a top-level turn,
 /// so async blocks start after them (as Temper PR #532 has Kotlin's), then
@@ -350,7 +340,6 @@ fn main_class(package: &str, main: &str, loads: &[String]) -> String {
     format!(
         "package {package};
 
-import temper.core.Bubble;
 import temper.core.Core;
 
 public final class {main} {{
@@ -358,7 +347,6 @@ public final class {main} {{
 
     public static void main(String[] args) throws ClassNotFoundException {{
         Core.initSimpleLogging();
-        Bubble.keepStackTraces();
         Core.beginTopLevel();
         try {{
 {loads}        }} finally {{

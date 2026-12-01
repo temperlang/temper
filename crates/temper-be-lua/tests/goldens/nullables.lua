@@ -64,14 +64,14 @@ end
 ---@param s string
 ---@return integer
 local function parse(s)
-  ---@type integer
-  local t
-  if not temper.pcall(function()
-    t = temper.string_toint32(s)
-  end) then
-    t = -1
+  do
+    local subject = temper.string_toint32(s)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
   end
-  return t
 end
 
 ---@param s string
@@ -80,19 +80,20 @@ end
 local function halved(s, d)
   ---@type integer
   local t
-  if not temper.pcall(function()
-    t = temper.int32_div(temper.string_toint32(s), d)
-  end) then
-    t = -1
+  local subject = temper.string_toint32(s)
+  if temper.is_null(subject) then
+    return -1
+  else
+    t = subject --[[@as integer]]
   end
-  return t
+  return temper.int32_div(t, d)
 end
 
 ---@param n integer
----@return integer
+---@return integer|temper.Null
 local function positive(n)
   if n < 0 then
-    return temper.bubble()
+    return temper.null
   end
   return n
 end
@@ -100,21 +101,19 @@ end
 ---@param n integer
 ---@return integer
 local function checked(n)
-  ---@type integer
-  local t
-  local t_1, t_2 = temper.pcall(function()
-    t = positive(n)
-  end)
-  if not t_1 then
-    error("panic\ncaused by: " .. tostring(t_2))
+  do
+    local subject = positive(n)
+    if temper.is_null(subject) then
+      error("panic")
+    else
+      return subject --[[@as integer]]
+    end
   end
-  return t
 end
 
 ---@return integer
 local function stops()
   error("panic")
-  return 1
 end
 
 ---@param x integer|temper.Null
@@ -131,15 +130,13 @@ end
 ---@param why string|temper.Null
 ---@return string
 local function reason(n, why)
-  ---@type string
-  local t
-  if not temper.pcall(function()
-    positive(n)
-    t = "ok"
-  end) then
-    t = temper.is_null(why) and "fails" or (why --[[@as string]])
+  if not temper.is_null(positive(n)) then
+    return "ok"
+  elseif temper.is_null(why) then
+    return "fails"
+  else
+    return why --[[@as string]]
   end
-  return t
 end
 
 local function varying()
@@ -159,7 +156,7 @@ print(temper.is_null(subject2) and "nothing" or (subject2 --[[@as string]]))
 print(tostring(same(temper.null, temper.null)) .. " " .. tostring(same("a", temper.null)) .. " " .. tostring(same(temper.null, "a")) .. " " .. tostring(same("a", "a")))
 print(tostring(sameInt(1, 2)) .. " " .. tostring(sameInt(3, 3)) .. " " .. tostring(sameInt(temper.null, 3)))
 print(parse("12") .. " " .. parse("x"))
-print(halved("12", 2) .. " " .. halved("x", 2) .. " " .. halved("12", 0))
+print(halved("12", 2) .. " " .. halved("x", 2))
 print(tostring(checked(7)))
 print(orZero(temper.null) .. " " .. orZero(5))
 varying()
@@ -169,18 +166,11 @@ local tail = list.next
 if not temper.is_null(tail) then
   print(tostring((tail --[[@as nullables.Node]]).value))
 end
-if not temper.pcall(function()
-  positive(-1)
-end) then
+if temper.is_null(positive(-1)) then
   print("negative")
 end
----@type integer
-local fallback
-if not temper.pcall(function()
-  fallback = positive(-2)
-end) then
-  fallback = 0
-end
+local subject3 = positive(-2)
+local fallback = temper.is_null(subject3) and 0 or (subject3 --[[@as integer]])
 print(tostring(fallback))
 print(reason(1, temper.null) .. " " .. reason(-1, temper.null) .. " " .. reason(-1, "bad"))
 

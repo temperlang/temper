@@ -60,13 +60,9 @@ local function checkParse(string_, radix)
   if radix == nil then
     radix = temper.null
   end
-  ---@type string
-  local converted
-  if not temper.pcall(function()
-    converted = tostring(not temper.is_null(radix) and temper.string_toint32(string_, radix --[[@as integer]]) or temper.string_toint32(string_))
-  end) then
-    converted = "failed"
-  end
+  local subject2 = not temper.is_null(radix) and temper.string_toint32(string_, radix --[[@as integer]]) or temper.string_toint32(string_)
+  local subject = temper.is_null(subject2) and temper.null or tostring(subject2 --[[@as integer]])
+  local converted = temper.is_null(subject) and "failed" or (subject --[[@as string]])
   print("Parse " .. string_ .. " -> " .. converted)
 end
 
@@ -113,31 +109,7 @@ reportSliceInfo("Hi")
 compareEnds("Hi")
 print(temper.string_fromcodepoint(127757))
 print(fromCodeNoInline(127757))
----@type string
-local t
-if not temper.pcall(function()
-  t = fromCodeNoInline(1114112)
-end) then
-  t = "nope"
-end
-print(t)
----@type string
-local t_1
-if not temper.pcall(function()
-  t_1 = fromCodeNoInline(55296)
-end) then
-  t_1 = "no to surrogate"
-end
-print(t_1)
 print(fromCodesNoInline({ 128059, 8205, 10052, 65039 }))
----@type string
-local t_2
-if not temper.pcall(function()
-  t_2 = fromCodesNoInline({ 55296, 56320 })
-end) then
-  t_2 = "no to surrogates"
-end
-print(t_2)
 checkParse("-1", temper.null)
 checkParse("2", temper.null)
 checkParse(" 2 ", temper.null)

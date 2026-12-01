@@ -19,7 +19,7 @@ local function pair(a, b)
 end
 
 ---@param s string
----@return integer
+---@return integer|temper.Null
 local function parse(s)
   return temper.string_toint32(s)
 end
@@ -69,16 +69,11 @@ local function sumUntilBad(words)
   while i < temper.list_length(words) do
     ---@type integer
     local t
-    ---@type integer|temper.Null
-    local held = temper.null
-    if not temper.pcall(function()
-      held = parse(temper.list_get(words, i))
-    end) then
-    end
-    if temper.is_null(held) then
+    local subject = parse(temper.list_get(words, i))
+    if temper.is_null(subject) then
       break
     else
-      t = held --[[@as integer]]
+      t = subject --[[@as integer]]
     end
     sum = temper.int32_add(sum, t)
     i = temper.int32_add(i, 1)
@@ -89,20 +84,14 @@ end
 ---@param s string
 ---@return integer
 local function parsedOr(s)
-  ---@type integer
-  local t
-  ---@type integer|temper.Null
-  local held = temper.null
-  if not temper.pcall(function()
-    held = parse(s)
-  end) then
+  do
+    local subject = parse(s)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
   end
-  if temper.is_null(held) then
-    return -1
-  else
-    t = held --[[@as integer]]
-  end
-  return t
 end
 
 ---@param i integer
@@ -441,20 +430,15 @@ end
 
 ---@param words string[]
 ---@return string
-local function viaOrelse(words)
+local function viaFallback(words)
   local seen = ""
   do
     local i = 0
     while i < temper.list_length(words) do
       ---@type integer
       local n
-      ---@type integer|temper.Null
-      local held = temper.null
-      if not temper.pcall(function()
-        held = parse(temper.list_get(words, i))
-      end) then
-      end
-      if temper.is_null(held) then
+      local subject = parse(temper.list_get(words, i))
+      if temper.is_null(subject) then
         seen = seen .. "!"
         if i > 2 then
           break
@@ -462,7 +446,7 @@ local function viaOrelse(words)
         i = temper.int32_add(i, 1)
         goto continue
       else
-        n = held --[[@as integer]]
+        n = subject --[[@as integer]]
       end
       seen = seen .. n
       i = temper.int32_add(i, 1)
@@ -504,7 +488,7 @@ firstWord("hello there")
 firstWord(temper.null)
 print(doJumps({ 1, temper.null, 2, temper.null, 3 }) .. " " .. doReturn(1, 0) .. " " .. doReturn(temper.null, 9) .. " " .. doReturn(temper.null, 1) .. " " .. doReturn(temper.null, 0))
 print(tostring(ordered({ 1, temper.null })))
-print(nested({ 1, temper.null, temper.null, 4 }, { 0, 7, temper.null, 0 }) .. " " .. viaOrelse({ "1", "x", "2", "y", "z", "3" }))
+print(nested({ 1, temper.null, temper.null, 4 }, { 0, 7, temper.null, 0 }) .. " " .. viaFallback({ "1", "x", "2", "y", "z", "3" }))
 print(gridded({ { 1, 2 }, { 3, -1, 4 }, { 5, temper.null, 6 }, { 7 } }) .. " " .. firstBig({ { 1, 3 }, { temper.null, 1 }, { 4 }, { 9 }, { 1 } }, { 7, temper.null, temper.null, temper.null, temper.null }))
 print(viaIf(1) .. " " .. viaIf(-1) .. " " .. viaIf(-9))
 print(early() .. " " .. partly() .. " " .. steps)

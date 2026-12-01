@@ -2,7 +2,6 @@ package read;
 
 import java.util.List;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -59,12 +58,9 @@ public final class ReadGlobal {
     }
 
     static void checkParse(String string, @Nullable Integer radix) {
-        String converted;
-        try {
-            converted = Integer.toString(radix != null ? Core.stringToInt(string, radix) : Core.stringToInt(string));
-        } catch (Bubble ignored) {
-            converted = "failed";
-        }
+        @Nullable Integer subject2 = radix != null ? Core.stringToInt(string, radix) : Core.stringToInt(string);
+        @Nullable String subject = subject2 == null ? null : Integer.toString(subject2);
+        String converted = subject == null ? "failed" : subject;
         console.log("Parse " + string + " -> " + converted);
     }
 
@@ -110,28 +106,7 @@ public final class ReadGlobal {
         compareEnds("Hi");
         console.log(Core.stringFromCodePoint(127757));
         console.log(fromCodeNoInline(127757));
-        String t;
-        try {
-            t = fromCodeNoInline(1114112);
-        } catch (Bubble ignored) {
-            t = "nope";
-        }
-        console.log(t);
-        String t2;
-        try {
-            t2 = fromCodeNoInline(55296);
-        } catch (Bubble ignored2) {
-            t2 = "no to surrogate";
-        }
-        console.log(t2);
         console.log(fromCodesNoInline(List.of(128059, 8205, 10052, 65039)));
-        String t3;
-        try {
-            t3 = fromCodesNoInline(List.of(55296, 56320));
-        } catch (Bubble ignored3) {
-            t3 = "no to surrogates";
-        }
-        console.log(t3);
         checkParse("-1", null);
         checkParse("2", null);
         checkParse(" 2 ", null);

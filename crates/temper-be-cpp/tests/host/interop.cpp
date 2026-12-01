@@ -85,11 +85,10 @@ int main() {
     }
     std::printf("collatz %s\n", steps.c_str());
 
-    // A Temper failure is a `TemperBubble`, as notes/api-compat.md
-    // promises.
-    try {
-        std::printf("halve returned %d\n", async_turns::halve(3));
-    } catch (const core::TemperBubble&) {
-        std::printf("halve %d caught\n", async_turns::halve(8));
-    }
+    // A Temper null is an empty `NullableParam`.
+    std::printf(
+        "halve %s %d\n",
+        async_turns::halve(3).has_value ? "some" : "null",
+        async_turns::halve(8).value
+    );
 }

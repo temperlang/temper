@@ -1,17 +1,14 @@
 use std::sync::{Arc, OnceLock, RwLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let p = Ping::new(Pong::new());
-            println!("ping={}", p.ping());
-            println!("pass={}", p.pass());
-            println!("record={} most={}", p.record(), p.most());
-            println!("around={} n={}", p.around(), p.n());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let p = Ping::new(Pong::new());
+        println!("ping={}", p.ping());
+        println!("pass={}", p.pass());
+        println!("record={} most={}", p.record(), p.most());
+        println!("around={} n={}", p.around(), p.n());
+    });
 }
 
 struct PingStruct {

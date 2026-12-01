@@ -1,9 +1,6 @@
 use std::any::{Any, TypeId};
-use std::backtrace::{Backtrace, BacktraceStatus};
 use std::collections::VecDeque;
-use std::fmt;
 use std::mem::forget;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
 pub mod float64;
@@ -466,131 +463,6 @@ pub mod deque {
     }
 }
 
-// Error
-
-/// A bubble: what failed, where it says (a message or a host's error),
-/// and, once a program or a test asked for them ([`keep_bubble_traces`])
-/// and as `std::backtrace` captures one (with `RUST_BACKTRACE` or
-/// `RUST_LIB_BACKTRACE` set), the stack where it was made, which an
-/// uncaught bubble shows ([`uncaught`], and a test's report). A plain
-/// bubble without a trace is no allocation.
-#[derive(Clone)]
-pub struct Error(Option<Arc<Failure>>);
-
-struct Failure {
-    source: Option<Arc<dyn std::error::Error + Send + Sync>>,
-    trace: Backtrace,
-}
-
-impl Error {
-    pub fn new() -> Self {
-        Error::of(None)
-    }
-
-    pub fn with_optional_message(message: Option<Arc<String>>) -> Self {
-        Error::of(message.map(|message| {
-            Arc::new(MessageError(message)) as Arc<dyn std::error::Error + Send + Sync>
-        }))
-    }
-
-    pub fn with_source(source: Arc<dyn std::error::Error + Send + Sync>) -> Self {
-        Error::of(Some(source))
-    }
-
-    fn of(source: Option<Arc<dyn std::error::Error + Send + Sync>>) -> Self {
-        let trace = match KEEP_TRACES.load(Ordering::Relaxed) {
-            true => Backtrace::capture(),
-            false => Backtrace::disabled(),
-        };
-        if source.is_none() && trace.status() != BacktraceStatus::Captured {
-            return Error(None);
-        }
-        Error(Some(Arc::new(Failure { source, trace })))
-    }
-
-    fn cause(&self) -> Option<&Arc<dyn std::error::Error + Send + Sync>> {
-        self.0.as_ref()?.source.as_ref()
-    }
-
-    /// The stack where the bubble was made, where one was captured.
-    pub fn backtrace(&self) -> Option<&Backtrace> {
-        let trace = &self.0.as_ref()?.trace;
-        (trace.status() == BacktraceStatus::Captured).then_some(trace)
-    }
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Show the cause's message where there is one.
-        match self.cause() {
-            Some(source) => fmt::Display::fmt(source, f),
-            None => f.write_str("bubble"),
-        }
-    }
-}
-
-impl fmt::Debug for Error {
-    /// `Error(Some(MessageError("…")))` or `Error(None)`, as when it was
-    /// derived, since test reports parse it, then where it was made, where
-    /// that's known, as a test's uncaught bubble shows it.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("Error").field(&self.cause()).finish()?;
-        match self.backtrace() {
-            Some(trace) => write!(f, "\nbubbled at:\n{trace}"),
-            None => Ok(()),
-        }
-    }
-}
-
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.cause()
-            .map(|e| e.as_ref() as &(dyn std::error::Error + 'static))
-    }
-}
-
-/// Whether bubbles capture where they're made ([`keep_bubble_traces`]).
-static KEEP_TRACES: AtomicBool = AtomicBool::new(false);
-
-/// Makes later bubbles keep the stack where they're made, where
-/// `std::backtrace` captures one (`RUST_BACKTRACE` or
-/// `RUST_LIB_BACKTRACE`), so an uncaught one can say where it came from.
-/// A generated program's `main` and each generated test call it; a
-/// library in a host's app never does, so its bubbles, often handled at
-/// once, cost no stack walk even with `RUST_BACKTRACE` set.
-pub fn keep_bubble_traces() {
-    KEEP_TRACES.store(true, Ordering::Relaxed);
-}
-
-/// A program's bubble that nothing handled, from its `main`: a panic,
-/// saying so, and where the bubble was made, where that's known
-/// ([`Error::backtrace`]).
-pub fn uncaught<T>(error: Error) -> T {
-    match error.backtrace() {
-        Some(trace) => panic!("uncaught bubble: {error}\nbubbled at:\n{trace}"),
-        None => panic!("uncaught bubble: {error}"),
-    }
-}
-
-#[derive(Debug)]
-struct MessageError(Arc<String>);
-
-impl fmt::Display for MessageError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-impl std::error::Error for MessageError {}
-
-pub fn i32_to_usize(i: i32) -> Result<usize> {
-    i.try_into().map_err(|e| Error::with_source(Arc::new(e)))
-}
-
-pub fn usize_to_i32(u: usize) -> Result<i32> {
-    u.try_into().map_err(|e| Error::with_source(Arc::new(e)))
-}
-
 // Ignore
 
 pub fn ignore<T>(_: T) {}
@@ -647,58 +519,20 @@ pub(crate) struct Caught {
 
 // Int
 
-pub fn int_div(a: i32, b: i32) -> Result<i32> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min / -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_div(b))
-}
-
-pub fn int_rem(a: i32, b: i32) -> Result<i32> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min % -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_rem(b))
-}
-
 pub fn int_to_string(i: i32, radix: Option<i32>) -> Arc<String> {
     int64_to_string(i as i64, radix)
 }
 
 // Int64
 
-pub fn int64_div(a: i64, b: i64) -> Result<i64> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min / -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_div(b))
-}
-
-pub fn int64_rem(a: i64, b: i64) -> Result<i64> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min % -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_rem(b))
-}
-
 const MANTISSA_MAX_I64: i64 = 1i64 << 53;
 
-pub fn int64_to_float64(i: i64) -> Result<f64> {
-    match () {
-        _ if i > -MANTISSA_MAX_I64 && i < MANTISSA_MAX_I64 => Ok(i as f64),
-        _ => Err(Error::new()),
-    }
+pub fn int64_to_float64(i: i64) -> Option<f64> {
+    (i > -MANTISSA_MAX_I64 && i < MANTISSA_MAX_I64).then_some(i as f64)
 }
 
-pub fn int64_to_int32(i: i64) -> Result<i32> {
-    match () {
-        _ if i >= (i32::MIN as i64) && i <= (i32::MAX as i64) => Ok(i as i32),
-        _ => Err(Error::new()),
-    }
+pub fn int64_to_int32(i: i64) -> Option<i32> {
+    i32::try_from(i).ok()
 }
 
 pub fn int64_to_string(i: i64, radix: Option<i32>) -> Arc<String> {
@@ -721,10 +555,6 @@ pub fn int64_to_string(i: i64, radix: Option<i32>) -> Arc<String> {
     result.reverse();
     Arc::new(String::from_utf8(result).unwrap())
 }
-
-// Result
-
-pub type Result<T> = std::result::Result<T, Error>;
 
 // String
 
@@ -777,25 +607,5 @@ mod tests {
         }));
         assert!(outer);
         assert_eq!(*inner.lock().unwrap(), [true, false]);
-    }
-
-    #[test]
-    fn error_display_shows_message_or_bubble() {
-        assert_eq!(Error::new().to_string(), "bubble");
-        assert_eq!(Error::with_optional_message(None).to_string(), "bubble");
-        let message = Some(Arc::new("bad input".to_string()));
-        let error = Error::with_optional_message(message);
-        assert_eq!(format!("{error}"), "bad input");
-        let source = i32_to_usize(-1).unwrap_err();
-        let expected = usize::try_from(-1i32).unwrap_err().to_string();
-        assert_eq!(source.to_string(), expected);
-    }
-
-    #[test]
-    fn error_debug_keeps_message_error_form() {
-        // RunRust.kt parses this form out of failing test output.
-        let error = Error::with_optional_message(Some(Arc::new("x".to_string())));
-        assert_eq!(format!("{error:?}"), r#"Error(Some(MessageError("x")))"#);
-        assert_eq!(format!("{:?}", Error::new()), "Error(None)");
     }
 }

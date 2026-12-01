@@ -51,36 +51,9 @@ void global_init_init() {}
 namespace host_error_tests {
 
 void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = [=]() -> void {
-    int32_t r;
-    try {
-      r = hostFails(1);
-    } catch (core::TemperBubble const &) {
-      r = -1;
-    }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-  };
-  test->assertPanics(fn, TEMPER_STR("host error 1"));
-  auto fn3 = [=]() -> void {
-    int32_t r;
-    try {
-      r = hostFails(2);
-    } catch (core::TemperBubble const &) {
-      r = -1;
-    }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-  };
-  test->assertPanics(fn3, TEMPER_STR("host error 2"));
-  auto fn4 = [=]() -> void {
-    int32_t r;
-    try {
-      r = hostFails(3);
-    } catch (core::TemperBubble const &) {
-      r = -1;
-    }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
-  };
-  test->assertPanics(fn4, TEMPER_STR("host error 3"));
+  test->assertPanics([]() -> void { hostFails(1); }, TEMPER_STR("host error 1"));
+  test->assertPanics([]() -> void { hostFails(2); }, TEMPER_STR("host error 2"));
+  test->assertPanics([]() -> void { hostFails(3); }, TEMPER_STR("host error 3"));
 }
 
 void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test) {

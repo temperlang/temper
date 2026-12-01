@@ -1,16 +1,13 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let greeter = Greeter::new(HiGreeter::new());
-            temper_core::cast::<HiGreeter>(greeter.clone())
-                .ok_or_else(temper_core::Error::new)?
-                .greet();
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let greeter = Greeter::new(HiGreeter::new());
+        temper_core::cast::<HiGreeter>(greeter.clone())
+            .unwrap()
+            .greet();
+    });
 }
 
 pub(crate) trait GreeterTrait:

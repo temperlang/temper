@@ -27,6 +27,17 @@ Some facts about the Gregorian calendar.
        year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
     }
 
+    /** Whether the month and day are a day of the year. */
+    let isDate(year: Int, month: Int, day: Int): Boolean {
+      1 <= month && month <= 12 &&
+        1 <= day && (
+          if (month != 2 || day != 29) {
+            day <= daysInMonth[month]
+          } else {
+            isLeapYear(year)
+          })
+    }
+
     /**
      * If the decimal representation of \|num\| is longer than [minWidth],
      * then appends that representation.
@@ -108,21 +119,15 @@ Here's just enough of a Date type to get us started.
       @connected
       public day: Int;
 
+      /** Panics for a day that doesn't exist, as February 30. */
       @connected
-      public constructor(year: Int, month: Int, day: Int): Void throws Bubble {
-        if (1 <= month && month <= 12 &&
-            1 <= day && (
-              if (month != 2 || day != 29) {
-                day <= daysInMonth[month]
-              } else {
-                isLeapYear(year)
-              })) {
-          this.year = year;
-          this.month = month;
-          this.day = day;
-        } else {
-          bubble();
+      public constructor(year: Int, month: Int, day: Int): Void {
+        if (!isDate(year, month, day)) {
+          panic();
         }
+        this.year = year;
+        this.month = month;
+        this.day = day;
       }
 
       /** An ISO 8601 Date string with dashes like "2000-12-31". */
@@ -137,9 +142,12 @@ Here's just enough of a Date type to get us started.
         return sb.toString();
       }
 
-      /** Parses a Date from an ISO 8601 Date string with dashes like "2000-12-21". */
+      /**
+       * Parses a Date from an ISO 8601 Date string with dashes like
+       * "2000-12-21", or null for one that isn't, or names no day.
+       */
       @connected
-      public static fromIsoString(isoString: String): Date throws Bubble {
+      public static fromIsoString(isoString: String): Date? {
         let end = isoString.end;
         var strIndex = isoString.prev(isoString.prev(end));
         // strIndex at '^'
@@ -149,7 +157,7 @@ Here's just enough of a Date type to get us started.
         // YYYY-MM^-DD
         let afterMonth = strIndex;
         if (!isoString.hasIndex(afterMonth) || isoString[strIndex] != char'-') {
-          bubble();
+          return null;
         }
         strIndex = isoString.prev(isoString.prev(strIndex));
         // YYYY-^MM-DD
@@ -158,11 +166,14 @@ Here's just enough of a Date type to get us started.
         // YYYY^-MM-DD
         if (isoString[strIndex] != char'-' ||
             !isoString.hasAtLeast(String.begin, strIndex, 4)) {
-          bubble();
+          return null;
         }
-        let day   = isoString.slice(beforeDay,    end)       .toInt32(10);
-        let month = isoString.slice(beforeMonth,  afterMonth).toInt32(10);
-        let year  = isoString.slice(String.begin, strIndex)  .toInt32(10);
+        let day   = isoString.slice(beforeDay,    end)       .toInt32(10) ?? return null;
+        let month = isoString.slice(beforeMonth,  afterMonth).toInt32(10) ?? return null;
+        let year  = isoString.slice(String.begin, strIndex)  .toInt32(10) ?? return null;
+        if (!isDate(year, month, day)) {
+          return null;
+        }
         return new Date(year, month, day);
       }
 
@@ -255,8 +266,8 @@ Here's just enough of a Date type to get us started.
       public static decodeFromJson(
         t: JsonSyntaxTree,
         ic: InterchangeContext,
-      ): Date throws Bubble {
-        Date.fromIsoString((t as JsonString).content)
+      ): Date? {
+        if (t is JsonString) { Date.fromIsoString(t.content) } else { null }
       }
     };
 

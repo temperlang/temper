@@ -1,21 +1,20 @@
 //! Spilling operands before what's hoisted: a lowering for backends that
-//! write an `orelse` or a block's value as statements before the
+//! write a block's value as statements before the
 //! statement it's in, and so can't let an operand that runs before it
 //! stay in place where that operand does anything: step 1 of the
 //! hoisting pass (notes/tmpl/profiles.md, "Statements out of
 //! expressions"), shared.
 //!
-//! `f(a(), b() orelse c)` runs `a()` first, but a backend that hoists the
-//! `orelse` runs `b()` first. Spilled, it's `f({ let t = a(); t }, b()
-//! orelse c)`: each operand before the first that hoists that isn't
+//! `f(a(), { b(); c })` runs `a()` first, but a backend that hoists the
+//! block's value runs `b()` first. Spilled, it's `f({ let t = a(); t }, {
+//! b(); c })`: each operand before the first that hoists that isn't
 //! simple (literals, locals that what's hoisted doesn't assign, `this`,
 //! functions, module `let`s and statics that aren't `var`, and operators
 //! and choices on those that can't fail) becomes a block's value of its own, which
 //! the backend hoists too, in order. The first operand that hoists is
-//! one that has an `orelse` or a block's value in it, outside function
-//! literals.
+//! one that has a block's value in it, outside function literals.
 //!
-//! `&&`, `||`, `if` values, and `orelse` choose what runs, so their own
+//! `&&`, `||`, and `if` values choose what runs, so their own
 //! parts are left to the backend, as are a block's value's; but where a
 //! part of theirs that runs only sometimes hoists, they become statements
 //! that run it only then, in a block's value: `a && b` is `{ let t = a;
@@ -26,7 +25,7 @@
 //! more places marks those expressions too ([`spill_with`]): C++, which
 //! evaluates operands in any order, holds in temporaries those whose
 //! order shows, so a choice's part or a loop's condition that needs one
-//! becomes statements as an `orelse` in it would.
+//! becomes statements as a block's value in it would.
 
 use crate::decls::DeclKind;
 use crate::ids::{DeclId, NodeId};
@@ -39,7 +38,7 @@ pub fn spill(p: &Program) -> Option<Program> {
 }
 
 /// [`spill`], where `also` marks the expressions that the backend puts
-/// statements before, besides `orelse`s and blocks' values, so a choice's
+/// statements before, besides blocks' values, so a choice's
 /// part or a loop's condition holding one becomes statements too. Each
 /// marks itself only, not what holds it; operands before one aren't held
 /// first, since the backend holds them itself.
@@ -181,7 +180,7 @@ fn find(p: &Program, id: NodeId, owner: DeclId, sites: &mut Vec<(NodeId, DeclId)
     };
     let chooses = matches!(
         p.nodes.kind(id),
-        Kind::And | Kind::Or | Kind::IfValue | Kind::OrElse | Kind::BlockValue
+        Kind::And | Kind::Or | Kind::IfValue | Kind::BlockValue
     );
     let kids = p.nodes.kids(id);
     if !chooses && p.nodes.kind(id) != Kind::FunctionLiteral {
@@ -238,7 +237,7 @@ fn find_choices(
     }
 }
 
-/// Whether an expression has an `orelse` or a block's value in it,
+/// Whether an expression has a block's value in it,
 /// outside function literals.
 fn hoists(p: &Program, id: NodeId) -> bool {
     hoists_with(p, id, &|_| false)
@@ -247,7 +246,7 @@ fn hoists(p: &Program, id: NodeId) -> bool {
 /// [`hoists`], or has an expression in it that `also` marks.
 fn hoists_with(p: &Program, id: NodeId, also: &dyn Fn(NodeId) -> bool) -> bool {
     match p.nodes.kind(id) {
-        Kind::OrElse | Kind::BlockValue => true,
+        Kind::BlockValue => true,
         Kind::FunctionLiteral => false,
         _ => also(id) || p.nodes.kids(id).iter().any(|&k| hoists_with(p, k, also)),
     }
@@ -255,7 +254,7 @@ fn hoists_with(p: &Program, id: NodeId, also: &dyn Fn(NodeId) -> bool) -> bool {
 
 /// Whether an operand does nothing that running it later could show:
 /// literals, locals (but those in `assigned`), `this`, functions, module
-/// `let`s and statics that aren't `var`, and operators that can't fail,
+/// `let`s and statics that aren't `var`, and operators that can't panic,
 /// choices, null checks, and conversions of those. A call, or anything
 /// else, may.
 fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
@@ -264,7 +263,7 @@ fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
     match p.nodes.get(id) {
         Node::Local { local } => !assigned.contains(&local),
         Node::GetModuleLet { target } | Node::GetStatic { target } => !var(target),
-        Node::Op { .. } => !p.nodes.flags(id).contains(crate::nodes::Flags::MAY_BUBBLE) && parts(p),
+        Node::Op { op, .. } => op.pure() && parts(p),
         Node::IsNull { .. }
         | Node::IfValue { .. }
         | Node::And { .. }

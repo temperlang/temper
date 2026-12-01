@@ -1,26 +1,30 @@
 use std::sync::OnceLock;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("before");
-            let k = positive(1).unwrap_or(0);
-            if k > 0 {
-                panic!();
-            } else {
-                if let Err(e) = positive(-1) {
-                    panic!("panic\ncaused by: {e}");
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("before");
+        let k = {
+            let subject = positive(1);
+            subject.unwrap_or(0)
+        };
+        if k > 0 {
+            panic!();
+        } else {
+            {
+                let subject2 = positive(-1);
+                if subject2.is_none() {
+                    panic!();
                 }
-                panic!();
             }
-        })
-        .clone()
+            panic!();
+        }
+    });
 }
 
-pub(crate) fn positive(n: i32) -> temper_core::Result<i32> {
+pub(crate) fn positive(n: i32) -> Option<i32> {
     if n <= 0 {
-        return Err(temper_core::Error::new());
+        return None;
     }
-    Ok(n)
+    Some(n)
 }

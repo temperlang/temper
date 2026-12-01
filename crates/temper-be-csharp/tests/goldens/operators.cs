@@ -10,12 +10,12 @@ public static class OperatorsGlobal
         return (a == b ? "true" : "false") + " " + (a != b ? "true" : "false") + " " + a.CompareTo(b).ToString(CultureInfo.InvariantCulture);
     }
 
-    internal static int Quot(int a, int b)
+    internal static int? Quot(int a, int b)
     {
         return Core.Div(a, b);
     }
 
-    internal static int Rem(int a, int b)
+    internal static int? Rem(int a, int b)
     {
         return Core.Mod(a, b);
     }
@@ -46,7 +46,10 @@ public static class OperatorsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(-7 * one) >> 1} {Core.UShr(-7 * one, 28)} {one << 33} {~one} {5 & 3} {5 | 3} {5 ^ 3}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{3.CompareTo(5)} {StringUtil.CompareStringsByCodePoint("b", "a")}"));
         console.Log(Same(true, true) + " " + Same(true, false) + " " + Same(false, true));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Quot(-7, 2)} {Rem(-7, 2)} {Quot(small, -1)}"));
+        int? part = Quot(-7, 2);
+        int? part2 = Rem(-7, 2);
+        int? part3 = Quot(small, -1);
+        console.Log((part == null ? "null" : part.Value.ToString(CultureInfo.InvariantCulture)) + " " + (part2 == null ? "null" : part2.Value.ToString(CultureInfo.InvariantCulture)) + " " + (part3 == null ? "null" : part3.Value.ToString(CultureInfo.InvariantCulture)));
         console.Log(Words("apple", "banana"));
         console.Log(Words("pear", "pear"));
         console.Log(Words("zoo", "yak"));
@@ -56,7 +59,7 @@ public static class OperatorsGlobal
         do
         {
             n = n + 1;
-            if (Core.ModSafe(n, 2) != 0)
+            if (Core.Mod(n, 2) != 0)
             {
                 odd = odd + n;
             }

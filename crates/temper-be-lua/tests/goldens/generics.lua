@@ -238,8 +238,11 @@ local function both()
 end
 
 ---@param key string
----@return integer
+---@return integer|temper.Null
 local function bump(key)
+  if not temper.mapped_has(tally, key) then
+    return temper.null
+  end
   temper.mapbuilder_set(tally, key, temper.int32_sub(temper.mapped_get(tally, key), 1))
   local t = temper.mapped_get(tally, key)
   temper.mapbuilder_set(tally, key, temper.int32_add(t, 1))
@@ -282,63 +285,23 @@ print(temper.listbuilder_length(builder) .. " " .. temper.listed_get(builder, 0)
 local built = temper.listbuilder_tolist(builder)
 print(temper.list_length(built) .. " " .. temper.listed_getor(built, 5, "?") .. " " .. temper.list_get(temper.listed_slice(built, 1, 2), 0))
 local m = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_constructor("b", 2) })
----@type integer
-local t_1
-if not temper.pcall(function()
-  t_1 = temper.mapped_get(m, "b")
-end) then
-  t_1 = -1
-end
----@type integer
-local t_2
-if not temper.pcall(function()
-  t_2 = temper.mapped_get(m, "c")
-end) then
-  t_2 = -1
-end
-print(t_1 .. " " .. t_2 .. " " .. tostring(temper.mapped_has(m, "a")) .. " " .. temper.mapped_length(m))
+print(temper.mapped_getor(m, "b", -1) .. " " .. temper.mapped_getor(m, "c", -1) .. " " .. tostring(temper.mapped_has(m, "a")) .. " " .. temper.mapped_length(m))
 local mb = temper.mapbuilder_constructor()
 temper.mapbuilder_set(mb, "q", 5)
 temper.mapbuilder_set(mb, "n", temper.null)
 local subject3 = temper.mapped_getor(mb, "q", 0)
 local subject4 = temper.mapped_getor(mb, "n", 0)
 print((temper.is_null(subject3) and -2 or (subject3 --[[@as integer]])) .. " " .. (temper.is_null(subject4) and -2 or (subject4 --[[@as integer]])) .. " " .. tostring(temper.mapped_has(mb, "n")))
----@type integer|temper.Null
-local subject6
-if not temper.pcall(function()
-  subject6 = temper.mapbuilder_remove(mb, "q")
-end) then
-  subject6 = 0
-end
-local subject5 = temper.is_null(subject6) and temper.null or tostring(subject6 --[[@as integer]])
-print(temper.is_null(subject5) and "null" or (subject5 --[[@as string]]))
+local subject5 = temper.mapbuilder_remove(mb, "q")
+print(tostring(temper.is_null(subject5) and 0 or (subject5 --[[@as integer]])))
 print(tostring(temper.listed_length(temper.mapped_keys(mb))))
 indexed()
 both()
 tally = temper.mapbuilder_constructor()
 temper.mapbuilder_set(tally, "k", 2)
----@type integer
-local t_3
-if not temper.pcall(function()
-  t_3 = bump("k")
-end) then
-  t_3 = -1
-end
----@type integer
-local t_4
-if not temper.pcall(function()
-  t_4 = bump("z")
-end) then
-  t_4 = -1
-end
----@type integer
-local t_5
-if not temper.pcall(function()
-  t_5 = temper.mapped_get(tally, "k")
-end) then
-  t_5 = -1
-end
-print(t_3 .. " " .. t_4 .. " " .. t_5)
+local subject6 = bump("k")
+local subject7 = bump("z")
+print((temper.is_null(subject6) and -1 or (subject6 --[[@as integer]])) .. " " .. (temper.is_null(subject7) and -1 or (subject7 --[[@as integer]])) .. " " .. temper.mapped_getor(tally, "k", -1))
 print(tostring(firstSame({ 1000 }, { 1000 })) .. " " .. tostring(firstSame({ 1000 }, { 7 })))
 
 return {

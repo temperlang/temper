@@ -20,8 +20,7 @@ use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeData, TypeId};
 
 impl Translator<'_> {
     /// A function type, `Arc<dyn Fn(A, B) -> R + Send + Sync>`, from a
-    /// signature: `R` a `temper_core::Result` if it may bubble, and left
-    /// out if `Void` and it can't.
+    /// signature: `R` left out if `Void`.
     pub(crate) fn fn_type(&mut self, sig: TypeId) -> R<String> {
         let Some(s) = self.p.types.signature(sig) else {
             return not_yet("a function type without a signature");
@@ -29,16 +28,14 @@ impl Translator<'_> {
         if s.optional.contains(&true) {
             return not_yet("a function type with optional parameters");
         }
-        let (params, result, bubbles) = (s.params.to_vec(), s.result, s.bubbles);
+        let (params, result) = (s.params.to_vec(), s.result);
         let mut texts = Vec::new();
         for t in params {
             texts.push(self.ty(t)?);
         }
-        let result = match (result == TypeId::VOID, bubbles) {
-            (true, false) => String::new(),
-            (true, true) => " -> temper_core::Result<()>".to_string(),
-            (false, false) => format!(" -> {}", self.ty(result)?),
-            (false, true) => format!(" -> temper_core::Result<{}>", self.ty(result)?),
+        let result = match result == TypeId::VOID {
+            true => String::new(),
+            false => format!(" -> {}", self.ty(result)?),
         };
         self.uses.insert("std::sync::Arc");
         Ok(format!(
@@ -181,32 +178,27 @@ impl Translator<'_> {
         let Some(sig) = p.signature(decl) else {
             return not_yet("a function literal without a signature");
         };
-        let (bubbles, void, result) = (sig.bubbles, sig.result == TypeId::VOID, sig.result);
+        let (void, result) = (sig.result == TypeId::VOID, sig.result);
         // The function around it, which its body's own state replaces.
         let saved = (
             self.scope,
-            self.bubbles,
             std::mem::take(&mut self.loops),
             std::mem::take(&mut self.labels),
             std::mem::take(&mut self.body_labels),
             self.guard.take(),
-            std::mem::take(&mut self.orelse),
         );
         let scope = id;
-        self.begin(scope, bubbles);
+        self.begin(scope);
         let result = (|| -> R<(Vec<String>, Option<String>, Block)> {
             let mut ps = Vec::new();
             let mut stmts = Vec::new();
             self.params_into(scope, params, super::Params::Trait, &mut ps, &mut stmts)?;
             self.block_into(body, &mut stmts)?;
             let ty = if void { None } else { Some(self.ty(result)?) };
-            let (result, body) = self.finish_body(stmts, ty, void);
-            Ok((ps, result, body))
+            Ok((ps, ty, self.finish_body(stmts)))
         })();
-        let (scope, bubbles, loops, labels, body_labels, guard, orelse) = saved;
-        self.orelse = orelse;
+        let (scope, loops, labels, body_labels, guard) = saved;
         self.scope = scope;
-        self.bubbles = bubbles;
         self.loops = loops;
         self.labels = labels;
         self.body_labels = body_labels;

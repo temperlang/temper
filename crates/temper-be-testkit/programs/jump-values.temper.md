@@ -2,7 +2,7 @@
 
 `return`, `break`, and `continue` as values, of type `Never`, so they
 fit anywhere and need no parentheses as an operator's operand: after
-`??`, `orelse`, and `||`, as an `if`'s branch, in arguments, list
+`??` and `||`, as an `if`'s branch, in arguments, list
 elements, and string holes, and as a whole `let`'s value, after which
 nothing runs. What runs before the jump runs first, in order. The log
 is what the interpreter gives.
@@ -14,7 +14,7 @@ is what the interpreter gives.
       n
     }
     let pair(a: Int, b: Int): Int { a * 10 + b }
-    let parse(s: String): Int throws Bubble { s.toInt32() }
+    let parse(s: String): Int? { s.toInt32() }
 
     let next(y: Int?): Int? {
       let x = y ?? return null;
@@ -33,13 +33,13 @@ is what the interpreter gives.
       var sum = 0;
       var i = 0;
       while (i < words.length) {
-        sum += parse(words[i]) orelse break;
+        sum += parse(words[i]) ?? break;
         i += 1;
       }
       sum
     }
 
-    let parsedOr(s: String): Int { parse(s) orelse return -1 }
+    let parsedOr(s: String): Int { parse(s) ?? return -1 }
 
     // A `continue` in the body runs the step first, a copy of it, with
     // its own locals (the `??`'s).
@@ -165,11 +165,11 @@ is what the interpreter gives.
       seen
     }
 
-    // In an `orelse`'s fallback and an `if`'s branch.
-    let viaOrelse(words: List<String>): String {
+    // In an `??`'s fallback and an `if`'s branch.
+    let viaFallback(words: List<String>): String {
       var seen = "";
       for (var i = 0; i < words.length; ++i) {
-        let n = parse(words[i]) orelse do {
+        let n = parse(words[i]) ?? do {
           seen = "${seen}!";
           if (i > 2) { break; }
           continue;
@@ -199,7 +199,7 @@ is what the interpreter gives.
     firstWord(null);
     console.log("${doJumps([1, null, 2, null, 3])} ${doReturn(1, 0)} ${doReturn(null, 9)} ${doReturn(null, 1)} ${doReturn(null, 0)}");
     console.log(ordered([1, null]).toString());
-    console.log("${nested([1, null, null, 4], [0, 7, null, 0])} ${viaOrelse(["1", "x", "2", "y", "z", "3"])}");
+    console.log("${nested([1, null, null, 4], [0, 7, null, 0])} ${viaFallback(["1", "x", "2", "y", "z", "3"])}");
     console.log("${gridded([[1, 2], [3, -1, 4], [5, null, 6], [7]])} ${firstBig([[1, 3], [null, 1], [4], [9], [1]], [7, null, null, null, null])}");
     console.log("${viaIf(1)} ${viaIf(-1)} ${viaIf(-9)}");
     console.log("${early()} ${partly()} ${steps}");

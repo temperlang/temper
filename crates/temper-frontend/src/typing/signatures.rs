@@ -22,9 +22,7 @@ use crate::core::{MEMBER_OPERATOR_CMP, MEMBER_OPERATOR_EQ};
 use crate::library::{Level, Message};
 use crate::scope::SymbolKind;
 use crate::settle::{Fact, Settle};
-use crate::types::{
-    BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID, show_result,
-};
+use crate::types::{BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID};
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
@@ -33,24 +31,10 @@ use temper_syntax::tree::{NodeId, NodeKind, Span};
 pub(super) struct Sig {
     pub params: &'static [TypeId],
     pub ret: TypeId,
-    /// Whether it may bubble: its return type is `ret throws Bubble`.
-    pub bubbles: bool,
 }
 
 const fn sig(params: &'static [TypeId], ret: TypeId) -> Sig {
-    Sig {
-        params,
-        ret,
-        bubbles: false,
-    }
-}
-
-const fn bubbly(params: &'static [TypeId], ret: TypeId) -> Sig {
-    Sig {
-        params,
-        ret,
-        bubbles: true,
-    }
+    Sig { params, ret }
 }
 
 const ARITH: &[Sig] = &[
@@ -62,11 +46,6 @@ const NEGATE: &[Sig] = &[
     sig(&[INT32], INT32),
     sig(&[INT64], INT64),
     sig(&[FLOAT64], FLOAT64),
-];
-const DIVIDE: &[Sig] = &[
-    bubbly(&[INT32, INT32], INT32),
-    bubbly(&[INT64, INT64], INT64),
-    bubbly(&[FLOAT64, FLOAT64], FLOAT64),
 ];
 // `&` has a third variant, for intersection types, which no value fits.
 const BITS: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT64], INT64)];
@@ -118,8 +97,7 @@ pub(super) fn variants(f: Function, arity: usize) -> &'static [Sig] {
     use Function::*;
     match (f, arity) {
         (Add | Sub, 1) => NEGATE,
-        (Add | Sub | Mul, 2) => ARITH,
-        (Div | Mod, 2) => DIVIDE,
+        (Add | Sub | Mul | Div | Mod, 2) => ARITH,
         (BitAnd | BitOr | BitXor, 2) => BITS,
         (BitNot, 1) => BIT_NOT,
         (Shl | Shr | UShr, 2) => SHIFT,
@@ -436,10 +414,9 @@ impl Settle {
         shown.join(", ")
     }
 
-    /// A signature as Kotlin Temper writes it, `(Int32, Int32) -> Int32`,
-    /// but with a result that may bubble as `Int32 throws Bubble`.
+    /// A signature as Kotlin Temper writes it, `(Int32, Int32) -> Int32`.
     fn show_sig(&self, sig: &Sig) -> String {
-        let ret = show_result(self.show(sig.ret), sig.bubbles);
+        let ret = self.show(sig.ret);
         format!("({}) -> {ret}", self.show_list(sig.params))
     }
 }

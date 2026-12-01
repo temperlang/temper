@@ -1,7 +1,7 @@
 #pragma once
 // Stack traces for the programs Temper generates: `temper run`'s `main.cpp`
 // and `temper test`'s `test.cpp` call `install_stack_traces()`, so a panic
-// or an uncaught bubble prints where it happened, and a test that panics
+// or an uncaught exception prints where it happened, and a test that panics
 // has the trace in its failure. Libraries never call it: a terminate
 // handler is the whole process's, so it's the application's to set. An
 // application may call it too.
@@ -20,7 +20,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 
 #if !defined(TEMPER_STD_STACKTRACE) && defined(__has_include)
 #if __has_include(<execinfo.h>) && __has_include(<dlfcn.h>) && __has_include(<cxxabi.h>)
@@ -238,8 +238,7 @@ namespace temper {
         }
 
         // The handler `install_stack_traces` sets: what was uncaught, if
-        // anything (a panic has said what it was already, and what it
-        // replaced, which is still being handled), then the
+        // anything (a panic has said what it was already), then the
         // stack, which is still where it went wrong, since nothing caught
         // it, then abort, as the default handler does.
         [[noreturn]] inline void print_stack_trace_and_abort() {
@@ -249,8 +248,6 @@ namespace temper {
             if (uncaught && !panicking()) {
                 try {
                     std::rethrow_exception(uncaught);
-                } catch (const TemperBubble& bubble) {
-                    std::cerr << "uncaught bubble: " << bubble.what() << "\n";
                 } catch (const std::exception& error) {
                     std::cerr << "uncaught exception: " << error.what() << "\n";
                 } catch (...) {

@@ -1,5 +1,4 @@
 import {
-  isBubble,
   listedGet,
   listedJoin,
   listedMap,
@@ -89,15 +88,7 @@ const messages = mapConstructor(/** @type {any} */ (Object.freeze([pairConstruct
 const message = mappedGet(messages, 200);
 console.log(`Message: ${message}`);
 console.log(`Has 200: ${messageDefined(200)}, 302: ${messageDefined(302)}`);
-/** @type {string} */
-let t$0;
-try {
-  t$0 = mappedGet(messages, 302);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$0 = "Found";
-}
-console.log(`Fallback: ${t$0}`);
+console.log(`Fallback: ${mappedGetOr(messages, 302, "Found")}`);
 console.log(`Codes: ${listedJoin(/** @type {number[]} */ (listKeys(messages)), " ", (it) => it.toString())}`);
 console.log(`Again: ${listedJoin(/** @type {number[]} */ (Object.freeze(Array.from(messages.keys()))), " ", (it) => it.toString())}`);
 console.log(`Messages: ${listedJoin(/** @type {string[]} */ (Object.freeze(Array.from(messages.values()))), ", ", (it) => it)}`);
@@ -105,7 +96,7 @@ console.log(`Messages: ${listedJoin(/** @type {string[]} */ (Object.freeze(Array
 const groups = mappedToListWith(messages, (key, value) => (key / 100) | 0);
 console.log(`Groups: ${listedJoin(/** @type {number[]} */ (groups), " ", (it) => it.toString())}`);
 /** @type {Map<string, readonly string[]>} */
-let t$1;
+let t$0;
 {
   /** @type {Map<string, readonly string[]>} */
   const builder2 = new Map();
@@ -115,27 +106,17 @@ let t$1;
   builder2.set("El Salvador", Object.freeze(["Guatemala", "Honduras"]));
   builder2.set("Nicaragua", Object.freeze(["Costa Rica", "Honduras"]));
   builder2.set("Panama", Object.freeze(["Colombia", "Costa Rica"]));
-  try {
+  if (builder2.has("Honduras")) {
     mapBuilderRemove(builder2, "Honduras");
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
   }
   /** @type {readonly string[]} */
   const was = mapBuilderRemove(builder2, "El Salvador");
   console.log(`Was there: ${listedJoin(/** @type {string[]} */ (was), ", ", (it) => it)}`);
-  /** @type {string} */
-  let t$2;
-  try {
-    t$2 = listedGet(/** @type {string[]} */ (mapBuilderRemove(builder2, "El Salvador")), 0);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$2 = "Gone";
-  }
-  console.log(t$2);
-  t$1 = mappedToMap(builder2);
+  console.log(builder2.has("El Salvador") ? listedGet(/** @type {string[]} */ (mapBuilderRemove(builder2, "El Salvador")), 0) : "Gone");
+  t$0 = mappedToMap(builder2);
 }
 /** @type {Map<string, readonly string[]>} */
-const neighbors = t$1;
+const neighbors = t$0;
 console.log(`From built: ${listedJoin(/** @type {string[]} */ (mappedGet(neighbors, "Nicaragua")), ", ", (it) => it)}`);
 /** @type {Map<number, number>} */
 const mapOfNone = mapConstructor(/** @type {any} */ (Object.freeze([])));

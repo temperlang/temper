@@ -1,7 +1,6 @@
 package build;
 
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 
@@ -21,17 +20,6 @@ public final class BuildGlobal {
         builder.append("\n");
         builder.append(built);
         console.log(builder.toString());
-        try {
-            Core.stringBuilderAppendCodePoint(builder, 1114112);
-        } catch (Bubble ignored) {
-            console.log("High code blocked.");
-        }
-        try {
-            Core.stringBuilderAppendCodePoint(builder, 55296);
-        } catch (Bubble ignored2) {
-            console.log("Surrogate blocked.");
-        }
-        console.log(builder.toString());
         builder.setLength(0);
         builder.append("Back to square zero.");
         console.log(builder.toString());
@@ -42,17 +30,9 @@ public final class BuildGlobal {
         console.log("Same: " + marks.equals("a??=b??/c??>d???e"));
         builder.setLength(0);
         builder.append("??");
-        try {
-            Core.stringBuilderAppendCodePoint(builder, 1);
-        } catch (Bubble ignored3) {
-            console.log("No U+1.");
-        }
+        Core.stringBuilderAppendCodePoint(builder, 1);
         builder.append("0");
-        try {
-            Core.stringBuilderAppendCodePoint(builder, 8364);
-        } catch (Bubble ignored4) {
-            console.log("No euro.");
-        }
+        Core.stringBuilderAppendCodePoint(builder, 8364);
         builder.append("1");
         console.log("Digits after escapes: " + builder.toString().equals("??\u00010€1"));
         StringBuilderOwner owner = new StringBuilderOwner(new StringBuilder());

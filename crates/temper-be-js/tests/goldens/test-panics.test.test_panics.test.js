@@ -1,4 +1,4 @@
-import { bubble, endTest, isBubble, listedGet, panic } from "@temperlang/core";
+import { endTest, listedGet, panic } from "@temperlang/core";
 import { it } from "node:test";
 import { Test } from "@temperlang/std/testing";
 
@@ -8,9 +8,6 @@ import { Test } from "@temperlang/std/testing";
  * @returns {number}
  */
 function at(ls, i) {
-  if (i === 99) {
-    bubble();
-  }
   return listedGet(/** @type {number[]} */ (ls), i);
 }
 
@@ -35,14 +32,7 @@ it("panics reading past the end", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let n;
-    try {
-      n = at(Object.freeze([1, 2]), 5);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      n = -1;
-    }
+    const n = at(Object.freeze([1, 2]), 5);
     {
       const actual = n;
       const expected = -1;

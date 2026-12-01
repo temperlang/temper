@@ -25,5 +25,5 @@ class NetRequest:
         self._body_content = content
         self._body_mime_type = mime_type
 
-    def send(self, /) -> _TemperFuture[_NetResponse]:
+    def send(self, /) -> _TemperFuture[_NetResponse | None]:
         return _std_net_send(self._url, self._method, self._body_content, self._body_mime_type)

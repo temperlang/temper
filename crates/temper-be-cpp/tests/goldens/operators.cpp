@@ -23,11 +23,11 @@ static core::Str same(bool a, bool b) {
   return core::Boolean::toString(a == b) + " " + core::Boolean::toString(a != b) + " " + std::to_string(core::Compare::cmp(a, b));
 }
 
-static int32_t quot(int32_t a, int32_t b) {
+static core::NullableParam<int32_t> quot(int32_t a, int32_t b) {
   return core::Int::div_wrap(a, b);
 }
 
-static int32_t rem(int32_t a, int32_t b) {
+static core::NullableParam<int32_t> rem(int32_t a, int32_t b) {
   return core::Int::mod_wrap(a, b);
 }
 
@@ -52,7 +52,12 @@ void global_init_init() {
     core::Console::log(console, std::to_string(core::Int::mul(-7, one) >> 1) + " " + std::to_string(core::Int::ushr(core::Int::mul(-7, one), 28)) + " " + std::to_string(core::Int::shl(one, 33)) + " " + std::to_string(~one) + " " + std::to_string(5 & 3) + " " + std::to_string(5 | 3) + " " + std::to_string(5 ^ 3));
     core::Console::log(console, std::to_string(core::Compare::cmp(3, 5)) + " " + std::to_string(core::Compare::cmp(TEMPER_STR("b"), TEMPER_STR("a"))));
     core::Console::log(console, same(true, true) + " " + same(true, false) + " " + same(false, true));
-    core::Console::log(console, std::to_string(quot(-7, 2)) + " " + std::to_string(rem(-7, 2)) + " " + std::to_string(quot(small, -1)));
+    core::NullableParam<int32_t> part = quot(-7, 2);
+    core::Str string = part == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(part.value));
+    core::NullableParam<int32_t> part2 = rem(-7, 2);
+    core::Str value = part2 == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(part2.value));
+    core::NullableParam<int32_t> part3 = quot(small, -1);
+    core::Console::log(console, string + " " + value + " " + (part3 == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(part3.value))));
     core::Console::log(console, operators::words(TEMPER_STR("apple"), TEMPER_STR("banana")));
     core::Console::log(console, operators::words(TEMPER_STR("pear"), TEMPER_STR("pear")));
     core::Console::log(console, operators::words(TEMPER_STR("zoo"), TEMPER_STR("yak")));

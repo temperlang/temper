@@ -4,6 +4,7 @@
 #include <temper-core/core.hpp>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
+#include <std/temporal.hpp>
 #endif
 
 namespace test_assert_panics {
@@ -15,14 +16,27 @@ void global_init_init();
 
 
 #ifdef TEMPER_TESTS
+struct Shape;
+struct Square;
+struct Circle;
+
+struct Shape : public virtual temper::core::AnyValueBase {};
+
+struct Square : public virtual Shape {
+  static std::shared_ptr<Square> make();
+};
+
+struct Circle : public virtual Shape {
+  static std::shared_ptr<Circle> make();
+};
+
 // Tests, which `test.cpp` runs.
 void passesBefore(std::shared_ptr<temper_std::Test> const & test);
 void passesWhenTheBlockPanics(std::shared_ptr<temper_std::Test> const & test);
-void passesPastAnOrelse(std::shared_ptr<temper_std::Test> const & test);
+void passesWhenDivisionByZeroOrACastPanics(std::shared_ptr<temper_std::Test> const & test);
+void passesWhenBuiltinsBugsPanic(std::shared_ptr<temper_std::Test> const & test);
 void failsWhenTheBlockReturns(std::shared_ptr<temper_std::Test> const & test);
 void failsWithItsMessage(std::shared_ptr<temper_std::Test> const & test);
-void failsWhenTheBlockBubbles(std::shared_ptr<temper_std::Test> const & test);
-void failsWithItsMessageWhenTheBlockBubbles(std::shared_ptr<temper_std::Test> const & test);
 void goesOnAfterFailing(std::shared_ptr<temper_std::Test> const & test);
 void nests(std::shared_ptr<temper_std::Test> const & test);
 void keepsWhatTheBlockChanged(std::shared_ptr<temper_std::Test> const & test);
@@ -42,10 +56,33 @@ namespace core = temper::core;
 
 #ifdef TEMPER_TESTS
 static int32_t at(std::shared_ptr<std::vector<int32_t>> const & ls, int32_t i) {
-  if (i == 99) {
-    core::bubble();
-  }
   return core::List::get<int32_t>(ls, i);
+}
+
+std::shared_ptr<Square> Square::make() {
+  std::shared_ptr<Square> self = std::make_shared<Square>();
+  return self;
+}
+
+std::shared_ptr<Circle> Circle::make() {
+  std::shared_ptr<Circle> self = std::make_shared<Circle>();
+  return self;
+}
+
+static int32_t divide(int32_t a, int32_t b) {
+  return core::Int::div_wrap(a, b);
+}
+
+static int64_t remainder(int64_t a, int64_t b) {
+  return core::Int64::mod_wrap(a, b);
+}
+
+static std::shared_ptr<Square> squared(std::shared_ptr<Shape> const & s) {
+  return core::checked_cast<Square>(s);
+}
+
+static int32_t codePoint(int32_t n) {
+  return n;
 }
 #endif  // TEMPER_TESTS
 
@@ -70,17 +107,44 @@ void passesWhenTheBlockPanics(std::shared_ptr<temper_std::Test> const & test) {
   test->assertPanics([]() -> void { core::panic(); });
 }
 
-void passesPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = [=]() -> void {
-    int32_t n;
-    try {
-      n = test_assert_panics::at(core::List::make<int32_t>(1, 2), 5);
-    } catch (core::TemperBubble const &) {
-      n = -1;
-    }
-    test->assert_(n == -1, []() -> core::Str { return TEMPER_STR("caught by an orelse"); });
-  };
-  test->assertPanics(fn);
+void passesWhenDivisionByZeroOrACastPanics(std::shared_ptr<temper_std::Test> const & test) {
+  test->assertPanics([]() -> void { divide(1, 0); });
+  test->assertPanics([]() -> void { remainder(int64_t{1}, int64_t{0}); });
+  test->assertPanics([]() -> void { test_assert_panics::squared(core::to_base<Shape>(Circle::make())); });
+  test_assert_panics::squared(core::to_base<Shape>(Square::make()));
+  {
+    int32_t actual = divide(-7, 2);
+    int32_t expected = -3;
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected divide(-7, 2) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+  }
+}
+
+void passesWhenBuiltinsBugsPanic(std::shared_ptr<temper_std::Test> const & test) {
+  test->assertPanics([]() -> void { core::String::fromCodepoint(codePoint(1114112)); });
+  test->assertPanics([]() -> void { core::String::fromCodepoints(core::List::make<int32_t>(65, codePoint(55296))); });
+  test->assertPanics([]() -> void { core::StringBuilder::appendCodepoint(core::StringBuilder::make(), codePoint(-1)); });
+  std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> m = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1)));
+  test->assertPanics([=]() -> void { core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("b")); });
+  std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> mb = core::Map::make<core::Str, int32_t>();
+  test->assertPanics([=]() -> void { core::MapBuilder::remove<core::Str, int32_t>(mb, TEMPER_STR("b")); });
+  core::NullableParam<core::Str> nothing = nullptr;
+  test->assertPanics([=]() -> void { core::not_null(nothing); });
+  test->assertPanics([]() -> void { core::Date::makeDate<temper_std::Date>(2023, 2, 30); });
+  {
+    int32_t actual = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("a"));
+    int32_t expected = 1;
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected m[\"a\"] == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+  }
+  {
+    int32_t actual = core::Mapped::getOr<core::Str, int32_t>(m, TEMPER_STR("b"), 7);
+    int32_t expected = 7;
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected m.getOr(\"b\", 7) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+  }
+  {
+    core::Str actual = core::String::fromCodepoint(codePoint(65));
+    core::Str expected = TEMPER_STR("A");
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected String.fromCodePoint(codePoint(0x41)) == (" + expected + ") not (" + actual + ")"; });
+  }
 }
 
 void failsWhenTheBlockReturns(std::shared_ptr<temper_std::Test> const & test) {
@@ -89,14 +153,6 @@ void failsWhenTheBlockReturns(std::shared_ptr<temper_std::Test> const & test) {
 
 void failsWithItsMessage(std::shared_ptr<temper_std::Test> const & test) {
   test->assertPanics([]() -> void { test_assert_panics::at(core::List::make<int32_t>(1, 2), 1); }, TEMPER_STR("reading index 1 panics"));
-}
-
-void failsWhenTheBlockBubbles(std::shared_ptr<temper_std::Test> const & test) {
-  test->assertPanics([]() -> void { test_assert_panics::at(core::List::make<int32_t>(1, 2), 99); });
-}
-
-void failsWithItsMessageWhenTheBlockBubbles(std::shared_ptr<temper_std::Test> const & test) {
-  test->assertPanics([]() -> void { test_assert_panics::at(core::List::make<int32_t>(1, 2), 99); }, TEMPER_STR("reading index 99 panics"));
 }
 
 void goesOnAfterFailing(std::shared_ptr<temper_std::Test> const & test) {
@@ -167,6 +223,7 @@ int main() {
   temper::core::install_stack_traces();
   test_assert_panics::global_init_init();
   temper_std::global_init_testing();
+  temper_std::global_init_temporal();
   return temper::core::run_tests({
       {"passes before", [] {
         auto test = temper_std::Test::make();
@@ -184,9 +241,17 @@ int main() {
             test->get_passing(),
             temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
       }},
-      {"passes past an orelse", [] {
+      {"passes when division by zero or a cast panics", [] {
         auto test = temper_std::Test::make();
-        test_assert_panics::passesPastAnOrelse(test);
+        test_assert_panics::passesWhenDivisionByZeroOrACastPanics(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"passes when builtins' bugs panic", [] {
+        auto test = temper_std::Test::make();
+        test_assert_panics::passesWhenBuiltinsBugsPanic(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),
@@ -203,22 +268,6 @@ int main() {
       {"fails with its message", [] {
         auto test = temper_std::Test::make();
         test_assert_panics::failsWithItsMessage(test);
-        auto messages = test->messagesCombined();
-        return temper::core::TestOutcome{
-            test->get_passing(),
-            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
-      }},
-      {"fails when the block bubbles", [] {
-        auto test = temper_std::Test::make();
-        test_assert_panics::failsWhenTheBlockBubbles(test);
-        auto messages = test->messagesCombined();
-        return temper::core::TestOutcome{
-            test->get_passing(),
-            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
-      }},
-      {"fails with its message when the block bubbles", [] {
-        auto test = temper_std::Test::make();
-        test_assert_panics::failsWithItsMessageWhenTheBlockBubbles(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),

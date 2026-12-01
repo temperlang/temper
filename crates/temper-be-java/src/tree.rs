@@ -294,13 +294,6 @@ pub enum Stmt {
         catch_all: Option<(String, Vec<Stmt>)>,
         finally: Vec<Stmt>,
     },
-    /// `try { … } catch (Bubble var) { … }`: Temper's `orelse`, catching
-    /// only the runtime's `Bubble`.
-    TryCatch {
-        body: Vec<Stmt>,
-        var: String,
-        handler: Vec<Stmt>,
-    },
 }
 
 /// A static field, declared without a value, as Kotlin's are: the static
@@ -867,13 +860,6 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
             }
             out.push_str(" finally ");
             block(out, finally, depth);
-            out.push('\n');
-        }
-        Stmt::TryCatch { body, var, handler } => {
-            out.push_str("try ");
-            block(out, body, depth);
-            let _ = write!(out, " catch (Bubble {var}) ");
-            block(out, handler, depth);
             out.push('\n');
         }
     }

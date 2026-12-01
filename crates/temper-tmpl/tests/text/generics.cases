@@ -2,7 +2,7 @@
 # and what the validator's N1 and T4 rules say of them. The format is
 # described in tests/text.rs.
 
-=== nullables, orelse, bubble, and panic
+=== nullables and panic
 tmpl 1 model 1 library nulls 0.1.0
 
 module nulls#0 {
@@ -17,16 +17,11 @@ module nulls#0 {
     return eqNullable(%String.eq, a#4, b#5);
   }
 
-  fn h#6(n#7: Int32): Int32 throws Bubble {
+  fn h#6(n#7: Int32): Int32 {
     if (%Int32.lt(n#7, 0)) {
-      (bubble()^): Void;
+      (panic()): Void;
     }
     return n#7;
-  }
-
-  fn k#8(n#9: Int32): Int32 {
-    (orelse(h#6(n#9)^, (panic()): Int32)): Void;
-    return (orelse(h#6(n#9)^, 0)): Int32;
   }
 
   init {
@@ -35,7 +30,7 @@ module nulls#0 {
   }
 }
 
-=== nullable problems (N1, F3, F4)
+=== nullable problems (N1)
 tmpl 1 model 1 library nulls 0.1.0
 
 module nulls#0 {
@@ -43,7 +38,7 @@ module nulls#0 {
     let y#3: Int32 = (null): Int32;
     if (isNull(x#2)) {}
     let z#4: String = (nonNull(x#2)): Int32;
-    return (bubble()^): Int32;
+    return (panic()): Int32;
   }
 
   fn g#5(a#6: String?): Boolean {
@@ -57,7 +52,6 @@ N1 @4: null is Int32, not a nullable type
 N1 @7: the value checked is Int32, not a nullable type
 N1 @10: NonNull converts Int32 to Int32, which isn't between T? and T
 T3 @10: the initializer is Int32, but should be String
-F4 @13: bubble() bubbles, but f#1 can't
 T3 @19: a side of eqNullable is String?, but should be Int32?
 T3 @20: a side of eqNullable is String?, but should be Int32?
 

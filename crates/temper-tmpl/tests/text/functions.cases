@@ -39,7 +39,7 @@ module functions#0 {
     return %Int32.add(x#15, 1);
   }
 
-  fn plain#16(f#17: fn (Int32): Int32, g#18: (fn (): Void throws Bubble)?): Int32 throws Bubble {
+  fn plain#16(f#17: fn (Int32): Int32, g#18: (fn (): Void)?): Int32 {
     let op#19: IntOp#3 = (toFun(f#17)): IntOp#3;
     let back#20: fn (Int32): Int32 = (fromFun(op#19)): fn (Int32): Int32;
     return back#20(op#19(1));

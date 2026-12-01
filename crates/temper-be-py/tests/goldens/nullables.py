@@ -1,5 +1,4 @@
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
@@ -57,35 +56,39 @@ def _same_int(a: int | None, b: int | None, /) -> bool:
 
 
 def _parse(s: str, /) -> int:
-    try:
-        return _string_to_int32(s)
-    except _Bubble:
+    subject: int | None = _string_to_int32(s)
+    if subject is None:
         return -1
+    else:
+        return subject
 
 
 def _halved(s: str, d: int, /) -> int:
-    try:
-        return _int_div(_string_to_int32(s), d)
-    except _Bubble:
+    t: int
+    subject: int | None = _string_to_int32(s)
+    if subject is None:
         return -1
+    else:
+        t = subject
+    return _int_div(t, d)
 
 
-def _positive(n: int, /) -> int:
+def _positive(n: int, /) -> int | None:
     if n < 0:
-        raise _Bubble()
+        return None
     return n
 
 
 def _checked(n: int, /) -> int:
-    try:
-        return _positive(n)
-    except _Bubble as t_0:
-        raise BaseException('panic') from t_0
+    subject: int | None = _positive(n)
+    if subject is None:
+        raise BaseException('panic')
+    else:
+        return subject
 
 
 def stops() -> int:
     raise BaseException('panic')
-    return 1
 
 
 def _or_zero(x: int | None, /) -> int:
@@ -96,11 +99,12 @@ def _or_zero(x: int | None, /) -> int:
 
 
 def _reason(n: int, why: str | None, /) -> str:
-    try:
-        _positive(n)
+    if _positive(n) is not None:
         return 'ok'
-    except _Bubble:
-        return 'fails' if why is None else why
+    elif why is None:
+        return 'fails'
+    else:
+        return why
 
 
 def _varying() -> None:
@@ -118,7 +122,7 @@ _console.log('nothing' if (_subject2 := first_word('')) is None else _subject2)
 _console.log(f"{_boolean_to_string(_same(None, None))} {_boolean_to_string(_same('a', None))} {_boolean_to_string(_same(None, 'a'))} {_boolean_to_string(_same('a', 'a'))}")
 _console.log(f'{_boolean_to_string(_same_int(1, 2))} {_boolean_to_string(_same_int(3, 3))} {_boolean_to_string(_same_int(None, 3))}')
 _console.log(f"{_parse('12')} {_parse('x')}")
-_console.log(f"{_halved('12', 2)} {_halved('x', 2)} {_halved('12', 0)}")
+_console.log(f"{_halved('12', 2)} {_halved('x', 2)}")
 _console.log(str(_checked(7)))
 _console.log(f'{_or_zero(None)} {_or_zero(5)}')
 _varying()
@@ -127,14 +131,8 @@ _console.log(str(_list.last()))
 _tail: Node | None = _list.next
 if _tail is not None:
     _console.log(str(_tail.value))
-try:
-    _positive(-1)
-except _Bubble:
+if _positive(-1) is None:
     _console.log('negative')
-_fallback: int
-try:
-    _fallback = _positive(-2)
-except _Bubble:
-    _fallback = 0
+_fallback: int = 0 if (_subject3 := _positive(-2)) is None else _subject3
 _console.log(str(_fallback))
 _console.log(f"{_reason(1, None)} {_reason(-1, None)} {_reason(-1, 'bad')}")

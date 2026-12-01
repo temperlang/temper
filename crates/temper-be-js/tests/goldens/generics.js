@@ -1,5 +1,4 @@
 import {
-  isBubble,
   listBuilderAdd,
   listBuilderRemoveLast,
   listBuilderSet,
@@ -10,6 +9,7 @@ import {
   mapBuilderRemove,
   mapConstructor,
   mappedGet,
+  mappedGetOr,
   pairConstructor,
   type,
 } from "@temperlang/core";
@@ -232,9 +232,12 @@ function both() {
 
 /**
  * @param {string} key
- * @returns {number}
+ * @returns {number | null}
  */
 function bump(key) {
+  if (!tally.has(key)) {
+    return null;
+  }
   {
     tally.set(key, (mappedGet(tally, key) - 1) | 0);
   }
@@ -411,71 +414,18 @@ const built = listBuilderToList(builder);
 console.log(`${built.length} ${listedGetOr(/** @type {string[]} */ (built), 5, "?")} ${listedGet(/** @type {string[]} */ (listedSlice(/** @type {string[]} */ (built), 1, 2)), 0)}`);
 /** @type {Map<string, number>} */
 const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
-/** @type {number} */
-let t$19;
-try {
-  t$19 = mappedGet(m, "b");
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$19 = -1;
-}
-/** @type {number} */
-let t$20;
-try {
-  t$20 = mappedGet(m, "c");
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$20 = -1;
-}
-console.log(`${t$19} ${t$20} ${m.has("a")} ${m.size}`);
+console.log(`${mappedGetOr(m, "b", -1)} ${mappedGetOr(m, "c", -1)} ${m.has("a")} ${m.size}`);
 /** @type {Map<string, number | null>} */
 const mb = new Map();
 mb.set("q", 5);
 mb.set("n", null);
 console.log(`${(mb.has("q") ? /** @type {number | null} */ (mb.get("q")) : 0) ?? -2} ${(mb.has("n") ? /** @type {number | null} */ (mb.get("n")) : 0) ?? -2} ${mb.has("n")}`);
-/** @type {string | null} */
-let t$21;
-{
-  /** @type {number | null} */
-  let subject6;
-  try {
-    subject6 = mapBuilderRemove(mb, "q");
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    subject6 = 0;
-  }
-  t$21 = subject6 == null ? null : subject6.toString();
-}
-console.log(t$21 ?? "null");
+console.log((mapBuilderRemove(mb, "q") ?? 0).toString());
 console.log(Object.freeze(Array.from(mb.keys())).length.toString());
 indexed();
 both();
 /** @type {Map<string, number>} */
 const tally = new Map();
 tally.set("k", 2);
-/** @type {number} */
-let t$22;
-try {
-  t$22 = bump("k");
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$22 = -1;
-}
-/** @type {number} */
-let t$23;
-try {
-  t$23 = bump("z");
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$23 = -1;
-}
-/** @type {number} */
-let t$24;
-try {
-  t$24 = mappedGet(tally, "k");
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$24 = -1;
-}
-console.log(`${t$22} ${t$23} ${t$24}`);
+console.log(`${bump("k") ?? -1} ${bump("z") ?? -1} ${mappedGetOr(tally, "k", -1)}`);
 console.log(`${firstSame(Object.freeze([1000]), Object.freeze([1000]))} ${firstSame(Object.freeze([1000]), Object.freeze([7]))}`);

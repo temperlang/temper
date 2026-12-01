@@ -18,7 +18,7 @@ use crate::core::{self, CLASS_INTERFACE};
 use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
-use crate::types::{ANY_VALUE, NULL, Param, TypeData, TypeId, UNKNOWN, VOID, show_result};
+use crate::types::{ANY_VALUE, NULL, Param, TypeData, TypeId, UNKNOWN, VOID};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// A call of a generic function, solved.
@@ -94,11 +94,7 @@ impl Settle {
                     let params = self.constructor_type(class);
                     let made = formals.iter().map(|&f| self.type_param_type(f)).collect();
                     let ret = self.generic_class_type(class, made);
-                    let sig = self.typing.types.intern(TypeData::Fn {
-                        params,
-                        ret,
-                        throws: false,
-                    });
+                    let sig = self.typing.types.intern(TypeData::Fn { params, ret });
                     (sig, formals, type_args, args[1..].to_vec())
                 }
                 None if self.scopes.resolved_builtin(callee)
@@ -450,11 +446,7 @@ impl Settle {
             };
             args.len()
         ];
-        let sig = types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws: false,
-        });
+        let sig = types.intern(TypeData::Fn { params, ret });
         self.check_generic_args(&Solved {
             sig,
             formals: vec![formal],
@@ -728,19 +720,14 @@ impl Settle {
         let formals: Vec<String> = (solved.formals.iter())
             .map(|&f| self.show_formal(f))
             .collect();
-        let TypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.typing.types.get(solved.sig).clone()
-        else {
+        let TypeData::Fn { params, ret } = self.typing.types.get(solved.sig).clone() else {
             return String::new();
         };
         let params: Vec<String> = (solved.this.map(|(declared, _)| declared).into_iter())
             .chain(params.iter().map(|p| p.ty))
             .map(|t| self.show(t))
             .collect();
-        let ret = show_result(self.show(ret), throws);
+        let ret = self.show(ret);
         format!("<{}>({}) -> {ret}", formals.join(", "), params.join(", "))
     }
 }

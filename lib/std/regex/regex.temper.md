@@ -65,7 +65,7 @@ capture groups, statically checked where possible.
 ```
   // TODO(tjp, regex): Also macro because reification.
 
-  public find(text: String): Match throws Bubble {
+  public find(text: String): Match? {
     compiled().find(text)
   }
 ```
@@ -422,7 +422,7 @@ are more efficient to use repeatedly.
     compiledFound(compiled, text)
   }
 
-  public find(text: String, begin: StringIndex = String.begin): Match throws Bubble {
+  public find(text: String, begin: StringIndex = String.begin): Match? {
     compiledFind(compiled, text, begin, regexRefs)
   }
 
@@ -450,7 +450,7 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
   @connected
   private compiledFind(
     compiled: AnyValue, text: String, begin: StringIndex, regexRefs: RegexRefs
-  ): Match throws Bubble;
+  ): Match?;
 
   @connected
   private compiledReplace(
@@ -549,7 +549,7 @@ class RegexFormatter {
     out.append("?<${name}>");
   }
 
-  private pushCode(code: Int, insideCodeSet: Boolean): Void { do {
+  private pushCode(code: Int, insideCodeSet: Boolean): Void {
     // Goal here is to be pretty where commonly accepted by regex dialects.
     // Start with pretty escapes to avoid needing numeric escapes.
     let specialEscape = when (code) {
@@ -593,7 +593,7 @@ class RegexFormatter {
       // No pretty options above, so go numeric. Each backend often varies here.
       pushCodeTo(out, code, insideCodeSet);
     }
-  } orelse panic() } // fromCodePoint bubbles
+  }
 
   @connected
   private pushCodeTo(out: StringBuilder, code: Int, insideCodeSet: Boolean): Void;

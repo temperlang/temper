@@ -21,7 +21,6 @@ struct Member {
     kind: &'static str,
     params: Vec<(String, String, bool)>,
     result: String,
-    bubbles: bool,
     connected: bool,
 }
 
@@ -183,10 +182,7 @@ fn core_members() -> HashMap<String, Member> {
         };
         let rest = rest.trim_start_matches(':');
         let rest = rest.split(['{', ';']).next().unwrap();
-        let (result, bubbles) = match rest.split_once(" throws ") {
-            Some((result, _)) => (result, true),
-            None => (rest, false),
-        };
+        let result = rest;
         let key = if owner.is_empty() {
             name.to_string()
         } else {
@@ -198,7 +194,6 @@ fn core_members() -> HashMap<String, Member> {
                 kind,
                 params,
                 result: type_name(result),
-                bubbles,
                 connected,
             },
         );
@@ -261,7 +256,6 @@ fn fixture_members(p: &Program) -> HashMap<String, Member> {
                 kind,
                 params,
                 result: unnumbered(&result),
-                bubbles: sig.bubbles,
                 connected: d.facts.contains(Facts::CONNECTED),
             },
         );
@@ -294,7 +288,7 @@ fn the_fixture_matches_core_temper() {
     // members without function types (subset B), those with them
     // (function values), and the core types and members that the
     // functional tests use next (core's fixture gaps), and coroutines'.
-    assert_eq!(fixture.len(), 128);
+    assert_eq!(fixture.len(), 127);
     let core = core_members();
     let mut names: Vec<&String> = fixture.keys().collect();
     names.sort();

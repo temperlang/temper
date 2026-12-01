@@ -17,11 +17,11 @@ class Point(public x: Int, public y: Int) {}
 
 let p = new JsonTextProducer();
 Point.jsonAdapter().encodeToJson(new Point(1, 2), p);
-let text = p.toJsonString() orelse panic();
+let text = p.toJsonString();
 console.log(text); //!outputs "{\"x\":1,\"y\":2}"
 
-let tree = parseJson(text) orelse panic();
-let back = Point.jsonAdapter().decodeFromJson(tree, NullInterchangeContext.instance) orelse panic();
+let tree = parseJson(text) ?? panic();
+let back = Point.jsonAdapter().decodeFromJson(tree, NullInterchangeContext.instance) ?? panic();
 console.log(back.y.toString()); //!outputs "2"
 // ✅
 ```
@@ -36,19 +36,20 @@ write to any producer, so the same code can build a syntax tree
 
 ## Reading JSON
 
-`parseJson(text)` gives a `JsonSyntaxTree`, or bubbles on malformed
-input: a `JsonObject` (`propertyValueOrNull(key)`,
-`propertyValueOrBubble(key)`), `JsonArray` (`elements`), `JsonString`,
+`parseJson(text)` gives a `JsonSyntaxTree`, or null for malformed
+input: a `JsonObject` (`propertyValueOrNull(key)`), `JsonArray`
+(`elements`), `JsonString`,
 `JsonBoolean`, `JsonNull`, or a number: `JsonInt32` (also `JsonInt`),
 `JsonInt64`, `JsonFloat64`, or `JsonNumericToken` for numbers kept as
 written. Numbers convert with `asInt32()`, `asInt64()`, and
-`asFloat64()`. `parseJsonToProducer(text, producer)` streams the events
+`asFloat64()`, each null where the number doesn't fit. `parseJsonToProducer(text, producer)` streams the events
 instead, and reports errors to the producer's `parseErrorReceiver`.
 
 ## Adapters
 
 A `JsonAdapter<T>` has `encodeToJson(x, producer)` and
-`decodeFromJson(tree, context)`. `Boolean`, `Int`, `Int64`, `Float64`,
+`decodeFromJson(tree, context)`, which gives null where the tree doesn't
+fit the type (`OrNullJsonAdapter`'s null is also JSON's `null`). `Boolean`, `Int`, `Int64`, `Float64`,
 `String`, and `List` have them too (`Int.jsonAdapter()`,
 `List.jsonAdapter(Int.jsonAdapter())`), and `OrNullJsonAdapter` makes
 one for a nullable type. An `InterchangeContext` lets an adapter look at

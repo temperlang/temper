@@ -149,7 +149,7 @@ Also, non-limit div and mod for i64.
 Also check parsing limits.
 
     let checkParse32(string: String): Void {
-      let converted = string.toInt32(16).toString() orelse "failed";
+      let converted = string.toInt32(16)?.toString() ?? "failed";
       console.log("Parse ${string} -> ${converted}");
     }
 
@@ -171,12 +171,12 @@ Converting from `Int32` to `Int64` is always safe, but converting from `Int64`
 to `Int32` is potentially lossy.
 
     console.log("Not so big: ${notSoBig.toInt32Unsafe()}")
-    console.log("Actually big: ${big64.toInt32().toString() orelse "no"}")
+    console.log("Actually big: ${big64.toInt32()?.toString() ?? "no"}")
 
 Also check `String` conversions.
 
     let checkParse64(string: String): Void {
-      let converted = string.toInt64(16).toString() orelse "failed";
+      let converted = string.toInt64(16)?.toString() ?? "failed";
       console.log("Parse ${string} -> ${converted}");
     }
 

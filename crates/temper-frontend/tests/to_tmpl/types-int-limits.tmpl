@@ -10,16 +10,16 @@ uses `temper-core`#14 0.0.0-alpha.0.0 {
   }
   class Int64#21 {
     connected method toString#22(radix?: Int32): String;
-    connected method toInt32Unsafe#27(): Int32;
-    connected method toInt32#28(): Int32 throws Bubble;
-    connected method min#32(other: Int64): Int64;
-    connected method max#33(other: Int64): Int64;
+    connected method toInt32Unsafe#29(): Int32;
+    connected method toInt32#32(): Int32?;
+    connected method min#38(other: Int64): Int64;
+    connected method max#39(other: Int64): Int64;
   }
-  class String#25 {
-    connected method toInt32#26(radix?: Int32): Int32 throws Bubble;
-    connected method toInt64#31(radix?: Int32): Int64 throws Bubble;
+  class String#27 {
+    connected method toInt32#28(radix?: Int32): Int32?;
+    connected method toInt64#37(radix?: Int32): Int64?;
   }
-  connected fn getConsole#34(name?: String): Console#15;
+  connected fn getConsole#40(name?: String): Console#15;
 }
 
 module limits#0 {
@@ -48,17 +48,17 @@ module limits#0 {
   let five64#11: Int64;
 
   fn checkParse32#12(string#23: String): Void {
-    let converted#24: String = (orelse(string#23.toInt32#26(16)^.toString#19(omitted), "failed")): String;
+    let converted#24: String = (value { let subject#25: String? = (value { let subject#26: Int32? = string#23.toInt32#28(16); (if (isNull(subject#26)) (null): String? else (asNullable(((nonNull(subject#26)): Int32).toString#19(omitted))): String?): String? }): String?; (if (isNull(subject#25)) "failed" else (nonNull(subject#25)): String): String }): String;
     ~console#17.log#16(%String.cat(%String.cat(%String.cat("Parse ", string#23), " -> "), converted#24));
   }
 
-  fn checkParse64#13(string#29: String): Void {
-    let converted#30: String = (orelse(string#29.toInt64#31(16)^.toString#22(omitted), "failed")): String;
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat("Parse ", string#29), " -> "), converted#30));
+  fn checkParse64#13(string#33: String): Void {
+    let converted#34: String = (value { let subject#35: String? = (value { let subject#36: Int64? = string#33.toInt64#37(16); (if (isNull(subject#36)) (null): String? else (asNullable(((nonNull(subject#36)): Int64).toString#22(omitted))): String?): String? }): String?; (if (isNull(subject#35)) "failed" else (nonNull(subject#35)): String): String }): String;
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat("Parse ", string#33), " -> "), converted#34));
   }
 
   init {
-    init ~console#17 = getConsole#34(omitted);
+    init ~console#17 = getConsole#40(omitted);
     ~console#17.log#16("Int32");
     init one#1 = 1;
     one#1 = one#1;
@@ -71,18 +71,18 @@ module limits#0 {
     ~console#17.log#16(%String.cat(%String.cat(%Int32.add(small#3, 1).toString#19(omitted), " * 4 == "), %Int32.mul(%Int32.add(small#3, 1), 4).toString#19(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.add(small#3, 1).toString#19(omitted), " * "), big#2.toString#19(omitted)), " == "), %Int32.mul(%Int32.add(small#3, 1), big#2).toString#19(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(small#3.toString#19(omitted), " / -1 == "), %Int32.divSafe(small#3, %Int32.neg(1)).toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(small#3.toString#19(omitted), " % -1 == "), %Int32.mod(small#3, %Int32.neg(1))^.toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(small#3.toString#19(omitted), " % -1 == "), %Int32.mod(small#3, %Int32.neg(1)).toString#19(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(%String.cat("-(", small#3.toString#19(omitted)), ") == "), %Int32.neg(small#3).toString#19(omitted)));
     init three#4 = %Int32.mul(3, one#1);
     init five#5 = %Int32.mul(5, one#1);
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " / "), three#4.toString#19(omitted)), " == "), %Int32.div(five#5, three#4)^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " / -"), three#4.toString#19(omitted)), " == "), %Int32.div(five#5, %Int32.neg(three#4))^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " / "), three#4.toString#19(omitted)), " == "), %Int32.div(%Int32.neg(five#5), three#4)^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " / -"), three#4.toString#19(omitted)), " == "), %Int32.div(%Int32.neg(five#5), %Int32.neg(three#4))^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " % "), three#4.toString#19(omitted)), " == "), %Int32.mod(five#5, three#4)^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " % -"), three#4.toString#19(omitted)), " == "), %Int32.mod(five#5, %Int32.neg(three#4))^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " % "), three#4.toString#19(omitted)), " == "), %Int32.mod(%Int32.neg(five#5), three#4)^.toString#19(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " % -"), three#4.toString#19(omitted)), " == "), %Int32.mod(%Int32.neg(five#5), %Int32.neg(three#4))^.toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " / "), three#4.toString#19(omitted)), " == "), %Int32.div(five#5, three#4).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " / -"), three#4.toString#19(omitted)), " == "), %Int32.div(five#5, %Int32.neg(three#4)).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " / "), three#4.toString#19(omitted)), " == "), %Int32.div(%Int32.neg(five#5), three#4).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " / -"), three#4.toString#19(omitted)), " == "), %Int32.div(%Int32.neg(five#5), %Int32.neg(three#4)).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " % "), three#4.toString#19(omitted)), " == "), %Int32.mod(five#5, three#4).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five#5.toString#19(omitted), " % -"), three#4.toString#19(omitted)), " == "), %Int32.mod(five#5, %Int32.neg(three#4)).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " % "), three#4.toString#19(omitted)), " == "), %Int32.mod(%Int32.neg(five#5), three#4).toString#19(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five#5.toString#19(omitted)), " % -"), three#4.toString#19(omitted)), " == "), %Int32.mod(%Int32.neg(five#5), %Int32.neg(three#4)).toString#19(omitted)));
     ~console#17.log#16("Int64");
     init notSoBig#6 = big#2.toInt64#20();
     init notSoSmall#7 = small#3.toInt64#20();
@@ -93,28 +93,28 @@ module limits#0 {
     ~console#17.log#16(%String.cat(%String.cat(big64#8.toString#22(omitted), " + 1 == "), %Int64.add(big64#8, 1i64).toString#22(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(small64#9.toString#22(omitted), " - 1 == "), %Int64.sub(small64#9, 1i64).toString#22(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(small64#9.toString#22(omitted), " / -1 == "), %Int64.divSafe(small64#9, %Int64.neg(1i64)).toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(small64#9.toString#22(omitted), " % -1 == "), %Int64.mod(small64#9, %Int64.neg(1i64))^.toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(small64#9.toString#22(omitted), " % -1 == "), %Int64.mod(small64#9, %Int64.neg(1i64)).toString#22(omitted)));
     ~console#17.log#16(%String.cat(%String.cat(%String.cat("-(", small64#9.toString#22(omitted)), ") == "), %Int64.neg(small64#9).toString#22(omitted)));
     init three64#10 = three#4.toInt64#20();
     init five64#11 = five#5.toInt64#20();
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " / "), three64#10.toString#22(omitted)), " == "), %Int64.div(five64#11, three64#10)^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " / -"), three64#10.toString#22(omitted)), " == "), %Int64.div(five64#11, %Int64.neg(three64#10))^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " / "), three64#10.toString#22(omitted)), " == "), %Int64.div(%Int64.neg(five64#11), three64#10)^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " / -"), three64#10.toString#22(omitted)), " == "), %Int64.div(%Int64.neg(five64#11), %Int64.neg(three64#10))^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " % "), three64#10.toString#22(omitted)), " == "), %Int64.mod(five64#11, three64#10)^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " % -"), three64#10.toString#22(omitted)), " == "), %Int64.mod(five64#11, %Int64.neg(three64#10))^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " % "), three64#10.toString#22(omitted)), " == "), %Int64.mod(%Int64.neg(five64#11), three64#10)^.toString#22(omitted)));
-    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " % -"), three64#10.toString#22(omitted)), " == "), %Int64.mod(%Int64.neg(five64#11), %Int64.neg(three64#10))^.toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " / "), three64#10.toString#22(omitted)), " == "), %Int64.div(five64#11, three64#10).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " / -"), three64#10.toString#22(omitted)), " == "), %Int64.div(five64#11, %Int64.neg(three64#10)).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " / "), three64#10.toString#22(omitted)), " == "), %Int64.div(%Int64.neg(five64#11), three64#10).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " / -"), three64#10.toString#22(omitted)), " == "), %Int64.div(%Int64.neg(five64#11), %Int64.neg(three64#10)).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " % "), three64#10.toString#22(omitted)), " == "), %Int64.mod(five64#11, three64#10).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(five64#11.toString#22(omitted), " % -"), three64#10.toString#22(omitted)), " == "), %Int64.mod(five64#11, %Int64.neg(three64#10)).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " % "), three64#10.toString#22(omitted)), " == "), %Int64.mod(%Int64.neg(five64#11), three64#10).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("-", five64#11.toString#22(omitted)), " % -"), three64#10.toString#22(omitted)), " == "), %Int64.mod(%Int64.neg(five64#11), %Int64.neg(three64#10)).toString#22(omitted)));
     checkParse32#12("7FFFFFFF");
     checkParse32#12("-80000000");
     checkParse32#12("80000000");
     checkParse32#12("-80000001");
-    ~console#17.log#16(%String.cat("Not so big: ", notSoBig#6.toInt32Unsafe#27().toString#19(omitted)));
-    ~console#17.log#16(%String.cat("Actually big: ", (orelse(big64#8.toInt32#28()^.toString#19(omitted), "no")): String));
+    ~console#17.log#16(%String.cat("Not so big: ", notSoBig#6.toInt32Unsafe#29().toString#19(omitted)));
+    ~console#17.log#16(%String.cat("Actually big: ", (value { let subject#30: String? = (value { let subject#31: Int32? = big64#8.toInt32#32(); (if (isNull(subject#31)) (null): String? else (asNullable(((nonNull(subject#31)): Int32).toString#19(omitted))): String?): String? }): String?; (if (isNull(subject#30)) "no" else (nonNull(subject#30)): String): String }): String));
     checkParse64#13("7FFFFFFFFFFFFFFF");
     checkParse64#13("-8000000000000000");
     checkParse64#13("8000000000000000");
     checkParse64#13("-8000000000000001");
-    ~console#17.log#16(%String.cat(%String.cat(small64#9.min#32(big64#8).toString#22(omitted), " < "), small64#9.max#33(big64#8).toString#22(omitted)));
+    ~console#17.log#16(%String.cat(%String.cat(small64#9.min#38(big64#8).toString#22(omitted), " < "), small64#9.max#39(big64#8).toString#22(omitted)));
   }
 }

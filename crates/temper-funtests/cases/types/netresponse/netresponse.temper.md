@@ -10,11 +10,12 @@ injected automatically into functional tests.
     let url = "http://127.0.0.1:${testServerPort}";
 
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
-      do {
-        let req = new NetRequest(url);
-        req.post("[]", "application/json")
-        let resp: NetResponse = await (req.send());
-
+      let req = new NetRequest(url);
+      req.post("[]", "application/json")
+      let resp = await (req.send());
+      if (resp == null) {
+        console.log("failed");
+      } else {
         if (resp.status == 200) {
           let body: String = (await resp.bodyContent) ?? "missing";
           // The local server echoes the method and whether the request's
@@ -23,7 +24,7 @@ injected automatically into functional tests.
         } else {
           console.log("HTTP status was not 200: ${resp.status.toString()}!");
         }
-      } orelse console.log("failed");
+      }
     }
 
 The server should respond with a json object saying it got a POST

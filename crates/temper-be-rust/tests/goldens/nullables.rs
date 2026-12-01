@@ -1,62 +1,62 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("{}", describe(None));
-            println!("{}", describe(Some(41)));
-            println!("{}", {
-                let subject = first_word(Some("hi"));
-                subject
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("nothing".to_string()))
-            });
-            println!("{}", {
-                let subject2 = first_word(Some(""));
-                subject2
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("nothing".to_string()))
-            });
-            println!(
-                "{} {} {} {}",
-                same(None::<Arc<String>>, None::<Arc<String>>),
-                same(Some("a"), None::<Arc<String>>),
-                same(None::<Arc<String>>, Some("a")),
-                same(Some("a"), Some("a"))
-            );
-            println!(
-                "{} {} {}",
-                same_int(Some(1), Some(2)),
-                same_int(Some(3), Some(3)),
-                same_int(None, Some(3))
-            );
-            println!("{} {}", parse("12"), parse("x"));
-            println!("{} {} {}", halved("12", 2), halved("x", 2), halved("12", 0));
-            println!("{}", checked(7));
-            println!("{} {}", or_zero(None), or_zero(Some(5)));
-            varying();
-            let list = Node::new(1, Some(Node::new(2, Some(Node::new(3, None)))));
-            println!("{}", list.last());
-            let tail = list.0.next.clone();
-            if tail.is_some() {
-                println!("{}", tail.as_ref().unwrap().0.value);
-            }
-            if positive(-1).is_err() {
-                println!("negative");
-            }
-            let fallback = positive(-2).unwrap_or(0);
-            println!("{fallback}");
-            println!(
-                "{} {} {}",
-                reason(1, None::<Arc<String>>),
-                reason(-1, None::<Arc<String>>),
-                reason(-1, Some("bad"))
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("{}", describe(None));
+        println!("{}", describe(Some(41)));
+        println!("{}", {
+            let subject = first_word(Some("hi"));
+            subject
+                .clone()
+                .unwrap_or_else(|| Arc::new("nothing".to_string()))
+        });
+        println!("{}", {
+            let subject2 = first_word(Some(""));
+            subject2
+                .clone()
+                .unwrap_or_else(|| Arc::new("nothing".to_string()))
+        });
+        println!(
+            "{} {} {} {}",
+            same(None::<Arc<String>>, None::<Arc<String>>),
+            same(Some("a"), None::<Arc<String>>),
+            same(None::<Arc<String>>, Some("a")),
+            same(Some("a"), Some("a"))
+        );
+        println!(
+            "{} {} {}",
+            same_int(Some(1), Some(2)),
+            same_int(Some(3), Some(3)),
+            same_int(None, Some(3))
+        );
+        println!("{} {}", parse("12"), parse("x"));
+        println!("{} {}", halved("12", 2), halved("x", 2));
+        println!("{}", checked(7));
+        println!("{} {}", or_zero(None), or_zero(Some(5)));
+        varying();
+        let list = Node::new(1, Some(Node::new(2, Some(Node::new(3, None)))));
+        println!("{}", list.last());
+        let tail = list.0.next.clone();
+        if tail.is_some() {
+            println!("{}", tail.as_ref().unwrap().0.value);
+        }
+        if positive(-1).is_none() {
+            println!("negative");
+        }
+        let fallback = {
+            let subject3 = positive(-2);
+            subject3.unwrap_or(0)
+        };
+        println!("{fallback}");
+        println!(
+            "{} {} {}",
+            reason(1, None::<Arc<String>>),
+            reason(-1, None::<Arc<String>>),
+            reason(-1, Some("bad"))
+        );
+    });
 }
 
 struct NodeStruct {
@@ -120,29 +120,43 @@ pub(crate) fn same_int(a: Option<i32>, b: Option<i32>) -> bool {
 
 pub(crate) fn parse(s: impl ToArcString) -> i32 {
     let s = s.to_arc_string();
-    temper_core::string::to_int(&s, None).unwrap_or(-1)
+    let subject = temper_core::string::to_int(&s, None);
+    subject.unwrap_or(-1)
 }
 
 pub(crate) fn halved(s: impl ToArcString, d: i32) -> i32 {
     let s = s.to_arc_string();
-    (|| temper_core::int_div(temper_core::string::to_int(&s, None)?, d))().unwrap_or(-1)
+    {
+        let t: i32;
+        let subject = temper_core::string::to_int(&s, None);
+        if let Some(subject) = subject {
+            t = subject;
+        } else {
+            return -1;
+        }
+        t
+    }
+    .wrapping_div(d)
 }
 
-pub(crate) fn positive(n: i32) -> temper_core::Result<i32> {
+pub(crate) fn positive(n: i32) -> Option<i32> {
     if n < 0 {
-        return Err(temper_core::Error::new());
+        return None;
     }
-    Ok(n)
+    Some(n)
 }
 
 pub(crate) fn checked(n: i32) -> i32 {
-    positive(n).unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
+    let subject = positive(n);
+    if let Some(subject) = subject {
+        subject
+    } else {
+        panic!();
+    }
 }
 
 pub fn stops() -> i32 {
-    {
-        panic!();
-    }
+    panic!();
 }
 
 pub(crate) fn or_zero(x: Option<i32>) -> i32 {
@@ -151,11 +165,11 @@ pub(crate) fn or_zero(x: Option<i32>) -> i32 {
 
 pub(crate) fn reason(n: i32, why: Option<impl ToArcString>) -> Arc<String> {
     let why = why.map(|x| x.to_arc_string());
-    (|| {
-        positive(n)?;
-        Ok::<_, temper_core::Error>(Arc::new("ok".to_string()))
-    })()
-    .unwrap_or_else(|_| why.clone().unwrap_or_else(|| Arc::new("fails".to_string())))
+    if positive(n).is_some() {
+        Arc::new("ok".to_string())
+    } else {
+        why.clone().unwrap_or_else(|| Arc::new("fails".to_string()))
+    }
 }
 
 pub(crate) fn varying() {

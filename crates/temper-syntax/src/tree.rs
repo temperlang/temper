@@ -57,8 +57,6 @@ pub enum NodeKind {
     Return,
     Yield,
     Await,
-    Orelse,
-    Fail,
     Assign,
     Class,
 }

@@ -7,9 +7,6 @@ luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 ---@param i integer
 ---@return integer
 local function at(ls, i)
-  if i == 99 then
-    return temper.bubble()
-  end
   return temper.list_get(ls, i)
 end
 
@@ -27,13 +24,7 @@ end
 
 function Test_.test_panics_reading_past_the_end()
   temper.test("panics reading past the end", function(test)
-    ---@type integer
-    local n
-    if not temper.pcall(function()
-      n = at({ 1, 2 }, 5)
-    end) then
-      n = -1
-    end
+    local n = at({ 1, 2 }, 5)
     do
       local actual = n
       local expected = -1

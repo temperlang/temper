@@ -45,9 +45,5 @@ for (const n of fibonacci()) {
 console.log(`fibonacci ${fib.join(",")}`);
 console.log(`collatz ${[...collatz(7)].join(",")}`);
 
-// A Temper failure is an `Error`, as notes/api-compat.md promises.
-try {
-  console.log(`halve returned ${halve(3)}`);
-} catch (e) {
-  console.log(e instanceof Error ? `halve ${halve(8)} caught` : "halve threw");
-}
+// A Temper null is `null`.
+console.log(`halve ${halve(3) === null ? "null" : "some"} ${halve(8)}`);

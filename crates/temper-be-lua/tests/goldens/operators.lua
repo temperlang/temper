@@ -9,14 +9,14 @@ end
 
 ---@param a integer
 ---@param b integer
----@return integer
+---@return integer|temper.Null
 local function quot(a, b)
   return temper.int32_div(a, b)
 end
 
 ---@param a integer
 ---@param b integer
----@return integer
+---@return integer|temper.Null
 local function rem(a, b)
   return temper.int32_mod(a, b)
 end
@@ -42,7 +42,10 @@ print(temper.int32_add(big, 1) .. " " .. temper.int32_sub(small, 1) .. " " .. te
 print(temper.shr32(temper.int32_mul(-7, one), 1) .. " " .. temper.ushr32(temper.int32_mul(-7, one), 28) .. " " .. temper.shl32(one, 33) .. " " .. temper.bnot(one) .. " " .. temper.band(5, 3) .. " " .. temper.bor(5, 3) .. " " .. temper.bxor(5, 3))
 print(temper.int_cmp(3, 5) .. " " .. temper.str_cmp("b", "a"))
 print(same(true, true) .. " " .. same(true, false) .. " " .. same(false, true))
-print(quot(-7, 2) .. " " .. rem(-7, 2) .. " " .. quot(small, -1))
+local part = quot(-7, 2)
+local part2 = rem(-7, 2)
+local part3 = quot(small, -1)
+print((temper.is_null(part) and "null" or tostring(part --[[@as integer]])) .. " " .. (temper.is_null(part2) and "null" or tostring(part2 --[[@as integer]])) .. " " .. (temper.is_null(part3) and "null" or tostring(part3 --[[@as integer]])))
 print(words("apple", "banana"))
 print(words("pear", "pear"))
 print(words("zoo", "yak"))

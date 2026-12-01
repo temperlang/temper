@@ -1,6 +1,6 @@
 //! The C# backend on Kotlin Temper's functional tests that tmpl's
 //! translation covers so far, those with classes and interfaces too
-//! (`temper_be_testkit::CLASSES`), with nullable types and `orelse`
+//! (`temper_be_testkit::CLASSES`), with nullable types
 //! (`temper_be_testkit::NULLABLES`), with generics
 //! (`temper_be_testkit::GENERICS`), with function values and parameters'
 //! defaults (`FUNCTIONS` and `DEFAULTS`), and with core's other types and
@@ -73,7 +73,7 @@ const HIDING: &str = "# Hiding
     export let support = \"s\";
     let math(a: Int, b: Int): Int { a.min(b) }
     let twice(object: Int): Int { object + object }
-    let core(a: Int, b: Int): Int throws Bubble { a / b }
+    let core(a: Int, b: Int): Int { a / b }
     let before(a: Boolean, b: Boolean): Boolean { a < b }
     console.log(\"${math(3, 2).toString()} ${twice(2).toString()} ${core(7, 2).toString()} ${support}\");
     console.log(before(false, true).toString());
@@ -124,7 +124,7 @@ const DROPPED: &str = "# Dropped
       public scan(text: String): String? { n += 1; if (text == \"x\") { null } else { text } }
       public get count(): Int { n += 10; n }
     }
-    let go(lexer: Lexer, b: Boolean, d: Int): Int throws Bubble {
+    let go(lexer: Lexer, b: Boolean, d: Int): Int {
       if (b) { lexer.scan(\"x\"); }
       if (b) { lexer.count; }
       if (b) { lexer.scan(\"y\") ?? \"z\"; }
@@ -135,9 +135,9 @@ const DROPPED: &str = "# Dropped
       0
     }
     let l = new L();
-    go(l, true, 1) orelse panic();
+    go(l, true, 1);
     console.log(l.n.toString());
-    console.log((go(l, true, 0) orelse -1).toString());
+    console.log(go(l, true, 2).toString());
     console.log(l.n.toString());
 ";
 
@@ -170,10 +170,10 @@ const DROPPED: &str = "# Dropped
 /// as strictly as the rest otherwise.
 const ALLOWED: &[&str] = &["CA1707", "CA1716", "CA1720", "CA1725", "CA1822", "CA2211"];
 
-/// The tests, by key, that declare locals they never read on purpose
-/// (`semantics/type-checked-locals`' `a`s), so csc's warnings of them
-/// (CS0168, CS0219) are off in their files.
-const UNUSED: [&str; 1] = ["semantics-type-checked-locals"];
+/// The tests, by key, that declare locals they never read on purpose, so
+/// csc's warnings of them (CS0168, CS0219) are off in their files (none
+/// now).
+const UNUSED: [&str; 0] = [];
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -213,7 +213,7 @@ fn cases() -> Vec<Case> {
         "dropped",
         "dropped.temper.md",
         DROPPED,
-        vec!["13".into(), "-1".into(), "25".into()],
+        vec!["13".into(), "0".into(), "26".into()],
     ));
     cases
 }
@@ -976,7 +976,7 @@ fn runs() {
                         "then done True",
                         "fibonacci 0,1,1,2,3,5,8,13",
                         "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                        "halve 4 caught",
+                        "halve null 4",
                     ]
                     .map(String::from),
                 )

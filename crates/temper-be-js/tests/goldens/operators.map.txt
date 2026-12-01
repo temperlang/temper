@@ -6,14 +6,14 @@
 15:3 -> ../operators.temper.md:15:48  return `${a === b} ${a !== b <- "${a == b} ${a != b} ${(a <=
 18:1 -> ../operators.temper.md:18:5  /** <- let quot(a: Int, b: Int): In
 23:1 -> ../operators.temper.md:18:5  function quot(a, b) { <- let quot(a: Int, b: Int): In
-23:10 -> ../operators.temper.md:18:9 (quot)  quot(a, b) { <- quot(a: Int, b: Int): Int th
+23:10 -> ../operators.temper.md:18:9 (quot)  quot(a, b) { <- quot(a: Int, b: Int): Int? {
 23:14 -> ../operators.temper.md:18:5  (a, b) { <- let quot(a: Int, b: Int): In
-24:3 -> ../operators.temper.md:18:51  return divIntInt(a, b); <- a / b }
+24:3 -> ../operators.temper.md:18:38  return divIntInt(a, b); <- a / b }
 27:1 -> ../operators.temper.md:19:5  /** <- let rem(a: Int, b: Int): Int
 32:1 -> ../operators.temper.md:19:5  function rem(a, b) { <- let rem(a: Int, b: Int): Int
-32:10 -> ../operators.temper.md:19:9 (rem)  rem(a, b) { <- rem(a: Int, b: Int): Int thr
+32:10 -> ../operators.temper.md:19:9 (rem)  rem(a, b) { <- rem(a: Int, b: Int): Int? {
 32:13 -> ../operators.temper.md:19:5  (a, b) { <- let rem(a: Int, b: Int): Int
-33:3 -> ../operators.temper.md:19:50  return modIntInt(a, b); <- a % b }
+33:3 -> ../operators.temper.md:19:37  return modIntInt(a, b); <- a % b }
 36:1 -> ../operators.temper.md:22:5  /** <- let words(a: String, b: Stri
 41:1 -> ../operators.temper.md:22:5  function words(a, b) { <- let words(a: String, b: Stri
 41:10 -> ../operators.temper.md:22:9 (words)  words(a, b) { <- words(a: String, b: String):
@@ -30,29 +30,41 @@
 56:1 -> ../operators.temper.md:13:5  console.log(`${Math.imul(-7, <- console.log("${(-7 * one) >>
 57:1 -> ../operators.temper.md:14:5  console.log(`${cmpInt32(3, 5 <- console.log("${(3 <=> 5).toS
 58:1 -> ../operators.temper.md:16:5  console.log(`${same(true, tr <- console.log("${same(true, tr
-59:1 -> ../operators.temper.md:20:5  console.log(`${quot(-7, 2)} <- console.log("${quot(-7, 2)}
-60:1 -> ../operators.temper.md:32:5  console.log(words("apple", " <- console.log(words("apple", "
-61:1 -> ../operators.temper.md:33:5  console.log(words("pear", "p <- console.log(words("pear", "p
-62:1 -> ../operators.temper.md:34:5  console.log(words("zoo", "ya <- console.log(words("zoo", "ya
-63:1 -> ../operators.temper.md:35:5  console.log((words("a", "b") <- console.log((words("a", "b")
-64:1 -> ../operators.temper.md:37:5  let n = 0; <- var n = 0;
-65:1 -> ../operators.temper.md:38:5  let odd = 0; <- var odd = 0;
-66:1 -> ../operators.temper.md:39:5  do { <- do {
-67:3 -> ../operators.temper.md:40:7  n = (n + 1) | 0; <- n += 1;
-68:3 -> ../operators.temper.md:41:7  if (modIntInt(n, 2) !== 0) { <- if (n % 2 != 0) { odd += n;
-69:5 -> ../operators.temper.md:41:25  odd = (odd + n) | 0; <- odd += n; }
-72:1 -> ../operators.temper.md:43:5  console.log(`odd ${odd}`); <- console.log("odd ${odd}");
-73:1 -> ../operators.temper.md:45:5  let found = -1; <- var found = -1;
-74:1 -> ../operators.temper.md:46:5  let i = 0; <- var i = 0;
-75:1 -> ../operators.temper.md:47:5  while (i < 5 && found < 0) { <- while (i < 5 && found < 0) {
-76:3 -> ../operators.temper.md:48:7  let j = 0; <- var j = 0;
-77:3 -> ../operators.temper.md:49:7  while (j < 5) { <- while (j < 5) {
-78:5 -> ../operators.temper.md:50:9  if (Math.imul(i, j) === 6) { <- if (i * j == 6) {
-79:7 -> ../operators.temper.md:51:11  found = (Math.imul(i, 10) + <- found = i * 10 + j;
-80:7 -> ../operators.temper.md:52:11  break; <- break;
-82:5 -> ../operators.temper.md:54:9  j = (j + 1) | 0; <- j += 1;
-84:3 -> ../operators.temper.md:56:7  i = (i + 1) | 0; <- i += 1;
-86:1 -> ../operators.temper.md:58:5  console.log(`found ${found}` <- console.log("found ${found}"
-87:1 -> ../operators.temper.md:60:5  const empty_ = ""; <- let empty = "";
-88:1 -> ../operators.temper.md:61:5  const x = "x"; <- let x = "x";
-89:1 -> ../operators.temper.md:62:5  console.log((!empty_ && !!x) <- console.log((empty.isEmpty &
+59:1 -> ../operators.temper.md:20:5  /** @type {string} */ <- console.log("${quot(-7, 2)}
+60:1 -> ../operators.temper.md:20:5  let t$0; <- console.log("${quot(-7, 2)}
+61:1 -> ../operators.temper.md:20:5  { <- console.log("${quot(-7, 2)}
+62:3 -> ../operators.temper.md:20:20  const part = quot(-7, 2); <- quot(-7, 2)} ${rem(-7, 2)} $
+65:1 -> ../operators.temper.md:20:5  /** @type {string} */ <- console.log("${quot(-7, 2)}
+66:1 -> ../operators.temper.md:20:5  let t$1; <- console.log("${quot(-7, 2)}
+67:1 -> ../operators.temper.md:20:5  { <- console.log("${quot(-7, 2)}
+68:3 -> ../operators.temper.md:20:35  const part2 = rem(-7, 2); <- rem(-7, 2)} ${quot(small, -1
+71:1 -> ../operators.temper.md:20:5  /** @type {string} */ <- console.log("${quot(-7, 2)}
+72:1 -> ../operators.temper.md:20:5  let t$2; <- console.log("${quot(-7, 2)}
+73:1 -> ../operators.temper.md:20:5  { <- console.log("${quot(-7, 2)}
+74:3 -> ../operators.temper.md:20:49  const part3 = quot(small, -1 <- quot(small, -1)}");
+77:1 -> ../operators.temper.md:20:5  console.log(`${t$0} ${t$1} $ <- console.log("${quot(-7, 2)}
+78:1 -> ../operators.temper.md:32:5  console.log(words("apple", " <- console.log(words("apple", "
+79:1 -> ../operators.temper.md:33:5  console.log(words("pear", "p <- console.log(words("pear", "p
+80:1 -> ../operators.temper.md:34:5  console.log(words("zoo", "ya <- console.log(words("zoo", "ya
+81:1 -> ../operators.temper.md:35:5  console.log((words("a", "b") <- console.log((words("a", "b")
+82:1 -> ../operators.temper.md:37:5  let n = 0; <- var n = 0;
+83:1 -> ../operators.temper.md:38:5  let odd = 0; <- var odd = 0;
+84:1 -> ../operators.temper.md:39:5  do { <- do {
+85:3 -> ../operators.temper.md:40:7  n = (n + 1) | 0; <- n += 1;
+86:3 -> ../operators.temper.md:41:7  if (modIntInt(n, 2) !== 0) { <- if (n % 2 != 0) { odd += n;
+87:5 -> ../operators.temper.md:41:25  odd = (odd + n) | 0; <- odd += n; }
+90:1 -> ../operators.temper.md:43:5  console.log(`odd ${odd}`); <- console.log("odd ${odd}");
+91:1 -> ../operators.temper.md:45:5  let found = -1; <- var found = -1;
+92:1 -> ../operators.temper.md:46:5  let i = 0; <- var i = 0;
+93:1 -> ../operators.temper.md:47:5  while (i < 5 && found < 0) { <- while (i < 5 && found < 0) {
+94:3 -> ../operators.temper.md:48:7  let j = 0; <- var j = 0;
+95:3 -> ../operators.temper.md:49:7  while (j < 5) { <- while (j < 5) {
+96:5 -> ../operators.temper.md:50:9  if (Math.imul(i, j) === 6) { <- if (i * j == 6) {
+97:7 -> ../operators.temper.md:51:11  found = (Math.imul(i, 10) + <- found = i * 10 + j;
+98:7 -> ../operators.temper.md:52:11  break; <- break;
+100:5 -> ../operators.temper.md:54:9  j = (j + 1) | 0; <- j += 1;
+102:3 -> ../operators.temper.md:56:7  i = (i + 1) | 0; <- i += 1;
+104:1 -> ../operators.temper.md:58:5  console.log(`found ${found}` <- console.log("found ${found}"
+105:1 -> ../operators.temper.md:60:5  const empty_ = ""; <- let empty = "";
+106:1 -> ../operators.temper.md:61:5  const x = "x"; <- let x = "x";
+107:1 -> ../operators.temper.md:62:5  console.log((!empty_ && !!x) <- console.log((empty.isEmpty &

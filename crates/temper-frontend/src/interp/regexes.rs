@@ -44,7 +44,7 @@ impl Interp<'_> {
                 }
                 match regex.find(text, begin) {
                     Some(found) => self.regex_match(s, regex, text, &found, refs),
-                    None => Err(Abrupt::Fail(None)),
+                    None => Ok(Val::Null),
                 }
             }
             ("compiledReplace", [Val::Regex(regex), Val::Str(text), format, refs]) => {

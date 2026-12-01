@@ -35,9 +35,6 @@ namespace core = temper::core;
 
 #ifdef TEMPER_TESTS
 static int32_t at(std::shared_ptr<std::vector<int32_t>> const & ls, int32_t i) {
-  if (i == 99) {
-    core::bubble();
-  }
   return core::List::get<int32_t>(ls, i);
 }
 #endif  // TEMPER_TESTS
@@ -59,12 +56,7 @@ void passesBefore(std::shared_ptr<temper_std::Test> const & test) {
 }
 
 void panicsReadingPastTheEnd(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t n;
-  try {
-    n = test_panics::at(core::List::make<int32_t>(1, 2), 5);
-  } catch (core::TemperBubble const &) {
-    n = -1;
-  }
+  int32_t n = test_panics::at(core::List::make<int32_t>(1, 2), 5);
   {
     int32_t actual = n;
     int32_t expected = -1;

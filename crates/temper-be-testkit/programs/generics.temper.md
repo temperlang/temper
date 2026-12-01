@@ -81,12 +81,12 @@ a private one. The log is what the interpreter gives.
     let built = builder.toList();
     console.log("${built.length} ${built.getOr(5, "?")} ${built.slice(1, 2)[0]}");
     let m = new Map([new Pair("a", 1), new Pair("b", 2)]);
-    console.log("${m["b"] orelse -1} ${m["c"] orelse -1} ${m.has("a")} ${m.length}");
+    console.log("${m.getOr("b", -1)} ${m.getOr("c", -1)} ${m.has("a")} ${m.length}");
     let mb = new MapBuilder<String, Int?>();
     mb.set("q", 5);
     mb.set("n", null);
     console.log("${mb.getOr("q", 0) ?? -2} ${mb.getOr("n", 0) ?? -2} ${mb.has("n")}");
-    console.log((mb.remove("q") orelse 0)?.toString() ?? "null");
+    console.log((mb.remove("q") ?? 0).toString());
     console.log(mb.keys().length.toString());
     // Compound assignment and increments on indexed targets read the
     // builder and the index once. In a function, as top-level statements
@@ -126,13 +126,14 @@ a private one. The log is what the interpreter gives.
     both();
     let tally = new MapBuilder<String, Int>();
     tally.set("k", 2);
-    let bump(key: String): Int throws Bubble {
+    let bump(key: String): Int? {
+      if (!tally.has(key)) { return null }
       tally[key] -= 1;
       let before = tally[key]++;
       let after = ++tally[key];
       before + after
     }
-    console.log("${bump("k") orelse -1} ${bump("z") orelse -1} ${tally["k"] orelse -1}");
+    console.log("${bump("k") ?? -1} ${bump("z") ?? -1} ${tally.getOr("k", -1)}");
     // Java's boxes compare by value (Kotlin's compare references, so
     // two 1000s differ).
     let firstSame(a: List<Int>, b: List<Int>): Boolean { a[0] == b[0] }

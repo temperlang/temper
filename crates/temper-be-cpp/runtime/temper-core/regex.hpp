@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "any_value.hpp"
 #include "string_builder.hpp"
 #include "mapped.hpp"
@@ -493,7 +493,7 @@ namespace temper {
                 std::pair<bool, decltype(regexRefs->get_match())> result =
                 compiledFindImpl(self, compiled, text, beginIdx, regexRefs);
                 if (!result.first) {
-                    throw TemperBubble();
+                    return nullptr;
                 }
                 return result.second;
             }

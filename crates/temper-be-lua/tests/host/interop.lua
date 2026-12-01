@@ -59,7 +59,5 @@ for _, n in turns.collatz(7) do
 end
 print("collatz " .. table.concat(steps, ","))
 
--- A Temper failure is an `error`, which `pcall` catches, as
--- notes/api-compat.md promises.
-ok = pcall(turns.halve, 3)
-print("halve " .. tostring(turns.halve(8)) .. (ok and " returned" or " caught"))
+-- A Temper null is `temper.null`.
+print("halve " .. (turns.halve(3) == temper.null and "null" or "some") .. " " .. tostring(turns.halve(8)))

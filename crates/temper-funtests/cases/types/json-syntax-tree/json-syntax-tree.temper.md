@@ -22,7 +22,7 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
 ## Empty list
 
     for (let s of ['[]', ' [] ', ' [ ] ', '[1]', 'null']) {
-      let jsonValue: JsonSyntaxTree? = parseJson(s) orelse null;
+      let jsonValue: JsonSyntaxTree? = parseJson(s);
       console.log(
           "`${s}` is empty array: ${
             (jsonValue is JsonArray && jsonValue.elements.isEmpty).toString()
@@ -41,13 +41,12 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
 ## Malformed "lists"
 
     for (let s of ['[', ']', '[,]', '[]]', '[1,]', '[1,,2]']) {
-      var bubbled = false;
       let p = new JsonSyntaxTreeProducer();
       parseJsonToProducer(s, p);
-      p.toJsonSyntaxTree() orelse do { bubbled = true; }
+      let failed = p.toJsonSyntaxTree() == null;
       let error = p.jsonError;
       console.log(
-        "`${s}` has${if (bubbled) { "" } else { " no" }} error: ${error ?? "MISSING ERROR"}"
+        "`${s}` has${if (failed) { "" } else { " no" }} error: ${error ?? "MISSING ERROR"}"
       );
     }
 
@@ -78,7 +77,7 @@ because Temper itself can only create strings with valid Unicode.
       p.stringValue(selectCodePoints);
       console.log(
         "string with select code points: ${
-          p.toJsonString() orelse "?!"
+          p.toJsonString()
         }"
       );
     }
@@ -121,11 +120,11 @@ Now to decode:
 
     do {
       let s = '{"x":null,"y":123,"z":123456789012}';
-      let ast = parseJson(s);
+      let ast = parseJson(s) ?? panic();
 
       let obj = ast as JsonObject;
-      let xAst = obj.propertyValueOrBubble("x");
-      let yAst = obj.propertyValueOrBubble("y");
+      let xAst = obj.propertyValueOrNull("x") ?? panic();
+      let yAst = obj.propertyValueOrNull("y") ?? panic();
 
       console.log("for x, got JSON null: ${xAst is JsonNull}");
       console.log("for y, got JSON numeric: ${yAst is JsonNumeric}");
@@ -139,7 +138,7 @@ Now to decode:
 
 Also prove that Int64 works.
 
-      let zAst = obj.propertyValueOrBubble("z");
+      let zAst = obj.propertyValueOrNull("z") ?? panic();
       let int64OrNullAdapter = new OrNullJsonAdapter<Int64>(Int64.jsonAdapter());
       let z: Int64? = int64OrNullAdapter.decodeFromJson(zAst, NullInterchangeContext.instance);
       console.log("z ?? -1 -> ${z ?? -1i64}");

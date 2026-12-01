@@ -150,7 +150,7 @@ else
             return string_char(b0, b1, b2, b3)
         end
 
-        temper.bubble("temper_utf8.char > 0x10FFFF")
+        error("temper_utf8.char > 0x10FFFF")
     end
 
     -- Counts the bytes from `i` to `j` that start a character.
@@ -169,6 +169,8 @@ temper.null = setmetatable({}, {
         return "temper.null"
     end
 })
+-- The integer module's conversions give it too.
+temper_int.null = temper.null
 temper.type_tag = setmetatable({}, {
     __tostring = function()
         return "temper.type_tag"
@@ -196,99 +198,6 @@ local function utf8len(str, index)
     else
         return len
     end
-end
-
-do
-    local bubble_meta = {
-        __tostring = function(self)
-            return tostring(self.msg or "Bubble")
-        end
-    }
-
-    local bubble_object = setmetatable({
-        msg = "Bubble"
-    }, bubble_meta)
-
-    -- Whether an error is a bubble, which `temper.bubble` raises, rather
-    -- than a panic or a host error.
-    local function is_bubble(err)
-        return getmetatable(err) == bubble_meta
-    end
-    temper.is_bubble = is_bubble
-
-    -- Where errors that passed an `orelse` were first raised: a table's
-    -- by the table, forgotten with it, and the latest string's, since
-    -- strings can't be told apart from equal ones (`raised_trace`).
-    local table_traces = setmetatable({}, { __mode = 'k' })
-    local string_trace = nil
-    -- The error `caught` is raising again, for the next `traced`.
-    local again = nil
-
-    -- An `orelse`'s handler, run where an error is raised: anything but a
-    -- bubble, raised here first, not again by `caught`, has its stack
-    -- trace kept, which a handler of the program's, as `temper run`'s,
-    -- shows (`temper.raised_trace`), as `caught` raising it again starts
-    -- a stack of its own.
-    local function traced(err)
-        local raised_again = again ~= nil and rawequal(again, err)
-        again = nil
-        if raised_again or is_bubble(err) then
-            return err
-        end
-        local trace = debug.traceback(tostring(err), 2)
-        if type(err) == 'table' then
-            table_traces[err] = trace
-        else
-            string_trace = { err = err, trace = trace }
-        end
-        return err
-    end
-
-    -- Where `err`, which passed an `orelse`, was first raised, if known.
-    function temper.raised_trace(err)
-        if type(err) == 'table' then
-            return table_traces[err]
-        elseif string_trace ~= nil and rawequal(string_trace.err, err) then
-            return string_trace.trace
-        end
-        return nil
-    end
-
-    local function caught(ok, ...)
-        if ok or is_bubble((...)) then
-            return ok, ...
-        end
-        again = (...)
-        error((...), 0)
-    end
-
-    -- `orelse`: `pcall`, but catching only a bubble, raising anything
-    -- else (a panic, a host error) again, so it passes every `orelse`.
-    -- Generated code passes only `f`; arguments after it are passed to
-    -- `f`, as Kotlin's took them, as `pcall` does.
-    function temper.pcall(f, ...)
-        if select('#', ...) == 0 then
-            return caught(xpcall(f, traced))
-        end
-        local args = { n = select('#', ...), ... }
-        return caught(xpcall(function()
-            return f(table_unpack(args, 1, args.n))
-        end, traced))
-    end
-
-    -- Bubbles, as every builtin that bubbles does; host code bubbles by
-    -- calling it, as anything else it raises passes every `orelse`.
-    function temper.bubble(msg)
-        if msg ~= nil then
-            error(setmetatable({
-                msg = msg
-            }, bubble_meta))
-        else
-            error(bubble_object)
-        end
-    end
-    -- The integer module's own failures bubble too.
-    temper_int.bubble = temper.bubble
 end
 
 function temper.yield(...)
@@ -411,14 +320,13 @@ do
         ready[last] = step
     end
 
-    local function settle(promise, broken, value)
+    local function settle(promise, value)
         local waiters = promise.waiters
         if waiters == nil then
             -- Settled already, which stays.
             return
         end
         promise.waiters = nil
-        promise.broken = broken
         promise.value = value
         for i = 1, #waiters do
             local co = waiters[i]
@@ -432,7 +340,7 @@ do
         drain()
     end
 
-    -- The promise's value once it's settled, or a bubble if it's broken.
+    -- The promise's value once it's settled.
     function promise_methods:await()
         if self.waiters ~= nil then
             local co, main = coro_running()
@@ -442,9 +350,6 @@ do
             local waiters = self.waiters
             waiters[#waiters + 1] = co
             coro_yield()
-        end
-        if self.broken then
-            temper.bubble()
         end
         return self.value
     end
@@ -456,11 +361,7 @@ do
     end
 
     function temper.promisebuilder_complete(builder, value)
-        settle(builder.promise, false, value)
-    end
-
-    function temper.promisebuilder_breakpromise(builder)
-        settle(builder.promise, true, nil)
+        settle(builder.promise, value)
     end
 
     function temper.promisebuilder_promise(builder)
@@ -659,13 +560,13 @@ do
         local builder = temper.promisebuilder_constructor()
         local client = current_client()
         if client == nil then
-            -- A broken promise, as std says a backend that can't send
-            -- gives, and why, once.
+            -- No response, as std says a backend that can't send gives,
+            -- and why, once.
             if not net_warned then
                 net_warned = true
                 io.stderr:write("std/net: no client: install LuaSocket, or call temper.set_net_client\n")
             end
-            temper.promisebuilder_breakpromise(builder)
+            temper.promisebuilder_complete(builder, temper.null)
             return builder.promise
         end
         client:send({
@@ -674,11 +575,7 @@ do
             body_content = temper.null_to_nil(body_content),
             body_mime_type = temper.null_to_nil(body_mime_type),
         }, function(response)
-            if response == nil then
-                temper.promisebuilder_breakpromise(builder)
-            else
-                temper.promisebuilder_complete(builder, response)
-            end
+            temper.promisebuilder_complete(builder, response == nil and temper.null or response)
         end)
         return builder.promise
     end
@@ -724,7 +621,7 @@ do
             if value ~= nil then
                 return value
             end
-            temper.bubble("no such key, getter, or method on " .. tab.typename .. ": " .. k)
+            error("no such key, getter, or method on " .. tab.typename .. ": " .. k)
         end,
         __newindex = function(self, k, v)
             local tab = rawget(self, temper.type_tag)
@@ -979,7 +876,7 @@ function temper.float64_toint32(n)
     if temper.is_safe_int32(ret) then
         return ret
     else
-        return temper.bubble("core.type Float64.toInt32() failed")
+        return temper.null
     end
 end
 
@@ -1034,9 +931,28 @@ function temper.deque_isempty(deque)
     return deque.head == deque.tail
 end
 
--- Panics with a message, as core's docs say an operation does: an
--- error that isn't a bubble, so it passes every `orelse`, raised at the
--- level of the generated code that called the runtime.
+-- The vendored regex engine (`regex/runtime.lua`), which Kotlin Temper
+-- compiled when Temper had failures, still bubbles and catches its own
+-- bubbles, nothing else: no generated code does either.
+local regex_bubble = setmetatable({}, { __tostring = function() return "Bubble" end })
+
+function temper.bubble()
+    error(regex_bubble, 0)
+end
+
+local function regex_caught(ok, ...)
+    if ok or rawequal((...), regex_bubble) then
+        return ok, ...
+    end
+    error((...), 0)
+end
+
+function temper.pcall(f)
+    return regex_caught(pcall(f))
+end
+
+-- Panics with a message, as core's docs say an operation does, raised at
+-- the level of the generated code that called the runtime.
 local function panic(message)
     error(message, 3)
 end
@@ -1213,7 +1129,7 @@ do
     local function temper_get(mapped, index)
         local got = mapped[index]
         if got == nil then
-            temper.bubble("core.type Mapped.get() no such key " .. tostring(index))
+            error("no such key " .. tostring(index), 2)
         end
         return got
     end
@@ -1398,7 +1314,7 @@ function temper.int64_toint32(n)
     if temper.int32_toint64(result) == n then
         return result
     end
-    return temper.bubble("core.type Int64.toInt32() failed")
+    return temper.null
 end
 
 function temper.int32_tofloat64(n)
@@ -1645,12 +1561,12 @@ do
     local function parse_int64(s, base)
         base = base or 10
         if base < 2 or base > 36 then
-            temper.bubble("bad base")
+            return temper.null
         end
         -- Trim whitespace.
         s = s:match("^%s*(.-)%s*$")
         if s == "" then
-            temper.bubble("empty")
+            return temper.null
         end
         -- Check sign.
         local neg = s:sub(1, 1) == "-"
@@ -1658,7 +1574,7 @@ do
             s = s:sub(2)
         end
         if s == "" then
-            temper.bubble("empty")
+            return temper.null
         end
         -- Trim leading zeros.
         s = s:match("^0*(.*)")
@@ -1676,16 +1592,16 @@ do
                 d = string.byte(c) - 87
             end
             if d >= base then
-                temper.bubble("bad digit")
+                return temper.null
             end
             d = temper.int64_constructor(d)
             if neg then
                 if -n < temper.int64_div((min + d), b64) then
-                    temper.bubble("underflow")
+                    return temper.null
                 end
             else
                 if n > temper.int64_div((max - d), b64) then
-                    temper.bubble("overflow")
+                    return temper.null
                 end
             end
             n = n * b64 + d
@@ -1719,7 +1635,7 @@ function temper.string_fromcodepoint(code_point)
         or (code_point >= 0xD800 and code_point <= 0xDFFF)
         or code_point > 0x10FFFF
     then
-        temper.bubble("core.type String.fromCodePoint() invalid scalar value")
+        error("invalid Unicode scalar value " .. tostring(code_point), 2)
     end
     return temper_utf8.char(code_point)
 end
@@ -1900,21 +1816,21 @@ function temper.string_tofloat64(str)
             end
         end
     end
-    temper.bubble("core.type String.toFloat64() failed")
+    return temper.null
 end
 
 function temper.string_toint32(str, radix)
     if radix == nil then
         radix = 10
     elseif radix < 2 or radix > 36 then
-        -- Not `tonumber`'s error, which isn't a bubble.
-        temper.bubble("core.type String.toInt32() bad radix")
+        -- Not `tonumber`'s error.
+        return temper.null
     end
     local ret = tonumber(str, radix)
     if temper.is_safe_int32(ret) then
         return ret
     end
-    temper.bubble("core.type String.toInt32() failed")
+    return temper.null
 end
 
 function temper.string_end(str)
@@ -2048,7 +1964,7 @@ function temper.require_no_string_index(i)
     if temper.is_no_string_index(i) then
         return -1
     else
-        temper.bubble("required no string index but got " .. i)
+        error("failed cast: required no string index but got " .. i, 2)
     end
 end
 
@@ -2056,7 +1972,7 @@ function temper.require_string_index(i)
     if temper.is_string_index(i) then
         return i
     else
-        temper.bubble("required string index but got " .. i)
+        error("failed cast: required string index but got " .. i, 2)
     end
 end
 
@@ -2142,7 +2058,7 @@ end
 function temper.mapbuilder_remove(builder, key)
     local got = builder[key]
     if got == nil then
-        temper.bubble("core.type MapBuilder.remove() key not found: " .. tostring(key))
+        error("no such key " .. tostring(key), 2)
     end
     rawset(builder, key, nil)
     local key_order_list = rawget(builder, map_key_order)
@@ -2215,12 +2131,16 @@ do
         return is_leap_year_then_days[is_leap_year(year)][month]
     end
 
+    -- Whether the month and day are a day of the year.
+    local function is_date(year, month, day)
+        return 1 <= month and month <= 12
+            and 1 <= day and day <= days_in_month_of_year(year, month)
+    end
+    temper.is_date = is_date
+
     function temper.date_constructor(year, month, day)
-        if not (1 <= month and month <= 12) then
-            temper.bubble("std/temporal.type Date.constructor() bad month " .. month)
-        end
-        if not (1 <= day and day <= days_in_month_of_year(year, month)) then
-            temper.bubble("std/temporal.type Date.constructor() can only go up to day " .. days_in_month_of_year(year, month) .. ", got " .. day)
+        if not is_date(year, month, day) then
+            error("no such date " .. year .. "-" .. month .. "-" .. day, 2)
         end
         return {
             year = year,
@@ -2287,13 +2207,13 @@ end
 
 function temper.date_fromisostring(isostring)
     if string_len(isostring) ~= 10 or string_byte(isostring, 5) ~= 45 or string_byte(isostring, 8) ~= 45 then
-        temper.bubble(isostring)
+        return temper.null
     end
     local year  = tonumber(string_sub(isostring, 1, 4))
     local month = tonumber(string_sub(isostring, 6, 7))
     local day   = tonumber(string_sub(isostring, 9, 10))
-    if year == nil or month == nil or day == nil then
-        temper.bubble(isostring)
+    if year == nil or month == nil or day == nil or not temper.is_date(year, month, day) then
+        return temper.null
     end
     return temper.date_constructor(year, month, day)
 end
@@ -2330,96 +2250,96 @@ end
 
 function temper.cast_to_boolean(thing)
     if type(thing) ~= 'boolean' then
-        return temper.bubble("cast to Boolean")
+        error("failed cast to Boolean", 2)
     end
     return thing
 end
 
 function temper.cast_to_float64(thing)
     if type(thing) ~= 'number' then
-        return temper.bubble("cast to Float64")
+        error("failed cast to Float64", 2)
     end
     return thing
 end
 
 function temper.cast_to_int(thing)
     if type(thing) ~= 'number' or thing ~= math_floor(thing) then
-        return temper.bubble("cast to Int")
+        error("failed cast to Int", 2)
     end
     return thing
 end
 
 function temper.cast_to_string(thing)
     if type(thing) ~= 'string' then
-        return temper.bubble("cast to String")
+        error("failed cast to String", 2)
     end
     return thing
 end
 
 function temper.cast_to_function(thing)
     if type(thing) ~= 'function' then
-        return temper.bubble("cast to Function")
+        error("failed cast to Function", 2)
     end
     return thing
 end
 
 function temper.cast_to_list(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'List' then
-        return temper.bubble("cast to List")
+        error("failed cast to List", 2)
     end
     return thing
 end
 
 function temper.cast_to_listbuilder(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'ListBuilder' then
-        return temper.bubble("cast to ListBuilder")
+        error("failed cast to ListBuilder", 2)
     end
     return thing
 end
 
 function temper.cast_to_listed(thing)
     if type(thing) ~= 'table' or (thing[temper.type_tag] ~= 'List' and thing[temper.type_tag] ~= 'ListBuilder') then
-        return temper.bubble("cast to Listed")
+        error("failed cast to Listed", 2)
     end
     return thing
 end
 
 function temper.cast_to_map(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'Map' then
-        return temper.bubble("cast to Map")
+        error("failed cast to Map", 2)
     end
     return thing
 end
 
 function temper.cast_to_mapbuilder(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'MapBuilder' then
-        return temper.bubble("cast to MapBuilder")
+        error("failed cast to MapBuilder", 2)
     end
     return thing
 end
 
 function temper.cast_to_map(thing)
     if type(thing) ~= 'table' or (thing[temper.type_tag] ~= 'Map' and thing[temper.type_tag] ~= 'MapBuilder') then
-        return temper.bubble("cast to Mapped")
+        error("failed cast to Mapped", 2)
     end
     return thing
 end
 
 function temper.cast_to_null(thing)
     if thing ~= temper.null then
-        return temper.bubble("cast to null")
+        error("failed cast to null", 2)
     end
     return thing
 end
 
--- `thing as T`, for a class or interface `T`, which bubbles for anything
+-- `thing as T`, for a class or interface `T`, which panics for anything
 -- else: a value of another type, `temper.null`, or a builtin's value.
 function temper.cast_to(thing, to)
     local tag = type(thing) == "table" and thing[temper.type_tag] or nil
     if type(tag) == "table" and tag.super[to.typename] then
         return thing
     else
-        return temper.bubble("cast to " .. tostring(to.typename) .. " (was a " .. tostring(tag) .. ")")
+        error("failed cast to " .. tostring(to.typename) .. " (was a " .. tostring(tag) .. ")", 2)
     end
 end
 
@@ -2438,8 +2358,8 @@ function temper.instance_of(thing, ...)
     return false
 end
 
--- Ends a test with its failures, by an error that's no bubble, so no
--- `orelse` catches it, and `temper.test` reports them.
+-- Ends a test with its failures, by an error, which `temper.test`
+-- reports.
 function temper.test_bail(test)
     error(temper.test_failure_prefix .. table_concat(test.failures, ", "), 2)
 end
@@ -2462,16 +2382,14 @@ function temper.test_softfailtohard(test)
 end
 
 -- std's `Test.assertPanics`: passes if the block panics, which is any
--- error but a bubble or a test's failure, Temper's or LuaUnit's, as on
--- every backend; a test's failure still ends the test, and a block that
--- returns or bubbles fails the test, which goes on.
+-- error but a test's failure, Temper's or LuaUnit's, as on every backend;
+-- a test's failure still ends the test, and a block that returns fails
+-- the test, which goes on.
 function temper.test_assertpanics(test, block, msg)
     msg = msg or 'expected a panic'
     local ok, err = pcall(block)
     if ok then
         test.failures[#test.failures + 1] = msg
-    elseif temper.is_bubble(err) then
-        test.failures[#test.failures + 1] = msg .. ', but it bubbled'
     elseif temper.is_test_failure(err) then
         error(err, 0)
     end
@@ -2556,7 +2474,7 @@ do
         if got.full.name ~= "" then
             return got
         end
-        return temper.bubble('could not text in pattern')
+        return temper.null
     end
 
     function temper.regex_compiledfound(self, pat, text)

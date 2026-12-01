@@ -79,33 +79,9 @@ public class TestAsyncTests
             TaskCompletionSource<int> pb = new TaskCompletionSource<int>();
             IEnumerable<Tuple<object?>> fnSteps3()
             {
-                int n;
-                {
-                    Task<int> promise1;
-                    try
-                    {
-                        promise1 = pb.Task;
-                    }
-                    catch (global::TemperLang.Core.Bubble)
-                    {
-                        goto CATCH1;
-                    }
-                    yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                    try
-                    {
-                        n = global::TemperLang.Core.Async.GetPromiseResult(promise1);
-                    }
-                    catch (global::TemperLang.Core.Bubble)
-                    {
-                        goto CATCH1;
-                    }
-                    goto OK1;
-                    CATCH1: ;
-                    {
-                        n = -1;
-                    }
-                    OK1: ;
-                }
+                Task<int> promise1 = pb.Task;
+                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
+                int n = global::TemperLang.Core.Async.GetPromiseResult(promise1);
                 test.Assert(n == 2, () => "later turn got " + n.ToString(CultureInfo.InvariantCulture));
             }
             IGenerator<Tuple<object?>> fn()
@@ -256,33 +232,9 @@ public class TestAsyncTests
             TaskCompletionSource<int> never = new TaskCompletionSource<int>();
             IEnumerable<Tuple<object?>> fnSteps6()
             {
-                int n;
-                {
-                    Task<int> promise2;
-                    try
-                    {
-                        promise2 = never.Task;
-                    }
-                    catch (global::TemperLang.Core.Bubble)
-                    {
-                        goto CATCH2;
-                    }
-                    yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                    try
-                    {
-                        n = global::TemperLang.Core.Async.GetPromiseResult(promise2);
-                    }
-                    catch (global::TemperLang.Core.Bubble)
-                    {
-                        goto CATCH2;
-                    }
-                    goto OK2;
-                    CATCH2: ;
-                    {
-                        n = -1;
-                    }
-                    OK2: ;
-                }
+                Task<int> promise2 = never.Task;
+                yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
+                int n = global::TemperLang.Core.Async.GetPromiseResult(promise2);
                 test.Assert(false, () => "ran " + n.ToString(CultureInfo.InvariantCulture));
             }
             IGenerator<Tuple<object?>> fn()

@@ -3,7 +3,7 @@
 #include <memory>
 #include <utility>
 #include "base_types.hpp"
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 
 namespace temper {
     namespace core {
@@ -38,7 +38,7 @@ namespace temper {
                 return true;
             }
             T value() const override {
-                return bubble<T>("generator is exhausted");
+                return panic<T>("generator is exhausted");
             }
         };
 
@@ -56,7 +56,7 @@ namespace temper {
             return DoneResultSentinel{};
         }
 
-        // A generator whose `next` may bubble (throw). Built from a step function that
+        // A generator made by host code. Built from a step function that
         // runs until the next yield or completion, returning the corresponding result.
         template<class T>
         struct Generator {
@@ -69,10 +69,10 @@ namespace temper {
             }
         };
 
-        // A generator whose `next` does not bubble. This is deliberately a separate struct from
+        // A generator made by a `GeneratorFn`. This is deliberately a separate struct from
         // [Generator] rather than a shared template specialized on a flag: the two are distinct C++
-        // types so the `next` overloads below resolve statically to the bubbling or non-bubbling
-        // variant at each call site (the `Step` self-type also differs accordingly).
+        // types so the `next` overloads below resolve statically at each call site (the `Step`
+        // self-type also differs accordingly).
         template<class T>
         struct SafeGenerator {
             using Step = std::function<std::shared_ptr<GeneratorResult<T>>(std::shared_ptr<SafeGenerator<T>>)>;

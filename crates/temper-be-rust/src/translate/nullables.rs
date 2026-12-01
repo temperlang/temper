@@ -1,4 +1,4 @@
-//! Nullable values, `orelse`, and `bubble()`.
+//! Nullable values.
 //!
 //! `T?` is `Option<T>`, as Kotlin's (`String?` parameters are
 //! `Option<impl ToArcString>`, mapped to `Option<Arc<String>>`, as
@@ -12,21 +12,12 @@
 //! `==` with a side that may be null compares the `Option`s, which Rust
 //! does by value, or `x.is_none()` against `null`; `Float64`'s, which
 //! orders NaN as Temper does, zips them.
-//!
-//! `orelse` runs its body where it may bubble: a single bubbling call
-//! as the `Result` it returns, else a closure returning one, and takes
-//! the fallback with `unwrap_or` (a literal or a name) or
-//! `unwrap_or_else`; standing alone, `if body.is_err() { fallback }`.
-//! Kotlin writes labeled blocks with a result local for each. A fallback
-//! that bubbles or jumps, which can't run in a closure, follows `if let
-//! Ok(v) = attempt { v } else`, the attempt held in a local first where
-//! it takes lines.
 
 use super::{R, Translator, Want, not_yet};
 use crate::ops::{self, Spelling};
-use crate::tree::{Bin, Block, Expr, Fail, Stmt, Unary, panic_caused_by};
+use crate::tree::{Bin, Block, Expr, Unary};
 use temper_tmpl::analysis::walk;
-use temper_tmpl::{DeclId, Flags, Node, NodeId, TypeId};
+use temper_tmpl::{DeclId, Node, NodeId, TypeId};
 
 impl Translator<'_> {
     /// A nullable value narrowed to its type.
@@ -179,363 +170,6 @@ impl Translator<'_> {
         }
     }
 
-    /// Whether anything under `id`, not `id` itself, may bubble, or
-    /// returns, outside a nested `orelse`'s body.
-    fn bubbles_below(&self, id: NodeId) -> bool {
-        let p = self.p;
-        let mut found = false;
-        for &kid in p.nodes.kids(id) {
-            walk(p, kid, &mut |n| {
-                found |= p.nodes.flags(n).contains(Flags::MAY_BUBBLE)
-                    || matches!(p.nodes.get(n), Node::Return { .. } | Node::Error { .. });
-            });
-        }
-        found
-    }
-
-    /// Whether an `orelse`'s body may fail to its fallback: something in
-    /// it bubbles, outside an `orelse` of its own and function literals.
-    fn may_fail(&self, id: NodeId) -> bool {
-        let p = self.p;
-        if p.nodes.flags(id).contains(Flags::MAY_BUBBLE)
-            || matches!(p.nodes.get(id), Node::Bubble { .. } | Node::Error { .. })
-        {
-            return true;
-        }
-        match p.nodes.get(id) {
-            Node::OrElse { fallback, .. } => self.may_fail(fallback),
-            Node::FunctionLiteral { .. } => false,
-            _ => p.nodes.kids(id).iter().any(|&k| self.may_fail(k)),
-        }
-    }
-
-    /// Whether code may bubble, return, or jump anywhere in it, so it
-    /// can't run in a closure.
-    fn escapes(&self, id: NodeId) -> bool {
-        let p = self.p;
-        let mut found = false;
-        walk(p, id, &mut |n| {
-            found |= p.nodes.flags(n).contains(Flags::MAY_BUBBLE)
-                || matches!(
-                    p.nodes.get(n),
-                    Node::Return { .. }
-                        | Node::Error { .. }
-                        | Node::Break { .. }
-                        | Node::Continue { .. }
-                );
-        });
-        found
-    }
-
-    /// An `orelse`'s body as a `Result`.
-    fn attempt(&mut self, body: NodeId) -> R<Expr> {
-        let outer = std::mem::replace(&mut self.bubbles, true);
-        let orelse = std::mem::take(&mut self.orelse);
-        let result = self.attempt_inner(body);
-        self.bubbles = outer;
-        self.orelse = orelse;
-        result
-    }
-
-    /// Whether `body` returns, breaks, or continues, which a closure
-    /// around it can't.
-    fn jumps(&self, body: NodeId) -> bool {
-        // Loops in it, whose own jumps stay in it.
-        let mut inner = Vec::new();
-        self.jumps_from(body, &mut inner)
-    }
-
-    fn jumps_from(&self, id: NodeId, inner: &mut Vec<DeclId>) -> bool {
-        let p = self.p;
-        match p.nodes.get(id) {
-            // A function literal's jumps are its own.
-            Node::FunctionLiteral { .. } => return false,
-            Node::Return { .. } => return true,
-            Node::Break { label } | Node::Continue { label } => return !inner.contains(&label),
-            Node::While { label, .. } | Node::DoWhile { label, .. } => inner.push(label),
-            _ => {}
-        }
-        p.nodes.kids(id).iter().any(|&k| self.jumps_from(k, inner))
-    }
-
-    /// Whether code has an `Error`, outside function literals.
-    fn has_error(&self, id: NodeId) -> bool {
-        let p = self.p;
-        match p.nodes.get(id) {
-            Node::Error { .. } => true,
-            Node::FunctionLiteral { .. } => false,
-            _ => p.nodes.kids(id).iter().any(|&k| self.has_error(k)),
-        }
-    }
-
-    /// A Void body's statements: a block's, its value too unless it's
-    /// `void`.
-    fn body_stmts(&mut self, body: NodeId, out: &mut Vec<Stmt>) -> R<()> {
-        let p = self.p;
-        match p.nodes.get(body) {
-            Node::BlockValue { stmts, value } => {
-                for &s in p.nodes.list(stmts) {
-                    self.stmt(s, out)?;
-                }
-                match p.nodes.get(value) {
-                    Node::VoidLit {} => {}
-                    // `break 'orelse;`, which ends the body.
-                    Node::Error { .. } | Node::Bubble { .. } if !self.orelse.is_empty() => {
-                        out.push(Stmt::Break(self.orelse.last().cloned()));
-                    }
-                    _ => {
-                        let v = self.expr(value, Want::Owned)?;
-                        out.push(Stmt::Expr(v));
-                    }
-                }
-                Ok(())
-            }
-            Node::Error { .. } | Node::Bubble { .. } if !self.orelse.is_empty() => {
-                out.push(Stmt::Break(self.orelse.last().cloned()));
-                Ok(())
-            }
-            _ => self.stmt(body, out),
-        }
-    }
-
-    /// A statement `orelse` whose body jumps, as Kotlin's: the body in
-    /// place, in a labeled block that a bubble breaks out of to the
-    /// fallback, and that a body run to its end skips the fallback from:
-    /// `'ok: { 'orelse: { …; break 'ok; } fallback; }`. A `?` in the body
-    /// (outside its closures) is `if let Ok(v) = e { v } else { break
-    /// 'orelse; }`. With `orelse panic()`, the body alone, whose failures
-    /// panic in place, saying their bubble ([`Fail::Panic`]).
-    fn or_else_in_place(&mut self, body: NodeId, fallback: NodeId, out: &mut Vec<Stmt>) -> R<()> {
-        let (orelse, ok) = match self.orelse.len() {
-            0 => ("'orelse".to_string(), "'ok".to_string()),
-            d => (format!("'orelse{}", d + 1), format!("'ok{}", d + 1)),
-        };
-        if !self.may_fail(body) {
-            // Its fallback never runs: std's `parseJsonNumber`'s `do { … }
-            // orelse panic()`, whose one failure has an `orelse` of its own.
-            return self.body_stmts(body, out);
-        }
-        self.orelse.push(orelse.clone());
-        let mut stmts = Vec::new();
-        let result = self.body_stmts(body, &mut stmts);
-        self.orelse.pop();
-        result?;
-        // `orelse panic()` panics where the body fails, its bubble the
-        // cause, so the body needs no block to break out of.
-        if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
-            crate::tree::retarget_tries(&mut stmts, Fail::Panic(&orelse));
-            out.append(&mut stmts);
-            return Ok(());
-        }
-        if !crate::tree::retarget_tries(&mut stmts, Fail::Break(&orelse)) {
-            return not_yet("a bubble too long for a line in an orelse's body that jumps");
-        }
-        // A body that ends in a `return` on every path (std's
-        // `parseJsonObject`) needs no `break` past the fallback, nor the
-        // block it would break out of.
-        let diverges = crate::tree::diverges(&stmts);
-        if !diverges {
-            stmts.push(Stmt::Break(Some(ok.clone())));
-        }
-        let mut fallback_stmts = vec![Stmt::Labeled {
-            label: orelse,
-            body: Block::new(stmts, None),
-        }];
-        let f = self.expr(fallback, Want::Owned)?;
-        fallback_stmts.push(Stmt::Expr(f));
-        if diverges {
-            out.append(&mut fallback_stmts);
-        } else {
-            out.push(Stmt::Labeled {
-                label: ok,
-                body: Block::new(fallback_stmts, None),
-            });
-        }
-        Ok(())
-    }
-
-    fn attempt_inner(&mut self, body: NodeId) -> R<Expr> {
-        let p = self.p;
-        if p.nodes.flags(body).contains(Flags::MAY_BUBBLE) && !self.bubbles_below(body) {
-            if let Expr::Try(inner) = self.expr(body, Want::Owned)? {
-                return Ok(*inner);
-            }
-        }
-        if self.jumps(body) {
-            return not_yet("a jump out of an orelse's body, as a value");
-        }
-        let ty = p.nodes.ty(body);
-        let mut stmts = Vec::new();
-        // Whether a statement before the value may bubble, with a `?`.
-        let mut stmts_bubble = false;
-        let value = match p.nodes.get(body) {
-            Node::BlockValue { stmts: kids, value } => {
-                for &s in p.nodes.list(kids) {
-                    walk(p, s, &mut |n| {
-                        stmts_bubble |= p.nodes.flags(n).contains(Flags::MAY_BUBBLE);
-                    });
-                    self.stmt(s, &mut stmts)?;
-                }
-                value
-            }
-            _ => body,
-        };
-        let v = if self.p.nodes.ty(value) == TypeId::VOID && ty == TypeId::VOID {
-            // `void` itself is no statement (clippy's `no_effect`).
-            if !matches!(p.nodes.get(value), Node::VoidLit {}) {
-                let v = self.expr(value, Want::Owned)?;
-                stmts.push(Stmt::Expr(v));
-            }
-            Expr::path("()")
-        } else {
-            self.expr(value, Want::Owned)?
-        };
-        // `Ok(e?)` is `e`, after statements too (clippy's
-        // `needless_question_mark`); `e`'s type gives the closure's. With
-        // no other `?`, a block will do (clippy's `redundant_closure_call`).
-        // A `?` inside `e` itself, as `div(to_int(x)? as f64, 100.0)`,
-        // needs the closure too, or it would be the function's.
-        let inner_bubble = self.bubbles_below(value);
-        let tail = match v {
-            Expr::Try(e) if stmts.is_empty() && !inner_bubble => return Ok(*e),
-            Expr::Try(e) if !stmts_bubble && !inner_bubble => {
-                return Ok(Expr::Block(Block::new(stmts, Some(*e))));
-            }
-            Expr::Try(e) => *e,
-            v => Expr::path("Ok::<_, temper_core::Error>").call(vec![v]),
-        };
-        let closure = Expr::Closure(Vec::new(), Block::new(stmts, Some(tail)));
-        Ok(closure.call(Vec::new()))
-    }
-
-    /// `body orelse fallback` as a value.
-    pub(crate) fn or_else(&mut self, ty: TypeId, body: NodeId, fallback: NodeId) -> R<Expr> {
-        if ty == TypeId::VOID {
-            return not_yet("an orelse of type Void as a value");
-        }
-        if matches!(
-            self.p.nodes.get(body),
-            Node::Bubble { .. } | Node::Error { .. }
-        ) {
-            return self.expr(fallback, Want::Owned);
-        }
-        // A fallback that never runs, as `(a orelse 2) orelse 3`'s `3`.
-        if !self.may_fail(body) {
-            return self.expr(body, Want::Owned);
-        }
-        let attempt = self.attempt(body)?;
-        let f = self.expr(fallback, Want::Owned)?;
-        if self.escapes(fallback) {
-            // `if let Ok(v) = attempt { v } else { fallback }`, where the
-            // fallback's `?` or jump is the function's, not a closure's
-            // (std's `JsonNumericToken.asInt32`).
-            let mut els = match f {
-                Expr::Block(b) => b,
-                f => Block::of(f),
-            };
-            // A `return` ending it is a statement, as rustfmt writes it.
-            if let Some(Expr::Return(v)) = els.tail.as_deref() {
-                els.stmts.push(Stmt::Return(v.as_deref().cloned()));
-                els.tail = None;
-            }
-            if let Some(made) = crate::tree::if_ok(&attempt, els.clone()) {
-                return Ok(made);
-            }
-            // An attempt on lines, which the `let` can't take, is held
-            // first, under a name no declaration has: `{ let attempt = …;
-            // if let Ok(v) = attempt { v } else { fallback } }`.
-            let held = self.free_name("attempt");
-            let Some(made) = crate::tree::if_ok(&Expr::path(held.as_str()), els) else {
-                return not_yet("an orelse whose fallback bubbles or jumps, held");
-            };
-            let stmts = vec![Stmt::Let {
-                name: held,
-                mutable: false,
-                ty: None,
-                value: Some(attempt),
-            }];
-            return Ok(Expr::Block(Block::new(stmts, Some(made))));
-        }
-        Ok(if simple(&f) {
-            attempt.method("unwrap_or", vec![f])
-        } else if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
-            let f = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));
-            attempt.method("unwrap_or_else", vec![f])
-        } else {
-            let f = Expr::Closure(vec!["_".into()], Block::of(f));
-            attempt.method("unwrap_or_else", vec![f])
-        })
-    }
-
-    /// `body orelse fallback` standing alone: `if body.is_err() {
-    /// fallback }`.
-    pub(crate) fn or_else_stmt(
-        &mut self,
-        body: NodeId,
-        fallback: NodeId,
-        out: &mut Vec<Stmt>,
-    ) -> R<()> {
-        if matches!(
-            self.p.nodes.get(body),
-            Node::Bubble { .. } | Node::Error { .. }
-        ) {
-            let f = self.expr(fallback, Want::Owned)?;
-            out.push(Stmt::Expr(f));
-            return Ok(());
-        }
-        // An error fails in place too, as `break 'orelse`, which nothing
-        // after it in a closure would follow (rustc's `unreachable_code`).
-        if self.jumps(body) || self.has_error(body) {
-            return self.or_else_in_place(body, fallback, out);
-        }
-        let attempt = self.attempt(body)?;
-        // A closure called in place that can't fail, as a state machine's
-        // step with nothing that bubbles left, is its statements (clippy's
-        // `redundant_closure_call`).
-        if let Expr::Call(f, args) = &attempt {
-            if let (Expr::Closure(params, block), true) = (&**f, args.is_empty()) {
-                let unit = Expr::path("Ok::<_, temper_core::Error>").call(vec![Expr::path("()")]);
-                if params.is_empty()
-                    && block.tail.as_deref() == Some(&unit)
-                    && !crate::tree::leave_early(&block.stmts)
-                {
-                    out.extend(block.stmts.iter().cloned());
-                    return Ok(());
-                }
-            }
-        }
-        let mut then = Vec::new();
-        match self.p.nodes.get(fallback) {
-            Node::VoidLit {} => {
-                out.push(Stmt::Let {
-                    name: "_".into(),
-                    mutable: false,
-                    ty: None,
-                    value: Some(attempt),
-                });
-                return Ok(());
-            }
-            Node::Panic {} => {
-                out.push(Stmt::If {
-                    cond: Expr::Let("Err(e)".into(), Box::new(attempt)),
-                    then: Block::new(vec![Stmt::Expr(panic_caused_by("{e}"))], None),
-                    els: None,
-                });
-                return Ok(());
-            }
-            _ => {
-                let f = self.expr(fallback, Want::Owned)?;
-                then.push(Stmt::Expr(f));
-            }
-        }
-        out.push(Stmt::If {
-            cond: attempt.method("is_err", Vec::new()),
-            then: Block::new(then, None),
-            els: None,
-        });
-        Ok(())
-    }
-
     /// For an `if` on a null check of a local, `if (x == null) … else …`
     /// or `if (x != null) …`, whose branch where it isn't null reads it
     /// only narrowed and doesn't assign it: the local, and whether that
@@ -612,13 +246,10 @@ impl Translator<'_> {
         Expr::path(format!("let Some({name}) = {by}{name}"))
     }
 
-    /// `x as T` where `x` is `T?`: `x.ok_or_else(temper_core::Error::new)?`.
+    /// `x as T` where `x` is `T?`: `x.unwrap()`, which panics on null.
     pub(crate) fn as_non_null(&mut self, value: NodeId) -> R<Expr> {
         let v = self.expr(value, Want::Owned)?;
-        Ok(
-            v.method("ok_or_else", vec![Expr::path("temper_core::Error::new")])
-                .try_(),
-        )
+        Ok(v.method("unwrap", Vec::new()))
     }
 
     /// `!isNull(x)` as `x.is_some()`.
@@ -669,7 +300,17 @@ pub(crate) fn unwrap_or(e: Expr) -> Expr {
             } else {
                 scrutinee
             };
-            let f = Expr::Closure(vec![name.to_string()], Block::of(args[0].clone()));
+            // `x.map(f)` for `|x| f(x)` (clippy's `redundant_closure`).
+            let f = match &args[0] {
+                Expr::Call(g, xs)
+                    if !by_ref
+                        && matches!(&**g, Expr::Path(_))
+                        && matches!(&xs[..], [Expr::Path(x)] if x == name) =>
+                {
+                    (**g).clone()
+                }
+                _ => Expr::Closure(vec![name.to_string()], Block::of(args[0].clone())),
+            };
             return scrutinee.method("map", vec![f]);
         }
     }

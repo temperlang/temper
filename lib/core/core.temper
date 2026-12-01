@@ -3,8 +3,6 @@
  *
  * All `class` and `interface` types, including builtin types like [snippet/type/Int32],
  * are sub-types of this type.
- *
- * The special type [snippet/type/Bubble] is not.
  */
 export interface AnyValue {}
 
@@ -17,20 +15,6 @@ export sealed interface Equatable<EQ extends AnyValue> {
   @operator("==")
   eq(other: EQ): builtins.Boolean;
 }
-
-/**
- * *Bubble* is a type that represents failure to compute a value.
- *
- * A function declaration may declare it [*throws*][snippet/builtin/throws] *Bubble*
- * following its return type to indicate that it can fail.
- * When translating to backends that use exceptions, this indicates the function can throw.
- * On other backends, the translation function's return type might be a *Result* type or a
- * Go-lang [extra, error result](https://gobyexample.com/errors).
- *
- * See also [snippet/builtin/orelse].
- */
-// export class Bubble {
-// }
 
 /**
  * *Invalid* is an untranslatable type that represents a failure to properly type an
@@ -145,8 +129,7 @@ export sealed interface GeneratorResult<@out YIELD extends AnyValue> {}
  * [snippet/type/Generator/method/next] method.
  *
  * Block lambdas that extend [snippet/type/GeneratorFn] specify factories
- * for *Generator*s, or if they don't [snippet/type/Bubble], for
- * [snippet/type/Generator]s.
+ * for [snippet/type/SafeGenerator]s.
  *
  * Terminology note:
  * Coroutines may be represented as *Generator*s where
@@ -169,11 +152,10 @@ export interface Generator<@out YIELD extends AnyValue> {
    * If the computation pauses, returns the value associated with the
    * decision to pause.
    * For a [snippet/type/GeneratorFn], this is the value passed to
-   * [snippet/builtin/yield].  If a *GeneratorFn* bubbles, the call to
-   * next propagates it.
+   * [snippet/builtin/yield].
    */
   @connected
-  public next(): GeneratorResult<YIELD> throws Bubble;
+  public next(): GeneratorResult<YIELD>;
   /**
    * True if subsequent calls to [snippet/type/Generator/method/next]
    * would do no work and return a [snippet/type/DoneResult].
@@ -199,8 +181,7 @@ export interface Generator<@out YIELD extends AnyValue> {
 }
 
 /**
- * A variant of [snippet/type/Generator] that does not bubble
- * when computing the next result.
+ * A [snippet/type/Generator] made by a [snippet/type/GeneratorFn].
  */
 export interface SafeGenerator<@out YIELD extends AnyValue> extends Generator<YIELD> {
   /**
@@ -217,7 +198,7 @@ export interface SafeGenerator<@out YIELD extends AnyValue> extends Generator<YI
    * [snippet/builtin/yield].
    */
   @connected
-  public next(): GeneratorResult<YIELD> throws Bubble {
+  public next(): GeneratorResult<YIELD> {
     nextSafe()
   }
 
@@ -254,14 +235,14 @@ export let doneResult<YIELD extends AnyValue>(): DoneResult<YIELD> { new DoneRes
  */
 class GeneratorFnWrapper<@out YIELD extends AnyValue>
 extends Generator<YIELD> {
-  private let generatorFn: fn (): GeneratorResult<YIELD> throws Bubble;
+  private let generatorFn: fn (): GeneratorResult<YIELD>;
   private var _done: builtins.Boolean = false;
 
-  public constructor(generatorFn: fn (): GeneratorResult<YIELD> throws Bubble) {
+  public constructor(generatorFn: fn (): GeneratorResult<YIELD>) {
     this.generatorFn = generatorFn;
   }
 
-  public next(): GeneratorResult<YIELD> throws Bubble {
+  public next(): GeneratorResult<YIELD> {
     if (this._done) {
       return doneResult<YIELD>();
     }
@@ -277,7 +258,7 @@ extends Generator<YIELD> {
   public get done(): builtins.Boolean { this._done }
 
   public close(): Void {
-    // TODO: trigger bubble at pause point in generatorFn
+    // TODO: end generatorFn at its pause point
   }
 }
 
@@ -309,7 +290,7 @@ extends SafeGenerator<YIELD> {
   public get done(): builtins.Boolean { this._done }
 
   public close(): Void {
-    // TODO: trigger bubble at pause point in generatorFn
+    // TODO: end generatorFn at its pause point
   }
 }
 
@@ -345,9 +326,6 @@ export class PromiseBuilder<R extends AnyValue> {
 
   @connected
   public complete(completion: R): Void;
-
-  @connected
-  public breakPromise(): Void;
 }
 
 /**
@@ -383,16 +361,16 @@ export class String extends MapKey<String> {
   private let content: builtins.String;
 
   /**
-   * Convert the single code point to a string if it's valid. Specifically, it
-   * must be a Unicode scalar value, which is between 0 and 0x10FFFF, inclusive,
-   * except for the surrogate range 0xD800 through 0xDFFF.
+   * Convert the single code point to a string. It must be a Unicode scalar
+   * value, which is between 0 and 0x10FFFF, inclusive, except for the
+   * surrogate range 0xD800 through 0xDFFF; others panic.
    */
   @connected
-  public static fromCodePoint(codePoint: Int): String throws Bubble;
+  public static fromCodePoint(codePoint: Int): String;
 
-  /** Convert the list of code points to a string if they're valid. */
+  /** Convert the list of code points to a string, panicking for an invalid one. */
   @connected
-  public static fromCodePoints(codePoints: Listed<Int>): String throws Bubble;
+  public static fromCodePoints(codePoints: Listed<Int>): String;
 
   /** True iff this string has no code-points. */
   @connected
@@ -626,17 +604,23 @@ export class String extends MapKey<String> {
     }
   }
 
-  /** Supports numeric JSON format plus Infinity and NaN. */
+  /** Supports numeric JSON format plus Infinity and NaN; null for anything else. */
   @connected
-  public toFloat64(): builtins.Float64 throws Bubble;
+  public toFloat64(): builtins.Float64?;
 
-  /** Supports integer JSON format, plus any radix 2 through 36. */
+  /**
+   * Supports integer JSON format, plus any radix 2 through 36; null for
+   * anything else, or a number out of range.
+   */
   @connected
-  public toInt32(radix: builtins.Int = 10): builtins.Int throws Bubble;
+  public toInt32(radix: builtins.Int = 10): builtins.Int?;
 
-  /** Supports integer JSON format, plus any radix 2 through 36. */
+  /**
+   * Supports integer JSON format, plus any radix 2 through 36; null for
+   * anything else, or a number out of range.
+   */
   @connected
-  public toInt64(radix: builtins.Int = 10): builtins.Int64 throws Bubble;
+  public toInt64(radix: builtins.Int = 10): builtins.Int64?;
 
   @connected
   public toString(): builtins.String { content }
@@ -764,11 +748,11 @@ export class StringBuilder {
   /**
    * A single code point can be appended.  If it's not a valid
    * [Unicode scalar value](https://www.unicode.org/glossary/#unicode_scalar_value),
-   * the call bubbles.  This operation can be more efficient on some backends
+   * the call panics.  This operation can be more efficient on some backends
    * than making a temporary string from a code point just for appending.
    */
   @connected
-  public appendCodePoint(cp: Int): Void throws Bubble {
+  public appendCodePoint(cp: Int): Void {
     append(String.fromCodePoint(cp));
   }
 
@@ -791,7 +775,7 @@ export class StringBuilder {
     for (var index = begin;
         index < limit;
         index = source.next(index)) {
-      appendCodePoint(source[index]) orelse panic();
+      appendCodePoint(source[index]);
     }
   }
 
@@ -926,7 +910,7 @@ export sealed interface Listed<T> {
   public get isEmpty(): builtins.Boolean { length == 0 }
 
   /**
-   * The i<sup>th</sup> element, or [snippet/builtin/Bubble] if *i* is outside the range \[0, [length]\).
+   * The i<sup>th</sup> element; panics if *i* is outside the range \[0, [length]\).
    *
    * ```temper
    * let ls = ["a", "b", "c"]; // List of length 3
@@ -1161,10 +1145,12 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
   }
 
   /**
-   * Get the value associated with [key], or [snippet/builtin/bubble]s if no key is found.
+   * Get the value associated with [key]; panics if no key is found, as a
+   * list's index out of bounds does. Check with [has], or use [getOr],
+   * where the key may be missing.
    */
   @connected
-  public get(key: K): V throws Bubble {
+  public get(key: K): V {
     var values = new ListBuilder<V>();
     forEach { (k: K, v: V): Void =>
       if (key == k) {
@@ -1172,7 +1158,7 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
       }
     }
     if (values.length != 1) {
-      bubble();
+      panic();
     }
     return values[0];
   }
@@ -1182,9 +1168,7 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
    */
   @connected
   public getOr(key: K, fallback: V): V {
-    // TODO Reimplement this to allow panic on simple get???
-    // TODO Is this method just for better optimization on some backends?
-    return this[key] orelse fallback;
+    if (has(key)) { this[key] } else { fallback }
   }
 
   /**
@@ -1192,7 +1176,13 @@ export sealed interface Mapped<@in K extends MapKey<K>, V> {
    */
   @connected
   public has(key: K): builtins.Boolean {
-    return do { this[key]; true } orelse false;
+    var found = false;
+    forEach { (k: K, v: V): Void =>
+      if (key == k) {
+        found = true;
+      }
+    }
+    found
   }
 
   /**
@@ -1336,9 +1326,9 @@ export class MapBuilder<K extends MapKey<K>, V> extends Mapped<K, V> {
   @connected
   public clear(): Void;
 
-  /** Removes the given entry if found, and returns its value. */
+  /** Removes the given entry, and returns its value; panics if not found. */
   @connected
-  public remove(key: K): V throws Bubble;
+  public remove(key: K): V;
 
   @connected
   public set(key: K, newValue: V): Void;
@@ -1542,21 +1532,17 @@ export class Int32 extends MapKey<Int32> {
 export class Int64 extends Equatable<Int64> { // TODO extends MapKey?
   private let content: builtins.Int64;
 
-  /** Bubbles if the result isn't within the exponent error of the original. */
+  /** Null if the result isn't within the exponent error of the original. */
   @connected
-  public toFloat64(): Float64 throws Bubble;
+  public toFloat64(): Float64?;
 
   /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
   @connected
   public toFloat64Unsafe(): Float64;
 
-  /**
-   * Bubbles if the result isn't within bounds.
-   * TODO Should this panic instead since this is an easy check?
-   * TODO But many others cost more to check the panic on fail.
-   */
+  /** Null if the result isn't within bounds. */
   @connected
-  public toInt32(): Int32 throws Bubble;
+  public toInt32(): Int32?;
 
   /**
    * If outside bounds, returns a backend-dependent value. Use fuzz testing.
@@ -1609,21 +1595,21 @@ export class Float64 extends Equatable<Float64> {
   private let content: builtins.Float64;
 
   /**
-   * Truncates toward zero. Bubbles if the value isn't within 1 of Int32 limits.
+   * Truncates toward zero. Null if the value isn't within 1 of Int32 limits.
    */
   @connected
-  public toInt32(): Int throws Bubble;
+  public toInt32(): Int?;
 
   /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
   @connected
   public toInt32Unsafe(): Int;
 
   /**
-   * Truncates toward zero. Bubbles if the value isn't within plus or minus
+   * Truncates toward zero. Null if the value isn't within plus or minus
    * 0x1f_ffff_ffff_ffff, inclusive.
    */
   @connected
-  public toInt64(): Int64 throws Bubble;
+  public toInt64(): Int64?;
 
   /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
   @connected

@@ -32,5 +32,10 @@ _first_years: int = _years_between(_start, _date_of(2012, 3, 20))
 _console.log(f'First years between: {_first_years}')
 _second_years: int = _years_between(_start, _date_of(2012, 3, 21))
 _console.log(f'Second years between: {_second_years}')
-_rdc: _date = _date_from_iso_string('1596-03-31')
+_t_0: _date
+if (_subject := _date_from_iso_string('1596-03-31')) is None:
+    raise BaseException('panic')
+else:
+    _t_0 = _subject
+_rdc: _date = _t_0
 _console.log(f'Happy birthday, René: day={_rdc.day}, month={_rdc.month}, year={_rdc.year}')

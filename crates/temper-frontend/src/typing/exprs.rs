@@ -102,7 +102,7 @@ impl<'a> Exprs<'a> {
                     self.visit(last, used, out);
                 }
             }
-            NodeKind::If | NodeKind::Orelse => {
+            NodeKind::If => {
                 if used {
                     out.push(Expr {
                         node,
@@ -197,7 +197,7 @@ impl<'a> Exprs<'a> {
         };
         let args = match builtin {
             // Types, not values.
-            Some(Function::Angle | Function::Nullable | Function::FnType | Function::Throws) => {
+            Some(Function::Angle | Function::Nullable | Function::FnType) => {
                 return;
             }
             Some(Function::Is | Function::As) => {

@@ -1,10 +1,8 @@
 import {
-  bubble,
   cmpFloat64,
   cmpString,
   divIntInt,
   float64ToString,
-  isBubble,
   listBuilderToList,
   listedGet,
   listedJoin,
@@ -17,13 +15,26 @@ import {
 
 /**
  * @param {string} s
- * @returns {Grid}
+ * @returns {Grid | null}
  */
 export function parseGrid(s) {
   if (s === "") {
-    bubble();
+    return null;
   }
-  return new Grid(1, Object.freeze([stringToFloat64(s)]));
+  /** @type {number} */
+  let t$0;
+  {
+    /** @type {number} */
+    let t;
+    const subject = stringToFloat64(s);
+    if (subject == null) {
+      return null;
+    } else {
+      t = subject;
+    }
+    t$0 = t;
+  }
+  return new Grid(1, Object.freeze([t$0]));
 }
 
 /**
@@ -78,21 +89,16 @@ function sizes(s) {
  * @returns {number}
  */
 function rows(values, ncols) {
-  try {
-    return divIntInt(values.length, ncols);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return panic("panic", e$);
-  }
+  return divIntInt(values.length, ncols);
 }
 
 /**
  * @param {Grid} grid
- * @returns {Grid}
+ * @returns {Grid | null}
  */
 function scaled(grid) {
   if (grid.ncols === 0) {
-    bubble();
+    return null;
   }
   return grid;
 }
@@ -102,13 +108,10 @@ function scaled(grid) {
  * @returns {readonly number[]}
  */
 function cubes(grid) {
-  try {
+  {
     /** @type {readonly number[]} */
-    const more = listedMap(/** @type {number[]} */ (scaled(grid).values), (x) => x * x * x);
+    const more = listedMap(/** @type {number[]} */ ((scaled(grid) ?? panic()).values), (x) => x * x * x);
     return more;
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return panic("panic", e$);
   }
 }
 
@@ -134,12 +137,9 @@ function total(values) {
   let sum = 0.0;
   /** @param {number} x */
   function fn(x) {
-    try {
+    {
       const part = x / 2.0;
       sum = sum + part;
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      panic("panic", e$);
     }
   }
   each(values, fn);
@@ -151,11 +151,8 @@ function total(values) {
  * @returns {number}
  */
 function half(x) {
-  try {
+  {
     return x / 2.0;
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return panic("panic", e$);
   }
 }
 
@@ -172,11 +169,13 @@ function cube(x) {
  * @returns {number}
  */
 function corner(grid) {
-  try {
-    return grid.get(1, 1);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return -1.0;
+  {
+    const subject = grid.get(1, 1);
+    if (subject == null) {
+      return -1.0;
+    } else {
+      return subject;
+    }
   }
 }
 
@@ -197,14 +196,6 @@ function maybe(n) {
  * @returns {readonly number[]}
  */
 function mapped(grid) {
-  /** @type {Grid} */
-  let t$0;
-  try {
-    t$0 = scaled(grid);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$0 = panic("panic", e$);
-  }
   /**
    * @param {number} x
    * @returns {number}
@@ -216,7 +207,7 @@ function mapped(grid) {
       return x;
     }
   }
-  return listedMap(/** @type {number[]} */ (t$0.values), fn);
+  return listedMap(/** @type {number[]} */ ((scaled(grid) ?? panic()).values), fn);
 }
 
 /**
@@ -337,14 +328,7 @@ function casing(n) {
  * @returns {string}
  */
 function captured(s) {
-  /** @type {Grid | null} */
-  let found;
-  try {
-    found = parseGrid(s);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    found = null;
-  }
+  const found = parseGrid(s);
   return listedJoin(/** @type {boolean[]} */ (listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), (x) => found == null)), ",", (b) => b.toString());
 }
 
@@ -467,20 +451,14 @@ function sumParsed(xs) {
       const x = listedGet(/** @type {string[]} */ (xs), i);
       /** @type {number} */
       let n;
-      /** @type {number | null} */
-      let held = null;
-      try {
-        held = stringToInt32(x, null);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-      }
-      if (held == null) {
+      const subject = stringToInt32(x, null);
+      if (subject == null) {
         {
           i = (i + 1) | 0;
           continue;
         }
       } else {
-        n = held;
+        n = subject;
       }
       total = (total + n) | 0;
       i = (i + 1) | 0;
@@ -494,17 +472,11 @@ function sumParsed(xs) {
       i = (i + 1) | 0;
       /** @type {number} */
       let m;
-      /** @type {number | null} */
-      let held = null;
-      try {
-        held = stringToInt32(x, null);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-      }
-      if (held == null) {
+      const subject = stringToInt32(x, null);
+      if (subject == null) {
         continue;
       } else {
-        m = held;
+        m = subject;
       }
       total = (total + Math.imul(m, 10)) | 0;
     }
@@ -573,10 +545,14 @@ export class Grid extends type() {
   /**
    * @param {number} i
    * @param {number} j
-   * @returns {number}
+   * @returns {number | null}
    */
   get(i, j) {
-    return listedGet(/** @type {number[]} */ (this.#values), (Math.imul(i, this.#ncols) + j) | 0);
+    const k = (Math.imul(i, this.#ncols) + j) | 0;
+    if (k >= this.#values.length) {
+      return null;
+    }
+    return listedGet(/** @type {number[]} */ (this.#values), k);
   }
 
   /**
@@ -584,12 +560,7 @@ export class Grid extends type() {
    * @returns {Grid | null}
    */
   static parse(s) {
-    try {
-      return parseGrid(s);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      return null;
-    }
+    return parseGrid(s);
   }
 }
 

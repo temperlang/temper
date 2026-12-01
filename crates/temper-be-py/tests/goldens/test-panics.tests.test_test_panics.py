@@ -1,12 +1,10 @@
 from collections.abc import Sequence
-from temper_core import Bubble, end_test, int_add, list_get
+from temper_core import end_test, int_add, list_get
 from temper_std.testing import Test
 from unittest import TestCase
 
 
 def _at(ls: Sequence[int], i: int, /) -> int:
-    if i == 99:
-        raise Bubble()
     return list_get(ls, i)
 
 
@@ -23,10 +21,7 @@ class TestTestPanics(TestCase):
         'panics reading past the end'
         test: Test = Test()
         with end_test(test):
-            try:
-                n = _at((1, 2), 5)
-            except Bubble:
-                n = -1
+            n = _at((1, 2), 5)
             actual = n
             expected = -1
             test.assert_(actual == expected, lambda: f'expected n == ({expected}) not ({actual})')

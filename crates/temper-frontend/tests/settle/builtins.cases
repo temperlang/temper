@@ -63,12 +63,11 @@ error 299..302: Actual arguments do not match signature: (Int32, Int32) -> Int32
 error 326..329: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
 error 333..336: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 error 374..375: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
-error 409..410: Actual arguments do not match signature: (Int32, Int32) -> Int32 throws Bubble expected [Int32, Int32], but got [Int32?, Int32]
-error 409..414: Cannot bubble from a function without Bubble in its return type
+error 409..410: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error 439..443: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error 473..477: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 error 498..501: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+Panicked: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 
 === comparisons, equality and bits
 let a1(): Boolean { 1 < 1.0 }
@@ -205,238 +204,6 @@ let a9(x: Int): Boolean { x == null }
         y:15)))
   (Let ^a9:6 (Fn (Let ^x:17 Int) Boolean (Block (Call == x:17 null)))))
 
-=== what may bubble where it can't
-let g(x: Int): Int throws Bubble { if (x == 0) { bubble() } else { x } }
-let a1(x: Int): Int { if (x < 0) { bubble() } else { x } }
-let a2(): Int { return bubble(); }
-let a3(x: Int): Int { g(x) }
-let a4(h: fn (Int): Int throws Bubble): Int { h(1) }
-let a5(x: Int): Int { let k = g; k(x) }
-let a6(a: Int, b: Int): Int { a / b }
-let a7(a: Int): Int { a / 0 }
-let a8(a: Int): Int { a % -3 }
-let a9(a: Float64): Float64 { a / 2.0 }
-let b1(a: Int): Void { a % a; }
-let b2(a: Int): Void { console.log("${a / a}") }
-let b3(a: Int): Int { if (a / a == 1) { 1 } else { 0 } }
-let b4(a: Int): Int { do { let f(): Int { a / a }; f() } orelse 0 }
-let b5(a: Int): Int { do { a / a } orelse bubble() }
-let b6(a: Int): Void { for (let x of [1]) { console.log("${x / a}"); } }
-let b7(a: Int): Int { let f = fn (): Int { a / a }; f() }
-let b8(a: Int): Int { let f(y: Int = a / a): Int { y }; f() }
-let b9(a: Int): Int { if (true) { a / a } else { 0 } }
-class D {
-  private var q: Int = 0;
-  public constructor(a: Int) { q = a / a; }
-  public m(a: Int): Int { a % a }
-  public get p(): Int { q / q }
-  public set p(v: Int): Void { q = v / v; }
-}
---- settled
-(Block
-  (Let
-    ^g:0
-    (Fn
-      (Let ^x:20 Int)
-      (Call throws Int Bubble)
-      (Block (If (Call == x:20 0) (Block (Fail)) (Block x:20)))))
-  (Let
-    ^a1:1
-    (Fn
-      (Let ^x:21 Int)
-      Int
-      (Block (If (Call < x:21 0) (Block (Fail)) (Block x:21)))))
-  (Let ^a2:2 (Fn Int (Block (Return @132 (Fail)) #void)))
-  (Let ^a3:3 (Fn (Let ^x:22 Int) Int (Block (Call g:0 x:22))))
-  (Let
-    ^a4:4
-    (Fn
-      (Let ^h:23 (Call FnType Int (Call throws Int Bubble)))
-      Int
-      (Block (Call h:23 1))))
-  (Let ^a5:5 (Fn (Let ^x:24 Int) Int (Block (Let ^k:25 g:0) (Call k:25 x:24))))
-  (Let
-    ^a6:6
-    (Fn (Let ^a:26 Int) (Let ^b:27 Int) Int (Block (Call / a:26 b:27))))
-  (Let ^a7:7 (Fn (Let ^a:28 Int) Int (Block (Call / a:28 0))))
-  (Let ^a8:8 (Fn (Let ^a:29 Int) Int (Block (Call % a:29 (Call - 3)))))
-  (Let ^a9:9 (Fn (Let ^a:30 Float64) Float64 (Block (Call / a:30 2.0))))
-  (Let ^b1:10 (Fn (Let ^a:31 Int) Void (Block (Call % a:31 a:31) #void)))
-  (Let
-    ^b2:11
-    (Fn
-      (Let ^a:32 Int)
-      Void
-      (Block (Call (Call . console \log) (Call cat (Call / a:32 a:32))))))
-  (Let
-    ^b3:12
-    (Fn
-      (Let ^a:33 Int)
-      Int
-      (Block (If (Call == (Call / a:33 a:33) 1) (Block 1) (Block 0)))))
-  (Let
-    ^b4:13
-    (Fn
-      (Let ^a:34 Int)
-      Int
-      (Block
-        (Orelse
-          (Block (Let ^f:35 (Fn Int (Block (Call / a:34 a:34)))) (Call f:35))
-          0))))
-  (Let
-    ^b5:14
-    (Fn (Let ^a:36 Int) Int (Block (Orelse (Block (Call / a:36 a:36)) (Fail)))))
-  (Let
-    ^b6:15
-    (Fn
-      (Let ^a:37 Int)
-      Void
-      (Block
-        (Loop
-          (Block
-            (Call
-              (Call . (Call list 1) \forEach)
-              (Fn
-                (Let ^x:38)
-                (Block
-                  (Call (Call . console \log) (Call cat (Call / x:38 a:37)))
-                  #void)))
-            (Break @710))))))
-  (Let
-    ^b7:16
-    (Fn
-      (Let ^a:39 Int)
-      Int
-      (Block (Let ^f:40 (Fn Int (Block (Call / a:39 a:39)))) (Call f:40))))
-  (Let
-    ^b8:17
-    (Fn
-      (Let ^a:41 Int)
-      Int
-      (Block
-        (Let ^f:42 (Fn (Let ^y:43 Int (Call / a:41 a:41)) Int (Block y:43)))
-        (Call f:42))))
-  (Let
-    ^b9:18
-    (Fn
-      (Let ^a:44 Int)
-      Int
-      (Block (If true (Block (Call / a:44 a:44)) (Block 0)))))
-  (Class
-    ^D:19
-    (Var private ^q:46 Int 0)
-    (Constructor
-      ^constructor:47
-      (Fn (Let ^a:51 Int) (Block (Assign q:46 (Call / a:51 a:51)) #void)))
-    (Method ^m:48 (Fn (Let ^a:52 Int) Int (Block (Call % a:52 a:52))))
-    (Get ^p:49 (Fn Int (Block (Call / q:46 q:46))))
-    (Set
-      ^p:50
-      (Fn (Let ^v:53 Int) Void (Block (Assign q:46 (Call / v:53 v:53)) #void)))))
-error 108..116: Cannot bubble from a function without Bubble in its return type
-error 155..163: Cannot bubble from a function without Bubble in its return type
-error 189..193: Cannot bubble from a function without Bubble in its return type
-error 242..246: Cannot bubble from a function without Bubble in its return type
-error 282..286: Cannot bubble from a function without Bubble in its return type
-error 319..324: Cannot bubble from a function without Bubble in its return type
-error 349..354: Cannot bubble from a function without Bubble in its return type
-error 379..385: Cannot bubble from a function without Bubble in its return type
-error 418..425: Cannot bubble from a function without Bubble in its return type
-error 451..456: Cannot bubble from a function without Bubble in its return type
-error 498..503: Cannot bubble from a function without Bubble in its return type
-error 535..540: Cannot bubble from a function without Bubble in its return type
-error 608..613: Cannot bubble from a function without Bubble in its return type
-error 676..684: Cannot bubble from a function without Bubble in its return type
-error 746..751: Cannot bubble from a function without Bubble in its return type
-error 803..808: Cannot bubble from a function without Bubble in its return type
-error 790..810: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 855..860: Cannot bubble from a function without Bubble in its return type
-error 914..919: Cannot bubble from a function without Bubble in its return type
-error 1006..1011: Cannot bubble from a function without Bubble in its return type
-error 1041..1046: Cannot bubble from a function without Bubble in its return type
-error 1073..1078: Cannot bubble from a function without Bubble in its return type
-error 1116..1121: Cannot bubble from a function without Bubble in its return type
-
-=== what may bubble where it can
-let g(x: Int): Int throws Bubble { if (x == 0) { bubble() } else { x } }
-let n = 2;
-let a1(a: Int): Int throws Bubble { a / a }
-let a2(a: Int): Void throws Bubble { bubble() }
-let a3(a: Int): Int { (a / a) orelse 0 }
-let a4(a: Int): Int { a / n }
-let a5(a: Int): Int { a / -3 }
-let a6(a: Int): Int { a / (1 + 1) }
-let a7(a: Int64): Int64 { a % 2i64 }
-let a8(a: Int): Int { let k = 3; a % k }
-let a9(): Int { g(1) }
-let b1(a: Int): Int { if (false) { bubble() } else { a } }
-let b2(a: Int): Int { panic() }
-let b3(ls: List<Int>, a: Int): Void throws Bubble {
-  for (let x of ls) { console.log("${x / a}"); }
-}
-let b4(a: Int): Void { let f = fn { bubble() }; }
-let b5(a: Int): Int { let f(): Int throws Bubble { a / a }; f() orelse 0 }
-console.log("${1 / (n - 2)}") orelse console.log("top level");
---- settled
-(Block
-  (Let
-    ^g:0
-    (Fn
-      (Let ^x:16 Int)
-      (Call throws Int Bubble)
-      (Block (If (Call == x:16 0) (Block (Fail)) (Block x:16)))))
-  (Let ^n:1 2)
-  (Let
-    ^a1:2
-    (Fn (Let ^a:17 Int) (Call throws Int Bubble) (Block (Call / a:17 a:17))))
-  (Let ^a2:3 (Fn (Let ^a:18 Int) (Call throws Void Bubble) (Block (Fail))))
-  (Let ^a3:4 (Fn (Let ^a:19 Int) Int (Block (Orelse (Call / a:19 a:19) 0))))
-  (Let ^a4:5 (Fn (Let ^a:20 Int) Int (Block (Call / a:20 n:1))))
-  (Let ^a5:6 (Fn (Let ^a:21 Int) Int (Block (Call / a:21 (Call - 3)))))
-  (Let ^a6:7 (Fn (Let ^a:22 Int) Int (Block (Call / a:22 (Call + 1 1)))))
-  (Let ^a7:8 (Fn (Let ^a:23 Int64) Int64 (Block (Call % a:23 2i64))))
-  (Let ^a8:9 (Fn (Let ^a:24 Int) Int (Block (Let ^k:25 3) (Call % a:24 k:25))))
-  (Let ^a9:10 (Fn Int (Block (Call g:0 1))))
-  (Let
-    ^b1:11
-    (Fn (Let ^a:26 Int) Int (Block (If false (Block (Fail)) (Block a:26)))))
-  (Let ^b2:12 (Fn (Let ^a:27 Int) Int (Block (Call panic))))
-  (Let
-    ^b3:13
-    (Fn
-      (Let ^ls:28 (Call <> List Int))
-      (Let ^a:29 Int)
-      (Call throws Void Bubble)
-      (Block
-        (Loop
-          (Block
-            (Call
-              (Call . ls:28 \forEach)
-              (Fn
-                (Let ^x:30)
-                (Block
-                  (Call (Call . console \log) (Call cat (Call / x:30 a:29)))
-                  #void)))
-            (Break @560))))))
-  (Let
-    ^b4:14
-    (Fn (Let ^a:31 Int) Void (Block (Let ^f:32 (Fn (Block (Fail)))) #void)))
-  (Let
-    ^b5:15
-    (Fn
-      (Let ^a:33 Int)
-      Int
-      (Block
-        (Let ^f:34 (Fn (Call throws Int Bubble) (Block (Call / a:33 a:33))))
-        (Orelse (Call f:34) 0))))
-  (Orelse
-    (Call (Call . console \log) (Call cat (Call / 1 (Call - n:1 2))))
-    (Call (Call . console \log) "top level"))
-  #void)
-error 643..643: Explicit return type required
-error 640..655: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-log top level
-
 === builtin types' methods have core's signatures
 // Kotlin counts `this` in a8's arity.
 let a1(s: String): Int { s.toInt32() }
@@ -517,28 +284,27 @@ let b9(s: String): Int { s.toInt32(null) }
   (Let
     ^b9:17
     (Fn (Let ^s:32 String) Int (Block (Call (Call . s:32 \toInt32) null)))))
-error 64..75: Cannot bubble from a function without Bubble in its return type
+error 64..75: Cannot assign to Int32 from Int32?
 error 100..112: Cannot assign to Int32 from String
 error 146..149: Expected subtype of Int32, but got String
 error 140..150: Cannot assign to String from Int32
 error 188..191: Expected subtype of Int32?, but got String
-error 178..192: Cannot bubble from a function without Bubble in its return type
+error 178..192: Cannot assign to Int32 from Int32?
 error 220..229: Cannot assign to Int32 from Boolean
-error 258..269: Cannot bubble from a function without Bubble in its return type
+error 258..269: Cannot assign to Int32 from Int32?
 error 309..310: Expected subtype of Float64, but got Int32
 error 302..311: Cannot assign to Float64 from Boolean
 error 339..355: Wrong number of arguments.  Expected 1
 error 420..430: Cannot assign to Int32 from Float64
-error 449..462: Cannot bubble from a function without Bubble in its return type
-error 509..522: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error 449..462: Cannot assign to Int32 from Int32?
+error 509..522: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64?]
 error 551..563: Cannot assign to Int32 from String
 error 610..623: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 error 662..663: Expected subtype of String, but got Int32
 error 654..664: Cannot assign to String from List<String>
-error 696..709: Cannot bubble from a function without Bubble in its return type
 error 759..760: Expected subtype of Float64, but got Int32
 error 745..761: Cannot assign to Int32 from Float64
-error 789..804: Cannot bubble from a function without Bubble in its return type
+error 789..804: Cannot assign to Int32 from Int32?
 
 === generic builtin types' members have core's signatures
 // With the receiver's type arguments put in, inherited from `Listed` or
@@ -572,7 +338,7 @@ let f(ls: List<Int>, lb: ListBuilder<String>, ld: Listed<Int>, s: String, n: Int
   let b1: List<Int> = ls.map(fn (x: Int): String { x.toString() });
   let b2 = ls.filter(isLong);
 }
-let k(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>): Int throws Bubble {
+let k(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>): Int? {
   let a1: String = m["k"];
   let a2: String = m.get("k");
   let a3: Int = m[1];
@@ -587,7 +353,7 @@ let k(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>)
 let r(m: Map<String, Int>, ls: List<Int>): Int {
   let a1 = m["k"];
   let a2 = m.get("k");
-  let a3 = m["k"] orelse 0;
+  let a3 = m["k"] ?? 0;
   ls[0]
 }
 let h(xs: List<Int>?): Int { xs.length }
@@ -646,7 +412,7 @@ let h(xs: List<Int>?): Int { xs.length }
       (Let ^m:36 (Call <> Map String Int))
       (Let ^mb:37 (Call <> MapBuilder String Int))
       (Let ^md:38 (Call <> Mapped String Int))
-      (Call throws Int Bubble)
+      (Call ? Int)
       (Block
         (Let ^a1:39 String (Call [] m:36 "k"))
         (Let ^a2:40 String (Call (Call . m:36 \get) "k"))
@@ -667,14 +433,18 @@ let h(xs: List<Int>?): Int { xs.length }
       (Block
         (Let ^a1:49 (Call [] m:47 "k"))
         (Let ^a2:50 (Call (Call . m:47 \get) "k"))
-        (Let ^a3:51 (Orelse (Call [] m:47 "k") 0))
+        (Let
+          ^a3:51
+          (Block
+            (Let ^subject#52 (Call [] m:47 "k"))
+            (If (Call == subject#52 #null) 0 subject#52)))
         (Call [] ls:48 0))))
   (Let
     ^h:5
     (Fn
-      (Let ^xs:52 (Call ? (Call <> List Int)))
+      (Let ^xs:53 (Call ? (Call <> List Int)))
       Int
-      (Block (Call . xs:52 \length)))))
+      (Block (Call . xs:53 \length)))))
 error 593..602: Cannot assign to String from Int32
 error 623..628: Cannot assign to String from Int32
 error 649..658: Cannot assign to String from Int32
@@ -695,18 +465,16 @@ error 1029..1034: Cannot assign to Int32 from String
 error 1055..1070: Cannot assign to String from Int32
 error 1101..1137: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
 error 1161..1167: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
-error 1293..1299: Cannot assign to String from Int32
-error 1320..1330: Cannot assign to String from Int32
-error 1350..1351: Expected subtype of String, but got Int32
-error 1366..1369: Expected subtype of Int32, but got String
-error 1390..1399: Cannot assign to String from Int32
-error 1427..1428: Expected subtype of String, but got Int32
-error 1455..1463: Cannot assign to Listed<Int32> from Listed<String>
-error 1484..1498: Cannot assign to String from Int32
-error 1526..1536: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1604..1610: Cannot bubble from a function without Bubble in its return type
-error 1623..1633: Cannot bubble from a function without Bubble in its return type
-error 1702..1711: No member length in List<Int32>?
+error 1280..1286: Cannot assign to String from Int32
+error 1307..1317: Cannot assign to String from Int32
+error 1337..1338: Expected subtype of String, but got Int32
+error 1353..1356: Expected subtype of Int32, but got String
+error 1377..1386: Cannot assign to String from Int32
+error 1414..1415: Expected subtype of String, but got Int32
+error 1442..1450: Cannot assign to Listed<Int32> from Listed<String>
+error 1471..1485: Cannot assign to String from Int32
+error 1513..1523: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
+error 1685..1694: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s
@@ -816,14 +584,13 @@ error 1516..1520: Actual arguments do not match signature: <O extends AnyValue>(
 error 1542..1590: Cannot assign to String from Int32
 error 1608..1642: Cannot assign to Int32 from List<String>
 
-=== what may bubble: methods of builtin types, arity, misfits and operators
-// Kotlin also says "Cannot bubble" for c9, whose constant argument fails
-// when it folds the call, and counts `this` in d2's arity.
+=== builtin types' methods with nullable results, arity, misfits and operators
+// Kotlin counts `this` in d2's arity.
 let c1(x: Int64): Int { x.toInt32Unsafe() + x.toFloat64() }
 let c2(x: Int64): Float64 { x.toFloat64() }
 let c3(x: Int64): Int { 1 + x.toInt32() }
 let c4(x: Int64): Int { 1.0 + x.toInt32() }
-let g(): Int throws Bubble { 1 }
+let g(): Int? { 1 }
 let c5(): Int { 1.0 + g() }
 let c6(x: Int): Int { 1.0 + (x / 0) }
 let c7(): Int { let s = "1"; s.toInt32() }
@@ -833,7 +600,7 @@ let d1(c: Int): String { String.fromCodePoint(c) }
 let d2(s: String): Int { s.toInt32(1.0, 2) }
 let d3(s: String): Int { s.countBetween(String.begin, s.end) }
 let d4(s: String): String { s.end }
-let h(x: Int): Int throws Bubble { x }
+let h(x: Int): Int? { x }
 let e1(y: Int): Int { h(y, 2) }
 let e2(y: Int): Int { h("a") }
 let e3(y: Int): Int { 1.0 + h(y) }
@@ -866,7 +633,7 @@ let e8(s: String): Boolean { !(s.toInt32()) }
       (Let ^x:26 Int64)
       Int
       (Block (Call + 1.0 (Call (Call . x:26 \toInt32))))))
-  (Let ^g:4 (Fn (Call throws Int Bubble) (Block 1)))
+  (Let ^g:4 (Fn (Call ? Int) (Block 1)))
   (Let ^c5:5 (Fn Int (Block (Call + 1.0 (Call g:4)))))
   (Let ^c6:6 (Fn (Let ^x:27 Int) Int (Block (Call + 1.0 (Call / x:27 0)))))
   (Let ^c7:7 (Fn Int (Block (Let ^s:28 "1") (Call (Call . s:28 \toInt32)))))
@@ -894,7 +661,7 @@ let e8(s: String): Boolean { !(s.toInt32()) }
           (Call . String \begin)
           (Call . s:31 \end)))))
   (Let ^d4:13 (Fn (Let ^s:32 String) String (Block (Call . s:32 \end))))
-  (Let ^h:14 (Fn (Let ^x:33 Int) (Call throws Int Bubble) (Block x:33)))
+  (Let ^h:14 (Fn (Let ^x:33 Int) (Call ? Int) (Block x:33)))
   (Let ^e1:15 (Fn (Let ^y:34 Int) Int (Block (Call h:14 y:34 2))))
   (Let ^e2:16 (Fn (Let ^y:35 Int) Int (Block (Call h:14 "a"))))
   (Let ^e3:17 (Fn (Let ^y:36 Int) Int (Block (Call + 1.0 (Call h:14 y:36)))))
@@ -918,186 +685,34 @@ let e8(s: String): Boolean { !(s.toInt32()) }
       (Let ^s:41 String)
       Boolean
       (Block (Call ! (Call (Call . s:41 \toInt32)))))))
-error 178..191: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 222..235: Cannot bubble from a function without Bubble in its return type
-error 266..277: Cannot bubble from a function without Bubble in its return type
-error 310..321: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 304..321: Cannot assign to Int32 from Float64
-error 379..382: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 373..382: Cannot assign to Int32 from Float64
-error 414..419: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 407..420: Cannot assign to Int32 from Float64
-error 452..463: Cannot bubble from a function without Bubble in its return type
-error 482..504: Cannot bubble from a function without Bubble in its return type
-error 584..607: Cannot bubble from a function without Bubble in its return type
-error 635..652: Wrong number of arguments.  Expected 1
-error 645..648: Expected subtype of Int32?, but got Float64
-error 746..751: Cannot assign to String from StringIndex
-error 815..822: Wrong number of arguments.  Expected 1
-error 849..852: Expected subtype of Int32, but got String
-error 847..853: Cannot bubble from a function without Bubble in its return type
-error 884..888: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 878..888: Cannot assign to Int32 from Float64
-error 917..921: Cannot bubble from a function without Bubble in its return type
-error 954..958: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 946..959: Cannot assign to Int32 from Float64
-error 992..996: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 986..996: Expected subtype of Int32, but got Float64
-error 984..997: Cannot bubble from a function without Bubble in its return type
-error 1041..1052: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 1035..1052: Expected subtype of Int32?, but got Float64
-error 1025..1053: Cannot bubble from a function without Bubble in its return type
-error 1087..1098: Expected subtype of Boolean, but got Int32
-
-=== what may bubble: constructors that say so
-// Kotlin doesn't fold a constructor's call, so reports one with constant
-// arguments too; not one with the wrong number of arguments.
-class C {
-  private var q: Int = 0;
-  public constructor(a: Int): Void throws Bubble {
-    if (a < 0) { bubble() }
-    q = a;
-  }
-}
-class D(public y: Int) {}
-let n1(): C { new C(1) }
-let n2(a: Int): C { new C(a) }
-let n3(a: Int): C? { do { new C(a) } orelse null }
-let n4(a: Int): C throws Bubble { new C(a) }
-let n5(): D { new D(1) }
-let n6(): C { new C(1, 2) }
---- settled
-(Block
-  (Class
-    ^C:0
-    (Var private ^q:9 Int 0)
-    (Constructor
-      ^constructor:10
-      (Fn
-        (Let ^a:11 Int)
-        (Call throws Void Bubble)
-        (Block
-          (If (Call < a:11 0) (Block (Fail)) (Block))
-          (Assign q:9 a:11)
-          #void))))
-  (Class ^D:1 (Param ^y:13 Int))
-  (Let ^n1:2 (Fn C:0 (Block (Call new C:0 1))))
-  (Let ^n2:3 (Fn (Let ^a:14 Int) C:0 (Block (Call new C:0 a:14))))
-  (Let
-    ^n3:4
-    (Fn
-      (Let ^a:15 Int)
-      (Call ? C:0)
-      (Block (Orelse (Block (Call new C:0 a:15)) null))))
-  (Let
-    ^n4:5
-    (Fn (Let ^a:16 Int) (Call throws C:0 Bubble) (Block (Call new C:0 a:16))))
-  (Let ^n5:6 (Fn D:1 (Block (Call new D:1 1))))
-  (Let ^n6:7 (Fn C:0 (Block (Call new C:0 1 2)))))
-error 308..316: Cannot bubble from a function without Bubble in its return type
-error 339..347: Cannot bubble from a function without Bubble in its return type
-error 485..496: Wrong number of arguments.  Expected 1
-
-=== what may bubble in operators' arguments
-// Kotlin doesn't look into an operator's arguments that don't fit the
-// variant it picks, unless the first fits no variant; with one
-// signature, only into those that fit.
-class K {}
-class H {
-  @operator("==")
-  public eq(other: H): Boolean { true }
-}
-let mi(n: Int): Int throws Bubble { if (n > 0) { 1 } else { bubble() } }
-let mf(n: Int): Float64 throws Bubble { if (n > 0) { 1.0 } else { bubble() } }
-let mk(n: Int): K throws Bubble { if (n > 0) { new K() } else { bubble() } }
-let a1(n: Int): Int { "a" - mi(n) }
-let a2(n: Int): Boolean { "a" == mi(n) }
-let a3(k: K, n: Int): Boolean { k == mi(n) }
-let a4(k: K, n: Int): Boolean { mk(n) == k }
-let a5(n: Int): Int { mi(n) - "a" }
-let a6(n: Int): Boolean { 1 == mk(n) }
-let a7(h: H, n: Int): Boolean { h == mk(n) }
-let b1(n: Int): Float64 { mf(n) ** "a" }
-let b2(n: Int): Float64 { "a" ** mf(n) }
-let b3(n: Int): Boolean { !mi(n) }
-let b4(n: Int): Float64 { mi(n) ** mf(n) }
---- settled
-(Block
-  (Class ^K:0)
-  (Class ^H:1 (Method ^eq:18 (Fn (Let ^other:19 H:1) Boolean (Block true))))
-  (Let
-    ^mi:2
-    (Fn
-      (Let ^n:20 Int)
-      (Call throws Int Bubble)
-      (Block (If (Call > n:20 0) (Block 1) (Block (Fail))))))
-  (Let
-    ^mf:3
-    (Fn
-      (Let ^n:21 Int)
-      (Call throws Float64 Bubble)
-      (Block (If (Call > n:21 0) (Block 1.0) (Block (Fail))))))
-  (Let
-    ^mk:4
-    (Fn
-      (Let ^n:22 Int)
-      (Call throws K:0 Bubble)
-      (Block (If (Call > n:22 0) (Block (Call new K:0)) (Block (Fail))))))
-  (Let ^a1:5 (Fn (Let ^n:23 Int) Int (Block (Call - "a" (Call mi:2 n:23)))))
-  (Let
-    ^a2:6
-    (Fn (Let ^n:24 Int) Boolean (Block (Call == "a" (Call mi:2 n:24)))))
-  (Let
-    ^a3:7
-    (Fn
-      (Let ^k:25 K:0)
-      (Let ^n:26 Int)
-      Boolean
-      (Block (Call == k:25 (Call mi:2 n:26)))))
-  (Let
-    ^a4:8
-    (Fn
-      (Let ^k:27 K:0)
-      (Let ^n:28 Int)
-      Boolean
-      (Block (Call == (Call mk:4 n:28) k:27))))
-  (Let ^a5:9 (Fn (Let ^n:29 Int) Int (Block (Call - (Call mi:2 n:29) "a"))))
-  (Let ^a6:10 (Fn (Let ^n:30 Int) Boolean (Block (Call == 1 (Call mk:4 n:30)))))
-  (Let
-    ^a7:11
-    (Fn
-      (Let ^h:31 H:1)
-      (Let ^n:32 Int)
-      Boolean
-      (Block (Call == h:31 (Call mk:4 n:32)))))
-  (Let
-    ^b1:12
-    (Fn (Let ^n:33 Int) Float64 (Block (Call ** (Call mf:3 n:33) "a"))))
-  (Let
-    ^b2:13
-    (Fn (Let ^n:34 Int) Float64 (Block (Call ** "a" (Call mf:3 n:34)))))
-  (Let ^b3:14 (Fn (Let ^n:35 Int) Boolean (Block (Call ! (Call mi:2 n:35)))))
-  (Let
-    ^b4:15
-    (Fn
-      (Let ^n:36 Int)
-      Float64
-      (Block (Call ** (Call mi:2 n:36) (Call mf:3 n:36))))))
-error 507..510: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 513..518: Cannot bubble from a function without Bubble in its return type
-error 554..559: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
-error 594..595: K does not support infix `==`; give it a method marked `@operator("==")`
-error 599..604: Cannot bubble from a function without Bubble in its return type
-error 639..649: K does not support infix `==`; give it a method marked `@operator("==")`
-error 639..644: Cannot bubble from a function without Bubble in its return type
-error 682..685: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 674..679: Cannot bubble from a function without Bubble in its return type
-error 719..724: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 764..769: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, K]
-error 807..810: Expected subtype of Float64, but got String
-error 798..803: Cannot bubble from a function without Bubble in its return type
-error 839..842: Expected subtype of Float64, but got String
-error 846..851: Cannot bubble from a function without Bubble in its return type
-error 881..886: Expected subtype of Boolean, but got Int32
-error 915..920: Expected subtype of Float64, but got Int32
-error 924..929: Cannot bubble from a function without Bubble in its return type
+error 83..96: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64?]
+error 127..140: Cannot assign to Float64 from Float64?
+error 171..182: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Int32?]
+error 215..226: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 209..226: Cannot assign to Int32 from Float64
+error 271..274: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 265..274: Cannot assign to Int32 from Float64
+error 306..311: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error 299..312: Cannot assign to Int32 from Float64
+error 344..355: Cannot assign to Int32 from Int32?
+error 374..396: Cannot assign to Int32 from Int32?
+error 527..544: Wrong number of arguments.  Expected 1
+error 537..540: Expected subtype of Int32?, but got Float64
+error 527..544: Cannot assign to Int32 from Int32?
+error 638..643: Cannot assign to String from StringIndex
+error 694..701: Wrong number of arguments.  Expected 1
+error 694..701: Cannot assign to Int32 from Int32?
+error 728..731: Expected subtype of Int32, but got String
+error 726..732: Cannot assign to Int32 from Int32?
+error 763..767: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 757..767: Cannot assign to Int32 from Float64
+error 796..800: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Int32?]
+error 833..837: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 825..838: Cannot assign to Int32 from Float64
+error 871..875: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 865..875: Expected subtype of Int32, but got Float64
+error 863..876: Cannot assign to Int32 from Int32?
+error 920..931: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32?]
+error 914..931: Expected subtype of Int32?, but got Float64
+error 904..932: Cannot assign to Int32 from Int32?
+error 966..977: Expected subtype of Boolean, but got Int32?

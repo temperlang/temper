@@ -1,19 +1,16 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            whatever(1);
-            let some_things: temper_core::List<Arc<String>> =
-                Arc::new(vec![Arc::new("a".to_string()), Arc::new("b".to_string())]);
-            let first = Classy::first(some_things.clone());
-            let second = Classy::new(1).indexed(some_things.clone());
-            println!("Some things: {first}, {second}");
-            println!("Picked: {}", Picker::new().pick(some_things.clone()));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        whatever(1);
+        let some_things: temper_core::List<Arc<String>> =
+            Arc::new(vec![Arc::new("a".to_string()), Arc::new("b".to_string())]);
+        let first = Classy::first(some_things.clone());
+        let second = Classy::new(1).indexed(some_things.clone());
+        println!("Some things: {first}, {second}");
+        println!("Picked: {}", Picker::new().pick(some_things.clone()));
+    });
 }
 
 pub(crate) fn whatever(n: i32) -> std::any::TypeId {

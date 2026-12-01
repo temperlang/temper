@@ -62,14 +62,10 @@ public static class ReadGlobal
     internal static void CheckParse(string @string, int? radix = null)
     {
         string converted;
-        try
-        {
-            converted = (radix != null ? Core.ToInt(@string, radix.Value) : Core.ToInt(@string)).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            converted = "failed";
-        }
+        string? subject;
+        int? subject2 = radix != null ? Core.ToInt(@string, radix.Value) : Core.ToInt(@string);
+        subject = subject2 == null ? null : subject2.Value.ToString(CultureInfo.InvariantCulture);
+        converted = subject == null ? "failed" : subject;
         console.Log("Parse " + @string + " -> " + converted);
     }
 
@@ -116,37 +112,7 @@ public static class ReadGlobal
         CompareEnds("Hi");
         console.Log(Core.StringFromCodePoint(127757));
         console.Log(FromCodeNoInline(127757));
-        string t1;
-        try
-        {
-            t1 = FromCodeNoInline(1114112);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = "nope";
-        }
-        console.Log(t1);
-        string t2;
-        try
-        {
-            t2 = FromCodeNoInline(55296);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t2 = "no to surrogate";
-        }
-        console.Log(t2);
         console.Log(FromCodesNoInline(Listed.CreateReadOnlyList<int>(128059, 8205, 10052, 65039)));
-        string t3;
-        try
-        {
-            t3 = FromCodesNoInline(Listed.CreateReadOnlyList<int>(55296, 56320));
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t3 = "no to surrogates";
-        }
-        console.Log(t3);
         CheckParse("-1", null);
         CheckParse("2", null);
         CheckParse(" 2 ", null);

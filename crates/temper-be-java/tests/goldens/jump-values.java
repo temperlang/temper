@@ -2,7 +2,6 @@ package jump_values;
 
 import java.util.List;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -25,7 +24,7 @@ public final class JumpValuesGlobal {
         return a * 10 + b;
     }
 
-    static int parse(String s) {
+    static @Nullable Integer parse(String s) {
         return Core.stringToInt(s);
     }
 
@@ -66,15 +65,11 @@ public final class JumpValuesGlobal {
         while (i < words.size()) {
             int t2 = sum;
             int t;
-            @Nullable Integer held = null;
-            try {
-                held = parse(Core.listGet(words, i));
-            } catch (Bubble ignored) {
-            }
-            if (held == null) {
+            @Nullable Integer subject = parse(Core.listGet(words, i));
+            if (subject == null) {
                 break;
             } else {
-                t = held;
+                t = subject;
             }
             sum = t2 + t;
             i = i + 1;
@@ -83,18 +78,14 @@ public final class JumpValuesGlobal {
     }
 
     static int parsedOr(String s) {
-        int t;
-        @Nullable Integer held = null;
-        try {
-            held = parse(s);
-        } catch (Bubble ignored) {
+        {
+            @Nullable Integer subject = parse(s);
+            if (subject == null) {
+                return -1;
+            } else {
+                return subject;
+            }
         }
-        if (held == null) {
-            return -1;
-        } else {
-            t = held;
-        }
-        return t;
     }
 
     static @Nullable Integer after(int i) {
@@ -372,18 +363,14 @@ public final class JumpValuesGlobal {
         return seen;
     }
 
-    static String viaOrelse(List<String> words) {
+    static String viaFallback(List<String> words) {
         String seen = "";
         {
             int i = 0;
             while (i < words.size()) {
                 int n;
-                @Nullable Integer held = null;
-                try {
-                    held = parse(Core.listGet(words, i));
-                } catch (Bubble ignored) {
-                }
-                if (held == null) {
+                @Nullable Integer subject = parse(Core.listGet(words, i));
+                if (subject == null) {
                     seen = seen + "!";
                     if (i > 2) {
                         break;
@@ -391,7 +378,7 @@ public final class JumpValuesGlobal {
                     i = i + 1;
                     continue;
                 } else {
-                    n = held;
+                    n = subject;
                 }
                 seen = seen + n;
                 i = i + 1;
@@ -431,7 +418,7 @@ public final class JumpValuesGlobal {
         firstWord(null);
         console.log(doJumps(Core.listOf(1, null, 2, null, 3)) + " " + doReturn(1, 0) + " " + doReturn(null, 9) + " " + doReturn(null, 1) + " " + doReturn(null, 0));
         console.log(Integer.toString(ordered(Core.listOf(1, null))));
-        console.log(nested(Core.listOf(1, null, null, 4), Core.listOf(0, 7, null, 0)) + " " + viaOrelse(List.of("1", "x", "2", "y", "z", "3")));
+        console.log(nested(Core.listOf(1, null, null, 4), Core.listOf(0, 7, null, 0)) + " " + viaFallback(List.of("1", "x", "2", "y", "z", "3")));
         console.log(gridded(List.of(Core.listOf(1, 2), Core.listOf(3, -1, 4), Core.listOf(5, null, 6), Core.listOf(7))) + " " + firstBig(List.of(Core.listOf(1, 3), Core.listOf(null, 1), Core.listOf(4), Core.listOf(9), Core.listOf(1)), Core.listOf(7, null, null, null, null)));
         console.log(viaIf(1) + " " + viaIf(-1) + " " + viaIf(-9));
         console.log(early() + " " + partly() + " " + steps);

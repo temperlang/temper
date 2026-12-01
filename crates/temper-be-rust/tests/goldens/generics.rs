@@ -1,135 +1,130 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let ns: temper_core::List<i32> = Arc::new(vec![1, 2, 3]);
-            let none: temper_core::List<i32> = Arc::new(vec![]);
-            println!(
-                "{} {} {}",
-                total(ns.clone()),
-                first(ns.clone(), 0),
-                first(none.clone(), -1)
-            );
-            println!(
-                "{}",
-                first(
-                    Arc::new(vec![Arc::new("a".to_string()), Arc::new("b".to_string())]),
-                    Arc::new("z".to_string()),
-                )
-            );
-            let r#box: Box<Arc<String>> = Box::new(Arc::new("boxed".to_string()));
-            println!("{}", held(Holder::new(r#box.clone())));
-            let pair: (Arc<String>, i32) = r#box.pair_with(7);
-            println!("{} {}", pair.0, pair.1);
-            let shelf: Shelf<Named> =
-                Shelf::new(Arc::new(vec![Named::new("ann"), Named::new("bo")]));
-            println!("{}", {
-                let subject = shelf.first_name();
-                subject
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("none".to_string()))
-            });
-            let no_names: temper_core::List<Named> = Arc::new(vec![]);
-            let empty: Shelf<Named> = Shelf::new(no_names.clone());
-            println!("{}", {
-                let subject2 = empty.first_name();
-                subject2
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("none".to_string()))
-            });
-            let n = shelf
-                .tally::<Named>(1)
-                .wrapping_add(shelf.tally::<Named>(2));
-            println!(
-                "{} {} {} {} {n}",
-                tagged::<Scene, i32>(4),
-                tagged::<Scene, Arc<String>>(Arc::new("t".to_string())),
-                count_of::<temper_core::AnyValue>(3),
-                relayed::<Stage, i32>(5)
-            );
-            let builder: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
-            temper_core::listed::add(&builder, Arc::new("x".to_string()), None);
-            temper_core::listed::add(&builder, Arc::new("y".to_string()), None);
-            temper_core::listed::add(&builder, Arc::new("w".to_string()), Some(0));
-            println!(
-                "{} {} {}",
-                temper_core::ListedTrait::len(&builder),
-                temper_core::ListedTrait::get(&builder, 0),
-                temper_core::listed::remove_last(&builder)
-            );
-            let built: temper_core::List<Arc<String>> = temper_core::ListedTrait::to_list(&builder);
-            println!(
-                "{} {} {}",
-                temper_core::ListedTrait::len(&built),
-                temper_core::ListedTrait::get_or(&built, 5, Arc::new("?".to_string())),
-                temper_core::ListedTrait::get(&temper_core::listed::slice(&built, 1, 2), 0)
-            );
-            let m: temper_core::Map<Arc<String>, i32> = temper_core::Map::new(Arc::new(vec![
-                (Arc::new("a".to_string()), 1),
-                (Arc::new("b".to_string()), 2),
-            ]));
-            println!(
-                "{} {} {} {}",
-                temper_core::MappedTrait::get(&m, Arc::new("b".to_string())).unwrap_or(-1),
-                temper_core::MappedTrait::get(&m, Arc::new("c".to_string())).unwrap_or(-1),
-                temper_core::MappedTrait::has(&m, Arc::new("a".to_string())),
-                temper_core::MappedTrait::len(&m)
-            );
-            let mb: temper_core::MapBuilder<Arc<String>, Option<i32>> =
-                temper_core::MapBuilder::new();
-            temper_core::MapBuilder::set(&mb, Arc::new("q".to_string()), Some(5));
-            temper_core::MapBuilder::set(&mb, Arc::new("n".to_string()), None);
-            println!(
-                "{} {} {}",
-                {
-                    let subject3 =
-                        temper_core::MappedTrait::get_or(&mb, Arc::new("q".to_string()), Some(0));
-                    subject3.unwrap_or(-2)
-                },
-                {
-                    let subject4 =
-                        temper_core::MappedTrait::get_or(&mb, Arc::new("n".to_string()), Some(0));
-                    subject4.unwrap_or(-2)
-                },
-                temper_core::MappedTrait::has(&mb, Arc::new("n".to_string()))
-            );
-            println!("{}", {
-                let subject5 = {
-                    let subject6 = temper_core::MapBuilder::remove(&mb, Arc::new("q".to_string()))
-                        .unwrap_or(Some(0));
-                    subject6.map(|subject6| Arc::new(subject6.to_string()))
-                };
-                subject5
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("null".to_string()))
-            });
-            println!(
-                "{}",
-                temper_core::ListedTrait::len(&*temper_core::MappedTrait::keys(&mb))
-            );
-            indexed();
-            both();
-            TALLY
-                .set(temper_core::MapBuilder::new())
-                .unwrap_or_else(|_| panic!());
-            temper_core::MapBuilder::set(&tally(), Arc::new("k".to_string()), 2);
-            println!(
-                "{} {} {}",
-                bump("k").unwrap_or(-1),
-                bump("z").unwrap_or(-1),
-                temper_core::MappedTrait::get(&tally(), Arc::new("k".to_string())).unwrap_or(-1)
-            );
-            println!(
-                "{} {}",
-                first_same(Arc::new(vec![1000]), Arc::new(vec![1000])),
-                first_same(Arc::new(vec![1000]), Arc::new(vec![7]))
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let ns: temper_core::List<i32> = Arc::new(vec![1, 2, 3]);
+        let none: temper_core::List<i32> = Arc::new(vec![]);
+        println!(
+            "{} {} {}",
+            total(ns.clone()),
+            first(ns.clone(), 0),
+            first(none.clone(), -1)
+        );
+        println!(
+            "{}",
+            first(
+                Arc::new(vec![Arc::new("a".to_string()), Arc::new("b".to_string())]),
+                Arc::new("z".to_string()),
+            )
+        );
+        let r#box: Box<Arc<String>> = Box::new(Arc::new("boxed".to_string()));
+        println!("{}", held(Holder::new(r#box.clone())));
+        let pair: (Arc<String>, i32) = r#box.pair_with(7);
+        println!("{} {}", pair.0, pair.1);
+        let shelf: Shelf<Named> = Shelf::new(Arc::new(vec![Named::new("ann"), Named::new("bo")]));
+        println!("{}", {
+            let subject = shelf.first_name();
+            subject
+                .clone()
+                .unwrap_or_else(|| Arc::new("none".to_string()))
+        });
+        let no_names: temper_core::List<Named> = Arc::new(vec![]);
+        let empty: Shelf<Named> = Shelf::new(no_names.clone());
+        println!("{}", {
+            let subject2 = empty.first_name();
+            subject2
+                .clone()
+                .unwrap_or_else(|| Arc::new("none".to_string()))
+        });
+        let n = shelf
+            .tally::<Named>(1)
+            .wrapping_add(shelf.tally::<Named>(2));
+        println!(
+            "{} {} {} {} {n}",
+            tagged::<Scene, i32>(4),
+            tagged::<Scene, Arc<String>>(Arc::new("t".to_string())),
+            count_of::<temper_core::AnyValue>(3),
+            relayed::<Stage, i32>(5)
+        );
+        let builder: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+        temper_core::listed::add(&builder, Arc::new("x".to_string()), None);
+        temper_core::listed::add(&builder, Arc::new("y".to_string()), None);
+        temper_core::listed::add(&builder, Arc::new("w".to_string()), Some(0));
+        println!(
+            "{} {} {}",
+            temper_core::ListedTrait::len(&builder),
+            temper_core::ListedTrait::get(&builder, 0),
+            temper_core::listed::remove_last(&builder)
+        );
+        let built: temper_core::List<Arc<String>> = temper_core::ListedTrait::to_list(&builder);
+        println!(
+            "{} {} {}",
+            temper_core::ListedTrait::len(&built),
+            temper_core::ListedTrait::get_or(&built, 5, Arc::new("?".to_string())),
+            temper_core::ListedTrait::get(&temper_core::listed::slice(&built, 1, 2), 0)
+        );
+        let m: temper_core::Map<Arc<String>, i32> = temper_core::Map::new(Arc::new(vec![
+            (Arc::new("a".to_string()), 1),
+            (Arc::new("b".to_string()), 2),
+        ]));
+        println!(
+            "{} {} {} {}",
+            temper_core::MappedTrait::get_or(&m, Arc::new("b".to_string()), -1),
+            temper_core::MappedTrait::get_or(&m, Arc::new("c".to_string()), -1),
+            temper_core::MappedTrait::has(&m, Arc::new("a".to_string())),
+            temper_core::MappedTrait::len(&m)
+        );
+        let mb: temper_core::MapBuilder<Arc<String>, Option<i32>> = temper_core::MapBuilder::new();
+        temper_core::MapBuilder::set(&mb, Arc::new("q".to_string()), Some(5));
+        temper_core::MapBuilder::set(&mb, Arc::new("n".to_string()), None);
+        println!(
+            "{} {} {}",
+            {
+                let subject3 =
+                    temper_core::MappedTrait::get_or(&mb, Arc::new("q".to_string()), Some(0));
+                subject3.unwrap_or(-2)
+            },
+            {
+                let subject4 =
+                    temper_core::MappedTrait::get_or(&mb, Arc::new("n".to_string()), Some(0));
+                subject4.unwrap_or(-2)
+            },
+            temper_core::MappedTrait::has(&mb, Arc::new("n".to_string()))
+        );
+        println!("{}", {
+            let subject5 = temper_core::MapBuilder::remove(&mb, Arc::new("q".to_string()));
+            subject5.unwrap_or(0)
+        });
+        println!(
+            "{}",
+            temper_core::ListedTrait::len(&*temper_core::MappedTrait::keys(&mb))
+        );
+        indexed();
+        both();
+        TALLY
+            .set(temper_core::MapBuilder::new())
+            .unwrap_or_else(|_| panic!());
+        temper_core::MapBuilder::set(&tally(), Arc::new("k".to_string()), 2);
+        println!(
+            "{} {} {}",
+            {
+                let subject6 = bump("k");
+                subject6.unwrap_or(-1)
+            },
+            {
+                let subject7 = bump("z");
+                subject7.unwrap_or(-1)
+            },
+            temper_core::MappedTrait::get_or(&tally(), Arc::new("k".to_string()), -1)
+        );
+        println!(
+            "{} {}",
+            first_same(Arc::new(vec![1000]), Arc::new(vec![1000])),
+            first_same(Arc::new(vec![1000]), Arc::new(vec![7]))
+        );
+    });
 }
 
 pub trait HolderTrait<T: Clone + Send + Sync + 'static>:
@@ -508,26 +503,29 @@ pub(crate) fn tally() -> temper_core::MapBuilder<Arc<String>, i32> {
     crate::support::initialized(|| TALLY.get()).clone()
 }
 
-pub(crate) fn bump(key: impl ToArcString) -> temper_core::Result<i32> {
+pub(crate) fn bump(key: impl ToArcString) -> Option<i32> {
     let key = key.to_arc_string();
+    if !temper_core::MappedTrait::has(&tally(), key.clone()) {
+        return None;
+    }
     {
         temper_core::MapBuilder::set(
             &tally(),
             key.clone(),
-            temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
+            temper_core::MappedTrait::get(&tally(), key.clone()).wrapping_sub(1),
         );
     }
     let before = {
-        let t = temper_core::MappedTrait::get(&tally(), key.clone())?;
+        let t = temper_core::MappedTrait::get(&tally(), key.clone());
         temper_core::MapBuilder::set(&tally(), key.clone(), t.wrapping_add(1));
         t
     };
     let after = {
-        let t = temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_add(1);
+        let t = temper_core::MappedTrait::get(&tally(), key.clone()).wrapping_add(1);
         temper_core::MapBuilder::set(&tally(), key.clone(), t);
         t
     };
-    Ok(before.wrapping_add(after))
+    Some(before.wrapping_add(after))
 }
 
 pub(crate) fn first_same(

@@ -41,7 +41,7 @@ use crate::core::{
 };
 use crate::settle::Settled;
 use frame::{Cell, Frame};
-use lower::{Code, GeneratorKind, Layout, Lowering};
+use lower::{Code, Layout, Lowering};
 use promises::{Promise, Task};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, VecDeque};
@@ -258,7 +258,6 @@ pub struct Generator {
     /// and while it runs, so that a `next()` from within gets a
     /// `DoneResult`, as Kotlin Temper's does.
     frame: RefCell<Option<Frame>>,
-    kind: GeneratorKind,
 }
 
 /// How running stopped early: a failure or panic, a jump out of a `for …
@@ -274,9 +273,9 @@ enum Abrupt {
     Yield(Val),
     /// An `await` of a promise that isn't resolved yet.
     Await(Rc<Promise>),
-    /// A failure, as from `bubble()`, with a message for error nodes.
-    Fail(Option<String>),
-    /// Something `orelse` can't catch: a panic, or the interpreter's limits.
+    /// A panic, which no Temper code catches: `panic()`, a builtin's
+    /// (a missing key, a failed cast), code with an error, or the
+    /// interpreter's limits.
     Panic(String),
     /// A test's failure, with its messages, from std's `Test.bail`, which
     /// `Test.fail` and hard assertions call: as a panic, nothing but the
@@ -513,8 +512,6 @@ impl Interp<'_> {
 /// How a run that ended abruptly failed, for people.
 fn describe(abrupt: Abrupt) -> String {
     match abrupt {
-        Abrupt::Fail(None) => "Failed".to_string(),
-        Abrupt::Fail(Some(message)) => format!("Failed: {message}"),
         Abrupt::Panic(message) => format!("Panicked: {message}"),
         Abrupt::TestFailed(messages) => messages,
         Abrupt::Return(..)
@@ -636,8 +633,9 @@ struct Interp<'a> {
     inputs_failed: Vec<(usize, Abrupt)>,
 }
 
+/// A panic saying what went wrong.
 fn fail(message: impl Into<String>) -> Abrupt {
-    Abrupt::Fail(Some(message.into()))
+    Abrupt::Panic(message.into())
 }
 
 impl Interp<'_> {
@@ -669,8 +667,8 @@ impl Interp<'_> {
         }
         self.depth += 1;
         let result = match code.generator {
-            None => self.run_code(s, code, captures, args),
-            Some(kind) => self.start_generator(s, Frame::new(code, captures, args), kind),
+            false => self.run_code(s, code, captures, args),
+            true => self.start_generator(s, Frame::new(code, captures, args)),
         };
         self.depth -= 1;
         result
@@ -678,11 +676,10 @@ impl Interp<'_> {
 
     /// Makes a generator, running its body's frame only through its
     /// parameters, to the pause before the body.
-    fn start_generator(&mut self, s: &Settled, mut frame: Frame, kind: GeneratorKind) -> R {
+    fn start_generator(&mut self, s: &Settled, mut frame: Frame) -> R {
         match self.run_frame(s, &mut frame) {
             Err(Abrupt::Yield(_)) => Ok(Val::Generator(Rc::new(Generator {
                 frame: RefCell::new(Some(frame)),
-                kind,
             }))),
             other => other,
         }
@@ -690,7 +687,7 @@ impl Interp<'_> {
 
     /// Runs a generator's body on from where it paused, until it pauses
     /// again, at a `yield` or an `await`, keeping its frame, or ends, as
-    /// it already has if it's done. A failure in the body ends it too.
+    /// it already has if it's done. A panic in the body ends it too.
     fn step(&mut self, s: &Settled, generator: &Generator) -> R {
         if self.depth >= MAX_DEPTH {
             return Err(Abrupt::Panic(TOO_DEEP.into()));
@@ -709,7 +706,7 @@ impl Interp<'_> {
 
     /// `next()`, or `nextSafe()`: runs a generator's body on to its next
     /// `yield`, giving a `ValueResult`, or to its end, giving a
-    /// `DoneResult`, as do later calls. A failure in the body comes out of
+    /// `DoneResult`, as do later calls. A panic in the body comes out of
     /// `next()`. Only the run queue resumes a body paused at an `await`,
     /// so one that pauses there under `next()` panics.
     fn resume(&mut self, s: &Settled, generator: &Generator) -> R {
@@ -737,7 +734,7 @@ impl Interp<'_> {
     ) -> R {
         match (name, args.as_slice()) {
             ("next", []) => self.resume(s, &generator),
-            ("nextSafe", []) if generator.kind == GeneratorKind::Safe => self.resume(s, &generator),
+            ("nextSafe", []) => self.resume(s, &generator),
             ("close", []) => {
                 generator.frame.borrow_mut().take();
                 Ok(Val::Void)
@@ -824,7 +821,7 @@ impl Interp<'_> {
                 match f {
                     Function::Is => Ok(Val::Bool(is)),
                     _ if is => Ok(value),
-                    _ => Err(Abrupt::Fail(None)),
+                    _ => Err(Abrupt::Panic("failed cast".into())),
                 }
             }
             // Interpolated objects are their `toString()`.
@@ -943,7 +940,7 @@ impl Interp<'_> {
     fn builtin(&mut self, f: Function, args: Vec<Val>) -> R {
         use Function::*;
         match (f, args.as_slice()) {
-            (Angle, [generic, ..]) | (Throws, [generic, ..]) => Ok(generic.clone()),
+            (Angle, [generic, ..]) => Ok(generic.clone()),
             (Nullable, [inner]) => Ok(Val::NullableType(Rc::new(inner.clone()))),
             (FnType, _) => Ok(Val::Type),
             (List, items) => Ok(Val::List(items.into())),
@@ -1013,9 +1010,6 @@ impl Interp<'_> {
                 int_op(f, *a as i64, *b as i64).map(|n| Val::Int(n as i32))
             }
             (_, [Val::Int64(a), Val::Int64(b)]) => int_op(f, *a, *b).map(Val::Int64),
-            // Like integers', and unlike IEEE 754's, float division fails
-            // for a zero divisor.
-            (Div | Mod, [Val::Float(_), Val::Float(b)]) if *b == 0.0 => Err(Abrupt::Fail(None)),
             (Pow, [Val::Float(a), Val::Float(b)]) => Ok(Val::Float(a.powf(*b))),
             (Add | Sub | Mul | Div | Mod, [Val::Float(a), Val::Float(b)]) => {
                 Ok(Val::Float(match f {
@@ -1219,7 +1213,7 @@ fn is_builtin_type(value: &Val, ty: &str) -> bool {
         "MapKey" => matches!(value, Val::Int(_) | Val::Str(_)),
         "Pair" => matches!(value, Val::Pair(_)),
         "Generator" => matches!(value, Val::Generator(_)),
-        "SafeGenerator" => matches!(value, Val::Generator(g) if g.kind == GeneratorKind::Safe),
+        "SafeGenerator" => matches!(value, Val::Generator(_)),
         "GeneratorResult" => matches!(value, Val::ValueResult(_) | Val::DoneResult),
         "ValueResult" => matches!(value, Val::ValueResult(_)),
         "DoneResult" => matches!(value, Val::DoneResult),
@@ -2090,14 +2084,14 @@ fn builtin_value(b: Builtin) -> Option<Val> {
 }
 
 /// Integer arithmetic on operands widened to `i64`, wrapping; callers
-/// truncate for `Int`, which wraps as Temper's does. Division by zero fails.
+/// truncate for `Int`, which wraps as Temper's does. Division by zero panics.
 fn int_op(f: Function, a: i64, b: i64) -> Result<i64, Abrupt> {
     use Function::*;
     Ok(match f {
         Add => a.wrapping_add(b),
         Sub => a.wrapping_sub(b),
         Mul => a.wrapping_mul(b),
-        Div | Mod if b == 0 => return Err(Abrupt::Fail(None)),
+        Div | Mod if b == 0 => return Err(Abrupt::Panic("division by zero".into())),
         Div => a.wrapping_div(b),
         Mod => a.wrapping_rem(b),
         BitAnd => a & b,
@@ -2195,8 +2189,7 @@ fn type_name(value: &Val) -> &'static str {
         Val::Empty => "Empty",
         Val::Regex(_) => "Regex",
         Val::NetResponse(_) => "NetResponse",
-        Val::Generator(g) if g.kind == GeneratorKind::Safe => "SafeGenerator",
-        Val::Generator(_) => "Generator",
+        Val::Generator(_) => "SafeGenerator",
         Val::ValueResult(_) => "ValueResult",
         Val::DoneResult => "DoneResult",
         Val::Promise(_) => "Promise",

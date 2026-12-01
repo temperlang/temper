@@ -39,6 +39,7 @@ void global_init_init() {
       std::shared_ptr<std::shared_ptr<temper_std::NetResponse>> resp = std::make_shared<std::shared_ptr<temper_std::NetResponse>>(nullptr);
       std::shared_ptr<core::Str> body = std::make_shared<core::Str>(core::Str());
       std::shared_ptr<core::NullableParam<core::Str>> subject = std::make_shared<core::NullableParam<core::Str>>(nullptr);
+      std::shared_ptr<std::shared_ptr<temper_std::NetResponse>> none = std::make_shared<std::shared_ptr<temper_std::NetResponse>>(nullptr);
       std::shared_ptr<std::shared_ptr<core::Promise<std::shared_ptr<temper_std::NetResponse>>>> awaited = std::make_shared<std::shared_ptr<core::Promise<std::shared_ptr<temper_std::NetResponse>>>>(nullptr);
       std::shared_ptr<std::shared_ptr<core::Promise<core::NullableParam<core::Str>>>> awaited2 = std::make_shared<std::shared_ptr<core::Promise<core::NullableParam<core::Str>>>>(nullptr);
       std::shared_ptr<std::shared_ptr<core::Promise<std::shared_ptr<temper_std::NetResponse>>>> awaited3 = std::make_shared<std::shared_ptr<core::Promise<std::shared_ptr<temper_std::NetResponse>>>>(nullptr);
@@ -48,64 +49,45 @@ void global_init_init() {
           *caseIndex = -1;
           switch (caseIndexLocal) {
             case 0:
-              try {
-                *awaited = temper_std::NetRequest::make(temper_globals::url.value)->send();
-                *caseIndex = 3;
-                core::awake_upon((*awaited), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
+              *awaited = temper_std::NetRequest::make(temper_globals::url.value)->send();
+              *caseIndex = 1;
+              core::awake_upon((*awaited), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 1:
-              core::Console::log(temper_globals::console.value, TEMPER_STR("broken promise"));
-              *caseIndex = 2;
+              *resp = core::get_promise_result_sync((*awaited));
+              if ((*resp) == nullptr) {
+                *caseIndex = 2;
+              } else {
+                *caseIndex = 4;
+              }
               break;
             case 2:
-              try {
-                *awaited3 = temper_std::NetRequest::make(TEMPER_STR("http://127.0.0.1:1/"))->send();
-                *caseIndex = 6;
-                core::awake_upon((*awaited3), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 5;
+              {
+                core::Console::log(temper_globals::console.value, TEMPER_STR("no response"));
               }
+              *caseIndex = 3;
               break;
             case 3:
-              try {
-                *resp = core::get_promise_result_sync((*awaited));
-                core::Console::log(temper_globals::console.value, "status " + std::to_string((*resp)->get_status()));
-                *awaited2 = (*resp)->get_bodyContent();
-                *caseIndex = 4;
-                core::awake_upon((*awaited2), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
+              *awaited3 = temper_std::NetRequest::make(TEMPER_STR("http://127.0.0.1:1/"))->send();
+              *caseIndex = 6;
+              core::awake_upon((*awaited3), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 4:
-              try {
-                *subject = core::get_promise_result_sync((*awaited2));
-                *body = (*subject) == nullptr ? TEMPER_STR("missing") : (*subject).value;
-                core::Console::log(temper_globals::console.value, "body " + (*body));
-                *caseIndex = 2;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
+              core::Console::log(temper_globals::console.value, "status " + std::to_string((*resp)->get_status()));
+              *awaited2 = (*resp)->get_bodyContent();
+              *caseIndex = 5;
+              core::awake_upon((*awaited2), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 5:
-              core::Console::log(temper_globals::console.value, TEMPER_STR("no response from port 1"));
-              *caseIndex = -1;
+              *subject = core::get_promise_result_sync((*awaited2));
+              *body = (*subject) == nullptr ? TEMPER_STR("missing") : (*subject).value;
+              core::Console::log(temper_globals::console.value, "body " + (*body));
+              *caseIndex = 3;
               break;
             case 6:
-              try {
-                core::get_promise_result_sync((*awaited3));
-                core::Console::log(temper_globals::console.value, TEMPER_STR("port 1 answered"));
-                *caseIndex = -1;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 5;
-              }
-              break;
+              *none = core::get_promise_result_sync((*awaited3));
+              core::Console::log(temper_globals::console.value, (*none) == nullptr ? TEMPER_STR("no response from port 1") : TEMPER_STR("port 1 answered"));
+              return core::doneResult();
             default:
               return core::doneResult();
           }

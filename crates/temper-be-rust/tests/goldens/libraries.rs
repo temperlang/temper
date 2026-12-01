@@ -1,273 +1,270 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            CASING__FIRST
-                .set(Casing::new("first"))
-                .unwrap_or_else(|_| panic!());
-            CASING__LAST
-                .set(Casing::named("last"))
-                .unwrap_or_else(|_| panic!());
-            CASING__MARK
-                .set(Arc::new("#".to_string()))
-                .unwrap_or_else(|_| panic!());
-            *TICKS.write().unwrap() = Some(0);
-            EXTRAS.set(Arc::new(vec![1])).unwrap_or_else(|_| panic!());
-            let grid = Grid::new(2, Arc::new(vec![1.0, 2.0, 3.0, 4.0]));
-            println!(
-                "{} {} {}",
-                rows(grid.0.values.clone(), 2),
-                temper_core::float64::to_string(half(3.0)),
-                temper_core::float64::to_string(cube(8.0))
-            );
-            println!("{}", temper_core::float64::to_string(corner(grid.clone())));
-            println!(
-                "{}",
-                temper_core::float64::to_string(total(grid.0.values.clone()))
-            );
-            let none = text(0);
-            let some = count(3);
-            println!(
-                "{} {} {}",
-                {
-                    let part = none.clone();
-                    part.clone().unwrap_or_else(|| Arc::new("null".to_string()))
-                },
-                {
-                    let part2 = some;
-                    if let Some(part2) = part2 {
-                        Arc::new(part2.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
-                },
-                {
-                    let part3 = {
-                        let subject = maybe(0);
-                        subject.as_ref().map(|subject| subject.0.ncols)
-                    };
-                    if let Some(part3) = part3 {
-                        Arc::new(part3.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        CASING__FIRST
+            .set(Casing::new("first"))
+            .unwrap_or_else(|_| panic!());
+        CASING__LAST
+            .set(Casing::named("last"))
+            .unwrap_or_else(|_| panic!());
+        CASING__MARK
+            .set(Arc::new("#".to_string()))
+            .unwrap_or_else(|_| panic!());
+        *TICKS.write().unwrap() = Some(0);
+        EXTRAS.set(Arc::new(vec![1])).unwrap_or_else(|_| panic!());
+        let grid = Grid::new(2, Arc::new(vec![1.0, 2.0, 3.0, 4.0]));
+        println!(
+            "{} {} {}",
+            rows(grid.0.values.clone(), 2),
+            temper_core::float64::to_string(half(3.0)),
+            temper_core::float64::to_string(cube(8.0))
+        );
+        println!("{}", temper_core::float64::to_string(corner(grid.clone())));
+        println!(
+            "{}",
+            temper_core::float64::to_string(total(grid.0.values.clone()))
+        );
+        let none = text(0);
+        let some = count(3);
+        println!(
+            "{} {} {}",
+            {
+                let part = none.clone();
+                part.clone().unwrap_or_else(|| Arc::new("null".to_string()))
+            },
+            {
+                let part2 = some;
+                if let Some(part2) = part2 {
+                    Arc::new(part2.to_string())
+                } else {
+                    Arc::new("null".to_string())
                 }
-            );
-            println!(
-                "{} {} {}",
-                maybe(1).is_some(),
-                maybe(0).is_some(),
-                Grid::parse("").is_none()
-            );
-            println!("{}", Casing::first());
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &mapped(grid.clone()),
-                    Arc::new(",".to_string()),
-                    &(|x: f64| temper_core::float64::to_string(x)),
-                )
-            );
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &cubes(grid.clone()),
-                    Arc::new(",".to_string()),
-                    &(|x: f64| temper_core::float64::to_string(x)),
-                )
-            );
-            println!(
-                "{} {} {}",
-                {
-                    let left = casing(1);
-                    if let Some(left) = &left {
-                        left.eq(Casing::first())
+            },
+            {
+                let part3 = {
+                    let subject = maybe(0);
+                    subject.as_ref().map(|subject| subject.0.ncols)
+                };
+                if let Some(part3) = part3 {
+                    Arc::new(part3.to_string())
+                } else {
+                    Arc::new("null".to_string())
+                }
+            }
+        );
+        println!(
+            "{} {} {}",
+            maybe(1).is_some(),
+            maybe(0).is_some(),
+            Grid::parse("").is_none()
+        );
+        println!("{}", Casing::first());
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &mapped(grid.clone()),
+                Arc::new(",".to_string()),
+                &(|x: f64| temper_core::float64::to_string(x)),
+            )
+        );
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &cubes(grid.clone()),
+                Arc::new(",".to_string()),
+                &(|x: f64| temper_core::float64::to_string(x)),
+            )
+        );
+        println!(
+            "{} {} {}",
+            {
+                let left = casing(1);
+                if let Some(left) = &left {
+                    left.eq(Casing::first())
+                } else {
+                    false
+                }
+            },
+            {
+                let left2 = casing(0);
+                if let Some(left2) = &left2 {
+                    left2.eq(Casing::first())
+                } else {
+                    false
+                }
+            },
+            !{
+                let left3 = casing(0);
+                let right = casing(0);
+                if let Some(left3) = &left3 {
+                    if let Some(right) = &right {
+                        left3.eq(right.clone())
                     } else {
                         false
                     }
-                },
-                {
-                    let left2 = casing(0);
-                    if let Some(left2) = &left2 {
-                        left2.eq(Casing::first())
-                    } else {
-                        false
-                    }
-                },
-                !{
-                    let left3 = casing(0);
-                    let right = casing(0);
-                    if let Some(left3) = &left3 {
-                        if let Some(right) = &right {
-                            left3.eq(right.clone())
-                        } else {
-                            false
-                        }
-                    } else {
-                        right.is_none()
-                    }
+                } else {
+                    right.is_none()
                 }
-            );
-            println!("{} {}", captured(""), captured("2.5"));
-            println!("{}", bidi().as_str() != "lookout");
-            println!(
-                "{} {} {}",
-                word(1).as_str().cmp(word(2).as_str()) as i32,
-                word(2).as_str().cmp(word(1).as_str()) as i32,
-                word(2).as_str().cmp(word(3).as_str()) as i32
-            );
-            let named = word(2);
-            println!(
-                "{}",
-                named == word(3) && format!("{named}!").as_str() != named.as_str()
-            );
-            let digits: temper_core::List<i32> = Arc::new(vec![1, 2, 4, 3]);
-            println!(
-                "{} {} {} {} {}",
-                byte_at(digits.clone(), true, 1),
-                byte_at(digits.clone(), false, 0),
-                ascending(digits.clone()),
-                first_drop(digits.clone()),
-                size_with(digits.clone())
-            );
-            println!(
-                "{} {} {} {}",
-                tick_if(true),
-                tick_if(false),
-                ticked(),
-                tick_while()
-            );
-            println!(
-                "{} {} {} {} {} {} {} {}",
-                shape_name(shape_of(1)),
-                shape_name(shape_of(2)),
-                temper_core::ListedTrait::len(&sizes(shape_of(1))),
-                temper_core::ListedTrait::len(&sizes(shape_of(2))),
-                {
-                    let part4 = Dot::new(1).grown();
-                    if let Some(part4) = part4 {
-                        Arc::new(part4.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
-                },
-                {
-                    let part5 = Dot::new(3).grown();
-                    if let Some(part5) = part5 {
-                        Arc::new(part5.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
-                },
-                Casing::last(),
-                Casing::first().marked()
-            );
-            let carry = Carry::new(3);
-            println!(
-                "{} {} {} {} {} {} {}",
-                carry.0.carrying,
-                carry.0.state,
-                Carry::new(0).0.carrying,
-                {
-                    let part6 = tagged(None::<Arc<String>>).0.label.clone();
-                    part6
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("null".to_string()))
-                },
-                {
-                    let part7 = tagged(Some("x")).0.label.clone();
-                    part7
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("null".to_string()))
-                },
-                weight(42),
-                weight(60)
-            );
-            let flags: temper_core::List<bool> = {
-                let b: temper_core::ListBuilder<bool> = temper_core::listed::new_builder();
-                temper_core::listed::add(&b, true, None);
-                temper_core::listed::add(&b, false, None);
-                temper_core::ListedTrait::to_list(&b)
-            };
-            let joiner = Joiner::new();
-            joiner.add_word(Word::new("a"));
-            joiner.add_flags(Arc::new(vec![true]));
-            joiner.add_texts(Arc::new(vec![
+            }
+        );
+        println!("{} {}", captured(""), captured("2.5"));
+        println!("{}", bidi().as_str() != "lookout");
+        println!(
+            "{} {} {}",
+            word(1).as_str().cmp(word(2).as_str()) as i32,
+            word(2).as_str().cmp(word(1).as_str()) as i32,
+            word(2).as_str().cmp(word(3).as_str()) as i32
+        );
+        let named = word(2);
+        println!(
+            "{}",
+            named == word(3) && format!("{named}!").as_str() != named.as_str()
+        );
+        let digits: temper_core::List<i32> = Arc::new(vec![1, 2, 4, 3]);
+        println!(
+            "{} {} {} {} {}",
+            byte_at(digits.clone(), true, 1),
+            byte_at(digits.clone(), false, 0),
+            ascending(digits.clone()),
+            first_drop(digits.clone()),
+            size_with(digits.clone())
+        );
+        println!(
+            "{} {} {} {}",
+            tick_if(true),
+            tick_if(false),
+            ticked(),
+            tick_while()
+        );
+        println!(
+            "{} {} {} {} {} {} {} {}",
+            shape_name(shape_of(1)),
+            shape_name(shape_of(2)),
+            temper_core::ListedTrait::len(&sizes(shape_of(1))),
+            temper_core::ListedTrait::len(&sizes(shape_of(2))),
+            {
+                let part4 = Dot::new(1).grown();
+                if let Some(part4) = part4 {
+                    Arc::new(part4.to_string())
+                } else {
+                    Arc::new("null".to_string())
+                }
+            },
+            {
+                let part5 = Dot::new(3).grown();
+                if let Some(part5) = part5 {
+                    Arc::new(part5.to_string())
+                } else {
+                    Arc::new("null".to_string())
+                }
+            },
+            Casing::last(),
+            Casing::first().marked()
+        );
+        let carry = Carry::new(3);
+        println!(
+            "{} {} {} {} {} {} {}",
+            carry.0.carrying,
+            carry.0.state,
+            Carry::new(0).0.carrying,
+            {
+                let part6 = tagged(None::<Arc<String>>).0.label.clone();
+                part6
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("null".to_string()))
+            },
+            {
+                let part7 = tagged(Some("x")).0.label.clone();
+                part7
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("null".to_string()))
+            },
+            weight(42),
+            weight(60)
+        );
+        let flags: temper_core::List<bool> = {
+            let b: temper_core::ListBuilder<bool> = temper_core::listed::new_builder();
+            temper_core::listed::add(&b, true, None);
+            temper_core::listed::add(&b, false, None);
+            temper_core::ListedTrait::to_list(&b)
+        };
+        let joiner = Joiner::new();
+        joiner.add_word(Word::new("a"));
+        joiner.add_flags(Arc::new(vec![true]));
+        joiner.add_texts(Arc::new(vec![
+            Arc::new("x".to_string()),
+            Arc::new("y".to_string()),
+        ]));
+        let maybes: temper_core::List<Option<Arc<String>>> =
+            Arc::new(vec![None, Some(Arc::new("z".to_string()))]);
+        joiner.add_maybes(maybes.clone());
+        println!("{}", joiner.out());
+        let held: Held<Tag> = Held::new(Tag::new("a"), None);
+        let other: Held<Tag> = Held::new(Tag::new("b"), Some(held.clone()));
+        let nobody: Option<Held<Tag>> = None;
+        println!(
+            "{held} {} {} {} {} {}",
+            {
+                let subject2 = {
+                    let subject3: Option<Held<Tag>> = other.0.next.clone();
+                    subject3.as_ref().map(|subject3| subject3.0.item.clone())
+                };
+                subject2.clone().unwrap_or_else(|| Tag::new("none"))
+            },
+            same_held(Some(held.clone()), Some(held.clone())),
+            same_held(Some(held.clone()), Some(other.clone())),
+            same_held(nobody.clone(), nobody.clone()),
+            same_held(nobody.clone(), Some(held.clone()))
+        );
+        println!(
+            "{} {} {}",
+            effects_of("ab", 1, 2),
+            Bundle::new(Arc::new(vec![]), Arc::new("2".to_string()))
+                .0
+                .first,
+            temper_core::ListedTrait::len(&flags)
+        );
+        let counter = Ticks::new();
+        let stepper: Counting<Arc<String>> = Counting::new(counter.clone());
+        CountingTrait::step(&stepper);
+        println!(
+            "{} {} {} {}",
+            temper_core::ListedTrait::get(&CountingTrait::step(&stepper), 0),
+            counter.count(),
+            Names::new().take(Tag::new("abc")),
+            Quoting::new().escape_flag(true)
+        );
+        println!(
+            "{} {} {} {} {}",
+            {
+                let subject4 = problem(0);
+                subject4
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            {
+                let subject5 = message(1);
+                subject5
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            {
+                let subject6 = message(2);
+                subject6
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            sum_parsed(Arc::new(vec![
+                Arc::new("1".to_string()),
                 Arc::new("x".to_string()),
-                Arc::new("y".to_string()),
-            ]));
-            let maybes: temper_core::List<Option<Arc<String>>> =
-                Arc::new(vec![None, Some(Arc::new("z".to_string()))]);
-            joiner.add_maybes(maybes.clone());
-            println!("{}", joiner.out());
-            let held: Held<Tag> = Held::new(Tag::new("a"), None);
-            let other: Held<Tag> = Held::new(Tag::new("b"), Some(held.clone()));
-            let nobody: Option<Held<Tag>> = None;
-            println!(
-                "{held} {} {} {} {} {}",
-                {
-                    let subject2 = {
-                        let subject3: Option<Held<Tag>> = other.0.next.clone();
-                        subject3.as_ref().map(|subject3| subject3.0.item.clone())
-                    };
-                    subject2.clone().unwrap_or_else(|| Tag::new("none"))
-                },
-                same_held(Some(held.clone()), Some(held.clone())),
-                same_held(Some(held.clone()), Some(other.clone())),
-                same_held(nobody.clone(), nobody.clone()),
-                same_held(nobody.clone(), Some(held.clone()))
-            );
-            println!(
-                "{} {} {}",
-                effects_of("ab", 1, 2),
-                Bundle::new(Arc::new(vec![]), Arc::new("2".to_string()))
-                    .0
-                    .first,
-                temper_core::ListedTrait::len(&flags)
-            );
-            let counter = Ticks::new();
-            let stepper: Counting<Arc<String>> = Counting::new(counter.clone());
-            CountingTrait::step(&stepper);
-            println!(
-                "{} {} {} {}",
-                temper_core::ListedTrait::get(&CountingTrait::step(&stepper), 0),
-                counter.count(),
-                Names::new().take(Tag::new("abc")),
-                Quoting::new().escape_flag(true)
-            );
-            println!(
-                "{} {} {} {} {}",
-                {
-                    let subject4 = problem(0);
-                    subject4
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("none".to_string()))
-                },
-                {
-                    let subject5 = message(1);
-                    subject5
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("none".to_string()))
-                },
-                {
-                    let subject6 = message(2);
-                    subject6
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("none".to_string()))
-                },
-                sum_parsed(Arc::new(vec![
-                    Arc::new("1".to_string()),
-                    Arc::new("x".to_string()),
-                    Arc::new("2".to_string()),
-                ])),
-                backwards(Arc::new(vec![1, 2, 3]))
-            );
-            Ok(())
-        })
-        .clone()
+                Arc::new("2".to_string()),
+            ])),
+            backwards(Arc::new(vec![1, 2, 3]))
+        );
+    });
 }
 
 struct GridStruct {
@@ -284,16 +281,17 @@ impl Grid {
         Grid(Arc::new(GridStruct { ncols, values }))
     }
 
-    pub fn get(&self, i: i32, j: i32) -> temper_core::Result<f64> {
-        Ok(temper_core::ListedTrait::get(
-            &self.0.values,
-            i.wrapping_mul(self.0.ncols).wrapping_add(j),
-        ))
+    pub fn get(&self, i: i32, j: i32) -> Option<f64> {
+        let k = i.wrapping_mul(self.0.ncols).wrapping_add(j);
+        if k >= temper_core::ListedTrait::len(&self.0.values) {
+            return None;
+        }
+        Some(temper_core::ListedTrait::get(&self.0.values, k))
     }
 
     pub fn parse(s: impl ToArcString) -> Option<Grid> {
         let s = s.to_arc_string();
-        (|| Ok::<_, temper_core::Error>(Some(parse_grid(s.clone())?)))().unwrap_or(None)
+        parse_grid(s.clone())
     }
 
     pub fn ncols(&self) -> i32 {
@@ -307,14 +305,23 @@ impl Grid {
 
 temper_core::impl_any_value_trait!(Grid, []);
 
-pub fn parse_grid(s: impl ToArcString) -> temper_core::Result<Grid> {
+pub fn parse_grid(s: impl ToArcString) -> Option<Grid> {
     let s = s.to_arc_string();
     if s.as_str() == "" {
-        return Err(temper_core::Error::new());
+        return None;
     }
-    Ok(Grid::new(
+    Some(Grid::new(
         1,
-        Arc::new(vec![temper_core::string::to_float64(&s)?]),
+        Arc::new(vec![{
+            let t: f64;
+            let subject = temper_core::string::to_float64(&s);
+            if let Some(subject) = subject {
+                t = subject;
+            } else {
+                return None;
+            }
+            t
+        }]),
     ))
 }
 
@@ -594,24 +601,27 @@ pub(crate) fn sizes(s: Shape) -> temper_core::List<i32> {
 
 pub(crate) fn rows(values: impl temper_core::ToList<f64>, ncols: i32) -> i32 {
     let values = values.to_list();
-    temper_core::int_div(temper_core::ListedTrait::len(&values), ncols)
-        .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
+    temper_core::ListedTrait::len(&values).wrapping_div(ncols)
 }
 
-pub(crate) fn scaled(grid: Grid) -> temper_core::Result<Grid> {
+pub(crate) fn scaled(grid: Grid) -> Option<Grid> {
     if grid.0.ncols == 0 {
-        return Err(temper_core::Error::new());
+        return None;
     }
-    Ok(grid.clone())
+    Some(grid.clone())
 }
 
 pub(crate) fn cubes(grid: Grid) -> temper_core::List<f64> {
-    (|| {
-        let more: temper_core::List<f64> =
-            temper_core::listed::map(&scaled(grid.clone())?.0.values, &(|x: f64| x * x * x));
-        Ok::<_, temper_core::Error>(more.clone())
-    })()
-    .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
+    let more: temper_core::List<f64> = temper_core::listed::map(
+        &{
+            let subject = scaled(grid.clone());
+            subject.clone().unwrap_or_else(|| panic!())
+        }
+        .0
+        .values,
+        &(|x: f64| x * x * x),
+    );
+    more.clone()
 }
 
 pub(crate) fn each(values: impl temper_core::ToList<f64>, f: Arc<dyn Fn(f64) + Send + Sync>) {
@@ -629,20 +639,15 @@ pub(crate) fn total(values: impl temper_core::ToList<f64>) -> f64 {
     each(values.clone(), {
         let sum = sum.clone();
         Arc::new(move |x: f64| {
-            if let Err(e) = (|| {
-                let part = temper_core::float64::div(x, 2.0)?;
-                *sum.write().unwrap() = temper_core::read_locked(&sum) + part;
-                Ok::<_, temper_core::Error>(())
-            })() {
-                panic!("panic\ncaused by: {e}");
-            }
+            let part = x / 2.0;
+            *sum.write().unwrap() = temper_core::read_locked(&sum) + part;
         })
     });
     temper_core::read_locked(&sum)
 }
 
 pub(crate) fn half(x: f64) -> f64 {
-    temper_core::float64::div(x, 2.0).unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
+    x / 2.0
 }
 
 pub(crate) fn cube(x: f64) -> f64 {
@@ -650,7 +655,8 @@ pub(crate) fn cube(x: f64) -> f64 {
 }
 
 pub(crate) fn corner(grid: Grid) -> f64 {
-    grid.get(1, 1).unwrap_or(-1.0)
+    let subject = grid.get(1, 1);
+    subject.unwrap_or(-1.0)
 }
 
 pub(crate) fn maybe(n: i32) -> Option<Grid> {
@@ -663,10 +669,12 @@ pub(crate) fn maybe(n: i32) -> Option<Grid> {
 
 pub(crate) fn mapped(grid: Grid) -> temper_core::List<f64> {
     temper_core::listed::map(
-        &scaled(grid.clone())
-            .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
-            .0
-            .values,
+        &{
+            let subject = scaled(grid.clone());
+            subject.clone().unwrap_or_else(|| panic!())
+        }
+        .0
+        .values,
         &(|x: f64| {
             if temper_core::float64::cmp(x, 1.5) > 0 {
                 x * 2.0
@@ -789,7 +797,7 @@ pub(crate) fn casing(n: i32) -> Option<Casing> {
 
 pub(crate) fn captured(s: impl ToArcString) -> Arc<String> {
     let s = s.to_arc_string();
-    let found = (|| Ok::<_, temper_core::Error>(Some(parse_grid(s.clone())?)))().unwrap_or(None);
+    let found = parse_grid(s.clone());
     temper_core::listed::join(
         &temper_core::listed::map(&Arc::new(vec![1, 2]), &(|_x: i32| found.is_none())),
         Arc::new(",".to_string()),
@@ -1524,13 +1532,9 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
         while i < temper_core::ListedTrait::len(&xs) {
             let x = temper_core::ListedTrait::get(&xs, i);
             let n: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                n = held;
+            let subject = temper_core::string::to_int(&x, None);
+            if let Some(subject) = subject {
+                n = subject;
             } else {
                 {
                     i = i.wrapping_add(1);
@@ -1548,13 +1552,9 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
             let x = temper_core::ListedTrait::get(&xs, i);
             i = i.wrapping_add(1);
             let m: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                m = held;
+            let subject = temper_core::string::to_int(&x, None);
+            if let Some(subject) = subject {
+                m = subject;
             } else {
                 continue;
             }

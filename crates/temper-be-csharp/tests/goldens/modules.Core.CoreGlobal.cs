@@ -4,13 +4,13 @@ public static class CoreGlobal
 {
     public static int Share(int n, int d)
     {
-        try
-        {
-            return global::TemperLang.Core.Core.Div(n, d);
-        }
-        catch (global::TemperLang.Core.Bubble)
+        if (d == 0)
         {
             return 0;
+        }
+        else
+        {
+            return global::TemperLang.Core.Core.Div(n, d);
         }
     }
 

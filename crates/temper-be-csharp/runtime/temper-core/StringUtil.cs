@@ -16,12 +16,12 @@ namespace TemperLang.Core
             sb.Append(s, left, right - left);
         }
 
-        /// <summary>Bubbles unless codePoint is a Unicode scalar value.</summary>
+        /// <summary>Panics unless codePoint is a Unicode scalar value.</summary>
         public static void RequireScalarValue(int codePoint)
         {
             if (codePoint < 0 || (codePoint >= 0xD800 && codePoint <= 0xDFFF) || codePoint > 0x10FFFF)
             {
-                throw new Bubble($"Invalid Unicode scalar value: {codePoint:X}");
+                throw new Panic($"Invalid Unicode scalar value: {codePoint:X}");
             }
         }
 
@@ -209,7 +209,7 @@ namespace TemperLang.Core
             {
                 return i;
             }
-            throw new Bubble($"Required StringIndex but got {i}");
+            throw new Panic($"failed cast: required StringIndex but got {i}");
         }
 
         public static int RequireNoStringIndex(int i)
@@ -218,7 +218,7 @@ namespace TemperLang.Core
             {
                 return -1;
             }
-            throw new Bubble($"Required NoStringIndex but got {i}");
+            throw new Panic($"failed cast: required NoStringIndex but got {i}");
         }
 
         /**

@@ -86,11 +86,10 @@ pub const CLASSES: [&str; 14] = [
     "interfaces/pure-virtual",
 ];
 
-/// The functional tests with nullable types, `orelse`, and `bubble()`
-/// that tmpl's translation covers (subset B's third step): each backend
-/// runs them as it covers nullables, with [`cases_with`].
-pub const NULLABLES: [&str; 4] = [
-    "control-flow/bubble",
+/// The functional tests with nullable types and `panic()` that tmpl's
+/// translation covers (subset B's third step): each backend runs them as
+/// it covers nullables, with [`cases_with`].
+pub const NULLABLES: [&str; 3] = [
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",
@@ -182,11 +181,10 @@ pub const TYPING: [&str; 1] = ["semantics/constness"];
 pub const ANY_VALUES: [&str; 2] = ["casts/as-expr", "types/list/operations"];
 
 /// The functional tests of a library with errors, which translate with
-/// tmpl's `Error`s, each failing where it runs: `semantics/broken`, whose
-/// run fails ([`Case::fails`]), and `semantics/type-checked-locals`,
-/// whose errors each fail inside an `orelse`. Each backend runs them,
-/// with [`cases_with`].
-pub const ERRORS: [&str; 2] = ["semantics/broken", "semantics/type-checked-locals"];
+/// tmpl's `Error`s, each panicking where it runs: `semantics/broken`,
+/// whose run fails ([`Case::fails`]). Each backend runs them, with
+/// [`cases_with`].
+pub const ERRORS: [&str; 1] = ["semantics/broken"];
 
 /// The functional tests with types as values (`Void` where a `Type` is
 /// wanted), and generic methods, static and not, that call generic
@@ -196,10 +194,9 @@ pub const TYPE_VALUES: [&str; 1] = ["classes/angle-call"];
 /// The functional tests with generators: `async` blocks that `await`
 /// promises, and a generator that `yield`s (`control-flow/actor-run`).
 /// Each backend that runs them lists them, with [`cases_with`].
-pub const ASYNC: [&str; 5] = [
+pub const ASYNC: [&str; 4] = [
     "control-flow/actor-run",
     "control-flow/async",
-    "control-flow/async-broken-early",
     "control-flow/async-waiters",
     "control-flow/await-in-loop",
 ];
@@ -269,28 +266,25 @@ pub fn without_net(cases: &mut [Case]) {
 /// `complete` that returns before its waiter resumes; `libraries` what
 /// real libraries use that the others don't; `errors` code with errors
 /// (type errors, undeclared names and types, misspelled members, a
-/// missing bracket), whose errors each fail where they run and whose
+/// missing bracket), whose errors each panic where they run and whose
 /// good parts run as written; `triple` the architecture docs' running
 /// example; `content-tags` tagged strings whose contexts are worked out
 /// at compile time, so their escapers are called directly, in branches
 /// and loops, and one left to run time; `reach` what only tests reach,
 /// and what nothing does, which runs as tests ([`AS_TESTS`]), as does
 /// `test-panics`, whose tests that panic fail alone, `test-fails`,
-/// whose tests' hard failures no `orelse` stops, and
+/// whose tests' hard failures nothing in Temper stops, and
 /// `test-assert-panics`, whose `assertPanics` pass only on a panic,
 /// `test-async`, whose tests fail for what fails in the async work they
 /// start, and `host-errors`, builtins whose docs say they panic (index
-/// errors) and a builtin's callback panicking on every backend, past
-/// `orelse`, a test each, failing saying why;
-/// `panics` `orelse` handling bubbles from everywhere but never a
-/// panic, whose run fails ([`FAILING`]); `jump-values`
-/// `return`, `break`, and `continue` as values of type `Never`;
-/// `panic-causes` a panic keeping the bubble it replaces as its cause,
-/// and what an uncaught bubble or panic says, a run per section; and
-/// `host-error-causes` a host's error passing `orelse panic()`, with
-/// host code ([`HOST_CODE`]), as has `host-error-tests`, whose host
-/// error passes `assertPanics` too, run as tests.
-pub const PROGRAMS: [&str; 30] = [
+/// errors) and a builtin's callback panicking on every backend, a test
+/// each, failing saying why; `panics` what gives null and what panics,
+/// whose run fails ([`FAILING`]); `jump-values` `return`, `break`, and
+/// `continue` as values of type `Never`; `panic-causes` what an
+/// uncaught panic says, a run per section; and `host-error-tests`, with
+/// host code ([`HOST_CODE`]), whose host error passes `assertPanics`,
+/// run as tests.
+pub const PROGRAMS: [&str; 29] = [
     "classes",
     "nullables",
     "generics",
@@ -319,21 +313,19 @@ pub const PROGRAMS: [&str; 30] = [
     "test-async",
     "jump-values",
     "panic-causes",
-    "host-error-causes",
     "host-error-tests",
 ];
 
 /// The shared programs whose run fails, after logging what's expected
-/// ([`Case::fails`]): `panics`, whose panic no `orelse` stops, and
-/// `panic-causes` and `host-error-causes`, whose failures nothing
-/// handles. A failing program with sections runs each on its own
-/// (`runs`), as a run fails only once.
-pub const FAILING: [&str; 3] = ["panics", "panic-causes", "host-error-causes"];
+/// ([`Case::fails`]): `panics`, `panic-causes`, and `errors`, whose
+/// panics nothing handles. A failing program with sections runs each on
+/// its own (`runs`), as a run fails only once.
+pub const FAILING: [&str; 3] = ["panics", "panic-causes", "errors"];
 
 /// The shared programs with host code, in a directory of their own
 /// beside their host files, each backend's as a functional test's
 /// ([`CONNECTED`]), which name their library as the program.
-pub const HOST_CODE: [&str; 2] = ["host-error-causes", "host-error-tests"];
+pub const HOST_CODE: [&str; 1] = ["host-error-tests"];
 
 /// The shared programs that run as tests, as a functional test with
 /// `runAsTest = true` does: their tests check what a log can't, as the
@@ -800,8 +792,7 @@ pub fn libraries(case: &Case, backend: &str) -> Vec<Case> {
     cases_of(backend, &names)
 }
 
-/// Whether a case's program has type-only errors (`errors`,
-/// `semantics/type-checked-locals`), so a dynamically typed backend's
+/// Whether a case's program has type-only errors (`errors`), so a dynamically typed backend's
 /// code for it runs ill-typed code as written, which strict type
 /// checkers (mypy, pyright, tsc, LuaLS) would reject, as they would
 /// Kotlin's.

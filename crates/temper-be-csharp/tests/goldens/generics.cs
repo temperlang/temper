@@ -135,8 +135,12 @@ public static class GenericsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{locals} {x} {y} {fields} {same} {p.N} {q.N} {items} {Listed.Get(a, 0)} {Listed.Get(b, 0)}"));
     }
 
-    internal static int Bump(string key)
+    internal static int? Bump(string key)
     {
+        if (!tally.ContainsKey(key))
+        {
+            return null;
+        }
         {
             tally[key] = Mapped.Get(tally, key) - 1;
         }
@@ -184,76 +188,23 @@ public static class GenericsGlobal
         IReadOnlyList<string> built = Listed.ToReadOnlyList(builder);
         console.Log(built.Count.ToString(CultureInfo.InvariantCulture) + " " + Listed.GetOr(built, 5, "?") + " " + Listed.Get(Listed.Slice(built, 1, 2), 0));
         IReadOnlyDictionary<string, int> m = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
-        int t9;
-        try
-        {
-            t9 = Mapped.Get(m, "b");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t9 = -1;
-        }
-        int t10;
-        try
-        {
-            t10 = Mapped.Get(m, "c");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t10 = -1;
-        }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t9} {t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Mapped.GetOrDefault(m, "b", -1)} {Mapped.GetOrDefault(m, "c", -1)} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
         IDictionary<string, int?> mb = new TemperLang.Core.OrderedDictionary<string, int?>();
         mb["q"] = 5;
         mb["n"] = null;
         int? subject3 = Mapped.GetOrDefault(mb, "q", 0);
         int? subject4 = Mapped.GetOrDefault(mb, "n", 0);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject3 == null ? -2 : subject3.Value)} {(subject4 == null ? -2 : subject4.Value)} {(mb.ContainsKey("n") ? "true" : "false")}"));
-        string? subject5;
-        int? subject6;
-        try
-        {
-            subject6 = Core.RemoveGet(mb, "q");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            subject6 = 0;
-        }
-        subject5 = subject6 == null ? null : subject6.Value.ToString(CultureInfo.InvariantCulture);
-        console.Log(subject5 == null ? "null" : subject5);
+        int? subject5 = Core.RemoveGet(mb, "q");
+        console.Log((subject5 == null ? 0 : subject5.Value).ToString(CultureInfo.InvariantCulture));
         console.Log(Mapped.Keys(mb).Count.ToString(CultureInfo.InvariantCulture));
         Indexed();
         Both();
         tally = new TemperLang.Core.OrderedDictionary<string, int>();
         tally["k"] = 2;
-        int t11;
-        try
-        {
-            t11 = Bump("k");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t11 = -1;
-        }
-        int t12;
-        try
-        {
-            t12 = Bump("z");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t12 = -1;
-        }
-        int t13;
-        try
-        {
-            t13 = Mapped.Get(tally, "k");
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t13 = -1;
-        }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t11} {t12} {t13}"));
+        int? subject6 = Bump("k");
+        int? subject7 = Bump("z");
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject6 == null ? -1 : subject6.Value)} {(subject7 == null ? -1 : subject7.Value)} {Mapped.GetOrDefault(tally, "k", -1)}"));
         console.Log((FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(1000)) ? "true" : "false") + " " + (FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(7)) ? "true" : "false"));
     }
 }

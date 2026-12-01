@@ -24,7 +24,7 @@ it, completes, so its `assert` runs in a later turn:
     test("fails in a later turn") {
       let pb = new PromiseBuilder<Int>();
       async { (): GeneratorResult<Empty> extends GeneratorFn =>
-        let n = await pb.promise orelse -1;
+        let n = await pb.promise;
         assert(n == 2) { "later turn got ${n.toString()}" };
       }
       async { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -58,7 +58,7 @@ its test ends once nothing else can run, passing, as nothing failed:
     test("waits on nothing") {
       let never = new PromiseBuilder<Int>();
       async { (): GeneratorResult<Empty> extends GeneratorFn =>
-        let n = await never.promise orelse -1;
+        let n = await never.promise;
         assert(false) { "ran ${n}" };
       }
     }

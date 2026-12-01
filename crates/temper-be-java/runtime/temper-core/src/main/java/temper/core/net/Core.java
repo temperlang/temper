@@ -20,13 +20,14 @@ public class Core {
 
     private static final int HTTP_ERROR_MIN = 400;
 
-    public static CompletableFuture<NetResponse> stdNetSend(
+    /** Resolves to null when there's no response: no connection, or none read. */
+    public static CompletableFuture<@Nullable NetResponse> stdNetSend(
         String url,
         String method,
         @Nullable String bodyContent,
         @Nullable String bodyMimeType
     ) {
-        CompletableFuture<NetResponse> responseFuture = new CompletableFuture<>();
+        CompletableFuture<@Nullable NetResponse> responseFuture = new CompletableFuture<>();
         ForkJoinPool pool = ForkJoinPool.commonPool();
         // Everything that blocks, connecting and sending included, runs on
         // the pool, never in the async step that calls this; completing
@@ -49,7 +50,7 @@ public class Core {
                     }
                 }
             } catch (IOException ex) {
-                responseFuture.completeExceptionally(ex);
+                responseFuture.complete(null);
                 return;
             }
             try {
@@ -72,7 +73,7 @@ public class Core {
                     try {
                         body = status >= HTTP_ERROR_MIN ? conn.getErrorStream() : conn.getInputStream();
                     } catch (IOException ex) {
-                        contentFuture.completeExceptionally(ex);
+                        contentFuture.complete(null);
                         return;
                     }
                     if (body == null) {
@@ -90,10 +91,10 @@ public class Core {
                             }
                         }
                     } catch (IOException ex) {
-                        contentFuture.completeExceptionally(ex);
+                        contentFuture.complete(null);
                     } finally {
                         if (!contentFuture.isDone()) {
-                            contentFuture.completeExceptionally(new IllegalStateException());
+                            contentFuture.complete(null);
                         }
                     }
                 });
@@ -105,10 +106,10 @@ public class Core {
                     )
                 );
             } catch (IOException ex) {
-                responseFuture.completeExceptionally(ex);
+                responseFuture.complete(null);
             } finally {
                 if (!responseFuture.isDone()) {
-                    responseFuture.completeExceptionally(new IllegalStateException());
+                    responseFuture.complete(null);
                 }
             }
         });

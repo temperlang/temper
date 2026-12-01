@@ -7,22 +7,30 @@ internal interface IShape
 {
     void EncodeToJson(IJsonProducer p);
 
-    public static IShape DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static IShape? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
         {
-            JsonObject obj = Core.Cast<JsonObject>(t);
+            JsonObject obj;
+            if (t is JsonObject)
+            {
+                obj = (JsonObject)t;
+            }
+            else
+            {
+                return null;
+            }
             IJsonSyntaxTree? valueForRadius = obj.PropertyValueOrNull("radius");
             {
                 if (valueForRadius != null)
                 {
-                    return Circle.JsonAdapter().DecodeFromJson(obj, ic);
+                    return Optional.OrNull<Circle>(Circle.JsonAdapter().DecodeFromJson(obj, ic));
                 }
                 if (valueForRadius == null)
                 {
-                    return Rect.JsonAdapter().DecodeFromJson(obj, ic);
+                    return Optional.OrNull<Rect>(Rect.JsonAdapter().DecodeFromJson(obj, ic));
                 }
             }
-            return Core.Bubble<IShape>();
+            return null;
         }
     }
 

@@ -27,13 +27,7 @@ function Test_.test_fails_in_a_later_turn()
   temper.test("fails in a later turn", function(test)
     local pb = temper.promisebuilder_constructor()
     local function fn()
-      ---@type integer
-      local n
-      if not temper.pcall(function()
-        n = temper.promisebuilder_promise(pb):await()
-      end) then
-        n = -1
-      end
+      local n = temper.promisebuilder_promise(pb):await()
       temper.test_assert(test, n == 2, function() return "later turn got " .. n end)
     end
     temper.async(temper.adapt_generator_fn(fn))
@@ -87,13 +81,7 @@ function Test_.test_waits_on_nothing()
   temper.test("waits on nothing", function(test)
     local never = temper.promisebuilder_constructor()
     local function fn()
-      ---@type integer
-      local n
-      if not temper.pcall(function()
-        n = temper.promisebuilder_promise(never):await()
-      end) then
-        n = -1
-      end
+      local n = temper.promisebuilder_promise(never):await()
       temper.test_assert(test, false, function() return "ran " .. n end)
     end
     temper.async(temper.adapt_generator_fn(fn))

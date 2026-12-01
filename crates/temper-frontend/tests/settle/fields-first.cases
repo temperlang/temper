@@ -130,7 +130,7 @@ class Ok {
   public a: Int;
   public constructor(xs: List<Int>) {
     var i = 0;
-    while (true) { this.a = xs[i] orelse 0; break; }
+    while (true) { this.a = xs[i] ?? 0; break; }
     console.log(this.twice().toString());
   }
   public twice(): Int { a * 2 }
@@ -159,7 +159,11 @@ new Ok([3]);
             (If
               true
               (Block
-                (Assign (Call . this#2 \a) (Orelse (Call [] xs:6 i:7) 0))
+                (Assign
+                  (Call . this#2 \a)
+                  (Block
+                    (Let ^subject#8 (Call [] xs:6 i:7))
+                    (If (Call == subject#8 #null) 0 subject#8)))
                 (Break @85)
                 #void)
               (Break @85)))
@@ -170,27 +174,27 @@ new Ok([3]);
     (Method ^twice:5 (Fn Int (Block (Call * a:3 2)))))
   (Class
     ^Bad:1
-    (Let ^a:9 Int)
+    (Let ^a:10 Int)
     (Constructor
-      ^constructor:10
+      ^constructor:11
       (Fn
-        (Let ^xs:12 (Call <> List Int))
+        (Let ^xs:13 (Call <> List Int))
         (Block
           (Loop
             (Block
               (Call
-                (Call . xs:12 \forEach)
-                (Fn (Let ^x:13) (Block (Assign (Call . this#8 \a) x:13) #void)))
-              (Break @285)))
+                (Call . xs:13 \forEach)
+                (Fn (Let ^x:14) (Block (Assign (Call . this#9 \a) x:14) #void)))
+              (Break @281)))
           (Call
             (Call . console \log)
-            (Call (Call . (Call (Call . this#8 \twice)) \toString)))
+            (Call (Call . (Call (Call . this#9 \twice)) \toString)))
           #void)))
-    (Method ^twice:11 (Fn Int (Block (Call * a:9 2)))))
+    (Method ^twice:12 (Fn Int (Block (Call * a:10 2)))))
   (Call new Ok:0 (Call list 3))
   #void)
-error 252..263: Property a not initialized in constructor
-error 335..345: Calling this.twice() before a is set
+error 248..259: Property a not initialized in constructor
+error 331..341: Calling this.twice() before a is set
 log 6
 
 === a closure capturing this
@@ -425,71 +429,6 @@ class BadInit {
   (Class ^BadInit:1 (Let ^a:7 Int b:8) (Let ^b:8 Int 1)))
 error 80..86: Reading this.b before b is set
 error 133..134: Reading this.b before b is set
-
-=== a bubbling path
-class Ok {
-  public a: Int;
-  public constructor(x: Int): Void throws Bubble {
-    if (x < 0) {
-      bubble();
-    }
-    if (x > 9) {
-      panic();
-    } else {
-      this.a = x;
-    }
-    console.log(this.text());
-  }
-  public text(): String { a.toString() }
-}
-class Bad {
-  public a: Int;
-  public constructor(x: Int): Void throws Bubble {
-    this.a = (x / 2) orelse this.text().size;
-  }
-  public text(): String { "" }
-}
-console.log(new Ok(5).a.toString());
---- settled
-(Block
-  (Class
-    ^Ok:0
-    (Let ^a:3 Int)
-    (Constructor
-      ^constructor:4
-      (Fn
-        (Let ^x:6 Int)
-        (Call throws Void Bubble)
-        (Block
-          (If (Call < x:6 0) (Block (Fail) #void) (Block))
-          (If
-            (Call > x:6 9)
-            (Block (Call panic) #void)
-            (Block (Assign (Call . this#2 \a) x:6) #void))
-          (Call (Call . console \log) (Call (Call . this#2 \text)))
-          #void)))
-    (Method ^text:5 (Fn String (Block (Call (Call . a:3 \toString))))))
-  (Class
-    ^Bad:1
-    (Let ^a:8 Int)
-    (Constructor
-      ^constructor:9
-      (Fn
-        (Let ^x:11 Int)
-        (Call throws Void Bubble)
-        (Block
-          (Assign
-            (Call . this#7 \a)
-            (Orelse (Call / x:11 2) (Call . (Call (Call . this#7 \text)) \size)))
-          #void)))
-    (Method ^text:10 (Fn String (Block ""))))
-  (Call
-    (Call . console \log)
-    (Call (Call . (Call . (Call new Ok:0 5) \a) \toString)))
-  #void)
-error 372..381: Calling this.text() before a is set
-log 5
-log 5
 
 === every path sets every field
 class Ok {

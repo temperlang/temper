@@ -15,17 +15,17 @@ let { Date } = import("std/temporal");
 let d = new Date(2024, 2, 29);
 console.log(d.toString());                    //!outputs "2024-02-29"
 console.log(d.dayOfWeek.toString());          //!outputs "4"
-let later = Date.fromIsoString("2026-03-01") orelse panic();
+let later = Date.fromIsoString("2026-03-01") ?? panic();
 console.log(Date.yearsBetween(d, later).toString()); //!outputs "2"
 // ✅
 ```
 
 | Member | What it does |
 |---|---|
-| `new Date(year, month, day)` | A date; `month` is 1 to 12 and `day` 1 to 31, checked against the month; bubbles if out of range |
+| `new Date(year, month, day)` | A date; `month` is 1 to 12 and `day` 1 to 31, checked against the month; panics if out of range |
 | `year`, `month`, `day` | Its parts; 1900 means 1900, and January is 1 |
 | `toString()` | ISO 8601 with dashes, as `"2000-12-31"` |
-| `Date.fromIsoString(s)` | Parses that form back; bubbles if malformed |
+| `Date.fromIsoString(s)` | Parses that form back; null if malformed |
 | `Date.today()` | Today's date, in UTC |
 | `Date.yearsBetween(start, end)` | Whole years from `start` to `end` |
 | `dayOfWeek` | ISO 8601 weekday: 1 for Monday to 7 for Sunday |

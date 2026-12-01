@@ -5,7 +5,7 @@
 #include <sstream>
 #include <string>
 #include <type_traits>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 
 namespace temper {
@@ -34,7 +34,7 @@ namespace temper {
                 int64_t y = d->year;
                 int64_t m = d->month;
                 if (m < 1 || m > 12) {
-                    bubble<int32_t>("month out of range");
+                    panic<int32_t>("month out of range");
                 }
                 if (m < 3) {
                     y = y - 1;
@@ -89,16 +89,21 @@ namespace temper {
                 return years;
             }
 
-            /// Bubbles unless there's such a day in the proleptic Gregorian calendar.
-            inline void requireValid(int32_t year, int32_t month, int32_t day) {
+            /// Whether there's such a day in the proleptic Gregorian calendar.
+            inline bool isValid(int32_t year, int32_t month, int32_t day) {
                 static const int32_t days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
                 if (month < 1 || month > 12 || day < 1) {
-                    bubble("no such date");
+                    return false;
                 }
                 bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
                 int32_t last = month == 2 && leap ? 29 : days[month - 1];
-                if (day > last) {
-                    bubble("no such date");
+                return day <= last;
+            }
+
+            /// Panics unless there's such a day in the proleptic Gregorian calendar.
+            inline void requireValid(int32_t year, int32_t month, int32_t day) {
+                if (!isValid(year, month, day)) {
+                    panic("no such date");
                 }
             }
 
@@ -122,11 +127,11 @@ namespace temper {
                 }
                 size_t dash1 = isoString.find('-', pos);
                 if (dash1 == std::string::npos) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
+                    return nullptr;
                 }
                 size_t dash2 = isoString.find('-', dash1 + 1);
                 if (dash2 == std::string::npos) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
+                    return nullptr;
                 }
                 int32_t y = 0, m = 0, d = 0;
                 try {
@@ -137,7 +142,10 @@ namespace temper {
                     m = std::stoi(isoString.substr(dash1 + 1, dash2 - dash1 - 1));
                     d = std::stoi(isoString.substr(dash2 + 1));
                 } catch (const std::exception&) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
+                    return nullptr;
+                }
+                if (!isValid(y, m, d)) {
+                    return nullptr;
                 }
                 return makeDate<D>(y, m, d);
             }

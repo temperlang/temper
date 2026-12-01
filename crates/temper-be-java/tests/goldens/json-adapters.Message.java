@@ -1,6 +1,5 @@
 package json_adapters;
 
-import temper.core.Core;
 import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
@@ -12,9 +11,14 @@ import temper.std.json.JsonSyntaxTree;
 interface Message {
     void encodeToJson(JsonProducer p);
 
-    static Message decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+    static @Nullable Message decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
         {
-            JsonObject obj = Core.cast(JsonObject.class, t);
+            JsonObject obj;
+            if (t instanceof JsonObject) {
+                obj = (JsonObject) t;
+            } else {
+                return null;
+            }
             @Nullable JsonSyntaxTree valueForKind = obj.propertyValueOrNull("kind");
             if (valueForKind != null && valueForKind instanceof JsonString) {
                 String subject = ((JsonString) valueForKind).content;
@@ -24,7 +28,7 @@ interface Message {
                     return Bye.jsonAdapter().decodeFromJson(obj, ic);
                 }
             }
-            throw Core.bubble();
+            return null;
         }
     }
 

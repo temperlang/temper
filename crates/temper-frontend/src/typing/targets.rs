@@ -203,7 +203,7 @@ impl Settle {
     /// default; a local's, for a value assigned to it, or a member's
     /// setter's; a function's declared result, for what it returns or
     /// its body gives as its result, through blocks and the branches of
-    /// `if` and `orelse`, or for a function literal without one, the
+    /// `if`, or for a function literal without one, the
     /// result its place wants; a known callee's parameter, for an
     /// argument, with a trailing block placed ([`Settle::placed_params`]),
     /// but not a generic function's or class's, except for a function
@@ -234,8 +234,7 @@ impl Settle {
             .flatten();
         Ok(match tree.kind(parent) {
             NodeKind::Block if is_last => self.wanted_type(parent, forced)?,
-            // An `if`'s branches, after its condition, and an `orelse`'s.
-            // With nothing wanted, a branch that's `[]` wants the other's
+            // An `if`'s branches, after its condition. With nothing wanted, a branch that's `[]` wants the other's
             // type, as Kotlin Temper's solver finds: `if (c) { xs } else
             // { [] }`.
             NodeKind::If if matches!(index, 1 | 2) => match self.wanted_type(parent, forced)? {
@@ -248,7 +247,6 @@ impl Settle {
                 },
                 wanted => wanted,
             },
-            NodeKind::Orelse => self.wanted_type(parent, forced)?,
             NodeKind::Fn if core::fn_parts(tree, parent).2 == Some(node) => {
                 self.fn_result(parent, forced)?
             }
@@ -455,8 +453,7 @@ impl Settle {
     /// declare, as Kotlin Temper types a function literal: a parameter
     /// without a type takes the wanted function type's parameter in its
     /// place, or `AnyValue` past its last, and a function without a
-    /// return type takes the wanted one's result, and whether it may
-    /// bubble.
+    /// return type takes the wanted one's result.
     pub(super) fn literal_type(&mut self, f: NodeId, forced: bool) -> Result<TypeId, Fact> {
         let t = self.fn_type(f);
         // `doPure { … }`'s block, without a result type, gives its result.
@@ -473,7 +470,6 @@ impl Settle {
                 return Ok(self.typing.types.intern(TypeData::Fn {
                     params: Vec::new(),
                     ret,
-                    throws: false,
                 }));
             }
         }
@@ -482,15 +478,10 @@ impl Settle {
         };
         let types = &self.typing.types;
         let (
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            },
+            TypeData::Fn { params, ret },
             TypeData::Fn {
                 params: wanted_params,
                 ret: wanted_ret,
-                throws: wanted_throws,
             },
         ) = (types.get(t).clone(), types.get(wanted).clone())
         else {
@@ -507,15 +498,11 @@ impl Settle {
                 false => param,
             })
             .collect();
-        let (ret, throws) = match out_type {
-            Some(_) => (ret, throws),
-            None => (wanted_ret, wanted_throws),
+        let ret = match out_type {
+            Some(_) => ret,
+            None => wanted_ret,
         };
-        Ok(self.typing.types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        }))
+        Ok(self.typing.types.intern(TypeData::Fn { params, ret }))
     }
 
     /// Whether a function's parameter declares no type.

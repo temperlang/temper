@@ -267,7 +267,6 @@ fn translate(
         this_class: None,
         type_params: HashMap::new(),
         gaps: gaps.is_some().then(Vec::new),
-        catching: Vec::new(),
         always_jumps: RefCell::new(HashMap::new()),
     };
     let result = translate_with(&mut t);
@@ -413,10 +412,6 @@ struct Translator<'a> {
     /// What isn't covered yet, when finding every gap ([`gaps`]), rather
     /// than failing at the first.
     gaps: Option<Vec<NotYet>>,
-    /// The functions (or modules, in their init blocks) inside whose
-    /// `orelse` bodies the translation is, where what may bubble is
-    /// caught, so a division that may fail is fine in one that can't.
-    catching: Vec<DeclId>,
     /// Whether each node asked about always jumps
     /// ([`Self::always_jumps`]), kept, as it's asked of each statement
     /// and so again of each part of each.
@@ -667,13 +662,8 @@ impl Translator<'_> {
             }
             _ => {}
         }
-        if let FTypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.s.typing.types.get(t)
-        {
-            let (params, ret, throws) = (params.clone(), *ret, *throws);
+        if let FTypeData::Fn { params, ret } = self.s.typing.types.get(t) {
+            let (params, ret) = (params.clone(), *ret);
             let mut types = Vec::new();
             let mut optional = Vec::new();
             for p in &params {
@@ -683,7 +673,7 @@ impl Translator<'_> {
                 optional.push(p.optional);
             }
             let result = self.ty(ret, at)?;
-            return Ok(self.b.function_type_with(&types, &optional, result, throws));
+            return Ok(self.b.function_type_with(&types, &optional, result));
         }
         if let FTypeData::Class(symbol) = *self.s.typing.types.get(t) {
             let own = self
@@ -959,7 +949,7 @@ impl Translator<'_> {
                 let sig = cat.types.signature(t).expect("a signature");
                 let params: Vec<TypeId> = sig.params.iter().map(|&p| self.core_type(p)).collect();
                 let result = self.core_type(sig.result);
-                (self.b).function_type_with(&params, sig.optional, result, sig.bubbles)
+                (self.b).function_type_with(&params, sig.optional, result)
             }
         }
     }
@@ -1243,7 +1233,6 @@ impl Translator<'_> {
             self.owner = module;
             self.result = TypeId::NONE;
             self.this_class = None;
-            self.catching.clear();
             // Classes declared in functions first, at the module's level.
             for &(class, top) in &local_classes {
                 if top == node {
@@ -1389,8 +1378,8 @@ impl Translator<'_> {
         }
     }
 
-    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void
-    /// throws Bubble { … })`.
+    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void {
+    /// … })`.
     fn test(&mut self, case: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, case).2;
         let parts = init.map(|i| self.children(i).to_vec()).unwrap_or_default();
@@ -1403,7 +1392,7 @@ impl Translator<'_> {
         if self.kind(f) != NodeKind::Fn {
             return self.not_yet(f, "a test's form");
         }
-        // `fn (test: Test): Void throws Bubble`, as `testing` makes it.
+        // `fn (test: Test): Void`, as `testing` makes it.
         let mut types = Vec::new();
         for p in core::fn_parts(&self.s.library.tree, f).0 {
             let ty = match self.s.typing.decls.get(&p) {
@@ -1412,7 +1401,7 @@ impl Translator<'_> {
             };
             types.push(ty);
         }
-        let sig = self.b.function_type(&types, TypeId::VOID, true);
+        let sig = self.b.function_type(&types, TypeId::VOID);
         let decl = self
             .b
             .declare_made(DeclKind::Function, &["test"], self.module, sig);
@@ -1881,18 +1870,6 @@ impl Translator<'_> {
                 let call = self.fit(call, TypeId::VOID);
                 self.b.expr_statement(call)
             }
-            NodeKind::Orelse if self.or_else_jumps(node) => {
-                return self.or_else_jumping(node, None, out);
-            }
-            NodeKind::Orelse => {
-                let value = self.or_else_typed(node, Some(TypeId::VOID))?;
-                self.b.expr_statement(value)
-            }
-            NodeKind::Fail => {
-                let value = self.expr(node)?;
-                let value = self.fit(value, TypeId::VOID);
-                self.b.expr_statement(value)
-            }
             NodeKind::Yield => {
                 // A bare `yield` is `yield(null)`, which an `Empty`
                 // generator's tmpl writes without a value.
@@ -2012,147 +1989,6 @@ impl Translator<'_> {
         init.is_some_and(|i| self.value_jumps(i))
     }
 
-    /// Whether a node is an `orelse` whose fallback jumps, as `x orelse
-    /// continue` or `x orelse do { continue }`.
-    fn or_else_jumps(&self, node: FNode) -> bool {
-        self.kind(node) == NodeKind::Orelse
-            && (self.children(node).get(1)).is_some_and(|&f| self.branch_jumps(f))
-    }
-
-    /// An `orelse` whose fallback jumps ([`Self::or_else_jumps`]), alone
-    /// or as `local`'s initializer: tmpl has no jump as a value, so the
-    /// body's value is held in a nullable local in an `orelse` of `Void`;
-    /// then, where the body failed (the holder is null, or for a nullable
-    /// value, a flag the `orelse`'s fallback sets says so), the fallback
-    /// runs as statements, assigning `local` in any branch that doesn't
-    /// jump, and otherwise `local` is what's held.
-    fn or_else_jumping(
-        &mut self,
-        node: FNode,
-        target: Option<(DeclId, TypeId)>,
-        out: &mut Vec<NodeId>,
-    ) -> Tx<()> {
-        let [body, fallback] = self.children(node).to_vec()[..] else {
-            return self.not_yet(node, "an orelse's form");
-        };
-        let ty = target.map_or(TypeId::VOID, |(_, ty)| ty);
-        self.catching.push(self.owner);
-        let value = self.block_value(body, ty);
-        self.catching.pop();
-        let value = value?;
-        // A body that can't fail is all there is to it.
-        if !self.may_bubble(value) {
-            let made = match target {
-                Some((local, ty)) => {
-                    let value = self.fit(value, ty);
-                    self.b.assign(local, value)
-                }
-                None => {
-                    let value = self.fit_void(value);
-                    self.b.expr_statement(value)
-                }
-            };
-            out.push(self.made(made, node));
-            return Ok(());
-        }
-        let span = self.span(node);
-        let mut local_made = |t: &mut Self, hint: &str, ty: TypeId, init: NodeId| {
-            let local = (t.b).declare_made(DeclKind::Local, &[hint], t.owner, ty);
-            t.b.add_facts(local, Facts::VAR);
-            t.b.set_decl_spans(local, span, span);
-            let init = t.made(init, node);
-            let declared = t.b.let_stmt(local, Some(init));
-            out.push(t.made(declared, node));
-            local
-        };
-        // Where the value can't be null, null in the holder says the body
-        // failed, as a checker can follow (`if held is None: …`); else a
-        // flag says so.
-        let nullable = target.is_none_or(|(_, ty)| self.b.program().types.is_nullable(ty));
-        let failed = match nullable {
-            true => {
-                let no = self.b.bool_lit(false);
-                Some(local_made(self, "failed", TypeId::BOOLEAN, no))
-            }
-            false => None,
-        };
-        let (held, body_stmt) = match target {
-            Some((_, ty)) => {
-                let holder = self.b.nullable(ty);
-                let null = self.b.null(holder);
-                let held = local_made(self, "held", holder, null);
-                let value = self.fit(value, holder);
-                (Some(held), self.b.assign(held, value))
-            }
-            None => {
-                let value = self.fit_void(value);
-                (None, self.b.expr_statement(value))
-            }
-        };
-        let body_stmt = self.made(body_stmt, node);
-        let void = self.b.void();
-        let void = self.made(void, node);
-        let body = self.b.block_value(TypeId::VOID, &[body_stmt], void);
-        let body = self.made(body, node);
-        let mut caught = Vec::new();
-        if let Some(failed) = failed {
-            let yes = self.b.bool_lit(true);
-            let yes = self.made(yes, node);
-            let set = self.b.assign(failed, yes);
-            caught.push(self.made(set, node));
-        }
-        let void = self.b.void();
-        let void = self.made(void, node);
-        let caught = match caught.is_empty() {
-            true => void,
-            false => {
-                let made = self.b.block_value(TypeId::VOID, &caught, void);
-                self.made(made, node)
-            }
-        };
-        let made = self.b.or_else(TypeId::VOID, body, caught);
-        let made = self.made(made, node);
-        let made = self.b.expr_statement(made);
-        out.push(self.made(made, node));
-        let mut stmts = Vec::new();
-        let els = match (target, held) {
-            (Some((local, ty)), Some(held)) => {
-                self.assign_branches(fallback, local, ty, &mut stmts)?;
-                let read = self.b.local(held);
-                let read = self.made(read, node);
-                let read = if nullable {
-                    read
-                } else {
-                    let made = self.b.non_null(read);
-                    self.made(made, node)
-                };
-                let assign = self.b.assign(local, read);
-                let assign = self.made(assign, node);
-                let els = self.b.block(&[assign]);
-                Some(self.made(els, node))
-            }
-            _ => {
-                self.stmt(fallback, &mut stmts)?;
-                None
-            }
-        };
-        let then = self.b.block(&stmts);
-        let then = self.made(then, fallback);
-        let check = match (failed, held) {
-            (Some(failed), _) => self.b.local(failed),
-            (None, Some(held)) => {
-                let read = self.b.local(held);
-                let read = self.made(read, node);
-                self.b.is_null(read)
-            }
-            (None, None) => unreachable!("a flag or a holder"),
-        };
-        let check = self.made(check, node);
-        let made = self.b.if_stmt(check, then, els);
-        out.push(self.own(made, node));
-        Ok(())
-    }
-
     /// Whether a value ends in a jump (a `break`, `continue`, or
     /// `return`), in any branch of its `if`s.
     fn branch_jumps(&self, node: FNode) -> bool {
@@ -2196,33 +2032,29 @@ impl Translator<'_> {
         ty: TypeId,
         out: &mut Vec<NodeId>,
     ) -> Tx<()> {
-        if self.or_else_jumps(node) {
-            return self.or_else_jumping(node, Some((local, ty)), out);
-        }
         self.assign_branches(node, local, ty, out)
     }
 
     /// Whether a value may jump, so it's statements that assign a local
     /// where it doesn't ([`Self::jumping_value`]): an `if` (`&&`, `||`,
     /// and `??` among them) or a block with a branch that jumps
-    /// ([`Self::branch_jumps`]), or an `orelse` whose fallback does.
+    /// ([`Self::branch_jumps`]).
     fn value_jumps(&self, node: FNode) -> bool {
         match self.kind(node) {
             NodeKind::If | NodeKind::Block => self.branch_jumps(node),
-            NodeKind::Orelse => self.or_else_jumps(node),
             _ => false,
         }
     }
 
     /// A value that may jump ([`Self::value_jumps`]), as `y ?? return
-    /// null` or `f() orelse break`, where a value goes: tmpl has no jump
+    /// null`, where a value goes: tmpl has no jump
     /// as a value, so a local of its type, assigned in each branch that
     /// doesn't jump and read after, in a block's value: `{ let t; if (y
     /// == null) { return null; } else { t = y; } t }`. Backends hoist it
     /// as they hoist any block's value, keeping the order of what runs.
     fn jumping_value(&mut self, node: FNode) -> Tx<NodeId> {
         // Where typing has no type for it, as a function's last value, the
-        // type of its parts' values, as [`Self::or_else_typed`] finds it.
+        // type of its parts' values.
         let ty = match self.s.typing.expr(node) {
             Some(t) if t != ft::NEVER && self.s.typing.types.is_known(t) => self.ty(t, node)?,
             _ => match self.value_type(self.children(node).to_vec().as_slice()) {
@@ -2248,8 +2080,7 @@ impl Translator<'_> {
     /// `panic()`: a jump; a call, `let`, assignment, or `await` with a
     /// part that always jumps, which runs, as `f(a, return b)`; a block
     /// with a statement that does; or an `if` whose condition or both
-    /// branches do. Not an `orelse`, whose fallback runs if a part before
-    /// the jump bubbles.
+    /// branches do.
     fn always_jumps(&self, node: FNode) -> bool {
         if let Some(&jumps) = self.always_jumps.borrow().get(&node) {
             return jumps;
@@ -2735,7 +2566,6 @@ impl Translator<'_> {
 
     fn never_completes(&self, node: FNode) -> bool {
         match self.kind(node) {
-            NodeKind::Fail => true,
             _ if self.always_jumps(node) => true,
             NodeKind::Block if self.s.typing.is_unreachable(node) => true,
             NodeKind::Block => (self.children(node).iter()).any(|&c| self.never_completes(c)),
@@ -2773,7 +2603,7 @@ impl Translator<'_> {
                     return Ok(());
                 }
             }
-            // `{ return x; }` (or `{ bubble(); }`) ends with a `void`
+            // `{ return x; }` (or `{ panic(); }`) ends with a `void`
             // that's never reached.
             let after_return = rest.last().is_some_and(|&r| self.never_completes(r));
             if after_return && matches!(self.s.library.value(last), Some(Value::Void)) {
@@ -2809,20 +2639,14 @@ impl Translator<'_> {
                 out.push(self.own(stmt, node));
                 Ok(())
             }
-            // `do { …; if (…) { return a } else { return b } } orelse
-            // panic()`, as std's `parseJsonObject` ends: a statement, as
-            // neither part gives a value to return.
-            NodeKind::Orelse if self.children(node).iter().all(|&c| self.never_completes(c)) => {
-                self.stmt(node, out)
-            }
             NodeKind::Loop
             | NodeKind::Let
             | NodeKind::Assign
             | NodeKind::Return
             | NodeKind::Break
             | NodeKind::Continue => self.stmt(node, out),
-            // `bubble()` or `panic()`: nothing to return.
-            NodeKind::Fail | NodeKind::Call if self.never_completes(node) => self.stmt(node, out),
+            // `panic()`: nothing to return.
+            NodeKind::Call if self.never_completes(node) => self.stmt(node, out),
             // `f(a, return b)`: nothing to return either.
             _ if self.jumps_from_part(node) => self.jump_stmts(node, out),
             _ => {
@@ -2941,11 +2765,6 @@ impl Translator<'_> {
             }
             NodeKind::Fn => self.literal(node),
             NodeKind::Await => self.await_expr(node),
-            NodeKind::Orelse => self.or_else(node),
-            NodeKind::Fail => {
-                let made = self.b.bubble(TypeId::NONE);
-                Ok(self.own(made, node))
-            }
             // `x = v` as a value, as `--i` in `for (…; --i >= 0;)`: the
             // assignment, then `x`.
             NodeKind::Assign => {
@@ -3079,10 +2898,7 @@ impl Translator<'_> {
         let [cond, then, els] = self.children(node).to_vec()[..] else {
             return self.not_yet(node, "an if's form");
         };
-        // Where typing has no type for it, as the last value of an
-        // `orelse`'s fallback that's a function's last value, `x ?? "a"`
-        // in `do { … } orelse (x ?? "a")`, its branches' type, as
-        // [`Self::or_else_typed`] finds it.
+        // Where typing has no type for it, its branches' type.
         let ty = match self.s.typing.expr(node) {
             Some(ft::NULL | ft::NEVER) if !outer.is_none() && outer != TypeId::VOID => outer,
             None => match self.value_type(&[then, els]) {
@@ -3708,7 +3524,7 @@ impl Translator<'_> {
             .map(|(v, t)| self.fit(v, t))
             .collect();
         // `/` or `%` by a constant that can't fail, not 0, and for `%`
-        // positive, is `divSafe` or `modSafe`, which never bubble, as
+        // positive, is `divSafe` or `modSafe`, which skip the zero check, as
         // Kotlin's `DivIntIntSafe` and the like, wherever it is.
         let op = match (op.info().map(|i| i.name), args.last()) {
             (
@@ -3725,21 +3541,6 @@ impl Translator<'_> {
             }
             _ => op,
         };
-        // A divisor that typing lets a function that can't bubble use,
-        // as one Kotlin might fold, but that doesn't fold here, as a
-        // builtin's call, outside any `orelse`'s body: not yet.
-        let bubbles = op.info().is_some_and(|i| i.bubbles);
-        let owner = self.b.program().decls.get(self.owner);
-        let callable = !matches!(owner.kind, DeclKind::Module);
-        let can_bubble = self
-            .b
-            .program()
-            .signature(self.owner)
-            .is_some_and(|s| s.bubbles);
-        let caught = self.catching.contains(&self.owner);
-        if bubbles && callable && !can_bubble && !caught {
-            return self.not_yet(node, "a division that can't fail, where nothing may bubble");
-        }
         let made = self.b.op(op, &values);
         Ok(self.own(made, node))
     }
@@ -3749,15 +3550,6 @@ impl Translator<'_> {
     /// can't fail.
     fn constant_int(&self, node: FNode) -> Option<i64> {
         crate::typing::fold_int(&self.s.library, &self.s.scopes, &self.s.typing, node)
-    }
-
-    /// A value whose value is dropped: typed `Void` if typed by its
-    /// place, else as it is.
-    fn fit_void(&mut self, value: NodeId) -> NodeId {
-        if self.b.program().nodes.ty(value).is_none() {
-            self.b.retype(value, TypeId::VOID);
-        }
-        value
     }
 
     /// `a == null` or `a != null`, either way round, as `IsNull`.
@@ -3791,75 +3583,6 @@ impl Translator<'_> {
             return Ok(self.made(made, node));
         }
         Ok(check)
-    }
-
-    /// `body orelse fallback`, typed as typing says, or `Void` where it
-    /// stands alone.
-    fn or_else(&mut self, node: FNode) -> Tx<NodeId> {
-        self.or_else_typed(node, None)
-    }
-
-    /// `body orelse fallback`, typed `ty` if given.
-    fn or_else_typed(&mut self, node: FNode, ty: Option<TypeId>) -> Tx<NodeId> {
-        let [body, fallback] = self.children(node).to_vec()[..] else {
-            return self.not_yet(node, "an orelse's form");
-        };
-        let typed = match self.s.typing.expr(node) {
-            _ if ty.is_some() => ty,
-            Some(t) if t != ft::NEVER && self.s.typing.types.is_known(t) => Some(self.ty(t, node)?),
-            _ => None,
-        };
-        // Where typing has no type for it, as a function's last value, the
-        // type of its parts' values, known before a block's value is made.
-        let typed = match typed {
-            Some(t) => Some(t),
-            None => self.value_type(&[body, fallback]),
-        };
-        self.catching.push(self.owner);
-        let body = self.block_value(body, typed.unwrap_or(TypeId::NONE));
-        self.catching.pop();
-        let body = body?;
-        // A body that can't fail, as `(x = 1)`'s or an upcast's, is all
-        // there is to it.
-        if !self.may_bubble(body) {
-            let ty = typed.unwrap_or_else(|| self.b.program().nodes.ty(body));
-            return Ok(if ty == TypeId::VOID || ty.is_none() {
-                self.fit_void(body)
-            } else {
-                self.fit(body, ty)
-            });
-        }
-        let fallback = self.block_value(fallback, typed.unwrap_or(TypeId::NONE))?;
-        // Where typing has no type for it, as a function's last value, its
-        // parts' type.
-        let ty = typed.unwrap_or_else(|| {
-            let p = self.b.program();
-            [body, fallback]
-                .into_iter()
-                .map(|v| p.nodes.ty(v))
-                .find(|t| !t.is_none())
-                .unwrap_or(TypeId::VOID)
-        });
-        // A `Void` one drops its parts' values, whatever their types.
-        let (body, fallback) = if ty == TypeId::VOID {
-            (self.fit_void(body), self.fit_void(fallback))
-        } else {
-            (self.fit(body, ty), self.fit(fallback, ty))
-        };
-        let made = self.b.or_else(ty, body, fallback);
-        Ok(self.own(made, node))
-    }
-
-    /// Whether anything in a translated value may bubble.
-    fn may_bubble(&self, value: NodeId) -> bool {
-        let p = self.b.program();
-        let mut found = false;
-        temper_tmpl::analysis::walk(p, value, &mut |n| {
-            // An error fails as `bubble()` does.
-            found |= p.nodes.flags(n).contains(temper_tmpl::Flags::MAY_BUBBLE)
-                || matches!(p.nodes.get(n), temper_tmpl::Node::Error { .. });
-        });
-        found
     }
 
     /// The first type typing knows of these values, each a block's last

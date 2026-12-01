@@ -27,7 +27,7 @@ uses `temper-core`#8 0.0.0-alpha.0.0 {
   connected fn empty#50(): Empty#18;
   connected fn safeAdaptGeneratorFn#51<YIELD#52>(step: fn (SafeGenerator#13<YIELD#52>): GeneratorResult#43<YIELD#52>): SafeGenerator#13<YIELD#52>;
   connected fn awakeUpon#53<T#54>(promise: Promise#9<T#54>, generator: SafeGenerator#13<Empty#18>): Void;
-  connected fn getPromiseResultSync#55<T#56>(promise: Promise#9<T#56>): T#56 throws Bubble;
+  connected fn getPromiseResultSync#55<T#56>(promise: Promise#9<T#56>): T#56;
   interface Console#69 {
     connected method log#70(message: String): Void;
   }
@@ -157,11 +157,11 @@ module `async-turns`#0 {
 
   let gateB#35: PromiseBuilder#32<Int32>;
 
-  export fn halve#36(n#113: Int32): Int32 throws Bubble {
+  export fn halve#36(n#113: Int32): Int32? {
     if (%Boolean.not(%Int32.eq(%Int32.modSafe(n#113, 2), 0))) {
-      (bubble()^): Void;
+      return (null): Int32?;
     }
-    return %Int32.divSafe(n#113, 2);
+    return (asNullable(%Int32.divSafe(n#113, 2))): Int32?;
   }
 
   init {
@@ -182,12 +182,12 @@ module `async-turns`#0 {
     init gateB#35 = new constructor#39<Int32>();
     async#40((fn generator ~fn#108(): SafeGenerator#13<Empty#18> {
       c#31.bump#5("A", 10000);
-      let k#109: Int32 = (orelse((await(gateA#34.promise#59())^): Int32, %Int32.neg(1))): Int32;
+      let k#109: Int32 = (await(gateA#34.promise#59())): Int32;
       c#31.bump#5(%String.cat("A", k#109.toString#73(omitted)), 10000);
     }): fn (): SafeGenerator#13<Empty#18>);
     async#40((fn generator ~fn#110(): SafeGenerator#13<Empty#18> {
       c#31.bump#5("B", 10000);
-      let k#111: Int32 = (orelse((await(gateB#35.promise#59())^): Int32, %Int32.neg(1))): Int32;
+      let k#111: Int32 = (await(gateB#35.promise#59())): Int32;
       c#31.bump#5(%String.cat("B", k#111.toString#73(omitted)), 10000);
     }): fn (): SafeGenerator#13<Empty#18>);
     async#40((fn generator ~fn#112(): SafeGenerator#13<Empty#18> {

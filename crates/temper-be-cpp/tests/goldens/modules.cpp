@@ -162,10 +162,10 @@ namespace modules {
 namespace core = temper::core;
 
 int32_t share(int32_t n, int32_t d) {
-  try {
-    return core::Int::div_wrap(n, d);
-  } catch (core::TemperBubble const &) {
+  if (d == 0) {
     return 0;
+  } else {
+    return core::Int::div_wrap(n, d);
   }
 }
 

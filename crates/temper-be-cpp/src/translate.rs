@@ -7,19 +7,15 @@
 //! `NullableParam` defines too), a value known not to be null is `x.value`
 //! (or the pointer itself), and `==` with a side that may be null is
 //! `NullableParam`'s `==`, which compares as Temper's does, where the
-//! type's own `==` is C++'s. `as` from `T?` checks, bubbling on null
+//! type's own `==` is C++'s. `as` from `T?` checks, panicking on null
 //! (`core::not_null`, or `checked_cast` for a class).
 //!
-//! **Bubbling** is the runtime's `TemperBubble` exception: `bubble()` is
-//! `core::bubble()`, and `orelse` is `try`/`catch`, each side giving its
-//! value where the `orelse`'s goes (returned, assigned, or dropped). An
-//! `orelse` or a `BlockValue` (`??`) inside an expression puts its
-//! statements before the statement it's in, those before it that do
-//! anything computed first; where nothing may run first (the right of
-//! `&&`, a branch of `?:`, a loop's condition), it's a lambda called at
-//! once. `panic()` is `core::panic()`, which stops the program: Kotlin's
-//! turns `f() orelse panic()` into a bubble rethrown, which an `orelse`
-//! further out would catch.
+//! A `BlockValue` (`??`) inside an expression puts its statements before
+//! the statement it's in, those before it that do anything computed
+//! first; where nothing may run first (the right of `&&`, a branch of
+//! `?:`, a loop's condition), it's a lambda called at once. `panic()` is
+//! `core::panic()`, which stops the program; code with an error panics
+//! where it runs too.
 //!
 //! A module is a namespace, the library's (Kotlin puts every module of a
 //! library in it), with its `.cpp` and its header. Its header includes
@@ -87,7 +83,7 @@
 //! operands, unspecified (g++ often goes right to left), where Temper's
 //! is left to right. Where the order would show ([`Effects`]: one
 //! operand writes module state or a field, or logs, and another
-//! writes too, reads what may be written, or may bubble), each operand
+//! writes too or reads what may be written), each operand
 //! before the last such one is computed first into a local named by
 //! [`naming::hints`] (`int32_t int32 = bump();`), in order. Kotlin's C++
 //! (at 69f1a5b0) leaves the order to the compiler, so
@@ -316,8 +312,7 @@ pub struct Translator<'a> {
     cells: HashSet<DeclId>,
 }
 
-/// Where an `orelse`'s value, or any value given to
-/// [`Translator::deliver`], goes.
+/// Where a value given to [`Translator::deliver`] goes.
 #[derive(Clone)]
 enum Sink {
     /// Returned.
@@ -635,6 +630,60 @@ impl<'a> Translator<'a> {
             }
             TypeData::TypeParam { decl } => self.p.name(decl).to_string(),
         })
+    }
+
+    /// Whether a function's result is a `NullableParam` where its type
+    /// is a class's nullable, a `shared_ptr`: a type parameter's `T?`, or
+    /// a method's that overrides one whose result is
+    /// ([`Self::overridden_param_result`]).
+    fn boxes_result(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        let own = p.signature(decl).map(|s| s.result);
+        own.is_some_and(|r| param_nullable(p, r).is_some())
+            || self.overridden_param_result(decl).is_some()
+    }
+
+    /// For a class's method that overrides one whose result is `T?` of
+    /// its interface's `T` (`@json`'s `decodeFromJson`, `T?` in
+    /// `JsonAdapter<T>`), what the class gives `T`: C++'s override must
+    /// give the same type, that `T`'s `NullableParam`.
+    fn overridden_param_result(&self, decl: DeclId) -> Option<TypeId> {
+        let p = self.p;
+        let me = p.decls.get(decl);
+        let result = p.signature(decl)?.result;
+        if !p.types.is_nullable(result) || me.kind != DeclKind::Method {
+            return None;
+        }
+        if !matches!(p.decls.get(me.owner).kind, DeclKind::Class) {
+            return None;
+        }
+        let class_ty = p.decls.get(me.owner).ty;
+        analysis::ancestors(p, me.owner).into_iter().find_map(|up| {
+            (p.decls.ids()).find_map(|d| {
+                let theirs = p.decls.get(d);
+                if d == decl
+                    || theirs.owner != up
+                    || theirs.name != me.name
+                    || theirs.kind != me.kind
+                {
+                    return None;
+                }
+                let param = param_nullable(p, p.signature(d)?.result)?;
+                let i = p.decls.type_params(up).iter().position(|&t| t == param)?;
+                analysis::as_super(p, class_ty, up)?.get(i).copied()
+            })
+        })
+    }
+
+    /// A call's value as its type has it: a class's `shared_ptr`, out of
+    /// the `NullableParam` its callee gives ([`Self::boxes_result`]),
+    /// which holds none for null.
+    fn unboxed(&mut self, callee: DeclId, call: NodeId, e: Expr) -> R<Expr> {
+        let ty = self.ty(self.p.nodes.ty(call))?;
+        if ty.starts_with("std::shared_ptr<") && self.boxes_result(callee) {
+            return Ok(Expr::Member(Box::new(e), "value".into()));
+        }
+        Ok(e)
     }
 
     fn exported(&self, decl: DeclId) -> bool {
@@ -1219,19 +1268,6 @@ impl<'a> Translator<'a> {
                 self.mark(s, init);
             }
             match p.nodes.get(s) {
-                Node::InitLet { target, value }
-                    if !self.statics.contains(&target)
-                        && matches!(p.nodes.get(value), Node::OrElse { .. }) =>
-                {
-                    let ty = self.ty(p.decls.get(target).ty)?;
-                    let name = self.name(target);
-                    init.push(Stmt::Local {
-                        ty,
-                        name: name.clone(),
-                        value: None,
-                    });
-                    init.extend(self.deliver(value, &Sink::Assign(name))?);
-                }
                 Node::InitLet { target, value } if !self.statics.contains(&target) => {
                     let ty = self.ty(p.decls.get(target).ty)?;
                     let value = self.expr(value)?;
@@ -1379,7 +1415,12 @@ impl<'a> Translator<'a> {
             Some(sig) => sig.result,
             None => TypeId::VOID,
         };
-        let result_ty = self.ty(result)?;
+        // As the method it overrides gives it, if that's a `T?`: the
+        // runtime's `NullableParam` of what the class gives `T`.
+        let result_ty = match self.overridden_param_result(decl) {
+            Some(arg) => format!("{CORE}::NullableParam<{}>", self.ty(arg)?),
+            None => self.ty(result)?,
+        };
         self.in_function = true;
         self.begin(&[item]);
         // What `this` is: in a constructor, the object it makes; in a
@@ -1522,7 +1563,7 @@ impl<'a> Translator<'a> {
     /// call of the runtime's template for it, given the class the promise
     /// is of, where [`crate::connected::BODILESS`] has one (std `net`'s
     /// `sendRequest`, `return core::net::sendRequest<NetResponse>(url,
-    /// …);`), or else a promise, broken, as std says a request a backend
+    /// …);`), or else a promise of null, as std says a request a backend
     /// can't send gives. Kotlin's C++ has no `net` at all.
     fn bodiless(&mut self, item: NodeId) -> R<tree::Function> {
         let p = self.p;
@@ -1548,7 +1589,7 @@ impl<'a> Translator<'a> {
             }
         }
         let runtime = crate::connected::bodiless(&self.qname(decl));
-        let class = temper_tmpl::analysis::nominal_decl(p, promised);
+        let class = temper_tmpl::analysis::nominal_decl(p, p.types.non_null(promised));
         if let (Some((template, header)), Some(class)) = (runtime, class) {
             if !self.runtime_includes.iter().any(|h| h == header) {
                 self.runtime_includes.push(header.to_string());
@@ -1583,7 +1624,9 @@ impl<'a> Translator<'a> {
                 name: "builder".into(),
                 value: Some(made.call(Vec::new())),
             },
-            Stmt::Expr(Expr::name("core::breakpromise").call(vec![builder.clone()])),
+            Stmt::Expr(
+                Expr::name("core::complete").call(vec![builder.clone(), Expr::name("nullptr")]),
+            ),
             Stmt::Return(Some(Expr::name("core::getpromise").call(vec![builder]))),
         ];
         let exported = self.exported(decl);
@@ -1893,28 +1936,18 @@ impl<'a> Translator<'a> {
         fresh
     }
 
-    /// Statements that compute `id` and give its value to `sink`: an
-    /// `orelse` as `try`/`catch`, each side giving its value to the sink,
-    /// a `BlockValue`'s statements before its value, and anything else
+    /// Statements that compute `id` and give its value to `sink`: a
+    /// `BlockValue`'s statements before its value, and anything else
     /// with the temporaries it needs first.
     fn deliver(&mut self, id: NodeId, sink: &Sink) -> R<Vec<Stmt>> {
         let outer = std::mem::take(&mut self.pending);
         let result = self.deliver_in(id, sink);
         self.pending = outer;
         let mut out = result?;
-        // Nothing runs after a `return` or a bubble.
+        // Nothing runs after a `return` or a panic.
         if let Some(i) = out.iter().position(|s| !completes(s)) {
             out.truncate(i + 1);
         }
-        Ok(out)
-    }
-
-    /// [`deliver`](Self::deliver), after where `id` comes from
-    /// ([`mark`](Self::mark)).
-    fn deliver_marked(&mut self, id: NodeId, sink: &Sink) -> R<Vec<Stmt>> {
-        let mut out = Vec::new();
-        self.mark(id, &mut out);
-        out.extend(self.deliver(id, sink)?);
         Ok(out)
     }
 
@@ -1922,23 +1955,16 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let mut out = Vec::new();
         match p.nodes.get(id) {
-            // Each side where it comes from, as the `try` spans lines.
-            Node::OrElse { body, fallback } => {
-                let body = self.deliver_marked(body, sink)?;
-                let fallback = self.deliver_marked(fallback, sink)?;
-                out.push(Stmt::Try { body, fallback });
-            }
             Node::BlockValue { stmts, value } => {
                 for &s in p.nodes.list(stmts) {
                     self.stmt(s, &mut out)?;
                 }
                 out.extend(self.deliver(value, sink)?);
             }
-            Node::Bubble { .. } | Node::Error { .. } => {
-                out.push(Stmt::Bubble(self.core("bubble").call(Vec::new())));
+            Node::Panic {} | Node::Error { .. } => {
+                out.push(Stmt::Panic(self.core("panic").call(Vec::new())));
             }
-            Node::Panic {} => out.push(Stmt::Bubble(self.core("panic").call(Vec::new()))),
-            // `void`, as an `orelse`'s fallback, does nothing.
+            // `void` does nothing.
             Node::VoidLit {} if matches!(sink, Sink::Discard) => {}
             _ => {
                 let e = self.expr(id)?;
@@ -1966,8 +1992,7 @@ impl<'a> Translator<'a> {
         Ok(out)
     }
 
-    /// A value that needs statements, an `orelse` or a `BlockValue`, as an
-    /// expression: the statements go before the statement it's in, the
+    /// A value that needs statements, a `BlockValue`, as an expression: the statements go before the statement it's in, the
     /// value into a temporary, where nothing must run before it; else a
     /// lambda called at once.
     fn statement_value(&mut self, id: NodeId) -> R<Expr> {
@@ -2014,10 +2039,7 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let mut found = false;
         temper_tmpl::analysis::walk(p, id, &mut |n| {
-            found |= matches!(
-                p.nodes.get(n),
-                Node::OrElse { .. } | Node::BlockValue { .. }
-            );
+            found |= matches!(p.nodes.get(n), Node::BlockValue { .. });
         });
         found
     }
@@ -2081,20 +2103,6 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let s = match p.nodes.get(id) {
             Node::Block { .. } => Stmt::Block(self.stmts(id)?),
-            Node::Let {
-                local,
-                init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
-                let ty = self.ty(p.decls.get(local).ty)?;
-                let name = self.local_name(local);
-                out.push(Stmt::Local {
-                    ty,
-                    name: name.clone(),
-                    value: None,
-                });
-                out.extend(self.deliver(init, &Sink::Assign(name))?);
-                return Ok(());
-            }
             // A parameter's null default: the parameter itself.
             Node::Let {
                 local,
@@ -2110,7 +2118,7 @@ impl<'a> Translator<'a> {
                 init: Some(init),
             } if !self.is_cell(local)
                 && matches!(p.nodes.get(init), Node::Coalesce { right, .. }
-                    if matches!(p.nodes.get(right), Node::BlockValue { .. } | Node::OrElse { .. })) =>
+                    if matches!(p.nodes.get(right), Node::BlockValue { .. })) =>
             {
                 let Node::Coalesce { left, right } = p.nodes.get(init) else {
                     unreachable!()
@@ -2166,20 +2174,6 @@ impl<'a> Translator<'a> {
                 if scalar && !self.is_read(local) {
                     out.push(Stmt::Expr(Expr::name(format!("static_cast<void>({name})"))));
                 }
-                return Ok(());
-            }
-            Node::Assign {
-                local: target,
-                value,
-            }
-            | Node::InitLet { target, value }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) =>
-            {
-                let target = match p.decls.get(target).kind {
-                    DeclKind::ModuleLet => self.top_name(target),
-                    _ => self.name(target),
-                };
-                out.extend(self.deliver(value, &Sink::Assign(target))?);
                 return Ok(());
             }
             Node::SetModuleLet { target, value }
@@ -2276,13 +2270,8 @@ impl<'a> Translator<'a> {
                     Stmt::Return(self.this_expr.clone())
                 }
                 None | Some((_, Node::VoidLit {})) => Stmt::Return(None),
-                Some((_, Node::Error { .. } | Node::Bubble { .. })) => {
-                    Stmt::Bubble(self.core("bubble").call(Vec::new()))
-                }
-                Some((_, Node::Panic {})) => Stmt::Bubble(self.core("panic").call(Vec::new())),
-                Some((v, Node::OrElse { .. })) => {
-                    out.extend(self.deliver(v, &Sink::Return)?);
-                    return Ok(());
+                Some((_, Node::Panic {} | Node::Error { .. })) => {
+                    Stmt::Panic(self.core("panic").call(Vec::new()))
                 }
                 Some((v, _)) => Stmt::Return(Some(self.expr(v)?)),
             },
@@ -2304,11 +2293,9 @@ impl<'a> Translator<'a> {
                 value: self.expr(value)?,
             },
             Node::ExprStatement { expr } => {
-                if let Node::Error { .. } | Node::Bubble { .. } = p.nodes.get(expr) {
-                    Stmt::Bubble(self.core("bubble").call(Vec::new()))
-                } else if let Node::Panic {} = p.nodes.get(expr) {
-                    Stmt::Bubble(self.core("panic").call(Vec::new()))
-                } else if let Node::OrElse { .. } | Node::BlockValue { .. } = p.nodes.get(expr) {
+                if let Node::Panic {} | Node::Error { .. } = p.nodes.get(expr) {
+                    Stmt::Panic(self.core("panic").call(Vec::new()))
+                } else if let Node::BlockValue { .. } = p.nodes.get(expr) {
                     out.append(&mut self.pending);
                     out.extend(self.deliver(expr, &Sink::Discard)?);
                     return Ok(());
@@ -2376,7 +2363,9 @@ impl<'a> Translator<'a> {
                 Ok(self.core(&format!("{f}{targs}")).call(args))
             }
             Connection::Made(f) => {
-                let made = temper_tmpl::analysis::nominal_decl(self.p, self.p.nodes.ty(self.call));
+                // Made or null, as `Date.fromIsoString`'s `Date?`.
+                let made = self.p.types.non_null(self.p.nodes.ty(self.call));
+                let made = temper_tmpl::analysis::nominal_decl(self.p, made);
                 let Some(class) = made else {
                     return not_yet(format!("{qname} making no class"));
                 };
@@ -2462,7 +2451,7 @@ impl<'a> Translator<'a> {
             }
             // A core type kept in a `shared_ptr` (a `MapBuilder`'s
             // `Mapped::Ordered`), checked as a class is: `multis as
-            // MapBuilder<…>` bubbles only on null; and a generic class
+            // MapBuilder<…>` panics only on null; and a generic class
             // with its type arguments, as `x is Append<E>`.
             Some(_) => {
                 let text = self.ty(p.types.non_null(ty))?;
@@ -2771,7 +2760,8 @@ impl<'a> Translator<'a> {
                     name = format!("{}::{name}", self.namespace);
                 }
                 let args = self.program_args(args)?;
-                Expr::name(format!("{name}{targs}")).call(args)
+                let call = Expr::name(format!("{name}{targs}")).call(args);
+                self.unboxed(callee, id, call)?
             }
             Node::New { ctor, args, .. }
                 if is_external(p, ctor) && library_of(p, ctor) == "core"
@@ -2807,7 +2797,8 @@ impl<'a> Translator<'a> {
                     return self.connected(method, &all);
                 }
                 let type_args = p.types.args_of(type_args).to_vec();
-                self.call_method(method, &type_args, receiver, args)?
+                let call = self.call_method(method, &type_args, receiver, args)?;
+                self.unboxed(method, id, call)?
             }
             Node::This {} => match &self.this_expr {
                 Some(e) => e.clone(),
@@ -2857,9 +2848,9 @@ impl<'a> Translator<'a> {
             // Checked as `as` is, as Kotlin's: interfaces are virtual
             // bases, which only a `dynamic_cast` leaves, and one that
             // could give null would need a check, or `-Wnull-dereference`
-            // mentions it. `as` bubbles if it isn't one.
+            // mentions it. `as` panics if it isn't one.
             // `x as T` for `x: T?`, for `T` not a class's: the runtime's
-            // check, which bubbles on null.
+            // check, which panics on null.
             Node::As { value, .. }
                 if p.types.is_nullable(p.nodes.ty(value))
                     && temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)).is_none() =>
@@ -2868,7 +2859,7 @@ impl<'a> Translator<'a> {
                 self.core("not_null").call(vec![value])
             }
             // String indices are `int32_t`s: `as` checks by the runtime,
-            // which bubbles, as Kotlin's; a downcast, already checked, is
+            // which panics; a downcast, already checked, is
             // the value.
             Node::As { value, .. } if string_index_check(p, p.nodes.ty(id)).is_some() => {
                 let check = string_index_check(p, p.nodes.ty(id)).unwrap_or_default();
@@ -3019,6 +3010,31 @@ impl<'a> Translator<'a> {
                 self.deferred -= 1;
                 Expr::bin(Bin::Or, left, right?)
             }
+            // `??`'s `x == nullptr ? core::panic<T>() : x.value`, where it
+            // may go first, as a statement of its own, the value then
+            // plain, so a stack trace names the panic's line.
+            Node::IfValue { cond, then, els }
+                if self.deferred == 0
+                    && matches!(p.nodes.get(then), Node::Panic {})
+                    && matches!(p.nodes.get(cond), Node::IsNull { value }
+                        if matches!(p.nodes.get(value), Node::Local { .. })) =>
+            {
+                let cond = self.expr(cond)?;
+                // Its `#line`s, with `lines` on: the panic's, then the
+                // value's again, for what follows in its statement.
+                let mut then_ = Vec::new();
+                self.mark(then, &mut then_);
+                then_.push(Stmt::Panic(self.core("panic").call(Vec::new())));
+                self.pending.push(Stmt::If {
+                    cond,
+                    then: then_,
+                    els: Vec::new(),
+                });
+                let mut again = Vec::new();
+                self.mark(id, &mut again);
+                self.pending.extend(again);
+                self.expr(els)?
+            }
             Node::IfValue { cond, then, els } => {
                 let cond = self.expr(cond)?;
                 self.deferred += 1;
@@ -3031,11 +3047,8 @@ impl<'a> Translator<'a> {
                     els: Box::new(els),
                 }
             }
-            Node::Error { .. } | Node::Bubble { .. } => {
-                let ty = self.ty(p.nodes.ty(id))?;
-                self.core(&format!("bubble<{ty}>")).call(Vec::new())
-            }
-            Node::Panic {} => {
+            // Code with an error panics where it runs.
+            Node::Panic {} | Node::Error { .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 self.core(&format!("panic<{ty}>")).call(Vec::new())
             }
@@ -3068,7 +3081,7 @@ impl<'a> Translator<'a> {
                     els: Box::new(self.coalesced(left, p.nodes.ty(id))?),
                 }
             }
-            Node::OrElse { .. } | Node::BlockValue { .. } => self.statement_value(id)?,
+            Node::BlockValue { .. } => self.statement_value(id)?,
             Node::FunctionLiteral { decl, params, body } => self.literal(decl, params, body)?,
             Node::FunctionRef { target } => self.function_ref(target)?,
             Node::CallValue { callee, args, .. } => {
@@ -3401,8 +3414,7 @@ fn header_signature(f: &tree::Function) -> String {
     tree::spell_core(&f.signature())
 }
 
-/// Statements up to the first that can't complete normally, and the
-/// statements after a bubble, which never returns.
+/// Statements up to the first that can't complete normally.
 fn reachable(mut stmts: Vec<Stmt>) -> Vec<Stmt> {
     if let Some(i) = stmts.iter().position(|s| !completes(s)) {
         stmts.truncate(i + 1);
@@ -3428,7 +3440,7 @@ pub(crate) fn completes(s: &Stmt) -> bool {
             !cases.iter().any(|(labels, _)| labels.is_empty())
                 || cases.iter().any(|(_, body)| body.iter().all(completes))
         }
-        Stmt::Break | Stmt::Continue | Stmt::Goto(_) | Stmt::Return(_) | Stmt::Bubble(_) => false,
+        Stmt::Break | Stmt::Continue | Stmt::Goto(_) | Stmt::Return(_) | Stmt::Panic(_) => false,
         Stmt::Block(body) | Stmt::TestsOnly(body) => body.iter().all(completes),
         Stmt::If { then, els, .. } => {
             els.is_empty() || then.iter().all(completes) || els.iter().all(completes)
@@ -3442,9 +3454,6 @@ pub(crate) fn completes(s: &Stmt) -> bool {
                 || labels.end.is_some()
                 || (*cond != Expr::Bool(true)
                     && (body.iter().all(completes) || continues(body) || labels.next.is_some()))
-        }
-        Stmt::Try { body, fallback } => {
-            body.iter().all(completes) || fallback.iter().all(completes)
         }
         Stmt::Expr(_)
         | Stmt::Local { .. }
@@ -3474,7 +3483,6 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
         // Its own `break`s are written only when it's printed.
         Stmt::Switch { cases, .. } => cases.iter().any(|(_, body)| jumps(body, brk)),
-        Stmt::Try { body, fallback } => jumps(body, brk) || jumps(fallback, brk),
         _ => false,
     })
 }
@@ -3578,4 +3586,15 @@ fn host_class_names(classes: &[(String, String)]) -> String {
         out.push('\n');
     }
     out
+}
+
+/// `T`'s declaration for a type parameter's `T?`.
+fn param_nullable(p: &Program, ty: TypeId) -> Option<DeclId> {
+    match p.types.get(ty) {
+        TypeData::Nullable(inner) => match p.types.get(inner) {
+            TypeData::TypeParam { decl } => Some(decl),
+            _ => None,
+        },
+        _ => None,
+    }
 }

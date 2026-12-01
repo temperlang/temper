@@ -1,7 +1,7 @@
 // @ts-check
 
 // Implements extension method core.type Float64.near()
-import {bubble, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN} from "./core.js";
+import {INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN} from "./core.js";
 
 /**
  * Successor function.
@@ -39,15 +39,11 @@ export const float64Near = (x, y, relTol, absTol) => {
 /**
  * Implements extension method `core.type Float64.toInt32()`
  * @param {number} n
- * @returns {number}
+ * @returns {number | null}
  */
 export const float64ToInt32 = (n) => {
   const i = float64ToInt32Unsafe(n);
-  if (Math.abs(n - i) < 1) {
-    return i;
-  } else {
-    bubble();
-  }
+  return Math.abs(n - i) < 1 ? i : null;
 }
 
 /**
@@ -68,12 +64,12 @@ export const float64ToInt32Unsafe = (n) => {
 /**
  * Implements extension method `core.type Float64.toInt64()`
  * @param {number} n
- * @returns {bigint}
+ * @returns {bigint | null}
  */
 export const float64ToInt64 = (n) => {
   // Also blocks NaNs.
   if (!(n >= Number.MIN_SAFE_INTEGER && n <= Number.MAX_SAFE_INTEGER)) {
-    bubble();
+    return null;
   }
   return float64ToInt64Unsafe(n);
 }

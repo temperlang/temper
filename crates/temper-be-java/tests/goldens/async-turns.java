@@ -9,7 +9,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -219,9 +218,9 @@ public final class AsyncTurnsGlobal {
         return Core.listJoinInt(ints, " ", i -> Integer.toString(i));
     }
 
-    public static int halve(int n) {
+    public static @Nullable Integer halve(int n) {
         if (n % 2 != 0) {
-            throw Core.bubble();
+            return null;
         }
         return n / 2;
     }
@@ -257,42 +256,21 @@ public final class AsyncTurnsGlobal {
             final AwaitedCell awaited = new AwaitedCell();
             awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
-                while (true) {
-                    int caseIndexLocal = caseIndex.value;
-                    caseIndex.value = -1;
-                    switch (caseIndexLocal) {
-                        case 0:
-                            c.bump("A", 10000);
-                            caseIndex.value = 3;
-                            break;
-                        case 1:
-                            k.value = -1;
-                            caseIndex.value = 2;
-                            break;
-                        case 2:
-                            c.bump("A" + k.value, 10000);
-                            return DoneResult.get();
-                        case 3:
-                            try {
-                                awaited.value = gateA;
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored) {
-                                caseIndex.value = 1;
-                            }
-                            break;
-                        case 4:
-                            try {
-                                k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
-                            } catch (Bubble ignored2) {
-                                caseIndex.value = 1;
-                            }
-                            break;
-                        default:
-                            return DoneResult.get();
-                    }
+                int caseIndexLocal = caseIndex.value;
+                caseIndex.value = -1;
+                switch (caseIndexLocal) {
+                    case 0:
+                        c.bump("A", 10000);
+                        awaited.value = gateA;
+                        caseIndex.value = 1;
+                        Core.awakeUpon(awaited.value, generator);
+                        return new ValueResult<>(Optional.empty());
+                    case 1:
+                        k.value = Core.getPromiseResult(awaited.value);
+                        c.bump("A" + k.value, 10000);
+                        return DoneResult.get();
+                    default:
+                        return DoneResult.get();
                 }
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
@@ -315,42 +293,21 @@ public final class AsyncTurnsGlobal {
             final AwaitedCell awaited = new AwaitedCell();
             awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
-                while (true) {
-                    int caseIndexLocal = caseIndex.value;
-                    caseIndex.value = -1;
-                    switch (caseIndexLocal) {
-                        case 0:
-                            c.bump("B", 10000);
-                            caseIndex.value = 3;
-                            break;
-                        case 1:
-                            k.value = -1;
-                            caseIndex.value = 2;
-                            break;
-                        case 2:
-                            c.bump("B" + k.value, 10000);
-                            return DoneResult.get();
-                        case 3:
-                            try {
-                                awaited.value = gateB;
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored3) {
-                                caseIndex.value = 1;
-                            }
-                            break;
-                        case 4:
-                            try {
-                                k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
-                            } catch (Bubble ignored4) {
-                                caseIndex.value = 1;
-                            }
-                            break;
-                        default:
-                            return DoneResult.get();
-                    }
+                int caseIndexLocal = caseIndex.value;
+                caseIndex.value = -1;
+                switch (caseIndexLocal) {
+                    case 0:
+                        c.bump("B", 10000);
+                        awaited.value = gateB;
+                        caseIndex.value = 1;
+                        Core.awakeUpon(awaited.value, generator);
+                        return new ValueResult<>(Optional.empty());
+                    case 1:
+                        k.value = Core.getPromiseResult(awaited.value);
+                        c.bump("B" + k.value, 10000);
+                        return DoneResult.get();
+                    default:
+                        return DoneResult.get();
                 }
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);

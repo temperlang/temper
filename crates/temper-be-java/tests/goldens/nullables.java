@@ -2,7 +2,6 @@ package nullables;
 
 import java.util.Objects;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -36,33 +35,42 @@ public final class NullablesGlobal {
     }
 
     static int parse(String s) {
-        try {
-            return Core.stringToInt(s);
-        } catch (Bubble ignored) {
-            return -1;
+        {
+            @Nullable Integer subject = Core.stringToInt(s);
+            if (subject == null) {
+                return -1;
+            } else {
+                return subject;
+            }
         }
     }
 
     static int halved(String s, int d) {
-        try {
-            return Core.divIntInt(Core.stringToInt(s), d);
-        } catch (Bubble ignored) {
+        int t;
+        @Nullable Integer subject = Core.stringToInt(s);
+        if (subject == null) {
             return -1;
+        } else {
+            t = subject;
         }
+        return t / d;
     }
 
-    static int positive(int n) {
+    static @Nullable Integer positive(int n) {
         if (n < 0) {
-            throw Core.bubble();
+            return null;
         }
         return n;
     }
 
     static int checked(int n) {
-        try {
-            return positive(n);
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
+        {
+            @Nullable Integer subject = positive(n);
+            if (subject == null) {
+                throw new AssertionError("panic");
+            } else {
+                return subject;
+            }
         }
     }
 
@@ -79,11 +87,12 @@ public final class NullablesGlobal {
     }
 
     static String reason(int n, @Nullable String why) {
-        try {
-            positive(n);
+        if (positive(n) != null) {
             return "ok";
-        } catch (Bubble ignored) {
-            return why == null ? "fails" : why;
+        } else if (why == null) {
+            return "fails";
+        } else {
+            return why;
         }
     }
 
@@ -105,7 +114,7 @@ public final class NullablesGlobal {
         console.log(same(null, null) + " " + same("a", null) + " " + same(null, "a") + " " + same("a", "a"));
         console.log(sameInt(1, 2) + " " + sameInt(3, 3) + " " + sameInt(null, 3));
         console.log(parse("12") + " " + parse("x"));
-        console.log(halved("12", 2) + " " + halved("x", 2) + " " + halved("12", 0));
+        console.log(halved("12", 2) + " " + halved("x", 2));
         console.log(Integer.toString(checked(7)));
         console.log(orZero(null) + " " + orZero(5));
         varying();
@@ -115,17 +124,11 @@ public final class NullablesGlobal {
         if (tail != null) {
             console.log(Integer.toString(tail.value));
         }
-        try {
-            positive(-1);
-        } catch (Bubble ignored) {
+        if (positive(-1) == null) {
             console.log("negative");
         }
-        int fallback;
-        try {
-            fallback = positive(-2);
-        } catch (Bubble ignored2) {
-            fallback = 0;
-        }
+        @Nullable Integer subject3 = positive(-2);
+        int fallback = subject3 == null ? 0 : subject3;
         console.log(Integer.toString(fallback));
         console.log(reason(1, null) + " " + reason(-1, null) + " " + reason(-1, "bad"));
     }

@@ -348,10 +348,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_pair),
     ),
     (
-        "core.type PromiseBuilder.breakPromise()",
-        Connection::Method("break_promise"),
-    ),
-    (
         "core.type PromiseBuilder.complete()",
         Connection::Method("complete"),
     ),
@@ -633,8 +629,8 @@ fn new_pair(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, No
     }
 }
 
-/// `panic!("{}", test.messages_combined().unwrap_or_default())`, which no
-/// `orelse` catches, so the test harness reports the test's messages as
+/// `panic!("{}", test.messages_combined().unwrap_or_default())`, so the
+/// test harness reports the test's messages as
 /// its failure; Kotlin's `TestBail` returns them as an `Err`, which one
 /// in the code under test could catch.
 fn test_bail(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
@@ -715,11 +711,9 @@ fn empty(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> 
     Ok(Expr::tuple(Vec::new()))
 }
 
-/// `temper_std::temporal::today().unwrap()`: std's support function, as
-/// Kotlin's, whose `Result` never fails for a date from the clock.
+/// `temper_std::temporal::today()`: std's support function, as Kotlin's.
 fn date_today(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
-    let today = Expr::path("temper_std::temporal::today").call(Vec::new());
-    Ok(today.method("unwrap", Vec::new()))
+    Ok(Expr::path("temper_std::temporal::today").call(Vec::new()))
 }
 
 /// `std::f64::consts::E`, as Kotlin's.

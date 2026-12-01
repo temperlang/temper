@@ -2,7 +2,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 #include "string.hpp"
 
@@ -33,7 +33,7 @@ namespace temper {
 
             inline void appendCodepoint(const std::shared_ptr<std::ostringstream>& sb, int32_t cp) {
                 if (!String::isValidCodepoint(cp)) {
-                    bubble<void>("Invalid code point");
+                    panic<void>("Invalid code point");
                 }
                 char bytes[4];
                 sb->write(bytes, String::encodeUtf8(cp, bytes));

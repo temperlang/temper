@@ -58,20 +58,11 @@ public static class MapGlobal
         string message = Mapped.Get(messages, 200);
         console.Log("Message: " + message);
         console.Log("Has 200: " + MessageDefined(200) + ", 302: " + MessageDefined(302));
-        string t1;
-        try
-        {
-            t1 = Mapped.Get(messages, 302);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = "Found";
-        }
-        console.Log("Fallback: " + t1);
+        console.Log("Fallback: " + Mapped.GetOrDefault(messages, 302, "Found"));
         console.Log("Codes: " + Listed.Join(ListKeys(messages), " ", (int it) => it.ToString(CultureInfo.InvariantCulture)));
         console.Log("Again: " + Listed.Join(Mapped.Keys(messages), " ", (int it) => it.ToString(CultureInfo.InvariantCulture)));
         console.Log("Messages: " + Listed.Join(Mapped.Values(messages), ", ", (string it) => it));
-        IReadOnlyList<int> groups = Mapped.ToListWith(messages, (int key, string value) => Core.DivSafe(key, 100));
+        IReadOnlyList<int> groups = Mapped.ToListWith(messages, (int key, string value) => Core.Div(key, 100));
         console.Log("Groups: " + Listed.Join(groups, " ", (int it) => it.ToString(CultureInfo.InvariantCulture)));
         IReadOnlyDictionary<string, IReadOnlyList<string>> neighbors;
         IDictionary<string, IReadOnlyList<string>> builder2 = new TemperLang.Core.OrderedDictionary<string, IReadOnlyList<string>>();
@@ -81,25 +72,13 @@ public static class MapGlobal
         builder2["El Salvador"] = Listed.CreateReadOnlyList<string>("Guatemala", "Honduras");
         builder2["Nicaragua"] = Listed.CreateReadOnlyList<string>("Costa Rica", "Honduras");
         builder2["Panama"] = Listed.CreateReadOnlyList<string>("Colombia", "Costa Rica");
-        try
+        if (builder2.ContainsKey("Honduras"))
         {
             Core.RemoveGet(builder2, "Honduras");
         }
-        catch (global::TemperLang.Core.Bubble)
-        {
-        }
         IReadOnlyList<string> was = Core.RemoveGet(builder2, "El Salvador");
         console.Log("Was there: " + Listed.Join(was, ", ", (string it) => it));
-        string t2;
-        try
-        {
-            t2 = Listed.Get(Core.RemoveGet(builder2, "El Salvador"), 0);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t2 = "Gone";
-        }
-        console.Log(t2);
+        console.Log(builder2.ContainsKey("El Salvador") ? Listed.Get(Core.RemoveGet(builder2, "El Salvador"), 0) : "Gone");
         neighbors = Mapped.ToMap(builder2);
         console.Log("From built: " + Listed.Join(Mapped.Get(neighbors, "Nicaragua"), ", ", (string it) => it));
         IReadOnlyDictionary<int, int> mapOfNone = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<int, int>>());

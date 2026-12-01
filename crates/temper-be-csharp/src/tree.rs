@@ -265,9 +265,6 @@ pub enum Stmt {
         params: Vec<(String, String)>,
         body: Vec<Stmt>,
     },
-    /// A call that always throws, `Core.Bubble();`, after which nothing
-    /// runs.
-    Bubble(Expr),
     /// A block of its own, which scopes its locals.
     Block(Vec<Stmt>),
     /// `ty name = value;`, or `ty name;`.
@@ -319,21 +316,10 @@ pub enum Stmt {
     Throw(Expr),
     /// Lines of code as written, each indented in place: a helper's body.
     Raw(String),
-    /// `try { … } catch (Bubble) { … }`: Temper's `orelse`, catching
-    /// only the runtime's `Bubble` (`class`, as the translator names it),
-    /// `catch (Bubble name)` where `var` names it.
-    TryCatch {
-        body: Vec<Stmt>,
-        class: Expr,
-        var: Option<String>,
-        catch: Vec<Stmt>,
-    },
     /// `yield return value;`, in an iterator: a generator's.
     YieldReturn(Expr),
     /// `yield break;`: a generator's `return`.
     YieldBreak,
-    /// `label: ;`, which a `goto` jumps to.
-    Label(String),
     /// Where the statements after it come from, for `temper run` and
     /// `temper test` only: a `#line` directive, where the position
     /// changes ([`temper_tmpl::line_directives`]).
@@ -654,7 +640,7 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
     }
     indent(out, depth);
     match s {
-        Stmt::Expr(e) | Stmt::Bubble(e) => {
+        Stmt::Expr(e) => {
             let _ = writeln!(out, "{};", expr(e, TOP));
         }
         Stmt::Block(_) => {}
@@ -773,28 +759,10 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
         Stmt::Throw(e) => {
             let _ = writeln!(out, "throw {};", expr(e, TOP));
         }
-        Stmt::TryCatch {
-            body,
-            class,
-            var,
-            catch,
-        } => {
-            out.push_str("try\n");
-            block(out, body, depth);
-            indent(out, depth);
-            let _ = match var {
-                Some(var) => writeln!(out, "catch ({} {var})", expr(class, TOP)),
-                None => writeln!(out, "catch ({})", expr(class, TOP)),
-            };
-            block(out, catch, depth);
-        }
         Stmt::YieldReturn(e) => {
             let _ = writeln!(out, "yield return {};", expr(e, TOP));
         }
         Stmt::YieldBreak => out.push_str("yield break;\n"),
-        Stmt::Label(l) => {
-            let _ = writeln!(out, "{l}: ;");
-        }
         // Written above, without the indent.
         Stmt::Line(_) => {}
     }

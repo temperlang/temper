@@ -1,5 +1,4 @@
 import {
-  isBubble,
   stringBuilderAppendCodePoint,
   stringStep,
   type,
@@ -32,19 +31,6 @@ const built = builder[0];
 builder[0] += "\n";
 builder[0] += built;
 console.log(builder[0]);
-try {
-  stringBuilderAppendCodePoint(builder, 1114112);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  console.log("High code blocked.");
-}
-try {
-  stringBuilderAppendCodePoint(builder, 55296);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  console.log("Surrogate blocked.");
-}
-console.log(builder[0]);
 builder[0] = "";
 builder[0] += "Back to square zero.";
 console.log(builder[0]);
@@ -55,19 +41,9 @@ console.log(marks);
 console.log(`Same: ${marks === "a??=b??/c??>d???e"}`);
 builder[0] = "";
 builder[0] += "??";
-try {
-  stringBuilderAppendCodePoint(builder, 1);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  console.log("No U+1.");
-}
+stringBuilderAppendCodePoint(builder, 1);
 builder[0] += "0";
-try {
-  stringBuilderAppendCodePoint(builder, 8364);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  console.log("No euro.");
-}
+stringBuilderAppendCodePoint(builder, 8364);
 builder[0] += "1";
 console.log(`Digits after escapes: ${builder[0] === "??\x010€1"}`);
 const owner = new StringBuilderOwner([""]);

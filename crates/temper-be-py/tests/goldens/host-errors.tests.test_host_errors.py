@@ -1,7 +1,6 @@
 from collections import deque
 from collections.abc import MutableSequence, Sequence
 from temper_core import (
-    Bubble,
     deque_remove_first,
     end_test,
     int_add,
@@ -18,8 +17,6 @@ from unittest import TestCase
 
 
 def _at(i: int, /) -> int:
-    if i == 99:
-        raise Bubble()
     return i
 
 
@@ -75,10 +72,7 @@ class TestHostErrors(TestCase):
         'list read'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _read((1, 2), 5)
-            except Bubble:
-                r = -1
+            r = _read((1, 2), 5)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_list_read_at_the_end(self, /) -> None:
@@ -86,30 +80,21 @@ class TestHostErrors(TestCase):
         test: Test = Test()
         with end_test(test):
             ls = (1, 2)
-            try:
-                r = _read(ls, len(ls))
-            except Bubble:
-                r = -1
+            r = _read(ls, len(ls))
             test.assert_(r != -1, lambda: 'caught')
 
     def test_negative_index(self, /) -> None:
         'negative index'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _read(_built(), -1)
-            except Bubble:
-                r = -1
+            r = _read(_built(), -1)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_set(self, /) -> None:
         'set'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _write(_built(), 5)
-            except Bubble:
-                r = -1
+            r = _write(_built(), 5)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_set_at_the_end(self, /) -> None:
@@ -117,20 +102,14 @@ class TestHostErrors(TestCase):
         test: Test = Test()
         with end_test(test):
             lb = _built()
-            try:
-                r = _write(lb, len(lb))
-            except Bubble:
-                r = -1
+            r = _write(lb, len(lb))
             test.assert_(r != -1, lambda: 'caught')
 
     def test_insert(self, /) -> None:
         'insert'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _insert(_built(), 5)
-            except Bubble:
-                r = -1
+            r = _insert(_built(), 5)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_insert_past_the_end(self, /) -> None:
@@ -138,10 +117,7 @@ class TestHostErrors(TestCase):
         test: Test = Test()
         with end_test(test):
             lb = _built()
-            try:
-                r = _insert(lb, int_add(len(lb), 1))
-            except Bubble:
-                r = -1
+            r = _insert(lb, int_add(len(lb), 1))
             test.assert_(r != -1, lambda: 'caught')
 
     def test_insert_at_the_end_appends(self, /) -> None:
@@ -149,58 +125,40 @@ class TestHostErrors(TestCase):
         test: Test = Test()
         with end_test(test):
             lb = _built()
-            try:
-                n = _insert(lb, len(lb))
-            except Bubble:
-                n = -1
+            n = _insert(lb, len(lb))
             test.assert_(n == 2 and list_get(lb, 1) == 2, lambda: "didn't append")
 
     def test_remove_last(self, /) -> None:
         'remove last'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _remove_last([], 0)
-            except Bubble:
-                r = -1
+            r = _remove_last([], 0)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_remove_first(self, /) -> None:
         'remove first'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _remove_first(deque(), 0)
-            except Bubble:
-                r = -1
+            r = _remove_first(deque(), 0)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_reduce(self, /) -> None:
         'reduce'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _sum((), 0)
-            except Bubble:
-                r = -1
+            r = _sum((), 0)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_string_read(self, /) -> None:
         'string read'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _code_at('ab', 0)
-            except Bubble:
-                r = -1
+            r = _code_at('ab', 0)
             test.assert_(r != -1, lambda: 'caught')
 
     def test_replace_callback(self, /) -> None:
         'replace callback'
         test: Test = Test()
         with end_test(test):
-            try:
-                r = _replaced(3)
-            except Bubble:
-                r = ''
+            r = _replaced(3)
             test.assert_(r != '', lambda: 'caught')

@@ -20,7 +20,7 @@ uses `temper-core`#1 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn#24<YIELD#25>(step: fn (SafeGenerator#9<YIELD#25>): GeneratorResult#16<YIELD#25>): SafeGenerator#9<YIELD#25>;
   connected fn awakeUpon#26<T#27>(promise: Promise#28<T#27>, generator: SafeGenerator#9<Empty#13>): Void;
   class Promise#28<R#29> {}
-  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31 throws Bubble;
+  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31;
   interface Console#37 {
     connected method log#38(message: String): Void;
   }
@@ -69,59 +69,50 @@ module `await-in-loop`#0 {
               }
             }
             case 2 {
-              (orelse((value { ~awaited#51 = (asNullable(once#4.promise#36())): Promise#28<String>?; ~caseIndex#49 = 6; awakeUpon#26<String>((nonNull(~awaited#51)): Promise#28<String>, ~generator#48); return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>; void }): Void, (value { ~caseIndex#49 = 4; void }): Void)): Void;
+              ~awaited#51 = (asNullable(once#4.promise#36())): Promise#28<String>?;
+              ~caseIndex#49 = 4;
+              awakeUpon#26<String>((nonNull(~awaited#51)): Promise#28<String>, ~generator#48);
+              return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>;
             }
             case 3 {
               j#42 = 0;
-              ~caseIndex#49 = 7;
-            }
-            case 4 {
-              s#35 = "?";
               ~caseIndex#49 = 5;
             }
-            case 5 {
+            case 4 {
+              s#35 = getPromiseResultSync#30<String>((nonNull(~awaited#51)): Promise#28<String>);
               ~console#39.log#38(%String.cat(%String.cat(s#35, " "), i#33.toString#41(omitted)));
               i#33 = %Int32.add(i#33, 1);
               ~caseIndex#49 = 1;
             }
-            case 6 {
-              (orelse((value { s#35 = getPromiseResultSync#30<String>((nonNull(~awaited#51)): Promise#28<String>)^; ~caseIndex#49 = 5; void }): Void, (value { ~caseIndex#49 = 4; void }): Void)): Void;
-            }
-            case 7 {
+            case 5 {
               if (%Int32.lt(j#42, 2)) {
-                ~caseIndex#49 = 8;
+                ~caseIndex#49 = 6;
               } else {
-                ~caseIndex#49 = 9;
+                ~caseIndex#49 = 7;
               }
             }
+            case 6 {
+              ~awaited#52 = (asNullable(later#5.promise#36())): Promise#28<String>?;
+              ~caseIndex#49 = 8;
+              awakeUpon#26<String>((nonNull(~awaited#52)): Promise#28<String>, ~generator#48);
+              return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>;
+            }
+            case 7 {
+              ~awaited#53 = (asNullable(once#4.promise#36())): Promise#28<String>?;
+              ~caseIndex#49 = 9;
+              awakeUpon#26<String>((nonNull(~awaited#53)): Promise#28<String>, ~generator#48);
+              return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>;
+            }
             case 8 {
-              (orelse((value { ~awaited#52 = (asNullable(later#5.promise#36())): Promise#28<String>?; ~caseIndex#49 = 12; awakeUpon#26<String>((nonNull(~awaited#52)): Promise#28<String>, ~generator#48); return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>; void }): Void, (value { ~caseIndex#49 = 10; void }): Void)): Void;
-            }
-            case 9 {
-              (orelse((value { ~awaited#53 = (asNullable(once#4.promise#36())): Promise#28<String>?; ~caseIndex#49 = 15; awakeUpon#26<String>((nonNull(~awaited#53)): Promise#28<String>, ~generator#48); return (upcast(new constructor#18<Empty#13>(empty#23()))): GeneratorResult#16<Empty#13>; void }): Void, (value { ~caseIndex#49 = 13; void }): Void)): Void;
-            }
-            case 10 {
-              s#44 = "?";
-              ~caseIndex#49 = 11;
-            }
-            case 11 {
+              s#44 = getPromiseResultSync#30<String>((nonNull(~awaited#52)): Promise#28<String>);
               ~console#39.log#38(%String.cat(%String.cat(s#44, " "), j#42.toString#41(omitted)));
               j#42 = %Int32.add(j#42, 1);
-              ~caseIndex#49 = 7;
+              ~caseIndex#49 = 5;
             }
-            case 12 {
-              (orelse((value { s#44 = getPromiseResultSync#30<String>((nonNull(~awaited#52)): Promise#28<String>)^; ~caseIndex#49 = 11; void }): Void, (value { ~caseIndex#49 = 10; void }): Void)): Void;
-            }
-            case 13 {
-              t#45 = "?";
-              ~caseIndex#49 = 14;
-            }
-            case 14 {
+            case 9 {
+              t#45 = getPromiseResultSync#30<String>((nonNull(~awaited#53)): Promise#28<String>);
               ~console#39.log#38(%String.cat(t#45, " after the loops"));
               return (upcast(doneResult#19<Empty#13>())): GeneratorResult#16<Empty#13>;
-            }
-            case 15 {
-              (orelse((value { t#45 = getPromiseResultSync#30<String>((nonNull(~awaited#53)): Promise#28<String>)^; ~caseIndex#49 = 14; void }): Void, (value { ~caseIndex#49 = 13; void }): Void)): Void;
             }
             default {
               return (upcast(doneResult#19<Empty#13>())): GeneratorResult#16<Empty#13>;

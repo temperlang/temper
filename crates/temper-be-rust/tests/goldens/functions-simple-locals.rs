@@ -1,13 +1,10 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            enclose(1);
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        enclose(1);
+    });
 }
 
 pub(crate) fn call_it(i: i32, f: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 {

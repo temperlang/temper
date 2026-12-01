@@ -1,6 +1,6 @@
 # Java nullables
 
-Nullable values where Java's boxes could go wrong, and `orelse` inside
+Nullable values where Java's boxes could go wrong, and `??` inside
 expressions, where Java needs statements before the expression: two
 narrowed `Integer`s compared with `==` would compare references, so
 `1000 == 1000` would be false, and a conditional expression mixing a
@@ -23,8 +23,8 @@ null `Integer` with an `int` would unbox it and throw.
       n
     }
 
-    let half(n: Int): Int throws Bubble {
-      if (n % 2 != 0) { bubble() }
+    let half(n: Int): Int? {
+      if (n % 2 != 0) { return null }
       n / 2
     }
 
@@ -44,9 +44,9 @@ null `Integer` with an `int` would unbox it and throw.
 
     console.log("${same(1000, 1000)} ${same(1000, 1001)} ${same(null, 1)}");
     console.log("${sameFlag(true, true)} ${sameLong(5000000000i64, 5000000000i64)}");
-    console.log("${noted(1) + (half(noted(3)) orelse noted(4))}");
-    console.log("${noted(2) > 0 && (half(5) orelse 0) == 0}");
-    console.log("${if (calls > 3) { half(8) orelse 1 } else { 2 }}");
+    console.log("${noted(1) + (half(noted(3)) ?? noted(4))}");
+    console.log("${noted(2) > 0 && (half(5) ?? 0) == 0}");
+    console.log("${if (calls > 3) { half(8) ?? 1 } else { 2 }}");
     console.log("${pick(false, null) ?? -1} ${pick(true, null) ?? -1}");
     console.log(count(9).toString());
 

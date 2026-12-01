@@ -37,7 +37,7 @@ uses `temper-core`#25 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn#120<YIELD#121>(step: fn (SafeGenerator#40<YIELD#121>): GeneratorResult#110<YIELD#121>): SafeGenerator#40<YIELD#121>;
   connected fn awakeUpon#122<T#123>(promise: Promise#124<T#123>, generator: SafeGenerator#40<Empty#44>): Void;
   class Promise#124<R#125> {}
-  connected fn getPromiseResultSync#126<T#127>(promise: Promise#124<T#127>): T#127 throws Bubble;
+  connected fn getPromiseResultSync#126<T#127>(promise: Promise#124<T#127>): T#127;
   class StringIndex#146 extends StringIndexOption#147 {}
   interface StringIndexOption#147 {
     connected operator("<=>") method compareTo#155(other: StringIndexOption#147): Int32;

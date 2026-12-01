@@ -12,19 +12,18 @@ use crate::core::{
 use crate::library::{Level, Message};
 use crate::scope::SymbolId;
 use crate::settle::Settle;
-use crate::types::{TypeId, VOID, show_result};
+use crate::types::{TypeId, VOID};
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
 
 /// What an override must match: its own type parameters, by count; its
 /// parameters' types, with a default making one nullable, as Kotlin
-/// Temper compares them; its result; and whether it may bubble.
+/// Temper compares them; and its result.
 #[derive(PartialEq)]
 struct OverrideSig {
     formals: Vec<SymbolId>,
     params: Vec<TypeId>,
     ret: TypeId,
-    throws: bool,
 }
 
 impl Settle {
@@ -117,7 +116,6 @@ impl Settle {
             formals: to,
             params,
             ret,
-            throws: sig.throws,
         };
         self.is_known_sig(&sig).then_some(sig)
     }
@@ -173,7 +171,6 @@ impl Settle {
                 formals: Vec::new(),
                 params: Vec::new(),
                 ret: self.eval_type(ty?),
-                throws: false,
             },
             _ => {
                 let f = init?;
@@ -186,17 +183,16 @@ impl Settle {
                 let params = (params.into_iter())
                     .map(|p| self.member_param(p).ty)
                     .collect();
-                let (ret, throws) = match out_type {
-                    Some(t) => (self.eval_type(t), self.is_throws(t)),
+                let ret = match out_type {
+                    Some(t) => self.eval_type(t),
                     // A setter returns `Void` without saying so.
-                    None if role == ROLE_SETTER => (VOID, false),
+                    None if role == ROLE_SETTER => VOID,
                     None => return None,
                 };
                 OverrideSig {
                     formals,
                     params,
                     ret,
-                    throws,
                 }
             }
         };
@@ -210,8 +206,7 @@ impl Settle {
     }
 
     /// A signature as Kotlin Temper writes it in messages: `f(x: Int32):
-    /// Void`, with a getter's or setter's bare name, and a result that may
-    /// bubble as `Int32 throws Bubble` (Kotlin: `Result<Int32, Bubble>`).
+    /// Void`, with a getter's or setter's bare name.
     fn describe_sig(&self, member: NodeId, sig: &OverrideSig) -> String {
         let tree = &self.lib.tree;
         let role = tree.data(member) & ROLE_MASK;
@@ -229,7 +224,7 @@ impl Settle {
                 format!("{name}: {}", self.show(t))
             })
             .collect();
-        let ret = show_result(self.show(sig.ret), sig.throws);
+        let ret = self.show(sig.ret);
         format!("{}({}): {ret}", self.member_text(member), params.join(", "))
     }
 }

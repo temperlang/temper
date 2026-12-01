@@ -65,7 +65,6 @@ struct Callee {
     /// A method's receiver type; `None` for a function.
     receiver: Option<TypeId>,
     result: TypeId,
-    bubbles: bool,
     params: Vec<TypeId>,
     optional: Vec<bool>,
 }
@@ -131,7 +130,6 @@ struct Gen {
     /// Enclosing loops' labels.
     loops: Vec<DeclId>,
     owner: DeclId,
-    may_bubble: bool,
     /// std's `testing` module's `Test`, once a test needs it.
     test_type: Option<TypeId>,
     /// The module's classes and interfaces.
@@ -178,11 +176,10 @@ impl Gen {
                       name: &str,
                       owner: DeclId,
                       params: &[(&str, TypeId, bool)],
-                      result: TypeId,
-                      bubbles: bool| {
+                      result: TypeId| {
             let types: Vec<TypeId> = params.iter().map(|p| p.1).collect();
             let optional: Vec<bool> = params.iter().map(|p| p.2).collect();
-            let sig = b.function_type_with(&types, &optional, result, bubbles);
+            let sig = b.function_type_with(&types, &optional, result);
             let decl = b.declare(kind, name, owner, sig);
             b.set_connected(decl, &[]);
             let names: Vec<&str> = params.iter().map(|p| p.0).collect();
@@ -192,7 +189,6 @@ impl Gen {
                 decl,
                 receiver,
                 result,
-                bubbles,
                 params: types,
                 optional,
             }
@@ -209,17 +205,8 @@ impl Gen {
                 int32,
                 &[("radix", i, true)],
                 s,
-                false,
             ),
-            member(
-                b,
-                DeclKind::Method,
-                "max",
-                int32,
-                &[("other", i, false)],
-                i,
-                false,
-            ),
+            member(b, DeclKind::Method, "max", int32, &[("other", i, false)], i),
             member(
                 b,
                 DeclKind::Function,
@@ -227,17 +214,8 @@ impl Gen {
                 string,
                 &[("codePoint", i, false)],
                 s,
-                true,
             ),
-            member(
-                b,
-                DeclKind::Getter,
-                "isEmpty",
-                string,
-                &[],
-                TypeId::BOOLEAN,
-                false,
-            ),
+            member(b, DeclKind::Getter, "isEmpty", string, &[], TypeId::BOOLEAN),
             member(
                 b,
                 DeclKind::Method,
@@ -245,9 +223,8 @@ impl Gen {
                 string,
                 &[("radix", i, true)],
                 i,
-                true,
             ),
-            member(b, DeclKind::Method, "sqrt", float64, &[], f, false),
+            member(b, DeclKind::Method, "sqrt", float64, &[], f),
         ];
         let console = b.declare_type(DeclKind::Interface, "Console", core);
         let console_ty = b.program().decls.get(console).ty;
@@ -258,7 +235,6 @@ impl Gen {
             console,
             &[("message", s, false)],
             TypeId::VOID,
-            false,
         );
         let get_console = member(
             b,
@@ -267,7 +243,6 @@ impl Gen {
             core,
             &[("name", s, true)],
             console_ty,
-            false,
         );
         if self.rng.chance(30) {
             self.b
@@ -332,7 +307,7 @@ impl Gen {
             let t = self.b.declare_type_param("T", id, &[]);
             self.b.set_type_params(id, &[t]);
             let t = self.b.program().decls.get(t).ty;
-            let sig = self.b.function_type(&[t], t, false);
+            let sig = self.b.function_type(&[t], t);
             self.b.set_decl_type(id, sig);
             let x = self.b.declare(DeclKind::Param, "x", id, t);
             let param = self.b.param(x);
@@ -371,7 +346,6 @@ impl Gen {
         }
         // Init: each module `let` initialized in order, then statements.
         self.owner = module;
-        self.may_bubble = true;
         self.scope.clear();
         let name = if self.rng.chance(50) {
             self.b.omitted(TypeId::STRING)
@@ -404,7 +378,7 @@ impl Gen {
         }
     }
 
-    /// A test: a compiler-made function of std's `Test`, which may bubble.
+    /// A test: a compiler-made function of std's `Test`, which may panic.
     fn test(&mut self, module: DeclId, lets: &[Value]) {
         let test_type = match self.test_type {
             Some(t) => t,
@@ -417,7 +391,7 @@ impl Gen {
                 t
             }
         };
-        let sig = self.b.function_type(&[test_type], TypeId::VOID, true);
+        let sig = self.b.function_type(&[test_type], TypeId::VOID);
         let decl = self
             .b
             .declare_made(DeclKind::Function, &["test"], module, sig);
@@ -426,7 +400,6 @@ impl Gen {
             .declare_made(DeclKind::Param, &["test"], decl, test_type);
         let param = self.b.param(param);
         self.owner = decl;
-        self.may_bubble = true;
         self.scope = lets.to_vec();
         let stmts: Vec<NodeId> = (0..self.rng.below(3)).map(|_| self.stmt(2)).collect();
         let body = self.b.block(&stmts);
@@ -479,10 +452,7 @@ impl Gen {
         } else {
             self.rng.pick(&TYPES)
         };
-        let bubbles = self.rng.chance(30);
-        let sig = self
-            .b
-            .function_type_with(&params, &optional, result, bubbles);
+        let sig = self.b.function_type_with(&params, &optional, result);
         let decl = self.declare(DeclKind::Function, module, sig);
         self.facts(decl);
         self.qname(decl, "()");
@@ -498,12 +468,10 @@ impl Gen {
             decl,
             receiver: None,
             result,
-            bubbles,
             params: params.clone(),
             optional: optional.clone(),
         });
         self.owner = decl;
-        self.may_bubble = bubbles;
         self.scope = lets.to_vec();
         let mut param_nodes = Vec::new();
         let mut defaulted = Vec::new();
@@ -705,7 +673,6 @@ impl Gen {
     fn called_literal(&mut self, ty: TypeId, depth: usize) -> NodeId {
         let refs: Vec<Callee> = (self.functions.iter())
             .filter(|f| f.receiver.is_none() && f.result == ty && !f.optional.contains(&true))
-            .filter(|f| !f.bubbles || self.may_bubble)
             .cloned()
             .collect();
         if !refs.is_empty() && self.rng.chance(40) {
@@ -715,13 +682,12 @@ impl Gen {
             let args: Vec<NodeId> = f.params.iter().map(|&t| self.expr(t, depth - 1)).collect();
             return self.b.call_value(callee, &args);
         }
-        let sig = self.b.function_type(&[TypeId::INT32], ty, false);
+        let sig = self.b.function_type(&[TypeId::INT32], ty);
         let decl = self
             .b
             .declare_made(DeclKind::Lambda, &["fn"], self.owner, sig);
         let param = self.declare(DeclKind::Param, decl, TypeId::INT32);
         let owner = std::mem::replace(&mut self.owner, decl);
-        let may_bubble = std::mem::replace(&mut self.may_bubble, false);
         let loops = std::mem::take(&mut self.loops);
         let mark = self.scope.len();
         self.scope.push(Value {
@@ -740,7 +706,6 @@ impl Gen {
         let body = self.b.block(&stmts);
         self.scope.truncate(mark);
         self.owner = owner;
-        self.may_bubble = may_bubble;
         self.loops = loops;
         let param = self.b.param(param);
         let literal = self.b.function_literal(sig, decl, &[param], body);
@@ -792,22 +757,7 @@ impl Gen {
                 let pick = self.b.if_value(ty, check, fallback, non_null);
                 self.b.block_value(ty, &[init], pick)
             }
-            12 => {
-                let may_bubble = std::mem::replace(&mut self.may_bubble, true);
-                let body = if self.rng.chance(20) {
-                    self.b.bubble(ty)
-                } else {
-                    self.expr(ty, depth - 1)
-                };
-                self.may_bubble = may_bubble;
-                let fallback = if self.rng.chance(20) {
-                    self.b.panic(ty)
-                } else {
-                    self.expr(ty, depth - 1)
-                };
-                self.b.or_else(ty, body, fallback)
-            }
-            13 if self.may_bubble && self.rng.chance(30) => self.b.bubble(ty),
+            12 if self.rng.chance(5) => self.b.panic(ty),
             13 if self.rng.chance(30) => {
                 // A list's literal, its value dropped.
                 let item = self.rng.pick(&[TypeId::INT32, TypeId::STRING]);
@@ -864,10 +814,7 @@ impl Gen {
                 }
             }
             2 | 3 => {
-                let may_bubble = self.may_bubble;
-                let ops: Vec<usize> = (0..OPS.len())
-                    .filter(|&i| OPS[i].result == ty && (may_bubble || !OPS[i].bubbles))
-                    .collect();
+                let ops: Vec<usize> = (0..OPS.len()).filter(|&i| OPS[i].result == ty).collect();
                 if ops.is_empty() {
                     return self.literal(ty);
                 }
@@ -877,11 +824,10 @@ impl Gen {
                 self.b.op(op, &args)
             }
             4 => {
-                let may_bubble = self.may_bubble;
                 let callees: Vec<Callee> = self
                     .functions
                     .iter()
-                    .filter(|f| f.result == ty && (may_bubble || !f.bubbles))
+                    .filter(|f| f.result == ty)
                     .cloned()
                     .collect();
                 if callees.is_empty() {
@@ -972,9 +918,7 @@ impl Gen {
         }
         if class.other.is_some() && depth > 0 {
             choices.push(4);
-            if self.may_bubble {
-                choices.push(5);
-            }
+            choices.push(5);
         }
         match self.rng.pick(&choices) {
             1 => self.b.this(class.ty),
@@ -1068,7 +1012,7 @@ impl Gen {
             self.b.set_supers(implementor, &[class.ty]);
             // An abstract getter, and a method with a body.
             let ty = self.rng.pick(&TYPES);
-            let sig = self.b.function_type(&[], ty, false);
+            let sig = self.b.function_type(&[], ty);
             let getter = self.declare(DeclKind::Getter, class.decl, sig);
             doc(self, getter);
             bodies.push(Body::Method(getter, Vec::new(), ty));
@@ -1096,7 +1040,7 @@ impl Gen {
             }
             let fields = self.classes[c].fields.clone();
             let params: Vec<TypeId> = fields.iter().map(|f| f.ty).collect();
-            let sig = self.b.function_type(&params, class.ty, false);
+            let sig = self.b.function_type(&params, class.ty);
             let ctor = self
                 .b
                 .declare(DeclKind::Constructor, "constructor", class.decl, sig);
@@ -1112,18 +1056,17 @@ impl Gen {
             }
             // A getter and a setter for a public var field, if any.
             if let Some(&field) = fields.iter().find(|f| f.var && !f.private) {
-                let sig = self.b.function_type(&[], field.ty, false);
+                let sig = self.b.function_type(&[], field.ty);
                 let getter = self.declare(DeclKind::Getter, class.decl, sig);
                 self.functions.push(Callee {
                     decl: getter,
                     receiver: Some(class.ty),
                     result: field.ty,
-                    bubbles: false,
                     params: Vec::new(),
                     optional: Vec::new(),
                 });
                 bodies.push(Body::Method(getter, Vec::new(), field.ty));
-                let sig = self.b.function_type(&[field.ty], TypeId::VOID, false);
+                let sig = self.b.function_type(&[field.ty], TypeId::VOID);
                 let setter = self.declare(DeclKind::Setter, class.decl, sig);
                 let value = self.declare(DeclKind::Param, setter, field.ty);
                 bodies.push(Body::Setter(setter, value, field));
@@ -1142,7 +1085,7 @@ impl Gen {
                 }
             }
             if self.rng.chance(40) {
-                let sig = self.b.function_type(&[class.ty], TypeId::BOOLEAN, false);
+                let sig = self.b.function_type(&[class.ty], TypeId::BOOLEAN);
                 let eq = self.b.declare(DeclKind::Method, "equals", class.decl, sig);
                 self.b.add_facts(eq, Facts::OPERATOR_EQ);
                 if self.rng.chance(50) {
@@ -1153,14 +1096,13 @@ impl Gen {
                     decl: eq,
                     receiver: Some(class.ty),
                     result: TypeId::BOOLEAN,
-                    bubbles: false,
                     params: vec![class.ty],
                     optional: vec![false],
                 });
                 bodies.push(Body::Equals(eq, other));
             }
             if self.rng.chance(40) {
-                let sig = self.b.function_type(&[], class.ty, false);
+                let sig = self.b.function_type(&[], class.ty);
                 let maker = self.declare(DeclKind::Function, class.decl, sig);
                 self.qname(maker, "()");
                 self.classes[c].makers.push(maker);
@@ -1172,7 +1114,7 @@ impl Gen {
             .map(|_| self.rng.pick(&TYPES))
             .collect();
         let result = self.rng.pick(&TYPES);
-        let sig = self.b.function_type(&params, result, false);
+        let sig = self.b.function_type(&params, result);
         let method = self.declare(DeclKind::Method, class.decl, sig);
         doc(self, method);
         let params = (params.into_iter())
@@ -1182,7 +1124,6 @@ impl Gen {
             decl: method,
             receiver: Some(class.ty),
             result,
-            bubbles: false,
             params: params.iter().map(|p| p.1).collect(),
             optional: vec![false; params.len()],
         });
@@ -1194,7 +1135,6 @@ impl Gen {
     fn member(&mut self, c: usize, body: Body, lets: &[Value]) -> NodeId {
         let class = self.classes[c].clone();
         self.scope = lets.to_vec();
-        self.may_bubble = false;
         self.this = Some(c);
         let node = match body {
             Body::Constructor(ctor, params) => {
@@ -1362,7 +1302,6 @@ fn random_programs_validate_and_round_trip() {
             loops: Vec::new(),
             owner: DeclId::NONE,
             test_type: None,
-            may_bubble: false,
             classes: Vec::new(),
             this: None,
             statics_ready: true,
@@ -1413,8 +1352,6 @@ fn random_programs_validate_and_round_trip() {
             Kind::AsNullable,
             Kind::EqNullable,
             Kind::Coalesce,
-            Kind::OrElse,
-            Kind::Bubble,
             Kind::Panic,
             Kind::ListLit,
             Kind::FunctionLiteral,

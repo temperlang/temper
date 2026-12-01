@@ -391,12 +391,6 @@ impl Settle {
         }
     }
 
-    /// Whether a node is `T.key` for a builtin type `T`, a static member.
-    pub(super) fn names_builtin_static(&self, node: NodeId) -> bool {
-        self.dot_parts(node)
-            .is_some_and(|(object, _)| self.builtin_type_named(object).is_some())
-    }
-
     /// The type of `object.key` for a member of a builtin type, as core
     /// declares it ([`super::core_members`]): an instance's, or a static
     /// one's if `object` names the type, as `String.fromCodePoint`. A
@@ -652,16 +646,12 @@ impl Settle {
         let types = &mut self.typing.types;
         let own: Vec<TypeId> = formals.iter().map(|&f| types.param(f)).collect();
         let sig = core_signature(types, &constructor.kind, &own, &[]);
-        let TypeData::Fn { params, throws, .. } = types.get(sig).clone() else {
+        let TypeData::Fn { params, .. } = types.get(sig).clone() else {
             return None;
         };
         let base = types.builtin(i);
         let ret = types.intern(TypeData::Applied { base, args: own });
-        let sig = types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        });
+        let sig = types.intern(TypeData::Fn { params, ret });
         let method = GenericMethod {
             formals,
             sig,
@@ -1186,7 +1176,7 @@ impl Settle {
     /// types them, and its own type parameters as written.
     pub(super) fn method_signature(&mut self, f: NodeId) -> TypeId {
         let t = self.fn_signature(f);
-        let TypeData::Fn { ret, throws, .. } = *self.typing.types.get(t) else {
+        let TypeData::Fn { ret, .. } = *self.typing.types.get(t) else {
             return t;
         };
         let params = core::fn_parts(&self.lib.tree, f).0;
@@ -1199,11 +1189,7 @@ impl Settle {
                 },
             })
             .collect();
-        self.typing.types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        })
+        self.typing.types.intern(TypeData::Fn { params, ret })
     }
 }
 
@@ -1244,13 +1230,7 @@ fn core_signature(
     args: &[TypeId],
     own: &[TypeId],
 ) -> TypeId {
-    let CoreMemberKind::Method {
-        params,
-        ret,
-        throws,
-        ..
-    } = kind
-    else {
+    let CoreMemberKind::Method { params, ret, .. } = kind else {
         return UNKNOWN;
     };
     let params = (params.iter())
@@ -1264,11 +1244,7 @@ fn core_signature(
         })
         .collect();
     let ret = core_type(types, ret, args, own);
-    types.intern(TypeData::Fn {
-        params,
-        ret,
-        throws: *throws,
-    })
+    types.intern(TypeData::Fn { params, ret })
 }
 
 /// A type in a builtin type's member's signature, with `args` put in for
@@ -1297,11 +1273,7 @@ fn core_type(types: &mut Types, t: &CoreType, args: &[TypeId], own: &[TypeId]) -
                 })
                 .collect();
             let ret = core_type(types, ret, args, own);
-            types.intern(TypeData::Fn {
-                params,
-                ret,
-                throws: false,
-            })
+            types.intern(TypeData::Fn { params, ret })
         }
     }
 }

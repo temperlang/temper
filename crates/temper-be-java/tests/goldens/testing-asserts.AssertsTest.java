@@ -1,7 +1,6 @@
 package asserts;
 
 import java.util.List;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.std.testing.Test;
 
@@ -38,10 +37,6 @@ public final class AssertsTest {
 
     static int keptForTests(TestHelper helper) {
         return sumOf(helper);
-    }
-
-    static {
-        Bubble.keepStackTraces();
     }
 
     @org.junit.jupiter.api.Test

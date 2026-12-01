@@ -23,13 +23,7 @@ do
   while i < length do
     local s = temper.list_get(list, i)
     i = temper.int32_add(i, 1)
-    ---@type std.json.JsonSyntaxTree|temper.Null
-    local jsonValue
-    if not temper.pcall(function()
-      jsonValue = parseJson(s)
-    end) then
-      jsonValue = temper.null
-    end
+    local jsonValue = parseJson(s)
     print("`" .. s .. "` is empty array: " .. tostring(not temper.is_null(jsonValue) and temper.instance_of(jsonValue --[[@as std.json.JsonSyntaxTree]], JsonArray) and temper.listed_isempty((jsonValue --[[@as std.json.JsonArray]]).elements)))
   end
 end
@@ -40,30 +34,18 @@ do
   while i2 < length2 do
     local s2 = temper.list_get(list2, i2)
     i2 = temper.int32_add(i2, 1)
-    local bubbled = false
     local p = JsonSyntaxTreeProducer()
     parseJsonToProducer(s2, p)
-    if not temper.pcall(function()
-      p:toJsonSyntaxTree()
-    end) then
-      bubbled = true
-    end
+    local failed = temper.is_null(p:toJsonSyntaxTree())
     local error_ = p.jsonError
-    print("`" .. s2 .. "` has" .. (bubbled and "" or " no") .. " error: " .. (temper.is_null(error_) and "MISSING ERROR" or (error_ --[[@as string]])))
+    print("`" .. s2 .. "` has" .. (failed and "" or " no") .. " error: " .. (temper.is_null(error_) and "MISSING ERROR" or (error_ --[[@as string]])))
   end
 end
 local selectCodePoints = "\000\001\002\003\004\005\006\007\008\t\n\011\012\r\014\015\016\017\018\019\020\021\022\023\024\025\026\027\028\029\030\031 -𐀀--퟿\226\128\168\226\128\169\194\133"
 do
   local p2 = JsonTextProducer(NullInterchangeContext.instance)
   p2:stringValue(selectCodePoints)
-  ---@type string
-  local t
-  if not temper.pcall(function()
-    t = p2:toJsonString()
-  end) then
-    t = "?!"
-  end
-  print("string with select code points: " .. t)
+  print("string with select code points: " .. p2:toJsonString())
 end
 do
   local p3 = JsonTextProducer(NullInterchangeContext.instance)
@@ -82,10 +64,13 @@ do
 end
 do
   local s3 = '{"x":null,"y":123,"z":123456789012}'
-  local ast = parseJson(s3)
+  local subject = parseJson(s3)
+  local ast = temper.is_null(subject) and error("panic") or (subject --[[@as std.json.JsonSyntaxTree]])
   local obj = temper.cast_to(ast, JsonObject)
-  local xAst = obj:propertyValueOrBubble("x")
-  local yAst = obj:propertyValueOrBubble("y")
+  local subject2 = obj:propertyValueOrNull("x")
+  local xAst = temper.is_null(subject2) and error("panic") or (subject2 --[[@as std.json.JsonSyntaxTree]])
+  local subject3 = obj:propertyValueOrNull("y")
+  local yAst = temper.is_null(subject3) and error("panic") or (subject3 --[[@as std.json.JsonSyntaxTree]])
   print("for x, got JSON null: " .. tostring(temper.instance_of(xAst, JsonNull)))
   print("for y, got JSON numeric: " .. tostring(temper.instance_of(yAst, JsonNumeric)))
   local intOrNullAdapter2 = OrNullJsonAdapter(int32JsonAdapter())
@@ -93,7 +78,8 @@ do
   local y2 = intOrNullAdapter2:decodeFromJson(yAst, NullInterchangeContext.instance)
   print("x ?? -1 -> " .. (temper.is_null(x2) and -1 or (x2 --[[@as integer]])))
   print("y ?? -1 -> " .. (temper.is_null(y2) and -1 or (y2 --[[@as integer]])))
-  local zAst = obj:propertyValueOrBubble("z")
+  local subject4 = obj:propertyValueOrNull("z")
+  local zAst = temper.is_null(subject4) and error("panic") or (subject4 --[[@as std.json.JsonSyntaxTree]])
   local int64OrNullAdapter = OrNullJsonAdapter(int64JsonAdapter())
   local z = int64OrNullAdapter:decodeFromJson(zAst, NullInterchangeContext.instance)
   print("z ?? -1 -> " .. temper.int64_tostring(temper.is_null(z) and int64_neg1 or (z --[[@as integer]])))

@@ -1,195 +1,189 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let counter = make_counter(10);
-            counter();
-            println!("count {}", counter());
-            let other = make_counter(0);
-            println!("other {} count {}", other(), counter());
-            let add_two = twice(Arc::new(add_one));
-            println!("twice {} {}", add_two(5), apply_to(Arc::new(add_one), 1));
-            println!(
-                "triple {} {}",
-                apply_to(Arc::new(Scaler::triple), 4),
-                twice(Arc::new(Scaler::triple))(2)
-            );
-            let ns: temper_core::List<i32> = Arc::new(vec![5, 2, 8, 1, 4]);
-            let doubled: temper_core::List<i32> =
-                temper_core::listed::map(&ns, &(|n: i32| n.wrapping_mul(2)));
-            let big: temper_core::List<i32> =
-                temper_core::listed::filter(&doubled, &(|n: i32| n > 4));
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &big,
-                    Arc::new(", ".to_string()),
-                    &(|n: i32| Arc::new(n.to_string())),
-                )
-            );
-            let order: temper_core::List<i32> =
-                temper_core::listed::sorted(&ns, &(|a: i32, b: i32| a.wrapping_sub(b)));
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &order,
-                    Arc::new(" ".to_string()),
-                    &(|n: i32| Arc::new(n.to_string())),
-                )
-            );
-            let mut total: i32 = 0;
-            {
-                let length = temper_core::ListedTrait::len(&ns);
-                let mut i2: i32 = 0;
-                while i2 < length {
-                    let n = temper_core::ListedTrait::get(&ns, i2);
-                    i2 = i2.wrapping_add(1);
-                    total = total.wrapping_add(n);
-                }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let counter = make_counter(10);
+        counter();
+        println!("count {}", counter());
+        let other = make_counter(0);
+        println!("other {} count {}", other(), counter());
+        let add_two = twice(Arc::new(add_one));
+        println!("twice {} {}", add_two(5), apply_to(Arc::new(add_one), 1));
+        println!(
+            "triple {} {}",
+            apply_to(Arc::new(Scaler::triple), 4),
+            twice(Arc::new(Scaler::triple))(2)
+        );
+        let ns: temper_core::List<i32> = Arc::new(vec![5, 2, 8, 1, 4]);
+        let doubled: temper_core::List<i32> =
+            temper_core::listed::map(&ns, &(|n: i32| n.wrapping_mul(2)));
+        let big: temper_core::List<i32> = temper_core::listed::filter(&doubled, &(|n: i32| n > 4));
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &big,
+                Arc::new(", ".to_string()),
+                &(|n: i32| Arc::new(n.to_string())),
+            )
+        );
+        let order: temper_core::List<i32> =
+            temper_core::listed::sorted(&ns, &(|a: i32, b: i32| a.wrapping_sub(b)));
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &order,
+                Arc::new(" ".to_string()),
+                &(|n: i32| Arc::new(n.to_string())),
+            )
+        );
+        let mut total: i32 = 0;
+        {
+            let length = temper_core::ListedTrait::len(&ns);
+            let mut i2: i32 = 0;
+            while i2 < length {
+                let n = temper_core::ListedTrait::get(&ns, i2);
+                i2 = i2.wrapping_add(1);
+                total = total.wrapping_add(n);
             }
-            println!("total {total}");
-            let button = Button::new("hits", make_counter(0));
-            button.press();
-            println!("{}", button.press());
-            let makers: temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>> =
-                temper_core::listed::new_builder();
-            {
-                let mut i: i32 = 0;
-                while i < 3 {
-                    let k = i.wrapping_mul(10);
-                    temper_core::listed::add(&makers, Arc::new(move || k), None);
-                    i = i.wrapping_add(1);
-                }
+        }
+        println!("total {total}");
+        let button = Button::new("hits", make_counter(0));
+        button.press();
+        println!("{}", button.press());
+        let makers: temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>> =
+            temper_core::listed::new_builder();
+        {
+            let mut i: i32 = 0;
+            while i < 3 {
+                let k = i.wrapping_mul(10);
+                temper_core::listed::add(&makers, Arc::new(move || k), None);
+                i = i.wrapping_add(1);
             }
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &makers,
-                    Arc::new(" ".to_string()),
-                    &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| Arc::new(c().to_string())),
-                )
-            );
-            drive(
-                5,
-                Arc::new(move || {
-                    let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                    let fs: Arc<
-                        RwLock<Option<temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>>>>,
-                    > = Arc::new(RwLock::new(None));
-                    let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                    let j: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                    temper_core::SafeGenerator::from_fn({
-                        let fs = fs.clone();
-                        let i = i.clone();
-                        let j = j.clone();
-                        let case_index = case_index.clone();
-                        Arc::new(move |_generator: temper_core::SafeGenerator<()>| loop {
-                            let case_index_local = temper_core::read_locked(&case_index);
-                            *case_index.write().unwrap() = -1;
-                            match case_index_local {
-                                0 => {
-                                    *fs.write().unwrap() = Some(temper_core::listed::new_builder());
-                                    *i.write().unwrap() = 0;
-                                    *case_index.write().unwrap() = 1;
-                                }
-                                1 => {
-                                    if temper_core::read_locked(&i) < 3 {
-                                        *case_index.write().unwrap() = 2;
-                                    } else {
-                                        *case_index.write().unwrap() = 3;
-                                    }
-                                }
-                                2 => {
-                                    *j.write().unwrap() =
-                                        temper_core::read_locked(&i).wrapping_mul(10);
-                                    temper_core::listed::add(
-                                        temper_core::read_locked(&fs).as_ref().unwrap(),
-                                        {
-                                            let j2 = temper_core::read_locked(&j);
-                                            Arc::new(move || j2)
-                                        },
-                                        None,
-                                    );
-                                    *case_index.write().unwrap() = 4;
-                                    return Some(());
-                                }
-                                3 => {
-                                    println!(
-                                        "{}",
-                                        temper_core::listed::join(
-                                            temper_core::read_locked(&fs).as_ref().unwrap(),
-                                            Arc::new(" ".to_string()),
-                                            &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| {
-                                                Arc::new(c().to_string())
-                                            }),
-                                        )
-                                    );
-                                    *case_index.write().unwrap() = -1;
-                                    return Some(());
-                                }
-                                4 => {
-                                    temper_core::listed::add(
-                                        temper_core::read_locked(&fs).as_ref().unwrap(),
-                                        {
-                                            let j3 = temper_core::read_locked(&j);
-                                            Arc::new(move || j3.wrapping_add(1))
-                                        },
-                                        None,
-                                    );
-                                    *i.write().unwrap() =
-                                        temper_core::read_locked(&i).wrapping_add(1);
-                                    *case_index.write().unwrap() = 1;
-                                }
-                                _ => {
-                                    return None;
+        }
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &makers,
+                Arc::new(" ".to_string()),
+                &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| Arc::new(c().to_string())),
+            )
+        );
+        drive(
+            5,
+            Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let fs: Arc<
+                    RwLock<Option<temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>>>>,
+                > = Arc::new(RwLock::new(None));
+                let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let j: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                temper_core::SafeGenerator::from_fn({
+                    let fs = fs.clone();
+                    let i = i.clone();
+                    let j = j.clone();
+                    let case_index = case_index.clone();
+                    Arc::new(move |_generator: temper_core::SafeGenerator<()>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *fs.write().unwrap() = Some(temper_core::listed::new_builder());
+                                *i.write().unwrap() = 0;
+                                *case_index.write().unwrap() = 1;
+                            }
+                            1 => {
+                                if temper_core::read_locked(&i) < 3 {
+                                    *case_index.write().unwrap() = 2;
+                                } else {
+                                    *case_index.write().unwrap() = 3;
                                 }
                             }
-                        })
+                            2 => {
+                                *j.write().unwrap() = temper_core::read_locked(&i).wrapping_mul(10);
+                                temper_core::listed::add(
+                                    temper_core::read_locked(&fs).as_ref().unwrap(),
+                                    {
+                                        let j2 = temper_core::read_locked(&j);
+                                        Arc::new(move || j2)
+                                    },
+                                    None,
+                                );
+                                *case_index.write().unwrap() = 4;
+                                return Some(());
+                            }
+                            3 => {
+                                println!(
+                                    "{}",
+                                    temper_core::listed::join(
+                                        temper_core::read_locked(&fs).as_ref().unwrap(),
+                                        Arc::new(" ".to_string()),
+                                        &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| {
+                                            Arc::new(c().to_string())
+                                        }),
+                                    )
+                                );
+                                *case_index.write().unwrap() = -1;
+                                return Some(());
+                            }
+                            4 => {
+                                temper_core::listed::add(
+                                    temper_core::read_locked(&fs).as_ref().unwrap(),
+                                    {
+                                        let j3 = temper_core::read_locked(&j);
+                                        Arc::new(move || j3.wrapping_add(1))
+                                    },
+                                    None,
+                                );
+                                *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
+                                *case_index.write().unwrap() = 1;
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
                     })
-                }),
-            );
-            println!(
-                "sum {} doubles {}",
-                sum_from(ns.clone(), 4),
-                doubles("bookkeeper")
-            );
-            println!("climb {} {}", climb(0), climb(1));
-            let gate = Gate::new();
-            println!("gate {} {}", gate.allows(0), gate.passed(4));
-            *gate.0.check.write().unwrap() = Some(Arc::new(move |x: i32| x.wrapping_sub(1)));
-            println!(
-                "gate {} {} {}",
-                gate.allows(1),
-                gate.allows(2),
-                gate.passed(4)
-            );
-            let none = if gate.allows(0) { Some(3) } else { None };
-            println!(
-                "{} {}",
-                string_is_palindrome("step on no pets"),
-                string_is_palindrome("steps")
-            );
-            println!(
-                "{} {} {}",
-                int_or_zero(none),
-                list_first_or(Arc::new(vec![4, 5]), 0),
-                list_first_or(
-                    Arc::new(vec![Arc::new("x".to_string())]),
-                    Arc::new("-".to_string()),
-                )
-            );
-            println!(
-                "{} {}",
-                string_padded("ab", 2, None::<Arc<String>>),
-                string_padded("ab", 1, Some("*"))
-            );
-            println!("{} {}", gate.passed(4), gate_passed(gate.clone(), "gate"));
-            Ok(())
-        })
-        .clone()
+                })
+            }),
+        );
+        println!(
+            "sum {} doubles {}",
+            sum_from(ns.clone(), 4),
+            doubles("bookkeeper")
+        );
+        println!("climb {} {}", climb(0), climb(1));
+        let gate = Gate::new();
+        println!("gate {} {}", gate.allows(0), gate.passed(4));
+        *gate.0.check.write().unwrap() = Some(Arc::new(move |x: i32| x.wrapping_sub(1)));
+        println!(
+            "gate {} {} {}",
+            gate.allows(1),
+            gate.allows(2),
+            gate.passed(4)
+        );
+        let none = if gate.allows(0) { Some(3) } else { None };
+        println!(
+            "{} {}",
+            string_is_palindrome("step on no pets"),
+            string_is_palindrome("steps")
+        );
+        println!(
+            "{} {} {}",
+            int_or_zero(none),
+            list_first_or(Arc::new(vec![4, 5]), 0),
+            list_first_or(
+                Arc::new(vec![Arc::new("x".to_string())]),
+                Arc::new("-".to_string()),
+            )
+        );
+        println!(
+            "{} {}",
+            string_padded("ab", 2, None::<Arc<String>>),
+            string_padded("ab", 1, Some("*"))
+        );
+        println!("{} {}", gate.passed(4), gate_passed(gate.clone(), "gate"));
+    });
 }
 
 pub(crate) fn make_counter(start: i32) -> Arc<dyn Fn() -> i32 + Send + Sync> {

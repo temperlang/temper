@@ -1,8 +1,8 @@
-pub(crate) fn host_fails(n: i32) -> temper_core::Result<i32> {
+pub(crate) fn host_fails(n: i32) -> i32 {
     match n {
         1 => panic!("host bug {n}"),
-        2 => Ok(Vec::<i32>::new()[n as usize]),
-        _ => Ok("host bug".parse::<i32>().unwrap()),
+        2 => Vec::<i32>::new()[n as usize],
+        _ => "host bug".parse::<i32>().unwrap(),
     }
 }
 

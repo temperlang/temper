@@ -61,18 +61,22 @@ console.log("after");
   #void)
 error 35..42: missing has not been declared
 log before
-Failed: missing has not been declared
+Panicked: missing has not been declared
 
-=== an error caught by orelse
-do { console.log(missing) } orelse console.log("caught");
+=== an error caught by ??
+do { console.log(missing) } ?? console.log("caught");
 --- settled
 (Block
-  (Orelse
-    (Block (Call (Call . console \log) (Error)))
-    (Call (Call . console \log) "caught"))
+  (Block
+    (Let ^subject#0 (Block (Call (Call . console \log) (Error))))
+    (If
+      (Call == subject#0 #null)
+      (Call (Call . console \log) "caught")
+      subject#0))
   #void)
 error 17..24: missing has not been declared
-log caught
+error 0..52: Void expressions cannot be used as values
+Panicked: missing has not been declared
 
 === a local named like a macro shadows it for later statements
 let f(if: Int): Int { if + 1 }

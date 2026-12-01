@@ -1,731 +1,738 @@
 # generated line:column -> source:line:column, and the text at each
-18:1 -> ../libraries.temper.md:40:5  /** <- export let parseGrid(s: Stri
-22:1 -> ../libraries.temper.md:40:5  export function parseGrid(s) <- export let parseGrid(s: Stri
-22:17 -> ../libraries.temper.md:40:16 (parseGrid)  parseGrid(s) { <- parseGrid(s: String): Grid t
-22:26 -> ../libraries.temper.md:40:5  (s) { <- export let parseGrid(s: Stri
-23:3 -> ../libraries.temper.md:41:7  if (s === "") { <- if (s == "") { bubble() }
-24:5 -> ../libraries.temper.md:41:22  bubble(); <- bubble() }
-26:3 -> ../libraries.temper.md:42:7  return new Grid(1, Object.fr <- new Grid(1, [s.toFloat64()])
-29:1 -> ../libraries.temper.md:99:5  /** <- let tagged(label: String? =
-33:1 -> ../libraries.temper.md:99:5  function tagged(label) { <- let tagged(label: String? =
-33:10 -> ../libraries.temper.md:99:9 (tagged)  tagged(label) { <- tagged(label: String? = null
-33:16 -> ../libraries.temper.md:99:5  (label) { <- let tagged(label: String? =
-34:3 -> ../libraries.temper.md:99:16  label ??= null; <- label: String? = null): Tagg
-35:3 -> ../libraries.temper.md:99:49  return new Tagged(label); <- new Tagged(label) }
-38:1 -> ../libraries.temper.md:101:5  /** <- let weight(c: Int): Int {
-42:1 -> ../libraries.temper.md:101:5  function weight(c) { <- let weight(c: Int): Int {
-42:10 -> ../libraries.temper.md:101:9 (weight)  weight(c) { <- weight(c: Int): Int {
-42:16 -> ../libraries.temper.md:101:5  (c) { <- let weight(c: Int): Int {
-43:3 -> ../libraries.temper.md:102:7  const base = c === 42 ? 0 : <- let base = if (c == 42) { 0
-44:3 -> ../libraries.temper.md:103:7  return ((((c > 50 ? 1 : 2) + <- (if (c > 50) { 1 } else { 2
-47:1 -> ../libraries.temper.md:106:5  /** <- let shapeName(s: Shape): Str
-51:1 -> ../libraries.temper.md:106:5  function shapeName(s) { <- let shapeName(s: Shape): Str
-51:10 -> ../libraries.temper.md:106:9 (shapeName)  shapeName(s) { <- shapeName(s: Shape): String
-51:19 -> ../libraries.temper.md:106:5  (s) { <- let shapeName(s: Shape): Str
-52:3 -> ../libraries.temper.md:107:7  const name = s instanceof Do <- let name = when (s) {
-53:3 -> ../libraries.temper.md:111:7  return name; <- name
-56:1 -> ../libraries.temper.md:114:5  /** <- let shapeOf(n: Int): Shape {
-60:1 -> ../libraries.temper.md:114:5  function shapeOf(n) { <- let shapeOf(n: Int): Shape {
-60:10 -> ../libraries.temper.md:114:9 (shapeOf)  shapeOf(n) { <- shapeOf(n: Int): Shape {
-60:17 -> ../libraries.temper.md:114:5  (n) { <- let shapeOf(n: Int): Shape {
-61:3 -> ../libraries.temper.md:115:7  const shape = n > 1 ? new Li <- let shape = if (n > 1) { new
-62:3 -> ../libraries.temper.md:116:7  return shape; <- shape
-65:1 -> ../libraries.temper.md:119:5  /** <- let sizes(s: Shape): List<In
-69:1 -> ../libraries.temper.md:119:5  function sizes(s) { <- let sizes(s: Shape): List<In
-69:10 -> ../libraries.temper.md:119:9 (sizes)  sizes(s) { <- sizes(s: Shape): List<Int> {
-69:15 -> ../libraries.temper.md:119:5  (s) { <- let sizes(s: Shape): List<In
-70:3 -> ../libraries.temper.md:120:7  /** @type {readonly number[] <- let found = when (s) {
-71:3 -> ../libraries.temper.md:120:7  const found = s instanceof D <- let found = when (s) {
-72:3 -> ../libraries.temper.md:124:7  return found; <- found
-75:1 -> ../libraries.temper.md:127:5  /** <- let rows(values: List<Float6
-80:1 -> ../libraries.temper.md:127:5  function rows(values, ncols) <- let rows(values: List<Float6
-80:10 -> ../libraries.temper.md:127:9 (rows)  rows(values, ncols) { <- rows(values: List<Float64>,
-80:14 -> ../libraries.temper.md:127:5  (values, ncols) { <- let rows(values: List<Float6
-81:3 -> ../libraries.temper.md:128:7  try { <- (values.length / ncols) orel
-89:1 -> ../libraries.temper.md:163:5  /** <- let scaled(grid: Grid): Grid
-93:1 -> ../libraries.temper.md:163:5  function scaled(grid) { <- let scaled(grid: Grid): Grid
-93:10 -> ../libraries.temper.md:163:9 (scaled)  scaled(grid) { <- scaled(grid: Grid): Grid thr
-93:16 -> ../libraries.temper.md:163:5  (grid) { <- let scaled(grid: Grid): Grid
-94:3 -> ../libraries.temper.md:164:7  if (grid.ncols === 0) { <- if (grid.ncols == 0) { bubbl
-95:5 -> ../libraries.temper.md:164:30  bubble(); <- bubble() }
-97:3 -> ../libraries.temper.md:165:7  return grid; <- grid
-100:1 -> ../libraries.temper.md:131:5  /** <- let cubes(grid: Grid): List<
-104:1 -> ../libraries.temper.md:131:5  function cubes(grid) { <- let cubes(grid: Grid): List<
-104:10 -> ../libraries.temper.md:131:9 (cubes)  cubes(grid) { <- cubes(grid: Grid): List<Floa
-104:15 -> ../libraries.temper.md:131:5  (grid) { <- let cubes(grid: Grid): List<
-105:3 -> ../libraries.temper.md:132:7  try { <- do {
-106:5 -> ../libraries.temper.md:133:9  /** @type {readonly number[] <- let more = scaled(grid).valu
-107:5 -> ../libraries.temper.md:133:9  const more = listedMap(/** @ <- let more = scaled(grid).valu
-115:1 -> ../libraries.temper.md:138:5  /** <- let each(values: List<Float6
-119:1 -> ../libraries.temper.md:138:5  function each(values, f) { <- let each(values: List<Float6
-119:10 -> ../libraries.temper.md:138:9 (each)  each(values, f) { <- each(values: List<Float64>,
-119:14 -> ../libraries.temper.md:138:5  (values, f) { <- let each(values: List<Float6
-120:3 -> ../libraries.temper.md:139:7  { <- for (var i = 0; i < values.l
-121:5 -> ../libraries.temper.md:139:12  let i = 0; <- var i = 0; i < values.length
-122:5 -> ../libraries.temper.md:139:7  while (i < values.length) { <- for (var i = 0; i < values.l
-123:7 -> ../libraries.temper.md:139:52  f(listedGet(/** @type {numbe <- f(values[i]); }
-124:7 -> ../libraries.temper.md:139:42  i = (i + 1) | 0; <- i += 1) { f(values[i]); }
-129:1 -> ../libraries.temper.md:142:5  /** <- let total(values: List<Float
-133:1 -> ../libraries.temper.md:142:5  function total(values) { <- let total(values: List<Float
-133:10 -> ../libraries.temper.md:142:9 (total)  total(values) { <- total(values: List<Float64>)
-133:15 -> ../libraries.temper.md:142:5  (values) { <- let total(values: List<Float
-134:3 -> ../libraries.temper.md:143:7  let sum = 0.0; <- var sum = 0.0;
-135:3 -> ../libraries.temper.md:144:20  /** @param {number} x */ <- { x =>
-136:3 -> ../libraries.temper.md:144:20  function fn(x) { <- { x =>
-137:5 -> ../libraries.temper.md:145:9  try { <- do {
-138:7 -> ../libraries.temper.md:146:11  const part = x / 2.0; <- let part = x / 2.0;
-139:7 -> ../libraries.temper.md:147:11  sum = sum + part; <- sum += part;
-145:3 -> ../libraries.temper.md:144:7  each(values, fn); <- each(values) { x =>
-146:3 -> ../libraries.temper.md:150:7  return sum; <- sum
-149:1 -> ../libraries.temper.md:153:5  /** <- let half(x: Float64): Float6
-153:1 -> ../libraries.temper.md:153:5  function half(x) { <- let half(x: Float64): Float6
-153:10 -> ../libraries.temper.md:153:9 (half)  half(x) { <- half(x: Float64): Float64 {
-153:14 -> ../libraries.temper.md:153:5  (x) { <- let half(x: Float64): Float6
-154:3 -> ../libraries.temper.md:154:7  try { <- do { x / 2.0 } orelse panic(
-162:1 -> ../libraries.temper.md:157:5  /** <- let cube(x: Float64): Float6
-166:1 -> ../libraries.temper.md:157:5  function cube(x) { <- let cube(x: Float64): Float6
-166:10 -> ../libraries.temper.md:157:9 (cube)  cube(x) { <- cube(x: Float64): Float64 {
-166:14 -> ../libraries.temper.md:157:5  (x) { <- let cube(x: Float64): Float6
-167:3 -> ../libraries.temper.md:157:37  return x * 0.25; <- x * (1.0 / 4.0) }
-170:1 -> ../libraries.temper.md:159:5  /** <- let corner(grid: Grid): Floa
-174:1 -> ../libraries.temper.md:159:5  function corner(grid) { <- let corner(grid: Grid): Floa
-174:10 -> ../libraries.temper.md:159:9 (corner)  corner(grid) { <- corner(grid: Grid): Float64
-174:16 -> ../libraries.temper.md:159:5  (grid) { <- let corner(grid: Grid): Floa
-175:3 -> ../libraries.temper.md:159:39  try { <- grid[1, 1] orelse -1.0 }
-183:1 -> ../libraries.temper.md:161:5  /** <- let maybe(n: Int): Grid? { i
-187:1 -> ../libraries.temper.md:161:5  function maybe(n) { <- let maybe(n: Int): Grid? { i
-187:10 -> ../libraries.temper.md:161:9 (maybe)  maybe(n) { <- maybe(n: Int): Grid? { if (n
-187:15 -> ../libraries.temper.md:161:5  (n) { <- let maybe(n: Int): Grid? { i
-188:3 -> ../libraries.temper.md:161:32  if (n > 0) { <- if (n > 0) { new Grid(n, [1.
-189:5 -> ../libraries.temper.md:161:45  return new Grid(n, Object.fr <- new Grid(n, [1.0]) } else {
-191:5 -> ../libraries.temper.md:161:73  return null; <- null } }
-195:1 -> ../libraries.temper.md:168:5  /** <- let mapped(grid: Grid): List
-199:1 -> ../libraries.temper.md:168:5  function mapped(grid) { <- let mapped(grid: Grid): List
-199:10 -> ../libraries.temper.md:168:9 (mapped)  mapped(grid) { <- mapped(grid: Grid): List<Flo
-199:16 -> ../libraries.temper.md:168:5  (grid) { <- let mapped(grid: Grid): List
-200:3 -> ../libraries.temper.md:169:7  /** @type {Grid} */ <- (scaled(grid) orelse panic()
-201:3 -> ../libraries.temper.md:169:7  let t$0; <- (scaled(grid) orelse panic()
-202:3 -> ../libraries.temper.md:169:7  try { <- (scaled(grid) orelse panic()
-208:3 -> ../libraries.temper.md:169:48  /** <- { x =>
-212:3 -> ../libraries.temper.md:169:48  function fn(x) { <- { x =>
-213:5 -> ../libraries.temper.md:170:9  if (cmpFloat64(x, 1.5) > 0) <- if (x > 1.5) { x * 2.0 } els
-214:7 -> ../libraries.temper.md:170:24  return x * 2.0; <- x * 2.0 } else { x }
-216:7 -> ../libraries.temper.md:170:41  return x; <- x }
-219:3 -> ../libraries.temper.md:169:7  return listedMap(/** @type { <- (scaled(grid) orelse panic()
-222:1 -> ../libraries.temper.md:174:5  /** <- let byteAt(digits: List<Int>
-228:1 -> ../libraries.temper.md:174:5  function byteAt(digits, shor <- let byteAt(digits: List<Int>
-228:10 -> ../libraries.temper.md:174:9 (byteAt)  byteAt(digits, short, c) { <- byteAt(digits: List<Int>, sh
-228:16 -> ../libraries.temper.md:174:5  (digits, short, c) { <- let byteAt(digits: List<Int>
-229:3 -> ../libraries.temper.md:175:7  const byte = short ? Math.im <- let byte = if (short) {
-230:3 -> ../libraries.temper.md:180:7  return byte; <- byte
-233:1 -> ../libraries.temper.md:183:5  /** <- let ascending(digits: List<I
-237:1 -> ../libraries.temper.md:183:5  function ascending(digits) { <- let ascending(digits: List<I
-237:10 -> ../libraries.temper.md:183:9 (ascending)  ascending(digits) { <- ascending(digits: List<Int>)
-237:19 -> ../libraries.temper.md:183:5  (digits) { <- let ascending(digits: List<I
-238:3 -> ../libraries.temper.md:184:7  if (digits.length > 1) { <- digits.length > 1 && digits[
-239:5 -> ../libraries.temper.md:184:28  return ((listedGet(/** @type <- digits[0] + 1 == digits[1]
-241:5 -> ../libraries.temper.md:184:7  return false; <- digits.length > 1 && digits[
-245:1 -> ../libraries.temper.md:187:5  /** <- let firstDrop(digits: List<I
-249:1 -> ../libraries.temper.md:187:5  function firstDrop(digits) { <- let firstDrop(digits: List<I
-249:10 -> ../libraries.temper.md:187:9 (firstDrop)  firstDrop(digits) { <- firstDrop(digits: List<Int>)
-249:19 -> ../libraries.temper.md:187:5  (digits) { <- let firstDrop(digits: List<I
-250:3 -> ../libraries.temper.md:188:7  let i = 1; <- var i = 1;
-251:3 -> ../libraries.temper.md:189:7  while (i < digits.length && <- while (i < digits.length &&
-252:5 -> ../libraries.temper.md:189:65  i = (i + 1) | 0; <- i += 1; }
-254:3 -> ../libraries.temper.md:190:7  return i; <- i
-257:1 -> ../libraries.temper.md:194:5  /** @returns {number} */ <- let tick(): Int { ticks += 1
-258:1 -> ../libraries.temper.md:194:5  function tick() { <- let tick(): Int { ticks += 1
-258:10 -> ../libraries.temper.md:194:9 (tick)  tick() { <- tick(): Int { ticks += 1; ti
-258:14 -> ../libraries.temper.md:194:5  () { <- let tick(): Int { ticks += 1
-259:3 -> ../libraries.temper.md:194:23  ticks = (ticks + 1) | 0; <- ticks += 1; ticks }
-260:3 -> ../libraries.temper.md:194:35  return ticks; <- ticks }
-263:1 -> ../libraries.temper.md:196:5  /** <- let tickIf(short: Boolean):
-267:1 -> ../libraries.temper.md:196:5  function tickIf(short) { <- let tickIf(short: Boolean):
-267:10 -> ../libraries.temper.md:196:9 (tickIf)  tickIf(short) { <- tickIf(short: Boolean): Int
-267:16 -> ../libraries.temper.md:196:5  (short) { <- let tickIf(short: Boolean):
-268:3 -> ../libraries.temper.md:197:7  const n = short ? tick() : ( <- let n = if (short) { tick()
-269:3 -> ../libraries.temper.md:198:7  return n; <- n
-272:1 -> ../libraries.temper.md:201:5  /** @returns {boolean} */ <- let ticked(): Boolean { tick
-273:1 -> ../libraries.temper.md:201:5  function ticked() { <- let ticked(): Boolean { tick
-273:10 -> ../libraries.temper.md:201:9 (ticked)  ticked() { <- ticked(): Boolean { ticks >
-273:16 -> ../libraries.temper.md:201:5  () { <- let ticked(): Boolean { tick
-274:3 -> ../libraries.temper.md:201:29  if (ticks > 0) { <- ticks > 0 && tick() * 10 + t
-275:5 -> ../libraries.temper.md:201:42  return ((Math.imul(tick(), 1 <- tick() * 10 + tick() > 0 }
-277:5 -> ../libraries.temper.md:201:29  return false; <- ticks > 0 && tick() * 10 + t
-281:1 -> ../libraries.temper.md:203:5  /** @returns {number} */ <- let tickWhile(): Int {
-282:1 -> ../libraries.temper.md:203:5  function tickWhile() { <- let tickWhile(): Int {
-282:10 -> ../libraries.temper.md:203:9 (tickWhile)  tickWhile() { <- tickWhile(): Int {
-282:19 -> ../libraries.temper.md:203:5  () { <- let tickWhile(): Int {
-283:3 -> ../libraries.temper.md:204:7  let i = 0; <- var i = 0;
-284:3 -> ../libraries.temper.md:205:7  while (i < 3 && tick() < tic <- while (i < 3 && tick() < tic
-285:5 -> ../libraries.temper.md:205:42  i = (i + 1) | 0; <- i += 1; }
-287:3 -> ../libraries.temper.md:206:7  return i; <- i
-290:1 -> ../libraries.temper.md:211:5  /** <- export let sizeWith<T>(items
-295:1 -> ../libraries.temper.md:211:5  export function sizeWith(ite <- export let sizeWith<T>(items
-295:17 -> ../libraries.temper.md:211:16 (sizeWith)  sizeWith(items) { <- sizeWith<T>(items: List<T>):
-295:25 -> ../libraries.temper.md:211:5  (items) { <- export let sizeWith<T>(items
-296:3 -> ../libraries.temper.md:211:51  return (items.length + extra <- items.length + extras.length
-299:1 -> ../libraries.temper.md:217:5  /** <- let text(n: Int): String? {
-303:1 -> ../libraries.temper.md:217:5  function text(n) { <- let text(n: Int): String? {
-303:10 -> ../libraries.temper.md:217:9 (text)  text(n) { <- text(n: Int): String? { if (
-303:14 -> ../libraries.temper.md:217:5  (n) { <- let text(n: Int): String? {
-304:3 -> ../libraries.temper.md:217:33  if (n > 0) { <- if (n > 0) { "x" } else { nu
-305:5 -> ../libraries.temper.md:217:46  return "x"; <- "x" } else { null } }
-307:5 -> ../libraries.temper.md:217:59  return null; <- null } }
-311:1 -> ../libraries.temper.md:218:5  /** <- let count(n: Int): Int? { if
-315:1 -> ../libraries.temper.md:218:5  function count(n) { <- let count(n: Int): Int? { if
-315:10 -> ../libraries.temper.md:218:9 (count)  count(n) { <- count(n: Int): Int? { if (n
-315:15 -> ../libraries.temper.md:218:5  (n) { <- let count(n: Int): Int? { if
-316:3 -> ../libraries.temper.md:218:31  if (n > 0) { <- if (n > 0) { n } else { null
-317:5 -> ../libraries.temper.md:218:44  return n; <- n } else { null } }
-319:5 -> ../libraries.temper.md:218:55  return null; <- null } }
-323:1 -> ../libraries.temper.md:226:5  /** <- let casing(n: Int): Casing?
-327:1 -> ../libraries.temper.md:226:5  function casing(n) { <- let casing(n: Int): Casing?
-327:10 -> ../libraries.temper.md:226:9 (casing)  casing(n) { <- casing(n: Int): Casing? { if
-327:16 -> ../libraries.temper.md:226:5  (n) { <- let casing(n: Int): Casing?
-328:3 -> ../libraries.temper.md:226:35  if (n > 0) { <- if (n > 0) { Casing.first }
-329:5 -> ../libraries.temper.md:226:48  return Casing.first; <- Casing.first } else { null }
-331:5 -> ../libraries.temper.md:226:70  return null; <- null } }
-335:1 -> ../libraries.temper.md:228:5  /** <- let captured(s: String): Str
-339:1 -> ../libraries.temper.md:228:5  function captured(s) { <- let captured(s: String): Str
-339:10 -> ../libraries.temper.md:228:9 (captured)  captured(s) { <- captured(s: String): String
-339:18 -> ../libraries.temper.md:228:5  (s) { <- let captured(s: String): Str
-340:3 -> ../libraries.temper.md:229:7  /** @type {Grid | null} */ <- let found = parseGrid(s) ore
-341:3 -> ../libraries.temper.md:229:7  let found; <- let found = parseGrid(s) ore
-342:3 -> ../libraries.temper.md:229:7  try { <- let found = parseGrid(s) ore
-348:3 -> ../libraries.temper.md:230:7  return listedJoin(/** @type <- [1, 2].map { (x): Boolean =>
-351:1 -> ../libraries.temper.md:233:5  /** @returns {string} */ <- let bidi(): String { "look\u
-352:1 -> ../libraries.temper.md:233:5  function bidi() { <- let bidi(): String { "look\u
-352:10 -> ../libraries.temper.md:233:9 (bidi)  bidi() { <- bidi(): String { "look\u{202
-352:14 -> ../libraries.temper.md:233:5  () { <- let bidi(): String { "look\u
-353:3 -> ../libraries.temper.md:233:26  return "look\u202eout"; <- "look\u{202e}out" }
-356:1 -> ../libraries.temper.md:235:5  /** <- let word(n: Int): String { i
-360:1 -> ../libraries.temper.md:235:5  function word(n) { <- let word(n: Int): String { i
-360:10 -> ../libraries.temper.md:235:9 (word)  word(n) { <- word(n: Int): String { if (n
-360:14 -> ../libraries.temper.md:235:5  (n) { <- let word(n: Int): String { i
-361:3 -> ../libraries.temper.md:235:32  if (n > 1) { <- if (n > 1) { "b" } else { "a
-362:5 -> ../libraries.temper.md:235:45  return "b"; <- "b" } else { "a" } }
-364:5 -> ../libraries.temper.md:235:58  return "a"; <- "a" } }
-368:1 -> ../libraries.temper.md:279:5  /** <- let joinEffects<T>(into: Lis
-374:1 -> ../libraries.temper.md:279:5  function joinEffects(into, m <- let joinEffects<T>(into: Lis
-374:10 -> ../libraries.temper.md:279:9 (joinEffects)  joinEffects(into, more) { <- joinEffects<T>(into: ListBui
-374:21 -> ../libraries.temper.md:279:5  (into, more) { <- let joinEffects<T>(into: Lis
-375:3 -> ../libraries.temper.md:280:7  { <- for (let e of more) { into.a
-376:5 -> ../libraries.temper.md:280:7  const length = more.length; <- for (let e of more) { into.a
-377:5 -> ../libraries.temper.md:280:7  let i = 0; <- for (let e of more) { into.a
-378:5 -> ../libraries.temper.md:280:7  while (i < length) { <- for (let e of more) { into.a
-379:7 -> ../libraries.temper.md:280:7  /** @type {Effect<T>} */ <- for (let e of more) { into.a
-380:7 -> ../libraries.temper.md:280:7  const e = listedGet(/** @typ <- for (let e of more) { into.a
-381:7 -> ../libraries.temper.md:280:7  i = (i + 1) | 0; <- for (let e of more) { into.a
-382:7 -> ../libraries.temper.md:280:29  into.push(e); <- into.add(e); }
-385:3 -> ../libraries.temper.md:281:7  return into.length; <- into.length
-388:1 -> ../libraries.temper.md:284:5  /** <- export let effectsOf<T>(text
-395:1 -> ../libraries.temper.md:284:5  export function effectsOf(te <- export let effectsOf<T>(text
-395:17 -> ../libraries.temper.md:284:16 (effectsOf)  effectsOf(text, event, other <- effectsOf<T>(text: String, e
-395:26 -> ../libraries.temper.md:284:5  (text, event, other) { <- export let effectsOf<T>(text
-396:3 -> ../libraries.temper.md:285:7  /** @type {Effect<T>[]} */ <- let into = new ListBuilder<E
-397:3 -> ../libraries.temper.md:285:7  const into = []; <- let into = new ListBuilder<E
-398:3 -> ../libraries.temper.md:286:7  joinEffects(into, Object.fre <- joinEffects(into, []);
-399:3 -> ../libraries.temper.md:287:7  joinEffects(into, Object.fre <- joinEffects(into, [new Plain
-400:3 -> ../libraries.temper.md:288:7  joinEffects(into, Object.fre <- joinEffects(into, [new Happe
-401:3 -> ../libraries.temper.md:289:7  let shown = ""; <- var shown = "";
-402:3 -> ../libraries.temper.md:290:7  { <- for (let e of into.toList())
-403:5 -> ../libraries.temper.md:290:21  /** @type {readonly Effect<T <- into.toList()) {
-404:5 -> ../libraries.temper.md:290:21  const list = listBuilderToLi <- into.toList()) {
-405:5 -> ../libraries.temper.md:290:7  const length = list.length; <- for (let e of into.toList())
-406:5 -> ../libraries.temper.md:290:7  let i = 0; <- for (let e of into.toList())
-407:5 -> ../libraries.temper.md:290:7  while (i < length) { <- for (let e of into.toList())
-408:7 -> ../libraries.temper.md:290:7  /** @type {Effect<T>} */ <- for (let e of into.toList())
-409:7 -> ../libraries.temper.md:290:7  const e = listedGet(/** @typ <- for (let e of into.toList())
-410:7 -> ../libraries.temper.md:290:7  i = (i + 1) | 0; <- for (let e of into.toList())
-411:7 -> ../libraries.temper.md:291:9  if (e instanceof Plain) { <- if (e is Plain<T>) { shown =
-412:9 -> ../libraries.temper.md:291:30  shown = shown + /** @type {P <- shown = "${shown}${e.text}";
-414:9 -> ../libraries.temper.md:291:68  shown = `${shown}*`; <- shown = "${shown}*"; }
-418:3 -> ../libraries.temper.md:293:7  return shown; <- shown
-421:1 -> ../libraries.temper.md:296:5  /** <- export let sameHeld<T extend
-427:1 -> ../libraries.temper.md:296:5  export function sameHeld(a, <- export let sameHeld<T extend
-427:17 -> ../libraries.temper.md:296:16 (sameHeld)  sameHeld(a, b) { <- sameHeld<T extends Shown>(a:
-427:25 -> ../libraries.temper.md:296:5  (a, b) { <- export let sameHeld<T extend
-428:3 -> ../libraries.temper.md:296:79  /** @type {boolean} */ <- a == b }
-429:3 -> ../libraries.temper.md:296:79  let t$1; <- a == b }
-430:3 -> ../libraries.temper.md:296:79  { <- a == b }
-431:5 -> ../libraries.temper.md:296:79  /** @type {Held<T> | null} * <- a == b }
-432:5 -> ../libraries.temper.md:296:79  const left = a; <- a == b }
-433:5 -> ../libraries.temper.md:296:79  /** @type {Held<T> | null} * <- a == b }
-434:5 -> ../libraries.temper.md:296:79  const right = b; <- a == b }
-437:3 -> ../libraries.temper.md:296:79  return t$1; <- a == b }
-440:1 -> ../libraries.temper.md:343:5  /** <- let problem(n: Int): String?
-444:1 -> ../libraries.temper.md:343:5  function problem(n) { <- let problem(n: Int): String?
-444:10 -> ../libraries.temper.md:343:9 (problem)  problem(n) { <- problem(n: Int): String? {
-444:17 -> ../libraries.temper.md:343:5  (n) { <- let problem(n: Int): String?
-445:3 -> ../libraries.temper.md:344:7  const p = n === 0 ? null : p <- let p: String? = when (n) {
-446:3 -> ../libraries.temper.md:348:7  return p; <- p
-449:1 -> ../libraries.temper.md:351:5  /** <- let message(n: Int): String?
-453:1 -> ../libraries.temper.md:351:5  function message(n) { <- let message(n: Int): String?
-453:10 -> ../libraries.temper.md:351:9 (message)  message(n) { <- message(n: Int): String? {
-453:17 -> ../libraries.temper.md:351:5  (n) { <- let message(n: Int): String?
-454:3 -> ../libraries.temper.md:352:7  const p = n === 0 ? null : n <- let p = when (n) {
-455:3 -> ../libraries.temper.md:358:7  return p; <- p
-458:1 -> ../libraries.temper.md:361:5  /** <- let sumParsed(xs: List<Strin
-462:1 -> ../libraries.temper.md:361:5  function sumParsed(xs) { <- let sumParsed(xs: List<Strin
-462:10 -> ../libraries.temper.md:361:9 (sumParsed)  sumParsed(xs) { <- sumParsed(xs: List<String>):
-462:19 -> ../libraries.temper.md:361:5  (xs) { <- let sumParsed(xs: List<Strin
-463:3 -> ../libraries.temper.md:362:7  let total = 0; <- var total = 0;
-464:3 -> ../libraries.temper.md:363:7  { <- for (var i = 0; i < xs.lengt
-465:5 -> ../libraries.temper.md:363:12  let i = 0; <- var i = 0; i < xs.length; ++
-466:5 -> ../libraries.temper.md:363:7  while (i < xs.length) { <- for (var i = 0; i < xs.lengt
-467:7 -> ../libraries.temper.md:364:9  const x = listedGet(/** @typ <- let x = xs[i];
-468:7 -> ../libraries.temper.md:365:9  /** @type {number} */ <- let n = x.toInt32() orelse c
-469:7 -> ../libraries.temper.md:365:9  let n; <- let n = x.toInt32() orelse c
-470:7 -> ../libraries.temper.md:365:17  /** @type {number | null} */ <- x.toInt32() orelse continue;
-471:7 -> ../libraries.temper.md:365:17  let held = null; <- x.toInt32() orelse continue;
-472:7 -> ../libraries.temper.md:365:17  try { <- x.toInt32() orelse continue;
-473:9 -> ../libraries.temper.md:365:17  held = stringToInt32(x, null <- x.toInt32() orelse continue;
-477:7 -> ../libraries.temper.md:365:17  if (held == null) { <- x.toInt32() orelse continue;
-478:9 -> ../libraries.temper.md:365:36  { <- continue;
-479:11 -> ../libraries.temper.md:363:38  i = (i + 1) | 0; <- ++i) {
-480:11 -> ../libraries.temper.md:365:36  continue; <- continue;
-483:9 -> ../libraries.temper.md:365:17  n = held; <- x.toInt32() orelse continue;
-485:7 -> ../libraries.temper.md:366:9  total = (total + n) | 0; <- total += n;
-486:7 -> ../libraries.temper.md:363:38  i = (i + 1) | 0; <- ++i) {
-489:3 -> ../libraries.temper.md:368:7  { <- for (let x of xs) {
-490:5 -> ../libraries.temper.md:368:7  const length = xs.length; <- for (let x of xs) {
-491:5 -> ../libraries.temper.md:368:7  let i = 0; <- for (let x of xs) {
-492:5 -> ../libraries.temper.md:368:7  while (i < length) { <- for (let x of xs) {
-493:7 -> ../libraries.temper.md:368:7  const x = listedGet(/** @typ <- for (let x of xs) {
-494:7 -> ../libraries.temper.md:368:7  i = (i + 1) | 0; <- for (let x of xs) {
-495:7 -> ../libraries.temper.md:369:9  /** @type {number} */ <- let m = x.toInt32() orelse d
-496:7 -> ../libraries.temper.md:369:9  let m; <- let m = x.toInt32() orelse d
-497:7 -> ../libraries.temper.md:369:17  /** @type {number | null} */ <- x.toInt32() orelse do { cont
-498:7 -> ../libraries.temper.md:369:17  let held = null; <- x.toInt32() orelse do { cont
-499:7 -> ../libraries.temper.md:369:17  try { <- x.toInt32() orelse do { cont
-500:9 -> ../libraries.temper.md:369:17  held = stringToInt32(x, null <- x.toInt32() orelse do { cont
-504:7 -> ../libraries.temper.md:369:17  if (held == null) { <- x.toInt32() orelse do { cont
-505:9 -> ../libraries.temper.md:369:41  continue; <- continue };
-507:9 -> ../libraries.temper.md:369:17  m = held; <- x.toInt32() orelse do { cont
-509:7 -> ../libraries.temper.md:370:9  total = (total + Math.imul(m <- total += m * 10;
-512:3 -> ../libraries.temper.md:372:7  return total; <- total
-515:1 -> ../libraries.temper.md:375:5  /** <- let backwards(xs: List<Int>)
-519:1 -> ../libraries.temper.md:375:5  function backwards(xs) { <- let backwards(xs: List<Int>)
-519:10 -> ../libraries.temper.md:375:9 (backwards)  backwards(xs) { <- backwards(xs: List<Int>): In
-519:19 -> ../libraries.temper.md:375:5  (xs) { <- let backwards(xs: List<Int>)
-520:3 -> ../libraries.temper.md:376:7  let t = 0; <- var t = 0;
-521:3 -> ../libraries.temper.md:377:7  { <- for (var i = xs.length; --i
-522:5 -> ../libraries.temper.md:377:12  let i = xs.length; <- var i = xs.length; --i >= 0;
-523:5 -> ../libraries.temper.md:377:7  while (true) { <- for (var i = xs.length; --i
-527:9 -> ../libraries.temper.md:377:31  i = (i - 1) | 0; <- --i >= 0;) {
-533:7 -> ../libraries.temper.md:378:9  t = (Math.imul(t, 10) + list <- t = t * 10 + xs[i];
-536:3 -> ../libraries.temper.md:380:7  return t; <- t
-539:1 -> ../libraries.temper.md:45:5  export class Grid extends ty <- export class Grid(public nco
-539:14 -> ../libraries.temper.md:45:18 (Grid)  Grid extends type() { <- Grid(public ncols: Int, publ
-539:18 -> ../libraries.temper.md:45:5   extends type() { <- export class Grid(public nco
-540:3 -> ../libraries.temper.md:45:30  /** @type {number} */ <- ncols: Int, public values: L
-541:3 -> ../libraries.temper.md:45:30  #ncols; <- ncols: Int, public values: L
-542:3 -> ../libraries.temper.md:45:49  /** @type {readonly number[] <- values: List<Float64>) {
-543:3 -> ../libraries.temper.md:45:49  #values; <- values: List<Float64>) {
-553:3 -> ../libraries.temper.md:45:5  /** <- export class Grid(public nco
-557:3 -> ../libraries.temper.md:45:5  constructor(ncols, values) { <- export class Grid(public nco
-559:5 -> ../libraries.temper.md:45:30  this.#ncols = ncols; <- ncols: Int, public values: L
-560:5 -> ../libraries.temper.md:45:49  this.#values = values; <- values: List<Float64>) {
-563:3 -> ../libraries.temper.md:45:30  /** @returns {number} */ <- ncols: Int, public values: L
-564:3 -> ../libraries.temper.md:45:30  get ncols() { <- ncols: Int, public values: L
-564:7 -> ../libraries.temper.md:45:30 (ncols)  ncols() { <- ncols: Int, public values: L
-568:3 -> ../libraries.temper.md:45:49  /** @returns {readonly numbe <- values: List<Float64>) {
-569:3 -> ../libraries.temper.md:45:49  get values() { <- values: List<Float64>) {
-569:7 -> ../libraries.temper.md:45:49 (values)  values() { <- values: List<Float64>) {
-573:3 -> ../libraries.temper.md:46:14  /** <- get(i: Int, j: Int): Float64
-578:3 -> ../libraries.temper.md:46:14 (get)  get(i, j) { <- get(i: Int, j: Int): Float64
-579:5 -> ../libraries.temper.md:47:9  return listedGet(/** @type { <- values[i * ncols + j]
-582:3 -> ../libraries.temper.md:50:21  /** <- parse(s: String): Grid? { pa
-586:3 -> ../libraries.temper.md:50:21  static parse(s) { <- parse(s: String): Grid? { pa
-586:10 -> ../libraries.temper.md:50:21 (parse)  parse(s) { <- parse(s: String): Grid? { pa
-587:5 -> ../libraries.temper.md:50:47  try { <- parseGrid(s) orelse null }
-596:1 -> ../libraries.temper.md:65:21  /** @type {Casing} */ <- first = new Casing("first");
-597:1 -> ../libraries.temper.md:65:21  let Casing$first; <- first = new Casing("first");
-598:1 -> ../libraries.temper.md:69:21  /** @type {Casing} */ <- last = Casing.named("last");
-599:1 -> ../libraries.temper.md:69:21  let Casing$last; <- last = Casing.named("last");
-600:1 -> ../libraries.temper.md:71:22  /** @type {string} */ <- mark = "#";
-601:1 -> ../libraries.temper.md:71:22  let Casing$mark; <- mark = "#";
-603:1 -> ../libraries.temper.md:53:5  export class Casing extends <- export class Casing {
-603:14 -> ../libraries.temper.md:53:18 (Casing)  Casing extends type() { <- Casing {
-603:20 -> ../libraries.temper.md:53:5   extends type() { <- export class Casing {
-604:3 -> ../libraries.temper.md:54:14  /** @type {string} */ <- name: String;
-605:3 -> ../libraries.temper.md:54:14  #name; <- name: String;
-607:3 -> ../libraries.temper.md:65:21  /** @returns {Casing} */ <- first = new Casing("first");
-608:3 -> ../libraries.temper.md:65:21  static get first() { <- first = new Casing("first");
-608:14 -> ../libraries.temper.md:65:21 (first)  first() { <- first = new Casing("first");
-612:3 -> ../libraries.temper.md:69:21  /** @returns {Casing} */ <- last = Casing.named("last");
-613:3 -> ../libraries.temper.md:69:21  static get last() { <- last = Casing.named("last");
-613:14 -> ../libraries.temper.md:69:21 (last)  last() { <- last = Casing.named("last");
-617:3 -> ../libraries.temper.md:59:15  /** @param {string} name */ <- constructor(name: String) {
-618:3 -> ../libraries.temper.md:59:15  constructor(name) { <- constructor(name: String) {
-620:5 -> ../libraries.temper.md:60:9  this.#name = name; <- this.name = name;
-623:3 -> ../libraries.temper.md:54:14  /** @returns {string} */ <- name: String;
-624:3 -> ../libraries.temper.md:54:14  get name() { <- name: String;
-624:7 -> ../libraries.temper.md:54:14 (name)  name() { <- name: String;
-628:3 -> ../libraries.temper.md:57:14  /** <- eq(other: Casing): Boolean {
-632:3 -> ../libraries.temper.md:57:14 (eq)  eq(other) { <- eq(other: Casing): Boolean {
-633:5 -> ../libraries.temper.md:57:43  return this.#name === other. <- name == other.name }
-636:3 -> ../libraries.temper.md:63:14  /** @returns {string} */ <- toString(): String { name }
-637:3 -> ../libraries.temper.md:63:14 (toString)  toString() { <- toString(): String { name }
-638:5 -> ../libraries.temper.md:63:35  return this.#name; <- name }
-641:3 -> ../libraries.temper.md:67:22  /** <- named(name: String): Casing
-645:3 -> ../libraries.temper.md:67:22  static named(name) { <- named(name: String): Casing
-645:10 -> ../libraries.temper.md:67:22 (named)  named(name) { <- named(name: String): Casing
-646:5 -> ../libraries.temper.md:67:52  return new Casing(name); <- new Casing(name) }
-649:3 -> ../libraries.temper.md:73:14  /** @returns {string} */ <- get marked(): String { "${Ca
-650:3 -> ../libraries.temper.md:73:14  get marked() { <- get marked(): String { "${Ca
-650:7 -> ../libraries.temper.md:73:18 (marked)  marked() { <- marked(): String { "${Casing
-651:5 -> ../libraries.temper.md:73:37  return Casing$mark + this.#n <- "${Casing.mark}${name}" }
-655:1 -> ../libraries.temper.md:76:5  export class Shape extends t <- export sealed interface Shap
-655:14 -> ../libraries.temper.md:76:29 (Shape)  Shape extends type() { <- Shape { public get size(): I
-655:19 -> ../libraries.temper.md:76:5   extends type() { <- export sealed interface Shap
-656:3 -> ../libraries.temper.md:76:44  /** @type {number} */ <- get size(): Int; }
-657:3 -> ../libraries.temper.md:76:44  size = /** @type {any} */ (u <- get size(): Int; }
-660:1 -> ../libraries.temper.md:77:5  export class Dot extends typ <- export class Dot(public size
-660:14 -> ../libraries.temper.md:77:18 (Dot)  Dot extends type(Shape) { <- Dot(public size: Int) extend
-660:17 -> ../libraries.temper.md:77:5   extends type(Shape) { <- export class Dot(public size
-661:3 -> ../libraries.temper.md:77:29  /** @type {number} */ <- size: Int) extends Shape {
-662:3 -> ../libraries.temper.md:77:29  #size; <- size: Int) extends Shape {
-664:3 -> ../libraries.temper.md:77:5  /** @param {number} size */ <- export class Dot(public size
-665:3 -> ../libraries.temper.md:77:5  constructor(size) { <- export class Dot(public size
-667:5 -> ../libraries.temper.md:77:29  this.#size = size; <- size: Int) extends Shape {
-670:3 -> ../libraries.temper.md:77:29  /** @returns {number} */ <- size: Int) extends Shape {
-671:3 -> ../libraries.temper.md:77:29  get size() { <- size: Int) extends Shape {
-671:7 -> ../libraries.temper.md:77:29 (size)  size() { <- size: Int) extends Shape {
-675:3 -> ../libraries.temper.md:78:14  /** @returns {Dot | null} */ <- get bigger(): Dot? { if (siz
-676:3 -> ../libraries.temper.md:78:14  get bigger() { <- get bigger(): Dot? { if (siz
-676:7 -> ../libraries.temper.md:78:18 (bigger)  bigger() { <- bigger(): Dot? { if (size <
-677:5 -> ../libraries.temper.md:78:35  if (this.#size < 3) { <- if (size < 3) { new Dot(size
-678:7 -> ../libraries.temper.md:78:51  return new Dot((this.#size + <- new Dot(size + 1) } else { n
-680:7 -> ../libraries.temper.md:78:78  return null; <- null } }
-684:3 -> ../libraries.temper.md:79:14  /** @returns {number | null} <- get grown(): Int? { bigger?.
-685:3 -> ../libraries.temper.md:79:14  get grown() { <- get grown(): Int? { bigger?.
-685:7 -> ../libraries.temper.md:79:18 (grown)  grown() { <- grown(): Int? { bigger?.scal
-686:5 -> ../libraries.temper.md:79:34  { <- bigger?.scaled(10) }
-687:7 -> ../libraries.temper.md:79:34  const subject = this.bigger; <- bigger?.scaled(10) }
-688:7 -> ../libraries.temper.md:79:34  if (subject == null) { <- bigger?.scaled(10) }
-689:9 -> ../libraries.temper.md:79:34  return null; <- bigger?.scaled(10) }
-691:9 -> ../libraries.temper.md:79:34  return subject.scaled(10); <- bigger?.scaled(10) }
-696:3 -> ../libraries.temper.md:80:14  /** <- scaled(k: Int): Int { size *
-700:3 -> ../libraries.temper.md:80:14 (scaled)  scaled(k) { <- scaled(k: Int): Int { size *
-701:5 -> ../libraries.temper.md:80:36  return Math.imul(this.#size, <- size * k }
-705:1 -> ../libraries.temper.md:82:5  export class Line extends ty <- export class Line(public siz
-705:14 -> ../libraries.temper.md:82:18 (Line)  Line extends type(Shape) { <- Line(public size: Int) exten
-705:18 -> ../libraries.temper.md:82:5   extends type(Shape) { <- export class Line(public siz
-706:3 -> ../libraries.temper.md:82:30  /** @type {number} */ <- size: Int) extends Shape {}
-707:3 -> ../libraries.temper.md:82:30  #size; <- size: Int) extends Shape {}
-709:3 -> ../libraries.temper.md:82:5  /** @param {number} size */ <- export class Line(public siz
-710:3 -> ../libraries.temper.md:82:5  constructor(size) { <- export class Line(public siz
-712:5 -> ../libraries.temper.md:82:30  this.#size = size; <- size: Int) extends Shape {}
-715:3 -> ../libraries.temper.md:82:30  /** @returns {number} */ <- size: Int) extends Shape {}
-716:3 -> ../libraries.temper.md:82:30  get size() { <- size: Int) extends Shape {}
-716:7 -> ../libraries.temper.md:82:30 (size)  size() { <- size: Int) extends Shape {}
-721:1 -> ../libraries.temper.md:84:5  export class Carry extends t <- export class Carry {
-721:14 -> ../libraries.temper.md:84:18 (Carry)  Carry extends type() { <- Carry {
-721:19 -> ../libraries.temper.md:84:5   extends type() { <- export class Carry {
-722:3 -> ../libraries.temper.md:85:14  /** @type {boolean} */ <- carrying: Boolean;
-723:3 -> ../libraries.temper.md:85:14  #carrying; <- carrying: Boolean;
-724:3 -> ../libraries.temper.md:86:14  /** @type {number} */ <- state: Int;
-725:3 -> ../libraries.temper.md:86:14  #state; <- state: Int;
-727:3 -> ../libraries.temper.md:87:14  /** @param {number} start */ <- constructor(start: Int) {
-728:3 -> ../libraries.temper.md:87:14  constructor(start) { <- constructor(start: Int) {
-730:5 -> ../libraries.temper.md:88:9  this.#carrying = false; <- this.carrying = false;
-731:5 -> ../libraries.temper.md:89:9  this.#state = 0; <- this.state = 0;
-732:5 -> ../libraries.temper.md:90:9  if (start !== 0) { <- if (start != 0) {
-733:7 -> ../libraries.temper.md:91:11  this.#carrying = true; <- this.carrying = true;
-734:7 -> ../libraries.temper.md:92:11  this.#state = start; <- this.state = start;
-738:3 -> ../libraries.temper.md:85:14  /** @returns {boolean} */ <- carrying: Boolean;
-739:3 -> ../libraries.temper.md:85:14  get carrying() { <- carrying: Boolean;
-739:7 -> ../libraries.temper.md:85:14 (carrying)  carrying() { <- carrying: Boolean;
-743:3 -> ../libraries.temper.md:86:14  /** @returns {number} */ <- state: Int;
-744:3 -> ../libraries.temper.md:86:14  get state() { <- state: Int;
-744:7 -> ../libraries.temper.md:86:14 (state)  state() { <- state: Int;
-749:1 -> ../libraries.temper.md:97:5  export class Tagged extends <- export class Tagged(public l
-749:14 -> ../libraries.temper.md:97:18 (Tagged)  Tagged extends type() { <- Tagged(public label: String?
-749:20 -> ../libraries.temper.md:97:5   extends type() { <- export class Tagged(public l
-750:3 -> ../libraries.temper.md:97:32  /** @type {string | null} */ <- label: String?) {}
-751:3 -> ../libraries.temper.md:97:32  #label; <- label: String?) {}
-753:3 -> ../libraries.temper.md:97:5  /** @param {string | null} l <- export class Tagged(public l
-754:3 -> ../libraries.temper.md:97:5  constructor(label) { <- export class Tagged(public l
-756:5 -> ../libraries.temper.md:97:32  this.#label = label; <- label: String?) {}
-759:3 -> ../libraries.temper.md:97:32  /** @returns {string | null} <- label: String?) {}
-760:3 -> ../libraries.temper.md:97:32  get label() { <- label: String?) {}
-760:7 -> ../libraries.temper.md:97:32 (label)  label() { <- label: String?) {}
-765:1 -> ../libraries.temper.md:246:5  export class Word extends ty <- export class Word(public tex
-765:14 -> ../libraries.temper.md:246:18 (Word)  Word extends type() { <- Word(public text: String) {}
-765:18 -> ../libraries.temper.md:246:5   extends type() { <- export class Word(public tex
-766:3 -> ../libraries.temper.md:246:30  /** @type {string} */ <- text: String) {}
-767:3 -> ../libraries.temper.md:246:30  #text; <- text: String) {}
-769:3 -> ../libraries.temper.md:246:5  /** @param {string} text */ <- export class Word(public tex
-770:3 -> ../libraries.temper.md:246:5  constructor(text) { <- export class Word(public tex
-772:5 -> ../libraries.temper.md:246:30  this.#text = text; <- text: String) {}
-775:3 -> ../libraries.temper.md:246:30  /** @returns {string} */ <- text: String) {}
-776:3 -> ../libraries.temper.md:246:30  get text() { <- text: String) {}
-776:7 -> ../libraries.temper.md:246:30 (text)  text() { <- text: String) {}
-781:1 -> ../libraries.temper.md:248:5  export class Joiner extends <- export class Joiner {
-781:14 -> ../libraries.temper.md:248:18 (Joiner)  Joiner extends type() { <- Joiner {
-781:20 -> ../libraries.temper.md:248:5   extends type() { <- export class Joiner {
-782:3 -> ../libraries.temper.md:249:17  /** @type {string} */ <-  out: String = "";
-783:3 -> ../libraries.temper.md:249:17  #out; <-  out: String = "";
-785:3 -> ../libraries.temper.md:248:5  constructor() { <- export class Joiner {
-787:5 -> ../libraries.temper.md:249:17  this.#out = ""; <-  out: String = "";
-790:3 -> ../libraries.temper.md:249:17  /** @returns {string} */ <-  out: String = "";
-791:3 -> ../libraries.temper.md:249:17  get out() { <-  out: String = "";
-791:7 -> ../libraries.temper.md:249:18 (out)  out() { <- out: String = "";
-795:3 -> ../libraries.temper.md:249:17  /** @param {string} value */ <-  out: String = "";
-796:3 -> ../libraries.temper.md:249:17  set out(value) { <-  out: String = "";
-796:7 -> ../libraries.temper.md:249:18 (out)  out(value) { <- out: String = "";
-800:3 -> ../libraries.temper.md:251:14  /** @param {Word} w */ <- addWord(w: Word): Void { out
-801:3 -> ../libraries.temper.md:251:14 (addWord)  addWord(w) { <- addWord(w: Word): Void { out
-802:5 -> ../libraries.temper.md:251:39  this.#out = `${this.#out}w${ <- out = "${out}w${w.text}"; }
-805:3 -> ../libraries.temper.md:253:14  /** @param {readonly boolean <- addFlags(x: List<Boolean>):
-806:3 -> ../libraries.temper.md:253:14 (addFlags)  addFlags(x) { <- addFlags(x: List<Boolean>):
-807:5 -> ../libraries.temper.md:253:49  this.#out = `${this.#out}f${ <- out = "${out}f${x.length}";
-810:3 -> ../libraries.temper.md:255:14  /** @param {readonly string[ <- addTexts(x: List<String>): V
-811:3 -> ../libraries.temper.md:255:14 (addTexts)  addTexts(x) { <- addTexts(x: List<String>): V
-812:5 -> ../libraries.temper.md:255:48  this.#out = `${this.#out}t${ <- out = "${out}t${x.length}";
-815:3 -> ../libraries.temper.md:257:14  /** @param {readonly (string <- addMaybes(x: List<String?>):
-816:3 -> ../libraries.temper.md:257:14 (addMaybes)  addMaybes(x) { <- addMaybes(x: List<String?>):
-817:5 -> ../libraries.temper.md:257:50  this.#out = `${this.#out}m${ <- out = "${out}m${x.length}";
-821:1 -> ../libraries.temper.md:260:5  export class Shown extends t <- export interface Shown {
-821:14 -> ../libraries.temper.md:260:22 (Shown)  Shown extends type() { <- Shown {
-821:19 -> ../libraries.temper.md:260:5   extends type() { <- export interface Shown {
-822:3 -> ../libraries.temper.md:261:14  /** @type {() => string} */ <- toString(): String;
-823:3 -> ../libraries.temper.md:261:14  toString = /** @type {any} * <- toString(): String;
-826:1 -> ../libraries.temper.md:264:5  export class Tag extends typ <- export class Tag(public name
-826:14 -> ../libraries.temper.md:264:18 (Tag)  Tag extends type(Shown) { <- Tag(public name: String) ext
-826:17 -> ../libraries.temper.md:264:5   extends type(Shown) { <- export class Tag(public name
-827:3 -> ../libraries.temper.md:264:29  /** @type {string} */ <- name: String) extends Shown
-828:3 -> ../libraries.temper.md:264:29  #name; <- name: String) extends Shown
-830:3 -> ../libraries.temper.md:264:5  /** @param {string} name */ <- export class Tag(public name
-831:3 -> ../libraries.temper.md:264:5  constructor(name) { <- export class Tag(public name
-833:5 -> ../libraries.temper.md:264:29  this.#name = name; <- name: String) extends Shown
-836:3 -> ../libraries.temper.md:264:29  /** @returns {string} */ <- name: String) extends Shown
-837:3 -> ../libraries.temper.md:264:29  get name() { <- name: String) extends Shown
-837:7 -> ../libraries.temper.md:264:29 (name)  name() { <- name: String) extends Shown
-841:3 -> ../libraries.temper.md:265:14  /** @returns {string} */ <- toString(): String { "<${nam
-842:3 -> ../libraries.temper.md:265:14 (toString)  toString() { <- toString(): String { "<${nam
-843:5 -> ../libraries.temper.md:265:35  return `<${this.#name}>`; <- "<${name}>" }
-847:1 -> ../libraries.temper.md:268:5  /** @template {Shown} T */ <- export class Held<T extends
-848:14 -> ../libraries.temper.md:268:18 (Held)  Held extends type() { <- Held<T extends Shown>(public
-848:18 -> ../libraries.temper.md:268:5   extends type() { <- export class Held<T extends
-849:3 -> ../libraries.temper.md:268:47  /** @type {T} */ <- item: T, public next: Held<T
-850:3 -> ../libraries.temper.md:268:47  #item; <- item: T, public next: Held<T
-851:3 -> ../libraries.temper.md:268:63  /** @type {Held<T> | null} * <- next: Held<T>?) {
-852:3 -> ../libraries.temper.md:268:63  #next; <- next: Held<T>?) {
-863:3 -> ../libraries.temper.md:268:5  /** <- export class Held<T extends
-867:3 -> ../libraries.temper.md:268:5  constructor(item, next) { <- export class Held<T extends
-869:5 -> ../libraries.temper.md:268:47  this.#item = item; <- item: T, public next: Held<T
-870:5 -> ../libraries.temper.md:268:63  this.#next = next; <- next: Held<T>?) {
-873:3 -> ../libraries.temper.md:268:47  /** @returns {T} */ <- item: T, public next: Held<T
-874:3 -> ../libraries.temper.md:268:47  get item() { <- item: T, public next: Held<T
-874:7 -> ../libraries.temper.md:268:47 (item)  item() { <- item: T, public next: Held<T
-878:3 -> ../libraries.temper.md:268:63  /** @returns {Held<T> | null <- next: Held<T>?) {
-879:3 -> ../libraries.temper.md:268:63  get next() { <- next: Held<T>?) {
-879:7 -> ../libraries.temper.md:268:63 (next)  next() { <- next: Held<T>?) {
-883:3 -> ../libraries.temper.md:269:14  /** @returns {string} */ <- toString(): String { "Held($
-884:3 -> ../libraries.temper.md:269:14 (toString)  toString() { <- toString(): String { "Held($
-885:5 -> ../libraries.temper.md:269:35  return `Held(${this.#item.to <- "Held(${item})" }
-889:1 -> ../libraries.temper.md:274:5  /** @template T */ <- export interface Effect<T> {
-890:14 -> ../libraries.temper.md:274:22 (Effect)  Effect extends type() {} <- Effect<T> {}
-890:20 -> ../libraries.temper.md:274:5   extends type() {} <- export interface Effect<T> {
-892:1 -> ../libraries.temper.md:275:5  /** @template T */ <- export class Plain<T>(public
-893:14 -> ../libraries.temper.md:275:18 (Plain)  Plain extends type(Effect) { <- Plain<T>(public text: String
-893:19 -> ../libraries.temper.md:275:5   extends type(Effect) { <- export class Plain<T>(public
-894:3 -> ../libraries.temper.md:275:34  /** @type {string} */ <- text: String) extends Effect
-895:3 -> ../libraries.temper.md:275:34  #text; <- text: String) extends Effect
-897:3 -> ../libraries.temper.md:275:5  /** @param {string} text */ <- export class Plain<T>(public
-898:3 -> ../libraries.temper.md:275:5  constructor(text) { <- export class Plain<T>(public
-900:5 -> ../libraries.temper.md:275:34  this.#text = text; <- text: String) extends Effect
-903:3 -> ../libraries.temper.md:275:34  /** @returns {string} */ <- text: String) extends Effect
-904:3 -> ../libraries.temper.md:275:34  get text() { <- text: String) extends Effect
-904:7 -> ../libraries.temper.md:275:34 (text)  text() { <- text: String) extends Effect
-909:1 -> ../libraries.temper.md:276:5  /** @template T */ <- export class Happened<T>(pub
-910:14 -> ../libraries.temper.md:276:18 (Happened)  Happened extends type(Effect <- Happened<T>(public event: T)
-910:22 -> ../libraries.temper.md:276:5   extends type(Effect) { <- export class Happened<T>(pub
-911:3 -> ../libraries.temper.md:276:37  /** @type {T} */ <- event: T) extends Effect<T>
-912:3 -> ../libraries.temper.md:276:37  #event; <- event: T) extends Effect<T>
-914:3 -> ../libraries.temper.md:276:5  /** @param {T} event */ <- export class Happened<T>(pub
-915:3 -> ../libraries.temper.md:276:5  constructor(event) { <- export class Happened<T>(pub
-917:5 -> ../libraries.temper.md:276:37  this.#event = event; <- event: T) extends Effect<T>
-920:3 -> ../libraries.temper.md:276:37  /** @returns {T} */ <- event: T) extends Effect<T>
-921:3 -> ../libraries.temper.md:276:37  get event() { <- event: T) extends Effect<T>
-921:7 -> ../libraries.temper.md:276:37 (event)  event() { <- event: T) extends Effect<T>
-926:1 -> ../libraries.temper.md:277:5  /** @template T */ <- export class Bundle<T>(publi
-927:14 -> ../libraries.temper.md:277:18 (Bundle)  Bundle extends type() { <- Bundle<T>(public effects: Li
-927:20 -> ../libraries.temper.md:277:5   extends type() { <- export class Bundle<T>(publi
-928:3 -> ../libraries.temper.md:277:35  /** @type {readonly Effect<T <- effects: List<Effect<T>>, pu
-929:3 -> ../libraries.temper.md:277:35  #effects; <- effects: List<Effect<T>>, pu
-930:3 -> ../libraries.temper.md:277:68  /** @type {T} */ <- first: T) {}
-931:3 -> ../libraries.temper.md:277:68  #first; <- first: T) {}
-942:3 -> ../libraries.temper.md:277:5  /** <- export class Bundle<T>(publi
-946:3 -> ../libraries.temper.md:277:5  constructor(effects, first) <- export class Bundle<T>(publi
-948:5 -> ../libraries.temper.md:277:35  this.#effects = effects; <- effects: List<Effect<T>>, pu
-949:5 -> ../libraries.temper.md:277:68  this.#first = first; <- first: T) {}
-952:3 -> ../libraries.temper.md:277:35  /** @returns {readonly Effec <- effects: List<Effect<T>>, pu
-953:3 -> ../libraries.temper.md:277:35  get effects() { <- effects: List<Effect<T>>, pu
-953:7 -> ../libraries.temper.md:277:35 (effects)  effects() { <- effects: List<Effect<T>>, pu
-957:3 -> ../libraries.temper.md:277:68  /** @returns {T} */ <- first: T) {}
-958:3 -> ../libraries.temper.md:277:68  get first() { <- first: T) {}
-958:7 -> ../libraries.temper.md:277:68 (first)  first() { <- first: T) {}
-963:1 -> ../libraries.temper.md:298:5  /** @template T */ <- export interface Stepper<T>
-964:14 -> ../libraries.temper.md:298:22 (Stepper)  Stepper extends type() { <- Stepper<T> {
-964:21 -> ../libraries.temper.md:298:5   extends type() { <- export interface Stepper<T>
-965:3 -> ../libraries.temper.md:299:7  /** @type {() => readonly T[ <- step(): List<T>;
-966:3 -> ../libraries.temper.md:299:7  step = /** @type {any} */ (u <- step(): List<T>;
-969:1 -> ../libraries.temper.md:302:5  /** @template T */ <- export interface Counting<T>
-970:14 -> ../libraries.temper.md:302:22 (Counting)  Counting extends type(Steppe <- Counting<T> extends Stepper<
-970:22 -> ../libraries.temper.md:302:5   extends type(Stepper) { <- export interface Counting<T>
-971:3 -> ../libraries.temper.md:303:14  /** @type {number} */ <- get count(): Int;
-972:3 -> ../libraries.temper.md:303:14  count = /** @type {any} */ ( <- get count(): Int;
-973:3 -> ../libraries.temper.md:305:14  /** @type {() => T} */ <- made(): T;
-974:3 -> ../libraries.temper.md:305:14  made = /** @type {any} */ (u <- made(): T;
-976:3 -> ../libraries.temper.md:306:7  /** @returns {readonly T[]} <- step(): List<T> {
-977:3 -> ../libraries.temper.md:306:7 (step)  step() { <- step(): List<T> {
-978:5 -> ../libraries.temper.md:307:9  this.count = (this.count + 1 <- this.count = count + 1;
-979:5 -> ../libraries.temper.md:308:9  return Object.freeze([this.m <- [made()]
-983:1 -> ../libraries.temper.md:312:5  export class Ticks extends t <- export class Ticks extends C
-983:14 -> ../libraries.temper.md:312:18 (Ticks)  Ticks extends type(Counting) <- Ticks extends Counting<Strin
-983:19 -> ../libraries.temper.md:312:5   extends type(Counting) { <- export class Ticks extends C
-984:3 -> ../libraries.temper.md:313:18  /** @type {number} */ <-  n: Int = 0;
-985:3 -> ../libraries.temper.md:313:18  #n; <-  n: Int = 0;
-987:3 -> ../libraries.temper.md:312:5  constructor() { <- export class Ticks extends C
-989:5 -> ../libraries.temper.md:313:18  this.#n = 0; <-  n: Int = 0;
-992:3 -> ../libraries.temper.md:314:14  /** @returns {number} */ <- get count(): Int { n }
-993:3 -> ../libraries.temper.md:314:14  get count() { <- get count(): Int { n }
-993:7 -> ../libraries.temper.md:314:18 (count)  count() { <- count(): Int { n }
-994:5 -> ../libraries.temper.md:314:33  return this.#n; <- n }
-997:3 -> ../libraries.temper.md:315:14  /** @param {number} c */ <- set count(c: Int): Void { n
-998:3 -> ../libraries.temper.md:315:14  set count(c) { <- set count(c: Int): Void { n
-998:7 -> ../libraries.temper.md:315:18 (count)  count(c) { <- count(c: Int): Void { n = c;
-999:5 -> ../libraries.temper.md:315:40  this.#n = c; <- n = c; }
-1002:3 -> ../libraries.temper.md:316:14  /** @returns {string} */ <- made(): String { "tick${n}"
-1003:3 -> ../libraries.temper.md:316:14 (made)  made() { <- made(): String { "tick${n}"
-1004:5 -> ../libraries.temper.md:316:31  return `tick${this.#n}`; <- "tick${n}" }
-1008:1 -> ../libraries.temper.md:319:5  /** @template T */ <- export interface Sink<T> {
-1009:14 -> ../libraries.temper.md:319:22 (Sink)  Sink extends type() { <- Sink<T> {
-1009:18 -> ../libraries.temper.md:319:5   extends type() { <- export interface Sink<T> {
-1010:3 -> ../libraries.temper.md:320:7  /** @type {(e: T) => number} <- take(e: T): Int;
-1011:3 -> ../libraries.temper.md:320:7  take = /** @type {any} */ (u <- take(e: T): Int;
-1014:1 -> ../libraries.temper.md:323:5  export class Names extends t <- export class Names extends S
-1014:14 -> ../libraries.temper.md:323:18 (Names)  Names extends type(Sink) { <- Names extends Sink<Tag> {
-1014:19 -> ../libraries.temper.md:323:5   extends type(Sink) { <- export class Names extends S
-1015:3 -> ../libraries.temper.md:324:14  /** <- take(e: Tag): Int { if (e.na
-1019:3 -> ../libraries.temper.md:324:14 (take)  take(e) { <- take(e: Tag): Int { if (e.na
-1020:5 -> ../libraries.temper.md:324:34  if (e.name === "abc") { <- if (e.name == "abc") { 3 } e
-1021:7 -> ../libraries.temper.md:324:57  return 3; <- 3 } else { 0 } }
-1023:7 -> ../libraries.temper.md:324:68  return 0; <- 0 } }
-1028:1 -> ../libraries.temper.md:327:5  export class Escapes extends <- export interface Escapes {
-1028:14 -> ../libraries.temper.md:327:22 (Escapes)  Escapes extends type() { <- Escapes {
-1028:21 -> ../libraries.temper.md:327:5   extends type() { <- export interface Escapes {
-1029:3 -> ../libraries.temper.md:328:7  /** @type {(s: string | null <- escape(s: String?): String;
-1030:3 -> ../libraries.temper.md:328:7  escape = /** @type {any} */ <- escape(s: String?): String;
-1032:3 -> ../libraries.temper.md:329:7  /** <- escapeFlag(b: Boolean): Stri
-1036:3 -> ../libraries.temper.md:329:7 (escapeFlag)  escapeFlag(b) { <- escapeFlag(b: Boolean): Stri
-1037:5 -> ../libraries.temper.md:329:40  return this.escape(b ? "T" : <- escape(if (b) { "T" } else {
-1041:1 -> ../libraries.temper.md:332:5  export class Quoting extends <- export class Quoting extends
-1041:14 -> ../libraries.temper.md:332:18 (Quoting)  Quoting extends type(Escapes <- Quoting extends Escapes {
-1041:21 -> ../libraries.temper.md:332:5   extends type(Escapes) { <- export class Quoting extends
-1042:3 -> ../libraries.temper.md:333:14  /** <- escape(s: String?): String {
-1046:3 -> ../libraries.temper.md:333:14 (escape)  escape(s) { <- escape(s: String?): String {
-1047:5 -> ../libraries.temper.md:333:43  return `'${s == null ? "null <- "'${s ?? "null"}'" }
-1051:1 -> ../libraries.temper.md:65:21  Casing$first = new Casing("f <- first = new Casing("first");
-1052:1 -> ../libraries.temper.md:69:21  Casing$last = Casing.named(" <- last = Casing.named("last");
-1053:1 -> ../libraries.temper.md:71:22  Casing$mark = "#"; <- mark = "#";
-1054:1 -> ../libraries.temper.md:193:5  let ticks = 0; <- var ticks = 0;
-1055:1 -> ../libraries.temper.md:209:5  /** @type {readonly number[] <- let extras = [1];
-1056:1 -> ../libraries.temper.md:209:5  const extras = Object.freeze <- let extras = [1];
-1057:1 -> ../libraries.temper.md:213:5  const grid = new Grid(2, Obj <- let grid = new Grid(2, [1.0,
-1058:1 -> ../libraries.temper.md:214:5  console.log(`${rows(grid.val <- console.log("${rows(grid.val
-1059:1 -> ../libraries.temper.md:215:5  console.log(float64ToString( <- console.log(corner(grid).toS
-1060:1 -> ../libraries.temper.md:216:5  console.log(float64ToString( <- console.log(total(grid.value
-1061:1 -> ../libraries.temper.md:219:5  const none = text(0); <- let none = text(0);
-1062:1 -> ../libraries.temper.md:220:5  const some = count(3); <- let some = count(3);
-1063:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
-1064:1 -> ../libraries.temper.md:221:5  let t$3; <- console.log("${none} ${some}
-1065:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
-1066:3 -> ../libraries.temper.md:221:28  const part2 = some; <- some} ${maybe(0)?.ncols}");
-1069:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
-1070:1 -> ../libraries.temper.md:221:5  let t$4; <- console.log("${none} ${some}
-1071:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
-1072:3 -> ../libraries.temper.md:221:36  /** @type {number | null} */ <- maybe(0)?.ncols}");
-1073:3 -> ../libraries.temper.md:221:36  let t$5; <- maybe(0)?.ncols}");
-1074:3 -> ../libraries.temper.md:221:36  { <- maybe(0)?.ncols}");
-1075:5 -> ../libraries.temper.md:221:36  const subject = maybe(0); <- maybe(0)?.ncols}");
-1078:3 -> ../libraries.temper.md:221:36  const part3 = t$5; <- maybe(0)?.ncols}");
-1081:1 -> ../libraries.temper.md:221:5  console.log(`${none ?? "null <- console.log("${none} ${some}
-1082:1 -> ../libraries.temper.md:222:5  console.log(`${maybe(1) != n <- console.log("${maybe(1) is G
-1083:1 -> ../libraries.temper.md:223:5  console.log(Casing.first.toS <- console.log(Casing.first.toS
-1084:1 -> ../libraries.temper.md:224:5  console.log(listedJoin(/** @ <- console.log(mapped(grid).joi
-1085:1 -> ../libraries.temper.md:225:5  console.log(listedJoin(/** @ <- console.log(cubes(grid).join
-1086:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1087:1 -> ../libraries.temper.md:227:5  let t$6; <- console.log("${casing(1) ==
-1088:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1089:3 -> ../libraries.temper.md:227:20  const left = casing(1); <- casing(1) == Casing.first} $
-1092:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1093:1 -> ../libraries.temper.md:227:5  let t$7; <- console.log("${casing(1) ==
-1094:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1095:3 -> ../libraries.temper.md:227:49  const left2 = casing(0); <- casing(0) == Casing.first} $
-1098:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1099:1 -> ../libraries.temper.md:227:5  let t$8; <- console.log("${casing(1) ==
-1100:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1101:3 -> ../libraries.temper.md:227:78  const left3 = casing(0); <- casing(0) != casing(0)}");
-1102:3 -> ../libraries.temper.md:227:91  const right = casing(0); <- casing(0)}");
-1105:1 -> ../libraries.temper.md:227:5  console.log(`${t$6} ${t$7} $ <- console.log("${casing(1) ==
-1106:1 -> ../libraries.temper.md:232:5  console.log(`${captured("")} <- console.log("${captured("")}
-1107:1 -> ../libraries.temper.md:234:5  console.log((bidi() !== "loo <- console.log((bidi() != "look
-1108:1 -> ../libraries.temper.md:236:5  console.log(`${Math.sign(cmp <- console.log("${word(1) <=> w
-1109:1 -> ../libraries.temper.md:237:5  const named = word(2); <- let named = word(2);
-1110:1 -> ../libraries.temper.md:238:5  console.log((named === word( <- console.log((named == "${wor
-1111:1 -> ../libraries.temper.md:239:5  /** @type {readonly number[] <- let digits = [1, 2, 4, 3];
-1112:1 -> ../libraries.temper.md:239:5  const digits = Object.freeze <- let digits = [1, 2, 4, 3];
-1113:1 -> ../libraries.temper.md:240:5  console.log(`${byteAt(digits <- console.log("${byteAt(digits
-1114:1 -> ../libraries.temper.md:241:5  console.log(`${tickIf(true)} <- console.log("${tickIf(true)}
-1115:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
-1116:1 -> ../libraries.temper.md:242:5  let t$9; <- console.log("${shapeName(sha
-1117:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
-1118:3 -> ../libraries.temper.md:242:126  const part4 = new Dot(1).gro <- new Dot(1).grown} ${new Dot(
-1121:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
-1122:1 -> ../libraries.temper.md:242:5  let t$10; <- console.log("${shapeName(sha
-1123:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
-1124:3 -> ../libraries.temper.md:242:146  const part5 = new Dot(3).gro <- new Dot(3).grown} ${Casing.l
-1127:1 -> ../libraries.temper.md:242:5  console.log(`${shapeName(sha <- console.log("${shapeName(sha
-1128:1 -> ../libraries.temper.md:243:5  const carry = new Carry(3); <- let carry = new Carry(3);
-1129:1 -> ../libraries.temper.md:244:5  console.log(`${carry.carryin <- console.log("${carry.carryin
-1130:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
-1131:1 -> ../libraries.temper.md:336:5  let t$11; <- let flags: List = do {
-1132:1 -> ../libraries.temper.md:336:5  { <- let flags: List = do {
-1133:3 -> ../libraries.temper.md:337:7  /** @type {boolean[]} */ <- let b = new ListBuilder<Bool
-1134:3 -> ../libraries.temper.md:337:7  const b = []; <- let b = new ListBuilder<Bool
-1135:3 -> ../libraries.temper.md:338:7  b.push(true); <- b.add(true);
-1136:3 -> ../libraries.temper.md:339:7  b.push(false); <- b.add(false);
-1139:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
-1140:1 -> ../libraries.temper.md:336:5  const flags = t$11; <- let flags: List = do {
-1141:1 -> ../libraries.temper.md:383:5  const joiner = new Joiner(); <- let joiner = new Joiner();
-1142:1 -> ../libraries.temper.md:384:5  joiner.addWord(new Word("a") <- joiner.add(new Word("a"));
-1143:1 -> ../libraries.temper.md:385:5  joiner.addFlags(Object.freez <- joiner.add([true]);
-1144:1 -> ../libraries.temper.md:386:5  joiner.addTexts(Object.freez <- joiner.add(["x", "y"]);
-1145:1 -> ../libraries.temper.md:387:5  /** @type {readonly (string <- let maybes: List<String?> =
-1146:1 -> ../libraries.temper.md:387:5  const maybes = Object.freeze <- let maybes: List<String?> =
-1147:1 -> ../libraries.temper.md:388:5  joiner.addMaybes(maybes); <- joiner.add(maybes);
-1148:1 -> ../libraries.temper.md:389:5  console.log(joiner.out); <- console.log(joiner.out);
-1149:1 -> ../libraries.temper.md:390:5  /** @type {Held<Tag>} */ <- let held = new TagHeld(new T
-1150:1 -> ../libraries.temper.md:390:5  const held = new Held(new Ta <- let held = new TagHeld(new T
-1151:1 -> ../libraries.temper.md:391:5  /** @type {Held<Tag>} */ <- let other = new Held<Tag>(ne
-1152:1 -> ../libraries.temper.md:391:5  const other = new Held(new T <- let other = new Held<Tag>(ne
-1153:1 -> ../libraries.temper.md:392:5  /** @type {Held<Tag> | null} <- let nobody: Held<Tag>? = nul
-1154:1 -> ../libraries.temper.md:392:5  const nobody = null; <- let nobody: Held<Tag>? = nul
-1155:1 -> ../libraries.temper.md:393:5  /** @type {Tag | null} */ <- console.log("${held} ${other
-1156:1 -> ../libraries.temper.md:393:5  let t$12; <- console.log("${held} ${other
-1157:1 -> ../libraries.temper.md:393:5  { <- console.log("${held} ${other
-1158:3 -> ../libraries.temper.md:393:28  /** @type {Held<Tag> | null} <- other.next?.item ?? new Tag(
-1159:3 -> ../libraries.temper.md:393:28  const subject3 = other.next; <- other.next?.item ?? new Tag(
-1162:1 -> ../libraries.temper.md:393:5  console.log(`${held.toString <- console.log("${held} ${other
-1163:1 -> ../libraries.temper.md:394:5  console.log(`${effectsOf("ab <- console.log("${effectsOf("ab
-1164:1 -> ../libraries.temper.md:395:5  const counter = new Ticks(); <- let counter = new Ticks();
-1165:1 -> ../libraries.temper.md:396:5  /** @type {Counting<string>} <- let stepper: Counting<String
-1166:1 -> ../libraries.temper.md:396:5  const stepper = /** @type {C <- let stepper: Counting<String
-1167:1 -> ../libraries.temper.md:397:5  stepper.step(); <- stepper.step();
-1168:1 -> ../libraries.temper.md:398:5  console.log(`${listedGet(/** <- console.log("${stepper.step(
-1169:1 -> ../libraries.temper.md:399:5  console.log(`${problem(0) ?? <- console.log("${problem(0) ??
+16:1 -> ../libraries.temper.md:39:5  /** <- export let parseGrid(s: Stri
+20:1 -> ../libraries.temper.md:39:5  export function parseGrid(s) <- export let parseGrid(s: Stri
+20:17 -> ../libraries.temper.md:39:16 (parseGrid)  parseGrid(s) { <- parseGrid(s: String): Grid?
+20:26 -> ../libraries.temper.md:39:5  (s) { <- export let parseGrid(s: Stri
+21:3 -> ../libraries.temper.md:40:7  if (s === "") { <- if (s == "") { return null }
+22:5 -> ../libraries.temper.md:40:22  return null; <- return null }
+24:3 -> ../libraries.temper.md:41:7  /** @type {number} */ <- new Grid(1, [s.toFloat64() ?
+25:3 -> ../libraries.temper.md:41:7  let t$0; <- new Grid(1, [s.toFloat64() ?
+26:3 -> ../libraries.temper.md:41:7  { <- new Grid(1, [s.toFloat64() ?
+27:5 -> ../libraries.temper.md:41:20  /** @type {number} */ <- s.toFloat64() ?? return null
+28:5 -> ../libraries.temper.md:41:20  let t; <- s.toFloat64() ?? return null
+29:5 -> ../libraries.temper.md:41:20  const subject = stringToFloa <- s.toFloat64() ?? return null
+30:5 -> ../libraries.temper.md:41:20  if (subject == null) { <- s.toFloat64() ?? return null
+31:7 -> ../libraries.temper.md:41:37  return null; <- return null])
+33:7 -> ../libraries.temper.md:41:20  t = subject; <- s.toFloat64() ?? return null
+37:3 -> ../libraries.temper.md:41:7  return new Grid(1, Object.fr <- new Grid(1, [s.toFloat64() ?
+40:1 -> ../libraries.temper.md:100:5  /** <- let tagged(label: String? =
+44:1 -> ../libraries.temper.md:100:5  function tagged(label) { <- let tagged(label: String? =
+44:10 -> ../libraries.temper.md:100:9 (tagged)  tagged(label) { <- tagged(label: String? = null
+44:16 -> ../libraries.temper.md:100:5  (label) { <- let tagged(label: String? =
+45:3 -> ../libraries.temper.md:100:16  label ??= null; <- label: String? = null): Tagg
+46:3 -> ../libraries.temper.md:100:49  return new Tagged(label); <- new Tagged(label) }
+49:1 -> ../libraries.temper.md:102:5  /** <- let weight(c: Int): Int {
+53:1 -> ../libraries.temper.md:102:5  function weight(c) { <- let weight(c: Int): Int {
+53:10 -> ../libraries.temper.md:102:9 (weight)  weight(c) { <- weight(c: Int): Int {
+53:16 -> ../libraries.temper.md:102:5  (c) { <- let weight(c: Int): Int {
+54:3 -> ../libraries.temper.md:103:7  const base = c === 42 ? 0 : <- let base = if (c == 42) { 0
+55:3 -> ../libraries.temper.md:104:7  return ((((c > 50 ? 1 : 2) + <- (if (c > 50) { 1 } else { 2
+58:1 -> ../libraries.temper.md:107:5  /** <- let shapeName(s: Shape): Str
+62:1 -> ../libraries.temper.md:107:5  function shapeName(s) { <- let shapeName(s: Shape): Str
+62:10 -> ../libraries.temper.md:107:9 (shapeName)  shapeName(s) { <- shapeName(s: Shape): String
+62:19 -> ../libraries.temper.md:107:5  (s) { <- let shapeName(s: Shape): Str
+63:3 -> ../libraries.temper.md:108:7  const name = s instanceof Do <- let name = when (s) {
+64:3 -> ../libraries.temper.md:112:7  return name; <- name
+67:1 -> ../libraries.temper.md:115:5  /** <- let shapeOf(n: Int): Shape {
+71:1 -> ../libraries.temper.md:115:5  function shapeOf(n) { <- let shapeOf(n: Int): Shape {
+71:10 -> ../libraries.temper.md:115:9 (shapeOf)  shapeOf(n) { <- shapeOf(n: Int): Shape {
+71:17 -> ../libraries.temper.md:115:5  (n) { <- let shapeOf(n: Int): Shape {
+72:3 -> ../libraries.temper.md:116:7  const shape = n > 1 ? new Li <- let shape = if (n > 1) { new
+73:3 -> ../libraries.temper.md:117:7  return shape; <- shape
+76:1 -> ../libraries.temper.md:120:5  /** <- let sizes(s: Shape): List<In
+80:1 -> ../libraries.temper.md:120:5  function sizes(s) { <- let sizes(s: Shape): List<In
+80:10 -> ../libraries.temper.md:120:9 (sizes)  sizes(s) { <- sizes(s: Shape): List<Int> {
+80:15 -> ../libraries.temper.md:120:5  (s) { <- let sizes(s: Shape): List<In
+81:3 -> ../libraries.temper.md:121:7  /** @type {readonly number[] <- let found = when (s) {
+82:3 -> ../libraries.temper.md:121:7  const found = s instanceof D <- let found = when (s) {
+83:3 -> ../libraries.temper.md:125:7  return found; <- found
+86:1 -> ../libraries.temper.md:128:5  /** <- let rows(values: List<Float6
+91:1 -> ../libraries.temper.md:128:5  function rows(values, ncols) <- let rows(values: List<Float6
+91:10 -> ../libraries.temper.md:128:9 (rows)  rows(values, ncols) { <- rows(values: List<Float64>,
+91:14 -> ../libraries.temper.md:128:5  (values, ncols) { <- let rows(values: List<Float6
+92:3 -> ../libraries.temper.md:129:7  return divIntInt(values.leng <- values.length / ncols
+95:1 -> ../libraries.temper.md:164:5  /** <- let scaled(grid: Grid): Grid
+99:1 -> ../libraries.temper.md:164:5  function scaled(grid) { <- let scaled(grid: Grid): Grid
+99:10 -> ../libraries.temper.md:164:9 (scaled)  scaled(grid) { <- scaled(grid: Grid): Grid? {
+99:16 -> ../libraries.temper.md:164:5  (grid) { <- let scaled(grid: Grid): Grid
+100:3 -> ../libraries.temper.md:165:7  if (grid.ncols === 0) { <- if (grid.ncols == 0) { retur
+101:5 -> ../libraries.temper.md:165:30  return null; <- return null }
+103:3 -> ../libraries.temper.md:166:7  return grid; <- grid
+106:1 -> ../libraries.temper.md:132:5  /** <- let cubes(grid: Grid): List<
+110:1 -> ../libraries.temper.md:132:5  function cubes(grid) { <- let cubes(grid: Grid): List<
+110:10 -> ../libraries.temper.md:132:9 (cubes)  cubes(grid) { <- cubes(grid: Grid): List<Floa
+110:15 -> ../libraries.temper.md:132:5  (grid) { <- let cubes(grid: Grid): List<
+111:3 -> ../libraries.temper.md:133:7  { <- do {
+112:5 -> ../libraries.temper.md:134:9  /** @type {readonly number[] <- let more = (scaled(grid) ??
+113:5 -> ../libraries.temper.md:134:9  const more = listedMap(/** @ <- let more = (scaled(grid) ??
+114:5 -> ../libraries.temper.md:135:9  return more; <- more
+118:1 -> ../libraries.temper.md:139:5  /** <- let each(values: List<Float6
+122:1 -> ../libraries.temper.md:139:5  function each(values, f) { <- let each(values: List<Float6
+122:10 -> ../libraries.temper.md:139:9 (each)  each(values, f) { <- each(values: List<Float64>,
+122:14 -> ../libraries.temper.md:139:5  (values, f) { <- let each(values: List<Float6
+123:3 -> ../libraries.temper.md:140:7  { <- for (var i = 0; i < values.l
+124:5 -> ../libraries.temper.md:140:12  let i = 0; <- var i = 0; i < values.length
+125:5 -> ../libraries.temper.md:140:7  while (i < values.length) { <- for (var i = 0; i < values.l
+126:7 -> ../libraries.temper.md:140:52  f(listedGet(/** @type {numbe <- f(values[i]); }
+127:7 -> ../libraries.temper.md:140:42  i = (i + 1) | 0; <- i += 1) { f(values[i]); }
+132:1 -> ../libraries.temper.md:143:5  /** <- let total(values: List<Float
+136:1 -> ../libraries.temper.md:143:5  function total(values) { <- let total(values: List<Float
+136:10 -> ../libraries.temper.md:143:9 (total)  total(values) { <- total(values: List<Float64>)
+136:15 -> ../libraries.temper.md:143:5  (values) { <- let total(values: List<Float
+137:3 -> ../libraries.temper.md:144:7  let sum = 0.0; <- var sum = 0.0;
+138:3 -> ../libraries.temper.md:145:20  /** @param {number} x */ <- { x =>
+139:3 -> ../libraries.temper.md:145:20  function fn(x) { <- { x =>
+140:5 -> ../libraries.temper.md:146:9  { <- do {
+141:7 -> ../libraries.temper.md:147:11  const part = x / 2.0; <- let part = x / 2.0;
+142:7 -> ../libraries.temper.md:148:11  sum = sum + part; <- sum += part;
+145:3 -> ../libraries.temper.md:145:7  each(values, fn); <- each(values) { x =>
+146:3 -> ../libraries.temper.md:151:7  return sum; <- sum
+149:1 -> ../libraries.temper.md:154:5  /** <- let half(x: Float64): Float6
+153:1 -> ../libraries.temper.md:154:5  function half(x) { <- let half(x: Float64): Float6
+153:10 -> ../libraries.temper.md:154:9 (half)  half(x) { <- half(x: Float64): Float64 {
+153:14 -> ../libraries.temper.md:154:5  (x) { <- let half(x: Float64): Float6
+154:3 -> ../libraries.temper.md:155:7  { <- do { x / 2.0 }
+155:5 -> ../libraries.temper.md:155:12  return x / 2.0; <- x / 2.0 }
+159:1 -> ../libraries.temper.md:158:5  /** <- let cube(x: Float64): Float6
+163:1 -> ../libraries.temper.md:158:5  function cube(x) { <- let cube(x: Float64): Float6
+163:10 -> ../libraries.temper.md:158:9 (cube)  cube(x) { <- cube(x: Float64): Float64 {
+163:14 -> ../libraries.temper.md:158:5  (x) { <- let cube(x: Float64): Float6
+164:3 -> ../libraries.temper.md:158:37  return x * 0.25; <- x * (1.0 / 4.0) }
+167:1 -> ../libraries.temper.md:160:5  /** <- let corner(grid: Grid): Floa
+171:1 -> ../libraries.temper.md:160:5  function corner(grid) { <- let corner(grid: Grid): Floa
+171:10 -> ../libraries.temper.md:160:9 (corner)  corner(grid) { <- corner(grid: Grid): Float64
+171:16 -> ../libraries.temper.md:160:5  (grid) { <- let corner(grid: Grid): Floa
+172:3 -> ../libraries.temper.md:160:39  { <- grid[1, 1] ?? -1.0 }
+173:5 -> ../libraries.temper.md:160:39  const subject = grid.get(1, <- grid[1, 1] ?? -1.0 }
+174:5 -> ../libraries.temper.md:160:39  if (subject == null) { <- grid[1, 1] ?? -1.0 }
+175:7 -> ../libraries.temper.md:160:53  return -1.0; <- -1.0 }
+177:7 -> ../libraries.temper.md:160:39  return subject; <- grid[1, 1] ?? -1.0 }
+182:1 -> ../libraries.temper.md:162:5  /** <- let maybe(n: Int): Grid? { i
+186:1 -> ../libraries.temper.md:162:5  function maybe(n) { <- let maybe(n: Int): Grid? { i
+186:10 -> ../libraries.temper.md:162:9 (maybe)  maybe(n) { <- maybe(n: Int): Grid? { if (n
+186:15 -> ../libraries.temper.md:162:5  (n) { <- let maybe(n: Int): Grid? { i
+187:3 -> ../libraries.temper.md:162:32  if (n > 0) { <- if (n > 0) { new Grid(n, [1.
+188:5 -> ../libraries.temper.md:162:45  return new Grid(n, Object.fr <- new Grid(n, [1.0]) } else {
+190:5 -> ../libraries.temper.md:162:73  return null; <- null } }
+194:1 -> ../libraries.temper.md:169:5  /** <- let mapped(grid: Grid): List
+198:1 -> ../libraries.temper.md:169:5  function mapped(grid) { <- let mapped(grid: Grid): List
+198:10 -> ../libraries.temper.md:169:9 (mapped)  mapped(grid) { <- mapped(grid: Grid): List<Flo
+198:16 -> ../libraries.temper.md:169:5  (grid) { <- let mapped(grid: Grid): List
+199:3 -> ../libraries.temper.md:170:44  /** <- { x =>
+203:3 -> ../libraries.temper.md:170:44  function fn(x) { <- { x =>
+204:5 -> ../libraries.temper.md:171:9  if (cmpFloat64(x, 1.5) > 0) <- if (x > 1.5) { x * 2.0 } els
+205:7 -> ../libraries.temper.md:171:24  return x * 2.0; <- x * 2.0 } else { x }
+207:7 -> ../libraries.temper.md:171:41  return x; <- x }
+210:3 -> ../libraries.temper.md:170:7  return listedMap(/** @type { <- (scaled(grid) ?? panic()).va
+213:1 -> ../libraries.temper.md:175:5  /** <- let byteAt(digits: List<Int>
+219:1 -> ../libraries.temper.md:175:5  function byteAt(digits, shor <- let byteAt(digits: List<Int>
+219:10 -> ../libraries.temper.md:175:9 (byteAt)  byteAt(digits, short, c) { <- byteAt(digits: List<Int>, sh
+219:16 -> ../libraries.temper.md:175:5  (digits, short, c) { <- let byteAt(digits: List<Int>
+220:3 -> ../libraries.temper.md:176:7  const byte = short ? Math.im <- let byte = if (short) {
+221:3 -> ../libraries.temper.md:181:7  return byte; <- byte
+224:1 -> ../libraries.temper.md:184:5  /** <- let ascending(digits: List<I
+228:1 -> ../libraries.temper.md:184:5  function ascending(digits) { <- let ascending(digits: List<I
+228:10 -> ../libraries.temper.md:184:9 (ascending)  ascending(digits) { <- ascending(digits: List<Int>)
+228:19 -> ../libraries.temper.md:184:5  (digits) { <- let ascending(digits: List<I
+229:3 -> ../libraries.temper.md:185:7  if (digits.length > 1) { <- digits.length > 1 && digits[
+230:5 -> ../libraries.temper.md:185:28  return ((listedGet(/** @type <- digits[0] + 1 == digits[1]
+232:5 -> ../libraries.temper.md:185:7  return false; <- digits.length > 1 && digits[
+236:1 -> ../libraries.temper.md:188:5  /** <- let firstDrop(digits: List<I
+240:1 -> ../libraries.temper.md:188:5  function firstDrop(digits) { <- let firstDrop(digits: List<I
+240:10 -> ../libraries.temper.md:188:9 (firstDrop)  firstDrop(digits) { <- firstDrop(digits: List<Int>)
+240:19 -> ../libraries.temper.md:188:5  (digits) { <- let firstDrop(digits: List<I
+241:3 -> ../libraries.temper.md:189:7  let i = 1; <- var i = 1;
+242:3 -> ../libraries.temper.md:190:7  while (i < digits.length && <- while (i < digits.length &&
+243:5 -> ../libraries.temper.md:190:65  i = (i + 1) | 0; <- i += 1; }
+245:3 -> ../libraries.temper.md:191:7  return i; <- i
+248:1 -> ../libraries.temper.md:195:5  /** @returns {number} */ <- let tick(): Int { ticks += 1
+249:1 -> ../libraries.temper.md:195:5  function tick() { <- let tick(): Int { ticks += 1
+249:10 -> ../libraries.temper.md:195:9 (tick)  tick() { <- tick(): Int { ticks += 1; ti
+249:14 -> ../libraries.temper.md:195:5  () { <- let tick(): Int { ticks += 1
+250:3 -> ../libraries.temper.md:195:23  ticks = (ticks + 1) | 0; <- ticks += 1; ticks }
+251:3 -> ../libraries.temper.md:195:35  return ticks; <- ticks }
+254:1 -> ../libraries.temper.md:197:5  /** <- let tickIf(short: Boolean):
+258:1 -> ../libraries.temper.md:197:5  function tickIf(short) { <- let tickIf(short: Boolean):
+258:10 -> ../libraries.temper.md:197:9 (tickIf)  tickIf(short) { <- tickIf(short: Boolean): Int
+258:16 -> ../libraries.temper.md:197:5  (short) { <- let tickIf(short: Boolean):
+259:3 -> ../libraries.temper.md:198:7  const n = short ? tick() : ( <- let n = if (short) { tick()
+260:3 -> ../libraries.temper.md:199:7  return n; <- n
+263:1 -> ../libraries.temper.md:202:5  /** @returns {boolean} */ <- let ticked(): Boolean { tick
+264:1 -> ../libraries.temper.md:202:5  function ticked() { <- let ticked(): Boolean { tick
+264:10 -> ../libraries.temper.md:202:9 (ticked)  ticked() { <- ticked(): Boolean { ticks >
+264:16 -> ../libraries.temper.md:202:5  () { <- let ticked(): Boolean { tick
+265:3 -> ../libraries.temper.md:202:29  if (ticks > 0) { <- ticks > 0 && tick() * 10 + t
+266:5 -> ../libraries.temper.md:202:42  return ((Math.imul(tick(), 1 <- tick() * 10 + tick() > 0 }
+268:5 -> ../libraries.temper.md:202:29  return false; <- ticks > 0 && tick() * 10 + t
+272:1 -> ../libraries.temper.md:204:5  /** @returns {number} */ <- let tickWhile(): Int {
+273:1 -> ../libraries.temper.md:204:5  function tickWhile() { <- let tickWhile(): Int {
+273:10 -> ../libraries.temper.md:204:9 (tickWhile)  tickWhile() { <- tickWhile(): Int {
+273:19 -> ../libraries.temper.md:204:5  () { <- let tickWhile(): Int {
+274:3 -> ../libraries.temper.md:205:7  let i = 0; <- var i = 0;
+275:3 -> ../libraries.temper.md:206:7  while (i < 3 && tick() < tic <- while (i < 3 && tick() < tic
+276:5 -> ../libraries.temper.md:206:42  i = (i + 1) | 0; <- i += 1; }
+278:3 -> ../libraries.temper.md:207:7  return i; <- i
+281:1 -> ../libraries.temper.md:212:5  /** <- export let sizeWith<T>(items
+286:1 -> ../libraries.temper.md:212:5  export function sizeWith(ite <- export let sizeWith<T>(items
+286:17 -> ../libraries.temper.md:212:16 (sizeWith)  sizeWith(items) { <- sizeWith<T>(items: List<T>):
+286:25 -> ../libraries.temper.md:212:5  (items) { <- export let sizeWith<T>(items
+287:3 -> ../libraries.temper.md:212:51  return (items.length + extra <- items.length + extras.length
+290:1 -> ../libraries.temper.md:218:5  /** <- let text(n: Int): String? {
+294:1 -> ../libraries.temper.md:218:5  function text(n) { <- let text(n: Int): String? {
+294:10 -> ../libraries.temper.md:218:9 (text)  text(n) { <- text(n: Int): String? { if (
+294:14 -> ../libraries.temper.md:218:5  (n) { <- let text(n: Int): String? {
+295:3 -> ../libraries.temper.md:218:33  if (n > 0) { <- if (n > 0) { "x" } else { nu
+296:5 -> ../libraries.temper.md:218:46  return "x"; <- "x" } else { null } }
+298:5 -> ../libraries.temper.md:218:59  return null; <- null } }
+302:1 -> ../libraries.temper.md:219:5  /** <- let count(n: Int): Int? { if
+306:1 -> ../libraries.temper.md:219:5  function count(n) { <- let count(n: Int): Int? { if
+306:10 -> ../libraries.temper.md:219:9 (count)  count(n) { <- count(n: Int): Int? { if (n
+306:15 -> ../libraries.temper.md:219:5  (n) { <- let count(n: Int): Int? { if
+307:3 -> ../libraries.temper.md:219:31  if (n > 0) { <- if (n > 0) { n } else { null
+308:5 -> ../libraries.temper.md:219:44  return n; <- n } else { null } }
+310:5 -> ../libraries.temper.md:219:55  return null; <- null } }
+314:1 -> ../libraries.temper.md:227:5  /** <- let casing(n: Int): Casing?
+318:1 -> ../libraries.temper.md:227:5  function casing(n) { <- let casing(n: Int): Casing?
+318:10 -> ../libraries.temper.md:227:9 (casing)  casing(n) { <- casing(n: Int): Casing? { if
+318:16 -> ../libraries.temper.md:227:5  (n) { <- let casing(n: Int): Casing?
+319:3 -> ../libraries.temper.md:227:35  if (n > 0) { <- if (n > 0) { Casing.first }
+320:5 -> ../libraries.temper.md:227:48  return Casing.first; <- Casing.first } else { null }
+322:5 -> ../libraries.temper.md:227:70  return null; <- null } }
+326:1 -> ../libraries.temper.md:229:5  /** <- let captured(s: String): Str
+330:1 -> ../libraries.temper.md:229:5  function captured(s) { <- let captured(s: String): Str
+330:10 -> ../libraries.temper.md:229:9 (captured)  captured(s) { <- captured(s: String): String
+330:18 -> ../libraries.temper.md:229:5  (s) { <- let captured(s: String): Str
+331:3 -> ../libraries.temper.md:230:7  const found = parseGrid(s); <- let found = parseGrid(s);
+332:3 -> ../libraries.temper.md:231:7  return listedJoin(/** @type <- [1, 2].map { (x): Boolean =>
+335:1 -> ../libraries.temper.md:234:5  /** @returns {string} */ <- let bidi(): String { "look\u
+336:1 -> ../libraries.temper.md:234:5  function bidi() { <- let bidi(): String { "look\u
+336:10 -> ../libraries.temper.md:234:9 (bidi)  bidi() { <- bidi(): String { "look\u{202
+336:14 -> ../libraries.temper.md:234:5  () { <- let bidi(): String { "look\u
+337:3 -> ../libraries.temper.md:234:26  return "look\u202eout"; <- "look\u{202e}out" }
+340:1 -> ../libraries.temper.md:236:5  /** <- let word(n: Int): String { i
+344:1 -> ../libraries.temper.md:236:5  function word(n) { <- let word(n: Int): String { i
+344:10 -> ../libraries.temper.md:236:9 (word)  word(n) { <- word(n: Int): String { if (n
+344:14 -> ../libraries.temper.md:236:5  (n) { <- let word(n: Int): String { i
+345:3 -> ../libraries.temper.md:236:32  if (n > 1) { <- if (n > 1) { "b" } else { "a
+346:5 -> ../libraries.temper.md:236:45  return "b"; <- "b" } else { "a" } }
+348:5 -> ../libraries.temper.md:236:58  return "a"; <- "a" } }
+352:1 -> ../libraries.temper.md:280:5  /** <- let joinEffects<T>(into: Lis
+358:1 -> ../libraries.temper.md:280:5  function joinEffects(into, m <- let joinEffects<T>(into: Lis
+358:10 -> ../libraries.temper.md:280:9 (joinEffects)  joinEffects(into, more) { <- joinEffects<T>(into: ListBui
+358:21 -> ../libraries.temper.md:280:5  (into, more) { <- let joinEffects<T>(into: Lis
+359:3 -> ../libraries.temper.md:281:7  { <- for (let e of more) { into.a
+360:5 -> ../libraries.temper.md:281:7  const length = more.length; <- for (let e of more) { into.a
+361:5 -> ../libraries.temper.md:281:7  let i = 0; <- for (let e of more) { into.a
+362:5 -> ../libraries.temper.md:281:7  while (i < length) { <- for (let e of more) { into.a
+363:7 -> ../libraries.temper.md:281:7  /** @type {Effect<T>} */ <- for (let e of more) { into.a
+364:7 -> ../libraries.temper.md:281:7  const e = listedGet(/** @typ <- for (let e of more) { into.a
+365:7 -> ../libraries.temper.md:281:7  i = (i + 1) | 0; <- for (let e of more) { into.a
+366:7 -> ../libraries.temper.md:281:29  into.push(e); <- into.add(e); }
+369:3 -> ../libraries.temper.md:282:7  return into.length; <- into.length
+372:1 -> ../libraries.temper.md:285:5  /** <- export let effectsOf<T>(text
+379:1 -> ../libraries.temper.md:285:5  export function effectsOf(te <- export let effectsOf<T>(text
+379:17 -> ../libraries.temper.md:285:16 (effectsOf)  effectsOf(text, event, other <- effectsOf<T>(text: String, e
+379:26 -> ../libraries.temper.md:285:5  (text, event, other) { <- export let effectsOf<T>(text
+380:3 -> ../libraries.temper.md:286:7  /** @type {Effect<T>[]} */ <- let into = new ListBuilder<E
+381:3 -> ../libraries.temper.md:286:7  const into = []; <- let into = new ListBuilder<E
+382:3 -> ../libraries.temper.md:287:7  joinEffects(into, Object.fre <- joinEffects(into, []);
+383:3 -> ../libraries.temper.md:288:7  joinEffects(into, Object.fre <- joinEffects(into, [new Plain
+384:3 -> ../libraries.temper.md:289:7  joinEffects(into, Object.fre <- joinEffects(into, [new Happe
+385:3 -> ../libraries.temper.md:290:7  let shown = ""; <- var shown = "";
+386:3 -> ../libraries.temper.md:291:7  { <- for (let e of into.toList())
+387:5 -> ../libraries.temper.md:291:21  /** @type {readonly Effect<T <- into.toList()) {
+388:5 -> ../libraries.temper.md:291:21  const list = listBuilderToLi <- into.toList()) {
+389:5 -> ../libraries.temper.md:291:7  const length = list.length; <- for (let e of into.toList())
+390:5 -> ../libraries.temper.md:291:7  let i = 0; <- for (let e of into.toList())
+391:5 -> ../libraries.temper.md:291:7  while (i < length) { <- for (let e of into.toList())
+392:7 -> ../libraries.temper.md:291:7  /** @type {Effect<T>} */ <- for (let e of into.toList())
+393:7 -> ../libraries.temper.md:291:7  const e = listedGet(/** @typ <- for (let e of into.toList())
+394:7 -> ../libraries.temper.md:291:7  i = (i + 1) | 0; <- for (let e of into.toList())
+395:7 -> ../libraries.temper.md:292:9  if (e instanceof Plain) { <- if (e is Plain<T>) { shown =
+396:9 -> ../libraries.temper.md:292:30  shown = shown + /** @type {P <- shown = "${shown}${e.text}";
+398:9 -> ../libraries.temper.md:292:68  shown = `${shown}*`; <- shown = "${shown}*"; }
+402:3 -> ../libraries.temper.md:294:7  return shown; <- shown
+405:1 -> ../libraries.temper.md:297:5  /** <- export let sameHeld<T extend
+411:1 -> ../libraries.temper.md:297:5  export function sameHeld(a, <- export let sameHeld<T extend
+411:17 -> ../libraries.temper.md:297:16 (sameHeld)  sameHeld(a, b) { <- sameHeld<T extends Shown>(a:
+411:25 -> ../libraries.temper.md:297:5  (a, b) { <- export let sameHeld<T extend
+412:3 -> ../libraries.temper.md:297:79  /** @type {boolean} */ <- a == b }
+413:3 -> ../libraries.temper.md:297:79  let t$1; <- a == b }
+414:3 -> ../libraries.temper.md:297:79  { <- a == b }
+415:5 -> ../libraries.temper.md:297:79  /** @type {Held<T> | null} * <- a == b }
+416:5 -> ../libraries.temper.md:297:79  const left = a; <- a == b }
+417:5 -> ../libraries.temper.md:297:79  /** @type {Held<T> | null} * <- a == b }
+418:5 -> ../libraries.temper.md:297:79  const right = b; <- a == b }
+421:3 -> ../libraries.temper.md:297:79  return t$1; <- a == b }
+424:1 -> ../libraries.temper.md:344:5  /** <- let problem(n: Int): String?
+428:1 -> ../libraries.temper.md:344:5  function problem(n) { <- let problem(n: Int): String?
+428:10 -> ../libraries.temper.md:344:9 (problem)  problem(n) { <- problem(n: Int): String? {
+428:17 -> ../libraries.temper.md:344:5  (n) { <- let problem(n: Int): String?
+429:3 -> ../libraries.temper.md:345:7  const p = n === 0 ? null : p <- let p: String? = when (n) {
+430:3 -> ../libraries.temper.md:349:7  return p; <- p
+433:1 -> ../libraries.temper.md:352:5  /** <- let message(n: Int): String?
+437:1 -> ../libraries.temper.md:352:5  function message(n) { <- let message(n: Int): String?
+437:10 -> ../libraries.temper.md:352:9 (message)  message(n) { <- message(n: Int): String? {
+437:17 -> ../libraries.temper.md:352:5  (n) { <- let message(n: Int): String?
+438:3 -> ../libraries.temper.md:353:7  const p = n === 0 ? null : n <- let p = when (n) {
+439:3 -> ../libraries.temper.md:359:7  return p; <- p
+442:1 -> ../libraries.temper.md:362:5  /** <- let sumParsed(xs: List<Strin
+446:1 -> ../libraries.temper.md:362:5  function sumParsed(xs) { <- let sumParsed(xs: List<Strin
+446:10 -> ../libraries.temper.md:362:9 (sumParsed)  sumParsed(xs) { <- sumParsed(xs: List<String>):
+446:19 -> ../libraries.temper.md:362:5  (xs) { <- let sumParsed(xs: List<Strin
+447:3 -> ../libraries.temper.md:363:7  let total = 0; <- var total = 0;
+448:3 -> ../libraries.temper.md:364:7  { <- for (var i = 0; i < xs.lengt
+449:5 -> ../libraries.temper.md:364:12  let i = 0; <- var i = 0; i < xs.length; ++
+450:5 -> ../libraries.temper.md:364:7  while (i < xs.length) { <- for (var i = 0; i < xs.lengt
+451:7 -> ../libraries.temper.md:365:9  const x = listedGet(/** @typ <- let x = xs[i];
+452:7 -> ../libraries.temper.md:366:9  /** @type {number} */ <- let n = x.toInt32() ?? conti
+453:7 -> ../libraries.temper.md:366:9  let n; <- let n = x.toInt32() ?? conti
+454:7 -> ../libraries.temper.md:366:17  const subject = stringToInt3 <- x.toInt32() ?? continue;
+455:7 -> ../libraries.temper.md:366:17  if (subject == null) { <- x.toInt32() ?? continue;
+456:9 -> ../libraries.temper.md:366:32  { <- continue;
+457:11 -> ../libraries.temper.md:364:38  i = (i + 1) | 0; <- ++i) {
+458:11 -> ../libraries.temper.md:366:32  continue; <- continue;
+461:9 -> ../libraries.temper.md:366:17  n = subject; <- x.toInt32() ?? continue;
+463:7 -> ../libraries.temper.md:367:9  total = (total + n) | 0; <- total += n;
+464:7 -> ../libraries.temper.md:364:38  i = (i + 1) | 0; <- ++i) {
+467:3 -> ../libraries.temper.md:369:7  { <- for (let x of xs) {
+468:5 -> ../libraries.temper.md:369:7  const length = xs.length; <- for (let x of xs) {
+469:5 -> ../libraries.temper.md:369:7  let i = 0; <- for (let x of xs) {
+470:5 -> ../libraries.temper.md:369:7  while (i < length) { <- for (let x of xs) {
+471:7 -> ../libraries.temper.md:369:7  const x = listedGet(/** @typ <- for (let x of xs) {
+472:7 -> ../libraries.temper.md:369:7  i = (i + 1) | 0; <- for (let x of xs) {
+473:7 -> ../libraries.temper.md:370:9  /** @type {number} */ <- let m = x.toInt32() ?? do {
+474:7 -> ../libraries.temper.md:370:9  let m; <- let m = x.toInt32() ?? do {
+475:7 -> ../libraries.temper.md:370:17  const subject = stringToInt3 <- x.toInt32() ?? do { continue
+476:7 -> ../libraries.temper.md:370:17  if (subject == null) { <- x.toInt32() ?? do { continue
+477:9 -> ../libraries.temper.md:370:37  continue; <- continue };
+479:9 -> ../libraries.temper.md:370:17  m = subject; <- x.toInt32() ?? do { continue
+481:7 -> ../libraries.temper.md:371:9  total = (total + Math.imul(m <- total += m * 10;
+484:3 -> ../libraries.temper.md:373:7  return total; <- total
+487:1 -> ../libraries.temper.md:376:5  /** <- let backwards(xs: List<Int>)
+491:1 -> ../libraries.temper.md:376:5  function backwards(xs) { <- let backwards(xs: List<Int>)
+491:10 -> ../libraries.temper.md:376:9 (backwards)  backwards(xs) { <- backwards(xs: List<Int>): In
+491:19 -> ../libraries.temper.md:376:5  (xs) { <- let backwards(xs: List<Int>)
+492:3 -> ../libraries.temper.md:377:7  let t = 0; <- var t = 0;
+493:3 -> ../libraries.temper.md:378:7  { <- for (var i = xs.length; --i
+494:5 -> ../libraries.temper.md:378:12  let i = xs.length; <- var i = xs.length; --i >= 0;
+495:5 -> ../libraries.temper.md:378:7  while (true) { <- for (var i = xs.length; --i
+499:9 -> ../libraries.temper.md:378:31  i = (i - 1) | 0; <- --i >= 0;) {
+505:7 -> ../libraries.temper.md:379:9  t = (Math.imul(t, 10) + list <- t = t * 10 + xs[i];
+508:3 -> ../libraries.temper.md:381:7  return t; <- t
+511:1 -> ../libraries.temper.md:44:5  export class Grid extends ty <- export class Grid(public nco
+511:14 -> ../libraries.temper.md:44:18 (Grid)  Grid extends type() { <- Grid(public ncols: Int, publ
+511:18 -> ../libraries.temper.md:44:5   extends type() { <- export class Grid(public nco
+512:3 -> ../libraries.temper.md:44:30  /** @type {number} */ <- ncols: Int, public values: L
+513:3 -> ../libraries.temper.md:44:30  #ncols; <- ncols: Int, public values: L
+514:3 -> ../libraries.temper.md:44:49  /** @type {readonly number[] <- values: List<Float64>) {
+515:3 -> ../libraries.temper.md:44:49  #values; <- values: List<Float64>) {
+525:3 -> ../libraries.temper.md:44:5  /** <- export class Grid(public nco
+529:3 -> ../libraries.temper.md:44:5  constructor(ncols, values) { <- export class Grid(public nco
+531:5 -> ../libraries.temper.md:44:30  this.#ncols = ncols; <- ncols: Int, public values: L
+532:5 -> ../libraries.temper.md:44:49  this.#values = values; <- values: List<Float64>) {
+535:3 -> ../libraries.temper.md:44:30  /** @returns {number} */ <- ncols: Int, public values: L
+536:3 -> ../libraries.temper.md:44:30  get ncols() { <- ncols: Int, public values: L
+536:7 -> ../libraries.temper.md:44:30 (ncols)  ncols() { <- ncols: Int, public values: L
+540:3 -> ../libraries.temper.md:44:49  /** @returns {readonly numbe <- values: List<Float64>) {
+541:3 -> ../libraries.temper.md:44:49  get values() { <- values: List<Float64>) {
+541:7 -> ../libraries.temper.md:44:49 (values)  values() { <- values: List<Float64>) {
+545:3 -> ../libraries.temper.md:45:14  /** <- get(i: Int, j: Int): Float64
+550:3 -> ../libraries.temper.md:45:14 (get)  get(i, j) { <- get(i: Int, j: Int): Float64
+551:5 -> ../libraries.temper.md:46:9  const k = (Math.imul(i, this <- let k = i * ncols + j;
+552:5 -> ../libraries.temper.md:47:9  if (k >= this.#values.length <- if (k >= values.length) { re
+553:7 -> ../libraries.temper.md:47:35  return null; <- return null }
+555:5 -> ../libraries.temper.md:48:9  return listedGet(/** @type { <- values[k]
+558:3 -> ../libraries.temper.md:51:21  /** <- parse(s: String): Grid? { pa
+562:3 -> ../libraries.temper.md:51:21  static parse(s) { <- parse(s: String): Grid? { pa
+562:10 -> ../libraries.temper.md:51:21 (parse)  parse(s) { <- parse(s: String): Grid? { pa
+563:5 -> ../libraries.temper.md:51:47  return parseGrid(s); <- parseGrid(s) }
+567:1 -> ../libraries.temper.md:66:21  /** @type {Casing} */ <- first = new Casing("first");
+568:1 -> ../libraries.temper.md:66:21  let Casing$first; <- first = new Casing("first");
+569:1 -> ../libraries.temper.md:70:21  /** @type {Casing} */ <- last = Casing.named("last");
+570:1 -> ../libraries.temper.md:70:21  let Casing$last; <- last = Casing.named("last");
+571:1 -> ../libraries.temper.md:72:22  /** @type {string} */ <- mark = "#";
+572:1 -> ../libraries.temper.md:72:22  let Casing$mark; <- mark = "#";
+574:1 -> ../libraries.temper.md:54:5  export class Casing extends <- export class Casing {
+574:14 -> ../libraries.temper.md:54:18 (Casing)  Casing extends type() { <- Casing {
+574:20 -> ../libraries.temper.md:54:5   extends type() { <- export class Casing {
+575:3 -> ../libraries.temper.md:55:14  /** @type {string} */ <- name: String;
+576:3 -> ../libraries.temper.md:55:14  #name; <- name: String;
+578:3 -> ../libraries.temper.md:66:21  /** @returns {Casing} */ <- first = new Casing("first");
+579:3 -> ../libraries.temper.md:66:21  static get first() { <- first = new Casing("first");
+579:14 -> ../libraries.temper.md:66:21 (first)  first() { <- first = new Casing("first");
+583:3 -> ../libraries.temper.md:70:21  /** @returns {Casing} */ <- last = Casing.named("last");
+584:3 -> ../libraries.temper.md:70:21  static get last() { <- last = Casing.named("last");
+584:14 -> ../libraries.temper.md:70:21 (last)  last() { <- last = Casing.named("last");
+588:3 -> ../libraries.temper.md:60:15  /** @param {string} name */ <- constructor(name: String) {
+589:3 -> ../libraries.temper.md:60:15  constructor(name) { <- constructor(name: String) {
+591:5 -> ../libraries.temper.md:61:9  this.#name = name; <- this.name = name;
+594:3 -> ../libraries.temper.md:55:14  /** @returns {string} */ <- name: String;
+595:3 -> ../libraries.temper.md:55:14  get name() { <- name: String;
+595:7 -> ../libraries.temper.md:55:14 (name)  name() { <- name: String;
+599:3 -> ../libraries.temper.md:58:14  /** <- eq(other: Casing): Boolean {
+603:3 -> ../libraries.temper.md:58:14 (eq)  eq(other) { <- eq(other: Casing): Boolean {
+604:5 -> ../libraries.temper.md:58:43  return this.#name === other. <- name == other.name }
+607:3 -> ../libraries.temper.md:64:14  /** @returns {string} */ <- toString(): String { name }
+608:3 -> ../libraries.temper.md:64:14 (toString)  toString() { <- toString(): String { name }
+609:5 -> ../libraries.temper.md:64:35  return this.#name; <- name }
+612:3 -> ../libraries.temper.md:68:22  /** <- named(name: String): Casing
+616:3 -> ../libraries.temper.md:68:22  static named(name) { <- named(name: String): Casing
+616:10 -> ../libraries.temper.md:68:22 (named)  named(name) { <- named(name: String): Casing
+617:5 -> ../libraries.temper.md:68:52  return new Casing(name); <- new Casing(name) }
+620:3 -> ../libraries.temper.md:74:14  /** @returns {string} */ <- get marked(): String { "${Ca
+621:3 -> ../libraries.temper.md:74:14  get marked() { <- get marked(): String { "${Ca
+621:7 -> ../libraries.temper.md:74:18 (marked)  marked() { <- marked(): String { "${Casing
+622:5 -> ../libraries.temper.md:74:37  return Casing$mark + this.#n <- "${Casing.mark}${name}" }
+626:1 -> ../libraries.temper.md:77:5  export class Shape extends t <- export sealed interface Shap
+626:14 -> ../libraries.temper.md:77:29 (Shape)  Shape extends type() { <- Shape { public get size(): I
+626:19 -> ../libraries.temper.md:77:5   extends type() { <- export sealed interface Shap
+627:3 -> ../libraries.temper.md:77:44  /** @type {number} */ <- get size(): Int; }
+628:3 -> ../libraries.temper.md:77:44  size = /** @type {any} */ (u <- get size(): Int; }
+631:1 -> ../libraries.temper.md:78:5  export class Dot extends typ <- export class Dot(public size
+631:14 -> ../libraries.temper.md:78:18 (Dot)  Dot extends type(Shape) { <- Dot(public size: Int) extend
+631:17 -> ../libraries.temper.md:78:5   extends type(Shape) { <- export class Dot(public size
+632:3 -> ../libraries.temper.md:78:29  /** @type {number} */ <- size: Int) extends Shape {
+633:3 -> ../libraries.temper.md:78:29  #size; <- size: Int) extends Shape {
+635:3 -> ../libraries.temper.md:78:5  /** @param {number} size */ <- export class Dot(public size
+636:3 -> ../libraries.temper.md:78:5  constructor(size) { <- export class Dot(public size
+638:5 -> ../libraries.temper.md:78:29  this.#size = size; <- size: Int) extends Shape {
+641:3 -> ../libraries.temper.md:78:29  /** @returns {number} */ <- size: Int) extends Shape {
+642:3 -> ../libraries.temper.md:78:29  get size() { <- size: Int) extends Shape {
+642:7 -> ../libraries.temper.md:78:29 (size)  size() { <- size: Int) extends Shape {
+646:3 -> ../libraries.temper.md:79:14  /** @returns {Dot | null} */ <- get bigger(): Dot? { if (siz
+647:3 -> ../libraries.temper.md:79:14  get bigger() { <- get bigger(): Dot? { if (siz
+647:7 -> ../libraries.temper.md:79:18 (bigger)  bigger() { <- bigger(): Dot? { if (size <
+648:5 -> ../libraries.temper.md:79:35  if (this.#size < 3) { <- if (size < 3) { new Dot(size
+649:7 -> ../libraries.temper.md:79:51  return new Dot((this.#size + <- new Dot(size + 1) } else { n
+651:7 -> ../libraries.temper.md:79:78  return null; <- null } }
+655:3 -> ../libraries.temper.md:80:14  /** @returns {number | null} <- get grown(): Int? { bigger?.
+656:3 -> ../libraries.temper.md:80:14  get grown() { <- get grown(): Int? { bigger?.
+656:7 -> ../libraries.temper.md:80:18 (grown)  grown() { <- grown(): Int? { bigger?.scal
+657:5 -> ../libraries.temper.md:80:34  { <- bigger?.scaled(10) }
+658:7 -> ../libraries.temper.md:80:34  const subject = this.bigger; <- bigger?.scaled(10) }
+659:7 -> ../libraries.temper.md:80:34  if (subject == null) { <- bigger?.scaled(10) }
+660:9 -> ../libraries.temper.md:80:34  return null; <- bigger?.scaled(10) }
+662:9 -> ../libraries.temper.md:80:34  return subject.scaled(10); <- bigger?.scaled(10) }
+667:3 -> ../libraries.temper.md:81:14  /** <- scaled(k: Int): Int { size *
+671:3 -> ../libraries.temper.md:81:14 (scaled)  scaled(k) { <- scaled(k: Int): Int { size *
+672:5 -> ../libraries.temper.md:81:36  return Math.imul(this.#size, <- size * k }
+676:1 -> ../libraries.temper.md:83:5  export class Line extends ty <- export class Line(public siz
+676:14 -> ../libraries.temper.md:83:18 (Line)  Line extends type(Shape) { <- Line(public size: Int) exten
+676:18 -> ../libraries.temper.md:83:5   extends type(Shape) { <- export class Line(public siz
+677:3 -> ../libraries.temper.md:83:30  /** @type {number} */ <- size: Int) extends Shape {}
+678:3 -> ../libraries.temper.md:83:30  #size; <- size: Int) extends Shape {}
+680:3 -> ../libraries.temper.md:83:5  /** @param {number} size */ <- export class Line(public siz
+681:3 -> ../libraries.temper.md:83:5  constructor(size) { <- export class Line(public siz
+683:5 -> ../libraries.temper.md:83:30  this.#size = size; <- size: Int) extends Shape {}
+686:3 -> ../libraries.temper.md:83:30  /** @returns {number} */ <- size: Int) extends Shape {}
+687:3 -> ../libraries.temper.md:83:30  get size() { <- size: Int) extends Shape {}
+687:7 -> ../libraries.temper.md:83:30 (size)  size() { <- size: Int) extends Shape {}
+692:1 -> ../libraries.temper.md:85:5  export class Carry extends t <- export class Carry {
+692:14 -> ../libraries.temper.md:85:18 (Carry)  Carry extends type() { <- Carry {
+692:19 -> ../libraries.temper.md:85:5   extends type() { <- export class Carry {
+693:3 -> ../libraries.temper.md:86:14  /** @type {boolean} */ <- carrying: Boolean;
+694:3 -> ../libraries.temper.md:86:14  #carrying; <- carrying: Boolean;
+695:3 -> ../libraries.temper.md:87:14  /** @type {number} */ <- state: Int;
+696:3 -> ../libraries.temper.md:87:14  #state; <- state: Int;
+698:3 -> ../libraries.temper.md:88:14  /** @param {number} start */ <- constructor(start: Int) {
+699:3 -> ../libraries.temper.md:88:14  constructor(start) { <- constructor(start: Int) {
+701:5 -> ../libraries.temper.md:89:9  this.#carrying = false; <- this.carrying = false;
+702:5 -> ../libraries.temper.md:90:9  this.#state = 0; <- this.state = 0;
+703:5 -> ../libraries.temper.md:91:9  if (start !== 0) { <- if (start != 0) {
+704:7 -> ../libraries.temper.md:92:11  this.#carrying = true; <- this.carrying = true;
+705:7 -> ../libraries.temper.md:93:11  this.#state = start; <- this.state = start;
+709:3 -> ../libraries.temper.md:86:14  /** @returns {boolean} */ <- carrying: Boolean;
+710:3 -> ../libraries.temper.md:86:14  get carrying() { <- carrying: Boolean;
+710:7 -> ../libraries.temper.md:86:14 (carrying)  carrying() { <- carrying: Boolean;
+714:3 -> ../libraries.temper.md:87:14  /** @returns {number} */ <- state: Int;
+715:3 -> ../libraries.temper.md:87:14  get state() { <- state: Int;
+715:7 -> ../libraries.temper.md:87:14 (state)  state() { <- state: Int;
+720:1 -> ../libraries.temper.md:98:5  export class Tagged extends <- export class Tagged(public l
+720:14 -> ../libraries.temper.md:98:18 (Tagged)  Tagged extends type() { <- Tagged(public label: String?
+720:20 -> ../libraries.temper.md:98:5   extends type() { <- export class Tagged(public l
+721:3 -> ../libraries.temper.md:98:32  /** @type {string | null} */ <- label: String?) {}
+722:3 -> ../libraries.temper.md:98:32  #label; <- label: String?) {}
+724:3 -> ../libraries.temper.md:98:5  /** @param {string | null} l <- export class Tagged(public l
+725:3 -> ../libraries.temper.md:98:5  constructor(label) { <- export class Tagged(public l
+727:5 -> ../libraries.temper.md:98:32  this.#label = label; <- label: String?) {}
+730:3 -> ../libraries.temper.md:98:32  /** @returns {string | null} <- label: String?) {}
+731:3 -> ../libraries.temper.md:98:32  get label() { <- label: String?) {}
+731:7 -> ../libraries.temper.md:98:32 (label)  label() { <- label: String?) {}
+736:1 -> ../libraries.temper.md:247:5  export class Word extends ty <- export class Word(public tex
+736:14 -> ../libraries.temper.md:247:18 (Word)  Word extends type() { <- Word(public text: String) {}
+736:18 -> ../libraries.temper.md:247:5   extends type() { <- export class Word(public tex
+737:3 -> ../libraries.temper.md:247:30  /** @type {string} */ <- text: String) {}
+738:3 -> ../libraries.temper.md:247:30  #text; <- text: String) {}
+740:3 -> ../libraries.temper.md:247:5  /** @param {string} text */ <- export class Word(public tex
+741:3 -> ../libraries.temper.md:247:5  constructor(text) { <- export class Word(public tex
+743:5 -> ../libraries.temper.md:247:30  this.#text = text; <- text: String) {}
+746:3 -> ../libraries.temper.md:247:30  /** @returns {string} */ <- text: String) {}
+747:3 -> ../libraries.temper.md:247:30  get text() { <- text: String) {}
+747:7 -> ../libraries.temper.md:247:30 (text)  text() { <- text: String) {}
+752:1 -> ../libraries.temper.md:249:5  export class Joiner extends <- export class Joiner {
+752:14 -> ../libraries.temper.md:249:18 (Joiner)  Joiner extends type() { <- Joiner {
+752:20 -> ../libraries.temper.md:249:5   extends type() { <- export class Joiner {
+753:3 -> ../libraries.temper.md:250:17  /** @type {string} */ <-  out: String = "";
+754:3 -> ../libraries.temper.md:250:17  #out; <-  out: String = "";
+756:3 -> ../libraries.temper.md:249:5  constructor() { <- export class Joiner {
+758:5 -> ../libraries.temper.md:250:17  this.#out = ""; <-  out: String = "";
+761:3 -> ../libraries.temper.md:250:17  /** @returns {string} */ <-  out: String = "";
+762:3 -> ../libraries.temper.md:250:17  get out() { <-  out: String = "";
+762:7 -> ../libraries.temper.md:250:18 (out)  out() { <- out: String = "";
+766:3 -> ../libraries.temper.md:250:17  /** @param {string} value */ <-  out: String = "";
+767:3 -> ../libraries.temper.md:250:17  set out(value) { <-  out: String = "";
+767:7 -> ../libraries.temper.md:250:18 (out)  out(value) { <- out: String = "";
+771:3 -> ../libraries.temper.md:252:14  /** @param {Word} w */ <- addWord(w: Word): Void { out
+772:3 -> ../libraries.temper.md:252:14 (addWord)  addWord(w) { <- addWord(w: Word): Void { out
+773:5 -> ../libraries.temper.md:252:39  this.#out = `${this.#out}w${ <- out = "${out}w${w.text}"; }
+776:3 -> ../libraries.temper.md:254:14  /** @param {readonly boolean <- addFlags(x: List<Boolean>):
+777:3 -> ../libraries.temper.md:254:14 (addFlags)  addFlags(x) { <- addFlags(x: List<Boolean>):
+778:5 -> ../libraries.temper.md:254:49  this.#out = `${this.#out}f${ <- out = "${out}f${x.length}";
+781:3 -> ../libraries.temper.md:256:14  /** @param {readonly string[ <- addTexts(x: List<String>): V
+782:3 -> ../libraries.temper.md:256:14 (addTexts)  addTexts(x) { <- addTexts(x: List<String>): V
+783:5 -> ../libraries.temper.md:256:48  this.#out = `${this.#out}t${ <- out = "${out}t${x.length}";
+786:3 -> ../libraries.temper.md:258:14  /** @param {readonly (string <- addMaybes(x: List<String?>):
+787:3 -> ../libraries.temper.md:258:14 (addMaybes)  addMaybes(x) { <- addMaybes(x: List<String?>):
+788:5 -> ../libraries.temper.md:258:50  this.#out = `${this.#out}m${ <- out = "${out}m${x.length}";
+792:1 -> ../libraries.temper.md:261:5  export class Shown extends t <- export interface Shown {
+792:14 -> ../libraries.temper.md:261:22 (Shown)  Shown extends type() { <- Shown {
+792:19 -> ../libraries.temper.md:261:5   extends type() { <- export interface Shown {
+793:3 -> ../libraries.temper.md:262:14  /** @type {() => string} */ <- toString(): String;
+794:3 -> ../libraries.temper.md:262:14  toString = /** @type {any} * <- toString(): String;
+797:1 -> ../libraries.temper.md:265:5  export class Tag extends typ <- export class Tag(public name
+797:14 -> ../libraries.temper.md:265:18 (Tag)  Tag extends type(Shown) { <- Tag(public name: String) ext
+797:17 -> ../libraries.temper.md:265:5   extends type(Shown) { <- export class Tag(public name
+798:3 -> ../libraries.temper.md:265:29  /** @type {string} */ <- name: String) extends Shown
+799:3 -> ../libraries.temper.md:265:29  #name; <- name: String) extends Shown
+801:3 -> ../libraries.temper.md:265:5  /** @param {string} name */ <- export class Tag(public name
+802:3 -> ../libraries.temper.md:265:5  constructor(name) { <- export class Tag(public name
+804:5 -> ../libraries.temper.md:265:29  this.#name = name; <- name: String) extends Shown
+807:3 -> ../libraries.temper.md:265:29  /** @returns {string} */ <- name: String) extends Shown
+808:3 -> ../libraries.temper.md:265:29  get name() { <- name: String) extends Shown
+808:7 -> ../libraries.temper.md:265:29 (name)  name() { <- name: String) extends Shown
+812:3 -> ../libraries.temper.md:266:14  /** @returns {string} */ <- toString(): String { "<${nam
+813:3 -> ../libraries.temper.md:266:14 (toString)  toString() { <- toString(): String { "<${nam
+814:5 -> ../libraries.temper.md:266:35  return `<${this.#name}>`; <- "<${name}>" }
+818:1 -> ../libraries.temper.md:269:5  /** @template {Shown} T */ <- export class Held<T extends
+819:14 -> ../libraries.temper.md:269:18 (Held)  Held extends type() { <- Held<T extends Shown>(public
+819:18 -> ../libraries.temper.md:269:5   extends type() { <- export class Held<T extends
+820:3 -> ../libraries.temper.md:269:47  /** @type {T} */ <- item: T, public next: Held<T
+821:3 -> ../libraries.temper.md:269:47  #item; <- item: T, public next: Held<T
+822:3 -> ../libraries.temper.md:269:63  /** @type {Held<T> | null} * <- next: Held<T>?) {
+823:3 -> ../libraries.temper.md:269:63  #next; <- next: Held<T>?) {
+834:3 -> ../libraries.temper.md:269:5  /** <- export class Held<T extends
+838:3 -> ../libraries.temper.md:269:5  constructor(item, next) { <- export class Held<T extends
+840:5 -> ../libraries.temper.md:269:47  this.#item = item; <- item: T, public next: Held<T
+841:5 -> ../libraries.temper.md:269:63  this.#next = next; <- next: Held<T>?) {
+844:3 -> ../libraries.temper.md:269:47  /** @returns {T} */ <- item: T, public next: Held<T
+845:3 -> ../libraries.temper.md:269:47  get item() { <- item: T, public next: Held<T
+845:7 -> ../libraries.temper.md:269:47 (item)  item() { <- item: T, public next: Held<T
+849:3 -> ../libraries.temper.md:269:63  /** @returns {Held<T> | null <- next: Held<T>?) {
+850:3 -> ../libraries.temper.md:269:63  get next() { <- next: Held<T>?) {
+850:7 -> ../libraries.temper.md:269:63 (next)  next() { <- next: Held<T>?) {
+854:3 -> ../libraries.temper.md:270:14  /** @returns {string} */ <- toString(): String { "Held($
+855:3 -> ../libraries.temper.md:270:14 (toString)  toString() { <- toString(): String { "Held($
+856:5 -> ../libraries.temper.md:270:35  return `Held(${this.#item.to <- "Held(${item})" }
+860:1 -> ../libraries.temper.md:275:5  /** @template T */ <- export interface Effect<T> {
+861:14 -> ../libraries.temper.md:275:22 (Effect)  Effect extends type() {} <- Effect<T> {}
+861:20 -> ../libraries.temper.md:275:5   extends type() {} <- export interface Effect<T> {
+863:1 -> ../libraries.temper.md:276:5  /** @template T */ <- export class Plain<T>(public
+864:14 -> ../libraries.temper.md:276:18 (Plain)  Plain extends type(Effect) { <- Plain<T>(public text: String
+864:19 -> ../libraries.temper.md:276:5   extends type(Effect) { <- export class Plain<T>(public
+865:3 -> ../libraries.temper.md:276:34  /** @type {string} */ <- text: String) extends Effect
+866:3 -> ../libraries.temper.md:276:34  #text; <- text: String) extends Effect
+868:3 -> ../libraries.temper.md:276:5  /** @param {string} text */ <- export class Plain<T>(public
+869:3 -> ../libraries.temper.md:276:5  constructor(text) { <- export class Plain<T>(public
+871:5 -> ../libraries.temper.md:276:34  this.#text = text; <- text: String) extends Effect
+874:3 -> ../libraries.temper.md:276:34  /** @returns {string} */ <- text: String) extends Effect
+875:3 -> ../libraries.temper.md:276:34  get text() { <- text: String) extends Effect
+875:7 -> ../libraries.temper.md:276:34 (text)  text() { <- text: String) extends Effect
+880:1 -> ../libraries.temper.md:277:5  /** @template T */ <- export class Happened<T>(pub
+881:14 -> ../libraries.temper.md:277:18 (Happened)  Happened extends type(Effect <- Happened<T>(public event: T)
+881:22 -> ../libraries.temper.md:277:5   extends type(Effect) { <- export class Happened<T>(pub
+882:3 -> ../libraries.temper.md:277:37  /** @type {T} */ <- event: T) extends Effect<T>
+883:3 -> ../libraries.temper.md:277:37  #event; <- event: T) extends Effect<T>
+885:3 -> ../libraries.temper.md:277:5  /** @param {T} event */ <- export class Happened<T>(pub
+886:3 -> ../libraries.temper.md:277:5  constructor(event) { <- export class Happened<T>(pub
+888:5 -> ../libraries.temper.md:277:37  this.#event = event; <- event: T) extends Effect<T>
+891:3 -> ../libraries.temper.md:277:37  /** @returns {T} */ <- event: T) extends Effect<T>
+892:3 -> ../libraries.temper.md:277:37  get event() { <- event: T) extends Effect<T>
+892:7 -> ../libraries.temper.md:277:37 (event)  event() { <- event: T) extends Effect<T>
+897:1 -> ../libraries.temper.md:278:5  /** @template T */ <- export class Bundle<T>(publi
+898:14 -> ../libraries.temper.md:278:18 (Bundle)  Bundle extends type() { <- Bundle<T>(public effects: Li
+898:20 -> ../libraries.temper.md:278:5   extends type() { <- export class Bundle<T>(publi
+899:3 -> ../libraries.temper.md:278:35  /** @type {readonly Effect<T <- effects: List<Effect<T>>, pu
+900:3 -> ../libraries.temper.md:278:35  #effects; <- effects: List<Effect<T>>, pu
+901:3 -> ../libraries.temper.md:278:68  /** @type {T} */ <- first: T) {}
+902:3 -> ../libraries.temper.md:278:68  #first; <- first: T) {}
+913:3 -> ../libraries.temper.md:278:5  /** <- export class Bundle<T>(publi
+917:3 -> ../libraries.temper.md:278:5  constructor(effects, first) <- export class Bundle<T>(publi
+919:5 -> ../libraries.temper.md:278:35  this.#effects = effects; <- effects: List<Effect<T>>, pu
+920:5 -> ../libraries.temper.md:278:68  this.#first = first; <- first: T) {}
+923:3 -> ../libraries.temper.md:278:35  /** @returns {readonly Effec <- effects: List<Effect<T>>, pu
+924:3 -> ../libraries.temper.md:278:35  get effects() { <- effects: List<Effect<T>>, pu
+924:7 -> ../libraries.temper.md:278:35 (effects)  effects() { <- effects: List<Effect<T>>, pu
+928:3 -> ../libraries.temper.md:278:68  /** @returns {T} */ <- first: T) {}
+929:3 -> ../libraries.temper.md:278:68  get first() { <- first: T) {}
+929:7 -> ../libraries.temper.md:278:68 (first)  first() { <- first: T) {}
+934:1 -> ../libraries.temper.md:299:5  /** @template T */ <- export interface Stepper<T>
+935:14 -> ../libraries.temper.md:299:22 (Stepper)  Stepper extends type() { <- Stepper<T> {
+935:21 -> ../libraries.temper.md:299:5   extends type() { <- export interface Stepper<T>
+936:3 -> ../libraries.temper.md:300:7  /** @type {() => readonly T[ <- step(): List<T>;
+937:3 -> ../libraries.temper.md:300:7  step = /** @type {any} */ (u <- step(): List<T>;
+940:1 -> ../libraries.temper.md:303:5  /** @template T */ <- export interface Counting<T>
+941:14 -> ../libraries.temper.md:303:22 (Counting)  Counting extends type(Steppe <- Counting<T> extends Stepper<
+941:22 -> ../libraries.temper.md:303:5   extends type(Stepper) { <- export interface Counting<T>
+942:3 -> ../libraries.temper.md:304:14  /** @type {number} */ <- get count(): Int;
+943:3 -> ../libraries.temper.md:304:14  count = /** @type {any} */ ( <- get count(): Int;
+944:3 -> ../libraries.temper.md:306:14  /** @type {() => T} */ <- made(): T;
+945:3 -> ../libraries.temper.md:306:14  made = /** @type {any} */ (u <- made(): T;
+947:3 -> ../libraries.temper.md:307:7  /** @returns {readonly T[]} <- step(): List<T> {
+948:3 -> ../libraries.temper.md:307:7 (step)  step() { <- step(): List<T> {
+949:5 -> ../libraries.temper.md:308:9  this.count = (this.count + 1 <- this.count = count + 1;
+950:5 -> ../libraries.temper.md:309:9  return Object.freeze([this.m <- [made()]
+954:1 -> ../libraries.temper.md:313:5  export class Ticks extends t <- export class Ticks extends C
+954:14 -> ../libraries.temper.md:313:18 (Ticks)  Ticks extends type(Counting) <- Ticks extends Counting<Strin
+954:19 -> ../libraries.temper.md:313:5   extends type(Counting) { <- export class Ticks extends C
+955:3 -> ../libraries.temper.md:314:18  /** @type {number} */ <-  n: Int = 0;
+956:3 -> ../libraries.temper.md:314:18  #n; <-  n: Int = 0;
+958:3 -> ../libraries.temper.md:313:5  constructor() { <- export class Ticks extends C
+960:5 -> ../libraries.temper.md:314:18  this.#n = 0; <-  n: Int = 0;
+963:3 -> ../libraries.temper.md:315:14  /** @returns {number} */ <- get count(): Int { n }
+964:3 -> ../libraries.temper.md:315:14  get count() { <- get count(): Int { n }
+964:7 -> ../libraries.temper.md:315:18 (count)  count() { <- count(): Int { n }
+965:5 -> ../libraries.temper.md:315:33  return this.#n; <- n }
+968:3 -> ../libraries.temper.md:316:14  /** @param {number} c */ <- set count(c: Int): Void { n
+969:3 -> ../libraries.temper.md:316:14  set count(c) { <- set count(c: Int): Void { n
+969:7 -> ../libraries.temper.md:316:18 (count)  count(c) { <- count(c: Int): Void { n = c;
+970:5 -> ../libraries.temper.md:316:40  this.#n = c; <- n = c; }
+973:3 -> ../libraries.temper.md:317:14  /** @returns {string} */ <- made(): String { "tick${n}"
+974:3 -> ../libraries.temper.md:317:14 (made)  made() { <- made(): String { "tick${n}"
+975:5 -> ../libraries.temper.md:317:31  return `tick${this.#n}`; <- "tick${n}" }
+979:1 -> ../libraries.temper.md:320:5  /** @template T */ <- export interface Sink<T> {
+980:14 -> ../libraries.temper.md:320:22 (Sink)  Sink extends type() { <- Sink<T> {
+980:18 -> ../libraries.temper.md:320:5   extends type() { <- export interface Sink<T> {
+981:3 -> ../libraries.temper.md:321:7  /** @type {(e: T) => number} <- take(e: T): Int;
+982:3 -> ../libraries.temper.md:321:7  take = /** @type {any} */ (u <- take(e: T): Int;
+985:1 -> ../libraries.temper.md:324:5  export class Names extends t <- export class Names extends S
+985:14 -> ../libraries.temper.md:324:18 (Names)  Names extends type(Sink) { <- Names extends Sink<Tag> {
+985:19 -> ../libraries.temper.md:324:5   extends type(Sink) { <- export class Names extends S
+986:3 -> ../libraries.temper.md:325:14  /** <- take(e: Tag): Int { if (e.na
+990:3 -> ../libraries.temper.md:325:14 (take)  take(e) { <- take(e: Tag): Int { if (e.na
+991:5 -> ../libraries.temper.md:325:34  if (e.name === "abc") { <- if (e.name == "abc") { 3 } e
+992:7 -> ../libraries.temper.md:325:57  return 3; <- 3 } else { 0 } }
+994:7 -> ../libraries.temper.md:325:68  return 0; <- 0 } }
+999:1 -> ../libraries.temper.md:328:5  export class Escapes extends <- export interface Escapes {
+999:14 -> ../libraries.temper.md:328:22 (Escapes)  Escapes extends type() { <- Escapes {
+999:21 -> ../libraries.temper.md:328:5   extends type() { <- export interface Escapes {
+1000:3 -> ../libraries.temper.md:329:7  /** @type {(s: string | null <- escape(s: String?): String;
+1001:3 -> ../libraries.temper.md:329:7  escape = /** @type {any} */ <- escape(s: String?): String;
+1003:3 -> ../libraries.temper.md:330:7  /** <- escapeFlag(b: Boolean): Stri
+1007:3 -> ../libraries.temper.md:330:7 (escapeFlag)  escapeFlag(b) { <- escapeFlag(b: Boolean): Stri
+1008:5 -> ../libraries.temper.md:330:40  return this.escape(b ? "T" : <- escape(if (b) { "T" } else {
+1012:1 -> ../libraries.temper.md:333:5  export class Quoting extends <- export class Quoting extends
+1012:14 -> ../libraries.temper.md:333:18 (Quoting)  Quoting extends type(Escapes <- Quoting extends Escapes {
+1012:21 -> ../libraries.temper.md:333:5   extends type(Escapes) { <- export class Quoting extends
+1013:3 -> ../libraries.temper.md:334:14  /** <- escape(s: String?): String {
+1017:3 -> ../libraries.temper.md:334:14 (escape)  escape(s) { <- escape(s: String?): String {
+1018:5 -> ../libraries.temper.md:334:43  return `'${s == null ? "null <- "'${s ?? "null"}'" }
+1022:1 -> ../libraries.temper.md:66:21  Casing$first = new Casing("f <- first = new Casing("first");
+1023:1 -> ../libraries.temper.md:70:21  Casing$last = Casing.named(" <- last = Casing.named("last");
+1024:1 -> ../libraries.temper.md:72:22  Casing$mark = "#"; <- mark = "#";
+1025:1 -> ../libraries.temper.md:194:5  let ticks = 0; <- var ticks = 0;
+1026:1 -> ../libraries.temper.md:210:5  /** @type {readonly number[] <- let extras = [1];
+1027:1 -> ../libraries.temper.md:210:5  const extras = Object.freeze <- let extras = [1];
+1028:1 -> ../libraries.temper.md:214:5  const grid = new Grid(2, Obj <- let grid = new Grid(2, [1.0,
+1029:1 -> ../libraries.temper.md:215:5  console.log(`${rows(grid.val <- console.log("${rows(grid.val
+1030:1 -> ../libraries.temper.md:216:5  console.log(float64ToString( <- console.log(corner(grid).toS
+1031:1 -> ../libraries.temper.md:217:5  console.log(float64ToString( <- console.log(total(grid.value
+1032:1 -> ../libraries.temper.md:220:5  const none = text(0); <- let none = text(0);
+1033:1 -> ../libraries.temper.md:221:5  const some = count(3); <- let some = count(3);
+1034:1 -> ../libraries.temper.md:222:5  /** @type {string} */ <- console.log("${none} ${some}
+1035:1 -> ../libraries.temper.md:222:5  let t$3; <- console.log("${none} ${some}
+1036:1 -> ../libraries.temper.md:222:5  { <- console.log("${none} ${some}
+1037:3 -> ../libraries.temper.md:222:28  const part2 = some; <- some} ${maybe(0)?.ncols}");
+1040:1 -> ../libraries.temper.md:222:5  /** @type {string} */ <- console.log("${none} ${some}
+1041:1 -> ../libraries.temper.md:222:5  let t$4; <- console.log("${none} ${some}
+1042:1 -> ../libraries.temper.md:222:5  { <- console.log("${none} ${some}
+1043:3 -> ../libraries.temper.md:222:36  /** @type {number | null} */ <- maybe(0)?.ncols}");
+1044:3 -> ../libraries.temper.md:222:36  let t$5; <- maybe(0)?.ncols}");
+1045:3 -> ../libraries.temper.md:222:36  { <- maybe(0)?.ncols}");
+1046:5 -> ../libraries.temper.md:222:36  const subject = maybe(0); <- maybe(0)?.ncols}");
+1049:3 -> ../libraries.temper.md:222:36  const part3 = t$5; <- maybe(0)?.ncols}");
+1052:1 -> ../libraries.temper.md:222:5  console.log(`${none ?? "null <- console.log("${none} ${some}
+1053:1 -> ../libraries.temper.md:223:5  console.log(`${maybe(1) != n <- console.log("${maybe(1) is G
+1054:1 -> ../libraries.temper.md:224:5  console.log(Casing.first.toS <- console.log(Casing.first.toS
+1055:1 -> ../libraries.temper.md:225:5  console.log(listedJoin(/** @ <- console.log(mapped(grid).joi
+1056:1 -> ../libraries.temper.md:226:5  console.log(listedJoin(/** @ <- console.log(cubes(grid).join
+1057:1 -> ../libraries.temper.md:228:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1058:1 -> ../libraries.temper.md:228:5  let t$6; <- console.log("${casing(1) ==
+1059:1 -> ../libraries.temper.md:228:5  { <- console.log("${casing(1) ==
+1060:3 -> ../libraries.temper.md:228:20  const left = casing(1); <- casing(1) == Casing.first} $
+1063:1 -> ../libraries.temper.md:228:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1064:1 -> ../libraries.temper.md:228:5  let t$7; <- console.log("${casing(1) ==
+1065:1 -> ../libraries.temper.md:228:5  { <- console.log("${casing(1) ==
+1066:3 -> ../libraries.temper.md:228:49  const left2 = casing(0); <- casing(0) == Casing.first} $
+1069:1 -> ../libraries.temper.md:228:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1070:1 -> ../libraries.temper.md:228:5  let t$8; <- console.log("${casing(1) ==
+1071:1 -> ../libraries.temper.md:228:5  { <- console.log("${casing(1) ==
+1072:3 -> ../libraries.temper.md:228:78  const left3 = casing(0); <- casing(0) != casing(0)}");
+1073:3 -> ../libraries.temper.md:228:91  const right = casing(0); <- casing(0)}");
+1076:1 -> ../libraries.temper.md:228:5  console.log(`${t$6} ${t$7} $ <- console.log("${casing(1) ==
+1077:1 -> ../libraries.temper.md:233:5  console.log(`${captured("")} <- console.log("${captured("")}
+1078:1 -> ../libraries.temper.md:235:5  console.log((bidi() !== "loo <- console.log((bidi() != "look
+1079:1 -> ../libraries.temper.md:237:5  console.log(`${Math.sign(cmp <- console.log("${word(1) <=> w
+1080:1 -> ../libraries.temper.md:238:5  const named = word(2); <- let named = word(2);
+1081:1 -> ../libraries.temper.md:239:5  console.log((named === word( <- console.log((named == "${wor
+1082:1 -> ../libraries.temper.md:240:5  /** @type {readonly number[] <- let digits = [1, 2, 4, 3];
+1083:1 -> ../libraries.temper.md:240:5  const digits = Object.freeze <- let digits = [1, 2, 4, 3];
+1084:1 -> ../libraries.temper.md:241:5  console.log(`${byteAt(digits <- console.log("${byteAt(digits
+1085:1 -> ../libraries.temper.md:242:5  console.log(`${tickIf(true)} <- console.log("${tickIf(true)}
+1086:1 -> ../libraries.temper.md:243:5  /** @type {string} */ <- console.log("${shapeName(sha
+1087:1 -> ../libraries.temper.md:243:5  let t$9; <- console.log("${shapeName(sha
+1088:1 -> ../libraries.temper.md:243:5  { <- console.log("${shapeName(sha
+1089:3 -> ../libraries.temper.md:243:126  const part4 = new Dot(1).gro <- new Dot(1).grown} ${new Dot(
+1092:1 -> ../libraries.temper.md:243:5  /** @type {string} */ <- console.log("${shapeName(sha
+1093:1 -> ../libraries.temper.md:243:5  let t$10; <- console.log("${shapeName(sha
+1094:1 -> ../libraries.temper.md:243:5  { <- console.log("${shapeName(sha
+1095:3 -> ../libraries.temper.md:243:146  const part5 = new Dot(3).gro <- new Dot(3).grown} ${Casing.l
+1098:1 -> ../libraries.temper.md:243:5  console.log(`${shapeName(sha <- console.log("${shapeName(sha
+1099:1 -> ../libraries.temper.md:244:5  const carry = new Carry(3); <- let carry = new Carry(3);
+1100:1 -> ../libraries.temper.md:245:5  console.log(`${carry.carryin <- console.log("${carry.carryin
+1101:1 -> ../libraries.temper.md:337:5  /** @type {readonly boolean[ <- let flags: List = do {
+1102:1 -> ../libraries.temper.md:337:5  let t$11; <- let flags: List = do {
+1103:1 -> ../libraries.temper.md:337:5  { <- let flags: List = do {
+1104:3 -> ../libraries.temper.md:338:7  /** @type {boolean[]} */ <- let b = new ListBuilder<Bool
+1105:3 -> ../libraries.temper.md:338:7  const b = []; <- let b = new ListBuilder<Bool
+1106:3 -> ../libraries.temper.md:339:7  b.push(true); <- b.add(true);
+1107:3 -> ../libraries.temper.md:340:7  b.push(false); <- b.add(false);
+1110:1 -> ../libraries.temper.md:337:5  /** @type {readonly boolean[ <- let flags: List = do {
+1111:1 -> ../libraries.temper.md:337:5  const flags = t$11; <- let flags: List = do {
+1112:1 -> ../libraries.temper.md:384:5  const joiner = new Joiner(); <- let joiner = new Joiner();
+1113:1 -> ../libraries.temper.md:385:5  joiner.addWord(new Word("a") <- joiner.add(new Word("a"));
+1114:1 -> ../libraries.temper.md:386:5  joiner.addFlags(Object.freez <- joiner.add([true]);
+1115:1 -> ../libraries.temper.md:387:5  joiner.addTexts(Object.freez <- joiner.add(["x", "y"]);
+1116:1 -> ../libraries.temper.md:388:5  /** @type {readonly (string <- let maybes: List<String?> =
+1117:1 -> ../libraries.temper.md:388:5  const maybes = Object.freeze <- let maybes: List<String?> =
+1118:1 -> ../libraries.temper.md:389:5  joiner.addMaybes(maybes); <- joiner.add(maybes);
+1119:1 -> ../libraries.temper.md:390:5  console.log(joiner.out); <- console.log(joiner.out);
+1120:1 -> ../libraries.temper.md:391:5  /** @type {Held<Tag>} */ <- let held = new TagHeld(new T
+1121:1 -> ../libraries.temper.md:391:5  const held = new Held(new Ta <- let held = new TagHeld(new T
+1122:1 -> ../libraries.temper.md:392:5  /** @type {Held<Tag>} */ <- let other = new Held<Tag>(ne
+1123:1 -> ../libraries.temper.md:392:5  const other = new Held(new T <- let other = new Held<Tag>(ne
+1124:1 -> ../libraries.temper.md:393:5  /** @type {Held<Tag> | null} <- let nobody: Held<Tag>? = nul
+1125:1 -> ../libraries.temper.md:393:5  const nobody = null; <- let nobody: Held<Tag>? = nul
+1126:1 -> ../libraries.temper.md:394:5  /** @type {Tag | null} */ <- console.log("${held} ${other
+1127:1 -> ../libraries.temper.md:394:5  let t$12; <- console.log("${held} ${other
+1128:1 -> ../libraries.temper.md:394:5  { <- console.log("${held} ${other
+1129:3 -> ../libraries.temper.md:394:28  /** @type {Held<Tag> | null} <- other.next?.item ?? new Tag(
+1130:3 -> ../libraries.temper.md:394:28  const subject3 = other.next; <- other.next?.item ?? new Tag(
+1133:1 -> ../libraries.temper.md:394:5  console.log(`${held.toString <- console.log("${held} ${other
+1134:1 -> ../libraries.temper.md:395:5  console.log(`${effectsOf("ab <- console.log("${effectsOf("ab
+1135:1 -> ../libraries.temper.md:396:5  const counter = new Ticks(); <- let counter = new Ticks();
+1136:1 -> ../libraries.temper.md:397:5  /** @type {Counting<string>} <- let stepper: Counting<String
+1137:1 -> ../libraries.temper.md:397:5  const stepper = /** @type {C <- let stepper: Counting<String
+1138:1 -> ../libraries.temper.md:398:5  stepper.step(); <- stepper.step();
+1139:1 -> ../libraries.temper.md:399:5  console.log(`${listedGet(/** <- console.log("${stepper.step(
+1140:1 -> ../libraries.temper.md:400:5  console.log(`${problem(0) ?? <- console.log("${problem(0) ??

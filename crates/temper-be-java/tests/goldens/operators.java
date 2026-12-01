@@ -3,6 +3,7 @@ package operators;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class OperatorsGlobal {
     private OperatorsGlobal() {}
@@ -11,12 +12,12 @@ public final class OperatorsGlobal {
         return (a == b) + " " + (a != b) + " " + Boolean.compare(a, b);
     }
 
-    static int quot(int a, int b) {
-        return Core.divIntInt(a, b);
+    static @Nullable Integer quot(int a, int b) {
+        return a / b;
     }
 
-    static int rem(int a, int b) {
-        return Core.modIntInt(a, b);
+    static @Nullable Integer rem(int a, int b) {
+        return a % b;
     }
 
     static String words(String a, String b) {
@@ -56,7 +57,12 @@ public final class OperatorsGlobal {
         console.log(((-7 * one) >> 1) + " " + ((-7 * one) >>> 28) + " " + (one << 33) + " " + ~one + " " + (5 & 3) + " " + (5 | 3) + " " + (5 ^ 3));
         console.log(Integer.compare(3, 5) + " " + compareCodePoints("b", "a"));
         console.log(same(true, true) + " " + same(true, false) + " " + same(false, true));
-        console.log(quot(-7, 2) + " " + rem(-7, 2) + " " + quot(small, -1));
+        @Nullable Integer part = quot(-7, 2);
+        String t = (part == null ? "null" : Integer.toString(part)) + " ";
+        @Nullable Integer part2 = rem(-7, 2);
+        String t2 = t + (part2 == null ? "null" : Integer.toString(part2)) + " ";
+        @Nullable Integer part3 = quot(small, -1);
+        console.log(t2 + (part3 == null ? "null" : Integer.toString(part3)));
         console.log(words("apple", "banana"));
         console.log(words("pear", "pear"));
         console.log(words("zoo", "yak"));

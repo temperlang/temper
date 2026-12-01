@@ -30,7 +30,7 @@ end
 ---@class libraries.Grid
 ---@field ncols integer
 ---@field values number[]
----@field get fun(self: libraries.Grid, i: integer, j: integer): number
+---@field get fun(self: libraries.Grid, i: integer, j: integer): number|temper.Null
 
 ---@class libraries.Grid.type: temper.Type
 ---@operator call: libraries.Grid
@@ -47,31 +47,36 @@ end
 ---@param this libraries.Grid
 ---@param i integer
 ---@param j integer
----@return number
+---@return number|temper.Null
 function Grid.methods.get(this, i, j)
-  return temper.list_get(this.values, temper.int32_add(temper.int32_mul(i, this.ncols), j))
+  local k = temper.int32_add(temper.int32_mul(i, this.ncols), j)
+  if k >= temper.list_length(this.values) then
+    return temper.null
+  end
+  return temper.list_get(this.values, k)
 end
 
 ---@param s string
 ---@return libraries.Grid|temper.Null
 function Grid.parse(s)
-  ---@type libraries.Grid|temper.Null
-  local t_1
-  if not temper.pcall(function()
-    t_1 = parseGrid(s)
-  end) then
-    t_1 = temper.null
-  end
-  return t_1
+  return parseGrid(s)
 end
 
 ---@param s string
----@return libraries.Grid
+---@return libraries.Grid|temper.Null
 function parseGrid(s)
   if s == "" then
-    return temper.bubble()
+    return temper.null
   end
-  return Grid(1, { temper.string_tofloat64(s) })
+  ---@type number
+  local t
+  local subject = temper.string_tofloat64(s)
+  if temper.is_null(subject) then
+    return temper.null
+  else
+    t = subject --[[@as number]]
+  end
+  return Grid(1, { t })
 end
 
 ---@class libraries.Casing
@@ -258,22 +263,14 @@ end
 ---@param ncols integer
 ---@return integer
 local function rows(values, ncols)
-  ---@type integer
-  local t_1
-  local t_2, t_3 = temper.pcall(function()
-    t_1 = temper.int32_div(temper.list_length(values), ncols)
-  end)
-  if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
-  end
-  return t_1
+  return temper.int32_div(temper.list_length(values), ncols)
 end
 
 ---@param grid libraries.Grid
----@return libraries.Grid
+---@return libraries.Grid|temper.Null
 local function scaled(grid)
   if grid.ncols == 0 then
-    return temper.bubble()
+    return temper.null
   end
   return grid
 end
@@ -281,16 +278,11 @@ end
 ---@param grid libraries.Grid
 ---@return number[]
 local function cubes(grid)
-  ---@type number[]
-  local t_1
-  local t_2, t_3 = temper.pcall(function()
-    local more = temper.listed_map(scaled(grid).values, function(x) return x * x * x end)
-    t_1 = more
-  end)
-  if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
+  do
+    local subject = scaled(grid)
+    local more = temper.listed_map((temper.is_null(subject) and error("panic") or (subject --[[@as libraries.Grid]])).values, function(x) return x * x * x end)
+    return more
   end
-  return t_1
 end
 
 ---@param values number[]
@@ -311,12 +303,9 @@ local function total(values)
   local sum = 0.0
   ---@param x number
   local function fn(x)
-    local t_1, t_2 = temper.pcall(function()
+    do
       local part = x / 2.0
       sum = sum + part
-    end)
-    if not t_1 then
-      error("panic\ncaused by: " .. tostring(t_2))
     end
   end
   each(values, fn)
@@ -326,15 +315,7 @@ end
 ---@param x number
 ---@return number
 local function half(x)
-  ---@type number
-  local t_1
-  local t_2, t_3 = temper.pcall(function()
-    t_1 = x / 2.0
-  end)
-  if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
-  end
-  return t_1
+  return x / 2.0
 end
 
 ---@param x number
@@ -346,14 +327,14 @@ end
 ---@param grid libraries.Grid
 ---@return number
 local function corner(grid)
-  ---@type number
-  local t_1
-  if not temper.pcall(function()
-    t_1 = grid:get(1, 1)
-  end) then
-    t_1 = -1.0
+  do
+    local subject = grid:get(1, 1)
+    if temper.is_null(subject) then
+      return -1.0
+    else
+      return subject --[[@as number]]
+    end
   end
-  return t_1
 end
 
 ---@param n integer
@@ -369,14 +350,7 @@ end
 ---@param grid libraries.Grid
 ---@return number[]
 local function mapped(grid)
-  ---@type libraries.Grid
-  local t_1
-  local t_2, t_3 = temper.pcall(function()
-    t_1 = scaled(grid)
-  end)
-  if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
-  end
+  local subject = scaled(grid)
   ---@param x number
   ---@return number
   local function fn(x)
@@ -386,7 +360,7 @@ local function mapped(grid)
       return x
     end
   end
-  return temper.listed_map(t_1.values, fn)
+  return temper.listed_map((temper.is_null(subject) and error("panic") or (subject --[[@as libraries.Grid]])).values, fn)
 end
 
 ---@param digits integer[]
@@ -489,13 +463,7 @@ end
 ---@param s string
 ---@return string
 local function captured(s)
-  ---@type libraries.Grid|temper.Null
-  local found
-  if not temper.pcall(function()
-    found = parseGrid(s)
-  end) then
-    found = temper.null
-  end
+  local found = parseGrid(s)
   return temper.listed_join(temper.listed_map({ 1, 2 }, function(x) return temper.is_null(found) end), ",", function(b) return tostring(b) end)
 end
 
@@ -859,17 +827,12 @@ local function sumParsed(xs)
       local x = temper.list_get(xs, i)
       ---@type integer
       local n
-      ---@type integer|temper.Null
-      local held = temper.null
-      if not temper.pcall(function()
-        held = temper.string_toint32(x)
-      end) then
-      end
-      if temper.is_null(held) then
+      local subject = temper.string_toint32(x)
+      if temper.is_null(subject) then
         i = temper.int32_add(i, 1)
         goto continue
       else
-        n = held --[[@as integer]]
+        n = subject --[[@as integer]]
       end
       total = temper.int32_add(total, n)
       i = temper.int32_add(i, 1)
@@ -884,16 +847,11 @@ local function sumParsed(xs)
       i = temper.int32_add(i, 1)
       ---@type integer
       local m
-      ---@type integer|temper.Null
-      local held = temper.null
-      if not temper.pcall(function()
-        held = temper.string_toint32(x)
-      end) then
-      end
-      if temper.is_null(held) then
+      local subject = temper.string_toint32(x)
+      if temper.is_null(subject) then
         goto continue
       else
-        m = held --[[@as integer]]
+        m = subject --[[@as integer]]
       end
       total = temper.int32_add(total, temper.int32_mul(m, 10))
       ::continue::

@@ -3,18 +3,6 @@ local tested = require("test-fails")["$test"]
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
----@param f fun()
----@return boolean
-local function tries(f)
-  local finished = true
-  if not temper.pcall(function()
-    f()
-  end) then
-    finished = false
-  end
-  return finished
-end
-
 ---@param key string
 ---@return integer|temper.Null
 local function find(key)
@@ -29,25 +17,17 @@ Test_ = {}
 
 function Test_.test_passes_before()
   temper.test("passes before", function(test)
-    local function fn()
-      do
-        local actual = find("one")
-        local expected = 1
-        temper.test_assert(test, actual == expected, function() return 'expected find("one") == (' .. expected .. ") not (" .. (temper.is_null(actual) and "null" or tostring(actual --[[@as integer]])) .. ")" end)
-      end
+    do
+      local actual = find("one")
+      local expected = 1
+      temper.test_assert(test, actual == expected, function() return 'expected find("one") == (' .. expected .. ") not (" .. (temper.is_null(actual) and "null" or tostring(actual --[[@as integer]])) .. ")" end)
     end
-    temper.test_assert(test, tries(fn), function() return 'expected tries { assert(find("one") == 1); }' end)
   end)
 end
 
-function Test_.test_fails_past_an_orelse()
-  temper.test("fails past an orelse", function(test)
-    local function fn()
-      temper.test_fail(test, "failed on purpose")
-      error("panic")
-    end
-    tries(fn)
-    temper.test_fail(test, "swallowed")
+function Test_.test_fails_on_purpose()
+  temper.test("fails on purpose", function(test)
+    temper.test_fail(test, "failed on purpose")
     error("panic")
   end)
 end
@@ -94,18 +74,18 @@ function Test_.test_fails_hard_after_soft_failures()
   end)
 end
 
-function Test_.test_fails_a_hard_assertion_past_an_orelse()
-  temper.test("fails a hard assertion past an orelse", function(test)
-    tries(function() temper.test_asserthard(test, temper.int32_add(1, 1) == 3, function() return "hard assertion" end) end)
+function Test_.test_fails_a_hard_assertion()
+  temper.test("fails a hard assertion", function(test)
+    temper.test_asserthard(test, temper.int32_add(1, 1) == 3, function() return "hard assertion" end)
     temper.test_fail(test, "swallowed")
     error("panic")
   end)
 end
 
-function Test_.test_hardens_soft_failures_past_an_orelse()
-  temper.test("hardens soft failures past an orelse", function(test)
+function Test_.test_hardens_soft_failures()
+  temper.test("hardens soft failures", function(test)
     temper.test_assert(test, false, function() return "soft only" end)
-    tries(function() temper.test_softfailtohard(test) end)
+    temper.test_softfailtohard(test)
     temper.test_fail(test, "swallowed")
     error("panic")
   end)

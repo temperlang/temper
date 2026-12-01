@@ -261,7 +261,6 @@ impl Interp<'_> {
                 Op::Exit(Exit::Break(target)) => Err(Abrupt::Break(*target)),
                 Op::Exit(Exit::Continue(target)) => Err(Abrupt::Continue(*target)),
                 Op::Exit(Exit::Return(target)) => Err(Abrupt::Return(*target, frame.pop())),
-                Op::Fail(message) => Err(Abrupt::Fail(message.as_ref().map(|m| m.to_string()))),
                 Op::Panic(message) => Err(Abrupt::Panic(message.to_string())),
                 Op::Required(slot) => match frame.values[*slot as usize] {
                     Val::Uninit => Err(fail("Too few arguments")),
@@ -328,28 +327,14 @@ fn capture(frame: &Frame, sources: &[Source]) -> Rc<[Cell]> {
     sources.iter().map(source).collect()
 }
 
-/// Where an abrupt end of an op at `at` goes: an `orelse`'s handler for a
-/// failure, a landing for a jump from a `for … of` body's call, or this
+/// Where an abrupt end of an op at `at` goes: a landing for a jump from a
+/// `for … of` body's call, or this
 /// frame's end (`Some`) for its own `return` or `continue`. Anything else
 /// goes on to the caller.
 fn land(frame: &mut Frame, at: u32, abrupt: Abrupt) -> Result<Option<Val>, Abrupt> {
     let code = frame.code.clone();
     let within = |start: u32, end: u32| start <= at && at < end;
     match abrupt {
-        Abrupt::Fail(_) => {
-            if let Some(h) = code.handlers.iter().find(|h| within(h.start, h.end)) {
-                if h.panics {
-                    let why = match abrupt {
-                        Abrupt::Fail(Some(message)) => format!("a bubble: {message}"),
-                        _ => "a bubble".to_string(),
-                    };
-                    return Err(Abrupt::Panic(format!("panic(), caused by {why}")));
-                }
-                frame.truncate(h.depth);
-                frame.pc = h.to;
-                return Ok(None);
-            }
-        }
         Abrupt::Break(target) | Abrupt::Continue(target) => {
             let is_continue = matches!(abrupt, Abrupt::Continue(_));
             let landing = code.landings.iter().find(|l| {

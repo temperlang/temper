@@ -37,12 +37,12 @@ fn block_on<F: Future>(runner: &AsyncRunner, future: F) -> F::Output {
 
 fn main() {
     // Its top-level code logs, and queues its async blocks, which run here.
-    let runner = async_turns::init(None).unwrap();
+    let runner = async_turns::init(None);
     runner.run_all_blocking();
 
     // `.await` takes a generated promise: it's a `Future`.
     let value = block_on(&runner, async { async_turns::later(1).await });
-    println!("await {}", value.unwrap());
+    println!("await {value}");
 
     // Blocking inside a turn, before the promise settles, panics.
     std::panic::set_hook(Box::new(|_| {}));
@@ -96,11 +96,9 @@ fn main() {
     }
     println!("collatz {}", steps.join(","));
 
-    // A Temper failure is an `Err`, as notes/api-compat.md promises.
-    match async_turns::halve(3) {
-        Ok(n) => println!("halve returned {n}"),
-        Err(_) => println!("halve {} caught", async_turns::halve(8).unwrap()),
-    }
+    // A Temper null is `None`.
+    let odd = if async_turns::halve(3).is_none() { "null" } else { "some" };
+    println!("halve {odd} {}", async_turns::halve(8).unwrap());
 
     // A generic class's builder, without its options and with them.
     use class_edges::builders::DuoBuilder;

@@ -5,7 +5,7 @@
 #include <sstream>
 #include <string>
 #include <type_traits>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "str.hpp"
 #include "any_value.hpp"
 #include "nullable_param.hpp"
@@ -113,50 +113,6 @@ namespace temper {
             return Str::written_to(ss.rdbuf());
         }
 
-        template<class T = void>
-        [[noreturn]] T bubble(std::string message) {
-            throw TemperBubble(std::move(message));
-        }
-
-        template<class T = void>
-        [[noreturn]] T bubble() {
-            throw TemperBubble();
-        }
-
-        // What a panic does before the process ends, if anything: none
-        // but in a test build, whose runner (`run_tests`) sets one that
-        // throws a `TemperPanic`, which it catches test by test. One for
-        // the whole program, however many libraries it links.
-        using PanicHook = void (*)(const std::string& message);
-
-        inline PanicHook& panic_hook() {
-            static PanicHook hook = nullptr;
-            return hook;
-        }
-
-        template<class T = void>
-        [[noreturn]] T panic(std::string message) {
-            // Keep what was logged before, and surface the panic message,
-            // with what it replaces, before aborting; otherwise all are
-            // lost.
-            std::cout.flush();
-            std::string cause = panic_cause();
-            if (!cause.empty()) {
-                message += "\n" + cause;
-            }
-            if (PanicHook hook = panic_hook()) {
-                hook(message);
-            }
-            std::cerr << message << std::endl;
-            panicking() = true;
-            std::terminate();
-        }
-
-        template<class T = void>
-        [[noreturn]] T panic() {
-            panic<T>("panic");
-        }
-
         // A panic for an index out of a list's bounds, as core's docs say.
         template<class T = void>
         [[noreturn]] T panic_out_of_bounds(int64_t index, int64_t length) {
@@ -192,7 +148,7 @@ namespace temper {
         template<class T>
         T not_null(const NullableParam<T>& value) {
             if (!value.has_value) {
-                bubble<T>("not_null on null value");
+                panic<T>("failed cast: null");
             }
             return value.value;
         }
@@ -202,12 +158,12 @@ namespace temper {
         }
 
         [[noreturn]] inline void pure_virtual() {
-            throw TemperBubble("pure virtual call");
+            panic("pure virtual call");
         }
 
         // std's `Test.bail()`: ends the test with its messages, by a
-        // `TemperTestFailure`, which no `orelse` catches, and `run_tests`
-        // reports as the test's failure.
+        // `TemperTestFailure`, which `run_tests` reports as the test's
+        // failure.
         template<class T>
         [[noreturn]] void testBail(const T& test) {
             auto messages = test->messagesCombined();
@@ -215,16 +171,13 @@ namespace temper {
         }
 
         // std's `Test.panics(block)`, for `Test.assertPanics`: whether the
-        // block threw anything but a bubble or a test's failure, as on
-        // every backend: a panic, which in a test build throws a
+        // block threw anything but a test's failure, as on every backend: a panic, which in a test build throws a
         // `TemperPanic` (`run_tests` sets the hook), or a host's
         // exception. What isn't passes through.
         template<class T, class F>
         bool testPanics(const T&, const F& block) {
             try {
                 block();
-            } catch (const TemperBubble&) {
-                throw;
             } catch (const TemperTestFailure&) {
                 throw;
             } catch (...) {

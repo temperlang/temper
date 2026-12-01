@@ -4,7 +4,7 @@
 #include <memory>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 #include "pair.hpp"
 
@@ -28,7 +28,7 @@ namespace temper {
             Value get(const std::shared_ptr<Ordered<Key, Value>>& m, Key key) {
                 typename std::map<Key, Value>::iterator it = m->data.find(key);
                 if (it == m->data.end()) {
-                    bubble<Value>("key not found");
+                    panic<Value>("no such key");
                 }
                 return it->second;
             }

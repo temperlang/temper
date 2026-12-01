@@ -1,22 +1,19 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            check_b(AlphaInterface::new(BravoClass::new()));
-            check_b(AlphaInterface::new(CharlieClass::new()));
-            let items: temper_core::List<AlphaInterface> = Arc::new(vec![
-                AlphaInterface::new(BravoClass::new()),
-                AlphaInterface::new(CharlieClass::new()),
-            ]);
-            check_b(temper_core::ListedTrait::get(&items, 0));
-            check_b(temper_core::ListedTrait::get(&items, 1));
-            check_if_b(temper_core::ListedTrait::get(&items, 0));
-            check_if_b(temper_core::ListedTrait::get(&items, 1));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        check_b(AlphaInterface::new(BravoClass::new()));
+        check_b(AlphaInterface::new(CharlieClass::new()));
+        let items: temper_core::List<AlphaInterface> = Arc::new(vec![
+            AlphaInterface::new(BravoClass::new()),
+            AlphaInterface::new(CharlieClass::new()),
+        ]);
+        check_b(temper_core::ListedTrait::get(&items, 0));
+        check_b(temper_core::ListedTrait::get(&items, 1));
+        check_if_b(temper_core::ListedTrait::get(&items, 0));
+        check_if_b(temper_core::ListedTrait::get(&items, 1));
+    });
 }
 
 pub(crate) trait AlphaInterfaceTrait:
@@ -92,12 +89,11 @@ temper_core::impl_any_value_trait!(CharlieClass, [AlphaInterface]);
 pub(crate) fn check_b(instance: AlphaInterface) {
     println!(
         "{}",
-        (|| {
-            temper_core::cast::<BravoClass>(instance.clone())
-                .ok_or_else(temper_core::Error::new)?;
-            Ok::<_, temper_core::Error>(Arc::new("yep".to_string()))
-        })()
-        .unwrap_or_else(|_| Arc::new("nope".to_string()))
+        if temper_core::is::<BravoClass>(instance.clone()) {
+            "yep"
+        } else {
+            "nope"
+        }
     );
 }
 

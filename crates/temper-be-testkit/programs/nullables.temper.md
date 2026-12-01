@@ -1,10 +1,10 @@
 # Nullables
 
 Nullable types, null checks that narrow, `??`, `==` with a side that may
-be null, and `orelse` with `bubble()` and `panic()`: nullable
-parameters, results, locals, and fields, a nullable class type, and a
-failure caught where it's a value and where it stands alone, and a
-fallback with `??` as a function's last value. The log is what
+be null, and `??` with `return null` and `panic()`: nullable
+parameters, results, locals, and fields, a nullable class type, an
+absent value given a fallback where it's a value and where it stands
+alone, and a fallback with `??` as a function's last value. The log is what
 the interpreter gives.
 
     export class Node(public value: Int, public next: Node?) {
@@ -26,27 +26,26 @@ the interpreter gives.
     let same(a: String?, b: String?): Boolean { a == b }
     let sameInt(a: Int?, b: Int?): Boolean { a == b }
 
-    let parse(s: String): Int { s.toInt32() orelse -1 }
+    let parse(s: String): Int { s.toInt32() ?? -1 }
 
-    // The division may bubble, and so may the call in it, which the
-    // `orelse` catches too.
-    let halved(s: String, d: Int): Int { s.toInt32() / d orelse -1 }
+    // The call in the division may give null, so the division doesn't run.
+    let halved(s: String, d: Int): Int { (s.toInt32() ?? return -1) / d }
 
-    let positive(n: Int): Int throws Bubble {
-      if (n < 0) { bubble() }
+    let positive(n: Int): Int? {
+      if (n < 0) { return null }
       n
     }
 
-    let checked(n: Int): Int { positive(n) orelse panic() }
+    let checked(n: Int): Int { positive(n) ?? panic() }
 
     // Exported, as nothing calls it: Kotlin's build fails on it ("does
     // not export symbol return__3").
-    export let stops(): Int { (do { panic(); 1 }) orelse 2 }
+    export let stops(): Int { (do { panic(); 1 }) }
 
     let orZero(x: Int?): Int { x ?? 0 }
 
     let reason(n: Int, why: String?): String {
-      do { positive(n); "ok" } orelse (why ?? "fails")
+      if (positive(n) != null) { "ok" } else { why ?? "fails" }
     }
 
     let varying(): Void {
@@ -63,7 +62,7 @@ the interpreter gives.
     console.log("${same(null, null)} ${same("a", null)} ${same(null, "a")} ${same("a", "a")}");
     console.log("${sameInt(1, 2)} ${sameInt(3, 3)} ${sameInt(null, 3)}");
     console.log("${parse("12")} ${parse("x")}");
-    console.log("${halved("12", 2)} ${halved("x", 2)} ${halved("12", 0)}");
+    console.log("${halved("12", 2)} ${halved("x", 2)}");
     console.log(checked(7).toString());
     console.log("${orZero(null)} ${orZero(5)}");
     varying();
@@ -73,8 +72,8 @@ the interpreter gives.
     if (tail != null) {
       console.log(tail.value.toString());
     }
-    positive(-1) orelse console.log("negative");
-    let fallback = positive(-2) orelse 0;
+    if (positive(-1) == null) { console.log("negative") }
+    let fallback = positive(-2) ?? 0;
     console.log(fallback.toString());
     console.log("${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}");
 
@@ -86,7 +85,7 @@ nothing
 true false false true
 false true false
 12 -1
-6 -1 -1
+6 -1
 7
 0 5
 true

@@ -4,7 +4,8 @@
 //! beside the libraries, as Kotlin copies it, and `LUA_PATH` of
 //! `?.lua;?/init.lua`, writing JUnit XML. `temper run -b lua` runs the
 //! library's `init.lua` the same way, as Kotlin's `Lua51Specifics` does,
-//! under `xpcall`, so an uncaught bubble shows a stack trace too.
+//! under `xpcall`, so an uncaught error that isn't a string shows a stack
+//! trace too.
 //! Each file runs with a time and a memory limit (`limit_memory`), so a
 //! runaway file fails alone.
 
@@ -20,16 +21,12 @@ pub const TOOLS: Tools = Tools {
 };
 
 fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {
-    // Under `xpcall`, so an error that isn't a string, as a bubble, gets
-    // a stack trace too, which `lua`'s own handler gives only strings;
-    // one that passed an `orelse`, from where it was first raised
-    // (`temper.raised_trace`).
+    // Under `xpcall`, so an error that isn't a string gets a stack trace
+    // too, which `lua`'s own handler gives only strings.
     let init = format!("{}/init.lua", library.name);
     let main = format!(
         "local ok, e = xpcall(function() return dofile([==[{init}]==]) end, \
-         function(e) local t = package.loaded[\"temper-core\"] \
-         local r = type(t) == \"table\" and rawget(t, \"raised_trace\") \
-         return r and r(e) or debug.traceback(tostring(e), 2) end) \
+         function(e) return debug.traceback(tostring(e), 2) end) \
          if not ok then io.stderr:write(\"lua: \", e, \"\\n\") os.exit(1) end"
     );
     program(

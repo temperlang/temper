@@ -126,7 +126,7 @@ Second years between: 2
 
 A static method parses dates from an ISO 8601 string.
 
-    let rdc = Date.fromIsoString("1596-03-31");
+    let rdc = Date.fromIsoString("1596-03-31") ?? panic();
     console.log(
         """
         ~Happy birthday, René: day=${ rdc.day.toString() },

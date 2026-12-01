@@ -359,10 +359,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_pair),
     ),
     (
-        "core.type PromiseBuilder.breakPromise()",
-        Connection::Static("Async", "BreakPromise"),
-    ),
-    (
         "core.type PromiseBuilder.complete()",
         Connection::Static("Async", "CompletePromise"),
     ),
@@ -612,12 +608,12 @@ return main + frac + exp;",
     },
     Helper {
         name: "ParseFloat64",
-        result: "double",
+        result: "double?",
         params: &[("string", "s")],
         body: "string trimmed = s.Trim();
 if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
 {
-    throw new global::TemperLang.Core.Bubble();
+    return null;
 }
 return trimmed switch
 {
@@ -627,7 +623,7 @@ return trimmed switch
         trimmed,
         global::System.Globalization.NumberStyles.Float,
         global::System.Globalization.CultureInfo.InvariantCulture,
-        out double d) ? d : throw new global::TemperLang.Core.Bubble(),
+        out double d) ? d : null,
 };",
     },
 ];
@@ -844,7 +840,7 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `Core.BlockPanics(block)`, which catches a panic, anything but a
-/// bubble or a test's failure, for std's `Test.assertPanics`.
+/// test's failure, for std's `Test.assertPanics`.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {

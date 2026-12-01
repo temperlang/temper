@@ -172,7 +172,7 @@ let c5(a: String?): Void {
   take(a);
 }
 let c6(a: String?): Void {
-  do { if (a == null) { bubble() } } orelse void;
+  do { if (a == null) { panic() } } ?? void;
   take(a);
 }
 let c7(a: String?): Void { while (a == null) { take(a) } }
@@ -233,37 +233,41 @@ let c8(a: String?): Void { while (a == null) { return; }; take(a) }
       (Let ^a:18 (Call ? String))
       Void
       (Block
-        (Orelse (Block (If (Call == a:18 null) (Block (Fail)) (Block))) void)
+        (Block
+          (Let
+            ^subject#19
+            (Block (If (Call == a:18 null) (Block (Call panic)) (Block))))
+          (If (Call == subject#19 #null) void subject#19))
         (Call take:0 a:18)
         #void)))
   (Let
     ^c7:7
     (Fn
-      (Let ^a:19 (Call ? String))
+      (Let ^a:20 (Call ? String))
       Void
       (Block
-        (Loop (If (Call == a:19 null) (Block (Call take:0 a:19)) (Break @518))))))
+        (Loop (If (Call == a:20 null) (Block (Call take:0 a:20)) (Break @513))))))
   (Let
     ^c8:8
     (Fn
-      (Let ^a:20 (Call ? String))
+      (Let ^a:21 (Call ? String))
       Void
       (Block
         (Loop
           (If
-            (Call == a:20 null)
-            (Block (Return @550 #void) #void)
-            (Break @577)))
-        (Call take:0 a:20)))))
+            (Call == a:21 null)
+            (Block (Return @545 #void) #void)
+            (Break @572)))
+        (Call take:0 a:21)))))
 error 89..90: Expected subtype of String, but got String?
 error 156..157: Expected subtype of String, but got String?
 hint 194..206: Unnecessary type check to String? from expression with type String? which is a subtype
 error 215..216: Expected subtype of String, but got String?
 error 296..297: Expected subtype of String, but got String?
 error 395..396: Expected subtype of String, but got String?
-error 485..486: Expected subtype of String, but got String?
-error 543..544: Expected subtype of String, but got String?
-error 613..614: Expected subtype of String, but got String?
+error 430..471: Void expressions cannot be used as values
+error 538..539: Expected subtype of String, but got String?
+error 608..609: Expected subtype of String, but got String?
 
 === narrowed beyond Kotlin Temper
 let take(s: String): Void {}
@@ -273,7 +277,7 @@ let d3(a: String?): Void { if (!(a != null)) { return; }; take(a) }
 let d4(a: String?): Void { if (a == null) { return; }; take(a) }
 let d5(a: String?): Void { if (a == null || a == "") { return; }; take(a) }
 let d6(a: String?): Void { while (a != null) { take(a); break; } }
-let d7(a: String?): Void throws Bubble { if (a == null) { bubble() }; take(a) }
+let d7(a: String?): Void { if (a == null) { panic() }; take(a) }
 let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
 --- settled
 (Block
@@ -344,8 +348,10 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
     ^d7:7
     (Fn
       (Let ^a:17 (Call ? String))
-      (Call throws Void Bubble)
-      (Block (If (Call == a:17 null) (Block (Fail)) (Block)) (Call take:0 a:17))))
+      Void
+      (Block
+        (If (Call == a:17 null) (Block (Call panic)) (Block))
+        (Call take:0 a:17))))
   (Let
     ^d8:8
     (Fn
@@ -675,13 +681,10 @@ error 1675..1678: Expected subtype of Int32, but got Int32?
 error 1698..1706: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error 1735..1741: Expected subtype of Int32, but got Int32?
 error 1790..1793: Expected subtype of Int32, but got Int32?
-error 1842..1850: Cannot bubble from a function without Bubble in its return type
-error 1892..1900: Cannot bubble from a function without Bubble in its return type
 error 2303..2304: Expected subtype of Int32, but got Int32?
 error 2350..2351: Expected subtype of Int32, but got Int32?
 error 2354..2355: Cannot assign to Int32 from Int32?
 error 2429..2430: Expected subtype of Int32, but got Int32?
-error 2468..2476: Cannot bubble from a function without Bubble in its return type
 error 2669..2670: Cannot assign to fn (Int32): Boolean from (fn (Int32): Boolean)?
 error 962..971: No member isEmpty in String?
 
@@ -1094,9 +1097,10 @@ hint 1063..1069: Unnecessary type check to I from expression with type D which i
 error 1473..1474: Expected subtype of D, but got I
 
 === locals read before they're assigned on some path, as Kotlin Temper's UseBeforeInit reports them
-// Kotlin also says where the paths that miss it are. An orelse's
+// Kotlin also says where the paths that miss it are. An ??'s
 // fallback follows what may fail in its body, as the division, but not
 // the assignment of s.
+let d(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 let maybe(b: Boolean): Int {
   let a, c;
   if (b) {
@@ -1124,9 +1128,9 @@ let loops(b: Boolean, xs: List<Int>): Int {
 }
 let failing(b: Boolean, n: Int): Int {
   let q;
-  let r = do { q = 10 / n; 0 } orelse 2;
+  let r = do { q = d(10, n); 0 } ?? 2;
   let s;
-  (s = n) orelse panic();
+  (s = n) ?? panic();
   let t;
   when (b) {
     true -> t = 1;
@@ -1147,83 +1151,96 @@ console.log("after");
 --- settled
 (Block
   (Let
-    ^maybe:0
+    ^d:0
     (Fn
-      (Let ^b:5 Boolean)
-      Int
-      (Block
-        (Let ^a:6)
-        (Let ^c:7)
-        (If b:5 (Block (Assign a:6 1) #void) (Block (Assign c:7 2) #void))
-        (Call + a:6 c:7))))
+      (Let ^a:6 Int)
+      (Let ^b:7 Int)
+      (Call ? Int)
+      (Block (If (Call == b:7 0) (Block null) (Block (Call / a:6 b:7))))))
   (Let
-    ^missingElse:1
+    ^maybe:1
     (Fn
       (Let ^b:8 Boolean)
-      Void
-      (Block
-        (Let ^x:9)
-        (If b:8 (Block (Assign x:9 1) #void) (Block))
-        (Call (Call . console \log) (Call (Call . x:9 \toString)))
-        #void)))
-  (Let
-    ^loops:2
-    (Fn
-      (Let ^b:10 Boolean)
-      (Let ^xs:11 (Call <> List Int))
       Int
       (Block
-        (Var ^w:12)
-        (Loop (If b:10 (Block (Assign w:12 1) #void) (Break @418)))
-        (Let ^y:13)
+        (Let ^a:9)
+        (Let ^c:10)
+        (If b:8 (Block (Assign a:9 1) #void) (Block (Assign c:10 2) #void))
+        (Call + a:9 c:10))))
+  (Let
+    ^missingElse:2
+    (Fn
+      (Let ^b:11 Boolean)
+      Void
+      (Block
+        (Let ^x:12)
+        (If b:11 (Block (Assign x:12 1) #void) (Block))
+        (Call (Call . console \log) (Call (Call . x:12 \toString)))
+        #void)))
+  (Let
+    ^loops:3
+    (Fn
+      (Let ^b:13 Boolean)
+      (Let ^xs:14 (Call <> List Int))
+      Int
+      (Block
+        (Var ^w:15)
+        (Loop (If b:13 (Block (Assign w:15 1) #void) (Break @482)))
+        (Let ^y:16)
         (Loop
           (Block
             (Call
-              (Call . xs:11 \forEach)
-              (Fn (Let ^x:15) (Block (Assign y:13 x:15) #void)))
-            (Break @450)))
-        (Var ^z:14)
-        (Assign z:14 (Call + z:14 1))
-        (Call + (Call + w:12 y:13) z:14))))
+              (Call . xs:14 \forEach)
+              (Fn (Let ^x:18) (Block (Assign y:16 x:18) #void)))
+            (Break @514)))
+        (Var ^z:17)
+        (Assign z:17 (Call + z:17 1))
+        (Call + (Call + w:15 y:16) z:17))))
   (Let
-    ^failing:3
+    ^failing:4
     (Fn
-      (Let ^b:16 Boolean)
-      (Let ^n:17 Int)
+      (Let ^b:19 Boolean)
+      (Let ^n:20 Int)
       Int
       (Block
-        (Let ^q:18)
-        (Let ^r:19 (Orelse (Block (Assign q:18 (Call / 10 n:17)) 0) 2))
-        (Let ^s:20)
-        (Orelse (Assign s:20 n:17) (Call panic))
-        (Let ^t:21)
-        (Block (If (Call == b:16 true) (Assign t:21 1) (Block)))
-        (Call + (Call + (Call + q:18 r:19) s:20) t:21))))
+        (Let ^q:21)
+        (Let
+          ^r:22
+          (Block
+            (Let ^subject#25 (Block (Assign q:21 (Call d:0 10 n:20)) 0))
+            (If (Call == subject#25 #null) 2 subject#25)))
+        (Let ^s:23)
+        (Block
+          (Let ^subject#26 (Assign s:23 n:20))
+          (If (Call == subject#26 #null) (Call panic) subject#26))
+        (Let ^t:24)
+        (Block (If (Call == b:19 true) (Assign t:24 1) (Block)))
+        (Call + (Call + (Call + q:21 r:22) s:23) t:24))))
   (Let
-    ^once:4
+    ^once:5
     (Fn
-      (Let ^b:22 Boolean)
+      (Let ^b:27 Boolean)
       Int
       (Block
-        (Let ^u:23)
-        (If b:22 (Block (Assign u:23 1) #void) (Block))
-        (Let ^f:24 (Fn Int (Block u:23)))
-        (Let ^g:25 (Fn Int (Block (Let ^v:26) v:26)))
-        (Call + (Call + (Call + u:23 u:23) (Call f:24)) (Call g:25)))))
-  (Call (Call . console \log) (Call (Call . (Call maybe:0 true) \toString)))
+        (Let ^u:28)
+        (If b:27 (Block (Assign u:28 1) #void) (Block))
+        (Let ^f:29 (Fn Int (Block u:28)))
+        (Let ^g:30 (Fn Int (Block (Let ^v:31) v:31)))
+        (Call + (Call + (Call + u:28 u:28) (Call f:29)) (Call g:30)))))
+  (Call (Call . console \log) (Call (Call . (Call maybe:1 true) \toString)))
   (Call (Call . console \log) "after")
   #void)
-error 253..254: a is not initialized along branches
-error 257..258: c is not initialized along branches
-error 346..347: x is not initialized along branches
-error 490..491: z is not initialized along branches
-error 500..501: w is not initialized along branches
-error 504..505: y is not initialized along branches
-error 683..684: q is not initialized along branches
-error 695..696: t is not initialized along branches
-error 927..928: v is not initialized along branches
-error 934..935: u is not initialized along branches
-Failed: a is not initialized along branches
+error 741..742: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error 317..318: a is not initialized along branches
+error 321..322: c is not initialized along branches
+error 410..411: x is not initialized along branches
+error 554..555: z is not initialized along branches
+error 564..565: w is not initialized along branches
+error 568..569: y is not initialized along branches
+error 753..754: t is not initialized along branches
+error 985..986: v is not initialized along branches
+error 992..993: u is not initialized along branches
+Panicked: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them
 let branches(b: Boolean): Int {
@@ -1240,11 +1257,6 @@ let branches(b: Boolean): Int {
   if (b) { u = 1; } else { panic(); }
   x + y + z + u
 }
-let bubbles(b: Boolean): Int throws Bubble {
-  let v;
-  if (b) { v = 1; } else { bubble(); }
-  v
-}
 let loops(b: Boolean): Int {
   let x;
   do { x = 3; } while (x < 2);
@@ -1259,13 +1271,6 @@ let loops(b: Boolean): Int {
   k = 4;
   x + w + n + k
 }
-let failing(n: Int): Int {
-  let q;
-  do { q = 10 / n; } orelse do { q = 2; }
-  let r;
-  do { r = 4 / 2; } orelse panic();
-  q + r
-}
 let later(): Int {
   let x;
   let f(): Int { x };
@@ -1274,105 +1279,79 @@ let later(): Int {
 }
 let x;
 if (branches(true) > 0) { x = 1; } else { x = 2; }
-console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bubbles(true) orelse 0}");
+console.log("${x} ${branches(true)} ${loops(true)} ${later()}");
 --- settled
 (Block
   (Let
     ^branches:0
     (Fn
-      (Let ^b:6 Boolean)
+      (Let ^b:4 Boolean)
       Int
       (Block
-        (Let ^x:7)
-        (If b:6 (Block (Assign x:7 1) #void) (Block (Assign x:7 2) #void))
-        (Let ^y:8)
-        (If b:6 (Block (Assign y:8 1) #void) (Block (Return @0 0) #void))
-        (Let ^z:9)
-        (Block (If (Call == b:6 true) (Assign z:9 1) (Assign z:9 2)))
-        (Let ^u:10)
-        (If b:6 (Block (Assign u:10 1) #void) (Block (Call panic) #void))
-        (Call + (Call + (Call + x:7 y:8) z:9) u:10))))
+        (Let ^x:5)
+        (If b:4 (Block (Assign x:5 1) #void) (Block (Assign x:5 2) #void))
+        (Let ^y:6)
+        (If b:4 (Block (Assign y:6 1) #void) (Block (Return @0 0) #void))
+        (Let ^z:7)
+        (Block (If (Call == b:4 true) (Assign z:7 1) (Assign z:7 2)))
+        (Let ^u:8)
+        (If b:4 (Block (Assign u:8 1) #void) (Block (Call panic) #void))
+        (Call + (Call + (Call + x:5 y:6) z:7) u:8))))
   (Let
-    ^bubbles:1
+    ^loops:1
     (Fn
-      (Let ^b:11 Boolean)
-      (Call throws Int Bubble)
-      (Block
-        (Let ^v:12)
-        (If b:11 (Block (Assign v:12 1) #void) (Block (Fail) #void))
-        v:12)))
-  (Let
-    ^loops:2
-    (Fn
-      (Let ^b:13 Boolean)
+      (Let ^b:9 Boolean)
       Int
       (Block
-        (Let ^x:14)
+        (Let ^x:10)
         (Loop
-          (Block (Assign x:14 3) #void)
-          (If (Call < x:14 2) (Block) (Break @393)))
-        (Var ^w:15)
-        (Loop (If true (Block (Assign w:15 1) (Break @433) #void) (Break @433)))
-        (Var ^n:16)
+          (Block (Assign x:10 3) #void)
+          (If (Call < x:10 2) (Block) (Break @294)))
+        (Var ^w:11)
+        (Loop (If true (Block (Assign w:11 1) (Break @334) #void) (Break @334)))
+        (Var ^n:12)
         (Block
           (Loop
-            (Block (If b:13 (Block (Assign n:16 1) (Break @475) #void) (Block)))))
-        (Let ^k:17)
+            (Block (If b:9 (Block (Assign n:12 1) (Break @376) #void) (Block)))))
+        (Let ^k:13)
         (Block
-          (Var ^i:18 0)
+          (Var ^i:14 0)
           (Loop
             (If
-              (Call < i:18 3)
+              (Call < i:14 3)
               (Block
-                (If (Call == i:18 1) (Block (Continue @524) #void) (Block)))
-              (Break @524))
-            (Assign i:18 (Call + i:18 1))))
-        (Assign k:17 4)
-        (Call + (Call + (Call + x:14 w:15) n:16) k:17))))
+                (If (Call == i:14 1) (Block (Continue @425) #void) (Block)))
+              (Break @425))
+            (Assign i:14 (Call + i:14 1))))
+        (Assign k:13 4)
+        (Call + (Call + (Call + x:10 w:11) n:12) k:13))))
   (Let
-    ^failing:3
-    (Fn
-      (Let ^n:19 Int)
-      Int
-      (Block
-        (Let ^q:20)
-        (Orelse
-          (Block (Assign q:20 (Call / 10 n:19)) #void)
-          (Block (Assign q:20 2) #void))
-        (Let ^r:21)
-        (Orelse (Block (Assign r:21 (Call / 4 2)) #void) (Call panic))
-        (Call + q:20 r:21))))
-  (Let
-    ^later:4
+    ^later:2
     (Fn
       Int
       (Block
-        (Let ^x:22)
-        (Let ^f:23 (Fn Int (Block x:22)))
-        (Assign x:22 1)
-        (Call f:23))))
-  (Let ^x:5)
+        (Let ^x:15)
+        (Let ^f:16 (Fn Int (Block x:15)))
+        (Assign x:15 1)
+        (Call f:16))))
+  (Let ^x:3)
   (If
     (Call > (Call branches:0 true) 0)
-    (Block (Assign x:5 1) #void)
-    (Block (Assign x:5 2) #void))
+    (Block (Assign x:3 1) #void)
+    (Block (Assign x:3 2) #void))
   (Call
     (Call . console \log)
     (Call
       cat
-      x:5
+      x:3
       " "
       (Call branches:0 true)
       " "
-      (Call loops:2 true)
+      (Call loops:1 true)
       " "
-      (Call failing:3 0)
-      " "
-      (Call later:4)
-      " "
-      (Orelse (Call bubbles:1 true) 0)))
+      (Call later:2)))
   #void)
-log 1 4 9 4 1 1
+log 1 4 9 1
 
 === calls that never return end their paths, as panic() does
 // A call of a function whose result is Never<T> (any T, Void too) ends
@@ -1380,13 +1359,13 @@ log 1 4 9 4 1 1
 // assigned after it, a null check that leaves through it narrows, and
 // code after it is unreachable. Where a value is wanted, it's still its
 // type, as Kotlin Temper has it: a Never<Int> fits an Int, but a
-// Never<Void> doesn't ("from Void"), at the end of a body, in an orelse,
+// Never<Void> doesn't ("from Void"), at the end of a body, in an ??,
 // a ??, or a when. Kotlin narrows after none of these, nor after
 // panic() or return, and checks no definite assignment here.
 let stop(): Never<Void> { panic() }
 let stopInt(): Never<Int> { panic() }
 let stopStr(): Never<String> { panic() }
-let p(s: String): Int throws Bubble { s.toInt32() }
+let p(s: String): Int? { s.toInt32() }
 let plain(): Void {}
 let assigned(b: Boolean): Int {
   let x: Int;
@@ -1416,7 +1395,7 @@ let endsInt(b: Boolean): Int {
   if (b) { return 1 }
   stopInt()
 }
-let orElseInt(s: String): Int { p(s) orelse stopInt() }
+let orElseInt(s: String): Int { p(s) ?? stopInt() }
 let coalesced(s: String?): String { s ?? stopStr() }
 let whenInt(n: Int): Int { when (n) { 1 -> 2; else -> stopInt() } }
 let after(): Int {
@@ -1435,7 +1414,7 @@ let endsVoid(b: Boolean): Int {
   if (b) { return 1 }
   stop()
 }
-let orElseVoid(s: String): Int { p(s) orelse stop() }
+let orElseVoid(s: String): Int { p(s) ?? stop() }
 let coalescedVoid(s: String?): String { s ?? stop() }
 let whenVoid(n: Int): Int { when (n) { 1 -> 2; else -> stop() } }
 console.log("${assigned(true)} ${assignedInt(true)} ${narrowed("n")} ${narrowedByPanic("p")}");
@@ -1447,10 +1426,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
   (Let ^stopStr:2 (Fn (Call <> Never String) (Block (Call panic))))
   (Let
     ^p:3
-    (Fn
-      (Let ^s:20 String)
-      (Call throws Int Bubble)
-      (Block (Call (Call . s:20 \toInt32)))))
+    (Fn (Let ^s:20 String) (Call ? Int) (Block (Call (Call . s:20 \toInt32)))))
   (Let ^plain:4 (Fn Void (Block)))
   (Let
     ^assigned:5
@@ -1499,63 +1475,72 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
     (Fn
       (Let ^b:30 Boolean)
       Int
-      (Block (If b:30 (Block (Return @1178 1)) (Block)) (Call stopInt:1))))
+      (Block (If b:30 (Block (Return @1161 1)) (Block)) (Call stopInt:1))))
   (Let
     ^orElseInt:11
     (Fn
       (Let ^s:31 String)
       Int
-      (Block (Orelse (Call p:3 s:31) (Call stopInt:1)))))
+      (Block
+        (Block
+          (Let ^subject#32 (Call p:3 s:31))
+          (If (Call == subject#32 #null) (Call stopInt:1) subject#32)))))
   (Let
     ^coalesced:12
     (Fn
-      (Let ^s:32 (Call ? String))
+      (Let ^s:33 (Call ? String))
       String
-      (Block (Block (If (Call == s:32 #null) (Call stopStr:2) s:32)))))
+      (Block (Block (If (Call == s:33 #null) (Call stopStr:2) s:33)))))
   (Let
     ^whenInt:13
     (Fn
-      (Let ^n:33 Int)
+      (Let ^n:34 Int)
       Int
-      (Block (Block (If (Call == n:33 1) 2 (Call stopInt:1))))))
+      (Block (Block (If (Call == n:34 1) 2 (Call stopInt:1))))))
   (Let ^after:14 (Fn Int (Block (Call stop:0) 5)))
   (Let
     ^inLoop:15
     (Fn
-      (Let ^n:34 Int)
+      (Let ^n:35 Int)
       Int
       (Block
-        (Var ^i:35 0)
+        (Var ^i:36 0)
         (Loop
           (If
-            (Call < i:35 n:34)
+            (Call < i:36 n:35)
             (Block
-              (If (Call > i:35 3) (Block (Call stop:0)) (Block))
-              (Assign i:35 (Call + i:35 1))
+              (If (Call > i:36 3) (Block (Call stop:0)) (Block))
+              (Assign i:36 (Call + i:36 1))
               #void)
-            (Break @1498)))
-        i:35)))
+            (Break @1477)))
+        i:36)))
   (Let
     ^endsVoid:16
     (Fn
-      (Let ^b:36 Boolean)
+      (Let ^b:37 Boolean)
       Int
-      (Block (If b:36 (Block (Return @1562 1)) (Block)) (Call stop:0))))
+      (Block (If b:37 (Block (Return @1541 1)) (Block)) (Call stop:0))))
   (Let
     ^orElseVoid:17
-    (Fn (Let ^s:37 String) Int (Block (Orelse (Call p:3 s:37) (Call stop:0)))))
+    (Fn
+      (Let ^s:38 String)
+      Int
+      (Block
+        (Block
+          (Let ^subject#39 (Call p:3 s:38))
+          (If (Call == subject#39 #null) (Call stop:0) subject#39)))))
   (Let
     ^coalescedVoid:18
     (Fn
-      (Let ^s:38 (Call ? String))
+      (Let ^s:40 (Call ? String))
       String
-      (Block (Block (If (Call == s:38 #null) (Call stop:0) s:38)))))
+      (Block (Block (If (Call == s:40 #null) (Call stop:0) s:40)))))
   (Let
     ^whenVoid:19
     (Fn
-      (Let ^n:39 Int)
+      (Let ^n:41 Int)
       Int
-      (Block (Block (If (Call == n:39 1) 2 (Call stop:0))))))
+      (Block (Block (If (Call == n:41 1) 2 (Call stop:0))))))
   (Call
     (Call . console \log)
     (Call
@@ -1581,10 +1566,10 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       " "
       (Call inLoop:15 2)))
   #void)
-error 1618..1624: Cannot assign to Int32 from Void
-error 1672..1678: Cannot assign to Int32 from Void
-error 1726..1732: Cannot assign to String from Void
-error 1790..1796: Cannot assign to Int32 from Void
-error 1007..1008: x is not initialized along branches
+error 1597..1603: Cannot assign to Int32 from Void
+error 1647..1653: Cannot assign to Int32 from Void
+error 1701..1707: Cannot assign to String from Void
+error 1765..1771: Cannot assign to Int32 from Void
+error 990..991: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2

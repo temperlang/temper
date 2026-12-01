@@ -11,10 +11,6 @@ public class HostErrorsTests
 {
     internal static int At(int i)
     {
-        if (i == 99)
-        {
-            return Core.Bubble<int>();
-        }
         return i;
     }
 
@@ -79,15 +75,7 @@ public class HostErrorsTests
         global::System.Exception? failure1 = null;
         try
         {
-            int r;
-            try
-            {
-                r = Read(Listed.CreateReadOnlyList<int>(1, 2), 5);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Read(Listed.CreateReadOnlyList<int>(1, 2), 5);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e1)
@@ -109,15 +97,7 @@ public class HostErrorsTests
         try
         {
             IReadOnlyList<int> ls = Listed.CreateReadOnlyList<int>(1, 2);
-            int r;
-            try
-            {
-                r = Read(ls, ls.Count);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Read(ls, ls.Count);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e2)
@@ -138,15 +118,7 @@ public class HostErrorsTests
         global::System.Exception? failure3 = null;
         try
         {
-            int r;
-            try
-            {
-                r = Read(Listed.AsReadOnly(Built()), -1);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Read(Listed.AsReadOnly(Built()), -1);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e3)
@@ -167,15 +139,7 @@ public class HostErrorsTests
         global::System.Exception? failure4 = null;
         try
         {
-            int r;
-            try
-            {
-                r = Write(Built(), 5);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Write(Built(), 5);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e4)
@@ -197,15 +161,7 @@ public class HostErrorsTests
         try
         {
             IList<int> lb = Built();
-            int r;
-            try
-            {
-                r = Write(lb, lb.Count);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Write(lb, lb.Count);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e5)
@@ -226,15 +182,7 @@ public class HostErrorsTests
         global::System.Exception? failure6 = null;
         try
         {
-            int r;
-            try
-            {
-                r = Insert(Built(), 5);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Insert(Built(), 5);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e6)
@@ -256,15 +204,7 @@ public class HostErrorsTests
         try
         {
             IList<int> lb = Built();
-            int r;
-            try
-            {
-                r = Insert(lb, lb.Count + 1);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Insert(lb, lb.Count + 1);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e7)
@@ -286,15 +226,7 @@ public class HostErrorsTests
         try
         {
             IList<int> lb = Built();
-            int n;
-            try
-            {
-                n = Insert(lb, lb.Count);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                n = -1;
-            }
+            int n = Insert(lb, lb.Count);
             test.Assert(n == 2 && Listed.Get(lb, 1) == 2, () => "didn't append");
         }
         catch (global::System.Exception e8)
@@ -315,15 +247,7 @@ public class HostErrorsTests
         global::System.Exception? failure9 = null;
         try
         {
-            int r;
-            try
-            {
-                r = RemoveLast(new List<int>(), 0);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = RemoveLast(new List<int>(), 0);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e9)
@@ -344,15 +268,7 @@ public class HostErrorsTests
         global::System.Exception? failure10 = null;
         try
         {
-            int r;
-            try
-            {
-                r = RemoveFirst(new Queue<int>(), 0);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = RemoveFirst(new Queue<int>(), 0);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e10)
@@ -373,15 +289,7 @@ public class HostErrorsTests
         global::System.Exception? failure11 = null;
         try
         {
-            int r;
-            try
-            {
-                r = Sum(Listed.CreateReadOnlyList<int>(), 0);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = Sum(Listed.CreateReadOnlyList<int>(), 0);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e11)
@@ -402,15 +310,7 @@ public class HostErrorsTests
         global::System.Exception? failure12 = null;
         try
         {
-            int r;
-            try
-            {
-                r = CodeAt("ab", 0);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = -1;
-            }
+            int r = CodeAt("ab", 0);
             test.Assert(r != -1, () => "caught");
         }
         catch (global::System.Exception e12)
@@ -431,15 +331,7 @@ public class HostErrorsTests
         global::System.Exception? failure13 = null;
         try
         {
-            string r;
-            try
-            {
-                r = Replaced(3);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                r = "";
-            }
+            string r = Replaced(3);
             test.Assert(r != "", () => "caught");
         }
         catch (global::System.Exception e13)

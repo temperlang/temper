@@ -31,9 +31,9 @@ let twice(n: Int): Int { n * 2 };
 // interactive#2
 twice(x) + 1;
 interactive#7: void
-Failed: describe: there's no input 9; they're 0 to 8
+Panicked: describe: there's no input 9; they're 0 to 8
 interactive#8: fail
-Failed: describe: the step is "parsed", "settled", "types", "module", or "tmpl"
+Panicked: describe: the step is "parsed", "settled", "types", "module", or "tmpl"
 interactive#9: fail
 
 === the module renames names declared again
@@ -88,11 +88,11 @@ help("x")
 let x = 5
 help("x")
 --- transcript
-Failed: help takes a name, as help("greet"), or a function or type, as help(greet), not an Int
+Panicked: help takes a name, as help("greet"), or a function or type, as help(greet), not an Int
 interactive#0: fail
-Failed: help: nothing named nope is declared; help() says what the REPL offers
+Panicked: help: nothing named nope is declared; help() says what the REPL offers
 interactive#1: fail
-Failed: help: nothing named x is declared; help() says what the REPL offers
+Panicked: help: nothing named x is declared; help() says what the REPL offers
 interactive#2: fail
 interactive#3: void
 x: Int32
@@ -167,6 +167,7 @@ interactive#1: fail
 === input 0's tests don't run if it fails
 let x: Int = 1 / 0; test("t") { assert(x == 1) }
 --- transcript
+Panicked: division by zero
 Tests passed: 0 of 1 (1 not run)
 interactive#0: fail
 
@@ -266,7 +267,7 @@ interactive#9: void
 let { Date } = import("std/temporal")
 let d1 = new Date(2020, 1, 2)
 let { Date } = import("std/temporal")
-let d2(): Date { new Date(2021, 3, 4) orelse panic() }
+let d2(): Date { new Date(2021, 3, 4) ?? panic() }
 "${d2().toString()} ${d1.toString()}"
 describe(4, "module")
 let { CodePoints } = import("std/regex")
@@ -290,7 +291,7 @@ let { Date } = import("std/temporal");
 let d1 = new Date(2020, 1, 2);
 // interactive#2
 // interactive#3
-let d2(): Date { new Date(2021, 3, 4) orelse panic() };
+let d2(): Date { new Date(2021, 3, 4) ?? panic() };
 // interactive#4
 "${d2().toString()} ${d1.toString()}";
 interactive#5: void
@@ -351,5 +352,5 @@ let twice(n: Int): Int { n * 2 }
 runTests()
 --- transcript
 interactive#0: void
-Failed: runTests: input 0 declared no tests
+Panicked: runTests: input 0 declared no tests
 interactive#1: fail

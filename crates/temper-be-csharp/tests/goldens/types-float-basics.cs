@@ -36,28 +36,17 @@ public static class BasicsGlobal
     internal static void CheckParse(string @string)
     {
         string converted;
-        try
-        {
-            converted = FormatFloat64(ParseFloat64(@string));
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            converted = "failed";
-        }
+        string? subject;
+        double? subject2 = ParseFloat64(@string);
+        subject = subject2 == null ? null : FormatFloat64(subject2.Value);
+        converted = subject == null ? "failed" : subject;
         console.Log("Parse " + @string + " -> " + converted);
     }
 
     internal static void CheckTiny(string @string)
     {
-        string positive;
-        try
-        {
-            positive = Float64.Compare(ParseFloat64(@string), 0.0) > 0 ? "true" : "false";
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            positive = "failed";
-        }
+        double? parsed = ParseFloat64(@string);
+        string positive = parsed == null ? "failed" : Float64.Compare(parsed.Value, 0.0) > 0 ? "true" : "false";
         console.Log("Parse " + @string + " > 0 -> " + positive);
     }
 
@@ -79,12 +68,12 @@ public static class BasicsGlobal
         return main + frac + exp;
     }
 
-    internal static double ParseFloat64(string s)
+    internal static double? ParseFloat64(string s)
     {
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.Bubble();
+            return null;
         }
         return trimmed switch
         {
@@ -94,7 +83,7 @@ public static class BasicsGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.Bubble(),
+                out double d) ? d : null,
         };
     }
 
@@ -220,77 +209,42 @@ public static class BasicsGlobal
         console.Log("Int to float: " + FormatFloat64((double)(int)two));
         console.Log("Positive to int: " + ((int)(4.9 * one)).ToString(CultureInfo.InvariantCulture));
         console.Log("Negative to int: " + ((int)(-4.9 * one)).ToString(CultureInfo.InvariantCulture));
-        string t1;
-        try
-        {
-            t1 = Float64.ToInt(infinity).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = "no";
-        }
-        console.Log("Infinity to int: " + t1);
-        string t2;
-        try
-        {
-            t2 = Float64.ToInt(double.NaN).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t2 = "no";
-        }
-        console.Log("NaN to int: " + t2);
+        string? subject1;
+        int? subject2 = Float64.ToInt(infinity);
+        subject1 = subject2 == null ? null : subject2.Value.ToString(CultureInfo.InvariantCulture);
+        console.Log("Infinity to int: " + (subject1 == null ? "no" : subject1));
+        string? subject3;
+        int? subject4 = Float64.ToInt(double.NaN);
+        subject3 = subject4 == null ? null : subject4.Value.ToString(CultureInfo.InvariantCulture);
+        console.Log("NaN to int: " + (subject3 == null ? "no" : subject3));
         long oneInt64 = (long)one;
         long notSoBig = 2147483647L * oneInt64;
         long notSoSmall = -2147483648L * oneInt64;
         long slightlyBigger = (long)((double)notSoBig + 1.5);
         long slightlySmaller = (long)((double)notSoSmall - 1.5);
-        long tooBigForFloat64 = 9007199254740992L * Float64.ToInt64(one);
+        long? subject5 = Float64.ToInt64(one);
+        long tooBigForFloat64 = 9007199254740992L * (subject5 == null ? 0L : subject5.Value);
         double okToConvert64 = (double)(tooBigForFloat64 - 1L);
         double sneakyBig = okToConvert64 + 1.0;
         console.Log("Bigger to Int64: " + slightlyBigger.ToString(CultureInfo.InvariantCulture));
         console.Log("Smaller to Int64: " + slightlySmaller.ToString(CultureInfo.InvariantCulture));
         console.Log("Barely ok to Int64: " + ((long)okToConvert64).ToString(CultureInfo.InvariantCulture));
-        string t3;
-        try
-        {
-            t3 = Float64.ToInt64(sneakyBig).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t3 = "no";
-        }
-        console.Log("Sneaky big to Int64: " + t3);
-        string t4;
-        try
-        {
-            t4 = FormatFloat64(Float64.ToFloat64(tooBigForFloat64));
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t4 = "no";
-        }
-        console.Log("Too big Int64 to Float64: " + t4);
-        string t5;
-        try
-        {
-            t5 = Float64.ToInt64(infinity).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t5 = "no";
-        }
-        console.Log("Infinity to Int64: " + t5);
-        string t6;
-        try
-        {
-            t6 = Float64.ToInt64(double.NaN).ToString(CultureInfo.InvariantCulture);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t6 = "no";
-        }
-        console.Log("NaN to Int64: " + t6);
+        string? subject6;
+        long? subject7 = Float64.ToInt64(sneakyBig);
+        subject6 = subject7 == null ? null : subject7.Value.ToString(CultureInfo.InvariantCulture);
+        console.Log("Sneaky big to Int64: " + (subject6 == null ? "no" : subject6));
+        string? subject8;
+        double? subject9 = Float64.ToFloat64(tooBigForFloat64);
+        subject8 = subject9 == null ? null : FormatFloat64(subject9.Value);
+        console.Log("Too big Int64 to Float64: " + (subject8 == null ? "no" : subject8));
+        string? subject10;
+        long? subject11 = Float64.ToInt64(infinity);
+        subject10 = subject11 == null ? null : subject11.Value.ToString(CultureInfo.InvariantCulture);
+        console.Log("Infinity to Int64: " + (subject10 == null ? "no" : subject10));
+        string? subject12;
+        long? subject13 = Float64.ToInt64(double.NaN);
+        subject12 = subject13 == null ? null : subject13.Value.ToString(CultureInfo.InvariantCulture);
+        console.Log("NaN to Int64: " + (subject12 == null ? "no" : subject12));
         CheckParse("-1.5");
         CheckParse("-0");
         CheckParse("2.0");

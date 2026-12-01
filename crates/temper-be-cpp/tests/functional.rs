@@ -1,7 +1,7 @@
 //! The C++ backend on Kotlin Temper's functional tests that tmpl's
 //! translation covers so far, in `temper-funtests`'s
 //! `cases/`, with the class tests (`kit::CLASSES`) and those
-//! with nullables and `orelse` (`kit::NULLABLES`), and those with
+//! with nullables (`kit::NULLABLES`), and those with
 //! core's other types and members (`kit::CORE_TYPES`: string indices,
 //! `StringBuilder`, `Empty`, `Deque`, `DenseBitVector`, and more of
 //! `String`'s and `Float64`'s), and those with host code
@@ -101,7 +101,7 @@ const HIDING: &str = "# Hiding
 
     let std = \"s\";
     let explicit(int32_t: Int): Int { int32_t + 1 }
-    let core(a: Int, b: Int): Int throws Bubble { a / b }
+    let core(a: Int, b: Int): Int { a / b }
     let before(a: Boolean, b: Boolean): Boolean { a < b }
     let M_PI = 3;
     let shifts(n: Int): String { \"${1 << n} ${-8 >> n} ${-8 >>> (n - 4)}\" }
@@ -177,8 +177,8 @@ const FLOAT_FORMAT: &str = "# Float format
 /// nullable object a call returns, used after `??` and a null check.
 /// ASan checks it with the rest.
 /// `DenseBitVector` past its end, as core's Temper body has it: `get`
-/// gives false, and `set` grows it for a true bit (the runtime bubbled,
-/// as Kotlin's does, failing the regex engine's `ctype`).
+/// gives false, and `set` grows it for a true bit (Kotlin's runtime
+/// bubbles, failing the regex engine's `ctype`).
 const BIT_VECTOR: &str = "# Bit vector
 
     let v = new DenseBitVector(0);
@@ -837,9 +837,9 @@ fn parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec
         .collect()
 }
 
-/// Warnings that a test's own code trips on purpose, off for its library:
-/// `semantics/type-checked-locals`' `if` whose branches do the same.
-const ALLOWED_WARNINGS: [(&str, &str); 1] = [("type-checked-locals", "-Wno-duplicated-branches")];
+/// Warnings that a test's own code trips on purpose, off for its library
+/// (none now).
+const ALLOWED_WARNINGS: [(&str, &str); 0] = [];
 
 /// Compiles one `.cpp` (or a bulk group's) to `object`, with the
 /// generated libraries' root (`src`) as an include directory, giving
@@ -1736,7 +1736,7 @@ fn co_await_interop() {
     let expected: Vec<String> = [
         "got ready",
         "waiting",
-        "broken",
+        "got 7",
         "done",
         "for 1",
         "for 2",
@@ -1794,7 +1794,7 @@ fn co_await_interop() {
                     "then done 1",
                     "fibonacci 0,1,1,2,3,5,8,13",
                     "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                    "halve 4 caught",
+                    "halve null 4",
                 ]
                 .map(String::from),
             )

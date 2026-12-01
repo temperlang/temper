@@ -7,10 +7,18 @@ internal interface IMessage
 {
     void EncodeToJson(IJsonProducer p);
 
-    public static IMessage DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static IMessage? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
         {
-            JsonObject obj = Core.Cast<JsonObject>(t);
+            JsonObject obj;
+            if (t is JsonObject)
+            {
+                obj = (JsonObject)t;
+            }
+            else
+            {
+                return null;
+            }
             IJsonSyntaxTree? valueForKind = obj.PropertyValueOrNull("kind");
             {
                 if (valueForKind != null && valueForKind is JsonString)
@@ -18,15 +26,15 @@ internal interface IMessage
                     string subject = ((JsonString)valueForKind).Content;
                     if (subject == "hello")
                     {
-                        return Hello.JsonAdapter().DecodeFromJson(obj, ic);
+                        return Optional.OrNull<Hello>(Hello.JsonAdapter().DecodeFromJson(obj, ic));
                     }
                     else if (subject == "bye")
                     {
-                        return Bye.JsonAdapter().DecodeFromJson(obj, ic);
+                        return Optional.OrNull<Bye>(Bye.JsonAdapter().DecodeFromJson(obj, ic));
                     }
                 }
             }
-            return Core.Bubble<IMessage>();
+            return null;
         }
     }
 

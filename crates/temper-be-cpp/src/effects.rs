@@ -186,7 +186,6 @@ impl Effects {
             return Effect {
                 writes: !reads && !self.pure.contains(&d),
                 reads,
-                ..Effect::default()
             };
         }
         let mut effect = self.functions.get(&d).copied().unwrap_or_default();
@@ -209,10 +208,6 @@ impl Effects {
     fn node_in(&self, p: &Program, id: NodeId, names: &NameMap, ctor: bool) -> Effect {
         let mut effect = Effect::default();
         let this = |object: NodeId| ctor && matches!(p.nodes.get(object), Node::This {});
-        let bubbles = |b: bool| Effect {
-            bubbles: b,
-            ..Effect::default()
-        };
         // A function literal's body runs where it's called, not here.
         let mut stack = vec![id];
         while let Some(n) = stack.pop() {
@@ -222,12 +217,10 @@ impl Effects {
             let here = match p.nodes.get(n) {
                 // A function value may do anything, its captures' writes
                 // among them.
-                Node::CallValue { may_bubble, .. } => Effect {
+                Node::CallValue { .. } => Effect {
                     reads: true,
                     writes: true,
-                    ..Effect::default()
-                }
-                .and(bubbles(may_bubble)),
+                },
                 Node::Local { local } if self.cells.contains(&local) => Effect {
                     reads: true,
                     ..Effect::default()
@@ -251,26 +244,18 @@ impl Effects {
                     reads: p.decls.get(field).facts.contains(Facts::VAR) && !this(object),
                     ..Effect::default()
                 },
-                Node::CallFunction {
-                    callee: d,
-                    may_bubble,
-                    ..
-                }
-                | Node::CallMethod {
-                    method: d,
-                    may_bubble,
-                    ..
-                }
-                | Node::New {
-                    ctor: d,
-                    may_bubble,
-                    ..
-                } => self.called(p, d, names).and(bubbles(may_bubble)),
-                Node::Op { may_bubble, .. } | Node::As { may_bubble, .. } => bubbles(may_bubble),
-                Node::Error { .. } | Node::Bubble { .. } => bubbles(true),
+                Node::CallFunction { callee: d, .. }
+                | Node::CallMethod { method: d, .. }
+                | Node::New { ctor: d, .. } => self.called(p, d, names),
+                // An integer division panics for a zero divisor, and a
+                // cast where it fails, as `panic()` does.
+                Node::Op { op, .. } => Effect {
+                    writes: !op.pure(),
+                    ..Effect::default()
+                },
                 // Stopping the program shows before or after anything
-                // else that shows.
-                Node::Panic {} => Effect {
+                // else that shows, as code with an error does.
+                Node::As { .. } | Node::Panic {} | Node::Error { .. } => Effect {
                     writes: true,
                     ..Effect::default()
                 },
@@ -315,7 +300,6 @@ fn needs_temporaries(p: &Program, effects: &Effects, names: &NameMap, n: NodeId)
         | Node::Or { .. }
         | Node::IfValue { .. }
         | Node::Coalesce { .. }
-        | Node::OrElse { .. }
         | Node::BlockValue { .. }
         | Node::FunctionLiteral { .. } => return false,
         Node::EqNullable { left, right, .. } => {

@@ -943,11 +943,11 @@ mod tests {
                         \"message\":\"Expected an operator or `;` before `100`\",\
                         \"file\":\"main.temper\",\"from\":36,\"to\":39,\"line\":2,\"column\":19}],\
                         \"run\":{\"output\":[],\
-                        \"failure\":\"Failed: Expected an operator or `;` before `100`\"},";
+                        \"failure\":\"Panicked: Expected an operator or `;` before `100`\"},";
         assert!(json.starts_with(expected), "{json}");
         if py != 0 {
             assert!(
-                json.contains("_cents: int = 1234\\nraise _Bubble()\\n"),
+                json.contains("_cents: int = 1234\\nraise BaseException('panic')\\n"),
                 "{json}"
             );
         }
@@ -1149,7 +1149,7 @@ mod tests {
     #[test]
     fn runs_with_built_in_std() {
         let source = "let { Date } = import(\"std/temporal\");\n\
-                      console.log((new Date(2024, 3, 5) orelse panic()).month.toString());";
+                      console.log(new Date(2024, 3, 5).month.toString());";
         assert_eq!(run_source(source), "3\n");
     }
 }

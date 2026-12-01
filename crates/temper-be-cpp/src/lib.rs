@@ -47,8 +47,7 @@
 //! from other libraries, and tests; classes and interfaces, as Kotlin's structs, with their
 //! fields, constructors (`make`), methods, getters and setters, statics,
 //! conversions, `is`, and identity; nullable types (`NullableParam`, or a
-//! null `shared_ptr`), null checks, `??`, and `orelse`, `bubble()`, and
-//! `panic()` (`try`/`catch` of the runtime's `TemperBubble`); and
+//! null `shared_ptr`), null checks, `??`, and `panic()`; and
 //! generics, as templates, defined in the header where others may
 //! instantiate them, called with their type arguments, which C++ can't
 //! always deduce (`first<core::Str>(…, TEMPER_STR("z"))`), and core's lists, maps,
@@ -239,7 +238,7 @@ pub fn translate_with_lines(
     // A captured `var` parameter as a local, which may be a cell.
     let copied = temper_tmpl::cells::copy_captured_params(p);
     let p = copied.as_ref().unwrap_or(p);
-    // Operands that run before an `orelse` or a block's value, held
+    // Operands that run before a block's value, held
     // first, and choices' parts and loops' conditions that need
     // statements, theirs or temporaries for C++'s order of evaluation, as
     // statements (`temper_tmpl::spill`).
@@ -791,7 +790,7 @@ fn header(namespace: &str, t: &translate::Translated, init: &str) -> String {
 
 /// The program: runs every module's init, in order, as Kotlin's
 /// `main.cpp` does, first installing the runtime's stack traces, so a
-/// panic or an uncaught bubble says where it happened, which only a
+/// panic or an uncaught exception says where it happened, which only a
 /// program does, never a library (`stack_trace.hpp`).
 fn main(p: &Program, namespace: &str) -> String {
     let library = &p.library.name;

@@ -1,21 +1,6 @@
-import { endTest, isBubble } from "@temperlang/core";
+import { endTest } from "@temperlang/core";
 import { it } from "node:test";
 import { Test } from "@temperlang/std/testing";
-
-/**
- * @param {() => void} f
- * @returns {boolean}
- */
-function tries(f) {
-  let finished = true;
-  try {
-    f();
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    finished = false;
-  }
-  return finished;
-}
 
 /**
  * @param {string} key
@@ -33,14 +18,11 @@ it("passes before", async function () {
   const test = new Test();
   let failure;
   try {
-    function fn() {
-      {
-        const actual = find("one");
-        const expected = 1;
-        test.assert(actual === expected, () => `expected find("one") == (${expected}) not (${actual == null ? "null" : actual.toString()})`);
-      }
+    {
+      const actual = find("one");
+      const expected = 1;
+      test.assert(actual === expected, () => `expected find("one") == (${expected}) not (${actual == null ? "null" : actual.toString()})`);
     }
-    test.assert(tries(fn), () => 'expected tries { assert(find("one") == 1); }');
   } catch (e) {
     failure = e;
     throw e;
@@ -49,15 +31,11 @@ it("passes before", async function () {
   }
 });
 
-it("fails past an orelse", async function () {
+it("fails on purpose", async function () {
   const test = new Test();
   let failure;
   try {
-    function fn() {
-      test.fail("failed on purpose");
-    }
-    tries(fn);
-    test.fail("swallowed");
+    test.fail("failed on purpose");
   } catch (e) {
     failure = e;
     throw e;
@@ -133,14 +111,11 @@ it("fails hard after soft failures", async function () {
   }
 });
 
-it("fails a hard assertion past an orelse", async function () {
+it("fails a hard assertion", async function () {
   const test = new Test();
   let failure;
   try {
-    function fn() {
-      test.assertHard(((1 + 1) | 0) === 3, () => "hard assertion");
-    }
-    tries(fn);
+    test.assertHard(((1 + 1) | 0) === 3, () => "hard assertion");
     test.fail("swallowed");
   } catch (e) {
     failure = e;
@@ -150,15 +125,12 @@ it("fails a hard assertion past an orelse", async function () {
   }
 });
 
-it("hardens soft failures past an orelse", async function () {
+it("hardens soft failures", async function () {
   const test = new Test();
   let failure;
   try {
     test.assert(false, () => "soft only");
-    function fn2() {
-      test.softFailToHard();
-    }
-    tries(fn2);
+    test.softFailToHard();
     test.fail("swallowed");
   } catch (e) {
     failure = e;

@@ -1,6 +1,5 @@
 from collections.abc import Sequence as _Sequence
 from temper_core import (
-    Bubble as _Bubble,
     LabelPair as _LabelPair,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
@@ -25,7 +24,7 @@ def _pair(a: int, b: int, /) -> int:
     return _int_add(_int_mul(a, 10), b)
 
 
-def _parse(s: str, /) -> int:
+def _parse(s: str, /) -> int | None:
     return _string_to_int32(s)
 
 
@@ -59,32 +58,22 @@ def _sum_until_bad(words: _Sequence[str], /) -> int:
     i = 0
     while i < len(words):
         t: int
-        held: int | None = None
-        try:
-            held = _parse(_list_get(words, i))
-        except _Bubble:
-            pass
-        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        subject: int | None = _parse(_list_get(words, i))
+        if subject is None:
             break
         else:
-            t = held
+            t = subject
         sum = _int_add(sum, t)
         i = _int_add(i, 1)
     return sum
 
 
 def _parsed_or(s: str, /) -> int:
-    t: int
-    held: int | None = None
-    try:
-        held = _parse(s)
-    except _Bubble:
-        pass
-    if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+    subject: int | None = _parse(s)
+    if subject is None:
         return -1
     else:
-        t = held
-    return t
+        return subject
 
 
 def _after(i: int, /) -> int | None:
@@ -316,24 +305,20 @@ def _first_big(rows: _Sequence[_Sequence[int | None]], keys: _Sequence[int | Non
     return seen
 
 
-def _via_orelse(words: _Sequence[str], /) -> str:
+def _via_fallback(words: _Sequence[str], /) -> str:
     seen = ''
     i = 0
     while i < len(words):
         n: int
-        held: int | None = None
-        try:
-            held = _parse(_list_get(words, i))
-        except _Bubble:
-            pass
-        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        subject: int | None = _parse(_list_get(words, i))
+        if subject is None:
             seen = f'{seen}!'
             if i > 2:
                 break
             i = _int_add(i, 1)
             continue
         else:
-            n = held
+            n = subject
         seen = seen + str(n)
         i = _int_add(i, 1)
     return seen
@@ -365,7 +350,7 @@ _first_word('hello there')
 _first_word(None)
 _console.log(f'{_do_jumps((1, None, 2, None, 3))} {_do_return(1, 0)} {_do_return(None, 9)} {_do_return(None, 1)} {_do_return(None, 0)}')
 _console.log(str(_ordered((1, None))))
-_console.log(f"{_nested((1, None, None, 4), (0, 7, None, 0))} {_via_orelse(('1', 'x', '2', 'y', 'z', '3'))}")
+_console.log(f"{_nested((1, None, None, 4), (0, 7, None, 0))} {_via_fallback(('1', 'x', '2', 'y', 'z', '3'))}")
 _console.log(f'{_gridded(((1, 2), (3, -1, 4), (5, None, 6), (7,)))} {_first_big(((1, 3), (None, 1), (4,), (9,), (1,)), (7, None, None, None, None))}')
 _console.log(f'{_via_if(1)} {_via_if(-1)} {_via_if(-9)}')
 _console.log(f'{_early()} {_partly()} {_steps}')

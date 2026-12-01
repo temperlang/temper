@@ -18,7 +18,7 @@ function same(a, b) {
 /**
  * @param {number} a
  * @param {number} b
- * @returns {number}
+ * @returns {number | null}
  */
 function quot(a, b) {
   return divIntInt(a, b);
@@ -27,7 +27,7 @@ function quot(a, b) {
 /**
  * @param {number} a
  * @param {number} b
- * @returns {number}
+ * @returns {number | null}
  */
 function rem(a, b) {
   return modIntInt(a, b);
@@ -56,7 +56,25 @@ console.log(`${(big + 1) | 0} ${(small - 1) | 0} ${Math.imul(big, 4)} ${-small |
 console.log(`${Math.imul(-7, one) >> 1} ${bitwiseShrUnsigned32(Math.imul(-7, one), 28)} ${one << 33} ${~one} ${5 & 3} ${5 | 3} ${5 ^ 3}`);
 console.log(`${cmpInt32(3, 5)} ${Math.sign(cmpString("b", "a"))}`);
 console.log(`${same(true, true)} ${same(true, false)} ${same(false, true)}`);
-console.log(`${quot(-7, 2)} ${rem(-7, 2)} ${quot(small, -1)}`);
+/** @type {string} */
+let t$0;
+{
+  const part = quot(-7, 2);
+  t$0 = part == null ? "null" : part.toString();
+}
+/** @type {string} */
+let t$1;
+{
+  const part2 = rem(-7, 2);
+  t$1 = part2 == null ? "null" : part2.toString();
+}
+/** @type {string} */
+let t$2;
+{
+  const part3 = quot(small, -1);
+  t$2 = part3 == null ? "null" : part3.toString();
+}
+console.log(`${t$0} ${t$1} ${t$2}`);
 console.log(words("apple", "banana"));
 console.log(words("pear", "pear"));
 console.log(words("zoo", "yak"));

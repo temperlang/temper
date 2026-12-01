@@ -102,7 +102,7 @@ fn runtime_functions_are_the_runtimes() {
         "Console::get_console",
         "Console::log",
         "Int::toString",
-        "bubble",
+        "panic",
     ]);
     for path in called {
         assert!(defines(&runtime, path), "{path} isn't in temper-core");

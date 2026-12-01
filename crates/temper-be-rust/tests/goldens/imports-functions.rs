@@ -1,25 +1,22 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let mut a: f64 = 3.0;
-            a = a;
-            let b = a + 1.0;
-            let values = temper_core::listed::join(
-                &Arc::new(vec![a, b, norm(a, b)]),
-                Arc::new(", ".to_string()),
-                &(|it: f64| temper_core::float64::to_string(it)),
-            );
-            println!("{values} triangle");
-            println!(
-                "{}",
-                temper_core::float64::to_string(something(Arc::new(vec![a, b])))
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let mut a: f64 = 3.0;
+        a = a;
+        let b = a + 1.0;
+        let values = temper_core::listed::join(
+            &Arc::new(vec![a, b, norm(a, b)]),
+            Arc::new(", ".to_string()),
+            &(|it: f64| temper_core::float64::to_string(it)),
+        );
+        println!("{values} triangle");
+        println!(
+            "{}",
+            temper_core::float64::to_string(something(Arc::new(vec![a, b])))
+        );
+    });
 }
 
 pub fn norm(x: f64, y: f64) -> f64 {

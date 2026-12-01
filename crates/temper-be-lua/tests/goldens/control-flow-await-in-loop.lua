@@ -13,36 +13,18 @@ local function fn()
   do
     local i = 0
     while i < 2 do
-      ---@type string
-      local s
-      if not temper.pcall(function()
-        s = temper.promisebuilder_promise(once):await()
-      end) then
-        s = "?"
-      end
+      local s = temper.promisebuilder_promise(once):await()
       print(s .. " " .. i)
       i = temper.int32_add(i, 1)
     end
   end
   local j = 0
   while j < 2 do
-    ---@type string
-    local s
-    if not temper.pcall(function()
-      s = temper.promisebuilder_promise(later):await()
-    end) then
-      s = "?"
-    end
+    local s = temper.promisebuilder_promise(later):await()
     print(s .. " " .. j)
     j = temper.int32_add(j, 1)
   end
-  ---@type string
-  local t
-  if not temper.pcall(function()
-    t = temper.promisebuilder_promise(once):await()
-  end) then
-    t = "?"
-  end
+  local t = temper.promisebuilder_promise(once):await()
   print(t .. " after the loops")
 end
 

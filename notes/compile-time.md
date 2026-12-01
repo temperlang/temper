@@ -2,6 +2,11 @@
 
 Part of the [rewrite plan](README.md).
 
+> **Failures removed (error-option-zero, RFC #164 option 0).** Temper
+> has no `throws`, `bubble()`, `orelse`, or `Bubble`: what may have no
+> value gives null, and bugs panic. What below still speaks of
+> bubbling describes the design before that.
+
 Temper runs code at compile time: macros (built-in and written in Temper),
 constants, and the evaluation that inlining and some typing decisions rely on.
 Kotlin Temper does much of this by partially interpreting whole modules at

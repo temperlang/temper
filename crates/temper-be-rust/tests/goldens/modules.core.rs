@@ -1,12 +1,16 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE.get_or_init(|| Ok(())).clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {});
 }
 
 pub fn share(n: i32, d: i32) -> i32 {
-    temper_core::int_div(n, d).unwrap_or(0)
+    if d == 0 {
+        0
+    } else {
+        n.wrapping_div(d)
+    }
 }
 
 struct RatioStruct {

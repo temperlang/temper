@@ -1,17 +1,15 @@
 package modules.core;
 
-import temper.core.Bubble;
-import temper.core.Core;
 import temper.core.Nullable;
 
 public final class CoreGlobal {
     private CoreGlobal() {}
 
     public static int share(int n, int d) {
-        try {
-            return Core.divIntInt(n, d);
-        } catch (Bubble ignored) {
+        if (d == 0) {
             return 0;
+        } else {
+            return n / d;
         }
     }
 

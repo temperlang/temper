@@ -299,13 +299,6 @@ pub enum Stmt {
     },
     Break(Option<String>),
     Continue(Option<String>),
-    /// `try { … } catch (e$) { if (!isBubble(e$)) throw e$; … }`:
-    /// Temper's `orelse`, whose catch takes only a bubble and rethrows
-    /// anything else (a panic, a host error), which keeps what it said.
-    Try {
-        body: Vec<Stmt>,
-        catch: Vec<Stmt>,
-    },
     Return(Option<Expr>),
     /// A function declaration, with JSDoc for its parameters' types and
     /// its result's, if given, and its name's span and source name; a
@@ -801,18 +794,6 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
             out.push_str("do ");
             block(out, body, depth);
             let _ = writeln!(out, " while ({});", expr(cond, TOP));
-        }
-        Stmt::Try { body, catch } => {
-            out.push_str("try ");
-            block(out, body, depth);
-            out.push_str(" catch (e$) {\n");
-            indent(out, depth + 1);
-            out.push_str("if (!isBubble(e$)) throw e$;\n");
-            for s in catch {
-                stmt(out, s, depth + 1);
-            }
-            indent(out, depth);
-            out.push_str("}\n");
         }
         Stmt::Break(l) | Stmt::Continue(l) => {
             out.push_str(if matches!(s, Stmt::Break(_)) {

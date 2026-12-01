@@ -297,7 +297,7 @@ impl Translator<'_> {
             );
         }
         match self.connected_std(method)?.as_str() {
-            // No `orelse` catches it. Kotlin's `assert False, …` would let
+            // Nothing in Temper catches it. Kotlin's `assert False, …` would let
             // `python -O` go on past a test's failure.
             "std/testing.type Test.bail()" => Some(self.expr(receiver).map(|test| {
                 let combined = test.attr("messages_combined").call(Vec::new());
@@ -744,10 +744,17 @@ impl Translator<'_> {
                 let Some(sig) = p.types.signature(theirs.ty) else {
                     return false;
                 };
-                let narrower = match (nominal_decl(p, mine.result), nominal_decl(p, sig.result)) {
+                // A class's result, or its nullable, narrowing its
+                // supertype's (or that one's nullable), as `@json`'s
+                // `decodeFromJson`'s `Circle?` does `Shape?`'s.
+                let (ours, theirs) = (p.types.non_null(mine.result), p.types.non_null(sig.result));
+                let nullable_fits =
+                    p.types.is_nullable(sig.result) || !p.types.is_nullable(mine.result);
+                let narrower = match (nominal_decl(p, ours), nominal_decl(p, theirs)) {
                     (Some(a), Some(b)) => {
-                        p.types.args(mine.result).is_empty()
-                            && p.types.args(sig.result).is_empty()
+                        nullable_fits
+                            && p.types.args(ours).is_empty()
+                            && p.types.args(theirs).is_empty()
                             && ancestors(p, a).contains(&b)
                     }
                     _ => false,

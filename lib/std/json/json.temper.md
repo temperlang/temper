@@ -209,10 +209,6 @@ key order would lead to brittle unmarshalling.
         }
       }
 
-      public propertyValueOrBubble(propertyKey: String): JsonSyntaxTree throws Bubble {
-        propertyValueOrNull(propertyKey) as JsonSyntaxTree
-      }
-
       public produce(p: JsonProducer): Void {
         p.startObject();
         properties.forEach { k: String, vs: List<JsonSyntaxTree> =>
@@ -263,9 +259,9 @@ key order would lead to brittle unmarshalling.
     export sealed interface JsonNumeric extends JsonSyntaxTree {
       public asJsonNumericToken(): String;
 
-      public asInt32(): Int throws Bubble;
-      public asInt64(): Int64 throws Bubble;
-      public asFloat64(): Float64 throws Bubble;
+      public asInt32(): Int?;
+      public asInt64(): Int64?;
+      public asFloat64(): Float64?;
     }
 
     export let JsonInt = JsonInt32;
@@ -281,14 +277,11 @@ key order would lead to brittle unmarshalling.
         content.toString()
       }
 
-      public asInt32(): Int throws Bubble { content }
-      public asInt32Safe(): Int { content }
+      public asInt32(): Int? { content }
 
-      public asInt64(): Int64 throws Bubble { asInt64Safe() }
-      public asInt64Safe(): Int64 { content.toInt64() }
+      public asInt64(): Int64? { content.toInt64() }
 
-      public asFloat64(): Float64 throws Bubble { asFloat64Safe() }
-      public asFloat64Safe(): Float64 { content.toFloat64() }
+      public asFloat64(): Float64? { content.toFloat64() }
     }
 
     export class JsonInt64(
@@ -302,12 +295,11 @@ key order would lead to brittle unmarshalling.
         content.toString()
       }
 
-      public asInt32(): Int throws Bubble { content.toInt32() }
+      public asInt32(): Int? { content.toInt32() }
 
-      public asInt64(): Int64 throws Bubble { content }
-      public asInt64Safe(): Int64 { content }
+      public asInt64(): Int64? { content }
 
-      public asFloat64(): Float64 throws Bubble { content.toFloat64() }
+      public asFloat64(): Float64? { content.toFloat64() }
     }
 
     export class JsonFloat64(
@@ -321,12 +313,11 @@ key order would lead to brittle unmarshalling.
         content.toString()
       }
 
-      public asInt32(): Int throws Bubble { content.toInt32() }
+      public asInt32(): Int? { content.toInt32() }
 
-      public asInt64(): Int64 throws Bubble { content.toInt64() }
+      public asInt64(): Int64? { content.toInt64() }
 
-      public asFloat64(): Float64 throws Bubble { content }
-      public asFloat64Safe(): Float64 { content }
+      public asFloat64(): Float64? { content }
     }
 
     export class JsonNumericToken(
@@ -340,17 +331,17 @@ key order would lead to brittle unmarshalling.
         content
       }
 
-      public asInt32(): Int throws Bubble {
+      public asInt32(): Int? {
         // TODO Prohibit nonzero fractional values.
-        content.toInt32() orelse content.toFloat64().toInt32()
+        content.toInt32() ?? content.toFloat64()?.toInt32()
       }
 
-      public asInt64(): Int64 throws Bubble {
+      public asInt64(): Int64? {
         // TODO Prohibit nonzero fractional values.
-        content.toInt64() orelse content.toFloat64().toInt64()
+        content.toInt64() ?? content.toFloat64()?.toInt64()
       }
 
-      public asFloat64(): Float64 throws Bubble { content.toFloat64() }
+      public asFloat64(): Float64? { content.toFloat64() }
     }
 
 The *produce* method allows a JSON syntax tree to describe itself to a
@@ -490,11 +481,11 @@ JSON source text.
         encodeJsonString(x, buffer);
       }
 
-      public toJsonString(): String throws Bubble {
+      public toJsonString(): String {
         if (wellFormed && stack.length == 1 && state() == JSON_STATE_ONE_VALUE) {
           return buffer.toString();
         } else {
-          bubble();
+          panic();
         }
       }
     }
@@ -617,18 +608,18 @@ valid JSON, but if given a string that is not valid JSON, it has a syntax error.
         for (var i = 0, n = ls.length & -2; i < n;) {
           let keyTree = ls[i++];
           if (!(keyTree is JsonString)) { break }
-          let key = (keyTree as JsonString orelse panic()).content;
+          let key = (keyTree as JsonString).content;
           let value = ls[i++];
 
           if (m.has(key)) {
             if (multis == null) {
               multis = new MapBuilder<String, ListBuilder<JsonSyntaxTree>>();
             }
-            let mb = multis as MapBuilder<String, ListBuilder<JsonSyntaxTree>> orelse panic();
+            let mb = multis as MapBuilder<String, ListBuilder<JsonSyntaxTree>>;
             if (!mb.has(key)) {
-              mb[key] = (m[key] orelse panic()).toListBuilder();
+              mb[key] = m[key].toListBuilder();
             }
-            (mb[key] orelse panic()).add(value);
+            mb[key].add(value);
           } else {
             m[key] = [value];
           }
@@ -688,10 +679,10 @@ valid JSON, but if given a string that is not valid JSON, it has a syntax error.
         storeValue(new JsonString(x));
       }
 
-      public toJsonSyntaxTree(): JsonSyntaxTree throws Bubble {
-        if (stack.length != 1 || error != null) { bubble() }
+      public toJsonSyntaxTree(): JsonSyntaxTree? {
+        if (stack.length != 1 || error != null) { return null }
         let ls = stack[0];
-        if (ls.length != 1) { bubble() }
+        if (ls.length != 1) { return null }
         ls[0]
       }
 
@@ -787,7 +778,7 @@ After the last property or lone '{', there must be a '}'.
 
     let parseJsonObject(
       sourceText: String, var i: StringIndex, out: JsonProducer
-    ): StringIndexOption { do {
+    ): StringIndexOption {
       if (!sourceText.hasIndex(i) || sourceText[i] != char'{') {
         expectedTokenError(sourceText, i, out, "'{'");
         return StringIndex.none;
@@ -800,7 +791,7 @@ After the last property or lone '{', there must be a '}'.
           let afterKey = parseJsonStringTo(sourceText, i, keyBuffer, out);
           if (!(afterKey is StringIndex)) { return StringIndex.none; }
           out.objectKey(keyBuffer.toString());
-          i = skipJsonSpaces(sourceText, afterKey as StringIndex orelse panic());
+          i = skipJsonSpaces(sourceText, afterKey as StringIndex);
           if (sourceText.hasIndex(i) && sourceText[i] == char':') {
             i = sourceText.next(i);
             let afterPropertyValue = parseJsonValue(sourceText, i, out);
@@ -830,7 +821,7 @@ After the last property or lone '{', there must be a '}'.
         expectedTokenError(sourceText, i, out, "'}'");
         return StringIndex.none;
       }
-    } orelse panic() } // See https://github.com/temperlang/temper/issues/203
+    }
 
 For a JSON array, parsing looks for a '\[', and an optional element value.
 After each element value, if there is a ',', parsing looks for another element
@@ -838,7 +829,7 @@ value.  After the last element value or lone '\[', there must be a '\]'.
 
     let parseJsonArray(
       sourceText: String, var i: StringIndex, out: JsonProducer
-    ): StringIndexOption { do {
+    ): StringIndexOption {
       if (!sourceText.hasIndex(i) || sourceText[i] != char'[') {
         expectedTokenError(sourceText, i, out, "'['");
         return StringIndex.none;
@@ -870,7 +861,7 @@ value.  After the last element value or lone '\[', there must be a '\]'.
         expectedTokenError(sourceText, i, out, "']'");
         return StringIndex.none;
       }
-    } orelse panic() } // See https://github.com/temperlang/temper/issues/203
+    }
 
 A string consists of double-quotes with a select group of C-style escape sequences.
 The characters that are allowed unescaped inside the quotes are any except ASCII
@@ -985,13 +976,13 @@ where such a distinction is not possible to represent.
           sb.appendBetween(sourceText, consumed, i);
           if (leadSurrogate >= 0) {
             // Not combined with a trailing surrogate.
-            sb.appendCodePoint(leadSurrogate) orelse panic();
+            sb.appendCodePoint(leadSurrogate);
           }
           if (0xD800 <= decodedCp && decodedCp <= 0xDBFF) {
             leadSurrogate = decodedCp;
           } else {
             leadSurrogate = -1;
-            sb.appendCodePoint(decodedCp) orelse panic();
+            sb.appendCodePoint(decodedCp);
           }
           consumed = iNext;
         }
@@ -1004,7 +995,7 @@ where such a distinction is not possible to represent.
         StringIndex.none
       } else {
         if (leadSurrogate >= 0) {
-          sb.appendCodePoint(leadSurrogate) orelse panic();
+          sb.appendCodePoint(leadSurrogate);
         } else {
           sb.appendBetween(sourceText, consumed, i);
         }
@@ -1108,7 +1099,7 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
 
     let parseJsonNumber(
       sourceText: String, var i: StringIndex, out: JsonProducer
-    ): StringIndexOption { do {
+    ): StringIndexOption {
       var isNegative = false;
       let startOfNumber = i;
       if (sourceText.hasIndex(i) && sourceText[i] == char'-') {
@@ -1233,12 +1224,8 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
       let numericTokenString = sourceText.slice(startOfNumber, i);
       var doubleValue = NaN;
       if (nExponentDigits != 0 || nDigitsAfterPoint != 0) {
-        do {
-          doubleValue = numericTokenString.toFloat64();
-        } orelse do {
-          // Fall back to numeric token below
-          ;
-        }
+        // Null falls back to a numeric token below.
+        doubleValue = numericTokenString.toFloat64() ?? NaN;
       }
 
       if (doubleValue != -Infinity && doubleValue != Infinity &&
@@ -1248,7 +1235,7 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
         out.numericTokenValue(numericTokenString);
       }
       return i;
-    } orelse panic() } // See https://github.com/temperlang/temper/issues/203
+    }
 
     // TODO Define as `Int64.minValue`.
     let minInt64 = -0x8000_0000_0000_0000_i64;
@@ -1256,10 +1243,11 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
 As a convenience, the *parseJson* helper just creates a tree producer,
 calls the parser and gets the tree.
 
-    export let parseJson(sourceText: String): JsonSyntaxTree throws Bubble {
+    export let parseJson(sourceText: String): JsonSyntaxTree? {
       let p = new JsonSyntaxTreeProducer();
       parseJsonToProducer(sourceText, p);
-      // TODO: if there is a syntax error, produce it.
+      // TODO: if there is a syntax error, say what (the producer's
+      // jsonError has it).
       p.toJsonSyntaxTree()
     }
 
@@ -1272,8 +1260,13 @@ type.
 
     export interface JsonAdapter<T> {
       public encodeToJson(x: T, p: JsonProducer): Void;
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T throws Bubble;
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T?;
     }
+
+Decoding gives null where the tree doesn't fit the type. For a nullable
+type, as *OrNullJsonAdapter*'s, null is also JSON's `null`, so a caller
+that must tell them apart checks for *JsonNull* first, as `@json`
+classes' decoders do.
 
 Our intrinsic types, like *Boolean* need json adapters.  Static extensions
 let us make *Boolean.jsonAdapter()* work as if it were built in.
@@ -1282,8 +1275,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Boolean, p: JsonProducer): Void {
         p.booleanValue(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Boolean throws Bubble {
-        (t as JsonBoolean).content
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Boolean? {
+        if (t is JsonBoolean) { t.content } else { null }
       }
     }
 
@@ -1296,8 +1289,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Float64, p: JsonProducer): Void {
         p.float64Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Float64 throws Bubble {
-        (t as JsonNumeric).asFloat64()
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Float64? {
+        if (t is JsonNumeric) { t.asFloat64() } else { null }
       }
     }
 
@@ -1310,8 +1303,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Int, p: JsonProducer): Void {
         p.int32Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int throws Bubble {
-        (t as JsonNumeric).asInt32()
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int? {
+        if (t is JsonNumeric) { t.asInt32() } else { null }
       }
     }
 
@@ -1324,8 +1317,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Int64, p: JsonProducer): Void {
         p.int64Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int64 throws Bubble {
-        (t as JsonNumeric).asInt64()
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int64? {
+        if (t is JsonNumeric) { t.asInt64() } else { null }
       }
     }
 
@@ -1338,8 +1331,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: String, p: JsonProducer): Void {
         p.stringValue(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): String throws Bubble {
-        (t as JsonString).content
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): String? {
+        if (t is JsonString) { t.content } else { null }
       }
     }
 
@@ -1358,15 +1351,15 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         }
         p.endArray();
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): List<T> throws Bubble {
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): List<T>? {
         let b = new ListBuilder<T>();
-        let elements = (t as JsonArray).elements;
+        let elements = if (t is JsonArray) { t.elements } else { return null };
         let n = elements.length;
         var i = 0;
         while (i < n) {
           let el = elements[i];
           i += 1;
-          b.add(adapterForT.decodeFromJson(el, ic));
+          b.add(adapterForT.decodeFromJson(el, ic) ?? return null);
         }
         b.toList()
       }
@@ -1387,7 +1380,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
           adapterForT.encodeToJson(x, p);
         }
       }
-      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T? throws Bubble {
+      public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T? {
         if (t is JsonNull) {
           null
         } else {

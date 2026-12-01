@@ -1,4 +1,3 @@
-using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -30,10 +29,36 @@ internal class Bye : IMessage
         p.EndObject();
     }
 
-    public static Bye DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    public static Bye? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = Core.Cast<JsonObject>(t);
-        JsonString textJson = Core.Cast<JsonString>(obj.PropertyValueOrBubble("text"));
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            return null;
+        }
+        IJsonSyntaxTree textTree;
+        IJsonSyntaxTree? subject = obj.PropertyValueOrNull("text");
+        if (subject == null)
+        {
+            return null;
+        }
+        else
+        {
+            textTree = subject;
+        }
+        JsonString textJson;
+        if (textTree is JsonString)
+        {
+            textJson = (JsonString)textTree;
+        }
+        else
+        {
+            return null;
+        }
         string text = textJson.Content;
         return new Bye(text);
     }

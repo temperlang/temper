@@ -87,7 +87,7 @@ let f: String = d;
   #void)
 error 16..17: Cannot assign to String from Int32
 error 64..65: d is not initialized along branches
-Failed: d is not initialized along branches
+Panicked: d is not initialized along branches
 
 === locals typed from their initializers
 var a;
@@ -118,7 +118,7 @@ error 14..23: Cannot assign to Int32 from String
 error 41..42: Cannot assign to String from Int32
 error 108..109: Cannot assign to Int32 from String?
 error 122..123: c is not initialized along branches
-Failed: c is not initialized along branches
+Panicked: c is not initialized along branches
 
 === null where a type isn't nullable
 let a: String = null;
@@ -160,7 +160,7 @@ let dropped(): Void { one(); }
 let pick(c: Boolean): Int { if (c) { 1 } else { "x" } }
 let early(c: Boolean): Int { if (c) { return 1 }; return "y" }
 let nothing(): Int { return }
-let either(c: Boolean): String { do { 1 } orelse "z" }
+let either(c: Boolean): String { do { 1 } ?? "z" }
 let cases(c: Boolean): Int { when (c) { true -> 1; else -> "w" } }
 let loops(): Int { while (true) { return 1 } }
 let stops(): Int { panic() }
@@ -189,131 +189,190 @@ let fallback(x: Int?): Int { x ?? 1 }
       Int
       (Block (If c:18 (Block (Return @214 1)) (Block)) (Return @214 "y"))))
   (Let ^nothing:7 (Fn Int (Block (Return @277 #void))))
-  (Let ^either:8 (Fn (Let ^c:19 Boolean) String (Block (Orelse (Block 1) "z"))))
+  (Let
+    ^either:8
+    (Fn
+      (Let ^c:19 Boolean)
+      String
+      (Block
+        (Block
+          (Let ^subject#20 (Block 1))
+          (If (Call == subject#20 #null) "z" subject#20)))))
   (Let
     ^cases:9
-    (Fn (Let ^c:20 Boolean) Int (Block (Block (If (Call == c:20 true) 1 "w")))))
+    (Fn (Let ^c:21 Boolean) Int (Block (Block (If (Call == c:21 true) 1 "w")))))
   (Let
     ^loops:10
-    (Fn Int (Block (Loop (If true (Block (Return @429 1)) (Break @448))))))
+    (Fn Int (Block (Loop (If true (Block (Return @425 1)) (Break @444))))))
   (Let ^stops:11 (Fn Int (Block (Call panic))))
   (Let
     ^fine:12
     (Fn
-      (Let ^x:21 Int)
+      (Let ^x:22 Int)
       Boolean
-      (Block (If (Call == x:21 1) #true (Call > x:21 3)))))
+      (Block (If (Call == x:22 1) #true (Call > x:22 3)))))
   (Let
     ^fallback:13
     (Fn
-      (Let ^x:22 (Call ? Int))
+      (Let ^x:23 (Call ? Int))
       Int
-      (Block (Block (If (Call == x:22 #null) 1 x:22))))))
+      (Block (Block (If (Call == x:23 #null) 1 x:23))))))
 error 31..37: Cannot assign to Void from Int32
 error 70..71: Cannot assign to Void from Int32
 error 119..124: Cannot assign to Void from Int32
 error 206..209: Cannot assign to Int32 from String
 error 264..274: Cannot assign to Int32 from String
 error 298..304: Cannot assign to Int32 from Void
-error 345..346: Cannot assign to String from Int32
-error 421..424: Cannot assign to Int32 from String
+error 340..355: Cannot assign to String from Int32
+error 417..420: Cannot assign to Int32 from String
 
-=== if and orelse values whose branches have no common type
+=== if and ?? values whose branches have no common type
 // Each branch is assigned on its own, as Kotlin Temper does (Kotlin: at
 // an empty position at the branch's end); an argument or a condition
-// that doesn't fit is an AnyValue, as in Kotlin. `orelse` binds looser
-// than `==`, so `p("7") orelse 0i64 == x` is `p("7") orelse (0i64 ==
+// that doesn't fit is an AnyValue, as in Kotlin. `??` binds looser
+// than `==`, so `p("7") ?? 0i64 == x` is `p("7") ?? (0i64 ==
 // x)`, which can't be a Boolean.
-let p(text: String): Int64 throws Bubble { text.toInt64() }
+let p(text: String): Int64? { text.toInt64() }
 let takesB(b: Boolean): Void {}
 class C(public b: Boolean) {}
 var z: Boolean = true;
-let y: Boolean = p("1") orelse false;
-z = p("2") orelse false;
-takesB(p("3") orelse false);
-let r1(): Boolean { return p("4") orelse false; }
-let r2(): Boolean { p("5") orelse false }
-let y2: Int64 = p("6") orelse false;
+let y: Boolean = p("1") ?? false;
+z = p("2") ?? false;
+takesB(p("3") ?? false);
+let r1(): Boolean { return p("4") ?? false; }
+let r2(): Boolean { p("5") ?? false }
+let y2: Int64 = p("6") ?? false;
 let x = 1i64;
-let a1: Boolean = p("7") orelse 0i64 == x;
-takesB(p("8") orelse 0i64 == x);
-if (p("9") orelse 0i64 == x) { console.log("y"); }
+let a1: Boolean = p("7") ?? 0i64 == x;
+takesB(p("8") ?? 0i64 == x);
+if (p("9") ?? 0i64 == x) { console.log("y"); }
 let w: Boolean = if (z) { 1i64 } else { false };
-let n1: Boolean = (p("1") orelse p("2")) orelse false;
-let n2: Boolean = p("1") orelse (if (z) { false } else { p("2") });
-let c = new C(p("1") orelse false);
+let n1: Boolean = (p("1") ?? p("2")) ?? false;
+let n2: Boolean = p("1") ?? (if (z) { false } else { p("2") });
+let c = new C(p("1") ?? false);
 --- settled
 (Block
   (Let
     ^p:0
     (Fn
       (Let ^text:14 String)
-      (Call throws Int64 Bubble)
+      (Call ? Int64)
       (Block (Call (Call . text:14 \toInt64)))))
   (Let ^takesB:1 (Fn (Let ^b:15 Boolean) Void (Block)))
   (Class ^C:2 (Param ^b:17 Boolean))
   (Var ^z:3 Boolean true)
-  (Let ^y:4 Boolean (Orelse (Call p:0 "1") false))
-  (Assign z:3 (Orelse (Call p:0 "2") false))
-  (Call takesB:1 (Orelse (Call p:0 "3") false))
+  (Let
+    ^y:4
+    Boolean
+    (Block
+      (Let ^subject#18 (Call p:0 "1"))
+      (If (Call == subject#18 #null) false subject#18)))
+  (Assign
+    z:3
+    (Block
+      (Let ^subject#19 (Call p:0 "2"))
+      (If (Call == subject#19 #null) false subject#19)))
+  (Call
+    takesB:1
+    (Block
+      (Let ^subject#20 (Call p:0 "3"))
+      (If (Call == subject#20 #null) false subject#20)))
   (Let
     ^r1:5
-    (Fn Boolean (Block (Return @556 (Orelse (Call p:0 "4") false)) #void)))
-  (Let ^r2:6 (Fn Boolean (Block (Orelse (Call p:0 "5") false))))
-  (Let ^y2:7 Int64 (Orelse (Call p:0 "6") false))
+    (Fn
+      Boolean
+      (Block
+        (Return @519
+          (Block
+            (Let ^subject#21 (Call p:0 "4"))
+            (If (Call == subject#21 #null) false subject#21)))
+        #void)))
+  (Let
+    ^r2:6
+    (Fn
+      Boolean
+      (Block
+        (Block
+          (Let ^subject#22 (Call p:0 "5"))
+          (If (Call == subject#22 #null) false subject#22)))))
+  (Let
+    ^y2:7
+    Int64
+    (Block
+      (Let ^subject#23 (Call p:0 "6"))
+      (If (Call == subject#23 #null) false subject#23)))
   (Let ^x:8 1i64)
-  (Let ^a1:9 Boolean (Orelse (Call p:0 "7") (Call == 0i64 x:8)))
-  (Call takesB:1 (Orelse (Call p:0 "8") (Call == 0i64 x:8)))
+  (Let
+    ^a1:9
+    Boolean
+    (Block
+      (Let ^subject#24 (Call p:0 "7"))
+      (If (Call == subject#24 #null) (Call == 0i64 x:8) subject#24)))
+  (Call
+    takesB:1
+    (Block
+      (Let ^subject#25 (Call p:0 "8"))
+      (If (Call == subject#25 #null) (Call == 0i64 x:8) subject#25)))
   (If
-    (Orelse (Call p:0 "9") (Call == 0i64 x:8))
+    (Block
+      (Let ^subject#26 (Call p:0 "9"))
+      (If (Call == subject#26 #null) (Call == 0i64 x:8) subject#26))
     (Block (Call (Call . console \log) "y") #void)
     (Block))
   (Let ^w:10 Boolean (If z:3 (Block 1i64) (Block false)))
-  (Let ^n1:11 Boolean (Orelse (Orelse (Call p:0 "1") (Call p:0 "2")) false))
+  (Let
+    ^n1:11
+    Boolean
+    (Block
+      (Let
+        ^subject#27
+        (Block
+          (Let ^subject#28 (Call p:0 "1"))
+          (If (Call == subject#28 #null) (Call p:0 "2") subject#28)))
+      (If (Call == subject#27 #null) false subject#27)))
   (Let
     ^n2:12
     Boolean
-    (Orelse (Call p:0 "1") (If z:3 (Block false) (Block (Call p:0 "2")))))
-  (Let ^c:13 (Call new C:2 (Orelse (Call p:0 "1") false)))
+    (Block
+      (Let ^subject#29 (Call p:0 "1"))
+      (If
+        (Call == subject#29 #null)
+        (If z:3 (Block false) (Block (Call p:0 "2")))
+        subject#29)))
+  (Let
+    ^c:13
+    (Call
+      new
+      C:2
+      (Block
+        (Let ^subject#30 (Call p:0 "1"))
+        (If (Call == subject#30 #null) false subject#30))))
   #void)
-error 481..487: Cannot assign to Boolean from Int64
-error 506..512: Cannot assign to Boolean from Int64
-error 534..553: Expected subtype of Boolean, but got AnyValue
-error 583..589: Cannot assign to Boolean from Int64
-error 626..632: Cannot assign to Boolean from Int64
-error 678..683: Cannot assign to Int64 from Boolean
-error 717..723: Cannot assign to Boolean from Int64
-error 749..772: Expected subtype of Boolean, but got AnyValue
-error 779..802: Expected value of type Boolean not AnyValue
-error 850..858: Cannot assign to Boolean from Int64
-error 894..900: Cannot assign to Boolean from Int64
-error 908..914: Cannot assign to Boolean from Int64
-error 948..954: Cannot assign to Boolean from Int64
-error 985..995: Cannot assign to Boolean from Int64
-error 1012..1031: Expected subtype of Boolean, but got AnyValue
-Failed: Expected a Boolean, not Int64
+error 585..600: Cannot assign to Boolean from Int64
+error 789..797: Cannot assign to Boolean from Int64
+Panicked: Expected a Boolean, not Int64
 
-=== if and orelse values whose branches fit where they're used
+=== if and ?? values whose branches fit where they're used
 // Valid: a fallback that fits, panic() and a jump (Never), null for
-// a nullable, nested orelse, and branches whose classes have two common
+// a nullable, nested ??, and branches whose classes have two common
 // interfaces, so no one common type, but fit either.
 interface I {}
 interface J {}
 class A extends I, J {}
 class B extends I, J {}
-let p(text: String): Int64 throws Bubble { text.toInt64() }
+let p(text: String): Int64? { text.toInt64() }
 let takesI(i: I): String { "i" }
-let ok1: Int64 = p("x") orelse 0i64;
-let ok2: Int64 = p("2") orelse panic();
-let ok3: Int64? = p("x") orelse null;
-let ok4: Int64 = (p("x") orelse p("4")) orelse 0i64;
-let ok5: Int64 = p("x") orelse (p("y") orelse 5i64);
-let ok6(s: String): Int64 { let n = p(s) orelse do { return -6i64; }; n }
-let ok7: AnyValue = p("x") orelse false;
-let ok8: Boolean = (p("x") orelse 0i64) == 0i64;
+let ok1: Int64 = p("x") ?? 0i64;
+let ok2: Int64 = p("2") ?? panic();
+let ok3: Int64? = p("x") ?? null;
+let ok4: Int64 = (p("x") ?? p("4")) ?? 0i64;
+let ok5: Int64 = p("x") ?? (p("y") ?? 5i64);
+let ok6(s: String): Int64 { let n = p(s) ?? do { return -6i64; }; n }
+let ok7: AnyValue = p("x") ?? false;
+let ok8: Boolean = (p("x") ?? 0i64) == 0i64;
 let ok9: I = if (ok8) { new A() } else { new B() };
 var v: Int64 = 0i64;
-v = p("x") orelse 11i64;
+v = p("x") ?? 11i64;
 console.log("${ok1} ${ok2} ${ok3} ${ok4} ${ok5} ${ok6("x")} ${ok8} ${v}");
 console.log(takesI(if (ok8) { new A() } else { new B() }));
 --- settled
@@ -326,29 +385,85 @@ console.log(takesI(if (ok8) { new A() } else { new B() }));
     ^p:4
     (Fn
       (Let ^text:20 String)
-      (Call throws Int64 Bubble)
+      (Call ? Int64)
       (Block (Call (Call . text:20 \toInt64)))))
   (Let ^takesI:5 (Fn (Let ^i:21 I:0) String (Block "i")))
-  (Let ^ok1:6 Int64 (Orelse (Call p:4 "x") 0i64))
-  (Let ^ok2:7 Int64 (Orelse (Call p:4 "2") (Call panic)))
-  (Let ^ok3:8 (Call ? Int64) (Orelse (Call p:4 "x") null))
-  (Let ^ok4:9 Int64 (Orelse (Orelse (Call p:4 "x") (Call p:4 "4")) 0i64))
-  (Let ^ok5:10 Int64 (Orelse (Call p:4 "x") (Orelse (Call p:4 "y") 5i64)))
+  (Let
+    ^ok1:6
+    Int64
+    (Block
+      (Let ^subject#22 (Call p:4 "x"))
+      (If (Call == subject#22 #null) 0i64 subject#22)))
+  (Let
+    ^ok2:7
+    Int64
+    (Block
+      (Let ^subject#23 (Call p:4 "2"))
+      (If (Call == subject#23 #null) (Call panic) subject#23)))
+  (Let
+    ^ok3:8
+    (Call ? Int64)
+    (Block
+      (Let ^subject#24 (Call p:4 "x"))
+      (If (Call == subject#24 #null) null subject#24)))
+  (Let
+    ^ok4:9
+    Int64
+    (Block
+      (Let
+        ^subject#25
+        (Block
+          (Let ^subject#26 (Call p:4 "x"))
+          (If (Call == subject#26 #null) (Call p:4 "4") subject#26)))
+      (If (Call == subject#25 #null) 0i64 subject#25)))
+  (Let
+    ^ok5:10
+    Int64
+    (Block
+      (Let ^subject#27 (Call p:4 "x"))
+      (If
+        (Call == subject#27 #null)
+        (Block
+          (Let ^subject#28 (Call p:4 "y"))
+          (If (Call == subject#28 #null) 5i64 subject#28))
+        subject#27)))
   (Let
     ^ok6:11
     (Fn
-      (Let ^s:22 String)
+      (Let ^s:29 String)
       Int64
       (Block
         (Let
-          ^n:23
-          (Orelse (Call p:4 s:22) (Block (Return @588 (Call - 6i64)) #void)))
-        n:23)))
-  (Let ^ok7:12 AnyValue (Orelse (Call p:4 "x") false))
-  (Let ^ok8:13 Boolean (Call == (Orelse (Call p:4 "x") 0i64) 0i64))
+          ^n:30
+          (Block
+            (Let ^subject#31 (Call p:4 s:29))
+            (If
+              (Call == subject#31 #null)
+              (Block (Return @543 (Call - 6i64)) #void)
+              subject#31)))
+        n:30)))
+  (Let
+    ^ok7:12
+    AnyValue
+    (Block
+      (Let ^subject#32 (Call p:4 "x"))
+      (If (Call == subject#32 #null) false subject#32)))
+  (Let
+    ^ok8:13
+    Boolean
+    (Call
+      ==
+      (Block
+        (Let ^subject#33 (Call p:4 "x"))
+        (If (Call == subject#33 #null) 0i64 subject#33))
+      0i64))
   (Let ^ok9:14 I:0 (If ok8:13 (Block (Call new A:2)) (Block (Call new B:3))))
   (Var ^v:15 Int64 0i64)
-  (Assign v:15 (Orelse (Call p:4 "x") 11i64))
+  (Assign
+    v:15
+    (Block
+      (Let ^subject#34 (Call p:4 "x"))
+      (If (Call == subject#34 #null) 11i64 subject#34)))
   (Call
     (Call . console \log)
     (Call
@@ -377,24 +492,24 @@ log i
 
 === return, break, and continue as values, typed Never
 // Valid: each is a value of type Never, which fits any type, as an
-// operator's operand without parentheses: `??`, `orelse`, `||`, an if
+// operator's operand without parentheses: `??`, `??`, `||`, an if
 // branch, an argument, a list's element, and a `let` of one alone,
 // after which nothing runs. Errors: a return's own value must still fit
 // the function's result, and break and continue need a loop.
 let pair(a: Int, b: Int): Int { a * 10 + b }
-let p(s: String): Int throws Bubble { s.toInt32() }
+let p(s: String): Int? { s.toInt32() }
 let a(y: Int?): Int? { let x: Int = y ?? return null; x + 1 }
 let b(ys: List<Int?>): Int {
   var sum = 0;
   for (var i = 0; i < ys.length; ++i) {
     let v = ys[i] ?? continue;
-    sum += p("1") orelse break;
+    sum += p("1") ?? break;
     sum += v;
   }
   sum
 }
 let c(y: Int?): Int { pair(1, y ?? return -2) }
-let d(s: String): Int { p(s) orelse return -1 }
+let d(s: String): Int { p(s) ?? return -1 }
 let e(t: Boolean, y: Int?): Boolean { t && y != null || return false }
 let f(y: Int?): List<Int> { [1, y ?? return []] }
 let g(n: Int): String { let s: String = if (n > 0) { "pos" } else { return "neg" }; s }
@@ -415,10 +530,7 @@ console.log("${e(true, null)} ${f(null).length} ${g(1)} ${g(-1)} ${h()} ${i(1)}"
       (Block (Call + (Call * a:13 10) b:14))))
   (Let
     ^p:1
-    (Fn
-      (Let ^s:15 String)
-      (Call throws Int Bubble)
-      (Block (Call (Call . s:15 \toInt32)))))
+    (Fn (Let ^s:15 String) (Call ? Int) (Block (Call (Call . s:15 \toInt32)))))
   (Let
     ^a:2
     (Fn
@@ -428,7 +540,7 @@ console.log("${e(true, null)} ${f(null).length} ${g(1)} ${g(-1)} ${h()} ${i(1)}"
         (Let
           ^x:17
           Int
-          (Block (If (Call == y:16 #null) (Return @439 null) y:16)))
+          (Block (If (Call == y:16 #null) (Return @422 null) y:16)))
         (Call + x:17 1))))
   (Let
     ^b:3
@@ -447,83 +559,91 @@ console.log("${e(true, null)} ${f(null).length} ${g(1)} ${g(-1)} ${h()} ${i(1)}"
                   ^v:21
                   (Block
                     (Let ^subject#22 (Call [] ys:18 i:20))
-                    (If (Call == subject#22 #null) (Continue @547) subject#22)))
+                    (If (Call == subject#22 #null) (Continue @530) subject#22)))
                 (Assign
                   sum:19
-                  (Call + sum:19 (Orelse (Call p:1 "1") (Break @547))))
+                  (Call
+                    +
+                    sum:19
+                    (Block
+                      (Let ^subject#23 (Call p:1 "1"))
+                      (If (Call == subject#23 #null) (Break @530) subject#23))))
                 (Assign sum:19 (Call + sum:19 v:21))
                 #void)
-              (Break @547))
+              (Break @530))
             (Assign i:20 (Call + i:20 1))))
         sum:19)))
   (Let
     ^c:4
     (Fn
-      (Let ^y:23 (Call ? Int))
+      (Let ^y:24 (Call ? Int))
       Int
       (Block
         (Call
           pair:0
           1
-          (Block (If (Call == y:23 #null) (Return @674 (Call - 2)) y:23))))))
+          (Block (If (Call == y:24 #null) (Return @653 (Call - 2)) y:24))))))
   (Let
     ^d:5
     (Fn
-      (Let ^s:24 String)
+      (Let ^s:25 String)
       Int
-      (Block (Orelse (Call p:1 s:24) (Return @722 (Call - 1))))))
+      (Block
+        (Block
+          (Let ^subject#26 (Call p:1 s:25))
+          (If (Call == subject#26 #null) (Return @701 (Call - 1)) subject#26)))))
   (Let
     ^e:6
     (Fn
-      (Let ^t:25 Boolean)
-      (Let ^y:26 (Call ? Int))
+      (Let ^t:27 Boolean)
+      (Let ^y:28 (Call ? Int))
       Boolean
       (Block
-        (If (If t:25 (Call != y:26 null) #false) #true (Return @770 false)))))
+        (If (If t:27 (Call != y:28 null) #false) #true (Return @745 false)))))
   (Let
     ^f:7
     (Fn
-      (Let ^y:27 (Call ? Int))
+      (Let ^y:29 (Call ? Int))
       (Call <> List Int)
       (Block
         (Call
           list
           1
-          (Block (If (Call == y:27 #null) (Return @841 (Call list)) y:27))))))
+          (Block (If (Call == y:29 #null) (Return @816 (Call list)) y:29))))))
   (Let
     ^g:8
     (Fn
-      (Let ^n:28 Int)
+      (Let ^n:30 Int)
       String
       (Block
         (Let
-          ^s:29
+          ^s:31
           String
-          (If (Call > n:28 0) (Block "pos") (Block (Return @891 "neg"))))
-        s:29)))
+          (If (Call > n:30 0) (Block "pos") (Block (Return @866 "neg"))))
+        s:31)))
   (Let
     ^h:9
     (Fn
       Int
       (Block
-        (Let ^z:30 String (Return @979 7))
-        (Call (Call . console \log) z:30)
+        (Let ^z:32 String (Return @954 7))
+        (Call (Call . console \log) z:32)
         8)))
   (Let
     ^i:10
-    (Fn (Let ^y:31 (Call ? Int)) Int (Block (Call pair:0 1 (Return @1040 2)))))
+    (Fn (Let ^y:33 (Call ? Int)) Int (Block (Call pair:0 1 (Return @1015 2)))))
   (Let
     ^bad1:11
     (Fn
-      (Let ^y:32 (Call ? Int))
+      (Let ^y:34 (Call ? Int))
       Int
-      (Block (Block (If (Call == y:32 #null) (Return @1082 "s") y:32)))))
+      (Block (Block (If (Call == y:34 #null) (Return @1057 "s") y:34)))))
   (Let
     ^bad2:12
     (Fn
-      (Let ^y:33 (Call ? Int))
+      (Let ^y:35 (Call ? Int))
       Int
-      (Block (Block (If (Call == y:33 #null) (Error) y:33)))))
+      (Block (Block (If (Call == y:35 #null) (Error) y:35)))))
   (Call
     (Call . console \log)
     (Call
@@ -555,8 +675,8 @@ console.log("${e(true, null)} ${f(null).length} ${g(1)} ${g(-1)} ${h()} ${i(1)}"
       " "
       (Call i:10 1)))
   #void)
-error 1155..1160: No enclosing loop or label for break
-error 1112..1122: Cannot assign to Int32 from String
+error 1130..1135: No enclosing loop or label for break
+error 1087..1097: Cannot assign to Int32 from String
 log 2 null 6 11 -2 -1
 log false 0 pos neg 7 2
 
@@ -623,7 +743,7 @@ error 72..73: Expected subtype of String, but got Int32
 error 125..128: Expected subtype of Int32, but got String
 error 239..240: Cannot assign to Int32 from fn (Int32): Int32
 error 258..262: Cannot assign to String from Int32
-Failed: Wrong number of arguments.  Expected 2
+Panicked: Wrong number of arguments.  Expected 2
 
 === explicit return types required
 let top(x: Int) { x }
@@ -694,7 +814,7 @@ if (b) { console.log("yes") }
   (If b:1 (Block (Call (Call . console \log) "yes")) (Block)))
 error 4..5: Expected value of type Boolean not Int32
 error 47..48: Expected value of type Boolean not Int32
-Failed: Expected a Boolean, not Int
+Panicked: Expected a Boolean, not Int
 
 === closures read outer locals' types
 let outer(): Void {
@@ -718,26 +838,24 @@ error 57..58: Cannot assign to String from Int32
 === types that may bubble are written as Temper writes them
 // Kotlin Temper writes `fn (Int32): (Int32 | Bubble)` and
 // `fn: (Int32 | Bubble)` here.
-let g(x: Int): Int throws Bubble { x }
-let k(): Int throws Bubble { 1 }
+let g(x: Int): Int? { x }
+let k(): Int? { 1 }
 let a: Int = g;
 let b: Int = k;
-let h(f: fn (Int): Int throws Bubble): Void {}
+let h(f: fn (Int): Int?): Void {}
 h(1);
 --- settled
 (Block
-  (Let ^g:0 (Fn (Let ^x:5 Int) (Call throws Int Bubble) (Block x:5)))
-  (Let ^k:1 (Fn (Call throws Int Bubble) (Block 1)))
+  (Let ^g:0 (Fn (Let ^x:5 Int) (Call ? Int) (Block x:5)))
+  (Let ^k:1 (Fn (Call ? Int) (Block 1)))
   (Let ^a:2 Int g:0)
   (Let ^b:3 Int k:1)
-  (Let
-    ^h:4
-    (Fn (Let ^f:6 (Call FnType Int (Call throws Int Bubble))) Void (Block)))
+  (Let ^h:4 (Fn (Let ^f:6 (Call FnType Int (Call ? Int))) Void (Block)))
   (Call h:4 1)
   #void)
-error 176..177: Cannot assign to Int32 from fn (Int32): Int32 throws Bubble
-error 192..193: Cannot assign to Int32 from fn: Int32 throws Bubble
-error 244..245: Expected subtype of fn (Int32): Int32 throws Bubble, but got Int32
+error 150..151: Cannot assign to Int32 from fn (Int32): Int32?
+error 166..167: Cannot assign to Int32 from fn: Int32?
+error 205..206: Expected subtype of fn (Int32): Int32?, but got Int32
 
 === Void expressions as values, as Kotlin Temper reports them
 let a = [b()];
@@ -772,7 +890,7 @@ let g2(): Int { return b(); }
 let k2(): Void { let x: Void = void; }
 let m2(): Void { void }
 let n2(): Void { let u = i(); u; }
-let p2(): Void { let w = do { b() } orelse do { b() }; }
+let p2(): Void { let w = do { b() } ?? do { b() }; }
 let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
 --- settled
 (Block
@@ -832,14 +950,20 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
     ^p2:17
     (Fn
       Void
-      (Block (Let ^w:35 (Orelse (Block (Call b:1)) (Block (Call b:1)))) #void)))
+      (Block
+        (Let
+          ^w:35
+          (Block
+            (Let ^subject#36 (Block (Call b:1)))
+            (If (Call == subject#36 #null) (Block (Call b:1)) subject#36)))
+        #void)))
   (Let
     ^q2:18
     (Fn
-      (Let ^x:36 Int)
+      (Let ^x:37 Int)
       Void
       (Block
-        (Let ^v:37 (Block (If (Call == x:36 1) (Call b:1) (Call b:1))))
+        (Let ^v:38 (Block (If (Call == x:37 1) (Call b:1) (Call b:1))))
         #void))))
 error 9..12: Void expressions cannot be used as values
 error 89..96: Void expressions cannot be used as values
@@ -860,9 +984,9 @@ error 602..605: Void expressions cannot be used as values
 error 624..627: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
 error 647..657: Cannot assign to Int32 from Void
 error 692..696: Void expressions cannot be used as values
-error 784..812: Void expressions cannot be used as values
-error 847..881: Void expressions cannot be used as values
-Failed: Void expressions cannot be used as values
+error 784..808: Void expressions cannot be used as values
+error 843..877: Void expressions cannot be used as values
+Panicked: Void expressions cannot be used as values
 
 === generic types and type parameters, as Kotlin Temper reports them
 let f1(a: List<Int>): List<String> { a }
@@ -1088,7 +1212,7 @@ let id<T>(x: T): T { x }
 let pair<T>(a: T, b: T): T { a }
 let wrap<T>(x: T): List<T> { [x] }
 let pick<T extends Animal>(x: T): T { x }
-let opt<T>(x: T?): T { x orelse panic() }
+let opt<T>(x: T?): T { x ?? panic() }
 let both<T, U>(a: T, b: U): U { b }
 let g<T>(x: T, n: Int): T { x }
 let k<T>(xs: List<T>, x: T): T { x }
@@ -1144,7 +1268,7 @@ console.log(id(1).toString());
       (TypeParam ^T:35)
       (Let ^x:36 (Call ? T:35))
       T:35
-      (Block (Orelse x:36 (Call panic)))))
+      (Block (Block (If (Call == x:36 #null) (Call panic) x:36)))))
   (Let
     ^both:7
     (Fn
@@ -1201,25 +1325,24 @@ console.log(id(1).toString());
         #void)))
   (Call (Call . console \log) (Call (Call . (Call id:2 1) \toString)))
   #void)
-error 545..546: Cannot assign to T from T?
-error 686..691: Cannot assign to String from Int32
-error 759..762: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
-error 793..794: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
-error 806..813: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
-error 863..869: Cannot assign to String from Int32
-error 888..898: Cannot assign to String from Int32
-error 917..927: Cannot assign to String from Int32
-error 1012..1015: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
-error 1004..1016: Cannot assign to String from Int32
-error 1073..1074: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
-error 1079..1083: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
-error 1097..1101: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
-error 1106..1113: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
-error 1182..1189: Cannot assign to String from Int32
-error 1221..1229: Cannot assign to String from Int32
-error 1246..1255: Cannot assign to Int32 from String
-error 1275..1285: Cannot assign to String from Int32
-Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
+error 682..687: Cannot assign to String from Int32
+error 755..758: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
+error 789..790: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+error 802..809: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 859..865: Cannot assign to String from Int32
+error 884..894: Cannot assign to String from Int32
+error 913..923: Cannot assign to String from Int32
+error 1008..1011: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
+error 1000..1012: Cannot assign to String from Int32
+error 1069..1070: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
+error 1075..1079: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
+error 1093..1097: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
+error 1102..1109: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 1178..1185: Cannot assign to String from Int32
+error 1217..1225: Cannot assign to String from Int32
+error 1242..1251: Cannot assign to Int32 from String
+error 1271..1281: Cannot assign to String from Int32
+Panicked: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
 
 === generic classes and methods, as Kotlin Temper reports them
 // `new Box(1)` is solved as a call of `<T>(T) -> Box<T>`, a `Box<Int>`'s
@@ -1375,7 +1498,7 @@ error 1408..1411: Actual arguments do not match signature: <U extends AnyValue>(
 error 1425..1428: Actual arguments do not match signature: <T extends AnyValue>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
 error 1433..1441: No callee matches inputs [Order, Int32] among [<T extends AnyValue>(Order, T, Int32) -> T]
 error 1458..1477: Cannot assign to Int32 from String
-Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
+Panicked: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
 
 === generic calls solved from the type wanted, as Kotlin Temper reports them
 // Where the type its place wants binds a type parameter that the result
@@ -1427,7 +1550,7 @@ error 513..518: Cannot assign to String from Int32
 error 549..554: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
 error 596..597: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
 error 621..638: Cannot assign to List<Int32> from List<String>
-Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+Panicked: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
 
 === users' generic supertypes, as Kotlin Temper reports them
 // A class or interface is the types it extends with its own type
@@ -1604,7 +1727,7 @@ let toAnimal(x: Int): Animal { new Dog() }
 let takesAnimal(a: Animal): Int { 1 }
 let takesDog(d: Dog): Int { 1 }
 let idInt(x: Int): Int { x }
-let mayFail(x: Int): Int throws Bubble { x / 0 }
+let mayFail(x: Int): Int? { x / 0 }
 let opt(x: Int, y: Int = 2): Int { x + y }
 let wrapList(x: Int): List<Int> { [x] }
 let f1: fn (Int): Boolean = isShort;
@@ -1613,8 +1736,8 @@ let f3: fn (Int): Animal = toDog;
 let f4: fn (Animal): Int = takesDog;
 let f5: fn (Dog): Int = takesAnimal;
 let f6: fn (Int): Int = mayFail;
-let f7: fn (Int): Int throws Bubble = takesDog;
-let f8: fn (Int): Int throws Bubble = idInt;
+let f7: fn (Int): Int? = takesDog;
+let f8: fn (Int): Int? = idInt;
 let f9: fn (Int): Int = opt;
 let f10: fn (Int, Int): Int = opt;
 let f11: fn (Int, Int, Int): Int = opt;
@@ -1624,7 +1747,7 @@ let f14: fn (Int): Void = isEven;
 let f15: fn (): Int = idInt;
 let f16: (fn (Int): Boolean)? = isShort;
 let f17: fn (Int): Boolean = fn (s: String): Boolean { true };
-let f18: fn (Int): Boolean = fn (x: Int): Boolean throws Bubble { bubble() };
+let f18: fn (Int): Boolean = fn (x: Int): Boolean? { panic() };
 let useF(f: fn (Int): Boolean): Boolean { f(1) }
 let pass(g: fn (String): Boolean): Boolean { useF(g) }
 let mk(): fn (Int): Boolean { isShort }
@@ -1645,9 +1768,7 @@ let evens = ls.filter(isShort);
   (Let ^takesAnimal:6 (Fn (Let ^a:42 Animal:0) Int (Block 1)))
   (Let ^takesDog:7 (Fn (Let ^d:43 Dog:1) Int (Block 1)))
   (Let ^idInt:8 (Fn (Let ^x:44 Int) Int (Block x:44)))
-  (Let
-    ^mayFail:9
-    (Fn (Let ^x:45 Int) (Call throws Int Bubble) (Block (Call / x:45 0))))
+  (Let ^mayFail:9 (Fn (Let ^x:45 Int) (Call ? Int) (Block (Call / x:45 0))))
   (Let
     ^opt:10
     (Fn (Let ^x:46 Int) (Let ^y:47 Int 2) Int (Block (Call + x:46 y:47))))
@@ -1660,8 +1781,8 @@ let evens = ls.filter(isShort);
   (Let ^f4:15 (Call FnType Animal:0 Int) takesDog:7)
   (Let ^f5:16 (Call FnType Dog:1 Int) takesAnimal:6)
   (Let ^f6:17 (Call FnType Int Int) mayFail:9)
-  (Let ^f7:18 (Call FnType Int (Call throws Int Bubble)) takesDog:7)
-  (Let ^f8:19 (Call FnType Int (Call throws Int Bubble)) idInt:8)
+  (Let ^f7:18 (Call FnType Int (Call ? Int)) takesDog:7)
+  (Let ^f8:19 (Call FnType Int (Call ? Int)) idInt:8)
   (Let ^f9:20 (Call FnType Int Int) opt:10)
   (Let ^f10:21 (Call FnType Int Int Int) opt:10)
   (Let ^f11:22 (Call FnType Int Int Int Int) opt:10)
@@ -1677,7 +1798,7 @@ let evens = ls.filter(isShort);
   (Let
     ^f18:29
     (Call FnType Int Boolean)
-    (Fn (Let ^x:50 Int) (Call throws Boolean Bubble) (Block (Fail))))
+    (Fn (Let ^x:50 Int) (Call ? Boolean) (Block (Call panic))))
   (Let
     ^useF:30
     (Fn (Let ^f:51 (Call FnType Int Boolean)) Boolean (Block (Call f:51 1))))
@@ -1693,24 +1814,24 @@ let evens = ls.filter(isShort);
   (Let ^ls:34 (Call <> List Int) (Call list 1 2))
   (Let ^evens:35 (Call (Call . ls:34 \filter) isShort:3))
   #void)
-error 883..890: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 916..924: Cannot assign to fn (Int32): Dog from fn (Int32): Animal
-error 987..995: Cannot assign to fn (Animal): Int32 from fn (Dog): Int32
-error 1058..1065: Cannot assign to fn (Int32): Int32 from fn (Int32): Int32 throws Bubble
-error 1105..1113: Cannot assign to fn (Int32): Int32 throws Bubble from fn (Dog): Int32
-error 1184..1187: Cannot assign to fn (Int32): Int32 from fn (Int32, _?: Int32): Int32
-error 1259..1262: Cannot assign to fn (Int32, Int32, Int32): Int32 from fn (Int32, _?: Int32): Int32
-error 1298..1306: Cannot assign to fn (Int32): List<String> from fn (Int32): List<Int32>
-error 1338..1344: Cannot assign to fn (Int32?): Boolean from fn (Int32): Boolean
-error 1372..1378: Cannot assign to fn (Int32): Void from fn (Int32): Boolean
-error 1402..1407: Cannot assign to fn: Int32 from fn (Int32): Int32
-error 1441..1448: Cannot assign to (fn (Int32): Boolean)? from fn (String): Boolean
-error 1479..1511: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1542..1589: Cannot assign to fn (Int32): Boolean from fn (Int32): Boolean throws Bubble
-error 1690..1691: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
-error 1725..1732: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1772..1785: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1837..1844: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
+error 870..877: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
+error 903..911: Cannot assign to fn (Int32): Dog from fn (Int32): Animal
+error 974..982: Cannot assign to fn (Animal): Int32 from fn (Dog): Int32
+error 1045..1052: Cannot assign to fn (Int32): Int32 from fn (Int32): Int32?
+error 1079..1087: Cannot assign to fn (Int32): Int32? from fn (Dog): Int32
+error 1145..1148: Cannot assign to fn (Int32): Int32 from fn (Int32, _?: Int32): Int32
+error 1220..1223: Cannot assign to fn (Int32, Int32, Int32): Int32 from fn (Int32, _?: Int32): Int32
+error 1259..1267: Cannot assign to fn (Int32): List<String> from fn (Int32): List<Int32>
+error 1299..1305: Cannot assign to fn (Int32?): Boolean from fn (Int32): Boolean
+error 1333..1339: Cannot assign to fn (Int32): Void from fn (Int32): Boolean
+error 1363..1368: Cannot assign to fn: Int32 from fn (Int32): Int32
+error 1402..1409: Cannot assign to (fn (Int32): Boolean)? from fn (String): Boolean
+error 1440..1472: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
+error 1503..1536: Cannot assign to fn (Int32): Boolean from fn (Int32): Boolean?
+error 1637..1638: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
+error 1672..1679: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
+error 1719..1732: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
+error 1784..1791: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
 
 === a type parameter no argument binds is checked as its bound
 // As Kotlin Temper's solver binds it, apart from names. Kotlin also says
@@ -2335,128 +2456,6 @@ new C().m(1) { x => "a" };
 error 481..484: Expected subtype of Int32, but got String
 error 508..511: Expected subtype of Int32, but got String
 
-=== returns and bubbling in function literals, as Kotlin Temper reports them
-// A function literal without a return type takes its result, and whether
-// it may bubble, from the function type its place wants. A value it
-// returns that isn't that result is reported, at the value, each return
-// on its own (Kotlin: at an empty position just after the `return`, with
-// the type of all of them joined, so "but got Int32?" at a2's first
-// `return`). Where that type doesn't throw Bubble, what may bubble in its
-// body is reported, as for functions that declare their return type. The
-// input was also built with Kotlin Temper: every error matches but for
-// those positions and a2's, and Kotlin's "but got Top" for a literal
-// whose result never returns (a7, b1, b5, b6), which tempest doesn't
-// report.
-let apply(f: fn (Int): Int): Int { f(1) }
-let applyB(f: fn (Int): Int throws Bubble): Int throws Bubble { f(1) }
-let eat(f: fn (Int): Void): Void { f(1) }
-let f(ls: List<Int>): Void {
-  let a1 = apply(fn (x) { return "a"; });
-  let a2 = apply(fn (x) {
-    if (x > 0) { return x; }
-    return null;
-  });
-  let a3 = apply(fn (x) { return; });
-  eat(fn (x) { return x; });
-  let a4 = apply(fn (x) { return x + 1; });
-  let a5: fn (Int): Int = fn (x) { return "b"; };
-  let a6: List<String> = ls.map(fn (x) { return x; });
-  let a7 = apply(fn (x) { return panic(); });
-  let b1 = apply { x => bubble() };
-  let b2 = apply { x => "1".toInt32() };
-  let b3 = apply { x => x / 0 };
-  let b4 = apply { x => "1".toInt32() orelse 0 };
-  let b5 = applyB { x => bubble() } orelse 0;
-  let b6 = ls.filter { x => bubble() };
-  eat { x => bubble(); };
-  let b7: fn (Int): Int = fn (x) { x / 0 };
-}
---- settled
-(Block
-  (Let ^apply:0 (Fn (Let ^f:4 (Call FnType Int Int)) Int (Block (Call f:4 1))))
-  (Let
-    ^applyB:1
-    (Fn
-      (Let ^f:5 (Call FnType Int (Call throws Int Bubble)))
-      (Call throws Int Bubble)
-      (Block (Call f:5 1))))
-  (Let ^eat:2 (Fn (Let ^f:6 (Call FnType Int Void)) Void (Block (Call f:6 1))))
-  (Let
-    ^f:3
-    (Fn
-      (Let ^ls:7 (Call <> List Int))
-      Void
-      (Block
-        (Let
-          ^a1:8
-          (Call apply:0 (Fn (Let ^x:22) (Block (Return @932 "a") #void))))
-        (Let
-          ^a2:9
-          (Call
-            apply:0
-            (Fn
-              (Let ^x:23)
-              (Block
-                (If (Call > x:23 0) (Block (Return @974 x:23) #void) (Block))
-                (Return @974 null)
-                #void))))
-        (Let
-          ^a3:10
-          (Call apply:0 (Fn (Let ^x:24) (Block (Return @1052 #void) #void))))
-        (Call eat:2 (Fn (Let ^x:25) (Block (Return @1079 x:25) #void)))
-        (Let
-          ^a4:11
-          (Call
-            apply:0
-            (Fn (Let ^x:26) (Block (Return @1119 (Call + x:26 1)) #void))))
-        (Let
-          ^a5:12
-          (Call FnType Int Int)
-          (Fn (Let ^x:27) (Block (Return @1172 "b") #void)))
-        (Let
-          ^a6:13
-          (Call <> List String)
-          (Call
-            (Call . ls:7 \map)
-            (Fn (Let ^x:28) (Block (Return @1228 x:28) #void))))
-        (Let
-          ^a7:14
-          (Call
-            apply:0
-            (Fn (Let ^x:29) (Block (Return @1268 (Call panic)) #void))))
-        (Let ^b1:15 (Call apply:0 (Fn (Let ^x:30) (Block (Fail)))))
-        (Let
-          ^b2:16
-          (Call apply:0 (Fn (Let ^x:31) (Block (Call (Call . "1" \toInt32))))))
-        (Let ^b3:17 (Call apply:0 (Fn (Let ^x:32) (Block (Call / x:32 0)))))
-        (Let
-          ^b4:18
-          (Call
-            apply:0
-            (Fn (Let ^x:33) (Block (Orelse (Call (Call . "1" \toInt32)) 0)))))
-        (Let ^b5:19 (Orelse (Call applyB:1 (Fn (Let ^x:34) (Block (Fail)))) 0))
-        (Let
-          ^b6:20
-          (Call (Call . ls:7 \filter) (Fn (Let ^x:35) (Block (Fail)))))
-        (Call eat:2 (Fn (Let ^x:36) (Block (Fail) #void)))
-        (Let
-          ^b7:21
-          (Call FnType Int Int)
-          (Fn (Let ^x:37) (Block (Call / x:37 0))))
-        #void))))
-error 948..951: Expected subtype of Int32, but got String
-error 1023..1027: Expected subtype of Int32, but got Int32?
-error 1061..1067: Expected subtype of Int32, but got Void
-error 1095..1096: Expected subtype of Void, but got Int32
-error 1188..1191: Expected subtype of Int32, but got String
-error 1244..1245: Expected subtype of String, but got Int32
-error 1321..1329: Cannot bubble from a function without Bubble in its return type
-error 1357..1370: Cannot bubble from a function without Bubble in its return type
-error 1398..1403: Cannot bubble from a function without Bubble in its return type
-error 1531..1539: Cannot bubble from a function without Bubble in its return type
-error 1556..1564: Cannot bubble from a function without Bubble in its return type
-error 1604..1609: Cannot bubble from a function without Bubble in its return type
-
 === @fun interfaces as the function types they stand for, as Kotlin Temper reports them
 // A `@fun` interface's type stands for its `apply`'s signature: a
 // function is one of its values where that function type fits, compared
@@ -2476,7 +2475,7 @@ error 1604..1609: Cannot bubble from a function without Bubble in its return typ
 @fun interface Pred2(y: String): Boolean;
 @fun interface IntPred(x: Int): Boolean;
 @fun interface Mapper<A, B>(a: A): B;
-@fun interface Thrower(x: Int): Int throws Bubble;
+@fun interface Thrower(x: Int): Int?;
 interface Plain(x: Int): Int;
 class C extends Pred { public apply(x: String): Boolean { true } }
 let isShort(s: String): Boolean { s.isEmpty }
@@ -2492,7 +2491,7 @@ let p4: Pred = fn (x) { 1 };
 let p5: Pred = fn (x: Int): Boolean { true };
 let p6: Pred = new C();
 let p7: Pred = fn (x) { return 1; };
-let p8: Pred = fn (x) { bubble() };
+let p8: Pred = fn (x) { panic() };
 let q1: Pred2 = p1;
 let q2: IntPred = p1;
 let q3: Mapper<String, Boolean> = p1;
@@ -2501,7 +2500,7 @@ let q5: Mapper<String, Int> = p1;
 let f1: fn (String): Boolean = p1;
 let f2: fn (Int): Boolean = p1;
 let f3: fn (String): Boolean = new C();
-let th: Thrower = fn (x: Int): Int throws Bubble { 1 };
+let th: Thrower = fn (x: Int): Int? { 1 };
 let f4: fn (Int): Int = th;
 let pl: Plain = isShort;
 let m1: Mapper<Int, String> = fn (x) { x.toString() };
@@ -2533,7 +2532,7 @@ let c4: String = m1(2);
     (Method ^apply:61 (Signature (Let ^a:62 A:58) B:59)))
   (Interface
     ^Thrower:4
-    (Method ^apply:64 (Signature (Let ^x:65 Int) (Call throws Int Bubble))))
+    (Method ^apply:64 (Signature (Let ^x:65 Int) (Call ? Int))))
   (Interface ^Plain:5 (Method ^apply:67 (Signature (Let ^x:68 Int) Int)))
   (Class
     ^C:6
@@ -2565,8 +2564,8 @@ let c4: String = m1(2);
   (Let ^p4:16 Pred:0 (Fn (Let ^x:84) (Block 1)))
   (Let ^p5:17 Pred:0 (Fn (Let ^x:85 Int) Boolean (Block true)))
   (Let ^p6:18 Pred:0 (Call new C:6))
-  (Let ^p7:19 Pred:0 (Fn (Let ^x:86) (Block (Return @1764 1) #void)))
-  (Let ^p8:20 Pred:0 (Fn (Let ^x:87) (Block (Fail))))
+  (Let ^p7:19 Pred:0 (Fn (Let ^x:86) (Block (Return @1751 1) #void)))
+  (Let ^p8:20 Pred:0 (Fn (Let ^x:87) (Block (Call panic))))
   (Let ^q1:21 Pred2:1 p1:13)
   (Let ^q2:22 IntPred:2 p1:13)
   (Let ^q3:23 (Call <> Mapper:3 String Boolean) p1:13)
@@ -2575,7 +2574,7 @@ let c4: String = m1(2);
   (Let ^f1:26 (Call FnType String Boolean) p1:13)
   (Let ^f2:27 (Call FnType Int Boolean) p1:13)
   (Let ^f3:28 (Call FnType String Boolean) (Call new C:6))
-  (Let ^th:29 Thrower:4 (Fn (Let ^x:88 Int) (Call throws Int Bubble) (Block 1)))
+  (Let ^th:29 Thrower:4 (Fn (Let ^x:88 Int) (Call ? Int) (Block 1)))
   (Let ^f4:30 (Call FnType Int Int) th:29)
   (Let ^pl:31 Plain:5 isShort:7)
   (Let
@@ -2607,33 +2606,32 @@ let c4: String = m1(2);
   (Let ^c3:47 (Call p1:13 1))
   (Let ^c4:48 String (Call m1:32 2))
   #void)
-error 1606..1611: Cannot assign to Pred from fn (Int32): Boolean
-error 1674..1675: Expected subtype of Boolean, but got Int32
-error 1694..1723: Cannot assign to Pred from fn (Int32): Boolean
-error 1780..1781: Expected subtype of Boolean, but got Int32
-error 1810..1818: Cannot bubble from a function without Bubble in its return type
-error 1838..1840: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
-error 1860..1862: Cannot assign to IntPred from Pred
-error 1898..1900: A Pred isn't a Mapper<String, Boolean>; to adapt it, wrap it: `fn (a) { p1(a) }`
-error 1917..1919: A Mapper<String, Boolean> isn't a Pred; to adapt it, wrap it: `fn (x) { q3(x) }`
-error 1951..1953: Cannot assign to Mapper<String, Int32> from Pred
-error 2018..2020: Cannot assign to fn (Int32): Boolean from Pred
-error 2053..2060: Cannot assign to fn (String): Boolean from C
-error 2142..2144: Cannot assign to fn (Int32): Int32 from Thrower
-error 2162..2169: Cannot assign to Plain from fn (String): Boolean
-error 2265..2266: Expected subtype of String, but got Int32
-error 2300..2305: Cannot assign to Mapper<Int32, String> from fn (Int32): Boolean
-error 2347..2352: Expected subtype of Pred, but got fn (Int32): Boolean
-error 2412..2413: Expected subtype of Boolean, but got Int32
-error 2439..2440: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 2439..2444: Expected subtype of Boolean, but got Int32
-error 2475..2476: Expected subtype of Boolean, but got Int32
-error 2547..2548: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 2547..2552: Expected subtype of Boolean, but got Int32
-error 2637..2649: Expected subtype of Int32, but got String
-error 2694..2701: Cannot assign to Int32 from Boolean
-error 2715..2716: Expected subtype of String, but got Int32
-Failed: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
+error 1593..1598: Cannot assign to Pred from fn (Int32): Boolean
+error 1661..1662: Expected subtype of Boolean, but got Int32
+error 1681..1710: Cannot assign to Pred from fn (Int32): Boolean
+error 1767..1768: Expected subtype of Boolean, but got Int32
+error 1824..1826: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
+error 1846..1848: Cannot assign to IntPred from Pred
+error 1884..1886: A Pred isn't a Mapper<String, Boolean>; to adapt it, wrap it: `fn (a) { p1(a) }`
+error 1903..1905: A Mapper<String, Boolean> isn't a Pred; to adapt it, wrap it: `fn (x) { q3(x) }`
+error 1937..1939: Cannot assign to Mapper<String, Int32> from Pred
+error 2004..2006: Cannot assign to fn (Int32): Boolean from Pred
+error 2039..2046: Cannot assign to fn (String): Boolean from C
+error 2115..2117: Cannot assign to fn (Int32): Int32 from Thrower
+error 2135..2142: Cannot assign to Plain from fn (String): Boolean
+error 2238..2239: Expected subtype of String, but got Int32
+error 2273..2278: Cannot assign to Mapper<Int32, String> from fn (Int32): Boolean
+error 2320..2325: Expected subtype of Pred, but got fn (Int32): Boolean
+error 2385..2386: Expected subtype of Boolean, but got Int32
+error 2412..2413: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 2412..2417: Expected subtype of Boolean, but got Int32
+error 2448..2449: Expected subtype of Boolean, but got Int32
+error 2520..2521: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 2520..2525: Expected subtype of Boolean, but got Int32
+error 2610..2622: Expected subtype of Int32, but got String
+error 2667..2674: Cannot assign to Int32 from Boolean
+error 2688..2689: Expected subtype of String, but got Int32
+Panicked: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
 
 === named @fun interfaces are nominal
 // A value of one `@fun` interface isn't another's, even where their
@@ -2766,7 +2764,7 @@ error 1312..1313: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
 error 1452..1453: A Pred isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { p(a) }`
 error 1509..1510: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
 error 1548..1549: A Long isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { l(a) }`
-Failed: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
+Panicked: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
 
 === @fun interfaces keep Kotlin Temper's rules for them
 // Kotlin Temper documents these rules (its `FunDecorator.kt`) but
@@ -2785,7 +2783,7 @@ interface Other {}
 @fun interface Pred(x: Int): Boolean;
 let b1(a: AnyValue): Boolean { a is Pred }
 let b2(a: AnyValue): Boolean { a is Pred? }
-let b3(a: AnyValue): Pred throws Bubble { a as Pred }
+let b3(a: AnyValue): Pred? { a as Pred }
 --- settled
 (Block
   (Interface ^Other:0)
@@ -2825,10 +2823,7 @@ let b3(a: AnyValue): Pred throws Bubble { a as Pred }
     (Fn (Let ^a:52 AnyValue) Boolean (Block (Call is a:52 (Call ? Pred:10)))))
   (Let
     ^b3:13
-    (Fn
-      (Let ^a:53 AnyValue)
-      (Call throws Pred:10 Bubble)
-      (Block (Call as a:53 Pred:10)))))
+    (Fn (Let ^a:53 AnyValue) (Call ? Pred:10) (Block (Call as a:53 Pred:10)))))
 error 618..618: Illegal type parameter T. Overridable methods don't allow generics
 error 709..711: @fun interface Js may not be @json, which adds members
 error 240..245: @fun interface Sup may extend only AnyValue, not Other
@@ -2840,7 +2835,7 @@ error 664..667: @fun interface NoApply may declare only an apply method, not met
 error 654..661: @fun interface NoApply must declare an apply method
 error 799..808: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
 error 842..852: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
-error 897..906: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
+error 884..893: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
 
 === a function literal needs a type wanted
 // A function literal takes its type from the type wanted, so one that
@@ -3015,7 +3010,7 @@ error 1719..1727: Multiple types have matching constructors: A, B
 log first
 log second
 log A 1 B 1 0 A 5 Square 2 A 1 B 1 0 A 7 B 8 0 1 B 2 0 A 3 B 4 0 A 9
-Failed: A is wanted here, but these properties fit Mark's constructor
+Panicked: A is wanted here, but these properties fit Mark's constructor
 
 === where Kotlin Temper's errors are missing, misplaced, or wrong
 // Pins of Kotlin Temper bugs (notes/kotlin-differences.md, "Bugs in
@@ -3109,13 +3104,13 @@ log 1
 === a member that isn't there is an error that fails where it runs
 // As Kotlin's "No member lenght in String", for a class's value or a
 // builtin type's whose members core has in full; the run fails there,
-// as `bubble()` does, as on every backend. Not for an interface's value
+// as `panic()` does, as on every backend. Not for an interface's value
 // (`this.toString()` in one), a nullable value, or a static member.
 class P(public x: Int) {}
 interface I { public n(): String { this.toString() } }
-let f(s: String, p: P, ls: List<Int>): Int throws Bubble { s.lenght + p.y + p.m(1) + ls.size }
+let f(s: String, p: P, ls: List<Int>): Int? { s.lenght + p.y + p.m(1) + ls.size }
 let g(s: String): Int { s.lengthy() }
-console.log((f("a", new P(1), []) orelse -1).toString());
+console.log((f("a", new P(1), []) ?? -1).toString());
 console.log("${g("a")}");
 --- settled
 (Block
@@ -3129,7 +3124,7 @@ console.log("${g("a")}");
       (Let ^s:8 String)
       (Let ^p:9 P:0)
       (Let ^ls:10 (Call <> List Int))
-      (Call throws Int Bubble)
+      (Call ? Int)
       (Block
         (Call
           +
@@ -3144,23 +3139,24 @@ console.log("${g("a")}");
     (Call
       (Call
         .
-        (Orelse (Call f:2 "a" (Call new P:0 1) (Call list)) (Call - 1))
+        (Block
+          (Let ^subject#12 (Call f:2 "a" (Call new P:0 1) (Call list)))
+          (If (Call == subject#12 #null) (Call - 1) subject#12))
         \toString)))
   (Call (Call . console \log) (Call cat (Call g:3 "a")))
   #void)
-error 423..431: No member lenght in String
-error 434..437: No member y in P
-error 440..443: No member m in P
-error 449..456: No member size in List<Int32>
-error 483..492: No member lengthy in String
-log -1
-Failed: No member lengthy in String
+error 409..417: No member lenght in String
+error 420..423: No member y in P
+error 426..429: No member m in P
+error 435..442: No member size in List<Int32>
+error 469..478: No member lengthy in String
+Panicked: No member lenght in String
 
 === a member of a nullable value is an error that fails where it runs
 // As Kotlin's "No member n in AnyValue", with no null check that narrows
 // the value (flow.cases has the accepted forms): a property's read or
 // assignment, a method's call, a chained member, a builtin type's member,
-// a `var` (never narrowed), and `orelse`, which doesn't catch null. Only
+// a `var` (never narrowed), and `??`, which doesn't catch null. Only
 // the first of a chain is reported. A nullable value is nullable whatever
 // it holds, as `s` in `r11` (Kotlin Temper accepts that, folding `s`).
 class Counter(public var n: Int) {
@@ -3176,7 +3172,7 @@ let r6(s: String?): Boolean { s.isEmpty }
 let r7(ls: List<Int>?): Int { ls.length }
 let r8(var x: Int?): String? { if (x != null) { x.toString() } else { null } }
 let r9(c: Counter?): Int { var d = c; if (d != null) { d.n } else { 0 } }
-let r10(c: Counter?): Int { c.n orelse 0 }
+let r10(c: Counter?): Int { c.n ?? 0 }
 let r11(): Boolean { let s: String? = "q"; s.isEmpty }
 console.log(r1(new Counter(1)).toString());
 console.log(r1(null).toString());
@@ -3235,27 +3231,33 @@ console.log(r1(null).toString());
         (If (Call != d:25 null) (Block (Call . d:25 \n)) (Block 0)))))
   (Let
     ^r10:10
-    (Fn (Let ^c:26 (Call ? Counter:0)) Int (Block (Orelse (Call . c:26 \n) 0))))
+    (Fn
+      (Let ^c:26 (Call ? Counter:0))
+      Int
+      (Block
+        (Block
+          (Let ^subject#27 (Call . c:26 \n))
+          (If (Call == subject#27 #null) 0 subject#27)))))
   (Let
     ^r11:11
-    (Fn Boolean (Block (Let ^s:27 (Call ? String) "q") (Call . s:27 \isEmpty))))
+    (Fn Boolean (Block (Let ^s:28 (Call ? String) "q") (Call . s:28 \isEmpty))))
   (Call
     (Call . console \log)
     (Call (Call . (Call r1:1 (Call new Counter:0 1)) \toString)))
   (Call (Call . console \log) (Call (Call . (Call r1:1 null) \toString)))
   #void)
-error 577..580: No member n in Counter?
-error 611..616: No member inc in Counter?
-error 649..652: No member n in Counter?
-error 686..694: No member n in Counter?
-error 724..730: No member next in Counter?
-error 765..774: No member isEmpty in String?
-error 807..816: No member length in List<Int32>?
-error 867..877: No member toString in Int32?
-error 953..956: No member n in Counter?
-error 1000..1003: No member n in Counter?
-error 1058..1067: No member isEmpty in String?
-Failed: No member n in Counter?
+error 573..576: No member n in Counter?
+error 607..612: No member inc in Counter?
+error 645..648: No member n in Counter?
+error 682..690: No member n in Counter?
+error 720..726: No member next in Counter?
+error 761..770: No member isEmpty in String?
+error 803..812: No member length in List<Int32>?
+error 863..873: No member toString in Int32?
+error 949..952: No member n in Counter?
+error 996..999: No member n in Counter?
+error 1050..1059: No member isEmpty in String?
+Panicked: No member n in Counter?
 
 === a comment mentioning @extension doesn't hide a missing member
 // Only an `@extension("y")` visible where `p.y` is read would.
@@ -3270,7 +3272,7 @@ console.log(p.y.toString());
   (Call (Call . console \log) (Call (Call . (Call . p:1 \y) \toString)))
   #void)
 error 143..146: No member y in P
-Failed: No member y in P
+Panicked: No member y in P
 
 === a visible @extension answers to its name, where it's visible
 // `s.isPal()` calls `stringIsPal(s)` where `@extension("isPal")` is
@@ -3343,7 +3345,7 @@ error 616..624: No callee matches inputs [Boolean] among [fn (Int32): String, fn
 error 666..682: Wrong number of arguments.  Expected 1
 error 634..641: No member half in Int32
 error 651..654: No member f in I
-Failed: Can't apply / to these arguments
+Panicked: Can't apply / to these arguments
 
 === core's non-generic classes as declared types, as Kotlin Temper reports them
 let a: StringBuilder = 5;
@@ -3476,12 +3478,12 @@ error 131..134: Expected subtype of fn (Int32): Void, but got (fn (Int32): Void)
 error 244..247: Expected subtype of Act, but got Act?
 log hi 1
 log hi 1
-Failed: Null is not a function
+Panicked: Null is not a function
 
 === Never<T> stands for its T
 // Valid: a Never<T> where its T fits, as a function, a generic one, a
 // method, a nullable Never<String?>?, which admits null, and std's bail
-// pattern, a Never<Void> that bubbles, in a statement. Errors: a
+// pattern, a Never<Void> that panics, in a statement. Errors: a
 // Never<T> isn't a subtype of every type, and a Never<Void> value is
 // shown as the Void it stands for, as Kotlin Temper shows it; nor is a
 // value that completes a Never<T>.
@@ -3489,7 +3491,7 @@ let stopInt(): Never<Int> { panic() }
 let stop(): Never<Void> { panic() }
 let fail<T>(x: T): Never<T> { panic() }
 let noName(): Never<String?>? { null }
-let bail(): Never<Void> throws Bubble { bubble() }
+let bail(): Never<Void>? { panic() }
 let stillStops(): Never<Void> { stop() }
 let wider(): Never<AnyValue> { stopInt() }
 class C {
@@ -3499,7 +3501,7 @@ class C {
 let f(b: Boolean): Int { if (b) { 1 } else { stopInt() } }
 let k(b: Boolean): String { if (b) { "k" } else { fail("z") } }
 let m(b: Boolean): String? { if (b) { "m" } else { noName() } }
-let n(b: Boolean): Int throws Bubble { if (b) { bail() } 2 }
+let n(b: Boolean): Int? { if (b) { bail() } 2 }
 let l(b: Boolean): List<Int> { if (b) { [1] } else { [stopInt(), 2] } }
 let g(b: Boolean): String { if (b) { "x" } else { stopInt() } }
 let h(b: Boolean): String { if (b) { "x" } else { stop() } }
@@ -3507,7 +3509,7 @@ let i(): String? { stopInt() }
 let j(): Void { let x = stop(); }
 let completes(): Never<Int> { 5 }
 let otherNever(): Never<Int> { fail("s") }
-console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${n(true) orelse -1} ${l(true)[0]}");
+console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${n(false) ?? -1} ${l(true)[0]}");
 --- settled
 (Block
   (Let ^stopInt:0 (Fn (Call <> Never Int) (Block (Call panic))))
@@ -3520,7 +3522,7 @@ console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${
       (Call <> Never T:19)
       (Block (Call panic))))
   (Let ^noName:3 (Fn (Call ? (Call <> Never (Call ? String))) (Block null)))
-  (Let ^bail:4 (Fn (Call throws (Call <> Never Void) Bubble) (Block (Fail))))
+  (Let ^bail:4 (Fn (Call ? (Call <> Never Void)) (Block (Call panic))))
   (Let ^stillStops:5 (Fn (Call <> Never Void) (Block (Call stop:1))))
   (Let ^wider:6 (Fn (Call <> Never AnyValue) (Block (Call stopInt:0))))
   (Class
@@ -3554,7 +3556,7 @@ console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${
     ^n:11
     (Fn
       (Let ^b:28 Boolean)
-      (Call throws Int Bubble)
+      (Call ? Int)
       (Block (If b:28 (Block (Call bail:4)) (Block)) 2)))
   (Let
     ^l:12
@@ -3593,17 +3595,19 @@ console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${
       " "
       (Call (Call . (Call new C:7) \get) true)
       " "
-      (Orelse (Call n:11 true) (Call - 1))
+      (Block
+        (Let ^subject#34 (Call n:11 false))
+        (If (Call == subject#34 #null) (Call - 1) subject#34))
       " "
       (Call [] (Call l:12 true) 0)))
   #void)
-error 1164..1173: Cannot assign to String from Never<Int32>
-error 1228..1234: Cannot assign to String from Void
-error 1258..1267: Cannot assign to String? from Never<Int32>
-error 1294..1300: Void expressions cannot be used as values
-error 1334..1335: Cannot assign to Never<Int32> from Int32
-error 1374..1377: Actual arguments do not match signature: <T extends AnyValue>(T) -> Never<T> expected [Int32], but got [String]
-log 1 k null 1 -1 1
+error 1136..1145: Cannot assign to String from Never<Int32>
+error 1200..1206: Cannot assign to String from Void
+error 1230..1239: Cannot assign to String? from Never<Int32>
+error 1266..1272: Void expressions cannot be used as values
+error 1306..1307: Cannot assign to Never<Int32> from Int32
+error 1346..1349: Actual arguments do not match signature: <T extends AnyValue>(T) -> Never<T> expected [Int32], but got [String]
+log 1 k null 1 2 1
 
 === Never<T> results in overrides, and Never alone
 // As Kotlin Temper's, an override declares the result it overrides

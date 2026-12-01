@@ -1,19 +1,16 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let empty_foo = Foo::new(None);
-            let empty_bar = Bar::new(None);
-            let non_empty_foo = Foo::new(Some(empty_bar.clone()));
-            let _non_empty_bar = Bar::new(Some(empty_foo.clone()));
-            let _stuffed_bar = Bar::new(Some(non_empty_foo.clone()));
-            println!("emptyFoo.x has Foo -> {}", empty_foo.0.x.is_some());
-            println!("nonEmptyFoo.x has Foo -> {}", non_empty_foo.0.x.is_some());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let empty_foo = Foo::new(None);
+        let empty_bar = Bar::new(None);
+        let non_empty_foo = Foo::new(Some(empty_bar.clone()));
+        let _non_empty_bar = Bar::new(Some(empty_foo.clone()));
+        let _stuffed_bar = Bar::new(Some(non_empty_foo.clone()));
+        println!("emptyFoo.x has Foo -> {}", empty_foo.0.x.is_some());
+        println!("nonEmptyFoo.x has Foo -> {}", non_empty_foo.0.x.is_some());
+    });
 }
 
 struct BarStruct {

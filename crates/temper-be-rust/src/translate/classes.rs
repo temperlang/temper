@@ -366,24 +366,16 @@ impl<'a> Translator<'a> {
             ps.push(format!("{name}: {}", self.ty(p.decls.get(d).ty)?));
             names.push(name);
         }
-        let result = self.result(sig.result, sig.bubbles)?;
+        let result = self.result(sig.result)?;
         Ok((ps, names, result))
     }
 
-    /// A result type, a `Result` if it bubbles.
-    fn result(&mut self, ty: TypeId, bubbles: bool) -> R<Option<String>> {
-        let result = if ty == TypeId::VOID {
+    /// A result type, none for `Void`.
+    fn result(&mut self, ty: TypeId) -> R<Option<String>> {
+        Ok(if ty == TypeId::VOID {
             None
         } else {
             Some(self.ty(ty)?)
-        };
-        Ok(if bubbles {
-            Some(format!(
-                "temper_core::Result<{}>",
-                result.unwrap_or_else(|| "()".into())
-            ))
-        } else {
-            result
         })
     }
 
@@ -567,7 +559,7 @@ impl<'a> Translator<'a> {
                     self.builder(class, decl)?;
                 }
                 Node::Method { decl, .. } => {
-                    if is_plain_to_string(p, decl) && !self.bubbles_decl(decl) {
+                    if is_plain_to_string(p, decl) {
                         display = true;
                     }
                     let mut member = self.method_member(m, This::Class, Params::Method)?;
@@ -671,10 +663,6 @@ impl<'a> Translator<'a> {
         Ok(items)
     }
 
-    fn bubbles_decl(&self, decl: DeclId) -> bool {
-        self.p.signature(decl).is_some_and(|s| s.bubbles)
-    }
-
     /// Whether a class's method is its `==`, which Rust's `PartialEq`
     /// calls: marked `@operator("==")` (or made by `@auto("==")`), taking
     /// one of the class, giving a `Boolean`, without bubbling.
@@ -684,8 +672,7 @@ impl<'a> Translator<'a> {
             && d.facts.contains(Facts::OPERATOR_EQ)
             && !self.is_private(decl)
             && self.p.signature(decl).is_some_and(|s| {
-                !s.bubbles
-                    && s.result == TypeId::BOOLEAN
+                s.result == TypeId::BOOLEAN
                     && s.params.len() == 1
                     && nominal_decl(self.p, s.params[0]) == Some(class)
             })
@@ -703,7 +690,7 @@ impl<'a> Translator<'a> {
     /// Whether a method is a plain `toString()` that's its class's
     /// `Display`.
     pub(crate) fn display_hook(&self, method: DeclId) -> bool {
-        self.own(method) && is_plain_to_string(self.p, method) && !self.bubbles_decl(method)
+        self.own(method) && is_plain_to_string(self.p, method)
     }
 
     /// `impl ShapeTrait for Rect`: `clone_boxed`, and each of the
@@ -826,7 +813,15 @@ impl<'a> Translator<'a> {
             let args: Vec<Expr> = names.iter().map(Expr::path).collect();
             let rust = self.member_name(d);
             let call = if self.provider(class, d).is_some() {
-                Expr::path("self").method(&rust, args)
+                let call = Expr::path("self").method(&rust, args);
+                // A `T?` whose `T` the class gives as nullable is an
+                // option of an option, which the class's own method, of
+                // the flattened type, gives inside `Some`, as
+                // `OrNullJsonAdapter`'s `decodeFromJson`.
+                match self.nested_option(class, iface, d) {
+                    true => Expr::path("Some").call(vec![call]),
+                    false => call,
+                }
             } else {
                 match self.winner(class, d) {
                     Some(w) if w == iface => continue,
@@ -849,6 +844,29 @@ impl<'a> Translator<'a> {
             });
         }
         Ok(items)
+    }
+
+    /// Whether interface method `d`'s result is `T?` for a type parameter
+    /// `T` that `class` gives a nullable type.
+    fn nested_option(&self, class: DeclId, iface: DeclId, d: DeclId) -> bool {
+        let p = self.p;
+        let Some(result) = p.signature(d).map(|s| s.result) else {
+            return false;
+        };
+        if !p.types.is_nullable(result) {
+            return false;
+        }
+        let temper_tmpl::TypeData::TypeParam { decl: param } =
+            p.types.get(p.types.non_null(result))
+        else {
+            return false;
+        };
+        let Some(i) = p.decls.type_params(iface).iter().position(|&t| t == param) else {
+            return false;
+        };
+        let args = temper_tmpl::analysis::as_super(p, p.decls.get(class).ty, iface);
+        args.and_then(|a| a.get(i).copied())
+            .is_some_and(|a| p.types.is_nullable(a))
     }
 
     /// [`Self::class_trait_items`] for another library's interface: each
@@ -886,7 +904,7 @@ impl<'a> Translator<'a> {
                 params.push(format!("{arg}: {}", self.ty(t)?));
                 args.push(Expr::path(&arg));
             }
-            let result = self.result(sig.result, sig.bubbles)?;
+            let result = self.result(sig.result)?;
             let rust = self.member_name(own);
             if rust.is_empty() {
                 return not_yet(format!("{name}'s {}", p.name(d)));
@@ -1104,7 +1122,7 @@ impl<'a> Translator<'a> {
             return not_yet("a constructor without a signature");
         };
         let name = self.name(class);
-        self.begin(item, sig.bubbles);
+        self.begin(item);
         let mut stmts = Vec::new();
         let mut ps = Vec::new();
         self.params_into(item, params, Params::Free, &mut ps, &mut stmts)?;
@@ -1297,7 +1315,7 @@ impl<'a> Translator<'a> {
     }
 
     /// A constructor's `new`, from its statements and the instance it
-    /// makes, `Ok(…)` where it bubbles.
+    /// makes.
     fn constructor_member(
         &mut self,
         class: DeclId,
@@ -1307,23 +1325,11 @@ impl<'a> Translator<'a> {
         stmts: Vec<Stmt>,
         tail: Expr,
     ) -> R<Member> {
-        let tail = if self.bubbles {
-            Expr::path("Ok").call(vec![tail])
-        } else {
-            tail
-        };
-        let result = self.result(result, false)?;
-        let result = if self.bubbles {
-            result.map(|r| format!("temper_core::Result<{r}>"))
-        } else {
-            result
-        };
+        let result = self.result(result)?;
         let exported = self.facts(class).contains(Facts::EXPORTED);
         let vis = match self.member_vis(decl) {
             // Kotlin's API has `new()` without `Default`.
-            "pub" if exported && ps.is_empty() && !self.bubbles => {
-                "#[allow(clippy::new_without_default)]\npub"
-            }
+            "pub" if exported && ps.is_empty() => "#[allow(clippy::new_without_default)]\npub",
             vis if exported || self.constructed.contains(&class) => vis,
             "pub" => UNUSED_PUB,
             _ => UNUSED,
@@ -1460,11 +1466,7 @@ impl<'a> Translator<'a> {
                 args.push(selfish.field(pname));
             }
         }
-        let result = self.result(TypeId::VOID, self.bubbles_decl(ctor))?;
-        let result = match result {
-            Some(_) => format!("temper_core::Result<{name}{guse}>"),
-            None => format!("{name}{guse}"),
-        };
+        let result = format!("{name}{guse}");
         let required = !fields.is_empty();
         self.builders.push(Item::Struct {
             attrs: vec!["#[derive(Clone)]".into()],
@@ -1855,12 +1857,19 @@ impl<'a> Translator<'a> {
             let v = self.expr(value, Want::Owned)?;
             return Ok(Expr::path(format!("Into::<{ty}>::into")).call(vec![v]));
         }
-        let Some(iface) = nominal_decl(p, to).filter(|&d| self.kind(d) == DeclKind::Interface)
-        else {
+        let iface = nominal_decl(p, p.types.non_null(to));
+        let Some(iface) = iface.filter(|&d| self.kind(d) == DeclKind::Interface) else {
             return not_yet(format!("an upcast to {}", p.show_type(to)));
         };
         let v = self.expr(value, Want::Owned)?;
-        Ok(Expr::path(format!("{}::new", self.top_path(iface)?)).call(vec![v]))
+        let new = Expr::path(format!("{}::new", self.top_path(iface)?));
+        // An option's value, if it's there, as `@json`'s decoders' `Circle?`
+        // as a `Shape?`.
+        match (p.types.is_nullable(from), p.types.is_nullable(to)) {
+            (true, _) => Ok(v.method("map", vec![new])),
+            (false, true) => Ok(Expr::path("Some").call(vec![new.call(vec![v])])),
+            (false, false) => Ok(new.call(vec![v])),
+        }
     }
 
     /// Whether a type is core's `StringIndex` (true) or `NoStringIndex`

@@ -1,5 +1,8 @@
 local temper = require("temper-core")
+local int64_1 = temper.int64_constructor(1)
+local int64_0 = temper.int64_constructor(0)
 local tested = require("test-assert-panics")["$test"]
+local Date = require("std/temporal").Date
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
@@ -7,10 +10,58 @@ luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 ---@param i integer
 ---@return integer
 local function at(ls, i)
-  if i == 99 then
-    return temper.bubble()
-  end
   return temper.list_get(ls, i)
+end
+
+---@class test-assert-panics.Shape
+
+---@class test-assert-panics.Shape.type: temper.Type
+local Shape = temper.type("test-assert-panics.Shape")
+
+---@class test-assert-panics.Square: test-assert-panics.Shape
+
+---@class test-assert-panics.Square.type: temper.Type
+---@operator call: test-assert-panics.Square
+local Square = temper.type("test-assert-panics.Square", Shape)
+
+---@param this test-assert-panics.Square
+function Square.constructor(this)
+end
+
+---@class test-assert-panics.Circle: test-assert-panics.Shape
+
+---@class test-assert-panics.Circle.type: temper.Type
+---@operator call: test-assert-panics.Circle
+local Circle = temper.type("test-assert-panics.Circle", Shape)
+
+---@param this test-assert-panics.Circle
+function Circle.constructor(this)
+end
+
+---@param a integer
+---@param b integer
+---@return integer
+local function divide(a, b)
+  return temper.int32_div(a, b)
+end
+
+---@param a integer
+---@param b integer
+---@return integer
+local function remainder(a, b)
+  return temper.int64_mod(a, b)
+end
+
+---@param s test-assert-panics.Shape
+---@return test-assert-panics.Square
+local function squared(s)
+  return temper.cast_to(s, Square)
+end
+
+---@param n integer
+---@return integer
+local function codePoint(n)
+  return n
 end
 
 Test_ = {}
@@ -32,19 +83,47 @@ function Test_.test_passes_when_the_block_panics()
   end)
 end
 
-function Test_.test_passes_past_an_orelse()
-  temper.test("passes past an orelse", function(test)
-    local function fn()
-      ---@type integer
-      local n
-      if not temper.pcall(function()
-        n = at({ 1, 2 }, 5)
-      end) then
-        n = -1
-      end
-      temper.test_assert(test, n == -1, function() return "caught by an orelse" end)
+function Test_.test_passes_when_division_by_zero_or_a_cast_panics()
+  temper.test("passes when division by zero or a cast panics", function(test)
+    temper.test_assertpanics(test, function() divide(1, 0) end)
+    temper.test_assertpanics(test, function() remainder(int64_1, int64_0) end)
+    temper.test_assertpanics(test, function() squared(Circle()) end)
+    squared(Square())
+    do
+      local actual = divide(-7, 2)
+      local expected = -3
+      temper.test_assert(test, actual == expected, function() return "expected divide(-7, 2) == (" .. expected .. ") not (" .. actual .. ")" end)
     end
-    temper.test_assertpanics(test, fn)
+  end)
+end
+
+function Test_.test_passes_when_builtins_bugs_panic()
+  temper.test("passes when builtins' bugs panic", function(test)
+    temper.test_assertpanics(test, function() temper.string_fromcodepoint(codePoint(1114112)) end)
+    temper.test_assertpanics(test, function() temper.string_fromcodepoints({ 65, codePoint(55296) }) end)
+    temper.test_assertpanics(test, function() temper.stringbuilder_appendcodepoint(temper.stringbuilder_constructor(), codePoint(-1)) end)
+    local m = temper.map_constructor({ temper.pair_constructor("a", 1) })
+    temper.test_assertpanics(test, function() temper.mapped_get(m, "b") end)
+    local mb = temper.mapbuilder_constructor()
+    temper.test_assertpanics(test, function() temper.mapbuilder_remove(mb, "b") end)
+    local nothing = temper.null
+    temper.test_assertpanics(test, function() temper.cast_to_string(nothing) end)
+    temper.test_assertpanics(test, function() temper.date_constructor(2023, 2, 30) end)
+    do
+      local actual = temper.mapped_get(m, "a")
+      local expected = 1
+      temper.test_assert(test, actual == expected, function() return 'expected m["a"] == (' .. expected .. ") not (" .. actual .. ")" end)
+    end
+    do
+      local actual = temper.mapped_getor(m, "b", 7)
+      local expected = 7
+      temper.test_assert(test, actual == expected, function() return 'expected m.getOr("b", 7) == (' .. expected .. ") not (" .. actual .. ")" end)
+    end
+    do
+      local actual = temper.string_fromcodepoint(codePoint(65))
+      local expected = "A"
+      temper.test_assert(test, actual == expected, function() return "expected String.fromCodePoint(codePoint(0x41)) == (" .. expected .. ") not (" .. actual .. ")" end)
+    end
   end)
 end
 
@@ -57,18 +136,6 @@ end
 function Test_.test_fails_with_its_message()
   temper.test("fails with its message", function(test)
     temper.test_assertpanics(test, function() at({ 1, 2 }, 1) end, "reading index 1 panics")
-  end)
-end
-
-function Test_.test_fails_when_the_block_bubbles()
-  temper.test("fails when the block bubbles", function(test)
-    temper.test_assertpanics(test, function() at({ 1, 2 }, 99) end)
-  end)
-end
-
-function Test_.test_fails_with_its_message_when_the_block_bubbles()
-  temper.test("fails with its message when the block bubbles", function(test)
-    temper.test_assertpanics(test, function() at({ 1, 2 }, 99) end, "reading index 99 panics")
   end)
 end
 

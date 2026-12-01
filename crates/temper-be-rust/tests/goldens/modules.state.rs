@@ -1,13 +1,10 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            FIRST_ID.set(1).unwrap_or_else(|_| panic!());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        FIRST_ID.set(1).unwrap_or_else(|_| panic!());
+    });
 }
 
 struct StateStruct {

@@ -71,12 +71,10 @@ pub struct TypeList {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TypeData {
     Scalar(Scalar),
-    /// A signature: parameter types, which are optional, the result, and
-    /// whether it may bubble.
+    /// A signature: parameter types, which are optional, and the result.
     Function {
         params: TypeList,
         result: TypeId,
-        bubbles: bool,
     },
     /// A class or interface, by its declaration, with its type arguments
     /// (none for one without type parameters; a generic one's own type is
@@ -113,10 +111,9 @@ pub struct Signature<'a> {
     /// Which parameters are optional, one per parameter.
     pub optional: &'a [bool],
     pub result: TypeId,
-    pub bubbles: bool,
 }
 
-type FunctionKey = (Vec<TypeId>, Vec<bool>, TypeId, bool);
+type FunctionKey = (Vec<TypeId>, Vec<bool>, TypeId);
 
 #[derive(Clone, Debug)]
 pub struct TypeTable {
@@ -188,8 +185,8 @@ impl TypeTable {
     }
 
     /// Interns a signature whose parameters are all required.
-    pub fn function(&mut self, params: &[TypeId], result: TypeId, bubbles: bool) -> TypeId {
-        self.function_with(params, &vec![false; params.len()], result, bubbles)
+    pub fn function(&mut self, params: &[TypeId], result: TypeId) -> TypeId {
+        self.function_with(params, &vec![false; params.len()], result)
     }
 
     /// Interns a signature; `optional` says which parameters are, one per
@@ -199,12 +196,11 @@ impl TypeTable {
         params: &[TypeId],
         optional: &[bool],
         result: TypeId,
-        bubbles: bool,
     ) -> TypeId {
         let optional: Vec<bool> = (0..params.len())
             .map(|i| optional.get(i).copied().unwrap_or(false))
             .collect();
-        let key = (params.to_vec(), optional, result, bubbles);
+        let key = (params.to_vec(), optional, result);
         if let Some(&id) = self.functions.get(&key) {
             return id;
         }
@@ -218,7 +214,6 @@ impl TypeTable {
                 len: params.len() as u32,
             },
             result,
-            bubbles,
         });
         self.functions.insert(key, id);
         id
@@ -318,9 +313,7 @@ impl TypeTable {
                     args.iter().map(|&a| self.substitute(a, from, to)).collect();
                 self.applied(decl, &args)
             }
-            TypeData::Function {
-                result, bubbles, ..
-            } => {
+            TypeData::Function { result, .. } => {
                 let sig = self.signature(ty).expect("a signature");
                 let (params, optional) = (sig.params.to_vec(), sig.optional.to_vec());
                 let params: Vec<TypeId> = params
@@ -328,7 +321,7 @@ impl TypeTable {
                     .map(|&p| self.substitute(p, from, to))
                     .collect();
                 let result = self.substitute(result, from, to);
-                self.function_with(&params, &optional, result, bubbles)
+                self.function_with(&params, &optional, result)
             }
         }
     }
@@ -362,9 +355,7 @@ impl TypeTable {
                     .collect();
                 self.nominals.get(&(decl, args?)).copied()
             }
-            TypeData::Function {
-                result, bubbles, ..
-            } => {
+            TypeData::Function { result, .. } => {
                 let sig = self.signature(ty)?;
                 let params: Option<Vec<TypeId>> = (sig.params.iter())
                     .map(|&p| self.substituted(p, from, to))
@@ -373,7 +364,6 @@ impl TypeTable {
                     params?,
                     sig.optional.to_vec(),
                     self.substituted(result, from, to)?,
-                    bubbles,
                 );
                 self.functions.get(&key).copied()
             }
@@ -493,20 +483,14 @@ impl TypeTable {
         }
     }
 
-    /// A signature's parameters, which are optional, its result, and
-    /// whether it may bubble.
+    /// A signature's parameters, which are optional, and its result.
     pub fn signature(&self, id: TypeId) -> Option<Signature<'_>> {
         match self.data.get(id.index())? {
-            &TypeData::Function {
-                params,
-                result,
-                bubbles,
-            } => Some(Signature {
+            &TypeData::Function { params, result } => Some(Signature {
                 params: self.list(params),
                 optional: &self.optional
                     [params.start as usize..(params.start + params.len) as usize],
                 result,
-                bubbles,
             }),
             TypeData::Scalar(_)
             | TypeData::Nominal { .. }
@@ -536,8 +520,7 @@ impl TypeTable {
                 let (Some(x), Some(y)) = (self.signature(id), others.signature(other)) else {
                     return false;
                 };
-                x.bubbles == y.bubbles
-                    && x.optional == y.optional
+                x.optional == y.optional
                     && x.params.len() == y.params.len()
                     && x.params
                         .iter()
@@ -590,9 +573,8 @@ impl TypeTable {
                         if optional { format!("_?: {ty}") } else { ty }
                     })
                     .collect();
-                let throws = if sig.bubbles { " throws Bubble" } else { "" };
                 let result = self.show_with(sig.result, decl);
-                format!("fn ({}): {result}{throws}", params.join(", "))
+                format!("fn ({}): {result}", params.join(", "))
             }
         }
     }

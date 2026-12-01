@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -13,7 +14,12 @@ internal class CircleJsonAdapter : IJsonAdapter<Circle>
         x.EncodeToJson(p);
     }
 
-    public Circle DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    Optional<Circle> IJsonAdapter<Circle>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    {
+        return Optional.Of<Circle>(DecodeFromJson(t, ic));
+    }
+
+    public Circle? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
         return Circle.DecodeFromJson(t, ic);
     }

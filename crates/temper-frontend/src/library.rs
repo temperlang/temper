@@ -228,9 +228,8 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
-    /// What may bubble, in a function whose return type doesn't say it
-    /// may. Kotlin's `ExpectedNoBubble`.
-    ExpectedNoBubble,
+    /// `bubble()`, `orelse`, or `throws`: Temper has no failures.
+    NoFailures(crate::builtins::Macro),
     /// `x is T` or `x as T` that can never succeed: `x`'s type, not
     /// null, and `T`. Kotlin's `ImpossibleRttiCheck`.
     ImpossibleRttiCheck(String, String),
@@ -489,8 +488,14 @@ impl Message {
             Message::NoCalleeMatches(inputs, among) => {
                 format!("No callee matches inputs [{inputs}] among [{among}]")
             }
-            Message::ExpectedNoBubble => {
-                "Cannot bubble from a function without Bubble in its return type".into()
+            Message::NoFailures(m) => {
+                use crate::builtins::Macro;
+                let instead = match m {
+                    Macro::Orelse => "no `orelse`: use `??` on a nullable value",
+                    Macro::Throws => "no `throws`: return a nullable type",
+                    _ => "no `bubble()`: return null, or `panic()` for a bug",
+                };
+                format!("Temper has no failures, so {instead}")
             }
             Message::ImpossibleRttiCheck(from, to) => {
                 format!("Runtime type check from {from} to {to} can never succeed")

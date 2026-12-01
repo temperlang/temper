@@ -1,4 +1,3 @@
-import { Bubble, isBubble } from "./core.js";
 
 
 // Launches waiting for their first step, and I/O in flight
@@ -133,14 +132,11 @@ export const adaptAwaiter = (generatorFactory) => {
      * @param {Promise<R>} p
      */
     const doAwait = (p) => {
-      // A broken promise bubbles where it's awaited, whatever it was
-      // rejected with (`breakPromise()` gives no reason, host code may
-      // give any).
+      // Temper's promises can't be broken, but a host's may be: its
+      // error is thrown where it's awaited, a panic.
       p.then(
         (result) => { step(() => generator.next(result)) },
-        (error) => {
-          step(() => generator.throw(isBubble(error) ? error : new Bubble("broken promise")));
-        },
+        (error) => { step(() => generator.throw(error)) },
       );
     };
 
@@ -159,33 +155,14 @@ export class PromiseBuilder {
   promise;
   /** @type {(value: (PromiseLike<R> | R)) => void} */
   resolve;
-  /** @type {(reason?: any) => void} */
-  reject;
 
   constructor() {
-    this.promise = new Promise(
-      (resolve, reject) => {
-        this.resolve = resolve;
-        this.reject = reject;
-      }
-    );
-    // A Temper program may break a promise before any block awaits it,
-    // for example from top-level code while the awaiting block waits for
-    // its `setTimeout` in `runAsync`. Node treats a rejection that has no
-    // handler when the microtask queue drains as fatal. This handler marks
-    // the promise as handled; an `await` attached later still sees the
-    // rejection through its own `then`.
-    this.promise.catch(() => {});
+    this.promise = new Promise((resolve) => { this.resolve = resolve; });
   }
 
   /** @param {R} value */
   complete(value) {
     this.resolve(value)
-  }
-
-  /** @param {any} [reason] */
-  breakPromise(reason) {
-    this.reject(reason);
   }
 }
 

@@ -24,17 +24,6 @@ local built = temper.stringbuilder_tostring(builder)
 temper.stringbuilder_append(builder, "\n")
 temper.stringbuilder_append(builder, built)
 print(temper.stringbuilder_tostring(builder))
-if not temper.pcall(function()
-  temper.stringbuilder_appendcodepoint(builder, 1114112)
-end) then
-  print("High code blocked.")
-end
-if not temper.pcall(function()
-  temper.stringbuilder_appendcodepoint(builder, 55296)
-end) then
-  print("Surrogate blocked.")
-end
-print(temper.stringbuilder_tostring(builder))
 temper.stringbuilder_clear(builder)
 temper.stringbuilder_append(builder, "Back to square zero.")
 print(temper.stringbuilder_tostring(builder))
@@ -45,17 +34,9 @@ print(marks)
 print("Same: " .. tostring(marks == "a??=b??/c??>d???e"))
 temper.stringbuilder_clear(builder)
 temper.stringbuilder_append(builder, "??")
-if not temper.pcall(function()
-  temper.stringbuilder_appendcodepoint(builder, 1)
-end) then
-  print("No U+1.")
-end
+temper.stringbuilder_appendcodepoint(builder, 1)
 temper.stringbuilder_append(builder, "0")
-if not temper.pcall(function()
-  temper.stringbuilder_appendcodepoint(builder, 8364)
-end) then
-  print("No euro.")
-end
+temper.stringbuilder_appendcodepoint(builder, 8364)
 temper.stringbuilder_append(builder, "1")
 print("Digits after escapes: " .. tostring(temper.stringbuilder_tostring(builder) == "??\0010€1"))
 local owner = StringBuilderOwner(temper.stringbuilder_constructor())

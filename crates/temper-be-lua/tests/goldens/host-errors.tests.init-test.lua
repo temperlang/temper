@@ -9,9 +9,6 @@ luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 ---@param i integer
 ---@return integer
 local function at(i)
-  if i == 99 then
-    return temper.bubble()
-  end
   return i
 end
 
@@ -88,13 +85,7 @@ Test_ = {}
 
 function Test_.test_list_read()
   temper.test("list read", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = read({ 1, 2 }, 5)
-    end) then
-      r = -1
-    end
+    local r = read({ 1, 2 }, 5)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
@@ -102,39 +93,21 @@ end
 function Test_.test_list_read_at_the_end()
   temper.test("list read at the end", function(test)
     local ls = { 1, 2 }
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = read(ls, temper.list_length(ls))
-    end) then
-      r = -1
-    end
+    local r = read(ls, temper.list_length(ls))
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_negative_index()
   temper.test("negative index", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = read(built(), -1)
-    end) then
-      r = -1
-    end
+    local r = read(built(), -1)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_set()
   temper.test("set", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = write(built(), 5)
-    end) then
-      r = -1
-    end
+    local r = write(built(), 5)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
@@ -142,26 +115,14 @@ end
 function Test_.test_set_at_the_end()
   temper.test("set at the end", function(test)
     local lb = built()
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = write(lb, temper.listbuilder_length(lb))
-    end) then
-      r = -1
-    end
+    local r = write(lb, temper.listbuilder_length(lb))
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_insert()
   temper.test("insert", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = insert(built(), 5)
-    end) then
-      r = -1
-    end
+    local r = insert(built(), 5)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
@@ -169,13 +130,7 @@ end
 function Test_.test_insert_past_the_end()
   temper.test("insert past the end", function(test)
     local lb = built()
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = insert(lb, temper.int32_add(temper.listbuilder_length(lb), 1))
-    end) then
-      r = -1
-    end
+    local r = insert(lb, temper.int32_add(temper.listbuilder_length(lb), 1))
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
@@ -183,78 +138,42 @@ end
 function Test_.test_insert_at_the_end_appends()
   temper.test("insert at the end appends", function(test)
     local lb = built()
-    ---@type integer
-    local n
-    if not temper.pcall(function()
-      n = insert(lb, temper.listbuilder_length(lb))
-    end) then
-      n = -1
-    end
+    local n = insert(lb, temper.listbuilder_length(lb))
     temper.test_assert(test, n == 2 and temper.listed_get(lb, 1) == 2, function() return "didn't append" end)
   end)
 end
 
 function Test_.test_remove_last()
   temper.test("remove last", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = removeLast(temper.listbuilder_constructor(), 0)
-    end) then
-      r = -1
-    end
+    local r = removeLast(temper.listbuilder_constructor(), 0)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_remove_first()
   temper.test("remove first", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = removeFirst(temper.deque_constructor(), 0)
-    end) then
-      r = -1
-    end
+    local r = removeFirst(temper.deque_constructor(), 0)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_reduce()
   temper.test("reduce", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = sum({}, 0)
-    end) then
-      r = -1
-    end
+    local r = sum({}, 0)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_string_read()
   temper.test("string read", function(test)
-    ---@type integer
-    local r
-    if not temper.pcall(function()
-      r = codeAt("ab", 0)
-    end) then
-      r = -1
-    end
+    local r = codeAt("ab", 0)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end
 
 function Test_.test_replace_callback()
   temper.test("replace callback", function(test)
-    ---@type string
-    local r
-    if not temper.pcall(function()
-      r = replaced(3)
-    end) then
-      r = ""
-    end
+    local r = replaced(3)
     temper.test_assert(test, r ~= "", function() return "caught" end)
   end)
 end

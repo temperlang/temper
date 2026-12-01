@@ -1,44 +1,44 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let label = Label::new(None::<Arc<String>>);
-            println!("{}", label.shown());
-            *label.0.text.write().unwrap() = Some(Arc::new("hi".to_string()));
-            println!("{}", label.shown());
-            println!(
-                "{} {} {}",
-                same_float(Some(1.5), Some(1.5)),
-                same_float(None, Some(0.0)),
-                same_float(None, None)
-            );
-            println!(
-                "{} {}",
-                same_long(Some(2), Some(2)),
-                same_long(Some(2), None)
-            );
-            println!(
-                "{} {} {}",
-                longer(Some("41")),
-                longer(None::<Arc<String>>),
-                longer(Some("x"))
-            );
-            println!(
-                "{}",
-                must(Some("ok")).unwrap_or_else(|_| Arc::new("bad".to_string()))
-            );
-            println!("{} {}", tried("7"), tried("x"));
-            println!(
-                "{} {}",
-                first_code(Part::new(Code::new("a"))).unwrap_or(-1),
-                first_code(Part::new(NoCode::new())).unwrap_or(-1)
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let label = Label::new(None::<Arc<String>>);
+        println!("{}", label.shown());
+        *label.0.text.write().unwrap() = Some(Arc::new("hi".to_string()));
+        println!("{}", label.shown());
+        println!(
+            "{} {} {}",
+            same_float(Some(1.5), Some(1.5)),
+            same_float(None, Some(0.0)),
+            same_float(None, None)
+        );
+        println!(
+            "{} {}",
+            same_long(Some(2), Some(2)),
+            same_long(Some(2), None)
+        );
+        println!(
+            "{} {} {}",
+            longer(Some("41")),
+            longer(None::<Arc<String>>),
+            longer(Some("x"))
+        );
+        println!("{}", sure(Some("ok")));
+        println!("{} {}", tried("7"), tried("x"));
+        println!(
+            "{} {}",
+            {
+                let subject = first_code(Part::new(Code::new("a")));
+                subject.unwrap_or(-1)
+            },
+            {
+                let subject2 = first_code(Part::new(NoCode::new()));
+                subject2.unwrap_or(-1)
+            }
+        );
+    });
 }
 
 struct LabelStruct {
@@ -82,28 +82,38 @@ pub(crate) fn same_long(a: Option<i64>, b: Option<i64>) -> bool {
     a == b
 }
 
-pub(crate) fn must(s: Option<impl ToArcString>) -> temper_core::Result<Arc<String>> {
+pub(crate) fn sure(s: Option<impl ToArcString>) -> Arc<String> {
     let s = s.map(|x| x.to_arc_string());
-    s.clone().ok_or_else(temper_core::Error::new)
+    s.clone().unwrap()
 }
 
 pub(crate) fn longer(s: Option<impl ToArcString>) -> i32 {
     let s = s.map(|x| x.to_arc_string());
-    (|| {
-        let t = must(s.clone())?;
-        let n = temper_core::string::to_int(&t, None)?;
-        Ok::<_, temper_core::Error>(n.wrapping_add(1))
-    })()
-    .unwrap_or(0)
+    {
+        let t: Arc<String>;
+        if let Some(s) = &s {
+            t = s.clone();
+        } else {
+            return 0;
+        }
+        let n: i32;
+        let subject = temper_core::string::to_int(&t, None);
+        if let Some(subject) = subject {
+            n = subject;
+        } else {
+            return 0;
+        }
+        n.wrapping_add(1)
+    }
 }
 
 pub(crate) fn tried(s: impl ToArcString) -> i32 {
     let s = s.to_arc_string();
-    {
+    let subject = {
         println!("trying {s}");
         temper_core::string::to_int(&s, None)
-    }
-    .unwrap_or(-1)
+    };
+    subject.unwrap_or(-1)
 }
 
 pub(crate) trait PartTrait:
@@ -179,22 +189,29 @@ impl PartTrait for NoCode {
 
 temper_core::impl_any_value_trait!(NoCode, [Part]);
 
-pub(crate) fn first_code(attempt: Part) -> temper_core::Result<i32> {
-    Ok({
-        let attempt2 = (|| {
-            Ok::<_, temper_core::Error>(temper_core::string::get(
-                &temper_core::cast::<Code>(attempt.clone())
-                    .ok_or_else(temper_core::Error::new)?
-                    .0
-                    .text,
-                0usize,
-            ))
-        })();
-        if let Ok(v) = attempt2 {
-            v
-        } else {
-            println!("no code");
-            return Err(temper_core::Error::new());
+pub(crate) fn code_of(part: Part) -> Option<Code> {
+    if temper_core::is::<Code>(part.clone()) {
+        Some(temper_core::cast::<Code>(part.clone()).unwrap())
+    } else {
+        None
+    }
+}
+
+pub(crate) fn first_code(attempt: Part) -> Option<i32> {
+    Some(temper_core::string::get(
+        &{
+            let t: Code;
+            let subject = code_of(attempt.clone());
+            if let Some(subject) = &subject {
+                t = subject.clone();
+            } else {
+                println!("no code");
+                return None;
+            }
+            t
         }
-    })
+        .0
+        .text,
+        0usize,
+    ))
 }

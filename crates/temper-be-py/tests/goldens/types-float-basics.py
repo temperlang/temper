@@ -1,5 +1,4 @@
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     float64_div as _float64_div,
@@ -40,18 +39,13 @@ def _add(a: float, b: float, /) -> float:
 
 
 def _check_parse(string: str, /) -> None:
-    try:
-        converted = _float64_to_string(_string_to_float64(string))
-    except _Bubble:
-        converted = 'failed'
+    converted = 'failed' if (subject := None if (subject2 := _string_to_float64(string)) is None else _float64_to_string(subject2)) is None else subject
     _console.log(f'Parse {string} -> {converted}')
 
 
 def _check_tiny(string: str, /) -> None:
-    try:
-        positive = _boolean_to_string(_float_cmp(_string_to_float64(string), 0.0) > 0)
-    except _Bubble:
-        positive = 'failed'
+    parsed: float | None = _string_to_float64(string)
+    positive = 'failed' if parsed is None else _boolean_to_string(_float_cmp(parsed, 0.0) > 0)
     _console.log(f'Parse {string} > 0 -> {positive}')
 
 
@@ -149,53 +143,23 @@ _console.log(f"NaN == NaN? {_boolean_to_string(_float_eq(_nan, float('nan')))}")
 _console.log(f'Int to float: {_float64_to_string(float(_float64_to_int_unsafe(_two)))}')
 _console.log(f'Positive to int: {_float64_to_int_unsafe(4.9 * _one)}')
 _console.log(f'Negative to int: {_float64_to_int_unsafe(-4.9 * _one)}')
-_t_0: str
-try:
-    _t_0 = str(_float64_to_int(_infinity))
-except _Bubble:
-    _t_0 = 'no'
-_console.log(f'Infinity to int: {_t_0}')
-_t_1: str
-try:
-    _t_1 = str(_float64_to_int(float('nan')))
-except _Bubble:
-    _t_1 = 'no'
-_console.log(f'NaN to int: {_t_1}')
+_console.log(f"Infinity to int: {'no' if (_subject := None if (_subject2 := _float64_to_int(_infinity)) is None else str(_subject2)) is None else _subject}")
+_console.log(f"NaN to int: {'no' if (_subject3 := None if (_subject4 := _float64_to_int(float('nan'))) is None else str(_subject4)) is None else _subject3}")
 _one_int64: int = _float64_to_int64_unsafe(_one)
 _not_so_big: int = _int64_mul(2147483647, _one_int64)
 _not_so_small: int = _int64_mul(-2147483648, _one_int64)
 _slightly_bigger: int = _float64_to_int64_unsafe(float(_not_so_big) + 1.5)
 _slightly_smaller: int = _float64_to_int64_unsafe(float(_not_so_small) - 1.5)
-_too_big_for_float64: int = _int64_mul(9007199254740992, _float64_to_int64(_one))
+_too_big_for_float64: int = _int64_mul(9007199254740992, 0 if (_subject5 := _float64_to_int64(_one)) is None else _subject5)
 _ok_to_convert64: float = float(_int64_sub(_too_big_for_float64, 1))
 _sneaky_big: float = _ok_to_convert64 + 1.0
 _console.log(f'Bigger to Int64: {str(_slightly_bigger)}')
 _console.log(f'Smaller to Int64: {str(_slightly_smaller)}')
 _console.log(f'Barely ok to Int64: {str(_float64_to_int64_unsafe(_ok_to_convert64))}')
-_t_2: str
-try:
-    _t_2 = str(_float64_to_int64(_sneaky_big))
-except _Bubble:
-    _t_2 = 'no'
-_console.log(f'Sneaky big to Int64: {_t_2}')
-_t_3: str
-try:
-    _t_3 = _float64_to_string(_int64_to_float64(_too_big_for_float64))
-except _Bubble:
-    _t_3 = 'no'
-_console.log(f'Too big Int64 to Float64: {_t_3}')
-_t_4: str
-try:
-    _t_4 = str(_float64_to_int64(_infinity))
-except _Bubble:
-    _t_4 = 'no'
-_console.log(f'Infinity to Int64: {_t_4}')
-_t_5: str
-try:
-    _t_5 = str(_float64_to_int64(float('nan')))
-except _Bubble:
-    _t_5 = 'no'
-_console.log(f'NaN to Int64: {_t_5}')
+_console.log(f"Sneaky big to Int64: {'no' if (_subject6 := None if (_subject7 := _float64_to_int64(_sneaky_big)) is None else str(_subject7)) is None else _subject6}")
+_console.log(f"Too big Int64 to Float64: {'no' if (_subject8 := None if (_subject9 := _int64_to_float64(_too_big_for_float64)) is None else _float64_to_string(_subject9)) is None else _subject8}")
+_console.log(f"Infinity to Int64: {'no' if (_subject10 := None if (_subject11 := _float64_to_int64(_infinity)) is None else str(_subject11)) is None else _subject10}")
+_console.log(f"NaN to Int64: {'no' if (_subject12 := None if (_subject13 := _float64_to_int64(float('nan'))) is None else str(_subject13)) is None else _subject12}")
 _check_parse('-1.5')
 _check_parse('-0')
 _check_parse('2.0')

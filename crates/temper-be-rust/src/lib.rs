@@ -22,7 +22,7 @@
 //!
 //! It covers functions, modules, classes and interfaces
 //! (`translate::classes` says how they're written), nullable types,
-//! `orelse`, `bubble()`, and `panic()` (`translate::nullables`), and
+//! and `panic()` (`translate::nullables`), and
 //! generics: type parameters bounded `Clone + Send + Sync + 'static` as
 //! Kotlin's, an interface bound as its trait, a class bound as `Into`
 //! the class (where Kotlin names a trait that doesn't exist), and core's
@@ -491,7 +491,7 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
     for name in &used {
         let krate = translate::library_crate(p, name);
         inits.push_str(&format!(
-            "        {krate}::init(Some(support::config().clone()))?;\n"
+            "        {krate}::init(Some(support::config().clone()));\n"
         ));
     }
     for module in &p.modules {
@@ -499,7 +499,7 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
             Some(path) => path.trim_start_matches("crate::").to_string(),
             None => continue,
         };
-        inits.push_str(&format!("        {path}::init()?;\n"));
+        inits.push_str(&format!("        {path}::init();\n"));
     }
     // Where module-level values initialize the library on first use,
     // `cfg` for those, empty or only for tests; else `None`.
@@ -516,9 +516,7 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
         None => "temper_core::initializing",
     };
     if !inits.is_empty() || cfg.is_some() {
-        inits = format!(
-            "    {wrap}(|| -> temper_core::Result<()> {{\n{inits}        Ok(())\n    }})?;\n"
-        );
+        inits = format!("    {wrap}(|| {{\n{inits}    }});\n");
     }
     // For reads before any `init`, which give the default configuration.
     let first_use = match cfg {
@@ -528,7 +526,7 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
 /// Initializes the library with the default configuration, where a
 /// module-level value is read before any `init`.
 {cfg}pub(crate) fn init_on_first_use() {{
-    init(None).expect(\"initializing a Temper library on first use\");
+    init(None);
 }}
 "
         ),
@@ -539,8 +537,8 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
     // `headerName`, its JSON adapters' `ic`), so rustc's warnings of them
     // are allowed there, where Kotlin allows every warning in every
     // crate. clippy's style lints that std's json source trips
-    // (`48 <= c && c <= 57`, `if x.is_none() { return None; }`, an
-    // `orelse panic()` alone in an `if`) are allowed there too.
+    // (`48 <= c && c <= 57`, `if x.is_none() { return None; }`) are
+    // allowed there too.
     let allow = match package.as_str() {
         "std" => concat!(
             "#![allow(dead_code, unused_variables)]\n",
@@ -553,29 +551,21 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
         r#"{allow}{mods}{reexport}
 /// Initializes the library, once, with `config` or the default
 /// configuration, and gives the runner of its async tasks.
-pub fn init(config: Option<temper_core::Config>) -> temper_core::Result<temper_core::AsyncRunner> {{
+pub fn init(config: Option<temper_core::Config>) -> temper_core::AsyncRunner {{
     support::CONFIG.get_or_init(|| config.unwrap_or_default());
-{inits}    Ok(support::config().runner().clone())
+{inits}    support::config().runner().clone()
 }}
 {first_use}"#
     );
-    // A bubble out of init panics, saying so, and where it was made,
-    // where that's known: the program keeps bubbles' traces, which a
-    // library alone never does.
-    let keep = tree::Expr::path("temper_core::keep_bubble_traces").call(Vec::new());
     let run = tree::Expr::path(format!("{krate}::init"))
         .call(vec![tree::Expr::path("None")])
-        .method(
-            "unwrap_or_else",
-            vec![tree::Expr::path("temper_core::uncaught")],
-        )
         .method("run_all_blocking", Vec::new());
     let main = tree::file(&[tree::Item::Fn {
         vis: "",
         name: "main".into(),
         params: Vec::new(),
         result: None,
-        body: tree::Block::new(vec![tree::Stmt::Expr(keep), tree::Stmt::Expr(run)], None),
+        body: tree::Block::new(vec![tree::Stmt::Expr(run)], None),
     }]);
     let mut support = String::from(match cfg {
         Some(_) => SUPPORT_USES_FIRST,
@@ -713,10 +703,8 @@ thread_local! {
 
 /// Runs the library's modules' inits, through
 /// `temper_core::initializing`, with this thread marked as running them,
-/// and then, if they succeed, marks the library ready.
-pub(crate) fn initializing(
-    inits: impl FnOnce() -> temper_core::Result<()>,
-) -> temper_core::Result<()> {
+/// and then marks the library ready.
+pub(crate) fn initializing(inits: impl FnOnce()) {
     struct Running(bool);
     impl Drop for Running {
         fn drop(&mut self) {
@@ -724,9 +712,8 @@ pub(crate) fn initializing(
         }
     }
     let _running = Running(INITIALIZING.with(|running| running.replace(true)));
-    temper_core::initializing(inits)?;
+    temper_core::initializing(inits);
     READY.store(true, Ordering::Release);
-    Ok(())
 }
 
 /// Reads a module-level value, through `temper_core::initialized`: at

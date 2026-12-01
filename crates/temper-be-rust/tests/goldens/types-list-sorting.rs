@@ -1,51 +1,48 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let entries: temper_core::ListBuilder<Entry> =
-                temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
-                    Entry::new(0, 0),
-                    Entry::new(1, 1),
-                    Entry::new(2, 2),
-                    Entry::new(3, 0),
-                    Entry::new(4, 1),
-                    Entry::new(5, 2),
-                    Entry::new(6, 0),
-                    Entry::new(7, 1),
-                    Entry::new(8, 2),
-                ]));
-            let sorted_entries: temper_core::List<Entry> = temper_core::listed::sorted(
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let entries: temper_core::ListBuilder<Entry> =
+            temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                Entry::new(0, 0),
+                Entry::new(1, 1),
+                Entry::new(2, 2),
+                Entry::new(3, 0),
+                Entry::new(4, 1),
+                Entry::new(5, 2),
+                Entry::new(6, 0),
+                Entry::new(7, 1),
+                Entry::new(8, 2),
+            ]));
+        let sorted_entries: temper_core::List<Entry> = temper_core::listed::sorted(
+            &entries,
+            &(|a: Entry, b: Entry| a.0.group.wrapping_sub(b.0.group)),
+        );
+        println!(
+            "{}",
+            temper_core::listed::join(
+                &sorted_entries,
+                Arc::new("\n".to_string()),
+                &(|a: Entry| a.to_string()),
+            )
+        );
+        println!("{}", temper_core::ListedTrait::get(&entries, 1));
+        temper_core::listed::sort(
+            &entries,
+            &(|a: Entry, b: Entry| a.0.group.wrapping_sub(b.0.group)),
+        );
+        println!(
+            "{}",
+            temper_core::listed::join(
                 &entries,
-                &(|a: Entry, b: Entry| a.0.group.wrapping_sub(b.0.group)),
-            );
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &sorted_entries,
-                    Arc::new("\n".to_string()),
-                    &(|a: Entry| a.to_string()),
-                )
-            );
-            println!("{}", temper_core::ListedTrait::get(&entries, 1));
-            temper_core::listed::sort(
-                &entries,
-                &(|a: Entry, b: Entry| a.0.group.wrapping_sub(b.0.group)),
-            );
-            println!(
-                "{}",
-                temper_core::listed::join(
-                    &entries,
-                    Arc::new("\n".to_string()),
-                    &(|a: Entry| a.to_string()),
-                )
-            );
-            munge_ints(Arc::new(vec![2, 1]));
-            munge_floats(Arc::new(vec![3.4, 1.2]));
-            Ok(())
-        })
-        .clone()
+                Arc::new("\n".to_string()),
+                &(|a: Entry| a.to_string()),
+            )
+        );
+        munge_ints(Arc::new(vec![2, 1]));
+        munge_floats(Arc::new(vec![3.4, 1.2]));
+    });
 }
 
 struct EntryStruct {

@@ -92,39 +92,50 @@ static bool sameInt(core::NullableParam<int32_t> a, core::NullableParam<int32_t>
 }
 
 static int32_t parse(core::Str const & s) {
-  try {
-    return core::String::toInt32(s);
-  } catch (core::TemperBubble const &) {
-    return -1;
+  {
+    core::NullableParam<int32_t> subject = core::String::toInt32(s);
+    if (subject == nullptr) {
+      return -1;
+    } else {
+      return subject.value;
+    }
   }
 }
 
 static int32_t halved(core::Str const & s, int32_t d) {
-  try {
-    return core::Int::div_wrap(core::String::toInt32(s), d);
-  } catch (core::TemperBubble const &) {
+  int32_t t;
+  core::NullableParam<int32_t> subject = core::String::toInt32(s);
+  if (subject == nullptr) {
     return -1;
+  } else {
+    t = subject.value;
   }
+  return core::Int::div_wrap(t, d);
 }
 
-static int32_t positive(int32_t n) {
+static core::NullableParam<int32_t> positive(int32_t n) {
   if (n < 0) {
-    core::bubble();
+    return nullptr;
   }
   return n;
 }
 
 static int32_t checked(int32_t n) {
-  try {
-    return positive(n);
-  } catch (core::TemperBubble const &) {
-    core::panic();
+  {
+    core::NullableParam<int32_t> subject = positive(n);
+    if (subject == nullptr) {
+      core::panic();
+    } else {
+      return subject.value;
+    }
   }
 }
 
 int32_t stops() {
   global_init_init();
-  core::panic();
+  {
+    core::panic();
+  }
 }
 
 static int32_t orZero(core::NullableParam<int32_t> x) {
@@ -138,11 +149,16 @@ static int32_t orZero(core::NullableParam<int32_t> x) {
 }
 
 static core::Str reason(int32_t n, core::NullableParam<core::Str> why) {
-  try {
-    positive(n);
+  if (positive(n) != nullptr) {
     return TEMPER_STR("ok");
-  } catch (core::TemperBubble const &) {
-    return why == nullptr ? TEMPER_STR("fails") : why.value;
+  } else {
+    {
+      if (why == nullptr) {
+        return TEMPER_STR("fails");
+      } else {
+        return why.value;
+      }
+    }
   }
 }
 
@@ -168,8 +184,7 @@ void global_init_init() {
     int32_t int32 = nullables::parse(TEMPER_STR("12"));
     core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(nullables::parse(TEMPER_STR("x"))));
     int32_t value2 = nullables::halved(TEMPER_STR("12"), 2);
-    int32_t value3 = nullables::halved(TEMPER_STR("x"), 2);
-    core::Console::log(temper_globals::console.value, std::to_string(value2) + " " + std::to_string(value3) + " " + std::to_string(nullables::halved(TEMPER_STR("12"), 0)));
+    core::Console::log(temper_globals::console.value, std::to_string(value2) + " " + std::to_string(nullables::halved(TEMPER_STR("x"), 2)));
     core::Console::log(temper_globals::console.value, std::to_string(checked(7)));
     core::Console::log(temper_globals::console.value, std::to_string(nullables::orZero(nullptr)) + " " + std::to_string(nullables::orZero(5)));
     varying();
@@ -179,17 +194,11 @@ void global_init_init() {
     if (tail != nullptr) {
       core::Console::log(temper_globals::console.value, std::to_string(tail->value));
     }
-    try {
-      positive(-1);
-    } catch (core::TemperBubble const &) {
+    if (positive(-1) == nullptr) {
       core::Console::log(temper_globals::console.value, TEMPER_STR("negative"));
     }
-    int32_t fallback;
-    try {
-      fallback = positive(-2);
-    } catch (core::TemperBubble const &) {
-      fallback = 0;
-    }
+    core::NullableParam<int32_t> subject3 = positive(-2);
+    int32_t fallback = subject3 == nullptr ? 0 : subject3.value;
     core::Console::log(temper_globals::console.value, std::to_string(fallback));
     core::Console::log(temper_globals::console.value, nullables::reason(1, nullptr) + " " + nullables::reason(-1, nullptr) + " " + nullables::reason(-1, TEMPER_STR("bad")));
   });

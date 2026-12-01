@@ -1,136 +1,108 @@
 # generated line:column -> source:line:column, and the text at each
-18:1 -> ../../host-errors.temper.md:13:5  /** <- let at(i: Int): Int throws B
-22:1 -> ../../host-errors.temper.md:13:5  function at(i) { <- let at(i: Int): Int throws B
-22:10 -> ../../host-errors.temper.md:13:9 (at)  at(i) { <- at(i: Int): Int throws Bubbl
-22:12 -> ../../host-errors.temper.md:13:5  (i) { <- let at(i: Int): Int throws B
-23:3 -> ../../host-errors.temper.md:14:7  if (i === 99) { <- if (i == 99) { bubble() }
-24:5 -> ../../host-errors.temper.md:14:22  bubble(); <- bubble() }
-26:3 -> ../../host-errors.temper.md:15:7  return i; <- i
-29:1 -> ../../host-errors.temper.md:17:5  /** @returns {number[]} */ <- let built(): ListBuilder<Int
-30:1 -> ../../host-errors.temper.md:17:5  function built() { <- let built(): ListBuilder<Int
-30:10 -> ../../host-errors.temper.md:17:9 (built)  built() { <- built(): ListBuilder<Int> {
-30:15 -> ../../host-errors.temper.md:17:5  () { <- let built(): ListBuilder<Int
-31:3 -> ../../host-errors.temper.md:18:7  /** @type {number[]} */ <- let lb = new ListBuilder<Int
-32:3 -> ../../host-errors.temper.md:18:7  const lb = []; <- let lb = new ListBuilder<Int
-33:3 -> ../../host-errors.temper.md:19:7  lb.push(1); <- lb.add(1);
-34:3 -> ../../host-errors.temper.md:20:7  return lb; <- lb
-37:1 -> ../../host-errors.temper.md:25:5  /** <- let read(ls: Listed<Int>, i:
-42:1 -> ../../host-errors.temper.md:25:5  function read(ls, i) { <- let read(ls: Listed<Int>, i:
-42:10 -> ../../host-errors.temper.md:25:9 (read)  read(ls, i) { <- read(ls: Listed<Int>, i: Int
-42:14 -> ../../host-errors.temper.md:25:5  (ls, i) { <- let read(ls: Listed<Int>, i:
-43:3 -> ../../host-errors.temper.md:25:60  return listedGet(/** @type { <- ls[at(i)] }
-46:1 -> ../../host-errors.temper.md:46:5  /** <- let write(lb: ListBuilder<In
-51:1 -> ../../host-errors.temper.md:46:5  function write(lb, i) { <- let write(lb: ListBuilder<In
-51:10 -> ../../host-errors.temper.md:46:9 (write)  write(lb, i) { <- write(lb: ListBuilder<Int>,
-51:15 -> ../../host-errors.temper.md:46:5  (lb, i) { <- let write(lb: ListBuilder<In
-52:3 -> ../../host-errors.temper.md:47:7  listBuilderSet(lb, at(i), 3) <- lb.set(at(i), 3);
-53:3 -> ../../host-errors.temper.md:48:7  return lb.length; <- lb.length
-56:1 -> ../../host-errors.temper.md:50:5  /** <- let insert(lb: ListBuilder<I
-61:1 -> ../../host-errors.temper.md:50:5  function insert(lb, i) { <- let insert(lb: ListBuilder<I
-61:10 -> ../../host-errors.temper.md:50:9 (insert)  insert(lb, i) { <- insert(lb: ListBuilder<Int>,
-61:16 -> ../../host-errors.temper.md:50:5  (lb, i) { <- let insert(lb: ListBuilder<I
-62:3 -> ../../host-errors.temper.md:51:7  listBuilderAdd(lb, 2, at(i)) <- lb.add(2, at(i));
-63:3 -> ../../host-errors.temper.md:52:7  return lb.length; <- lb.length
-66:1 -> ../../host-errors.temper.md:85:5  /** <- let removeLast(lb: ListBuild
-71:1 -> ../../host-errors.temper.md:85:5  function removeLast(lb, i) { <- let removeLast(lb: ListBuild
-71:10 -> ../../host-errors.temper.md:85:9 (removeLast)  removeLast(lb, i) { <- removeLast(lb: ListBuilder<I
-71:20 -> ../../host-errors.temper.md:85:5  (lb, i) { <- let removeLast(lb: ListBuild
-72:3 -> ../../host-errors.temper.md:86:7  at(i); <- at(i);
-73:3 -> ../../host-errors.temper.md:87:7  return listBuilderRemoveLast <- lb.removeLast()
-76:1 -> ../../host-errors.temper.md:89:5  /** <- let removeFirst(d: Deque<Int
-81:1 -> ../../host-errors.temper.md:89:5  function removeFirst(d, i) { <- let removeFirst(d: Deque<Int
-81:10 -> ../../host-errors.temper.md:89:9 (removeFirst)  removeFirst(d, i) { <- removeFirst(d: Deque<Int>, i
-81:21 -> ../../host-errors.temper.md:89:5  (d, i) { <- let removeFirst(d: Deque<Int
-82:3 -> ../../host-errors.temper.md:90:7  at(i); <- at(i);
-83:3 -> ../../host-errors.temper.md:91:7  return dequeRemoveFirst(d); <- d.removeFirst()
-86:1 -> ../../host-errors.temper.md:107:5  /** <- let sum(ls: List<Int>, i: In
-91:1 -> ../../host-errors.temper.md:107:5  function sum(ls, i) { <- let sum(ls: List<Int>, i: In
-91:10 -> ../../host-errors.temper.md:107:9 (sum)  sum(ls, i) { <- sum(ls: List<Int>, i: Int):
-91:13 -> ../../host-errors.temper.md:107:5  (ls, i) { <- let sum(ls: List<Int>, i: In
-92:3 -> ../../host-errors.temper.md:108:7  at(i); <- at(i);
-93:3 -> ../../host-errors.temper.md:109:7  return listedReduce(/** @typ <- ls.reduce(fn (a: Int, b: Int
-96:1 -> ../../host-errors.temper.md:120:5  /** <- let codeAt(s: String, i: Int
-101:1 -> ../../host-errors.temper.md:120:5  function codeAt(s, i) { <- let codeAt(s: String, i: Int
-101:10 -> ../../host-errors.temper.md:120:9 (codeAt)  codeAt(s, i) { <- codeAt(s: String, i: Int): I
-101:16 -> ../../host-errors.temper.md:120:5  (s, i) { <- let codeAt(s: String, i: Int
-102:3 -> ../../host-errors.temper.md:121:7  at(i); <- at(i);
-103:3 -> ../../host-errors.temper.md:122:7  return stringGet(s, s.length <- s[s.end]
-106:1 -> ../../host-errors.temper.md:133:5  /** <- let replaced(i: Int): String
-110:1 -> ../../host-errors.temper.md:133:5  function replaced(i) { <- let replaced(i: Int): String
-110:10 -> ../../host-errors.temper.md:133:9 (replaced)  replaced(i) { <- replaced(i: Int): String thr
-110:18 -> ../../host-errors.temper.md:133:5  (i) { <- let replaced(i: Int): String
-111:3 -> ../../host-errors.temper.md:134:7  at(i); <- at(i);
-112:3 -> ../../host-errors.temper.md:135:7  return /** @type {RegexNode} <- /b/.replace("abc") { match =
-115:1 -> ../../host-errors.temper.md:27:5  it("list read", async functi <- test("list read") {
-119:5 -> ../../host-errors.temper.md:28:7  /** @type {number} */ <- let r = read([1, 2], 5) orel
-120:5 -> ../../host-errors.temper.md:28:7  let r; <- let r = read([1, 2], 5) orel
-121:5 -> ../../host-errors.temper.md:28:7  try { <- let r = read([1, 2], 5) orel
-127:5 -> ../../host-errors.temper.md:29:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-136:1 -> ../../host-errors.temper.md:32:5  it("list read at the end", a <- test("list read at the end")
-140:5 -> ../../host-errors.temper.md:33:7  /** @type {readonly number[] <- let ls = [1, 2];
-141:5 -> ../../host-errors.temper.md:33:7  const ls = Object.freeze([1, <- let ls = [1, 2];
-142:5 -> ../../host-errors.temper.md:34:7  /** @type {number} */ <- let r = read(ls, ls.length)
-143:5 -> ../../host-errors.temper.md:34:7  let r; <- let r = read(ls, ls.length)
-144:5 -> ../../host-errors.temper.md:34:7  try { <- let r = read(ls, ls.length)
-150:5 -> ../../host-errors.temper.md:35:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-159:1 -> ../../host-errors.temper.md:38:5  it("negative index", async f <- test("negative index") {
-163:5 -> ../../host-errors.temper.md:39:7  /** @type {number} */ <- let r = read(built(), -1) or
-164:5 -> ../../host-errors.temper.md:39:7  let r; <- let r = read(built(), -1) or
-165:5 -> ../../host-errors.temper.md:39:7  try { <- let r = read(built(), -1) or
-171:5 -> ../../host-errors.temper.md:40:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-180:1 -> ../../host-errors.temper.md:55:5  it("set", async function () <- test("set") {
-184:5 -> ../../host-errors.temper.md:56:7  /** @type {number} */ <- let r = write(built(), 5) or
-185:5 -> ../../host-errors.temper.md:56:7  let r; <- let r = write(built(), 5) or
-186:5 -> ../../host-errors.temper.md:56:7  try { <- let r = write(built(), 5) or
-192:5 -> ../../host-errors.temper.md:57:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-201:1 -> ../../host-errors.temper.md:60:5  it("set at the end", async f <- test("set at the end") {
-205:5 -> ../../host-errors.temper.md:61:7  /** @type {number[]} */ <- let lb = built();
-206:5 -> ../../host-errors.temper.md:61:7  const lb = built(); <- let lb = built();
-207:5 -> ../../host-errors.temper.md:62:7  /** @type {number} */ <- let r = write(lb, lb.length)
-208:5 -> ../../host-errors.temper.md:62:7  let r; <- let r = write(lb, lb.length)
-209:5 -> ../../host-errors.temper.md:62:7  try { <- let r = write(lb, lb.length)
-215:5 -> ../../host-errors.temper.md:63:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-224:1 -> ../../host-errors.temper.md:66:5  it("insert", async function <- test("insert") {
-228:5 -> ../../host-errors.temper.md:67:7  /** @type {number} */ <- let r = insert(built(), 5) o
-229:5 -> ../../host-errors.temper.md:67:7  let r; <- let r = insert(built(), 5) o
-230:5 -> ../../host-errors.temper.md:67:7  try { <- let r = insert(built(), 5) o
-236:5 -> ../../host-errors.temper.md:68:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-245:1 -> ../../host-errors.temper.md:71:5  it("insert past the end", as <- test("insert past the end")
-249:5 -> ../../host-errors.temper.md:72:7  /** @type {number[]} */ <- let lb = built();
-250:5 -> ../../host-errors.temper.md:72:7  const lb = built(); <- let lb = built();
-251:5 -> ../../host-errors.temper.md:73:7  /** @type {number} */ <- let r = insert(lb, lb.length
-252:5 -> ../../host-errors.temper.md:73:7  let r; <- let r = insert(lb, lb.length
-253:5 -> ../../host-errors.temper.md:73:7  try { <- let r = insert(lb, lb.length
-259:5 -> ../../host-errors.temper.md:74:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-268:1 -> ../../host-errors.temper.md:77:5  it("insert at the end append <- test("insert at the end appe
-272:5 -> ../../host-errors.temper.md:78:7  /** @type {number[]} */ <- let lb = built();
-273:5 -> ../../host-errors.temper.md:78:7  const lb = built(); <- let lb = built();
-274:5 -> ../../host-errors.temper.md:79:7  /** @type {number} */ <- let n = insert(lb, lb.length
-275:5 -> ../../host-errors.temper.md:79:7  let n; <- let n = insert(lb, lb.length
-276:5 -> ../../host-errors.temper.md:79:7  try { <- let n = insert(lb, lb.length
-282:5 -> ../../host-errors.temper.md:80:7  test.assert(n === 2 && liste <- assert(n == 2 && lb[1] == 2)
-291:1 -> ../../host-errors.temper.md:94:5  it("remove last", async func <- test("remove last") {
-295:5 -> ../../host-errors.temper.md:95:7  /** @type {number} */ <- let r = removeLast(new ListB
-296:5 -> ../../host-errors.temper.md:95:7  let r; <- let r = removeLast(new ListB
-297:5 -> ../../host-errors.temper.md:95:7  try { <- let r = removeLast(new ListB
-303:5 -> ../../host-errors.temper.md:96:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-312:1 -> ../../host-errors.temper.md:99:5  it("remove first", async fun <- test("remove first") {
-316:5 -> ../../host-errors.temper.md:100:7  /** @type {number} */ <- let r = removeFirst(new Dequ
-317:5 -> ../../host-errors.temper.md:100:7  let r; <- let r = removeFirst(new Dequ
-318:5 -> ../../host-errors.temper.md:100:7  try { <- let r = removeFirst(new Dequ
-324:5 -> ../../host-errors.temper.md:101:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-333:1 -> ../../host-errors.temper.md:112:5  it("reduce", async function <- test("reduce") {
-337:5 -> ../../host-errors.temper.md:113:7  /** @type {number} */ <- let r = sum([], 0) orelse -1
-338:5 -> ../../host-errors.temper.md:113:7  let r; <- let r = sum([], 0) orelse -1
-339:5 -> ../../host-errors.temper.md:113:7  try { <- let r = sum([], 0) orelse -1
-345:5 -> ../../host-errors.temper.md:114:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-354:1 -> ../../host-errors.temper.md:125:5  it("string read", async func <- test("string read") {
-358:5 -> ../../host-errors.temper.md:126:7  /** @type {number} */ <- let r = codeAt("ab", 0) orel
-359:5 -> ../../host-errors.temper.md:126:7  let r; <- let r = codeAt("ab", 0) orel
-360:5 -> ../../host-errors.temper.md:126:7  try { <- let r = codeAt("ab", 0) orel
-366:5 -> ../../host-errors.temper.md:127:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
-375:1 -> ../../host-errors.temper.md:138:5  it("replace callback", async <- test("replace callback") {
-379:5 -> ../../host-errors.temper.md:139:7  /** @type {string} */ <- let r = replaced(3) orelse "
-380:5 -> ../../host-errors.temper.md:139:7  let r; <- let r = replaced(3) orelse "
-381:5 -> ../../host-errors.temper.md:139:7  try { <- let r = replaced(3) orelse "
-387:5 -> ../../host-errors.temper.md:140:7  test.assert(r !== "", () => <- assert(r != "") { "caught" }
+16:1 -> ../../host-errors.temper.md:10:5  /** <- let at(i: Int): Int { i }
+20:1 -> ../../host-errors.temper.md:10:5  function at(i) { <- let at(i: Int): Int { i }
+20:10 -> ../../host-errors.temper.md:10:9 (at)  at(i) { <- at(i: Int): Int { i }
+20:12 -> ../../host-errors.temper.md:10:5  (i) { <- let at(i: Int): Int { i }
+21:3 -> ../../host-errors.temper.md:10:27  return i; <- i }
+24:1 -> ../../host-errors.temper.md:11:5  /** @returns {number[]} */ <- let built(): ListBuilder<Int
+25:1 -> ../../host-errors.temper.md:11:5  function built() { <- let built(): ListBuilder<Int
+25:10 -> ../../host-errors.temper.md:11:9 (built)  built() { <- built(): ListBuilder<Int> {
+25:15 -> ../../host-errors.temper.md:11:5  () { <- let built(): ListBuilder<Int
+26:3 -> ../../host-errors.temper.md:12:7  /** @type {number[]} */ <- let lb = new ListBuilder<Int
+27:3 -> ../../host-errors.temper.md:12:7  const lb = []; <- let lb = new ListBuilder<Int
+28:3 -> ../../host-errors.temper.md:13:7  lb.push(1); <- lb.add(1);
+29:3 -> ../../host-errors.temper.md:14:7  return lb; <- lb
+32:1 -> ../../host-errors.temper.md:19:5  /** <- let read(ls: Listed<Int>, i:
+37:1 -> ../../host-errors.temper.md:19:5  function read(ls, i) { <- let read(ls: Listed<Int>, i:
+37:10 -> ../../host-errors.temper.md:19:9 (read)  read(ls, i) { <- read(ls: Listed<Int>, i: Int
+37:14 -> ../../host-errors.temper.md:19:5  (ls, i) { <- let read(ls: Listed<Int>, i:
+38:3 -> ../../host-errors.temper.md:19:46  return listedGet(/** @type { <- ls[at(i)] }
+41:1 -> ../../host-errors.temper.md:40:5  /** <- let write(lb: ListBuilder<In
+46:1 -> ../../host-errors.temper.md:40:5  function write(lb, i) { <- let write(lb: ListBuilder<In
+46:10 -> ../../host-errors.temper.md:40:9 (write)  write(lb, i) { <- write(lb: ListBuilder<Int>,
+46:15 -> ../../host-errors.temper.md:40:5  (lb, i) { <- let write(lb: ListBuilder<In
+47:3 -> ../../host-errors.temper.md:41:7  listBuilderSet(lb, at(i), 3) <- lb.set(at(i), 3);
+48:3 -> ../../host-errors.temper.md:42:7  return lb.length; <- lb.length
+51:1 -> ../../host-errors.temper.md:44:5  /** <- let insert(lb: ListBuilder<I
+56:1 -> ../../host-errors.temper.md:44:5  function insert(lb, i) { <- let insert(lb: ListBuilder<I
+56:10 -> ../../host-errors.temper.md:44:9 (insert)  insert(lb, i) { <- insert(lb: ListBuilder<Int>,
+56:16 -> ../../host-errors.temper.md:44:5  (lb, i) { <- let insert(lb: ListBuilder<I
+57:3 -> ../../host-errors.temper.md:45:7  listBuilderAdd(lb, 2, at(i)) <- lb.add(2, at(i));
+58:3 -> ../../host-errors.temper.md:46:7  return lb.length; <- lb.length
+61:1 -> ../../host-errors.temper.md:79:5  /** <- let removeLast(lb: ListBuild
+66:1 -> ../../host-errors.temper.md:79:5  function removeLast(lb, i) { <- let removeLast(lb: ListBuild
+66:10 -> ../../host-errors.temper.md:79:9 (removeLast)  removeLast(lb, i) { <- removeLast(lb: ListBuilder<I
+66:20 -> ../../host-errors.temper.md:79:5  (lb, i) { <- let removeLast(lb: ListBuild
+67:3 -> ../../host-errors.temper.md:80:7  at(i); <- at(i);
+68:3 -> ../../host-errors.temper.md:81:7  return listBuilderRemoveLast <- lb.removeLast()
+71:1 -> ../../host-errors.temper.md:83:5  /** <- let removeFirst(d: Deque<Int
+76:1 -> ../../host-errors.temper.md:83:5  function removeFirst(d, i) { <- let removeFirst(d: Deque<Int
+76:10 -> ../../host-errors.temper.md:83:9 (removeFirst)  removeFirst(d, i) { <- removeFirst(d: Deque<Int>, i
+76:21 -> ../../host-errors.temper.md:83:5  (d, i) { <- let removeFirst(d: Deque<Int
+77:3 -> ../../host-errors.temper.md:84:7  at(i); <- at(i);
+78:3 -> ../../host-errors.temper.md:85:7  return dequeRemoveFirst(d); <- d.removeFirst()
+81:1 -> ../../host-errors.temper.md:101:5  /** <- let sum(ls: List<Int>, i: In
+86:1 -> ../../host-errors.temper.md:101:5  function sum(ls, i) { <- let sum(ls: List<Int>, i: In
+86:10 -> ../../host-errors.temper.md:101:9 (sum)  sum(ls, i) { <- sum(ls: List<Int>, i: Int):
+86:13 -> ../../host-errors.temper.md:101:5  (ls, i) { <- let sum(ls: List<Int>, i: In
+87:3 -> ../../host-errors.temper.md:102:7  at(i); <- at(i);
+88:3 -> ../../host-errors.temper.md:103:7  return listedReduce(/** @typ <- ls.reduce(fn (a: Int, b: Int
+91:1 -> ../../host-errors.temper.md:114:5  /** <- let codeAt(s: String, i: Int
+96:1 -> ../../host-errors.temper.md:114:5  function codeAt(s, i) { <- let codeAt(s: String, i: Int
+96:10 -> ../../host-errors.temper.md:114:9 (codeAt)  codeAt(s, i) { <- codeAt(s: String, i: Int): I
+96:16 -> ../../host-errors.temper.md:114:5  (s, i) { <- let codeAt(s: String, i: Int
+97:3 -> ../../host-errors.temper.md:115:7  at(i); <- at(i);
+98:3 -> ../../host-errors.temper.md:116:7  return stringGet(s, s.length <- s[s.end]
+101:1 -> ../../host-errors.temper.md:126:5  /** <- let replaced(i: Int): String
+105:1 -> ../../host-errors.temper.md:126:5  function replaced(i) { <- let replaced(i: Int): String
+105:10 -> ../../host-errors.temper.md:126:9 (replaced)  replaced(i) { <- replaced(i: Int): String {
+105:18 -> ../../host-errors.temper.md:126:5  (i) { <- let replaced(i: Int): String
+106:3 -> ../../host-errors.temper.md:127:7  at(i); <- at(i);
+107:3 -> ../../host-errors.temper.md:128:7  return /** @type {RegexNode} <- /b/.replace("abc") { match =
+110:1 -> ../../host-errors.temper.md:21:5  it("list read", async functi <- test("list read") {
+114:5 -> ../../host-errors.temper.md:22:7  const r = read(Object.freeze <- let r = read([1, 2], 5);
+115:5 -> ../../host-errors.temper.md:23:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+124:1 -> ../../host-errors.temper.md:26:5  it("list read at the end", a <- test("list read at the end")
+128:5 -> ../../host-errors.temper.md:27:7  /** @type {readonly number[] <- let ls = [1, 2];
+129:5 -> ../../host-errors.temper.md:27:7  const ls = Object.freeze([1, <- let ls = [1, 2];
+130:5 -> ../../host-errors.temper.md:28:7  const r = read(ls, ls.length <- let r = read(ls, ls.length);
+131:5 -> ../../host-errors.temper.md:29:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+140:1 -> ../../host-errors.temper.md:32:5  it("negative index", async f <- test("negative index") {
+144:5 -> ../../host-errors.temper.md:33:7  const r = read(built(), -1); <- let r = read(built(), -1);
+145:5 -> ../../host-errors.temper.md:34:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+154:1 -> ../../host-errors.temper.md:49:5  it("set", async function () <- test("set") {
+158:5 -> ../../host-errors.temper.md:50:7  const r = write(built(), 5); <- let r = write(built(), 5);
+159:5 -> ../../host-errors.temper.md:51:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+168:1 -> ../../host-errors.temper.md:54:5  it("set at the end", async f <- test("set at the end") {
+172:5 -> ../../host-errors.temper.md:55:7  /** @type {number[]} */ <- let lb = built();
+173:5 -> ../../host-errors.temper.md:55:7  const lb = built(); <- let lb = built();
+174:5 -> ../../host-errors.temper.md:56:7  const r = write(lb, lb.lengt <- let r = write(lb, lb.length)
+175:5 -> ../../host-errors.temper.md:57:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+184:1 -> ../../host-errors.temper.md:60:5  it("insert", async function <- test("insert") {
+188:5 -> ../../host-errors.temper.md:61:7  const r = insert(built(), 5) <- let r = insert(built(), 5);
+189:5 -> ../../host-errors.temper.md:62:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+198:1 -> ../../host-errors.temper.md:65:5  it("insert past the end", as <- test("insert past the end")
+202:5 -> ../../host-errors.temper.md:66:7  /** @type {number[]} */ <- let lb = built();
+203:5 -> ../../host-errors.temper.md:66:7  const lb = built(); <- let lb = built();
+204:5 -> ../../host-errors.temper.md:67:7  const r = insert(lb, (lb.len <- let r = insert(lb, lb.length
+205:5 -> ../../host-errors.temper.md:68:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+214:1 -> ../../host-errors.temper.md:71:5  it("insert at the end append <- test("insert at the end appe
+218:5 -> ../../host-errors.temper.md:72:7  /** @type {number[]} */ <- let lb = built();
+219:5 -> ../../host-errors.temper.md:72:7  const lb = built(); <- let lb = built();
+220:5 -> ../../host-errors.temper.md:73:7  const n = insert(lb, lb.leng <- let n = insert(lb, lb.length
+221:5 -> ../../host-errors.temper.md:74:7  test.assert(n === 2 && liste <- assert(n == 2 && lb[1] == 2)
+230:1 -> ../../host-errors.temper.md:88:5  it("remove last", async func <- test("remove last") {
+234:5 -> ../../host-errors.temper.md:89:7  const r = removeLast([], 0); <- let r = removeLast(new ListB
+235:5 -> ../../host-errors.temper.md:90:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+244:1 -> ../../host-errors.temper.md:93:5  it("remove first", async fun <- test("remove first") {
+248:5 -> ../../host-errors.temper.md:94:7  const r = removeFirst(dequeC <- let r = removeFirst(new Dequ
+249:5 -> ../../host-errors.temper.md:95:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+258:1 -> ../../host-errors.temper.md:106:5  it("reduce", async function <- test("reduce") {
+262:5 -> ../../host-errors.temper.md:107:7  const r = sum(Object.freeze( <- let r = sum([], 0);
+263:5 -> ../../host-errors.temper.md:108:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+272:1 -> ../../host-errors.temper.md:119:5  it("string read", async func <- test("string read") {
+276:5 -> ../../host-errors.temper.md:120:7  const r = codeAt("ab", 0); <- let r = codeAt("ab", 0);
+277:5 -> ../../host-errors.temper.md:121:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
+286:1 -> ../../host-errors.temper.md:131:5  it("replace callback", async <- test("replace callback") {
+290:5 -> ../../host-errors.temper.md:132:7  const r = replaced(3); <- let r = replaced(3);
+291:5 -> ../../host-errors.temper.md:133:7  test.assert(r !== "", () => <- assert(r != "") { "caught" }

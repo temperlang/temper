@@ -183,6 +183,7 @@ local function diff(left, right, eq)
       end
     end
   end
+  error("panic")
 end
 
 ChangeTypeAddition = "Addition"

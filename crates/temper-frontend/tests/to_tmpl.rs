@@ -63,10 +63,9 @@ const CLASSES: [&str; 14] = [
     "interfaces/pure-virtual",
 ];
 
-/// The functional tests with nullable types, `orelse`, `bubble()`, and
-/// `panic()` that translate, as the backends' testkit lists them.
-const NULLABLES: [&str; 4] = [
-    "control-flow/bubble",
+/// The functional tests with nullable types and `panic()` that
+/// translate, as the backends' testkit lists them.
+const NULLABLES: [&str; 3] = [
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",
@@ -115,7 +114,7 @@ const CORE_TYPES: [&str; 9] = [
 const CONNECTED: [&str; 2] = ["functions/connected", "types/connected"];
 
 /// The functional tests that divide by a constant that can't fail them,
-/// where nothing may bubble, that translate, as the backends' testkit
+/// that translate, as the backends' testkit
 /// lists them.
 const DIVISIONS: [&str; 3] = ["types/int/shifty", "types/list/reduce", "types/map"];
 
@@ -140,7 +139,7 @@ const ANY_VALUES: [&str; 2] = ["casts/as-expr", "types/list/operations"];
 /// The functional tests of a library with errors, each a tmpl `Error`
 /// that fails when run, that translate, as the backends' testkit lists
 /// them.
-const ERRORS: [&str; 2] = ["semantics/broken", "semantics/type-checked-locals"];
+const ERRORS: [&str; 1] = ["semantics/broken"];
 
 /// The functional tests with types as values, that translate, as the
 /// backends' testkit lists them.
@@ -152,10 +151,9 @@ const NET: [&str; 2] = ["types/netresponse", "types/netresponse-not-found"];
 
 /// The functional tests with generators, `async`, `await`, and `yield`,
 /// that translate, as the backends' testkit lists them.
-const ASYNC: [&str; 5] = [
+const ASYNC: [&str; 4] = [
     "control-flow/actor-run",
     "control-flow/async",
-    "control-flow/async-broken-early",
     "control-flow/async-waiters",
     "control-flow/await-in-loop",
 ];
@@ -381,9 +379,8 @@ fn std_library() {
 /// Each state machine's step reads its state, then sets it to `-1`
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
-/// No Temper program can show it, since a generator's body can't bubble
-/// (rule F4) and `panic()` ends the program on every backend; host code
-/// stepping it again could.
+/// No Temper program can show it, since `panic()` ends the program on
+/// every backend; host code stepping it again could.
 #[test]
 fn failed_steps_are_done() {
     with_stack(|| {
@@ -480,9 +477,9 @@ fn reassigned_loop_captures_fail_clearly() {
 fn constant_divisors_fold_as_typing_does() {
     with_stack(|| {
         // As Hrefine's `s / (jamoVCount * jamoTCount)`: module `let`s and
-        // arithmetic on them make a divisor that can't fail, which typing
-        // lets a function that can't bubble use, so it's `divSafe`. One
-        // that folds to 0 may fail, which typing reports.
+        // arithmetic on them make a divisor that can't be zero, so it's
+        // `divSafe`. One that folds to 0 panics where it runs; dividing
+        // never fails, so typing reports neither.
         let source = "
     let jamoVCount = 21;
     let jamoTCount = 28;
@@ -499,10 +496,7 @@ fn constant_divisors_fold_as_typing_does() {
         let errors: Vec<String> = (settled.library.diagnostics.iter())
             .map(|d| d.message.text())
             .collect();
-        assert_eq!(
-            errors,
-            ["Cannot bubble from a function without Bubble in its return type"]
-        );
+        assert!(errors.is_empty(), "{errors:?}");
     });
     with_stack(|| {
         let source = "
@@ -523,35 +517,6 @@ fn constant_divisors_fold_as_typing_does() {
     });
 }
 
-/// An `await` that may bubble where nothing handles it is the frontend's
-/// "Cannot bubble" error, and the rest translates and validates: the
-/// `await` becomes an `Error` that fails where it's reached, as other code
-/// that may bubble where it can't does, and one in an `orelse` stays.
-#[test]
-fn unhandled_awaits_fail_where_reached() {
-    with_stack(|| {
-        let source = "
-    let b = new PromiseBuilder<String>();
-    async { (): GeneratorResult<Empty> extends GeneratorFn =>
-      console.log(await b.promise);
-    }
-    async { (): GeneratorResult<Empty> extends GeneratorFn =>
-      console.log(await b.promise orelse \"broken\");
-    }
-    b.breakPromise();
-";
-        let (program, errors) = translate_with_errors("awaits", source);
-        assert_eq!(
-            errors,
-            ["Cannot bubble from a function without Bubble in its return type"]
-        );
-        let written = text::write(&program);
-        let failing = "(error(\"Cannot bubble from a function";
-        assert_eq!(written.matches(failing).count(), 1, "{written}");
-        assert_eq!(written.matches("(await(").count(), 1, "{written}");
-    });
-}
-
 /// `gaps` finds every gap, not only the first, going on past each
 /// statement it can't translate, and none where `to_tmpl` succeeds.
 #[test]
@@ -560,9 +525,9 @@ fn gaps_lists_every_gap() {
         // Two locals whose types typing leaves unknown, in two functions,
         // and a function between them that translates.
         let source = "
-    export let a(): Void { let x = [].get(0) orelse panic(); }
+    export let a(): Void { let x = [].get(0); }
     export let b(): Int { 1 }
-    export let c(): Void { let y = [].get(0) orelse panic(); }
+    export let c(): Void { let y = [].get(0); }
 ";
         let mut library = Library::new();
         library.add_file("gaps.temper.md", source, SourceKind::Markdown);

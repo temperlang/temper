@@ -86,7 +86,6 @@ pub(super) enum CoreMemberKind {
         type_params: Vec<String>,
         params: Vec<(CoreType, bool)>,
         ret: CoreType,
-        throws: bool,
     },
 }
 
@@ -295,7 +294,6 @@ pub fn builtin_members(type_name: &str, args: &[String]) -> Vec<BuiltinMember> {
                     type_params,
                     params,
                     ret,
-                    throws,
                 } => {
                     let params: Vec<String> = (params.iter().enumerate())
                         .map(|(i, (t, optional))| {
@@ -305,7 +303,6 @@ pub fn builtin_members(type_name: &str, args: &[String]) -> Vec<BuiltinMember> {
                         })
                         .collect();
                     let ret = show_core(ret, &shown_args, type_params);
-                    let ret = crate::types::show_result(ret, *throws);
                     let own = match type_params.is_empty() {
                         true => String::new(),
                         false => format!("<{}>", type_params.join(", ")),
@@ -485,7 +482,7 @@ impl<'a> Reader<'a> {
             },
             // `get \word ^name \outType T { … }`
             (Some("get"), [word, name, rest @ ..]) if self.symbol(*word) == Some("word") => {
-                let ty = self.out_type(rest).0;
+                let ty = self.out_type(rest);
                 self.push(*name, is_static, CoreMemberKind::Value(ty), out);
             }
             // `set \word ^name …`, not a method named `set`.
@@ -531,13 +528,12 @@ impl<'a> Reader<'a> {
                         }
                     }
                 }
-                let (ret, throws) = self.out_type(parts);
+                let ret = self.out_type(parts);
                 let own_params = std::mem::take(&mut self.own_params);
                 let kind = CoreMemberKind::Method {
                     type_params: own_params.into_iter().map(|(name, _)| name).collect(),
                     params,
                     ret,
-                    throws,
                 };
                 self.push(tree.children(node)[0], is_static, kind, out);
                 if let Some(m) = out.last_mut() {
@@ -610,21 +606,13 @@ impl<'a> Reader<'a> {
         )
     }
 
-    /// What follows `\outType`: the type, and whether it `throws Bubble`.
-    fn out_type(&self, parts: &[NodeId]) -> (CoreType, bool) {
-        let Some(i) = parts
+    /// What follows `\outType`: the type.
+    fn out_type(&self, parts: &[NodeId]) -> CoreType {
+        let i = parts
             .iter()
-            .position(|&p| self.symbol(p) == Some("outType"))
-        else {
-            return (CoreType::Unknown, false);
-        };
-        let Some(&ty) = parts.get(i + 1) else {
-            return (CoreType::Unknown, false);
-        };
-        match self.call_parts(ty) {
-            Some((Some("throws"), [pass, ..])) => (self.type_of(*pass), true),
-            _ => (self.type_of(ty), false),
-        }
+            .position(|&p| self.symbol(p) == Some("outType"));
+        i.and_then(|i| parts.get(i + 1))
+            .map_or(CoreType::Unknown, |&ty| self.type_of(ty))
     }
 
     /// A type: a builtin type named as `String` or `builtins.String`
@@ -729,8 +717,7 @@ mod tests {
             CoreMemberKind::Method {
                 type_params: Vec::new(),
                 params: vec![(int.clone(), true)],
-                ret: int,
-                throws: true,
+                ret: CoreType::Nullable(Box::new(int)),
             }
         );
         assert!(find("String", "fromCodePoint").is_static);
@@ -806,7 +793,6 @@ mod tests {
                 type_params: Vec::new(),
                 params: vec![(int.clone(), false), (t.clone(), false)],
                 ret: t.clone(),
-                throws: false,
             }
         );
         // A method's own type parameter, which may shadow the type's.
@@ -821,7 +807,6 @@ mod tests {
                 type_params: vec!["O".to_string()],
                 params: vec![(CoreType::Fn(vec![t.clone()], Box::new(o.clone())), false)],
                 ret: list(&o),
-                throws: false,
             }
         );
         let CoreMemberKind::Method {
@@ -837,7 +822,6 @@ mod tests {
                 type_params: Vec::new(),
                 params: vec![(t.clone(), false)],
                 ret: CoreType::Param(1),
-                throws: true,
             }
         );
         assert_eq!(find("Pair", "key").kind, CoreMemberKind::Value(t.clone()));

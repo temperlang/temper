@@ -3,24 +3,21 @@ use std::sync::{OnceLock, RwLock};
 #[cfg(test)]
 use std::sync::Arc;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            *SHOWN_COUNT.write().unwrap() = Some(0);
-            BASE.set(1).unwrap_or_else(|_| panic!());
-            CHECKED.set(shown(2)).unwrap_or_else(|_| panic!());
-            println!("shown {}", shown(1));
-            #[cfg(test)]
-            {
-                TEST_FACTOR
-                    .set(base().wrapping_mul(2))
-                    .unwrap_or_else(|_| panic!());
-                *TEST_COUNT.write().unwrap() = Some(0);
-            }
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        *SHOWN_COUNT.write().unwrap() = Some(0);
+        BASE.set(1).unwrap_or_else(|_| panic!());
+        CHECKED.set(shown(2)).unwrap_or_else(|_| panic!());
+        println!("shown {}", shown(1));
+        #[cfg(test)]
+        {
+            TEST_FACTOR
+                .set(base().wrapping_mul(2))
+                .unwrap_or_else(|_| panic!());
+            *TEST_COUNT.write().unwrap() = Some(0);
+        }
+    });
 }
 
 static SHOWN_COUNT: RwLock<Option<i32>> = RwLock::new(None);
@@ -161,9 +158,9 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
-    fn test_parts() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn test_parts() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let shape = super::TestShape::new(super::TestSquare::new(super::for_tests(2)));
@@ -218,6 +215,5 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 }

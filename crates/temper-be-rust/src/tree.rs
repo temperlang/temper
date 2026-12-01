@@ -339,7 +339,7 @@ pub enum Item {
         path: String,
     },
     /// `#[cfg(test)] mod tests { use …; … }`: its `use`s, and each test
-    /// function, returning `temper_core::Result<()>`.
+    /// function.
     Tests {
         uses: Vec<String>,
         tests: Vec<(String, Block)>,
@@ -671,8 +671,7 @@ fn item_at(item: &Item, indent: usize) -> String {
                     out.push('\n');
                 }
                 out.push_str("    #[test]\n");
-                let result = Some("temper_core::Result<()>");
-                out.push_str(&function("", name, &[], result, body, 4));
+                out.push_str(&function("", name, &[], None, body, 4));
             }
             out.push_str("}\n");
             out
@@ -1804,7 +1803,17 @@ fn stmt(s: &Stmt, indent: usize) -> String {
             let head = condition(scrutinee, indent, indent + 6);
             let mut body = String::from("{\n");
             for (pattern, arm) in arms {
-                let arm = braced(arm, indent + 4);
+                // An arm of only a value that fits is `p => value,`, as
+                // rustfmt writes it.
+                let col = indent + 4 + width(pattern) + 4;
+                let short = match (&arm.stmts[..], arm.tail.as_deref()) {
+                    ([], Some(value)) => flat(value).filter(|t| col + width(t) < MAX),
+                    _ => None,
+                };
+                let arm = match short {
+                    Some(value) => format!("{value},"),
+                    None => braced(arm, indent + 4),
+                };
                 body.push_str(&format!("{}{pattern} => {arm}\n", pad(indent + 4)));
             }
             body.push_str(&format!("{p}}}"));
@@ -1843,7 +1852,63 @@ pub fn diverges(stmts: &[Stmt]) -> bool {
         }) => block(then) && block(els),
         Some(Stmt::Block(b)) => block(b),
         Some(Stmt::Match { arms, .. }) => arms.iter().all(|(_, b)| block(b)),
+        // A `loop` that nothing breaks, as a `while (true)` that only
+        // returns.
+        Some(Stmt::Loop { label, body }) => !breaks(&body.stmts, label.as_deref(), true),
         _ => false,
+    }
+}
+
+/// Whether statements break the loop labeled `label`, or, while `own`
+/// (not inside another loop), the innermost one, unlabeled.
+fn breaks(stmts: &[Stmt], label: Option<&str>, own: bool) -> bool {
+    let block = |b: &Block, own| block_breaks(b, label, own);
+    let expr = |e: &Expr| expr_breaks(e, label, own);
+    stmts.iter().any(|s| match s {
+        Stmt::Break(None) => own,
+        Stmt::Break(Some(l)) => Some(l.as_str()) == label,
+        Stmt::If { cond, then, els } => {
+            expr(cond) || block(then, own) || els.as_ref().is_some_and(|e| block(e, own))
+        }
+        Stmt::Match { scrutinee, arms } => {
+            expr(scrutinee) || arms.iter().any(|(_, b)| block(b, own))
+        }
+        Stmt::Labeled { body, .. } | Stmt::Block(body) | Stmt::TestsOnly(body) => block(body, own),
+        Stmt::Loop { body, .. } => block(body, false),
+        Stmt::While { cond, body, .. } => expr(cond) || block(body, false),
+        Stmt::Let { value, .. } => value.as_ref().is_some_and(expr),
+        Stmt::Assign(a, b) => expr(a) || expr(b),
+        Stmt::Expr(e) | Stmt::Return(Some(e)) | Stmt::Static { value: e, .. } => expr(e),
+        Stmt::Continue(_) | Stmt::Return(None) | Stmt::Item(_) => false,
+    })
+}
+
+fn block_breaks(b: &Block, label: Option<&str>, own: bool) -> bool {
+    breaks(&b.stmts, label, own)
+        || b.tail
+            .as_deref()
+            .is_some_and(|e| expr_breaks(e, label, own))
+}
+
+/// [`breaks`] in an expression's blocks, outside closures.
+fn expr_breaks(e: &Expr, label: Option<&str>, own: bool) -> bool {
+    let expr = |e: &Expr| expr_breaks(e, label, own);
+    match e {
+        Expr::If(c, t, f) => expr(c) || block_breaks(t, label, own) || block_breaks(f, label, own),
+        Expr::Block(b) => block_breaks(b, label, own),
+        Expr::Call(f, args) => expr(f) || args.iter().any(expr),
+        Expr::Method(r, _, args) => expr(r) || args.iter().any(expr),
+        Expr::Macro(_, args) => args.iter().any(expr),
+        Expr::Bin(_, a, b) => expr(a) || expr(b),
+        Expr::Unary(_, x)
+        | Expr::Cast(x, _)
+        | Expr::Field(x, _)
+        | Expr::Let(_, x)
+        | Expr::Try(x)
+        | Expr::Move(x) => expr(x),
+        Expr::Return(x) => x.as_deref().is_some_and(expr),
+        Expr::Struct(_, fields) => (fields.iter()).any(|(_, v)| v.as_ref().is_some_and(expr)),
+        Expr::Path(_) | Expr::Lit(_) | Expr::Str(_) | Expr::Closure(..) => false,
     }
 }
 
@@ -1875,139 +1940,6 @@ pub fn if_value(name: &str, cond: &Expr, then: &Block, els: Option<&Block>) -> O
         return None;
     }
     Some(Expr::If(Box::new(cond.clone()), then, els))
-}
-
-/// `if let Ok(v) = e { v } else { … }`: a `Result`'s value, or `els`,
-/// which jumps or bubbles; `None` if `e` doesn't fit on a line, which the
-/// `let` needs.
-pub fn if_ok(e: &Expr, els: Block) -> Option<Expr> {
-    flat(e)?;
-    Some(Expr::If(
-        Box::new(Expr::Let("Ok(v)".into(), Box::new(e.clone()))),
-        Block::of(Expr::path("v")),
-        els,
-    ))
-}
-
-/// What a failure in an `orelse`'s body run in place does: break out of
-/// the labeled block `label` to the fallback, or, where the fallback is
-/// `panic()`, panic at once, the bubble its cause, in place of that
-/// block's `break`s ([`retarget_tries`]).
-#[derive(Clone, Copy)]
-pub enum Fail<'a> {
-    Break(&'a str),
-    Panic(&'a str),
-}
-
-/// `panic!("panic\ncaused by: …")`, `orelse panic()`'s panic, `cause`
-/// the bubble's message in a format string (`{e}`): Rust's panics have
-/// no cause, so the message says it, as C++'s and Lua's do.
-pub fn panic_caused_by(cause: &str) -> Expr {
-    Expr::Macro(
-        "panic".into(),
-        vec![Expr::Str(format!("panic\ncaused by: {cause}"))],
-    )
-}
-
-/// Each `?` in `stmts`, outside their closures, as a failure `fail`
-/// says: a break out of the labeled block where it fails, `if let Ok(v)
-/// = e { v } else { break 'orelse; }`, for an `orelse`'s body run in
-/// place, or a panic, `e.unwrap_or_else(|e| panic!(…))`, which a
-/// `break` to the block becomes too. False if an `e` doesn't fit on a
-/// line, which the `let` needs.
-pub fn retarget_tries(stmts: &mut [Stmt], fail: Fail) -> bool {
-    stmts.iter_mut().all(|s| retarget_stmt(s, fail))
-}
-
-fn retarget_stmt(s: &mut Stmt, fail: Fail) -> bool {
-    match s {
-        Stmt::Let { value, .. } => value.as_mut().is_none_or(|v| retarget_expr(v, fail)),
-        Stmt::Assign(a, b) => retarget_expr(a, fail) && retarget_expr(b, fail),
-        Stmt::Expr(e) => retarget_expr(e, fail),
-        Stmt::Return(e) => e.as_mut().is_none_or(|e| retarget_expr(e, fail)),
-        Stmt::If { cond, then, els } => {
-            retarget_expr(cond, fail)
-                && retarget_block(then, fail)
-                && els.as_mut().is_none_or(|b| retarget_block(b, fail))
-        }
-        Stmt::While { cond, body, .. } => retarget_expr(cond, fail) && retarget_block(body, fail),
-        Stmt::Match { scrutinee, arms } => {
-            retarget_expr(scrutinee, fail) && arms.iter_mut().all(|(_, b)| retarget_block(b, fail))
-        }
-        Stmt::Loop { body, .. }
-        | Stmt::Labeled { body, .. }
-        | Stmt::Block(body)
-        | Stmt::TestsOnly(body) => retarget_block(body, fail),
-        Stmt::Static { value, .. } => retarget_expr(value, fail),
-        Stmt::Break(Some(l)) => {
-            if let Fail::Panic(label) = fail {
-                if l == label {
-                    *s = Stmt::Expr(panic_caused_by("bubble"));
-                }
-            }
-            true
-        }
-        Stmt::Break(None) | Stmt::Continue(_) | Stmt::Item(_) => true,
-    }
-}
-
-fn retarget_block(b: &mut Block, fail: Fail) -> bool {
-    retarget_tries(&mut b.stmts, fail) && b.tail.as_mut().is_none_or(|t| retarget_expr(t, fail))
-}
-
-fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
-    match e {
-        Expr::Try(x) => {
-            if !retarget_expr(x, fail) {
-                return false;
-            }
-            let made = match fail {
-                Fail::Break(label) => {
-                    let els = Block::new(vec![Stmt::Break(Some(label.to_string()))], None);
-                    let Some(made) = if_ok(x, els) else {
-                        return false;
-                    };
-                    made
-                }
-                Fail::Panic(_) => {
-                    let panic = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));
-                    (**x).clone().method("unwrap_or_else", vec![panic])
-                }
-            };
-            *e = made;
-            true
-        }
-        // `break 'orelse` as a value, where a bubble is one.
-        Expr::Path(p) => {
-            if let Fail::Panic(label) = fail {
-                if p.strip_prefix("break ") == Some(label) {
-                    *e = panic_caused_by("bubble");
-                }
-            }
-            true
-        }
-        Expr::Call(f, args) => {
-            retarget_expr(f, fail) && args.iter_mut().all(|a| retarget_expr(a, fail))
-        }
-        Expr::Method(r, _, args) => {
-            retarget_expr(r, fail) && args.iter_mut().all(|a| retarget_expr(a, fail))
-        }
-        Expr::Macro(_, args) => args.iter_mut().all(|a| retarget_expr(a, fail)),
-        Expr::Bin(_, a, b) => retarget_expr(a, fail) && retarget_expr(b, fail),
-        Expr::Unary(_, x) | Expr::Cast(x, _) | Expr::Field(x, _) => retarget_expr(x, fail),
-        Expr::If(c, t, f) => {
-            retarget_expr(c, fail) && retarget_block(t, fail) && retarget_block(f, fail)
-        }
-        Expr::Block(b) => retarget_block(b, fail),
-        Expr::Let(_, x) => retarget_expr(x, fail),
-        Expr::Return(x) => x.as_mut().is_none_or(|x| retarget_expr(x, fail)),
-        Expr::Struct(_, fields) => {
-            (fields.iter_mut()).all(|(_, v)| v.as_mut().is_none_or(|v| retarget_expr(v, fail)))
-        }
-        // A closure's `?`s are its own.
-        Expr::Closure(..) | Expr::Move(_) => true,
-        Expr::Lit(_) | Expr::Str(_) => true,
-    }
 }
 
 /// Whether statements leave early, outside their closures: by a `?` or a

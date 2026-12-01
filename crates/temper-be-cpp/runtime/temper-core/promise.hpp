@@ -7,7 +7,7 @@
 #include <mutex>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "generator.hpp"
 #if defined(__cpp_impl_coroutine)
 #include <coroutine>
@@ -99,9 +99,10 @@ namespace temper {
                 return;
             }
             async_loop_running() = true;
-            // Reset the running flag even if a task throws (Temper bubbles are C++
-            // exceptions); otherwise a bubble escaping the loop would permanently
-            // wedge the async subsystem and strand any remaining queued tasks.
+            // Reset the running flag even if a task throws (a test build's panics
+            // are C++ exceptions); otherwise one escaping the loop would
+            // permanently wedge the async subsystem and strand any remaining
+            // queued tasks.
             struct ResetGuard {
                 ~ResetGuard() { async_loop_running() = false; }
             } resetGuard;
@@ -123,7 +124,6 @@ namespace temper {
             std::vector<std::function<void()>> continuations;
             R value{};
             bool ready = false;
-            bool broken = false;
 
             // Queues the continuations, and runs them unless a task that's
             // running settled it: code outside any async block, such as a
@@ -147,21 +147,14 @@ namespace temper {
             // Schedule `task` to run once this promise has settled (immediately queued
             // if it already has).
             void on_ready(std::function<void()> task) {
-                if (state->ready || state->broken) {
+                if (state->ready) {
                     async_enqueue(std::move(task));
                 } else {
                     state->continuations.push_back(std::move(task));
                 }
             }
 
-            bool is_broken() const {
-                return state->broken;
-            }
-
             R get() {
-                if (state->broken) {
-                    return bubble<R>("awaited a broken promise");
-                }
                 return state->value;
             }
         };
@@ -178,23 +171,14 @@ namespace temper {
             }
         }
 
-        // The first completion or break wins; later ones are ignored. The value is
+        // The first completion wins; later ones are ignored. The value is
         // accepted as a separate type so that e.g. string literals convert to R.
         template<class R, class V>
         void complete(std::shared_ptr<PromiseBuilder<R>> builder, V&& value) {
             PromiseState<R>& state = *builder->state;
-            if (!state.ready && !state.broken) {
+            if (!state.ready) {
                 state.value = std::forward<V>(value);
                 state.ready = true;
-                state.settle();
-            }
-        }
-
-        template<class R>
-        void breakpromise(std::shared_ptr<PromiseBuilder<R>> builder) {
-            PromiseState<R>& state = *builder->state;
-            if (!state.ready && !state.broken) {
-                state.broken = true;
                 state.settle();
             }
         }
@@ -212,28 +196,22 @@ namespace temper {
             });
         }
 
-        // Read the value an awaited promise settled with. A handler scope cannot span a
-        // suspension point, so rather than bubbling, a broken promise is reported by
-        // setting the caller's `fail` flag; the state machine then branches to its
-        // failure case (e.g. an `orelse`).
+        // Read the value an awaited promise settled with.
         template<class T>
         T get_promise_result_sync(std::shared_ptr<Promise<T>> promise) {
-            if (promise->is_broken()) {
-                throw TemperBubble();
-            }
             return promise->get();
         }
 
 #if defined(__cpp_impl_coroutine)
         // C++20 interop: `co_await promise` in a C++ coroutine suspends it
-        // until the Temper promise settles, then gives its value, or throws
-        // `TemperBubble` if it's broken. The coroutine resumes from the async
+        // until the Temper promise settles, then gives its value. The
+        // coroutine resumes from the async
         // queue, as a Temper async block does.
         template<class R>
         struct PromiseAwaiter {
             std::shared_ptr<Promise<R>> promise;
             bool await_ready() const {
-                return promise->state->ready || promise->state->broken;
+                return promise->state->ready;
             }
             void await_suspend(std::coroutine_handle<> handle) {
                 promise->on_ready([handle]() { handle.resume(); });

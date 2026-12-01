@@ -1,6 +1,6 @@
 package json_adapters;
 
-import temper.core.Core;
+import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonObject;
@@ -24,9 +24,26 @@ final class Hello implements Message {
         p.endObject();
     }
 
-    public static Hello decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        JsonObject obj = Core.cast(JsonObject.class, t);
-        JsonString textJson = Core.cast(JsonString.class, obj.propertyValueOrBubble("text"));
+    public static @Nullable Hello decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+        JsonObject obj;
+        if (t instanceof JsonObject) {
+            obj = (JsonObject) t;
+        } else {
+            return null;
+        }
+        JsonSyntaxTree textTree;
+        @Nullable JsonSyntaxTree subject = obj.propertyValueOrNull("text");
+        if (subject == null) {
+            return null;
+        } else {
+            textTree = subject;
+        }
+        JsonString textJson;
+        if (textTree instanceof JsonString) {
+            textJson = (JsonString) textTree;
+        } else {
+            return null;
+        }
         String text = textJson.content;
         return new Hello(text);
     }

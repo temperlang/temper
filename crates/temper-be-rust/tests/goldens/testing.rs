@@ -3,19 +3,16 @@ use std::sync::OnceLock;
 #[cfg(test)]
 use std::sync::RwLock;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("init {}", twice(1));
-            #[cfg(test)]
-            {
-                *RUNS.write().unwrap() = Some(0);
-                BASE.set(10).unwrap_or_else(|_| panic!());
-            }
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("init {}", twice(1));
+        #[cfg(test)]
+        {
+            *RUNS.write().unwrap() = Some(0);
+            BASE.set(10).unwrap_or_else(|_| panic!());
+        }
+    });
 }
 
 pub fn twice(n: i32) -> i32 {
@@ -41,9 +38,9 @@ pub(crate) fn base() -> i32 {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn twice_works() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn twice_works() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let x = super::twice(2);
@@ -51,25 +48,23 @@ mod tests {
             Some(super::runs().wrapping_add(x).wrapping_add(super::base()));
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn names_punctuation_quotes_and_n_code() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn names_punctuation_quotes_and_n_code() {
+        crate::init(None);
+        temper_std::init(None);
         let t = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         super::twice(super::runs());
         work.finish();
         t.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn locals_a_test_assigns() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn locals_a_test_assigns() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let mut n: i32 = 0;
@@ -83,6 +78,5 @@ mod tests {
         *super::RUNS.write().unwrap() = Some(n);
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 }

@@ -296,7 +296,7 @@ impl Translator<'_> {
                     Node::ExprStatement { expr } if void => Some(expr),
                     _ => None,
                 };
-                // A value with statements of its own, as an `orelse`, needs
+                // A value with statements of its own, as a block's, needs
                 // a body: a lambda local's, below.
                 if let Some(value) = value.filter(|&v| !has_statements(p, v)) {
                     let outer = std::mem::take(&mut self.pre);
@@ -445,11 +445,11 @@ impl Translator<'_> {
     }
 }
 
-/// Whether a value has an `orelse` or a block's value in it, outside
-/// function literals, which Java writes as statements.
+/// Whether a value has a block's value in it, outside function
+/// literals, which Java writes as statements.
 fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
     match p.nodes.get(id) {
-        Node::OrElse { .. } | Node::BlockValue { .. } => true,
+        Node::BlockValue { .. } => true,
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }

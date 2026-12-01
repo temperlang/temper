@@ -1,45 +1,42 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let person1 = Person::new("Alice", Some(50));
-            let person2 = Person::new("Bob", Some(45));
-            let circle1 = crate::extra_class::Circle::new(2);
-            let circle2 = crate::extra_class::Circle::new(1);
-            let things: temper_core::List<crate::extra_class::Stringable> = Arc::new(vec![
-                crate::extra_class::Stringable::new(person1.clone()),
-                crate::extra_class::Stringable::new(person2.clone()),
-                crate::extra_class::Stringable::new(circle1.clone()),
-                crate::extra_class::Stringable::new(circle2.clone()),
-            ]);
-            temper_core::listed::map(
-                &things,
-                &(|thing: crate::extra_class::Stringable| {
-                    println!("{}", crate::extra_class::StringableTrait::to_string(&thing));
-                    0
-                }),
-            );
-            Whatever::new(456);
-            Whatever::new(321);
-            crate::extra_class::Rectangle::new(7, 8);
-            bother();
-            let whatever = Whatever::new(6);
-            println!("Whatever again: {}", whatever.0.blah);
-            let person_again = Person::new("Carrie", Some(40));
-            let name = person_again.0.name.clone();
-            let some_age = person_again.0.age;
-            println!("name is {name} and age is {some_age}");
-            let person_more = Person::new(name.clone(), Some(35));
-            println!("{person_more}");
-            let twin = Person::new(person1.0.name.clone(), Some(person1.0.age));
-            println!("Some are twins: {}", person1 == twin);
-            println!("All are twins: {}", person2 == twin);
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let person1 = Person::new("Alice", Some(50));
+        let person2 = Person::new("Bob", Some(45));
+        let circle1 = crate::extra_class::Circle::new(2);
+        let circle2 = crate::extra_class::Circle::new(1);
+        let things: temper_core::List<crate::extra_class::Stringable> = Arc::new(vec![
+            crate::extra_class::Stringable::new(person1.clone()),
+            crate::extra_class::Stringable::new(person2.clone()),
+            crate::extra_class::Stringable::new(circle1.clone()),
+            crate::extra_class::Stringable::new(circle2.clone()),
+        ]);
+        temper_core::listed::map(
+            &things,
+            &(|thing: crate::extra_class::Stringable| {
+                println!("{}", crate::extra_class::StringableTrait::to_string(&thing));
+                0
+            }),
+        );
+        Whatever::new(456);
+        Whatever::new(321);
+        crate::extra_class::Rectangle::new(7, 8);
+        bother();
+        let whatever = Whatever::new(6);
+        println!("Whatever again: {}", whatever.0.blah);
+        let person_again = Person::new("Carrie", Some(40));
+        let name = person_again.0.name.clone();
+        let some_age = person_again.0.age;
+        println!("name is {name} and age is {some_age}");
+        let person_more = Person::new(name.clone(), Some(35));
+        println!("{person_more}");
+        let twin = Person::new(person1.0.name.clone(), Some(person1.0.age));
+        println!("Some are twins: {}", person1 == twin);
+        println!("All are twins: {}", person2 == twin);
+    });
 }
 
 struct PersonStruct {

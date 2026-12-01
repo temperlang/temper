@@ -34,7 +34,18 @@ public static class DateGlobal
         console.Log("First years between: " + firstYears.ToString(CultureInfo.InvariantCulture));
         int secondYears = TemporalSupport.YearsBetween(start, TemporalSupport.Date(2012, 3, 21));
         console.Log("Second years between: " + secondYears.ToString(CultureInfo.InvariantCulture));
-        DateTime rdc = TemporalSupport.FromIsoString("1596-03-31");
+        DateTime rdc;
+        DateTime? subject = TemporalSupport.FromIsoString("1596-03-31");
+        DateTime date;
+        if (subject == null)
+        {
+            throw Core.Panic("panic");
+        }
+        else
+        {
+            date = subject.Value;
+        }
+        rdc = date;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"Happy birthday, René: day={rdc.Day}, month={rdc.Month}, year={rdc.Year}"));
     }
 }

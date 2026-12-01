@@ -28,7 +28,7 @@ std::shared_ptr<temper::core::Promise<int32_t>> later(int32_t n);
 std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, std::function<void(int32_t)> const & each);
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> fibonacci();
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
-int32_t halve(int32_t n);
+temper::core::NullableParam<int32_t> halve(int32_t n);
 
 }  // namespace async_turns
 
@@ -236,10 +236,10 @@ int32_t Counter::get_n() {
   return this->n;
 }
 
-int32_t halve(int32_t n) {
+core::NullableParam<int32_t> halve(int32_t n) {
   global_init_init();
   if (n % 2 != 0) {
-    core::bubble();
+    return nullptr;
   }
   return n / 2;
 }
@@ -268,42 +268,21 @@ void global_init_init() {
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
-        while (true) {
-          int32_t caseIndexLocal = (*caseIndex);
-          *caseIndex = -1;
-          switch (caseIndexLocal) {
-            case 0:
-              temper_globals::c.value->bump(TEMPER_STR("A"), 10000);
-              *caseIndex = 3;
-              break;
-            case 1:
-              *k = -1;
-              *caseIndex = 2;
-              break;
-            case 2:
-              temper_globals::c.value->bump("A" + std::to_string((*k)), 10000);
-              return core::doneResult();
-            case 3:
-              try {
-                *awaited = core::getpromise(temper_globals::gateA.value);
-                *caseIndex = 4;
-                core::awake_upon((*awaited), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
-            case 4:
-              try {
-                *k = core::get_promise_result_sync((*awaited));
-                *caseIndex = 2;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
-            default:
-              return core::doneResult();
-          }
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            temper_globals::c.value->bump(TEMPER_STR("A"), 10000);
+            *awaited = core::getpromise(temper_globals::gateA.value);
+            *caseIndex = 1;
+            core::awake_upon((*awaited), generator);
+            return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+          case 1:
+            *k = core::get_promise_result_sync((*awaited));
+            temper_globals::c.value->bump("A" + std::to_string((*k)), 10000);
+            return core::doneResult();
+          default:
+            return core::doneResult();
         }
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
@@ -314,42 +293,21 @@ void global_init_init() {
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
-        while (true) {
-          int32_t caseIndexLocal = (*caseIndex);
-          *caseIndex = -1;
-          switch (caseIndexLocal) {
-            case 0:
-              temper_globals::c.value->bump(TEMPER_STR("B"), 10000);
-              *caseIndex = 3;
-              break;
-            case 1:
-              *k = -1;
-              *caseIndex = 2;
-              break;
-            case 2:
-              temper_globals::c.value->bump("B" + std::to_string((*k)), 10000);
-              return core::doneResult();
-            case 3:
-              try {
-                *awaited = core::getpromise(temper_globals::gateB.value);
-                *caseIndex = 4;
-                core::awake_upon((*awaited), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
-            case 4:
-              try {
-                *k = core::get_promise_result_sync((*awaited));
-                *caseIndex = 2;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 1;
-              }
-              break;
-            default:
-              return core::doneResult();
-          }
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            temper_globals::c.value->bump(TEMPER_STR("B"), 10000);
+            *awaited = core::getpromise(temper_globals::gateB.value);
+            *caseIndex = 1;
+            core::awake_upon((*awaited), generator);
+            return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+          case 1:
+            *k = core::get_promise_result_sync((*awaited));
+            temper_globals::c.value->bump("B" + std::to_string((*k)), 10000);
+            return core::doneResult();
+          default:
+            return core::doneResult();
         }
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);

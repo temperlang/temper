@@ -1,24 +1,21 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let slippy = Slippy::new();
-            let slappy = Slappy::new(slippy.clone());
-            println!("{}", slippy.thingums());
-            println!("{}", slappy.thingums());
-            println!("{}", slippy.thingumses());
-            println!("{}", slippy.check_overridden());
-            println!("{}", slippy.check_own());
-            println!("{}", CTrait::a(&D::new()));
-            println!("{}", CTrait::thing(&D::new()));
-            println!("{}", CSplitTrait::a(&DSplit::new()));
-            println!("{}", B1DeepTrait::a(&DDeep::new()));
-            println!("{}", ADeepTrait::a(&EDeep::new()));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let slippy = Slippy::new();
+        let slappy = Slappy::new(slippy.clone());
+        println!("{}", slippy.thingums());
+        println!("{}", slappy.thingums());
+        println!("{}", slippy.thingumses());
+        println!("{}", slippy.check_overridden());
+        println!("{}", slippy.check_own());
+        println!("{}", CTrait::a(&D::new()));
+        println!("{}", CTrait::thing(&D::new()));
+        println!("{}", CSplitTrait::a(&DSplit::new()));
+        println!("{}", B1DeepTrait::a(&DDeep::new()));
+        println!("{}", ADeepTrait::a(&EDeep::new()));
+    });
 }
 
 pub(crate) trait SlappyTrait:

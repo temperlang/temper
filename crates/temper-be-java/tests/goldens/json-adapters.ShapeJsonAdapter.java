@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class ShapeJsonAdapter implements JsonAdapter<Shape> {
         x.encodeToJson(p);
     }
 
-    public Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+    public @Nullable Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
         return Shape.decodeFromJson(t, ic);
     }
 }

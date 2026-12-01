@@ -1,4 +1,4 @@
-use super::{Error, List, ListedTrait, Result, ToArcString};
+use super::{List, ListedTrait, ToArcString};
 use std::{cell::RefCell, sync::Arc};
 
 pub trait AsStr {
@@ -36,7 +36,7 @@ impl AsStr for &Arc<String> {
 }
 
 pub mod builder {
-    use crate::{string::AsStr, Error, Result};
+    use crate::string::{scalar, AsStr};
     use std::{sync::Arc, sync::RwLock};
 
     pub fn append(builder: &Arc<RwLock<String>>, text: impl AsStr) {
@@ -55,10 +55,10 @@ pub mod builder {
         append(builder, &text[begin..end]);
     }
 
-    pub fn append_code_point(builder: &Arc<RwLock<String>>, code: i32) -> Result<()> {
-        let mut builder = builder.write().unwrap();
-        builder.push(char::from_u32(code as u32).ok_or(Error::new())?);
-        Ok(())
+    /// Panics for what isn't a Unicode scalar value.
+    pub fn append_code_point(builder: &Arc<RwLock<String>>, code: i32) {
+        let c = scalar(code);
+        builder.write().unwrap().push(c);
     }
 
     pub fn clear(builder: &Arc<RwLock<String>>) {
@@ -134,24 +134,24 @@ pub fn for_each(text: impl AsStr, action: &dyn Fn(i32)) {
     }
 }
 
-// But functions here still produce Arc<String> for convenience.
-pub fn from_code_point(code: i32) -> Result<Arc<String>> {
-    Ok(char::from_u32(code as u32)
-        .ok_or(Error::new())?
-        .to_arc_string())
+/// A code point as a `char`, panicking for what isn't a Unicode scalar
+/// value.
+pub(crate) fn scalar(code: i32) -> char {
+    char::from_u32(code as u32)
+        .unwrap_or_else(|| panic!("invalid Unicode scalar value {code}"))
 }
 
-pub fn from_code_points(codes: &dyn ListedTrait<i32>) -> Result<Arc<String>> {
-    let result: RefCell<Option<String>> = RefCell::new(None);
+// But functions here still produce Arc<String> for convenience.
+pub fn from_code_point(code: i32) -> Arc<String> {
+    scalar(code).to_arc_string()
+}
+
+pub fn from_code_points(codes: &dyn ListedTrait<i32>) -> Arc<String> {
+    let result: RefCell<String> = RefCell::new(String::new());
     codes.with_vec(&|values: &Vec<i32>| {
-        result.replace(
-            values
-                .iter()
-                .map(|&code| std::char::from_u32(code as u32))
-                .collect(),
-        );
+        result.replace(values.iter().map(|&code| scalar(code)).collect());
     });
-    Ok(Arc::new(result.into_inner().ok_or(Error::new())?))
+    Arc::new(result.into_inner())
 }
 
 pub fn get(text: impl AsStr, index: usize) -> i32 {
@@ -251,16 +251,14 @@ pub fn split(text: impl AsStr, sep: impl AsStr) -> List<Arc<String>> {
     Arc::new(parts)
 }
 
-pub fn to_float64(text: impl AsStr) -> Result<f64> {
+pub fn to_float64(text: impl AsStr) -> Option<f64> {
     let text = text.as_str();
     // See: https://doc.rust-lang.org/std/primitive.f64.html#method.from_str
     // We're more flexible in trimming than Rust.
     let text = text.trim();
     // And we can consider bytes because all valid numbers for us are ascii.
     let bytes = text.as_bytes();
-    let Some(last) = bytes.last() else {
-        return Err(Error::new());
-    };
+    let last = bytes.last()?;
     // But less flexible in main content.
     let ok = match last {
         b'0'..=b'9' => match bytes.iter().position(|&b| b == b'.') {
@@ -272,29 +270,29 @@ pub fn to_float64(text: impl AsStr) -> Result<f64> {
         _ => false,
     };
     match ok {
-        true => text.parse().map_err(|e| Error::with_source(Arc::new(e))),
-        false => Err(Error::new()),
+        true => text.parse().ok(),
+        false => None,
     }
 }
 
-pub fn to_int(text: impl AsStr, radix: Option<i32>) -> Result<i32> {
+pub fn to_int(text: impl AsStr, radix: Option<i32>) -> Option<i32> {
     let text = text.as_str();
     let radix = radix.unwrap_or(10);
-    if radix < 2 || radix > 36 {
-        // This panics in Rust. TODO Should it panic in Temper?
-        return Err(Error::new());
+    if !(2..=36).contains(&radix) {
+        // `from_str_radix` panics for these.
+        return None;
     }
     // See rules here: https://github.com/rust-lang/rust/blob/01e2fff90c7ed19e1d9fb828ebc012e7b9732297/library/core/src/num/mod.rs#L1439
-    i32::from_str_radix(text.trim(), radix as u32).map_err(|e| Error::with_source(Arc::new(e)))
+    i32::from_str_radix(text.trim(), radix as u32).ok()
 }
 
-pub fn to_int64(text: impl AsStr, radix: Option<i32>) -> Result<i64> {
+pub fn to_int64(text: impl AsStr, radix: Option<i32>) -> Option<i64> {
     let text = text.as_str();
     let radix = radix.unwrap_or(10);
-    if radix < 2 || radix > 36 {
-        // This panics in Rust. TODO Should it panic in Temper?
-        return Err(Error::new());
+    if !(2..=36).contains(&radix) {
+        // `from_str_radix` panics for these.
+        return None;
     }
     // See rules here: https://github.com/rust-lang/rust/blob/01e2fff90c7ed19e1d9fb828ebc012e7b9732297/library/core/src/num/mod.rs#L1439
-    i64::from_str_radix(text.trim(), radix as u32).map_err(|e| Error::with_source(Arc::new(e)))
+    i64::from_str_radix(text.trim(), radix as u32).ok()
 }

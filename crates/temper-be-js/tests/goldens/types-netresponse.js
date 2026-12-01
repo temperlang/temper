@@ -1,6 +1,5 @@
 import {
   adaptAwaiter,
-  isBubble,
   netResponseGetBodyContent,
   netResponseGetStatus,
   runAsync,
@@ -14,19 +13,16 @@ const url = `http://127.0.0.1:${28461}`;
  * @returns {Generator<any>}
  */
 function* fn(doAwait) {
-  try {
-    const req = new NetRequest(url);
-    req.post("[]", "application/json");
-    const resp = yield doAwait(req.send());
-    if (netResponseGetStatus(resp) === 200) {
-      const body = (yield doAwait(netResponseGetBodyContent(resp))) ?? "missing";
-      console.log(`Thanks, server.  I got ${body}.`);
-    } else {
-      console.log(`HTTP status was not 200: ${netResponseGetStatus(resp)}!`);
-    }
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
+  const req = new NetRequest(url);
+  req.post("[]", "application/json");
+  const resp = yield doAwait(req.send());
+  if (resp == null) {
     console.log("failed");
+  } else if (netResponseGetStatus(resp) === 200) {
+    const body = (yield doAwait(netResponseGetBodyContent(resp))) ?? "missing";
+    console.log(`Thanks, server.  I got ${body}.`);
+  } else {
+    console.log(`HTTP status was not 200: ${netResponseGetStatus(resp)}!`);
   }
 }
 

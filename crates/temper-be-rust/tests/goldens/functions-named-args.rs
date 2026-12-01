@@ -1,69 +1,66 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            Greet::new(None::<Arc<String>>, None);
-            Greet::new(Some("Bye!"), None);
-            Greet::new(Some("Hola!"), Some(true));
-            Greet::new(Some("Salut!"), None);
-            Greet::new(None::<Arc<String>>, Some(true));
-            Greet::new(None::<Arc<String>>, Some(true));
-            {
-                let arg = true;
-                Greet::new(Some("Ni hao!"), Some(arg));
-            }
-            *MESSAGE.write().unwrap() = Some(Arc::new("Hi!".to_string()));
-            *REPEAT.write().unwrap() = Some(false);
-            {
-                let arg2 = change_message();
-                let arg3 = change_repeat();
-                Greet::new(Some(arg3.clone()), Some(arg2));
-            }
-            println!("{}", Person::new(None::<Arc<String>>, None));
-            println!("{}", Person::new(Some("Bob"), None));
-            println!("{}", Person::new(Some("Carrie"), Some(50)));
-            Person::new(Some("Dan"), None).greet(Some("Hallo"));
-            println!(
-                "{}",
-                calc(2, Arc::new(move |n: i32| Arc::new(n.to_string())), None)
-            );
-            println!(
-                "{}",
-                calc(
-                    2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
-                    Some(CalcOptions::new(Some(3), Some(4))),
-                )
-            );
-            println!(
-                "{}",
-                calc(
-                    2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
-                    Some(CalcOptions::new(Some(3), None)),
-                )
-            );
-            println!(
-                "{}",
-                calc(
-                    2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
-                    Some(CalcOptions::new(None, Some(4))),
-                )
-            );
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        Greet::new(None::<Arc<String>>, None);
+        Greet::new(Some("Bye!"), None);
+        Greet::new(Some("Hola!"), Some(true));
+        Greet::new(Some("Salut!"), None);
+        Greet::new(None::<Arc<String>>, Some(true));
+        Greet::new(None::<Arc<String>>, Some(true));
+        {
+            let arg = true;
+            Greet::new(Some("Ni hao!"), Some(arg));
+        }
+        *MESSAGE.write().unwrap() = Some(Arc::new("Hi!".to_string()));
+        *REPEAT.write().unwrap() = Some(false);
+        {
+            let arg2 = change_message();
+            let arg3 = change_repeat();
+            Greet::new(Some(arg3.clone()), Some(arg2));
+        }
+        println!("{}", Person::new(None::<Arc<String>>, None));
+        println!("{}", Person::new(Some("Bob"), None));
+        println!("{}", Person::new(Some("Carrie"), Some(50)));
+        Person::new(Some("Dan"), None).greet(Some("Hallo"));
+        println!(
+            "{}",
+            calc(2, Arc::new(move |n: i32| Arc::new(n.to_string())), None)
+        );
+        println!(
+            "{}",
             calc(
                 2,
-                Arc::new(move |n: i32| {
-                    println!("{n}");
-                }),
-                Some(CalcOptions::new(Some(-2), None)),
-            );
-            Ok(())
-        })
-        .clone()
+                Arc::new(move |n: i32| Arc::new(n.to_string())),
+                Some(CalcOptions::new(Some(3), Some(4))),
+            )
+        );
+        println!(
+            "{}",
+            calc(
+                2,
+                Arc::new(move |n: i32| Arc::new(n.to_string())),
+                Some(CalcOptions::new(Some(3), None)),
+            )
+        );
+        println!(
+            "{}",
+            calc(
+                2,
+                Arc::new(move |n: i32| Arc::new(n.to_string())),
+                Some(CalcOptions::new(None, Some(4))),
+            )
+        );
+        calc(
+            2,
+            Arc::new(move |n: i32| {
+                println!("{n}");
+            }),
+            Some(CalcOptions::new(Some(-2), None)),
+        );
+    });
 }
 
 struct GreetStruct {}

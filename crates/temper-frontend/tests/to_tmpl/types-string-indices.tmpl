@@ -12,7 +12,7 @@ uses `temper-core`#2 0.0.0-alpha.0.0 {
     connected method hasIndex#18(index: StringIndex#13): Boolean;
     connected method get#19(index: StringIndex#13): Int32;
     connected method next#20(index: StringIndex#13): StringIndex#13;
-    connected static fromCodePoint#32(codePoint: Int32): String throws Bubble;
+    connected static fromCodePoint#32(codePoint: Int32): String;
     connected method slice#66(begin: StringIndex#13, end: StringIndex#13): String;
     connected get end#67(): StringIndex#13;
   }
@@ -51,7 +51,7 @@ module indices#0 {
   fn comparePositions#4(s#23: String, a#24: Int32, b#25: Int32): Void {
     let delta#26: Int32 = indexOfChar#1(s#23, a#24).compareTo#27(indexOfChar#1(s#23, b#25));
     let relPos#28: String = (if (%Int32.lt(delta#26, 0)) "before" else (if (%Int32.eq(delta#26, 0)) "at" else "after"): String): String;
-    ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint#32(a#24)^, "?")): String), "' is "), relPos#28), " '"), (orelse(fromCodePoint#32(b#25)^, "?")): String), "' in "), "\""), s#23), "\""), "."));
+    ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", fromCodePoint#32(a#24)), "' is "), relPos#28), " '"), fromCodePoint#32(b#25)), "' in "), "\""), s#23), "\""), "."));
   }
 
   fn has0#5(s#33: String, c#34: Int32): Boolean {
@@ -70,12 +70,12 @@ module indices#0 {
 
   fn has3#8(s#41: String, c#42: Int32): Boolean {
     let i#43: StringIndexOption#3 = indexOfChar#1(s#41, c#42);
-    return (orelse((value { (as(i#43)^): StringIndex#13; true }): Boolean, false)): Boolean;
+    return is(i#43, StringIndex#13);
   }
 
   fn has4#9(s#44: String, c#45: Int32): Boolean {
     let i#46: StringIndexOption#3 = indexOfChar#1(s#44, c#45);
-    return (orelse((value { (as(i#46)^): NoStringIndex#22; false }): Boolean, true)): Boolean;
+    return %Boolean.not(is(i#46, NoStringIndex#22));
   }
 
   let s#10: String;
@@ -96,7 +96,7 @@ module indices#0 {
       ~loop#56: while (%Int32.lt(~i#55, ~length#54)) {
         let c#57: Int32 = ~list#53.get#52(~i#55);
         ~i#55 = %Int32.add(~i#55, 1);
-        ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", (orelse(fromCodePoint#32(c#57)^, "?")): String), "' in "), "\""), s#10), "\""), ": "), (if (has0#5(s#10, c#57)) "y" else "n"): String), ", "), (if (has1#6(s#10, c#57)) "y" else "n"): String), ", "), (if (has2#7(s#10, c#57)) "y" else "n"): String), ", "), (if (has3#8(s#10, c#57)) "y" else "n"): String), ", "), (if (has4#9(s#10, c#57)) "y" else "n"): String));
+        ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("'", fromCodePoint#32(c#57)), "' in "), "\""), s#10), "\""), ": "), (if (has0#5(s#10, c#57)) "y" else "n"): String), ", "), (if (has1#6(s#10, c#57)) "y" else "n"): String), ", "), (if (has2#7(s#10, c#57)) "y" else "n"): String), ", "), (if (has3#8(s#10, c#57)) "y" else "n"): String), ", "), (if (has4#9(s#10, c#57)) "y" else "n"): String));
       }
     }
     {

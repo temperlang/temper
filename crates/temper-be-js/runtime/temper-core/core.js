@@ -8,7 +8,7 @@
 export const divIntInt = (x, y) => {
   const result = Math.trunc(x / y);
   if (!Number.isSafeInteger(result)) {
-    bubble();
+    panic("division by zero");
   }
   /* not NaN or infinite */
   return result | 0;
@@ -23,7 +23,7 @@ export const modIntInt = (x, y) => {
   const result = Math.trunc(x % y);
   // TODO: is this ever false if `Number.isSafeInteger(x)`?
   if (!Number.isSafeInteger(result)) {
-    bubble();
+    panic("division by zero");
   }
   /* not NaN or infinite */
   return result | 0;
@@ -32,7 +32,7 @@ export const modIntInt = (x, y) => {
 /**
  * @param {string} s
  * @param {(number | bigint)?} radix
- * @returns {bigint}
+ * @returns {bigint | null} null for a digit that isn't one in `radix`
  */
 export const parseBigInt = (s, radix) => {
     const rdx = BigInt(radix ?? 10);
@@ -56,10 +56,10 @@ export const parseBigInt = (s, radix) => {
       } else if (c >= ca && c <= cz) {
         digit = BigInt(c - ca + 10);
       } else {
-        bubble();
+        return null;
       }
       if (digit >= rdx) {
-        bubble();
+        return null;
       }
       result = result * rdx + digit;
     }
@@ -96,7 +96,7 @@ export const clampInt64 = (x) => {
 };
 
 /**
- * `a / b`, truncated, wrapped to Int64, bubbling on a zero divisor,
+ * `a / b`, truncated, wrapped to Int64, panicking on a zero divisor,
  * where BigInt's `/` throws a `RangeError`.
  * @param {bigint} a
  * @param {bigint} b
@@ -104,20 +104,20 @@ export const clampInt64 = (x) => {
  */
 export const divInt64 = (a, b) => {
   if (b === 0n) {
-    bubble();
+    panic("division by zero");
   }
   return clampInt64(a / b);
 };
 
 /**
- * `a % b`, bubbling on a zero divisor.
+ * `a % b`, panicking on a zero divisor.
  * @param {bigint} a
  * @param {bigint} b
  * @returns {bigint}
  */
 export const modInt64 = (a, b) => {
   if (b === 0n) {
-    bubble();
+    panic("division by zero");
   }
   return a % b;
 };
@@ -145,11 +145,11 @@ export const int64Min = (a, b) => {
 /**
  * Implements extension method `core.type Int64.toInt32()`
  * @param {bigint} n
- * @returns {number}
+ * @returns {number | null}
  */
 export const int64ToInt32 = (n) => {
   if (n < INT32_MIN || n > INT32_MAX) {
-    bubble();
+    return null;
   }
   return int64ToInt32Unsafe(n);
 }
@@ -166,11 +166,11 @@ export const int64ToInt32Unsafe = (n) => {
 /**
  * Implements extension method `core.type Int64.toFloat64()`
  * @param {bigint} n
- * @returns {number}
+ * @returns {number | null}
  */
 export const int64ToFloat64 = (n) => {
   if (n < Number.MIN_SAFE_INTEGER || n > Number.MAX_SAFE_INTEGER) {
-    bubble();
+    return null;
   }
   return Number(n);
 }
@@ -266,58 +266,19 @@ export const cmpInt64 = (a, b) =>
  */
 export const cmpBoolean = (a, b) => +a - +b;
 
-/** What marks a bubble, the same in every copy of this runtime. */
-const bubbleMark = Symbol.for("@temperlang/core.Bubble");
-
 /**
- * A Temper bubble: what `bubble()` and every builtin that bubbles throw,
- * and the only thing an `orelse` catches. Host code bubbles by throwing
- * one (or calling `bubble()`); anything else it throws passes every
- * `orelse`, as a panic does.
- */
-export class Bubble extends Error {
-  /** @param {string} [message] */
-  constructor(message) {
-    super(message);
-    this.name = "Bubble";
-  }
-}
-Object.defineProperty(Bubble.prototype, bubbleMark, { value: true });
-
-/**
- * Whether `e` is a bubble, made by this copy of the runtime or another,
- * as two libraries built against different versions of it each have
- * their own.
+ * Throws a plain `Error`, a panic, which no Temper code catches.
  *
- * @param {unknown} e
- * @returns {boolean}
- */
-export const isBubble = (e) =>
-  typeof e === "object" && e !== null && bubbleMark in e;
-
-/**
  * @param {string} [message]
  * @returns {never}
  */
-export const bubble = (message) => {
-  throw new Bubble(message);
-};
-
-/**
- * Throws a plain `Error`, which no `orelse` catches, with `cause` as its
- * cause if given: the bubble an `orelse panic()` replaces.
- *
- * @param {string} [message]
- * @param {unknown} [cause]
- * @returns {never}
- */
-export const panic = (message = "panic", cause = undefined) => {
-  throw cause === undefined ? new Error(message) : new Error(message, { cause });
+export const panic = (message = "panic") => {
+  throw new Error(message);
 };
 
 /**
  * Runs `block`, giving whether it panicked, for std's `Test.assertPanics`:
- * whether it threw anything but a bubble or a test framework's failure
+ * whether it threw anything but a test framework's failure
  * (an `AssertionError`, as Node's `assert` and Chai throw), as on every
  * backend, so `panic`'s `Error` or a host's error, such as a `TypeError`.
  * What isn't passes through.
@@ -329,7 +290,7 @@ export const blockPanics = (block) => {
   try {
     block();
   } catch (e) {
-    if (isBubble(e) || (e instanceof Error && e.name === "AssertionError")) {
+    if (e instanceof Error && e.name === "AssertionError") {
       throw e;
     }
     return true;

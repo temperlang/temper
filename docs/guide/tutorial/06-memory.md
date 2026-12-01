@@ -105,7 +105,7 @@ given node:
 
 ```temper
 $ walk(parent) { node: Node<String>, parent: Node<String>? =>
-    let extra = " under ${(parent as Node<String>).value}" orelse "";
+    let extra = if (parent != null) { " under ${parent.value}" } else { "" };
     console.log("${node.value}${extra}");
   }
 parent
@@ -142,16 +142,9 @@ class Graph<T>(
   // Here's an example higher level convenience method.
   public mapNeighbors<O>(
     node: Node<T>, transform: fn (Node<T>): O
-  ): List<O> throws Bubble {
-    let outputs = new ListBuilder<O>();
-    for (var n = 0; n < node.neighbors.length; n += 1) {
-      // Accessing the `nodes` list could fail if bad `NodeRef` indices.
-      outputs.add(transform(nodes[node.neighbors[n]]));
-    }
-    outputs.toList()
-    // Alternative implementation, but `map` currently doesn't propagate
-    // Bubble. We want Bubble polymorphism for that.
-    // node.neighbors.map { (n): O => transform(nodes[node.neighbors[n]]) }
+  ): List<O> {
+    // Reading the `nodes` list panics for bad `NodeRef` indices.
+    node.neighbors.map { (n): O => transform(nodes[node.neighbors[n]]) }
   }
 }
 ```

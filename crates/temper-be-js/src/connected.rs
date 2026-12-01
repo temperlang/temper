@@ -305,10 +305,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("pairConstructor"),
     ),
     (
-        "core.type PromiseBuilder.breakPromise()",
-        Connection::Translate(break_promise),
-    ),
-    (
         "core.type PromiseBuilder.complete()",
         Connection::Translate(complete),
     ),
@@ -588,11 +584,6 @@ fn complete(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(b.method("complete", vec![value]))
 }
 
-/// `b.breakPromise()`.
-fn break_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    Ok(one(t, args, "breakPromise")?.method("breakPromise", Vec::new()))
-}
-
 /// `b.promise`, a JS `Promise`.
 fn promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "promise")?.member("promise"))
@@ -604,7 +595,7 @@ fn next_safe(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `panic(test.messagesCombined() ?? undefined)`, core's `Error` with the
-/// test's messages, which no `orelse` catches and a test runner shows as
+/// test's messages, which no Temper code catches and a test runner shows as
 /// the test's failure, as Kotlin's `bailExpander` gives with Node's
 /// `strict.fail`, here without importing Node's `assert`.
 fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
@@ -622,7 +613,7 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `blockPanics(block)`, core's, which catches a panic, anything but a
-/// bubble or a test's failure, for std's `Test.assertPanics`.
+/// test's failure, for std's `Test.assertPanics`.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {

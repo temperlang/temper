@@ -37,7 +37,7 @@ namespace TemperLang.Core
         /// <summary>
         /// Runs <paramref name="block"/>, giving whether it panicked, for
         /// std's <c>Test.assertPanics</c>: whether it threw anything but a
-        /// bubble or a test framework's failure (MSTest's, NUnit's, or
+        /// test framework's failure (MSTest's, NUnit's, or
         /// xUnit's), as on every backend, so a <see cref="Panic"/> or a
         /// host's exception. What isn't passes through.
         /// </summary>
@@ -47,7 +47,7 @@ namespace TemperLang.Core
             {
                 block();
             }
-            catch (Exception e) when (!(e is TemperLang.Core.Bubble) && !IsTestFailure(e))
+            catch (Exception e) when (!IsTestFailure(e))
             {
                 return true;
             }
@@ -99,8 +99,6 @@ namespace TemperLang.Core
             bits[index] = value;
         }
 
-        public static void Bubble() => throw new Bubble();
-
         /// <summary>
         /// A Temper panic, as core's docs say an operation panics, and as
         /// generated code's <c>panic()</c> throws: callers <c>throw</c>
@@ -108,25 +106,19 @@ namespace TemperLang.Core
         /// </summary>
         public static Exception Panic(string message) => new Panic(message);
 
-        /// <summary>
-        /// A panic with <paramref name="cause"/> as its inner exception,
-        /// as <c>orelse panic()</c> throws in place of the bubble.
-        /// </summary>
-        public static Exception Panic(string message, Exception cause) =>
-            new Panic(message, cause);
-
         internal static Exception OutOfBounds(int index, int length) =>
             Panic(FormattableString.Invariant(
                 $"index {index} out of bounds for length {length}"
             ));
 
-        public static T Bubble<T>() => throw new Bubble();
+        /// <summary>A panic as a value of any type, for code with an error.</summary>
+        public static T ThrowPanic<T>() => throw new Panic("panic");
 
-        /// <summary>Temper's <c>as</c>: bubbles if item isn't a T.</summary>
-        public static T Cast<T>(object item) => item is T t ? t : throw new Bubble();
+        /// <summary>Temper's <c>as</c>: panics if item isn't a T.</summary>
+        public static T Cast<T>(object item) => item is T t ? t : throw new Panic("failed cast");
 
         /// <summary>
-        /// Temper's <c>as</c> from a nullable type: bubbles if item is null
+        /// Temper's <c>as</c> from a nullable type: panics if item is null
         /// or isn't a T.
         /// </summary>
         public static T CastToNonNull<T>(object item) => Cast<T>(item);
@@ -136,30 +128,22 @@ namespace TemperLang.Core
             return Math.Max(min, Math.Min(i, max));
         }
 
+        /// <summary>
+        /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
+        /// where C# would throw. A zero divisor throws C#'s
+        /// <c>DivideByZeroException</c>, a panic.
+        /// </summary>
         public static int Div(this int a, int b)
-        {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return DivSafe(a, b);
-        }
-
-        public static int DivSafe(this int a, int b)
         {
             return a == int.MinValue && b == -1 ? int.MinValue : a / b;
         }
 
+        /// <summary>
+        /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
+        /// where C# would throw. A zero divisor throws C#'s
+        /// <c>DivideByZeroException</c>, a panic.
+        /// </summary>
         public static long Div(this long a, long b)
-        {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return DivSafe(a, b);
-        }
-
-        public static long DivSafe(this long a, long b)
         {
             return a == long.MinValue && b == -1 ? long.MinValue : a / b;
         }
@@ -288,30 +272,14 @@ namespace TemperLang.Core
 
         public static void Garbage() => throw new Exception();
 
+        /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static int Mod(this int a, int b)
-        {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return ModSafe(a, b);
-        }
-
-        public static int ModSafe(this int a, int b)
         {
             return a == int.MinValue && b == -1 ? 0 : a % b;
         }
 
+        /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static long Mod(this long a, long b)
-        {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return ModSafe(a, b);
-        }
-
-        public static long ModSafe(this long a, long b)
         {
             return a == long.MinValue && b == -1 ? 0L : a % b;
         }
@@ -333,7 +301,7 @@ namespace TemperLang.Core
 #endif
             if (!found)
             {
-                throw new Bubble();
+                throw new Panic("no such key");
             }
 #if !NETCOREAPP2_0_OR_GREATER
             dictionary.Remove(key);
@@ -385,32 +353,32 @@ namespace TemperLang.Core
             return string.Concat(codePoints.Select(StringFromCodePoint));
         }
 
-        public static int ToInt(this long i64)
+        public static int? ToInt(this long i64)
         {
             if (i64 < int.MinValue || i64 > int.MaxValue)
             {
-                throw new Bubble();
+                return null;
             }
             return (int)i64;
         }
 
-        public static int ToInt(this string text, int radix = 10)
+        public static int? ToInt(this string text, int radix = 10)
         {
             // Just reuse int64 parsing for convenience.
-            long i64 = text.ToInt64(radix);
-            return i64.ToInt();
+            long? i64 = text.ToInt64(radix);
+            return i64.HasValue ? i64.Value.ToInt() : null;
         }
 
-        public static long ToInt64(this string text, int radix = 10)
+        public static long? ToInt64(this string text, int radix = 10)
         {
-            // Bubbles for whatever isn't an Int64 in the radix.
+            // Null for whatever isn't an Int64 in the radix.
             if (radix < 2 || radix > 36)
             {
-                throw new Bubble();
+                return null;
             }
             if (text == "")
             {
-                throw new Bubble();
+                return null;
             }
             // Parse manually because Convert.ToInt[N] only supports bases 2, 8, 10, & 16.
             long sum = 0;
@@ -446,7 +414,7 @@ namespace TemperLang.Core
                 var digit = c >= 'a' ? c - 'a' + 10 : c - '0';
                 if (digit < 0 || digit >= radix || (c < 'a' && digit > 9))
                 {
-                    throw new Bubble();
+                    return null;
                 }
                 // Check for overflow before adding.
                 if (sign > 0)
@@ -457,7 +425,7 @@ namespace TemperLang.Core
                     // 1 > (15 - 5) / 10 -> 1 > 10 / 10 -> 1 > 1 -> false
                     if (sum > (long.MaxValue - digit) / radix)
                     {
-                        throw new Bubble();
+                        return null;
                     }
                 }
                 else
@@ -469,7 +437,7 @@ namespace TemperLang.Core
                     // Then 1 * 10 + 6 -> 16 -> -16, later -16 * -1 -> -16
                     if (-sum < (long.MinValue + digit) / radix)
                     {
-                        throw new Bubble();
+                        return null;
                     }
                 }
                 sum = sum * radix + digit;
@@ -480,7 +448,7 @@ namespace TemperLang.Core
                 var c = text[index];
                 if (!char.IsWhiteSpace(c))
                 {
-                    throw new Bubble();
+                    return null;
                 }
                 index += 1;
             }

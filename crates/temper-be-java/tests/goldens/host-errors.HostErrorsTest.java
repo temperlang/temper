@@ -4,16 +4,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.std.regex.CodePoints;
 import temper.std.testing.Test;
 
 public final class HostErrorsTest {
     static int at(int i) {
-        if (i == 99) {
-            throw Core.bubble();
-        }
         return i;
     }
 
@@ -62,21 +58,12 @@ public final class HostErrorsTest {
         return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.of("x"), i));
     }
 
-    static {
-        Bubble.keepStackTraces();
-    }
-
     @org.junit.jupiter.api.Test
     public void listRead() {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = read(List.of(1, 2), 5);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = read(List.of(1, 2), 5);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -92,12 +79,7 @@ public final class HostErrorsTest {
         Throwable failure = null;
         try {
             List<Integer> ls = List.of(1, 2);
-            int r;
-            try {
-                r = read(ls, ls.size());
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = read(ls, ls.size());
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -112,12 +94,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = read(built(), -1);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = read(built(), -1);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -132,12 +109,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = write(built(), 5);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = write(built(), 5);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -153,12 +125,7 @@ public final class HostErrorsTest {
         Throwable failure = null;
         try {
             List<Integer> lb = built();
-            int r;
-            try {
-                r = write(lb, lb.size());
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = write(lb, lb.size());
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -173,12 +140,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = insert(built(), 5);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = insert(built(), 5);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -194,12 +156,7 @@ public final class HostErrorsTest {
         Throwable failure = null;
         try {
             List<Integer> lb = built();
-            int r;
-            try {
-                r = insert(lb, lb.size() + 1);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = insert(lb, lb.size() + 1);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -215,12 +172,7 @@ public final class HostErrorsTest {
         Throwable failure = null;
         try {
             List<Integer> lb = built();
-            int n;
-            try {
-                n = insert(lb, lb.size());
-            } catch (Bubble ignored) {
-                n = -1;
-            }
+            int n = insert(lb, lb.size());
             test.assert_(n == 2 && Core.listGet(lb, 1) == 2, () -> "didn't append");
         } catch (Throwable e) {
             failure = e;
@@ -235,12 +187,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = removeLast(new ArrayList<>(), 0);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = removeLast(new ArrayList<>(), 0);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -255,12 +202,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = removeFirst(new ArrayDeque<>(), 0);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = removeFirst(new ArrayDeque<>(), 0);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -275,12 +217,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = sum(List.of(), 0);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = sum(List.of(), 0);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -295,12 +232,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int r;
-            try {
-                r = codeAt("ab", 0);
-            } catch (Bubble ignored) {
-                r = -1;
-            }
+            int r = codeAt("ab", 0);
             test.assert_(r != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
@@ -315,12 +247,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            String r;
-            try {
-                r = replaced(3);
-            } catch (Bubble ignored) {
-                r = "";
-            }
+            String r = replaced(3);
             test.assert_(!r.equals(""), () -> "caught");
         } catch (Throwable e) {
             failure = e;

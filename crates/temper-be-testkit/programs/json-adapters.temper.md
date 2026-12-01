@@ -5,7 +5,7 @@ built-in types read and written directly, a nullable field, a list of
 another `@json` class, and a field `@jsonName` renames; a sealed
 interface whose decoder tells its classes apart by their properties,
 and one by a `@jsonExtra` value; and a class that encodes itself.
-Decoding bubbles on a missing property and on a value no class has.
+Decoding gives null on a missing property and on a value no class has.
 The log is what the interpreter gives.
 
     let {
@@ -49,24 +49,24 @@ The log is what the interpreter gives.
       public static decodeFromJson(
         t: JsonSyntaxTree,
         ic: InterchangeContext,
-      ): Celsius throws Bubble {
-        new Celsius((t as JsonNumeric).asInt32())
+      ): Celsius? {
+        new Celsius((t as JsonNumeric).asInt32() ?? return null)
       }
     }
 
     let encode<T>(adapter: JsonAdapter<T>, value: T): String {
       let p = new JsonTextProducer();
       adapter.encodeToJson(value, p);
-      p.toJsonString() orelse "bad JSON"
+      p.toJsonString()
     }
 
-    let decode<T>(adapter: JsonAdapter<T>, text: String): T throws Bubble {
-      adapter.decodeFromJson(parseJson(text), NullInterchangeContext.instance)
+    let decode<T>(adapter: JsonAdapter<T>, text: String): T? {
+      adapter.decodeFromJson((parseJson(text) ?? return null), NullInterchangeContext.instance)
     }
 
     let roundTrip<T>(adapter: JsonAdapter<T>, value: T): Void {
       let text = encode(adapter, value);
-      let back = decode(adapter, text) orelse panic();
+      let back = decode(adapter, text) ?? panic();
       let again = encode(adapter, back);
       console.log(if (again == text) { text } else { "${text} became ${again}" });
     }
@@ -82,7 +82,7 @@ The log is what the interpreter gives.
     roundTrip(List.jsonAdapter(Message.jsonAdapter()), messages);
     roundTrip(Celsius.jsonAdapter(), new Celsius(21));
 
-    let shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}") orelse panic();
+    let shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}") ?? panic();
     when (shape) {
       is Rect -> console.log("rect ${shape.width}x${shape.height}");
       else -> console.log("not a rect");
@@ -90,13 +90,12 @@ The log is what the interpreter gives.
     let record = decode(
       Record.jsonAdapter(),
       "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}",
-    ) orelse panic();
+    ) ?? panic();
     console.log("${record.name} ${record.active} ${record.nickname ?? "none"} ${record.points.length}");
-    console.log(do { decode(Point.jsonAdapter(), "{\"x\": 1}"); "decoded" } orelse "no y");
-    console.log(
-      do { decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"); "decoded" }
-        orelse "no such kind"
-    );
+    let noY = decode(Point.jsonAdapter(), "{\"x\": 1}");
+    console.log(if (noY == null) { "no y" } else { "decoded" });
+    let noKind = decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+    console.log(if (noKind == null) { "no such kind" } else { "decoded" });
 
 ```log
 {"x":1,"y":-2}

@@ -2,17 +2,16 @@
 
 What real libraries (Chromarite, Ordable, Hrefine, and Kelpto) use that
 the other programs don't, each as small as it can be: a division that
-may fail inside an `orelse` in a function that can't bubble, a float
-division of constants, which folds, `m[i, j]` by a class's `get`,
+may panic, a float division of constants, which folds, `m[i, j]` by a class's `get`,
 nullable values in templates, an `is` check of a call's nullable
 result, a private constructor that a static field calls, a function
 literal whose call's receiver needs statements first, `<=>` on strings
-that are calls' results, `orelse null` as a static method's value, and
-`==` by a class's method where a side may be null, and a local set by
-an `orelse` that a function literal captures, an `orelse`'s value
+that are calls' results, `?? null` as a static method's value, and
+`==` by a class's method where a side may be null, and a local set in
+a block that a function literal captures, a block's value
 whose body has a function literal, which returns only from itself, a string with a
 character that changes text's direction, and strings compared with
-templates, and a function literal whose body is one `orelse`; list
+templates; list
 reads, which C++ needs keep in no order, and calls whose order it keeps
 in temporaries, in an `if`'s value, on the right of `&&`, and in a
 loop's condition; and an exported generic function that reads a
@@ -34,20 +33,22 @@ generic interface's default method that sets `this`'s property, which a
 class extending it and the interface it extends inherits, an override
 of a method that takes a type parameter's value, a trait method's
 `String?` given an `if`'s value, `when`s of only `null` and `panic()`,
-`orelse continue`, and `--i` in a loop's condition. The log is what
+`?? continue`, and `--i` in a loop's condition. The log is what
 the interpreter gives.
 
-    export let parseGrid(s: String): Grid throws Bubble {
-      if (s == "") { bubble() }
-      new Grid(1, [s.toFloat64()])
+    export let parseGrid(s: String): Grid? {
+      if (s == "") { return null }
+      new Grid(1, [s.toFloat64() ?? return null])
     }
 
     export class Grid(public ncols: Int, public values: List<Float64>) {
-      public get(i: Int, j: Int): Float64 throws Bubble {
-        values[i * ncols + j]
+      public get(i: Int, j: Int): Float64? {
+        let k = i * ncols + j;
+        if (k >= values.length) { return null }
+        values[k]
       }
 
-      public static parse(s: String): Grid? { parseGrid(s) orelse null }
+      public static parse(s: String): Grid? { parseGrid(s) }
     }
 
     export class Casing {
@@ -125,14 +126,14 @@ the interpreter gives.
     }
 
     let rows(values: List<Float64>, ncols: Int): Int {
-      (values.length / ncols) orelse panic()
+      values.length / ncols
     }
 
     let cubes(grid: Grid): List<Float64> {
       do {
-        let more = scaled(grid).values.map { (x): Float64 => x * x * x };
+        let more = (scaled(grid) ?? panic()).values.map { (x): Float64 => x * x * x };
         more
-      } orelse panic()
+      }
     }
 
     let each(values: List<Float64>, f: fn (Float64): Void): Void {
@@ -145,28 +146,28 @@ the interpreter gives.
         do {
           let part = x / 2.0;
           sum += part;
-        } orelse panic();
+        }
       }
       sum
     }
 
     let half(x: Float64): Float64 {
-      do { x / 2.0 } orelse panic()
+      do { x / 2.0 }
     }
 
     let cube(x: Float64): Float64 { x * (1.0 / 4.0) }
 
-    let corner(grid: Grid): Float64 { grid[1, 1] orelse -1.0 }
+    let corner(grid: Grid): Float64 { grid[1, 1] ?? -1.0 }
 
     let maybe(n: Int): Grid? { if (n > 0) { new Grid(n, [1.0]) } else { null } }
 
-    let scaled(grid: Grid): Grid throws Bubble {
-      if (grid.ncols == 0) { bubble() }
+    let scaled(grid: Grid): Grid? {
+      if (grid.ncols == 0) { return null }
       grid
     }
 
     let mapped(grid: Grid): List<Float64> {
-      (scaled(grid) orelse panic()).values.map { x =>
+      (scaled(grid) ?? panic()).values.map { x =>
         if (x > 1.5) { x * 2.0 } else { x }
       }
     }
@@ -226,7 +227,7 @@ the interpreter gives.
     let casing(n: Int): Casing? { if (n > 0) { Casing.first } else { null } }
     console.log("${casing(1) == Casing.first} ${casing(0) == Casing.first} ${casing(0) != casing(0)}");
     let captured(s: String): String {
-      let found = parseGrid(s) orelse null;
+      let found = parseGrid(s);
       [1, 2].map { (x): Boolean => found == null }.join(",") { (b): String => b.toString() }
     }
     console.log("${captured("")} ${captured("2.5")}");
@@ -362,11 +363,11 @@ the interpreter gives.
       var total = 0;
       for (var i = 0; i < xs.length; ++i) {
         let x = xs[i];
-        let n = x.toInt32() orelse continue;
+        let n = x.toInt32() ?? continue;
         total += n;
       }
       for (let x of xs) {
-        let m = x.toInt32() orelse do { continue };
+        let m = x.toInt32() ?? do { continue };
         total += m * 10;
       }
       total

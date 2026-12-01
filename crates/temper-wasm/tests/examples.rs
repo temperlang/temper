@@ -22,7 +22,7 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     (
         "3-generic-class.temper",
         &[],
-        &["pops in reverse order", "fails when empty"],
+        &["pops in reverse order", "gives null when empty"],
     ),
     ("4-async.temper", &["total 6"], &[]),
     (

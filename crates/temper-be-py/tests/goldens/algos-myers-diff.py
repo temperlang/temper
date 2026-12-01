@@ -188,6 +188,7 @@ def diff(left: _Sequence[_T], right: _Sequence[_T], eq: _Callable[[_T, _T], bool
             if not reached.get(add_reached_index):
                 _dense_bit_vector_set(reached, add_reached_index, True)
                 cost_one_edges.append(_DiffPath(left_index, _int_add(right_index, 1), change_type_addition, diff_path))
+    raise BaseException('panic')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

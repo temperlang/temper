@@ -93,8 +93,8 @@ to the module, and `Triple` in C#.
 
 ## Statements inside expressions
 
-tmpl allows statements inside an expression: an `orelse`, or a block
-whose last value is the result. Rust has block expressions, so it
+tmpl allows statements inside an expression: a block whose last value
+is the result, as `??` makes. Rust has block expressions, so it
 writes them as they are. The others move the statements out, just
 before the statement that holds the expression, and keep earlier
 operands in temporaries so that everything still runs in order. The

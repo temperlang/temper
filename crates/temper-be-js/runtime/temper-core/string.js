@@ -1,5 +1,5 @@
 import {
-    bubble, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, panic, parseBigInt
+    INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, panic, parseBigInt
 } from "./core.js";
 
 /**
@@ -47,12 +47,12 @@ export const stringSplit = (s, separator) => {
 /**
  * Implements extension method core.type String.toFloat64()
  * @param {string} s
- * @returns {number}
+ * @returns {number | null}
  */
 export const stringToFloat64 = (s) => {
     // TODO Consider JSON.parse + bonus constants instead? Faster or not?
     if (!/^\s*-?(?:\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|NaN|Infinity)\s*$/.test(s)) {
-        bubble();
+        return null;
     }
     return Number(s);
 };
@@ -61,7 +61,7 @@ export const stringToFloat64 = (s) => {
  * Implements extension method core.type String.toInt32()
  * @param {string} s
  * @param {number?} radix
- * @returns {number}
+ * @returns {number | null}
  */
 export const stringToInt32 = (s, radix) => {
     // This currently maybe allocates for trim and then also for check.
@@ -71,12 +71,12 @@ export const stringToInt32 = (s, radix) => {
     const result = parseInt(s, radix);
     // This check also catches nan.
     if (!(result >= INT32_MIN && result <= INT32_MAX)) {
-        bubble();
+        return null;
     }
     const trimmed = s.slice(0, s.length - 1);
     if (parseInt(trimmed, radix) === result) {
         // Extraneous junk was ignored that we disallow.
-        bubble();
+        return null;
     }
     return result;
 };
@@ -85,12 +85,12 @@ export const stringToInt32 = (s, radix) => {
  * Implements extension method core.type String.toInt64()
  * @param {string} s
  * @param {number?} radix
- * @returns {bigint}
+ * @returns {bigint | null}
  */
 export const stringToInt64 = (s, radix) => {
     const result = parseBigInt(s, radix);
-    if (result < INT64_MIN || result > INT64_MAX) {
-        bubble();
+    if (result === null || result < INT64_MIN || result > INT64_MAX) {
+        return null;
     }
     return result;
 };
@@ -227,7 +227,7 @@ export const stringIndexNone = -1;
  */
 export const requireStringIndex = (i) => {
     if (i >= 0) { return i; }
-    bubble(`Expected StringIndex, not ${i}`);
+    panic(`Expected StringIndex, not ${i}`);
 };
 
 /**
@@ -237,7 +237,7 @@ export const requireStringIndex = (i) => {
  */
 export const requireNoStringIndex = (i) => {
     if (i < 0) { return i; }
-    bubble(`Expected NoStringIndex, not ${i}`);
+    panic(`Expected NoStringIndex, not ${i}`);
 };
 
 /**
@@ -254,6 +254,6 @@ export const stringBuilderAppendCodePoint = (s, c) => {
  */
 const requireScalarValue = (c) => {
     if (c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) {
-        bubble(`Invalid Unicode scalar value ${c}`);
+        panic(`Invalid Unicode scalar value ${c}`);
     }
 }

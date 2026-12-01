@@ -5,7 +5,9 @@
 //! `await` of a promise that isn't resolved yet; resolving the promise
 //! queues every block awaiting it, in the order they began to wait. A
 //! connected function's work, such as `sendRequest`'s, can be queued too,
-//! as a job that resolves its promise when the queue reaches it.
+//! as a job that resolves its promise when the queue reaches it. Temper
+//! has no failures, so a promise can't be broken: what may fail resolves
+//! to a value saying so, as `sendRequest`'s null.
 
 use super::{Abrupt, Generator, Interp, R, Val, fail, type_name};
 use crate::settle::Settled;
@@ -23,17 +25,14 @@ enum State {
     /// Not resolved yet, with the `async` blocks paused awaiting it.
     Pending(Vec<Rc<Generator>>),
     Complete(Val),
-    /// Broken, maybe saying why, for a failure that isn't caught.
-    Broken(Option<String>),
 }
 
 /// Work in the run queue.
 pub(super) enum Task {
     /// An `async` block to run on from where it paused.
     Block(Rc<Generator>),
-    /// Native work whose result resolves a promise: a value completes it,
-    /// and an error breaks it with that message.
-    Job(Rc<Promise>, Box<dyn FnOnce() -> Result<Val, String>>),
+    /// Native work whose result completes a promise.
+    Job(Rc<Promise>, Box<dyn FnOnce() -> Val>),
 }
 
 impl Default for State {
@@ -58,13 +57,11 @@ impl Promise {
         }
     }
 
-    /// What `await` gives, once the promise is resolved: its value, or
-    /// for a broken one, a failure.
+    /// What `await` gives, once the promise is resolved: its value.
     pub(super) fn outcome(&self) -> Option<R> {
         match &*self.state.borrow() {
             State::Pending(_) => None,
             State::Complete(value) => Some(Ok(value.clone())),
-            State::Broken(why) => Some(Err(Abrupt::Fail(why.clone()))),
         }
     }
 }
@@ -89,11 +86,7 @@ impl Interp<'_> {
 
     /// Queues native work, which resolves `promise` when the queue
     /// reaches it.
-    pub(super) fn queue_job(
-        &mut self,
-        promise: Rc<Promise>,
-        job: impl FnOnce() -> Result<Val, String> + 'static,
-    ) {
+    pub(super) fn queue_job(&mut self, promise: Rc<Promise>, job: impl FnOnce() -> Val + 'static) {
         // Native work never runs at compile time; what waits on it waits
         // for good, so the code using it doesn't finish.
         if self.compile_time {
@@ -112,11 +105,7 @@ impl Interp<'_> {
             let task = match task {
                 Task::Block(block) => block,
                 Task::Job(promise, job) => {
-                    let resolution = match job() {
-                        Ok(value) => State::Complete(value),
-                        Err(why) => State::Broken(Some(why)),
-                    };
-                    self.resolve(&promise, resolution);
+                    self.resolve(&promise, State::Complete(job()));
                     continue;
                 }
             };
@@ -155,7 +144,6 @@ impl Interp<'_> {
     ) -> Option<R> {
         let resolution = match (name, args) {
             ("complete", [value]) => State::Complete(value.clone()),
-            ("breakPromise", []) => State::Broken(None),
             _ => return None,
         };
         self.resolve(promise, resolution);

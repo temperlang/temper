@@ -15,13 +15,23 @@ public static class LibrariesGlobal
     internal static readonly IReadOnlyList<int> extras;
     private static readonly object moduleLock = new();
 
-    public static Grid ParseGrid(string s)
+    public static Grid? ParseGrid(string s)
     {
         if (s == "")
         {
-            return Core.Bubble<Grid>();
+            return null;
         }
-        return new Grid(1, Listed.CreateReadOnlyList<double>(ParseFloat64(s)));
+        double t1;
+        double? subject1 = ParseFloat64(s);
+        if (subject1 == null)
+        {
+            return null;
+        }
+        else
+        {
+            t1 = subject1.Value;
+        }
+        return new Grid(1, Listed.CreateReadOnlyList<double>(t1));
     }
 
     internal static global::Libraries.Tagged Tagged(string? label = null)
@@ -74,35 +84,33 @@ public static class LibrariesGlobal
 
     internal static int Rows(IReadOnlyList<double> values, int ncols)
     {
-        try
-        {
-            return Core.Div(values.Count, ncols);
-        }
-        catch (global::TemperLang.Core.Bubble bubble1)
-        {
-            throw Core.Panic("panic", bubble1);
-        }
+        return Core.Div(values.Count, ncols);
     }
 
-    internal static Grid Scaled(Grid grid)
+    internal static Grid? Scaled(Grid grid)
     {
         if (grid.Ncols == 0)
         {
-            return Core.Bubble<Grid>();
+            return null;
         }
         return grid;
     }
 
     internal static IReadOnlyList<double> Cubes(Grid grid)
     {
-        try
         {
-            IReadOnlyList<double> more = Listed.ToReadOnlyList(Enumerable.Select(Scaled(grid).Values, (double x) => x * x * x));
+            Grid? subject7 = Scaled(grid);
+            Grid value1;
+            if (subject7 == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                value1 = subject7;
+            }
+            IReadOnlyList<double> more = Listed.ToReadOnlyList(Enumerable.Select(value1.Values, (double x) => x * x * x));
             return more;
-        }
-        catch (global::TemperLang.Core.Bubble bubble2)
-        {
-            throw Core.Panic("panic", bubble2);
         }
     }
 
@@ -123,14 +131,9 @@ public static class LibrariesGlobal
         double sum = 0.0;
         void fn(double x)
         {
-            try
             {
                 double part = x / 2.0;
                 sum = sum + part;
-            }
-            catch (global::TemperLang.Core.Bubble bubble3)
-            {
-                throw Core.Panic("panic", bubble3);
             }
         }
         Each(values, fn);
@@ -139,13 +142,8 @@ public static class LibrariesGlobal
 
     internal static double Half(double x)
     {
-        try
         {
             return x / 2.0;
-        }
-        catch (global::TemperLang.Core.Bubble bubble4)
-        {
-            throw Core.Panic("panic", bubble4);
         }
     }
 
@@ -156,13 +154,16 @@ public static class LibrariesGlobal
 
     internal static double Corner(Grid grid)
     {
-        try
         {
-            return grid.Get(1, 1);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return -1.0;
+            double? subject = grid.Get(1, 1);
+            if (subject == null)
+            {
+                return -1.0;
+            }
+            else
+            {
+                return subject.Value;
+            }
         }
     }
 
@@ -180,14 +181,15 @@ public static class LibrariesGlobal
 
     internal static IReadOnlyList<double> Mapped(Grid grid)
     {
-        Grid t1;
-        try
+        Grid? subject8 = Scaled(grid);
+        Grid value2;
+        if (subject8 == null)
         {
-            t1 = Scaled(grid);
+            throw Core.Panic("panic");
         }
-        catch (global::TemperLang.Core.Bubble bubble5)
+        else
         {
-            throw Core.Panic("panic", bubble5);
+            value2 = subject8;
         }
         double fn(double x)
         {
@@ -200,7 +202,7 @@ public static class LibrariesGlobal
                 return x;
             }
         }
-        return Listed.ToReadOnlyList(Enumerable.Select(t1.Values, (Func<double, double>)fn));
+        return Listed.ToReadOnlyList(Enumerable.Select(value2.Values, (Func<double, double>)fn));
     }
 
     internal static int ByteAt(IReadOnlyList<int> digits, bool @short, int c)
@@ -311,15 +313,7 @@ public static class LibrariesGlobal
 
     internal static string Captured(string s)
     {
-        Grid? found;
-        try
-        {
-            found = ParseGrid(s);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            found = null;
-        }
+        Grid? found = ParseGrid(s);
         return Listed.Join(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(1, 2), (int x) => found == null)), ",", (bool b) => b ? "true" : "false");
     }
 
@@ -450,15 +444,8 @@ public static class LibrariesGlobal
             {
                 string x = Listed.Get(xs, i);
                 int n;
-                int? held = null;
-                try
-                {
-                    held = Core.ToInt(x);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                }
-                if (held == null)
+                int? subject = Core.ToInt(x);
+                if (subject == null)
                 {
                     {
                         i = i + 1;
@@ -467,7 +454,7 @@ public static class LibrariesGlobal
                 }
                 else
                 {
-                    n = held.Value;
+                    n = subject.Value;
                 }
                 total = total + n;
                 i = i + 1;
@@ -481,21 +468,14 @@ public static class LibrariesGlobal
                 string x = Listed.Get(xs, i);
                 i = i + 1;
                 int m;
-                int? held = null;
-                try
-                {
-                    held = Core.ToInt(x);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                }
-                if (held == null)
+                int? subject = Core.ToInt(x);
+                if (subject == null)
                 {
                     continue;
                 }
                 else
                 {
-                    m = held.Value;
+                    m = subject.Value;
                 }
                 total = total + m * 10;
             }
@@ -539,12 +519,12 @@ public static class LibrariesGlobal
         return main + frac + exp;
     }
 
-    internal static double ParseFloat64(string s)
+    internal static double? ParseFloat64(string s)
     {
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.Bubble();
+            return null;
         }
         return trimmed switch
         {
@@ -554,7 +534,7 @@ public static class LibrariesGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.Bubble(),
+                out double d) ? d : null,
         };
     }
 
@@ -600,10 +580,10 @@ public static class LibrariesGlobal
         int? part5 = new Dot(3).Grown;
         console.Log(@string1 + (part4 == null ? "null" : part4.Value.ToString(CultureInfo.InvariantCulture)) + " " + (part5 == null ? "null" : part5.Value.ToString(CultureInfo.InvariantCulture)) + " " + casingLast.ToString() + " " + casingFirst.Marked);
         Carry carry = new Carry(3);
-        string value1 = (carry.Carrying ? "true" : "false") + " " + carry.State.ToString(CultureInfo.InvariantCulture) + " " + (new Carry(0).Carrying ? "true" : "false") + " ";
+        string value3 = (carry.Carrying ? "true" : "false") + " " + carry.State.ToString(CultureInfo.InvariantCulture) + " " + (new Carry(0).Carrying ? "true" : "false") + " ";
         string? part6 = Tagged().Label;
         string? part7 = Tagged("x").Label;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value1}{(part6 == null ? "null" : part6)} {(part7 == null ? "null" : part7)} {Weight(42)} {Weight(60)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value3}{(part6 == null ? "null" : part6)} {(part7 == null ? "null" : part7)} {Weight(42)} {Weight(60)}"));
         IReadOnlyList<bool> flags;
         IList<bool> b = new List<bool>();
         b.Add(true);

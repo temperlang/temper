@@ -42,25 +42,9 @@ public static class DroppedGlobal
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("Dropped");
         L l = new L();
-        try
-        {
-            Go(l, true, 1);
-        }
-        catch (global::TemperLang.Core.Bubble bubble1)
-        {
-            throw Core.Panic("panic", bubble1);
-        }
+        Go(l, true, 1);
         console.Log(l.N.ToString(CultureInfo.InvariantCulture));
-        int t1;
-        try
-        {
-            t1 = Go(l, true, 0);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = -1;
-        }
-        console.Log(t1.ToString(CultureInfo.InvariantCulture));
+        console.Log(Go(l, true, 2).ToString(CultureInfo.InvariantCulture));
         console.Log(l.N.ToString(CultureInfo.InvariantCulture));
     }
 }

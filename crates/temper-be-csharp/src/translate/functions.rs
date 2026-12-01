@@ -90,7 +90,7 @@ impl Translator<'_> {
                     Node::ExprStatement { expr } if void => Some(expr),
                     _ => None,
                 };
-                // A value with statements of its own, as an `orelse`, needs
+                // A value with statements of its own, as a block's, needs
                 // a body: a local function's, below.
                 if let Some(value) = value.filter(|&v| !has_statements(p, v)) {
                     let outer = std::mem::take(&mut self.pre);
@@ -251,12 +251,12 @@ impl Translator<'_> {
     }
 }
 
-/// Whether a value has an `orelse`, a block's value, or a `panic()` in
+/// Whether a value has a block's value or a `panic()` in
 /// it, outside function literals, which C# writes as statements, as the
 /// `throw` of a block `{ panic(); }`.
 fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
     match p.nodes.get(id) {
-        Node::OrElse { .. } | Node::BlockValue { .. } | Node::Panic {} => true,
+        Node::BlockValue { .. } | Node::Panic {} => true,
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }

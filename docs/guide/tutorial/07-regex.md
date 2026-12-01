@@ -45,7 +45,7 @@ $ let { ... } = import("std/regex");
 interactive#0: void
 $ let regex = /a(?thing=.)c/;
 interactive#1: void
-$ regex.find("abc").groups["thing"].value
+$ regex.find("abc")?.groups["thing"]?.value
 interactive#2: "b"
 ```
 
@@ -65,7 +65,7 @@ $ let regex2 = new Sequence([
     new CodePoints("c"),
   ]).compiled();
 interactive#4: void
-$ regex2.find("abc").groups["thing"].value
+$ regex2.find("abc")?.groups["thing"]?.value
 interactive#5: "b"
 ```
 

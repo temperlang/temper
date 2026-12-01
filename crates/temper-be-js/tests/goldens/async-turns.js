@@ -1,8 +1,6 @@
 import {
   PromiseBuilder,
   adaptAwaiter,
-  bubble,
-  isBubble,
   listBuilderToList,
   listedJoin,
   modIntInt,
@@ -146,11 +144,11 @@ function shown(ints) {
 
 /**
  * @param {number} n
- * @returns {number}
+ * @returns {number | null}
  */
 export function halve(n) {
   if (modIntInt(n, 2) !== 0) {
-    bubble();
+    return null;
   }
   return (n / 2) | 0;
 }
@@ -220,14 +218,7 @@ const gateB = new PromiseBuilder();
  */
 function* fn2(doAwait) {
   c.bump("A", 10000);
-  /** @type {number} */
-  let k;
-  try {
-    k = yield doAwait(gateA.promise);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    k = -1;
-  }
+  const k = yield doAwait(gateA.promise);
   c.bump(`A${k}`, 10000);
 }
 
@@ -239,14 +230,7 @@ runAsync(adaptAwaiter(fn2));
  */
 function* fn3(doAwait) {
   c.bump("B", 10000);
-  /** @type {number} */
-  let k;
-  try {
-    k = yield doAwait(gateB.promise);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    k = -1;
-  }
+  const k = yield doAwait(gateB.promise);
   c.bump(`B${k}`, 10000);
 }
 

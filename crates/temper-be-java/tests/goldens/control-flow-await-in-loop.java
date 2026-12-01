@@ -5,7 +5,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -89,95 +88,47 @@ public final class AwaitInLoopGlobal {
                             }
                             break;
                         case 2:
-                            try {
-                                awaited.value = once;
-                                caseIndex.value = 6;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored) {
-                                caseIndex.value = 4;
-                            }
-                            break;
+                            awaited.value = once;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 3:
                             j.value = 0;
-                            caseIndex.value = 7;
-                            break;
-                        case 4:
-                            s.value = "?";
                             caseIndex.value = 5;
                             break;
-                        case 5:
+                        case 4:
+                            s.value = Core.getPromiseResult(awaited.value);
                             console.log(s.value + " " + i.value);
                             i.value = i.value + 1;
                             caseIndex.value = 1;
                             break;
-                        case 6:
-                            try {
-                                s.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 5;
-                            } catch (Bubble ignored2) {
-                                caseIndex.value = 4;
-                            }
-                            break;
-                        case 7:
+                        case 5:
                             if (j.value < 2) {
-                                caseIndex.value = 8;
+                                caseIndex.value = 6;
                             } else {
-                                caseIndex.value = 9;
+                                caseIndex.value = 7;
                             }
                             break;
+                        case 6:
+                            awaited2.value = later;
+                            caseIndex.value = 8;
+                            Core.awakeUpon(awaited2.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 7:
+                            awaited3.value = once;
+                            caseIndex.value = 9;
+                            Core.awakeUpon(awaited3.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 8:
-                            try {
-                                awaited2.value = later;
-                                caseIndex.value = 12;
-                                Core.awakeUpon(awaited2.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored3) {
-                                caseIndex.value = 10;
-                            }
-                            break;
-                        case 9:
-                            try {
-                                awaited3.value = once;
-                                caseIndex.value = 15;
-                                Core.awakeUpon(awaited3.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored4) {
-                                caseIndex.value = 13;
-                            }
-                            break;
-                        case 10:
-                            s2.value = "?";
-                            caseIndex.value = 11;
-                            break;
-                        case 11:
+                            s2.value = Core.getPromiseResult(awaited2.value);
                             console.log(s2.value + " " + j.value);
                             j.value = j.value + 1;
-                            caseIndex.value = 7;
+                            caseIndex.value = 5;
                             break;
-                        case 12:
-                            try {
-                                s2.value = Core.getPromiseResult(awaited2.value);
-                                caseIndex.value = 11;
-                            } catch (Bubble ignored5) {
-                                caseIndex.value = 10;
-                            }
-                            break;
-                        case 13:
-                            t.value = "?";
-                            caseIndex.value = 14;
-                            break;
-                        case 14:
+                        case 9:
+                            t.value = Core.getPromiseResult(awaited3.value);
                             console.log(t.value + " after the loops");
                             return DoneResult.get();
-                        case 15:
-                            try {
-                                t.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex.value = 14;
-                            } catch (Bubble ignored6) {
-                                caseIndex.value = 13;
-                            }
-                            break;
                         default:
                             return DoneResult.get();
                     }

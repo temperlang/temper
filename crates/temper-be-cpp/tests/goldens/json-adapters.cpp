@@ -33,7 +33,7 @@ struct Celsius;
 struct PointJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Point>> {
   static std::shared_ptr<PointJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Point> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Point> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Point>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Point : public std::enable_shared_from_this<Point> {
@@ -50,7 +50,7 @@ struct Point : public std::enable_shared_from_this<Point> {
 struct RecordJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Record>> {
   static std::shared_ptr<RecordJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Record> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Record> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Record>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Record : public std::enable_shared_from_this<Record> {
@@ -75,7 +75,7 @@ struct Record : public std::enable_shared_from_this<Record> {
 struct CircleJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Circle>> {
   static std::shared_ptr<CircleJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Circle> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Circle> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Circle>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Shape : public virtual temper::core::AnyValueBase {
@@ -96,7 +96,7 @@ struct Circle : public virtual Shape {
 struct RectJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Rect>> {
   static std::shared_ptr<RectJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Rect> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Rect> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Rect>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Rect : public virtual Shape {
@@ -113,13 +113,13 @@ struct Rect : public virtual Shape {
 struct ShapeJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Shape>> {
   static std::shared_ptr<ShapeJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Shape> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Shape> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Shape>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct HelloJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Hello>> {
   static std::shared_ptr<HelloJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Hello> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Hello> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Hello>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Message : public virtual temper::core::AnyValueBase {
@@ -140,7 +140,7 @@ struct Hello : public virtual Message {
 struct ByeJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Bye>> {
   static std::shared_ptr<ByeJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Bye> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Bye> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Bye>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Bye : public virtual Message {
@@ -155,13 +155,13 @@ struct Bye : public virtual Message {
 struct MessageJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Message>> {
   static std::shared_ptr<MessageJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Message> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Message> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Message>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct CelsiusJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Celsius>> {
   static std::shared_ptr<CelsiusJsonAdapter> make();
   void encodeToJson(std::shared_ptr<Celsius> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
-  std::shared_ptr<Celsius> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+  temper::core::NullableParam<std::shared_ptr<Celsius>> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
 };
 
 struct Celsius : public std::enable_shared_from_this<Celsius> {
@@ -197,7 +197,7 @@ void PointJsonAdapter::encodeToJson(std::shared_ptr<Point> x, std::shared_ptr<te
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Point> PointJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Point>> PointJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Point::decodeFromJson(t, ic);
 }
 
@@ -218,11 +218,52 @@ void Point::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) co
 }
 
 std::shared_ptr<Point> Point::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonNumeric> xJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("x")));
-  int32_t x = xJson->asInt32();
-  std::shared_ptr<temper_std::JsonNumeric> yJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("y")));
-  int32_t y = yJson->asInt32();
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> xTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("x"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    xTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> xJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(xTree.get()) != nullptr) {
+    xJson = core::checked_cast<temper_std::JsonNumeric>(xTree);
+  } else {
+    return nullptr;
+  }
+  int32_t x;
+  core::NullableParam<int32_t> subject2 = xJson->asInt32();
+  if (subject2 == nullptr) {
+    return nullptr;
+  } else {
+    x = subject2.value;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> yTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject3 = obj->propertyValueOrNull(TEMPER_STR("y"));
+  if (subject3 == nullptr) {
+    return nullptr;
+  } else {
+    yTree = subject3;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> yJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(yTree.get()) != nullptr) {
+    yJson = core::checked_cast<temper_std::JsonNumeric>(yTree);
+  } else {
+    return nullptr;
+  }
+  int32_t y;
+  core::NullableParam<int32_t> subject4 = yJson->asInt32();
+  if (subject4 == nullptr) {
+    return nullptr;
+  } else {
+    y = subject4.value;
+  }
   return Point::make(x, y);
 }
 
@@ -247,7 +288,7 @@ void RecordJsonAdapter::encodeToJson(std::shared_ptr<Record> x, std::shared_ptr<
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Record> RecordJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Record>> RecordJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Record::decodeFromJson(t, ic);
 }
 
@@ -281,19 +322,114 @@ void Record::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) c
 }
 
 std::shared_ptr<Record> Record::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonString> nameJson = core::checked_cast<temper_std::JsonString>(obj->propertyValueOrBubble(TEMPER_STR("name")));
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> nameTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("name"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    nameTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonString> nameJson;
+  if (dynamic_cast<temper_std::JsonString const *>(nameTree.get()) != nullptr) {
+    nameJson = core::checked_cast<temper_std::JsonString>(nameTree);
+  } else {
+    return nullptr;
+  }
   core::Str name = nameJson->content;
-  std::shared_ptr<temper_std::JsonBoolean> activeJson = core::checked_cast<temper_std::JsonBoolean>(obj->propertyValueOrBubble(TEMPER_STR("is-active")));
+  std::shared_ptr<temper_std::JsonSyntaxTree> activeTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject2 = obj->propertyValueOrNull(TEMPER_STR("is-active"));
+  if (subject2 == nullptr) {
+    return nullptr;
+  } else {
+    activeTree = subject2;
+  }
+  std::shared_ptr<temper_std::JsonBoolean> activeJson;
+  if (dynamic_cast<temper_std::JsonBoolean const *>(activeTree.get()) != nullptr) {
+    activeJson = core::checked_cast<temper_std::JsonBoolean>(activeTree);
+  } else {
+    return nullptr;
+  }
   bool active = activeJson->content;
-  std::shared_ptr<temper_std::JsonNumeric> scoreJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("score")));
-  double score = scoreJson->asFloat64();
-  std::shared_ptr<temper_std::JsonNumeric> bigJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("big")));
-  int64_t big = bigJson->asInt64();
-  std::shared_ptr<temper_std::OrNullJsonAdapter<core::Str>> orNullJsonAdapter = temper_std::OrNullJsonAdapter<core::Str>::make(temper_std::stringJsonAdapter());
-  core::NullableParam<core::Str> nickname = orNullJsonAdapter->decodeFromJson(obj->propertyValueOrBubble(TEMPER_STR("nickname")), ic);
-  std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<std::shared_ptr<Point>>>>> value2 = temper_std::listJsonAdapter<std::shared_ptr<Point>>(Point::jsonAdapter());
-  std::shared_ptr<std::vector<std::shared_ptr<Point>>> points = value2->decodeFromJson(obj->propertyValueOrBubble(TEMPER_STR("points")), ic);
+  std::shared_ptr<temper_std::JsonSyntaxTree> scoreTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject3 = obj->propertyValueOrNull(TEMPER_STR("score"));
+  if (subject3 == nullptr) {
+    return nullptr;
+  } else {
+    scoreTree = subject3;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> scoreJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(scoreTree.get()) != nullptr) {
+    scoreJson = core::checked_cast<temper_std::JsonNumeric>(scoreTree);
+  } else {
+    return nullptr;
+  }
+  double score;
+  core::NullableParam<double> subject4 = scoreJson->asFloat64();
+  if (subject4 == nullptr) {
+    return nullptr;
+  } else {
+    score = subject4.value;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> bigTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject5 = obj->propertyValueOrNull(TEMPER_STR("big"));
+  if (subject5 == nullptr) {
+    return nullptr;
+  } else {
+    bigTree = subject5;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> bigJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(bigTree.get()) != nullptr) {
+    bigJson = core::checked_cast<temper_std::JsonNumeric>(bigTree);
+  } else {
+    return nullptr;
+  }
+  int64_t big;
+  core::NullableParam<int64_t> subject6 = bigJson->asInt64();
+  if (subject6 == nullptr) {
+    return nullptr;
+  } else {
+    big = subject6.value;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> nicknameTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject7 = obj->propertyValueOrNull(TEMPER_STR("nickname"));
+  if (subject7 == nullptr) {
+    return nullptr;
+  } else {
+    nicknameTree = subject7;
+  }
+  core::NullableParam<core::Str> nickname;
+  if (dynamic_cast<temper_std::JsonNull const *>(nicknameTree.get()) != nullptr) {
+    nickname = nullptr;
+  } else {
+    core::NullableParam<core::Str> subject8 = temper_std::stringJsonAdapter()->decodeFromJson(nicknameTree, ic);
+    if (subject8 == nullptr) {
+      return nullptr;
+    } else {
+      nickname = subject8;
+    }
+  }
+  std::shared_ptr<std::vector<std::shared_ptr<Point>>> points;
+  std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<std::shared_ptr<Point>>>>> value = temper_std::listJsonAdapter<std::shared_ptr<Point>>(Point::jsonAdapter());
+  std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<std::shared_ptr<Point>>>>> value2 = value;
+  std::shared_ptr<temper_std::JsonSyntaxTree> t2;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject10 = obj->propertyValueOrNull(TEMPER_STR("points"));
+  if (subject10 == nullptr) {
+    return nullptr;
+  } else {
+    t2 = subject10;
+  }
+  std::shared_ptr<std::vector<std::shared_ptr<Point>>> subject9 = value2->decodeFromJson(t2, ic).value;
+  if (subject9 == nullptr) {
+    return nullptr;
+  } else {
+    points = subject9;
+  }
   return Record::make(name, active, score, big, nickname, points);
 }
 
@@ -334,7 +470,7 @@ void CircleJsonAdapter::encodeToJson(std::shared_ptr<Circle> x, std::shared_ptr<
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Circle> CircleJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Circle>> CircleJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Circle::decodeFromJson(t, ic);
 }
 
@@ -352,9 +488,32 @@ void Circle::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) c
 }
 
 std::shared_ptr<Circle> Circle::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonNumeric> radiusJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("radius")));
-  int32_t radius = radiusJson->asInt32();
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> radiusTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("radius"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    radiusTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> radiusJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(radiusTree.get()) != nullptr) {
+    radiusJson = core::checked_cast<temper_std::JsonNumeric>(radiusTree);
+  } else {
+    return nullptr;
+  }
+  int32_t radius;
+  core::NullableParam<int32_t> subject2 = radiusJson->asInt32();
+  if (subject2 == nullptr) {
+    return nullptr;
+  } else {
+    radius = subject2.value;
+  }
   return Circle::make(radius);
 }
 
@@ -375,7 +534,7 @@ void RectJsonAdapter::encodeToJson(std::shared_ptr<Rect> x, std::shared_ptr<temp
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Rect> RectJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Rect>> RectJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Rect::decodeFromJson(t, ic);
 }
 
@@ -396,11 +555,52 @@ void Rect::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) con
 }
 
 std::shared_ptr<Rect> Rect::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonNumeric> widthJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("width")));
-  int32_t width = widthJson->asInt32();
-  std::shared_ptr<temper_std::JsonNumeric> heightJson = core::checked_cast<temper_std::JsonNumeric>(obj->propertyValueOrBubble(TEMPER_STR("height")));
-  int32_t height = heightJson->asInt32();
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> widthTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("width"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    widthTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> widthJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(widthTree.get()) != nullptr) {
+    widthJson = core::checked_cast<temper_std::JsonNumeric>(widthTree);
+  } else {
+    return nullptr;
+  }
+  int32_t width;
+  core::NullableParam<int32_t> subject2 = widthJson->asInt32();
+  if (subject2 == nullptr) {
+    return nullptr;
+  } else {
+    width = subject2.value;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> heightTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject3 = obj->propertyValueOrNull(TEMPER_STR("height"));
+  if (subject3 == nullptr) {
+    return nullptr;
+  } else {
+    heightTree = subject3;
+  }
+  std::shared_ptr<temper_std::JsonNumeric> heightJson;
+  if (dynamic_cast<temper_std::JsonNumeric const *>(heightTree.get()) != nullptr) {
+    heightJson = core::checked_cast<temper_std::JsonNumeric>(heightTree);
+  } else {
+    return nullptr;
+  }
+  int32_t height;
+  core::NullableParam<int32_t> subject4 = heightJson->asInt32();
+  if (subject4 == nullptr) {
+    return nullptr;
+  } else {
+    height = subject4.value;
+  }
   return Rect::make(width, height);
 }
 
@@ -425,23 +625,28 @@ void ShapeJsonAdapter::encodeToJson(std::shared_ptr<Shape> x, std::shared_ptr<te
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Shape> ShapeJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Shape>> ShapeJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Shape::decodeFromJson(t, ic);
 }
 
 std::shared_ptr<Shape> Shape::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
   {
-    std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
+    std::shared_ptr<temper_std::JsonObject> obj;
+    if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+      obj = core::checked_cast<temper_std::JsonObject>(t);
+    } else {
+      return nullptr;
+    }
     std::shared_ptr<temper_std::JsonSyntaxTree> valueForRadius = obj->propertyValueOrNull(TEMPER_STR("radius"));
     {
       if (valueForRadius != nullptr) {
-        return core::to_base<Shape>(Circle::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+        return Circle::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic).value;
       }
       if (valueForRadius == nullptr) {
-        return core::to_base<Shape>(Rect::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+        return Rect::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic).value;
       }
     }
-    core::bubble();
+    return nullptr;
   }
 }
 
@@ -458,7 +663,7 @@ void HelloJsonAdapter::encodeToJson(std::shared_ptr<Hello> x, std::shared_ptr<te
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Hello> HelloJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Hello>> HelloJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Hello::decodeFromJson(t, ic);
 }
 
@@ -478,8 +683,25 @@ void Hello::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) co
 }
 
 std::shared_ptr<Hello> Hello::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonString> textJson = core::checked_cast<temper_std::JsonString>(obj->propertyValueOrBubble(TEMPER_STR("text")));
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> textTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("text"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    textTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonString> textJson;
+  if (dynamic_cast<temper_std::JsonString const *>(textTree.get()) != nullptr) {
+    textJson = core::checked_cast<temper_std::JsonString>(textTree);
+  } else {
+    return nullptr;
+  }
   core::Str text = textJson->content;
   return Hello::make(text);
 }
@@ -501,7 +723,7 @@ void ByeJsonAdapter::encodeToJson(std::shared_ptr<Bye> x, std::shared_ptr<temper
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Bye> ByeJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Bye>> ByeJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Bye::decodeFromJson(t, ic);
 }
 
@@ -521,8 +743,25 @@ void Bye::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) cons
 }
 
 std::shared_ptr<Bye> Bye::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-  std::shared_ptr<temper_std::JsonString> textJson = core::checked_cast<temper_std::JsonString>(obj->propertyValueOrBubble(TEMPER_STR("text")));
+  std::shared_ptr<temper_std::JsonObject> obj;
+  if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+    obj = core::checked_cast<temper_std::JsonObject>(t);
+  } else {
+    return nullptr;
+  }
+  std::shared_ptr<temper_std::JsonSyntaxTree> textTree;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = obj->propertyValueOrNull(TEMPER_STR("text"));
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    textTree = subject;
+  }
+  std::shared_ptr<temper_std::JsonString> textJson;
+  if (dynamic_cast<temper_std::JsonString const *>(textTree.get()) != nullptr) {
+    textJson = core::checked_cast<temper_std::JsonString>(textTree);
+  } else {
+    return nullptr;
+  }
   core::Str text = textJson->content;
   return Bye::make(text);
 }
@@ -544,25 +783,30 @@ void MessageJsonAdapter::encodeToJson(std::shared_ptr<Message> x, std::shared_pt
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Message> MessageJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Message>> MessageJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Message::decodeFromJson(t, ic);
 }
 
 std::shared_ptr<Message> Message::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
   {
-    std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
+    std::shared_ptr<temper_std::JsonObject> obj;
+    if (dynamic_cast<temper_std::JsonObject const *>(t.get()) != nullptr) {
+      obj = core::checked_cast<temper_std::JsonObject>(t);
+    } else {
+      return nullptr;
+    }
     std::shared_ptr<temper_std::JsonSyntaxTree> valueForKind = obj->propertyValueOrNull(TEMPER_STR("kind"));
     {
       if (valueForKind != nullptr && dynamic_cast<temper_std::JsonString const *>(valueForKind.get()) != nullptr) {
         core::Str subject = core::checked_cast<temper_std::JsonString>(valueForKind)->content;
         if (subject == TEMPER_STR("hello")) {
-          return core::to_base<Message>(Hello::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+          return Hello::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic).value;
         } else if (subject == TEMPER_STR("bye")) {
-          return core::to_base<Message>(Bye::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+          return Bye::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic).value;
         }
       }
     }
-    core::bubble();
+    return nullptr;
   }
 }
 
@@ -579,7 +823,7 @@ void CelsiusJsonAdapter::encodeToJson(std::shared_ptr<Celsius> x, std::shared_pt
   x->encodeToJson(p);
 }
 
-std::shared_ptr<Celsius> CelsiusJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+core::NullableParam<std::shared_ptr<Celsius>> CelsiusJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
   return Celsius::decodeFromJson(t, ic);
 }
 
@@ -594,7 +838,14 @@ void Celsius::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) 
 }
 
 std::shared_ptr<Celsius> Celsius::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const &) {
-  return Celsius::make(core::checked_cast<temper_std::JsonNumeric>(t)->asInt32());
+  int32_t t2;
+  core::NullableParam<int32_t> subject = core::checked_cast<temper_std::JsonNumeric>(t)->asInt32();
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    t2 = subject.value;
+  }
+  return Celsius::make(t2);
 }
 
 std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<Celsius>>> Celsius::jsonAdapter() {
@@ -609,27 +860,29 @@ template <class T>
 static core::Str encode(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapter, T value) {
   std::shared_ptr<temper_std::JsonTextProducer> p = temper_std::JsonTextProducer::make();
   adapter->encodeToJson(value, core::to_base<temper_std::JsonProducer>(p));
-  try {
-    return p->toJsonString();
-  } catch (core::TemperBubble const &) {
-    return TEMPER_STR("bad JSON");
-  }
+  return p->toJsonString();
 }
 
 template <class T>
-static T decode(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapter, core::Str const & text) {
-  return adapter->decodeFromJson(temper_std::parseJson(text), core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+static core::NullableParam<T> decode(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapter, core::Str const & text) {
+  std::shared_ptr<temper_std::JsonSyntaxTree> t;
+  std::shared_ptr<temper_std::JsonSyntaxTree> subject = temper_std::parseJson(text);
+  if (subject == nullptr) {
+    return nullptr;
+  } else {
+    t = subject;
+  }
+  return adapter->decodeFromJson(t, core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
 }
 
 template <class T>
 static void roundTrip(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapter, T value) {
   core::Str text = json_adapters::encode<T>(adapter, value);
-  T back;
-  try {
-    back = json_adapters::decode<T>(adapter, text);
-  } catch (core::TemperBubble const &) {
+  core::NullableParam<T> subject = json_adapters::decode<T>(adapter, text);
+  if (subject == nullptr) {
     core::panic();
   }
+  T back = subject.value;
   core::Str again = json_adapters::encode<T>(adapter, back);
   core::Console::log(temper_globals::console.value, again == text ? text : core::Str(text + " became " + again));
 }
@@ -646,12 +899,11 @@ void global_init_init() {
     std::shared_ptr<std::vector<std::shared_ptr<Message>>> messages = core::List::make<std::shared_ptr<Message>>(core::to_base<Message>(Hello::make(TEMPER_STR("hi"))), core::to_base<Message>(Bye::make(TEMPER_STR("so long"))));
     json_adapters::roundTrip<std::shared_ptr<std::vector<std::shared_ptr<Message>>>>(temper_std::listJsonAdapter<std::shared_ptr<Message>>(Message::jsonAdapter()), messages);
     json_adapters::roundTrip<std::shared_ptr<Celsius>>(Celsius::jsonAdapter(), Celsius::make(21));
-    std::shared_ptr<Shape> shape;
-    try {
-      shape = json_adapters::decode<std::shared_ptr<Shape>>(Shape::jsonAdapter(), TEMPER_STR("{\"height\": 6, \"width\": 5}"));
-    } catch (core::TemperBubble const &) {
+    std::shared_ptr<Shape> subject = json_adapters::decode<std::shared_ptr<Shape>>(Shape::jsonAdapter(), TEMPER_STR("{\"height\": 6, \"width\": 5}")).value;
+    if (subject == nullptr) {
       core::panic();
     }
+    std::shared_ptr<Shape> shape = subject;
     {
       if (dynamic_cast<Rect const *>(shape.get()) != nullptr) {
         core::Console::log(temper_globals::console.value, "rect " + std::to_string(core::checked_cast<Rect>(shape)->width) + "x" + std::to_string(core::checked_cast<Rect>(shape)->height));
@@ -659,31 +911,18 @@ void global_init_init() {
         core::Console::log(temper_globals::console.value, TEMPER_STR("not a rect"));
       }
     }
-    std::shared_ptr<Record> record;
-    try {
-      record = json_adapters::decode<std::shared_ptr<Record>>(Record::jsonAdapter(), TEMPER_STR("{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}"));
-    } catch (core::TemperBubble const &) {
+    std::shared_ptr<Record> subject2 = json_adapters::decode<std::shared_ptr<Record>>(Record::jsonAdapter(), TEMPER_STR("{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}")).value;
+    if (subject2 == nullptr) {
       core::panic();
     }
+    std::shared_ptr<Record> record = subject2;
     core::Str string = record->name + " " + core::Boolean::toString(record->active) + " ";
-    core::NullableParam<core::Str> subject = record->nickname;
-    core::Console::log(temper_globals::console.value, string + (subject == nullptr ? TEMPER_STR("none") : subject.value) + " " + std::to_string(core::List::length<std::shared_ptr<Point>>(record->points)));
-    core::Str value2;
-    try {
-      json_adapters::decode<std::shared_ptr<Point>>(Point::jsonAdapter(), TEMPER_STR("{\"x\": 1}"));
-      value2 = TEMPER_STR("decoded");
-    } catch (core::TemperBubble const &) {
-      value2 = TEMPER_STR("no y");
-    }
-    core::Console::log(temper_globals::console.value, value2);
-    core::Str value3;
-    try {
-      json_adapters::decode<std::shared_ptr<Message>>(Message::jsonAdapter(), TEMPER_STR("{\"kind\": \"what\", \"text\": \"?\"}"));
-      value3 = TEMPER_STR("decoded");
-    } catch (core::TemperBubble const &) {
-      value3 = TEMPER_STR("no such kind");
-    }
-    core::Console::log(temper_globals::console.value, value3);
+    core::NullableParam<core::Str> subject3 = record->nickname;
+    core::Console::log(temper_globals::console.value, string + (subject3 == nullptr ? TEMPER_STR("none") : subject3.value) + " " + std::to_string(core::List::length<std::shared_ptr<Point>>(record->points)));
+    std::shared_ptr<Point> noY = json_adapters::decode<std::shared_ptr<Point>>(Point::jsonAdapter(), TEMPER_STR("{\"x\": 1}")).value;
+    core::Console::log(temper_globals::console.value, noY == nullptr ? TEMPER_STR("no y") : TEMPER_STR("decoded"));
+    std::shared_ptr<Message> noKind = json_adapters::decode<std::shared_ptr<Message>>(Message::jsonAdapter(), TEMPER_STR("{\"kind\": \"what\", \"text\": \"?\"}")).value;
+    core::Console::log(temper_globals::console.value, noKind == nullptr ? TEMPER_STR("no such kind") : TEMPER_STR("decoded"));
   });
 }
 

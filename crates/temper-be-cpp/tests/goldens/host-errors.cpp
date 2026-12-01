@@ -43,9 +43,6 @@ namespace core = temper::core;
 
 #ifdef TEMPER_TESTS
 static int32_t at(int32_t i) {
-  if (i == 99) {
-    core::bubble();
-  }
   return i;
 }
 
@@ -104,136 +101,71 @@ void global_init_init() {}
 namespace host_errors {
 
 void listRead(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::read(core::List::make<int32_t>(1, 2), 5);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::read(core::List::make<int32_t>(1, 2), 5);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void listReadAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   std::shared_ptr<std::vector<int32_t>> ls = core::List::make<int32_t>(1, 2);
-  int32_t r;
-  try {
-    r = host_errors::read(ls, core::List::length<int32_t>(ls));
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::read(ls, core::List::length<int32_t>(ls));
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void negativeIndex(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::read(built(), -1);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::read(built(), -1);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void set(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::write(built(), 5);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::write(built(), 5);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void setAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   std::shared_ptr<std::vector<int32_t>> lb = built();
-  int32_t r;
-  try {
-    r = host_errors::write(lb, core::List::length<int32_t>(lb));
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::write(lb, core::List::length<int32_t>(lb));
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void insert2(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::insert(built(), 5);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::insert(built(), 5);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void insertPastTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   std::shared_ptr<std::vector<int32_t>> lb = built();
-  int32_t r;
-  try {
-    r = host_errors::insert(lb, core::Int::add(core::List::length<int32_t>(lb), 1));
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::insert(lb, core::Int::add(core::List::length<int32_t>(lb), 1));
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void insertAtTheEndAppends(std::shared_ptr<temper_std::Test> const & test) {
   std::shared_ptr<std::vector<int32_t>> lb = built();
-  int32_t n;
-  try {
-    n = host_errors::insert(lb, core::List::length<int32_t>(lb));
-  } catch (core::TemperBubble const &) {
-    n = -1;
-  }
+  int32_t n = host_errors::insert(lb, core::List::length<int32_t>(lb));
   test->assert_(n == 2 && core::List::get<int32_t>(lb, 1) == 2, []() -> core::Str { return TEMPER_STR("didn't append"); });
 }
 
 void removeLast2(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::removeLast(core::ListBuilder::make<int32_t>(), 0);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::removeLast(core::ListBuilder::make<int32_t>(), 0);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void removeFirst2(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::removeFirst(core::Deque::make<int32_t>(), 0);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::removeFirst(core::Deque::make<int32_t>(), 0);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void reduce(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::sum(core::List::make<int32_t>(), 0);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::sum(core::List::make<int32_t>(), 0);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void stringRead(std::shared_ptr<temper_std::Test> const & test) {
-  int32_t r;
-  try {
-    r = host_errors::codeAt(TEMPER_STR("ab"), 0);
-  } catch (core::TemperBubble const &) {
-    r = -1;
-  }
+  int32_t r = host_errors::codeAt(TEMPER_STR("ab"), 0);
   test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
 void replaceCallback(std::shared_ptr<temper_std::Test> const & test) {
-  core::Str r;
-  try {
-    r = replaced(3);
-  } catch (core::TemperBubble const &) {
-    r = core::Str();
-  }
+  core::Str r = replaced(3);
   test->assert_(r != core::Str(), []() -> core::Str { return TEMPER_STR("caught"); });
 }
 

@@ -1,6 +1,5 @@
 package json_adapters;
 
-import temper.core.Core;
 import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
@@ -11,9 +10,14 @@ import temper.std.json.JsonSyntaxTree;
 interface Shape {
     void encodeToJson(JsonProducer p);
 
-    static Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+    static @Nullable Shape decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
         {
-            JsonObject obj = Core.cast(JsonObject.class, t);
+            JsonObject obj;
+            if (t instanceof JsonObject) {
+                obj = (JsonObject) t;
+            } else {
+                return null;
+            }
             @Nullable JsonSyntaxTree valueForRadius = obj.propertyValueOrNull("radius");
             if (valueForRadius != null) {
                 return Circle.jsonAdapter().decodeFromJson(obj, ic);
@@ -21,7 +25,7 @@ interface Shape {
             if (valueForRadius == null) {
                 return Rect.jsonAdapter().decodeFromJson(obj, ic);
             }
-            throw Core.bubble();
+            return null;
         }
     }
 

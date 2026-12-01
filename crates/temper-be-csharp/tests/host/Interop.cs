@@ -113,16 +113,8 @@ static class Interop
         }
         Console.WriteLine($"collatz {string.Join(",", path)}");
 
-        // A Temper failure is an Exception, as notes/api-compat.md
-        // promises.
-        try
-        {
-            Console.WriteLine($"halve returned {AsyncTurnsGlobal.Halve(3)}");
-        }
-        catch (Exception)
-        {
-            Console.WriteLine($"halve {AsyncTurnsGlobal.Halve(8)} caught");
-        }
+        // A Temper null is `null`.
+        Console.WriteLine($"halve {(AsyncTurnsGlobal.Halve(3) == null ? "null" : "some")} {AsyncTurnsGlobal.Halve(8)}");
         TemperAsync.WaitUntilSafeToExit();
     }
 }

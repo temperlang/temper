@@ -1,19 +1,16 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("about to create instance");
-            let c = C::new(None);
-            println!("about to get backed");
-            println!("c.backed={}", c.0.backed);
-            println!("about to get computed");
-            println!("c.computed={}", c.computed());
-            println!("done");
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("about to create instance");
+        let c = C::new(None);
+        println!("about to get backed");
+        println!("c.backed={}", c.0.backed);
+        println!("about to get computed");
+        println!("c.computed={}", c.computed());
+        println!("done");
+    });
 }
 
 struct CStruct {

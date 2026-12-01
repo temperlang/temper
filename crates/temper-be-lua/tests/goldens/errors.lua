@@ -15,24 +15,7 @@ end
 
 ---@return integer
 local function undeclared()
-  return temper.bubble()
-end
-
----@param s string
----@return integer
-local function misspelled(s)
-  return temper.bubble()
-end
-
----@param s string
----@return integer
-local function misspelledMethod(s)
-  return temper.bubble()
-end
-
----@return integer
-local function wrongArity()
-  return temper.bubble()
+  error("panic")
 end
 
 ---@param x any
@@ -45,30 +28,6 @@ end
 ---@return integer
 local function afterUnclosed(x)
   return temper.int32_mul(x, 3)
-end
-
----@param cents integer
----@return string
-local function dropped(cents)
-  return temper.bubble()
-end
-
----@param x integer
----@return string
-local function stored(x)
-  local s = x
-  return s .. "!"
-end
-
----@return integer
-local function returned()
-  return "text"
-end
-
----@param x integer
----@return integer
-local function passedOn(x)
-  return x
 end
 
 ---@class errors.Box
@@ -98,79 +57,9 @@ function Box.methods.bad(this)
   return this.value
 end
 
----@type integer
-local a
-if not temper.pcall(function()
-  a = mismatched(1)
-end) then
-  a = -1
-end
----@type integer
-local b
-if not temper.pcall(function()
-  b = undeclared()
-end) then
-  b = -1
-end
----@type integer
-local c
-if not temper.pcall(function()
-  c = misspelled("a")
-end) then
-  c = -1
-end
----@type integer
-local d
-if not temper.pcall(function()
-  d = misspelledMethod("a")
-end) then
-  d = -1
-end
----@type integer
-local e
-if not temper.pcall(function()
-  e = wrongArity()
-end) then
-  e = -1
-end
 local box = Box(3)
----@type string
-local f
-if not temper.pcall(function()
-  f = box:bad()
-end) then
-  f = "caught"
-end
-print(good(1) .. " " .. a .. " " .. b .. " " .. c .. " " .. d .. " " .. e)
-print(unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get() .. " " .. f)
----@type string
-local g
-if not temper.pcall(function()
-  g = stored(1)
-end) then
-  g = "caught"
-end
----@type integer
-local h
-if not temper.pcall(function()
-  h = returned()
-end) then
-  h = -1
-end
----@type integer
-local i
-if not temper.pcall(function()
-  i = passedOn("in")
-end) then
-  i = -1
-end
----@type string
-local j
-if not temper.pcall(function()
-  j = dropped(1)
-end) then
-  j = "dropped"
-end
-print(g .. " " .. h .. " " .. i .. " " .. j)
+print(good(1) .. " " .. unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get())
+print(tostring(mismatched(1)))
+print(tostring(undeclared()))
 
 return { good = good }

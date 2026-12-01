@@ -1,7 +1,5 @@
 package errors;
 
-import temper.core.Core;
-
 final class Box {
     public final int value;
 
@@ -14,7 +12,7 @@ final class Box {
     }
 
     public String bad() {
-        throw Core.bubble();
+        throw new AssertionError("panic");
     }
 
     public int getValue() {

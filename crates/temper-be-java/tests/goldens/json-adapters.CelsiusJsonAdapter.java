@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class CelsiusJsonAdapter implements JsonAdapter<Celsius> {
         x.encodeToJson(p);
     }
 
-    public Celsius decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+    public @Nullable Celsius decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
         return Celsius.decodeFromJson(t, ic);
     }
 }

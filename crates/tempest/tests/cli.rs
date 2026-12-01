@@ -522,7 +522,7 @@ fn built_in_std() {
     let files = [(
         "a.temper",
         "let { Date } = import(\"std/temporal\");\n\
-         test(\"a\") { assert((new Date(2024, 3, 5) orelse panic()).year == 2024) }\n",
+         test(\"a\") { assert(new Date(2024, 3, 5).year == 2024) }\n",
     )];
     with_library("std", &files, |dir| {
         let (code, out, err) = tempest(&["test", dir]);
@@ -1187,7 +1187,7 @@ fn missing_operator_is_one_error() {
         }
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
         assert!(
-            err.contains("Failed: Expected an operator or `;` before `100`"),
+            err.contains("Panicked: Expected an operator or `;` before `100`"),
             "{out}{err}"
         );
         assert_eq!(code, 1);
@@ -1472,8 +1472,8 @@ fn run_a_library() {
 /// panics in a library function, or whose assertion fails, has a stack
 /// trace in its JUnit results naming the `.temper.md` file and the line
 /// of the panic, the call, and the assertion; and `run`'s uncaught
-/// bubble or panic names the `.temper` lines where it was raised and
-/// called from. Skipped without Node, unless `TEMPER_REQUIRE_CHECKERS`
+/// panic names the `.temper` lines where it was raised and called
+/// from. Skipped without Node, unless `TEMPER_REQUIRE_CHECKERS`
 /// is set.
 #[test]
 #[cfg(feature = "js")]
@@ -1484,12 +1484,6 @@ fn js_stack_traces_point_at_temper() {
             "# A\n\n    export let boom(n: Int): Int {\n      if (n > 1) { panic() }\n      n\n    }\n\n\
              \x20   test(\"panics\") {\n      assert(boom(5) == 5)\n    }\n\n\
              \x20   test(\"fails\") {\n      let x = 2;\n      assert(x == 3)\n    }\n",
-        ),
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
-        (
-            "b/b.temper",
-            "let f(n: Int): Int throws Bubble {\n  if (n > 1) { bubble() }\n  n\n}\n\
-             console.log(\"b\");\nf(5);\n",
         ),
         ("c/config.temper.md", "    export let name = \"c\";\n"),
         (
@@ -1521,7 +1515,8 @@ fn js_stack_traces_point_at_temper() {
         assert!(at(panics, "a.temper.md", 9), "{xml}");
         // `assert(x == 3)`.
         assert!(at(fails, "a.temper.md", 14), "{xml}");
-        for (library, raised) in [("b", "Bubble"), ("c", "Error: panic")] {
+        {
+            let (library, raised) = ("c", "Error: panic");
             let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "js"]);
             assert_eq!((code, out.trim_end()), (1, library), "{err}");
             assert!(err.contains(raised), "{library}: {err}");
@@ -1538,7 +1533,7 @@ fn js_stack_traces_point_at_temper() {
 /// `std::stacktrace` or, without it, `backtrace()`; `runtime/README.md`
 /// in the C++ backend): a test that panics in a library function has
 /// the trace in its JUnit results, from the panic up to the test, and
-/// `run`'s uncaught bubble or panic prints one from where it was raised
+/// `run`'s uncaught panic prints one from where it was raised
 /// up to the top level, none starting in the runtime. Only those
 /// programs install the handler; the libraries never do. With
 /// `std::stacktrace`, the frames name the Temper files and lines, by
@@ -1557,12 +1552,6 @@ fn cpp_stack_traces() {
             "# A\n\n    export let boom(n: Int): Int {\n      if (n > 1) { panic() }\n      n\n    }\n\n\
              \x20   test(\"panics\") {\n      assert(boom(5) == 5)\n    }\n",
         ),
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
-        (
-            "b/b.temper",
-            "export let f(n: Int): Int throws Bubble {\n  if (n > 1) { bubble() }\n  n\n}\n\
-             console.log(\"b\");\nf(5);\n",
-        ),
         ("c/config.temper.md", "    export let name = \"c\";\n"),
         (
             "c/c.temper",
@@ -1570,7 +1559,7 @@ fn cpp_stack_traces() {
              console.log(\"c\");\ng(5);\n",
         ),
         ("d/config.temper.md", "    export let name = \"d\";\n"),
-        ("d/d.temper", ORELSE_PANICS),
+        ("d/d.temper", FALLBACK_PANICS),
     ];
     with_library("cpp-traces", &files, |dir| {
         // The frames, as `  at NAME (WHERE)`, in order.
@@ -1616,7 +1605,8 @@ fn cpp_stack_traces() {
             assert_eq!(source("a", &panics[boom]), (a.clone(), "4".into()), "{xml}");
             assert_eq!(source("a", &panics[test]), (a, "9".into()), "{xml}");
         }
-        for (library, raised, at) in [("b", "uncaught bubble", "f"), ("c", "panic", "g")] {
+        {
+            let (library, raised, at) = ("c", "panic", "g");
             let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "cpp"]);
             assert_eq!((code, out.trim_end()), (1, library), "{err}");
             assert!(err.contains(raised), "{library}: {err}");
@@ -1652,7 +1642,7 @@ fn cpp_stack_traces() {
                 );
             }
         }
-        // An `orelse` is several lines of C++, each pointing at the
+        // A `??` is several lines of C++, each pointing at the
         // Temper line it comes from: the panic in a function's `let`,
         // the call in an init `let`'s.
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "d", "-b", "cpp"]);
@@ -1668,7 +1658,7 @@ fn cpp_stack_traces() {
         }
         // The programs install the handler, the libraries and what
         // they include (the runtime but its tests' runner) don't.
-        for library in ["a", "b", "c", "d"] {
+        for library in ["a", "c", "d"] {
             let main = fs::read_to_string(cpp.join(library).join("main.cpp")).unwrap();
             assert!(main.contains("install_stack_traces()"), "{main}");
             for entry in fs::read_dir(cpp.join(library)).unwrap() {
@@ -1704,7 +1694,7 @@ fn cpp_stack_traces() {
             init.contains("#line 4 \"../../../a.temper.md\"\n"),
             "{init}"
         );
-        for library in ["a", "b", "c", "d"] {
+        for library in ["a", "c", "d"] {
             for entry in fs::read_dir(cpp.join(library)).unwrap() {
                 let path = entry.unwrap().path();
                 if path.is_file() {
@@ -1715,7 +1705,7 @@ fn cpp_stack_traces() {
         }
         let (code, _, err) = tempest(&["build", "-w", dir, "-b", "cpp"]);
         assert_eq!(code, 0, "{err}");
-        for library in ["a", "b", "c", "d"] {
+        for library in ["a", "c", "d"] {
             for entry in fs::read_dir(cpp.join(library)).unwrap() {
                 let path = entry.unwrap().path();
                 if path.is_file() {
@@ -1752,7 +1742,7 @@ fn assert_relative_lines(path: &Path, text: &str) {
 
 /// What sets a process-wide handler for failures, which only the
 /// programs and tests Temper generates may, as a library's user's
-/// process is theirs: Java's `Bubble.keepStackTraces`, Rust's panic hook
+/// process is theirs: Rust's panic hook
 /// (`set_hook`, which `catch_quietly`, `block_panics`, and `TestWork`
 /// set), C++'s `set_terminate` (`install_stack_traces`), and C#'s
 /// `UnhandledException`. After `build`, on every backend, no library
@@ -1762,13 +1752,12 @@ fn assert_relative_lines(path: &Path, text: &str) {
 fn failure_handlers_only_in_harnesses() {
     let files = [(
         "a.temper",
-        "export let f(n: Int): Int throws Bubble {\n  if (n < 0) { bubble() }\n  n\n}\n\
-         console.log(\"a ${f(1) orelse 0}\");\n\
+        "export let f(n: Int): Int? {\n  if (n < 0) { return null }\n  n\n}\n\
+         console.log(\"a ${f(1) ?? 0}\");\n\
          async { (): GeneratorResult<Empty> extends GeneratorFn => console.log(\"x\"); }\n\
          test(\"t\") { assert(f(1) == 1) }\n",
     )];
-    const HANDLERS: [&str; 8] = [
-        "keepStackTraces",
+    const HANDLERS: [&str; 7] = [
         "set_hook",
         "catch_quietly",
         "block_panics",
@@ -1820,28 +1809,20 @@ fn failure_handlers_only_in_harnesses() {
     });
 }
 
-/// A program whose `orelse`s panic, in a function's `let` (line 6) and
+/// A program whose `??`s panic, in a function's `let` (line 6) and
 /// in an init `let`'s value (line 10), for the stack-trace tests.
 #[cfg(any(feature = "cpp", feature = "csharp"))]
-const ORELSE_PANICS: &str = "let positive(n: Int): Int throws Bubble {\n  if (n <= 0) { bubble() }\n  n\n}\n\
-    let checked(n: Int): Int {\n  let q = positive(n) orelse panic();\n  q + 1\n}\n\
-    console.log(\"d\");\nlet p = positive(checked(-1)) orelse panic();\nconsole.log(\"after ${p}\");\n";
+const FALLBACK_PANICS: &str = "let positive(n: Int): Int? {\n  if (n <= 0) { return null }\n  n\n}\n\
+    let checked(n: Int): Int {\n  let q = positive(n) ?? panic();\n  q + 1\n}\n\
+    console.log(\"d\");\nlet p = positive(checked(-1)) ?? panic();\nconsole.log(\"after ${p}\");\n";
 
-/// On Lua, `run`'s uncaught bubble, an error that isn't a string, shows
-/// a stack trace, as an uncaught panic's does, which `lua`'s own handler
-/// gives only strings. A panic that passed an `orelse`, which raises it
-/// again, shows the trace from where it was first raised. Skipped
+/// On Lua, `run`'s uncaught panic shows a stack trace, from where it was
+/// raised, also inside a `??`'s left side. Skipped
 /// without Lua, unless `TEMPER_REQUIRE_CHECKERS` is set.
 #[test]
 #[cfg(feature = "lua")]
 fn lua_stack_traces() {
     let files = [
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
-        (
-            "b/b.temper",
-            "let f(n: Int): Int throws Bubble {\n  if (n > 1) { bubble() }\n  n\n}\n\
-             console.log(\"b\");\nf(5);\n",
-        ),
         ("c/config.temper.md", "    export let name = \"c\";\n"),
         (
             "c/c.temper",
@@ -1851,12 +1832,12 @@ fn lua_stack_traces() {
         ("e/config.temper.md", "    export let name = \"e\";\n"),
         (
             "e/e.temper",
-            "let g(n: Int): Int throws Bubble {\n  if (n > 1) { panic() }\n  if (n < 0) { bubble() }\n  n\n}\n\
-             console.log(\"e\");\nlet x = g(5) orelse 0;\nconsole.log(\"after ${x}\");\n",
+            "let g(n: Int): Int? {\n  if (n > 1) { panic() }\n  if (n < 0) { return null }\n  n\n}\n\
+             console.log(\"e\");\nlet x = g(5) ?? 0;\nconsole.log(\"after ${x}\");\n",
         ),
     ];
     with_library("lua-traces", &files, |dir| {
-        for (library, raised) in [("b", "lua: Bubble"), ("c", "panic"), ("e", "panic")] {
+        for (library, raised) in [("c", "panic"), ("e", "panic")] {
             let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "lua"]);
             if tools_missing("lua", &format!("{out}{err}")) {
                 return;
@@ -1869,7 +1850,7 @@ fn lua_stack_traces() {
             let at = format!("{library}/init.lua:");
             assert!(trace.is_some_and(|t| t.contains(&at)), "{library}: {err}");
             // The trace has the line the message names, where it was
-            // raised, in `g`, even past `e`'s `orelse`.
+            // raised, in `g`, even inside `e`'s `??`.
             let (_, line) = err.split_once(&at).expect(&err);
             let line = line.split(':').next().unwrap();
             let raised_at = format!("{at}{line}:");
@@ -1878,63 +1859,6 @@ fn lua_stack_traces() {
                 "{library}: {err}"
             );
         }
-    });
-}
-
-/// On Rust, `run`'s uncaught bubble panics saying so, and, as any panic
-/// does, shows a stack trace with `RUST_BACKTRACE` set: the bubble's
-/// own, captured where it was made, from the function that bubbled up
-/// to `main`. Without it, there's none, and Rust's note says how to get
-/// one. Skipped without cargo, unless `TEMPER_REQUIRE_CHECKERS` is set.
-#[test]
-#[cfg(feature = "rust")]
-fn rust_stack_traces() {
-    let files = [
-        ("b/config.temper.md", "    export let name = \"b\";\n"),
-        (
-            "b/b.temper",
-            "let f(n: Int): Int throws Bubble {\n  if (n > 1) { bubble() }\n  n\n}\n\
-             console.log(\"b\");\nf(5);\n",
-        ),
-    ];
-    with_library("rust-traces", &files, |dir| {
-        let run = |trace: bool| {
-            let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
-            command.args(["run", "-w", dir, "--library", "b", "-b", "rust"]);
-            command.env_remove("RUST_LIB_BACKTRACE");
-            match trace {
-                true => command.env("RUST_BACKTRACE", "1"),
-                false => command.env_remove("RUST_BACKTRACE"),
-            };
-            let output = command.output().unwrap();
-            let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
-            (
-                output.status.code().unwrap(),
-                text(output.stdout),
-                text(output.stderr),
-            )
-        };
-        let (code, out, err) = run(false);
-        if tools_missing("rust", &format!("{out}{err}")) {
-            return;
-        }
-        assert_eq!((code, out.trim_end()), (1, "b"), "{err}");
-        assert!(err.contains("uncaught bubble: bubble"), "{err}");
-        assert!(!err.contains("bubbled at"), "{err}");
-        assert!(err.contains("RUST_BACKTRACE=1"), "{err}");
-        let (code, out, err) = run(true);
-        assert_eq!((code, out.trim_end()), (1, "b"), "{err}");
-        // The bubble's trace, from `f` (`b::mod::f`, in `mod.rs`) to
-        // `main`, before the panic's own.
-        let (_, bubbled) = err.split_once("bubbled at:\n").expect(&err);
-        let frames: Vec<&str> = (bubbled.lines())
-            .take_while(|l| !l.starts_with("stack backtrace:"))
-            .collect();
-        let f = frames.iter().position(|l| l.ends_with("::mod::f"));
-        let main = frames.iter().position(|l| l.ends_with(" b::main"));
-        assert!(f.is_some() && main.is_some() && f < main, "{err}");
-        let at = frames[f.unwrap() + 1].replace('\\', "/");
-        assert!(at.contains("/b/src/mod.rs:"), "{err}");
     });
 }
 
@@ -1960,7 +1884,7 @@ fn csharp_stack_traces() {
              console.log(\"c\");\ng(5);\n",
         ),
         ("d/config.temper.md", "    export let name = \"d\";\n"),
-        ("d/d.temper", ORELSE_PANICS),
+        ("d/d.temper", FALLBACK_PANICS),
     ];
     with_library("csharp-traces", &files, |dir| {
         let (code, out, err) = tempest(&["test", "-w", dir, "--library", "a", "-b", "csharp"]);
@@ -1983,7 +1907,7 @@ fn csharp_stack_traces() {
         let c = source("c/c.temper");
         assert!(at_line(&err, &c, 2), "{err}");
         assert!(at_line(&err, &c, 6), "{err}");
-        // An `orelse`'s lines too: the panic in a function's `let`, the
+        // A `??`'s lines too: the panic in a function's `let`, the
         // call in an init `let`'s.
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "d", "-b", "csharp"]);
         assert_eq!((code, out.trim_end()), (1, "d"), "{err}");

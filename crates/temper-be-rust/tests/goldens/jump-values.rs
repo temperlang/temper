@@ -1,106 +1,103 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            *STEPS.write().unwrap() = Some(0);
-            println!(
-                "{} {}",
-                {
-                    let part = next(Some(1));
-                    if let Some(part) = part {
-                        Arc::new(part.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
-                },
-                {
-                    let part2 = next(None);
-                    if let Some(part2) = part2 {
-                        Arc::new(part2.to_string())
-                    } else {
-                        Arc::new("null".to_string())
-                    }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        *STEPS.write().unwrap() = Some(0);
+        println!(
+            "{} {}",
+            {
+                let part = next(Some(1));
+                if let Some(part) = part {
+                    Arc::new(part.to_string())
+                } else {
+                    Arc::new("null".to_string())
                 }
-            );
-            println!(
-                "{} {}",
-                sum_present(Arc::new(vec![Some(1), None, Some(3)])),
-                sum_until_bad(Arc::new(vec![
-                    Arc::new("1".to_string()),
-                    Arc::new("2".to_string()),
-                    Arc::new("x".to_string()),
-                    Arc::new("4".to_string()),
-                ]))
-            );
-            println!("{} {} {}", parsed_or("12"), parsed_or("x"), stepped());
-            println!("{} {}", paired(Some(3)), paired(None));
-            println!(
-                "{} {} {}",
-                temper_core::ListedTrait::len(&listed(Some(2), Some(4))),
-                temper_core::ListedTrait::len(&listed(None, Some(4))),
-                temper_core::ListedTrait::get(&listed(Some(2), None), 0)
-            );
-            println!("{} {}", shown(Some(5)), shown(None));
-            println!(
-                "{} {} {}",
-                both(true, Some(1)),
-                both(true, None),
-                both(false, Some(1))
-            );
-            println!("{} {} {}", sign(4), sign(-4), sign(0));
-            first_word(Some("hello there"));
-            first_word(None::<Arc<String>>);
-            println!(
-                "{} {} {} {} {}",
-                do_jumps(Arc::new(vec![Some(1), None, Some(2), None, Some(3)])),
-                do_return(Some(1), 0),
-                do_return(None, 9),
-                do_return(None, 1),
-                do_return(None, 0)
-            );
-            println!("{}", ordered(Arc::new(vec![Some(1), None])));
-            println!(
-                "{} {}",
-                nested(
-                    Arc::new(vec![Some(1), None, None, Some(4)]),
-                    Arc::new(vec![Some(0), Some(7), None, Some(0)]),
-                ),
-                via_orelse(Arc::new(vec![
-                    Arc::new("1".to_string()),
-                    Arc::new("x".to_string()),
-                    Arc::new("2".to_string()),
-                    Arc::new("y".to_string()),
-                    Arc::new("z".to_string()),
-                    Arc::new("3".to_string()),
-                ]))
-            );
-            println!(
-                "{} {}",
-                gridded(Arc::new(vec![
-                    Arc::new(vec![Some(1), Some(2)]),
-                    Arc::new(vec![Some(3), Some(-1), Some(4)]),
-                    Arc::new(vec![Some(5), None, Some(6)]),
-                    Arc::new(vec![Some(7)]),
-                ])),
-                first_big(
-                    Arc::new(vec![
-                        Arc::new(vec![Some(1), Some(3)]),
-                        Arc::new(vec![None, Some(1)]),
-                        Arc::new(vec![Some(4)]),
-                        Arc::new(vec![Some(9)]),
-                        Arc::new(vec![Some(1)]),
-                    ]),
-                    Arc::new(vec![Some(7), None, None, None, None]),
-                )
-            );
-            println!("{} {} {}", via_if(1), via_if(-1), via_if(-9));
-            println!("{} {} {}", early(), partly(), steps());
-            Ok(())
-        })
-        .clone()
+            },
+            {
+                let part2 = next(None);
+                if let Some(part2) = part2 {
+                    Arc::new(part2.to_string())
+                } else {
+                    Arc::new("null".to_string())
+                }
+            }
+        );
+        println!(
+            "{} {}",
+            sum_present(Arc::new(vec![Some(1), None, Some(3)])),
+            sum_until_bad(Arc::new(vec![
+                Arc::new("1".to_string()),
+                Arc::new("2".to_string()),
+                Arc::new("x".to_string()),
+                Arc::new("4".to_string()),
+            ]))
+        );
+        println!("{} {} {}", parsed_or("12"), parsed_or("x"), stepped());
+        println!("{} {}", paired(Some(3)), paired(None));
+        println!(
+            "{} {} {}",
+            temper_core::ListedTrait::len(&listed(Some(2), Some(4))),
+            temper_core::ListedTrait::len(&listed(None, Some(4))),
+            temper_core::ListedTrait::get(&listed(Some(2), None), 0)
+        );
+        println!("{} {}", shown(Some(5)), shown(None));
+        println!(
+            "{} {} {}",
+            both(true, Some(1)),
+            both(true, None),
+            both(false, Some(1))
+        );
+        println!("{} {} {}", sign(4), sign(-4), sign(0));
+        first_word(Some("hello there"));
+        first_word(None::<Arc<String>>);
+        println!(
+            "{} {} {} {} {}",
+            do_jumps(Arc::new(vec![Some(1), None, Some(2), None, Some(3)])),
+            do_return(Some(1), 0),
+            do_return(None, 9),
+            do_return(None, 1),
+            do_return(None, 0)
+        );
+        println!("{}", ordered(Arc::new(vec![Some(1), None])));
+        println!(
+            "{} {}",
+            nested(
+                Arc::new(vec![Some(1), None, None, Some(4)]),
+                Arc::new(vec![Some(0), Some(7), None, Some(0)]),
+            ),
+            via_fallback(Arc::new(vec![
+                Arc::new("1".to_string()),
+                Arc::new("x".to_string()),
+                Arc::new("2".to_string()),
+                Arc::new("y".to_string()),
+                Arc::new("z".to_string()),
+                Arc::new("3".to_string()),
+            ]))
+        );
+        println!(
+            "{} {}",
+            gridded(Arc::new(vec![
+                Arc::new(vec![Some(1), Some(2)]),
+                Arc::new(vec![Some(3), Some(-1), Some(4)]),
+                Arc::new(vec![Some(5), None, Some(6)]),
+                Arc::new(vec![Some(7)]),
+            ])),
+            first_big(
+                Arc::new(vec![
+                    Arc::new(vec![Some(1), Some(3)]),
+                    Arc::new(vec![None, Some(1)]),
+                    Arc::new(vec![Some(4)]),
+                    Arc::new(vec![Some(9)]),
+                    Arc::new(vec![Some(1)]),
+                ]),
+                Arc::new(vec![Some(7), None, None, None, None]),
+            )
+        );
+        println!("{} {} {}", via_if(1), via_if(-1), via_if(-9));
+        println!("{} {} {}", early(), partly(), steps());
+    });
 }
 
 static STEPS: RwLock<Option<i32>> = RwLock::new(None);
@@ -123,7 +120,7 @@ pub(crate) fn pair(a: i32, b: i32) -> i32 {
     a.wrapping_mul(10).wrapping_add(b)
 }
 
-pub(crate) fn parse(s: impl ToArcString) -> temper_core::Result<i32> {
+pub(crate) fn parse(s: impl ToArcString) -> Option<i32> {
     let s = s.to_arc_string();
     temper_core::string::to_int(&s, None)
 }
@@ -170,13 +167,9 @@ pub(crate) fn sum_until_bad(words: impl temper_core::ToList<Arc<String>>) -> i32
     while i < temper_core::ListedTrait::len(&words) {
         sum = sum.wrapping_add({
             let t: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(parse(temper_core::ListedTrait::get(&words, i))?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                t = held;
+            let subject = parse(temper_core::ListedTrait::get(&words, i));
+            if let Some(subject) = subject {
+                t = subject;
             } else {
                 break;
             }
@@ -189,20 +182,8 @@ pub(crate) fn sum_until_bad(words: impl temper_core::ToList<Arc<String>>) -> i32
 
 pub(crate) fn parsed_or(s: impl ToArcString) -> i32 {
     let s = s.to_arc_string();
-    {
-        let t: i32;
-        let mut held: Option<i32> = None;
-        let _ = (|| {
-            held = Some(parse(s.clone())?);
-            Ok::<_, temper_core::Error>(())
-        })();
-        if let Some(held) = held {
-            t = held;
-        } else {
-            return -1;
-        }
-        t
-    }
+    let subject = parse(s.clone());
+    subject.unwrap_or(-1)
 }
 
 pub(crate) fn after(i: i32) -> Option<i32> {
@@ -542,20 +523,16 @@ pub(crate) fn first_big(
     seen.clone()
 }
 
-pub(crate) fn via_orelse(words: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
+pub(crate) fn via_fallback(words: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
     let words = words.to_list();
     let mut seen = Arc::new(String::new());
     {
         let mut i: i32 = 0;
         while i < temper_core::ListedTrait::len(&words) {
             let n: i32;
-            let mut held: Option<i32> = None;
-            let _ = (|| {
-                held = Some(parse(temper_core::ListedTrait::get(&words, i))?);
-                Ok::<_, temper_core::Error>(())
-            })();
-            if let Some(held) = held {
-                n = held;
+            let subject = parse(temper_core::ListedTrait::get(&words, i));
+            if let Some(subject) = subject {
+                n = subject;
             } else {
                 seen = Arc::new(format!("{seen}!"));
                 if i > 2 {

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleUnaryOperator;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -16,11 +15,18 @@ public final class LibrariesGlobal {
     static volatile int ticks;
     static final List<Integer> extras;
 
-    public static Grid parseGrid(String s) {
+    public static @Nullable Grid parseGrid(String s) {
         if (s.equals("")) {
-            throw Core.bubble();
+            return null;
         }
-        return new Grid(1, List.of(Core.stringToFloat64(s)));
+        double t;
+        @Nullable Double subject = Core.stringToFloat64(s);
+        if (subject == null) {
+            return null;
+        } else {
+            t = subject;
+        }
+        return new Grid(1, List.of(t));
     }
 
     static Tagged tagged(@Nullable String label) {
@@ -52,26 +58,21 @@ public final class LibrariesGlobal {
     }
 
     static int rows(List<Double> values, int ncols) {
-        try {
-            return Core.divIntInt(values.size(), ncols);
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
-        }
+        return values.size() / ncols;
     }
 
-    static Grid scaled(Grid grid) {
+    static @Nullable Grid scaled(Grid grid) {
         if (grid.ncols == 0) {
-            throw Core.bubble();
+            return null;
         }
         return grid;
     }
 
     static List<Double> cubes(Grid grid) {
-        try {
-            List<Double> more = Core.listMapDoubleToDouble(scaled(grid).values, x -> x * x * x);
+        {
+            @Nullable Grid subject = scaled(grid);
+            List<Double> more = Core.listMapDoubleToDouble((subject == null ? Core.<Grid>throwAssertionError("panic") : subject).values, x -> x * x * x);
             return more;
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
         }
     }
 
@@ -92,11 +93,9 @@ public final class LibrariesGlobal {
         final SumCell sum = new SumCell();
         sum.value = 0.0;
         DoubleConsumer fn = x -> {
-            try {
+            {
                 double part = x / 2.0;
                 sum.value = sum.value + part;
-            } catch (Bubble bubble) {
-                throw new AssertionError("panic", bubble);
             }
         };
         each(values, fn);
@@ -104,11 +103,7 @@ public final class LibrariesGlobal {
     }
 
     static double half(double x) {
-        try {
-            return x / 2.0;
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
-        }
+        return x / 2.0;
     }
 
     static double cube(double x) {
@@ -116,10 +111,13 @@ public final class LibrariesGlobal {
     }
 
     static double corner(Grid grid) {
-        try {
-            return grid.get(1, 1);
-        } catch (Bubble ignored) {
-            return -1.0;
+        {
+            @Nullable Double subject = grid.get(1, 1);
+            if (subject == null) {
+                return -1.0;
+            } else {
+                return subject;
+            }
         }
     }
 
@@ -132,12 +130,7 @@ public final class LibrariesGlobal {
     }
 
     static List<Double> mapped(Grid grid) {
-        Grid t;
-        try {
-            t = scaled(grid);
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
-        }
+        @Nullable Grid subject = scaled(grid);
         DoubleUnaryOperator fn = x -> {
             if (Double.compare(x, 1.5) > 0) {
                 return x * 2.0;
@@ -145,7 +138,7 @@ public final class LibrariesGlobal {
                 return x;
             }
         };
-        return Core.listMapDoubleToDouble(t.values, fn);
+        return Core.listMapDoubleToDouble((subject == null ? Core.<Grid>throwAssertionError("panic") : subject).values, fn);
     }
 
     static int byteAt(List<Integer> digits, boolean short_, int c) {
@@ -226,13 +219,7 @@ public final class LibrariesGlobal {
     }
 
     static String captured(String s) {
-        @Nullable Grid found_;
-        try {
-            found_ = parseGrid(s);
-        } catch (Bubble ignored) {
-            found_ = null;
-        }
-        @Nullable Grid found = found_;
+        @Nullable Grid found = parseGrid(s);
         return Core.listJoinBool(Core.listMapIntToBool(List.of(1, 2), x -> found == null), ",", b -> Boolean.toString(b));
     }
 
@@ -307,16 +294,12 @@ public final class LibrariesGlobal {
             while (i < xs.size()) {
                 String x = Core.listGet(xs, i);
                 int n;
-                @Nullable Integer held = null;
-                try {
-                    held = Core.stringToInt(x);
-                } catch (Bubble ignored) {
-                }
-                if (held == null) {
+                @Nullable Integer subject = Core.stringToInt(x);
+                if (subject == null) {
                     i = i + 1;
                     continue;
                 } else {
-                    n = held;
+                    n = subject;
                 }
                 total = total + n;
                 i = i + 1;
@@ -329,15 +312,11 @@ public final class LibrariesGlobal {
                 String x = Core.listGet(xs, i);
                 i = i + 1;
                 int m;
-                @Nullable Integer held = null;
-                try {
-                    held = Core.stringToInt(x);
-                } catch (Bubble ignored2) {
-                }
-                if (held == null) {
+                @Nullable Integer subject = Core.stringToInt(x);
+                if (subject == null) {
                     continue;
                 } else {
-                    m = held;
+                    m = subject;
                 }
                 total = total + m * 10;
             }

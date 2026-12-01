@@ -1,19 +1,13 @@
 # Host errors
 
-`orelse` handles only what Temper declares may bubble. A builtin that
-isn't declared to bubble but whose docs say it panics, as reading past
-a list's end or a string's does, panics on every backend, whatever its
-host does there: never a bubble that `orelse` would handle, nor a
-host's own error. So does a callback a builtin runs, as a regex's
-`replace` does. Each test here panics past an `orelse`, even inside a
-function that bubbles for other reasons, so it fails saying why; were
-the panic handled, it would fail saying "caught".
+A builtin whose docs say it panics, as reading past a list's end or a
+string's does, panics on every backend, whatever its host does there.
+So does a callback a builtin runs, as a regex's `replace` does. Each
+test here panics, so it fails saying why; were the panic handled, it
+would fail saying "caught".
 
     let { ... } = import("std/regex");
-    let at(i: Int): Int throws Bubble {
-      if (i == 99) { bubble() }
-      i
-    }
+    let at(i: Int): Int { i }
     let built(): ListBuilder<Int> {
       let lb = new ListBuilder<Int>();
       lb.add(1);
@@ -22,121 +16,120 @@ the panic handled, it would fail saying "caught".
 
 Reads, past the end, at it, and before the start:
 
-    let read(ls: Listed<Int>, i: Int): Int throws Bubble { ls[at(i)] }
+    let read(ls: Listed<Int>, i: Int): Int { ls[at(i)] }
 
     test("list read") {
-      let r = read([1, 2], 5) orelse -1;
+      let r = read([1, 2], 5);
       assert(r != -1) { "caught" };
     }
 
     test("list read at the end") {
       let ls = [1, 2];
-      let r = read(ls, ls.length) orelse -1;
+      let r = read(ls, ls.length);
       assert(r != -1) { "caught" };
     }
 
     test("negative index") {
-      let r = read(built(), -1) orelse -1;
+      let r = read(built(), -1);
       assert(r != -1) { "caught" };
     }
 
 A `set` past the end and at it, where one backend's lists grow, and an
 insert past the end; an insert at the end appends:
 
-    let write(lb: ListBuilder<Int>, i: Int): Int throws Bubble {
+    let write(lb: ListBuilder<Int>, i: Int): Int {
       lb.set(at(i), 3);
       lb.length
     }
-    let insert(lb: ListBuilder<Int>, i: Int): Int throws Bubble {
+    let insert(lb: ListBuilder<Int>, i: Int): Int {
       lb.add(2, at(i));
       lb.length
     }
 
     test("set") {
-      let r = write(built(), 5) orelse -1;
+      let r = write(built(), 5);
       assert(r != -1) { "caught" };
     }
 
     test("set at the end") {
       let lb = built();
-      let r = write(lb, lb.length) orelse -1;
+      let r = write(lb, lb.length);
       assert(r != -1) { "caught" };
     }
 
     test("insert") {
-      let r = insert(built(), 5) orelse -1;
+      let r = insert(built(), 5);
       assert(r != -1) { "caught" };
     }
 
     test("insert past the end") {
       let lb = built();
-      let r = insert(lb, lb.length + 1) orelse -1;
+      let r = insert(lb, lb.length + 1);
       assert(r != -1) { "caught" };
     }
 
     test("insert at the end appends") {
       let lb = built();
-      let n = insert(lb, lb.length) orelse -1;
+      let n = insert(lb, lb.length);
       assert(n == 2 && lb[1] == 2) { "didn't append" };
     }
 
 Removing from an empty list or deque:
 
-    let removeLast(lb: ListBuilder<Int>, i: Int): Int throws Bubble {
+    let removeLast(lb: ListBuilder<Int>, i: Int): Int {
       at(i);
       lb.removeLast()
     }
-    let removeFirst(d: Deque<Int>, i: Int): Int throws Bubble {
+    let removeFirst(d: Deque<Int>, i: Int): Int {
       at(i);
       d.removeFirst()
     }
 
     test("remove last") {
-      let r = removeLast(new ListBuilder<Int>(), 0) orelse -1;
+      let r = removeLast(new ListBuilder<Int>(), 0);
       assert(r != -1) { "caught" };
     }
 
     test("remove first") {
-      let r = removeFirst(new Deque<Int>(), 0) orelse -1;
+      let r = removeFirst(new Deque<Int>(), 0);
       assert(r != -1) { "caught" };
     }
 
 Core's `reduce` starts from `this[0]`, so an empty list panics as that
 read does:
 
-    let sum(ls: List<Int>, i: Int): Int throws Bubble {
+    let sum(ls: List<Int>, i: Int): Int {
       at(i);
       ls.reduce(fn (a: Int, b: Int): Int { a + b })
     }
 
     test("reduce") {
-      let r = sum([], 0) orelse -1;
+      let r = sum([], 0);
       assert(r != -1) { "caught" };
     }
 
 A string's end is past its last code point (each backend counts a
 string index in its own units, but ASCII's agree):
 
-    let codeAt(s: String, i: Int): Int throws Bubble {
+    let codeAt(s: String, i: Int): Int {
       at(i);
       s[s.end]
     }
 
     test("string read") {
-      let r = codeAt("ab", 0) orelse -1;
+      let r = codeAt("ab", 0);
       assert(r != -1) { "caught" };
     }
 
-A panic in a regex's `replace` callback passes `replace` and the
-`orelse` around it:
+A panic in a regex's `replace` callback passes `replace`:
 
-    let replaced(i: Int): String throws Bubble {
+    let replaced(i: Int): String {
       at(i);
       /b/.replace("abc") { match => ["x"][i] }
     }
 
     test("replace callback") {
-      let r = replaced(3) orelse "";
+      let r = replaced(3);
       assert(r != "") { "caught" };
     }
 

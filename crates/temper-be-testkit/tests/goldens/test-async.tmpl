@@ -24,7 +24,7 @@ uses `temper-core`#6 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn#23<YIELD#24>(step: fn (SafeGenerator#8<YIELD#24>): GeneratorResult#15<YIELD#24>): SafeGenerator#8<YIELD#24>;
   connected fn awakeUpon#25<T#26>(promise: Promise#27<T#26>, generator: SafeGenerator#8<Empty#12>): Void;
   class Promise#27<R#28> {}
-  connected fn getPromiseResultSync#29<T#30>(promise: Promise#27<T#30>): T#30 throws Bubble;
+  connected fn getPromiseResultSync#29<T#30>(promise: Promise#27<T#30>): T#30;
   class PromiseBuilder#40<R#41> {
     connected constructor constructor#43(): PromiseBuilder#40<R#41>;
     connected get promise#46(): Promise#27<R#41>;
@@ -42,7 +42,7 @@ uses `temper-core`#6 0.0.0-alpha.0.0 {
 module `test-async`#0 {
   init {}
 
-  test "fails in an async block" ~test#4(test#5: Test#3): Void throws Bubble {
+  test "fails in an async block" ~test#4(test#5: Test#3): Void {
     async#7((fn generator ~fn#31(): SafeGenerator#8<Empty#12> [test#5] {
       test#5.assert#32(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn#33(): String {
         return "failed in async";
@@ -50,7 +50,7 @@ module `test-async`#0 {
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "passes in an async block" ~test#34(test#35: Test#3): Void throws Bubble {
+  test "passes in an async block" ~test#34(test#35: Test#3): Void {
     async#7((fn generator ~fn#36(): SafeGenerator#8<Empty#12> [test#35] {
       test#35.assert#32(%Int32.eq(%Int32.add(1, 1), 2), (fn ~fn#37(): String {
         return "not shown";
@@ -58,10 +58,10 @@ module `test-async`#0 {
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "fails in a later turn" ~test#38(test#39: Test#3): Void throws Bubble {
+  test "fails in a later turn" ~test#38(test#39: Test#3): Void {
     let pb#42: PromiseBuilder#40<Int32> = new constructor#43<Int32>();
     async#7((fn generator ~fn#44(): SafeGenerator#8<Empty#12> [test#39, pb#42] {
-      let n#45: Int32 = (orelse((await(pb#42.promise#46())^): Int32, %Int32.neg(1))): Int32;
+      let n#45: Int32 = (await(pb#42.promise#46())): Int32;
       test#39.assert#32(%Int32.eq(n#45, 2), (fn ~fn#47(): String [n#45] {
         return %String.cat("later turn got ", n#45.toString#49(omitted));
       }): fn (): String);
@@ -71,7 +71,7 @@ module `test-async`#0 {
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "passes after a later turn" ~test#52(test#53: Test#3): Void throws Bubble {
+  test "passes after a later turn" ~test#52(test#53: Test#3): Void {
     {
       let actual#54: Int32 = %Int32.add(1, 1);
       let expected#55: Int32 = 2;
@@ -81,19 +81,19 @@ module `test-async`#0 {
     }
   }
 
-  test "fails hard in an async block" ~test#57(test#58: Test#3): Void throws Bubble {
+  test "fails hard in an async block" ~test#57(test#58: Test#3): Void {
     async#7((fn generator ~fn#59(): SafeGenerator#8<Empty#12> [test#58] {
       test#58.fail#60("failed hard in async");
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "dies in an async block" ~test#61(test#62: Test#3): Void throws Bubble {
+  test "dies in an async block" ~test#61(test#62: Test#3): Void {
     async#7((fn generator ~fn#63(): SafeGenerator#8<Empty#12> {
       (panic()): Void;
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "passes after" ~test#64(test#65: Test#3): Void throws Bubble {
+  test "passes after" ~test#64(test#65: Test#3): Void {
     {
       let actual#66: Int32 = %Int32.add(1, 1);
       let expected#67: Int32 = 2;
@@ -103,17 +103,17 @@ module `test-async`#0 {
     }
   }
 
-  test "waits on nothing" ~test#69(test#70: Test#3): Void throws Bubble {
+  test "waits on nothing" ~test#69(test#70: Test#3): Void {
     let never#71: PromiseBuilder#40<Int32> = new constructor#43<Int32>();
     async#7((fn generator ~fn#72(): SafeGenerator#8<Empty#12> [test#70, never#71] {
-      let n#73: Int32 = (orelse((await(never#71.promise#46())^): Int32, %Int32.neg(1))): Int32;
+      let n#73: Int32 = (await(never#71.promise#46())): Int32;
       test#70.assert#32(false, (fn ~fn#74(): String [n#73] {
         return %String.cat("ran ", n#73.toString#49(omitted));
       }): fn (): String);
     }): fn (): SafeGenerator#8<Empty#12>);
   }
 
-  test "own failure wins" ~test#75(test#76: Test#3): Void throws Bubble {
+  test "own failure wins" ~test#75(test#76: Test#3): Void {
     test#76.assert#32(false, (fn ~fn#77(): String {
       return "soft failure";
     }): fn (): String);

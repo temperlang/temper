@@ -26,6 +26,6 @@ internal class Box
 
     public string Bad()
     {
-        return Core.Bubble<string>();
+        throw Core.Panic("panic");
     }
 }

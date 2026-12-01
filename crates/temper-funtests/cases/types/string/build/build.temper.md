@@ -38,21 +38,7 @@ Hi 🌏!!
 ## Bad Scalar Values
 
 Code points need to be both valid Unicode code points and also Unicode scalar
-values, meaning no surrogates.
-
-    builder.appendCodePoint(0x110000) orelse console.log("High code blocked.");
-    builder.appendCodePoint(0xD800) orelse console.log("Surrogate blocked.");
-
-And we shouldn't have changed content.
-
-    console.log(builder.toString());
-
-```log
-High code blocked.
-Surrogate blocked.
-Hi 🌏!!
-Hi 🌏!!
-```
+values, meaning no surrogates; others panic, so check them first.
 
 ## Clear
 
@@ -87,9 +73,9 @@ three digits. Building the same text at run time uses no escapes.
 
     builder.clear();
     builder.append("??");
-    builder.appendCodePoint(1) orelse console.log("No U+1.");
+    builder.appendCodePoint(1);
     builder.append("0");
-    builder.appendCodePoint(0x20AC) orelse console.log("No euro.");
+    builder.appendCodePoint(0x20AC);
     builder.append("1");
     console.log("Digits after escapes: ${builder.toString() == "??\u{1}0\u{20AC}1"}");
 

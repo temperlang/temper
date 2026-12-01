@@ -93,9 +93,9 @@ public static class AsyncTurnsGlobal
                 {
                     break;
                 }
-                if (Core.ModSafe(n, 2) == 0)
+                if (Core.Mod(n, 2) == 0)
                 {
-                    n = Core.DivSafe(n, 2);
+                    n = Core.Div(n, 2);
                 }
                 else
                 {
@@ -133,13 +133,13 @@ public static class AsyncTurnsGlobal
         return Listed.Join(ints, " ", (int i) => i.ToString(CultureInfo.InvariantCulture));
     }
 
-    public static int Halve(int n)
+    public static int? Halve(int n)
     {
-        if (Core.ModSafe(n, 2) != 0)
+        if (Core.Mod(n, 2) != 0)
         {
-            return Core.Bubble<int>();
+            return null;
         }
-        return Core.DivSafe(n, 2);
+        return Core.Div(n, 2);
     }
 
     static AsyncTurnsGlobal()
@@ -160,33 +160,9 @@ public static class AsyncTurnsGlobal
         IEnumerable<Tuple<object?>> fn2Steps1()
         {
             c.Bump("A", 10000);
-            int k;
-            {
-                Task<int> promise1;
-                try
-                {
-                    promise1 = gateA.Task;
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH1;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                try
-                {
-                    k = global::TemperLang.Core.Async.GetPromiseResult(promise1);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH1;
-                }
-                goto OK1;
-                CATCH1: ;
-                {
-                    k = -1;
-                }
-                OK1: ;
-            }
+            Task<int> promise1 = gateA.Task;
+            yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
+            int k = global::TemperLang.Core.Async.GetPromiseResult(promise1);
             c.Bump("A" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
         IGenerator<Tuple<object?>> fn2()
@@ -197,33 +173,9 @@ public static class AsyncTurnsGlobal
         IEnumerable<Tuple<object?>> fn3Steps1()
         {
             c.Bump("B", 10000);
-            int k;
-            {
-                Task<int> promise2;
-                try
-                {
-                    promise2 = gateB.Task;
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH2;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                try
-                {
-                    k = global::TemperLang.Core.Async.GetPromiseResult(promise2);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    goto CATCH2;
-                }
-                goto OK2;
-                CATCH2: ;
-                {
-                    k = -1;
-                }
-                OK2: ;
-            }
+            Task<int> promise2 = gateB.Task;
+            yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
+            int k = global::TemperLang.Core.Async.GetPromiseResult(promise2);
             c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
         IGenerator<Tuple<object?>> fn3()

@@ -13,13 +13,13 @@ uses `temper-core`#7 0.0.0-alpha.0.0 {
     connected method toString#38(radix?: Int32): String;
   }
   class String#42 {
-    connected method toInt32#43(radix?: Int32): Int32 throws Bubble;
-    connected method split#86(separator: String): List#8<String>;
+    connected method toInt32#43(radix?: Int32): Int32?;
+    connected method split#85(separator: String): List#8<String>;
   }
-  class Boolean#80 {
-    connected method toString#81(): String;
+  class Boolean#79 {
+    connected method toString#80(): String;
   }
-  connected fn getConsole#147(name?: String): Console#34;
+  connected fn getConsole#146(name?: String): Console#34;
 }
 
 module `jump-values`#0 {
@@ -37,8 +37,8 @@ module `jump-values`#0 {
     return %Int32.add(%Int32.mul(a#39, 10), b#40);
   }
 
-  fn parse#4(s#41: String): Int32 throws Bubble {
-    return s#41.toInt32#43(omitted)^;
+  fn parse#4(s#41: String): Int32? {
+    return s#41.toInt32#43(omitted);
   }
 
   fn next#5(y#44: Int32?): Int32? {
@@ -67,76 +67,83 @@ module `jump-values`#0 {
     var sum#55: Int32 = 0;
     var i#56: Int32 = 0;
     ~loop#57: while (%Int32.lt(i#56, words#54.length#50())) {
-      sum#55 = %Int32.add(sum#55, (value { var ~t#58: Int32; var ~held#59: Int32? = (null): Int32?; (orelse((value { ~held#59 = (asNullable(parse#4(words#54.get#53(i#56))^)): Int32?; void }): Void, void)): Void; if (isNull(~held#59)) { break ~loop#57; } else { ~t#58 = (nonNull(~held#59)): Int32; } ~t#58 }): Int32);
+      sum#55 = %Int32.add(sum#55, (value { var ~t#58: Int32; let subject#59: Int32? = parse#4(words#54.get#53(i#56)); if (isNull(subject#59)) { break ~loop#57; } else { ~t#58 = (nonNull(subject#59)): Int32; } ~t#58 }): Int32);
       i#56 = %Int32.add(i#56, 1);
     }
     return sum#55;
   }
 
   fn parsedOr#13(s#60: String): Int32 {
-    return (value { var ~t#61: Int32; var ~held#62: Int32? = (null): Int32?; (orelse((value { ~held#62 = (asNullable(parse#4(s#60)^)): Int32?; void }): Void, void)): Void; if (isNull(~held#62)) { return %Int32.neg(1); } else { ~t#61 = (nonNull(~held#62)): Int32; } ~t#61 }): Int32;
+    {
+      let subject#61: Int32? = parse#4(s#60);
+      if (isNull(subject#61)) {
+        return %Int32.neg(1);
+      } else {
+        return (nonNull(subject#61)): Int32;
+      }
+    }
   }
 
-  fn after#14(i#63: Int32): Int32? {
-    if (%Int32.lt(i#63, 3)) {
-      return (asNullable(%Int32.add(i#63, 1))): Int32?;
+  fn after#14(i#62: Int32): Int32? {
+    if (%Int32.lt(i#62, 3)) {
+      return (asNullable(%Int32.add(i#62, 1))): Int32?;
     } else {
       return (null): Int32?;
     }
   }
 
   fn stepped#15(): String {
-    var seen#64: String = "";
+    var seen#63: String = "";
     {
-      var i#65: Int32 = 0;
-      ~loop#66: while (%Int32.lt(i#65, 6)) {
-        if (%Int32.eq(i#65, 1)) {
+      var i#64: Int32 = 0;
+      ~loop#65: while (%Int32.lt(i#64, 6)) {
+        if (%Int32.eq(i#64, 1)) {
           {
-            i#65 = (value { let subject#67: Int32? = after#14(i#65); (if (isNull(subject#67)) 9 else (nonNull(subject#67)): Int32): Int32 }): Int32;
-            continue ~loop#66;
+            i#64 = (value { let subject#66: Int32? = after#14(i#64); (if (isNull(subject#66)) 9 else (nonNull(subject#66)): Int32): Int32 }): Int32;
+            continue ~loop#65;
           }
         }
-        seen#64 = %String.cat(seen#64, i#65.toString#38(omitted));
-        i#65 = (value { let subject#68: Int32? = after#14(i#65); (if (isNull(subject#68)) 9 else (nonNull(subject#68)): Int32): Int32 }): Int32;
+        seen#63 = %String.cat(seen#63, i#64.toString#38(omitted));
+        i#64 = (value { let subject#67: Int32? = after#14(i#64); (if (isNull(subject#67)) 9 else (nonNull(subject#67)): Int32): Int32 }): Int32;
       }
     }
-    return seen#64;
+    return seen#63;
   }
 
-  fn paired#16(y#69: Int32?): Int32 {
-    return pair#3(step#2(1), (value { var ~t#70: Int32; if (isNull(y#69)) { return %Int32.neg(2); } else { ~t#70 = (nonNull(y#69)): Int32; } ~t#70 }): Int32);
+  fn paired#16(y#68: Int32?): Int32 {
+    return pair#3(step#2(1), (value { var ~t#69: Int32; if (isNull(y#68)) { return %Int32.neg(2); } else { ~t#69 = (nonNull(y#68)): Int32; } ~t#69 }): Int32);
   }
 
-  fn listed#17(y#71: Int32?, z#72: Int32?): List#8<Int32> {
-    return (list(1, (value { var ~t#73: Int32; if (isNull(y#71)) { return (list()): List#8<Int32>; } else { ~t#73 = (nonNull(y#71)): Int32; } ~t#73 }): Int32, 3, (value { var ~t#74: Int32; if (isNull(z#72)) { return (list(9)): List#8<Int32>; } else { ~t#74 = (nonNull(z#72)): Int32; } ~t#74 }): Int32)): List#8<Int32>;
+  fn listed#17(y#70: Int32?, z#71: Int32?): List#8<Int32> {
+    return (list(1, (value { var ~t#72: Int32; if (isNull(y#70)) { return (list()): List#8<Int32>; } else { ~t#72 = (nonNull(y#70)): Int32; } ~t#72 }): Int32, 3, (value { var ~t#73: Int32; if (isNull(z#71)) { return (list(9)): List#8<Int32>; } else { ~t#73 = (nonNull(z#71)): Int32; } ~t#73 }): Int32)): List#8<Int32>;
   }
 
-  fn shown#18(y#75: Int32?): String {
-    return %String.cat("y=", ((value { var ~t#76: Int32; if (isNull(y#75)) { return "none"; } else { ~t#76 = (nonNull(y#75)): Int32; } ~t#76 }): Int32).toString#38(omitted));
+  fn shown#18(y#74: Int32?): String {
+    return %String.cat("y=", ((value { var ~t#75: Int32; if (isNull(y#74)) { return "none"; } else { ~t#75 = (nonNull(y#74)): Int32; } ~t#75 }): Int32).toString#38(omitted));
   }
 
-  fn both#19(t#77: Boolean, y#78: Int32?): String {
-    var ok#79: Boolean;
-    if (t#77 && %Boolean.not(isNull(y#78))) {
-      ok#79 = true;
+  fn both#19(t#76: Boolean, y#77: Int32?): String {
+    var ok#78: Boolean;
+    if (t#76 && %Boolean.not(isNull(y#77))) {
+      ok#78 = true;
     } else {
       return "no";
     }
-    return %String.cat("ok ", ok#79.toString#81());
+    return %String.cat("ok ", ok#78.toString#80());
   }
 
-  fn sign#20(n#82: Int32): String {
-    return pair#3(0, (value { var ~t#83: Int32; if (%Int32.gt(n#82, 0)) { ~t#83 = 1; } else if (%Int32.lt(n#82, 0)) { ~t#83 = %Int32.neg(1); } else { return "zero"; } ~t#83 }): Int32).toString#38(omitted);
+  fn sign#20(n#81: Int32): String {
+    return pair#3(0, (value { var ~t#82: Int32; if (%Int32.gt(n#81, 0)) { ~t#82 = 1; } else if (%Int32.lt(n#81, 0)) { ~t#82 = %Int32.neg(1); } else { return "zero"; } ~t#82 }): Int32).toString#38(omitted);
   }
 
-  fn firstWord#21(text#84: String?): Void {
-    var t#85: String;
-    if (isNull(text#84)) {
+  fn firstWord#21(text#83: String?): Void {
+    var t#84: String;
+    if (isNull(text#83)) {
       return;
     } else {
-      t#85 = (nonNull(text#84)): String;
+      t#84 = (nonNull(text#83)): String;
     }
-    ~console#36.log#35(%String.cat("first ", t#85.split#86(" ").get#53(0)));
+    ~console#36.log#35(%String.cat("first ", t#84.split#85(" ").get#53(0)));
   }
 
   fn early#22(): Int32 {
@@ -148,171 +155,170 @@ module `jump-values`#0 {
     return step#2(3);
   }
 
-  fn doJumps#24(ys#87: List#8<Int32?>): String {
-    var seen#88: String = "";
+  fn doJumps#24(ys#86: List#8<Int32?>): String {
+    var seen#87: String = "";
     {
-      var i#89: Int32 = 0;
-      ~loop#90: while (%Int32.lt(i#89, ys#87.length#50())) {
-        var v#91: Int32;
-        let subject#92: Int32? = ys#87.get#53(i#89);
-        if (isNull(subject#92)) {
-          seen#88 = %String.cat(seen#88, "a");
-          if (%Int32.eq(i#89, 1)) {
+      var i#88: Int32 = 0;
+      ~loop#89: while (%Int32.lt(i#88, ys#86.length#50())) {
+        var v#90: Int32;
+        let subject#91: Int32? = ys#86.get#53(i#88);
+        if (isNull(subject#91)) {
+          seen#87 = %String.cat(seen#87, "a");
+          if (%Int32.eq(i#88, 1)) {
             {
-              i#89 = %Int32.add(i#89, 1);
-              continue ~loop#90;
+              i#88 = %Int32.add(i#88, 1);
+              continue ~loop#89;
             }
           }
-          seen#88 = %String.cat(seen#88, "b");
-          break ~loop#90;
+          seen#87 = %String.cat(seen#87, "b");
+          break ~loop#89;
         } else {
-          v#91 = (nonNull(subject#92)): Int32;
+          v#90 = (nonNull(subject#91)): Int32;
         }
-        seen#88 = %String.cat(seen#88, v#91.toString#38(omitted));
-        i#89 = %Int32.add(i#89, 1);
+        seen#87 = %String.cat(seen#87, v#90.toString#38(omitted));
+        i#88 = %Int32.add(i#88, 1);
       }
     }
-    return seen#88;
+    return seen#87;
   }
 
-  fn doReturn#25(y#93: Int32?, z#94: Int32): String {
-    let v#95: Int32 = (if (isNull(y#93)) (value { if (%Int32.gt(z#94, 0)) { if (%Int32.gt(z#94, 5)) { return "big"; } return "pos"; } 0 }): Int32 else (nonNull(y#93)): Int32): Int32;
-    return %String.cat("v", v#95.toString#38(omitted));
+  fn doReturn#25(y#92: Int32?, z#93: Int32): String {
+    let v#94: Int32 = (if (isNull(y#92)) (value { if (%Int32.gt(z#93, 0)) { if (%Int32.gt(z#93, 5)) { return "big"; } return "pos"; } 0 }): Int32 else (nonNull(y#92)): Int32): Int32;
+    return %String.cat("v", v#94.toString#38(omitted));
   }
 
-  fn trio#26(a#96: Int32, b#97: Int32, c#98: Int32): Int32 {
-    return %Int32.add(%Int32.add(a#96, b#97), c#98);
+  fn trio#26(a#95: Int32, b#96: Int32, c#97: Int32): Int32 {
+    return %Int32.add(%Int32.add(a#95, b#96), c#97);
   }
 
-  fn ordered#27(ys#99: List#8<Int32?>): Int32 {
-    var sum#100: Int32 = 0;
+  fn ordered#27(ys#98: List#8<Int32?>): Int32 {
+    var sum#99: Int32 = 0;
     {
-      var i#101: Int32 = 0;
-      ~loop#102: while (%Int32.lt(i#101, ys#99.length#50())) {
-        sum#100 = %Int32.add(sum#100, trio#26(step#2(%Int32.add(10, i#101)), (value { var ~t#103: Int32; let subject#104: Int32? = ys#99.get#53(i#101); if (isNull(subject#104)) { step#2(%Int32.add(20, i#101)); { i#101 = %Int32.add(i#101, 1); continue ~loop#102; } } else { ~t#103 = (nonNull(subject#104)): Int32; } ~t#103 }): Int32, step#2(%Int32.add(30, i#101))));
-        i#101 = %Int32.add(i#101, 1);
+      var i#100: Int32 = 0;
+      ~loop#101: while (%Int32.lt(i#100, ys#98.length#50())) {
+        sum#99 = %Int32.add(sum#99, trio#26(step#2(%Int32.add(10, i#100)), (value { var ~t#102: Int32; let subject#103: Int32? = ys#98.get#53(i#100); if (isNull(subject#103)) { step#2(%Int32.add(20, i#100)); { i#100 = %Int32.add(i#100, 1); continue ~loop#101; } } else { ~t#102 = (nonNull(subject#103)): Int32; } ~t#102 }): Int32, step#2(%Int32.add(30, i#100))));
+        i#100 = %Int32.add(i#100, 1);
       }
     }
-    return sum#100;
+    return sum#99;
   }
 
-  fn nested#28(xs#105: List#8<Int32?>, ys#106: List#8<Int32?>): String {
-    var seen#107: String = "";
+  fn nested#28(xs#104: List#8<Int32?>, ys#105: List#8<Int32?>): String {
+    var seen#106: String = "";
     {
       {
-        var i#108: Int32 = 0;
-        ~loop#109: while (%Int32.lt(i#108, xs#105.length#50())) {
-          var v#110: Int32;
-          let subject#111: Int32? = xs#105.get#53(i#108);
-          if (isNull(subject#111)) {
-            let subject#112: Int32? = ys#106.get#53(i#108);
-            if (isNull(subject#112)) {
-              break ~loop#109;
+        var i#107: Int32 = 0;
+        ~loop#108: while (%Int32.lt(i#107, xs#104.length#50())) {
+          var v#109: Int32;
+          let subject#110: Int32? = xs#104.get#53(i#107);
+          if (isNull(subject#110)) {
+            let subject#111: Int32? = ys#105.get#53(i#107);
+            if (isNull(subject#111)) {
+              break ~loop#108;
             } else {
-              v#110 = (nonNull(subject#112)): Int32;
+              v#109 = (nonNull(subject#111)): Int32;
             }
           } else {
-            v#110 = (nonNull(subject#111)): Int32;
+            v#109 = (nonNull(subject#110)): Int32;
           }
-          seen#107 = %String.cat(seen#107, v#110.toString#38(omitted));
-          i#108 = %Int32.add(i#108, 1);
+          seen#106 = %String.cat(seen#106, v#109.toString#38(omitted));
+          i#107 = %Int32.add(i#107, 1);
         }
       }
     }
-    return seen#107;
+    return seen#106;
   }
 
-  fn gridded#29(rows#113: List#8<List#8<Int32?>>): String {
-    var seen#114: String = "";
+  fn gridded#29(rows#112: List#8<List#8<Int32?>>): String {
+    var seen#113: String = "";
     {
       {
-        var i#115: Int32 = 0;
-        ~loop#116: while (%Int32.lt(i#115, rows#113.length#50())) {
-          let row#117: List#8<Int32?> = rows#113.get#53(i#115);
+        var i#114: Int32 = 0;
+        ~loop#115: while (%Int32.lt(i#114, rows#112.length#50())) {
+          let row#116: List#8<Int32?> = rows#112.get#53(i#114);
           {
-            var j#118: Int32 = 0;
-            ~loop#119: while (%Int32.lt(j#118, row#117.length#50())) {
-              var v#120: Int32;
-              let subject#121: Int32? = row#117.get#53(j#118);
-              if (isNull(subject#121)) {
-                break ~loop#116;
+            var j#117: Int32 = 0;
+            ~loop#118: while (%Int32.lt(j#117, row#116.length#50())) {
+              var v#119: Int32;
+              let subject#120: Int32? = row#116.get#53(j#117);
+              if (isNull(subject#120)) {
+                break ~loop#115;
               } else {
-                v#120 = (nonNull(subject#121)): Int32;
+                v#119 = (nonNull(subject#120)): Int32;
               }
-              var w#122: Int32;
-              let subject#123: Int32? = (if (%Int32.lt(v#120, 0)) (null): Int32? else (asNullable(v#120)): Int32?): Int32?;
-              if (isNull(subject#123)) {
-                seen#114 = %String.cat(seen#114, "-");
+              var w#121: Int32;
+              let subject#122: Int32? = (if (%Int32.lt(v#119, 0)) (null): Int32? else (asNullable(v#119)): Int32?): Int32?;
+              if (isNull(subject#122)) {
+                seen#113 = %String.cat(seen#113, "-");
                 {
-                  i#115 = %Int32.add(i#115, 1);
-                  continue ~loop#116;
+                  i#114 = %Int32.add(i#114, 1);
+                  continue ~loop#115;
                 }
               } else {
-                w#122 = (nonNull(subject#123)): Int32;
+                w#121 = (nonNull(subject#122)): Int32;
               }
-              seen#114 = %String.cat(seen#114, w#122.toString#38(omitted));
-              j#118 = %Int32.add(j#118, 1);
+              seen#113 = %String.cat(seen#113, w#121.toString#38(omitted));
+              j#117 = %Int32.add(j#117, 1);
             }
           }
-          seen#114 = %String.cat(seen#114, "|");
-          i#115 = %Int32.add(i#115, 1);
+          seen#113 = %String.cat(seen#113, "|");
+          i#114 = %Int32.add(i#114, 1);
         }
       }
     }
-    return seen#114;
+    return seen#113;
   }
 
-  fn firstBig#30(rows#124: List#8<List#8<Int32?>>, keys#125: List#8<Int32?>): String {
-    var seen#126: String = "";
+  fn firstBig#30(rows#123: List#8<List#8<Int32?>>, keys#124: List#8<Int32?>): String {
+    var seen#125: String = "";
     {
       {
-        var i#127: Int32 = 0;
-        ~loop#128: while (%Int32.lt(i#127, rows#124.length#50())) {
-          let k#129: Int32 = (value { let subject#130: Int32? = keys#125.get#53(i#127); (if (isNull(subject#130)) (value { let row#131: List#8<Int32?> = rows#124.get#53(i#127); var first#132: Int32 = %Int32.neg(1); { var j#133: Int32 = 0; ~loop#134: while (%Int32.lt(j#133, row#131.length#50())) { var v#135: Int32; let subject#136: Int32? = row#131.get#53(j#133); if (isNull(subject#136)) { { i#127 = %Int32.add(i#127, 1); continue ~loop#128; } } else { v#135 = (nonNull(subject#136)): Int32; } if (%Int32.gt(v#135, 5)) { break ~loop#128; } if (%Int32.gt(v#135, 2)) { first#132 = v#135; break ~loop#134; } j#133 = %Int32.add(j#133, 1); } } first#132 }): Int32 else (nonNull(subject#130)): Int32): Int32 }): Int32;
-          seen#126 = %String.cat(%String.cat(seen#126, k#129.toString#38(omitted)), ",");
-          i#127 = %Int32.add(i#127, 1);
+        var i#126: Int32 = 0;
+        ~loop#127: while (%Int32.lt(i#126, rows#123.length#50())) {
+          let k#128: Int32 = (value { let subject#129: Int32? = keys#124.get#53(i#126); (if (isNull(subject#129)) (value { let row#130: List#8<Int32?> = rows#123.get#53(i#126); var first#131: Int32 = %Int32.neg(1); { var j#132: Int32 = 0; ~loop#133: while (%Int32.lt(j#132, row#130.length#50())) { var v#134: Int32; let subject#135: Int32? = row#130.get#53(j#132); if (isNull(subject#135)) { { i#126 = %Int32.add(i#126, 1); continue ~loop#127; } } else { v#134 = (nonNull(subject#135)): Int32; } if (%Int32.gt(v#134, 5)) { break ~loop#127; } if (%Int32.gt(v#134, 2)) { first#131 = v#134; break ~loop#133; } j#132 = %Int32.add(j#132, 1); } } first#131 }): Int32 else (nonNull(subject#129)): Int32): Int32 }): Int32;
+          seen#125 = %String.cat(%String.cat(seen#125, k#128.toString#38(omitted)), ",");
+          i#126 = %Int32.add(i#126, 1);
         }
       }
     }
-    return seen#126;
+    return seen#125;
   }
 
-  fn viaOrelse#31(words#137: List#8<String>): String {
-    var seen#138: String = "";
+  fn viaFallback#31(words#136: List#8<String>): String {
+    var seen#137: String = "";
     {
-      var i#139: Int32 = 0;
-      ~loop#140: while (%Int32.lt(i#139, words#137.length#50())) {
-        var n#141: Int32;
-        var ~held#142: Int32? = (null): Int32?;
-        (orelse((value { ~held#142 = (asNullable(parse#4(words#137.get#53(i#139))^)): Int32?; void }): Void, void)): Void;
-        if (isNull(~held#142)) {
-          seen#138 = %String.cat(seen#138, "!");
-          if (%Int32.gt(i#139, 2)) {
-            break ~loop#140;
+      var i#138: Int32 = 0;
+      ~loop#139: while (%Int32.lt(i#138, words#136.length#50())) {
+        var n#140: Int32;
+        let subject#141: Int32? = parse#4(words#136.get#53(i#138));
+        if (isNull(subject#141)) {
+          seen#137 = %String.cat(seen#137, "!");
+          if (%Int32.gt(i#138, 2)) {
+            break ~loop#139;
           }
           {
-            i#139 = %Int32.add(i#139, 1);
-            continue ~loop#140;
+            i#138 = %Int32.add(i#138, 1);
+            continue ~loop#139;
           }
         } else {
-          n#141 = (nonNull(~held#142)): Int32;
+          n#140 = (nonNull(subject#141)): Int32;
         }
-        seen#138 = %String.cat(seen#138, n#141.toString#38(omitted));
-        i#139 = %Int32.add(i#139, 1);
+        seen#137 = %String.cat(seen#137, n#140.toString#38(omitted));
+        i#138 = %Int32.add(i#138, 1);
       }
     }
-    return seen#138;
+    return seen#137;
   }
 
-  fn viaIf#32(n#143: Int32): String {
-    let s#144: String = (if (%Int32.gt(n#143, 0)) "pos" else (value { if (%Int32.lt(n#143, %Int32.neg(5))) { return "low"; } "neg" }): String): String;
-    return %String.cat("s=", s#144);
+  fn viaIf#32(n#142: Int32): String {
+    let s#143: String = (if (%Int32.gt(n#142, 0)) "pos" else (value { if (%Int32.lt(n#142, %Int32.neg(5))) { return "low"; } "neg" }): String): String;
+    return %String.cat("s=", s#143);
   }
 
   init {
-    init ~console#36 = getConsole#147(omitted);
+    init ~console#36 = getConsole#146(omitted);
     init steps#1 = 0;
-    ~console#36.log#35(%String.cat(%String.cat((value { let ~part#145: Int32? = next#5((asNullable(1)): Int32?); (if (isNull(~part#145)) "null" else ((nonNull(~part#145)): Int32).toString#38(omitted)): String }): String, " "), (value { let ~part#146: Int32? = next#5((null): Int32?); (if (isNull(~part#146)) "null" else ((nonNull(~part#146)): Int32).toString#38(omitted)): String }): String));
+    ~console#36.log#35(%String.cat(%String.cat((value { let ~part#144: Int32? = next#5((asNullable(1)): Int32?); (if (isNull(~part#144)) "null" else ((nonNull(~part#144)): Int32).toString#38(omitted)): String }): String, " "), (value { let ~part#145: Int32? = next#5((null): Int32?); (if (isNull(~part#145)) "null" else ((nonNull(~part#145)): Int32).toString#38(omitted)): String }): String));
     ~console#36.log#35(%String.cat(%String.cat(sumPresent#6((list((asNullable(1)): Int32?, (null): Int32?, (asNullable(3)): Int32?)): List#8<Int32?>).toString#38(omitted), " "), sumUntilBad#12((list("1", "2", "x", "4")): List#8<String>).toString#38(omitted)));
     ~console#36.log#35(%String.cat(%String.cat(%String.cat(%String.cat(parsedOr#13("12").toString#38(omitted), " "), parsedOr#13("x").toString#38(omitted)), " "), stepped#15()));
     ~console#36.log#35(%String.cat(%String.cat(paired#16((asNullable(3)): Int32?).toString#38(omitted), " "), paired#16((null): Int32?).toString#38(omitted)));
@@ -324,7 +330,7 @@ module `jump-values`#0 {
     firstWord#21((null): String?);
     ~console#36.log#35(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(doJumps#24((list((asNullable(1)): Int32?, (null): Int32?, (asNullable(2)): Int32?, (null): Int32?, (asNullable(3)): Int32?)): List#8<Int32?>), " "), doReturn#25((asNullable(1)): Int32?, 0)), " "), doReturn#25((null): Int32?, 9)), " "), doReturn#25((null): Int32?, 1)), " "), doReturn#25((null): Int32?, 0)));
     ~console#36.log#35(ordered#27((list((asNullable(1)): Int32?, (null): Int32?)): List#8<Int32?>).toString#38(omitted));
-    ~console#36.log#35(%String.cat(%String.cat(nested#28((list((asNullable(1)): Int32?, (null): Int32?, (null): Int32?, (asNullable(4)): Int32?)): List#8<Int32?>, (list((asNullable(0)): Int32?, (asNullable(7)): Int32?, (null): Int32?, (asNullable(0)): Int32?)): List#8<Int32?>), " "), viaOrelse#31((list("1", "x", "2", "y", "z", "3")): List#8<String>)));
+    ~console#36.log#35(%String.cat(%String.cat(nested#28((list((asNullable(1)): Int32?, (null): Int32?, (null): Int32?, (asNullable(4)): Int32?)): List#8<Int32?>, (list((asNullable(0)): Int32?, (asNullable(7)): Int32?, (null): Int32?, (asNullable(0)): Int32?)): List#8<Int32?>), " "), viaFallback#31((list("1", "x", "2", "y", "z", "3")): List#8<String>)));
     ~console#36.log#35(%String.cat(%String.cat(gridded#29((list((list((asNullable(1)): Int32?, (asNullable(2)): Int32?)): List#8<Int32?>, (list((asNullable(3)): Int32?, (asNullable(%Int32.neg(1))): Int32?, (asNullable(4)): Int32?)): List#8<Int32?>, (list((asNullable(5)): Int32?, (null): Int32?, (asNullable(6)): Int32?)): List#8<Int32?>, (list((asNullable(7)): Int32?)): List#8<Int32?>)): List#8<List#8<Int32?>>), " "), firstBig#30((list((list((asNullable(1)): Int32?, (asNullable(3)): Int32?)): List#8<Int32?>, (list((null): Int32?, (asNullable(1)): Int32?)): List#8<Int32?>, (list((asNullable(4)): Int32?)): List#8<Int32?>, (list((asNullable(9)): Int32?)): List#8<Int32?>, (list((asNullable(1)): Int32?)): List#8<Int32?>)): List#8<List#8<Int32?>>, (list((asNullable(7)): Int32?, (null): Int32?, (null): Int32?, (null): Int32?, (null): Int32?)): List#8<Int32?>)));
     ~console#36.log#35(%String.cat(%String.cat(%String.cat(%String.cat(viaIf#32(1), " "), viaIf#32(%Int32.neg(1))), " "), viaIf#32(%Int32.neg(9))));
     ~console#36.log#35(%String.cat(%String.cat(%String.cat(%String.cat(early#22().toString#38(omitted), " "), partly#23().toString#38(omitted)), " "), steps#1.toString#38(omitted)));

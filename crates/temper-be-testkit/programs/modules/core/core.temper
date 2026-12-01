@@ -1,4 +1,4 @@
-export let share(n: Int, d: Int): Int { n / d orelse 0 }
+export let share(n: Int, d: Int): Int { if (d == 0) { 0 } else { n / d } }
 
 export class Ratio(public n: Int, public d: Int) {
   @operator("==")

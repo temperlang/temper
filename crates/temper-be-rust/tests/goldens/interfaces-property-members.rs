@@ -1,71 +1,68 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let a = C::new("foo");
-            let b = C::new("bar");
-            println!(
-                "leastX of {} and {} is {}.",
-                a.x(),
-                b.x(),
-                least_x(a.clone(), b.clone()).x()
-            );
-            let i = I::new(a.clone());
-            println!("As an I, a.x is {}.", i.x());
-            let di: D<I> = D::new(I::new(a.clone()));
-            let dj: D<J> = D::new(J::new(a.clone()));
-            println!("Generically, x is {}.", di.0.thing.x());
-            println!("Genericallier, x is still {}.", dj.0.thing.x());
-            let si: SI<C> = SI::new(SSub::new(a.clone()));
-            println!("Sealed thing is {}.", si.thing().x());
-            let labeled: Labeled<Arc<String>, C> = Labeled::new(LabeledSub::new(a.clone()));
-            let held_and: temper_core::List<C> = labeled.held_and(b.clone());
-            println!(
-                "Labeled thing is {}.",
-                labeled.label(Arc::new("first".to_string()))
-            );
-            println!(
-                "Held are {} and {}.",
-                labeled.held().x(),
-                temper_core::ListedTrait::get(&held_and, 1).x()
-            );
-            let high1 = High::new(Low1::new(11));
-            let high1_b = High::new(Low1::new(12));
-            let high1_c = High::new(Low1::new(12));
-            let high2 = High::new(Low2::new("two"));
-            let high2_b = High::new(Low2::new("to be"));
-            let high2_c = High::new(Low2::new("to be"));
-            let high3 = High::new(Low3::new());
-            let high3_b = High::new(Low3::new());
-            let pairs: temper_core::List<(High, High)> = Arc::new(vec![
-                (high1.clone(), high1_b.clone()),
-                (high1_b.clone(), high1_c.clone()),
-                (high1.clone(), high2.clone()),
-                (high2.clone(), high2_b.clone()),
-                (high2_b.clone(), high2_c.clone()),
-                (high1.clone(), high3.clone()),
-                (high3.clone(), high3_b.clone()),
-            ]);
-            {
-                let length = temper_core::ListedTrait::len(&pairs);
-                let mut i2: i32 = 0;
-                while i2 < length {
-                    let pair: (High, High) = temper_core::ListedTrait::get(&pairs, i2);
-                    i2 = i2.wrapping_add(1);
-                    println!(
-                        "{} == {}: {}",
-                        pair.0.to_string(),
-                        pair.1.to_string(),
-                        pair.0.eq(pair.1.clone())
-                    );
-                }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let a = C::new("foo");
+        let b = C::new("bar");
+        println!(
+            "leastX of {} and {} is {}.",
+            a.x(),
+            b.x(),
+            least_x(a.clone(), b.clone()).x()
+        );
+        let i = I::new(a.clone());
+        println!("As an I, a.x is {}.", i.x());
+        let di: D<I> = D::new(I::new(a.clone()));
+        let dj: D<J> = D::new(J::new(a.clone()));
+        println!("Generically, x is {}.", di.0.thing.x());
+        println!("Genericallier, x is still {}.", dj.0.thing.x());
+        let si: SI<C> = SI::new(SSub::new(a.clone()));
+        println!("Sealed thing is {}.", si.thing().x());
+        let labeled: Labeled<Arc<String>, C> = Labeled::new(LabeledSub::new(a.clone()));
+        let held_and: temper_core::List<C> = labeled.held_and(b.clone());
+        println!(
+            "Labeled thing is {}.",
+            labeled.label(Arc::new("first".to_string()))
+        );
+        println!(
+            "Held are {} and {}.",
+            labeled.held().x(),
+            temper_core::ListedTrait::get(&held_and, 1).x()
+        );
+        let high1 = High::new(Low1::new(11));
+        let high1_b = High::new(Low1::new(12));
+        let high1_c = High::new(Low1::new(12));
+        let high2 = High::new(Low2::new("two"));
+        let high2_b = High::new(Low2::new("to be"));
+        let high2_c = High::new(Low2::new("to be"));
+        let high3 = High::new(Low3::new());
+        let high3_b = High::new(Low3::new());
+        let pairs: temper_core::List<(High, High)> = Arc::new(vec![
+            (high1.clone(), high1_b.clone()),
+            (high1_b.clone(), high1_c.clone()),
+            (high1.clone(), high2.clone()),
+            (high2.clone(), high2_b.clone()),
+            (high2_b.clone(), high2_c.clone()),
+            (high1.clone(), high3.clone()),
+            (high3.clone(), high3_b.clone()),
+        ]);
+        {
+            let length = temper_core::ListedTrait::len(&pairs);
+            let mut i2: i32 = 0;
+            while i2 < length {
+                let pair: (High, High) = temper_core::ListedTrait::get(&pairs, i2);
+                i2 = i2.wrapping_add(1);
+                println!(
+                    "{} == {}: {}",
+                    pair.0.to_string(),
+                    pair.1.to_string(),
+                    pair.0.eq(pair.1.clone())
+                );
             }
-            Ok(())
-        })
-        .clone()
+        }
+    });
 }
 
 pub trait ITrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {

@@ -193,10 +193,10 @@ fn fallback(
         TypeData::Function { .. } => {
             let sig = types.signature(ty).expect("a signature");
             let (params, optional) = (sig.params.to_vec(), sig.optional.to_vec());
-            let (result, bubbles) = (sig.result, sig.bubbles);
+            let result = sig.result;
             let params: Vec<TypeId> = params.iter().map(|&t| fallback(types, t, done)).collect();
             let result = fallback(types, result, done);
-            types.function_with(&params, &optional, result, bubbles)
+            types.function_with(&params, &optional, result)
         }
     };
     done.insert(ty, made);
@@ -218,10 +218,10 @@ fn keep_result(
         TypeData::Function { .. } => {
             let sig = types.signature(ty).expect("a signature");
             let (params, optional) = (sig.params.to_vec(), sig.optional.to_vec());
-            let (result, bubbles) = (sig.result, sig.bubbles);
+            let result = sig.result;
             let params: Vec<TypeId> = params.iter().map(|&t| fallback(types, t, done)).collect();
             let result = keep_result(types, result, done);
-            types.function_with(&params, &optional, result, bubbles)
+            types.function_with(&params, &optional, result)
         }
         _ => fallback(types, ty, done),
     }

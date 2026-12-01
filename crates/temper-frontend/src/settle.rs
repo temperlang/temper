@@ -117,7 +117,7 @@ pub struct SettledModule {
     /// report, for [`crate::interp::run_tests`]; not run otherwise.
     pub tests: Option<NodeId>,
     /// Its tests' declarations, in source order: each a top-level `let
-    /// t# = new Pair(name, fn (test: Test): Void throws Bubble { … })`
+    /// t# = new Pair(name, fn (test: Test): Void { … })`
     /// ([`crate::testing`]).
     pub test_cases: Vec<NodeId>,
 }
@@ -780,11 +780,7 @@ impl Settle {
         loop {
             let tree = &self.lib.tree;
             match tree.kind(node) {
-                NodeKind::Value
-                | NodeKind::Error
-                | NodeKind::Break
-                | NodeKind::Continue
-                | NodeKind::Fail => {}
+                NodeKind::Value | NodeKind::Error | NodeKind::Break | NodeKind::Continue => {}
                 NodeKind::LeftName => {}
                 NodeKind::RightName => {
                     if let Err(fact) = self.resolve_name(node, scope, forced) {
@@ -886,11 +882,7 @@ impl Settle {
                     let value = self.lib.tree.children(node)[1];
                     self.visit(value, scope);
                 }
-                NodeKind::If
-                | NodeKind::Orelse
-                | NodeKind::Return
-                | NodeKind::Yield
-                | NodeKind::Await => {
+                NodeKind::If | NodeKind::Return | NodeKind::Yield | NodeKind::Await => {
                     let parts = self.lib.tree.children(node).to_vec();
                     for part in parts {
                         self.visit(part, scope);
@@ -964,6 +956,17 @@ impl Settle {
                     .is_some_and(|n| self.lib.names.get(n) == "rgx") =>
             {
                 return self.regex_literal(node, forced);
+            }
+            // `T throws E`, which the grammar names directly: gone, with
+            // an error ([`Macro::Throws`](crate::builtins::Macro::Throws)).
+            NodeKind::BuiltinName
+                if self
+                    .lib
+                    .name(callee)
+                    .is_some_and(|n| self.lib.names.get(n) == "throws") =>
+            {
+                self.expand(node, scope, crate::builtins::Macro::Throws);
+                return Ok(true);
             }
             NodeKind::RightName => {
                 self.resolve_name(callee, scope, forced)?;

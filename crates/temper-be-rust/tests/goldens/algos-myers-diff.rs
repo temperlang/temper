@@ -1,30 +1,27 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            CHANGE_TYPE_ADDITION
-                .set(Arc::new("Addition".to_string()))
-                .unwrap_or_else(|_| panic!());
-            CHANGE_TYPE_DELETION
-                .set(Arc::new("Deletion".to_string()))
-                .unwrap_or_else(|_| panic!());
-            CHANGE_TYPE_UNCHANGED
-                .set(Arc::new("Unchanged".to_string()))
-                .unwrap_or_else(|_| panic!());
-            println!(
-                "{}",
-                format_patch(diff(
-                    temper_core::string::split("Hello,\nWorld!", Arc::new("\n".to_string())),
-                    temper_core::string::split("Hello,\nCosmos!", Arc::new("\n".to_string())),
-                    Arc::new(move |a: Arc<String>, b: Arc<String>| a == b),
-                )?,)?
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        CHANGE_TYPE_ADDITION
+            .set(Arc::new("Addition".to_string()))
+            .unwrap_or_else(|_| panic!());
+        CHANGE_TYPE_DELETION
+            .set(Arc::new("Deletion".to_string()))
+            .unwrap_or_else(|_| panic!());
+        CHANGE_TYPE_UNCHANGED
+            .set(Arc::new("Unchanged".to_string()))
+            .unwrap_or_else(|_| panic!());
+        println!(
+            "{}",
+            format_patch(diff(
+                temper_core::string::split("Hello,\nWorld!", Arc::new("\n".to_string())),
+                temper_core::string::split("Hello,\nCosmos!", Arc::new("\n".to_string())),
+                Arc::new(move |a: Arc<String>, b: Arc<String>| a == b),
+            ))
+        );
+    });
 }
 
 struct ChangeStruct<T: Clone + Send + Sync + 'static> {
@@ -105,7 +102,7 @@ pub fn change_type_deletion() -> Arc<String> {
     crate::support::initialized(|| CHANGE_TYPE_DELETION.get()).clone()
 }
 
-pub fn format_patch(patch: Patch<Arc<String>>) -> temper_core::Result<Arc<String>> {
+pub fn format_patch(patch: Patch<Arc<String>>) -> Arc<String> {
     let mut formatted = Arc::new(String::new());
     let changes: temper_core::List<Change<Arc<String>>> = patch.0.changes.clone();
     let n = temper_core::ListedTrait::len(&changes);
@@ -134,7 +131,7 @@ pub fn format_patch(patch: Patch<Arc<String>>) -> temper_core::Result<Arc<String
             i = i.wrapping_add(1);
         }
     }
-    Ok(formatted.clone())
+    formatted.clone()
 }
 
 static CHANGE_TYPE_UNCHANGED: OnceLock<Arc<String>> = OnceLock::new();
@@ -176,7 +173,7 @@ pub fn diff<T: Clone + Send + Sync + 'static>(
     left: impl temper_core::ToList<T>,
     right: impl temper_core::ToList<T>,
     eq: Arc<dyn Fn(T, T) -> bool + Send + Sync>,
-) -> temper_core::Result<Patch<T>> {
+) -> Patch<T> {
     let left = left.to_list();
     let right = right.to_list();
     let left_length = temper_core::ListedTrait::len(&left);
@@ -211,7 +208,7 @@ pub fn diff<T: Clone + Send + Sync + 'static>(
             {
                 let mut path_element = diff_path.clone();
                 while path_element.is_some() {
-                    let path = path_element.clone().ok_or_else(temper_core::Error::new)?;
+                    let path = path_element.clone().unwrap();
                     temper_core::listed::add(&path_elements, path.clone(), None);
                     path_element = path.0.previous.clone();
                 }
@@ -275,7 +272,7 @@ pub fn diff<T: Clone + Send + Sync + 'static>(
                     i = end;
                 }
             }
-            return Ok(Patch::new(temper_core::ListedTrait::to_list(&changes)));
+            return Patch::new(temper_core::ListedTrait::to_list(&changes));
         }
         if left_index < left_length {
             if right_index < right_length {

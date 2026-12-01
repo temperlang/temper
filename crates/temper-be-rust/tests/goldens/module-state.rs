@@ -1,24 +1,21 @@
 use std::sync::{Arc, OnceLock, RwLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            GREETING
-                .set(Arc::new("hi".to_string()))
-                .unwrap_or_else(|_| panic!());
-            *COUNT.write().unwrap() = Some(0);
-            LIMIT.set(3).unwrap_or_else(|_| panic!());
-            *TOTAL.write().unwrap() = Some(10);
-            *TICKS.write().unwrap() = Some(0);
-            let mut local: i32 = 1;
-            local = local.wrapping_add(limit());
-            println!("{}", report());
-            println!("{}", report());
-            println!("local {local}");
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        GREETING
+            .set(Arc::new("hi".to_string()))
+            .unwrap_or_else(|_| panic!());
+        *COUNT.write().unwrap() = Some(0);
+        LIMIT.set(3).unwrap_or_else(|_| panic!());
+        *TOTAL.write().unwrap() = Some(10);
+        *TICKS.write().unwrap() = Some(0);
+        let mut local: i32 = 1;
+        local = local.wrapping_add(limit());
+        println!("{}", report());
+        println!("{}", report());
+        println!("local {local}");
+    });
 }
 
 static GREETING: OnceLock<Arc<String>> = OnceLock::new();

@@ -1,40 +1,37 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let c = C::new();
-            println!("method1(10)={}", c.method1(10));
-            println!("method2(10)={}", c.method2(10));
-            let a = Money::new(150);
-            let b = Money::new(175);
-            println!("plus: {}", a.plus(b.clone()));
-            println!("same whole: {}", a.same_whole(b.clone()));
-            println!("same rounded: {}", a.same_rounded(b.clone()));
-            a.spend_from(b.clone());
-            a.spend_from(b.clone());
-            println!("b spent: {}", b.times_spent());
-            let label = Label::new(1);
-            println!("close: {}", label.close(Sink::new(TenSink::new())));
-            println!("noted: {}", label.noted("!"));
-            let leaf = Tally::new(2, None, Arc::new(vec![]));
-            let mid = Tally::new(
-                3,
-                Some(leaf.clone()),
-                Arc::new(vec![leaf.clone(), leaf.clone()]),
-            );
-            let top = Tally::new(
-                1,
-                Some(mid.clone()),
-                Arc::new(vec![mid.clone(), leaf.clone()]),
-            );
-            println!("depths: {} {} {}", leaf.0.depth, mid.0.depth, top.0.depth);
-            println!("totals: {} {} {}", leaf.total(), mid.total(), top.total());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let c = C::new();
+        println!("method1(10)={}", c.method1(10));
+        println!("method2(10)={}", c.method2(10));
+        let a = Money::new(150);
+        let b = Money::new(175);
+        println!("plus: {}", a.plus(b.clone()));
+        println!("same whole: {}", a.same_whole(b.clone()));
+        println!("same rounded: {}", a.same_rounded(b.clone()));
+        a.spend_from(b.clone());
+        a.spend_from(b.clone());
+        println!("b spent: {}", b.times_spent());
+        let label = Label::new(1);
+        println!("close: {}", label.close(Sink::new(TenSink::new())));
+        println!("noted: {}", label.noted("!"));
+        let leaf = Tally::new(2, None, Arc::new(vec![]));
+        let mid = Tally::new(
+            3,
+            Some(leaf.clone()),
+            Arc::new(vec![leaf.clone(), leaf.clone()]),
+        );
+        let top = Tally::new(
+            1,
+            Some(mid.clone()),
+            Arc::new(vec![mid.clone(), leaf.clone()]),
+        );
+        println!("depths: {} {} {}", leaf.0.depth, mid.0.depth, top.0.depth);
+        println!("totals: {} {} {}", leaf.total(), mid.total(), top.total());
+    });
 }
 
 struct CStruct {}

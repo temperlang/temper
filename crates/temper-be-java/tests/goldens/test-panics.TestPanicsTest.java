@@ -1,20 +1,12 @@
 package test_panics;
 
 import java.util.List;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class TestPanicsTest {
     static int at(List<Integer> ls, int i) {
-        if (i == 99) {
-            throw Core.bubble();
-        }
         return Core.listGet(ls, i);
-    }
-
-    static {
-        Bubble.keepStackTraces();
     }
 
     @org.junit.jupiter.api.Test
@@ -40,12 +32,7 @@ public final class TestPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            int n;
-            try {
-                n = at(List.of(1, 2), 5);
-            } catch (Bubble ignored) {
-                n = -1;
-            }
+            int n = at(List.of(1, 2), 5);
             {
                 int actual = n;
                 int expected = -1;

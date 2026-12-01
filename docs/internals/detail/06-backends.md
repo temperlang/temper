@@ -108,7 +108,7 @@ lists them). Anything still language-specific stays in the backend.
 **Pros:** a fix to generators, switches, or evaluation order lands
 once for every backend that uses it.
 
-**Cons:** statements inside expressions (an `orelse`, a block's value)
+**Cons:** statements inside expressions (a block's value, as `??`'s)
 are still mostly hoisted by each translator: C#'s `hoist` and `sink`,
 C++'s `pending` and `temporary`, Java's `spilled`, JS's `pre` list,
 Lua's and Python's own. Only the first step, keeping earlier operands
@@ -367,7 +367,7 @@ read JUnit XML; Rust reads what `cargo test` prints, and Java a
 line-per-test runner it compiles. A test that panics fails alone, with
 the panic's message, and the others still run, on every backend: each
 language's runner catches it test by test (C++'s through the panic
-hook its test build sets), though no `orelse` does.
+hook its test build sets), though nothing in Temper does.
 `temper-driver`'s
 [`test_run`](../../../crates/temper-driver/src/test_run.rs) runs them
 for any backend that has them, summarizing as the interpreter's runner
@@ -420,7 +420,7 @@ spills nor fails; its translator hoists and orders operands itself.
 |---|---|---|---|---|---|---|---|
 | **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin; tested on 1.85.0 |
 | **Package** | `init.hpp`/`.cpp` per module, `main.cpp`, `test.cpp`, plus a CMake project (Kotlin writes none) | `src` and `program` projects, `ROOTGlobal` class, a file per type | Maven `pom.xml`, `NAMEGlobal` and `NAMEMain`, a file per type | `package.json`, `.internal.js` modules re-exported by public ones | `init.lua` per library, a rockspec | `pyproject.toml`, a package, `__all__` | a crate, `Cargo.toml` |
-| **Failure (`orelse`)** | `try`/`catch` of `TemperBubble` | `try`/`catch (Bubble)`; `panic()` a `Panic` | `try`/`catch (Bubble)`; `panic()` an `AssertionError` | `try`/`catch` of a `Bubble` (`isBubble`), rethrowing anything else | `temper.pcall`, which catches only `temper.bubble`'s | `try`/`except Bubble`; `panic()` a `BaseException` | `Result` and `?`, closures for complex bodies |
+| **Panic** | `core::panic()`, which ends the process (a test build's hook throws `TemperPanic`) | throws `Panic` | throws `AssertionError` | throws an `Error` | `error("panic")` | raises `BaseException` | `panic!` |
 | **Null** | null `shared_ptr` or `NullableParam` | `T?` | `@Nullable`, boxed | `T \| null` (JSDoc) | `temper.null` (Lua's `nil` can't be a table value) | `T \| None` | `Option<T>` |
 | **Statements in expressions** | translator, after `spill_with` | translator (`hoist`, `sink`), after `spill_with` | translator (`spilled`) | translator (`pre`, `t$0`) | translator, after `spill` | translator (`:=` for `??`) | native block expressions |
 | **Order of evaluation** | its own analysis ([`effects`](../../../crates/temper-be-cpp/src/effects.rs)), since C++ leaves argument order open | left to right | left to right | left to right | left to right | left to right | left to right |

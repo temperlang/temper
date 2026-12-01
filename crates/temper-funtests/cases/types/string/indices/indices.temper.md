@@ -31,9 +31,9 @@ by position.
       };
       console.log(
         "'${
-          String.fromCodePoint(a) orelse "?"
+          String.fromCodePoint(a)
         }' is ${relPos} '${
-          String.fromCodePoint(b) orelse "?"
+          String.fromCodePoint(b)
         }' in \"${s}\"."
       );
     }
@@ -74,12 +74,12 @@ We can define predicates for *as* and *is* by checking whether
 
     let has3(s: String, c: Int): Boolean {
       let i = indexOfChar(s, c);
-      do { i as StringIndex; true } orelse false
+      i is StringIndex
     }
 
     let has4(s: String, c: Int): Boolean {
       let i = indexOfChar(s, c);
-      do { i as NoStringIndex; false } orelse true
+      !(i is NoStringIndex)
     }
 
 Now, we'll build a table of outputs by looking for several characters
@@ -88,7 +88,7 @@ in "cookie."
     let s = "cookie";
     for (let c of [char'o', char'i', char'z']) {
       console.log(
-        "'${String.fromCodePoint(c) orelse "?"}' in \"${s}\": ${
+        "'${String.fromCodePoint(c)}' in \"${s}\": ${
           if (has0(s, c)) { "y" } else { "n" }
         }, ${
           if (has1(s, c)) { "y" } else { "n" }
@@ -115,7 +115,7 @@ try it.
     // // TODO How to duplicate this issue when bad indexing now panics?
     // // And I wanted to say this, but it's broken right now. See:
     // // - https://github.com/temperlang/temper/issues/156
-    // // let end = String.fromCodePoint(message[message.end]) orelse "nope";
+    // // let end = String.fromCodePoint(message[message.end]);
     // let end = message[message.end];
     // console.log("Char at end? ${end}");
 

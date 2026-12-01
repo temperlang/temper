@@ -2,6 +2,7 @@ local temper = require("temper-core")
 local int64_2147483647 = temper.int64_constructor(2147483647)
 local int64_neg2147483648 = temper.int64_constructor(-2147483648)
 local int64_9007199254740992 = temper.int64_constructor(2097152, 0)
+local int64_0 = temper.int64_constructor(0)
 local int64_1 = temper.int64_constructor(1)
 
 ---@param a number
@@ -41,25 +42,16 @@ end
 
 ---@param string_ string
 local function checkParse(string_)
-  ---@type string
-  local converted
-  if not temper.pcall(function()
-    converted = temper.float64_tostring(temper.string_tofloat64(string_))
-  end) then
-    converted = "failed"
-  end
+  local subject2 = temper.string_tofloat64(string_)
+  local subject = temper.is_null(subject2) and temper.null or temper.float64_tostring(subject2 --[[@as number]])
+  local converted = temper.is_null(subject) and "failed" or (subject --[[@as string]])
   print("Parse " .. string_ .. " -> " .. converted)
 end
 
 ---@param string_ string
 local function checkTiny(string_)
-  ---@type string
-  local positive
-  if not temper.pcall(function()
-    positive = tostring(temper.float_cmp(temper.string_tofloat64(string_), 0.0) > 0)
-  end) then
-    positive = "failed"
-  end
+  local parsed = temper.string_tofloat64(string_)
+  local positive = temper.is_null(parsed) and "failed" or tostring(temper.float_cmp(parsed --[[@as number]], 0.0) > 0)
   print("Parse " .. string_ .. " > 0 -> " .. positive)
 end
 
@@ -161,65 +153,36 @@ print("NaN == NaN? " .. tostring(temper.float_eq(nan, 0.0 / 0.0)))
 print("Int to float: " .. temper.float64_tostring(temper.int32_tofloat64(temper.float64_toint32unsafe(two))))
 print("Positive to int: " .. temper.float64_toint32unsafe(4.9 * one))
 print("Negative to int: " .. temper.float64_toint32unsafe(-4.9 * one))
----@type string
-local t
-if not temper.pcall(function()
-  t = tostring(temper.float64_toint32(infinity))
-end) then
-  t = "no"
-end
-print("Infinity to int: " .. t)
----@type string
-local t_1
-if not temper.pcall(function()
-  t_1 = tostring(temper.float64_toint32(0.0 / 0.0))
-end) then
-  t_1 = "no"
-end
-print("NaN to int: " .. t_1)
+local subject2 = temper.float64_toint32(infinity)
+local subject = temper.is_null(subject2) and temper.null or tostring(subject2 --[[@as integer]])
+print("Infinity to int: " .. (temper.is_null(subject) and "no" or (subject --[[@as string]])))
+local subject4 = temper.float64_toint32(0.0 / 0.0)
+local subject3 = temper.is_null(subject4) and temper.null or tostring(subject4 --[[@as integer]])
+print("NaN to int: " .. (temper.is_null(subject3) and "no" or (subject3 --[[@as string]])))
 local oneInt64 = temper.float64_toint64unsafe(one)
 local notSoBig = int64_2147483647 * oneInt64
 local notSoSmall = int64_neg2147483648 * oneInt64
 local slightlyBigger = temper.float64_toint64unsafe(temper.int64_tofloat64unsafe(notSoBig) + 1.5)
 local slightlySmaller = temper.float64_toint64unsafe(temper.int64_tofloat64unsafe(notSoSmall) - 1.5)
-local tooBigForFloat64 = int64_9007199254740992 * temper.float64_toint64(one)
+local subject5 = temper.float64_toint64(one)
+local tooBigForFloat64 = int64_9007199254740992 * (temper.is_null(subject5) and int64_0 or (subject5 --[[@as integer]]))
 local okToConvert64 = temper.int64_tofloat64unsafe(tooBigForFloat64 - int64_1)
 local sneakyBig = okToConvert64 + 1.0
 print("Bigger to Int64: " .. temper.int64_tostring(slightlyBigger))
 print("Smaller to Int64: " .. temper.int64_tostring(slightlySmaller))
 print("Barely ok to Int64: " .. temper.int64_tostring(temper.float64_toint64unsafe(okToConvert64)))
----@type string
-local t_2
-if not temper.pcall(function()
-  t_2 = temper.int64_tostring(temper.float64_toint64(sneakyBig))
-end) then
-  t_2 = "no"
-end
-print("Sneaky big to Int64: " .. t_2)
----@type string
-local t_3
-if not temper.pcall(function()
-  t_3 = temper.float64_tostring(temper.int64_tofloat64(tooBigForFloat64))
-end) then
-  t_3 = "no"
-end
-print("Too big Int64 to Float64: " .. t_3)
----@type string
-local t_4
-if not temper.pcall(function()
-  t_4 = temper.int64_tostring(temper.float64_toint64(infinity))
-end) then
-  t_4 = "no"
-end
-print("Infinity to Int64: " .. t_4)
----@type string
-local t_5
-if not temper.pcall(function()
-  t_5 = temper.int64_tostring(temper.float64_toint64(0.0 / 0.0))
-end) then
-  t_5 = "no"
-end
-print("NaN to Int64: " .. t_5)
+local subject7 = temper.float64_toint64(sneakyBig)
+local subject6 = temper.is_null(subject7) and temper.null or temper.int64_tostring(subject7 --[[@as integer]])
+print("Sneaky big to Int64: " .. (temper.is_null(subject6) and "no" or (subject6 --[[@as string]])))
+local subject9 = temper.int64_tofloat64(tooBigForFloat64)
+local subject8 = temper.is_null(subject9) and temper.null or temper.float64_tostring(subject9 --[[@as number]])
+print("Too big Int64 to Float64: " .. (temper.is_null(subject8) and "no" or (subject8 --[[@as string]])))
+local subject11 = temper.float64_toint64(infinity)
+local subject10 = temper.is_null(subject11) and temper.null or temper.int64_tostring(subject11 --[[@as integer]])
+print("Infinity to Int64: " .. (temper.is_null(subject10) and "no" or (subject10 --[[@as string]])))
+local subject13 = temper.float64_toint64(0.0 / 0.0)
+local subject12 = temper.is_null(subject13) and temper.null or temper.int64_tostring(subject13 --[[@as integer]])
+print("NaN to Int64: " .. (temper.is_null(subject12) and "no" or (subject12 --[[@as string]])))
 checkParse("-1.5")
 checkParse("-0")
 checkParse("2.0")

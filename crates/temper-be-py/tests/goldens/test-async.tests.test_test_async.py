@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from concurrent.futures import Future
 from temper_core import (
-    Bubble,
     TemperFuture,
     adapt_generator_factory,
     async_launch,
@@ -46,10 +45,7 @@ class TestTestAsync(TestCase):
             pb: TemperFuture[int] = new_unbound_promise()
             @adapt_generator_factory
             def fn(do_await: Callable[[Future[Any]], Any], /) -> Generator[Any, Any, None]:
-                try:
-                    n = yield do_await(pb)
-                except Bubble:
-                    n = -1
+                n = yield do_await(pb)
                 test.assert_(n == 2, lambda: f'later turn got {n}')
             async_launch(fn)
             @adapt_generator_factory
@@ -104,10 +100,7 @@ class TestTestAsync(TestCase):
             never: TemperFuture[int] = new_unbound_promise()
             @adapt_generator_factory
             def fn(do_await: Callable[[Future[Any]], Any], /) -> Generator[Any, Any, None]:
-                try:
-                    n = yield do_await(never)
-                except Bubble:
-                    n = -1
+                n = yield do_await(never)
                 test.assert_(False, lambda: f'ran {n}')
             async_launch(fn)
 

@@ -1,8 +1,5 @@
 import {
-  isBubble,
   listedGet,
-  requireNoStringIndex,
-  requireStringIndex,
   stringFromCodePoint,
   stringGet,
   stringNext,
@@ -32,23 +29,7 @@ function indexOfChar(s, c) {
 function comparePositions(s, a, b) {
   const delta = indexOfChar(s, a) - indexOfChar(s, b);
   const relPos = delta < 0 ? "before" : delta === 0 ? "at" : "after";
-  /** @type {string} */
-  let t$0;
-  try {
-    t$0 = stringFromCodePoint(a);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$0 = "?";
-  }
-  /** @type {string} */
-  let t$1;
-  try {
-    t$1 = stringFromCodePoint(b);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$1 = "?";
-  }
-  console.log(`'${t$0}' is ${relPos} '${t$1}' in "${s}".`);
+  console.log(`'${stringFromCodePoint(a)}' is ${relPos} '${stringFromCodePoint(b)}' in "${s}".`);
 }
 
 /**
@@ -87,13 +68,7 @@ function has2(s, c) {
  */
 function has3(s, c) {
   const i = indexOfChar(s, c);
-  try {
-    requireStringIndex(i);
-    return true;
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return false;
-  }
+  return i >= 0;
 }
 
 /**
@@ -103,13 +78,7 @@ function has3(s, c) {
  */
 function has4(s, c) {
   const i = indexOfChar(s, c);
-  try {
-    requireNoStringIndex(i);
-    return false;
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return true;
-  }
+  return i >= 0;
 }
 
 comparePositions("cookie", 99, 105);
@@ -127,15 +96,7 @@ const s = "cookie";
   while (i < length) {
     const c = listedGet(/** @type {number[]} */ (list), i);
     i = (i + 1) | 0;
-    /** @type {string} */
-    let t$2;
-    try {
-      t$2 = stringFromCodePoint(c);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      t$2 = "?";
-    }
-    console.log(`'${t$2}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
+    console.log(`'${stringFromCodePoint(c)}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
   }
 }
 {

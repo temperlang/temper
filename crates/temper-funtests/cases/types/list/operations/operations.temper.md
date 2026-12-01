@@ -290,7 +290,7 @@ Also exercise methods to remove values.
 And removing from empty would panic, so don't.
 
     // console.log("Removed ${
-    //   new ListBuilder<String>().removeLast() orelse "none"
+    //   new ListBuilder<String>().removeLast() ?? "none"
     // }");
 
 Take some out, and put others in. Try different variations of missing args.
@@ -363,7 +363,7 @@ Outside fallback: 123
 
 Out of bounds otherwise would panic, so don't do that.
 
-    // console.log("Bubble fallback: ${ls[ls.length] orelse 456}");
+    // console.log("Bubble fallback: ${ls[ls.length] ?? 456}");
 
 ## Operations on List<Boolean>
 

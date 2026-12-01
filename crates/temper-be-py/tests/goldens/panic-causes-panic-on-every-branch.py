@@ -1,27 +1,22 @@
-from temper_core import Bubble as _Bubble, LoggingConsole as _LoggingConsole
+from temper_core import LoggingConsole as _LoggingConsole
 
 __all__ = ()
 
 
-def _positive(n: int, /) -> int:
+def _positive(n: int, /) -> int | None:
     if n <= 0:
-        raise _Bubble()
+        return None
     return n
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log('before')
-_k: int
-try:
-    _k = _positive(1)
-except _Bubble:
-    _k = 0
+_k: int = 0 if (_subject := _positive(1)) is None else _subject
 if _k > 0:
     raise BaseException('panic')
 else:
-    try:
-        _positive(-1)
-    except _Bubble as _t_0:
-        raise BaseException('panic') from _t_0
+    _subject2: int | None = _positive(-1)
+    if _subject2 is None:
+        raise BaseException('panic')
     raise BaseException('panic')
 _console.log('after')

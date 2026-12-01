@@ -1,5 +1,5 @@
 import { pairConstructor } from "./pair.js";
-import { bubble } from "./core.js";
+import { panic } from "./core.js";
 
 /**
  * @typedef {import("./pair.js").Pair} Pair
@@ -58,7 +58,7 @@ export const mapBuilderRemove = (builder, key) => {
   if (builder.delete(key)) {
     return result;
   } else {
-    bubble();
+    panic("no such key");
   }
 }
 
@@ -126,7 +126,7 @@ export const mappedGet = (map, key) => {
   // TODO Under compiler-error-free Temper, could undefined values get set?
   // TODO Would Map<?, Void> be impossible to feed once we get checks in place?
   if (result === undefined) {
-    bubble();
+    panic("no such key");
   }
   return result;
 }

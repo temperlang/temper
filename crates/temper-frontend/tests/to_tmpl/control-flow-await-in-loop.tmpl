@@ -20,7 +20,7 @@ uses `temper-core`#1 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn#24<YIELD#25>(step: fn (SafeGenerator#9<YIELD#25>): GeneratorResult#16<YIELD#25>): SafeGenerator#9<YIELD#25>;
   connected fn awakeUpon#26<T#27>(promise: Promise#28<T#27>, generator: SafeGenerator#9<Empty#13>): Void;
   class Promise#28<R#29> {}
-  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31 throws Bubble;
+  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31;
   interface Console#37 {
     connected method log#38(message: String): Void;
   }
@@ -46,18 +46,18 @@ module `await-in-loop`#0 {
       {
         var i#33: Int32 = 0;
         ~loop#34: while (%Int32.lt(i#33, 2)) {
-          let s#35: String = (orelse((await(once#4.promise#36())^): String, "?")): String;
+          let s#35: String = (await(once#4.promise#36())): String;
           ~console#39.log#38(%String.cat(%String.cat(s#35, " "), i#33.toString#41(omitted)));
           i#33 = %Int32.add(i#33, 1);
         }
       }
       var j#42: Int32 = 0;
       ~loop#43: while (%Int32.lt(j#42, 2)) {
-        let s#44: String = (orelse((await(later#5.promise#36())^): String, "?")): String;
+        let s#44: String = (await(later#5.promise#36())): String;
         ~console#39.log#38(%String.cat(%String.cat(s#44, " "), j#42.toString#41(omitted)));
         j#42 = %Int32.add(j#42, 1);
       }
-      let t#45: String = (orelse((await(once#4.promise#36())^): String, "?")): String;
+      let t#45: String = (await(once#4.promise#36())): String;
       ~console#39.log#38(%String.cat(t#45, " after the loops"));
     }): fn (): SafeGenerator#9<Empty#13>);
     later#5.complete#7("later");

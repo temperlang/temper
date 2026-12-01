@@ -89,38 +89,20 @@ void failsInALaterTurn(std::shared_ptr<temper_std::Test> const & test) {
     std::shared_ptr<int32_t> n = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
     auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
-      while (true) {
-        int32_t caseIndexLocal = (*caseIndex);
-        *caseIndex = -1;
-        switch (caseIndexLocal) {
-          case 0:
-            try {
-              *awaited = core::getpromise(pb);
-              *caseIndex = 3;
-              core::awake_upon((*awaited), generator);
-              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-            } catch (core::TemperBubble const &) {
-              *caseIndex = 1;
-            }
-            break;
-          case 1:
-            *n = -1;
-            *caseIndex = 2;
-            break;
-          case 2:
-            test->assert_((*n) == 2, [=]() -> core::Str { return "later turn got " + std::to_string((*n)); });
-            return core::doneResult();
-          case 3:
-            try {
-              *n = core::get_promise_result_sync((*awaited));
-              *caseIndex = 2;
-            } catch (core::TemperBubble const &) {
-              *caseIndex = 1;
-            }
-            break;
-          default:
-            return core::doneResult();
-        }
+      int32_t caseIndexLocal = (*caseIndex);
+      *caseIndex = -1;
+      switch (caseIndexLocal) {
+        case 0:
+          *awaited = core::getpromise(pb);
+          *caseIndex = 1;
+          core::awake_upon((*awaited), generator);
+          return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+        case 1:
+          *n = core::get_promise_result_sync((*awaited));
+          test->assert_((*n) == 2, [=]() -> core::Str { return "later turn got " + std::to_string((*n)); });
+          return core::doneResult();
+        default:
+          return core::doneResult();
       }
     };
     return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
@@ -204,38 +186,20 @@ void waitsOnNothing(std::shared_ptr<temper_std::Test> const & test) {
     std::shared_ptr<int32_t> n = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
     auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
-      while (true) {
-        int32_t caseIndexLocal = (*caseIndex);
-        *caseIndex = -1;
-        switch (caseIndexLocal) {
-          case 0:
-            try {
-              *awaited = core::getpromise(never);
-              *caseIndex = 3;
-              core::awake_upon((*awaited), generator);
-              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-            } catch (core::TemperBubble const &) {
-              *caseIndex = 1;
-            }
-            break;
-          case 1:
-            *n = -1;
-            *caseIndex = 2;
-            break;
-          case 2:
-            test->assert_(false, [=]() -> core::Str { return "ran " + std::to_string((*n)); });
-            return core::doneResult();
-          case 3:
-            try {
-              *n = core::get_promise_result_sync((*awaited));
-              *caseIndex = 2;
-            } catch (core::TemperBubble const &) {
-              *caseIndex = 1;
-            }
-            break;
-          default:
-            return core::doneResult();
-        }
+      int32_t caseIndexLocal = (*caseIndex);
+      *caseIndex = -1;
+      switch (caseIndexLocal) {
+        case 0:
+          *awaited = core::getpromise(never);
+          *caseIndex = 1;
+          core::awake_upon((*awaited), generator);
+          return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+        case 1:
+          *n = core::get_promise_result_sync((*awaited));
+          test->assert_(false, [=]() -> core::Str { return "ran " + std::to_string((*n)); });
+          return core::doneResult();
+        default:
+          return core::doneResult();
       }
     };
     return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);

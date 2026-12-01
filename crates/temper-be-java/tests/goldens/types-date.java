@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class DateGlobal {
     private DateGlobal() {}
@@ -35,7 +36,8 @@ public final class DateGlobal {
         console.log("First years between: " + firstYears);
         int secondYears = (int) ChronoUnit.YEARS.between(start, temper.std.temporal.Core.dateOf(2012, 3, 21));
         console.log("Second years between: " + secondYears);
-        LocalDate rdc = temper.std.temporal.Core.dateFromIsoString("1596-03-31");
+        @Nullable LocalDate subject = temper.std.temporal.Core.dateFromIsoString("1596-03-31");
+        LocalDate rdc = subject == null ? Core.<LocalDate>throwAssertionError("panic") : subject;
         console.log("Happy birthday, René: day=" + rdc.getDayOfMonth() + ", month=" + rdc.getMonthValue() + ", year=" + rdc.getYear());
     }
 }

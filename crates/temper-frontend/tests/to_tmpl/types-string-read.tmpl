@@ -15,13 +15,13 @@ uses `temper-core`#5 0.0.0-alpha.0.0 {
     connected method hasIndex#38(index: StringIndex#11): Boolean;
     connected method get#39(index: StringIndex#11): Int32;
     connected method next#40(index: StringIndex#11): StringIndex#11;
-    connected static fromCodePoint#50(codePoint: Int32): String throws Bubble;
-    connected static fromCodePoints#52(codePoints: Listed#6<Int32>): String throws Bubble;
-    connected method toInt32#59(radix?: Int32): Int32 throws Bubble;
-    connected method step#66(index: StringIndex#11, by: Int32): StringIndex#11;
-    connected method prev#68(index: StringIndex#11): StringIndex#11;
-    connected method slice#73(begin: StringIndex#11, end: StringIndex#11): String;
-    connected method indexOf#80(target: String, start?: StringIndex#11): StringIndexOption#12;
+    connected static fromCodePoint#50(codePoint: Int32): String;
+    connected static fromCodePoints#52(codePoints: Listed#6<Int32>): String;
+    connected method toInt32#61(radix?: Int32): Int32?;
+    connected method step#68(index: StringIndex#11, by: Int32): StringIndex#11;
+    connected method prev#70(index: StringIndex#11): StringIndex#11;
+    connected method slice#75(begin: StringIndex#11, end: StringIndex#11): String;
+    connected method indexOf#82(target: String, start?: StringIndex#11): StringIndexOption#12;
   }
   interface Console#30 {
     connected method log#31(message: String): Void;
@@ -33,7 +33,7 @@ uses `temper-core`#5 0.0.0-alpha.0.0 {
     connected method toString#37(): String;
   }
   class List#53<T#54> extends Listed#6<T#54> {}
-  connected fn getConsole#87(name?: String): Console#30;
+  connected fn getConsole#89(name?: String): Console#30;
 }
 
 module read#0 {
@@ -74,34 +74,34 @@ module read#0 {
     ~console#32.log#31(%String.cat("end <= end? ", %Int32.le(((upcast(end#46)): StringIndexOption#12).compareTo#47((upcast(end#46)): StringIndexOption#12), 0).toString#37()));
   }
 
-  fn fromCodeNoInline#3(code#49: Int32): String throws Bubble {
+  fn fromCodeNoInline#3(code#49: Int32): String {
     ~console#32.log#31(%String.cat("From 0x", code#49.toString#34(16)));
-    return fromCodePoint#50(code#49)^;
+    return fromCodePoint#50(code#49);
   }
 
-  fn fromCodesNoInline#4(codes#51: Listed#6<Int32>): String throws Bubble {
+  fn fromCodesNoInline#4(codes#51: Listed#6<Int32>): String {
     ~console#32.log#31("From codes");
-    return fromCodePoints#52(codes#51)^;
+    return fromCodePoints#52(codes#51);
   }
 
   fn checkParse#8(string#55: String, radix#56?: Int32?): Void {
     let radix#57: Int32? = (coalesce(radix#56, (null): Int32?)): Int32?;
-    let converted#58: String = (orelse(((if (%Boolean.not(isNull(radix#57))) string#55.toInt32#59((nonNull(radix#57)): Int32)^ else string#55.toInt32#59(omitted)^): Int32).toString#34(omitted), "failed")): String;
+    let converted#58: String = (value { let subject#59: String? = (value { let subject#60: Int32? = (if (%Boolean.not(isNull(radix#57))) string#55.toInt32#61((nonNull(radix#57)): Int32) else string#55.toInt32#61(omitted)): Int32?; (if (isNull(subject#60)) (null): String? else (asNullable(((nonNull(subject#60)): Int32).toString#34(omitted))): String?): String? }): String?; (if (isNull(subject#59)) "failed" else (nonNull(subject#59)): String): String }): String;
     ~console#32.log#31(%String.cat(%String.cat(%String.cat("Parse ", string#55), " -> "), converted#58));
   }
 
   let hay#9: String;
 
-  fn reportFound#10(label#74: String, haystack#75: String, needle#76: String, start#77?: StringIndex#11?): StringIndex#11 {
-    let start#78: StringIndex#11 = (coalesce(start#77, begin#25)): StringIndex#11;
-    let index#79: StringIndexOption#12 = haystack#75.indexOf#80(needle#76, start#78);
+  fn reportFound#10(label#76: String, haystack#77: String, needle#78: String, start#79?: StringIndex#11?): StringIndex#11 {
+    let start#80: StringIndex#11 = (coalesce(start#79, begin#25)): StringIndex#11;
+    let index#81: StringIndexOption#12 = haystack#77.indexOf#82(needle#78, start#80);
     {
-      if (is(index#79, StringIndex#11)) {
-        let before#81: String = haystack#75.slice#73(hay#9.prev#68(start#78), (downcast(index#79)): StringIndex#11);
-        ~console#32.log#31(%String.cat(%String.cat(%String.cat(label#74, ": "), before#81), "..."));
-        return haystack#75.next#40((downcast(index#79)): StringIndex#11);
+      if (is(index#81, StringIndex#11)) {
+        let before#83: String = haystack#77.slice#75(hay#9.prev#70(start#80), (downcast(index#81)): StringIndex#11);
+        ~console#32.log#31(%String.cat(%String.cat(%String.cat(label#76, ": "), before#83), "..."));
+        return haystack#77.next#40((downcast(index#81)): StringIndex#11);
       } else {
-        ~console#32.log#31(%String.cat(label#74, ": (nope)"));
+        ~console#32.log#31(%String.cat(label#76, ": (nope)"));
         return begin#25;
       }
     }
@@ -119,12 +119,12 @@ module read#0 {
 
   let hay4#18: String;
 
-  fn foundAt#19(haystack#82: String, needle#83: String, start#84?: StringIndex#11?): Int32 {
-    let start#85: StringIndex#11 = (coalesce(start#84, begin#25)): StringIndex#11;
-    let index#86: StringIndexOption#12 = haystack#82.indexOf#80(needle#83, start#85);
+  fn foundAt#19(haystack#84: String, needle#85: String, start#86?: StringIndex#11?): Int32 {
+    let start#87: StringIndex#11 = (coalesce(start#86, begin#25)): StringIndex#11;
+    let index#88: StringIndexOption#12 = haystack#84.indexOf#82(needle#85, start#87);
     {
-      if (is(index#86, StringIndex#11)) {
-        return haystack#82.countBetween#29(begin#25, (downcast(index#86)): StringIndex#11);
+      if (is(index#88, StringIndex#11)) {
+        return haystack#84.countBetween#29(begin#25, (downcast(index#88)): StringIndex#11);
       } else {
         return %Int32.neg(1);
       }
@@ -136,16 +136,13 @@ module read#0 {
   let afterNul#21: StringIndex#11;
 
   init {
-    init ~console#32 = getConsole#87(omitted);
+    init ~console#32 = getConsole#89(omitted);
     reportSliceInfo#1(%String.cat("κόσμε", "𐆊"));
     reportSliceInfo#1("Hi");
     compareEnds#2("Hi");
-    ~console#32.log#31(fromCodePoint#50(127757)^);
-    ~console#32.log#31(fromCodeNoInline#3(127757)^);
-    ~console#32.log#31((orelse(fromCodeNoInline#3(1114112)^, "nope")): String);
-    ~console#32.log#31((orelse(fromCodeNoInline#3(55296)^, "no to surrogate")): String);
-    ~console#32.log#31(fromCodesNoInline#4((upcast((list(128059, 8205, 10052, 65039)): List#53<Int32>)): Listed#6<Int32>)^);
-    ~console#32.log#31((orelse(fromCodesNoInline#4((upcast((list(55296, 56320)): List#53<Int32>)): Listed#6<Int32>)^, "no to surrogates")): String);
+    ~console#32.log#31(fromCodePoint#50(127757));
+    ~console#32.log#31(fromCodeNoInline#3(127757));
+    ~console#32.log#31(fromCodesNoInline#4((upcast((list(128059, 8205, 10052, 65039)): List#53<Int32>)): Listed#6<Int32>));
     checkParse#8("-1", (null): Int32?);
     checkParse#8("2", (null): Int32?);
     checkParse#8(" 2 ", (null): Int32?);
@@ -158,23 +155,23 @@ module read#0 {
     checkParse#8("20", (asNullable(17)): Int32?);
     checkParse#8("20", (asNullable(37)): Int32?);
     {
-      let s#60: String = "foo-bar";
-      let after1#61: StringIndex#11 = s#60.next#40(begin#25);
-      let after2#62: StringIndex#11 = s#60.next#40(after1#61);
-      let after3#63: StringIndex#11 = s#60.next#40(after2#62);
-      let after4#64: StringIndex#11 = s#60.next#40(after3#63);
-      let after4b#65: StringIndex#11 = s#60.step#66(begin#25, 4);
-      let before1#67: StringIndex#11 = s#60.prev#68(after4b#65);
-      let before3#69: StringIndex#11 = s#60.step#66(before1#67, %Int32.neg(2));
-      let before3b#70: StringIndex#11 = s#60.step#66(before3#69, 0);
-      let wayBefore#71: StringIndex#11 = s#60.step#66(before3#69, %Int32.neg(100));
-      let wayAfter#72: StringIndex#11 = s#60.step#66(before3#69, 100);
-      ~console#32.log#31(%String.cat("s[3:]  -> ", s#60.slice#73(after3#63, s#60.end#27())));
-      ~console#32.log#31(%String.cat("s[:3]  -> ", s#60.slice#73(begin#25, after3#63)));
-      ~console#32.log#31(%String.cat("s[1:4] -> ", s#60.slice#73(after1#61, after4#64)));
-      ~console#32.log#31(%String.cat("s[:4]  -> ", s#60.slice#73(begin#25, after4#64)));
-      ~console#32.log#31(%String.cat("s[1:4] -> ", s#60.slice#73(before3b#70, after4b#65)));
-      ~console#32.log#31(%String.cat("s[-many:many] -> ", s#60.slice#73(wayBefore#71, wayAfter#72)));
+      let s#62: String = "foo-bar";
+      let after1#63: StringIndex#11 = s#62.next#40(begin#25);
+      let after2#64: StringIndex#11 = s#62.next#40(after1#63);
+      let after3#65: StringIndex#11 = s#62.next#40(after2#64);
+      let after4#66: StringIndex#11 = s#62.next#40(after3#65);
+      let after4b#67: StringIndex#11 = s#62.step#68(begin#25, 4);
+      let before1#69: StringIndex#11 = s#62.prev#70(after4b#67);
+      let before3#71: StringIndex#11 = s#62.step#68(before1#69, %Int32.neg(2));
+      let before3b#72: StringIndex#11 = s#62.step#68(before3#71, 0);
+      let wayBefore#73: StringIndex#11 = s#62.step#68(before3#71, %Int32.neg(100));
+      let wayAfter#74: StringIndex#11 = s#62.step#68(before3#71, 100);
+      ~console#32.log#31(%String.cat("s[3:]  -> ", s#62.slice#75(after3#65, s#62.end#27())));
+      ~console#32.log#31(%String.cat("s[:3]  -> ", s#62.slice#75(begin#25, after3#65)));
+      ~console#32.log#31(%String.cat("s[1:4] -> ", s#62.slice#75(after1#63, after4#66)));
+      ~console#32.log#31(%String.cat("s[:4]  -> ", s#62.slice#75(begin#25, after4#66)));
+      ~console#32.log#31(%String.cat("s[1:4] -> ", s#62.slice#75(before3b#72, after4b#67)));
+      ~console#32.log#31(%String.cat("s[-many:many] -> ", s#62.slice#75(wayBefore#73, wayAfter#74)));
     }
     init hay#9 = "It was the best of times, it was the worst of times, ...";
     init needle#13 = "time";

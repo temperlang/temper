@@ -4,8 +4,7 @@
 //! (`crates/temper-be-testkit/programs/`), which cover operators,
 //! jumps, module state, several modules, imports, tests, classes, and
 //! nullables beyond those tests; with the class tests
-//! (`temper_be_testkit::CLASSES`), those of nullables, `orelse`, and
-//! `bubble()` (`temper_be_testkit::NULLABLES`), those of generics
+//! (`temper_be_testkit::CLASSES`), those of nullables (`temper_be_testkit::NULLABLES`), those of generics
 //! (`temper_be_testkit::GENERICS`), function values
 //! (`temper_be_testkit::FUNCTIONS`), parameters' defaults
 //! (`temper_be_testkit::DEFAULTS`), core's other types and members
@@ -500,7 +499,7 @@ fn runs() {
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
                         "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                        "halve 4 caught",
+                        "halve null 4",
                     ]
                     .map(String::from),
                 )

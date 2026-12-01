@@ -1,4 +1,4 @@
-import { bubble, eqFloat64, isBubble } from "@temperlang/core";
+import { eqFloat64 } from "@temperlang/core";
 
 /**
  * @param {number} n
@@ -12,11 +12,11 @@ function noted(n) {
 
 /**
  * @param {number} n
- * @returns {number}
+ * @returns {number | null}
  */
 function failing(n) {
   if (n > 2) {
-    bubble();
+    return null;
   }
   return n;
 }
@@ -40,71 +40,15 @@ function sameFloat(a, b) {
 }
 
 let calls = 0;
-const t$1 = noted(1);
-/** @type {number} */
-let t$0;
-try {
-  t$0 = failing(3);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$0 = 9;
-}
-console.log(pair(t$1, t$0));
+console.log(pair(noted(1), failing(3) ?? 9));
 const t = true;
 const f = false;
-let t$3 = f;
-if (t$3) {
-  /** @type {number} */
-  let t$2;
-  try {
-    t$2 = failing(5);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$2 = 1;
-  }
-  t$3 = t$2 === 1;
-}
-console.log(t$3.toString());
-let t$5 = t;
-if (t$5) {
-  /** @type {number} */
-  let t$4;
-  try {
-    t$4 = failing(1);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$4 = 2;
-  }
-  t$5 = t$4 === 1;
-}
-console.log(t$5.toString());
-console.log((t || noted(7) === 0).toString());
-/** @type {number} */
-let t$6;
-if (t) {
-  try {
-    t$6 = failing(4);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$6 = 4;
-  }
-} else {
-  t$6 = 0;
-}
-console.log(t$6.toString());
+console.log((f && (failing(5) ?? 1) === 1).toString());
+console.log((t && (failing(1) ?? 2) === 1).toString());
+console.log((t || (failing(7) ?? 0) === 0).toString());
+console.log((t ? failing(4) ?? 4 : 0).toString());
 let i = 0;
-while (true) {
-  /** @type {number} */
-  let t$7;
-  try {
-    t$7 = failing(i);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$7 = 100;
-  }
-  if (t$7 >= 3) {
-    break;
-  }
+while ((failing(i) ?? 100) < 3) {
   i = (i + 1) | 0;
 }
 console.log(i.toString());

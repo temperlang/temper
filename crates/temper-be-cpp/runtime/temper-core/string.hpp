@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 
 namespace temper {
@@ -77,7 +77,7 @@ namespace temper {
 
             inline Str fromCodepoint(int32_t cp) {
                 if (!isValidCodepoint(cp)) {
-                    bubble<Str>("invalid code point");
+                    panic<Str>("invalid code point");
                 }
                 char bytes[4];
                 return Str(bytes, static_cast<size_t>(encodeUtf8(cp, bytes)));
@@ -87,7 +87,7 @@ namespace temper {
                 std::string result;
                 for (int32_t cp : *codePoints) {
                     if (!isValidCodepoint(cp)) {
-                        bubble<Str>("invalid code point");
+                        panic<Str>("invalid code point");
                     }
                     char bytes[4];
                     result.append(bytes, static_cast<size_t>(encodeUtf8(cp, bytes)));
@@ -280,12 +280,12 @@ namespace temper {
                 }
             }
 
-            inline double toFloat64(const Str& s) {
+            inline NullableParam<double> toFloat64(const Str& s) {
                 std::string trimmed = s.str();
                 size_t start = trimmed.find_first_not_of(" \t\n\r");
                 size_t end_pos = trimmed.find_last_not_of(" \t\n\r");
                 if (start == std::string::npos) {
-                    bubble("invalid float string");
+                    return nullptr;
                 }
                 trimmed = trimmed.substr(start, end_pos - start + 1);
                 if (trimmed == "NaN") {
@@ -302,7 +302,7 @@ namespace temper {
                     i++;
                 }
                 if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                    bubble("invalid float");
+                    return nullptr;
                 }
                 while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                     i++;
@@ -310,7 +310,7 @@ namespace temper {
                 if (i < trimmed.size() && trimmed[i] == '.') {
                     i++;
                     if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                        bubble("invalid float");
+                        return nullptr;
                     }
                     while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                         i++;
@@ -322,59 +322,35 @@ namespace temper {
                         i++;
                     }
                     if (i >= trimmed.size() || !isDigitChar(trimmed[i])) {
-                        bubble("invalid float");
+                        return nullptr;
                     }
                     while (i < trimmed.size() && isDigitChar(trimmed[i])) {
                         i++;
                     }
                 }
                 if (i != trimmed.size()) {
-                    bubble("invalid float");
+                    return nullptr;
                 }
                 // Not std::stod: it throws out_of_range whenever strtod sets ERANGE, and strtod
                 // sets ERANGE for a result that underflows, subnormal or rounded to zero, as well
                 // as for one that overflows. The grammar check above leaves only range errors.
                 // An underflowing result is the nearest double, as on the other backends.
-                // An overflowing one still bubbles, as before and as on py; whether it should be
-                // Infinity instead is undecided (#557).
+                // An overflowing one is null, as on py; whether it should be Infinity instead is
+                // undecided (#557).
                 errno = 0;
                 double result = std::strtod(trimmed.c_str(), nullptr);
                 if (errno == ERANGE && std::isinf(result)) {
-                    bubble("invalid float");
+                    return nullptr;
                 }
                 return result;
             }
 
-            inline int32_t toInt32(const Str& s) {
-                size_t start = 0, end_pos = s.size();
-                while (start < end_pos && isSpaceChar(s[start])) {
-                    ++start;
-                }
-                while (end_pos > start && isSpaceChar(s[end_pos - 1])) {
-                    --end_pos;
-                }
-                std::string trimmed = s.substr(start, end_pos - start);
-                if (trimmed.empty()) {
-                    bubble<int32_t>("invalid int");
-                }
-                try {
-                    size_t pos = 0;
-                    int32_t result = std::stoi(trimmed, &pos);
-                    if (pos != trimmed.size()) {
-                        bubble<int32_t>("invalid int");
-                    }
-                    return result;
-                } catch (const TemperBubble&) {
-                    throw;
-                }
-                catch (const std::exception&) {
-                    bubble<int32_t>("invalid int");
-                }
-            }
-
-            inline int32_t toInt32(const Str& s, int32_t base) {
+            // An integer in `base`, 2 through 36, around whitespace, within
+            // `T`'s range, or null for anything else.
+            template<class T>
+            NullableParam<T> parseInteger(const Str& s, int32_t base) {
                 if (base < 2 || base > 36) {
-                    bubble<int32_t>("invalid base");
+                    return nullptr;
                 }
                 size_t start = 0, end_pos = s.size();
                 while (start < end_pos && isSpaceChar(s[start])) {
@@ -385,78 +361,28 @@ namespace temper {
                 }
                 std::string trimmed = s.substr(start, end_pos - start);
                 if (trimmed.empty()) {
-                    bubble<int32_t>("invalid int");
+                    return nullptr;
                 }
                 try {
                     size_t pos = 0;
-                    int32_t result = std::stoi(trimmed, &pos, base);
-                    if (pos != trimmed.size()) {
-                        bubble<int32_t>("invalid int");
+                    long long result = std::stoll(trimmed, &pos, base);
+                    if (pos != trimmed.size()
+                    || result < std::numeric_limits<T>::min()
+                    || result > std::numeric_limits<T>::max()) {
+                        return nullptr;
                     }
-                    return result;
-                } catch (const TemperBubble&) {
-                    throw;
-                }
-                catch (const std::exception&) {
-                    bubble<int32_t>("invalid int");
+                    return static_cast<T>(result);
+                } catch (const std::exception&) {
+                    return nullptr;
                 }
             }
 
-            inline int64_t toInt64(const Str& s) {
-                size_t start = 0, end_pos = s.size();
-                while (start < end_pos && isSpaceChar(s[start])) {
-                    ++start;
-                }
-                while (end_pos > start && isSpaceChar(s[end_pos - 1])) {
-                    --end_pos;
-                }
-                std::string trimmed = s.substr(start, end_pos - start);
-                if (trimmed.empty()) {
-                    bubble<int64_t>("invalid int64");
-                }
-                try {
-                    size_t pos = 0;
-                    int64_t result = std::stoll(trimmed, &pos);
-                    if (pos != trimmed.size()) {
-                        bubble<int64_t>("invalid int64");
-                    }
-                    return result;
-                } catch (const TemperBubble&) {
-                    throw;
-                }
-                catch (const std::exception&) {
-                    bubble<int64_t>("invalid int64");
-                }
+            inline NullableParam<int32_t> toInt32(const Str& s, int32_t base = 10) {
+                return parseInteger<int32_t>(s, base);
             }
 
-            inline int64_t toInt64(const Str& s, int32_t base) {
-                if (base < 2 || base > 36) {
-                    bubble<int64_t>("invalid base");
-                }
-                size_t start = 0, end_pos = s.size();
-                while (start < end_pos && isSpaceChar(s[start])) {
-                    ++start;
-                }
-                while (end_pos > start && isSpaceChar(s[end_pos - 1])) {
-                    --end_pos;
-                }
-                std::string trimmed = s.substr(start, end_pos - start);
-                if (trimmed.empty()) {
-                    bubble<int64_t>("invalid int64");
-                }
-                try {
-                    size_t pos = 0;
-                    int64_t result = std::stoll(trimmed, &pos, base);
-                    if (pos != trimmed.size()) {
-                        bubble<int64_t>("invalid int64");
-                    }
-                    return result;
-                } catch (const TemperBubble&) {
-                    throw;
-                }
-                catch (const std::exception&) {
-                    bubble<int64_t>("invalid int64");
-                }
+            inline NullableParam<int64_t> toInt64(const Str& s, int32_t base = 10) {
+                return parseInteger<int64_t>(s, base);
             }
 
             inline Str toString(const Str& s) {
@@ -474,14 +400,14 @@ namespace temper {
 
             inline int32_t requireStringIndex(int32_t i) {
                 if (i < 0) {
-                    bubble<int32_t>("not a StringIndex");
+                    panic<int32_t>("failed cast: not a StringIndex");
                 }
                 return i;
             }
 
             inline int32_t requireNoStringIndex(int32_t i) {
                 if (i >= 0) {
-                    bubble<int32_t>("not a NoStringIndex");
+                    panic<int32_t>("failed cast: not a NoStringIndex");
                 }
                 return i;
             }

@@ -2,6 +2,11 @@
 
 Part of the [tmpl design](README.md).
 
+> **Failures removed (error-option-zero, RFC #164 option 0).** Temper
+> has no `throws`, `bubble()`, `orelse`, or `Bubble`: what may have no
+> value gives null, and bugs panic. What below still speaks of
+> bubbling describes the design before that.
+
 ## Purpose
 
 tmpl is the one form between the frontend and every backend: a settled,

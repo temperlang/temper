@@ -5,8 +5,7 @@
 //! `string-order`, which every backend runs; `modules`,
 //! `imports-library`, and `testing`, for modules, imports, and tests;
 //! for classes and interfaces, `classes` and the testkit's class tests
-//! (`CLASSES`); and for nullable types, `orelse`, `bubble()`, and
-//! `panic()`, `nullables` and the testkit's `NULLABLES`; and for
+//! (`CLASSES`); and for nullable types and `panic()`, `nullables` and the testkit's `NULLABLES`; and for
 //! generics and core's lists and maps, `generics` and the testkit's
 //! `GENERICS`; for function values, `functions` and the testkit's
 //! `FUNCTIONS`; for parameters' defaults, `defaults` and the testkit's
@@ -61,7 +60,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far.
-const PROGRAMS: [&str; 26] = [
+const PROGRAMS: [&str; 25] = [
     "classes",
     "nullables",
     "generics",
@@ -86,7 +85,6 @@ const PROGRAMS: [&str; 26] = [
     "test-async",
     "jump-values",
     "panic-causes",
-    "host-error-causes",
     "host-error-tests",
 ];
 
@@ -982,7 +980,7 @@ fn host_interop(
                 "then done",
                 "fibonacci [0, 1, 1, 2, 3, 5, 8, 13]",
                 "collatz [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]",
-                "halve 4 caught",
+                "halve null 4",
             ]
             .map(String::from),
         )

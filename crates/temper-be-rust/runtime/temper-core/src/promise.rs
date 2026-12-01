@@ -1,4 +1,3 @@
-use super::{Error, Result};
 use crate::SafeGenerator;
 use std::{
     collections::VecDeque,
@@ -80,9 +79,9 @@ fn step_of(kept: &Option<Kept>, step: impl FnOnce()) {
 /// [`finish`](TestWork::finish), after it. Tests run on several threads
 /// at once, any of which may run another's steps, so each block belongs
 /// to the test that started it, as do the blocks it starts. A body that
-/// bubbles skips `finish`, but its work still runs when this is dropped,
-/// what fails there written to stderr, as the bubble fails the test
-/// (not while a panic unwinds, as a panic then would abort).
+/// fails hard skips `finish`, but its work still runs when this is
+/// dropped, what fails there written to stderr (not while a panic
+/// unwinds, as a panic then would abort).
 pub struct TestWork {
     kept: Kept,
     outer: Option<Kept>,
@@ -91,10 +90,8 @@ pub struct TestWork {
 
 impl TestWork {
     /// Starts the work of the test running on this thread, queued on
-    /// `runner`, whose bubbles keep where they're made
-    /// ([`crate::keep_bubble_traces`]).
+    /// `runner`.
     pub fn begin(runner: &AsyncRunner) -> TestWork {
-        crate::keep_bubble_traces();
         let kept = Kept::default();
         let outer = KEEPER.with(|k| k.replace(Some(kept.clone())));
         TestWork {
@@ -335,7 +332,7 @@ where
     /// The result, waiting for it if need be. Waiting inside an async turn
     /// for a promise not yet resolved panics rather than deadlocking, since
     /// what would resolve it may need the turn.
-    pub fn get(&self) -> Result<T> {
+    pub fn get(&self) -> T {
         let (lock, cvar) = &*self.state;
         let mut state = lock.lock().unwrap();
         if state.result.is_none() && in_turn() {
@@ -373,9 +370,9 @@ impl<T> Future for Promise<T>
 where
     T: Clone,
 {
-    type Output = Result<T>;
+    type Output = T;
 
-    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<T>> {
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<T> {
         let mut state = self.state.0.lock().unwrap();
         if let Some(result) = &state.result {
             return Poll::Ready(result.clone());
@@ -416,12 +413,8 @@ where
         }
     }
 
-    pub fn break_promise(&self) {
-        self.resolve(Err(Error::new()));
-    }
-
     pub fn complete(&self, value: T) {
-        self.resolve(Ok(value));
+        self.resolve(value);
     }
 
     pub fn promise(&self) -> Promise<T> {
@@ -429,7 +422,7 @@ where
     }
 
     /// The first resolution sticks. Later ones change nothing and wake no one.
-    fn resolve(&self, result: Result<T>) {
+    fn resolve(&self, result: T) {
         let (lock, cvar) = &*self.promise.state;
         let (waiters, wakers) = {
             let mut state = lock.lock().unwrap();
@@ -454,7 +447,7 @@ where
 }
 
 struct PromiseState<T> {
-    result: Option<Result<T>>,
+    result: Option<T>,
     waiters: Vec<Task>,
     /// The tasks of Rust code that `.await`s it ([`Future`]).
     wakers: Vec<Waker>,
@@ -487,18 +480,7 @@ mod tests {
         pb.promise().on_ready(log_task(&log, "second"));
         pb.complete(7);
         assert_eq!(lines(&log), ["first", "second"]);
-        assert_eq!(pb.promise().get().ok(), Some(7));
-    }
-
-    #[test]
-    fn every_waiter_resumes_on_break_promise() {
-        let log = Arc::new(Mutex::new(Vec::new()));
-        let pb = PromiseBuilder::<i32>::new();
-        pb.promise().on_ready(log_task(&log, "first"));
-        pb.promise().on_ready(log_task(&log, "second"));
-        pb.break_promise();
-        assert_eq!(lines(&log), ["first", "second"]);
-        assert!(pb.promise().get().is_err());
+        assert_eq!(pb.promise().get(), 7);
     }
 
     #[test]
@@ -517,19 +499,18 @@ mod tests {
         pb.promise().on_ready(log_task(&log, "woken"));
         pb.complete(1);
         pb.complete(2);
-        pb.break_promise();
         assert_eq!(lines(&log), ["woken"]);
-        assert_eq!(pb.promise().get().ok(), Some(1));
+        assert_eq!(pb.promise().get(), 1);
     }
 
     #[test]
     fn get_blocks_until_another_thread_completes() {
         let pb = PromiseBuilder::<i32>::new();
         let promise = pb.promise();
-        let waiter = std::thread::spawn(move || promise.get().ok());
+        let waiter = std::thread::spawn(move || promise.get());
         std::thread::sleep(std::time::Duration::from_millis(20));
         pb.complete(5);
-        assert_eq!(waiter.join().unwrap(), Some(5));
+        assert_eq!(waiter.join().unwrap(), 5);
     }
 
     /// Runs a future to its end on this thread, with nothing but std.
@@ -553,9 +534,9 @@ mod tests {
 
     fn assert_send_static<F: Future + Send + 'static>(_: &F) {}
 
-    /// A test whose body bubbles, so never calls `finish`, still runs
+    /// A test whose body fails hard, so never calls `finish`, still runs
     /// its async work when its `TestWork` drops, a panic there reported
-    /// but not raised, as the bubble already fails the test.
+    /// but not raised, as the test has failed already.
     #[test]
     fn dropped_work_still_runs() {
         let runner = SingleThreadAsyncRunner::new();
@@ -655,7 +636,7 @@ mod tests {
         assert!(message.contains("would deadlock"), "{message}");
         // Outside a turn, it waits as before.
         pb.complete(2);
-        assert_eq!(pb.promise().get().ok(), Some(2));
+        assert_eq!(pb.promise().get(), 2);
     }
 
     #[test]
@@ -671,7 +652,7 @@ mod tests {
             seen.push(n);
         }
         assert_eq!(seen, [1, 2, 3]);
-        // Its inherent `next` gives a `Result`; `Iterator::next` an `Option`.
+        // Its inherent `next` and `Iterator::next` both give an `Option`.
         assert_eq!(Iterator::next(&mut generator.clone()), None);
     }
 
@@ -680,17 +661,14 @@ mod tests {
         let pb = PromiseBuilder::<i32>::new();
         let promise = pb.promise();
         assert_send_static(&promise);
-        let awaited = async move { promise.await.ok() };
+        let awaited = async move { promise.await };
         assert_send_static(&awaited);
         let completer = std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(20));
             pb.complete(5);
         });
-        assert_eq!(block_on(awaited), Some(5));
+        assert_eq!(block_on(awaited), 5);
         completer.join().unwrap();
-        let broken = PromiseBuilder::<i32>::new();
-        broken.break_promise();
-        assert!(block_on(broken.promise()).is_err());
     }
 
     #[test]
@@ -698,7 +676,7 @@ mod tests {
         let pb = PromiseBuilder::<std::rc::Rc<i32>>::new();
         let promise = pb.promise();
         pb.complete(std::rc::Rc::new(3));
-        assert_eq!(block_on(async { *promise.await.ok().unwrap() }), 3);
+        assert_eq!(block_on(async { *promise.await }), 3);
     }
 
     #[test]

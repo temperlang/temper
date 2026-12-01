@@ -88,46 +88,49 @@ namespace TemperLang.Core
 
         private const long mantissaLimit = (1L << 53) - 1;
 
-        public static double ToFloat64(this long i64)
+        public static double? ToFloat64(this long i64)
         {
             if (i64 < -mantissaLimit || i64 > mantissaLimit)
             {
-                throw new Bubble();
+                return null;
             }
             return (double)i64;
         }
 
-        public static double ToFloat64(this string s)
+        public static double? ToFloat64(this string s)
         {
-            // TODO Probably need more checks.
             var trimmed = s.Trim();
             if (trimmed.StartsWith(".", StringComparison.Ordinal) || trimmed.EndsWith(".", StringComparison.Ordinal))
             {
-                throw new Exception();
+                return null;
             }
             return trimmed == "Infinity"
                 ? double.PositiveInfinity
                 : trimmed == "-Infinity"
                     ? double.NegativeInfinity
-                    : double.Parse(trimmed);
+                    : double.TryParse(
+                        trimmed,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out double d) ? d : null;
         }
 
-        public static int ToInt(double value)
+        public static int? ToInt(double value)
         {
             // Check this way because nans, too.
             if (!(value > int.MinValue - 1.0 && value < int.MaxValue + 1.0))
             {
-                throw new Bubble();
+                return null;
             }
             return (int)value;
         }
 
-        public static long ToInt64(double value)
+        public static long? ToInt64(double value)
         {
             // Check this way because nans, too.
             if (!(value >= -mantissaLimit && value <= mantissaLimit))
             {
-                throw new Bubble();
+                return null;
             }
             return (long)value;
         }

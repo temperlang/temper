@@ -18,15 +18,7 @@ public static class JsonSyntaxTreeGlobal
             {
                 string s = Listed.Get(list, i);
                 i = i + 1;
-                IJsonSyntaxTree? jsonValue;
-                try
-                {
-                    jsonValue = JsonGlobal.ParseJson(s);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    jsonValue = null;
-                }
+                IJsonSyntaxTree? jsonValue = JsonGlobal.ParseJson(s);
                 console.Log("`" + s + "` is empty array: " + (jsonValue != null && jsonValue is JsonArray && ((JsonArray)jsonValue).Elements.Count == 0 ? "true" : "false"));
             }
         }
@@ -38,35 +30,18 @@ public static class JsonSyntaxTreeGlobal
             {
                 string s2 = Listed.Get(list2, i2);
                 i2 = i2 + 1;
-                bool bubbled = false;
                 JsonSyntaxTreeProducer p = new JsonSyntaxTreeProducer();
                 JsonGlobal.ParseJsonToProducer(s2, p);
-                try
-                {
-                    p.ToJsonSyntaxTree();
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    bubbled = true;
-                }
+                bool failed = p.ToJsonSyntaxTree() == null;
                 string? error = p.JsonError;
-                console.Log("`" + s2 + "` has" + (bubbled ? "" : " no") + " error: " + (error == null ? "MISSING ERROR" : error));
+                console.Log("`" + s2 + "` has" + (failed ? "" : " no") + " error: " + (error == null ? "MISSING ERROR" : error));
             }
         }
         string selectCodePoints = "\0\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\t\n\u000B\u000C\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F -𐀀-\uE000-퟿\u2028\u2029\u0085";
         {
             JsonTextProducer p2 = new JsonTextProducer(NullInterchangeContext.Instance);
             p2.StringValue(selectCodePoints);
-            string t1;
-            try
-            {
-                t1 = p2.ToJsonString();
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                t1 = "?!";
-            }
-            console.Log("string with select code points: " + t1);
+            console.Log("string with select code points: " + p2.ToJsonString());
         }
         {
             JsonTextProducer p3 = new JsonTextProducer(NullInterchangeContext.Instance);
@@ -83,10 +58,43 @@ public static class JsonSyntaxTreeGlobal
         }
         {
             string s3 = "{\"x\":null,\"y\":123,\"z\":123456789012}";
-            IJsonSyntaxTree ast = JsonGlobal.ParseJson(s3);
+            IJsonSyntaxTree ast;
+            IJsonSyntaxTree? subject = JsonGlobal.ParseJson(s3);
+            IJsonSyntaxTree jsonSyntaxTree;
+            if (subject == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                jsonSyntaxTree = subject;
+            }
+            ast = jsonSyntaxTree;
             JsonObject obj = Core.Cast<JsonObject>(ast);
-            IJsonSyntaxTree xAst = obj.PropertyValueOrBubble("x");
-            IJsonSyntaxTree yAst = obj.PropertyValueOrBubble("y");
+            IJsonSyntaxTree xAst;
+            IJsonSyntaxTree? subject2 = obj.PropertyValueOrNull("x");
+            IJsonSyntaxTree value;
+            if (subject2 == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                value = subject2;
+            }
+            xAst = value;
+            IJsonSyntaxTree yAst;
+            IJsonSyntaxTree? subject3 = obj.PropertyValueOrNull("y");
+            IJsonSyntaxTree jsonSyntaxTree2;
+            if (subject3 == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                jsonSyntaxTree2 = subject3;
+            }
+            yAst = jsonSyntaxTree2;
             console.Log("for x, got JSON null: " + (xAst is JsonNull ? "true" : "false"));
             console.Log("for y, got JSON numeric: " + (yAst is IJsonNumeric ? "true" : "false"));
             OrNullJsonAdapter<int> intOrNullAdapter2 = new OrNullJsonAdapter<int>(JsonGlobal.Int32_JsonAdapter());
@@ -94,7 +102,18 @@ public static class JsonSyntaxTreeGlobal
             int? y2 = Optional.ToNullable<int>(intOrNullAdapter2.DecodeFromJson(yAst, NullInterchangeContext.Instance));
             console.Log("x ?? -1 -> " + (x2 == null ? -1 : x2.Value).ToString(CultureInfo.InvariantCulture));
             console.Log("y ?? -1 -> " + (y2 == null ? -1 : y2.Value).ToString(CultureInfo.InvariantCulture));
-            IJsonSyntaxTree zAst = obj.PropertyValueOrBubble("z");
+            IJsonSyntaxTree zAst;
+            IJsonSyntaxTree? subject4 = obj.PropertyValueOrNull("z");
+            IJsonSyntaxTree jsonSyntaxTree3;
+            if (subject4 == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                jsonSyntaxTree3 = subject4;
+            }
+            zAst = jsonSyntaxTree3;
             OrNullJsonAdapter<long> int64OrNullAdapter = new OrNullJsonAdapter<long>(JsonGlobal.Int64_JsonAdapter());
             long? z = Optional.ToNullable<long>(int64OrNullAdapter.DecodeFromJson(zAst, NullInterchangeContext.Instance));
             console.Log("z ?? -1 -> " + (z == null ? -1L : z.Value).ToString(CultureInfo.InvariantCulture));

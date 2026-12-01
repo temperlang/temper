@@ -1,7 +1,6 @@
 package libraries;
 
 import java.util.List;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Nullable;
 
@@ -14,16 +13,16 @@ public final class Grid {
         this.values = values;
     }
 
-    public double get(int i, int j) {
-        return Core.listGet(this.values, i * this.ncols + j);
+    public @Nullable Double get(int i, int j) {
+        int k = i * this.ncols + j;
+        if (k >= this.values.size()) {
+            return null;
+        }
+        return Core.listGet(this.values, k);
     }
 
     public static @Nullable Grid parse(String s) {
-        try {
-            return LibrariesGlobal.parseGrid(s);
-        } catch (Bubble ignored) {
-            return null;
-        }
+        return LibrariesGlobal.parseGrid(s);
     }
 
     public int getNcols() {

@@ -4,7 +4,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
@@ -228,7 +227,9 @@ def _both() -> None:
     _console.log(f'{locals} {x} {y} {fields} {same} {p.n} {q.n} {items} {_list_get(a, 0)} {_list_get(b, 0)}')
 
 
-def _bump(key: str, /) -> int:
+def _bump(key: str, /) -> int | None:
+    if not _mapped_has(_tally, key):
+        return None
     _map_builder_set(_tally, key, _int_sub(_mapped_get(_tally, key), 1))
     t = _mapped_get(_tally, key)
     _map_builder_set(_tally, key, _int_add(t, 1))
@@ -267,46 +268,16 @@ _console.log(f'{len(_builder)} {_list_get(_builder, 0)} {_list_builder_remove_la
 _built: _Sequence[str] = tuple(_builder)
 _console.log(f"{len(_built)} {_list_get_or(_built, 5, '?')} {_list_get(_list_slice(_built, 1, 2), 0)}")
 _m: _MappingProxyType[str, int] = _map_constructor((_Pair('a', 1), _Pair('b', 2)))
-_t_0: int
-try:
-    _t_0 = _mapped_get(_m, 'b')
-except _Bubble:
-    _t_0 = -1
-_t_1: int
-try:
-    _t_1 = _mapped_get(_m, 'c')
-except _Bubble:
-    _t_1 = -1
-_console.log(f"{_t_0} {_t_1} {_boolean_to_string(_mapped_has(_m, 'a'))} {len(_m)}")
+_console.log(f"{_m.get('b', -1)} {_m.get('c', -1)} {_boolean_to_string(_mapped_has(_m, 'a'))} {len(_m)}")
 _mb: dict[str, int | None] = {}
 _map_builder_set(_mb, 'q', 5)
 _map_builder_set(_mb, 'n', None)
 _console.log(f"{-2 if (_subject3 := _mb.get('q', 0)) is None else _subject3} {-2 if (_subject4 := _mb.get('n', 0)) is None else _subject4} {_boolean_to_string(_mapped_has(_mb, 'n'))}")
-_t_2: int | None
-try:
-    _t_2 = _map_builder_remove(_mb, 'q')
-except _Bubble:
-    _t_2 = 0
-_console.log('null' if (_subject5 := None if (_subject6 := _t_2) is None else str(_subject6)) is None else _subject5)
+_console.log(str(0 if (_subject5 := _map_builder_remove(_mb, 'q')) is None else _subject5))
 _console.log(str(len(list(_mb.keys()))))
 _indexed()
 _both()
 _tally: dict[str, int] = {}
 _map_builder_set(_tally, 'k', 2)
-_t_3: int
-try:
-    _t_3 = _bump('k')
-except _Bubble:
-    _t_3 = -1
-_t_4: int
-try:
-    _t_4 = _bump('z')
-except _Bubble:
-    _t_4 = -1
-_t_5: int
-try:
-    _t_5 = _mapped_get(_tally, 'k')
-except _Bubble:
-    _t_5 = -1
-_console.log(f'{_t_3} {_t_4} {_t_5}')
+_console.log(f"{-1 if (_subject6 := _bump('k')) is None else _subject6} {-1 if (_subject7 := _bump('z')) is None else _subject7} {_tally.get('k', -1)}")
 _console.log(f'{_boolean_to_string(_first_same((1000,), (1000,)))} {_boolean_to_string(_first_same((1000,), (7,)))}')

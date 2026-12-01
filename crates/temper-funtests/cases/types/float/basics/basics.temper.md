@@ -232,9 +232,9 @@ Converting from `Int32` to `Float64` is always safe, but converting from
     console.log("Positive to int: ${(4.9 * one).toInt32Unsafe()}");
     console.log("Negative to int: ${(-4.9 * one).toInt32Unsafe()}");
     console.log(
-      "Infinity to int: ${infinity.toInt32().toString() orelse "no"}",
+      "Infinity to int: ${infinity.toInt32()?.toString() ?? "no"}",
     );
-    console.log("NaN to int: ${NaN.toInt32().toString() orelse "no"}");
+    console.log("NaN to int: ${NaN.toInt32()?.toString() ?? "no"}");
 
 ```log
 Int to float: 2.0
@@ -253,7 +253,7 @@ Converting between `Int64` and `Float64` is potentially lossy, either direction.
     let notSoSmall = -0x8000_0000i64 * oneInt64;
     let slightlyBigger = (notSoBig.toFloat64Unsafe() + 1.5).toInt64Unsafe();
     let slightlySmaller = (notSoSmall.toFloat64Unsafe() - 1.5).toInt64Unsafe();
-    let tooBigForFloat64 = 0x20_0000_0000_0000i64 * one.toInt64();
+    let tooBigForFloat64 = 0x20_0000_0000_0000i64 * (one.toInt64() ?? 0i64);
     let okToConvert64 = (tooBigForFloat64 - 1i64).toFloat64Unsafe();
     let sneakyBig = okToConvert64 + 1.0;
 
@@ -261,15 +261,15 @@ Converting between `Int64` and `Float64` is potentially lossy, either direction.
     console.log("Smaller to Int64: ${slightlySmaller}");
     console.log("Barely ok to Int64: ${okToConvert64.toInt64Unsafe()}");
     console.log("Sneaky big to Int64: ${
-      sneakyBig.toInt64().toString() orelse "no"
+      sneakyBig.toInt64()?.toString() ?? "no"
     }");
     console.log("Too big Int64 to Float64: ${
-      tooBigForFloat64.toFloat64().toString() orelse "no"
+      tooBigForFloat64.toFloat64()?.toString() ?? "no"
     }");
     console.log(
-      "Infinity to Int64: ${infinity.toInt64().toString() orelse "no"}",
+      "Infinity to Int64: ${infinity.toInt64()?.toString() ?? "no"}",
     );
-    console.log("NaN to Int64: ${NaN.toInt64().toString() orelse "no"}");
+    console.log("NaN to Int64: ${NaN.toInt64()?.toString() ?? "no"}");
 
 ```log
 Bigger to Int64: 2147483648
@@ -284,7 +284,7 @@ NaN to Int64: no
 ## Parsing
 
     let checkParse(string: String): Void {
-      let converted = string.toFloat64().toString() orelse "failed";
+      let converted = string.toFloat64()?.toString() ?? "failed";
       console.log("Parse ${string} -> ${converted}");
     }
     checkParse("-1.5");
@@ -301,7 +301,8 @@ or zero with the input's sign. Subnormals are compared, not printed, because
 backends print the shortest round-trip form of them differently.
 
     let checkTiny(string: String): Void {
-      let positive = (string.toFloat64() > 0.0).toString() orelse "failed";
+      let parsed = string.toFloat64();
+      let positive = if (parsed == null) { "failed" } else { (parsed > 0.0).toString() };
       console.log("Parse ${string} > 0 -> ${positive}");
     }
     checkTiny("2.225e-308");

@@ -95,7 +95,7 @@ end
 
 local function int64_divmod(a, b)
     if b.hi == 0 and b.lo == 0 then
-        temper.bubble("division by zero")
+        error("division by zero", 3)
     end
     -- Handle sign, so we can work unsigned below.
     local neg = false
@@ -180,11 +180,11 @@ local function trunc(x)
     return result
 end
 
--- Integer division by zero bubbles, as `intnew.lua`'s does, where floats
+-- Integer division by zero panics, as `intnew.lua`'s does, where floats
 -- would give inf or nan.
 local function nonzero(b)
     if b == 0 then
-        temper.bubble("division by zero")
+        error("division by zero", 3)
     end
     return b
 end
@@ -244,7 +244,7 @@ function temper.float64_toint64(x)
     if math.abs(x) <= mantissa_max then
         return temper.float64_toint64unsafe(x)
     end
-    temper.bubble("out of range")
+    return temper.null
 end
 
 function temper.float64_toint64unsafe(x)
@@ -313,7 +313,7 @@ function temper.int64_tofloat64(x)
     if math.abs(result) <= mantissa_max then
         return result
     end
-    temper.bubble("out of range")
+    return temper.null
 end
 
 function temper.int64_tofloat64unsafe(x)

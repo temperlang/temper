@@ -1,28 +1,25 @@
 use std::sync::{Arc, OnceLock, RwLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("total {}", total(Arc::new(vec![1, 2, 3])));
-            println!("forEach {}", total_for_each(Arc::new(vec![1, 2, 3])));
-            println!("filter {}", total_filtered(Arc::new(vec![1, 2, 3])));
-            println!(
-                "nested {}",
-                total_nested(Arc::new(vec![
-                    Arc::new(vec![1, 2]),
-                    Arc::new(vec![3]),
-                    Arc::new(vec![]),
-                ]))
-            );
-            println!(
-                "firstOver {} {}",
-                first_over(Arc::new(vec![1, 2, 3]), 1),
-                first_over(Arc::new(vec![1, 2, 3]), 5)
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("total {}", total(Arc::new(vec![1, 2, 3])));
+        println!("forEach {}", total_for_each(Arc::new(vec![1, 2, 3])));
+        println!("filter {}", total_filtered(Arc::new(vec![1, 2, 3])));
+        println!(
+            "nested {}",
+            total_nested(Arc::new(vec![
+                Arc::new(vec![1, 2]),
+                Arc::new(vec![3]),
+                Arc::new(vec![]),
+            ]))
+        );
+        println!(
+            "firstOver {} {}",
+            first_over(Arc::new(vec![1, 2, 3]), 1),
+            first_over(Arc::new(vec![1, 2, 3]), 5)
+        );
+    });
 }
 
 pub(crate) fn total(xs: impl temper_core::ToList<i32>) -> i32 {

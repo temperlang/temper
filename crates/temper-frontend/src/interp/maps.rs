@@ -1,8 +1,9 @@
 //! `Map`, `MapBuilder` and `Pair`, as in Kotlin Temper's `core.temper`,
 //! where `Mapped` is their common interface. Entries keep the order their
 //! keys were first added in. Keys are `Int` or `String` values
-//! (`MapKey`; Kotlin's core has a TODO about `Int64`). A missing key fails
-//! `get` and `remove`, so `orelse` can catch it.
+//! (`MapKey`; Kotlin's core has a TODO about `Int64`). A missing key
+//! panics `get` and `remove`, as an index out of bounds panics a list's
+//! `get`; `has` and `getOr` check first.
 
 use super::{Abrupt, Interp, R, Val, fail};
 use crate::settle::Settled;
@@ -89,9 +90,13 @@ impl Entries {
     }
 }
 
-/// `map[key]`, failing if the key is missing.
+/// `map[key]`, panicking if the key is missing.
 pub(super) fn get(map: &Val, k: &Val) -> R {
-    with_entries(map, |e| e.get(k))?.ok_or(Abrupt::Fail(None))
+    with_entries(map, |e| e.get(k))?.ok_or_else(missing)
+}
+
+fn missing() -> Abrupt {
+    Abrupt::Panic("no such key".into())
 }
 
 /// Runs `f` on a `Map`'s or `MapBuilder`'s entries.
@@ -180,7 +185,7 @@ fn builder_method(this: &Val, name: &str, args: &[Val]) -> Option<R> {
         ("remove", [k]) => builder
             .borrow_mut()
             .remove(k)
-            .and_then(|v| v.ok_or(Abrupt::Fail(None))),
+            .and_then(|v| v.ok_or_else(missing)),
         ("clear", []) => {
             *builder.borrow_mut() = Entries::default();
             Ok(Val::Void)

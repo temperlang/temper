@@ -1,30 +1,25 @@
 local temper = require("temper-core")
 
 ---@param n integer
----@return integer
+---@return integer|temper.Null
 local function positive(n)
   if n <= 0 then
-    return temper.bubble()
+    return temper.null
   end
   return n
 end
 
 print("before")
----@type integer
-local k
-if not temper.pcall(function()
-  k = positive(1)
-end) then
-  k = 0
-end
+local subject = positive(1)
+local k = temper.is_null(subject) and 0 or (subject --[[@as integer]])
 if k > 0 then
   error("panic")
 else
-  local t, t_1 = temper.pcall(function()
-    positive(-1)
-  end)
-  if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
+  do
+    local subject2 = positive(-1)
+    if temper.is_null(subject2) then
+      error("panic")
+    end
   end
   error("panic")
 end

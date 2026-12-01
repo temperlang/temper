@@ -1,6 +1,5 @@
 from collections.abc import Mapping as _Mapping, Sequence as _Sequence
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
@@ -64,12 +63,7 @@ _messages: _MappingProxyType[int, str] = _map_constructor((_Pair(200, 'OK'), _Pa
 _message: str = _mapped_get(_messages, 200)
 _console.log(f'Message: {_message}')
 _console.log(f'Has 200: {_message_defined(200)}, 302: {_message_defined(302)}')
-_t_0: str
-try:
-    _t_0 = _mapped_get(_messages, 302)
-except _Bubble:
-    _t_0 = 'Found'
-_console.log(f'Fallback: {_t_0}')
+_console.log(f"Fallback: {_messages.get(302, 'Found')}")
 _console.log(f"Codes: {_list_join(_list_keys(_messages), ' ', lambda it: str(it))}")
 _console.log(f"Again: {_list_join(list(_messages.keys()), ' ', lambda it: str(it))}")
 _console.log(f"Messages: {_list_join(list(_messages.values()), ', ', lambda it: it)}")
@@ -82,18 +76,11 @@ _console.log(f'Key so far: {_list_get(_list_keys(_builder2), 0)}')
 _map_builder_set(_builder2, 'El Salvador', ('Guatemala', 'Honduras'))
 _map_builder_set(_builder2, 'Nicaragua', ('Costa Rica', 'Honduras'))
 _map_builder_set(_builder2, 'Panama', ('Colombia', 'Costa Rica'))
-try:
+if _mapped_has(_builder2, 'Honduras'):
     _map_builder_remove(_builder2, 'Honduras')
-except _Bubble:
-    pass
 _was = _map_builder_remove(_builder2, 'El Salvador')
 _console.log(f"Was there: {_list_join(_was, ', ', lambda it: it)}")
-_t_1: str
-try:
-    _t_1 = _list_get(_map_builder_remove(_builder2, 'El Salvador'), 0)
-except _Bubble:
-    _t_1 = 'Gone'
-_console.log(_t_1)
+_console.log(_list_get(_map_builder_remove(_builder2, 'El Salvador'), 0) if _mapped_has(_builder2, 'El Salvador') else 'Gone')
 _neighbors: _MappingProxyType[str, _Sequence[str]] = _mapped_to_map(_builder2)
 _console.log(f"From built: {_list_join(_mapped_get(_neighbors, 'Nicaragua'), ', ', lambda it: it)}")
 _map_of_none: _MappingProxyType[int, int] = _map_constructor(())

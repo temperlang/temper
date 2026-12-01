@@ -1,5 +1,4 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System;
 using System.Globalization;
 using TemperLang.Core;
 using TemperLang.Std.Testing;
@@ -9,20 +8,6 @@ namespace TestFails;
 [TestClass]
 public class TestFailsTests
 {
-    internal static bool Tries(Action f)
-    {
-        bool finished = true;
-        try
-        {
-            f();
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            finished = false;
-        }
-        return finished;
-    }
-
     internal static int? Find(string key)
     {
         if (key == "one")
@@ -42,15 +27,11 @@ public class TestFailsTests
         global::System.Exception? failure1 = null;
         try
         {
-            void fn()
             {
-                {
-                    int? actual = Find("one");
-                    int expected = 1;
-                    test.Assert(actual == expected, () => "expected find(\"one\") == (" + expected.ToString(CultureInfo.InvariantCulture) + ") not (" + (actual == null ? "null" : actual.Value.ToString(CultureInfo.InvariantCulture)) + ")");
-                }
+                int? actual = Find("one");
+                int expected = 1;
+                test.Assert(actual == expected, () => "expected find(\"one\") == (" + expected.ToString(CultureInfo.InvariantCulture) + ") not (" + (actual == null ? "null" : actual.Value.ToString(CultureInfo.InvariantCulture)) + ")");
             }
-            test.Assert(Tries(fn), () => "expected tries { assert(find(\"one\") == 1); }");
         }
         catch (global::System.Exception e1)
         {
@@ -64,19 +45,13 @@ public class TestFailsTests
     }
 
     [TestMethod]
-    public void FailsPastAnOrelse()
+    public void FailsOnPurpose()
     {
         Test test = new Test();
         global::System.Exception? failure2 = null;
         try
         {
-            void fn()
-            {
-                test.Fail("failed on purpose");
-                throw Core.Panic("panic");
-            }
-            Tries(fn);
-            test.Fail("swallowed");
+            test.Fail("failed on purpose");
             throw Core.Panic("panic");
         }
         catch (global::System.Exception e2)
@@ -191,13 +166,13 @@ public class TestFailsTests
     }
 
     [TestMethod]
-    public void FailsAHardAssertionPastAnOrelse()
+    public void FailsAHardAssertion()
     {
         Test test = new Test();
         global::System.Exception? failure7 = null;
         try
         {
-            Tries(() => test.AssertHard(unchecked(1 + 1) == 3, () => "hard assertion"));
+            test.AssertHard(unchecked(1 + 1) == 3, () => "hard assertion");
             test.Fail("swallowed");
             throw Core.Panic("panic");
         }
@@ -213,14 +188,14 @@ public class TestFailsTests
     }
 
     [TestMethod]
-    public void HardensSoftFailuresPastAnOrelse()
+    public void HardensSoftFailures()
     {
         Test test = new Test();
         global::System.Exception? failure8 = null;
         try
         {
             test.Assert(false, () => "soft only");
-            Tries(() => test.SoftFailToHard());
+            test.SoftFailToHard();
             test.Fail("swallowed");
             throw Core.Panic("panic");
         }

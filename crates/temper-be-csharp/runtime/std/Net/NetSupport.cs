@@ -46,7 +46,8 @@ namespace TemperLang.Std.Net
         }
 
         private static readonly HttpClient _httpClient = new HttpClient();
-        public static Task<INetResponse> StdNetSend(
+        /// <summary>Resolves to null when there's no response.</summary>
+        public static Task<INetResponse?> StdNetSend(
             string url, string method,
             string? requestBody, string? mimeType
         )
@@ -54,7 +55,7 @@ namespace TemperLang.Std.Net
             return TemperLang.Core.Async.TrackIo(Send(url, method, requestBody, mimeType));
         }
 
-        private static async Task<INetResponse> Send(
+        private static async Task<INetResponse?> Send(
             string url, string method,
             string? requestBody, string? mimeType
         )
@@ -88,10 +89,18 @@ namespace TemperLang.Std.Net
                     }
                 }
 
-                var response = await _httpClient.SendAsync(
-                    request,
-                    HttpCompletionOption.ResponseHeadersRead
-                );
+                HttpResponseMessage response;
+                try
+                {
+                    response = await _httpClient.SendAsync(
+                        request,
+                        HttpCompletionOption.ResponseHeadersRead
+                    );
+                }
+                catch (HttpRequestException)
+                {
+                    return null;
+                }
 
                 // Extract status and headers
                 var statusCode = response.StatusCode;
@@ -116,6 +125,10 @@ namespace TemperLang.Std.Net
                     return null;
                 }
                 return await content.ReadAsStringAsync();
+            }
+            catch (HttpRequestException)
+            {
+                return null;
             }
             finally
             {

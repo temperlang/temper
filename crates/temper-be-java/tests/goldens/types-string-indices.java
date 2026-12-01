@@ -2,7 +2,6 @@ package indices;
 
 import java.util.List;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 
@@ -25,20 +24,7 @@ public final class IndicesGlobal {
     static void comparePositions(String s, int a, int b) {
         int delta = Integer.compare(indexOfChar(s, a), indexOfChar(s, b));
         String relPos = delta < 0 ? "before" : delta == 0 ? "at" : "after";
-        String t;
-        try {
-            t = Core.stringFromCodePoint(a);
-        } catch (Bubble ignored) {
-            t = "?";
-        }
-        String t2 = "'" + t + "' is " + relPos + " '";
-        String t3;
-        try {
-            t3 = Core.stringFromCodePoint(b);
-        } catch (Bubble ignored2) {
-            t3 = "?";
-        }
-        console.log(t2 + t3 + "' in \"" + s + "\".");
+        console.log("'" + Core.stringFromCodePoint(a) + "' is " + relPos + " '" + Core.stringFromCodePoint(b) + "' in \"" + s + "\".");
     }
 
     static boolean has0(String s, int c) {
@@ -57,22 +43,12 @@ public final class IndicesGlobal {
 
     static boolean has3(String s, int c) {
         int i = indexOfChar(s, c);
-        try {
-            Core.requireStringIndex(i);
-            return true;
-        } catch (Bubble ignored) {
-            return false;
-        }
+        return i >= 0;
     }
 
     static boolean has4(String s, int c) {
         int i = indexOfChar(s, c);
-        try {
-            Core.requireNoStringIndex(i);
-            return false;
-        } catch (Bubble ignored) {
-            return true;
-        }
+        return i >= 0;
     }
 
     static {
@@ -91,13 +67,7 @@ public final class IndicesGlobal {
             while (i < length) {
                 int c = Core.listGet(list, i);
                 i = i + 1;
-                String t;
-                try {
-                    t = Core.stringFromCodePoint(c);
-                } catch (Bubble ignored) {
-                    t = "?";
-                }
-                console.log("'" + t + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));
+                console.log("'" + Core.stringFromCodePoint(c) + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));
             }
         }
         {

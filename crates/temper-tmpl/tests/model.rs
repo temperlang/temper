@@ -23,7 +23,7 @@ fn problems(p: &temper_tmpl::Program, profile: &Profile) -> Vec<String> {
 fn with_function(body: impl FnOnce(&mut Builder) -> Vec<NodeId>) -> temper_tmpl::Program {
     let mut b = Builder::new("t", "0.1.0");
     let m = b.module("m");
-    let sig = b.function_type(&[], TypeId::INT32, false);
+    let sig = b.function_type(&[], TypeId::INT32);
     let f = b.declare(DeclKind::Function, "f", m, sig);
     let stmts = body(&mut b);
     let block = b.block(&stmts);
@@ -76,15 +76,12 @@ fn builder_nodes_decode_to_their_fields() {
     assert_eq!(p.nodes.get(big), Node::Int64Lit { value: -1 << 40 });
     assert_eq!(p.nodes.get(x), Node::Float64Lit { value: -0.5 });
     assert_eq!(p.nodes.ty(read), TypeId::INT64);
-    let Node::Op {
-        op: k,
-        may_bubble,
-        args,
-    } = p.nodes.get(div)
-    else {
+    let Node::Op { op: k, args } = p.nodes.get(div) else {
         panic!()
     };
-    assert_eq!((k, may_bubble), (op("Int64.div"), true));
+    assert_eq!(k, op("Int64.div"));
+    // It may panic, so it isn't pure.
+    assert!(!k.pure());
     assert_eq!(p.nodes.list(args), [read, big]);
     assert_eq!(p.nodes.get(ret), Node::Return { value: None });
     let Node::Block { stmts } = p.nodes.get(block) else {
@@ -137,7 +134,7 @@ fn spans_round_trip_and_are_checked() {
     let span = |start, end| Span { file, start, end };
     let m = b.module("t");
     b.set_decl_spans(m, span(0, 40), span(0, 0));
-    let sig = b.function_type(&[], TypeId::VOID, false);
+    let sig = b.function_type(&[], TypeId::VOID);
     let f = b.declare(DeclKind::Function, "f", m, sig);
     b.set_decl_spans(f, span(0, 20), span(4, 5));
     let hello = b.bool_lit(true);
@@ -214,8 +211,7 @@ fn structure_problems() {
             Flags::NONE,
             &[later],
         );
-        let flagged = b.raw(Kind::Block, TypeId::NONE, (0, 0), Flags::MAY_BUBBLE, &[]);
-        vec![one, bad, after, flagged]
+        vec![one, bad, after]
     });
     assert_eq!(
         problems(&p, &Profile::full()),
@@ -223,7 +219,6 @@ fn structure_problems() {
             "S3 @2: Int32Lit can't go where Stmt goes",
             "S3 @4: Block can't go where Expr goes",
             "S1 @5: node 100 doesn't exist",
-            "S1 @6: Block can't be marked may-bubble",
         ]
     );
 }
@@ -250,20 +245,11 @@ fn profiles_limit_kinds() {
 fn type_reference_and_declaration_problems() {
     let p = with_function(|b| {
         // A literal of the wrong type, an expression without one, a
-        // missing declaration, a flag that disagrees with the callee, and
-        // a compiler-made local without a hint.
+        // missing declaration, and a compiler-made local without a hint.
         let wrong = b.raw(Kind::Int32Lit, TypeId::BOOLEAN, (1, 0), Flags::NONE, &[]);
         let log = b.op(op("Boolean.not"), &[wrong]);
         let untyped = b.raw(Kind::BoolLit, TypeId::NONE, (1, 0), Flags::NONE, &[]);
         let ghost = b.raw(Kind::Local, TypeId::INT32, (99, 0), Flags::NONE, &[]);
-        let one = b.int32(1);
-        let marked = b.raw(
-            Kind::Op,
-            TypeId::INT32,
-            (op("Int32.neg").0, 0),
-            Flags::MAY_BUBBLE,
-            &[one],
-        );
         let owner = temper_tmpl::DeclId(1);
         let nameless = b.declare_made(DeclKind::Local, &[""], owner, TypeId::INT32);
         let two = b.int32(2);
@@ -272,7 +258,6 @@ fn type_reference_and_declaration_problems() {
             b.expr_statement(log),
             b.expr_statement(untyped),
             b.expr_statement(ghost),
-            b.expr_statement(marked),
             b.let_stmt(nameless, Some(two)),
             b.return_stmt(Some(three)),
         ]
@@ -283,7 +268,6 @@ fn type_reference_and_declaration_problems() {
             "T2 @4: Int32Lit is Int32, not Boolean",
             "T1 @6: BoolLit needs a type",
             "R1 @8: declaration #99 doesn't exist",
-            "F3 @10: the call of %Int32.neg can't bubble, but is marked",
             "D1 #2: compiler-made without a hint",
         ]
     );
@@ -300,9 +284,9 @@ fn external_declaration_and_method_problems() {
     let misplaced = b.declare_type(DeclKind::Class, "Misplaced", m);
     let int32 = b.declare_type(DeclKind::Class, "Int32", core);
     assert_eq!(b.program().decls.get(int32).ty, TypeId::INT32);
-    let sig = b.function_type(&[TypeId::INT32], TypeId::BOOLEAN, false);
+    let sig = b.function_type(&[TypeId::INT32], TypeId::BOOLEAN);
     let getter = b.declare(DeclKind::Getter, "odd", int32, sig);
-    let sig = b.function_type(&[], TypeId::VOID, false);
+    let sig = b.function_type(&[], TypeId::VOID);
     let f = b.declare(DeclKind::Function, "f", m, sig);
     // A local typed by a function's "nominal type" (T5).
     let bogus = b.nominal(f);
@@ -328,9 +312,9 @@ fn external_declaration_and_method_problems() {
     b.declare(DeclKind::Library, "stray", DeclId::NONE, TypeId::NONE);
     b.declare_type(DeclKind::Class, "Misplaced", m);
     let int32 = b.declare_type(DeclKind::Class, "Int32", core);
-    let sig = b.function_type(&[TypeId::INT32], TypeId::BOOLEAN, false);
+    let sig = b.function_type(&[TypeId::INT32], TypeId::BOOLEAN);
     b.declare(DeclKind::Getter, "odd", int32, sig);
-    let sig = b.function_type(&[], TypeId::VOID, false);
+    let sig = b.function_type(&[], TypeId::VOID);
     let f = b.declare(DeclKind::Function, "f", m, sig);
     let bogus = b.nominal(f);
     b.declare(DeclKind::ModuleLet, "x", m, bogus);

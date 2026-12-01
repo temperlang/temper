@@ -20,8 +20,8 @@ you check multiple conditions more easily.
       }
 
 A test can also fail outright: `fail` records its message and ends the test
-there, as a failure. Nothing in Temper can stop it, no `orelse` in the test or
-in the code under test, so only the test runner sees it. Since `fail` never
+there, as a failure. Nothing in Temper can stop it, so only the test runner
+sees it. Since `fail` never
 returns, `if (n == null) { test.fail("no n") }` narrows `n` after the `if`.
 
       @connected
@@ -50,35 +50,34 @@ a block: `test.assertPanics { ls[5]; }` passes if the block panics. If the
 block returns, the test fails, saying "expected a panic", or the message given
 before the block, as in `test.assertPanics("past the end") { ls[5]; }` (a
 trailing block goes to the last function parameter, so the message can be
-last among the parameters, and left out). A bubble is no panic, so if the block bubbles, the test fails too, saying
-so. Like `assert`, a failing `assertPanics` lets the test go on.
+last among the parameters, and left out). Like `assert`, a failing
+`assertPanics` lets the test go on.
 
 Only a panic in the block is caught, never one before or after it. A panic
-here is any failure but a bubble or a test's failure, on every backend, so a
-host's own error counts too, and a `test.fail` in the block, or a host test
+here is any failure but a test's failure, on every backend, so a host's own
+error counts too, and a `test.fail` in the block, or a host test
 framework's failed assertion, still ends the test (on Rust, a host's
 `assert!` is a panic). This is for tests alone: what
 the block changed before it panicked stays changed, maybe half done.
 
       @connected
       public assertPanics(
-        block: fn (): Void throws Bubble,
+        block: fn (): Void,
         message: String = "expected a panic",
       ): Void {
-        var bubbled = false;
-        let panicked = panics { block() orelse do { bubbled = true } };
+        let panicked = panics(block);
         // The block ended the test, by `fail` or a hard assertion, which some
         // backends end the test by panicking.
         if (_failedOnAssert) { bail() }
         if (!panicked) {
           _passing = false;
-          _messages.add(if (bubbled) { "${message}, but it bubbled" } else { message });
+          _messages.add(message);
         }
       }
 
 Run a block, giving whether it panicked: whether it failed by anything but a
-bubble or a test's failure, which pass through, except where a test failure
-is a panic, as `bail` ends a test by panicking on some.
+test's failure, which passes through, except where a test failure is a
+panic, as `bail` ends a test by panicking on some.
 
       @connected
       private panics(block: fn (): Void): Boolean;
@@ -96,8 +95,7 @@ manually at any desired point in your test.
       }
 
 End the test with its failures. Backends customize how: each throws, or
-panics, with the test's messages, as their test frameworks report failures,
-in a way no `orelse` catches. The interpreter reports the messages as the
+panics, with the test's messages, as their test frameworks report failures. The interpreter reports the messages as the
 test's failure.
 
       @connected
@@ -155,7 +153,7 @@ implementation of testing within the interpreter.
 
     export let TestCase = Pair<TestName, TestFun>;
     export let TestFailureMessage = String;
-    export let TestFun = fn (Test): Void throws Bubble;
+    export let TestFun = fn (Test): Void;
     export let TestName = String;
     export let TestResult = Pair<TestName, List<TestFailureMessage>>;
 
@@ -166,21 +164,13 @@ implementation of testing within the interpreter.
         let test = new Test();
         // Actually call the test, then run the async work it started, so
         // what fails there fails it.
-        var hadBubble = false;
-        fun(test) orelse do { hadBubble = true };
+        fun(test);
         finishAsyncWork();
         // Now get the messages.
-        let messages = test.messages();
-        let failures: List<TestFailureMessage> = if (test.passing && !hadBubble) {
+        let failures: List<TestFailureMessage> = if (test.passing) {
           []
-        } else if (hadBubble && !test.failedOnAssert) {
-          // Despite having 1+ failure messages, we seem to have failed on some
-          // Bubble separate from asserts, so add that on.
-          let allMessages = messages.toListBuilder();
-          allMessages.add("Bubble");
-          allMessages.toList()
         } else {
-          messages
+          test.messages()
         };
         // Package up with test name.
         new TestResult(key, failures)
@@ -244,9 +234,9 @@ implements this function, which does nothing elsewhere.
 TODO Is this a better idea than inlining each case? We'd need to generate
 `fn testFunction() { runTest(originalFunctionAsCallback) }` or some such.
 
-    export let runTest(testFun: TestFun): Void throws Bubble {
+    export let runTest(testFun: TestFun): Void {
       let test = new Test();
-      testFun(test) orelse test.assert(false) { "bubble during test running" };
+      testFun(test);
       test.softFailToHard();
     }
 

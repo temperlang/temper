@@ -23,8 +23,7 @@
 //! ([`crate::flow`]) are found, carries the set of fields known to be set:
 //! branches merge by intersection; a loop starts each pass with what held
 //! on entry, since nothing unsets a field, and what follows it is what
-//! its `break`s carry; an `orelse`'s fallback starts with what held before
-//! its body; and a path that bubbles or panics needs nothing set. Each
+//! its `break`s carry; and a path that panics needs nothing set. Each
 //! offending use of `this` gets one error, naming the fields not yet set.
 
 use crate::core::{
@@ -296,7 +295,7 @@ impl Settle {
                 cx.breaks.insert(target, merge(before, set));
                 None
             }
-            NodeKind::Continue | NodeKind::Fail => None,
+            NodeKind::Continue => None,
             NodeKind::Return => {
                 let mut set = set;
                 for &child in children {
@@ -306,12 +305,6 @@ impl Settle {
                     cx.returns = merge(cx.returns.take(), set);
                 }
                 None
-            }
-            // The fallback may follow a failure anywhere in the body.
-            NodeKind::Orelse if children.len() == 2 => {
-                let body = self.fields_flow(cx, children[0], set.clone());
-                let fallback = self.fields_flow(cx, children[1], set);
-                merge(body, fallback)
             }
             NodeKind::Fn if tree.data(node) & FN_LOOP_BODY != 0 => {
                 if let Some(body) = core::fn_parts(tree, node).2 {

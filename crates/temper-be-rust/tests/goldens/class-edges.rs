@@ -1,46 +1,43 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let p = Person::new("Ann", "Dr");
-            println!("{p}");
-            println!("{}", p.greet(Arc::new("Bob".to_string())));
-            let t = Titled::new(p.clone());
-            let n = pick(t.clone());
-            println!("{}", n.greet(Arc::new("Cy".to_string())));
-            println!("{}", n.self_().name());
-            *p.0.name.write().unwrap() = Arc::new("Bea".to_string());
-            println!("{} {}", n.name(), t.title());
-            println!(
-                "{} {} {}",
-                p == Person::new("Bea", "X"),
-                temper_core::is::<Named>(p.clone()),
-                temper_core::is::<Person>(n.clone())
-            );
-            let b = Box::new();
-            println!("{} {}", b.count(), b.0.twice);
-            let q = temper_core::cast::<Person>(n.clone()).ok_or_else(temper_core::Error::new)?;
-            println!("{}", q.0.title);
-            println!("{}", Duo::new(p.clone(), None, None::<Arc<String>>).names());
-            println!(
-                "{}",
-                Duo::new(
-                    p.clone(),
-                    Some(Person::new("Cy", "Mr")),
-                    None::<Arc<String>>,
-                )
-                .names()
-            );
-            println!(
-                "{}",
-                Duo::new(p.clone(), Some(q.clone()), Some(" + ")).names()
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let p = Person::new("Ann", "Dr");
+        println!("{p}");
+        println!("{}", p.greet(Arc::new("Bob".to_string())));
+        let t = Titled::new(p.clone());
+        let n = pick(t.clone());
+        println!("{}", n.greet(Arc::new("Cy".to_string())));
+        println!("{}", n.self_().name());
+        *p.0.name.write().unwrap() = Arc::new("Bea".to_string());
+        println!("{} {}", n.name(), t.title());
+        println!(
+            "{} {} {}",
+            p == Person::new("Bea", "X"),
+            temper_core::is::<Named>(p.clone()),
+            temper_core::is::<Person>(n.clone())
+        );
+        let b = Box::new();
+        println!("{} {}", b.count(), b.0.twice);
+        let q = temper_core::cast::<Person>(n.clone()).unwrap();
+        println!("{}", q.0.title);
+        println!("{}", Duo::new(p.clone(), None, None::<Arc<String>>).names());
+        println!(
+            "{}",
+            Duo::new(
+                p.clone(),
+                Some(Person::new("Cy", "Mr")),
+                None::<Arc<String>>,
+            )
+            .names()
+        );
+        println!(
+            "{}",
+            Duo::new(p.clone(), Some(q.clone()), Some(" + ")).names()
+        );
+    });
 }
 
 pub trait NamedTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {

@@ -568,8 +568,6 @@ pub struct Effect {
     /// Reads a module `var` that a function writes, itself or through a
     /// call.
     pub reads: bool,
-    /// May bubble.
-    pub bubbles: bool,
 }
 
 impl Effect {
@@ -578,21 +576,18 @@ impl Effect {
         Effect {
             writes: self.writes || other.writes,
             reads: self.reads || other.reads,
-            bubbles: self.bubbles || other.bubbles,
         }
     }
 
     /// Whether two operands' order shows: one writes, and the other writes
-    /// too, reads what may be written, or bubbles, which would skip the
-    /// write or not.
+    /// too or reads what may be written.
     pub fn conflicts(self, other: Effect) -> bool {
-        (self.writes && (other.writes || other.reads || other.bubbles))
-            || (other.writes && (self.reads || self.bubbles))
+        (self.writes && (other.writes || other.reads)) || (other.writes && self.reads)
     }
 
     /// Whether it does anything at all that order could show.
     pub fn any(self) -> bool {
-        self.writes || self.reads || self.bubbles
+        self.writes || self.reads
     }
 }
 
@@ -653,35 +648,23 @@ impl Effects {
                     reads: self.mutable.contains(&target),
                     ..Effect::default()
                 },
-                Node::CallFunction {
-                    callee: d,
-                    may_bubble,
-                    ..
-                }
-                | Node::CallMethod {
-                    method: d,
-                    may_bubble,
-                    ..
-                } => {
-                    let called = if is_external(p, d) {
+                Node::CallFunction { callee: d, .. } | Node::CallMethod { method: d, .. } => {
+                    if is_external(p, d) {
                         Effect {
                             writes: !self.pure.contains(&d),
                             ..Effect::default()
                         }
                     } else {
                         self.functions.get(&d).copied().unwrap_or_default()
-                    };
-                    called.and(Effect {
-                        bubbles: may_bubble,
-                        ..Effect::default()
-                    })
+                    }
                 }
-                Node::Op { may_bubble, .. } => Effect {
-                    bubbles: may_bubble,
+                Node::Op { op, .. } => Effect {
+                    writes: !op.pure(),
                     ..Effect::default()
                 },
+                // Code with an error panics where it runs.
                 Node::Error { .. } => Effect {
-                    bubbles: true,
+                    writes: true,
                     ..Effect::default()
                 },
                 _ => Effect::default(),

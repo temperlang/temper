@@ -15,9 +15,7 @@
 //!
 //! `break`, `continue` and `return` are jumps, except where they leave a
 //! `for … of` body: then they end its call as an [`Abrupt`], and the frame
-//! they reach jumps to a landing. A failure jumps to the handler of the
-//! innermost `orelse` around the op that failed, found in a table by
-//! position, so the ordinary path pays nothing for it.
+//! they reach jumps to a landing.
 //!
 //! A generator's body, a `Fn` that `extends GeneratorFn`, pauses at each
 //! `yield`, and once before its body, so that making a generator checks
@@ -28,7 +26,7 @@
 //! [`Abrupt`]: super::Abrupt
 
 use super::{Val, builtin_value, is_dot, literal};
-use crate::builtins::{Builtin, Function, TYPES};
+use crate::builtins::{Builtin, TYPES};
 use crate::core::{
     self, LET_VAR, LOOP_NEXT, MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
     ROLE_METHOD, ROLE_SETTER,
@@ -118,7 +116,6 @@ pub(super) enum Op {
     /// Ends the call with a `break`, `continue` or `return` (popping its
     /// value) for a frame further out.
     Exit(Exit),
-    Fail(Option<Rc<str>>),
     Panic(Rc<str>),
     /// A parameter without a default, whose argument must be there.
     Required(u32),
@@ -146,18 +143,6 @@ pub(super) enum Source {
     Capture(u32),
 }
 
-/// A failure in ops `start..end` goes to `to`, with the stack at `depth`;
-/// or, where the fallback is just `panic()` (`panics`), panics there,
-/// saying the failure caused it, as backends chain it as the cause.
-#[derive(Debug)]
-pub(super) struct Handler {
-    pub start: u32,
-    pub end: u32,
-    pub to: u32,
-    pub depth: u32,
-    pub panics: bool,
-}
-
 /// A `break` (or with `continue_`, a `continue`) of `target` coming back
 /// from a call in ops `start..end` goes to `to`, with the stack at `depth`.
 #[derive(Debug)]
@@ -170,16 +155,6 @@ pub(super) struct Landing {
     pub depth: u32,
 }
 
-/// What calling a `Fn` that `extends GeneratorFn` makes: a
-/// `SafeGenerator` if it declares a return type that doesn't fail, as
-/// Kotlin Temper's `AdaptGeneratorFn` chooses, or else a `Generator`, whose
-/// `next()` passes on a failure from the body.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum GeneratorKind {
-    Bubbly,
-    Safe,
-}
-
 /// Lowered code: a function's body, a module's top level, or a class's
 /// initializer.
 #[derive(Debug)]
@@ -188,7 +163,7 @@ pub(super) struct Code {
     /// body may reach.
     pub function: Option<NodeId>,
     /// Set for a generator's body.
-    pub generator: Option<GeneratorKind>,
+    pub generator: bool,
     pub ops: Vec<Op>,
     /// Each op's node, for error messages.
     pub nodes: Vec<NodeId>,
@@ -203,7 +178,6 @@ pub(super) struct Code {
     pub free: Rc<[SymbolId]>,
     /// The classes it's inside, whose private members it may use.
     pub classes: Rc<[NodeId]>,
-    pub handlers: Vec<Handler>,
     pub landings: Vec<Landing>,
 }
 
@@ -378,27 +352,11 @@ impl Layout {
     }
 }
 
-/// Whether a `Fn` makes generators, and which kind.
-fn generator_kind(s: &Settled, f: NodeId) -> Option<GeneratorKind> {
+/// Whether a `Fn` makes generators: it `extends GeneratorFn`.
+fn is_generator(s: &Settled, f: NodeId) -> bool {
     let tree = &s.library.tree;
     let is_generator_fn = |t: NodeId| matches!(s.scopes.resolved_builtin(t), Some(Builtin::Type(i)) if TYPES[i as usize] == "GeneratorFn");
-    if !core::fn_supers(tree, f).iter().any(|&t| is_generator_fn(t)) {
-        return None;
-    }
-    // `T throws Bubble`.
-    let fails = |t: NodeId| {
-        let callee = tree
-            .children(t)
-            .first()
-            .filter(|_| tree.kind(t) == NodeKind::Call);
-        callee.is_some_and(|&c| {
-            s.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::Throws))
-        })
-    };
-    match core::fn_parts(tree, f).1 {
-        Some(out_type) if !fails(out_type) => Some(GeneratorKind::Safe),
-        _ => Some(GeneratorKind::Bubbly),
-    }
+    core::fn_supers(tree, f).iter().any(|&t| is_generator_fn(t))
 }
 
 /// The variable a name means, for frames: `this` for a class member, none
@@ -494,10 +452,9 @@ pub(super) struct Lowering {
 struct Builder {
     layout: Option<Rc<Layout>>,
     function: Option<NodeId>,
-    generator: Option<GeneratorKind>,
+    generator: bool,
     ops: Vec<Op>,
     nodes: Vec<NodeId>,
-    handlers: Vec<Handler>,
     landings: Vec<Landing>,
     /// The stack's depth, and the deepest so far.
     depth: u32,
@@ -513,10 +470,9 @@ impl Default for Builder {
         Builder {
             layout: None,
             function: None,
-            generator: None,
+            generator: false,
             ops: Vec::new(),
             nodes: Vec::new(),
-            handlers: Vec::new(),
             landings: Vec::new(),
             depth: 0,
             max: 0,
@@ -547,7 +503,7 @@ impl Lowering {
         let (params, _, body) = core::fn_parts(tree, f);
         let body = body.ok_or("Abstract method")?;
         self.begin(layout.clone(), Some(f), f);
-        self.b.generator = generator_kind(s, f);
+        self.b.generator = is_generator(s, f);
         for (i, &param) in params.iter().enumerate() {
             let slot = i as u32;
             self.b.at = param;
@@ -566,7 +522,7 @@ impl Lowering {
                 self.emit(Op::SetCell(cell));
             }
         }
-        if self.b.generator.is_some() {
+        if self.b.generator {
             self.emit(Op::Const(Val::Void));
             self.emit(Op::Yield);
         }
@@ -635,7 +591,7 @@ impl Lowering {
             Some(root),
             statements.first().copied().unwrap_or(root),
         );
-        self.b.generator = Some(GeneratorKind::Safe);
+        self.b.generator = true;
         self.items(s, statements, None, keep);
         if !keep {
             self.emit(Op::Const(Val::Void));
@@ -697,7 +653,6 @@ impl Lowering {
             stack: b.max,
             free: layout.free.clone(),
             classes: layout.classes.clone(),
-            handlers: b.handlers,
             landings: b.landings,
         }
     }
@@ -757,15 +712,14 @@ impl Lowering {
         self.b.max = self.b.max.max(self.b.depth);
     }
 
-    /// The message of an error reported at a value, a name, a call (a
-    /// member that isn't there, the wrong number of arguments), or an
-    /// `await` that may bubble where it can't, if there is one that isn't
-    /// type-only.
+    /// The message of an error reported at a value, a name, or a call (a
+    /// member that isn't there, the wrong number of arguments), if there is
+    /// one that isn't type-only.
     fn error_at(&mut self, s: &Settled, node: NodeId) -> Option<Rc<str>> {
         let lib = &s.library;
         if !matches!(
             lib.tree.kind(node),
-            NodeKind::Call | NodeKind::RightName | NodeKind::Value | NodeKind::Await
+            NodeKind::Call | NodeKind::RightName | NodeKind::Value
         ) {
             return None;
         }
@@ -784,8 +738,9 @@ impl Lowering {
         errors.get(&(span.start, span.end)).cloned()
     }
 
+    /// Panics, saying why: code with an error, or that isn't settled.
     fn fail(&mut self, message: impl Into<Rc<str>>) {
-        self.emit(Op::Fail(Some(message.into())));
+        self.emit(Op::Panic(message.into()));
     }
 
     /// Lowers an expression, leaving its value on the stack if `keep`.
@@ -798,11 +753,11 @@ impl Lowering {
         self.b.nesting += 1;
         let outer = std::mem::replace(&mut self.b.at, node);
         match self.error_at(s, node) {
-            // Code with an error fails there, as `bubble()` does, as each
-            // backend's does (tmpl's `Error`), rather than running on
-            // with a value of the wrong type or a member that isn't there.
+            // Code with an error panics there, as each backend's does
+            // (tmpl's `Error`), rather than running on with a value of the
+            // wrong type or a member that isn't there.
             Some(message) => {
-                self.emit(Op::Fail(Some(message)));
+                self.emit(Op::Panic(message));
                 self.dead(base, keep);
             }
             None if keep && s.library.constant_regexes.contains(&node) => {
@@ -921,7 +876,7 @@ impl Lowering {
             NodeKind::Yield | NodeKind::Await => {
                 // Only a generator's own body may pause.
                 let is_yield = tree.kind(node) == NodeKind::Yield;
-                if self.b.generator.is_none() || self.b.function != Some(NodeId(tree.data(node))) {
+                if !self.b.generator || self.b.function != Some(NodeId(tree.data(node))) {
                     let what = if is_yield { "yield" } else { "await" };
                     self.fail(format!("{what} outside generator function body"));
                     return self.dead(base, keep);
@@ -937,33 +892,6 @@ impl Lowering {
                 }
                 // `await` leaves the promise's value.
                 self.emit(Op::Await);
-            }
-            NodeKind::Orelse => {
-                let start = self.pc();
-                self.expr(s, children[0], keep);
-                let end = self.pc();
-                let to_end = self.emit(Op::Jump(0));
-                let to = self.pc();
-                self.b.depth = base;
-                self.expr(s, children[1], keep);
-                self.patch(to_end);
-                let fallback = children[1];
-                let panics = tree.kind(fallback) == NodeKind::Call
-                    && tree.children(fallback).len() == 1
-                    && s.scopes.resolved_builtin(tree.children(fallback)[0])
-                        == Some(Builtin::Function(Function::Panic));
-                self.b.handlers.push(Handler {
-                    start,
-                    end,
-                    to,
-                    depth: base,
-                    panics,
-                });
-                return;
-            }
-            NodeKind::Fail => {
-                self.emit(Op::Fail(None));
-                return self.dead(base, keep);
             }
             NodeKind::Fn => self.make_fn(s, node),
             NodeKind::Call => return self.call(s, node, keep),

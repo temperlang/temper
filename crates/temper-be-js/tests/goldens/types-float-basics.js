@@ -9,7 +9,6 @@ import {
   float64ToString,
   int64ToFloat64,
   int64ToFloat64Unsafe,
-  isBubble,
   stringToFloat64,
 } from "@temperlang/core";
 
@@ -60,27 +59,20 @@ function add(a, b) {
 
 /** @param {string} string */
 function checkParse(string) {
-  /** @type {string} */
-  let converted;
-  try {
-    converted = float64ToString(stringToFloat64(string));
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    converted = "failed";
+  /** @type {string | null} */
+  let t$0;
+  {
+    const subject2 = stringToFloat64(string);
+    t$0 = subject2 == null ? null : float64ToString(subject2);
   }
+  const converted = t$0 ?? "failed";
   console.log(`Parse ${string} -> ${converted}`);
 }
 
 /** @param {string} string */
 function checkTiny(string) {
-  /** @type {string} */
-  let positive;
-  try {
-    positive = (cmpFloat64(stringToFloat64(string), 0.0) > 0).toString();
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    positive = "failed";
-  }
+  const parsed = stringToFloat64(string);
+  const positive = parsed == null ? "failed" : (cmpFloat64(parsed, 0.0) > 0).toString();
   console.log(`Parse ${string} > 0 -> ${positive}`);
 }
 
@@ -196,71 +188,59 @@ console.log(`NaN == NaN? ${eqFloat64(nan, NaN)}`);
 console.log(`Int to float: ${float64ToString(float64ToInt32Unsafe(two))}`);
 console.log(`Positive to int: ${float64ToInt32Unsafe(4.9 * one)}`);
 console.log(`Negative to int: ${float64ToInt32Unsafe(-4.9 * one)}`);
-/** @type {string} */
-let t$0;
-try {
-  t$0 = float64ToInt32(infinity).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$0 = "no";
-}
-console.log(`Infinity to int: ${t$0}`);
-/** @type {string} */
+/** @type {string | null} */
 let t$1;
-try {
-  t$1 = float64ToInt32(NaN).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$1 = "no";
+{
+  const subject2 = float64ToInt32(infinity);
+  t$1 = subject2 == null ? null : subject2.toString();
 }
-console.log(`NaN to int: ${t$1}`);
+console.log(`Infinity to int: ${t$1 ?? "no"}`);
+/** @type {string | null} */
+let t$2;
+{
+  const subject4 = float64ToInt32(NaN);
+  t$2 = subject4 == null ? null : subject4.toString();
+}
+console.log(`NaN to int: ${t$2 ?? "no"}`);
 const oneInt64 = float64ToInt64Unsafe(one);
 const notSoBig = clampInt64(2147483647n * oneInt64);
 const notSoSmall = clampInt64(-2147483648n * oneInt64);
 const slightlyBigger = float64ToInt64Unsafe(int64ToFloat64Unsafe(notSoBig) + 1.5);
 const slightlySmaller = float64ToInt64Unsafe(int64ToFloat64Unsafe(notSoSmall) - 1.5);
-const tooBigForFloat64 = clampInt64(9007199254740992n * float64ToInt64(one));
+const tooBigForFloat64 = clampInt64(9007199254740992n * (float64ToInt64(one) ?? 0n));
 const okToConvert64 = int64ToFloat64Unsafe(clampInt64(tooBigForFloat64 - 1n));
 const sneakyBig = okToConvert64 + 1.0;
 console.log(`Bigger to Int64: ${slightlyBigger.toString()}`);
 console.log(`Smaller to Int64: ${slightlySmaller.toString()}`);
 console.log(`Barely ok to Int64: ${float64ToInt64Unsafe(okToConvert64).toString()}`);
-/** @type {string} */
-let t$2;
-try {
-  t$2 = float64ToInt64(sneakyBig).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$2 = "no";
-}
-console.log(`Sneaky big to Int64: ${t$2}`);
-/** @type {string} */
+/** @type {string | null} */
 let t$3;
-try {
-  t$3 = float64ToString(int64ToFloat64(tooBigForFloat64));
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$3 = "no";
+{
+  const subject7 = float64ToInt64(sneakyBig);
+  t$3 = subject7 == null ? null : subject7.toString();
 }
-console.log(`Too big Int64 to Float64: ${t$3}`);
-/** @type {string} */
+console.log(`Sneaky big to Int64: ${t$3 ?? "no"}`);
+/** @type {string | null} */
 let t$4;
-try {
-  t$4 = float64ToInt64(infinity).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$4 = "no";
+{
+  const subject9 = int64ToFloat64(tooBigForFloat64);
+  t$4 = subject9 == null ? null : float64ToString(subject9);
 }
-console.log(`Infinity to Int64: ${t$4}`);
-/** @type {string} */
+console.log(`Too big Int64 to Float64: ${t$4 ?? "no"}`);
+/** @type {string | null} */
 let t$5;
-try {
-  t$5 = float64ToInt64(NaN).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$5 = "no";
+{
+  const subject11 = float64ToInt64(infinity);
+  t$5 = subject11 == null ? null : subject11.toString();
 }
-console.log(`NaN to Int64: ${t$5}`);
+console.log(`Infinity to Int64: ${t$5 ?? "no"}`);
+/** @type {string | null} */
+let t$6;
+{
+  const subject13 = float64ToInt64(NaN);
+  t$6 = subject13 == null ? null : subject13.toString();
+}
+console.log(`NaN to Int64: ${t$6 ?? "no"}`);
 checkParse("-1.5");
 checkParse("-0");
 checkParse("2.0");

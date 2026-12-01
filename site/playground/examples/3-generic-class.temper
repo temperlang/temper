@@ -6,9 +6,9 @@ export class Stack<T> {
 
   public push(item: T): Void { items.add(item); }
 
-  /** The newest item, removed, or a failure if there's none. */
-  public pop(): T throws Bubble {
-    if (items.length == 0) { bubble() }
+  /** The newest item, removed, or null if there's none. */
+  public pop(): T? {
+    if (items.length == 0) { return null }
     items.removeLast()
   }
 
@@ -20,11 +20,11 @@ test("pops in reverse order") {
   stack.push("a");
   stack.push("b");
   assert(stack.size == 2);
-  assert((stack.pop() orelse "none") == "b");
-  assert((stack.pop() orelse "none") == "a");
+  assert((stack.pop() ?? "none") == "b");
+  assert((stack.pop() ?? "none") == "a");
 }
 
-test("fails when empty") {
+test("gives null when empty") {
   let stack = new Stack<Int>();
-  assert((stack.pop() orelse -1) == -1);
+  assert((stack.pop() ?? -1) == -1);
 }

@@ -3,10 +3,9 @@
 //! `AssertMacro` do, over std's `testing` module.
 //!
 //! - `test(name, block)` is a top-level `let t#test = new Pair(name, fn
-//!   (test#: Test): Void throws Bubble { block })`, as `processTestCases`
-//!   takes them. A block with a parameter, `{ t => … }`, keeps it, typed
-//!   `Test` if untyped, and its result type, `Void throws Bubble` if it
-//!   has none, as Kotlin gives them.
+//!   (test#: Test): Void { block })`, as `processTestCases` takes them. A
+//!   block with a parameter, `{ t => … }`, keeps it, typed `Test` if
+//!   untyped, and its result type, `Void` if it has none.
 //!   The first test in a module also adds `let { Test, runTestCases as
 //!   r# } = import("std/testing")` to its file, as Kotlin does, so `Test`
 //!   is in scope there.
@@ -122,17 +121,10 @@ impl Settle {
         true
     }
 
-    /// `Void throws Bubble`, a test function's result type, as Kotlin
-    /// gives it.
+    /// `Void`, a test function's result type.
     fn test_result(&mut self, span: Span, like: NodeId) -> NodeId {
-        let mut name = |b: Builtin| {
-            let symbol = self.scopes.hidden(b);
-            self.builtin_name(symbol, span, like)
-        };
-        let throws = name(Builtin::Function(Function::Throws));
-        let void = name(Builtin::named("Void").unwrap());
-        let bubble = name(Builtin::named("Bubble").unwrap());
-        (self.lib).add(NodeKind::Call, span, 0, &[throws, void, bubble], like)
+        let symbol = self.scopes.hidden(Builtin::named("Void").unwrap());
+        self.builtin_name(symbol, span, like)
     }
 
     fn test_type(&mut self, span: Span, like: NodeId) -> NodeId {

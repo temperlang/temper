@@ -144,10 +144,10 @@ function Counter.methods.bump(this, tag, times)
 end
 
 ---@param n integer
----@return integer
+---@return integer|temper.Null
 local function halve(n)
   if temper.int32_mod(n, 2) ~= 0 then
-    return temper.bubble()
+    return temper.null
   end
   return temper.int32_div(n, 2)
 end
@@ -167,13 +167,7 @@ gateB = temper.promisebuilder_constructor()
 
 local function fn2()
   c:bump("A", 10000)
-  ---@type integer
-  local k
-  if not temper.pcall(function()
-    k = temper.promisebuilder_promise(gateA):await()
-  end) then
-    k = -1
-  end
+  local k = temper.promisebuilder_promise(gateA):await()
   c:bump("A" .. k, 10000)
 end
 
@@ -181,13 +175,7 @@ temper.async(temper.adapt_generator_fn(fn2))
 
 local function fn3()
   c:bump("B", 10000)
-  ---@type integer
-  local k
-  if not temper.pcall(function()
-    k = temper.promisebuilder_promise(gateB):await()
-  end) then
-    k = -1
-  end
+  local k = temper.promisebuilder_promise(gateB):await()
   c:bump("B" .. k, 10000)
 end
 

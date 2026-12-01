@@ -4,7 +4,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Bubble as _Bubble,
     Pair as _Pair,
     block_panics as _block_panics,
     int_add as _int_add,
@@ -56,19 +55,12 @@ class Test:
     def assert_panics(self, block: _Callable[[], None], message: str | None = None, /) -> None:
         if message is None:
             message = 'expected a panic'
-        bubbled = False
-        def fn() -> None:
-            nonlocal bubbled
-            try:
-                block()
-            except _Bubble:
-                bubbled = True
-        panicked = _block_panics(fn)
+        panicked = _block_panics(block)
         if self._failed_on_assert:
             raise AssertionError(str(self.messages_combined()))
         if not panicked:
             self._passing = False
-            self._messages.append(f'{message}, but it bubbled' if bubbled else message)
+            self._messages.append(message)
 
     def soft_fail_to_hard(self, /) -> None:
         if self.has_unhandled_fail:
@@ -106,26 +98,9 @@ def process_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]
         key = test_case.key
         fun = test_case.value
         test = Test()
-        had_bubble = False
-        try:
-            fun(test)
-        except _Bubble:
-            had_bubble = True
+        fun(test)
         _finish_async_work()
-        messages = test.messages()
-        t_1: _Sequence[str]
-        if test.passing and not had_bubble:
-            t_1 = ()
-        else:
-            t_0: _Sequence[str]
-            if had_bubble and not test.failed_on_assert:
-                all_messages = list(messages)
-                all_messages.append('Bubble')
-                t_0 = tuple(all_messages)
-            else:
-                t_0 = messages
-            t_1 = t_0
-        failures = t_1
+        failures = () if test.passing else test.messages()
         return _Pair(key, failures)
     return _list_map(test_cases, fn)
 
@@ -203,8 +178,5 @@ def run_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]], /
 
 def run_test(test_fun: _Callable[[Test], None], /) -> None:
     test = Test()
-    try:
-        test_fun(test)
-    except _Bubble:
-        test.assert_(False, lambda: 'bubble during test running')
+    test_fun(test)
     test.soft_fail_to_hard()

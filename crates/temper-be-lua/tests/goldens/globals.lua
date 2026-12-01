@@ -10,10 +10,10 @@ local function type_(next_, math_)
 end
 
 ---@param error_ integer
----@return integer
+---@return integer|temper.Null
 local function half(error_)
   if temper.int32_mod(error_, 2) ~= 0 then
-    return temper.bubble()
+    return temper.null
   end
   return temper.int32_div(error_, 2)
 end
@@ -22,14 +22,8 @@ end
 ---@param table_ integer[]
 ---@return integer
 local function select_(error_, table_)
-  ---@type integer
-  local string_
-  local t, t_1 = temper.pcall(function()
-    string_ = half(error_)
-  end)
-  if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
-  end
+  local subject = half(error_)
+  local string_ = temper.is_null(subject) and error("panic") or (subject --[[@as integer]])
   local select_ = 0
   do
     local length = temper.list_length(table_)

@@ -40,52 +40,63 @@ public static class NullablesGlobal
 
     internal static int Parse(string s)
     {
-        try
         {
-            return Core.ToInt(s);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return -1;
+            int? subject = Core.ToInt(s);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
         }
     }
 
     internal static int Halved(string s, int d)
     {
-        try
-        {
-            return Core.Div(Core.ToInt(s), d);
-        }
-        catch (global::TemperLang.Core.Bubble)
+        int t;
+        int? subject1 = Core.ToInt(s);
+        if (subject1 == null)
         {
             return -1;
         }
+        else
+        {
+            t = subject1.Value;
+        }
+        return Core.Div(t, d);
     }
 
-    internal static int Positive(int n)
+    internal static int? Positive(int n)
     {
         if (n < 0)
         {
-            return Core.Bubble<int>();
+            return null;
         }
         return n;
     }
 
     internal static int Checked(int n)
     {
-        try
         {
-            return Positive(n);
-        }
-        catch (global::TemperLang.Core.Bubble bubble1)
-        {
-            throw Core.Panic("panic", bubble1);
+            int? subject = Positive(n);
+            if (subject == null)
+            {
+                throw Core.Panic("panic");
+            }
+            else
+            {
+                return subject.Value;
+            }
         }
     }
 
     public static int Stops()
     {
-        throw Core.Panic("panic");
+        {
+            throw Core.Panic("panic");
+        }
     }
 
     internal static int OrZero(int? x)
@@ -104,14 +115,22 @@ public static class NullablesGlobal
 
     internal static string Reason(int n, string? why)
     {
-        try
+        if (Positive(n) != null)
         {
-            Positive(n);
             return "ok";
         }
-        catch (global::TemperLang.Core.Bubble)
+        else
         {
-            return why == null ? "fails" : why;
+            {
+                if (why == null)
+                {
+                    return "fails";
+                }
+                else
+                {
+                    return why;
+                }
+            }
         }
     }
 
@@ -128,14 +147,14 @@ public static class NullablesGlobal
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Nullables");
         console.Log(Describe(null));
         console.Log(Describe(41));
-        string? subject = FirstWord("hi");
-        console.Log(subject == null ? "nothing" : subject);
+        string? subject4 = FirstWord("hi");
+        console.Log(subject4 == null ? "nothing" : subject4);
         string? subject2 = FirstWord("");
         console.Log(subject2 == null ? "nothing" : subject2);
         console.Log((Same(null, null) ? "true" : "false") + " " + (Same("a", null) ? "true" : "false") + " " + (Same(null, "a") ? "true" : "false") + " " + (Same("a", "a") ? "true" : "false"));
         console.Log((SameInt(1, 2) ? "true" : "false") + " " + (SameInt(3, 3) ? "true" : "false") + " " + (SameInt(null, 3) ? "true" : "false"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Parse("12")} {Parse("x")}"));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Halved("12", 2)} {Halved("x", 2)} {Halved("12", 0)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Halved("12", 2)} {Halved("x", 2)}"));
         console.Log(Checked(7).ToString(CultureInfo.InvariantCulture));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{OrZero(null)} {OrZero(5)}"));
         Varying();
@@ -146,23 +165,13 @@ public static class NullablesGlobal
         {
             console.Log(tail.Value.ToString(CultureInfo.InvariantCulture));
         }
-        try
-        {
-            Positive(-1);
-        }
-        catch (global::TemperLang.Core.Bubble)
+        if (Positive(-1) == null)
         {
             console.Log("negative");
         }
         int fallback;
-        try
-        {
-            fallback = Positive(-2);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            fallback = 0;
-        }
+        int? subject3 = Positive(-2);
+        fallback = subject3 == null ? 0 : subject3.Value;
         console.Log(fallback.ToString(CultureInfo.InvariantCulture));
         console.Log(Reason(1, null) + " " + Reason(-1, null) + " " + Reason(-1, "bad"));
     }

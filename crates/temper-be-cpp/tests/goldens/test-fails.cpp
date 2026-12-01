@@ -17,13 +17,13 @@ void global_init_init();
 #ifdef TEMPER_TESTS
 // Tests, which `test.cpp` runs.
 void passesBefore(std::shared_ptr<temper_std::Test> const & test);
-void failsPastAnOrelse(std::shared_ptr<temper_std::Test> const & test);
+void failsOnPurpose(std::shared_ptr<temper_std::Test> const & test);
 void narrowsAfterFail(std::shared_ptr<temper_std::Test> const & test);
 void failsBeforeNarrowing(std::shared_ptr<temper_std::Test> const & test);
 void collectsSoftFailures(std::shared_ptr<temper_std::Test> const & test);
 void failsHardAfterSoftFailures(std::shared_ptr<temper_std::Test> const & test);
-void failsAHardAssertionPastAnOrelse(std::shared_ptr<temper_std::Test> const & test);
-void hardensSoftFailuresPastAnOrelse(std::shared_ptr<temper_std::Test> const & test);
+void failsAHardAssertion(std::shared_ptr<temper_std::Test> const & test);
+void hardensSoftFailures(std::shared_ptr<temper_std::Test> const & test);
 void passesAfter(std::shared_ptr<temper_std::Test> const & test);
 #endif
 
@@ -37,16 +37,6 @@ namespace test_fails {
 namespace core = temper::core;
 
 #ifdef TEMPER_TESTS
-static bool tries(std::function<void()> const & f) {
-  bool finished = true;
-  try {
-    f();
-  } catch (core::TemperBubble const &) {
-    finished = false;
-  }
-  return finished;
-}
-
 static core::NullableParam<int32_t> find(core::Str const & key) {
   if (key == TEMPER_STR("one")) {
     return 1;
@@ -65,16 +55,15 @@ void global_init_init() {}
 namespace test_fails {
 
 void passesBefore(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(test_fails::tries([=]() -> void { { core::NullableParam<int32_t> actual = test_fails::find(TEMPER_STR("one")); int32_t expected = 1; test->assert_(actual == expected, [=]() -> core::Str { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; }); } }), []() -> core::Str { return TEMPER_STR("expected tries { assert(find(\"one\") == 1); }"); });
+  {
+    core::NullableParam<int32_t> actual = test_fails::find(TEMPER_STR("one"));
+    int32_t expected = 1;
+    test->assert_(actual == expected, [=]() -> core::Str { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; });
+  }
 }
 
-void failsPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = [=]() -> void {
-    test->fail(TEMPER_STR("failed on purpose"));
-    core::panic();
-  };
-  test_fails::tries(fn);
-  test->fail(TEMPER_STR("swallowed"));
+void failsOnPurpose(std::shared_ptr<temper_std::Test> const & test) {
+  test->fail(TEMPER_STR("failed on purpose"));
   core::panic();
 }
 
@@ -112,15 +101,15 @@ void failsHardAfterSoftFailures(std::shared_ptr<temper_std::Test> const & test) 
   core::panic();
 }
 
-void failsAHardAssertionPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
-  test_fails::tries([=]() -> void { test->assertHard(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("hard assertion"); }); });
+void failsAHardAssertion(std::shared_ptr<temper_std::Test> const & test) {
+  test->assertHard(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("hard assertion"); });
   test->fail(TEMPER_STR("swallowed"));
   core::panic();
 }
 
-void hardensSoftFailuresPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
+void hardensSoftFailures(std::shared_ptr<temper_std::Test> const & test) {
   test->assert_(false, []() -> core::Str { return TEMPER_STR("soft only"); });
-  test_fails::tries([=]() -> void { test->softFailToHard(); });
+  test->softFailToHard();
   test->fail(TEMPER_STR("swallowed"));
   core::panic();
 }
@@ -163,9 +152,9 @@ int main() {
             test->get_passing(),
             temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
       }},
-      {"fails past an orelse", [] {
+      {"fails on purpose", [] {
         auto test = temper_std::Test::make();
-        test_fails::failsPastAnOrelse(test);
+        test_fails::failsOnPurpose(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),
@@ -203,17 +192,17 @@ int main() {
             test->get_passing(),
             temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
       }},
-      {"fails a hard assertion past an orelse", [] {
+      {"fails a hard assertion", [] {
         auto test = temper_std::Test::make();
-        test_fails::failsAHardAssertionPastAnOrelse(test);
+        test_fails::failsAHardAssertion(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),
             temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
       }},
-      {"hardens soft failures past an orelse", [] {
+      {"hardens soft failures", [] {
         auto test = temper_std::Test::make();
-        test_fails::hardensSoftFailuresPastAnOrelse(test);
+        test_fails::hardensSoftFailures(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),

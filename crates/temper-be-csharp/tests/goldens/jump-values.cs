@@ -25,7 +25,7 @@ public static class JumpValuesGlobal
         return a * 10 + b;
     }
 
-    internal static int Parse(string s)
+    internal static int? Parse(string s)
     {
         return Core.ToInt(s);
     }
@@ -78,21 +78,14 @@ public static class JumpValuesGlobal
         while (i < words.Count)
         {
             int t3;
-            int? held1 = null;
-            try
-            {
-                held1 = Parse(global::TemperLang.Core.Listed.Get(words, i));
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-            }
-            if (held1 == null)
+            int? subject3 = Parse(global::TemperLang.Core.Listed.Get(words, i));
+            if (subject3 == null)
             {
                 break;
             }
             else
             {
-                t3 = held1.Value;
+                t3 = subject3.Value;
             }
             sum = sum + t3;
             i = i + 1;
@@ -102,24 +95,17 @@ public static class JumpValuesGlobal
 
     internal static int ParsedOr(string s)
     {
-        int t;
-        int? held = null;
-        try
         {
-            held = Parse(s);
+            int? subject = Parse(s);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
         }
-        catch (global::TemperLang.Core.Bubble)
-        {
-        }
-        if (held == null)
-        {
-            return -1;
-        }
-        else
-        {
-            t = held.Value;
-        }
-        return t;
     }
 
     internal static int? After(int i)
@@ -337,8 +323,8 @@ public static class JumpValuesGlobal
             {
                 int step2 = Step(10 + i);
                 int t8;
-                int? subject3 = global::TemperLang.Core.Listed.Get(ys, i);
-                if (subject3 == null)
+                int? subject4 = global::TemperLang.Core.Listed.Get(ys, i);
+                if (subject4 == null)
                 {
                     Step(20 + i);
                     {
@@ -348,7 +334,7 @@ public static class JumpValuesGlobal
                 }
                 else
                 {
-                    t8 = subject3.Value;
+                    t8 = subject4.Value;
                 }
                 sum = sum + Trio(step2, t8, Step(30 + i));
                 i = i + 1;
@@ -503,7 +489,7 @@ public static class JumpValuesGlobal
         return seen;
     }
 
-    internal static string ViaOrelse(IReadOnlyList<string> words)
+    internal static string ViaFallback(IReadOnlyList<string> words)
     {
         string seen = "";
         {
@@ -511,15 +497,8 @@ public static class JumpValuesGlobal
             while (i < words.Count)
             {
                 int n;
-                int? held = null;
-                try
-                {
-                    held = Parse(global::TemperLang.Core.Listed.Get(words, i));
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                }
-                if (held == null)
+                int? subject = Parse(global::TemperLang.Core.Listed.Get(words, i));
+                if (subject == null)
                 {
                     seen = seen + "!";
                     if (i > 2)
@@ -533,7 +512,7 @@ public static class JumpValuesGlobal
                 }
                 else
                 {
-                    n = held.Value;
+                    n = subject.Value;
                 }
                 seen = seen + n.ToString(CultureInfo.InvariantCulture);
                 i = i + 1;
@@ -580,7 +559,7 @@ public static class JumpValuesGlobal
         FirstWord(null);
         console.Log(DoJumps(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, null, 2, null, 3)) + " " + DoReturn(1, 0) + " " + DoReturn(null, 9) + " " + DoReturn(null, 1) + " " + DoReturn(null, 0));
         console.Log(Ordered(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, null)).ToString(CultureInfo.InvariantCulture));
-        console.Log(Nested(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, null, null, 4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(0, 7, null, 0)) + " " + ViaOrelse(global::TemperLang.Core.Listed.CreateReadOnlyList<string>("1", "x", "2", "y", "z", "3")));
+        console.Log(Nested(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, null, null, 4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(0, 7, null, 0)) + " " + ViaFallback(global::TemperLang.Core.Listed.CreateReadOnlyList<string>("1", "x", "2", "y", "z", "3")));
         console.Log(Gridded(global::TemperLang.Core.Listed.CreateReadOnlyList<IReadOnlyList<int?>>(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, 2), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(3, -1, 4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(5, null, 6), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(7))) + " " + FirstBig(global::TemperLang.Core.Listed.CreateReadOnlyList<IReadOnlyList<int?>>(global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1, 3), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(null, 1), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(4), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(9), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(1)), global::TemperLang.Core.Listed.CreateReadOnlyList<int?>(7, null, null, null, null)));
         console.Log(ViaIf(1) + " " + ViaIf(-1) + " " + ViaIf(-9));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Early()} {Partly()} {steps}"));

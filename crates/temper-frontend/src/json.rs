@@ -453,7 +453,7 @@ impl Settle {
             writeln!(
                 body,
                 "public encodeToJson(p: {producer}): Void;\n\
-                 public static decodeFromJson(t: {tree_ty}, ic: {ic}): {me} throws Bubble {{ {decode}() }}"
+                 public static decodeFromJson(t: {tree_ty}, ic: {ic}): {me}? {{ {decode}() }}"
             )
             .unwrap();
         } else {
@@ -538,6 +538,19 @@ impl Settle {
             "String" => Prim::String,
             _ => return None,
         })
+    }
+
+    /// `T` for a type written `T?`.
+    fn nullable_inner(&self, ty: NodeId) -> Option<NodeId> {
+        let tree = &self.lib.tree;
+        match (tree.kind(ty), tree.children(ty)) {
+            (NodeKind::Call, &[callee, inner])
+                if self.lib.name(callee).map(|n| self.lib.names.get(n)) == Some("?") =>
+            {
+                Some(inner)
+            }
+            _ => None,
+        }
     }
 
     /// An expression for a `JsonAdapter` of a type, as Kotlin's
@@ -697,9 +710,11 @@ impl Settle {
             g.std("JsonObject"),
         );
         let me = g.ph(Sub::Name(class));
+        // A tree of another shape, or a missing property, gives null:
+        // `as` panics, so shapes are checked with `is`.
         let mut decode = format!(
-            "public static decodeFromJson(t: {tree_ty}, ic: {ic_ty}): {me} throws Bubble {{\n  \
-             let obj = t as {object};\n"
+            "public static decodeFromJson(t: {tree_ty}, ic: {ic_ty}): {me}? {{\n  \
+             let obj = if (t is {object}) {{ t }} else {{ return null }};\n"
         );
         let mut taken: Vec<String> = ["t", "ic", "obj"].map(String::from).to_vec();
         let mut args = Vec::new();
@@ -717,7 +732,7 @@ impl Settle {
             let local_ph = g.ph(Sub::Name(local_name));
             let ty_ph = g.ph(Sub::Copy(ty));
             let key = g.string(&f.key);
-            let tree_expr = format!("obj.propertyValueOrBubble({key})");
+            let tree_expr = format!("(obj.propertyValueOrNull({key}) ?? return null)");
             let value = match self.prim(ty) {
                 Some(prim) => {
                     // The cast in a local of its own, where Kotlin reads
@@ -728,16 +743,45 @@ impl Settle {
                     let cast_local = Self::fresh(&mut taken, &format!("{param_text}Json"));
                     let cast_name = self.lib.names.intern(&cast_local);
                     let (a, b) = (g.ph(Sub::Name(cast_name)), g.ph(Sub::Name(cast_name)));
-                    writeln!(decode, "  let {a} = {tree_expr} as {cast};").unwrap();
+                    let tree_local = Self::fresh(&mut taken, &format!("{param_text}Tree"));
+                    let tree_name = self.lib.names.intern(&tree_local);
+                    let [t1, t2, t3] = [(); 3].map(|_| g.ph(Sub::Name(tree_name)));
+                    writeln!(
+                        decode,
+                        "  let {t1} = {tree_expr};\n  \
+                         let {a} = if ({t2} is {cast}) {{ {t3} }} else {{ return null }};"
+                    )
+                    .unwrap();
                     match method {
-                        Some(m) => format!("{b}.{m}()"),
+                        Some(m) => format!("{b}.{m}() ?? return null"),
                         None => format!("{b}.content"),
                     }
                 }
-                None => match self.adapter_expr(g, ty) {
-                    Some(adapter) => format!("{adapter}.decodeFromJson({tree_expr}, ic)"),
-                    // Reported for the encoder.
-                    None => continue,
+                // A nullable property is null for JSON's `null`, and
+                // otherwise must fit its type.
+                None => match self.nullable_inner(ty) {
+                    Some(inner) => {
+                        // Reported for the encoder.
+                        let Some(adapter) = self.adapter_expr(g, inner) else {
+                            continue;
+                        };
+                        let json_null = g.std("JsonNull");
+                        let tree_local = Self::fresh(&mut taken, &format!("{param_text}Tree"));
+                        let tree_name = self.lib.names.intern(&tree_local);
+                        let [t1, t2, t3] = [(); 3].map(|_| g.ph(Sub::Name(tree_name)));
+                        writeln!(decode, "  let {t1} = {tree_expr};").unwrap();
+                        format!(
+                            "if ({t2} is {json_null}) {{ null }} else {{ \
+                             {adapter}.decodeFromJson({t3}, ic) ?? return null }}"
+                        )
+                    }
+                    None => match self.adapter_expr(g, ty) {
+                        Some(adapter) => {
+                            format!("{adapter}.decodeFromJson({tree_expr}, ic) ?? return null")
+                        }
+                        // Reported for the encoder.
+                        None => continue,
+                    },
                 },
             };
             writeln!(decode, "  let {local_ph}: {ty_ph} = {value};").unwrap();
@@ -774,7 +818,7 @@ impl Settle {
         format!(
             "class {adapter} extends {json_adapter}<{m1}> {{\n\
              public encodeToJson(x: {m2}, p: {producer}): Void {{\n  x.encodeToJson(p);\n}}\n\
-             public decodeFromJson(t: {tree_ty}, ic: {ic}): {m3} throws Bubble {{\n  \
+             public decodeFromJson(t: {tree_ty}, ic: {ic}): {m3}? {{\n  \
              {m4}.decodeFromJson(t, ic)\n}}\n}}\n"
         )
     }
@@ -916,7 +960,7 @@ impl Settle {
             Err(text) => {
                 self.lib
                     .report(crate::library::Level::Error, Message::JsonInterop(text), at);
-                "do { bubble() }".into()
+                "do { null }".into()
             }
         };
         let Some(root) = self.adopt(g, &source, span, call) else {
@@ -1047,10 +1091,11 @@ impl Settle {
         let cases: Vec<usize> = (0..subtypes.len()).collect();
         let tree = decision_tree(&cases, &features, &categorize);
         let object = g.std("JsonObject");
-        let mut text = format!("do {{\n  let obj = t as {object};\n");
+        let mut text =
+            format!("do {{\n  let obj = if (t is {object}) {{ t }} else {{ return null }};\n");
         let mut names = Vec::new();
         self.plant_tree(g, &tree, subtypes, class_text, &mut names, &mut text, 1)?;
-        text.push_str("  bubble()\n}\n");
+        text.push_str("  null\n}\n");
         Ok(text)
     }
 

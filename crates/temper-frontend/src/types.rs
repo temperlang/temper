@@ -49,13 +49,8 @@ pub enum TypeData {
     Applied { base: TypeId, args: Vec<TypeId> },
     /// `T?`: a type or null. `T` isn't nullable itself.
     Nullable(TypeId),
-    /// `fn (A, B): R`, or `fn (A, B): R throws Bubble` if `throws`. A
-    /// parameter with a default is optional.
-    Fn {
-        params: Vec<Param>,
-        ret: TypeId,
-        throws: bool,
-    },
+    /// `fn (A, B): R`. A parameter with a default is optional.
+    Fn { params: Vec<Param>, ret: TypeId },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -310,11 +305,7 @@ impl Types {
                     .collect();
                 self.intern(TypeData::Applied { base, args })
             }
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            } => {
+            TypeData::Fn { params, ret } => {
                 let params = (params.iter())
                     .map(|p| Param {
                         ty: self.substitute(p.ty, formals, actuals),
@@ -322,11 +313,7 @@ impl Types {
                     })
                     .collect();
                 let ret = self.substitute(ret, formals, actuals);
-                self.intern(TypeData::Fn {
-                    params,
-                    ret,
-                    throws,
-                })
+                self.intern(TypeData::Fn { params, ret })
             }
             _ => t,
         }
@@ -785,30 +772,20 @@ impl Types {
 
     /// [`Types::subtype`] for two different function types, compared part
     /// by part as Kotlin Temper does, with parameters contravariant and
-    /// results covariant: `s` isn't a `t` if it may bubble and `t` doesn't,
-    /// if they take different numbers of parameters (counting `s`'s
+    /// results covariant: `s` isn't a `t` if they take different numbers
+    /// of parameters (counting `s`'s
     /// optional ones), or if a parameter of `t` isn't one of `s`'s, or
     /// `s`'s result isn't `t`'s. Otherwise it may be, under that variance,
     /// as `fn (Animal): Dog` for a `fn (Dog): Animal`, which tempest leaves
     /// unreported until it's settled whether function types are invariant
     /// too (notes/typing.md, "Function types").
     fn fn_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
-        let (
-            TypeData::Fn {
-                params: x,
-                ret: r,
-                throws: x_throws,
-            },
-            TypeData::Fn {
-                params: y,
-                ret: q,
-                throws: y_throws,
-            },
-        ) = (self.get(s).clone(), self.get(t).clone())
+        let (TypeData::Fn { params: x, ret: r }, TypeData::Fn { params: y, ret: q }) =
+            (self.get(s).clone(), self.get(t).clone())
         else {
             return None;
         };
-        if (x_throws && !y_throws) || x.len() != y.len() {
+        if x.len() != y.len() {
             return Some(false);
         }
         // Kotlin lets a function with optional parameters be one that
@@ -1004,9 +981,8 @@ impl Types {
     }
 
     /// A type as Kotlin Temper writes it in messages: `Int32`, `String?`,
-    /// `fn (Int32): Boolean`, and `fn: Int32` with no parameters, but one
-    /// that throws as Temper's syntax does, `fn (Int32): Int32 throws
-    /// Bubble` ([`show_result`]). Classes are named by `class_name`.
+    /// `fn (Int32): Boolean`, and `fn: Int32` with no parameters. Classes
+    /// are named by `class_name`.
     pub fn display(&self, t: TypeId, class_name: &dyn Fn(SymbolId) -> String) -> String {
         match self.get(t) {
             TypeData::Unknown => "?".into(),
@@ -1023,18 +999,14 @@ impl Types {
                 TypeData::Fn { .. } => format!("({})?", self.display(*inner, class_name)),
                 _ => format!("{}?", self.display(*inner, class_name)),
             },
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            } => {
+            TypeData::Fn { params, ret } => {
                 let params: Vec<String> = (params.iter())
                     .map(|p| match p.optional {
                         true => format!("_?: {}", self.display(p.ty, class_name)),
                         false => self.display(p.ty, class_name),
                     })
                     .collect();
-                let ret = show_result(self.display(*ret, class_name), *throws);
+                let ret = self.display(*ret, class_name);
                 if params.is_empty() {
                     format!("fn: {ret}")
                 } else {
@@ -1042,16 +1014,6 @@ impl Types {
                 }
             }
         }
-    }
-}
-
-/// A result type, `ret`, as Temper's syntax writes it: `Int32 throws
-/// Bubble` if it may bubble. Every message uses this, where Kotlin Temper
-/// writes its internal `Result<Int32, Bubble>` or `(Int32 | Bubble)`.
-pub fn show_result(ret: String, throws: bool) -> String {
-    match throws {
-        true => format!("{ret} throws Bubble"),
-        false => ret,
     }
 }
 
@@ -1100,19 +1062,14 @@ mod tests {
                 optional: false,
             }],
             ret: BOOLEAN,
-            throws: false,
         });
         assert_eq!(types.is_subtype(f, INT32), Some(false));
         assert_eq!(types.display(f, &|_| String::new()), "fn (Int32): Boolean");
         let g = types.intern(TypeData::Fn {
             params: Vec::new(),
             ret: INT32,
-            throws: true,
         });
-        assert_eq!(
-            types.display(g, &|_| String::new()),
-            "fn: Int32 throws Bubble"
-        );
+        assert_eq!(types.display(g, &|_| String::new()), "fn: Int32");
         assert_eq!(types.join(NULL, INT32), int_or_null);
         assert_eq!(types.join(NEVER, STRING), STRING);
         assert_eq!(types.join(INT32, STRING), UNKNOWN);
@@ -1122,25 +1079,11 @@ mod tests {
     fn function_subtypes() {
         /// `fn (param): ret`, or `fn (_?: param): ret` if `optional`.
         fn fn_type(types: &mut Types, param: TypeId, optional: bool, ret: TypeId) -> TypeId {
-            fn_throws(types, param, optional, ret, false)
-        }
-        /// The same, ending `throws Bubble` if `throws`.
-        fn fn_throws(
-            types: &mut Types,
-            param: TypeId,
-            optional: bool,
-            ret: TypeId,
-            throws: bool,
-        ) -> TypeId {
             let params = vec![Param {
                 ty: param,
                 optional,
             }];
-            types.intern(TypeData::Fn {
-                params,
-                ret,
-                throws,
-            })
+            types.intern(TypeData::Fn { params, ret })
         }
         let mut types = Types::new();
         let types = &mut types;
@@ -1151,18 +1094,12 @@ mod tests {
         let maybe_int_to_bool = fn_type(types, INT32, true, BOOLEAN);
         let int_or_null = types.nullable(INT32);
         let int_or_null_to_bool = fn_type(types, int_or_null, false, BOOLEAN);
-        let int_to_bool_throws = fn_throws(types, INT32, false, BOOLEAN, true);
         let no_params = types.intern(TypeData::Fn {
             params: Vec::new(),
             ret: BOOLEAN,
-            throws: false,
         });
         assert_eq!(types.is_subtype(string_to_bool, int_to_bool), Some(false));
         assert_eq!(types.is_subtype(int_to_string, int_to_bool), Some(false));
-        assert_eq!(
-            types.is_subtype(int_to_bool_throws, int_to_bool),
-            Some(false)
-        );
         assert_eq!(types.is_subtype(int_to_bool, no_params), Some(false));
         assert_eq!(
             types.is_subtype(int_to_bool, int_or_null_to_bool),
@@ -1171,7 +1108,6 @@ mod tests {
         // What only Kotlin Temper's variance accepts isn't reported.
         assert_eq!(types.is_subtype(int_to_bool, int_to_value), None);
         assert_eq!(types.is_subtype(int_or_null_to_bool, int_to_bool), None);
-        assert_eq!(types.is_subtype(int_to_bool, int_to_bool_throws), None);
         assert_eq!(types.is_subtype(maybe_int_to_bool, int_to_bool), None);
         assert_eq!(
             types.display(maybe_int_to_bool, &|_| String::new()),

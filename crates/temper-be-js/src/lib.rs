@@ -30,21 +30,15 @@
 //! with `is`, `as`, casts, and identity (`translate::classes`); and
 //! nullable types (`T | null`, `null`, `== null` checks, `??` for its
 //! tmpl form, and `===` or a null-safe helper call for `==` with a side
-//! that may be null), `orelse` as `try { … } catch { … }`, `bubble()`,
-//! and `panic()`, as Kotlin's, but catching only a bubble: `bubble()`
-//! and every builtin that bubbles throw the runtime's `Bubble`, and
-//! `catch (e$) { if (!isBubble(e$)) throw e$; … }` rethrows anything
-//! else (a panic, a plain `Error`; a host error), as host code
-//! (`_connected.js`) does unless it throws a `Bubble` or calls
-//! `bubble()`, and `orelse panic()` panics with the bubble as its
-//! `cause`; and generics, with JSDoc's `@template`
+//! that may be null), and `panic()`, a plain `Error`, which no Temper
+//! code catches; and generics, with JSDoc's `@template`
 //! (`{Named} T` for a bound), and core's lists as arrays (a `List` or
 //! `Listed` frozen and `readonly T[]` for TypeScript, cast to `T[]` for
 //! the runtime's helpers, where Kotlin's types don't check), maps as
 //! `Map`s, and pairs as the runtime's `Pair`. Unlike Kotlin's, `getOr` of
 //! a map whose values may be null gives a null value, not the fallback.
 //! What tmpl has inside expressions that JS
-//! writes as statements (an `orelse`, or a block value) the translator
+//! writes as statements (a block value) the translator
 //! hoists into temporaries before the statement (`t$0`), keeping earlier
 //! operands in temporaries first so they still run first, and running
 //! the hoisted statements only where the expression would (inside `&&`,

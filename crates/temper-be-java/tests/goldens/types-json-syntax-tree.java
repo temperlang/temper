@@ -2,7 +2,6 @@ package json_syntax_tree;
 
 import java.util.List;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -29,12 +28,7 @@ public final class JsonSyntaxTreeGlobal {
             while (i < length) {
                 String s = Core.listGet(list, i);
                 i = i + 1;
-                @Nullable JsonSyntaxTree jsonValue;
-                try {
-                    jsonValue = JsonGlobal.parseJson(s);
-                } catch (Bubble ignored) {
-                    jsonValue = null;
-                }
+                @Nullable JsonSyntaxTree jsonValue = JsonGlobal.parseJson(s);
                 console.log("`" + s + "` is empty array: " + (jsonValue != null && jsonValue instanceof JsonArray && ((JsonArray) jsonValue).elements.isEmpty()));
             }
         }
@@ -45,29 +39,18 @@ public final class JsonSyntaxTreeGlobal {
             while (i2 < length2) {
                 String s2 = Core.listGet(list2, i2);
                 i2 = i2 + 1;
-                boolean bubbled = false;
                 JsonSyntaxTreeProducer p = new JsonSyntaxTreeProducer();
                 JsonGlobal.parseJsonToProducer(s2, p);
-                try {
-                    p.toJsonSyntaxTree();
-                } catch (Bubble ignored2) {
-                    bubbled = true;
-                }
+                boolean failed = p.toJsonSyntaxTree() == null;
                 @Nullable String error = p.getJsonError();
-                console.log("`" + s2 + "` has" + (bubbled ? "" : " no") + " error: " + (error == null ? "MISSING ERROR" : error));
+                console.log("`" + s2 + "` has" + (failed ? "" : " no") + " error: " + (error == null ? "MISSING ERROR" : error));
             }
         }
         String selectCodePoints = "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f -𐀀--퟿\u2028\u2029\u0085";
         {
             JsonTextProducer p2 = new JsonTextProducer(NullInterchangeContext.instance);
             p2.stringValue(selectCodePoints);
-            String t;
-            try {
-                t = p2.toJsonString();
-            } catch (Bubble ignored3) {
-                t = "?!";
-            }
-            console.log("string with select code points: " + t);
+            console.log("string with select code points: " + p2.toJsonString());
         }
         {
             JsonTextProducer p3 = new JsonTextProducer(NullInterchangeContext.instance);
@@ -84,10 +67,13 @@ public final class JsonSyntaxTreeGlobal {
         }
         {
             String s3 = "{\"x\":null,\"y\":123,\"z\":123456789012}";
-            JsonSyntaxTree ast = JsonGlobal.parseJson(s3);
+            @Nullable JsonSyntaxTree subject = JsonGlobal.parseJson(s3);
+            JsonSyntaxTree ast = subject == null ? Core.<JsonSyntaxTree>throwAssertionError("panic") : subject;
             JsonObject obj = Core.cast(JsonObject.class, ast);
-            JsonSyntaxTree xAst = obj.propertyValueOrBubble("x");
-            JsonSyntaxTree yAst = obj.propertyValueOrBubble("y");
+            @Nullable JsonSyntaxTree subject2 = obj.propertyValueOrNull("x");
+            JsonSyntaxTree xAst = subject2 == null ? Core.<JsonSyntaxTree>throwAssertionError("panic") : subject2;
+            @Nullable JsonSyntaxTree subject3 = obj.propertyValueOrNull("y");
+            JsonSyntaxTree yAst = subject3 == null ? Core.<JsonSyntaxTree>throwAssertionError("panic") : subject3;
             console.log("for x, got JSON null: " + (xAst instanceof JsonNull));
             console.log("for y, got JSON numeric: " + (yAst instanceof JsonNumeric));
             OrNullJsonAdapter<Integer> intOrNullAdapter2 = new OrNullJsonAdapter<Integer>(JsonGlobal.int32JsonAdapter());
@@ -95,7 +81,8 @@ public final class JsonSyntaxTreeGlobal {
             @Nullable Integer y2 = intOrNullAdapter2.decodeFromJson(yAst, NullInterchangeContext.instance);
             console.log("x ?? -1 -> " + (x2 == null ? -1 : x2));
             console.log("y ?? -1 -> " + (y2 == null ? -1 : y2));
-            JsonSyntaxTree zAst = obj.propertyValueOrBubble("z");
+            @Nullable JsonSyntaxTree subject4 = obj.propertyValueOrNull("z");
+            JsonSyntaxTree zAst = subject4 == null ? Core.<JsonSyntaxTree>throwAssertionError("panic") : subject4;
             OrNullJsonAdapter<Long> int64OrNullAdapter = new OrNullJsonAdapter<Long>(JsonGlobal.int64JsonAdapter());
             @Nullable Long z = int64OrNullAdapter.decodeFromJson(zAst, NullInterchangeContext.instance);
             console.log("z ?? -1 -> " + Long.toString(z == null ? -1L : z));

@@ -89,14 +89,10 @@ for n in fibonacci():
 print("fibonacci", fib)
 print("collatz", list(collatz(7)))
 
-# A Temper failure is a `RuntimeError`, as notes/api-compat.md promises.
+# A Temper null is `None`.
 from async_turns import halve  # noqa: E402
 
-try:
-    halve(3)
-    print("halve returned")
-except RuntimeError:
-    print("halve", halve(8), "caught")
+print("halve", "null" if halve(3) is None else "some", halve(8))
 
 # Parameters named like builtins keep their names, passed by name.
 from py_builtin_params import Option  # noqa: E402

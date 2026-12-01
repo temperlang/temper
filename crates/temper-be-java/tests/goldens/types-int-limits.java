@@ -1,9 +1,9 @@
 package limits;
 
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class LimitsGlobal {
     private LimitsGlobal() {}
@@ -11,22 +11,16 @@ public final class LimitsGlobal {
     static final Console console;
 
     static void checkParse32(String string) {
-        String converted;
-        try {
-            converted = Integer.toString(Core.stringToInt(string, 16));
-        } catch (Bubble ignored) {
-            converted = "failed";
-        }
+        @Nullable Integer subject2 = Core.stringToInt(string, 16);
+        @Nullable String subject = subject2 == null ? null : Integer.toString(subject2);
+        String converted = subject == null ? "failed" : subject;
         console.log("Parse " + string + " -> " + converted);
     }
 
     static void checkParse64(String string) {
-        String converted;
-        try {
-            converted = Long.toString(Core.stringToInt64(string, 16));
-        } catch (Bubble ignored) {
-            converted = "failed";
-        }
+        @Nullable Long subject2 = Core.stringToInt64(string, 16);
+        @Nullable String subject = subject2 == null ? null : Long.toString(subject2);
+        String converted = subject == null ? "failed" : subject;
         console.log("Parse " + string + " -> " + converted);
     }
 
@@ -44,18 +38,18 @@ public final class LimitsGlobal {
         console.log((small + 1) + " * 4 == " + (small + 1) * 4);
         console.log((small + 1) + " * " + big + " == " + (small + 1) * big);
         console.log(small + " / -1 == " + small / -1);
-        console.log(small + " % -1 == " + Core.modIntInt(small, -1));
+        console.log(small + " % -1 == " + small % -1);
         console.log("-(" + small + ") == " + -small);
         int three = 3 * one;
         int five = 5 * one;
-        console.log(five + " / " + three + " == " + Core.divIntInt(five, three));
-        console.log(five + " / -" + three + " == " + Core.divIntInt(five, -three));
-        console.log("-" + five + " / " + three + " == " + Core.divIntInt(-five, three));
-        console.log("-" + five + " / -" + three + " == " + Core.divIntInt(-five, -three));
-        console.log(five + " % " + three + " == " + Core.modIntInt(five, three));
-        console.log(five + " % -" + three + " == " + Core.modIntInt(five, -three));
-        console.log("-" + five + " % " + three + " == " + Core.modIntInt(-five, three));
-        console.log("-" + five + " % -" + three + " == " + Core.modIntInt(-five, -three));
+        console.log(five + " / " + three + " == " + five / three);
+        console.log(five + " / -" + three + " == " + five / -three);
+        console.log("-" + five + " / " + three + " == " + -five / three);
+        console.log("-" + five + " / -" + three + " == " + -five / -three);
+        console.log(five + " % " + three + " == " + five % three);
+        console.log(five + " % -" + three + " == " + five % -three);
+        console.log("-" + five + " % " + three + " == " + -five % three);
+        console.log("-" + five + " % -" + three + " == " + -five % -three);
         console.log("Int64");
         long notSoBig = (long) big;
         long notSoSmall = (long) small;
@@ -66,30 +60,26 @@ public final class LimitsGlobal {
         console.log(Long.toString(big64) + " + 1 == " + Long.toString(big64 + 1L));
         console.log(Long.toString(small64) + " - 1 == " + Long.toString(small64 - 1L));
         console.log(Long.toString(small64) + " / -1 == " + Long.toString(small64 / -1L));
-        console.log(Long.toString(small64) + " % -1 == " + Long.toString(Core.modIntInt(small64, -1L)));
+        console.log(Long.toString(small64) + " % -1 == " + Long.toString(small64 % -1L));
         console.log("-(" + Long.toString(small64) + ") == " + Long.toString(-small64));
         long three64 = (long) three;
         long five64 = (long) five;
-        console.log(Long.toString(five64) + " / " + Long.toString(three64) + " == " + Long.toString(Core.divIntInt(five64, three64)));
-        console.log(Long.toString(five64) + " / -" + Long.toString(three64) + " == " + Long.toString(Core.divIntInt(five64, -three64)));
-        console.log("-" + Long.toString(five64) + " / " + Long.toString(three64) + " == " + Long.toString(Core.divIntInt(-five64, three64)));
-        console.log("-" + Long.toString(five64) + " / -" + Long.toString(three64) + " == " + Long.toString(Core.divIntInt(-five64, -three64)));
-        console.log(Long.toString(five64) + " % " + Long.toString(three64) + " == " + Long.toString(Core.modIntInt(five64, three64)));
-        console.log(Long.toString(five64) + " % -" + Long.toString(three64) + " == " + Long.toString(Core.modIntInt(five64, -three64)));
-        console.log("-" + Long.toString(five64) + " % " + Long.toString(three64) + " == " + Long.toString(Core.modIntInt(-five64, three64)));
-        console.log("-" + Long.toString(five64) + " % -" + Long.toString(three64) + " == " + Long.toString(Core.modIntInt(-five64, -three64)));
+        console.log(Long.toString(five64) + " / " + Long.toString(three64) + " == " + Long.toString(five64 / three64));
+        console.log(Long.toString(five64) + " / -" + Long.toString(three64) + " == " + Long.toString(five64 / -three64));
+        console.log("-" + Long.toString(five64) + " / " + Long.toString(three64) + " == " + Long.toString(-five64 / three64));
+        console.log("-" + Long.toString(five64) + " / -" + Long.toString(three64) + " == " + Long.toString(-five64 / -three64));
+        console.log(Long.toString(five64) + " % " + Long.toString(three64) + " == " + Long.toString(five64 % three64));
+        console.log(Long.toString(five64) + " % -" + Long.toString(three64) + " == " + Long.toString(five64 % -three64));
+        console.log("-" + Long.toString(five64) + " % " + Long.toString(three64) + " == " + Long.toString(-five64 % three64));
+        console.log("-" + Long.toString(five64) + " % -" + Long.toString(three64) + " == " + Long.toString(-five64 % -three64));
         checkParse32("7FFFFFFF");
         checkParse32("-80000000");
         checkParse32("80000000");
         checkParse32("-80000001");
         console.log("Not so big: " + (int) notSoBig);
-        String t;
-        try {
-            t = Integer.toString(Core.int64ToInt(big64));
-        } catch (Bubble ignored) {
-            t = "no";
-        }
-        console.log("Actually big: " + t);
+        @Nullable Integer subject2 = Core.int64ToInt(big64);
+        @Nullable String subject = subject2 == null ? null : Integer.toString(subject2);
+        console.log("Actually big: " + (subject == null ? "no" : subject));
         checkParse64("7FFFFFFFFFFFFFFF");
         checkParse64("-8000000000000000");
         checkParse64("8000000000000000");

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 
 namespace temper {
@@ -25,7 +25,7 @@ namespace temper {
 
             inline Str toString(int32_t i, int32_t radix) {
                 if (radix < 2 || radix > 36) {
-                    bubble<Str>("radix must be between 2 and 36");
+                    panic<Str>("radix must be between 2 and 36");
                 }
                 if (radix == 10) {
                     return std::to_string(i);
@@ -71,7 +71,7 @@ namespace temper {
             }
 
             // General integer division (`DivIntInt`): the divisor may be zero, so we
-            // bubble on zero. The `_safe` variant is emitted by the frontend only when
+            // panic on zero. The `_safe` variant is emitted by the frontend only when
             // the divisor is statically known to be non-zero (`DivIntIntSafe`) and
             // elides that check. This mirrors Rust's `int_div` (checked) vs
             // `wrapping_div` (unchecked). Both variants must keep the `INT_MIN / -1`
@@ -79,7 +79,7 @@ namespace temper {
             // `wrapping_div`), independent of whether the divisor is zero.
             inline int32_t div_wrap(int32_t a, int32_t b) {
                 if (b == 0) {
-                    bubble("division by zero");
+                    panic("division by zero");
                 }
                 if (a == std::numeric_limits<int32_t>::min() && b == -1) {
                     return std::numeric_limits<int32_t>::min();
@@ -98,7 +98,7 @@ namespace temper {
 
             inline int32_t mod_wrap(int32_t a, int32_t b) {
                 if (b == 0) {
-                    bubble("division by zero");
+                    panic("division by zero");
                 }
                 if (b == -1 && a == std::numeric_limits<int32_t>::min()) {
                     return 0;

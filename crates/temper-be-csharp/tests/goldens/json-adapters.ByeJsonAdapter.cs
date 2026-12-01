@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -13,7 +14,12 @@ internal class ByeJsonAdapter : IJsonAdapter<Bye>
         x.EncodeToJson(p);
     }
 
-    public Bye DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    Optional<Bye> IJsonAdapter<Bye>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    {
+        return Optional.Of<Bye>(DecodeFromJson(t, ic));
+    }
+
+    public Bye? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
         return Bye.DecodeFromJson(t, ic);
     }

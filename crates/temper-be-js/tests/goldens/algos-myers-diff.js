@@ -10,6 +10,7 @@ import {
   listBuilderToList,
   listedGet,
   listedSlice,
+  panic,
   requireNotNull,
   stringSplit,
   type,
@@ -142,6 +143,7 @@ export function diff(left, right, eq) {
       }
     }
   }
+  panic();
 }
 
 /** @template T */

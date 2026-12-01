@@ -219,7 +219,8 @@ The `as` operator allows safe type-casting.
 
 - If `x`'s [type tag](types.md#type-tags) is [compatible](types.md#type-compatibility)
   with `Type` then the result is `x`,
-- otherwise [`bubble()`](#bubble).
+- otherwise it [panics](#panic), as a cast that fails is a bug. Check
+  first with [`is`](#is) where it may not fit.
 
 ```temper
 sealed interface I {
@@ -229,10 +230,10 @@ class A(public s: String) extends I {}
 class B(public s: String) extends I {}
 
 for (let x: I of [new A("an A"), new B("a B")]) {
-  console.log((x as A).s orelse "cast failed");
+  console.log(if (x is A) { (x as A).s } else { "not an A" });
 }
 //!outputs "an A"
-//!outputs "cast failed"
+//!outputs "not an A"
 // ✅
 ```
 
@@ -240,16 +241,12 @@ Note that `as` renames rather than casts in deconstructing
 assignment context such as in
 `let { exportedName as localName } = import("...");`.
 
-### `bubble()`
-A function that immediately bubbles.  Typically, this will result in execution
-of the right argument to the closest containing [`orelse`](#orelse).
-
-#### Failure
-Expressions either evaluate to a value or fail to produce a usable result.
-See also:
-
-- [*Bubble*](#bubble-1) which provides type system support for tracking failure.
-- [`orelse`](#orelse) which allows recovering from failure.
+#### No failures
+Temper has no failures to handle: what may have no value gives null, a
+[nullable type](types.md#class-null)'s value, which
+[`??`](#null-coalescing-), `?.`, and null checks read, and a bug
+[panics](#panic), which no Temper code handles. `bubble()`, `orelse`,
+and `throws` are errors.
 
 ### `char`
 A string tag that requires a single code-point string and returns that
@@ -288,36 +285,24 @@ console.log(isAFoo(new Bar()).toString());  //!outputs "false"
 ```
 
 ### `panic()`
-A function that immediately panics, which is unrecoverable inside Temper.
-It might be recoverable in backend code.
+A function that immediately panics, for a bug, which no Temper code
+handles: it ends the program, or, in a test, fails the test. It might be
+recoverable in backend code. Builtins panic for their bugs too: integer
+division by zero, a cast that fails, a list read past its end, a map
+read of a missing key, and an invalid code point.
 
-An `orelse panic()` keeps the bubble it replaces as the panic's cause, so
-the report says what the bubble said. A bubble from a builtin or host code
-may say what it failed on, as a failed number parse does on Java and
-Python (`invalid literal for int() with base 10: 'abc'`), so that text can
-reach a log with the panic.
-
-### Type operator `throws`
-
-The infix `throws` operator can be used on a return type to indicate that a function
-can fail in one of several ways.
-
-```ebnf
-Throws Syntax
-```
-
-A call that throws may be used within [`orelse`](#orelse).
+What may have no value gives null instead, for `??` to give a fallback:
 
 ```temper
-let parseZero(s: String): Int throws Bubble {
-  if (s != "0") { bubble() }
-  return 0
+let parseZero(s: String): Int? {
+  if (s != "0") { return null }
+  0
 }
 
-//!outputs  "parseZero(\"0\")            = 0"
-console.log("parseZero(\"0\")            = ${ parseZero("0") }");
-//!outputs  "parseZero(\"hi\") orelse -1 = -1"
-console.log("parseZero(\"hi\") orelse -1 = ${ parseZero("hi") orelse -1 }");
+//!outputs  "parseZero(\"0\")        = 0"
+console.log("parseZero(\"0\")        = ${ parseZero("0") ?? -1 }");
+//!outputs  "parseZero(\"hi\") ?? -1 = -1"
+console.log("parseZero(\"hi\") ?? -1 = ${ parseZero("hi") ?? -1 }");
 // ✅
 ```
 
@@ -381,17 +366,11 @@ and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 // ✅
 ```
 
-Modulus by Zero [bubbles](types.md#class-bubble)
+Integer modulus by zero [panics](#panic); *Float64*'s gives NaN, as
+[IEEE-754] says.
 
 ```temper
-(1 % 0) orelse console.log("mod by zero");
-//!outputs "mod by zero"
-// ✅
-```
-
-```temper
-(1.0 % 0.0) orelse console.log("mod by zero");
-//!outputs "mod by zero"
+console.log((1.0 % 0.0).toString()); //!outputs "NaN"
 // ✅
 ```
 
@@ -616,20 +595,13 @@ Integer division [rounds towards zero].
 // ✅
 ```
 
-Division by zero has [*Bubble*](types.md#class-bubble).
+Integer division by zero [panics](#panic). *Float64* division by zero
+gives [IEEE-754]'s infinities and NaN.
 
 ```temper
-(1 / 0) orelse console.log("div by zero");
-//!outputs "div by zero"
-// ✅
-```
-
-Float64 division by zero is a *Bubble* too.
-
-```temper
-console.log("${ (0.0 /  0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
-console.log("${ (1.0 /  0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
-console.log("${ (1.0 / -0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
+console.log((0.0 /  0.0).toString()); //!outputs "NaN"
+console.log((1.0 /  0.0).toString()); //!outputs "Infinity"
+console.log((1.0 / -0.0).toString()); //!outputs "-Infinity"
 // ✅
 ```
 
@@ -1108,9 +1080,6 @@ It has only two values:
 ```ebnf
 BooleanLiteral := "false" | "true"
 ```
-
-### *Bubble*
-A name that may be used to reference the special [*Bubble*](types.md#class-bubble) type.
 
 ### *Float64*
 The name `Float64` refers to the builtin type, [*Float64*](types.md#class-float64).
@@ -1951,24 +1920,6 @@ console.log(f()); //!outputs "function-declaration"
 
 > **Note:** Temper doesn't support named function expressions yet ("Use of builtin fn is malformed") ([inconsistencies](../inconsistencies.md#i10-examples-that-dont-run-as-marked)).
 
-### `orelse`
-The `orelse` infix operator allows recovering from
-[failure to produce a result](#bubble).
-
-The left is executed and if it [does not produce a result](types.md#class-bubble),
-then the right is executed and its result is used instead.
-
-```temper
-let f(n: Int, d: Int): Int { n / d orelse -1 }
-console.log("f(3, 0)=${f(3, 0).toString()}"); //!outputs "f(3, 0)=-1"
-console.log("f(6, 2)=${f(6, 2).toString()}"); //!outputs "f(6, 2)=3"
-// ✅
-```
-
-When you find that you're on a track that cannot produce a usable result, use
-`orelse` to switch to a track that may yet succeed or allow a client to
-try something else, or recover gracefully.
-
 ### *raw*
 A tag for raw strings; escape sequences are not expanded.
 
@@ -2139,8 +2090,8 @@ so you may assume that `a` is [*true*](#true) when writing `b`.
 
 ```temper
 let isTwiceIsh(numerator: Int, denominator: Int): Void {
-  // Here, panic asserts that the division will never fail.
-  if (denominator != 0 && numerator / denominator == 2 orelse panic()) {
+  // Here, the check keeps the division from panicking.
+  if (denominator != 0 && numerator / denominator == 2) {
     console.log("yes");
   } else {
     console.log("no");
@@ -2357,7 +2308,7 @@ It is going away.
 `@inlineUnrealizedGoal` may decorate a function parameter declaration.
 
 An *unrealized goal* is a jump like a [`break` statement](#break-statement), [`continue` statement](#continue-statement),
-[`return`](#return), or [`bubble()`](#bubble) that crosses from a
+or [`return`](#return) that crosses from a
 [block lambda](syntax.md#syntax-for-blocklambda) into the containing function.
 
 Inlining a call is the act of taking the called function's body and ensuring that names
@@ -2472,9 +2423,9 @@ IntPoint.jsonAdapter().encodeToJson(
 console.log(jsonTextProducer.toJsonString());
 
 // Decode a point
-let jsonSyntaxTree = parseJson("{\"x\":3,\"y\":4}");
+let jsonSyntaxTree = parseJson("{\"x\":3,\"y\":4}") ?? panic();
 let p = IntPoint.jsonAdapter()
-    .decodeFromJson(jsonSyntaxTree, NullInterchangeContext.instance);
+    .decodeFromJson(jsonSyntaxTree, NullInterchangeContext.instance) ?? panic();
 
 console.log("x is ${p.x.toString()}, y is ${p.y.toString()}");
 //!outputs "x is 3, y is 4"
@@ -2504,8 +2455,8 @@ let {
     p.int32Value(i);
   }
 
-  public static decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): IntWrapper throws Bubble {
-    new IntWrapper((t as JsonNumeric).asInt32())
+  public static decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): IntWrapper? {
+    new IntWrapper((t as JsonNumeric).asInt32() ?? return null)
   }
 }
 
@@ -2617,11 +2568,11 @@ class FooRequestVersion1(
 let jsonSyntaxTreeV1 = parseJson(
   """
   "{"v": 1.0, "name": "a"}
-);
+) ?? panic();
 let jsonSyntaxTreeV2 = parseJson(
   """
   "{"v": 2.0, "name": "a"}
-);
+) ?? panic();
 
 FooRequest.jsonAdapter()
   .decodeFromJson(jsonSyntaxTreeV1, NullInterchangeContext.instance)
@@ -2979,8 +2930,8 @@ so you may assume that `a` is [*false*](#false) when writing `b`.
 
 ```temper
 let isTwiceIsh(numerator: Int, denominator: Int): Void {
-  // Here, panic asserts that the division will never fail.
-  if (denominator == 0 || numerator / denominator == 2 orelse panic()) {
+  // Here, the check keeps the division from panicking.
+  if (denominator == 0 || numerator / denominator == 2) {
     console.log("yes");
   } else {
     console.log("no");

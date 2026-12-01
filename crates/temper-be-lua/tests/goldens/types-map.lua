@@ -53,14 +53,7 @@ messages = temper.map_constructor({ temper.pair_constructor(200, "OK"), temper.p
 local message = temper.mapped_get(messages, 200)
 print("Message: " .. message)
 print("Has 200: " .. messageDefined(200) .. ", 302: " .. messageDefined(302))
----@type string
-local t
-if not temper.pcall(function()
-  t = temper.mapped_get(messages, 302)
-end) then
-  t = "Found"
-end
-print("Fallback: " .. t)
+print("Fallback: " .. temper.mapped_getor(messages, 302, "Found"))
 print("Codes: " .. temper.listed_join(listKeys(messages), " ", function(it) return tostring(it) end))
 print("Again: " .. temper.listed_join(temper.mapped_keys(messages), " ", function(it) return tostring(it) end))
 print("Messages: " .. temper.listed_join(temper.mapped_values(messages), ", ", function(it) return it end))
@@ -73,20 +66,12 @@ print("Key so far: " .. temper.list_get(listKeys(builder2), 0))
 temper.mapbuilder_set(builder2, "El Salvador", { "Guatemala", "Honduras" })
 temper.mapbuilder_set(builder2, "Nicaragua", { "Costa Rica", "Honduras" })
 temper.mapbuilder_set(builder2, "Panama", { "Colombia", "Costa Rica" })
-if not temper.pcall(function()
+if temper.mapped_has(builder2, "Honduras") then
   temper.mapbuilder_remove(builder2, "Honduras")
-end) then
 end
 local was = temper.mapbuilder_remove(builder2, "El Salvador")
 print("Was there: " .. temper.listed_join(was, ", ", function(it) return it end))
----@type string
-local t_1
-if not temper.pcall(function()
-  t_1 = temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0)
-end) then
-  t_1 = "Gone"
-end
-print(t_1)
+print(temper.mapped_has(builder2, "El Salvador") and temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0) or "Gone")
 local neighbors = temper.mapped_tomap(builder2)
 print("From built: " .. temper.listed_join(temper.mapped_get(neighbors, "Nicaragua"), ", ", function(it) return it end))
 local mapOfNone = temper.map_constructor({})

@@ -14,7 +14,7 @@ export let sumLater(values: List<Int>, done: fn (Int): Void): Void {
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     var total = 0;
     for (var i = 0; i < values.length; i += 1) {
-      let value = await later(values[i]) orelse 0;
+      let value = await later(values[i]);
       total += value;
     }
     done(total);

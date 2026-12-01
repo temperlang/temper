@@ -1,60 +1,56 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            *CALLS.write().unwrap() = Some(0);
-            println!("{}", range(1, None, None));
-            println!("{}", range(1, Some(5), None));
-            println!("{}", range(1, Some(5), Some(3)));
-            println!("{}", range(2, None, Some(7)));
-            println!("calls {}", calls());
-            println!("{}", tag("plain", None::<Arc<String>>));
-            println!("{}", tag("marked", Some("#")));
-            println!("{}", named(None::<Arc<String>>));
-            println!("{}", named(None::<Arc<String>>));
-            println!("{}", named(Some("Ada")));
-            println!(
-                "{}",
-                Greeter::new(None::<Arc<String>>, None::<Arc<String>>)
-                    .greet(None::<Arc<String>>, None)
-            );
-            println!(
-                "{}",
-                Greeter::new(Some("Hi"), None::<Arc<String>>).greet(Some("you"), Some(2))
-            );
-            println!(
-                "{}",
-                Greeter::new(None::<Arc<String>>, Some("?")).greet(None::<Arc<String>>, Some(2))
-            );
-            println!("{}", Greeter::shout("hey", None::<Arc<String>>));
-            let counter = Counter::new(None);
-            counter.add(None);
-            println!(
-                "count {} {}",
-                counter.add(Some(5)),
-                Counter::new(Some(1)).add(None)
-            );
-            println!(
-                "{}",
-                crate::helpers::wrap("a", None::<Arc<String>>, None::<Arc<String>>)
-            );
-            println!(
-                "{}",
-                crate::helpers::wrap("b", Some("<"), None::<Arc<String>>)
-            );
-            println!("{}", crate::helpers::wrap("c", Some("<"), Some(">")));
-            let pad = crate::helpers::Pad::new(None, None);
-            println!("{}", pad.apply("x", None::<Arc<String>>));
-            println!(
-                "{}",
-                crate::helpers::Pad::new(Some(0), Some(3)).apply("y", Some("-"))
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        *CALLS.write().unwrap() = Some(0);
+        println!("{}", range(1, None, None));
+        println!("{}", range(1, Some(5), None));
+        println!("{}", range(1, Some(5), Some(3)));
+        println!("{}", range(2, None, Some(7)));
+        println!("calls {}", calls());
+        println!("{}", tag("plain", None::<Arc<String>>));
+        println!("{}", tag("marked", Some("#")));
+        println!("{}", named(None::<Arc<String>>));
+        println!("{}", named(None::<Arc<String>>));
+        println!("{}", named(Some("Ada")));
+        println!(
+            "{}",
+            Greeter::new(None::<Arc<String>>, None::<Arc<String>>).greet(None::<Arc<String>>, None)
+        );
+        println!(
+            "{}",
+            Greeter::new(Some("Hi"), None::<Arc<String>>).greet(Some("you"), Some(2))
+        );
+        println!(
+            "{}",
+            Greeter::new(None::<Arc<String>>, Some("?")).greet(None::<Arc<String>>, Some(2))
+        );
+        println!("{}", Greeter::shout("hey", None::<Arc<String>>));
+        let counter = Counter::new(None);
+        counter.add(None);
+        println!(
+            "count {} {}",
+            counter.add(Some(5)),
+            Counter::new(Some(1)).add(None)
+        );
+        println!(
+            "{}",
+            crate::helpers::wrap("a", None::<Arc<String>>, None::<Arc<String>>)
+        );
+        println!(
+            "{}",
+            crate::helpers::wrap("b", Some("<"), None::<Arc<String>>)
+        );
+        println!("{}", crate::helpers::wrap("c", Some("<"), Some(">")));
+        let pad = crate::helpers::Pad::new(None, None);
+        println!("{}", pad.apply("x", None::<Arc<String>>));
+        println!(
+            "{}",
+            crate::helpers::Pad::new(Some(0), Some(3)).apply("y", Some("-"))
+        );
+    });
 }
 
 static CALLS: RwLock<Option<i32>> = RwLock::new(None);

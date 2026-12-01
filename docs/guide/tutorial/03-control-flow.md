@@ -79,11 +79,11 @@ And top-level `let` function definitions are also shorthand for `fn` assignment:
 ```temper
 // These two forms are roughly equivalent.
 let areaPerPerimeter(shape: Shape): Float64 {
-  shape.area() / shape.perimeter() orelse panic()
+  shape.area() / shape.perimeter()
 }
 // This version just doesn't carry the name metadata on the function object.
 let areaPerPerimeter = fn (shape: Shape): Float64 {
-  shape.area() / shape.perimeter() orelse panic()
+  shape.area() / shape.perimeter()
 }
 ```
 
@@ -254,7 +254,7 @@ let squaredExtent(shape: Shape): Float64 {
     // Use a `do` block for multiple statements in the result expression.
     is Rectangle -> do {
       let { width, height } = shape;
-      (width * width + height * height) / 4.0 orelse panic()
+      (width * width + height * height) / 4.0
     }
     // Because another type could be added later.
     else -> NaN;
@@ -273,13 +273,12 @@ type tag information in all cases. For example, `Float64` and `Int` are
 mostly indistinguishable on JS. Such cases are marked `@mayDowncastTo(false)` in
 their definitions.
 
-## Handling cases that bubble
+## Handling cases with no value
 
 There's one other important form of control flow in Temper that we should
-discuss, and that's Temper's variation on error handling. Temper needs
-to support languages whose standard idioms use either return values or exception
-handling. To support this, it has a simple `Bubble` type. When unhandled, it
-manifests in the REPL with a simple `fail` message:
+discuss, and that's how Temper handles what goes wrong. Temper has no
+exceptions of its own: an operation that may have no value gives null, and a
+bug panics. A panic manifests in the REPL with a `fail` message:
 
 ```temper
 $ shapes[0]
@@ -296,44 +295,38 @@ indices causes a panic that can't be recovered in Temper. Backend languages
 might be able to recover, depending on the idiomatic representation of panic in
 each.
 
-However, Temper does have a way to handle failures based on declared `Bubble`,
-which typically applies to failable operations that can't perhaps be easily or
-efficiently checked in advance:
+Operations that may have no value, which typically can't be easily or
+efficiently checked in advance, give a nullable result instead, which `??`
+reads with a fallback:
 
 ```temper
-// The value after `orelse` is used when the lefthand side is `Bubble`.
-$ shapes[0] as Circle orelse ({ radius: 1.0 })
-interactive#19: {class: Circle, radius: 1.0}
+// The value after `??` is used when the lefthand side is null.
+$ "1.5".toInt32() ?? -1
+interactive#19: -1
 ```
+
+(A cast, `shapes[0] as Circle`, that fails panics, so check with `is` first
+where a value may be of another type.)
 
 We can use this in our own functions as well. For example, we adjust our length
 suffix function from earlier:
 
 <!-- repl: paste -->
 ```temper
-// Note the `throws Bubble` on the type here.
-let lengthSuffix(length: Int): String throws Bubble {
+// Note the nullable `String?` result here.
+let lengthSuffix(length: Int): String? {
   when (length) {
     1 -> "";
     0, 2 -> "s";
     // Just weird out because we're expecting lengths here.
-    else -> bubble();
+    else -> null;
   }
 }
-[0, 1, 2, -1].map { (n): String => lengthSuffix(n) }
-// Result: fail
+[0, 1, 2, -1].map { (n): String => lengthSuffix(n) ?? "s???" }
 ```
 
-In this case, the whole map call fails because of a single `Bubble` inside of
-it. Let's handle that case:
-
-```console
-$ [0, 1, 2, -1].map { (n): String => lengthSuffix(n) orelse "s???" }
-interactive#22: ["s","","s","s???"]
-```
-
-Some details on `Bubble` propagation still need to be worked out on backends,
-and some of the handling can be improved, but the basic mechanism is in place.
+`?? return null` passes the absence on, as `lengthSuffix(n) ?? return null`
+in a function that's nullable itself.
 
 Also, we currently have no capabilities to handle resources other than memory,
 so we don't yet have a way to manage automatic closing of resources (see

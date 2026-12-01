@@ -5,8 +5,8 @@
 //! sound program, so one mistake isn't reported many times. Problems come
 //! sorted by writing order, each with its rule's code. Subset A's rules:
 //!
-//! - **S1** children fit the kind's fields, come before their parent, and
-//!   only calls carry `MAY_BUBBLE`; **S2** one parent per node; **S3**
+//! - **S1** children fit the kind's fields and come before their
+//!   parent; **S2** one parent per node; **S3**
 //!   statements, expressions, blocks, parameters, and module items in
 //!   their places, `InitLet` only in an init block, and `Omitted` only as
 //!   a call's argument; **S4** the
@@ -30,12 +30,9 @@
 //!   **R6** only a `var` assigned twice, a parameter only if `var`, and a
 //!   module `let` initialized once.
 //! - **F1** no falling off the end of a function with a result (nothing
-//!   after a `return`, jump, `bubble()`, `panic()`, or a `Never<T>`
-//!   value runs); **F2**
-//!   `return` has a value exactly when the result isn't `Void`; **F3**
-//!   `MAY_BUBBLE` exactly on calls that may bubble; **F4** a call that may
-//!   bubble only in a function that may (or in an init block, where it
-//!   fails the module's initialization); **F5** no reading a module `let`
+//!   after a `return`, jump, `panic()`, or a `Never<T>` value runs);
+//!   **F2** `return` has a value exactly when the result isn't `Void`
+//!   (F3 and F4, on bubbling, went with Temper's failures); **F5** no reading a module `let`
 //!   before its initializer; **F6** `Await` and `Yield` only in a
 //!   generator literal's own body, a `Yield`'s value its `Y`; **F7** a
 //!   `Switch`'s scrutinee an `Int32` or `Int64`, its labels literals of
@@ -52,7 +49,7 @@
 //!   `Program::modules` (imports are acyclic, so that's dependency
 //!   order); it assigns or initializes only its own module `let`s; **M2**
 //!   a test takes one parameter, a `Test` of std's `testing` module, and
-//!   returns `Void`, and may bubble.
+//!   returns `Void`.
 //! - **C1** (classes, subset B) a class's or interface's members fit it:
 //!   fields only in classes, bodiless methods only in interfaces, a
 //!   constructor's result its class, a setter's one parameter and `Void`
@@ -70,10 +67,7 @@
 //!   and `NonNull` only on nullable values; `NonNull` from `T?` to `T`
 //!   and `AsNullable` from `T` to `T?`, exactly; `EqNullable` an
 //!   equality operator on `T`, with both sides `T?`; `Coalesce` of a
-//!   `T?` typed `T` or `T?`, as its fallback is. `OrElse`'s body
-//!   and fallback have its type, unless it's `Void`, which drops their
-//!   values, and calls in its body may bubble anywhere (F4); `Bubble` is
-//!   marked may-bubble (F3).
+//!   `T?` typed `T` or `T?`, as its fallback is.
 //! - **N2** (parameters' defaults, subset B) an optional parameter of a
 //!   function with a body is nullable, and the body starts with its
 //!   default, in parameter order: `let x = coalesce(x', default)`.
@@ -94,7 +88,7 @@
 use crate::analysis::{named, top_level, walk};
 use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId, Span, StrId, TypeId};
-use crate::nodes::{Flags, Kids};
+use crate::nodes::Kids;
 use crate::ops::Op;
 use crate::profile::Profile;
 use crate::qname::{QNames, core_scalar, is_external, library_of};
@@ -125,8 +119,6 @@ pub enum Rule {
     R6,
     F1,
     F2,
-    F3,
-    F4,
     F5,
     F6,
     F7,
@@ -221,8 +213,6 @@ struct Body {
     owner: DeclId,
     /// The function's result, or `NONE` in an init block.
     result: TypeId,
-    /// Whether a call may bubble here.
-    may_bubble: bool,
     in_init: bool,
     /// Declarations whose assignment is tracked, by slot.
     tracked: Vec<DeclId>,
@@ -494,11 +484,6 @@ impl Validator {
         if !profile.native.contains(kind.needs()) {
             let message = format!("the profile doesn't allow {}", kind.name());
             self.node_problem(Rule::S4, id, message);
-        }
-        let has_flag = kind.fields().iter().any(|f| f.slot == Slot::Flag);
-        if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) && !has_flag {
-            let message = format!("{} can't be marked may-bubble", kind.name());
-            self.node_problem(Rule::S1, id, message);
         }
         let Some(parts) = p.nodes.parts(id) else {
             let message = format!(
@@ -826,7 +811,7 @@ impl Validator {
         if let Some(test_init) = module.test_init {
             body_lets(p, test_init, &mut lets);
         }
-        self.start_body(p, module.decl, TypeId::NONE, true, module.init, &lets);
+        self.start_body(p, module.decl, TypeId::NONE, module.init, &lets);
         self.body.in_init = true;
         let mut flow = Flow::new(self.body.tracked.len());
         let mark = self.body.in_scope.len();
@@ -892,8 +877,7 @@ impl Validator {
         }
     }
 
-    /// M2: a test's signature, `fn (Test): Void throws Bubble`, with
-    /// std's `Test`.
+    /// M2: a test's signature, `fn (Test): Void`, with std's `Test`.
     fn test_signature(&mut self, p: &Program, test: NodeId, decl: DeclId) {
         let Some(sig) = p.signature(decl) else { return };
         let is_test = |t: TypeId| match p.types.get(t) {
@@ -906,11 +890,9 @@ impl Validator {
             _ => false,
         };
         let fits = matches!(sig.params[..], [t] if p.types.contains(t) && is_test(t))
-            && sig.result == TypeId::VOID
-            && sig.bubbles;
+            && sig.result == TypeId::VOID;
         if !fits {
-            let message =
-                "a test's signature is fn (Test): Void throws Bubble, with std's Test".into();
+            let message = "a test's signature is fn (Test): Void, with std's Test".into();
             self.node_problem(Rule::M2, test, message);
         }
     }
@@ -1053,7 +1035,6 @@ impl Validator {
             params: types,
             optional,
             result,
-            bubbles,
         }) = p.signature(decl)
         else {
             return;
@@ -1073,7 +1054,7 @@ impl Validator {
         } else {
             result
         };
-        self.start_body(p, decl, result, bubbles, body.unwrap_or(NodeId::NONE), &[]);
+        self.start_body(p, decl, result, body.unwrap_or(NodeId::NONE), &[]);
         self.body.class = class;
         self.body.constructing = kind == DeclKind::Constructor;
         for (i, &param) in params.iter().enumerate() {
@@ -1148,7 +1129,6 @@ impl Validator {
         p: &Program,
         owner: DeclId,
         result: TypeId,
-        may_bubble: bool,
         body: NodeId,
         extra: &[DeclId],
     ) {
@@ -1165,7 +1145,6 @@ impl Validator {
         self.body = Body {
             owner,
             result,
-            may_bubble,
             in_init: false,
             tracked,
             in_scope: Vec::new(),
@@ -1738,7 +1717,6 @@ impl Validator {
             Node::CallFunction {
                 callee,
                 type_args,
-                may_bubble,
                 args,
             } => {
                 for &arg in p.nodes.list(args) {
@@ -1752,13 +1730,12 @@ impl Validator {
                 if let Some(sig) = p.signature(callee) {
                     let what = show(p, callee);
                     let binds = crate::analysis::bindings(p, callee, None, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, sig, args, &binds);
                 }
             }
             Node::CallMethod {
                 method,
                 type_args,
-                may_bubble,
                 receiver,
                 args,
             } => {
@@ -1780,14 +1757,10 @@ impl Validator {
                     let what = show(p, method);
                     let have = Some(p.nodes.ty(receiver));
                     let binds = crate::analysis::bindings(p, method, have, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, sig, args, &binds);
                 }
             }
-            Node::Op {
-                op,
-                may_bubble,
-                args,
-            } => {
+            Node::Op { op, args } => {
                 for &arg in p.nodes.list(args) {
                     self.expr(p, arg, flow);
                 }
@@ -1801,16 +1774,8 @@ impl Validator {
                     params: info.params,
                     optional: &[],
                     result: info.result,
-                    bubbles: info.bubbles,
                 };
-                self.call(
-                    p,
-                    id,
-                    &what,
-                    sig,
-                    (may_bubble, args),
-                    &(Vec::new(), Vec::new()),
-                );
+                self.call(p, id, &what, sig, args, &(Vec::new(), Vec::new()));
             }
             Node::And { left, right } | Node::Or { left, right } => {
                 self.condition(p, left, flow);
@@ -1909,52 +1874,12 @@ impl Validator {
                     }
                 }
             }
-            Node::OrElse { body, fallback } => {
-                let before = flow.clone();
-                let may_bubble = std::mem::replace(&mut self.body.may_bubble, true);
-                self.expr(p, body, flow);
-                self.body.may_bubble = may_bubble;
-                // A `Void` one drops its parts' values.
-                if ty != TypeId::VOID {
-                    self.fits(p, body, ty, "the body");
-                }
-                // The fallback runs after any part of the body.
-                let mut other = before;
-                self.expr(p, fallback, &mut other);
-                if ty != TypeId::VOID {
-                    self.fits(p, fallback, ty, "the fallback");
-                }
-                flow.join(&other);
-            }
-            Node::Bubble { may_bubble } => {
-                if !may_bubble {
-                    let message = "bubble() bubbles, but isn't marked".into();
-                    self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message =
-                        format!("bubble() bubbles, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
-                }
-                // Nothing after it runs.
-                flow.live = false;
-            }
             Node::Panic {} => flow.live = false,
-            Node::Await {
-                may_bubble,
-                promise,
-            } => {
+            Node::Await { promise } => {
                 self.expr(p, promise, flow);
                 if !self.body.generator {
                     let message = "an await outside a generator's own body".into();
                     self.node_problem(Rule::F6, id, message);
-                }
-                if !may_bubble {
-                    let message = "an await bubbles, but isn't marked".into();
-                    self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message =
-                        format!("an await bubbles, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
                 }
             }
             Node::BlockValue { stmts, value } => {
@@ -2013,7 +1938,6 @@ impl Validator {
             Node::New {
                 ctor,
                 type_args,
-                may_bubble,
                 args,
             } => {
                 for &arg in p.nodes.list(args) {
@@ -2028,7 +1952,7 @@ impl Validator {
                 if let Some(sig) = p.signature(ctor) {
                     let what = show(p, ctor);
                     let binds = crate::analysis::bindings(p, ctor, None, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, sig, args, &binds);
                 }
             }
             Node::Upcast { value } | Node::Downcast { value } => {
@@ -2048,7 +1972,7 @@ impl Validator {
                     self.node_problem(Rule::C3, id, message);
                 }
             }
-            Node::As { may_bubble, value } => {
+            Node::As { value } => {
                 self.expr(p, value, flow);
                 let have = p.nodes.ty(value);
                 if have == ty || !crate::analysis::is_subtype(p, ty, have) {
@@ -2058,13 +1982,6 @@ impl Validator {
                         p.show_type(have)
                     );
                     self.node_problem(Rule::C3, id, message);
-                }
-                if !may_bubble {
-                    let message = "as may bubble, but isn't marked".into();
-                    self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message = format!("as may bubble, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
                 }
             }
             Node::Is { ty: of, value } => {
@@ -2092,11 +2009,7 @@ impl Validator {
                 }
                 self.fun_typed(p, id, p.decls.get(target).ty);
             }
-            Node::CallValue {
-                may_bubble,
-                callee,
-                args,
-            } => {
+            Node::CallValue { callee, args } => {
                 self.expr(p, callee, flow);
                 for &arg in p.nodes.list(args) {
                     self.expr(p, arg, flow);
@@ -2110,14 +2023,7 @@ impl Validator {
                     return;
                 };
                 let what = "the function value".to_string();
-                self.call(
-                    p,
-                    id,
-                    &what,
-                    sig,
-                    (may_bubble, args),
-                    &(Vec::new(), Vec::new()),
-                );
+                self.call(p, id, &what, sig, args, &(Vec::new(), Vec::new()));
             }
             Node::ToFun { value } | Node::FromFun { value } => {
                 self.expr(p, value, flow);
@@ -2201,7 +2107,6 @@ impl Validator {
         let Some(Signature {
             params: types,
             result,
-            bubbles,
             ..
         }) = p.signature(decl)
         else {
@@ -2221,7 +2126,7 @@ impl Validator {
             false => TypeId::NONE,
         };
         let result = if generator { TypeId::VOID } else { result };
-        self.start_body(p, decl, result, bubbles, body, &[]);
+        self.start_body(p, decl, result, body, &[]);
         self.body.generator = generator;
         self.body.yields = yields;
         self.body.class = class;
@@ -2409,18 +2314,18 @@ impl Validator {
         }
     }
 
-    /// A call's arguments and bubbling, against its callee's signature,
-    /// with the type parameters it binds put in.
+    /// A call's arguments, against its callee's signature, with the type
+    /// parameters it binds put in.
     fn call(
         &mut self,
         p: &Program,
         id: NodeId,
         what: &str,
         sig: Signature,
-        (marked, args): (bool, Kids),
+        args: Kids,
         (from, to): &(Vec<TypeId>, Vec<TypeId>),
     ) {
-        let (params, bubbles) = (sig.params, sig.bubbles);
+        let params = sig.params;
         let args = p.nodes.list(args);
         if args.len() != params.len() {
             let message = format!(
@@ -2440,20 +2345,6 @@ impl Validator {
                     self.fits(p, arg, param, &format!("argument {}", i + 1));
                 }
             }
-        }
-        if marked != bubbles {
-            let message = if bubbles {
-                format!("the call of {what} may bubble, but isn't marked")
-            } else {
-                format!("the call of {what} can't bubble, but is marked")
-            };
-            self.node_problem(Rule::F3, id, message);
-        } else if bubbles && !self.body.may_bubble {
-            let message = format!(
-                "the call of {what} may bubble, but {} can't",
-                show(p, self.body.owner)
-            );
-            self.node_problem(Rule::F4, id, message);
         }
     }
 

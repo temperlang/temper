@@ -46,22 +46,15 @@ static double add(double a, double b) {
 }
 
 static void checkParse(core::Str const & string) {
-  core::Str converted;
-  try {
-    converted = core::Float64::toString(core::String::toFloat64(string));
-  } catch (core::TemperBubble const &) {
-    converted = TEMPER_STR("failed");
-  }
+  core::NullableParam<double> subject2 = core::String::toFloat64(string);
+  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(core::Float64::toString(subject2.value));
+  core::Str converted = subject == nullptr ? TEMPER_STR("failed") : subject.value;
   core::Console::log(temper_globals::console.value, "Parse " + string + " -> " + converted);
 }
 
 static void checkTiny(core::Str const & string) {
-  core::Str positive;
-  try {
-    positive = core::Boolean::toString(core::Float64::gt(core::String::toFloat64(string), 0.0));
-  } catch (core::TemperBubble const &) {
-    positive = TEMPER_STR("failed");
-  }
+  core::NullableParam<double> parsed = core::String::toFloat64(string);
+  core::Str positive = parsed == nullptr ? TEMPER_STR("failed") : core::Boolean::toString(core::Float64::gt(parsed.value, 0.0));
   core::Console::log(temper_globals::console.value, "Parse " + string + " > 0 -> " + positive);
 }
 
@@ -167,59 +160,36 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, "Int to float: " + core::Float64::toString(core::Int::toFloat64(core::Float64::toInt32Unsafe(two))));
     core::Console::log(temper_globals::console.value, "Positive to int: " + std::to_string(core::Float64::toInt32Unsafe(4.9 * one)));
     core::Console::log(temper_globals::console.value, "Negative to int: " + std::to_string(core::Float64::toInt32Unsafe(-4.9 * one)));
-    core::Str value;
-    try {
-      value = std::to_string(core::Float64::toInt32(infinity));
-    } catch (core::TemperBubble const &) {
-      value = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "Infinity to int: " + value);
-    core::Str value2;
-    try {
-      value2 = std::to_string(core::Float64::toInt32(std::numeric_limits<double>::quiet_NaN()));
-    } catch (core::TemperBubble const &) {
-      value2 = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "NaN to int: " + value2);
+    core::NullableParam<int32_t> subject2 = core::Float64::toInt32(infinity);
+    core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject2.value));
+    core::Console::log(temper_globals::console.value, "Infinity to int: " + (subject == nullptr ? TEMPER_STR("no") : subject.value));
+    core::NullableParam<int32_t> subject4 = core::Float64::toInt32(std::numeric_limits<double>::quiet_NaN());
+    core::NullableParam<core::Str> subject3 = subject4 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject4.value));
+    core::Console::log(temper_globals::console.value, "NaN to int: " + (subject3 == nullptr ? TEMPER_STR("no") : subject3.value));
     int64_t oneInt64 = core::Float64::toInt64Unsafe(one);
     int64_t notSoBig = core::Int64::mul(int64_t{2147483647}, oneInt64);
     int64_t notSoSmall = core::Int64::mul(int64_t{-2147483648}, oneInt64);
     int64_t slightlyBigger = core::Float64::toInt64Unsafe(core::Int64::toFloat64Unsafe(notSoBig) + 1.5);
     int64_t slightlySmaller = core::Float64::toInt64Unsafe(core::Int64::toFloat64Unsafe(notSoSmall) - 1.5);
-    int64_t tooBigForFloat64 = core::Int64::mul(int64_t{9007199254740992}, core::Float64::toInt64(one));
+    core::NullableParam<int64_t> subject5 = core::Float64::toInt64(one);
+    int64_t tooBigForFloat64 = core::Int64::mul(int64_t{9007199254740992}, subject5 == nullptr ? int64_t{0} : subject5.value);
     double okToConvert64 = core::Int64::toFloat64Unsafe(core::Int64::sub(tooBigForFloat64, int64_t{1}));
     double sneakyBig = okToConvert64 + 1.0;
     core::Console::log(temper_globals::console.value, "Bigger to Int64: " + std::to_string(slightlyBigger));
     core::Console::log(temper_globals::console.value, "Smaller to Int64: " + std::to_string(slightlySmaller));
     core::Console::log(temper_globals::console.value, "Barely ok to Int64: " + std::to_string(core::Float64::toInt64Unsafe(okToConvert64)));
-    core::Str value3;
-    try {
-      value3 = std::to_string(core::Float64::toInt64(sneakyBig));
-    } catch (core::TemperBubble const &) {
-      value3 = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "Sneaky big to Int64: " + value3);
-    core::Str value4;
-    try {
-      value4 = core::Float64::toString(core::Int64::toFloat64(tooBigForFloat64));
-    } catch (core::TemperBubble const &) {
-      value4 = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "Too big Int64 to Float64: " + value4);
-    core::Str value5;
-    try {
-      value5 = std::to_string(core::Float64::toInt64(infinity));
-    } catch (core::TemperBubble const &) {
-      value5 = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "Infinity to Int64: " + value5);
-    core::Str value6;
-    try {
-      value6 = std::to_string(core::Float64::toInt64(std::numeric_limits<double>::quiet_NaN()));
-    } catch (core::TemperBubble const &) {
-      value6 = TEMPER_STR("no");
-    }
-    core::Console::log(temper_globals::console.value, "NaN to Int64: " + value6);
+    core::NullableParam<int64_t> subject7 = core::Float64::toInt64(sneakyBig);
+    core::NullableParam<core::Str> subject6 = subject7 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject7.value));
+    core::Console::log(temper_globals::console.value, "Sneaky big to Int64: " + (subject6 == nullptr ? TEMPER_STR("no") : subject6.value));
+    core::NullableParam<double> subject9 = core::Int64::toFloat64(tooBigForFloat64);
+    core::NullableParam<core::Str> subject8 = subject9 == nullptr ? nullptr : core::NullableParam<core::Str>(core::Float64::toString(subject9.value));
+    core::Console::log(temper_globals::console.value, "Too big Int64 to Float64: " + (subject8 == nullptr ? TEMPER_STR("no") : subject8.value));
+    core::NullableParam<int64_t> subject11 = core::Float64::toInt64(infinity);
+    core::NullableParam<core::Str> subject10 = subject11 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject11.value));
+    core::Console::log(temper_globals::console.value, "Infinity to Int64: " + (subject10 == nullptr ? TEMPER_STR("no") : subject10.value));
+    core::NullableParam<int64_t> subject13 = core::Float64::toInt64(std::numeric_limits<double>::quiet_NaN());
+    core::NullableParam<core::Str> subject12 = subject13 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject13.value));
+    core::Console::log(temper_globals::console.value, "NaN to Int64: " + (subject12 == nullptr ? TEMPER_STR("no") : subject12.value));
     types_float_basics::checkParse(TEMPER_STR("-1.5"));
     types_float_basics::checkParse(TEMPER_STR("-0"));
     types_float_basics::checkParse(TEMPER_STR("2.0"));

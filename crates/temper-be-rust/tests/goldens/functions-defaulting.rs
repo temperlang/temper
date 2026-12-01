@@ -1,40 +1,37 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            *F_CALLS.write().unwrap() = Some(0);
-            println!("fCalls={}", f_calls());
-            println!("g(   )={}", g(None));
-            println!("fCalls={}", f_calls());
-            println!("g(123)={}", g(Some(123)));
-            println!("fCalls={}", f_calls());
-            println!("g(null)={}", g(no_inline()));
-            println!("fCalls={}", f_calls());
-            Thing::new().say(Some("hi"), None::<Arc<String>>);
-            Thing::new().say(None::<Arc<String>>, Some("there"));
-            Thing::new().say(Some("by"), Some("e"));
-            Thing::say_static("yall", None::<Arc<String>>);
-            *INKED.write().unwrap() = Some(0);
-            println!("maybeInc() -> {}", {
-                let subject = maybe_inc();
-                subject.unwrap_or(-1)
-            });
-            println!("inked: {}", inked());
-            println!("lengthish \"ab\": {}", chain_more(Some("ab")));
-            println!("lengthish null: {}", chain_more(None::<Arc<String>>));
-            println!("inked: {}", inked());
-            println!(
-                "maybeEmpty \"\": {}",
-                maybe_empty(Some(StringHolder::new("")))
-            );
-            println!("maybeEmpty null: {}", maybe_empty(None));
-            println!("inked: {}", inked());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        *F_CALLS.write().unwrap() = Some(0);
+        println!("fCalls={}", f_calls());
+        println!("g(   )={}", g(None));
+        println!("fCalls={}", f_calls());
+        println!("g(123)={}", g(Some(123)));
+        println!("fCalls={}", f_calls());
+        println!("g(null)={}", g(no_inline()));
+        println!("fCalls={}", f_calls());
+        Thing::new().say(Some("hi"), None::<Arc<String>>);
+        Thing::new().say(None::<Arc<String>>, Some("there"));
+        Thing::new().say(Some("by"), Some("e"));
+        Thing::say_static("yall", None::<Arc<String>>);
+        *INKED.write().unwrap() = Some(0);
+        println!("maybeInc() -> {}", {
+            let subject = maybe_inc();
+            subject.unwrap_or(-1)
+        });
+        println!("inked: {}", inked());
+        println!("lengthish \"ab\": {}", chain_more(Some("ab")));
+        println!("lengthish null: {}", chain_more(None::<Arc<String>>));
+        println!("inked: {}", inked());
+        println!(
+            "maybeEmpty \"\": {}",
+            maybe_empty(Some(StringHolder::new("")))
+        );
+        println!("maybeEmpty null: {}", maybe_empty(None));
+        println!("inked: {}", inked());
+    });
 }
 
 static F_CALLS: RwLock<Option<i32>> = RwLock::new(None);

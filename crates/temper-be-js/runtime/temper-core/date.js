@@ -1,40 +1,48 @@
-import { bubble } from "./core.js";
+import { panic } from "./core.js";
 
 /**
- * Implements std/temporal.type Date.constructor()
+ * A UTC date, or null where there's no such day: JS rolls a day or month
+ * out of range over into the next.
  * @param {number} year
  * @param {number} month
  * @param {number} day
- * @returns {Date}
-  */
-export const dateConstructor = (year, month, day) => {
+ * @returns {Date | null}
+ */
+const dateOrNull = (year, month, day) => {
   let d = new Date(0);
   // If we were to pass year into `new Date`, then it would
   // have 1900 added when in the range [0, 99].
   // developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/Date#year
   d.setUTCFullYear(year, month - 1 /* JS months are zero indexed */, day);
-  // JS rolls a day or month out of range over into the next; Temper bubbles.
   if (
     d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 ||
       d.getUTCDate() !== day
   ) {
-    bubble();
+    return null;
   }
   return d;
 };
 
 /**
- * Implements std/temporal.type Date.fromIsoString(), bubbling for what
- * isn't a date such as "2000-12-31".
- * @param {string} isoString
+ * Implements std/temporal.type Date.constructor(), panicking for no such
+ * day.
+ * @param {number} year
+ * @param {number} month
+ * @param {number} day
  * @returns {Date}
+  */
+export const dateConstructor = (year, month, day) =>
+  dateOrNull(year, month, day) ?? panic("no such date");
+
+/**
+ * Implements std/temporal.type Date.fromIsoString(), null for what isn't
+ * a date such as "2000-12-31".
+ * @param {string} isoString
+ * @returns {Date | null}
  */
 export const dateFromIsoString = (isoString) => {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoString);
-  if (!parts) {
-    return bubble();
-  }
-  return dateConstructor(+parts[1], +parts[2], +parts[3]);
+  return parts && dateOrNull(+parts[1], +parts[2], +parts[3]);
 };
 
 /**

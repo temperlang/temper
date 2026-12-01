@@ -72,12 +72,9 @@ static core::Str fromCodesNoInline(std::shared_ptr<std::vector<int32_t>> const &
 }
 
 static void checkParse(core::Str const & string, core::NullableParam<int32_t> radix) {
-  core::Str converted;
-  try {
-    converted = std::to_string(radix != nullptr ? core::String::toInt32(string, radix.value) : core::String::toInt32(string));
-  } catch (core::TemperBubble const &) {
-    converted = TEMPER_STR("failed");
-  }
+  core::NullableParam<int32_t> subject2 = radix != nullptr ? core::String::toInt32(string, radix.value) : core::String::toInt32(string);
+  core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject2.value));
+  core::Str converted = subject == nullptr ? TEMPER_STR("failed") : subject.value;
   core::Console::log(temper_globals::console.value, "Parse " + string + " -> " + converted);
 }
 
@@ -126,28 +123,7 @@ void global_init_init() {
     read::compareEnds(TEMPER_STR("Hi"));
     core::Console::log(temper_globals::console.value, core::String::fromCodepoint(127757));
     core::Console::log(temper_globals::console.value, fromCodeNoInline(127757));
-    core::Str value;
-    try {
-      value = fromCodeNoInline(1114112);
-    } catch (core::TemperBubble const &) {
-      value = TEMPER_STR("nope");
-    }
-    core::Console::log(temper_globals::console.value, value);
-    core::Str value2;
-    try {
-      value2 = fromCodeNoInline(55296);
-    } catch (core::TemperBubble const &) {
-      value2 = TEMPER_STR("no to surrogate");
-    }
-    core::Console::log(temper_globals::console.value, value2);
     core::Console::log(temper_globals::console.value, read::fromCodesNoInline(core::List::make<int32_t>(128059, 8205, 10052, 65039)));
-    core::Str value3;
-    try {
-      value3 = read::fromCodesNoInline(core::List::make<int32_t>(55296, 56320));
-    } catch (core::TemperBubble const &) {
-      value3 = TEMPER_STR("no to surrogates");
-    }
-    core::Console::log(temper_globals::console.value, value3);
     read::checkParse(TEMPER_STR("-1"), nullptr);
     read::checkParse(TEMPER_STR("2"), nullptr);
     read::checkParse(TEMPER_STR(" 2 "), nullptr);

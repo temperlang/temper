@@ -1,30 +1,27 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("sum(1, 2): {}", sum(1, 2, None));
-            println!(
-                "length \"\" vs null vs (): {} vs {} vs {}",
-                length(Some("")),
-                length(None::<Arc<String>>),
-                length(None::<Arc<String>>)
-            );
-            println!("twice(5): {}", twice(5));
-            let is_connected = sum(1, 2, None) == 3;
-            if is_connected {
-                println!("prod(new Hidden(1), 2): {}", prod(Hidden::new(1), 2));
-            }
-            let hider = Hider::new(3);
-            println!("new Hider(3).plus(4): {}", hider.plus(4));
-            if is_connected {
-                println!("new Hider(3).times(4): {}", hider.times(4));
-            }
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("sum(1, 2): {}", sum(1, 2, None));
+        println!(
+            "length \"\" vs null vs (): {} vs {} vs {}",
+            length(Some("")),
+            length(None::<Arc<String>>),
+            length(None::<Arc<String>>)
+        );
+        println!("twice(5): {}", twice(5));
+        let is_connected = sum(1, 2, None) == 3;
+        if is_connected {
+            println!("prod(new Hidden(1), 2): {}", prod(Hidden::new(1), 2));
+        }
+        let hider = Hider::new(3);
+        println!("new Hider(3).plus(4): {}", hider.plus(4));
+        if is_connected {
+            println!("new Hider(3).times(4): {}", hider.times(4));
+        }
+    });
 }
 
 #[allow(dead_code)]

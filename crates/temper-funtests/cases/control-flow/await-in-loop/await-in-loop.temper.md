@@ -10,16 +10,16 @@ body. The promise is already complete, so every `await` succeeds.
 
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
       for (var i = 0; i < 2; i += 1) {
-        let s = await once.promise orelse "?";
+        let s = await once.promise;
         console.log("${s} ${i}");
       }
       var j = 0;
       while (j < 2) {
-        let s = await later.promise orelse "?";
+        let s = await later.promise;
         console.log("${s} ${j}");
         j += 1;
       }
-      let t = await once.promise orelse "?";
+      let t = await once.promise;
       console.log("${t} after the loops");
     }
 

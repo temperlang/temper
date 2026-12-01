@@ -1,8 +1,8 @@
 use std::sync::OnceLock;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE.get_or_init(|| Ok(())).clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {});
 }
 
 #[cfg(test)]
@@ -11,9 +11,9 @@ mod tests {
     use std::sync::RwLock;
 
     #[test]
-    fn fails_in_an_async_block() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn fails_in_an_async_block() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         crate::support::run_async({
@@ -41,13 +41,12 @@ mod tests {
         });
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn passes_in_an_async_block() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn passes_in_an_async_block() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         crate::support::run_async({
@@ -75,13 +74,12 @@ mod tests {
         });
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn fails_in_a_later_turn() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn fails_in_a_later_turn() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let pb: temper_core::PromiseBuilder<i32> = temper_core::PromiseBuilder::new();
@@ -99,24 +97,22 @@ mod tests {
                     let n = n.clone();
                     let case_index = case_index.clone();
                     let awaited = awaited.clone();
-                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| {
                         let case_index_local = temper_core::read_locked(&case_index);
                         *case_index.write().unwrap() = -1;
                         match case_index_local {
                             0 => {
                                 *awaited.write().unwrap() = Some(pb.promise());
-                                *case_index.write().unwrap() = 3;
+                                *case_index.write().unwrap() = 1;
                                 crate::support::awake_upon(
                                     temper_core::read_locked(&awaited).unwrap(),
                                     generator.clone(),
                                 );
-                                return Some(());
+                                Some(())
                             }
                             1 => {
-                                *n.write().unwrap() = -1;
-                                *case_index.write().unwrap() = 2;
-                            }
-                            2 => {
+                                *n.write().unwrap() =
+                                    temper_core::read_locked(&awaited).as_ref().unwrap().get();
                                 test.assert(temper_core::read_locked(&n) == 2, {
                                     let n = n.clone();
                                     Arc::new(move || {
@@ -126,27 +122,9 @@ mod tests {
                                         ))
                                     })
                                 });
-                                return None;
+                                None
                             }
-                            3 => {
-                                if (|| {
-                                    *n.write().unwrap() = temper_core::read_locked(&awaited)
-                                        .as_ref()
-                                        .unwrap()
-                                        .get()?;
-                                    *case_index.write().unwrap() = 2;
-                                    Ok::<_, temper_core::Error>(())
-                                })()
-                                .is_err()
-                                {
-                                    {
-                                        *case_index.write().unwrap() = 1;
-                                    };
-                                }
-                            }
-                            _ => {
-                                return None;
-                            }
+                            _ => None,
                         }
                     })
                 })
@@ -174,13 +152,12 @@ mod tests {
         });
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn passes_after_a_later_turn() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn passes_after_a_later_turn() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
@@ -193,13 +170,12 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn fails_hard_in_an_async_block() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn fails_hard_in_an_async_block() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         crate::support::run_async({
@@ -224,13 +200,12 @@ mod tests {
         });
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn dies_in_an_async_block() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn dies_in_an_async_block() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         crate::support::run_async(Arc::new(move || {
@@ -250,13 +225,12 @@ mod tests {
         }));
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn passes_after() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn passes_after() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
@@ -269,13 +243,12 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn waits_on_nothing() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn waits_on_nothing() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let never: temper_core::PromiseBuilder<i32> = temper_core::PromiseBuilder::new();
@@ -293,51 +266,31 @@ mod tests {
                     let n = n.clone();
                     let case_index = case_index.clone();
                     let awaited = awaited.clone();
-                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| {
                         let case_index_local = temper_core::read_locked(&case_index);
                         *case_index.write().unwrap() = -1;
                         match case_index_local {
                             0 => {
                                 *awaited.write().unwrap() = Some(never.promise());
-                                *case_index.write().unwrap() = 3;
+                                *case_index.write().unwrap() = 1;
                                 crate::support::awake_upon(
                                     temper_core::read_locked(&awaited).unwrap(),
                                     generator.clone(),
                                 );
-                                return Some(());
+                                Some(())
                             }
                             1 => {
-                                *n.write().unwrap() = -1;
-                                *case_index.write().unwrap() = 2;
-                            }
-                            2 => {
+                                *n.write().unwrap() =
+                                    temper_core::read_locked(&awaited).as_ref().unwrap().get();
                                 test.assert(false, {
                                     let n = n.clone();
                                     Arc::new(move || {
                                         Arc::new(format!("ran {}", temper_core::read_locked(&n)))
                                     })
                                 });
-                                return None;
+                                None
                             }
-                            3 => {
-                                if (|| {
-                                    *n.write().unwrap() = temper_core::read_locked(&awaited)
-                                        .as_ref()
-                                        .unwrap()
-                                        .get()?;
-                                    *case_index.write().unwrap() = 2;
-                                    Ok::<_, temper_core::Error>(())
-                                })()
-                                .is_err()
-                                {
-                                    {
-                                        *case_index.write().unwrap() = 1;
-                                    };
-                                }
-                            }
-                            _ => {
-                                return None;
-                            }
+                            _ => None,
                         }
                     })
                 })
@@ -345,13 +298,12 @@ mod tests {
         });
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn own_failure_wins() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn own_failure_wins() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
@@ -389,6 +341,5 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 }

@@ -65,7 +65,7 @@ pub struct Translator<'a> {
     /// The locals that something reads, once asked for.
     read_locals: Option<BTreeSet<DeclId>>,
     /// Statements that must run before the expression being translated,
-    /// hoisted out of it (an `orelse`'s `try`, a block's statements), in
+    /// hoisted out of it (a block's statements), in
     /// order; the statement being translated takes them first.
     pre: Vec<Stmt>,
     /// Locals whose `let` a `??` became, to assign where first read, as
@@ -1500,9 +1500,8 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A value put where `sink` says, as statements: an `orelse` as
-    /// `try`, `bubble()` and `panic()` as `raise`, else the value's
-    /// statements and then the value.
+    /// A value put where `sink` says, as statements: `panic()` as
+    /// `raise`, else the value's statements and then the value.
     fn value_into(&mut self, id: NodeId, sink: Sink, out: &mut Vec<Stmt>) -> R<()> {
         let saved = std::mem::take(&mut self.pre);
         let done = self.value_into_apart(id, sink, out);
@@ -1512,51 +1511,8 @@ impl<'a> Translator<'a> {
 
     fn value_into_apart(&mut self, id: NodeId, sink: Sink, out: &mut Vec<Stmt>) -> R<()> {
         match self.p.nodes.get(id) {
-            Node::OrElse { body, fallback } => {
-                let sink = match sink {
-                    Sink::Assign(target, Some(ann)) => {
-                        if let Expr::Name(name) = &target {
-                            out.push(Stmt::Declare {
-                                target: name.clone(),
-                                ann,
-                            });
-                        }
-                        Sink::Assign(target, None)
-                    }
-                    sink => sink,
-                };
-                let mut tried = Vec::new();
-                let mut caught = Vec::new();
-                let again = match &sink {
-                    Sink::Return => Sink::Return,
-                    Sink::Assign(t, ann) => Sink::Assign(t.clone(), ann.clone()),
-                    Sink::Discard => Sink::Discard,
-                };
-                self.value_into(body, sink, &mut tried)?;
-                // `orelse panic()` panics with the bubble as its cause.
-                let cause = match self.p.nodes.get(fallback) {
-                    Node::Panic {} => {
-                        let cause = self.temp();
-                        caught.push(Stmt::RaiseFrom(panic_value(), cause.clone()));
-                        Some(cause)
-                    }
-                    _ => {
-                        self.value_into(fallback, again, &mut caught)?;
-                        None
-                    }
-                };
-                let bubble = self.import("temper_core", "Bubble");
-                out.push(Stmt::Try {
-                    body: tried,
-                    except: Some((bubble, cause, caught)),
-                    finally: Vec::new(),
-                });
-            }
-            Node::Bubble { .. } | Node::Error { .. } => {
-                let bubble = self.import("temper_core", "Bubble");
-                out.push(Stmt::Raise(Expr::name(bubble).call(vec![])))
-            }
-            Node::Panic {} => out.push(panic()),
+            // Code with an error panics where it runs.
+            Node::Panic {} | Node::Error { .. } => out.push(panic()),
             _ => {
                 let value = self.expr(id)?;
                 self.flush(out);
@@ -1697,12 +1653,9 @@ impl<'a> Translator<'a> {
                         // `{}`, `deque()`, or `new_unbound_promise()`,
                         // whose element types checkers can't infer, and
                         // casts, as `cast_by_type` gives its argument's type
-                        // where that's a supertype, also under `orelse`.
+                        // where that's a supertype.
                         let ty = p.decls.get(local).ty;
-                        let mut value = init;
-                        while let Node::OrElse { body, .. } = p.nodes.get(value) {
-                            value = body;
-                        }
+                        let value = init;
                         let empty = match p.nodes.get(value) {
                             Node::New { ctor, .. } => matches!(
                                 self.qname(ctor).as_str(),
@@ -2358,24 +2311,8 @@ impl<'a> Translator<'a> {
                     _ => return not_yet("a nullable equality without a spelling"),
                 }
             }
-            Node::OrElse { .. } => {
-                let ty = p.nodes.ty(id);
-                if ty == TypeId::VOID {
-                    let mut stmts = Vec::new();
-                    self.value_into(id, Sink::Discard, &mut stmts)?;
-                    self.pre.append(&mut stmts);
-                    return Ok(Expr::None);
-                }
-                let t = self.temp_of(ty)?;
-                let mut stmts = Vec::new();
-                self.value_into(id, Sink::Assign(Expr::name(&t), None), &mut stmts)?;
-                self.pre.append(&mut stmts);
-                Expr::name(t)
-            }
-            Node::Bubble { .. } => {
-                Expr::name(self.import("temper_core", "bubble")).call(Vec::new())
-            }
-            Node::Panic {} => {
+            // Code with an error panics where it runs.
+            Node::Panic {} | Node::Error { .. } => {
                 self.pre.push(panic());
                 Expr::None
             }
@@ -2387,7 +2324,6 @@ impl<'a> Translator<'a> {
                 let call = Expr::name(awaiter.clone()).call(vec![promise]);
                 Expr::Yield(Some(Box::new(call)))
             }
-            Node::Error { .. } => Expr::name(self.import("temper_core", "bubble")).call(Vec::new()),
             Node::This {} => Expr::name("self"),
             Node::GetField { field, object } => {
                 let object = self.expr(object)?;
@@ -2675,9 +2611,7 @@ fn not(e: Expr) -> Expr {
     Expr::unary(tree::Unary::Not, e)
 }
 
-/// `panic()`: raised past any `orelse`, which catches only `Bubble`s.
-/// Kotlin's raises `RuntimeError`, as `bubble()` does, so an `orelse`
-/// caught it (notes/kotlin-differences.md).
+/// `panic()`, which no Temper code catches.
 fn panic() -> Stmt {
     Stmt::Raise(panic_value())
 }

@@ -28,12 +28,8 @@ Task use(std::shared_ptr<core::PromiseBuilder<std::string>> a,
          std::shared_ptr<core::PromiseBuilder<int32_t>> b) {
     std::string s = co_await core::getpromise(a);
     std::printf("got %s\n", s.c_str());
-    try {
-        int32_t n = co_await core::getpromise(b);
-        std::printf("got %d\n", n);
-    } catch (const core::TemperBubble&) {
-        std::printf("broken\n");
-    }
+    int32_t n = co_await core::getpromise(b);
+    std::printf("got %d\n", n);
 }
 
 }  // namespace
@@ -44,7 +40,7 @@ int main() {
     core::complete(a, "ready");  // settled before the await
     use(a, b);
     std::printf("waiting\n");
-    core::breakpromise(b);       // resumes it
+    core::complete(b, 7);        // resumes it
     std::printf("done\n");
 
     int count = 0;

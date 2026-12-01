@@ -30,20 +30,18 @@ public class Grid
         }
     }
 
-    public double Get(int i, int j)
+    public double? Get(int i, int j)
     {
-        return Listed.Get(this.values, i * this.ncols + j);
+        int k = i * this.ncols + j;
+        if (k >= this.values.Count)
+        {
+            return null;
+        }
+        return Listed.Get(this.values, k);
     }
 
     public static Grid? Parse(string s)
     {
-        try
-        {
-            return LibrariesGlobal.ParseGrid(s);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return null;
-        }
+        return LibrariesGlobal.ParseGrid(s);
     }
 }

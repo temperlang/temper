@@ -26,25 +26,7 @@ public static class IndicesGlobal
     {
         int delta = IndexOfChar(s, a).CompareTo(IndexOfChar(s, b));
         string relPos = delta < 0 ? "before" : delta == 0 ? "at" : "after";
-        string t1;
-        try
-        {
-            t1 = Core.StringFromCodePoint(a);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = "?";
-        }
-        string t2;
-        try
-        {
-            t2 = Core.StringFromCodePoint(b);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t2 = "?";
-        }
-        console.Log("'" + t1 + "' is " + relPos + " '" + t2 + "' in \"" + s + "\".");
+        console.Log("'" + Core.StringFromCodePoint(a) + "' is " + relPos + " '" + Core.StringFromCodePoint(b) + "' in \"" + s + "\".");
     }
 
     internal static bool Has0(string s, int c)
@@ -67,29 +49,13 @@ public static class IndicesGlobal
     internal static bool Has3(string s, int c)
     {
         int i = IndexOfChar(s, c);
-        try
-        {
-            StringUtil.RequireStringIndex(i);
-            return true;
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return false;
-        }
+        return i >= 0;
     }
 
     internal static bool Has4(string s, int c)
     {
         int i = IndexOfChar(s, c);
-        try
-        {
-            StringUtil.RequireNoStringIndex(i);
-            return false;
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return true;
-        }
+        return i >= 0;
     }
 
     static IndicesGlobal()
@@ -110,16 +76,7 @@ public static class IndicesGlobal
             {
                 int c = Listed.Get(list, i);
                 i = i + 1;
-                string t3;
-                try
-                {
-                    t3 = Core.StringFromCodePoint(c);
-                }
-                catch (global::TemperLang.Core.Bubble)
-                {
-                    t3 = "?";
-                }
-                console.Log("'" + t3 + "' in \"" + s + "\": " + (Has0(s, c) ? "y" : "n") + ", " + (Has1(s, c) ? "y" : "n") + ", " + (Has2(s, c) ? "y" : "n") + ", " + (Has3(s, c) ? "y" : "n") + ", " + (Has4(s, c) ? "y" : "n"));
+                console.Log("'" + Core.StringFromCodePoint(c) + "' in \"" + s + "\": " + (Has0(s, c) ? "y" : "n") + ", " + (Has1(s, c) ? "y" : "n") + ", " + (Has2(s, c) ? "y" : "n") + ", " + (Has3(s, c) ? "y" : "n") + ", " + (Has4(s, c) ? "y" : "n"));
             }
         }
         {

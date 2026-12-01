@@ -4,7 +4,7 @@ uses `temper-core`#2 0.0.0-alpha.0.0 {
   class StringBuilder#3 {
     connected constructor constructor#15(): StringBuilder#3;
     connected method append#16(substring: String): Void;
-    connected method appendCodePoint#17(cp: Int32): Void throws Bubble;
+    connected method appendCodePoint#17(cp: Int32): Void;
     connected method appendBetween#21(source: String, begin: StringIndex#8, end: StringIndex#8): Void;
     connected method toString#22(): String;
     connected method clear#26(): Void;
@@ -52,7 +52,7 @@ module build#0 {
     init ~console#25 = getConsole#30(omitted);
     init builder#6 = new constructor#15();
     builder#6.append#16("Hi ");
-    builder#6.appendCodePoint#17(127759)^;
+    builder#6.appendCodePoint#17(127759);
     init source#7 = "Wow!! Neato!";
     init bangIndex#10 = source#7.step#19(begin#20, 3);
     init spaceIndex#11 = source#7.step#19(bangIndex#10, 2);
@@ -60,9 +60,6 @@ module build#0 {
     init built#12 = builder#6.toString#22();
     builder#6.append#16("\n");
     builder#6.append#16(built#12);
-    ~console#25.log#24(builder#6.toString#22());
-    (orelse(builder#6.appendCodePoint#17(1114112)^, ~console#25.log#24("High code blocked."))): Void;
-    (orelse(builder#6.appendCodePoint#17(55296)^, ~console#25.log#24("Surrogate blocked."))): Void;
     ~console#25.log#24(builder#6.toString#22());
     builder#6.clear#26();
     builder#6.append#16("Back to square zero.");
@@ -74,9 +71,9 @@ module build#0 {
     ~console#25.log#24(%String.cat("Same: ", %String.eq(marks#13, "a??=b??/c??>d???e").toString#28()));
     builder#6.clear#26();
     builder#6.append#16("??");
-    (orelse(builder#6.appendCodePoint#17(1)^, ~console#25.log#24("No U+1."))): Void;
+    builder#6.appendCodePoint#17(1);
     builder#6.append#16("0");
-    (orelse(builder#6.appendCodePoint#17(8364)^, ~console#25.log#24("No euro."))): Void;
+    builder#6.appendCodePoint#17(8364);
     builder#6.append#16("1");
     ~console#25.log#24(%String.cat("Digits after escapes: ", %String.eq(builder#6.toString#22(), %String.cat(%String.cat(%String.cat(%String.cat("??", "\u{1}"), "0"), "€"), "1")).toString#28()));
     init owner#14 = new constructor#5(new constructor#15());

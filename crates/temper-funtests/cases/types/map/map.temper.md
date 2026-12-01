@@ -31,7 +31,7 @@ TODO Does `key` interface constraint not get enforced? I tried float values.
     let message = messages[200];
     console.log("Message: ${message}");
     console.log("Has 200: ${messageDefined(200)}, 302: ${messageDefined(302)}");
-    console.log("Fallback: ${messages[302] orelse "Found"}");
+    console.log("Fallback: ${messages.getOr(302, "Found")}");
     console.log(
       "Codes: ${listKeys(messages).join(" ") { it => it.toString() }}"
     );
@@ -69,10 +69,10 @@ Now try out imperative building up.
       builder["Nicaragua"] = ["Costa Rica", "Honduras"];
       builder["Panama"] = ["Colombia", "Costa Rica"];
       // And test removal as well.
-      builder.remove("Honduras") orelse void;
+      if (builder.has("Honduras")) { builder.remove("Honduras"); }
       let was = builder.remove("El Salvador");
       console.log("Was there: ${was.join(", ") { it => it }}");
-      console.log(builder.remove("El Salvador")[0] orelse "Gone");
+      console.log(if (builder.has("El Salvador")) { builder.remove("El Salvador")[0] } else { "Gone" });
       // Finish
       builder.toMap()
     };

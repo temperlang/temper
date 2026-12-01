@@ -11,10 +11,10 @@ local function noisy(b)
 end
 
 ---@param n integer
----@return integer
+---@return integer|temper.Null
 local function half(n)
   if temper.int32_mod(n, 2) ~= 0 then
-    return temper.bubble()
+    return temper.null
   end
   return temper.int32_div(n, 2)
 end
@@ -42,14 +42,8 @@ end
 ---@return boolean
 local function both(a, n)
   if a then
-    ---@type integer
-    local t
-    if not temper.pcall(function()
-      t = half(n)
-    end) then
-      t = 0
-    end
-    return isPos(t)
+    local subject = half(n)
+    return isPos(temper.is_null(subject) and 0 or (subject --[[@as integer]]))
   else
     return false
   end
@@ -62,14 +56,8 @@ local function either(a, n)
   if a then
     return true
   else
-    ---@type integer
-    local t
-    if not temper.pcall(function()
-      t = half(n)
-    end) then
-      t = 0
-    end
-    return isPos(t)
+    local subject = half(n)
+    return isPos(temper.is_null(subject) and 0 or (subject --[[@as integer]]))
   end
 end
 
@@ -83,142 +71,18 @@ end
 ---@param x string|temper.Null
 ---@return string
 local function label(x)
-  ---@type integer
-  local t
-  if not temper.pcall(function()
-    t = half(3)
-  end) then
-    t = -1
-  end
-  return "got " .. (temper.is_null(x) and "nothing" or (x --[[@as string]])) .. " and " .. t
-end
-
----@param ns integer[]
----@return integer
-local function firstHalf(ns)
-  do
-    local i = 0
-    while i < temper.list_length(ns) do
-      local t, t_1, t_2 = temper.pcall(function()
-        if temper.list_get(ns, i) < 0 then
-          i = temper.int32_add(i, 1)
-          return "continue", "flow"
-        end
-        if temper.list_get(ns, i) == 0 then
-          return "break", "flow"
-        end
-        return half(temper.list_get(ns, i)), "return"
-      end)
-      if not t then
-        print("odd " .. temper.list_get(ns, i))
-      elseif t_2 == "return" then
-        return t_1
-      elseif t_1 == "continue" then
-        goto continue
-      elseif t_1 == "break" then
-        break
-      end
-      i = temper.int32_add(i, 1)
-      ::continue::
-    end
-  end
-  return -1
-end
-
----@param n integer
----@return integer
-local function halfOr(n)
-  local h = 0
-  local t, t_1, t_2 = temper.pcall(function()
-    if n < 0 then
-      return -100, "return"
-    end
-    h = half(n)
-  end)
-  if not t then
-    h = 7
-  elseif t_2 == "return" then
-    return t_1
-  end
-  return temper.int32_add(h, 1)
-end
-
----@param n integer
----@return integer
-local function pairsUpTo(n)
-  local count = 0
-  do
-    local i = 0
-    while i < n do
-      do
-        local j = 0
-        while j < n do
-          local t_3, t_4, t_5 = temper.pcall(function()
-            if j > temper.int32_sub(temper.int32_add(i, half(2)), 1) then
-              i = temper.int32_add(i, 1)
-              return "continue_outer", "flow"
-            end
-            if i == 3 then
-              return "break_outer", "flow"
-            end
-            local t, t_1, t_2 = temper.pcall(function()
-              if j == 1 then
-                j = temper.int32_add(j, 1)
-                return "continue", "flow"
-              end
-              count = temper.int32_add(count, temper.int32_add(1, half(0)))
-            end)
-            if not t then
-              count = temper.int32_add(count, 100)
-            elseif t_1 == "continue" then
-              return "continue", "flow"
-            end
-          end)
-          if not t_3 then
-            count = temper.int32_add(count, 1000)
-          elseif t_4 == "continue_outer" then
-            goto continue_outer
-          elseif t_4 == "break_outer" then
-            goto break_outer
-          elseif t_4 == "continue" then
-            goto continue
-          end
-          j = temper.int32_add(j, 1)
-          ::continue::
-        end
-      end
-      i = temper.int32_add(i, 1)
-      ::continue_outer::
-    end
-    ::break_outer::
-  end
-  return count
+  local subject = half(3)
+  return "got " .. (temper.is_null(x) and "nothing" or (x --[[@as string]])) .. " and " .. (temper.is_null(subject) and -1 or (subject --[[@as integer]]))
 end
 
 calls = 0
 print(tostring(pick(true, false, true)) .. " " .. tostring(pick(false, false, true)) .. " " .. calls)
 print(tostring(both(true, 4)) .. " " .. tostring(both(true, 3)) .. " " .. tostring(both(false, 4)))
 print(tostring(either(false, 4)) .. " " .. tostring(either(false, 3)) .. " " .. tostring(either(true, 3)))
----@type integer
-local t
-if not temper.pcall(function()
-  t = half(8)
-end) then
-  t = 0
-end
----@type integer
-local t_1
-if not temper.pcall(function()
-  t_1 = half(7)
-end) then
-  t_1 = 100
-end
-print(tostring(sum(t, t_1)))
+local subject = half(8)
+local subject2 = half(7)
+print(tostring(sum(temper.is_null(subject) and 0 or (subject --[[@as integer]]), temper.is_null(subject2) and 100 or (subject2 --[[@as integer]]))))
 print(label(temper.null))
 print(label("x"))
-print(tostring(firstHalf({ 3, -2, 8 })))
-print(tostring(firstHalf({ 5, 0, 8 })))
-print(halfOr(-1) .. " " .. halfOr(4) .. " " .. halfOr(3))
-print(tostring(pairsUpTo(5)))
 
 return {}

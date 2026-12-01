@@ -5,7 +5,7 @@ import { trackAsyncIo } from "./async.js";
  * @param {string} method
  * @param {string | null} bodyContent
  * @param {string | null} bodyMimeType
- * @return {Promise<Response>}
+ * @return {Promise<Response | null>} null where there's no response
  */
 export function sendRequest(url, method, bodyContent, bodyMimeType) {
   let details = { method };
@@ -15,7 +15,7 @@ export function sendRequest(url, method, bodyContent, bodyMimeType) {
       details.headers = { 'Content-Type': bodyMimeType };
     }
   }
-  return trackAsyncIo(fetch(url, details));
+  return trackAsyncIo(fetch(url, details).catch(() => null));
 }
 
 /**
@@ -39,5 +39,5 @@ export function netResponseGetContentType(r) {
  * @return {Promise<string | null>} the body content.
  */
 export function netResponseGetBodyContent(r) {
-  return trackAsyncIo(r.text());
+  return trackAsyncIo(r.text().catch(() => null));
 }

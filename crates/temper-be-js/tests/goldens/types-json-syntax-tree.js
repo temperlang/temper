@@ -1,4 +1,4 @@
-import { isBubble, listedGet, requireInstanceOf } from "@temperlang/core";
+import { listedGet, panic, requireInstanceOf } from "@temperlang/core";
 import {
   InterchangeContext,
   JsonArray,
@@ -6,7 +6,6 @@ import {
   JsonNumeric,
   JsonObject,
   JsonProducer,
-  JsonSyntaxTree,
   JsonSyntaxTreeProducer,
   JsonTextProducer,
   NullInterchangeContext,
@@ -25,14 +24,7 @@ import {
   while (i < length) {
     const s = listedGet(/** @type {string[]} */ (list), i);
     i = (i + 1) | 0;
-    /** @type {JsonSyntaxTree | null} */
-    let jsonValue;
-    try {
-      jsonValue = parseJson(s);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      jsonValue = null;
-    }
+    const jsonValue = parseJson(s);
     console.log(`\`${s}\` is empty array: ${jsonValue != null && jsonValue instanceof JsonArray && !/** @type {JsonArray} */ (/** @type {unknown} */ (jsonValue)).elements.length}`);
   }
 }
@@ -44,32 +36,18 @@ import {
   while (i2 < length2) {
     const s2 = listedGet(/** @type {string[]} */ (list2), i2);
     i2 = (i2 + 1) | 0;
-    let bubbled = false;
     const p = new JsonSyntaxTreeProducer();
     parseJsonToProducer(s2, /** @type {JsonProducer} */ (/** @type {unknown} */ (p)));
-    try {
-      p.toJsonSyntaxTree();
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      bubbled = true;
-    }
+    const failed = p.toJsonSyntaxTree() == null;
     const error = p.jsonError;
-    console.log(`\`${s2}\` has${bubbled ? "" : " no"} error: ${error == null ? "MISSING ERROR" : error}`);
+    console.log(`\`${s2}\` has${failed ? "" : " no"} error: ${error == null ? "MISSING ERROR" : error}`);
   }
 }
 const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f -𐀀--퟿\u2028\u2029\x85";
 {
   const p2 = new JsonTextProducer(/** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
   p2.stringValue(selectCodePoints);
-  /** @type {string} */
-  let t$0;
-  try {
-    t$0 = p2.toJsonString();
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    t$0 = "?!";
-  }
-  console.log(`string with select code points: ${t$0}`);
+  console.log(`string with select code points: ${p2.toJsonString()}`);
 }
 {
   const p3 = new JsonTextProducer(/** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
@@ -88,10 +66,10 @@ const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e
 }
 {
   const s3 = '{"x":null,"y":123,"z":123456789012}';
-  const ast = parseJson(s3);
+  const ast = parseJson(s3) ?? panic();
   const obj = requireInstanceOf(ast, JsonObject);
-  const xAst = obj.propertyValueOrBubble("x");
-  const yAst = obj.propertyValueOrBubble("y");
+  const xAst = obj.propertyValueOrNull("x") ?? panic();
+  const yAst = obj.propertyValueOrNull("y") ?? panic();
   console.log(`for x, got JSON null: ${xAst instanceof JsonNull}`);
   console.log(`for y, got JSON numeric: ${yAst instanceof JsonNumeric}`);
   /** @type {OrNullJsonAdapter<number>} */
@@ -100,7 +78,7 @@ const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e
   const y2 = intOrNullAdapter2.decodeFromJson(yAst, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));
   console.log(`x ?? -1 -> ${x2 == null ? -1 : x2}`);
   console.log(`y ?? -1 -> ${y2 == null ? -1 : y2}`);
-  const zAst = obj.propertyValueOrBubble("z");
+  const zAst = obj.propertyValueOrNull("z") ?? panic();
   /** @type {OrNullJsonAdapter<bigint>} */
   const int64OrNullAdapter = new OrNullJsonAdapter(int64JsonAdapter());
   const z = int64OrNullAdapter.decodeFromJson(zAst, /** @type {InterchangeContext} */ (/** @type {unknown} */ (NullInterchangeContext.instance)));

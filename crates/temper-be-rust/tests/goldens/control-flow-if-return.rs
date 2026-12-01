@@ -1,23 +1,20 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let mut t = true;
-            t = t;
-            let f = !t;
-            println!("explicit    true  -> {}", explicit(t));
-            println!("explicit    false -> {}", explicit(f));
-            println!("halfAndHalf true  -> {}", half_and_half(t));
-            println!("halfAndHalf false -> {}", half_and_half(f));
-            println!("implicit    true  -> {}", implicit(t));
-            println!("implicit    false -> {}", implicit(f));
-            println!("nested      true  false -> {}", nested(t, f));
-            println!("nested      false true  -> {}", nested(f, t));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let mut t = true;
+        t = t;
+        let f = !t;
+        println!("explicit    true  -> {}", explicit(t));
+        println!("explicit    false -> {}", explicit(f));
+        println!("halfAndHalf true  -> {}", half_and_half(t));
+        println!("halfAndHalf false -> {}", half_and_half(f));
+        println!("implicit    true  -> {}", implicit(t));
+        println!("implicit    false -> {}", implicit(f));
+        println!("nested      true  false -> {}", nested(t, f));
+        println!("nested      false true  -> {}", nested(f, t));
+    });
 }
 
 pub(crate) fn explicit(b: bool) -> Arc<String> {

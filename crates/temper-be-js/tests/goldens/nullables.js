@@ -1,11 +1,4 @@
-import {
-  bubble,
-  divIntInt,
-  isBubble,
-  panic,
-  stringToInt32,
-  type,
-} from "@temperlang/core";
+import { divIntInt, panic, stringToInt32, type } from "@temperlang/core";
 
 /**
  * @param {number | null} x
@@ -53,11 +46,13 @@ function sameInt(a, b) {
  * @returns {number}
  */
 function parse(s) {
-  try {
-    return stringToInt32(s, null);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return -1;
+  {
+    const subject = stringToInt32(s, null);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
   }
 }
 
@@ -67,21 +62,29 @@ function parse(s) {
  * @returns {number}
  */
 function halved(s, d) {
-  try {
-    return divIntInt(stringToInt32(s, null), d);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return -1;
+  /** @type {number} */
+  let t$0;
+  {
+    /** @type {number} */
+    let t;
+    const subject = stringToInt32(s, null);
+    if (subject == null) {
+      return -1;
+    } else {
+      t = subject;
+    }
+    t$0 = t;
   }
+  return divIntInt(t$0, d);
 }
 
 /**
  * @param {number} n
- * @returns {number}
+ * @returns {number | null}
  */
 function positive(n) {
   if (n < 0) {
-    bubble();
+    return null;
   }
   return n;
 }
@@ -91,23 +94,21 @@ function positive(n) {
  * @returns {number}
  */
 function checked(n) {
-  try {
-    return positive(n);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return panic("panic", e$);
+  {
+    const subject = positive(n);
+    if (subject == null) {
+      panic();
+    } else {
+      return subject;
+    }
   }
 }
 
 /** @returns {number} */
 export function stops() {
-  /** @type {number} */
-  let t$0;
   {
     panic();
-    t$0 = 1;
   }
-  return t$0;
 }
 
 /**
@@ -130,12 +131,16 @@ function orZero(x) {
  * @returns {string}
  */
 function reason(n, why) {
-  try {
-    positive(n);
+  if (positive(n) != null) {
     return "ok";
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    return why == null ? "fails" : why;
+  } else {
+    {
+      if (why == null) {
+        return "fails";
+      } else {
+        return why;
+      }
+    }
   }
 }
 
@@ -199,7 +204,7 @@ console.log(firstWord("") ?? "nothing");
 console.log(`${same(null, null)} ${same("a", null)} ${same(null, "a")} ${same("a", "a")}`);
 console.log(`${sameInt(1, 2)} ${sameInt(3, 3)} ${sameInt(null, 3)}`);
 console.log(`${parse("12")} ${parse("x")}`);
-console.log(`${halved("12", 2)} ${halved("x", 2)} ${halved("12", 0)}`);
+console.log(`${halved("12", 2)} ${halved("x", 2)}`);
 console.log(checked(7).toString());
 console.log(`${orZero(null)} ${orZero(5)}`);
 varying();
@@ -209,19 +214,9 @@ const tail = list.next;
 if (tail != null) {
   console.log(tail.value.toString());
 }
-try {
-  positive(-1);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
+if (positive(-1) == null) {
   console.log("negative");
 }
-/** @type {number} */
-let fallback;
-try {
-  fallback = positive(-2);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  fallback = 0;
-}
+const fallback = positive(-2) ?? 0;
 console.log(fallback.toString());
 console.log(`${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}`);

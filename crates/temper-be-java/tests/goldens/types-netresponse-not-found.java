@@ -5,7 +5,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -46,8 +45,13 @@ public final class NetresponseNotFoundGlobal {
             }
             final SubjectCell subject = new SubjectCell();
             subject.value = null;
+            class NoneCell {
+                @Nullable NetResponse value;
+            }
+            final NoneCell none = new NoneCell();
+            none.value = null;
             class AwaitedCell {
-                @Nullable CompletableFuture<NetResponse> value;
+                @Nullable CompletableFuture<@Nullable NetResponse> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
             awaited.value = null;
@@ -57,7 +61,7 @@ public final class NetresponseNotFoundGlobal {
             final Awaited2Cell awaited2 = new Awaited2Cell();
             awaited2.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<NetResponse> value;
+                @Nullable CompletableFuture<@Nullable NetResponse> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
             awaited3.value = null;
@@ -67,64 +71,43 @@ public final class NetresponseNotFoundGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            try {
-                                awaited.value = new NetRequest(url).send();
-                                caseIndex.value = 3;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored) {
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            awaited.value = new NetRequest(url).send();
+                            caseIndex.value = 1;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 1:
-                            console.log("broken promise");
-                            caseIndex.value = 2;
+                            resp.value = Core.getPromiseResult(awaited.value);
+                            if (resp.value == null) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = 4;
+                            }
                             break;
                         case 2:
-                            try {
-                                awaited3.value = new NetRequest("http://127.0.0.1:1/").send();
-                                caseIndex.value = 6;
-                                Core.awakeUpon(awaited3.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored2) {
-                                caseIndex.value = 5;
-                            }
+                            console.log("no response");
+                            caseIndex.value = 3;
                             break;
                         case 3:
-                            try {
-                                resp.value = Core.getPromiseResult(awaited.value);
-                                console.log("status " + resp.value.getStatus());
-                                awaited2.value = resp.value.getBodyContent();
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited2.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (Bubble ignored3) {
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            awaited3.value = new NetRequest("http://127.0.0.1:1/").send();
+                            caseIndex.value = 6;
+                            Core.awakeUpon(awaited3.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 4:
-                            try {
-                                subject.value = Core.getPromiseResult(awaited2.value);
-                                body.value = subject.value == null ? "missing" : subject.value;
-                                console.log("body " + body.value);
-                                caseIndex.value = 2;
-                            } catch (Bubble ignored4) {
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            console.log("status " + resp.value.getStatus());
+                            awaited2.value = resp.value.getBodyContent();
+                            caseIndex.value = 5;
+                            Core.awakeUpon(awaited2.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 5:
-                            console.log("no response from port 1");
-                            caseIndex.value = -1;
+                            subject.value = Core.getPromiseResult(awaited2.value);
+                            body.value = subject.value == null ? "missing" : subject.value;
+                            console.log("body " + body.value);
+                            caseIndex.value = 3;
                             break;
                         case 6:
-                            try {
-                                Core.getPromiseResult(awaited3.value);
-                                console.log("port 1 answered");
-                                caseIndex.value = -1;
-                            } catch (Bubble ignored5) {
-                                caseIndex.value = 5;
-                            }
-                            break;
+                            none.value = Core.getPromiseResult(awaited3.value);
+                            console.log(none.value == null ? "no response from port 1" : "port 1 answered");
+                            return DoneResult.get();
                         default:
                             return DoneResult.get();
                     }

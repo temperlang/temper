@@ -19,23 +19,6 @@ public static class BuildGlobal
         builder.Append('\n');
         builder.Append(built);
         console.Log(builder.ToString());
-        try
-        {
-            StringUtil.AppendCodePoint(builder, 1114112);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            console.Log("High code blocked.");
-        }
-        try
-        {
-            StringUtil.AppendCodePoint(builder, 55296);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            console.Log("Surrogate blocked.");
-        }
-        console.Log(builder.ToString());
         builder.Clear();
         builder.Append("Back to square zero.");
         console.Log(builder.ToString());
@@ -46,23 +29,9 @@ public static class BuildGlobal
         console.Log("Same: " + (marks == "a??=b??/c??>d???e" ? "true" : "false"));
         builder.Clear();
         builder.Append("??");
-        try
-        {
-            StringUtil.AppendCodePoint(builder, 1);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            console.Log("No U+1.");
-        }
+        StringUtil.AppendCodePoint(builder, 1);
         builder.Append('0');
-        try
-        {
-            StringUtil.AppendCodePoint(builder, 8364);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            console.Log("No euro.");
-        }
+        StringUtil.AppendCodePoint(builder, 8364);
         builder.Append('1');
         console.Log("Digits after escapes: " + (builder.ToString() == "??\u00010€1" ? "true" : "false"));
         StringBuilderOwner owner = new StringBuilderOwner(new StringBuilder());

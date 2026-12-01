@@ -1,139 +1,237 @@
 tmpl 1 model 1 library `test-assert-panics` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  class List#3<T#4> extends Listed#5<T#4> {
-    connected method get#9(index: Int32): T#4;
+uses `temper-core`#7 0.0.0-alpha.0.0 {
+  class List#8<T#9> extends Listed#10<T#9> {
+    connected method get#18(index: Int32): T#9;
   }
-  interface Listed#5<T#6> {}
-  class Int32#19 {
-    connected method toString#20(radix?: Int32): String;
+  interface Listed#10<T#11> {}
+  class Int32#34 {
+    connected method toString#35(radix?: Int32): String;
+  }
+  class String#52 {
+    connected static fromCodePoint#53(codePoint: Int32): String;
+    connected static fromCodePoints#55(codePoints: Listed#10<Int32>): String;
+  }
+  class StringBuilder#57 {
+    connected method appendCodePoint#58(cp: Int32): Void;
+    connected constructor constructor#59(): StringBuilder#57;
+  }
+  class Map#60<K#61 extends MapKey#63<K#61>, V#62> extends Mapped#65<K#61, V#62> {
+    connected constructor constructor#69(entries: List#8<Pair#70<K#61, V#62>>): Map#60<K#61, V#62>;
+  }
+  interface MapKey#63<EQ#64> {}
+  interface Mapped#65<K#66 extends MapKey#63<K#66>, V#67> {
+    connected method get#75(key: K#66): V#67;
+    connected method getOr#93(key: K#66, fallback: V#67): V#67;
+  }
+  class Pair#70<K#71, V#72> {
+    connected constructor constructor#73(key: K#71, value: V#72): Pair#70<K#71, V#72>;
+  }
+  class MapBuilder#76<K#77 extends MapKey#63<K#77>, V#78> extends Mapped#65<K#77, V#78> {
+    connected constructor constructor#80(): MapBuilder#76<K#77, V#78>;
+    connected method remove#82(key: K#77): V#78;
   }
 }
 
-uses std#10 0.0.0-alpha.0.0 {
-  module testing#11 {
-    class Test#12 {
-      connected method assert#17(success: Boolean, message: fn (): String): Void;
-      connected method assertPanics#23(block: fn (): Void throws Bubble, message?: String?): Void;
-      connected method fail#63(message: String): Never<Void>;
+uses std#25 0.0.0-alpha.0.0 {
+  module testing#26 {
+    class Test#27 {
+      connected method assert#32(success: Boolean, message: fn (): String): Void;
+      connected method assertPanics#38(block: fn (): Void, message?: String?): Void;
+      connected method fail#125(message: String): Never<Void>;
+    }
+  }
+  module temporal#86 {
+    connected class Date#87 {
+      connected constructor constructor#88(year: Int32, month: Int32, day: Int32): Date#87;
     }
   }
 }
 
 module `test-assert-panics`#0 {
-  fn at#1(ls#7: List#3<Int32>, i#8: Int32): Int32 throws Bubble {
-    if (%Int32.eq(i#8, 99)) {
-      (bubble()^): Void;
-    }
-    return ls#7.get#9(i#8);
+  fn at#6(ls#16: List#8<Int32>, i#17: Int32): Int32 {
+    return ls#16.get#18(i#17);
+  }
+
+  interface Shape#1 {}
+
+  class Square#2 extends Shape#1 {
+    constructor constructor#4(): Square#2 {}
+  }
+
+  class Circle#3 extends Shape#1 {
+    constructor constructor#5(): Circle#3 {}
+  }
+
+  fn divide#12(a#19: Int32, b#20: Int32): Int32 {
+    return %Int32.div(a#19, b#20);
+  }
+
+  fn remainder#13(a#21: Int64, b#22: Int64): Int64 {
+    return %Int64.mod(a#21, b#22);
+  }
+
+  fn squared#14(s#23: Shape#1): Square#2 {
+    return (as(s#23)): Square#2;
+  }
+
+  fn codePoint#15(n#24: Int32): Int32 {
+    return n#24;
   }
 
   init {}
 
-  test "passes before" ~test#13(test#14: Test#12): Void throws Bubble {
+  test "passes before" ~test#28(test#29: Test#27): Void {
     {
-      let actual#15: Int32 = at#1((list(1, 2)): List#3<Int32>, 1)^;
-      let expected#16: Int32 = 2;
-      test#14.assert#17(%Int32.eq(actual#15, expected#16), (fn ~fn#18(): String [actual#15, expected#16] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 1) == (", expected#16.toString#20(omitted)), ") not ("), actual#15.toString#20(omitted)), ")");
+      let actual#30: Int32 = at#6((list(1, 2)): List#8<Int32>, 1);
+      let expected#31: Int32 = 2;
+      test#29.assert#32(%Int32.eq(actual#30, expected#31), (fn ~fn#33(): String [actual#30, expected#31] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 1) == (", expected#31.toString#35(omitted)), ") not ("), actual#30.toString#35(omitted)), ")");
       }): fn (): String);
     }
   }
 
-  test "passes when the block panics" ~test#21(test#22: Test#12): Void throws Bubble {
-    test#22.assertPanics#23((fn ~fn#24(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 5)^;
-    }): fn (): Void throws Bubble, omitted);
-    test#22.assertPanics#23((fn ~fn#25(): Void throws Bubble {
+  test "passes when the block panics" ~test#36(test#37: Test#27): Void {
+    test#37.assertPanics#38((fn ~fn#39(): Void {
+      at#6((list(1, 2)): List#8<Int32>, 5);
+    }): fn (): Void, omitted);
+    test#37.assertPanics#38((fn ~fn#40(): Void {
       (panic()): Void;
-    }): fn (): Void throws Bubble, omitted);
+    }): fn (): Void, omitted);
   }
 
-  test "passes past an orelse" ~test#26(test#27: Test#12): Void throws Bubble {
-    test#27.assertPanics#23((fn ~fn#28(): Void throws Bubble [test#27] {
-      let n#29: Int32 = (orelse(at#1((list(1, 2)): List#3<Int32>, 5)^, %Int32.neg(1))): Int32;
-      test#27.assert#17(%Int32.eq(n#29, %Int32.neg(1)), (fn ~fn#30(): String {
-        return "caught by an orelse";
+  test "passes when division by zero or a cast panics" ~test#41(test#42: Test#27): Void {
+    test#42.assertPanics#38((fn ~fn#43(): Void {
+      divide#12(1, 0);
+    }): fn (): Void, omitted);
+    test#42.assertPanics#38((fn ~fn#44(): Void {
+      remainder#13(1i64, 0i64);
+    }): fn (): Void, omitted);
+    test#42.assertPanics#38((fn ~fn#45(): Void {
+      squared#14((upcast(new constructor#5())): Shape#1);
+    }): fn (): Void, omitted);
+    squared#14((upcast(new constructor#4())): Shape#1);
+    {
+      let actual#46: Int32 = divide#12(%Int32.neg(7), 2);
+      let expected#47: Int32 = %Int32.neg(3);
+      test#42.assert#32(%Int32.eq(actual#46, expected#47), (fn ~fn#48(): String [actual#46, expected#47] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected divide(-7, 2) == (", expected#47.toString#35(omitted)), ") not ("), actual#46.toString#35(omitted)), ")");
       }): fn (): String);
-    }): fn (): Void throws Bubble, omitted);
+    }
   }
 
-  test "fails when the block returns" ~test#31(test#32: Test#12): Void throws Bubble {
-    test#32.assertPanics#23((fn ~fn#33(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 0)^;
-    }): fn (): Void throws Bubble, omitted);
+  test "passes when builtins' bugs panic" ~test#49(test#50: Test#27): Void {
+    test#50.assertPanics#38((fn ~fn#51(): Void {
+      fromCodePoint#53(codePoint#15(1114112));
+    }): fn (): Void, omitted);
+    test#50.assertPanics#38((fn ~fn#54(): Void {
+      fromCodePoints#55((upcast((list(65, codePoint#15(55296))): List#8<Int32>)): Listed#10<Int32>);
+    }): fn (): Void, omitted);
+    test#50.assertPanics#38((fn ~fn#56(): Void {
+      new constructor#59().appendCodePoint#58(codePoint#15(%Int32.neg(1)));
+    }): fn (): Void, omitted);
+    let m#68: Map#60<String, Int32> = new constructor#69<String, Int32>((list(new constructor#73<String, Int32>("a", 1))): List#8<Pair#70<String, Int32>>);
+    test#50.assertPanics#38((fn ~fn#74(): Void [m#68] {
+      m#68.get#75("b");
+    }): fn (): Void, omitted);
+    let mb#79: MapBuilder#76<String, Int32> = new constructor#80<String, Int32>();
+    test#50.assertPanics#38((fn ~fn#81(): Void [mb#79] {
+      mb#79.remove#82("b");
+    }): fn (): Void, omitted);
+    let nothing#83: String? = (null): String?;
+    test#50.assertPanics#38((fn ~fn#84(): Void [nothing#83] {
+      (as(nothing#83)): String;
+    }): fn (): Void, omitted);
+    test#50.assertPanics#38((fn ~fn#85(): Void {
+      new constructor#88(2023, 2, 30);
+    }): fn (): Void, omitted);
+    {
+      let actual#89: Int32 = m#68.get#75("a");
+      let expected#90: Int32 = 1;
+      test#50.assert#32(%Int32.eq(actual#89, expected#90), (fn ~fn#91(): String [actual#89, expected#90] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected m[\"a\"] == (", expected#90.toString#35(omitted)), ") not ("), actual#89.toString#35(omitted)), ")");
+      }): fn (): String);
+    }
+    {
+      let actual#92: Int32 = m#68.getOr#93("b", 7);
+      let expected#94: Int32 = 7;
+      test#50.assert#32(%Int32.eq(actual#92, expected#94), (fn ~fn#95(): String [actual#92, expected#94] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected m.getOr(\"b\", 7) == (", expected#94.toString#35(omitted)), ") not ("), actual#92.toString#35(omitted)), ")");
+      }): fn (): String);
+    }
+    {
+      let actual#96: String = fromCodePoint#53(codePoint#15(65));
+      let expected#97: String = "A";
+      test#50.assert#32(%String.eq(actual#96, expected#97), (fn ~fn#98(): String [actual#96, expected#97] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected String.fromCodePoint(codePoint(0x41)) == (", expected#97), ") not ("), actual#96), ")");
+      }): fn (): String);
+    }
   }
 
-  test "fails with its message" ~test#34(test#35: Test#12): Void throws Bubble {
-    test#35.assertPanics#23((fn ~fn#36(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 1)^;
-    }): fn (): Void throws Bubble, (asNullable("reading index 1 panics")): String?);
+  test "fails when the block returns" ~test#99(test#100: Test#27): Void {
+    test#100.assertPanics#38((fn ~fn#101(): Void {
+      at#6((list(1, 2)): List#8<Int32>, 0);
+    }): fn (): Void, omitted);
   }
 
-  test "fails when the block bubbles" ~test#37(test#38: Test#12): Void throws Bubble {
-    test#38.assertPanics#23((fn ~fn#39(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 99)^;
-    }): fn (): Void throws Bubble, omitted);
+  test "fails with its message" ~test#102(test#103: Test#27): Void {
+    test#103.assertPanics#38((fn ~fn#104(): Void {
+      at#6((list(1, 2)): List#8<Int32>, 1);
+    }): fn (): Void, (asNullable("reading index 1 panics")): String?);
   }
 
-  test "fails with its message when the block bubbles" ~test#40(test#41: Test#12): Void throws Bubble {
-    test#41.assertPanics#23((fn ~fn#42(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 99)^;
-    }): fn (): Void throws Bubble, (asNullable("reading index 99 panics")): String?);
-  }
-
-  test "goes on after failing" ~test#43(test#44: Test#12): Void throws Bubble {
-    test#44.assertPanics#23((fn ~fn#45(): Void throws Bubble {
-      at#1((list(1, 2)): List#3<Int32>, 0)^;
-    }): fn (): Void throws Bubble, omitted);
-    test#44.assert#17(false, (fn ~fn#46(): String {
+  test "goes on after failing" ~test#105(test#106: Test#27): Void {
+    test#106.assertPanics#38((fn ~fn#107(): Void {
+      at#6((list(1, 2)): List#8<Int32>, 0);
+    }): fn (): Void, omitted);
+    test#106.assert#32(false, (fn ~fn#108(): String {
       return "went on";
     }): fn (): String);
   }
 
-  test "nests" ~test#47(test#48: Test#12): Void throws Bubble {
-    test#48.assertPanics#23((fn ~fn#49(): Void throws Bubble [test#48] {
-      test#48.assertPanics#23((fn ~fn#50(): Void throws Bubble {
+  test "nests" ~test#109(test#110: Test#27): Void {
+    test#110.assertPanics#38((fn ~fn#111(): Void [test#110] {
+      test#110.assertPanics#38((fn ~fn#112(): Void {
         (panic()): Void;
-      }): fn (): Void throws Bubble, omitted);
-      test#48.assertPanics#23((fn ~fn#51(): Void throws Bubble {
-        at#1((list(1, 2)): List#3<Int32>, 0)^;
-      }): fn (): Void throws Bubble, (asNullable("inner returns")): String?);
+      }): fn (): Void, omitted);
+      test#110.assertPanics#38((fn ~fn#113(): Void {
+        at#6((list(1, 2)): List#8<Int32>, 0);
+      }): fn (): Void, (asNullable("inner returns")): String?);
       (panic()): Void;
-    }): fn (): Void throws Bubble, omitted);
+    }): fn (): Void, omitted);
   }
 
-  test "keeps what the block changed" ~test#52(test#53: Test#12): Void throws Bubble {
-    var n#54: Int32 = 0;
-    test#53.assertPanics#23((fn ~fn#55(): Void throws Bubble [n#54] {
-      n#54 = %Int32.add(n#54, 1);
+  test "keeps what the block changed" ~test#114(test#115: Test#27): Void {
+    var n#116: Int32 = 0;
+    test#115.assertPanics#38((fn ~fn#117(): Void [n#116] {
+      n#116 = %Int32.add(n#116, 1);
       (panic()): Void;
-    }): fn (): Void throws Bubble, omitted);
-    test#53.assert#17(%Int32.eq(n#54, 1), (fn ~fn#56(): String {
+    }): fn (): Void, omitted);
+    test#115.assert#32(%Int32.eq(n#116, 1), (fn ~fn#118(): String {
       return "lost the change";
     }): fn (): String);
   }
 
-  test "fails on a panic after the block" ~test#57(test#58: Test#12): Void throws Bubble {
-    test#58.assertPanics#23((fn ~fn#59(): Void throws Bubble {
+  test "fails on a panic after the block" ~test#119(test#120: Test#27): Void {
+    test#120.assertPanics#38((fn ~fn#121(): Void {
       (panic()): Void;
-    }): fn (): Void throws Bubble, omitted);
-    at#1((list(1, 2)): List#3<Int32>, 7)^;
+    }): fn (): Void, omitted);
+    at#6((list(1, 2)): List#8<Int32>, 7);
   }
 
-  test "ends on a fail in the block" ~test#60(test#61: Test#12): Void throws Bubble {
-    test#61.assertPanics#23((fn ~fn#62(): Void throws Bubble [test#61] {
-      test#61.fail#63("failed inside");
-    }): fn (): Void throws Bubble, omitted);
-    test#61.fail#63("swallowed");
+  test "ends on a fail in the block" ~test#122(test#123: Test#27): Void {
+    test#123.assertPanics#38((fn ~fn#124(): Void [test#123] {
+      test#123.fail#125("failed inside");
+    }): fn (): Void, omitted);
+    test#123.fail#125("swallowed");
   }
 
-  test "passes after" ~test#64(test#65: Test#12): Void throws Bubble {
+  test "passes after" ~test#126(test#127: Test#27): Void {
     {
-      let actual#66: Int32 = at#1((list(1, 2)): List#3<Int32>, 0)^;
-      let expected#67: Int32 = 1;
-      test#65.assert#17(%Int32.eq(actual#66, expected#67), (fn ~fn#68(): String [actual#66, expected#67] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 0) == (", expected#67.toString#20(omitted)), ") not ("), actual#66.toString#20(omitted)), ")");
+      let actual#128: Int32 = at#6((list(1, 2)): List#8<Int32>, 0);
+      let expected#129: Int32 = 1;
+      test#127.assert#32(%Int32.eq(actual#128, expected#129), (fn ~fn#130(): String [actual#128, expected#129] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 0) == (", expected#129.toString#35(omitted)), ") not ("), actual#128.toString#35(omitted)), ")");
       }): fn (): String);
     }
   }

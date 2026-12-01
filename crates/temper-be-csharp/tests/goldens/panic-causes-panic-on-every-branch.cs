@@ -4,11 +4,11 @@ namespace PanicCausesPanicOnEveryBranch;
 
 public static class PanicCausesPanicOnEveryBranchGlobal
 {
-    internal static int Positive(int n)
+    internal static int? Positive(int n)
     {
         if (n <= 0)
         {
-            return Core.Bubble<int>();
+            return null;
         }
         return n;
     }
@@ -18,27 +18,20 @@ public static class PanicCausesPanicOnEveryBranchGlobal
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("PanicCausesPanicOnEveryBranch");
         console.Log("before");
         int k;
-        try
-        {
-            k = Positive(1);
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            k = 0;
-        }
+        int? subject = Positive(1);
+        k = subject == null ? 0 : subject.Value;
         if (k > 0)
         {
             throw Core.Panic("panic");
         }
         else
         {
-            try
             {
-                Positive(-1);
-            }
-            catch (global::TemperLang.Core.Bubble bubble1)
-            {
-                throw Core.Panic("panic", bubble1);
+                int? subject2 = Positive(-1);
+                if (subject2 == null)
+                {
+                    throw Core.Panic("panic");
+                }
             }
             throw Core.Panic("panic");
         }

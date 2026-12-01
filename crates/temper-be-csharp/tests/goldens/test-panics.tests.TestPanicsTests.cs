@@ -11,10 +11,6 @@ public class TestPanicsTests
 {
     internal static int At(IReadOnlyList<int> ls, int i)
     {
-        if (i == 99)
-        {
-            return Core.Bubble<int>();
-        }
         return Listed.Get(ls, i);
     }
 
@@ -49,15 +45,7 @@ public class TestPanicsTests
         global::System.Exception? failure2 = null;
         try
         {
-            int n;
-            try
-            {
-                n = At(Listed.CreateReadOnlyList<int>(1, 2), 5);
-            }
-            catch (global::TemperLang.Core.Bubble)
-            {
-                n = -1;
-            }
+            int n = At(Listed.CreateReadOnlyList<int>(1, 2), 5);
             {
                 int actual = n;
                 int expected = -1;

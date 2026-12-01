@@ -13,12 +13,8 @@
 //! condition) also after a `continue`, and what follows the loop is what
 //! its `break`s carry; a pass that comes round again has what held on
 //! entry, as nothing makes an assigned local unassigned. A `for … of`
-//! body may run any number of times, even none. An `orelse`'s fallback
-//! starts with what held where its body may fail: at each call that may
-//! bubble (as [`super::bubbles`] finds them), `bubble()`, `await`, or
-//! error, so `(x = i) orelse …` assigns `x` on every path, as in Kotlin.
-//! A path that returns, bubbles, panics, breaks, continues, or reaches
-//! an error needs nothing.
+//! body may run any number of times, even none. A path that returns,
+//! panics, breaks, continues, or reaches an error needs nothing.
 //!
 //! As in Kotlin, a function reads its enclosing function's locals
 //! unchecked, wherever it's called, though its own are checked; so are a
@@ -32,7 +28,7 @@ use crate::core::{self, FN_LOOP_BODY, MEMBER_CONNECTED};
 use crate::library::{Level, Message};
 use crate::scope::SymbolKind;
 use crate::settle::Settle;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// The declarations that may not be assigned at a point, or `None` where
@@ -46,11 +42,6 @@ struct Cx {
     breaks: HashMap<NodeId, Pending>,
     /// What reaches each loop by `continue`.
     continues: HashMap<NodeId, Pending>,
-    /// The calls in `orelse` bodies that may bubble.
-    bubbling: HashSet<NodeId>,
-    /// For each `orelse` body being walked, innermost last, what reaches
-    /// its fallback so far.
-    failures: Vec<Pending>,
     errors: Vec<(Span, Message)>,
 }
 
@@ -67,10 +58,7 @@ fn merge(a: Pending, b: Pending) -> Pending {
 impl Settle {
     /// Reports locals read before they're assigned on some path.
     pub(super) fn check_definite_assignment(&mut self) {
-        let mut cx = Cx {
-            bubbling: self.bubbling_calls(),
-            ..Cx::default()
-        };
+        let mut cx = Cx::default();
         // Each module's top levels as they'll run.
         let first = self.round_files();
         for m in 0..self.lib.modules.len() {
@@ -92,35 +80,6 @@ impl Settle {
         cx.errors.sort_by_key(|(span, _)| (span.start, span.end));
         for (span, message) in cx.errors {
             self.lib.report(Level::Error, message, span);
-        }
-    }
-
-    /// The calls in `orelse` bodies that may bubble.
-    fn bubbling_calls(&mut self) -> HashSet<NodeId> {
-        let mut calls = Vec::new();
-        let mut stack: Vec<(NodeId, bool)> = (self.round_roots().into_iter())
-            .map(|r| (r, false))
-            .collect();
-        while let Some((node, caught)) = stack.pop() {
-            let tree = &self.lib.tree;
-            if caught && tree.kind(node) == NodeKind::Call {
-                calls.push(node);
-            }
-            let children = tree.children(node);
-            for (i, &child) in children.iter().enumerate() {
-                let body = tree.kind(node) == NodeKind::Orelse && i == 0;
-                stack.push((child, caught || body));
-            }
-        }
-        (calls.into_iter())
-            .filter(|&c| self.call_bubbles(c))
-            .collect()
-    }
-
-    /// Notes that the innermost `orelse`'s fallback may follow here.
-    fn may_fail(&self, cx: &mut Cx, pending: &Pending) {
-        if let Some(top) = cx.failures.last_mut() {
-            *top = merge(top.take(), pending.clone());
         }
     }
 
@@ -278,36 +237,14 @@ impl Settle {
                 cx.continues.insert(target, merge(before, Some(now)));
                 None
             }
-            // An error fails where it runs.
-            NodeKind::Error => {
-                self.may_fail(cx, &Some(now));
-                None
-            }
-            NodeKind::Return | NodeKind::Fail => {
+            // An error panics where it runs.
+            NodeKind::Error => None,
+            NodeKind::Return => {
                 let mut pending = Some(now);
                 for &child in children {
                     pending = self.assigned_flow(cx, child, pending);
                 }
-                if tree.kind(node) == NodeKind::Fail {
-                    self.may_fail(cx, &pending);
-                }
                 None
-            }
-            NodeKind::Await => {
-                let mut pending = Some(now);
-                for &child in children {
-                    pending = self.assigned_flow(cx, child, pending);
-                }
-                self.may_fail(cx, &pending);
-                pending
-            }
-            // The fallback follows each failure in the body.
-            NodeKind::Orelse if children.len() == 2 => {
-                cx.failures.push(None);
-                let body = self.assigned_flow(cx, children[0], Some(now));
-                let failed = cx.failures.pop().flatten();
-                let fallback = self.assigned_flow(cx, children[1], failed);
-                merge(body, fallback)
             }
             // A `for … of` body runs any number of times.
             NodeKind::Fn if tree.data(node) & FN_LOOP_BODY != 0 => {
@@ -316,10 +253,8 @@ impl Settle {
                 }
                 Some(now)
             }
-            // A function's own locals, from its parameters' defaults on;
-            // what it bubbles, its caller's `orelse` catches.
+            // A function's own locals, from its parameters' defaults on.
             NodeKind::Fn => {
-                let failures = std::mem::take(&mut cx.failures);
                 let (params, _, body) = core::fn_parts(tree, node);
                 let mut inner = Some(BTreeSet::new());
                 for param in params {
@@ -330,24 +265,18 @@ impl Settle {
                 if let Some(body) = body {
                     self.assigned_flow(cx, body, inner.or_else(|| Some(BTreeSet::new())));
                 }
-                cx.failures = failures;
                 Some(now)
             }
             NodeKind::Class => {
-                let failures = std::mem::take(&mut cx.failures);
                 for &child in children {
                     self.assigned_flow(cx, child, Some(BTreeSet::new()));
                 }
-                cx.failures = failures;
                 Some(now)
             }
             NodeKind::Call => {
                 let mut pending = Some(now);
                 for &child in children {
                     pending = self.assigned_flow(cx, child, pending);
-                }
-                if cx.bubbling.contains(&node) {
-                    self.may_fail(cx, &pending);
                 }
                 if self.never_returns(node) {
                     None

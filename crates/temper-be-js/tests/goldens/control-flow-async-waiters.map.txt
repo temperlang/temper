@@ -1,60 +1,28 @@
 # generated line:column -> source:line:column, and the text at each
-9:1 -> ../async-waiters.temper.md:9:11  /** <- { (): GeneratorResult<Empty>
-13:1 -> ../async-waiters.temper.md:9:11  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
-14:3 -> ../async-waiters.temper.md:13:7  try { <- do {
-15:5 -> ../async-waiters.temper.md:14:9  /** @type {import("@temperla <- let b = new PromiseBuilder<I
-16:5 -> ../async-waiters.temper.md:14:9  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
-17:5 -> ../async-waiters.temper.md:15:9  /** @type {import("@temperla <- let firstDone = new PromiseB
-18:5 -> ../async-waiters.temper.md:15:9  const firstDone = new Promis <- let firstDone = new PromiseB
-19:5 -> ../async-waiters.temper.md:16:9  /** @type {import("@temperla <- let secondDone = new Promise
-20:5 -> ../async-waiters.temper.md:16:9  const secondDone = new Promi <- let secondDone = new Promise
-21:5 -> ../async-waiters.temper.md:17:15  /** <- { (): GeneratorResult<Empty>
-25:5 -> ../async-waiters.temper.md:17:15  function* fn2(doAwait_1) { <- { (): GeneratorResult<Empty>
-26:7 -> ../async-waiters.temper.md:18:11  /** @type {number} */ <- let v = await b.promise orel
-27:7 -> ../async-waiters.temper.md:18:11  let v; <- let v = await b.promise orel
-28:7 -> ../async-waiters.temper.md:18:11  try { <- let v = await b.promise orel
-34:7 -> ../async-waiters.temper.md:19:11  firstDone.complete(v); <- firstDone.complete(v);
-36:5 -> ../async-waiters.temper.md:17:9  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
-37:5 -> ../async-waiters.temper.md:21:15  /** <- { (): GeneratorResult<Empty>
-41:5 -> ../async-waiters.temper.md:21:15  function* fn3(doAwait_1) { <- { (): GeneratorResult<Empty>
-42:7 -> ../async-waiters.temper.md:22:11  /** @type {number} */ <- let v = await b.promise orel
-43:7 -> ../async-waiters.temper.md:22:11  let v; <- let v = await b.promise orel
-44:7 -> ../async-waiters.temper.md:22:11  try { <- let v = await b.promise orel
-50:7 -> ../async-waiters.temper.md:23:11  secondDone.complete(v); <- secondDone.complete(v);
-52:5 -> ../async-waiters.temper.md:21:9  runAsync(adaptAwaiter(fn3)); <- async { (): GeneratorResult<
-53:5 -> ../async-waiters.temper.md:25:15  /** <- { (): GeneratorResult<Empty>
-57:5 -> ../async-waiters.temper.md:25:15  function* fn4(doAwait_1) { <- { (): GeneratorResult<Empty>
-58:7 -> ../async-waiters.temper.md:26:11  b.complete(7); <- b.complete(7);
-60:5 -> ../async-waiters.temper.md:25:9  runAsync(adaptAwaiter(fn4)); <- async { (): GeneratorResult<
-61:5 -> ../async-waiters.temper.md:28:9  const first = yield doAwait( <- let first = await firstDone.
-62:5 -> ../async-waiters.temper.md:29:9  const second = yield doAwait <- let second = await secondDon
-63:5 -> ../async-waiters.temper.md:30:9  console.log(`after complete: <- console.log("after complete:
-68:3 -> ../async-waiters.temper.md:39:7  try { <- do {
-69:5 -> ../async-waiters.temper.md:40:9  /** @type {import("@temperla <- let b = new PromiseBuilder<I
-70:5 -> ../async-waiters.temper.md:40:9  const b2 = new PromiseBuilde <- let b = new PromiseBuilder<I
-71:5 -> ../async-waiters.temper.md:41:9  /** @type {import("@temperla <- let firstDone = new PromiseB
-72:5 -> ../async-waiters.temper.md:41:9  const firstDone2 = new Promi <- let firstDone = new PromiseB
-73:5 -> ../async-waiters.temper.md:42:9  /** @type {import("@temperla <- let secondDone = new Promise
-74:5 -> ../async-waiters.temper.md:42:9  const secondDone2 = new Prom <- let secondDone = new Promise
-75:5 -> ../async-waiters.temper.md:43:15  /** <- { (): GeneratorResult<Empty>
-79:5 -> ../async-waiters.temper.md:43:15  function* fn5(doAwait_1) { <- { (): GeneratorResult<Empty>
-80:7 -> ../async-waiters.temper.md:44:11  /** @type {number} */ <- let v = await b.promise orel
-81:7 -> ../async-waiters.temper.md:44:11  let v; <- let v = await b.promise orel
-82:7 -> ../async-waiters.temper.md:44:11  try { <- let v = await b.promise orel
-88:7 -> ../async-waiters.temper.md:45:11  firstDone2.complete(v); <- firstDone.complete(v);
-90:5 -> ../async-waiters.temper.md:43:9  runAsync(adaptAwaiter(fn5)); <- async { (): GeneratorResult<
-91:5 -> ../async-waiters.temper.md:47:15  /** <- { (): GeneratorResult<Empty>
-95:5 -> ../async-waiters.temper.md:47:15  function* fn6(doAwait_1) { <- { (): GeneratorResult<Empty>
-96:7 -> ../async-waiters.temper.md:48:11  /** @type {number} */ <- let v = await b.promise orel
-97:7 -> ../async-waiters.temper.md:48:11  let v; <- let v = await b.promise orel
-98:7 -> ../async-waiters.temper.md:48:11  try { <- let v = await b.promise orel
-104:7 -> ../async-waiters.temper.md:49:11  secondDone2.complete(v); <- secondDone.complete(v);
-106:5 -> ../async-waiters.temper.md:47:9  runAsync(adaptAwaiter(fn6)); <- async { (): GeneratorResult<
-107:5 -> ../async-waiters.temper.md:51:15  /** <- { (): GeneratorResult<Empty>
-111:5 -> ../async-waiters.temper.md:51:15  function* fn7(doAwait_1) { <- { (): GeneratorResult<Empty>
-112:7 -> ../async-waiters.temper.md:52:11  b2.breakPromise(); <- b.breakPromise();
-114:5 -> ../async-waiters.temper.md:51:9  runAsync(adaptAwaiter(fn7)); <- async { (): GeneratorResult<
-115:5 -> ../async-waiters.temper.md:54:9  const first2 = yield doAwait <- let first = await firstDone.
-116:5 -> ../async-waiters.temper.md:55:9  const second2 = yield doAwai <- let second = await secondDon
-117:5 -> ../async-waiters.temper.md:56:9  console.log(`after breakProm <- console.log("after breakProm
-124:1 -> ../async-waiters.temper.md:9:5  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<
+3:1 -> ../async-waiters.temper.md:9:11  /** <- { (): GeneratorResult<Empty>
+7:1 -> ../async-waiters.temper.md:9:11  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
+8:3 -> ../async-waiters.temper.md:13:7  { <- do {
+9:5 -> ../async-waiters.temper.md:14:9  /** @type {import("@temperla <- let b = new PromiseBuilder<I
+10:5 -> ../async-waiters.temper.md:14:9  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
+11:5 -> ../async-waiters.temper.md:15:9  /** @type {import("@temperla <- let firstDone = new PromiseB
+12:5 -> ../async-waiters.temper.md:15:9  const firstDone = new Promis <- let firstDone = new PromiseB
+13:5 -> ../async-waiters.temper.md:16:9  /** @type {import("@temperla <- let secondDone = new Promise
+14:5 -> ../async-waiters.temper.md:16:9  const secondDone = new Promi <- let secondDone = new Promise
+15:5 -> ../async-waiters.temper.md:17:15  /** <- { (): GeneratorResult<Empty>
+19:5 -> ../async-waiters.temper.md:17:15  function* fn2(doAwait_1) { <- { (): GeneratorResult<Empty>
+20:7 -> ../async-waiters.temper.md:18:11  const v = yield doAwait_1(b. <- let v = await b.promise;
+21:7 -> ../async-waiters.temper.md:19:11  firstDone.complete(v); <- firstDone.complete(v);
+23:5 -> ../async-waiters.temper.md:17:9  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
+24:5 -> ../async-waiters.temper.md:21:15  /** <- { (): GeneratorResult<Empty>
+28:5 -> ../async-waiters.temper.md:21:15  function* fn3(doAwait_1) { <- { (): GeneratorResult<Empty>
+29:7 -> ../async-waiters.temper.md:22:11  const v = yield doAwait_1(b. <- let v = await b.promise;
+30:7 -> ../async-waiters.temper.md:23:11  secondDone.complete(v); <- secondDone.complete(v);
+32:5 -> ../async-waiters.temper.md:21:9  runAsync(adaptAwaiter(fn3)); <- async { (): GeneratorResult<
+33:5 -> ../async-waiters.temper.md:25:15  /** <- { (): GeneratorResult<Empty>
+37:5 -> ../async-waiters.temper.md:25:15  function* fn4(doAwait_1) { <- { (): GeneratorResult<Empty>
+38:7 -> ../async-waiters.temper.md:26:11  b.complete(7); <- b.complete(7);
+40:5 -> ../async-waiters.temper.md:25:9  runAsync(adaptAwaiter(fn4)); <- async { (): GeneratorResult<
+41:5 -> ../async-waiters.temper.md:28:9  const first = yield doAwait( <- let first = await firstDone.
+42:5 -> ../async-waiters.temper.md:29:9  const second = yield doAwait <- let second = await secondDon
+43:5 -> ../async-waiters.temper.md:30:9  console.log(`after complete: <- console.log("after complete:
+47:1 -> ../async-waiters.temper.md:9:5  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<

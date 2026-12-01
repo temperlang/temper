@@ -5,7 +5,6 @@
 //! them. Values print as Kotlin Temper's REPL prints them ([`render`]).
 
 use super::frame::Frame;
-use super::lower::GeneratorKind;
 use super::{Abrupt, Generator, INTERRUPTED, Interp, Lowering, Output, SLICE, Val, describe};
 use crate::builtins::TYPES;
 use crate::core::{self, MEMBER_STATIC, ROLE_MASK, ROLE_PARAM};
@@ -173,7 +172,6 @@ impl Runner {
                     if promise.outcome().is_none() {
                         let generator = Rc::new(Generator {
                             frame: RefCell::new(Some(frame)),
-                            kind: GeneratorKind::Safe,
                         });
                         self.interp.inputs_parked.push((generator.clone(), number));
                         promise.park(generator);

@@ -30,9 +30,9 @@ flowchart LR
 - **Closures get cells.** A local that a nested function uses lives in
   a shared cell, made fresh each time its block is entered, so each pass
   of a loop has its own.
-- **Failures cost nothing until they happen.** A failure jumps to the
-  innermost `orelse` around it, found in a table by position, so the
-  ordinary path pays nothing.
+- **Jumps cost nothing until they happen.** A jump out of a `for … of`
+  body's call lands where a table, by position, says; a panic ends the
+  run, as nothing in Temper handles one.
 - **Generators pause.** A generator owns its body's frame, which returns
   from the loop at each `yield` and picks up from there on `next()`. An
   `async` block is a generator too, run from a queue, which also pauses

@@ -1,24 +1,21 @@
 use std::sync::{Arc, OnceLock, RwLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            constant_capture(Arc::new(vec![1, 2, 3]), 1);
-            constant_capture_nested(Arc::new(vec![1, 2, 3]), 1);
-            mutable_capture(Arc::new(vec![1, 2, 3]));
-            mutable_capture_nested(Arc::new(vec![1, 2, 3]));
-            thresh(Arc::new(vec![4, 5, 6]), 4);
-            thresh2(Arc::new(vec![4, 5, 6]), 4);
-            self_recursion(Arc::new(vec![1, 2, 3]));
-            self_recursion_nested(Arc::new(vec![1, 2, 3]));
-            mutual_recursion(Arc::new(vec![1, 2, 3]));
-            let hub: Hub<i32> = Hub::new();
-            let _items: temper_core::ListBuilder<i32> = gather_handlers(hub.clone());
-            hub.action_performed(1);
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        constant_capture(Arc::new(vec![1, 2, 3]), 1);
+        constant_capture_nested(Arc::new(vec![1, 2, 3]), 1);
+        mutable_capture(Arc::new(vec![1, 2, 3]));
+        mutable_capture_nested(Arc::new(vec![1, 2, 3]));
+        thresh(Arc::new(vec![4, 5, 6]), 4);
+        thresh2(Arc::new(vec![4, 5, 6]), 4);
+        self_recursion(Arc::new(vec![1, 2, 3]));
+        self_recursion_nested(Arc::new(vec![1, 2, 3]));
+        mutual_recursion(Arc::new(vec![1, 2, 3]));
+        let hub: Hub<i32> = Hub::new();
+        let _items: temper_core::ListBuilder<i32> = gather_handlers(hub.clone());
+        hub.action_performed(1);
+    });
 }
 
 pub(crate) fn show(x: impl temper_core::ToListed<i32>) -> Arc<String> {

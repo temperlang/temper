@@ -144,32 +144,10 @@ def string_builder_end(string_builder: list[str]) -> int:
     return len(compacted)
 
 
-class Bubble(RuntimeError):
-    """
-    A Temper bubble: a failure that Temper declares (`throws Bubble`), and
-    all that generated `orelse` handlers catch, so any other exception, a
-    panic or a host failure, passes them. Host code (a library's
-    `@connected` code) bubbles by raising one or calling `bubble()`, and
-    catches one as a `RuntimeError`, what Temper's failures have always
-    been in Python, though an `orelse` catches no other `RuntimeError`.
-    """
-
-    __slots__ = ()
-
-
-def make_bubble_exception() -> Exception:
-    return Bubble()
-
-
-def bubble() -> Any:
-    """Raises an exception for Temper bubbling."""
-    raise make_bubble_exception()
-
-
 def panic(message: str = "panic") -> NoReturn:
     """
-    Raises a Temper panic: a `BaseException`, which no `orelse` and no
-    `except Exception` catches, as generated code raises for `panic()`.
+    Raises a Temper panic: a `BaseException`, which no `except Exception`
+    catches, as generated code raises for `panic()`.
     """
     raise BaseException(message)
 
@@ -177,7 +155,7 @@ def panic(message: str = "panic") -> NoReturn:
 def block_panics(block: Callable[[], None]) -> bool:
     """
     Runs `block`, giving whether it panicked, for std's
-    `Test.assertPanics`: whether it raised anything but a bubble or a test
+    `Test.assertPanics`: whether it raised anything but a test
     framework's failure (an `AssertionError`, as unittest's are), as on
     every backend, so `panic`'s plain `BaseException` or a host's error.
     Other `BaseException`s, which aren't `Exception`s, such as
@@ -187,7 +165,7 @@ def block_panics(block: Callable[[], None]) -> bool:
     try:
         block()
     except Exception as e:
-        if isinstance(e, (Bubble, AssertionError)):
+        if isinstance(e, AssertionError):
             raise
         return True
     except BaseException as e:
@@ -243,7 +221,7 @@ def arith_int_mod(dividend: int, divisor: int) -> int:
     arith_int_mod(-5, 3) == -2
     """
     if divisor == 0:
-        raise Bubble("division by zero")
+        panic("division by zero")
     q = dividend // divisor
     if (dividend ^ divisor) < 0 and q * divisor != dividend:
         q += 1
@@ -315,27 +293,27 @@ def isinstance_char(val: T) -> bool:
 
 
 def cast_none(val: Union[T, None]) -> T:
-    "Checks that value is not None, else bubbling."
+    "Checks that value is not None, else panicking."
     if val is None:
-        raise Bubble()
+        panic("failed cast")
     return val
 
 
 _cbtT = TypeVar("_cbtT")
 
 
-def cast_by_type(val: Union[_cbtT, Any], py_type: Type[_cbtT]) -> _cbtT:
-    "Cast to a python type by an isinstance check, else bubbling."
+def cast_by_type(val: object, py_type: Type[_cbtT]) -> _cbtT:
+    "Cast to a python type by an isinstance check, else panicking."
     if isinstance(val, py_type):
         return val
     else:
-        raise Bubble()
+        panic("failed cast")
 
 
 def cast_by_test(val: T, predicate: Callable[[T], bool]) -> Any:
     "This cast validates that a temper function meets some predicate, e.g. callable."
     if not predicate(val):
-        raise Bubble()
+        panic("failed cast")
     return val
 
 
@@ -486,39 +464,34 @@ def int_div(a: int, b: int) -> int:
     if a <= -0x8000_0000 and b < 0:
         return int_clamp(int(a / b))
     if b == 0:
-        raise Bubble("division by zero")
+        panic("division by zero")
     return int(a / b)
 
 
 def float64_div(a: float, b: float) -> float:
-    "Float64 division, bubbling for a zero divisor, where Python raises."
+    "Float64 division, IEEE 754's for a zero divisor, where Python raises."
     if b == 0.0:
-        raise Bubble("division by zero")
+        if a == 0.0 or isnan(a):
+            return nan
+        return copysign(inf, a) * copysign(1.0, b)
     return a / b
 
 
 def float64_mod(a: float, b: float) -> float:
-    "Float64 remainder, bubbling where `fmod` raises (a zero divisor)."
-    try:
-        return fmod(a, b)
-    except ValueError as e:
-        raise Bubble(*e.args) from e
+    "Float64 remainder, IEEE 754's NaN where `fmod` raises."
+    if b == 0.0 or isinf(a):
+        return nan
+    return fmod(a, b)
 
 
 def mapped_get(mapping: Mapping[T, U], key: T) -> U:
-    "A key's value, bubbling if the key is missing."
-    try:
-        return mapping[key]
-    except KeyError:
-        raise Bubble() from None
+    "A key's value; a missing key raises `KeyError`, a panic."
+    return mapping[key]
 
 
 def map_builder_remove(mapping: Dict[T, U], key: T) -> U:
-    "Removes a key, giving its value, bubbling if the key is missing."
-    try:
-        return mapping.pop(key)
-    except KeyError:
-        raise Bubble() from None
+    "Removes a key, giving its value; a missing key raises `KeyError`, a panic."
+    return mapping.pop(key)
 
 
 def int_mul(a: int, b: int) -> int:
@@ -578,7 +551,7 @@ def int64_div(a: int, b: int) -> int:
     if a <= -0x8000_0000_0000_0000 and b < 0:
         return int64_clamp(int(a / b))
     if b == 0:
-        raise Bubble("division by zero")
+        panic("division by zero")
     r = a // b
     if (a ^ b) < 0 and r * b != a:
         r += 1
@@ -599,18 +572,18 @@ def int64_sub(a: int, b: int) -> int:
     return int64_clamp(a - b)
 
 
-def int64_to_float64(value: int) -> float:
+def int64_to_float64(value: int) -> Optional[float]:
     "Implements connected method core.type Int64.toFloat64()."
     if -0x20_0000_0000_0000 < value < 0x20_0000_0000_0000:
         return float(value)
-    raise Bubble()
+    return None
 
 
-def int64_to_int32(value: int) -> int:
+def int64_to_int32(value: int) -> Optional[int]:
     "Implements connected method core.type Int64.toInt32()."
     if -0x8000_0000 <= value <= 0x7FFF_FFFF:
         return int(value)
-    raise Bubble()
+    return None
 
 
 def int64_to_int32_unsafe(value: int) -> int:
@@ -652,11 +625,11 @@ def float64_sign(x: float) -> float:
     return x if isnan(x) or x == 0.0 else copysign(1.0, x)
 
 
-def float64_to_int(value: float) -> int:
+def float64_to_int(value: float) -> Optional[int]:
     "Implements connected method core.type Float64.toInt32()."
     if -0x8000_0001 < value < 0x8000_0000:
         return int(value)
-    raise Bubble()
+    return None
 
 
 def float64_to_int_unsafe(value: float) -> int:
@@ -669,11 +642,11 @@ def float64_to_int_unsafe(value: float) -> int:
     return -0x8000_0000 if value < 0 else 0x7FFF_FFFF
 
 
-def float64_to_int64(value: float) -> int:
+def float64_to_int64(value: float) -> Optional[int]:
     "Implements connected method core.type Float64.toInt64()."
     if -0x1F_FFFF_FFFF_FFFF <= value <= 0x1F_FFFF_FFFF_FFFF:
         return int(value)
-    raise Bubble()
+    return None
 
 
 def float64_to_int64_unsafe(value: float) -> int:
@@ -718,20 +691,20 @@ def date_to_string(value: Date) -> str:
     return f"{value.year:04d}-{value.month:02d}-{value.day:02d}"
 
 
-def date_from_iso_string(iso_string: str) -> Date:
-    "Converts a date from a string in YYYY-MM-DD format, else bubbling."
+def date_from_iso_string(iso_string: str) -> Optional[Date]:
+    "Converts a date from a string in YYYY-MM-DD format, else None."
     try:
         return Date.fromisoformat(iso_string)
-    except ValueError as e:
-        raise Bubble(*e.args) from e
+    except ValueError:
+        return None
 
 
 def date_of(year: int, month: int, day: int) -> Date:
-    "Implements std/temporal's Date constructor, bubbling for no such date."
+    "Implements std/temporal's Date constructor, panicking for no such date."
     try:
         return Date(year, month, day)
     except (ValueError, OverflowError) as e:
-        raise Bubble(*e.args) from e
+        panic(str(e))
 
 
 utc = timezone.utc
@@ -799,7 +772,7 @@ def string_step(s: str, i: int, by: int) -> int:
 
 def string_from_code_point(code_point: int) -> str:
     if not 0 <= code_point <= 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
-        raise Bubble(f"invalid Unicode scalar value {code_point:X}")
+        panic(f"invalid Unicode scalar value {code_point:X}")
     return chr(code_point)
 
 
@@ -807,14 +780,14 @@ def require_string_index(i: int) -> int:
     "Checked cast from i to StringIndex, an alias for a non-negative int"
     if i >= 0:
         return i
-    raise Bubble(f"require_string_index; {i!r} not >= 0 ")
+    panic(f"failed cast: require_string_index; {i!r} not >= 0")
 
 
 def require_no_string_index(i: int) -> int:
     "Checked cast from i to NoStringIndex, a negative int"
     if i < 0:
         return i
-    raise Bubble(f"require_no_string_index; {i!r} not < 0 ")
+    panic(f"failed cast: require_no_string_index; {i!r} not < 0")
 
 
 utf32_type_code: str = ""
@@ -828,8 +801,8 @@ def string_from_code_points(code_points: Iterable[int]) -> str:
         utf32_type_code = next((_ for _ in ["I", "L"] if array(_, []).itemsize == 4))
     try:
         return array(utf32_type_code, code_points).tobytes().decode("utf-32")
-    except (OverflowError, UnicodeDecodeError) as e:
-        raise Bubble("invalid Unicode scalar value") from e
+    except (OverflowError, UnicodeDecodeError):
+        panic("invalid Unicode scalar value")
 
 
 def string_split(string: str, separator: str) -> Sequence[str]:
@@ -837,13 +810,13 @@ def string_split(string: str, separator: str) -> Sequence[str]:
     return tuple(string.split(separator)) if separator else tuple(string)
 
 
-def string_to_float64(string: str) -> float:
-    "Convert string to float following Temper rules, else bubbling"
+def string_to_float64(string: str) -> Optional[float]:
+    "Convert string to float following Temper rules, else None"
     # Presume the common case, which also handles "NaN" and "Infinity".
     try:
         result = float(string)
-    except ValueError as e:
-        raise Bubble(*e.args) from e
+    except ValueError:
+        return None
     trimmed = string.strip()
     # But guard against things not in Temper.
     if (
@@ -852,34 +825,34 @@ def string_to_float64(string: str) -> float:
         or (isnan(result) and string != "NaN")
         or (isinf(result) and not string.endswith("Infinity"))
     ):
-        raise Bubble(string)
+        return None
     return result
 
 
-def string_to_int32(string: str, radix: Optional[int] = None) -> int:
+def string_to_int32(string: str, radix: Optional[int] = None) -> Optional[int]:
     if radix == 0:
         # Other values we reject are checked already.
-        raise Bubble()
+        return None
     try:
         value = int(string, radix or 10)
-    except ValueError as e:
-        raise Bubble(*e.args) from e
+    except ValueError:
+        return None
     if -0x8000_0000 <= value <= 0x7FFF_FFFF:
         return value
-    raise Bubble()
+    return None
 
 
-def string_to_int64(string: str, radix: Optional[int] = None) -> int:
+def string_to_int64(string: str, radix: Optional[int] = None) -> Optional[int]:
     if radix == 0:
         # Other values we reject are checked already.
-        raise Bubble()
+        return None
     try:
         value = int(string, radix or 10)
-    except ValueError as e:
-        raise Bubble(*e.args) from e
+    except ValueError:
+        return None
     if -0x8000_0000_0000_0000 <= value <= 0x7FFF_FFFF_FFFF_FFFF:
         return value
-    raise Bubble()
+    return None
 
 
 def list_filter(lst: Sequence[T], predicate: Callable[[T], bool]) -> Sequence[T]:
@@ -1010,23 +983,6 @@ def list_builder_sort(
     lst: List[_lbsoT], compare: Callable[[_lbsoT, _lbsoT], int]
 ) -> None:
     return lst.sort(key=cmp_to_key(compare))
-
-
-_lbmdT = TypeVar("_lbmdT")
-
-
-def list_map_dropping(
-    lst: Sequence[_lbmdT], func: Callable[[_lbmdT], Union[_lbmdT, NoReturn]]
-) -> Sequence[_lbmdT]:
-    "Map a list of elements, omitting any for which func bubbles."
-    results = []
-    for entry in lst:
-        try:
-            value = func(entry)
-        except Bubble:
-            continue
-        results.append(value)
-    return tuple(results)
 
 
 _lbslT = TypeVar("_lbslT")
@@ -1492,12 +1448,6 @@ def _step_async_coro(
             exc = p.exception()
             if exc is None:
                 result = p.result()
-            elif isinstance(exc, Exception) and not isinstance(exc, Bubble):
-                # A broken promise bubbles, whatever broke it; a panic,
-                # a BaseException, passes.
-                bubbled = Bubble(*exc.args)
-                bubbled.__cause__ = exc
-                exc = bubbled
         try:
             if exc is not None:
                 yielded = generator.throw(exc)
@@ -1604,19 +1554,6 @@ def complete_promise(p: Future[T], resolution: T) -> None:
         pass
 
 
-def break_promise(p: Future[T], exc: Union[BaseException, None] = None) -> None:
-    """
-    Resolves the promise exceptionally, but, like Temper
-    PromiseBuilder, second and subsequent resolutions are no-ops.
-    """
-    if exc is None:
-        exc = make_bubble_exception()
-    try:
-        p.set_exception(exc)
-    except InvalidStateError:
-        pass
-
-
 class NetResponse:
     def __init__(
         self,
@@ -1643,7 +1580,7 @@ def std_net_send(
     method: str,
     body_content: Optional[str],
     body_mime_type: Optional[str],
-) -> TemperFuture[NetResponse]:
+) -> TemperFuture[Optional[NetResponse]]:
     # TODO: use aiohttp for truly asynchronous fetching
     # This is good enough for the infrequent client use case.
     data = None
@@ -1653,8 +1590,8 @@ def std_net_send(
     if body_mime_type is not None:
         headers["content-type"] = body_mime_type
     request = urllib.request.Request(url, data, headers, method=method)
-    net_response_future: TemperFuture[NetResponse] = new_unbound_promise()
-    body_future: TemperFuture[str] = new_unbound_promise()
+    net_response_future: TemperFuture[Optional[NetResponse]] = new_unbound_promise()
+    body_future: TemperFuture[Optional[str]] = new_unbound_promise()
 
     # This blocks, so it runs on an I/O thread, not the runner.  Settling
     # the futures there queues their waiters on the runner.
@@ -1674,20 +1611,20 @@ def std_net_send(
             # Resolve with it, as js and java do.
             response = e
         except (OSError, http.client.HTTPException) as e:
-            # No response at all: refused, unreachable, malformed.
-            # Settle the body too: await_safe_to_exit waits for every
-            # promise made here, and nothing else would settle it.
-            break_promise(body_future, e)
-            break_promise(net_response_future, e)
+            # No response at all: refused, unreachable, malformed. Settle
+            # the body too: await_safe_to_exit waits for every promise
+            # made here, and nothing else would settle it.
+            body_future.set_result(None)
+            net_response_future.set_result(None)
             return
         with response:
             try:
                 # TODO: use response headers to find body encoding.
                 body_future.set_result(response.read().decode("utf-8"))
-            except (OSError, http.client.HTTPException, UnicodeDecodeError) as e:
-                # Anything that escapes here ends the worker with both
-                # promises unsettled, and the program waits for them.
-                body_future.set_exception(e)
+            except (OSError, http.client.HTTPException, UnicodeDecodeError):
+                # No text: anything that escaped here would end the
+                # worker with both promises unsettled.
+                body_future.set_result(None)
             net_response_future.set_result(
                 NetResponse(
                     status=response.status, headers=response.headers, body=body_future

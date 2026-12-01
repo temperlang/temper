@@ -1,173 +1,124 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let t: temper_core::SafeGenerator<()> = ticks(
-                2,
-                Arc::new(move |i: i32| {
-                    println!("tick {i}");
-                }),
-            );
-            t.next_safe();
-            t.next_safe();
-            t.next_safe();
-            println!("fibonacci {}", shown(take(fibonacci(), 10)));
-            println!("collatz {}", shown(take(collatz(6), 100)));
-            let fib: temper_core::SafeGenerator<i32> = fibonacci();
-            take(fib.clone(), 5);
-            println!("then {}", shown(take(fib.clone(), 3)));
-            C.set(Counter::new()).unwrap_or_else(|_| panic!());
-            GATE_A
-                .set(temper_core::PromiseBuilder::new())
-                .unwrap_or_else(|_| panic!());
-            GATE_B
-                .set(temper_core::PromiseBuilder::new())
-                .unwrap_or_else(|_| panic!());
-            crate::support::run_async(Arc::new(move || {
-                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                let k: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
-                    Arc::new(RwLock::new(None));
-                temper_core::SafeGenerator::from_fn({
-                    let k = k.clone();
-                    let case_index = case_index.clone();
-                    let awaited = awaited.clone();
-                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
-                        let case_index_local = temper_core::read_locked(&case_index);
-                        *case_index.write().unwrap() = -1;
-                        match case_index_local {
-                            0 => {
-                                c().bump("A", 10000);
-                                *case_index.write().unwrap() = 3;
-                            }
-                            1 => {
-                                *k.write().unwrap() = -1;
-                                *case_index.write().unwrap() = 2;
-                            }
-                            2 => {
-                                c().bump(
-                                    Arc::new(format!("A{}", temper_core::read_locked(&k))),
-                                    10000,
-                                );
-                                return None;
-                            }
-                            3 => {
-                                *awaited.write().unwrap() = Some(gate_a().promise());
-                                *case_index.write().unwrap() = 4;
-                                crate::support::awake_upon(
-                                    temper_core::read_locked(&awaited).unwrap(),
-                                    generator.clone(),
-                                );
-                                return Some(());
-                            }
-                            4 => {
-                                if (|| {
-                                    *k.write().unwrap() = temper_core::read_locked(&awaited)
-                                        .as_ref()
-                                        .unwrap()
-                                        .get()?;
-                                    *case_index.write().unwrap() = 2;
-                                    Ok::<_, temper_core::Error>(())
-                                })()
-                                .is_err()
-                                {
-                                    {
-                                        *case_index.write().unwrap() = 1;
-                                    };
-                                }
-                            }
-                            _ => {
-                                return None;
-                            }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let t: temper_core::SafeGenerator<()> = ticks(
+            2,
+            Arc::new(move |i: i32| {
+                println!("tick {i}");
+            }),
+        );
+        t.next_safe();
+        t.next_safe();
+        t.next_safe();
+        println!("fibonacci {}", shown(take(fibonacci(), 10)));
+        println!("collatz {}", shown(take(collatz(6), 100)));
+        let fib: temper_core::SafeGenerator<i32> = fibonacci();
+        take(fib.clone(), 5);
+        println!("then {}", shown(take(fib.clone(), 3)));
+        C.set(Counter::new()).unwrap_or_else(|_| panic!());
+        GATE_A
+            .set(temper_core::PromiseBuilder::new())
+            .unwrap_or_else(|_| panic!());
+        GATE_B
+            .set(temper_core::PromiseBuilder::new())
+            .unwrap_or_else(|_| panic!());
+        crate::support::run_async(Arc::new(move || {
+            let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+            let k: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+            let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                Arc::new(RwLock::new(None));
+            temper_core::SafeGenerator::from_fn({
+                let k = k.clone();
+                let case_index = case_index.clone();
+                let awaited = awaited.clone();
+                Arc::new(move |generator: temper_core::SafeGenerator<()>| {
+                    let case_index_local = temper_core::read_locked(&case_index);
+                    *case_index.write().unwrap() = -1;
+                    match case_index_local {
+                        0 => {
+                            c().bump("A", 10000);
+                            *awaited.write().unwrap() = Some(gate_a().promise());
+                            *case_index.write().unwrap() = 1;
+                            crate::support::awake_upon(
+                                temper_core::read_locked(&awaited).unwrap(),
+                                generator.clone(),
+                            );
+                            Some(())
                         }
-                    })
-                })
-            }));
-            crate::support::run_async(Arc::new(move || {
-                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                let k: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
-                    Arc::new(RwLock::new(None));
-                temper_core::SafeGenerator::from_fn({
-                    let k = k.clone();
-                    let case_index = case_index.clone();
-                    let awaited = awaited.clone();
-                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
-                        let case_index_local = temper_core::read_locked(&case_index);
-                        *case_index.write().unwrap() = -1;
-                        match case_index_local {
-                            0 => {
-                                c().bump("B", 10000);
-                                *case_index.write().unwrap() = 3;
-                            }
-                            1 => {
-                                *k.write().unwrap() = -1;
-                                *case_index.write().unwrap() = 2;
-                            }
-                            2 => {
-                                c().bump(
-                                    Arc::new(format!("B{}", temper_core::read_locked(&k))),
-                                    10000,
-                                );
-                                return None;
-                            }
-                            3 => {
-                                *awaited.write().unwrap() = Some(gate_b().promise());
-                                *case_index.write().unwrap() = 4;
-                                crate::support::awake_upon(
-                                    temper_core::read_locked(&awaited).unwrap(),
-                                    generator.clone(),
-                                );
-                                return Some(());
-                            }
-                            4 => {
-                                if (|| {
-                                    *k.write().unwrap() = temper_core::read_locked(&awaited)
-                                        .as_ref()
-                                        .unwrap()
-                                        .get()?;
-                                    *case_index.write().unwrap() = 2;
-                                    Ok::<_, temper_core::Error>(())
-                                })()
-                                .is_err()
-                                {
-                                    {
-                                        *case_index.write().unwrap() = 1;
-                                    };
-                                }
-                            }
-                            _ => {
-                                return None;
-                            }
-                        }
-                    })
-                })
-            }));
-            crate::support::run_async(Arc::new(move || {
-                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                temper_core::SafeGenerator::from_fn({
-                    let case_index = case_index.clone();
-                    Arc::new(move |_generator: temper_core::SafeGenerator<()>| {
-                        let case_index_local = temper_core::read_locked(&case_index);
-                        *case_index.write().unwrap() = -1;
-                        if case_index_local == 0 {
-                            println!("opener: calling complete");
-                            gate_a().complete(1);
-                            gate_b().complete(2);
-                            println!("opener: complete returned");
-                            None
-                        } else {
+                        1 => {
+                            *k.write().unwrap() =
+                                temper_core::read_locked(&awaited).as_ref().unwrap().get();
+                            c().bump(
+                                Arc::new(format!("A{}", temper_core::read_locked(&k))),
+                                10000,
+                            );
                             None
                         }
-                    })
+                        _ => None,
+                    }
                 })
-            }));
-            Ok(())
-        })
-        .clone()
+            })
+        }));
+        crate::support::run_async(Arc::new(move || {
+            let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+            let k: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+            let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                Arc::new(RwLock::new(None));
+            temper_core::SafeGenerator::from_fn({
+                let k = k.clone();
+                let case_index = case_index.clone();
+                let awaited = awaited.clone();
+                Arc::new(move |generator: temper_core::SafeGenerator<()>| {
+                    let case_index_local = temper_core::read_locked(&case_index);
+                    *case_index.write().unwrap() = -1;
+                    match case_index_local {
+                        0 => {
+                            c().bump("B", 10000);
+                            *awaited.write().unwrap() = Some(gate_b().promise());
+                            *case_index.write().unwrap() = 1;
+                            crate::support::awake_upon(
+                                temper_core::read_locked(&awaited).unwrap(),
+                                generator.clone(),
+                            );
+                            Some(())
+                        }
+                        1 => {
+                            *k.write().unwrap() =
+                                temper_core::read_locked(&awaited).as_ref().unwrap().get();
+                            c().bump(
+                                Arc::new(format!("B{}", temper_core::read_locked(&k))),
+                                10000,
+                            );
+                            None
+                        }
+                        _ => None,
+                    }
+                })
+            })
+        }));
+        crate::support::run_async(Arc::new(move || {
+            let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+            temper_core::SafeGenerator::from_fn({
+                let case_index = case_index.clone();
+                Arc::new(move |_generator: temper_core::SafeGenerator<()>| {
+                    let case_index_local = temper_core::read_locked(&case_index);
+                    *case_index.write().unwrap() = -1;
+                    if case_index_local == 0 {
+                        println!("opener: calling complete");
+                        gate_a().complete(1);
+                        gate_b().complete(2);
+                        println!("opener: complete returned");
+                        None
+                    } else {
+                        None
+                    }
+                })
+            })
+        }));
+    });
 }
 
 pub fn later(n: i32) -> temper_core::Promise<i32> {
@@ -412,9 +363,9 @@ pub(crate) fn gate_b() -> temper_core::PromiseBuilder<i32> {
     crate::support::initialized(|| GATE_B.get()).clone()
 }
 
-pub fn halve(n: i32) -> temper_core::Result<i32> {
+pub fn halve(n: i32) -> Option<i32> {
     if n.wrapping_rem(2) != 0 {
-        return Err(temper_core::Error::new());
+        return None;
     }
-    Ok(n.wrapping_div(2))
+    Some(n.wrapping_div(2))
 }

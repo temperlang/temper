@@ -1,91 +1,87 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            round_trip(Point::json_adapter(), Point::new(1, -2));
-            round_trip(
-                Record::json_adapter(),
-                Record::new(
-                    "Ada",
-                    true,
-                    1.5,
-                    123456789012,
-                    None::<Arc<String>>,
-                    Arc::new(vec![Point::new(3, 4)]),
-                ),
-            );
-            let shapes: temper_core::List<Shape> = Arc::new(vec![
-                Shape::new(Circle::new(2)),
-                Shape::new(Rect::new(3, 4)),
-            ]);
-            round_trip(
-                temper_std::json::list_json_adapter(Shape::json_adapter()),
-                shapes.clone(),
-            );
-            let messages: temper_core::List<Message> = Arc::new(vec![
-                Message::new(Hello::new("hi")),
-                Message::new(Bye::new("so long")),
-            ]);
-            round_trip(
-                temper_std::json::list_json_adapter(Message::json_adapter()),
-                messages.clone(),
-            );
-            round_trip(Celsius::json_adapter(), Celsius::new(21));
-            let shape = decode(Shape::json_adapter(), "{\"height\": 6, \"width\": 5}")
-                .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"));
-            {
-                if temper_core::is::<Rect>(shape.clone()) {
-                    println!(
-                        "rect {}x{}",
-                        temper_core::cast::<Rect>(shape.clone()).unwrap().0.width,
-                        temper_core::cast::<Rect>(shape.clone()).unwrap().0.height
-                    );
-                } else {
-                    println!("not a rect");
-                }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        round_trip(Point::json_adapter(), Point::new(1, -2));
+        round_trip(
+            Record::json_adapter(),
+            Record::new(
+                "Ada",
+                true,
+                1.5,
+                123456789012,
+                None::<Arc<String>>,
+                Arc::new(vec![Point::new(3, 4)]),
+            ),
+        );
+        let shapes: temper_core::List<Shape> = Arc::new(vec![
+            Shape::new(Circle::new(2)),
+            Shape::new(Rect::new(3, 4)),
+        ]);
+        round_trip(
+            temper_std::json::list_json_adapter(Shape::json_adapter()),
+            shapes.clone(),
+        );
+        let messages: temper_core::List<Message> = Arc::new(vec![
+            Message::new(Hello::new("hi")),
+            Message::new(Bye::new("so long")),
+        ]);
+        round_trip(
+            temper_std::json::list_json_adapter(Message::json_adapter()),
+            messages.clone(),
+        );
+        round_trip(Celsius::json_adapter(), Celsius::new(21));
+        let shape = {
+            let subject = decode(Shape::json_adapter(), "{\"height\": 6, \"width\": 5}");
+            subject.clone().unwrap_or_else(|| panic!())
+        };
+        {
+            if temper_core::is::<Rect>(shape.clone()) {
+                println!(
+                    "rect {}x{}",
+                    temper_core::cast::<Rect>(shape.clone()).unwrap().0.width,
+                    temper_core::cast::<Rect>(shape.clone()).unwrap().0.height
+                );
+            } else {
+                println!("not a rect");
             }
-            let record = decode(
+        }
+        let record = {
+            let subject2 = decode(
                 Record::json_adapter(),
                 "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}",
-            )
-            .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"));
-            println!(
-                "{} {} {} {}",
-                record.0.name,
-                record.0.active,
-                {
-                    let subject = record.0.nickname.clone();
-                    subject
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("none".to_string()))
-                },
-                temper_core::ListedTrait::len(&record.0.points)
             );
-            println!(
-                "{}",
-                (|| {
-                    decode(Point::json_adapter(), "{\"x\": 1}")?;
-                    Ok::<_, temper_core::Error>(Arc::new("decoded".to_string()))
-                })()
-                .unwrap_or_else(|_| Arc::new("no y".to_string()))
-            );
-            println!(
-                "{}",
-                (|| {
-                    decode(
-                        Message::json_adapter(),
-                        "{\"kind\": \"what\", \"text\": \"?\"}",
-                    )?;
-                    Ok::<_, temper_core::Error>(Arc::new("decoded".to_string()))
-                })()
-                .unwrap_or_else(|_| Arc::new("no such kind".to_string()))
-            );
-            Ok(())
-        })
-        .clone()
+            subject2.clone().unwrap_or_else(|| panic!())
+        };
+        println!(
+            "{} {} {} {}",
+            record.0.name,
+            record.0.active,
+            {
+                let subject3 = record.0.nickname.clone();
+                subject3
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("none".to_string()))
+            },
+            temper_core::ListedTrait::len(&record.0.points)
+        );
+        let no_y = decode(Point::json_adapter(), "{\"x\": 1}");
+        println!("{}", if no_y.is_none() { "no y" } else { "decoded" });
+        let no_kind = decode(
+            Message::json_adapter(),
+            "{\"kind\": \"what\", \"text\": \"?\"}",
+        );
+        println!(
+            "{}",
+            if no_kind.is_none() {
+                "no such kind"
+            } else {
+                "decoded"
+            }
+        );
+    });
 }
 
 struct PointJsonAdapterStruct {}
@@ -106,7 +102,7 @@ impl PointJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Point> {
+    ) -> Option<Point> {
         Point::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -124,7 +120,7 @@ impl temper_std::json::JsonAdapterTrait<Point> for PointJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Point> {
+    ) -> Option<Point> {
         self.decode_from_json(t, ic)
     }
 }
@@ -156,18 +152,54 @@ impl Point {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Point> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let x_json =
-            temper_core::cast::<temper_std::json::JsonNumeric>(obj.property_value_or_bubble("x")?)
-                .ok_or_else(temper_core::Error::new)?;
-        let x = temper_std::json::JsonNumericTrait::as_int32(&x_json)?;
-        let y_json =
-            temper_core::cast::<temper_std::json::JsonNumeric>(obj.property_value_or_bubble("y")?)
-                .ok_or_else(temper_core::Error::new)?;
-        let y = temper_std::json::JsonNumericTrait::as_int32(&y_json)?;
-        Ok(Point::new(x, y))
+    ) -> Option<Point> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let x_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("x");
+        if let Some(subject) = &subject {
+            x_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let x_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(x_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(x_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let x: i32;
+        let subject = temper_std::json::JsonNumericTrait::as_int32(&x_json);
+        if let Some(subject) = subject {
+            x = subject;
+        } else {
+            return None;
+        }
+        let y_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("y");
+        if let Some(subject) = &subject {
+            y_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let y_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(y_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(y_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let y: i32;
+        let subject = temper_std::json::JsonNumericTrait::as_int32(&y_json);
+        if let Some(subject) = subject {
+            y = subject;
+        } else {
+            return None;
+        }
+        Some(Point::new(x, y))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Point> {
@@ -195,7 +227,7 @@ impl RecordJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Record> {
+    ) -> Option<Record> {
         Record::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -213,7 +245,7 @@ impl temper_std::json::JsonAdapterTrait<Record> for RecordJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Record> {
+    ) -> Option<Record> {
         self.decode_from_json(t, ic)
     }
 }
@@ -279,36 +311,125 @@ impl Record {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Record> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let name_json =
-            temper_core::cast::<temper_std::json::JsonString>(obj.property_value_or_bubble("name")?)
-                .ok_or_else(temper_core::Error::new)?;
+    ) -> Option<Record> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let name_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("name");
+        if let Some(subject) = &subject {
+            name_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let name_json: temper_std::json::JsonString =
+            if temper_core::is::<temper_std::json::JsonString>(name_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonString>(name_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
         let name = name_json.content();
-        let active_json = temper_core::cast::<temper_std::json::JsonBoolean>(
-            obj.property_value_or_bubble("is-active")?,
-        )
-        .ok_or_else(temper_core::Error::new)?;
+        let active_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("is-active");
+        if let Some(subject) = &subject {
+            active_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let active_json: temper_std::json::JsonBoolean =
+            if temper_core::is::<temper_std::json::JsonBoolean>(active_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonBoolean>(active_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
         let active = active_json.content();
-        let score_json = temper_core::cast::<temper_std::json::JsonNumeric>(
-            obj.property_value_or_bubble("score")?,
-        )
-        .ok_or_else(temper_core::Error::new)?;
-        let score = temper_std::json::JsonNumericTrait::as_float64(&score_json)?;
-        let big_json =
-            temper_core::cast::<temper_std::json::JsonNumeric>(obj.property_value_or_bubble("big")?)
-                .ok_or_else(temper_core::Error::new)?;
-        let big = temper_std::json::JsonNumericTrait::as_int64(&big_json)?;
-        let nickname =
-            temper_std::json::OrNullJsonAdapter::new(temper_std::json::string_json_adapter())
-                .decode_from_json(obj.property_value_or_bubble("nickname")?, ic.clone())?;
-        let points: temper_core::List<Point> = temper_std::json::JsonAdapterTrait::decode_from_json(
-            &temper_std::json::list_json_adapter(Point::json_adapter()),
-            obj.property_value_or_bubble("points")?,
-            ic.clone(),
-        )?;
-        Ok(Record::new(
+        let score_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("score");
+        if let Some(subject) = &subject {
+            score_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let score_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(score_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(score_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let score: f64;
+        let subject = temper_std::json::JsonNumericTrait::as_float64(&score_json);
+        if let Some(subject) = subject {
+            score = subject;
+        } else {
+            return None;
+        }
+        let big_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("big");
+        if let Some(subject) = &subject {
+            big_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let big_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(big_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(big_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let big: i64;
+        let subject = temper_std::json::JsonNumericTrait::as_int64(&big_json);
+        if let Some(subject) = subject {
+            big = subject;
+        } else {
+            return None;
+        }
+        let nickname_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("nickname");
+        if let Some(subject) = &subject {
+            nickname_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let nickname: Option<Arc<String>>;
+        if temper_core::is::<temper_std::json::JsonNull>(nickname_tree.clone()) {
+            nickname = None;
+        } else {
+            let subject = temper_std::json::JsonAdapterTrait::decode_from_json(
+                &temper_std::json::string_json_adapter(),
+                nickname_tree.clone(),
+                ic.clone(),
+            );
+            if subject.is_none() {
+                return None;
+            } else {
+                nickname = subject.clone();
+            }
+        }
+        let points: temper_core::List<Point>;
+        let subject: Option<temper_core::List<Point>> =
+            temper_std::json::JsonAdapterTrait::decode_from_json(
+                &temper_std::json::list_json_adapter(Point::json_adapter()),
+                {
+                    let t: temper_std::json::JsonSyntaxTree;
+                    let subject = obj.property_value_or_null("points");
+                    if let Some(subject) = &subject {
+                        t = subject.clone();
+                    } else {
+                        return None;
+                    }
+                    t.clone()
+                },
+                ic.clone(),
+            );
+        if let Some(subject) = &subject {
+            points = subject.clone();
+        } else {
+            return None;
+        }
+        Some(Record::new(
             name.clone(),
             active,
             score,
@@ -343,7 +464,7 @@ impl CircleJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Circle> {
+    ) -> Option<Circle> {
         Circle::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -361,7 +482,7 @@ impl temper_std::json::JsonAdapterTrait<Circle> for CircleJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Circle> {
+    ) -> Option<Circle> {
         self.decode_from_json(t, ic)
     }
 }
@@ -390,15 +511,34 @@ impl Circle {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Circle> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let radius_json = temper_core::cast::<temper_std::json::JsonNumeric>(
-            obj.property_value_or_bubble("radius")?,
-        )
-        .ok_or_else(temper_core::Error::new)?;
-        let radius = temper_std::json::JsonNumericTrait::as_int32(&radius_json)?;
-        Ok(Circle::new(radius))
+    ) -> Option<Circle> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let radius_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("radius");
+        if let Some(subject) = &subject {
+            radius_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let radius_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(radius_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(radius_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let radius: i32;
+        let subject = temper_std::json::JsonNumericTrait::as_int32(&radius_json);
+        if let Some(subject) = subject {
+            radius = subject;
+        } else {
+            return None;
+        }
+        Some(Circle::new(radius))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Circle> {
@@ -436,7 +576,7 @@ impl RectJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Rect> {
+    ) -> Option<Rect> {
         Rect::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -454,7 +594,7 @@ impl temper_std::json::JsonAdapterTrait<Rect> for RectJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Rect> {
+    ) -> Option<Rect> {
         self.decode_from_json(t, ic)
     }
 }
@@ -486,20 +626,54 @@ impl Rect {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Rect> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let width_json = temper_core::cast::<temper_std::json::JsonNumeric>(
-            obj.property_value_or_bubble("width")?,
-        )
-        .ok_or_else(temper_core::Error::new)?;
-        let width = temper_std::json::JsonNumericTrait::as_int32(&width_json)?;
-        let height_json = temper_core::cast::<temper_std::json::JsonNumeric>(
-            obj.property_value_or_bubble("height")?,
-        )
-        .ok_or_else(temper_core::Error::new)?;
-        let height = temper_std::json::JsonNumericTrait::as_int32(&height_json)?;
-        Ok(Rect::new(width, height))
+    ) -> Option<Rect> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let width_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("width");
+        if let Some(subject) = &subject {
+            width_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let width_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(width_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(width_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let width: i32;
+        let subject = temper_std::json::JsonNumericTrait::as_int32(&width_json);
+        if let Some(subject) = subject {
+            width = subject;
+        } else {
+            return None;
+        }
+        let height_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("height");
+        if let Some(subject) = &subject {
+            height_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let height_json: temper_std::json::JsonNumeric =
+            if temper_core::is::<temper_std::json::JsonNumeric>(height_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonNumeric>(height_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let height: i32;
+        let subject = temper_std::json::JsonNumericTrait::as_int32(&height_json);
+        if let Some(subject) = subject {
+            height = subject;
+        } else {
+            return None;
+        }
+        Some(Rect::new(width, height))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Rect> {
@@ -537,7 +711,7 @@ impl ShapeJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Shape> {
+    ) -> Option<Shape> {
         Shape::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -555,7 +729,7 @@ impl temper_std::json::JsonAdapterTrait<Shape> for ShapeJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Shape> {
+    ) -> Option<Shape> {
         self.decode_from_json(t, ic)
     }
 }
@@ -582,27 +756,33 @@ impl Shape {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Shape> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
+    ) -> Option<Shape> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
         let value_for_radius = obj.property_value_or_null("radius");
         {
             if value_for_radius.is_some() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                return temper_std::json::JsonAdapterTrait::decode_from_json(
                     &Circle::json_adapter(),
                     temper_std::json::JsonSyntaxTree::new(obj.clone()),
                     ic.clone(),
-                )?,));
+                )
+                .map(Shape::new);
             }
             if value_for_radius.is_none() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                return temper_std::json::JsonAdapterTrait::decode_from_json(
                     &Rect::json_adapter(),
                     temper_std::json::JsonSyntaxTree::new(obj.clone()),
                     ic.clone(),
-                )?,));
+                )
+                .map(Shape::new);
             }
         }
-        Err(temper_core::Error::new())
+        None
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Shape> {
@@ -648,7 +828,7 @@ impl HelloJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Hello> {
+    ) -> Option<Hello> {
         Hello::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -666,7 +846,7 @@ impl temper_std::json::JsonAdapterTrait<Hello> for HelloJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Hello> {
+    ) -> Option<Hello> {
         self.decode_from_json(t, ic)
     }
 }
@@ -698,14 +878,28 @@ impl Hello {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Hello> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let text_json =
-            temper_core::cast::<temper_std::json::JsonString>(obj.property_value_or_bubble("text")?)
-                .ok_or_else(temper_core::Error::new)?;
+    ) -> Option<Hello> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let text_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("text");
+        if let Some(subject) = &subject {
+            text_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let text_json: temper_std::json::JsonString =
+            if temper_core::is::<temper_std::json::JsonString>(text_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonString>(text_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
         let text = text_json.content();
-        Ok(Hello::new(text.clone()))
+        Some(Hello::new(text.clone()))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Hello> {
@@ -743,7 +937,7 @@ impl ByeJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Bye> {
+    ) -> Option<Bye> {
         Bye::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -761,7 +955,7 @@ impl temper_std::json::JsonAdapterTrait<Bye> for ByeJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Bye> {
+    ) -> Option<Bye> {
         self.decode_from_json(t, ic)
     }
 }
@@ -793,14 +987,28 @@ impl Bye {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Bye> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
-        let text_json =
-            temper_core::cast::<temper_std::json::JsonString>(obj.property_value_or_bubble("text")?)
-                .ok_or_else(temper_core::Error::new)?;
+    ) -> Option<Bye> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
+        let text_tree: temper_std::json::JsonSyntaxTree;
+        let subject = obj.property_value_or_null("text");
+        if let Some(subject) = &subject {
+            text_tree = subject.clone();
+        } else {
+            return None;
+        }
+        let text_json: temper_std::json::JsonString =
+            if temper_core::is::<temper_std::json::JsonString>(text_tree.clone()) {
+                temper_core::cast::<temper_std::json::JsonString>(text_tree.clone()).unwrap()
+            } else {
+                return None;
+            };
         let text = text_json.content();
-        Ok(Bye::new(text.clone()))
+        Some(Bye::new(text.clone()))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Bye> {
@@ -838,7 +1046,7 @@ impl MessageJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Message> {
+    ) -> Option<Message> {
         Message::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -856,7 +1064,7 @@ impl temper_std::json::JsonAdapterTrait<Message> for MessageJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Message> {
+    ) -> Option<Message> {
         self.decode_from_json(t, ic)
     }
 }
@@ -883,9 +1091,13 @@ impl Message {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Message> {
-        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
-            .ok_or_else(temper_core::Error::new)?;
+    ) -> Option<Message> {
+        let obj: temper_std::json::JsonObject =
+            if temper_core::is::<temper_std::json::JsonObject>(t.clone()) {
+                temper_core::cast::<temper_std::json::JsonObject>(t.clone()).unwrap()
+            } else {
+                return None;
+            };
         let value_for_kind = obj.property_value_or_null("kind");
         {
             if value_for_kind.is_some()
@@ -897,21 +1109,23 @@ impl Message {
                 .unwrap()
                 .content();
                 if subject.as_str() == "hello" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                    return temper_std::json::JsonAdapterTrait::decode_from_json(
                         &Hello::json_adapter(),
                         temper_std::json::JsonSyntaxTree::new(obj.clone()),
                         ic.clone(),
-                    )?,));
+                    )
+                    .map(Message::new);
                 } else if subject.as_str() == "bye" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
+                    return temper_std::json::JsonAdapterTrait::decode_from_json(
                         &Bye::json_adapter(),
                         temper_std::json::JsonSyntaxTree::new(obj.clone()),
                         ic.clone(),
-                    )?,));
+                    )
+                    .map(Message::new);
                 }
             }
         }
-        Err(temper_core::Error::new())
+        None
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Message> {
@@ -957,7 +1171,7 @@ impl CelsiusJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Celsius> {
+    ) -> Option<Celsius> {
         Celsius::decode_from_json(t.clone(), ic.clone())
     }
 }
@@ -975,7 +1189,7 @@ impl temper_std::json::JsonAdapterTrait<Celsius> for CelsiusJsonAdapter {
         &self,
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Celsius> {
+    ) -> Option<Celsius> {
         self.decode_from_json(t, ic)
     }
 }
@@ -1001,11 +1215,19 @@ impl Celsius {
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
         ic: temper_std::json::InterchangeContext,
-    ) -> temper_core::Result<Celsius> {
-        Ok(Celsius::new(temper_std::json::JsonNumericTrait::as_int32(
-            &temper_core::cast::<temper_std::json::JsonNumeric>(t.clone())
-                .ok_or_else(temper_core::Error::new)?,
-        )?,))
+    ) -> Option<Celsius> {
+        Some(Celsius::new({
+            let t2: i32;
+            let subject = temper_std::json::JsonNumericTrait::as_int32(
+                &temper_core::cast::<temper_std::json::JsonNumeric>(t.clone()).unwrap(),
+            );
+            if let Some(subject) = subject {
+                t2 = subject;
+            } else {
+                return None;
+            }
+            t2
+        }))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Celsius> {
@@ -1026,17 +1248,25 @@ pub(crate) fn encode<T: Clone + Send + Sync + 'static>(
         temper_std::json::JsonProducer::new(p.clone()),
     );
     p.to_json_string()
-        .unwrap_or_else(|_| Arc::new("bad JSON".to_string()))
 }
 
 pub(crate) fn decode<T: Clone + Send + Sync + 'static>(
     adapter: temper_std::json::JsonAdapter<T>,
     text: impl ToArcString,
-) -> temper_core::Result<T> {
+) -> Option<T> {
     let text = text.to_arc_string();
     temper_std::json::JsonAdapterTrait::decode_from_json(
         &adapter,
-        temper_std::json::parse_json(text.clone())?,
+        {
+            let t: temper_std::json::JsonSyntaxTree;
+            let subject = temper_std::json::parse_json(text.clone());
+            if let Some(subject) = &subject {
+                t = subject.clone();
+            } else {
+                return None;
+            }
+            t.clone()
+        },
         temper_std::json::InterchangeContext::new(
             temper_std::json::NullInterchangeContext::instance(),
         ),
@@ -1048,8 +1278,10 @@ pub(crate) fn round_trip<T: Clone + Send + Sync + 'static>(
     value: T,
 ) {
     let text = encode(adapter.clone(), value.clone());
-    let back =
-        decode(adapter.clone(), text.clone()).unwrap_or_else(|e| panic!("panic\ncaused by: {e}"));
+    let back = {
+        let subject = decode(adapter.clone(), text.clone());
+        subject.clone().unwrap_or_else(|| panic!())
+    };
     let again = encode(adapter.clone(), back.clone());
     println!(
         "{}",

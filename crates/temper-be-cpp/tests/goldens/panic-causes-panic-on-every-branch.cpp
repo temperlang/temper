@@ -19,9 +19,9 @@ namespace panic_causes_panic_on_every_branch {
 
 namespace core = temper::core;
 
-static int32_t positive(int32_t n) {
+static core::NullableParam<int32_t> positive(int32_t n) {
   if (n <= 0) {
-    core::bubble();
+    return nullptr;
   }
   return n;
 }
@@ -30,19 +30,16 @@ void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Console::log(console, TEMPER_STR("before"));
-    int32_t k;
-    try {
-      k = positive(1);
-    } catch (core::TemperBubble const &) {
-      k = 0;
-    }
+    core::NullableParam<int32_t> subject = positive(1);
+    int32_t k = subject == nullptr ? 0 : subject.value;
     if (k > 0) {
       core::panic();
     } else {
-      try {
-        positive(-1);
-      } catch (core::TemperBubble const &) {
-        core::panic();
+      {
+        core::NullableParam<int32_t> subject2 = positive(-1);
+        if (subject2 == nullptr) {
+          core::panic();
+        }
       }
       core::panic();
     }

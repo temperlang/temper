@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -13,7 +14,12 @@ internal class PointJsonAdapter : IJsonAdapter<Point>
         x.EncodeToJson(p);
     }
 
-    public Point DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    Optional<Point> IJsonAdapter<Point>.DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
+    {
+        return Optional.Of<Point>(DecodeFromJson(t, ic));
+    }
+
+    public Point? DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
         return Point.DecodeFromJson(t, ic);
     }

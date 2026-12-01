@@ -1,14 +1,11 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            f(Arc::new(vec![2, 3]));
-            f(Arc::new(vec![]));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        f(Arc::new(vec![2, 3]));
+        f(Arc::new(vec![]));
+    });
 }
 
 pub(crate) fn f(b: impl temper_core::ToList<i32>) {

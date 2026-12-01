@@ -7,9 +7,9 @@ uses `temper-core`#43 0.0.0-alpha.0.0 {
   class Float64#47 {
     connected method toString#48(): String;
     connected method toInt32Unsafe#53(): Int32;
-    connected method toInt32#55(): Int32 throws Bubble;
-    connected method toInt64Unsafe#56(): Int64;
-    connected method toInt64#59(): Int64 throws Bubble;
+    connected method toInt32#57(): Int32?;
+    connected method toInt64Unsafe#60(): Int64;
+    connected method toInt64#64(): Int64?;
   }
   class Boolean#49 {
     connected method toString#50(): String;
@@ -18,15 +18,15 @@ uses `temper-core`#43 0.0.0-alpha.0.0 {
     connected method toFloat64#52(): Float64;
     connected method toString#54(radix?: Int32): String;
   }
-  class Int64#57 {
-    connected method toFloat64Unsafe#58(): Float64;
-    connected method toString#60(radix?: Int32): String;
-    connected method toFloat64#61(): Float64 throws Bubble;
+  class Int64#61 {
+    connected method toFloat64Unsafe#62(): Float64;
+    connected method toString#65(radix?: Int32): String;
+    connected method toFloat64#70(): Float64?;
   }
-  class String#64 {
-    connected method toFloat64#65(): Float64 throws Bubble;
+  class String#79 {
+    connected method toFloat64#80(): Float64?;
   }
-  connected fn getConsole#68(name?: String): Console#44;
+  connected fn getConsole#84(name?: String): Console#44;
 }
 
 module basics#0 {
@@ -102,18 +102,19 @@ module basics#0 {
 
   let sneakyBig#30: Float64;
 
-  fn checkParse#31(string#62: String): Void {
-    let converted#63: String = (orelse(string#62.toFloat64#65()^.toString#48(), "failed")): String;
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat("Parse ", string#62), " -> "), converted#63));
+  fn checkParse#31(string#75: String): Void {
+    let converted#76: String = (value { let subject#77: String? = (value { let subject#78: Float64? = string#75.toFloat64#80(); (if (isNull(subject#78)) (null): String? else (asNullable(((nonNull(subject#78)): Float64).toString#48())): String?): String? }): String?; (if (isNull(subject#77)) "failed" else (nonNull(subject#77)): String): String }): String;
+    ~console#46.log#45(%String.cat(%String.cat(%String.cat("Parse ", string#75), " -> "), converted#76));
   }
 
-  fn checkTiny#32(string#66: String): Void {
-    let positive#67: String = (orelse(%Float64.gt(string#66.toFloat64#65()^, 0.0).toString#50(), "failed")): String;
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat("Parse ", string#66), " > 0 -> "), positive#67));
+  fn checkTiny#32(string#81: String): Void {
+    let parsed#82: Float64? = string#81.toFloat64#80();
+    let positive#83: String = (if (isNull(parsed#82)) "failed" else %Float64.gt((nonNull(parsed#82)): Float64, 0.0).toString#50()): String;
+    ~console#46.log#45(%String.cat(%String.cat(%String.cat("Parse ", string#81), " > 0 -> "), positive#83));
   }
 
   init {
-    init ~console#46 = getConsole#68(omitted);
+    init ~console#46 = getConsole#84(omitted);
     init negativeZero#1 = %Float64.neg(0.0);
     init zero#2 = 0.0;
     zero#2 = zero#2;
@@ -167,11 +168,11 @@ module basics#0 {
       ~console#46.log#45("negative zero plus negative zero is negative zero");
     }
     ~console#46.log#45(negativeZero#1.toString#48());
-    init third#11 = %Float64.div(one#3, three#5)^;
+    init third#11 = %Float64.div(one#3, three#5);
     third#11 = third#11;
-    init half#12 = %Float64.div(one#3, two#4)^;
+    init half#12 = %Float64.div(one#3, two#4);
     half#12 = half#12;
-    init twoThirds#13 = %Float64.div(two#4, three#5)^;
+    init twoThirds#13 = %Float64.div(two#4, three#5);
     twoThirds#13 = twoThirds#13;
     if (gt#6(third#11, half#12)) {
       ~console#46.log#45("oops third > half");
@@ -204,7 +205,7 @@ module basics#0 {
     init biggest#18 = %Float64.mul(%Float64.mul(%Float64.mul(%Float64.mul(%Float64.mul(bigger#16, bigger#16), bigger#16), bigger#16), bigger#16), bigger#16);
     biggest#18 = biggest#18;
     ~console#46.log#45(%String.cat("biggest ", biggest#18.toString#48()));
-    init tiniest#19 = %Float64.div(one#3, biggest#18)^;
+    init tiniest#19 = %Float64.div(one#3, biggest#18);
     tiniest#19 = tiniest#19;
     ~console#46.log#45(%String.cat("tiniest ", tiniest#19.toString#48()));
     init negativeInfinity#20 = %Float64.mul(biggest#18, %Float64.neg(1.0));
@@ -226,23 +227,23 @@ module basics#0 {
     ~console#46.log#45(%String.cat("Int to float: ", two#4.toInt32Unsafe#53().toFloat64#52().toString#48()));
     ~console#46.log#45(%String.cat("Positive to int: ", %Float64.mul(4.9, one#3).toInt32Unsafe#53().toString#54(omitted)));
     ~console#46.log#45(%String.cat("Negative to int: ", %Float64.mul(%Float64.neg(4.9), one#3).toInt32Unsafe#53().toString#54(omitted)));
-    ~console#46.log#45(%String.cat("Infinity to int: ", (orelse(infinity#21.toInt32#55()^.toString#54(omitted), "no")): String));
-    ~console#46.log#45(%String.cat("NaN to int: ", (orelse((nan).toInt32#55()^.toString#54(omitted), "no")): String));
-    init oneInt64#23 = one#3.toInt64Unsafe#56();
+    ~console#46.log#45(%String.cat("Infinity to int: ", (value { let subject#55: String? = (value { let subject#56: Int32? = infinity#21.toInt32#57(); (if (isNull(subject#56)) (null): String? else (asNullable(((nonNull(subject#56)): Int32).toString#54(omitted))): String?): String? }): String?; (if (isNull(subject#55)) "no" else (nonNull(subject#55)): String): String }): String));
+    ~console#46.log#45(%String.cat("NaN to int: ", (value { let subject#58: String? = (value { let subject#59: Int32? = (nan).toInt32#57(); (if (isNull(subject#59)) (null): String? else (asNullable(((nonNull(subject#59)): Int32).toString#54(omitted))): String?): String? }): String?; (if (isNull(subject#58)) "no" else (nonNull(subject#58)): String): String }): String));
+    init oneInt64#23 = one#3.toInt64Unsafe#60();
     init notSoBig#24 = %Int64.mul(2147483647i64, oneInt64#23);
     init notSoSmall#25 = %Int64.mul(%Int64.neg(2147483648i64), oneInt64#23);
-    init slightlyBigger#26 = %Float64.add(notSoBig#24.toFloat64Unsafe#58(), 1.5).toInt64Unsafe#56();
-    init slightlySmaller#27 = %Float64.sub(notSoSmall#25.toFloat64Unsafe#58(), 1.5).toInt64Unsafe#56();
-    init tooBigForFloat64#28 = %Int64.mul(9007199254740992i64, one#3.toInt64#59()^);
-    init okToConvert64#29 = %Int64.sub(tooBigForFloat64#28, 1i64).toFloat64Unsafe#58();
+    init slightlyBigger#26 = %Float64.add(notSoBig#24.toFloat64Unsafe#62(), 1.5).toInt64Unsafe#60();
+    init slightlySmaller#27 = %Float64.sub(notSoSmall#25.toFloat64Unsafe#62(), 1.5).toInt64Unsafe#60();
+    init tooBigForFloat64#28 = %Int64.mul(9007199254740992i64, (value { let subject#63: Int64? = one#3.toInt64#64(); (if (isNull(subject#63)) 0i64 else (nonNull(subject#63)): Int64): Int64 }): Int64);
+    init okToConvert64#29 = %Int64.sub(tooBigForFloat64#28, 1i64).toFloat64Unsafe#62();
     init sneakyBig#30 = %Float64.add(okToConvert64#29, 1.0);
-    ~console#46.log#45(%String.cat("Bigger to Int64: ", slightlyBigger#26.toString#60(omitted)));
-    ~console#46.log#45(%String.cat("Smaller to Int64: ", slightlySmaller#27.toString#60(omitted)));
-    ~console#46.log#45(%String.cat("Barely ok to Int64: ", okToConvert64#29.toInt64Unsafe#56().toString#60(omitted)));
-    ~console#46.log#45(%String.cat("Sneaky big to Int64: ", (orelse(sneakyBig#30.toInt64#59()^.toString#60(omitted), "no")): String));
-    ~console#46.log#45(%String.cat("Too big Int64 to Float64: ", (orelse(tooBigForFloat64#28.toFloat64#61()^.toString#48(), "no")): String));
-    ~console#46.log#45(%String.cat("Infinity to Int64: ", (orelse(infinity#21.toInt64#59()^.toString#60(omitted), "no")): String));
-    ~console#46.log#45(%String.cat("NaN to Int64: ", (orelse((nan).toInt64#59()^.toString#60(omitted), "no")): String));
+    ~console#46.log#45(%String.cat("Bigger to Int64: ", slightlyBigger#26.toString#65(omitted)));
+    ~console#46.log#45(%String.cat("Smaller to Int64: ", slightlySmaller#27.toString#65(omitted)));
+    ~console#46.log#45(%String.cat("Barely ok to Int64: ", okToConvert64#29.toInt64Unsafe#60().toString#65(omitted)));
+    ~console#46.log#45(%String.cat("Sneaky big to Int64: ", (value { let subject#66: String? = (value { let subject#67: Int64? = sneakyBig#30.toInt64#64(); (if (isNull(subject#67)) (null): String? else (asNullable(((nonNull(subject#67)): Int64).toString#65(omitted))): String?): String? }): String?; (if (isNull(subject#66)) "no" else (nonNull(subject#66)): String): String }): String));
+    ~console#46.log#45(%String.cat("Too big Int64 to Float64: ", (value { let subject#68: String? = (value { let subject#69: Float64? = tooBigForFloat64#28.toFloat64#70(); (if (isNull(subject#69)) (null): String? else (asNullable(((nonNull(subject#69)): Float64).toString#48())): String?): String? }): String?; (if (isNull(subject#68)) "no" else (nonNull(subject#68)): String): String }): String));
+    ~console#46.log#45(%String.cat("Infinity to Int64: ", (value { let subject#71: String? = (value { let subject#72: Int64? = infinity#21.toInt64#64(); (if (isNull(subject#72)) (null): String? else (asNullable(((nonNull(subject#72)): Int64).toString#65(omitted))): String?): String? }): String?; (if (isNull(subject#71)) "no" else (nonNull(subject#71)): String): String }): String));
+    ~console#46.log#45(%String.cat("NaN to Int64: ", (value { let subject#73: String? = (value { let subject#74: Int64? = (nan).toInt64#64(); (if (isNull(subject#74)) (null): String? else (asNullable(((nonNull(subject#74)): Int64).toString#65(omitted))): String?): String? }): String?; (if (isNull(subject#73)) "no" else (nonNull(subject#73)): String): String }): String));
     checkParse#31("-1.5");
     checkParse#31("-0");
     checkParse#31("2.0");

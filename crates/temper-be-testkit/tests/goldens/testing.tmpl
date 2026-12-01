@@ -34,16 +34,16 @@ module testing#0 {
     ~console#8.log#7(%String.cat("init ", twice#1(1).toString#10(omitted)));
   }
 
-  test "twice works" ~test#14(test#15: Test#13): Void throws Bubble {
+  test "twice works" ~test#14(test#15: Test#13): Void {
     let x#16: Int32 = twice#1(2);
     runs#2 = %Int32.add(%Int32.add(runs#2, x#16), base#3);
   }
 
-  test "names: punctuation, 'quotes', and ünïcode" ~test#17(t#18: Test#13): Void throws Bubble {
+  test "names: punctuation, 'quotes', and ünïcode" ~test#17(t#18: Test#13): Void {
     twice#1(runs#2);
   }
 
-  test "locals a test assigns" ~test#19(test#20: Test#13): Void throws Bubble {
+  test "locals a test assigns" ~test#19(test#20: Test#13): Void {
     var n#21: Int32 = 0;
     {
       var i#22: Int32 = 0;

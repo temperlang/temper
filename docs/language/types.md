@@ -176,9 +176,9 @@ let my64: Int64 = 1i64;
 
 #### `Int64.toFloat64`
 
-`:` `fn(`[*Int64*](#class-int64)`):` [*Float64*](#class-float64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Int64*](#class-int64)`):` [*Float64*](#class-float64)&#63;
 
-Bubbles if the result isn't within the exponent error of the original.
+Null if the result isn't within the exponent error of the original.
 
 #### `Int64.toFloat64Unsafe`
 
@@ -188,11 +188,9 @@ If outside bounds, returns a backend-dependent value. Use fuzz testing.
 
 #### `Int64.toInt32`
 
-`:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32)&#63;
 
-Bubbles if the result isn't within bounds.
-TODO Should this panic instead since this is an easy check?
-TODO But many others cost more to check the panic on fail.
+Null if the result isn't within bounds.
 
 #### `Int64.toInt32Unsafe`
 
@@ -323,9 +321,9 @@ Temper also does not recognize all C's number suffixes.
 
 #### `Float64.toInt32`
 
-`:` `fn(`[*Float64*](#class-float64)`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int32*](#class-int32)&#63;
 
-Truncates toward zero. Bubbles if the value isn't within 1 of Int32 limits.
+Truncates toward zero. Null if the value isn't within 1 of Int32 limits.
 
 #### `Float64.toInt32Unsafe`
 
@@ -335,9 +333,9 @@ If outside bounds, returns a backend-dependent value. Use fuzz testing.
 
 #### `Float64.toInt64`
 
-`:` `fn(`[*Float64*](#class-float64)`):` [*Int64*](#class-int64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int64*](#class-int64)&#63;
 
-Truncates toward zero. Bubbles if the value isn't within plus or minus
+Truncates toward zero. Null if the value isn't within plus or minus
 0x1f_ffff_ffff_ffff, inclusive.
 
 #### `Float64.toInt64Unsafe`
@@ -984,19 +982,19 @@ for (let codePoint: Int of "foo-bar") {
 
 #### `String.toFloat64`
 
-`:` `fn(`[*String*](#class-string)`):` [*Float64*](#class-float64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string)`):` [*Float64*](#class-float64)&#63;
 
 Supports numeric JSON format plus Infinity and NaN.
 
 #### `String.toInt32`
 
-`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int32*](#class-int32)&#63;
 
 Supports integer JSON format, plus any radix 2 through 36.
 
 #### `String.toInt64`
 
-`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int64*](#class-int64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int64*](#class-int64)&#63;
 
 Supports integer JSON format, plus any radix 2 through 36.
 
@@ -1012,7 +1010,7 @@ Supports integer JSON format, plus any radix 2 through 36.
 
 #### `String.fromCodePoint`
 
-`static` `:` `fn(`[*Int32*](#class-int32)`):` [*String*](#class-string) `throws` [*Bubble*](#class-bubble)
+`static` `:` `fn(`[*Int32*](#class-int32)`):` [*String*](#class-string)
 
 Convert the single code point to a string if it's valid. Specifically, it
 must be a Unicode scalar value, which is between 0 and 0x10FFFF, inclusive,
@@ -1020,7 +1018,7 @@ except for the surrogate range 0xD800 through 0xDFFF.
 
 #### `String.fromCodePoints`
 
-`static` `:` `fn(`[*Listed*](#interface-listed)&lt;[*Int32*](#class-int32)&gt;`):` [*String*](#class-string) `throws` [*Bubble*](#class-bubble)
+`static` `:` `fn(`[*Listed*](#interface-listed)&lt;[*Int32*](#class-int32)&gt;`):` [*String*](#class-string)
 
 Convert the list of code points to a string if they're valid.
 
@@ -1090,11 +1088,11 @@ You can append a string at the end.
 
 #### `StringBuilder.appendCodePoint`
 
-`:` `fn(`[*StringBuilder*](#class-stringbuilder), [*Int32*](#class-int32)`):` [*Void*](#class-void) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*StringBuilder*](#class-stringbuilder), [*Int32*](#class-int32)`):` [*Void*](#class-void)
 
 A single code point can be appended.  If it's not a valid
 [Unicode scalar value](https://www.unicode.org/glossary/#unicode_scalar_value),
-the call bubbles.  This operation can be more efficient on some backends
+the call panics.  This operation can be more efficient on some backends
 than making a temporary string from a code point just for appending.
 
 #### `StringBuilder.appendBetween`
@@ -1408,7 +1406,7 @@ True if this contains no elements.
 
 `:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*Int32*](#class-int32)`):` [*T*](#listedt)
 
-The i<sup>th</sup> element, or [*Bubble*](builtins.md#bubble-1) if *i* is outside the range \[0, [length]\).
+The i<sup>th</sup> element; it [panics](builtins.md#panic) if *i* is outside the range \[0, [length]\).
 
 ```temper
 let ls = ["a", "b", "c"]; // List of length 3
@@ -1546,7 +1544,7 @@ Removes all entries, retaining internal capacity where possible.
 
 #### `MapBuilder.remove`
 
-`:` `fn(`[*MapBuilder*](#class-mapbuilder)&lt;[*K*](#mapbuilderk), [*V*](#mapbuilderv)&gt;, [*K*](#mapbuilderk)`):` [*V*](#mapbuilderv) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*MapBuilder*](#class-mapbuilder)&lt;[*K*](#mapbuilderk), [*V*](#mapbuilderv)&gt;, [*K*](#mapbuilderk)`):` [*V*](#mapbuilderv)
 
 Removes the given entry if found, and returns its value.
 
@@ -1583,9 +1581,9 @@ The number of key value pairs in the [*Mapped*](#interface-mapped).
 
 #### `Mapped.get`
 
-`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv)
 
-Get the value associated with [key], or [`bubble()`](builtins.md#bubble)s if no key is found.
+Get the value associated with [key]; it [panics](builtins.md#panic) if no key is found, which `getOr` and `has` check.
 
 #### `Mapped.getOr`
 
@@ -1829,8 +1827,6 @@ The type for any successful value.
 All `class` and `interface` types, including builtin types like [*Int32*](#class-int32),
 are sub-types of this type.
 
-The special type [*Bubble*](#class-bubble) is not.
-
 *AnyValue*
 
 ## *interface Equatable*
@@ -1984,8 +1980,7 @@ A multi-step computation that may be scheduled for a step by calling the
 [`Generator.next`](#generatornext) method.
 
 Block lambdas that extend [*GeneratorFn*](#interface-generatorfn) specify factories
-for *Generator*s, or if they don't [*Bubble*](#class-bubble), for
-[*Generator*](#interface-generator)s.
+for [*SafeGenerator*](#interface-safegenerator)s.
 
 Terminology note:
 Coroutines may be represented as *Generator*s where
@@ -2022,7 +2017,7 @@ would get [*true*](builtins.md#true).
 
 ##### `Generator.next`
 
-`:` `fn(`[*Generator*](#interface-generator)&lt;[*YIELD*](#generatoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#generatoryield)&gt; `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Generator*](#interface-generator)&lt;[*YIELD*](#generatoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#generatoryield)&gt;
 
 Starts/resumes the computation and runs until it pauses or completes.
 
@@ -2034,8 +2029,8 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield()` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
-next propagates it.
+[# `yield()` builtin](builtins.md#yield).  If a *GeneratorFn* panics, the call to
+next panics.
 
 ##### `Generator.close`
 
@@ -2050,8 +2045,8 @@ will be [*true*](builtins.md#true).
 
 ### *interface SafeGenerator*
 
-A variant of [*Generator*](#interface-generator) that does not bubble
-when computing the next result.
+A [*Generator*](#interface-generator), as every generator is now that
+none can fail.
 
 *SafeGenerator* `<`[*YIELD*](#safegeneratoryield)`>` `extends` [*AnyValue*](#interface-anyvalue), [*Generator*](#interface-generator)&lt;[*YIELD*](#safegeneratoryield)&gt;
 
@@ -2065,7 +2060,7 @@ when computing the next result.
 
 ##### `SafeGenerator.next`
 
-`:` `fn(`[*SafeGenerator*](#interface-safegenerator)&lt;[*YIELD*](#safegeneratoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#safegeneratoryield)&gt; `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*SafeGenerator*](#interface-safegenerator)&lt;[*YIELD*](#safegeneratoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#safegeneratoryield)&gt;
 
 Starts/resumes the computation and runs until it pauses or completes.
 
@@ -2175,13 +2170,9 @@ Temper *Never* types can translate to bottom types in languages that support tha
 
 `out` `extends` [*AnyValue*](#interface-anyvalue)
 
-### *class Bubble*
-
-*Bubble* `extends` [*AnyValue*](#interface-anyvalue)
-
 ### *Top*
 *Top* is a super-type of every type, including [*AnyValue*](#interface-anyvalue) and
-[*Bubble*](#class-bubble).
+*Void*.
 
 ### *interface Invalid*
 
@@ -2219,7 +2210,6 @@ production-ready.
 graph TD
 Top --> AnyValue
 Top --> Void
-Top --> Bubble
 AnyValue --> Union["A | B"]
 subgraph nominals [Nominals]
   direction LR
@@ -2232,7 +2222,6 @@ A --> Intersection["A & B"]
 B --> Intersection
 Intersection --> Never
 Void --> Never
-Bubble --> Never
 Invalid
 ```
 
@@ -2256,12 +2245,11 @@ The *Invalid* type, off to the right, is a type marker for constructs
 that the compiler cannot make sense of.  It is outside the type hierarchy; not
 a subtype of any other nor vice versa.
 
-*Top* branches into *AnyValue*, *Void*, and *Bubble*.  This represents the
-three ways a computation can complete, either by
+*Top* branches into *AnyValue* and *Void*.  This represents the
+two ways a computation can complete, either by
 
-- producing an actual value (it produces a subtype of *AnyValue*),
-- finishing normally but without a usable value, or
-- bubbling up the call stack until replaced with a value by `orelse`.
+- producing an actual value (it produces a subtype of *AnyValue*), or
+- finishing normally but without a usable value.
 
 Below any value we have `A | B`, a union type.
 Values of type `A | B` can be of type `A` or[^1] of type `B`.
@@ -2282,11 +2270,10 @@ In that, `C` is a declared sub-type of both `A` and `B`, so it's a
 sub-type of `A & B`.
 
 (Union and intersection types are actually more general.
-`A | Bubble` is an expressible type as is `(A?) & D`, so
+`(A?) & D` is an expressible type, so
 this diagram does not imply that all union/intersection types fit
 neatly in a region on one side of nominal types. `Void` has
-constraints here, however. `Void | Bubble` makes sense, but
-`A | Void` doesn't.)
+constraints here, however: `A | Void` doesn't make sense.)
 
 In the middle are *NominalType*s.  These are types declared with a name
 and parameters.  *NominalTypes* include all these:

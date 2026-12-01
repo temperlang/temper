@@ -63,95 +63,47 @@ void global_init_init() {
               }
               break;
             case 2:
-              try {
-                *awaited = core::getpromise(temper_globals::once.value);
-                *caseIndex = 6;
-                core::awake_upon((*awaited), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 4;
-              }
-              break;
+              *awaited = core::getpromise(temper_globals::once.value);
+              *caseIndex = 4;
+              core::awake_upon((*awaited), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 3:
               *j = 0;
-              *caseIndex = 7;
-              break;
-            case 4:
-              *s = TEMPER_STR("?");
               *caseIndex = 5;
               break;
-            case 5:
+            case 4:
+              *s = core::get_promise_result_sync((*awaited));
               core::Console::log(temper_globals::console.value, (*s) + " " + std::to_string((*i)));
               *i = core::Int::add((*i), 1);
               *caseIndex = 1;
               break;
-            case 6:
-              try {
-                *s = core::get_promise_result_sync((*awaited));
-                *caseIndex = 5;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 4;
-              }
-              break;
-            case 7:
+            case 5:
               if ((*j) < 2) {
-                *caseIndex = 8;
+                *caseIndex = 6;
               } else {
-                *caseIndex = 9;
+                *caseIndex = 7;
               }
               break;
+            case 6:
+              *awaited2 = core::getpromise(temper_globals::later.value);
+              *caseIndex = 8;
+              core::awake_upon((*awaited2), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+            case 7:
+              *awaited3 = core::getpromise(temper_globals::once.value);
+              *caseIndex = 9;
+              core::awake_upon((*awaited3), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 8:
-              try {
-                *awaited2 = core::getpromise(temper_globals::later.value);
-                *caseIndex = 12;
-                core::awake_upon((*awaited2), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 10;
-              }
-              break;
-            case 9:
-              try {
-                *awaited3 = core::getpromise(temper_globals::once.value);
-                *caseIndex = 15;
-                core::awake_upon((*awaited3), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 13;
-              }
-              break;
-            case 10:
-              *s2 = TEMPER_STR("?");
-              *caseIndex = 11;
-              break;
-            case 11:
+              *s2 = core::get_promise_result_sync((*awaited2));
               core::Console::log(temper_globals::console.value, (*s2) + " " + std::to_string((*j)));
               *j = core::Int::add((*j), 1);
-              *caseIndex = 7;
+              *caseIndex = 5;
               break;
-            case 12:
-              try {
-                *s2 = core::get_promise_result_sync((*awaited2));
-                *caseIndex = 11;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 10;
-              }
-              break;
-            case 13:
-              *t = TEMPER_STR("?");
-              *caseIndex = 14;
-              break;
-            case 14:
+            case 9:
+              *t = core::get_promise_result_sync((*awaited3));
               core::Console::log(temper_globals::console.value, (*t) + " after the loops");
               return core::doneResult();
-            case 15:
-              try {
-                *t = core::get_promise_result_sync((*awaited3));
-                *caseIndex = 14;
-              } catch (core::TemperBubble const &) {
-                *caseIndex = 13;
-              }
-              break;
             default:
               return core::doneResult();
           }

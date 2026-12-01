@@ -1,9 +1,9 @@
 package basics;
 
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class BasicsGlobal {
     private BasicsGlobal() {}
@@ -31,22 +31,15 @@ public final class BasicsGlobal {
     }
 
     static void checkParse(String string) {
-        String converted;
-        try {
-            converted = Core.float64ToString(Core.stringToFloat64(string));
-        } catch (Bubble ignored) {
-            converted = "failed";
-        }
+        @Nullable Double subject2 = Core.stringToFloat64(string);
+        @Nullable String subject = subject2 == null ? null : Core.float64ToString(subject2);
+        String converted = subject == null ? "failed" : subject;
         console.log("Parse " + string + " -> " + converted);
     }
 
     static void checkTiny(String string) {
-        String positive;
-        try {
-            positive = Boolean.toString(Double.compare(Core.stringToFloat64(string), 0.0) > 0);
-        } catch (Bubble ignored) {
-            positive = "failed";
-        }
+        @Nullable Double parsed = Core.stringToFloat64(string);
+        String positive = parsed == null ? "failed" : Boolean.toString(Double.compare(parsed, 0.0) > 0);
         console.log("Parse " + string + " > 0 -> " + positive);
     }
 
@@ -164,59 +157,36 @@ public final class BasicsGlobal {
         console.log("Int to float: " + Core.float64ToString((double) (int) two));
         console.log("Positive to int: " + (int) (4.9 * one));
         console.log("Negative to int: " + (int) (-4.9 * one));
-        String t;
-        try {
-            t = Integer.toString(Core.float64ToInt(infinity));
-        } catch (Bubble ignored) {
-            t = "no";
-        }
-        console.log("Infinity to int: " + t);
-        String t2;
-        try {
-            t2 = Integer.toString(Core.float64ToInt(Double.NaN));
-        } catch (Bubble ignored2) {
-            t2 = "no";
-        }
-        console.log("NaN to int: " + t2);
+        @Nullable Integer subject2 = Core.float64ToInt(infinity);
+        @Nullable String subject = subject2 == null ? null : Integer.toString(subject2);
+        console.log("Infinity to int: " + (subject == null ? "no" : subject));
+        @Nullable Integer subject4 = Core.float64ToInt(Double.NaN);
+        @Nullable String subject3 = subject4 == null ? null : Integer.toString(subject4);
+        console.log("NaN to int: " + (subject3 == null ? "no" : subject3));
         long oneInt64 = (long) one;
         long notSoBig = 2147483647L * oneInt64;
         long notSoSmall = -2147483648L * oneInt64;
         long slightlyBigger = (long) ((double) notSoBig + 1.5);
         long slightlySmaller = (long) ((double) notSoSmall - 1.5);
-        long tooBigForFloat64 = 9007199254740992L * Core.float64ToInt64(one);
+        @Nullable Long subject5 = Core.float64ToInt64(one);
+        long tooBigForFloat64 = 9007199254740992L * (subject5 == null ? 0L : subject5);
         double okToConvert64 = (double) (tooBigForFloat64 - 1L);
         double sneakyBig = okToConvert64 + 1.0;
         console.log("Bigger to Int64: " + Long.toString(slightlyBigger));
         console.log("Smaller to Int64: " + Long.toString(slightlySmaller));
         console.log("Barely ok to Int64: " + Long.toString((long) okToConvert64));
-        String t3;
-        try {
-            t3 = Long.toString(Core.float64ToInt64(sneakyBig));
-        } catch (Bubble ignored3) {
-            t3 = "no";
-        }
-        console.log("Sneaky big to Int64: " + t3);
-        String t4;
-        try {
-            t4 = Core.float64ToString(Core.int64ToFloat64(tooBigForFloat64));
-        } catch (Bubble ignored4) {
-            t4 = "no";
-        }
-        console.log("Too big Int64 to Float64: " + t4);
-        String t5;
-        try {
-            t5 = Long.toString(Core.float64ToInt64(infinity));
-        } catch (Bubble ignored5) {
-            t5 = "no";
-        }
-        console.log("Infinity to Int64: " + t5);
-        String t6;
-        try {
-            t6 = Long.toString(Core.float64ToInt64(Double.NaN));
-        } catch (Bubble ignored6) {
-            t6 = "no";
-        }
-        console.log("NaN to Int64: " + t6);
+        @Nullable Long subject7 = Core.float64ToInt64(sneakyBig);
+        @Nullable String subject6 = subject7 == null ? null : Long.toString(subject7);
+        console.log("Sneaky big to Int64: " + (subject6 == null ? "no" : subject6));
+        @Nullable Double subject9 = Core.int64ToFloat64(tooBigForFloat64);
+        @Nullable String subject8 = subject9 == null ? null : Core.float64ToString(subject9);
+        console.log("Too big Int64 to Float64: " + (subject8 == null ? "no" : subject8));
+        @Nullable Long subject11 = Core.float64ToInt64(infinity);
+        @Nullable String subject10 = subject11 == null ? null : Long.toString(subject11);
+        console.log("Infinity to Int64: " + (subject10 == null ? "no" : subject10));
+        @Nullable Long subject13 = Core.float64ToInt64(Double.NaN);
+        @Nullable String subject12 = subject13 == null ? null : Long.toString(subject13);
+        console.log("NaN to Int64: " + (subject12 == null ? "no" : subject12));
         checkParse("-1.5");
         checkParse("-0");
         checkParse("2.0");

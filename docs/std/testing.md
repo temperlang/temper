@@ -13,9 +13,8 @@ test("addition") {
 Assertions are *soft*: a failed `assert` records its message and the
 test goes on, so one run reports every failure. To stop a test, name
 its `Test` and call `fail`, which records its message and ends the test
-as a failure. No `orelse` catches it, not even one in the code under
-test, and since `fail` never returns, a null check that leaves through
-it narrows what follows:
+as a failure. Nothing in Temper catches it, and since `fail` never
+returns, a null check that leaves through it narrows what follows:
 
 ```temper
 test("lookup") { test =>
@@ -27,9 +26,8 @@ test("lookup") { test =>
 
 To check that something panics, put it in an `assertPanics` block,
 which passes if the block panics. If the block returns, the test fails,
-saying "expected a panic", or the message given before the block; a
-bubble is no panic, so if the block bubbles, the test fails too, saying
-so. Like `assert`, it lets the test go on:
+saying "expected a panic", or the message given before the block. Like
+`assert`, it lets the test go on:
 
 ```temper
 test("reads past the end") { test =>
@@ -40,7 +38,7 @@ test("reads past the end") { test =>
 ```
 
 Only a failure in the block is caught, and a panic there is any failure
-but a bubble or a test's failure, the same on every backend, so a host's
+but a test's failure, the same on every backend, so a host's
 own error, as connected code throws, counts too. A test's failure, a
 `fail` in the block or a host test framework's failed assertion (JUnit's,
 unittest's, Node's `assert`, …), still ends the test; on Rust, where a
@@ -62,7 +60,7 @@ at a program's end:
 test("later") {
   let pb = new PromiseBuilder<Int>();
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
-    let n = await pb.promise orelse -1;
+    let n = await pb.promise;
     assert(n == 2);                           // checked before the test ends
   }
   pb.complete(2);
@@ -73,8 +71,8 @@ A test that panics (a list read past the end, `panic()`) fails alone,
 with the panic's message, even after failed `assert`s or failing async
 work, which are said after it where the runner shows more, and the
 other tests still run: the runner
-catches it, test by test, though no `orelse` does, nor `runTest` and
-`processTestCases`. Each backend runs tests with its own framework (see [target languages](../backends/README.md)),
+catches it, test by test, though nothing in Temper does, nor `runTest`
+and `processTestCases`. Each backend runs tests with its own framework (see [target languages](../backends/README.md)),
 and `temper test` runs them on any backend or on the interpreter
 ([the command line](../tools/cli.md)).
 
@@ -82,7 +80,7 @@ and `temper test` runs them on any backend or on the interpreter
 |---|---|
 | `Test` | A running test: what `assert` reports to |
 | `Test.assert(ok, message)` | Records a failure, with `message()`, unless `ok` |
-| `Test.fail(message)` | Records `message` and ends the test as a failure, which no `orelse` catches; it never returns |
+| `Test.fail(message)` | Records `message` and ends the test as a failure, which nothing in Temper catches; it never returns |
 | `Test.assertHard(ok, message)` | Records a failure and ends the test, as `fail` does, unless `ok` |
 | `Test.assertPanics(message) { … }` | Records a failure, with `message` (by default "expected a panic"), unless the block panics |
 | `Test.softFailToHard()` | Ends the test, as `fail` does, if it has failures so far |

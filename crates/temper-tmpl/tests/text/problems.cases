@@ -112,11 +112,11 @@ R5 @20: a#3 may be read before it's assigned
 R6 @23: b#4 isn't a var, but may be assigned twice
 R6 @29: c#5 isn't a var, but may be assigned twice
 
-=== returns and bubbling (F1, F2, F4)
+=== returns (F1, F2)
 tmpl 1 model 1 library flow 0.1.0
 
 module flow#0 {
-  fn int#97(s#94: String): Int32 throws Bubble {
+  fn int#97(s#94: String): Int32 {
     return 0;
   }
 
@@ -145,7 +145,7 @@ module flow#0 {
   }
 
   fn quiet#9(text#10: String): Int32 {
-    return int#97(text#10)^;
+    return int#97(text#10);
   }
 
   init {
@@ -157,7 +157,6 @@ F1 @5: falls#1 can reach its end without returning
 F1 @18: breaks#5 can reach its end without returning
 F2 @26: a Void function's return has no value
 F2 @30: the return needs a String
-F4 @35: the call of int#97 may bubble, but quiet#9 can't
 F2 @38: a return outside a function
 
 === module init order (F5, R6)
@@ -249,15 +248,15 @@ uses `temper-core`#1 0.1.0 {
     connected method toString#3(radix?: Int32): String;
   }
   class String#4 {
-    connected method toInt32#5(radix?: Int32): Int32 throws Bubble;
+    connected method toInt32#5(radix?: Int32): Int32;
   }
 }
 
 module calls#0 {
-  fn f#6(a#7: Int32, b#8?: Int32): String throws Bubble {
+  fn f#6(a#7: Int32, b#8?: Int32): String {
     let s#9: String = "1".toString#3(omitted);
-    let n#10: Int32 = s#9.toInt32#5(omitted, omitted)^;
-    let t#11: String = f#6(omitted, omitted)^;
+    let n#10: Int32 = s#9.toInt32#5(omitted, omitted);
+    let t#11: String = f#6(omitted, omitted);
     return a#7.toString#3("2");
   }
 
@@ -322,7 +321,7 @@ module late#8 in "late" {
 M1 @3: late#7 is in a module that comes later, so can't be imported
 M1 @12: hidden#5 isn't exported from its module
 M1 @15: shared#6 is another module's
-M2 @17: a test's signature is fn (Test): Void throws Bubble, with std's Test
+M2 @17: a test's signature is fn (Test): Void, with std's Test
 
 === switches (F7, R5)
 tmpl 1 model 1 library switches 0.1.0

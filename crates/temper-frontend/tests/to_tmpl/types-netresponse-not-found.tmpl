@@ -18,11 +18,11 @@ uses `temper-core`#2 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn#21<YIELD#22>(step: fn (SafeGenerator#6<YIELD#22>): GeneratorResult#13<YIELD#22>): SafeGenerator#6<YIELD#22>;
   connected fn awakeUpon#23<T#24>(promise: Promise#25<T#24>, generator: SafeGenerator#6<Empty#10>): Void;
   class Promise#25<R#26> {}
-  connected fn getPromiseResultSync#27<T#28>(promise: Promise#25<T#28>): T#28 throws Bubble;
+  connected fn getPromiseResultSync#27<T#28>(promise: Promise#25<T#28>): T#28;
   interface Console#38 {
     connected method log#39(message: String): Void;
   }
-  connected fn getConsole#45(name?: String): Console#38;
+  connected fn getConsole#46(name?: String): Console#38;
 }
 
 uses std#30 0.0.0-alpha.0.0 {
@@ -32,7 +32,7 @@ uses std#30 0.0.0-alpha.0.0 {
       connected get bodyContent#44(): Promise#25<String?>;
     }
     class NetRequest#34 {
-      method send#35(): Promise#25<NetResponse#32>;
+      method send#35(): Promise#25<NetResponse#32?>;
       private let url#36: String;
       constructor constructor#37(url: String): NetRequest#34;
     }
@@ -45,11 +45,19 @@ module `netresponse-not-found`#0 {
   let url#1: String;
 
   init {
-    init ~console#40 = getConsole#45(omitted);
+    init ~console#40 = getConsole#46(omitted);
     init url#1 = %String.cat(%String.cat("http://127.0.0.1:", 28461.toString#4(omitted)), "/missing");
     async#5((fn generator ~fn#29(): SafeGenerator#6<Empty#10> {
-      (orelse((value { let resp#33: NetResponse#32 = (await(new constructor#37(url#1).send#35())^): NetResponse#32; ~console#40.log#39(%String.cat("status ", resp#33.status#41().toString#4(omitted))); let body#42: String = (value { let subject#43: String? = (await(resp#33.bodyContent#44())^): String?; (if (isNull(subject#43)) "missing" else (nonNull(subject#43)): String): String }): String; ~console#40.log#39(%String.cat("body ", body#42)); void }): Void, ~console#40.log#39("broken promise"))): Void;
-      (orelse((value { (await(new constructor#37("http://127.0.0.1:1/").send#35())^): NetResponse#32; ~console#40.log#39("port 1 answered"); void }): Void, ~console#40.log#39("no response from port 1"))): Void;
+      let resp#33: NetResponse#32? = (await(new constructor#37(url#1).send#35())): NetResponse#32?;
+      if (isNull(resp#33)) {
+        ~console#40.log#39("no response");
+      } else {
+        ~console#40.log#39(%String.cat("status ", ((nonNull(resp#33)): NetResponse#32).status#41().toString#4(omitted)));
+        let body#42: String = (value { let subject#43: String? = (await(((nonNull(resp#33)): NetResponse#32).bodyContent#44())): String?; (if (isNull(subject#43)) "missing" else (nonNull(subject#43)): String): String }): String;
+        ~console#40.log#39(%String.cat("body ", body#42));
+      }
+      let none#45: NetResponse#32? = (await(new constructor#37("http://127.0.0.1:1/").send#35())): NetResponse#32?;
+      ~console#40.log#39((if (isNull(none#45)) "no response from port 1" else "port 1 answered"): String);
     }): fn (): SafeGenerator#6<Empty#10>);
   }
 }

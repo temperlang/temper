@@ -1,33 +1,26 @@
-import { bubble, isBubble, panic } from "@temperlang/core";
+import { panic } from "@temperlang/core";
 
 /**
  * @param {number} n
- * @returns {number}
+ * @returns {number | null}
  */
 function positive(n) {
   if (n <= 0) {
-    bubble();
+    return null;
   }
   return n;
 }
 
 console.log("before");
-/** @type {number} */
-let k;
-try {
-  k = positive(1);
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  k = 0;
-}
+const k = positive(1) ?? 0;
 if (k > 0) {
   panic();
 } else {
-  try {
-    positive(-1);
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    panic("panic", e$);
+  {
+    const subject2 = positive(-1);
+    if (subject2 == null) {
+      panic();
+    }
   }
   panic();
 }

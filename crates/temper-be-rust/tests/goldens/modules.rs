@@ -1,53 +1,50 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            let calls2 = crate::helpers::calls();
-            BASE2.set(1).unwrap_or_else(|_| panic!());
-            println!("{}", crate::helpers::deep::greet("modules"));
-            println!("sum {}", sum(3));
-            println!(
-                "share {} {}",
-                crate::core::share(7, 2),
-                crate::helpers::int_doubled(21)
-            );
-            println!(
-                "{}, {}",
-                Engine::new("own").0.name,
-                crate::machine::describe()
-            );
-            crate::helpers::bump();
-            crate::helpers::bump();
-            println!("calls {calls2}");
-            println!("calls now {}", crate::helpers::bump());
-            let half = crate::core::Ratio::new(1, 2);
-            println!(
-                "{} {} {}",
-                half == crate::core::Ratio::new(2, 4),
-                {
-                    let left = crate::core::ratio_of(3, 6);
-                    if let Some(left) = &left {
-                        left.eq(half.clone())
-                    } else {
-                        false
-                    }
-                },
-                !{
-                    let left2 = half.clone();
-                    let right = crate::core::ratio_of(1, 0);
-                    if let Some(right) = &right {
-                        left2.eq(right.clone())
-                    } else {
-                        false
-                    }
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        let calls2 = crate::helpers::calls();
+        BASE2.set(1).unwrap_or_else(|_| panic!());
+        println!("{}", crate::helpers::deep::greet("modules"));
+        println!("sum {}", sum(3));
+        println!(
+            "share {} {}",
+            crate::core::share(7, 2),
+            crate::helpers::int_doubled(21)
+        );
+        println!(
+            "{}, {}",
+            Engine::new("own").0.name,
+            crate::machine::describe()
+        );
+        crate::helpers::bump();
+        crate::helpers::bump();
+        println!("calls {calls2}");
+        println!("calls now {}", crate::helpers::bump());
+        let half = crate::core::Ratio::new(1, 2);
+        println!(
+            "{} {} {}",
+            half == crate::core::Ratio::new(2, 4),
+            {
+                let left = crate::core::ratio_of(3, 6);
+                if let Some(left) = &left {
+                    left.eq(half.clone())
+                } else {
+                    false
                 }
-            );
-            Ok(())
-        })
-        .clone()
+            },
+            !{
+                let left2 = half.clone();
+                let right = crate::core::ratio_of(1, 0);
+                if let Some(right) = &right {
+                    left2.eq(right.clone())
+                } else {
+                    false
+                }
+            }
+        );
+    });
 }
 
 struct EngineStruct {

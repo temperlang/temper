@@ -71,8 +71,8 @@ pub struct Translator<'a> {
     /// Each class's and interface's node, by its declaration.
     class_nodes: HashMap<DeclId, NodeId>,
     /// Statements hoisted out of the statement being translated, which
-    /// run before it: an `orelse` (a `try`) or statements inside an
-    /// expression, each leaving its value in a temporary.
+    /// run before it: statements inside an expression, each leaving its
+    /// value in a temporary.
     pre: Vec<Stmt>,
     /// Parameters' defaults' locals, which take their parameters' names:
     /// `x ??= d` sets the parameter in place.
@@ -652,21 +652,6 @@ impl<'a> Translator<'a> {
                             let name = self.name(target);
                             let export = self.exported(target);
                             let span = p.nodes.span(s);
-                            if let Node::OrElse { body: b, fallback } = p.nodes.get(value) {
-                                // Declared, then assigned in a `try`, as Kotlin's.
-                                let decl = Stmt::Decl {
-                                    export,
-                                    keyword: Keyword::Let,
-                                    name: name.clone(),
-                                    ty: Some(self.ty(p.decls.get(target).ty)?),
-                                    value: None,
-                                };
-                                body.push(decl.spanned(span));
-                                let target = Expr::name(name);
-                                let made = self.try_assign(target, b, fallback)?;
-                                body.push(made.spanned(span));
-                                continue;
-                            }
                             let ty = self.decl_ty(p.decls.get(target).ty, value)?;
                             let saved = std::mem::take(&mut self.pre);
                             let value = self.expr(value)?;
@@ -1195,23 +1180,6 @@ impl<'a> Translator<'a> {
             // A block inside a block keeps its braces: its `let`s may
             // share names with another block's (names::RULES).
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
-            Node::Let {
-                local,
-                init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
-                let Node::OrElse { body, fallback } = p.nodes.get(init) else {
-                    unreachable!()
-                };
-                let name = self.name(local);
-                out.push(Stmt::Decl {
-                    export: false,
-                    keyword: Keyword::Let,
-                    name: name.clone(),
-                    ty: Some(self.ty(p.decls.get(local).ty)?),
-                    value: None,
-                });
-                out.push(self.try_assign(Expr::name(name), body, fallback)?);
-            }
             // A local function: a `function` of the local's name.
             Node::Let {
                 local,
@@ -1298,10 +1266,6 @@ impl<'a> Translator<'a> {
                     return Ok(());
                 }
                 let target = Expr::name(self.name(target));
-                if let Node::OrElse { body, fallback } = p.nodes.get(value) {
-                    out.push(self.try_assign(target, body, fallback)?);
-                    return Ok(());
-                }
                 let value = self.expr(value)?;
                 out.push(Stmt::Assign { target, value });
             }
@@ -1363,32 +1327,12 @@ impl<'a> Translator<'a> {
                     Stmt::Continue(target)
                 });
             }
-            Node::Return { value: Some(value) }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) =>
-            {
-                let Node::OrElse { body, fallback } = p.nodes.get(value) else {
-                    unreachable!()
-                };
-                let (mut pre, body) = self.part(body)?;
-                pre.push(Stmt::Return(Some(body)));
-                let (mut catch, value) = self.part(fallback)?;
-                catch.push(Stmt::Return(Some(value)));
-                out.push(self.try_catch(pre, catch, fallback));
-            }
             Node::Return { value } => {
                 let value = match value {
                     Some(v) if !matches!(p.nodes.get(v), Node::VoidLit {}) => Some(self.expr(v)?),
                     _ => None,
                 };
                 out.push(Stmt::Return(value));
-            }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::OrElse { .. }) => {
-                let Node::OrElse { body, fallback } = p.nodes.get(expr) else {
-                    unreachable!()
-                };
-                let body = self.effects(body)?;
-                let catch = self.effects(fallback)?;
-                out.push(self.try_catch(body, catch, fallback));
             }
             Node::ExprStatement { expr } => match self.setter_call(expr)? {
                 Some(assign) => out.push(assign),
@@ -1451,83 +1395,6 @@ impl<'a> Translator<'a> {
         let e = self.expr(id);
         let pre = std::mem::replace(&mut self.pre, saved);
         Ok((pre, e?))
-    }
-
-    /// An `orelse`'s part, for a block of its own (a `try`'s or a
-    /// `catch`'s): a block value's statements go there directly.
-    fn part(&mut self, id: NodeId) -> R<(Vec<Stmt>, Expr)> {
-        let p = self.p;
-        if let Node::BlockValue { stmts, value } = p.nodes.get(id) {
-            let stmts = p.nodes.list(stmts);
-            let saved = std::mem::take(&mut self.pre);
-            let coalesced = self.coalesced(stmts, value);
-            let pre = std::mem::replace(&mut self.pre, saved);
-            if let Some(e) = coalesced? {
-                return Ok((pre, e));
-            }
-            let mut out = pre;
-            for &s in stmts {
-                self.stmt(s, &mut out)?;
-            }
-            let (pre, value) = self.hoisted(value)?;
-            out.extend(pre);
-            return Ok((out, value));
-        }
-        self.hoisted(id)
-    }
-
-    /// An expression run for its effects alone, as statements: none for a
-    /// value without effects.
-    fn effects(&mut self, id: NodeId) -> R<Vec<Stmt>> {
-        let (mut pre, e) = self.part(id)?;
-        if !matches!(
-            e,
-            Expr::Name(_)
-                | Expr::Int(_)
-                | Expr::Float(_)
-                | Expr::BigInt(_)
-                | Expr::Str(_)
-                | Expr::Bool(_)
-                | Expr::Undefined
-                | Expr::Null
-                | Expr::This
-        ) {
-            pre.push(Stmt::Expr(e));
-        }
-        Ok(pre)
-    }
-
-    /// `try { target = body; } catch { target = fallback; }`.
-    fn try_assign(&mut self, target: Expr, body: NodeId, fallback: NodeId) -> R<Stmt> {
-        let (mut pre, body) = self.part(body)?;
-        pre.push(Stmt::Assign {
-            target: target.clone(),
-            value: body,
-        });
-        let (mut catch, value) = self.part(fallback)?;
-        catch.push(Stmt::Assign { target, value });
-        Ok(self.try_catch(pre, catch, fallback))
-    }
-
-    /// An `orelse`'s `try`, catching only a bubble ([`Stmt::Try`]):
-    /// anything else, a panic or a host's error, passes it, even where
-    /// `fallback` only panics, whose panic then has the bubble as its
-    /// `cause`, `panic("panic", e$)`.
-    fn try_catch(&mut self, body: Vec<Stmt>, mut catch: Vec<Stmt>, fallback: NodeId) -> Stmt {
-        self.imports.insert("isBubble");
-        if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
-            let caused =
-                Expr::name("panic").call(vec![Expr::Str("panic".into()), Expr::name("e$")]);
-            match catch.last_mut() {
-                Some(
-                    Stmt::Assign { value, .. } | Stmt::Return(Some(value)) | Stmt::Expr(value),
-                ) => {
-                    *value = caused;
-                }
-                _ => catch.push(Stmt::Expr(caused)),
-            }
-        }
-        Stmt::Try { body, catch }
     }
 
     /// A fresh temporary's name.
@@ -1839,38 +1706,24 @@ impl<'a> Translator<'a> {
             }
             Node::IfValue { cond, then, els } => {
                 let cond = self.expr(cond)?;
-                let is_or_else = |id: NodeId| matches!(p.nodes.get(id), Node::OrElse { .. });
-                let (mut then_pre, mut then_e) = (Vec::new(), Expr::Undefined);
-                let (mut els_pre, mut els_e) = (Vec::new(), Expr::Undefined);
-                if !is_or_else(then) && !is_or_else(els) {
-                    (then_pre, then_e) = self.hoisted(then)?;
-                    (els_pre, els_e) = self.hoisted(els)?;
-                    if then_pre.is_empty() && els_pre.is_empty() {
-                        return Ok(Expr::Cond {
-                            cond: Box::new(cond),
-                            then: Box::new(then_e),
-                            els: Box::new(els_e),
-                        });
-                    }
+                let (then_pre, then_e) = self.hoisted(then)?;
+                let (els_pre, els_e) = self.hoisted(els)?;
+                if then_pre.is_empty() && els_pre.is_empty() {
+                    return Ok(Expr::Cond {
+                        cond: Box::new(cond),
+                        then: Box::new(then_e),
+                        els: Box::new(els_e),
+                    });
                 }
                 let t = self.hoist_for(id)?;
-                // Each branch assigns the temporary; one that's an
-                // `orelse` does so in its own `try`.
-                let branch = |this: &mut Self, id: NodeId, pre: Vec<Stmt>, value: Expr| {
+                // Each branch assigns the temporary.
+                let branch = |mut pre: Vec<Stmt>, value: Expr| {
                     let target = Expr::name(t.clone());
-                    if let Node::OrElse { body, fallback } = p.nodes.get(id) {
-                        return Ok(vec![this.try_assign(target, body, fallback)?]);
-                    }
-                    let (mut pre, value) = if pre.is_empty() && value == Expr::Undefined {
-                        this.hoisted(id)?
-                    } else {
-                        (pre, value)
-                    };
                     pre.push(Stmt::Assign { target, value });
-                    Ok::<_, NotYet>(pre)
+                    pre
                 };
-                let then = branch(self, then, then_pre, then_e)?;
-                let els = branch(self, els, els_pre, els_e)?;
+                let then = branch(then_pre, then_e);
+                let els = branch(els_pre, els_e);
                 self.pre.push(Stmt::If { cond, then, els });
                 Expr::name(t)
             }
@@ -1893,12 +1746,6 @@ impl<'a> Translator<'a> {
                     value,
                 });
                 self.pre.push(Stmt::Block(inner));
-                Expr::name(t)
-            }
-            Node::OrElse { body, fallback } => {
-                let t = self.hoist_for(id)?;
-                let made = self.try_assign(Expr::name(t.clone()), body, fallback)?;
-                self.pre.push(made);
                 Expr::name(t)
             }
             Node::Null {} => Expr::Null,
@@ -1953,11 +1800,8 @@ impl<'a> Translator<'a> {
                     )),
                 }
             }
-            Node::Bubble { .. } => {
-                self.imports.insert("bubble");
-                Expr::name("bubble").call(Vec::new())
-            }
-            Node::Panic {} => {
+            // Code with an error panics where it runs.
+            Node::Panic {} | Node::Error { .. } => {
                 self.imports.insert("panic");
                 Expr::name("panic").call(Vec::new())
             }
@@ -2044,10 +1888,6 @@ impl<'a> Translator<'a> {
             }
             Node::Identical { left, right } => {
                 Expr::bin(Bin::Eq, self.expr(left)?, self.expr(right)?)
-            }
-            Node::Error { .. } => {
-                self.imports.insert("bubble");
-                Expr::name("bubble").call(Vec::new())
             }
             Node::FunctionLiteral { decl, params, body } => self.literal(id, decl, params, body)?,
             Node::Await { promise, .. } => {

@@ -1630,7 +1630,7 @@ let gridRt(n: Int, x: String): String {
 }
 console.log("nested ${grid(3, "e")} ${gridRt(3, "e")}");
 
-// A path that leaves the tagged string, by `return`, `bubble()`, or a
+// A path that leaves the tagged string, by `return` or a
 // jump to a loop around it, never reads the accumulator again, so the
 // state it leaves in joins nothing, even inside quotes.
 let attribute(c: Boolean, x: String): String {
@@ -1651,24 +1651,24 @@ let attributeRt(c: Boolean, x: String): String {
   }
 }
 console.log("return ${attribute(false, "f")} ${attributeRt(false, "f")} ${attribute(true, "f")} ${attributeRt(true, "f")}");
-let bubbled(c: Boolean, x: String): String throws Bubble {
+let bubbled(c: Boolean, x: String): String? {
   q"""
     : if (c) {
     ~'
-    : bubble();
+    : return null;
     : }
     ~${x}
 }
-let bubbledRt(c: Boolean, x: String): String throws Bubble {
+let bubbledRt(c: Boolean, x: String): String? {
   do {
     let t = new Quoting();
-    if (c) { t.appendSafe("'"); bubble(); }
+    if (c) { t.appendSafe("'"); return null; }
     t.append(x);
     let u = t;
     t.accumulated
   }
 }
-console.log("bubble ${bubbled(false, "g") orelse "failed"} ${bubbledRt(false, "g") orelse "failed"} ${bubbled(true, "g") orelse "failed"}");
+console.log("null ${bubbled(false, "g") ?? "none"} ${bubbledRt(false, "g") ?? "none"} ${bubbled(true, "g") ?? "none"}");
 let around(n: Int, x: String): String {
   var r = "";
   for (var i = 0; i < n; i++) {
@@ -2552,7 +2552,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
           (Let ^collector#183 (Call (Call . Quoting:16 \newCollector)))
           (Block
             (Call (Call . collector#183 \append) "a='")
-            (If c:181 (Block (Return @7267 "none") #void) (Block))
+            (If c:181 (Block (Return @7254 "none") #void) (Block))
             (Call
               (Call . collector#183 \append)
               (Call
@@ -2573,7 +2573,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
         (Block
           (Let ^t:186 (Call new Quoting:16))
           (Call (Call . t:186 \appendSafe) "a='")
-          (If c:184 (Block (Return @7375 "none") #void) (Block))
+          (If c:184 (Block (Return @7362 "none") #void) (Block))
           (Call (Call . t:186 \append) x:185)
           (Call (Call . t:186 \appendSafe) "'")
           (Let ^u:187 t:186)
@@ -2595,14 +2595,17 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Fn
       (Let ^c:188 Boolean)
       (Let ^x:189 String)
-      (Call throws String Bubble)
+      (Call ? String)
       (Block
         (Block
           (Let ^collector#190 (Call (Call . Quoting:16 \newCollector)))
           (Block
             (If
               c:188
-              (Block (Call (Call . collector#190 \append) "'") (Fail) #void)
+              (Block
+                (Call (Call . collector#190 \append) "'")
+                (Return @7704 null)
+                #void)
               (Block))
             (Call
               (Call . collector#190 \append)
@@ -2616,13 +2619,16 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Fn
       (Let ^c:191 Boolean)
       (Let ^x:192 String)
-      (Call throws String Bubble)
+      (Call ? String)
       (Block
         (Block
           (Let ^t:193 (Call new Quoting:16))
           (If
             c:191
-            (Block (Call (Call . t:193 \appendSafe) "'") (Fail) #void)
+            (Block
+              (Call (Call . t:193 \appendSafe) "'")
+              (Return @7818 null)
+              #void)
             (Block))
           (Call (Call . t:193 \append) x:192)
           (Let ^u:194 t:193)
@@ -2631,41 +2637,47 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Call . console \log)
     (Call
       cat
-      "bubble "
-      (Orelse (Call bubbled:28 false "g") "failed")
+      "null "
+      (Block
+        (Let ^subject#195 (Call bubbled:28 false "g"))
+        (If (Call == subject#195 #null) "none" subject#195))
       " "
-      (Orelse (Call bubbledRt:29 false "g") "failed")
+      (Block
+        (Let ^subject#196 (Call bubbledRt:29 false "g"))
+        (If (Call == subject#196 #null) "none" subject#196))
       " "
-      (Orelse (Call bubbled:28 true "g") "failed")))
+      (Block
+        (Let ^subject#197 (Call bubbled:28 true "g"))
+        (If (Call == subject#197 #null) "none" subject#197))))
   (Let
     ^around:30
     (Fn
-      (Let ^n:195 Int)
-      (Let ^x:196 String)
+      (Let ^n:198 Int)
+      (Let ^x:199 String)
       String
       (Block
-        (Var ^r:197 "")
+        (Var ^r:200 "")
         (Block
-          (Var ^i:198 0)
+          (Var ^i:201 0)
           (Loop
             (If
-              (Call < i:198 n:195)
+              (Call < i:201 n:198)
               (Block
                 (Let
-                  ^s:200
+                  ^s:203
                   (Block
                     (Let
-                      ^collector#201
+                      ^collector#204
                       (Call (Call . Quoting:16 \newCollector)))
                     (Block
-                      (Call (Call . collector#201 \append) "'")
+                      (Call (Call . collector#204 \append) "'")
                       (If
-                        (Call == i:198 0)
-                        (Block (Continue @8233) #void)
+                        (Call == i:201 0)
+                        (Block (Continue @8180) #void)
                         (Block))
-                      (If (Call == i:198 2) (Block (Break @8233) #void) (Block))
+                      (If (Call == i:201 2) (Block (Break @8180) #void) (Block))
                       (Call
-                        (Call . collector#201 \append)
+                        (Call . collector#204 \append)
                         (Call
                           (Call
                             .
@@ -2676,94 +2688,94 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                               .
                               (Call . TextEscaper:10 \instance)
                               \applyString)
-                            x:196)))
-                      (Call (Call . collector#201 \append) "'")
+                            x:199)))
+                      (Call (Call . collector#204 \append) "'")
                       #void)
-                    (Call (Call . Quoting:16 \fromCollector) collector#201)))
-                (Assign r:197 (Call cat r:197 s:200))
+                    (Call (Call . Quoting:16 \fromCollector) collector#204)))
+                (Assign r:200 (Call cat r:200 s:203))
                 #void)
-              (Break @8233))
-            (Block (Let ^t#199 i:198) (Assign i:198 (Call + t#199 1)) t#199)))
-        r:197)))
+              (Break @8180))
+            (Block (Let ^t#202 i:201) (Assign i:201 (Call + t#202 1)) t#202)))
+        r:200)))
   (Let
     ^aroundRt:31
     (Fn
-      (Let ^n:202 Int)
-      (Let ^x:203 String)
+      (Let ^n:205 Int)
+      (Let ^x:206 String)
       String
       (Block
-        (Var ^r:204 "")
+        (Var ^r:207 "")
         (Block
-          (Var ^i:205 0)
+          (Var ^i:208 0)
           (Loop
             (If
-              (Call < i:205 n:202)
+              (Call < i:208 n:205)
               (Block
                 (Let
-                  ^s:207
+                  ^s:210
                   (Block
-                    (Let ^t:208 (Call new Quoting:16))
-                    (Call (Call . t:208 \appendSafe) "'")
+                    (Let ^t:211 (Call new Quoting:16))
+                    (Call (Call . t:211 \appendSafe) "'")
                     (If
-                      (Call == i:205 0)
-                      (Block (Continue @8461) #void)
+                      (Call == i:208 0)
+                      (Block (Continue @8408) #void)
                       (Block))
-                    (If (Call == i:205 2) (Block (Break @8461) #void) (Block))
-                    (Call (Call . t:208 \append) x:203)
-                    (Call (Call . t:208 \appendSafe) "'")
-                    (Let ^u:209 t:208)
-                    (Call . t:208 \accumulated)))
-                (Assign r:204 (Call cat r:204 s:207))
+                    (If (Call == i:208 2) (Block (Break @8408) #void) (Block))
+                    (Call (Call . t:211 \append) x:206)
+                    (Call (Call . t:211 \appendSafe) "'")
+                    (Let ^u:212 t:211)
+                    (Call . t:211 \accumulated)))
+                (Assign r:207 (Call cat r:207 s:210))
                 #void)
-              (Break @8461))
-            (Block (Let ^t#206 i:205) (Assign i:205 (Call + t#206 1)) t#206)))
-        r:204)))
+              (Break @8408))
+            (Block (Let ^t#209 i:208) (Assign i:208 (Call + t#209 1)) t#209)))
+        r:207)))
   (Call
     (Call . console \log)
     (Call cat "around " (Call around:30 3 "h") " " (Call aroundRt:31 3 "h")))
   (Let
     ^opened:32
     (Fn
-      (Let ^xs:210 (Call <> List String))
-      String
-      (Block
-        (Block
-          (Let ^accumulator#211 (Call new q:17))
-          (Block
-            (Loop
-              (Block
-                (Call
-                  (Call . xs:210 \forEach)
-                  (Fn
-                    (Let ^x:212)
-                    (Block
-                      (Call (Call . accumulator#211 \appendSafe) "'")
-                      (Call (Call . accumulator#211 \append) x:212)
-                      #void)))
-                (Break @8981)))
-            #void)
-          (Call . accumulator#211 \accumulated)))))
-  (Let
-    ^openedRt:33
-    (Fn
       (Let ^xs:213 (Call <> List String))
       String
       (Block
         (Block
-          (Let ^t:214 (Call new Quoting:16))
+          (Let ^accumulator#214 (Call new q:17))
+          (Block
+            (Loop
+              (Block
+                (Call
+                  (Call . xs:213 \forEach)
+                  (Fn
+                    (Let ^x:215)
+                    (Block
+                      (Call (Call . accumulator#214 \appendSafe) "'")
+                      (Call (Call . accumulator#214 \append) x:215)
+                      #void)))
+                (Break @8928)))
+            #void)
+          (Call . accumulator#214 \accumulated)))))
+  (Let
+    ^openedRt:33
+    (Fn
+      (Let ^xs:216 (Call <> List String))
+      String
+      (Block
+        (Block
+          (Let ^t:217 (Call new Quoting:16))
           (Loop
             (Block
               (Call
-                (Call . xs:213 \forEach)
+                (Call . xs:216 \forEach)
                 (Fn
-                  (Let ^x:216)
+                  (Let ^x:219)
                   (Block
-                    (Call (Call . t:214 \appendSafe) "'")
-                    (Call (Call . t:214 \append) x:216)
+                    (Call (Call . t:217 \appendSafe) "'")
+                    (Call (Call . t:217 \append) x:219)
                     #void)))
-              (Break @9101)))
-          (Let ^u:215 t:214)
-          (Call . t:214 \accumulated)))))
+              (Break @9048)))
+          (Let ^u:218 t:217)
+          (Call . t:217 \accumulated)))))
   (Call
     (Call . console \log)
     (Call
@@ -2775,267 +2787,267 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
   (Let
     ^skipped:34
     (Fn
-      (Let ^n:217 Int)
-      (Let ^x:218 String)
+      (Let ^n:220 Int)
+      (Let ^x:221 String)
       String
       (Block
         (Block
-          (Let ^accumulator#219 (Call new q:17))
+          (Let ^accumulator#222 (Call new q:17))
           (Block
             (Block
-              (Var ^i:220 0)
+              (Var ^i:223 0)
               (Loop
                 (If
-                  (Call < i:220 n:217)
+                  (Call < i:223 n:220)
                   (Block
-                    (Call (Call . accumulator#219 \appendSafe) "'")
-                    (Call (Call . accumulator#219 \append) x:218)
+                    (Call (Call . accumulator#222 \appendSafe) "'")
+                    (Call (Call . accumulator#222 \append) x:221)
                     (If
-                      (Call == i:220 0)
-                      (Block (Continue @9327) #void)
+                      (Call == i:223 0)
+                      (Block (Continue @9274) #void)
                       (Block))
-                    (Call (Call . accumulator#219 \appendSafe) "'")
+                    (Call (Call . accumulator#222 \appendSafe) "'")
                     #void)
-                  (Break @9327))
-                (Block (Let ^t#221 i:220) (Assign i:220 (Call + t#221 1)) t#221)))
-            (Call (Call . accumulator#219 \append) x:218)
+                  (Break @9274))
+                (Block (Let ^t#224 i:223) (Assign i:223 (Call + t#224 1)) t#224)))
+            (Call (Call . accumulator#222 \append) x:221)
             #void)
-          (Call . accumulator#219 \accumulated)))))
+          (Call . accumulator#222 \accumulated)))))
   (Let
     ^skippedRt:35
     (Fn
-      (Let ^n:222 Int)
-      (Let ^x:223 String)
+      (Let ^n:225 Int)
+      (Let ^x:226 String)
       String
       (Block
         (Block
-          (Let ^t:224 (Call new Quoting:16))
+          (Let ^t:227 (Call new Quoting:16))
           (Block
-            (Var ^i:226 0)
+            (Var ^i:229 0)
             (Loop
               (If
-                (Call < i:226 n:222)
+                (Call < i:229 n:225)
                 (Block
-                  (Call (Call . t:224 \appendSafe) "'")
-                  (Call (Call . t:224 \append) x:223)
-                  (If (Call == i:226 0) (Block (Continue @9508) #void) (Block))
-                  (Call (Call . t:224 \appendSafe) "'")
+                  (Call (Call . t:227 \appendSafe) "'")
+                  (Call (Call . t:227 \append) x:226)
+                  (If (Call == i:229 0) (Block (Continue @9455) #void) (Block))
+                  (Call (Call . t:227 \appendSafe) "'")
                   #void)
-                (Break @9508))
-              (Block (Let ^t#227 i:226) (Assign i:226 (Call + t#227 1)) t#227)))
-          (Call (Call . t:224 \append) x:223)
-          (Let ^u:225 t:224)
-          (Call . t:224 \accumulated)))))
+                (Break @9455))
+              (Block (Let ^t#230 i:229) (Assign i:229 (Call + t#230 1)) t#230)))
+          (Call (Call . t:227 \append) x:226)
+          (Let ^u:228 t:227)
+          (Call . t:227 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "skipped " (Call skipped:34 3 "l") " " (Call skippedRt:35 3 "l")))
   (Let
     ^nested:36
     (Fn
-      (Let ^n:228 Int)
-      (Let ^x:229 String)
+      (Let ^n:231 Int)
+      (Let ^x:232 String)
       String
       (Block
         (Block
-          (Let ^accumulator#230 (Call new q:17))
+          (Let ^accumulator#233 (Call new q:17))
           (Block
             (Block
-              (Var ^i:231 0)
+              (Var ^i:234 0)
               (Loop
                 (If
-                  (Call < i:231 n:228)
+                  (Call < i:234 n:231)
                   (Block
                     (Block
-                      (Var ^j:233 0)
+                      (Var ^j:236 0)
                       (Loop
                         (If
-                          (Call < j:233 i:231)
+                          (Call < j:236 i:234)
                           (Block
-                            (Call (Call . accumulator#230 \appendSafe) "'")
-                            (Call (Call . accumulator#230 \append) x:229)
+                            (Call (Call . accumulator#233 \appendSafe) "'")
+                            (Call (Call . accumulator#233 \append) x:232)
                             #void)
-                          (Break @9894))
+                          (Break @9841))
                         (Block
-                          (Let ^t#234 j:233)
-                          (Assign j:233 (Call + t#234 1))
-                          t#234)))
-                    (Call (Call . accumulator#230 \appendSafe) ";")
+                          (Let ^t#237 j:236)
+                          (Assign j:236 (Call + t#237 1))
+                          t#237)))
+                    (Call (Call . accumulator#233 \appendSafe) ";")
                     #void)
-                  (Break @9858))
-                (Block (Let ^t#232 i:231) (Assign i:231 (Call + t#232 1)) t#232)))
+                  (Break @9805))
+                (Block (Let ^t#235 i:234) (Assign i:234 (Call + t#235 1)) t#235)))
             #void)
-          (Call . accumulator#230 \accumulated)))))
+          (Call . accumulator#233 \accumulated)))))
   (Let
     ^nestedRt:37
     (Fn
-      (Let ^n:235 Int)
-      (Let ^x:236 String)
+      (Let ^n:238 Int)
+      (Let ^x:239 String)
       String
       (Block
         (Block
-          (Let ^t:237 (Call new Quoting:16))
+          (Let ^t:240 (Call new Quoting:16))
           (Block
-            (Var ^i:239 0)
+            (Var ^i:242 0)
             (Loop
               (If
-                (Call < i:239 n:235)
+                (Call < i:242 n:238)
                 (Block
                   (Block
-                    (Var ^j:241 0)
+                    (Var ^j:244 0)
                     (Loop
                       (If
-                        (Call < j:241 i:239)
+                        (Call < j:244 i:242)
                         (Block
-                          (Call (Call . t:237 \appendSafe) "'")
-                          (Call (Call . t:237 \append) x:236)
+                          (Call (Call . t:240 \appendSafe) "'")
+                          (Call (Call . t:240 \append) x:239)
                           #void)
-                        (Break @10076))
+                        (Break @10023))
                       (Block
-                        (Let ^t#242 j:241)
-                        (Assign j:241 (Call + t#242 1))
-                        t#242)))
-                  (Call (Call . t:237 \appendSafe) ";")
+                        (Let ^t#245 j:244)
+                        (Assign j:244 (Call + t#245 1))
+                        t#245)))
+                  (Call (Call . t:240 \appendSafe) ";")
                   #void)
-                (Break @10040))
-              (Block (Let ^t#240 i:239) (Assign i:239 (Call + t#240 1)) t#240)))
-          (Let ^u:238 t:237)
-          (Call . t:237 \accumulated)))))
+                (Break @9987))
+              (Block (Let ^t#243 i:242) (Assign i:242 (Call + t#243 1)) t#243)))
+          (Let ^u:241 t:240)
+          (Call . t:240 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "nested " (Call nested:36 3 "m") " " (Call nestedRt:37 3 "m")))
   (Let
     ^resumed:38
     (Fn
-      (Let ^n:243 Int)
-      (Let ^x:244 String)
+      (Let ^n:246 Int)
+      (Let ^x:247 String)
       String
       (Block
         (Block
-          (Let ^t:245 (Call new Quoting:16))
+          (Let ^t:248 (Call new Quoting:16))
           (Block
             (Block
-              (Var ^i:246 0)
+              (Var ^i:249 0)
               (Loop
                 (If
-                  (Call < i:246 n:243)
+                  (Call < i:249 n:246)
                   (Block
                     (Block
-                      (Var ^j:248 0)
+                      (Var ^j:251 0)
                       (Loop
                         (If
-                          (Call < j:248 n:243)
+                          (Call < j:251 n:246)
                           (Block
-                            (Call (Call . t:245 \appendSafe) "'")
+                            (Call (Call . t:248 \appendSafe) "'")
                             (If
-                              (Call == j:248 1)
-                              (Block (Continue @10396) #void)
+                              (Call == j:251 1)
+                              (Block (Continue @10343) #void)
                               (Block))
-                            (Call (Call . t:245 \append) x:244)
-                            (Call (Call . t:245 \appendSafe) "'")
+                            (Call (Call . t:248 \append) x:247)
+                            (Call (Call . t:248 \appendSafe) "'")
                             #void)
-                          (Break @10432))
+                          (Break @10379))
                         (Block
-                          (Let ^t#249 j:248)
-                          (Assign j:248 (Call + t#249 1))
-                          t#249))))
-                  (Break @10396))
-                (Block (Let ^t#247 i:246) (Assign i:246 (Call + t#247 1)) t#247))))
-          (Call (Call . t:245 \append) x:244)
-          (Call . t:245 \accumulated)))))
+                          (Let ^t#252 j:251)
+                          (Assign j:251 (Call + t#252 1))
+                          t#252))))
+                  (Break @10343))
+                (Block (Let ^t#250 i:249) (Assign i:249 (Call + t#250 1)) t#250))))
+          (Call (Call . t:248 \append) x:247)
+          (Call . t:248 \accumulated)))))
   (Let
     ^resumedRt:39
     (Fn
-      (Let ^n:250 Int)
-      (Let ^x:251 String)
+      (Let ^n:253 Int)
+      (Let ^x:254 String)
       String
       (Block
         (Block
-          (Let ^t:252 (Call new Quoting:16))
+          (Let ^t:255 (Call new Quoting:16))
           (Block
             (Block
-              (Var ^i:254 0)
+              (Var ^i:257 0)
               (Loop
                 (If
-                  (Call < i:254 n:250)
+                  (Call < i:257 n:253)
                   (Block
                     (Block
-                      (Var ^j:256 0)
+                      (Var ^j:259 0)
                       (Loop
                         (If
-                          (Call < j:256 n:250)
+                          (Call < j:259 n:253)
                           (Block
-                            (Call (Call . t:252 \appendSafe) "'")
+                            (Call (Call . t:255 \appendSafe) "'")
                             (If
-                              (Call == j:256 1)
-                              (Block (Continue @10712) #void)
+                              (Call == j:259 1)
+                              (Block (Continue @10659) #void)
                               (Block))
-                            (Call (Call . t:252 \append) x:251)
-                            (Call (Call . t:252 \appendSafe) "'")
+                            (Call (Call . t:255 \append) x:254)
+                            (Call (Call . t:255 \appendSafe) "'")
                             #void)
-                          (Break @10748))
+                          (Break @10695))
                         (Block
-                          (Let ^t#257 j:256)
-                          (Assign j:256 (Call + t#257 1))
-                          t#257))))
-                  (Break @10712))
-                (Block (Let ^t#255 i:254) (Assign i:254 (Call + t#255 1)) t#255))))
-          (Call (Call . t:252 \append) x:251)
-          (Let ^u:253 t:252)
-          (Call . t:252 \accumulated)))))
+                          (Let ^t#260 j:259)
+                          (Assign j:259 (Call + t#260 1))
+                          t#260))))
+                  (Break @10659))
+                (Block (Let ^t#258 i:257) (Assign i:257 (Call + t#258 1)) t#258))))
+          (Call (Call . t:255 \append) x:254)
+          (Let ^u:256 t:255)
+          (Call . t:255 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "resumed " (Call resumed:38 2 "n") " " (Call resumedRt:39 2 "n")))
   (Let
     ^cut:40
     (Fn
-      (Let ^n:258 Int)
-      (Let ^x:259 String)
+      (Let ^n:261 Int)
+      (Let ^x:262 String)
       String
       (Block
         (Block
-          (Let ^accumulator#260 (Call new q:17))
+          (Let ^accumulator#263 (Call new q:17))
           (Block
             (Block
-              (Var ^i:261 0)
+              (Var ^i:264 0)
               (Loop
                 (If
-                  (Call < i:261 n:258)
+                  (Call < i:264 n:261)
                   (Block
-                    (Call (Call . accumulator#260 \appendSafe) "'")
-                    (Call (Call . accumulator#260 \append) x:259)
-                    (If (Call == i:261 1) (Block (Break @11187) #void) (Block))
-                    (Call (Call . accumulator#260 \appendSafe) "'")
+                    (Call (Call . accumulator#263 \appendSafe) "'")
+                    (Call (Call . accumulator#263 \append) x:262)
+                    (If (Call == i:264 1) (Block (Break @11134) #void) (Block))
+                    (Call (Call . accumulator#263 \appendSafe) "'")
                     #void)
-                  (Break @11187))
-                (Block (Let ^t#262 i:261) (Assign i:261 (Call + t#262 1)) t#262)))
-            (Call (Call . accumulator#260 \append) x:259)
+                  (Break @11134))
+                (Block (Let ^t#265 i:264) (Assign i:264 (Call + t#265 1)) t#265)))
+            (Call (Call . accumulator#263 \append) x:262)
             #void)
-          (Call . accumulator#260 \accumulated)))))
+          (Call . accumulator#263 \accumulated)))))
   (Let
     ^cutRt:41
     (Fn
-      (Let ^n:263 Int)
-      (Let ^x:264 String)
+      (Let ^n:266 Int)
+      (Let ^x:267 String)
       String
       (Block
         (Block
-          (Let ^t:265 (Call new Quoting:16))
+          (Let ^t:268 (Call new Quoting:16))
           (Block
-            (Var ^i:267 0)
+            (Var ^i:270 0)
             (Loop
               (If
-                (Call < i:267 n:263)
+                (Call < i:270 n:266)
                 (Block
-                  (Call (Call . t:265 \appendSafe) "'")
-                  (Call (Call . t:265 \append) x:264)
-                  (If (Call == i:267 1) (Block (Break @11361) #void) (Block))
-                  (Call (Call . t:265 \appendSafe) "'")
+                  (Call (Call . t:268 \appendSafe) "'")
+                  (Call (Call . t:268 \append) x:267)
+                  (If (Call == i:270 1) (Block (Break @11308) #void) (Block))
+                  (Call (Call . t:268 \appendSafe) "'")
                   #void)
-                (Break @11361))
-              (Block (Let ^t#268 i:267) (Assign i:267 (Call + t#268 1)) t#268)))
-          (Call (Call . t:265 \append) x:264)
-          (Let ^u:266 t:265)
-          (Call . t:265 \accumulated)))))
+                (Break @11308))
+              (Block (Let ^t#271 i:270) (Assign i:270 (Call + t#271 1)) t#271)))
+          (Call (Call . t:268 \append) x:267)
+          (Let ^u:269 t:268)
+          (Call . t:268 \accumulated)))))
   (Call
     (Call . console \log)
     (Call
@@ -3051,152 +3063,133 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
   (Let
     ^left:42
     (Fn
-      (Let ^n:269 Int)
-      (Let ^x:270 String)
+      (Let ^n:272 Int)
+      (Let ^x:273 String)
       String
       (Block
         (Block
-          (Let ^t:271 (Call new Quoting:16))
+          (Let ^t:274 (Call new Quoting:16))
           (Block
             (Block
-              (Var ^i:272 0)
+              (Var ^i:275 0)
               (Loop
                 (If
-                  (Call < i:272 n:269)
+                  (Call < i:275 n:272)
                   (Block
                     (Block
-                      (Var ^j:274 0)
+                      (Var ^j:277 0)
                       (Loop
                         (If
-                          (Call < j:274 n:269)
+                          (Call < j:277 n:272)
                           (Block
-                            (Call (Call . t:271 \appendSafe) "'")
+                            (Call (Call . t:274 \appendSafe) "'")
                             (If
-                              (Call == j:274 1)
-                              (Block (Break @11705) #void)
+                              (Call == j:277 1)
+                              (Block (Break @11652) #void)
                               (Block))
-                            (Call (Call . t:271 \append) x:270)
-                            (Call (Call . t:271 \appendSafe) "'")
+                            (Call (Call . t:274 \append) x:273)
+                            (Call (Call . t:274 \appendSafe) "'")
                             #void)
-                          (Break @11748))
+                          (Break @11695))
                         (Block
-                          (Let ^t#275 j:274)
-                          (Assign j:274 (Call + t#275 1))
-                          t#275))))
-                  (Break @11712))
-                (Block (Let ^t#273 i:272) (Assign i:272 (Call + t#273 1)) t#273))))
-          (Call (Call . t:271 \append) x:270)
-          (Call . t:271 \accumulated)))))
+                          (Let ^t#278 j:277)
+                          (Assign j:277 (Call + t#278 1))
+                          t#278))))
+                  (Break @11659))
+                (Block (Let ^t#276 i:275) (Assign i:275 (Call + t#276 1)) t#276))))
+          (Call (Call . t:274 \append) x:273)
+          (Call . t:274 \accumulated)))))
   (Let
     ^leftRt:43
     (Fn
-      (Let ^n:276 Int)
-      (Let ^x:277 String)
+      (Let ^n:279 Int)
+      (Let ^x:280 String)
       String
       (Block
         (Block
-          (Let ^t:278 (Call new Quoting:16))
+          (Let ^t:281 (Call new Quoting:16))
           (Block
             (Block
-              (Var ^i:280 0)
+              (Var ^i:283 0)
               (Loop
                 (If
-                  (Call < i:280 n:276)
+                  (Call < i:283 n:279)
                   (Block
                     (Block
-                      (Var ^j:282 0)
+                      (Var ^j:285 0)
                       (Loop
                         (If
-                          (Call < j:282 n:276)
+                          (Call < j:285 n:279)
                           (Block
-                            (Call (Call . t:278 \appendSafe) "'")
+                            (Call (Call . t:281 \appendSafe) "'")
                             (If
-                              (Call == j:282 1)
-                              (Block (Break @12015) #void)
+                              (Call == j:285 1)
+                              (Block (Break @11962) #void)
                               (Block))
-                            (Call (Call . t:278 \append) x:277)
-                            (Call (Call . t:278 \appendSafe) "'")
+                            (Call (Call . t:281 \append) x:280)
+                            (Call (Call . t:281 \appendSafe) "'")
                             #void)
-                          (Break @12058))
+                          (Break @12005))
                         (Block
-                          (Let ^t#283 j:282)
-                          (Assign j:282 (Call + t#283 1))
-                          t#283))))
-                  (Break @12022))
-                (Block (Let ^t#281 i:280) (Assign i:280 (Call + t#281 1)) t#281))))
-          (Call (Call . t:278 \append) x:277)
-          (Let ^u:279 t:278)
-          (Call . t:278 \accumulated)))))
+                          (Let ^t#286 j:285)
+                          (Assign j:285 (Call + t#286 1))
+                          t#286))))
+                  (Break @11969))
+                (Block (Let ^t#284 i:283) (Assign i:283 (Call + t#284 1)) t#284))))
+          (Call (Call . t:281 \append) x:280)
+          (Let ^u:282 t:281)
+          (Call . t:281 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "left " (Call left:42 2 "p") " " (Call leftRt:43 2 "p")))
   (Class
     ^Later:44
-    (Let private ^xs:285 (Call <> List String))
+    (Let private ^xs:288 (Call <> List String))
     (Constructor
-      ^constructor:286
+      ^constructor:289
       (Fn
-        (Let ^xs:288 (Call <> List String))
-        (Block (Assign (Call . this#284 \xs) xs:288) #void)))
+        (Let ^xs:291 (Call <> List String))
+        (Block (Assign (Call . this#287 \xs) xs:291) #void)))
     (Method
-      ^forEach:287
+      ^forEach:290
       (Fn
-        (Let ^f:289 (Call FnType String Void))
+        (Let ^f:292 (Call FnType String Void))
         Void
         (Block
           (Loop
             (Block
               (Call
-                (Call . xs:285 \forEach)
-                (Fn (Let ^x:290) (Block (Call f:289 x:290) #void)))
-              (Break @12577)))))))
+                (Call . xs:288 \forEach)
+                (Fn (Let ^x:293) (Block (Call f:292 x:293) #void)))
+              (Break @12524)))))))
   (Let
     ^later:45
     (Fn
-      (Let ^xs:291 (Call <> List String))
+      (Let ^xs:294 (Call <> List String))
       String
       (Block
         (Block
-          (Let ^accumulator#292 (Call new q:17))
+          (Let ^accumulator#295 (Call new q:17))
           (Block
             (Loop
               (Block
                 (Call
-                  (Call . (Call new Later:44 xs:291) \forEach)
+                  (Call . (Call new Later:44 xs:294) \forEach)
                   (Fn
-                    (Let ^x:293)
+                    (Let ^x:296)
                     (Block
-                      (Call (Call . accumulator#292 \appendSafe) "'")
-                      (Call (Call . accumulator#292 \append) x:293)
-                      (Call (Call . accumulator#292 \appendSafe) "'")
+                      (Call (Call . accumulator#295 \appendSafe) "'")
+                      (Call (Call . accumulator#295 \append) x:296)
+                      (Call (Call . accumulator#295 \appendSafe) "'")
                       #void)))
-                (Break @12660)))
+                (Break @12607)))
             #void)
-          (Call . accumulator#292 \accumulated)))))
+          (Call . accumulator#295 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "later " (Call later:45 (Call list "q"))))
   (Let
     ^valued:46
-    (Fn
-      (Let ^c:294 Boolean)
-      (Let ^x:295 String)
-      String
-      (Block
-        (Block
-          (Let ^t:296 (Call new Quoting:16))
-          (Block
-            (Block
-              (Call (Call . t:296 \appendSafe) "'")
-              (Call
-                (Call . t:296 \append)
-                (If c:294 (Block (Break @13043) #void) (Block x:295)))
-              (Call (Call . t:296 \appendSafe) "'")
-              #void))
-          (Call (Call . t:296 \append) x:295)
-          (Call . t:296 \accumulated)))))
-  (Let
-    ^valuedRt:47
     (Fn
       (Let ^c:297 Boolean)
       (Let ^x:298 String)
@@ -3209,12 +3202,31 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call (Call . t:299 \appendSafe) "'")
               (Call
                 (Call . t:299 \append)
-                (If c:297 (Block (Break @13284) #void) (Block x:298)))
+                (If c:297 (Block (Break @12990) #void) (Block x:298)))
               (Call (Call . t:299 \appendSafe) "'")
               #void))
           (Call (Call . t:299 \append) x:298)
-          (Let ^u:300 t:299)
           (Call . t:299 \accumulated)))))
+  (Let
+    ^valuedRt:47
+    (Fn
+      (Let ^c:300 Boolean)
+      (Let ^x:301 String)
+      String
+      (Block
+        (Block
+          (Let ^t:302 (Call new Quoting:16))
+          (Block
+            (Block
+              (Call (Call . t:302 \appendSafe) "'")
+              (Call
+                (Call . t:302 \append)
+                (If c:300 (Block (Break @13231) #void) (Block x:301)))
+              (Call (Call . t:302 \appendSafe) "'")
+              #void))
+          (Call (Call . t:302 \append) x:301)
+          (Let ^u:303 t:302)
+          (Call . t:302 \accumulated)))))
   (Call
     (Call . console \log)
     (Call
@@ -3230,73 +3242,73 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
   (Let
     ^passed:48
     (Fn
-      (Let ^n:301 Int)
-      (Let ^x:302 String)
+      (Let ^n:304 Int)
+      (Let ^x:305 String)
       String
       (Block
         (Block
-          (Let ^t:303 (Call new Quoting:16))
+          (Let ^t:306 (Call new Quoting:16))
           (Block
-            (Var ^i:304 0)
+            (Var ^i:307 0)
             (Loop
               (If
-                (Call < i:304 n:301)
+                (Call < i:307 n:304)
                 (Block
-                  (Call (Call . t:303 \appendSafe) "'")
+                  (Call (Call . t:306 \appendSafe) "'")
                   (Call
-                    (Call . t:303 \append)
+                    (Call . t:306 \append)
                     (If
-                      (Call == i:304 0)
-                      (Block (Continue @13647) #void)
-                      (Block x:302)))
-                  (Call (Call . t:303 \appendSafe) "'")
+                      (Call == i:307 0)
+                      (Block (Continue @13594) #void)
+                      (Block x:305)))
+                  (Call (Call . t:306 \appendSafe) "'")
                   #void)
-                (Break @13647))
-              (Block (Let ^t#305 i:304) (Assign i:304 (Call + t#305 1)) t#305)))
-          (Call (Call . t:303 \append) x:302)
-          (Call . t:303 \accumulated)))))
+                (Break @13594))
+              (Block (Let ^t#308 i:307) (Assign i:307 (Call + t#308 1)) t#308)))
+          (Call (Call . t:306 \append) x:305)
+          (Call . t:306 \accumulated)))))
   (Let
     ^passedRt:49
     (Fn
-      (Let ^n:306 Int)
-      (Let ^x:307 String)
+      (Let ^n:309 Int)
+      (Let ^x:310 String)
       String
       (Block
         (Block
-          (Let ^t:308 (Call new Quoting:16))
+          (Let ^t:311 (Call new Quoting:16))
           (Block
-            (Var ^i:310 0)
+            (Var ^i:313 0)
             (Loop
               (If
-                (Call < i:310 n:306)
+                (Call < i:313 n:309)
                 (Block
-                  (Call (Call . t:308 \appendSafe) "'")
+                  (Call (Call . t:311 \appendSafe) "'")
                   (Call
-                    (Call . t:308 \append)
+                    (Call . t:311 \append)
                     (If
-                      (Call == i:310 0)
-                      (Block (Continue @13908) #void)
-                      (Block x:307)))
-                  (Call (Call . t:308 \appendSafe) "'")
+                      (Call == i:313 0)
+                      (Block (Continue @13855) #void)
+                      (Block x:310)))
+                  (Call (Call . t:311 \appendSafe) "'")
                   #void)
-                (Break @13908))
-              (Block (Let ^t#311 i:310) (Assign i:310 (Call + t#311 1)) t#311)))
-          (Call (Call . t:308 \append) x:307)
-          (Let ^u:309 t:308)
-          (Call . t:308 \accumulated)))))
+                (Break @13855))
+              (Block (Let ^t#314 i:313) (Assign i:313 (Call + t#314 1)) t#314)))
+          (Call (Call . t:311 \append) x:310)
+          (Let ^u:312 t:311)
+          (Call . t:311 \accumulated)))))
   (Call
     (Call . console \log)
     (Call cat "passed " (Call passed:48 2 "s") " " (Call passedRt:49 2 "s")))
   #void)
-error 11895..11895: content tag reported:branches end in different contexts
-error 13158..13158: content tag reported:branches end in different contexts
-error 11271..11271: content tag reported:branches end in different contexts
+error 11842..11842: content tag reported:branches end in different contexts
+error 13105..13105: content tag reported:branches end in different contexts
+error 11218..11218: content tag reported:branches end in different contexts
 log for of ( '([a])' [a] '([b])' [b]) ( '([a])' [a] '([b])' [b])
 log while '([c])'[c],'([c])'[c],'([c])'. '([c])'[c],'([c])'[c],'([c])'.
 log for, do ([d])([d])'([d])';'([d])'; ([d])([d])'([d])';'([d])'; '([d])'; '([d])';
 log nested '([e])'[0]'([e])'[0]'([e])'[1] '([e])'[0]'([e])'[0]'([e])'[1]
 log return a='([f])' a='([f])' none none
-log bubble [g] [g] failed
+log null [g] [g] none
 log around '([h])' '([h])'
 log opened '([i])'[j]'([k]) '([i])'[j]'([k])
 log skipped '([l])'[l]''[l]'([l]) '([l])'[l]''[l]'([l])

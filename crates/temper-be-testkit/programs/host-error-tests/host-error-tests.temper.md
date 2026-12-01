@@ -1,26 +1,24 @@
 # Host error tests
 
-`test.assertPanics` passes on a panic, which is any failure but a bubble
-or a test's failure, on every backend, so a host's own error passes it,
-as it passes every `orelse`. Here connected functions' host code throws
+`test.assertPanics` passes on a panic, which is any failure but a test's
+failure, on every backend, so a host's own error passes it. Here connected functions' host code throws
 errors of several kinds (each backend's own, such as a thrown error of
 its runtime's and one from a bad index or a null), and fails the way
 its test framework does; the interpreter, which has no host, runs the
 Temper bodies, which panic:
 
     @connected
-    export let hostFails(n: Int): Int throws Bubble {
-      if (n > 0) { panic() }
-      bubble()
+    export let hostFails(n: Int): Int {
+      panic()
     }
 
     @connected
     export let hostFailsTest(): Void { panic() }
 
     test("host errors are panics") { test =>
-      test.assertPanics("host error 1") { let r = hostFails(1) orelse -1; assert(r != -1); };
-      test.assertPanics("host error 2") { let r = hostFails(2) orelse -1; assert(r != -1); };
-      test.assertPanics("host error 3") { let r = hostFails(3) orelse -1; assert(r != -1); };
+      test.assertPanics("host error 1") { hostFails(1); };
+      test.assertPanics("host error 2") { hostFails(2); };
+      test.assertPanics("host error 3") { hostFails(3); };
     }
 
 A failure of the host's test framework, as a host's own assertion

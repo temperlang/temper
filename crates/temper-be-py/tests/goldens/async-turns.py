@@ -5,7 +5,6 @@ from collections.abc import (
 )
 from concurrent.futures import Future as _Future
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     TemperFuture as _TemperFuture,
     adapt_generator_factory as _adapt_generator_factory,
@@ -123,9 +122,9 @@ class _Counter:
         _console.log(f'{tag} done n={self._n}')
 
 
-def halve(n: int, /) -> int:
+def halve(n: int, /) -> int | None:
     if _arith_int_mod(n, 2) != 0:
-        raise _Bubble()
+        return None
     return _int_div(n, 2)
 
 
@@ -153,10 +152,7 @@ _gate_b: _TemperFuture[int] = _new_unbound_promise()
 @_adapt_generator_factory
 def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('A', 10000)
-    try:
-        k = yield do_await(_gate_a)
-    except _Bubble:
-        k = -1
+    k = yield do_await(_gate_a)
     _c.bump(f'A{k}', 10000)
 
 
@@ -166,10 +162,7 @@ _async_launch(_fn2)
 @_adapt_generator_factory
 def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('B', 10000)
-    try:
-        k = yield do_await(_gate_b)
-    except _Bubble:
-        k = -1
+    k = yield do_await(_gate_b)
     _c.bump(f'B{k}', 10000)
 
 

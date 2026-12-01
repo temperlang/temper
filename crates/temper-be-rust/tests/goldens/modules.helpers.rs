@@ -2,16 +2,13 @@ pub mod deep;
 
 use std::sync::{OnceLock, RwLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            BASE.set(10).unwrap_or_else(|_| panic!());
-            *CALLS.write().unwrap() = Some(0);
-            println!("{}", crate::helpers::deep::greet("helpers"));
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        BASE.set(10).unwrap_or_else(|_| panic!());
+        *CALLS.write().unwrap() = Some(0);
+        println!("{}", crate::helpers::deep::greet("helpers"));
+    });
 }
 
 pub fn twice(x: i32) -> i32 {

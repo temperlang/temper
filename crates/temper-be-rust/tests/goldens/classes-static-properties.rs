@@ -1,25 +1,22 @@
 use std::sync::{Arc, OnceLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            SIMPLE__SIMON
-                .set(Simple::new("foo"))
-                .unwrap_or_else(|_| panic!());
-            SIMPLE__VALUE
-                .set(Simple::simon().0.name.clone())
-                .unwrap_or_else(|_| panic!());
-            SIMPLE__OTHER.set(22).unwrap_or_else(|_| panic!());
-            println!("Simple.simon.name is {}", Simple::simon().0.name);
-            println!("Simple.value is {}", Simple::value());
-            println!("Simple.other is {}", Simple::other());
-            C::say_hi();
-            I::say_bye();
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        SIMPLE__SIMON
+            .set(Simple::new("foo"))
+            .unwrap_or_else(|_| panic!());
+        SIMPLE__VALUE
+            .set(Simple::simon().0.name.clone())
+            .unwrap_or_else(|_| panic!());
+        SIMPLE__OTHER.set(22).unwrap_or_else(|_| panic!());
+        println!("Simple.simon.name is {}", Simple::simon().0.name);
+        println!("Simple.value is {}", Simple::value());
+        println!("Simple.other is {}", Simple::other());
+        C::say_hi();
+        I::say_bye();
+    });
 }
 
 struct SimpleStruct {

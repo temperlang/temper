@@ -3,7 +3,7 @@
 //! inside a turn, where Kotlin's runs it as an async block. Settling its
 //! promise there queues the waiters on the runner, which waits for it
 //! meanwhile (`AsyncRunner::hold`). Without the `net` feature, or a
-//! thread, the promise is broken.
+//! thread, or a response, the promise resolves to `None`.
 
 use super::*;
 use std::sync::Arc;
@@ -14,7 +14,7 @@ pub(crate) fn send_request(
     method: impl ToArcString,
     body_content: Option<Arc<String>>,
     body_mime_type: Option<Arc<String>>,
-) -> Promise<NetResponse> {
+) -> Promise<Option<NetResponse>> {
     let response = PromiseBuilder::new();
     let promise = response.promise();
     #[cfg(feature = "net")]
@@ -37,25 +37,25 @@ pub(crate) fn send_request(
                     Ok(sent) => {
                         let body = PromiseBuilder::new();
                         body.complete(sent.body_content);
-                        settle.complete(NetResponse::new(SimpleNetResponse(Arc::new(
-                            SimpleNetResponseStruct {
+                        settle.complete(Some(NetResponse::new(SimpleNetResponse(
+                            Arc::new(SimpleNetResponseStruct {
                                 status: sent.status,
                                 content_type: sent.content_type,
                                 body_content: body.promise(),
-                            },
+                            }),
                         ))));
                     }
-                    Err(_) => settle.break_promise(),
+                    Err(_) => settle.complete(None),
                 }
             });
         if spawned.is_err() {
-            response.break_promise();
+            response.complete(None);
         }
     }
     #[cfg(not(feature = "net"))]
     {
         let _ = (url, method.to_arc_string(), body_content, body_mime_type);
-        response.break_promise();
+        response.complete(None);
     }
     promise
 }

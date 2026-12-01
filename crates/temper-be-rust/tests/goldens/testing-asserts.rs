@@ -1,15 +1,12 @@
 use std::sync::{Arc, OnceLock};
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            UNIT_VECS
-                .set(Arc::new(vec![Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)]))
-                .unwrap_or_else(|_| panic!());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        UNIT_VECS
+            .set(Arc::new(vec![Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)]))
+            .unwrap_or_else(|_| panic!());
+    });
 }
 
 struct Vec2Struct {
@@ -106,7 +103,7 @@ pub(crate) fn assert_more_things(
     t: temper_std::testing::Test,
     helper: TestHelper,
     strings: impl temper_core::ToList<temper_core::List<Arc<String>>>,
-) -> temper_core::Result<()> {
+) {
     let strings = strings.to_list();
     let mut i: i32 = 0;
     while i < temper_core::ListedTrait::len(&strings) {
@@ -141,7 +138,6 @@ pub(crate) fn assert_more_things(
         }
         i = i.wrapping_add(1);
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -176,9 +172,9 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
-    fn a_test_case() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn a_test_case() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
@@ -187,13 +183,12 @@ mod tests {
         );
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn a_failing_test() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn a_failing_test() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
@@ -205,16 +200,15 @@ mod tests {
             test.clone(),
             helper.clone(),
             Arc::new(vec![Arc::new(vec![Arc::new("bye".to_string())])]),
-        )?;
+        );
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn exported() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn exported() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let vec = super::Vec2::new(1.5, 2.5);
@@ -233,13 +227,12 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 
     #[test]
-    fn module_values() -> temper_core::Result<()> {
-        crate::init(None)?;
-        temper_std::init(None)?;
+    fn module_values() {
+        crate::init(None);
+        temper_std::init(None);
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
@@ -266,6 +259,5 @@ mod tests {
         }
         work.finish();
         test.soft_fail_to_hard();
-        Ok(())
     }
 }

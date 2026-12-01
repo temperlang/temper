@@ -126,12 +126,12 @@ namespace temper {
                 return std::pow(base, exponent);
             }
 
-            inline int32_t toInt32(double f) {
+            inline NullableParam<int32_t> toInt32(double f) {
                 if (std::isnan(f)
                 || std::isinf(f)
                 || f > static_cast<double>(std::numeric_limits<int32_t>::max())
                 || f < static_cast<double>(std::numeric_limits<int32_t>::min())) {
-                    bubble("Float64 out of Int32 range");
+                    return nullptr;
                 }
                 return static_cast<int32_t>(f);
             }
@@ -140,11 +140,11 @@ namespace temper {
                 return static_cast<int32_t>(f);
             }
 
-            inline int64_t toInt64(double f) {
+            inline NullableParam<int64_t> toInt64(double f) {
                 const double maxSafe = 9007199254740991.0;
                 const double minSafe = -9007199254740991.0;
                 if (!(f >= minSafe && f <= maxSafe)) {
-                    bubble("Float64 out of safe Int64 range");
+                    return nullptr;
                 }
                 return static_cast<int64_t>(f);
             }

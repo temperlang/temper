@@ -1,5 +1,5 @@
 //! The translation from tmpl to C#'s output tree, for subset A, classes
-//! and interfaces, and nullable types and `orelse`.
+//! and interfaces, and nullable types.
 //!
 //! A module is one static class, `NAMEGlobal`, as Kotlin's: its functions
 //! are static methods, and its init block is the class's static
@@ -47,20 +47,16 @@
 //! one it inherits hides it (`new`), which Kotlin's leaves to a warning.
 //! A call of an interface's member casts its receiver to that interface
 //! where it's of another type (`((IShape)r).Describe()`); `as` and a
-//! narrowing are casts, which throw, as a bubble does.
+//! narrowing are casts, which throw, a panic.
 //!
 //! A nullable type is C#'s `T?`: `Nullable<T>` for `int`, `long`,
 //! `double`, and `bool`, whose value is `x.Value`, and a nullable
 //! reference otherwise, which C# narrows by itself after a null check of
-//! a local, as Temper does (`x!` elsewhere). A bubble is an exception, so
-//! `orelse` is a `try` and `catch`: where it's a statement, or gives a
-//! `let`, an assignment, or a `return`, it's written so, each part given
-//! to the same place ([`Translator::sink`]); inside an expression, it
-//! runs first, into a fresh local, where nothing before it in its
-//! statement has an effect, as does a block's value (`??`'s), whose
-//! statements go first. `panic()` throws the runtime's `Panic`, which
-//! no `orelse` catches, though a test framework does, test by test;
-//! Kotlin's throws what an `orelse` catches.
+//! a local, as Temper does (`x!` elsewhere). A block's value (`??`'s)
+//! inside an expression runs first, its statements going first, where
+//! nothing before it in its statement has an effect ([`Translator::sink`]).
+//! `panic()` throws the runtime's `Panic`, which no Temper code catches,
+//! though a test framework does, test by test.
 //!
 //! A static field is a static property (`Rect.Unit`), Kotlin's a field:
 //! its value is in a `readonly` field of the module's class, which the
@@ -103,7 +99,6 @@ const NAMESPACES: &[(&str, &str)] = &[
         "Microsoft.VisualStudio.TestTools.UnitTesting",
     ),
     ("Async", "TemperLang.Core"),
-    ("Bubble", "TemperLang.Core"),
     ("Core", "TemperLang.Core"),
     ("CultureInfo", "System.Globalization"),
     ("Enumerable", "System.Linq"),
@@ -215,14 +210,13 @@ pub struct Translator<'a> {
     /// inner loop, only where one needs them.
     labels: HashMap<DeclId, Labels>,
     /// Statements the statement being translated needs first: those of a
-    /// `BlockValue` or an `OrElse` run ahead of it ([`Translator::hoists`]).
+    /// `BlockValue` run ahead of it ([`Translator::hoists`]).
     pre: Vec<Stmt>,
-    /// The `BlockValue`s and `OrElse`s of the statement being translated
+    /// The `BlockValue`s of the statement being translated
     /// that may run ahead of it, as nothing before them in it has an
     /// effect or reads what may change.
     hoist: HashSet<NodeId>,
-    /// The locals and module `var`s that a `BlockValue` or an `OrElse`
-    /// assigns, which reading before one has an effect for.
+    /// The locals and module `var`s that a `BlockValue` assigns, which reading before one has an effect for.
     block_writes: HashSet<DeclId>,
     /// The helpers the module's class needs ([`crate::connected::HELPERS`]).
     helpers: BTreeSet<&'static str>,
@@ -341,10 +335,10 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
-        // `Async` and `Bubble` always in full: a library or module named
-        // `async` or `bubble` is likely, and its namespace, which other
-        // libraries' code sees too, hides the class.
-        let full = matches!(name, "Async" | "Bubble");
+        // `Async` always in full: a library or module named `async` is
+        // likely, and its namespace, which other libraries' code sees too,
+        // hides the class.
+        let full = name == "Async";
         if self.taken.contains(name) || self.namespace_hides(name) || full {
             Expr::name(format!("global::{namespace}.{name}"))
         } else {
@@ -1418,6 +1412,9 @@ impl<'a> Translator<'a> {
                         (self.member_name(md), "")
                     };
                     let name = self.generic_name(md, name)?;
+                    if !interface {
+                        out.extend(self.optional_bridges(decl, md, &result, &params)?);
+                    }
                     out.push(Member::Method {
                         access: self.member_access(md, interface),
                         modifiers,
@@ -2058,7 +2055,7 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// The `BlockValue`s and `OrElse`s among a statement's own
+    /// The `BlockValue`s among a statement's own
     /// expressions that may run before it: those that run unconditionally,
     /// with nothing before them in the statement that has an effect, or
     /// that reads a `var`, which they might assign. A loop's condition runs
@@ -2085,7 +2082,7 @@ impl<'a> Translator<'a> {
         match p.nodes.get(id) {
             // One hoisted runs before the statement, after those hoisted
             // before it, so it's no effect for the next.
-            Node::BlockValue { .. } | Node::OrElse { .. } => {
+            Node::BlockValue { .. } => {
                 if *effect {
                     return;
                 }
@@ -2130,13 +2127,11 @@ impl<'a> Translator<'a> {
                 !reads_var(d) || !self.block_writes.contains(&d)
             }
             Node::GetField { field: d, .. } | Node::GetStatic { target: d } => !reads_var(d),
-            Node::Op { may_bubble, .. } => !may_bubble,
+            Node::Op { op, .. } => op.pure(),
             // Core's that only read.
-            Node::CallMethod {
-                method,
-                may_bubble: false,
-                ..
-            } if is_external(p, method) && library_of(p, method) == "core" => {
+            Node::CallMethod { method, .. }
+                if is_external(p, method) && library_of(p, method) == "core" =>
+            {
                 let q = self.qname(method);
                 q.ends_with(".toString()")
                     || q.ends_with(".get length()")
@@ -2168,63 +2163,24 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A value given to a place: assigned, returned, or dropped. An
-    /// `OrElse` is a `try`, a `BlockValue` its statements first, each
-    /// part given to the same place.
+    /// A value given to a place: assigned, returned, or dropped. A
+    /// `BlockValue` is its statements first, its value given to the
+    /// place.
     fn sink(&mut self, id: NodeId, place: &Sink, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         match p.nodes.get(id) {
-            // Each side after where it comes from, as the `try` spans
-            // lines.
-            Node::OrElse { body, fallback } => {
-                let mut tried = Vec::new();
-                self.mark(body, &mut tried);
-                self.sink(body, place, &mut tried)?;
-                let mut caught = Vec::new();
-                self.mark(fallback, &mut caught);
-                self.sink(fallback, place, &mut caught)?;
-                if yields(&tried) || yields(&caught) {
-                    out.push(self.try_around_yields(tried, caught)?);
-                    return Ok(());
-                }
-                // `orelse panic()` panics with the bubble as its inner
-                // exception.
-                let mut var = None;
-                if matches!(p.nodes.get(fallback), Node::Panic {}) {
-                    let bubble = self.temporary("bubble");
-                    let message = Expr::Str("panic".into());
-                    let panic = self
-                        .class("Core")
-                        .method("Panic", vec![message, Expr::name(&bubble)]);
-                    // Its mark kept, its plain panic replaced.
-                    caught.retain(|s| matches!(s, Stmt::Line(_)));
-                    caught.push(Stmt::Throw(panic));
-                    var = Some(bubble);
-                }
-                let class = self.class("Bubble");
-                out.push(Stmt::TryCatch {
-                    body: tried,
-                    class,
-                    var,
-                    catch: caught,
-                });
-                return Ok(());
-            }
             Node::BlockValue { stmts, value } => {
                 for &s in p.nodes.list(stmts) {
                     self.stmt(s, out)?;
                 }
                 return self.sink(value, place, out);
             }
-            Node::Panic {} => {
+            // Code with an error panics where it runs.
+            Node::Panic {} | Node::Error { .. } => {
                 out.extend(self.panic());
                 return Ok(());
             }
-            Node::Bubble { .. } | Node::Error { .. } if matches!(place, Sink::Drop) => {
-                out.push(self.bubble());
-                return Ok(());
-            }
-            // `void`, as an `orelse`'s fallback, does nothing, as does any
+            // `void` does nothing, as does any
             // value without effects; a conversion that checks nothing
             // (C#'s `e!`) drops with its value.
             _ if matches!(place, Sink::Drop) && no_effects(p, id) => return Ok(()),
@@ -2267,7 +2223,7 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// A value as an expression, after the statements of the `OrElse`s and
+    /// A value as an expression, after the statements of the
     /// `BlockValue`s in it that may run first ([`Translator::hoists`]).
     fn value_after(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<Expr> {
         let saved = std::mem::take(&mut self.pre);
@@ -2287,92 +2243,8 @@ impl<'a> Translator<'a> {
         Ok(e)
     }
 
-    /// An `orelse` whose `try` would hold a `yield return`, which C#
-    /// forbids, as Kotlin's: each run of statements between `yield`s is a
-    /// `try` of its own, whose `catch` jumps to the fallback, after
-    /// them; its locals and local functions are declared before them all,
-    /// so each run sees the others'.
-    fn try_around_yields(&mut self, tried: Vec<Stmt>, caught: Vec<Stmt>) -> R<Stmt> {
-        let catch_label = self.temporary("CATCH");
-        let ok_label = self.temporary("OK");
-        let mut split = Split {
-            class: self.class("Bubble"),
-            catch: catch_label.clone(),
-            decls: Vec::new(),
-            out: Vec::new(),
-            run: Vec::new(),
-        };
-        self.split_yields(tried, &mut split)?;
-        split.flush();
-        let Split { mut decls, out, .. } = split;
-        decls.extend(out);
-        decls.push(Stmt::Goto(ok_label.clone()));
-        decls.push(Stmt::Label(catch_label));
-        decls.push(Stmt::Block(caught));
-        decls.push(Stmt::Label(ok_label));
-        Ok(Stmt::Block(decls))
-    }
-
-    /// [`Translator::try_around_yields`]'s statements, into `split`: an
-    /// `if` or a block that yields is split too, an `if` by `goto`s to
-    /// labels outside the `try`s, as a `try`'s `catch` can't hold a
-    /// `yield return` nor a `goto` jump into a `try`.
-    fn split_yields(&mut self, stmts: Vec<Stmt>, split: &mut Split) -> R<()> {
-        for s in stmts {
-            match s {
-                Stmt::YieldReturn(_) => {
-                    split.flush();
-                    split.out.push(s);
-                }
-                Stmt::Block(b) if yields(&b) => self.split_yields(b, split)?,
-                Stmt::If { cond, then, els } if yields(&then) || yields(&els) => {
-                    let els_label = self.temporary("ELSE");
-                    let end_label = self.temporary("END");
-                    split.run.push(Stmt::If {
-                        cond: Expr::Unary(Unary::Not, Box::new(cond)),
-                        then: vec![Stmt::Goto(els_label.clone())],
-                        els: Vec::new(),
-                    });
-                    self.split_yields(then, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Goto(end_label.clone()));
-                    split.out.push(Stmt::Label(els_label));
-                    self.split_yields(els, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Label(end_label));
-                }
-                s if yields(std::slice::from_ref(&s)) => {
-                    return not_yet("an await nested in a loop in an orelse");
-                }
-                Stmt::Local { ty, name, value } => {
-                    // Declared first, so each run sees it; a name declared
-                    // twice, in blocks of their own, would clash there.
-                    let declared =
-                        |d: &Stmt| matches!(d, Stmt::Local { name: n, .. } if *n == name);
-                    if split.decls.iter().any(declared) {
-                        return not_yet("a local declared twice in an orelse that awaits");
-                    }
-                    if let Some(value) = value {
-                        split.run.push(Stmt::Assign {
-                            target: Expr::name(name.clone()),
-                            value,
-                        });
-                    }
-                    split.decls.push(Stmt::Local {
-                        ty,
-                        name,
-                        value: None,
-                    });
-                }
-                s @ Stmt::LocalFunction { .. } => split.decls.push(s),
-                s => split.run.push(s),
-            }
-        }
-        Ok(())
-    }
-
-    /// `panic()`: throws the runtime's `Panic`, which no `orelse` catches,
-    /// as it's no `Bubble`; Kotlin's throws what an `orelse` catches.
+    /// `panic()`: throws the runtime's `Panic`, which no Temper code
+    /// catches.
     fn panic(&mut self) -> Vec<Stmt> {
         let message = Expr::Str("panic".into());
         vec![Stmt::Throw(
@@ -2392,12 +2264,12 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// Whether a value is given to its place by statements: an `OrElse`
-    /// or a `BlockValue`, or a `panic()`, or a conditional with one as a
-    /// branch.
+    /// Whether a value is given to its place by statements: a
+    /// `BlockValue`, a `panic()`, or code with an error, or a conditional
+    /// with one as a branch.
     fn needs_statements(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
-            Node::OrElse { .. } | Node::BlockValue { .. } | Node::Panic {} => true,
+            Node::BlockValue { .. } | Node::Panic {} | Node::Error { .. } => true,
             Node::IfValue { then, els, .. } => {
                 self.needs_statements(then) || self.needs_statements(els)
             }
@@ -2437,9 +2309,6 @@ impl<'a> Translator<'a> {
             }
             Node::ExprStatement { expr } if self.needs_statements(expr) => {
                 self.sink(expr, &Sink::Drop, out)?;
-            }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::Bubble { .. }) => {
-                out.push(self.bubble());
             }
             // A block inside a block keeps its braces: its locals may
             // share names with another block's (names::RULES).
@@ -2608,7 +2477,7 @@ impl<'a> Translator<'a> {
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => out.push(Stmt::Return(None)),
-                Some((_, Node::Error { .. }) | (_, Node::Bubble { .. })) => out.push(self.bubble()),
+                Some((_, Node::Error { .. })) => out.extend(self.panic()),
                 Some((v, _)) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Return(Some(e)));
@@ -2616,7 +2485,7 @@ impl<'a> Translator<'a> {
             },
             Node::ExprStatement { expr } => {
                 if let Node::Error { .. } = p.nodes.get(expr) {
-                    out.push(self.bubble());
+                    out.extend(self.panic());
                     return Ok(());
                 }
                 let expr = unconverted(p, expr);
@@ -2781,6 +2650,76 @@ impl<'a> Translator<'a> {
         Ok(format!("<{}>", texts.join(", ")))
     }
 
+    /// Explicit implementations of the interface methods that a class's
+    /// method implements where their `T?` result is `Optional<T>` and the
+    /// method's isn't that (`bool?` for `JsonAdapter<Boolean>`'s
+    /// `decodeFromJson`), each calling it and wrapping its result as
+    /// [`Self::optional_args`] wraps arguments.
+    fn optional_bridges(
+        &mut self,
+        class: DeclId,
+        method: DeclId,
+        result: &str,
+        params: &[(String, String)],
+    ) -> R<Vec<tree::Member>> {
+        let p = self.p;
+        let me = p.decls.get(method);
+        let class_ty = p.decls.get(class).ty;
+        let mut bridges = Vec::new();
+        for up in ancestors(p, class) {
+            let overridden = (p.decls.ids()).filter(|&d| {
+                let d = p.decls.get(d);
+                d.owner == up && d.name == me.name && d.kind == me.kind
+            });
+            for d in overridden.collect::<Vec<_>>() {
+                let Some(theirs) = p.signature(d).map(|s| s.result) else {
+                    continue;
+                };
+                if !self.is_optional(theirs) {
+                    continue;
+                }
+                let args = self.args_from(class, up);
+                let saved = std::mem::replace(&mut self.type_args, args);
+                let written = self.ty(theirs);
+                self.type_args = saved;
+                let written = written?;
+                if written == result {
+                    continue;
+                }
+                let name = self.member_name(method);
+                let names = params
+                    .iter()
+                    .map(|(_, n)| Expr::name(n.strip_suffix(" = null").unwrap_or(n).to_string()));
+                let call = Expr::name(name.clone()).call(names.collect());
+                // An `Optional<T>` converts by itself.
+                let wrapped = if result.starts_with(&format!("{}<", self.optional_name())) {
+                    call
+                } else {
+                    let inner = result.strip_suffix('?').unwrap_or(result);
+                    Expr::name(self.optional_name()).method(format!("Of<{inner}>"), vec![call])
+                };
+                let iface = self.owner_type(up, class_ty)?;
+                let params = (params.iter())
+                    .map(|(t, n)| {
+                        (
+                            t.clone(),
+                            n.strip_suffix(" = null").unwrap_or(n).to_string(),
+                        )
+                    })
+                    .collect();
+                bridges.push(tree::Member::Method {
+                    access: None,
+                    modifiers: "",
+                    result: written,
+                    name: format!("{iface}.{name}"),
+                    params,
+                    body: Some(vec![Stmt::Return(Some(wrapped))]),
+                });
+            }
+        }
+        Ok(bridges)
+    }
+
     /// `Optional<T>`'s name, imported.
     fn optional_name(&mut self) -> String {
         match self.class("Optional") {
@@ -2853,16 +2792,6 @@ impl<'a> Translator<'a> {
         let optional = self.optional_name();
         let inner = self.ty(inner)?;
         Ok(Expr::name(optional).method(format!("{method}<{inner}>"), vec![e]))
-    }
-
-    /// A bubble as a statement: `Core.Bubble();`, or in a function with a
-    /// result, `return Core.Bubble<T>();`, so C# sees the function end.
-    fn bubble(&mut self) -> Stmt {
-        let core = self.class("Core");
-        match self.result.clone() {
-            Some(ty) => Stmt::Return(Some(core.method(format!("Bubble<{ty}>"), Vec::new()))),
-            None => Stmt::Bubble(core.method("Bubble", Vec::new())),
-        }
     }
 
     /// A call of a connected declaration, by the connection table; `args`
@@ -3059,10 +2988,11 @@ impl<'a> Translator<'a> {
                 then: Box::new(self.expr(then)?),
                 els: Box::new(self.expr(els)?),
             },
+            // Code with an error panics where it runs.
             Node::Error { .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 self.class("Core")
-                    .method(format!("Bubble<{ty}>"), Vec::new())
+                    .method(format!("ThrowPanic<{ty}>"), Vec::new())
             }
             Node::This {} => Expr::name(self.this_name),
             Node::GetField { field, object } => self.field(field, object)?,
@@ -3128,10 +3058,9 @@ impl<'a> Translator<'a> {
             }
             // C# converts to an interface by itself.
             Node::Upcast { value } => self.expr(value)?,
-            // `as` bubbles where it fails, by the runtime's `Cast`, or
-            // from a nullable type, its `CastToNonNull`, as C#'s own
-            // cast would throw `InvalidCastException`, which no `orelse`
-            // catches, and lets null through to a class.
+            // `as` panics where it fails, by the runtime's `Cast`, or
+            // from a nullable type, its `CastToNonNull`, as C#'s own cast
+            // lets null through to a class.
             Node::As { value, .. } if p.types.is_nullable(p.nodes.ty(value)) => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 let e = self.expr(value)?;
@@ -3219,21 +3148,9 @@ impl<'a> Translator<'a> {
                 let l = self.expr(left)?;
                 Expr::bin(Bin::Coalesce, l, self.expr(right)?)
             }
-            Node::OrElse { .. } | Node::BlockValue { .. } if self.hoist.contains(&id) => {
-                self.hoisted(id)?
-            }
-            Node::OrElse { .. } | Node::BlockValue { .. } => {
-                return not_yet("an orelse or a block's value that can't run first");
-            }
-            Node::Bubble { .. } => {
-                let ty = p.nodes.ty(id);
-                let core = self.class("Core");
-                if ty == TypeId::VOID {
-                    core.method("Bubble", Vec::new())
-                } else {
-                    let ty = self.ty(ty)?;
-                    core.method(format!("Bubble<{ty}>"), Vec::new())
-                }
+            Node::BlockValue { .. } if self.hoist.contains(&id) => self.hoisted(id)?,
+            Node::BlockValue { .. } => {
+                return not_yet("a block's value that can't run first");
             }
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
@@ -3242,8 +3159,8 @@ impl<'a> Translator<'a> {
             // before its statement, which reads
             // `Async.GetPromiseResult(promise)`, where Kotlin's reads
             // `promise.Result`: the runtime steps the generator again once
-            // the task is done, and a broken one bubbles, where `Result`
-            // throws an `AggregateException`.
+            // the task is done, where `Result` throws an
+            // `AggregateException`.
             Node::Await { promise, .. } => {
                 if !self.in_generator {
                     return not_yet("an await outside a generator");
@@ -3299,10 +3216,9 @@ impl<'a> Translator<'a> {
                 s,
                 Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
             ),
-            // String indices are ints.
-            TypeData::Nominal { decl, .. } => {
-                connected::lookup_type(&self.qname(decl)).is_some_and(|c| c.namespace.is_empty())
-            }
+            // String indices are ints, and std's `Date` a `DateTime`.
+            TypeData::Nominal { decl, .. } => connected::lookup_type(&self.qname(decl))
+                .is_some_and(|c| c.namespace.is_empty() || c.name == "DateTime"),
             _ => false,
         }
     }
@@ -3387,9 +3303,8 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// A `BlockValue` or `OrElse` that runs before its statement: a block's
-    /// statements go first and its value stays in place; an `orelse` is a
-    /// `try` that sets a fresh local, which takes its place.
+    /// A `BlockValue` that runs before its statement: its statements go
+    /// first and its value stays in place.
     fn hoisted(&mut self, id: NodeId) -> R<Expr> {
         let p = self.p;
         match p.nodes.get(id) {
@@ -3412,9 +3327,9 @@ impl<'a> Translator<'a> {
                 }
                 self.pre.extend(pre);
                 // Its value runs after its statements, and may hoist
-                // statements of its own, as an `orelse` does.
+                // statements of its own.
                 match p.nodes.get(value) {
-                    Node::OrElse { .. } | Node::BlockValue { .. } => self.hoisted(value),
+                    Node::BlockValue { .. } => self.hoisted(value),
                     _ => {
                         let mut after = Vec::new();
                         let e = self.value_after(value, &mut after)?;
@@ -3590,8 +3505,7 @@ fn returning(result: &str, call: Expr) -> Stmt {
 }
 
 /// Statements up to the first that can't complete normally, by C#'s rules
-/// (ECMA-334 13.2), since C# warns of a statement after one, and the
-/// statements after a bubble, which never return.
+/// (ECMA-334 13.2), since C# warns of a statement after one.
 fn reachable(mut stmts: Vec<Stmt>) -> Vec<Stmt> {
     if let Some(i) = stmts.iter().position(|s| !completes(s)) {
         stmts.truncate(i + 1);
@@ -3619,14 +3533,8 @@ pub(crate) fn completes(s: &Stmt) -> bool {
         | Stmt::Goto(_)
         | Stmt::Return(_)
         | Stmt::YieldBreak
-        | Stmt::Bubble(_)
         | Stmt::Throw(_)
         | Stmt::Expr(Expr::Throw(_)) => false,
-        Stmt::TryCatch { body, catch, .. } => {
-            body.iter().all(completes) || catch.iter().all(completes)
-        }
-        // A label is reached by a `goto` from before it.
-        Stmt::Block(body) if body.iter().any(|s| matches!(s, Stmt::Label(_))) => true,
         Stmt::Block(body) | Stmt::Lock { body, .. } => body.iter().all(completes),
         // A catch that keeps the failure rethrows it, never completing.
         Stmt::Try { body, finally, .. } => {
@@ -3651,7 +3559,6 @@ pub(crate) fn completes(s: &Stmt) -> bool {
         | Stmt::Line(_)
         | Stmt::Raw(_)
         | Stmt::YieldReturn(_)
-        | Stmt::Label(_)
         | Stmt::LocalFunction { .. } => true,
     }
 }
@@ -3663,7 +3570,6 @@ pub(crate) fn yields(body: &[Stmt]) -> bool {
         Stmt::YieldReturn(_) | Stmt::YieldBreak => true,
         Stmt::Block(b) | Stmt::Lock { body: b, .. } => yields(b),
         Stmt::Try { body, finally, .. } => yields(body) || yields(finally),
-        Stmt::TryCatch { body, catch, .. } => yields(body) || yields(catch),
         Stmt::If { then, els, .. } => yields(then) || yields(els),
         Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => yields(body),
         _ => false,
@@ -3680,10 +3586,6 @@ pub(crate) fn yield_breaks(body: &mut [Stmt]) {
             Stmt::Try { body, finally, .. } => {
                 yield_breaks(body);
                 yield_breaks(finally);
-            }
-            Stmt::TryCatch { body, catch, .. } => {
-                yield_breaks(body);
-                yield_breaks(catch);
             }
             Stmt::If { then, els, .. } => {
                 yield_breaks(then);
@@ -3709,7 +3611,6 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::Break => brk,
         Stmt::Continue => !brk,
         Stmt::Block(b) | Stmt::Lock { body: b, .. } | Stmt::Try { body: b, .. } => jumps(b, brk),
-        Stmt::TryCatch { body, catch, .. } => jumps(body, brk) || jumps(catch, brk),
         Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
         _ => false,
     })
@@ -3804,14 +3705,11 @@ fn null_default(p: &Program, init: NodeId) -> Option<DeclId> {
     }
 }
 
-/// Whether a value needs statements: a block's value or an `orelse`.
+/// Whether a value needs statements: a block's value.
 fn needs_stmts(p: &Program, id: NodeId) -> bool {
     let mut found = false;
     temper_tmpl::analysis::walk(p, id, &mut |n| {
-        found |= matches!(
-            p.nodes.get(n),
-            Node::OrElse { .. } | Node::BlockValue { .. }
-        );
+        found |= matches!(p.nodes.get(n), Node::BlockValue { .. });
     });
     found
 }
@@ -3828,16 +3726,13 @@ fn is_literal(p: &Program, id: NodeId) -> bool {
     )
 }
 
-/// The locals and module `var`s assigned inside a `BlockValue` or an
-/// `OrElse`, as `n` in `"${n++}"`'s.
+/// The locals and module `var`s assigned inside a `BlockValue`, as `n`
+/// in `"${n++}"`'s.
 fn block_writes(p: &Program) -> HashSet<DeclId> {
     let mut out = HashSet::new();
     for i in 0..p.nodes.len() {
         let id = NodeId(i as u32);
-        if !matches!(
-            p.nodes.get(id),
-            Node::BlockValue { .. } | Node::OrElse { .. }
-        ) {
+        if !matches!(p.nodes.get(id), Node::BlockValue { .. }) {
             continue;
         }
         temper_tmpl::analysis::walk(p, id, &mut |n| match p.nodes.get(n) {
@@ -3848,31 +3743,6 @@ fn block_writes(p: &Program) -> HashSet<DeclId> {
         });
     }
     out
-}
-
-/// An `orelse` that awaits, as [`Translator::try_around_yields`] splits
-/// it: the class it catches, the `catch` label, the locals declared first, the statements so
-/// far, and the run of statements not yet in a `try`.
-struct Split {
-    class: Expr,
-    catch: String,
-    decls: Vec<Stmt>,
-    out: Vec<Stmt>,
-    run: Vec<Stmt>,
-}
-
-impl Split {
-    /// The run so far, as a `try` whose `catch` jumps to the fallback.
-    fn flush(&mut self) {
-        if !self.run.is_empty() {
-            self.out.push(Stmt::TryCatch {
-                body: std::mem::take(&mut self.run),
-                class: self.class.clone(),
-                var: None,
-                catch: vec![Stmt::Goto(self.catch.clone())],
-            });
-        }
-    }
 }
 
 /// A value without the conversions around it that check nothing at run
@@ -3888,13 +3758,13 @@ fn unconverted(p: &Program, mut id: NodeId) -> NodeId {
 }
 
 /// Whether a value, dropped, needn't be written at all: literals, reads
-/// of locals, module `let`s, and fields, operators that can't fail, and
+/// of locals, module `let`s, and fields, operators that can't panic, and
 /// functions made but not called, which do nothing a statement would
 /// show. Anything else, dropped, is `_ = e;`.
 fn no_effects(p: &Program, id: NodeId) -> bool {
     let here = match p.nodes.get(id) {
         Node::FunctionLiteral { .. } | Node::FunctionRef { .. } => return true,
-        Node::Op { may_bubble, .. } => !may_bubble,
+        Node::Op { op, .. } => op.pure(),
         Node::BoolLit { .. }
         | Node::Int32Lit { .. }
         | Node::Int64Lit { .. }

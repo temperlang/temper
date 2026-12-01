@@ -35,8 +35,7 @@ pub enum CoroutineStrategy {
     /// An `await` stores its promise, sets the next
     /// state, calls `awakeUpon(promise, generator)`, which steps the
     /// generator again once the promise is resolved, and returns; the
-    /// next step reads the result by `getPromiseResultSync(promise)`,
-    /// which bubbles if the promise is broken.
+    /// next step reads the result by `getPromiseResultSync(promise)`.
     TranslateToRegularFunction,
 }
 
@@ -133,11 +132,9 @@ impl Helpers {
     }
 }
 
-/// One state: its statements, and the state whose code handles a bubble
-/// in them (an `orelse`'s fallback), if any.
+/// One state: its statements.
 struct State {
     stmts: Vec<NodeId>,
-    handler: Option<usize>,
     /// Whether it ends, by a jump or a return, so nothing more goes in it.
     done: bool,
 }
@@ -166,7 +163,6 @@ struct Machine<'a> {
     yields: TypeId,
     states: Vec<State>,
     current: usize,
-    handler: Option<usize>,
     /// The loops broken up into states: where `continue` and `break` go.
     loops: HashMap<DeclId, (usize, usize)>,
     /// The locals the factory declares, with their first values.
@@ -174,6 +170,9 @@ struct Machine<'a> {
     /// Every state number set, as its literal, and the state it names,
     /// which [`Machine::step_body`] renumbers.
     targets: Vec<(NodeId, usize)>,
+    /// Whether a state goes on to another in the same step, which needs
+    /// the step's loop; else every state returns.
+    goes_on: bool,
 }
 
 type R<T> = Result<T, String>;
@@ -228,7 +227,7 @@ fn to_state_machine(b: &mut Builder, h: &Helpers, literal: NodeId) -> R<()> {
         return Err("a generator whose result isn't SafeGenerator<Y>".into());
     };
     let gen_result = b.applied(h.generator_result, &[yields]);
-    let step_ty = b.function_type(&[made], gen_result, false);
+    let step_ty = b.function_type(&[made], gen_result);
     let step = b.declare_made(DeclKind::Lambda, &["convertedCoroutine"], decl, step_ty);
     let generator = b.declare_made(DeclKind::Param, &["generator"], step, made);
     let state = b.declare_made(DeclKind::Local, &["caseIndex"], decl, TypeId::INT32);
@@ -245,10 +244,10 @@ fn to_state_machine(b: &mut Builder, h: &Helpers, literal: NodeId) -> R<()> {
         yields,
         states: Vec::new(),
         current: 0,
-        handler: None,
         loops: HashMap::new(),
         hoisted: Vec::new(),
         targets: Vec::new(),
+        goes_on: false,
     };
     m.hoist_locals(body)?;
     let first = m.new_state();
@@ -471,7 +470,6 @@ impl Machine<'_> {
     fn new_state(&mut self) -> usize {
         self.states.push(State {
             stmts: Vec::new(),
-            handler: self.handler,
             done: false,
         });
         self.states.len() - 1
@@ -508,6 +506,7 @@ impl Machine<'_> {
         }
         let set = self.set_state(to);
         self.emit(set);
+        self.goes_on = true;
         self.end();
     }
 
@@ -525,6 +524,7 @@ impl Machine<'_> {
         let e = self.b.block(&[e]);
         let made = self.b.if_stmt(cond, a, Some(e));
         self.emit(made);
+        self.goes_on = true;
         self.end();
     }
 
@@ -728,10 +728,12 @@ impl Machine<'_> {
                 Node::Break { label } => {
                     stmts.push(self.set_state(self.loops[&label].1));
                     stmts.push(self.b.continue_loop(self.label));
+                    self.goes_on = true;
                 }
                 Node::Continue { label } => {
                     stmts.push(self.set_state(self.loops[&label].0));
                     stmts.push(self.b.continue_loop(self.label));
+                    self.goes_on = true;
                 }
                 _ => stmts.push(self.return_done()),
             }
@@ -749,29 +751,6 @@ impl Machine<'_> {
             return Ok(());
         }
         match self.p().nodes.get(e) {
-            Node::OrElse { body, fallback } => {
-                let outer = self.handler;
-                let (fallback_state, join) = (self.new_state(), self.new_state());
-                self.handler = Some(fallback_state);
-                // In the current state, if nothing's in it yet.
-                let here = &mut self.states[self.current];
-                if here.stmts.is_empty() && !here.done {
-                    here.handler = Some(fallback_state);
-                } else {
-                    let tried = self.new_state();
-                    self.handler = outer;
-                    self.jump(tried);
-                    self.start(tried);
-                    self.handler = Some(fallback_state);
-                }
-                self.value_into(body, sink)?;
-                self.jump(join);
-                self.handler = outer;
-                self.start(fallback_state);
-                self.value_into(fallback, sink)?;
-                self.jump(join);
-                self.start(join);
-            }
             Node::BlockValue { stmts, value } => {
                 let stmts: Vec<NodeId> = self.p().nodes.list(stmts).to_vec();
                 for s in stmts {
@@ -800,8 +779,8 @@ impl Machine<'_> {
         Ok(())
     }
 
-    /// The part of a value that pauses that runs first, an `await` or an
-    /// `orelse`, where what runs before it reads only what it can read
+    /// The part of a value that pauses that runs first, an `await` or a
+    /// block's value, where what runs before it reads only what it can read
     /// after a pause: locals, module `let`s, and constants.
     fn first_pause(&self, e: NodeId) -> R<Option<NodeId>> {
         let p = self.p();
@@ -810,7 +789,7 @@ impl Machine<'_> {
         }
         match p.nodes.get(e) {
             Node::Await { promise, .. } => return Ok(self.first_pause(promise)?.or(Some(e))),
-            Node::OrElse { .. } | Node::BlockValue { .. } => return Ok(Some(e)),
+            Node::BlockValue { .. } => return Ok(Some(e)),
             _ => {}
         }
         let conditional = matches!(p.nodes.kind(e), Kind::IfValue | Kind::And | Kind::Or);
@@ -903,8 +882,7 @@ impl Machine<'_> {
 
     /// The step's body: `while (true) { let s = caseIndex; caseIndex =
     /// -1; switch (s) { case 0 { … } … default { return doneResult() } }
-    /// }`, each state setting the next, and each state's code in an
-    /// `orelse` whose fallback goes to its handler, if it has one. States
+    /// }`, each state setting the next. States
     /// that nothing reaches are dropped, jumps through a state that only
     /// jumps go straight on, states that only end the generator go to the
     /// default, as -1, and the rest are numbered in order.
@@ -926,7 +904,6 @@ impl Machine<'_> {
                 &mut self.states[i],
                 State {
                     stmts: Vec::new(),
-                    handler: None,
                     done: true,
                 },
             );
@@ -938,15 +915,6 @@ impl Machine<'_> {
                 // Falls off its end: the generator is done, its state
                 // already -1.
                 stmts.push(self.return_done());
-            }
-            if let Some(handler) = state.handler {
-                let void = self.b.void();
-                let body = self.b.block_value(TypeId::VOID, &stmts, void);
-                let set = self.set_state(handler);
-                let void = self.b.void();
-                let fallback = self.b.block_value(TypeId::VOID, &[set], void);
-                let tried = self.b.or_else(TypeId::VOID, body, fallback);
-                stmts = vec![self.b.expr_statement(tried)];
             }
             let body = self.b.block(&stmts);
             let label = self.b.int32(number);
@@ -965,12 +933,13 @@ impl Machine<'_> {
         let switch = self.b.switch_stmt(read, &cases);
         let current = self.b.local(self.state);
         let read = self.b.let_stmt(s, Some(current));
-        // A step that fails stays failed: stepped again, it's done.
+        // A step that panics stays ended: stepped again, it's done.
         let failed = self.b.int32(-1);
         let failed = self.b.assign(self.state, failed);
         let stmts = vec![read, failed, switch];
-        // One state, which ends by returning, needs no loop.
-        if self.states.len() == 1 {
+        // States that all end by returning, as one alone does, need no
+        // loop.
+        if self.states.len() == 1 || !self.goes_on {
             self.b.remove_decl(self.label);
             return self.b.block(&stmts);
         }
@@ -989,7 +958,7 @@ impl Machine<'_> {
                 let &[only] = &st.stmts[..] else {
                     return None;
                 };
-                if !st.done || st.handler.is_some() {
+                if !st.done {
                     return None;
                 }
                 match self.p().nodes.get(only) {
@@ -1043,7 +1012,6 @@ impl Machine<'_> {
                 continue;
             }
             todo.extend(edges[i].iter().copied());
-            todo.extend(self.states[i].handler.map(|h| forwarded[h]));
         }
         let mut next = 0;
         (0..count)
@@ -1057,7 +1025,7 @@ impl Machine<'_> {
                     [one] => p.nodes.kind(one) == Kind::Return,
                     _ => false,
                 };
-                if only_done && state.handler.is_none() && i != 0 {
+                if only_done && i != 0 {
                     return Some(-1);
                 }
                 next += 1;

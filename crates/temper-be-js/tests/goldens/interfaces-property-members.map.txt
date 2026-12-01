@@ -144,10 +144,10 @@
 236:1 -> ../property-members.temper.md:33:5  console.log(`leastX of ${a.x <- console.log("leastX of ${a.x
 237:1 -> ../property-members.temper.md:41:5  const i = a; <- let i: I = a;
 238:1 -> ../property-members.temper.md:42:5  console.log(`As an I, a.x is <- console.log("As an I, a.x is
-239:1 -> ../property-members.temper.md:58:5  /** @type {D<I>} */ <- let di = new D<I>(a as I ore
-240:1 -> ../property-members.temper.md:58:5  const di = new D(a); <- let di = new D<I>(a as I ore
-241:1 -> ../property-members.temper.md:59:5  /** @type {D<J>} */ <- let dj = new D<J>(a as J ore
-242:1 -> ../property-members.temper.md:59:5  const dj = new D(a); <- let dj = new D<J>(a as J ore
+239:1 -> ../property-members.temper.md:58:5  /** @type {D<I>} */ <- let di = new D<I>(a as I); /
+240:1 -> ../property-members.temper.md:58:5  const di = new D(a); <- let di = new D<I>(a as I); /
+241:1 -> ../property-members.temper.md:59:5  /** @type {D<J>} */ <- let dj = new D<J>(a as J); /
+242:1 -> ../property-members.temper.md:59:5  const dj = new D(a); <- let dj = new D<J>(a as J); /
 243:1 -> ../property-members.temper.md:60:5  console.log(`Generically, x <- console.log("Generically, x
 244:1 -> ../property-members.temper.md:61:5  console.log(`Genericallier, <- console.log("Genericallier,
 245:1 -> ../property-members.temper.md:81:5  /** @type {SI<C>} */ <- let si: SI<C> = new SSub(a);

@@ -67,18 +67,11 @@
 //!
 //! **Hoisting:** what Lua can't write inline goes before the statement
 //! it's in, leaving a temporary (`t`, `t_1`, …, named unlike anything
-//! the program names): an `orelse`, as `---@type T local t` and `if not
-//! temper.pcall(function() t = body end) then t = fallback end`, as
-//! Kotlin's, or straight into the local or module `let` it initializes;
-//! a `BlockValue`'s statements, in place; and an `if` value, `&&`, or
+//! the program names): a `BlockValue`'s statements, in place; and an `if` value, `&&`, or
 //! `||` that has such a part where it runs only sometimes, or an `if`
 //! value that `and` and `or` can't choose, as an `if` statement. What
 //! runs before the hoisted part in Temper's order must have no effects,
-//! and a loop's condition hoists nothing; otherwise it's not yet. An
-//! `orelse`'s body is a function of its own, so a `return`, `break`, or
-//! `continue` out of it returns a signal that an `if` after the
-//! `temper.pcall` redoes, as Kotlin's ([`TryBody`]). `orelse panic()`
-//! keeps `pcall`'s error, the bubble, and panics saying `caused by:` it.
+//! and a loop's condition hoists nothing; otherwise it's not yet.
 //!
 //! **Order of evaluation:** Lua evaluates operands and arguments left to
 //! right (its reference implementation and LuaJIT; the manual leaves only
@@ -195,13 +188,9 @@ pub struct Translator<'a> {
     pub(crate) uses_temper: bool,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
-    /// The enclosing `orelse` bodies, innermost last, in the function
-    /// being translated ([`Self::or_else`]).
-    tries: Vec<TryBody>,
     /// Labels printed, by loop.
     labels: HashMap<DeclId, Labels>,
-    /// Whether translating a function with a result, where a bubble is
-    /// `return temper.bubble()`, so LuaLS sees every path return.
+    /// Whether translating a function with a result.
     pub(crate) returns: bool,
     /// The module whose chunk this is; `NONE` for a tests file.
     pub(crate) here: DeclId,
@@ -232,28 +221,6 @@ pub struct Translator<'a> {
     taken: HashSet<String>,
     /// The chunk's `Int64` constants.
     int64s: Int64s,
-}
-
-/// An `orelse` body, which `temper.pcall` runs as a function of its own,
-/// so a jump out of it returns a signal: `return v, "return"`, or
-/// `return "break", "flow"` naming the jump by what it is just outside
-/// (`break`, or the label it goes to), as Kotlin's.
-struct TryBody {
-    /// How many loops enclose it.
-    loops: usize,
-    /// The jumps out of it, in order of first use.
-    jumps: Vec<Jump>,
-}
-
-#[derive(Clone, PartialEq)]
-enum Jump {
-    Return,
-    /// A `break` or a `continue` of a loop, by its signal's name.
-    Loop {
-        label: DeclId,
-        brk: bool,
-        name: String,
-    },
 }
 
 /// The key of the table a module with tests adds to its exports for them.
@@ -381,7 +348,6 @@ impl<'a> Translator<'a> {
             fields: HashMap::new(),
             uses_temper: false,
             loops: Vec::new(),
-            tries: Vec::new(),
             labels: HashMap::new(),
             returns: false,
             here: module.decl,
@@ -547,6 +513,9 @@ impl<'a> Translator<'a> {
                     ("core.type DenseBitVector", []) => "temper.DenseBitVector".to_string(),
                     ("core.type Promise", [_]) => "temper.Promise".to_string(),
                     ("core.type PromiseBuilder", [_]) => "temper.PromiseBuilder".to_string(),
+                    // A response is the runtime's table, whose members
+                    // std/net's connected getters read.
+                    ("std/net.type NetResponse", []) => "temper.NetResponse".to_string(),
                     ("core.type SafeGenerator" | "core.type Generator", [_]) => {
                         "temper.Generator".to_string()
                     }
@@ -597,8 +566,8 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// A local's type, in its `---@type`: as [`ty`](Self::ty), but any for
-    /// a function's type parameter, whose `---@generic` name LuaLS knows
+    /// A local's type, in its `---@type`, or a cast's, in its `@as`: as
+    /// [`ty`](Self::ty), but any for a function's type parameter, whose `---@generic` name LuaLS knows
     /// only in the function's own annotations.
     fn local_ty(&self, ty: TypeId) -> R<String> {
         let saved = self.local_types.replace(true);
@@ -1061,16 +1030,6 @@ impl<'a> Translator<'a> {
                         && !self.fields.contains_key(&target) =>
                 {
                     self.check_hoisting(s)?;
-                    if matches!(p.nodes.get(value), Node::OrElse { .. }) {
-                        run.push(Stmt::Local {
-                            name: self.name(target),
-                            ty: Some(self.ty(p.decls.get(target).ty)?),
-                            value: None,
-                        });
-                        let t = self.or_else_into(Expr::name(self.name(target)), value)?;
-                        run.extend(t);
-                        continue;
-                    }
                     let (pre, value) = self.parts(value)?;
                     run.extend(pre);
                     run.push(Stmt::Local {
@@ -1489,7 +1448,6 @@ impl<'a> Translator<'a> {
         let saved = (
             std::mem::take(&mut self.loops),
             std::mem::take(&mut self.labels),
-            std::mem::take(&mut self.tries),
             self.returns,
         );
         let result = (|| -> R<Expr> {
@@ -1547,10 +1505,9 @@ impl<'a> Translator<'a> {
             self.pre.push(def);
             Ok(Expr::name(local))
         })();
-        let (loops, labels, tries, returns) = saved;
+        let (loops, labels, returns) = saved;
         self.loops = loops;
         self.labels = labels;
-        self.tries = tries;
         self.returns = returns;
         result
     }
@@ -1598,7 +1555,6 @@ impl<'a> Translator<'a> {
         visit(p, scope, &mut Vec::new(), &mut jumps);
         self.loops.clear();
         self.labels.clear();
-        self.tries.clear();
         let mut taken: HashSet<String> = HashSet::new();
         for &(l, brk, inner) in &jumps {
             let labels = self.labels.entry(l).or_default();
@@ -1721,19 +1677,6 @@ impl<'a> Translator<'a> {
                 out.extend(self.stmts(id)?)
             }
             Node::Block { .. } => out.push(Stmt::Do(self.stmts(id)?)),
-            Node::Let {
-                local,
-                init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
-                let name = self.name(local);
-                out.push(Stmt::Local {
-                    name: name.clone(),
-                    ty: Some(self.local_ty(p.decls.get(local).ty)?),
-                    value: None,
-                });
-                let t = self.or_else_into(Expr::name(name), init)?;
-                out.extend(t);
-            }
             // A local function with statements: `local function f(…)`.
             Node::Let {
                 local,
@@ -1835,12 +1778,6 @@ impl<'a> Translator<'a> {
                 if self.erased.contains(&target) {
                     return Ok(());
                 }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) {
-                    let target = self.access(target);
-                    let t = self.or_else_into(target, value)?;
-                    out.extend(t);
-                    return Ok(());
-                }
                 let value = self.expr(value)?;
                 let target = self.access(target);
                 // `x = x` does nothing.
@@ -1884,36 +1821,25 @@ impl<'a> Translator<'a> {
                 out.push(self.jump(label, brk)?);
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
-                None | Some((_, Node::VoidLit {})) => out.push(self.return_stmt(None)),
-                Some((_, Node::Error { .. } | Node::Bubble { .. })) => out.push(self.bubble_stmt()),
+                None | Some((_, Node::VoidLit {})) => out.push(Stmt::Return(None)),
                 // `error("panic")` alone, which LuaLS knows doesn't return,
-                // where `return error(…)` returns its `nil` to it.
-                Some((v, Node::Panic {})) => {
+                // where `return error(…)` returns its `nil` to it; code with
+                // an error panics where it runs.
+                Some((v, Node::Panic {} | Node::Error { .. })) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Expr(e));
                 }
                 Some((v, _)) => {
                     let v = self.expr(v)?;
-                    out.push(self.return_stmt(Some(v)));
+                    out.push(Stmt::Return(Some(v)));
                 }
             },
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::Error { .. }) => {
-                out.push(self.bubble_stmt());
-            }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::OrElse { .. }) => {
-                let t = self.or_else_stmt(expr)?;
-                out.extend(t);
-            }
+            // LuaLS knows `error(…)` alone doesn't return.
             Node::ExprStatement { expr }
-                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Panic {}) =>
+                if matches!(p.nodes.get(expr), Node::Panic {} | Node::Error { .. }) =>
             {
-                let panics = matches!(p.nodes.get(expr), Node::Panic {});
                 let e = self.expr(expr)?;
-                out.push(match e {
-                    // LuaLS knows `error(…)` alone doesn't return.
-                    e if self.returns && !panics => Stmt::Return(Some(e)),
-                    e => Stmt::Expr(e),
-                });
+                out.push(Stmt::Expr(e));
             }
             Node::ExprStatement { expr } if self.setter_stmt_of(expr) => {
                 out.extend(self.setter_stmt(expr)?);
@@ -1976,8 +1902,7 @@ impl<'a> Translator<'a> {
 
     /// A `break` or a `continue` of the loop `label`: Lua's `break` for
     /// the innermost loop's, a `goto` to the label [`Self::begin`] planned
-    /// otherwise, or out of an `orelse` body the loop encloses, a signal
-    /// ([`TryBody`]).
+    /// otherwise.
     fn jump(&mut self, label: DeclId, brk: bool) -> R<Stmt> {
         let target = |me: &Self| {
             let labels = me.labels.get(&label);
@@ -1986,67 +1911,12 @@ impl<'a> Translator<'a> {
                 false => labels.and_then(|l| l.next.clone()),
             }
         };
-        let outside = (self.tries.last())
-            .map(|t| t.loops)
-            .filter(|&n| !self.loops[n..].contains(&label));
-        if let Some(n) = outside {
-            let name = match brk && self.loops[..n].last() == Some(&label) {
-                true => "break".to_string(),
-                false => match target(self) {
-                    Some(l) => l,
-                    None => return not_yet("a jump to a loop that doesn't enclose it"),
-                },
-            };
-            let jump = Jump::Loop {
-                label,
-                brk,
-                name: name.clone(),
-            };
-            let t = self.tries.last_mut().unwrap();
-            if !t.jumps.contains(&jump) {
-                t.jumps.push(jump);
-            }
-            return Ok(Stmt::Returns(vec![
-                Expr::Str(name),
-                Expr::Str("flow".into()),
-            ]));
-        }
         if brk && self.loops.last() == Some(&label) {
             return Ok(Stmt::Break);
         }
         match target(self) {
             Some(l) => Ok(Stmt::Goto(l)),
             None => not_yet("a jump to a loop that doesn't enclose it"),
-        }
-    }
-
-    /// A `return`, or out of an `orelse` body, its signal ([`TryBody`]).
-    fn return_stmt(&mut self, value: Option<Expr>) -> Stmt {
-        match self.tries.last_mut() {
-            Some(t) => {
-                if !t.jumps.contains(&Jump::Return) {
-                    t.jumps.push(Jump::Return);
-                }
-                Stmt::Returns(vec![value.unwrap_or(Expr::Nil), Expr::Str("return".into())])
-            }
-            None => Stmt::Return(value),
-        }
-    }
-
-    fn bubble(&mut self) -> Expr {
-        self.uses_temper = true;
-        ops::temper().method("bubble", Vec::new())
-    }
-
-    /// A bubble as a statement: `return temper.bubble()` in a function
-    /// with a result, which never returns, but LuaLS then sees every path
-    /// end in a `return`; elsewhere, the call.
-    fn bubble_stmt(&mut self) -> Stmt {
-        let bubble = self.bubble();
-        if self.returns {
-            Stmt::Return(Some(bubble))
-        } else {
-            Stmt::Expr(bubble)
         }
     }
 
@@ -2311,7 +2181,8 @@ impl<'a> Translator<'a> {
                 self.hoist(id)?
             }
             Node::IfValue { cond, then, els } => self.if_value(cond, then, els)?,
-            Node::Error { .. } => self.bubble(),
+            // Code with an error panics where it runs.
+            Node::Error { .. } => panic_expr(),
             Node::This {} => Expr::name("this"),
             // std's, as `Date.year`'s `temper.date_year(d)`, as Kotlin's.
             Node::GetField { field, object }
@@ -2359,7 +2230,7 @@ impl<'a> Translator<'a> {
             Node::Upcast { value } => self.expr(value)?,
             // Lua doesn't check it; LuaLS takes it as the type.
             Node::Downcast { value } => {
-                Expr::Cast(Box::new(self.expr(value)?), self.ty(p.nodes.ty(id))?)
+                Expr::Cast(Box::new(self.expr(value)?), self.local_ty(p.nodes.ty(id))?)
             }
             Node::As { value, .. } => self.cast(id, value)?,
             Node::Is { ty, value } => self.is_type(ty, value)?,
@@ -2377,7 +2248,7 @@ impl<'a> Translator<'a> {
             }
             // Lua doesn't check it; LuaLS takes it as the type.
             Node::NonNull { value } => {
-                Expr::Cast(Box::new(self.expr(value)?), self.ty(p.nodes.ty(id))?)
+                Expr::Cast(Box::new(self.expr(value)?), self.local_ty(p.nodes.ty(id))?)
             }
             Node::AsNullable { value } => self.expr(value)?,
             // Null is always `temper.null`, which the type's own equality
@@ -2393,11 +2264,8 @@ impl<'a> Translator<'a> {
                 }
                 ops::apply(spelling, args)
             }
-            Node::Bubble { .. } => self.bubble(),
-            // Kotlin's is `temper.bubble()`; this says what happened, and
-            // likewise stops the program if nothing catches it.
-            Node::Panic {} => Expr::name("error").call(vec![Expr::Str("panic".into())]),
-            Node::OrElse { .. } | Node::BlockValue { .. } => self.hoist(id)?,
+            Node::Panic {} => panic_expr(),
+            Node::BlockValue { .. } => self.hoist(id)?,
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
             }
@@ -2421,15 +2289,15 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// Whether an expression has a part Lua can't write inline: an
-    /// `orelse`, statements before a value, or an `if` value that `and`
+    /// Whether an expression has a part Lua can't write inline:
+    /// statements before a value, or an `if` value that `and`
     /// and `or` can't choose ([`Self::if_value`]), or one of these in a
     /// part that runs only sometimes (an `if` value's branch, `&&`'s or
     /// `||`'s right side), so the whole goes before its statement.
     fn needs_hoist(&self, id: NodeId) -> bool {
         let p = self.p;
         match p.nodes.get(id) {
-            Node::OrElse { .. } | Node::BlockValue { .. } => true,
+            Node::BlockValue { .. } => true,
             // A function's body is its own: what it hoists stays in it.
             Node::FunctionLiteral { .. } => false,
             Node::IfValue { cond, then, els } => {
@@ -2465,7 +2333,7 @@ impl<'a> Translator<'a> {
         let p = self.p;
         match p.nodes.get(id) {
             Node::While { cond, .. } | Node::DoWhile { cond, .. } if self.needs_hoist(cond) => {
-                return not_yet("a loop's condition with an orelse or statements");
+                return not_yet("a loop's condition with statements");
             }
             _ => {}
         }
@@ -2484,13 +2352,13 @@ impl<'a> Translator<'a> {
             return Ok(());
         };
         if parts[..first].iter().any(|&k| self.has_effects(k)) {
-            return not_yet("an orelse or statements after something with effects");
+            return not_yet("statements after something with effects");
         }
         let p = self.p;
         let hoisted = parts[first];
         match p.nodes.get(hoisted) {
             // Each hoists whole, its parts in place.
-            Node::OrElse { .. } | Node::BlockValue { .. } => Ok(()),
+            Node::BlockValue { .. } => Ok(()),
             Node::IfValue { cond, .. } if !self.inline_if_or_parts(hoisted) => {
                 self.check_order(&[cond])
             }
@@ -2537,8 +2405,8 @@ impl<'a> Translator<'a> {
     /// An expression as statements assigning `target`.
     fn assigning(&mut self, target: &Expr, id: NodeId) -> R<Vec<Stmt>> {
         let (mut stmts, value) = self.parts(id)?;
-        // `bubble()` and `panic()` give nothing to assign.
-        if matches!(self.p.nodes.get(id), Node::Bubble { .. } | Node::Panic {}) {
+        // `panic()` gives nothing to assign.
+        if matches!(self.p.nodes.get(id), Node::Panic {} | Node::Error { .. }) {
             stmts.push(Stmt::Expr(value));
         } else if &value != target {
             stmts.push(Stmt::Assign {
@@ -2549,28 +2417,9 @@ impl<'a> Translator<'a> {
         Ok(stmts)
     }
 
-    /// An expression as statements whose value is dropped.
-    fn dropping(&mut self, id: NodeId) -> R<Vec<Stmt>> {
-        let mut out = Vec::new();
-        let (pre, value) = self.parts(id)?;
-        out.extend(pre);
-        match value {
-            Expr::Nil | Expr::Name(_) | Expr::Bool(_) | Expr::Int(_) | Expr::Str(_) => {}
-            e if e.is_statement() => out.push(Stmt::Expr(e)),
-            e => out.push(Stmt::Local {
-                name: "_".into(),
-                ty: None,
-                value: Some(e),
-            }),
-        }
-        Ok(out)
-    }
-
     /// What Lua can't write inline, as statements before the statement
     /// it's in (`self.pre`), leaving a temporary holding its value:
     ///
-    /// - `orelse`, as Kotlin's, by `temper.pcall` of a function assigning
-    ///   the temporary, and the fallback where it fails;
     /// - statements before a value, in place;
     /// - an `if` value, `&&`, or `||` with such parts, or an `if` value
     ///   that `and` and `or` can't choose, as an `if` statement.
@@ -2587,22 +2436,6 @@ impl<'a> Translator<'a> {
                     self.pre.extend(out);
                 }
                 self.expr(value)
-            }
-            Node::OrElse { .. } if ty == TypeId::VOID => {
-                let t = self.or_else_stmt(id)?;
-                self.pre.extend(t);
-                Ok(Expr::Nil)
-            }
-            Node::OrElse { .. } => {
-                let name = self.temp();
-                self.pre.push(Stmt::Local {
-                    name: name.clone(),
-                    ty: Some(self.local_ty(ty)?),
-                    value: None,
-                });
-                let t = self.or_else_into(Expr::name(&name), id)?;
-                self.pre.extend(t);
-                Ok(Expr::name(name))
             }
             Node::IfValue { cond, then, els } => {
                 let c = self.expr(cond)?;
@@ -2643,119 +2476,6 @@ impl<'a> Translator<'a> {
             }
             other => not_yet(format!("hoisting a {}", other.kind().name())),
         }
-    }
-
-    /// `body orelse fallback`, assigning `target` with what it gives.
-    fn or_else_into(&mut self, target: Expr, id: NodeId) -> R<Vec<Stmt>> {
-        self.or_else(id, Some(&target))
-    }
-
-    /// `body orelse fallback`, dropping its value.
-    fn or_else_stmt(&mut self, id: NodeId) -> R<Vec<Stmt>> {
-        self.or_else(id, None)
-    }
-
-    /// `body orelse fallback`, as Kotlin's: `if not temper.pcall(function()
-    /// … end) then … end`; or where the body jumps out of itself (a
-    /// `return`, `break`, or `continue`), which it can't from a function of
-    /// its own, `local ok, value, kind = temper.pcall(…)`, the body
-    /// returning a signal for each jump ([`TryBody`]), and the jump redone
-    /// after it:
-    ///
-    /// ```lua
-    /// if not ok then
-    ///   -- the fallback
-    /// elseif kind == "return" then
-    ///   return value
-    /// elseif value == "break" then
-    ///   break
-    /// end
-    /// ```
-    fn or_else(&mut self, id: NodeId, target: Option<&Expr>) -> R<Vec<Stmt>> {
-        let Node::OrElse { body, fallback } = self.p.nodes.get(id) else {
-            return not_yet("an orelse that isn't one");
-        };
-        let returns = std::mem::replace(&mut self.returns, false);
-        self.tries.push(TryBody {
-            loops: self.loops.len(),
-            jumps: Vec::new(),
-        });
-        let body = match target {
-            Some(target) => self.assigning(target, body),
-            None => self.dropping(body),
-        };
-        let jumps = self.tries.pop().map(|t| t.jumps).unwrap_or_default();
-        self.returns = returns;
-        let body = body?;
-        // `orelse panic()` panics saying what it replaces, the bubble,
-        // `pcall`'s second result, as Lua's errors have no cause.
-        let caused = matches!(self.p.nodes.get(fallback), Node::Panic {});
-        let fallback = match target {
-            Some(target) => self.assigning(target, fallback)?,
-            None => self.dropping(fallback)?,
-        };
-        self.uses_temper = true;
-        if jumps.is_empty() && !caused {
-            return Ok(vec![Stmt::Try { body, fallback }]);
-        }
-        let names = match jumps.is_empty() {
-            true => vec![self.temp(), self.temp()],
-            false => vec![self.temp(), self.temp(), self.temp()],
-        };
-        let ok = Expr::name(&names[0]);
-        let value = Expr::name(&names[1]);
-        let fallback = match caused {
-            true => {
-                let why = Expr::Concat(vec![
-                    Expr::Str("panic\ncaused by: ".into()),
-                    Expr::name("tostring").call(vec![value.clone()]),
-                ]);
-                vec![Stmt::Expr(Expr::name("error").call(vec![why]))]
-            }
-            false => fallback,
-        };
-        if jumps.is_empty() {
-            return Ok(vec![
-                Stmt::PCall { names, body },
-                Stmt::If {
-                    cond: ok.negate(),
-                    then: fallback,
-                    els: Vec::new(),
-                },
-            ]);
-        }
-        let kind = Expr::name(&names[2]);
-        // The `if` chain, built from its end; a return's value may be a
-        // jump's name, so `return` comes first.
-        let mut jumps = jumps;
-        jumps.sort_by_key(|j| *j != Jump::Return);
-        let mut chain = Vec::new();
-        for jump in jumps.into_iter().rev() {
-            let (cond, redo) = match jump {
-                Jump::Return => {
-                    let cond = Expr::bin(Bin::Eq, kind.clone(), Expr::Str("return".into()));
-                    let value = (self.returns || !self.tries.is_empty()).then(|| value.clone());
-                    (cond, self.return_stmt(value))
-                }
-                Jump::Loop { label, brk, name } => {
-                    let cond = Expr::bin(Bin::Eq, value.clone(), Expr::Str(name));
-                    (cond, self.jump(label, brk)?)
-                }
-            };
-            chain = vec![Stmt::If {
-                cond,
-                then: vec![redo],
-                els: chain,
-            }];
-        }
-        Ok(vec![
-            Stmt::PCall { names, body },
-            Stmt::If {
-                cond: ok.negate(),
-                then: fallback,
-                els: chain,
-            },
-        ])
     }
 
     /// An `if` value, as `c and a or b`, which is right when `a` can't be
@@ -3003,4 +2723,9 @@ fn identifiers(text: &str) -> HashSet<&str> {
         }
     }
     found
+}
+
+/// `error("panic")`: `panic()`, which no Temper code catches.
+fn panic_expr() -> Expr {
+    Expr::name("error").call(vec![Expr::Str("panic".into())])
 }

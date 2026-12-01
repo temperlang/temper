@@ -13,33 +13,39 @@ public static class JsonAdaptersGlobal
     {
         JsonTextProducer p = new JsonTextProducer();
         adapter.EncodeToJson(value, p);
-        try
-        {
-            return p.ToJsonString();
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            return "bad JSON";
-        }
+        return p.ToJsonString();
     }
 
-    internal static T Decode<T>(IJsonAdapter<T> adapter, string text)
+    internal static Optional<T> Decode<T>(IJsonAdapter<T> adapter, string text)
     {
-        return adapter.DecodeFromJson(JsonGlobal.ParseJson(text), NullInterchangeContext.Instance);
+        IJsonSyntaxTree t1;
+        IJsonSyntaxTree? subject1 = JsonGlobal.ParseJson(text);
+        if (subject1 == null)
+        {
+            return Optional<T>.None;
+        }
+        else
+        {
+            t1 = subject1;
+        }
+        return adapter.DecodeFromJson(t1, NullInterchangeContext.Instance);
     }
 
     internal static void RoundTrip<T>(IJsonAdapter<T> adapter, T value)
     {
         string text = Encode(adapter, value);
         T back;
-        try
+        Optional<T> subject = Decode(adapter, text);
+        T value2;
+        if (!subject.HasValue)
         {
-            back = Decode(adapter, text);
+            throw Core.Panic("panic");
         }
-        catch (global::TemperLang.Core.Bubble bubble1)
+        else
         {
-            throw Core.Panic("panic", bubble1);
+            value2 = subject.Value;
         }
+        back = value2;
         string again = Encode(adapter, back);
         console.Log(again == text ? text : text + " became " + again);
     }
@@ -55,14 +61,17 @@ public static class JsonAdaptersGlobal
         RoundTrip(JsonGlobal.ListJsonAdapter(IMessage.JsonAdapter()), messages);
         RoundTrip(Celsius.JsonAdapter(), new Celsius(21));
         IShape shape;
-        try
+        IShape? subject = Optional.OrNull<IShape>(Decode(IShape.JsonAdapter(), "{\"height\": 6, \"width\": 5}"));
+        IShape value;
+        if (subject == null)
         {
-            shape = Decode(IShape.JsonAdapter(), "{\"height\": 6, \"width\": 5}");
+            throw Core.Panic("panic");
         }
-        catch (global::TemperLang.Core.Bubble bubble2)
+        else
         {
-            throw Core.Panic("panic", bubble2);
+            value = subject;
         }
+        shape = value;
         {
             if (shape is Rect)
             {
@@ -74,38 +83,23 @@ public static class JsonAdaptersGlobal
             }
         }
         Record record;
-        try
+        Record? subject2 = Optional.OrNull<Record>(Decode(Record.JsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}"));
+        Record record2;
+        if (subject2 == null)
         {
-            record = Decode(Record.JsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
+            throw Core.Panic("panic");
         }
-        catch (global::TemperLang.Core.Bubble bubble3)
+        else
         {
-            throw Core.Panic("panic", bubble3);
+            record2 = subject2;
         }
+        record = record2;
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
-        string? subject1 = record.Nickname;
-        console.Log(@string + (subject1 == null ? "none" : subject1) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
-        string t1;
-        try
-        {
-            Decode(Point.JsonAdapter(), "{\"x\": 1}");
-            t1 = "decoded";
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t1 = "no y";
-        }
-        console.Log(t1);
-        string t2;
-        try
-        {
-            Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
-            t2 = "decoded";
-        }
-        catch (global::TemperLang.Core.Bubble)
-        {
-            t2 = "no such kind";
-        }
-        console.Log(t2);
+        string? subject31 = record.Nickname;
+        console.Log(@string + (subject31 == null ? "none" : subject31) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
+        Point? noY = Optional.OrNull<Point>(Decode(Point.JsonAdapter(), "{\"x\": 1}"));
+        console.Log(noY == null ? "no y" : "decoded");
+        IMessage? noKind = Optional.OrNull<IMessage>(Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"));
+        console.Log(noKind == null ? "no such kind" : "decoded");
     }
 }

@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: no failures, only nullables and panics](#breaking-change-no-failures-only-nullables-and-panics)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
@@ -23,6 +24,40 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+
+## 🚨Breaking change: no failures, only nullables and panics
+
+Temper no longer has failures (bubbles): `throws`, `bubble()`, `orelse`,
+and the `Bubble` type are gone, and each is an error saying what to use
+instead. What may have no value gives null, which `??`, `?.`, and null
+checks read, and `return`, `break`, and `continue` fit after `??`; a
+bug panics, which no Temper code handles:
+
+```temper inert
+let parsed(s: String): Int? { s.toInt32() }
+let n = parsed("12") ?? return null;
+```
+
+- Conversions that may not fit give null: `String.toInt32()`,
+  `toInt64()`, `toFloat64()`, `Int64.toInt32()`, `Float64.toInt32()`,
+  and the like; so do `Regex.find`, `Date.fromIsoString`, `parseJson`,
+  `JsonNumeric`'s `asInt32()`, `asInt64()`, and `asFloat64()` (their
+  `…Safe` twins are gone), and a `JsonAdapter`'s `decodeFromJson`,
+  which gives null where the tree doesn't fit; `propertyValueOrBubble`
+  is gone (use `propertyValueOrNull`).
+- Bugs panic: integer division by zero, a failed `as`, a map read or
+  remove of a missing key, an invalid code point
+  (`String.fromCodePoint(s)`, `appendCodePoint`), a bad radix, a day
+  that doesn't exist (`new Date(…)`), and a misused `JsonTextProducer`.
+  `Float64` `/` and `%` give IEEE 754's infinities and NaN.
+- std/net's `send()` gives a `Promise<NetResponse?>`, null where no
+  response came; promises can't be broken (`breakPromise` is gone).
+- Code with an error panics where it runs, on every backend and the
+  interpreter.
+- Host code sees null as its language's null; the backends' bubble
+  types (`Bubble` in Java, C#, JavaScript, and Python, C++'s
+  `TemperBubble`, Lua's bubble errors) are gone, and Rust's `init` and
+  tests no longer return a `temper_core::Result`.
 
 ## 🚨Breaking change: Rest parameter syntax removed.
 
@@ -440,14 +475,6 @@ writes them, or from a release's packages
 
 ## Fixes for code Temper 0.6.0 accepted
 
-- `new C(…)`, where `C`'s constructor `throws Bubble`, in a function
-  that can't bubble is reported as "Cannot bubble from a function
-  without Bubble in its return type", as Temper 0.6.0 reports it,
-  instead of stopping translation.
-- An `await` that may bubble in an `async` block or other generator
-  that can't, with no `orelse`, is reported the same way, as Temper
-  0.6.0 reports it, instead of stopping translation; so is `bubble()`
-  in such a generator.
 - `x ?? d`, where `x` is a nullable member named bare in its class, is
   a non-null value, as `this.x ?? d` is; it was an error.
 - A function literal or function reference where another library's

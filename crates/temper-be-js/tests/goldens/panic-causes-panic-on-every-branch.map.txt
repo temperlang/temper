@@ -1,17 +1,18 @@
 # generated line:column -> source:line:column, and the text at each
-3:1 -> ../panic-causes.temper.md:12:5  /** <- let positive(n: Int): Int th
-7:1 -> ../panic-causes.temper.md:12:5  function positive(n) { <- let positive(n: Int): Int th
-7:10 -> ../panic-causes.temper.md:12:9 (positive)  positive(n) { <- positive(n: Int): Int throws
-7:18 -> ../panic-causes.temper.md:12:5  (n) { <- let positive(n: Int): Int th
-8:3 -> ../panic-causes.temper.md:13:7  if (n <= 0) { <- if (n <= 0) { bubble() }
-9:5 -> ../panic-causes.temper.md:13:21  bubble(); <- bubble() }
-11:3 -> ../panic-causes.temper.md:14:7  return n; <- n
-14:1 -> ../panic-causes.temper.md:16:5  console.log("before"); <- console.log("before");
-15:1 -> ../panic-causes.temper.md:313:5  /** @type {number} */ <- let k = positive(1) orelse 0
-16:1 -> ../panic-causes.temper.md:313:5  let k; <- let k = positive(1) orelse 0
-17:1 -> ../panic-causes.temper.md:313:5  try { <- let k = positive(1) orelse 0
-23:1 -> ../panic-causes.temper.md:314:5  if (k > 0) { <- if (k > 0) { panic() } else
-24:3 -> ../panic-causes.temper.md:314:18  panic(); <- panic() } else { positive(-1
-26:3 -> ../panic-causes.temper.md:314:35  try { <- positive(-1) orelse panic();
-32:3 -> ../panic-causes.temper.md:314:64  panic(); <- panic() }
-34:1 -> ../panic-causes.temper.md:315:5  console.log("after"); <- console.log("after");
+3:1 -> ../panic-causes.temper.md:8:5  /** <- let positive(n: Int): Int? {
+7:1 -> ../panic-causes.temper.md:8:5  function positive(n) { <- let positive(n: Int): Int? {
+7:10 -> ../panic-causes.temper.md:8:9 (positive)  positive(n) { <- positive(n: Int): Int? {
+7:18 -> ../panic-causes.temper.md:8:5  (n) { <- let positive(n: Int): Int? {
+8:3 -> ../panic-causes.temper.md:9:7  if (n <= 0) { <- if (n <= 0) { return null }
+9:5 -> ../panic-causes.temper.md:9:21  return null; <- return null }
+11:3 -> ../panic-causes.temper.md:10:7  return n; <- n
+14:1 -> ../panic-causes.temper.md:12:5  console.log("before"); <- console.log("before");
+15:1 -> ../panic-causes.temper.md:94:5  const k = positive(1) ?? 0; <- let k = positive(1) ?? 0;
+16:1 -> ../panic-causes.temper.md:95:5  if (k > 0) { <- if (k > 0) { panic() } else
+17:3 -> ../panic-causes.temper.md:95:18  panic(); <- panic() } else { positive(-1
+19:3 -> ../panic-causes.temper.md:95:35  { <- positive(-1) ?? panic(); pan
+20:5 -> ../panic-causes.temper.md:95:35  const subject2 = positive(-1 <- positive(-1) ?? panic(); pan
+21:5 -> ../panic-causes.temper.md:95:35  if (subject2 == null) { <- positive(-1) ?? panic(); pan
+22:7 -> ../panic-causes.temper.md:95:51  panic(); <- panic(); panic() }
+25:3 -> ../panic-causes.temper.md:95:60  panic(); <- panic() }
+27:1 -> ../panic-causes.temper.md:96:5  console.log("after"); <- console.log("after");

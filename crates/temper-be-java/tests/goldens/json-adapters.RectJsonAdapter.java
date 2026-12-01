@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class RectJsonAdapter implements JsonAdapter<Rect> {
         x.encodeToJson(p);
     }
 
-    public Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+    public @Nullable Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
         return Rect.decodeFromJson(t, ic);
     }
 }

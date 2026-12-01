@@ -1,7 +1,7 @@
 //! The Rust backend on Kotlin Temper's functional tests that tmpl's
 //! translation covers so far, in `temper-funtests`'s
 //! `cases/`, with the class tests (`kit::CLASSES`), those
-//! with nullable types and `orelse` (`kit::NULLABLES`), those with
+//! with nullable types (`kit::NULLABLES`), those with
 //! generics (`kit::GENERICS`), those with function values
 //! (`kit::FUNCTIONS`), those with parameters' defaults
 //! (`kit::DEFAULTS`), those with core's other types and members
@@ -14,7 +14,7 @@
 //! in functions (`kit::LOOPS_AND_CLASSES`), and of generators, `async`,
 //! and `await`, as state machines (`kit::ASYNC`), and on the shared programs
 //! (`crates/temper-be-testkit/programs/`), which cover classes and
-//! interfaces (`classes`), nullables and `orelse` (`nullables`),
+//! interfaces (`classes`), nullables (`nullables`),
 //! generics and core's lists and maps (`generics`), function values
 //! (`functions`), parameters' defaults (`defaults`), module state,
 //! operators,
@@ -85,17 +85,16 @@ const ALLOWED_LINTS: [&str; 8] = [
 /// The tests that declare what they never use, on purpose: a default
 /// method that every class overrides (`call-override-from-subtype`'s),
 /// a field (`mutually-referencing-types`'), or parameters
-/// (`bubble`'s, `errors`' functions whose errors leave them unread, and
+/// (`errors`' functions whose errors leave them unread, and
 /// `json-adapters`' decoders, which read their `ic` only to pass it to
 /// another adapter, as Kotlin's `@json` writes them), so rustc's
 /// `dead_code` and `unused_variables` are allowed in them. What nothing
 /// reaches isn't written (`temper_tmpl::reach`), and what only tests
 /// reach is `#[cfg(test)]`, so unused functions, classes, and module
 /// values are no reason to be here.
-const UNUSED: [&str; 5] = [
+const UNUSED: [&str; 4] = [
     "call-override-from-subtype",
     "mutually-referencing-types",
-    "bubble",
     "errors",
     "json-adapters",
 ];
@@ -119,8 +118,13 @@ const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-c
 /// and `test-panics`' and `test-fails`' assertion message closures, a
 /// call's last argument left on one line that's 100 wide before the `,`
 /// after the call, which the printer doesn't count there; and
-/// `test-async`'s `async` blocks in tests.
-const LAYOUT_GAPS: [&str; 9] = [
+/// `test-async`'s `async` blocks in tests; and, at an init's indent,
+/// `types-map`'s `let` whose value's first line is just 100 wide, which
+/// rustfmt breaks before its value, the `netresponse` tests' `if`
+/// assigned whose condition fits its line only without the ` {`, which
+/// rustfmt keeps there, the `{` on the next line, and `panics`' call in
+/// a call in a `vec!`, which rustfmt overflows sooner.
+const LAYOUT_GAPS: [&str; 13] = [
     "functions",
     "regex-match",
     "regex-zero-advance",
@@ -130,6 +134,10 @@ const LAYOUT_GAPS: [&str; 9] = [
     "test-panics",
     "test-fails",
     "test-async",
+    "types-map",
+    "types-netresponse",
+    "types-netresponse-not-found",
+    "panics",
 ];
 
 /// This crate's own programs, in `tests/programs/`, which test what's
@@ -256,9 +264,7 @@ fn goldens() {
             let krate = library.replace('-', "_");
             let main = &files[2].text;
             assert!(
-                main.starts_with(&format!(
-                    "fn main() {{\n    temper_core::keep_bubble_traces();\n    {krate}::init(None)"
-                )),
+                main.starts_with(&format!("fn main() {{\n    {krate}::init(None)")),
                 "{main}"
             );
             let core = temper_tmpl::version::current();
@@ -649,7 +655,7 @@ fn runs_and_lints() {
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
                         "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                        "halve 4 caught",
+                        "halve null 4",
                         "builder Ann",
                         "options Ann + Cy",
                     ]

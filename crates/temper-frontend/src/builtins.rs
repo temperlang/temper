@@ -26,11 +26,14 @@ pub enum Macro {
     Return,
     Break,
     Continue,
+    /// `bubble()`, `orelse`, and `throws`: gone, each an error saying
+    /// so (Temper has no failures).
     Bubble,
+    Orelse,
+    Throws,
     Assign,
     And,
     Or,
-    Orelse,
     /// `when (x) { 0 -> a; is T -> b; else -> c }`.
     When,
     /// `a ?? b`: `b` if `a` is null.
@@ -86,8 +89,6 @@ pub enum Function {
     Dot,
     /// A function type, `fn (A): B`, kept for later type checking.
     FnType,
-    /// `A throws B`, a type that may fail.
-    Throws,
     /// `T<A, B>`, a generic type or function given type arguments. The
     /// tree keeps them for typing and backends; the interpreter ignores
     /// them, so it's `T` there.
@@ -145,7 +146,6 @@ pub enum Constant {
 pub const TYPES: &[&str] = &[
     "AnyValue",
     "Boolean",
-    "Bubble",
     "DenseBitVector",
     "Deque",
     "DoneResult",
@@ -232,7 +232,7 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("panic", F(Function::Panic)),
         (".", F(Function::Dot)),
         ("[]", F(Function::Index)),
-        ("throws", F(Function::Throws)),
+        ("throws", M(Macro::Throws)),
         ("?", F(Function::Nullable)),
         ("new", F(Function::New)),
         ("as", F(Function::As)),

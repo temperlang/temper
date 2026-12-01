@@ -18,18 +18,18 @@ module constness#0 {
     {
       var nci#1: Int32 = 1;
       ~console#5.log#4(%String.cat("nci = ", nci#1.toString#7(omitted)));
-      (value { nci#1 = 2; void }): Void;
+      nci#1 = 2;
       ~console#5.log#4(%String.cat("nci = ", nci#1.toString#7(omitted)));
       var nc#8: Int32;
       nc#8 = 1;
       ~console#5.log#4(%String.cat("nc = ", nc#8.toString#7(omitted)));
-      (value { nc#8 = 2; void }): Void;
+      nc#8 = 2;
       ~console#5.log#4(%String.cat("nc = ", nc#8.toString#7(omitted)));
       {
         var i#9: Int32 = 0;
         ~loop#10: while (%Int32.lt(i#9, 3)) {
           var ncl#11: Int32;
-          (value { ncl#11 = i#9; void }): Void;
+          ncl#11 = i#9;
           ~console#5.log#4(%String.cat("ncl = ", ncl#11.toString#7(omitted)));
           i#9 = %Int32.add(i#9, 1);
         }
@@ -47,7 +47,7 @@ module constness#0 {
         var i#14: Int32 = 0;
         ~loop#15: while (%Int32.lt(i#14, 3)) {
           let cl#16: Int32;
-          (value { cl#16 = i#14; void }): Void;
+          cl#16 = i#14;
           ~console#5.log#4(%String.cat("cl = ", cl#16.toString#7(omitted)));
           i#14 = %Int32.add(i#14, 1);
         }

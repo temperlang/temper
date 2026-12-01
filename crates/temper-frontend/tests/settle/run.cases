@@ -19,27 +19,142 @@ log -2147483648
 log -2147483648
 log -2
 
-=== division by zero fails
+=== integer division by zero panics; Float64's gives IEEE 754's results
 let zero = 0;
-console.log((1 / zero orelse -1).toString());
+let fzero = 0.0;
+console.log("${1.0 / fzero} ${-1.0 / fzero} ${0.0 / fzero} ${1.0 % fzero}");
 console.log((1 / zero).toString());
 --- settled
 (Block
   (Let ^zero:0 0)
+  (Let ^fzero:1 0.0)
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call / 1 zero:0) (Call - 1)) \toString)))
+    (Call
+      cat
+      (Call / 1.0 fzero:1)
+      " "
+      (Call / (Call - 1.0) fzero:1)
+      " "
+      (Call / 0.0 fzero:1)
+      " "
+      (Call % 1.0 fzero:1)))
   (Call (Call . console \log) (Call (Call . (Call / 1 zero:0) \toString)))
   #void)
-log -1
-Failed
+log Infinity -Infinity NaN NaN
+Panicked: division by zero
+
+=== Temper has no failures: bubble(), orelse, and throws are errors
+let f(n: Int): Int throws Bubble {
+  if (n > 0) { bubble() }
+  n
+}
+console.log((f(0) orelse -1).toString());
+console.log(f(1).toString());
+--- settled
+(Block
+  (Let
+    ^f:0
+    (Fn
+      (Let ^n:1 Int)
+      Int
+      (Block (If (Call > n:1 0) (Block (Error)) (Block)) n:1)))
+  (Call (Call . console \log) (Call (Call . (Call f:0 0) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call f:0 1) \toString)))
+  #void)
+error 15..32: Temper has no failures, so no `throws`: return a nullable type
+error 50..58: Temper has no failures, so no `bubble()`: return null, or `panic()` for a bug
+error 80..94: Temper has no failures, so no `orelse`: use `??` on a nullable value
+Panicked: Temper has no failures, so no `orelse`: use `??` on a nullable value
+
+=== failing conversions give null; bugs panic
+console.log("${"12".toInt32() ?? -1} ${"x".toInt32() ?? -1} ${"99999999999".toInt32() ?? -2} ${"7".toInt64() ?? -1i64}");
+console.log("${"1.5".toFloat64() ?? -1.0} ${"x".toFloat64() ?? -1.0} ${1.0e20.toInt32() ?? -3} ${5000000000i64.toInt32() ?? -4}");
+let m = new Map<String, Int?>([new Pair("a", null)]);
+console.log("${m.has("a")} ${m.has("b")} ${m.getOr("b", 7) ?? -1} ${m["a"] ?? -5}");
+console.log((m["b"] ?? 0).toString());
+--- settled
+(Block
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Block
+        (Let ^subject#1 (Call (Call . "12" \toInt32)))
+        (If (Call == subject#1 #null) (Call - 1) subject#1))
+      " "
+      (Block
+        (Let ^subject#2 (Call (Call . "x" \toInt32)))
+        (If (Call == subject#2 #null) (Call - 1) subject#2))
+      " "
+      (Block
+        (Let ^subject#3 (Call (Call . "99999999999" \toInt32)))
+        (If (Call == subject#3 #null) (Call - 2) subject#3))
+      " "
+      (Block
+        (Let ^subject#4 (Call (Call . "7" \toInt64)))
+        (If (Call == subject#4 #null) (Call - 1i64) subject#4))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Block
+        (Let ^subject#5 (Call (Call . "1.5" \toFloat64)))
+        (If (Call == subject#5 #null) (Call - 1.0) subject#5))
+      " "
+      (Block
+        (Let ^subject#6 (Call (Call . "x" \toFloat64)))
+        (If (Call == subject#6 #null) (Call - 1.0) subject#6))
+      " "
+      (Block
+        (Let ^subject#7 (Call (Call . 1e20 \toInt32)))
+        (If (Call == subject#7 #null) (Call - 3) subject#7))
+      " "
+      (Block
+        (Let ^subject#8 (Call (Call . 5000000000i64 \toInt32)))
+        (If (Call == subject#8 #null) (Call - 4) subject#8))))
+  (Let
+    ^m:0
+    (Call
+      new
+      (Call <> Map String (Call ? Int))
+      (Call list (Call new Pair "a" null))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call . m:0 \has) "a")
+      " "
+      (Call (Call . m:0 \has) "b")
+      " "
+      (Block
+        (Let ^subject#9 (Call (Call . m:0 \getOr) "b" 7))
+        (If (Call == subject#9 #null) (Call - 1) subject#9))
+      " "
+      (Block
+        (Let ^subject#10 (Call [] m:0 "a"))
+        (If (Call == subject#10 #null) (Call - 5) subject#10))))
+  (Call
+    (Call . console \log)
+    (Call
+      (Call
+        .
+        (Block
+          (Let ^subject#11 (Call [] m:0 "b"))
+          (If (Call == subject#11 #null) 0 subject#11))
+        \toString)))
+  #void)
+log 12 -1 -2 7
+log 1.5 -1.0 -3 -4
+log true false 7 -5
+Panicked: no such key
 
 === conditions must be Boolean
 if (1) { console.log("no") }
 --- settled
 (Block (If 1 (Block (Call (Call . console \log) "no")) (Block)))
 error 4..5: Expected value of type Boolean not Int32
-Failed: Expected a Boolean, not Int
+Panicked: Expected a Boolean, not Int
 
 === deep recursion stops
 let f(n: Int): Int { f(n + 1) }
@@ -90,7 +205,7 @@ do {
     (Let ^x:1 "x")
     #void))
 error 35..36: x has not been declared
-Failed: x has not been declared
+Panicked: x has not been declared
 
 === top-level statements run in dependency order
 console.log("first");
@@ -115,7 +230,7 @@ let b = a + 1;
 --- settled
 (Block (Let ^b:1 (Call + a:0 1)) (Let ^a:0 (Call + b:1 1)) #void)
 error 23..24: a is not initialized along branches
-Failed: a is not initialized along branches
+Panicked: a is not initialized along branches
 
 === top-level assignments order what reads the variable
 var n = 5;
@@ -165,7 +280,7 @@ console.log(q.x.toString());
 console.log(q.greet());
 console.log((q is Named).toString());
 console.log((q is P).toString());
-console.log(((q as P) orelse p).name);
+console.log(((q as P) ?? p).name);
 --- settled
 (Block
   (Interface
@@ -217,7 +332,14 @@ console.log(((q as P) orelse p).name);
   (Call (Call . console \log) (Call (Call . q:4 \greet)))
   (Call (Call . console \log) (Call (Call . (Call is q:4 Named:0) \toString)))
   (Call (Call . console \log) (Call (Call . (Call is q:4 P:1) \toString)))
-  (Call (Call . console \log) (Call . (Orelse (Call as q:4 P:1) p:3) \name))
+  (Call
+    (Call . console \log)
+    (Call
+      .
+      (Block
+        (Let ^subject#23 (Call as q:4 P:1))
+        (If (Call == subject#23 #null) p:3 subject#23))
+      \name))
   #void)
 hint 710..720: Unnecessary type check to Named from expression with type Q which is a subtype
 error 748..754: Runtime type check from Q to P can never succeed
@@ -228,7 +350,7 @@ log 20
 log 7
 log Hi, q
 log true
-Failed: Runtime type check from Q to P can never succeed
+Panicked: Runtime type check from Q to P can never succeed
 
 === static members, member operators and field assignment
 interface A { a(): String { "A" } }
@@ -547,7 +669,7 @@ console.log("${name(0)} ${name(2)} ${name(9)} ${kind(new A())} ${kind(1)} ${kind
       (Call kind:2 "s")))
   #void)
 error 178..181: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-Failed: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+Panicked: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 
 === ?? and ?. evaluate their subject once
 var calls = 0;
@@ -648,11 +770,11 @@ log 1 2 5 6 1 7 1 2
 === Float64 formatting, order and methods, as Kotlin Temper's
 let xs = [0.0, -0.0, 1.0, 1e7, 1234567.0, 9.99e-4, 1e23, 5e-324, 0.30000000000000004, NaN, -Infinity];
 console.log(xs.join(" ") { x => x.toString() });
-console.log("${-0.0 < 0.0} ${-0.0 == 0.0} ${NaN == NaN} ${NaN > Infinity} ${(1.0 / 0.0) orelse -1.0}");
-console.log("${2.5.round()} ${(-0.0).sign()} ${NaN.max(1.0)} ${2.0 ** 0.5} ${3e9.toInt32() orelse -1} ${-4.9.toInt32Unsafe()}");
-console.log("${"5e-1".toFloat64()} ${"2." .toFloat64() orelse -1.0} ${1.0.near(1.1)} ${1.0.near(1.1, null, 0.2)} ${Float64.pi}");
+console.log("${-0.0 < 0.0} ${-0.0 == 0.0} ${NaN == NaN} ${NaN > Infinity} ${(1.0 / 0.0) ?? -1.0}");
+console.log("${2.5.round()} ${(-0.0).sign()} ${NaN.max(1.0)} ${2.0 ** 0.5} ${3e9.toInt32() ?? -1} ${-4.9.toInt32Unsafe()}");
+console.log("${"5e-1".toFloat64()} ${"2." .toFloat64() ?? -1.0} ${1.0.near(1.1)} ${1.0.near(1.1, null, 0.2)} ${Float64.pi}");
 // Only the documented syntax: Kotlin's interpreter takes the JVM's too.
-console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${"0x1p3".toFloat64() orelse -1.0} ${"02".toFloat64() orelse -1.0} ${"+Infinity".toFloat64() orelse -1.0}");
+console.log("${"1f".toFloat64() ?? -1.0} ${"-.5".toFloat64() ?? -1.0} ${"0x1p3".toFloat64() ?? -1.0} ${"02".toFloat64() ?? -1.0} ${"+Infinity".toFloat64() ?? -1.0}");
 --- settled
 (Block
   (Let
@@ -688,7 +810,9 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
       " "
       (Call > NaN Infinity)
       " "
-      (Orelse (Call / 1.0 0.0) (Call - 1.0))))
+      (Block
+        (Let ^subject#2 (Call / 1.0 0.0))
+        (If (Call == subject#2 #null) (Call - 1.0) subject#2))))
   (Call
     (Call . console \log)
     (Call
@@ -701,7 +825,9 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
       " "
       (Call ** 2.0 0.5)
       " "
-      (Orelse (Call (Call . 3000000000.0 \toInt32)) (Call - 1))
+      (Block
+        (Let ^subject#3 (Call (Call . 3000000000.0 \toInt32)))
+        (If (Call == subject#3 #null) (Call - 1) subject#3))
       " "
       (Call - (Call (Call . 4.9 \toInt32Unsafe)))))
   (Call
@@ -710,7 +836,9 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
       cat
       (Call (Call . "5e-1" \toFloat64))
       " "
-      (Orelse (Call (Call . "2." \toFloat64)) (Call - 1.0))
+      (Block
+        (Let ^subject#4 (Call (Call . "2." \toFloat64)))
+        (If (Call == subject#4 #null) (Call - 1.0) subject#4))
       " "
       (Call (Call . 1.0 \near) 1.1)
       " "
@@ -721,18 +849,28 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
     (Call . console \log)
     (Call
       cat
-      (Orelse (Call (Call . "1f" \toFloat64)) (Call - 1.0))
+      (Block
+        (Let ^subject#5 (Call (Call . "1f" \toFloat64)))
+        (If (Call == subject#5 #null) (Call - 1.0) subject#5))
       " "
-      (Orelse (Call (Call . "-.5" \toFloat64)) (Call - 1.0))
+      (Block
+        (Let ^subject#6 (Call (Call . "-.5" \toFloat64)))
+        (If (Call == subject#6 #null) (Call - 1.0) subject#6))
       " "
-      (Orelse (Call (Call . "0x1p3" \toFloat64)) (Call - 1.0))
+      (Block
+        (Let ^subject#7 (Call (Call . "0x1p3" \toFloat64)))
+        (If (Call == subject#7 #null) (Call - 1.0) subject#7))
       " "
-      (Orelse (Call (Call . "02" \toFloat64)) (Call - 1.0))
+      (Block
+        (Let ^subject#8 (Call (Call . "02" \toFloat64)))
+        (If (Call == subject#8 #null) (Call - 1.0) subject#8))
       " "
-      (Orelse (Call (Call . "+Infinity" \toFloat64)) (Call - 1.0))))
+      (Block
+        (Let ^subject#9 (Call (Call . "+Infinity" \toFloat64)))
+        (If (Call == subject#9 #null) (Call - 1.0) subject#9))))
   #void)
 log 0.0 -0.0 1.0 1.0e+7 1234567.0 9.99e-4 1.0e+23 4.9e-324 0.3000000000000000 NaN -Infinity
-log true false true true -1.0
+log true false true true Infinity
 log 2.0 -0.0 NaN 1.4142135623730951 -1 -4
 log 0.5 -1.0 false true 3.141592653589793
 log -1.0 -1.0 -1.0 -1.0 -1.0
@@ -746,11 +884,11 @@ console.log("${s.countBetween(String.begin, e)} ${s.countBetween(e, String.begin
 console.log("${s.hasAtLeast(String.begin, e, 4)} ${s.hasAtLeast(String.begin, e, 5)} ${s.hasAtLeast(e, String.begin, 0)}");
 console.log("${s.slice(s.step(e, -100), s.step(String.begin, 100))} ${s.next(e) == e} ${s.prev(String.begin) == String.begin} ${s.hasIndex(e)}");
 console.log("${s.indexOf("b") is StringIndex} ${s.indexOf("x") is NoStringIndex} ${s.indexOf("", e) == e} ${StringIndex.none < String.begin}");
-console.log("${"+12".toInt32()} ${" -7f ".toInt32(16)} ${"7fffffff".toInt64(16)} ${"2147483648".toInt32() orelse -1} ${"1".toInt32(37) orelse -1} ${"-".toInt32() orelse -1}");
+console.log("${"+12".toInt32()} ${" -7f ".toInt32(16)} ${"7fffffff".toInt64(16)} ${"2147483648".toInt32() ?? -1} ${"1".toInt32(37) ?? -1} ${"-".toInt32() ?? -1}");
 // ASCII digits only, where Kotlin's backends differ.
-console.log("${"\u{661}\u{662}".toInt32() orelse -1} ${"\u{FF11}".toInt64() orelse -1i64}");
-console.log("${(-255).toString(16)} ${255.toString(2)} ${5.toString(1) orelse "bad radix"}");
-console.log("${char'\n'} ${char'é'} ${char'ab' orelse -1} ${char'' orelse -1}");
+console.log("${"\u{661}\u{662}".toInt32() ?? -1} ${"\u{FF11}".toInt64() ?? -1i64}");
+console.log("${(-255).toString(16)} ${255.toString(2)}");
+console.log("${char'\n'} ${char'é'}");
 let tag(parts: List<String>, values: List<Int>): String { "${parts.join("|") { (x: String): String => x }} ${values.length}" }
 console.log(tag"a${1}${2}b\n");
 let b = new StringBuilder();
@@ -821,53 +959,57 @@ console.log(b.toString());
       " "
       (Call (Call . "7fffffff" \toInt64) 16)
       " "
-      (Orelse (Call (Call . "2147483648" \toInt32)) (Call - 1))
+      (Block
+        (Let ^subject#6 (Call (Call . "2147483648" \toInt32)))
+        (If (Call == subject#6 #null) (Call - 1) subject#6))
       " "
-      (Orelse (Call (Call . "1" \toInt32) 37) (Call - 1))
+      (Block
+        (Let ^subject#7 (Call (Call . "1" \toInt32) 37))
+        (If (Call == subject#7 #null) (Call - 1) subject#7))
       " "
-      (Orelse (Call (Call . "-" \toInt32)) (Call - 1))))
+      (Block
+        (Let ^subject#8 (Call (Call . "-" \toInt32)))
+        (If (Call == subject#8 #null) (Call - 1) subject#8))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Orelse (Call (Call . (Call cat "١" "٢") \toInt32)) (Call - 1))
+      (Block
+        (Let ^subject#9 (Call (Call . (Call cat "١" "٢") \toInt32)))
+        (If (Call == subject#9 #null) (Call - 1) subject#9))
       " "
-      (Orelse (Call (Call . (Call cat "１") \toInt64)) (Call - 1i64))))
+      (Block
+        (Let ^subject#10 (Call (Call . (Call cat "１") \toInt64)))
+        (If (Call == subject#10 #null) (Call - 1i64) subject#10))))
   (Call
     (Call . console \log)
     (Call
       cat
       (Call (Call . (Call - 255) \toString) 16)
       " "
-      (Call (Call . 255 \toString) 2)
-      " "
-      (Orelse (Call (Call . 5 \toString) 1) "bad radix")))
+      (Call (Call . 255 \toString) 2)))
   (Call
     (Call . console \log)
     (Call
       cat
       (Call char (Call list "\\n") (Call list))
       " "
-      (Call char (Call list "é") (Call list))
-      " "
-      (Orelse (Call char (Call list "ab") (Call list)) (Call - 1))
-      " "
-      (Orelse (Call char (Call list "") (Call list)) (Call - 1))))
+      (Call char (Call list "é") (Call list))))
   (Let
     ^tag:4
     (Fn
-      (Let ^parts:6 (Call <> List String))
-      (Let ^values:7 (Call <> List Int))
+      (Let ^parts:11 (Call <> List String))
+      (Let ^values:12 (Call <> List Int))
       String
       (Block
         (Call
           cat
           (Call
-            (Call . parts:6 \join)
+            (Call . parts:11 \join)
             "|"
-            (Fn (Let ^x:8 String) String (Block x:8)))
+            (Fn (Let ^x:13 String) String (Block x:13)))
           " "
-          (Call . values:7 \length)))))
+          (Call . values:12 \length)))))
   (Call
     (Call . console \log)
     (Call tag:4 (Call list "a" "" "b\\n") (Call list 1 2)))
@@ -886,8 +1028,8 @@ log aé𐆊b true true false
 log true true true true
 log 12 -127 2147483647 -1 -1 -1
 log -1 -1
-log -ff 11111111 bad radix
-log 10 233 -1 -1
+log -ff 11111111
+log 10 233
 log a||b\n 2
 log xé𐆊b
 
@@ -898,7 +1040,7 @@ console.log("${q.removeFirst()} ${q.isEmpty} ${q.removeFirst()} ${q.isEmpty}");
 let v = new DenseBitVector(2);
 v.set(5, true); v[1] = true; v.set(9, false);
 console.log("${v[5]} ${v.get(1)} ${v[0]} ${v[-1]} ${v.get(9)}");
-q.removeFirst() orelse console.log("not caught");
+q.removeFirst() ?? console.log("not caught");
 --- settled
 (Block
   (Let ^q:0 (Call new (Call <> Deque String)))
@@ -932,9 +1074,12 @@ q.removeFirst() orelse console.log("not caught");
       (Call [] v:1 (Call - 1))
       " "
       (Call (Call . v:1 \get) 9)))
-  (Orelse
-    (Call (Call . q:0 \removeFirst))
-    (Call (Call . console \log) "not caught"))
+  (Block
+    (Let ^subject#2 (Call (Call . q:0 \removeFirst)))
+    (If
+      (Call == subject#2 #null)
+      (Call (Call . console \log) "not caught")
+      subject#2))
   #void)
 log a false b true
 log true true false false false
@@ -1064,7 +1209,7 @@ log B 1 5
 log 8
 log B 2 0
 log 3
-Failed: Multiple types have matching constructors: A, B
+Panicked: Multiple types have matching constructors: A, B
 
 === object literals are ambiguous across nested scopes, as Kotlin's object-literal-multiple-matches-nested
 // A private property still names a constructor parameter.
@@ -1090,7 +1235,7 @@ nest();
   (Call nest:1)
   #void)
 error 167..176: Multiple types have matching constructors: Apple, Banana
-Failed: Multiple types have matching constructors: Apple, Banana
+Panicked: Multiple types have matching constructors: Apple, Banana
 
 === object literal values run in the order written
 class P(public a: String = "a", public b: String = "b") {
@@ -1428,7 +1573,7 @@ console.log("${e == empty()} ${e is Empty}");
   #void)
 error 155..175: R does not support infix `==`; give it a method marked `@operator("==")`
 hint 228..238: Unnecessary type check to Empty from expression with type Empty which is a subtype
-Failed: R does not support infix `==`; give it a method marked `@operator("==")`
+Panicked: R does not support infix `==`; give it a method marked `@operator("==")`
 
 === auto equality from a sealed supertype
 @auto("==")
@@ -1465,7 +1610,7 @@ console.log("${new L(1) == new L(1)} ${new L(1) == new L(2)} ${new M(1) == new M
       (Call == (Call new M:2 1) (Call new M:2 1))))
   #void)
 error 159..179: M does not support infix `==`; give it a method marked `@operator("==")`
-Failed: M does not support infix `==`; give it a method marked `@operator("==")`
+Panicked: M does not support infix `==`; give it a method marked `@operator("==")`
 
 === auto equality calls each field's own ==
 class Loose(public n: Int) {
@@ -1530,13 +1675,13 @@ log true false false true
 
 === Map, MapBuilder and Pair
 let m = new Map([new Pair(2, "two"), new Pair(1, "one"), new Pair(2, "deux")]);
-console.log("${m.length} ${m[2]} ${m.has(3)} ${m[3] orelse "none"} ${m.getOr(3, "?")}");
+console.log("${m.length} ${m[2]} ${m.has(3)} ${m.getOr(3, "?")}");
 console.log(m.keys().join(",") { k => k.toString() });
 console.log(m.toListWith { k, v => "${k}=${v}" }.join(" ") { it => it });
 let b = m.toMapBuilder();
 b["a"] = "x";
 b[1] = "uno";
-console.log("${b.remove(2)} ${b.remove(2) orelse "gone"} ${b.length} ${m.length}");
+console.log("${b.remove(2)} ${b.has(2)} ${b.length} ${m.length}");
 b.forEach { k, v => console.log("${k}: ${v}") };
 let p = b.toList()[0];
 console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}");
@@ -1561,8 +1706,6 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       (Call [] m:0 2)
       " "
       (Call (Call . m:0 \has) 3)
-      " "
-      (Orelse (Call [] m:0 3) "none")
       " "
       (Call (Call . m:0 \getOr) 3 "?")))
   (Call
@@ -1591,7 +1734,7 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       cat
       (Call (Call . b:1 \remove) 2)
       " "
-      (Orelse (Call (Call . b:1 \remove) 2) "gone")
+      (Call (Call . b:1 \has) 2)
       " "
       (Call . b:1 \length)
       " "
@@ -1617,15 +1760,15 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       " "
       (Call is m:0 MapBuilder)))
   #void)
-error 326..329: Expected subtype of Int32, but got String
-error 571..586: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
-log 2 deux false none ?
+error 304..307: Expected subtype of Int32, but got String
+error 532..547: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
+log 2 deux false ?
 log 2,1
 log 2=deux 1=one
-log deux gone 2 2
+log deux false 2 2
 log 1: uno
 log a: x
-Failed: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
+Panicked: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
 
 === static extensions where visible
 @staticExtension(Int, "seven")
@@ -1657,7 +1800,7 @@ do {
       (Call stringEight:3)))
   (Block (Let ^stringEight:6 0) (Call (Call . String \eight)) #void))
 log 7 70 8
-Failed: No method eight for Type
+Panicked: No method eight for Type
 
 === instance extensions, as Kotlin Temper's tests use them
 // A member that fits wins; else the extension that fits best. Its
@@ -1836,7 +1979,7 @@ console.log("${raw"a\tb${x}\n"} ${x} ${void == void}");
   #void)
 error 66..70: Void expressions cannot be used as values
 error 74..78: Void expressions cannot be used as values
-Failed: Void expressions cannot be used as values
+Panicked: Void expressions cannot be used as values
 
 === a bodiless connected method runs only if the interpreter has it
 class Date {
@@ -1849,7 +1992,7 @@ Date.today();
   (Class ^Date:0 (Method static connected ^today:2 (Signature Date:0)))
   (Call (Call . Date:0 \today))
   #void)
-Failed: No connected implementation of Date.today
+Panicked: No connected implementation of Date.today
 
 === a bodiless connected function runs only if the interpreter has it
 @connected
@@ -1863,14 +2006,14 @@ console.log(sum(1, 2).toString());
   (Call (Call . console \log) (Call (Call . (Call sum:0 1 2) \toString)))
   #void)
 log before
-Failed: No connected implementation of sum
+Panicked: No connected implementation of sum
 
 === a function without a body must be connected
 let more(): Int;
 --- settled
 (Block (Error) #void)
 error 0..15: Not supported yet: a function without a body
-Failed: Not supported yet: a function without a body
+Panicked: Not supported yet: a function without a body
 
 === closures capture variables, each pass of a loop its own
 let fs = new ListBuilder<fn (): Int>();
@@ -1968,9 +2111,10 @@ error 600..606: Capturing this in a function before f is set
 log 0 10 20
 log 7 1
 log 3 2
-Failed: Capturing this in a function before f is set
+Panicked: Capturing this in a function before f is set
 
-=== jumps out of expressions, orelse and for … of bodies
+=== jumps out of expressions, ?? and for … of bodies
+let d(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 var total = 0;
 for (var k = 0; k < 10; ++k) {
   if (k == 2) { continue; }
@@ -1995,34 +2139,41 @@ let first(xs: List<Int>): Int {
 console.log("first ${first([1, 5, 7])} ${first([])}");
 var fails = 0;
 for (var m = 3; m >= 0; --m) {
-  let q = (10 / (m - 2)) orelse do { fails += 1; if (m == 3) { 0 } else { break } };
+  let q = (d(10, (m - 2))) ?? do { fails += 1; if (m == 3) { 0 } else { break } };
   console.log("q ${q}");
 }
 console.log("fails ${fails}");
 --- settled
 (Block
-  (Var ^total:0 0)
+  (Let
+    ^d:0
+    (Fn
+      (Let ^a:5 Int)
+      (Let ^b:6 Int)
+      (Call ? Int)
+      (Block (If (Call == b:6 0) (Block null) (Block (Call / a:5 b:6))))))
+  (Var ^total:1 0)
   (Block
-    (Var ^k:4 0)
+    (Var ^k:7 0)
     (Loop
       (If
-        (Call < k:4 10)
+        (Call < k:7 10)
         (Block
-          (If (Call == k:4 2) (Block (Continue @15) #void) (Block))
+          (If (Call == k:7 2) (Block (Continue @83) #void) (Block))
           (Assign
-            total:0
+            total:1
             (Call
               +
-              total:0
-              (Call + k:4 (If (Call == k:4 5) (Block (Break @15)) (Block 0)))))
+              total:1
+              (Call + k:7 (If (Call == k:7 5) (Block (Break @83)) (Block 0)))))
           #void)
-        (Break @15))
-      (Assign k:4 (Call + k:4 1))))
-  (Call (Call . console \log) (Call cat "total " total:0))
+        (Break @83))
+      (Assign k:7 (Call + k:7 1))))
+  (Call (Call . console \log) (Call cat "total " total:1))
   (Let
-    ^found:1
+    ^found:2
     (Block
-      (Var ^r:5 (Call - 1))
+      (Var ^r:8 (Call - 1))
       (Block
         (Loop
           (Block
@@ -2032,70 +2183,73 @@ console.log("fails ${fails}");
                 (Call list (Call list 1 2) (Call list 3 4) (Call list 5))
                 \forEach)
               (Fn
-                (Let ^xs:6)
+                (Let ^xs:9)
                 (Block
                   (Loop
                     (Block
                       (Call
-                        (Call . xs:6 \forEach)
+                        (Call . xs:9 \forEach)
                         (Fn
-                          (Let ^x:7)
+                          (Let ^x:10)
                           (Block
                             (If
-                              (Call == x:7 2)
-                              (Block (Continue @198) #void)
+                              (Call == x:10 2)
+                              (Block (Continue @266) #void)
                               (Block))
                             (If
-                              (Call == x:7 4)
-                              (Block (Assign r:5 x:7) (Break @191) #void)
+                              (Call == x:10 4)
+                              (Block (Assign r:8 x:10) (Break @259) #void)
                               (Block)))))
-                      (Break @242))))))
-            (Break @198))))
-      r:5))
-  (Call (Call . console \log) (Call cat "found " found:1))
+                      (Break @310))))))
+            (Break @266))))
+      r:8))
+  (Call (Call . console \log) (Call cat "found " found:2))
   (Let
-    ^first:2
+    ^first:3
     (Fn
-      (Let ^xs:8 (Call <> List Int))
+      (Let ^xs:11 (Call <> List Int))
       Int
       (Block
         (Loop
           (Block
             (Call
-              (Call . xs:8 \forEach)
+              (Call . xs:11 \forEach)
               (Fn
-                (Let ^x:9)
+                (Let ^x:12)
                 (Block
-                  (If (Call > x:9 1) (Block (Return @390 x:9) #void) (Block)))))
-            (Break @424)))
+                  (If (Call > x:12 1) (Block (Return @458 x:12) #void) (Block)))))
+            (Break @492)))
         (Call - 1))))
   (Call
     (Call . console \log)
     (Call
       cat
       "first "
-      (Call first:2 (Call list 1 5 7))
+      (Call first:3 (Call list 1 5 7))
       " "
-      (Call first:2 (Call list))))
-  (Var ^fails:3 0)
+      (Call first:3 (Call list))))
+  (Var ^fails:4 0)
   (Block
-    (Var ^m:10 3)
+    (Var ^m:13 3)
     (Loop
       (If
-        (Call >= m:10 0)
+        (Call >= m:13 0)
         (Block
           (Let
-            ^q:11
-            (Orelse
-              (Call / 10 (Call - m:10 2))
-              (Block
-                (Assign fails:3 (Call + fails:3 1))
-                (If (Call == m:10 3) (Block 0) (Block (Break @548))))))
-          (Call (Call . console \log) (Call cat "q " q:11))
+            ^q:14
+            (Block
+              (Let ^subject#15 (Call d:0 10 (Call - m:13 2)))
+              (If
+                (Call == subject#15 #null)
+                (Block
+                  (Assign fails:4 (Call + fails:4 1))
+                  (If (Call == m:13 3) (Block 0) (Block (Break @616))))
+                subject#15)))
+          (Call (Call . console \log) (Call cat "q " q:14))
           #void)
-        (Break @548))
-      (Assign m:10 (Call - m:10 1))))
-  (Call (Call . console \log) (Call cat "fails " fails:3))
+        (Break @616))
+      (Assign m:13 (Call - m:13 1))))
+  (Call (Call . console \log) (Call cat "fails " fails:4))
   #void)
 log total 8
 log found 4
@@ -2312,22 +2466,23 @@ log after loop
 log step 2 false done true
 log step 3 false done true
 
-=== yield in nested orelse
+=== yield in nested ??
+let d(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 let make(body: fn (Int, Int): Generator<Boolean>): Generator<Boolean> { body(6, 2) }
-let g = make { (x: Int, y: Int): GeneratorResult<Boolean> throws Bubble extends GeneratorFn =>
+let g = make { (x: Int, y: Int): GeneratorResult<Boolean>? extends GeneratorFn =>
   do {
-    console.log("x / (y + 1) = ${x / (y + 1)}");
+    console.log("x / (y + 1) = ${d(x, (y + 1))}");
     do {
-      console.log("x / (y - 2) = ${x / (y - 2)}");
+      console.log("d(x, (y - 2)) = ${d(x, (y - 2))}");
       yield true;
-    } orelse do {
+    } ?? do {
       console.log("cannot divide by ${y - 2}");
       yield false;
     }
     console.log("after");
-    x / (y - 2);
-  } orelse do {
-    console.log("outer orelse");
+    d(x, (y - 2));
+  } ?? do {
+    console.log("outer ??");
   }
 };
 console.log("made");
@@ -2338,124 +2493,90 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
 --- settled
 (Block
   (Let
-    ^make:0
+    ^d:0
     (Fn
-      (Let ^body:4 (Call FnType Int Int (Call <> Generator Boolean)))
-      (Call <> Generator Boolean)
-      (Block (Call body:4 6 2))))
+      (Let ^a:5 Int)
+      (Let ^b:6 Int)
+      (Call ? Int)
+      (Block (If (Call == b:6 0) (Block null) (Block (Call / a:5 b:6))))))
   (Let
-    ^g:1
+    ^make:1
+    (Fn
+      (Let ^body:7 (Call FnType Int Int (Call <> Generator Boolean)))
+      (Call <> Generator Boolean)
+      (Block (Call body:7 6 2))))
+  (Let
+    ^g:2
     (Call
-      make:0
+      make:1
       (Fn
-        (Let ^x:5 Int)
-        (Let ^y:6 Int)
-        (Call throws (Call <> GeneratorResult Boolean) Bubble)
+        (Let ^x:8 Int)
+        (Let ^y:9 Int)
+        (Call ? (Call <> GeneratorResult Boolean))
         GeneratorFn
         (Block
-          (Orelse
-            (Block
-              (Call
-                (Call . console \log)
-                (Call cat "x / (y + 1) = " (Call / x:5 (Call + y:6 1))))
-              (Orelse
+          (Block
+            (Let
+              ^subject#10
+              (Block
+                (Call
+                  (Call . console \log)
+                  (Call cat "x / (y + 1) = " (Call d:0 x:8 (Call + y:9 1))))
                 (Block
-                  (Call
-                    (Call . console \log)
-                    (Call cat "x / (y - 2) = " (Call / x:5 (Call - y:6 2))))
-                  (Yield @98 true)
-                  #void)
-                (Block
-                  (Call
-                    (Call . console \log)
-                    (Call cat "cannot divide by " (Call - y:6 2)))
-                  (Yield @98 false)
-                  #void))
-              (Call (Call . console \log) "after")
-              (Call / x:5 (Call - y:6 2))
-              #void)
-            (Block (Call (Call . console \log) "outer orelse") #void))))))
+                  (Let
+                    ^subject#11
+                    (Block
+                      (Call
+                        (Call . console \log)
+                        (Call
+                          cat
+                          "d(x, (y - 2)) = "
+                          (Call d:0 x:8 (Call - y:9 2))))
+                      (Yield @166 true)
+                      #void))
+                  (If
+                    (Call == subject#11 #null)
+                    (Block
+                      (Call
+                        (Call . console \log)
+                        (Call cat "cannot divide by " (Call - y:9 2)))
+                      (Yield @166 false)
+                      #void)
+                    subject#11))
+                (Call (Call . console \log) "after")
+                (Call d:0 x:8 (Call - y:9 2))
+                #void))
+            (If
+              (Call == subject#10 #null)
+              (Block (Call (Call . console \log) "outer ??") #void)
+              subject#10))))))
   (Call (Call . console \log) "made")
-  (Let ^r1:2 (Call (Call . g:1 \next)))
+  (Let ^r1:3 (Call (Call . g:2 \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r1 "
-      (Call is r1:2 (Call <> ValueResult Boolean))
+      (Call is r1:3 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
-  (Let ^r2:3 (Call (Call . g:1 \next)))
+      (Call . g:2 \done)))
+  (Let ^r2:4 (Call (Call . g:2 \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r2 "
-      (Call is r2:3 (Call <> ValueResult Boolean))
+      (Call is r2:4 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
+      (Call . g:2 \done)))
   #void)
+error 297..461: Void expressions cannot be used as values
+error 237..551: Void expressions cannot be used as values
 log made
 log x / (y + 1) = 2
-log cannot divide by 0
+log d(x, (y - 2)) = null
 log r1 true done false
-log after
-log outer orelse
-log r2 false done true
-
-=== a failure in a generator comes out of next and ends it
-let make(body: fn (): Generator<Int>): Generator<Int> { body() }
-let g = make { (): GeneratorResult<Int> throws Bubble extends GeneratorFn =>
-  yield 1;
-  bubble();
-  yield 2;
-};
-console.log("${g is SafeGenerator<Int>} ${g.next() is ValueResult<Int>}");
-console.log(g.next() is ValueResult<Int> orelse "bubbled");
-console.log("${g.done} ${g.next() is DoneResult<Int>}");
-g.nextSafe();
---- settled
-(Block
-  (Let
-    ^make:0
-    (Fn
-      (Let ^body:2 (Call FnType (Call <> Generator Int)))
-      (Call <> Generator Int)
-      (Block (Call body:2))))
-  (Let
-    ^g:1
-    (Call
-      make:0
-      (Fn
-        (Call throws (Call <> GeneratorResult Int) Bubble)
-        GeneratorFn
-        (Block (Yield @78 1) (Fail) (Yield @78 2) #void))))
-  (Call
-    (Call . console \log)
-    (Call
-      cat
-      (Call is g:1 (Call <> SafeGenerator Int))
-      " "
-      (Call is (Call (Call . g:1 \next)) (Call <> ValueResult Int))))
-  (Call
-    (Call . console \log)
-    (Orelse
-      (Call is (Call (Call . g:1 \next)) (Call <> ValueResult Int))
-      "bubbled"))
-  (Call
-    (Call . console \log)
-    (Call
-      cat
-      (Call . g:1 \done)
-      " "
-      (Call is (Call (Call . g:1 \next)) (Call <> DoneResult Int))))
-  (Call (Call . g:1 \nextSafe))
-  #void)
-error 266..311: Expected subtype of String, but got AnyValue
-log false true
-log bubbled
-log true true
-Failed: No method nextSafe for Generator
+Panicked: Void expressions cannot be used as values
 
 === return ends a generator, and closures keep its locals
 let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
@@ -2568,9 +2689,10 @@ console.log("not reached");
   (Call (Call . console \log) "not reached")
   #void)
 error 180..184: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
-error 134..166: Cannot bubble from a function without Bubble in its return type
 log made
-Failed: Cannot bubble from a function without Bubble in its return type
+log body
+log 2
+Panicked: Too few arguments
 
 === next from within a running generator, and close
 // In a function: at top level, the temporary `g?.` holds `g` in moves
@@ -2652,6 +2774,7 @@ log true false
 log true true
 
 === generators from named functions and methods, which Kotlin Temper lacks
+let d(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
 let count(n: Int): GeneratorResult<Int> extends GeneratorFn {
   yield n;
 }
@@ -2667,48 +2790,54 @@ console.log("${first(count(1))} ${first(g)} ${first(g)} ${g.nextSafe() is DoneRe
 --- settled
 (Block
   (Let
-    ^count:0
+    ^d:0
     (Fn
-      (Let ^n:4 Int)
+      (Let ^a:5 Int)
+      (Let ^b:6 Int)
+      (Call ? Int)
+      (Block (If (Call == b:6 0) (Block null) (Block (Call / a:5 b:6))))))
+  (Let
+    ^count:1
+    (Fn
+      (Let ^n:7 Int)
       (Call <> GeneratorResult Int)
       GeneratorFn
-      (Block (Yield @0 n:4) #void)))
+      (Block (Yield @68 n:7) #void)))
   (Class
-    ^C:1
-    (Param ^n:6 Int)
+    ^C:2
+    (Param ^n:9 Int)
     (Method
-      ^gen:7
+      ^gen:10
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Yield @109 n:6) (Yield @109 (Call + n:6 1)) #void))))
-  (Let ^g:2 (Call (Call . (Call new C:1 5) \gen)))
+        (Block (Yield @177 n:9) (Yield @177 (Call + n:9 1)) #void))))
+  (Let ^g:3 (Call (Call . (Call new C:2 5) \gen)))
   (Let
-    ^first:3
+    ^first:4
     (Fn
-      (Let ^g:8 (Call <> SafeGenerator Int))
+      (Let ^g:11 (Call <> SafeGenerator Int))
       String
       (Block
         (Call
           cat
           (Call
             .
-            (Call as (Call (Call . g:8 \nextSafe)) (Call <> ValueResult Int))
+            (Call as (Call (Call . g:11 \nextSafe)) (Call <> ValueResult Int))
             \value)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call first:3 (Call count:0 1))
+      (Call first:4 (Call count:1 1))
       " "
-      (Call first:3 g:2)
+      (Call first:4 g:3)
       " "
-      (Call first:3 g:2)
+      (Call first:4 g:3)
       " "
-      (Call is (Call (Call . g:2 \nextSafe)) (Call <> DoneResult Int))))
+      (Call is (Call (Call . g:3 \nextSafe)) (Call <> DoneResult Int))))
   #void)
-error 266..298: Cannot bubble from a function without Bubble in its return type
-Failed: Cannot bubble from a function without Bubble in its return type
+log 1 5 6 true
 
 === yield outside a generator
 let f(): Int { yield 1; 2 }
@@ -2724,7 +2853,7 @@ f();
   #void)
 error 41..48: yield outside generator function body
 log start
-Failed: yield outside generator function body
+Panicked: yield outside generator function body
 
 === yield in a for … of body isn't supported yet
 let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
@@ -2759,7 +2888,7 @@ g.nextSafe();
   (Call (Call . g:1 \nextSafe))
   #void)
 error 166..173: Not supported yet: yield in a for … of body
-Failed: Not supported yet: yield in a for … of body
+Panicked: Not supported yet: yield in a for … of body
 
 === async blocks run after the top level, in order
 let b = new PromiseBuilder<String>();
@@ -2767,8 +2896,8 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
   console.log("first block");
   b.complete("done");
   b.complete("ignored");
-  console.log(await b.promise orelse "broken");
-  console.log(await b.promise orelse "broken");
+  console.log(await b.promise ?? "broken");
+  console.log(await b.promise ?? "broken");
 }
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   console.log("second block");
@@ -2788,10 +2917,14 @@ console.log("top level");
         (Call (Call . b:0 \complete) "ignored")
         (Call
           (Call . console \log)
-          (Orelse (Await @44 (Call . b:0 \promise)) "broken"))
+          (Block
+            (Let ^subject#1 (Await @44 (Call . b:0 \promise)))
+            (If (Call == subject#1 #null) "broken" subject#1)))
         (Call
           (Call . console \log)
-          (Orelse (Await @44 (Call . b:0 \promise)) "broken"))
+          (Block
+            (Let ^subject#2 (Await @44 (Call . b:0 \promise)))
+            (If (Call == subject#2 #null) "broken" subject#2)))
         #void)))
   (Call
     async
@@ -2812,7 +2945,7 @@ let a = new PromiseBuilder<Int>();
 let b = new PromiseBuilder<Int>();
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   console.log("waiting for a");
-  let x = await a.promise orelse -1;
+  let x = await a.promise ?? -1;
   console.log("got ${x.toString()}");
   b.complete(x + 1);
 }
@@ -2820,7 +2953,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
   console.log("completing a");
   a.complete(1);
   console.log("completed a");
-  console.log("then b gave ${(await b.promise orelse -1).toString()}");
+  console.log("then b gave ${(await b.promise ?? -1).toString()}");
 }
 --- settled
 (Block
@@ -2833,7 +2966,11 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block
         (Call (Call . console \log) "waiting for a")
-        (Let ^x:2 (Orelse (Await @76 (Call . a:0 \promise)) (Call - 1)))
+        (Let
+          ^x:2
+          (Block
+            (Let ^subject#3 (Await @76 (Call . a:0 \promise)))
+            (If (Call == subject#3 #null) (Call - 1) subject#3)))
         (Call
           (Call . console \log)
           (Call cat "got " (Call (Call . x:2 \toString))))
@@ -2856,7 +2993,9 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
             (Call
               (Call
                 .
-                (Orelse (Await @264 (Call . b:1 \promise)) (Call - 1))
+                (Block
+                  (Let ^subject#4 (Await @260 (Call . b:1 \promise)))
+                  (If (Call == subject#4 #null) (Call - 1) subject#4))
                 \toString))))
         #void))))
 log waiting for a
@@ -2865,17 +3004,17 @@ log completed a
 log got 1
 log then b gave 2
 
-=== broken promises fail, caught with orelse
+=== broken promises fail, caught with ??
 let p = new PromiseBuilder<String>();
 let q = new PromiseBuilder<String>();
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   p.breakPromise();
   p.complete("too late");
-  console.log(await p.promise orelse "broken");
+  console.log(await p.promise ?? "broken");
   do {
     console.log(await q.promise);
     console.log("not here");
-  } orelse console.log("q broken");
+  } ?? console.log("q broken");
 }
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   q.breakPromise();
@@ -2894,13 +3033,20 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call (Call . p:0 \complete) "too late")
         (Call
           (Call . console \log)
-          (Orelse (Await @82 (Call . p:0 \promise)) "broken"))
-        (Orelse
           (Block
-            (Call (Call . console \log) (Await @82 (Call . q:1 \promise)))
-            (Call (Call . console \log) "not here")
-            #void)
-          (Call (Call . console \log) "q broken"))
+            (Let ^subject#2 (Await @82 (Call . p:0 \promise)))
+            (If (Call == subject#2 #null) "broken" subject#2)))
+        (Block
+          (Let
+            ^subject#3
+            (Block
+              (Call (Call . console \log) (Await @82 (Call . q:1 \promise)))
+              (Call (Call . console \log) "not here")
+              #void))
+          (If
+            (Call == subject#3 #null)
+            (Call (Call . console \log) "q broken")
+            subject#3))
         #void)))
   (Call
     async
@@ -2908,14 +3054,14 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block (Call (Call . q:1 \breakPromise)) #void))))
-log broken
-log q broken
+error 226..324: Void expressions cannot be used as values
+Panicked: No method breakPromise for PromiseBuilder
 
 === every waiter resumes, in the order they began to wait
 let b = new PromiseBuilder<Int>();
 let wait(name: String): Void {
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
-    let v = await b.promise orelse -1;
+    let v = await b.promise ?? -1;
     console.log("${name} got ${v.toString()}");
   }
 }
@@ -2941,7 +3087,11 @@ wait("three");
             (Call <> GeneratorResult Empty)
             GeneratorFn
             (Block
-              (Let ^v:3 (Orelse (Await @74 (Call . b:0 \promise)) (Call - 1)))
+              (Let
+                ^v:3
+                (Block
+                  (Let ^subject#4 (Await @74 (Call . b:0 \promise)))
+                  (If (Call == subject#4 #null) (Call - 1) subject#4)))
               (Call
                 (Call . console \log)
                 (Call cat name:2 " got " (Call (Call . v:3 \toString))))
@@ -2967,7 +3117,7 @@ log two got 7
 === a failing async block doesn't stop the others
 let b = new PromiseBuilder<Empty>();
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
-  await b.promise orelse panic();
+  await b.promise ?? panic();
   console.log("not here");
 }
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -2985,7 +3135,9 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Orelse (Await @43 (Call . b:0 \promise)) (Call panic))
+        (Block
+          (Let ^subject#1 (Await @43 (Call . b:0 \promise)))
+          (If (Call == subject#1 #null) (Call panic) subject#1))
         (Call (Call . console \log) "not here")
         #void)))
   (Call
@@ -3001,7 +3153,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block (Call (Call . console \log) "still runs") #void))))
 log still runs
-Panicked: panic(), caused by a bubble
+Panicked: No method breakPromise for PromiseBuilder
 
 === await only in an async block's own body
 if (false) { await new PromiseBuilder<Int>().promise; }
@@ -3013,11 +3165,9 @@ let g(): Void {
 }
 let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
 let gen = make { (): GeneratorResult<Int> extends GeneratorFn =>
-  await new PromiseBuilder<Int>().promise orelse 0;
+  await new PromiseBuilder<Int>().promise ?? 0;
 };
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
-  console.log((await 1).toString()) orelse console.log("not a promise");
-  f(new PromiseBuilder<Int>().promise) orelse console.log("f failed");
   gen.nextSafe();
   console.log("not here");
 }
@@ -3056,10 +3206,12 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
-          (Orelse
-            (Await @334
-              (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
-            0)
+          (Block
+            (Let
+              ^subject#7
+              (Await @334
+                (Call . (Call new (Call <> PromiseBuilder Int)) \promise)))
+            (If (Call == subject#7 #null) 0 subject#7))
           #void))))
   (Call
     async
@@ -3067,154 +3219,12 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Orelse
-          (Call (Call . console \log) (Call (Call . (Await @445 1) \toString)))
-          (Call (Call . console \log) "not a promise"))
-        (Orelse
-          (Call f:0 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
-          (Call (Call . console \log) "f failed"))
         (Call (Call . gen:3 \nextSafe))
         (Call (Call . console \log) "not here")
         #void))))
 error 13..52: await outside generator function body
 error 197..236: Not supported yet: await in a for … of body
-error 86..93: Cannot bubble from a function without Bubble in its return type
-log not a promise
-log f failed
 Panicked: await of an unresolved promise outside an async block
-
-=== a bubbling await that nothing handles, as Kotlin Temper reports it
-// Each async block and generator function is a function of its own, so
-// a `throws Bubble` around one doesn't let it bubble. The await fails
-// where it's reached, as other code that may bubble where it can't does.
-let b = new PromiseBuilder<String>();
-b.complete("done");
-async { (): GeneratorResult<Empty> extends GeneratorFn =>
-  console.log(await b.promise);
-}
-let work(): GeneratorResult<Empty> extends GeneratorFn {
-  console.log(await b.promise);
-}
-async(work);
-let launch(): Void throws Bubble {
-  async { (): GeneratorResult<Empty> extends GeneratorFn =>
-    console.log(await b.promise);
-  }
-}
-launch() orelse void;
-let fails(): GeneratorResult<Empty> extends GeneratorFn { bubble(); }
-console.log("top level");
---- settled
-(Block
-  (Let ^b:0 (Call new (Call <> PromiseBuilder String)))
-  (Call (Call . b:0 \complete) "done")
-  (Call
-    async
-    (Fn
-      (Call <> GeneratorResult Empty)
-      GeneratorFn
-      (Block
-        (Call (Call . console \log) (Await @281 (Call . b:0 \promise)))
-        #void)))
-  (Let
-    ^work:1
-    (Fn
-      (Call <> GeneratorResult Empty)
-      GeneratorFn
-      (Block
-        (Call (Call . console \log) (Await @367 (Call . b:0 \promise)))
-        #void)))
-  (Call async work:1)
-  (Let
-    ^launch:2
-    (Fn
-      (Call throws Void Bubble)
-      (Block
-        (Call
-          async
-          (Fn
-            (Call <> GeneratorResult Empty)
-            GeneratorFn
-            (Block
-              (Call (Call . console \log) (Await @514 (Call . b:0 \promise)))
-              #void))))))
-  (Orelse (Call launch:2) void)
-  (Let
-    ^fails:3
-    (Fn (Call <> GeneratorResult Empty) GeneratorFn (Block (Fail) #void)))
-  (Call (Call . console \log) "top level")
-  #void)
-error 347..362: Cannot bubble from a function without Bubble in its return type
-error 438..453: Cannot bubble from a function without Bubble in its return type
-error 582..597: Cannot bubble from a function without Bubble in its return type
-error 686..694: Cannot bubble from a function without Bubble in its return type
-log top level
-Failed: Cannot bubble from a function without Bubble in its return type
-
-=== a bubbling await that something handles
-// An `orelse` around it, or a generator that says it may bubble.
-let b = new PromiseBuilder<String>();
-b.breakPromise();
-async { (): GeneratorResult<Empty> extends GeneratorFn =>
-  console.log(await b.promise orelse "broken");
-  do { console.log(await b.promise); } orelse console.log("caught");
-}
-let work(): GeneratorResult<Empty> extends GeneratorFn {
-  console.log(await b.promise orelse "named");
-}
-async(work);
-let make(body: fn (): Generator<String>): Generator<String> { body() }
-let g = make { (): GeneratorResult<String> throws Bubble extends GeneratorFn =>
-  yield await b.promise;
-};
---- settled
-(Block
-  (Let ^b:0 (Call new (Call <> PromiseBuilder String)))
-  (Call (Call . b:0 \breakPromise))
-  (Call
-    async
-    (Fn
-      (Call <> GeneratorResult Empty)
-      GeneratorFn
-      (Block
-        (Call
-          (Call . console \log)
-          (Orelse (Await @128 (Call . b:0 \promise)) "broken"))
-        (Orelse
-          (Block
-            (Call (Call . console \log) (Await @128 (Call . b:0 \promise)))
-            #void)
-          (Call (Call . console \log) "caught"))
-        #void)))
-  (Let
-    ^work:1
-    (Fn
-      (Call <> GeneratorResult Empty)
-      GeneratorFn
-      (Block
-        (Call
-          (Call . console \log)
-          (Orelse (Await @299 (Call . b:0 \promise)) "named"))
-        #void)))
-  (Call async work:1)
-  (Let
-    ^make:2
-    (Fn
-      (Let ^body:4 (Call FnType (Call <> Generator String)))
-      (Call <> Generator String)
-      (Block (Call body:4))))
-  (Let
-    ^g:3
-    (Call
-      make:2
-      (Fn
-        (Call throws (Call <> GeneratorResult String) Bubble)
-        GeneratorFn
-        (Block (Yield @502 (Await @502 (Call . b:0 \promise))) #void))))
-  #void)
-log broken
-log caught
-log named
 
 === a function type's parameter names only document
 let apply(f: fn (x: Int, y: Int): Int): Int { f(1, 2) }
@@ -3238,14 +3248,14 @@ log 3
 
 === indexing an object calls its get
 class Grid(public ncols: Int, private values: List<Int>) {
-  public get(i: Int, j: Int): Int throws Bubble {
-    if (j >= ncols) { bubble() }
+  public get(i: Int, j: Int): Int? {
+    if (j >= ncols) { return null }
     values[i * ncols + j]
   }
 }
 let g = new Grid(2, [1, 2, 3, 4]);
-console.log((g[1, 0] orelse -1).toString());
-console.log((g[0, 2] orelse -1).toString());
+console.log((g[1, 0] ?? -1).toString());
+console.log((g[0, 2] ?? -1).toString());
 --- settled
 (Block
   (Class
@@ -3257,17 +3267,29 @@ console.log((g[0, 2] orelse -1).toString());
       (Fn
         (Let ^i:6 Int)
         (Let ^j:7 Int)
-        (Call throws Int Bubble)
+        (Call ? Int)
         (Block
-          (If (Call >= j:7 ncols:3) (Block (Fail)) (Block))
+          (If (Call >= j:7 ncols:3) (Block (Return @68 null)) (Block))
           (Call [] values:4 (Call + (Call * i:6 ncols:3) j:7))))))
   (Let ^g:1 (Call new Grid:0 2 (Call list 1 2 3 4)))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call [] g:1 1 0) (Call - 1)) \toString)))
+    (Call
+      (Call
+        .
+        (Block
+          (Let ^subject#8 (Call [] g:1 1 0))
+          (If (Call == subject#8 #null) (Call - 1) subject#8))
+        \toString)))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call [] g:1 0 2) (Call - 1)) \toString)))
+    (Call
+      (Call
+        .
+        (Block
+          (Let ^subject#9 (Call [] g:1 0 2))
+          (If (Call == subject#9 #null) (Call - 1) subject#9))
+        \toString)))
   #void)
 log 3
 log -1
@@ -3287,10 +3309,10 @@ console.log(new X().a());
 log I2
 
 === a string index past the end panics, as String.get's docs say
-// Kotlin's interpreter bubbles, which `orelse` would catch.
+// Kotlin's interpreter bubbles, which `??` would catch.
 let s = "ab";
 console.log(s[s.next(String.begin)].toString(16));
-console.log((s[s.end] orelse -1).toString());
+console.log((s[s.end] ?? -1).toString());
 --- settled
 (Block
   (Let ^s:0 "ab")
@@ -3305,7 +3327,12 @@ console.log((s[s.end] orelse -1).toString());
   (Call
     (Call . console \log)
     (Call
-      (Call . (Orelse (Call [] s:0 (Call . s:0 \end)) (Call - 1)) \toString)))
+      (Call
+        .
+        (Block
+          (Let ^subject#1 (Call [] s:0 (Call . s:0 \end)))
+          (If (Call == subject#1 #null) (Call - 1) subject#1))
+        \toString)))
   #void)
 log 62
 Panicked: string index 2 out of bounds

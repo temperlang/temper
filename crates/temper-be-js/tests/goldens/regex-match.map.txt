@@ -38,69 +38,108 @@
 68:1 -> ../match.temper.md:128:46  function fn(match) { <- { match =>
 69:3 -> ../match.temper.md:130:7  /** @type {Map<string, Group <- let { groups } = match;
 70:3 -> ../match.temper.md:130:7  const groups = match.groups; <- let { groups } = match;
-71:3 -> ../match.temper.md:131:7  /** @type {string} */ <- let option1 = groups["option
-72:3 -> ../match.temper.md:131:7  let option1; <- let option1 = groups["option
-73:3 -> ../match.temper.md:131:7  try { <- let option1 = groups["option
-79:3 -> ../match.temper.md:132:7  /** @type {string} */ <- let alphaOption2 = groups["a
-80:3 -> ../match.temper.md:132:7  let alphaOption2; <- let alphaOption2 = groups["a
-81:3 -> ../match.temper.md:132:7  try { <- let alphaOption2 = groups["a
-87:3 -> ../match.temper.md:133:7  const begin = stringCountBet <- let begin = moreText.countBe
-88:3 -> ../match.temper.md:134:7  return `-${option1}${alphaOp <- "-${option1}${alphaOption2}$
-91:1 -> ../match.temper.md:128:5  const replaced = catcher.rep <- let replaced = catcher.repla
-92:1 -> ../match.temper.md:136:5  console.log(`replaced: ${rep <- console.log("replaced: ${rep
-93:1 -> ../match.temper.md:138:5  const notReplaced = catcher. <- let notReplaced = catcher.re
-94:1 -> ../match.temper.md:139:5  console.log(`not replaced: $ <- console.log("not replaced: $
-95:1 -> ../match.temper.md:153:5  /** @type {string} */ <- let noMatch = catcher.find("
-96:1 -> ../match.temper.md:153:5  let noMatch; <- let noMatch = catcher.find("
-97:1 -> ../match.temper.md:153:5  try { <- let noMatch = catcher.find("
-103:1 -> ../match.temper.md:154:5  console.log(`No match says $ <- console.log("No match says $
-104:1 -> ../match.temper.md:173:5  const or = /** @type {RegexN <- let or = /ab|bc/.data;
-105:1 -> ../match.temper.md:174:5  const option1 = "ab"; <- let option1 = "ab";
-106:1 -> ../match.temper.md:175:5  const option2 = "bc"; <- let option2 = "bc";
-107:1 -> ../match.temper.md:176:5  const optionNone = "cb"; <- let optionNone = "cb";
-108:1 -> ../match.temper.md:177:5  console.log(`or option 1: ${ <- console.log("or option 1: ${
-109:1 -> ../match.temper.md:178:5  console.log(`or option 2: ${ <- console.log("or option 2: ${
-110:1 -> ../match.temper.md:179:5  console.log(`or option none: <- console.log("or option none:
-111:1 -> ../match.temper.md:189:5  const begin = /** @type {Reg <- let begin = /^a/;
-112:1 -> ../match.temper.md:190:5  const beginsWithATrue = "ab" <- let beginsWithATrue = "ab";
-113:1 -> ../match.temper.md:191:5  const beginsWithAFalse = "ba <- let beginsWithAFalse = "bab"
-114:1 -> ../match.temper.md:192:5  console.log(`begin true: ${b <- console.log("begin true: ${b
-115:1 -> ../match.temper.md:193:5  console.log(`begin false: ${ <- console.log("begin false: ${
-116:1 -> ../match.temper.md:205:5  const negatedBasic = entire( <- let negatedBasic = entire(/a
-117:1 -> ../match.temper.md:206:5  const nbTrue = "a🌍"; <- let nbTrue = "a🌍";
-118:1 -> ../match.temper.md:207:5  const nbFalse = "ac"; <- let nbFalse = "ac";
-119:1 -> ../match.temper.md:208:5  console.log(`negated basic t <- console.log("negated basic t
-120:1 -> ../match.temper.md:209:5  console.log(`negated basic f <- console.log("negated basic f
-121:1 -> ../match.temper.md:222:5  const simplerLines = "It was <- let simplerLines = """
-122:1 -> ../match.temper.md:226:5  console.log(/** @type {Regex <- console.log(/[^]+/.find(simp
-123:1 -> ../match.temper.md:230:5  /** @type {string} */ <- console.log(/[]+/.find(simpl
-124:1 -> ../match.temper.md:230:5  let t$0; <- console.log(/[]+/.find(simpl
-125:1 -> ../match.temper.md:230:5  try { <- console.log(/[]+/.find(simpl
-131:1 -> ../match.temper.md:230:5  console.log(t$0); <- console.log(/[]+/.find(simpl
-132:1 -> ../match.temper.md:253:5  const notLow = /** @type {Re <- let notLow = oneOrMore(new C
-133:1 -> ../match.temper.md:254:5  console.log(`not low: ${notL <- console.log("not low: ${notL
-134:1 -> ../match.temper.md:255:5  console.log(`not space or >: <- console.log("not space or >:
-135:1 -> ../match.temper.md:269:5  const idStart = /** @type {R <- let idStart = /[a-zA-Z_]/.da
-136:1 -> ../match.temper.md:270:5  const idContinue = new Or(Ob <- let idContinue = new Or([idS
-137:1 -> ../match.temper.md:271:5  const word = /** @type {Rege <- let word = new Sequence([
-138:1 -> ../match.temper.md:283:5  const expected = "def_456"; <- let expected = "def_456";
-139:1 -> ../match.temper.md:284:5  const found = word.find(`123 <- let found = word.find("123_a
-140:1 -> ../match.temper.md:285:5  console.log(`Found id: ${fou <- console.log("Found id: ${fou
-141:1 -> ../match.temper.md:298:5  const stringToEscape = "$(*^ <- let stringToEscape = "$(*^";
-142:1 -> ../match.temper.md:303:5  const regexWithInterpolatedS <- let regexWithInterpolatedStr
-143:1 -> ../match.temper.md:304:5  const stringToEscapeAndMore <- let stringToEscapeAndMore =
-144:1 -> ../match.temper.md:305:5  const escapedMatch = regexWi <- let escapedMatch = regexWith
-145:1 -> ../match.temper.md:306:5  console.log(escapedMatch.ful <- console.log(escapedMatch.ful
-146:1 -> ../match.temper.md:320:5  const ownFullMatch = /** @ty <- let ownFullMatch = /.(?full=
-147:1 -> ../match.temper.md:321:5  const ownFull = mappedGet(ow <- let ownFull = ownFullMatch.g
-148:1 -> ../match.temper.md:322:5  console.log(`Own full: ${own <- console.log("Own full: ${own
-149:1 -> ../match.temper.md:333:5  const comboLines = "It was t <- let comboLines =
-150:1 -> ../match.temper.md:336:5  { <- /\n|\r\n?/.split(comboLines)
-151:3 -> ../match.temper.md:336:5  /** @type {readonly string[] <- /\n|\r\n?/.split(comboLines)
-152:3 -> ../match.temper.md:336:5  const list = /** @type {Rege <- /\n|\r\n?/.split(comboLines)
-153:3 -> ../match.temper.md:336:5  const length2 = list.length; <- /\n|\r\n?/.split(comboLines)
-154:3 -> ../match.temper.md:336:5  let i2 = 0; <- /\n|\r\n?/.split(comboLines)
-155:3 -> ../match.temper.md:336:5  while (i2 < length2) { <- /\n|\r\n?/.split(comboLines)
-156:5 -> ../match.temper.md:336:5  const line = listedGet(/** @ <- /\n|\r\n?/.split(comboLines)
-157:5 -> ../match.temper.md:336:5  i2 = (i2 + 1) | 0; <- /\n|\r\n?/.split(comboLines)
-158:5 -> ../match.temper.md:337:7  console.log(`${line};`); <- console.log("${line};");
+71:3 -> ../match.temper.md:131:7  const option1 = groups.has(" <- let option1 = if (groups.has
+72:3 -> ../match.temper.md:132:7  const alphaOption2 = groups. <- let alphaOption2 = if (group
+73:3 -> ../match.temper.md:133:7  const begin = stringCountBet <- let begin = moreText.countBe
+74:3 -> ../match.temper.md:134:7  return `-${option1}${alphaOp <- "-${option1}${alphaOption2}$
+77:1 -> ../match.temper.md:128:5  const replaced = catcher.rep <- let replaced = catcher.repla
+78:1 -> ../match.temper.md:136:5  console.log(`replaced: ${rep <- console.log("replaced: ${rep
+79:1 -> ../match.temper.md:138:5  const notReplaced = catcher. <- let notReplaced = catcher.re
+80:1 -> ../match.temper.md:139:5  console.log(`not replaced: $ <- console.log("not replaced: $
+81:1 -> ../match.temper.md:153:5  /** @type {string | null} */ <- let noMatch = catcher.find("
+82:1 -> ../match.temper.md:153:5  let t$0; <- let noMatch = catcher.find("
+83:1 -> ../match.temper.md:153:5  { <- let noMatch = catcher.find("
+84:3 -> ../match.temper.md:153:19  /** @type {Group | null} */ <- catcher.find("not here")?.fu
+85:3 -> ../match.temper.md:153:19  let t$1; <- catcher.find("not here")?.fu
+86:3 -> ../match.temper.md:153:19  { <- catcher.find("not here")?.fu
+87:5 -> ../match.temper.md:153:19  const subject6 = catcher.fin <- catcher.find("not here")?.fu
+90:3 -> ../match.temper.md:153:19  const subject5 = t$1; <- catcher.find("not here")?.fu
+93:1 -> ../match.temper.md:153:5  const noMatch = t$0 ?? "sorr <- let noMatch = catcher.find("
+94:1 -> ../match.temper.md:154:5  console.log(`No match says $ <- console.log("No match says $
+95:1 -> ../match.temper.md:173:5  const or = /** @type {RegexN <- let or = /ab|bc/.data;
+96:1 -> ../match.temper.md:174:5  const option1 = "ab"; <- let option1 = "ab";
+97:1 -> ../match.temper.md:175:5  const option2 = "bc"; <- let option2 = "bc";
+98:1 -> ../match.temper.md:176:5  const optionNone = "cb"; <- let optionNone = "cb";
+99:1 -> ../match.temper.md:177:5  console.log(`or option 1: ${ <- console.log("or option 1: ${
+100:1 -> ../match.temper.md:178:5  console.log(`or option 2: ${ <- console.log("or option 2: ${
+101:1 -> ../match.temper.md:179:5  console.log(`or option none: <- console.log("or option none:
+102:1 -> ../match.temper.md:189:5  const begin = /** @type {Reg <- let begin = /^a/;
+103:1 -> ../match.temper.md:190:5  const beginsWithATrue = "ab" <- let beginsWithATrue = "ab";
+104:1 -> ../match.temper.md:191:5  const beginsWithAFalse = "ba <- let beginsWithAFalse = "bab"
+105:1 -> ../match.temper.md:192:5  console.log(`begin true: ${b <- console.log("begin true: ${b
+106:1 -> ../match.temper.md:193:5  console.log(`begin false: ${ <- console.log("begin false: ${
+107:1 -> ../match.temper.md:205:5  const negatedBasic = entire( <- let negatedBasic = entire(/a
+108:1 -> ../match.temper.md:206:5  const nbTrue = "a🌍"; <- let nbTrue = "a🌍";
+109:1 -> ../match.temper.md:207:5  const nbFalse = "ac"; <- let nbFalse = "ac";
+110:1 -> ../match.temper.md:208:5  console.log(`negated basic t <- console.log("negated basic t
+111:1 -> ../match.temper.md:209:5  console.log(`negated basic f <- console.log("negated basic f
+112:1 -> ../match.temper.md:222:5  const simplerLines = "It was <- let simplerLines = """
+113:1 -> ../match.temper.md:226:5  /** @type {string | null} */ <- console.log(/[^]+/.find(simp
+114:1 -> ../match.temper.md:226:5  let t$2; <- console.log(/[^]+/.find(simp
+115:1 -> ../match.temper.md:226:5  { <- console.log(/[^]+/.find(simp
+116:3 -> ../match.temper.md:226:17  /** @type {Group | null} */ <- /[^]+/.find(simplerLines)?.f
+117:3 -> ../match.temper.md:226:17  let t$3; <- /[^]+/.find(simplerLines)?.f
+118:3 -> ../match.temper.md:226:17  { <- /[^]+/.find(simplerLines)?.f
+119:5 -> ../match.temper.md:226:17  const subject9 = /** @type { <- /[^]+/.find(simplerLines)?.f
+122:3 -> ../match.temper.md:226:17  const subject8 = t$3; <- /[^]+/.find(simplerLines)?.f
+125:1 -> ../match.temper.md:226:5  console.log(t$2 ?? "none"); <- console.log(/[^]+/.find(simp
+126:1 -> ../match.temper.md:230:5  /** @type {string | null} */ <- console.log(/[]+/.find(simpl
+127:1 -> ../match.temper.md:230:5  let t$4; <- console.log(/[]+/.find(simpl
+128:1 -> ../match.temper.md:230:5  { <- console.log(/[]+/.find(simpl
+129:3 -> ../match.temper.md:230:17  /** @type {Group | null} */ <- /[]+/.find(simplerLines)?.fu
+130:3 -> ../match.temper.md:230:17  let t$5; <- /[]+/.find(simplerLines)?.fu
+131:3 -> ../match.temper.md:230:17  { <- /[]+/.find(simplerLines)?.fu
+132:5 -> ../match.temper.md:230:17  const subject12 = /** @type <- /[]+/.find(simplerLines)?.fu
+135:3 -> ../match.temper.md:230:17  const subject11 = t$5; <- /[]+/.find(simplerLines)?.fu
+138:1 -> ../match.temper.md:230:5  console.log(t$4 ?? "-"); <- console.log(/[]+/.find(simpl
+139:1 -> ../match.temper.md:253:5  const notLow = /** @type {Re <- let notLow = oneOrMore(new C
+140:1 -> ../match.temper.md:254:5  /** @type {string | null} */ <- console.log("not low: ${notL
+141:1 -> ../match.temper.md:254:5  let t$6; <- console.log("not low: ${notL
+142:1 -> ../match.temper.md:254:5  { <- console.log("not low: ${notL
+143:3 -> ../match.temper.md:254:29  /** @type {Group | null} */ <- notLow.find("-/a🌍-")?.full?.
+144:3 -> ../match.temper.md:254:29  let t$7; <- notLow.find("-/a🌍-")?.full?.
+145:3 -> ../match.temper.md:254:29  { <- notLow.find("-/a🌍-")?.full?.
+146:5 -> ../match.temper.md:254:29  const subject15 = notLow.fin <- notLow.find("-/a🌍-")?.full?.
+149:3 -> ../match.temper.md:254:29  const subject14 = t$7; <- notLow.find("-/a🌍-")?.full?.
+152:1 -> ../match.temper.md:254:5  console.log(`not low: ${t$6 <- console.log("not low: ${notL
+153:1 -> ../match.temper.md:255:5  /** @type {string | null} */ <- console.log("not space or >:
+154:1 -> ../match.temper.md:255:5  let t$8; <- console.log("not space or >:
+155:1 -> ../match.temper.md:255:5  { <- console.log("not space or >:
+156:3 -> ../match.temper.md:255:36  /** @type {Group | null} */ <- /[^\t\n >]+/.find("ab>c")?.f
+157:3 -> ../match.temper.md:255:36  let t$9; <- /[^\t\n >]+/.find("ab>c")?.f
+158:3 -> ../match.temper.md:255:36  { <- /[^\t\n >]+/.find("ab>c")?.f
+159:5 -> ../match.temper.md:255:36  const subject18 = /** @type <- /[^\t\n >]+/.find("ab>c")?.f
+162:3 -> ../match.temper.md:255:36  const subject17 = t$9; <- /[^\t\n >]+/.find("ab>c")?.f
+165:1 -> ../match.temper.md:255:5  console.log(`not space or >: <- console.log("not space or >:
+166:1 -> ../match.temper.md:269:5  const idStart = /** @type {R <- let idStart = /[a-zA-Z_]/.da
+167:1 -> ../match.temper.md:270:5  const idContinue = new Or(Ob <- let idContinue = new Or([idS
+168:1 -> ../match.temper.md:271:5  const word = /** @type {Rege <- let word = new Sequence([
+169:1 -> ../match.temper.md:283:5  const expected = "def_456"; <- let expected = "def_456";
+170:1 -> ../match.temper.md:284:5  /** @type {string | null} */ <- let found = word.find("123_a
+171:1 -> ../match.temper.md:284:5  let t$10; <- let found = word.find("123_a
+172:1 -> ../match.temper.md:284:5  { <- let found = word.find("123_a
+173:3 -> ../match.temper.md:284:17  /** @type {Group | null} */ <- word.find("123_abc ${expecte
+174:3 -> ../match.temper.md:284:17  let t$11; <- word.find("123_abc ${expecte
+175:3 -> ../match.temper.md:284:17  { <- word.find("123_abc ${expecte
+176:5 -> ../match.temper.md:284:17  const subject21 = word.find( <- word.find("123_abc ${expecte
+179:3 -> ../match.temper.md:284:17  const subject20 = t$11; <- word.find("123_abc ${expecte
+182:1 -> ../match.temper.md:284:5  const found = t$10 ?? "none" <- let found = word.find("123_a
+183:1 -> ../match.temper.md:285:5  console.log(`Found id: ${fou <- console.log("Found id: ${fou
+184:1 -> ../match.temper.md:298:5  const stringToEscape = "$(*^ <- let stringToEscape = "$(*^";
+185:1 -> ../match.temper.md:303:5  const regexWithInterpolatedS <- let regexWithInterpolatedStr
+186:1 -> ../match.temper.md:304:5  const stringToEscapeAndMore <- let stringToEscapeAndMore =
+187:1 -> ../match.temper.md:305:5  const escapedMatch = regexWi <- let escapedMatch = regexWith
+188:1 -> ../match.temper.md:306:5  console.log(escapedMatch.ful <- console.log(escapedMatch.ful
+189:1 -> ../match.temper.md:320:5  const ownFullMatch = /** @ty <- let ownFullMatch = /.(?full=
+190:1 -> ../match.temper.md:321:5  const ownFull = mappedGet(ow <- let ownFull = ownFullMatch.g
+191:1 -> ../match.temper.md:322:5  console.log(`Own full: ${own <- console.log("Own full: ${own
+192:1 -> ../match.temper.md:333:5  const comboLines = "It was t <- let comboLines =
+193:1 -> ../match.temper.md:336:5  { <- /\n|\r\n?/.split(comboLines)
+194:3 -> ../match.temper.md:336:5  /** @type {readonly string[] <- /\n|\r\n?/.split(comboLines)
+195:3 -> ../match.temper.md:336:5  const list = /** @type {Rege <- /\n|\r\n?/.split(comboLines)
+196:3 -> ../match.temper.md:336:5  const length2 = list.length; <- /\n|\r\n?/.split(comboLines)
+197:3 -> ../match.temper.md:336:5  let i2 = 0; <- /\n|\r\n?/.split(comboLines)
+198:3 -> ../match.temper.md:336:5  while (i2 < length2) { <- /\n|\r\n?/.split(comboLines)
+199:5 -> ../match.temper.md:336:5  const line = listedGet(/** @ <- /\n|\r\n?/.split(comboLines)
+200:5 -> ../match.temper.md:336:5  i2 = (i2 + 1) | 0; <- /\n|\r\n?/.split(comboLines)
+201:5 -> ../match.temper.md:337:7  console.log(`${line};`); <- console.log("${line};");

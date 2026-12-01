@@ -159,7 +159,7 @@ fn node(p: &Program, q: &Program, x: NodeId, y: NodeId) -> Same {
         Slot::B(Payload::Str) => string(p, q, StrId(sa.1), StrId(sb.1)),
         Slot::B(_) => sa.1 == sb.1,
         Slot::AB(_) => sa == sb,
-        Slot::Flag | Slot::Kid(..) => true,
+        Slot::Kid(..) => true,
     });
     let same = kind == b.kind(y)
         && p.types.same(a.ty(x), &q.types, b.ty(y))

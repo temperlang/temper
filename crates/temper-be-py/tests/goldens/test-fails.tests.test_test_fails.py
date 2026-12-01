@@ -1,16 +1,6 @@
-from collections.abc import Callable
-from temper_core import Bubble, end_test, int_add
+from temper_core import end_test, int_add
 from temper_std.testing import Test
 from unittest import TestCase
-
-
-def _tries(f: Callable[[], None], /) -> bool:
-    finished = True
-    try:
-        f()
-    except Bubble:
-        finished = False
-    return finished
 
 
 def _find(key: str, /) -> int | None:
@@ -25,20 +15,15 @@ class TestTestFails(TestCase):
         'passes before'
         test: Test = Test()
         with end_test(test):
-            def fn() -> None:
-                actual: int | None = _find('one')
-                expected = 1
-                test.assert_(actual == expected, lambda: f"expected find(\"one\") == ({expected}) not ({'null' if actual is None else str(actual)})")
-            test.assert_(_tries(fn), lambda: 'expected tries { assert(find("one") == 1); }')
+            actual: int | None = _find('one')
+            expected = 1
+            test.assert_(actual == expected, lambda: f"expected find(\"one\") == ({expected}) not ({'null' if actual is None else str(actual)})")
 
-    def test_fails_past_an_orelse(self, /) -> None:
-        'fails past an orelse'
+    def test_fails_on_purpose(self, /) -> None:
+        'fails on purpose'
         test: Test = Test()
         with end_test(test):
-            def fn() -> None:
-                test.fail('failed on purpose')
-            _tries(fn)
-            test.fail('swallowed')
+            test.fail('failed on purpose')
 
     def test_narrows_after_fail(self, /) -> None:
         'narrows after fail'
@@ -75,23 +60,19 @@ class TestTestFails(TestCase):
             test.assert_(False, lambda: 'soft before')
             test.fail('then hard')
 
-    def test_fails_a_hard_assertion_past_an_orelse(self, /) -> None:
-        'fails a hard assertion past an orelse'
+    def test_fails_a_hard_assertion(self, /) -> None:
+        'fails a hard assertion'
         test: Test = Test()
         with end_test(test):
-            def fn() -> None:
-                test.assert_hard(int_add(1, 1) == 3, lambda: 'hard assertion')
-            _tries(fn)
+            test.assert_hard(int_add(1, 1) == 3, lambda: 'hard assertion')
             test.fail('swallowed')
 
-    def test_hardens_soft_failures_past_an_orelse(self, /) -> None:
-        'hardens soft failures past an orelse'
+    def test_hardens_soft_failures(self, /) -> None:
+        'hardens soft failures'
         test: Test = Test()
         with end_test(test):
             test.assert_(False, lambda: 'soft only')
-            def fn2() -> None:
-                test.soft_fail_to_hard()
-            _tries(fn2)
+            test.soft_fail_to_hard()
             test.fail('swallowed')
 
     def test_passes_after(self, /) -> None:

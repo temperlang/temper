@@ -335,10 +335,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_entry),
     ),
     (
-        "core.type PromiseBuilder.breakPromise()",
-        Connection::Translate(break_promise),
-    ),
-    (
         "core.type PromiseBuilder.complete()",
         Connection::Method("complete"),
     ),
@@ -759,7 +755,7 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `Core.blockPanics(block)`, which catches a panic, anything but a
-/// bubble or a test's failure, for std's `Test.assertPanics`.
+/// test's failure, for std's `Test.assertPanics`.
 fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [_, block] = args else {
         return Err(NotYet {
@@ -1141,14 +1137,6 @@ fn get_promise_result(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, N
 fn new_completable_future(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     t.import("java.util.concurrent.CompletableFuture");
     Ok(Expr::New("CompletableFuture<>".into(), Vec::new()))
-}
-
-/// `b.completeExceptionally(Core.bubble())`, as Kotlin's.
-fn break_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let b = one(t, args, "breakPromise")?;
-    t.import("temper.core.Core");
-    let bubble = Expr::name("Core").method("bubble", Vec::new());
-    Ok(b.method("completeExceptionally", vec![bubble]))
 }
 
 /// The receiver itself: a promise builder's promise.

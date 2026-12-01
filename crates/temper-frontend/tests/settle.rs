@@ -139,7 +139,7 @@ fn imports_across_modules() {
             (run.output, run.failure.as_deref()),
             (
                 vec!["lib".to_string(), "2 3".into()],
-                Some("Failed: ./lib does not export symbol hidden")
+                Some("Panicked: ./lib does not export symbol hidden")
             )
         );
     });
@@ -327,7 +327,8 @@ fn regex_literals() {
         let run = run(&settled, Some(1_000_000));
         let expected = "seq('a-', rep('b', 1, -1, false), ^, cap(n, 'c'))";
         let failure = Some(
-            "Failed: Invalid regex: at position 6: quantifier has min greater than max".to_string(),
+            "Panicked: Invalid regex: at position 6: quantifier has min greater than max"
+                .to_string(),
         );
         assert_eq!(
             (run.output, run.failure),
@@ -427,7 +428,7 @@ fn calls_resolve_to_what_they_call() {
                     let ls = [1, 2];\n\
                     console.log(\"${a == a} ${a < a} ${new Dog(\"r\") == new Dog(\"r\")} ${new P(1) != new P(2)}\");\n\
                     console.log(\"${s == null} ${s == \"t\"} ${1.5 < 2.0} ${-a.twice()} ${a.n}\");\n\
-                    console.log(\"${ls[0]} ${ls.length} ${\"x\".toInt32() orelse 0} ${apply { x => x }}\");";
+                    console.log(\"${ls[0]} ${ls.length} ${\"x\".toInt32() ?? 0} ${apply { x => x }}\");";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
         let messages: Vec<String> = (settled.library.diagnostics.iter())
@@ -463,6 +464,7 @@ fn calls_resolve_to_what_they_call() {
         assert_eq!(
             found,
             [
+                "\"x\".toInt32() ?? 0: null check",
                 "\"x\".toInt32(): String.toInt32",
                 "-a.twice(): Int32.neg",
                 "1.5 < 2.0: Float64.lt",
@@ -560,8 +562,7 @@ fn every_expression_is_typed() {
 
 /// std `net`'s `sendRequest`, over a small stand-in for std's `net`,
 /// against a local server that answers one request, echoing it. Without
-/// the `net` feature, the promise breaks, saying why, which the
-/// `orelse panic()` keeps as its cause.
+/// the `net` feature, the promise resolves to null.
 #[test]
 fn net_requests() {
     with_stack(|| {
@@ -573,16 +574,15 @@ fn net_requests() {
                     let p = send(\"http://127.0.0.1:${testServerPort}/echo\");\n\
                     console.log(\"sent\");\n\
                     async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
-                      do {\n\
-                        let r = await p;\n\
-                        let body = (await r.bodyContent) ?? \"none\";\n\
-                        console.log(\"${r.status} ${r.contentType ?? \"none\"} ${r is NetResponse}: ${body}\");\n\
-                      } orelse panic();\n\
+                      let r = await p;\n\
+                      if (r == null) { console.log(\"no response\"); return }\n\
+                      let body = (await r.bodyContent) ?? \"none\";\n\
+                      console.log(\"${r.status} ${r.contentType ?? \"none\"} ${r is NetResponse}: ${body}\");\n\
                     }";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let net = "@connected\n\
-                   let sendRequest(url: String, method: String, bodyContent: String?, bodyMimeType: String?): Promise<NetResponse>;\n\
-                   export let send(url: String): Promise<NetResponse> { sendRequest(url, \"POST\", \"[]\", \"application/json\") }\n\
+                   let sendRequest(url: String, method: String, bodyContent: String?, bodyMimeType: String?): Promise<NetResponse?>;\n\
+                   export let send(url: String): Promise<NetResponse?> { sendRequest(url, \"POST\", \"[]\", \"application/json\") }\n\
                    @connected export interface NetResponse {\n\
                      @connected get status(): Int;\n\
                      @connected get contentType(): String?;\n\
@@ -590,26 +590,17 @@ fn net_requests() {
                    }";
         library.add_file("-std-/net/net.temper", net, SourceKind::Standalone);
         let settled = settle(library);
-        // Typing knows what `await p` gives, so `r is NetResponse` is
-        // only informed of, as Kotlin Temper does.
         let messages: Vec<&Message> = (settled.library.diagnostics.iter())
             .map(|d| &d.message)
             .collect();
-        assert_eq!(
-            messages,
-            [&Message::UnnecessaryRttiCheck(
-                "NetResponse".into(),
-                "NetResponse".into()
-            )]
-        );
+        assert_eq!(messages, Vec::<&Message>::new());
         let server = cfg!(feature = "net").then(|| std::thread::spawn(move || echo_once(listener)));
         let run = run(&settled, Some(1_000_000));
         let (output, failure) = if cfg!(feature = "net") {
             let echo = "201 text/plain true: POST /echo HTTP/1.1, application/json, []";
             (vec!["sent", echo], None)
         } else {
-            let why = "Panicked: panic(), caused by a bubble: web client not supported here";
-            (vec!["sent"], Some(why))
+            (vec!["sent", "no response"], None)
         };
         let output: Vec<String> = output.into_iter().map(String::from).collect();
         assert_eq!((run.output, run.failure.as_deref()), (output, failure));
@@ -658,10 +649,10 @@ fn echo_once(listener: std::net::TcpListener) {
 const SETTLE_PIECES: &[&str] = &[
     "let ", "var ", "let f(x: Int): Int { x }\n", "if (x) {", "} else {", "} else if (y) {", "while (",
     "for (var i = 0; i < 3; ++i) {", "break;", "continue;", "break outer;", "outer: ", "return ",
-    "x", "f(", "=", "+=", "++", "--", "fn (", "=>", "do {", "} orelse ", "bubble()", "${",
+    "x", "f(", "=", "+=", "++", "--", "fn (", "=>", "do {", " ?? ", "panic()", "${",
     "console.log(", "@var ", "&&", "||", ";", "{", "}", "(", ")", "\n", "yield ", " extends GeneratorFn",
     ".next()", "await ", "async { (): GeneratorResult<Empty> extends GeneratorFn => ", "new PromiseBuilder<Int>()", ".promise",
-    ".complete(1)", ".breakPromise()", "@connected ",
+    ".complete(1)", "@connected ",
 ];
 
 /// One missing or extra bracket is one local error: every diagnostic is

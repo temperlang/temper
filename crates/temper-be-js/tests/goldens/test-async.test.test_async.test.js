@@ -2,7 +2,6 @@ import {
   PromiseBuilder,
   adaptAwaiter,
   endTest,
-  isBubble,
   listedGet,
   panic,
   runAsync,
@@ -61,14 +60,7 @@ it("fails in a later turn", async function () {
      * @returns {Generator<any>}
      */
     function* fn(doAwait) {
-      /** @type {number} */
-      let n;
-      try {
-        n = yield doAwait(pb.promise);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-        n = -1;
-      }
+      const n = yield doAwait(pb.promise);
       test.assert(n === 2, () => `later turn got ${n}`);
     }
     runAsync(adaptAwaiter(fn));
@@ -173,14 +165,7 @@ it("waits on nothing", async function () {
      * @returns {Generator<any>}
      */
     function* fn(doAwait) {
-      /** @type {number} */
-      let n;
-      try {
-        n = yield doAwait(never.promise);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-        n = -1;
-      }
+      const n = yield doAwait(never.promise);
       test.assert(false, () => `ran ${n}`);
     }
     runAsync(adaptAwaiter(fn));

@@ -117,13 +117,14 @@ end <= end? true
 
 ## Converting code points back into Strings
 
-We can convert individual integer code points or lists of them.
+We can convert individual integer code points or lists of them. Invalid
+ones, past `0x10FFFF` or surrogates, panic.
 
-    let fromCodeNoInline(code: Int): String throws Bubble {
+    let fromCodeNoInline(code: Int): String {
       console.log("From 0x${code.toString(16)}");
       String.fromCodePoint(code)
     }
-    let fromCodesNoInline(codes: Listed<Int>): String throws Bubble {
+    let fromCodesNoInline(codes: Listed<Int>): String {
       console.log("From codes");
       String.fromCodePoints(codes)
     }
@@ -132,23 +133,14 @@ The first one can inline in the front end, but the others shouldn't.
 
     console.log(String.fromCodePoint(0x1F30D));
     console.log(fromCodeNoInline(0x1F30D));
-    console.log(fromCodeNoInline(0x110000) orelse "nope");
-    console.log(fromCodeNoInline(0xD800) orelse "no to surrogate");
     console.log(fromCodesNoInline([0x1F43B, 0x200D, 0x2744, 0xFE0F]));
-    console.log(fromCodesNoInline([0xD800, 0xDC00]) orelse "no to surrogates");
 
 ```log
 🌍
 From 0x1f30d
 🌍
-From 0x110000
-nope
-From 0xd800
-no to surrogate
 From codes
 🐻‍❄️
-From codes
-no to surrogates
 ```
 
 ## Parsing Int values
@@ -160,7 +152,7 @@ Don't bother to check past limits for now, since limits vary by backend.
         // Allow either explicit radix or not for varied testing.
         is Int -> string.toInt32(radix);
         else -> string.toInt32();
-      }.toString() orelse "failed";
+      }?.toString() ?? "failed";
       console.log("Parse ${string} -> ${converted}");
     }
 

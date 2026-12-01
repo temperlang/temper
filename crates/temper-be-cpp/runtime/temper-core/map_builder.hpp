@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <memory>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 #include "mapped.hpp"
 
@@ -23,7 +23,7 @@ namespace temper {
             Value remove(const std::shared_ptr<Mapped::Ordered<Key, Value>>& m, Key key) {
                 typename std::map<Key, Value>::iterator it = m->data.find(key);
                 if (it == m->data.end()) {
-                    bubble<Value>("key not found");
+                    panic<Value>("no such key");
                 }
                 Value result = it->second;
                 m->data.erase(it);

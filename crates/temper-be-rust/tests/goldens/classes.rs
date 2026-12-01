@@ -1,223 +1,220 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            RECT__UNIT.set(Rect::new(1, 1)).unwrap_or_else(|_| panic!());
-            let r = Rect::new(2, 3);
-            println!("{r}");
-            println!("{}", r.area());
-            let s = shape(Shape::new(r.clone()));
-            println!("{}", s.describe());
-            let q = shape(Shape::new(Square::new(4)));
-            println!("{}", q.describe());
-            println!("{}", q.area());
-            println!("{}", r.scaled(2).scaled(3).area());
-            println!("{}", Rect::unit().scaled(5));
-            let c = Counter::zero();
-            c.bump().bump();
-            println!("{}", c.count());
-            c.set_doubled(10);
-            println!("{}", c.doubled());
-            println!("{}", c.same(Counter::new().bump().bump()));
-            c.set_added(5);
-            let added = {
-                let t2 = {
-                    let t: i32 = 2;
-                    c.set_added(t);
-                    t
-                };
-                c.set_added(t2);
-                t2
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        RECT__UNIT.set(Rect::new(1, 1)).unwrap_or_else(|_| panic!());
+        let r = Rect::new(2, 3);
+        println!("{r}");
+        println!("{}", r.area());
+        let s = shape(Shape::new(r.clone()));
+        println!("{}", s.describe());
+        let q = shape(Shape::new(Square::new(4)));
+        println!("{}", q.describe());
+        println!("{}", q.area());
+        println!("{}", r.scaled(2).scaled(3).area());
+        println!("{}", Rect::unit().scaled(5));
+        let c = Counter::zero();
+        c.bump().bump();
+        println!("{}", c.count());
+        c.set_doubled(10);
+        println!("{}", c.doubled());
+        println!("{}", c.same(Counter::new().bump().bump()));
+        c.set_added(5);
+        let added = {
+            let t2 = {
+                let t: i32 = 2;
+                c.set_added(t);
+                t
             };
-            println!("{added} {}", c.count());
-            println!(
-                "{} {}",
-                Point::new(1, 2) == Point::new(1, 2),
-                Point::new(1, 2) != Point::new(2, 1)
-            );
-            println!(
-                "{}",
-                Holder::new(Loose::new(3), "a") == Holder::new(Loose::new(-3), "a")
-            );
-            let loose = Loose::new(2);
-            println!(
-                "{} {} {} {}",
-                loose.mirrors(Loose::new(-2)),
-                {
-                    let left = maybe_loose(-2);
-                    if let Some(left) = &left {
-                        left.eq(loose.clone())
-                    } else {
-                        false
-                    }
-                },
-                {
-                    let left2 = loose.clone();
-                    let right = maybe_loose(0);
-                    if let Some(right) = &right {
-                        left2.eq(right.clone())
-                    } else {
-                        false
-                    }
-                },
-                !{
-                    let left3 = maybe_loose(0);
-                    if let Some(left3) = &left3 {
-                        left3.eq(loose.clone())
-                    } else {
-                        false
-                    }
-                }
-            );
-            let matched = {
-                let subject = maybe_loose(-2);
-                if if let Some(subject) = &subject {
-                    subject.eq(loose.clone())
+            c.set_added(t2);
+            t2
+        };
+        println!("{added} {}", c.count());
+        println!(
+            "{} {}",
+            Point::new(1, 2) == Point::new(1, 2),
+            Point::new(1, 2) != Point::new(2, 1)
+        );
+        println!(
+            "{}",
+            Holder::new(Loose::new(3), "a") == Holder::new(Loose::new(-3), "a")
+        );
+        let loose = Loose::new(2);
+        println!(
+            "{} {} {} {}",
+            loose.mirrors(Loose::new(-2)),
+            {
+                let left = maybe_loose(-2);
+                if let Some(left) = &left {
+                    left.eq(loose.clone())
                 } else {
                     false
-                } {
-                    Arc::new("loose".to_string())
-                } else {
-                    Arc::new("other".to_string())
                 }
-            };
-            println!("{matched}");
-            let b1: Boxed<Arc<String>> = Boxed::new(Arc::new("x".to_string()), 1);
-            let b3: Boxed<Arc<String>> = Boxed::new(Arc::new("z".to_string()), 2);
-            println!(
-                "{} {} {} {} {}",
-                b1.0.value,
-                b1 == Boxed::new(Arc::new("y".to_string()), 1),
-                b1 != b3,
-                b1.same_as(Boxed::new(Arc::new("y".to_string()), 1)),
-                b3.same_as(b1.clone())
-            );
-            println!(
-                "{} {}",
-                Version::new(1, 2).compare_to(Version::new(1, 3)) < 0,
-                Version::new(2, 0).compare_to(Version::new(1, 9)) >= 0
-            );
-            println!(
-                "{} {}",
-                temper_core::is::<Square>(q.clone()),
-                temper_core::is::<Square>(s.clone())
-            );
-            let sq = temper_core::cast::<Square>(q.clone()).ok_or_else(temper_core::Error::new)?;
-            println!("{}", sq.area());
-            if temper_core::is::<Rect>(s.clone()) {
-                println!("{}", temper_core::cast::<Rect>(s.clone()).unwrap().0.w);
-            }
-            let st = Stock::new(Arc::new(vec![4, 5]), None);
-            st.set_items(Arc::new(vec![1, 2, 3]));
-            println!(
-                "{} {} {} {}",
-                st.0.count,
-                st.0.size,
-                st.size_now(),
-                temper_core::ListedTrait::len(&st.items())
-            );
-            println!(
-                "{}",
-                compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
-                    if let Some(a) = &a {
-                        if let Some(b) = &b {
-                            a.eq(b.clone())
-                        } else {
-                            false
-                        }
-                    } else {
-                        b.is_none()
-                    }
-                }))
-            );
-            println!(
-                "{}",
-                compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
-                    !(if let Some(a) = &a {
-                        if let Some(b) = &b {
-                            a.eq(b.clone())
-                        } else {
-                            false
-                        }
-                    } else {
-                        b.is_none()
-                    })
-                }))
-            );
-            println!(
-                "{}",
-                compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
-                    if let Some(b) = &b {
-                        if let Some(a) = &a {
-                            b.eq(a.clone())
-                        } else {
-                            false
-                        }
-                    } else {
-                        a.is_none()
-                    }
-                }))
-            );
-            println!(
-                "{}",
-                compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
-                    if a.is_none() {
-                        return false;
-                    }
-                    if b.is_none() {
-                        return false;
-                    }
-                    a.as_ref().unwrap().mirrors(b.clone().unwrap())
-                }))
-            );
-            let _favorite = same(std::any::TypeId::of::<i64>());
-            let mut named: i32 = 0;
+            },
             {
-                let mut i: i32 = 0;
-                while i < 6 {
-                    type_named(i);
-                    named = named.wrapping_add(1);
-                    i = i.wrapping_add(1);
+                let left2 = loose.clone();
+                let right = maybe_loose(0);
+                if let Some(right) = &right {
+                    left2.eq(right.clone())
+                } else {
+                    false
+                }
+            },
+            !{
+                let left3 = maybe_loose(0);
+                if let Some(left3) = &left3 {
+                    left3.eq(loose.clone())
+                } else {
+                    false
                 }
             }
-            println!("{named} types");
-            let sql = Sql::new();
-            sql.append_string(Some("it"));
-            sql.append_string(None::<Arc<String>>);
-            sql.append_int(3);
-            sql.append_shape(Shape::new(Square::new(2)));
-            sql.append_rect(Rect::new(1, 2));
-            println!("{}", sql.accumulated());
-            let seven: i32 = 7;
-            println!("{}", {
-                let accumulator = Sql::new();
-                {
-                    accumulator.append_safe("SELECT ");
-                    accumulator.append_int(seven);
-                    accumulator.append_safe(", ");
-                    accumulator.append_string(Some("x"));
-                    accumulator.append_safe(" FROM ");
-                    accumulator.append_rect(Rect::new(2, 2));
+        );
+        let matched = {
+            let subject = maybe_loose(-2);
+            if if let Some(subject) = &subject {
+                subject.eq(loose.clone())
+            } else {
+                false
+            } {
+                Arc::new("loose".to_string())
+            } else {
+                Arc::new("other".to_string())
+            }
+        };
+        println!("{matched}");
+        let b1: Boxed<Arc<String>> = Boxed::new(Arc::new("x".to_string()), 1);
+        let b3: Boxed<Arc<String>> = Boxed::new(Arc::new("z".to_string()), 2);
+        println!(
+            "{} {} {} {} {}",
+            b1.0.value,
+            b1 == Boxed::new(Arc::new("y".to_string()), 1),
+            b1 != b3,
+            b1.same_as(Boxed::new(Arc::new("y".to_string()), 1)),
+            b3.same_as(b1.clone())
+        );
+        println!(
+            "{} {}",
+            Version::new(1, 2).compare_to(Version::new(1, 3)) < 0,
+            Version::new(2, 0).compare_to(Version::new(1, 9)) >= 0
+        );
+        println!(
+            "{} {}",
+            temper_core::is::<Square>(q.clone()),
+            temper_core::is::<Square>(s.clone())
+        );
+        let sq = temper_core::cast::<Square>(q.clone()).unwrap();
+        println!("{}", sq.area());
+        if temper_core::is::<Rect>(s.clone()) {
+            println!("{}", temper_core::cast::<Rect>(s.clone()).unwrap().0.w);
+        }
+        let st = Stock::new(Arc::new(vec![4, 5]), None);
+        st.set_items(Arc::new(vec![1, 2, 3]));
+        println!(
+            "{} {} {} {}",
+            st.0.count,
+            st.0.size,
+            st.size_now(),
+            temper_core::ListedTrait::len(&st.items())
+        );
+        println!(
+            "{}",
+            compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
+                if let Some(a) = &a {
+                    if let Some(b) = &b {
+                        a.eq(b.clone())
+                    } else {
+                        false
+                    }
+                } else {
+                    b.is_none()
                 }
-                accumulator.accumulated()
-            });
-            let stepper = Limited::new(Stepper::new(3));
-            println!("next {}", stepper.next(1));
-            println!(
-                "{} {}",
-                or_fail(true, 4, Failing::new(IntFailing::new())),
-                or_fail(
-                    true,
-                    Arc::new("s".to_string()),
-                    Failing::new(AnyFailing::new()),
-                )
-            );
-            Ok(())
-        })
-        .clone()
+            }))
+        );
+        println!(
+            "{}",
+            compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
+                !(if let Some(a) = &a {
+                    if let Some(b) = &b {
+                        a.eq(b.clone())
+                    } else {
+                        false
+                    }
+                } else {
+                    b.is_none()
+                })
+            }))
+        );
+        println!(
+            "{}",
+            compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
+                if let Some(b) = &b {
+                    if let Some(a) = &a {
+                        b.eq(a.clone())
+                    } else {
+                        false
+                    }
+                } else {
+                    a.is_none()
+                }
+            }))
+        );
+        println!(
+            "{}",
+            compared(Arc::new(move |a: Option<Loose>, b: Option<Loose>| {
+                if a.is_none() {
+                    return false;
+                }
+                if b.is_none() {
+                    return false;
+                }
+                a.as_ref().unwrap().mirrors(b.clone().unwrap())
+            }))
+        );
+        let _favorite = same(std::any::TypeId::of::<i64>());
+        let mut named: i32 = 0;
+        {
+            let mut i: i32 = 0;
+            while i < 6 {
+                type_named(i);
+                named = named.wrapping_add(1);
+                i = i.wrapping_add(1);
+            }
+        }
+        println!("{named} types");
+        let sql = Sql::new();
+        sql.append_string(Some("it"));
+        sql.append_string(None::<Arc<String>>);
+        sql.append_int(3);
+        sql.append_shape(Shape::new(Square::new(2)));
+        sql.append_rect(Rect::new(1, 2));
+        println!("{}", sql.accumulated());
+        let seven: i32 = 7;
+        println!("{}", {
+            let accumulator = Sql::new();
+            {
+                accumulator.append_safe("SELECT ");
+                accumulator.append_int(seven);
+                accumulator.append_safe(", ");
+                accumulator.append_string(Some("x"));
+                accumulator.append_safe(" FROM ");
+                accumulator.append_rect(Rect::new(2, 2));
+            }
+            accumulator.accumulated()
+        });
+        let stepper = Limited::new(Stepper::new(3));
+        println!("next {}", stepper.next(1));
+        println!(
+            "{} {}",
+            or_fail(true, 4, Failing::new(IntFailing::new())),
+            or_fail(
+                true,
+                Arc::new("s".to_string()),
+                Failing::new(AnyFailing::new()),
+            )
+        );
+    });
 }
 
 pub trait ShapeTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {

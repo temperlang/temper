@@ -23,11 +23,11 @@ along.
         this.bodyMimeType = mimeType;
       }
 
-*Send* makes a best effort to actual send an HTTP method.
-Backends may or may not support all request features in which
-case, send should return a broken promise.
+*Send* makes a best effort to actual send an HTTP method. Its promise
+resolves to null where there's no response: a network error, or a request
+feature the backend doesn't support.
 
-      public send(): Promise<NetResponse> {
+      public send(): Promise<NetResponse?> {
         sendRequest(
           this.url,
           this.method,
@@ -67,4 +67,4 @@ accessible to Temper code.
       method: String,
       bodyContent: String?,
       bodyMimeType: String?,
-    ): Promise<NetResponse>;
+    ): Promise<NetResponse?>;

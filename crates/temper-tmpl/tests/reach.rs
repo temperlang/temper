@@ -106,7 +106,7 @@ module roots#0 {{
     fromInit#7();
   }}
 
-  test \"t\" ~test#12(~test#13: Test#98): Void throws Bubble {{
+  test \"t\" ~test#12(~test#13: Test#98): Void {{
     fromTest#8();
   }}
 }}
@@ -181,7 +181,7 @@ module chain#0 {{
 
   init {{}}
 
-  test \"t\" ~test#8(~test#9: Test#98): Void throws Bubble {{
+  test \"t\" ~test#8(~test#9: Test#98): Void {{
     c#4();
     b#3();
   }}
@@ -247,7 +247,7 @@ module types#0 {{
   export fn exported#17(x#18: InSignature#6?, s#19: Shape#1): Int32 {{
     let y#20: InLocal#8? = (null): InLocal#8?;
     let z#21: Boolean = is(s#19, InIs#10);
-    return ((as(s#19)^): Square#2).area#4();
+    return ((as(s#19)): Square#2).area#4();
   }}
 
   export fn generic#23<T#24 extends Bound#12>(t#25: T#24): Int32 {{
@@ -284,7 +284,7 @@ module types#0 {{
 
 /// An init statement that sets a module `let` is a root only if its
 /// value may do something: a literal, a list of them, an operator that
-/// can't bubble, a function, or core's pure `getConsole()` isn't, but any
+/// can't panic, a function, or core's pure `getConsole()` isn't, but any
 /// other call or a constructor is. A statement that sets nothing is one
 /// (a second assignment to a `var`, as Kotlin's
 /// `init-assignment-reachability` tests). What only tests read is set
@@ -346,7 +346,7 @@ module init#0 {{
     ~console#1.log#92(local#16.toString#95(omitted));
   }}
 
-  test \"t\" ~test#19(~test#20: Test#98): Void throws Bubble {{
+  test \"t\" ~test#19(~test#20: Test#98): Void {{
     let n#21: List#99<Int32> = forTests#9;
   }}
 }}
@@ -469,7 +469,7 @@ module split#0 {{
     exported#1();
   }}
 
-  test \"t\" ~test#7(~test#8: Test#98): Void throws Bubble {{
+  test \"t\" ~test#7(~test#8: Test#98): Void {{
     forTests#2();
   }}
 }}
@@ -573,7 +573,7 @@ module parts#0 {{
     exported#1();
   }}
 
-  test \"t\" ~test#14(~test#15: Test#98): Void throws Bubble {{
+  test \"t\" ~test#14(~test#15: Test#98): Void {{
     forTests#3();
   }}
 }}
@@ -659,7 +659,7 @@ fn partition_text() {
     }
   }
 
-  test \"t\" ~test#14(~test#15: Test#98): Void throws Bubble {
+  test \"t\" ~test#14(~test#15: Test#98): Void {
     forTests#3();
   }
 }
@@ -709,7 +709,7 @@ module imports#0 {{
 
   init {{}}
 
-  test \"t\" ~test#4(~test#5: Test#98): Void throws Bubble {{
+  test \"t\" ~test#4(~test#5: Test#98): Void {{
     testHelper#2(~test#5);
   }}
 }}
@@ -845,7 +845,7 @@ module uses#0 {{
     init testValue#5 = base#4;
   }}
 
-  test \"t\" ~test#6(~test#7: Test#98): Void throws Bubble {{
+  test \"t\" ~test#6(~test#7: Test#98): Void {{
     bump#3();
   }}
 }}

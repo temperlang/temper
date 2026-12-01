@@ -2,12 +2,12 @@ package json_adapters;
 
 import java.util.List;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonGlobal;
+import temper.std.json.JsonSyntaxTree;
 import temper.std.json.JsonTextProducer;
 import temper.std.json.NullInterchangeContext;
 
@@ -19,25 +19,24 @@ public final class JsonAdaptersGlobal {
     static <T> String encode(JsonAdapter<T> adapter, T value) {
         JsonTextProducer p = new JsonTextProducer();
         adapter.encodeToJson(value, p);
-        try {
-            return p.toJsonString();
-        } catch (Bubble ignored) {
-            return "bad JSON";
-        }
+        return p.toJsonString();
     }
 
-    static <T> T decode(JsonAdapter<T> adapter, String text) {
-        return adapter.decodeFromJson(JsonGlobal.parseJson(text), NullInterchangeContext.instance);
+    static <T> @Nullable T decode(JsonAdapter<T> adapter, String text) {
+        JsonSyntaxTree t;
+        @Nullable JsonSyntaxTree subject = JsonGlobal.parseJson(text);
+        if (subject == null) {
+            return null;
+        } else {
+            t = subject;
+        }
+        return adapter.decodeFromJson(t, NullInterchangeContext.instance);
     }
 
     static <T> void roundTrip(JsonAdapter<T> adapter, T value) {
         String text = encode(adapter, value);
-        T back;
-        try {
-            back = decode(adapter, text);
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
-        }
+        @Nullable T subject = decode(adapter, text);
+        T back = subject == null ? Core.throwAssertionError("panic") : subject;
         String again = encode(adapter, back);
         console.log(again.equals(text) ? text : text + " became " + again);
     }
@@ -51,41 +50,21 @@ public final class JsonAdaptersGlobal {
         List<Message> messages = List.of(new Hello("hi"), new Bye("so long"));
         roundTrip(JsonGlobal.listJsonAdapter(Message.jsonAdapter()), messages);
         roundTrip(Celsius.jsonAdapter(), new Celsius(21));
-        Shape shape;
-        try {
-            shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}");
-        } catch (Bubble bubble) {
-            throw new AssertionError("panic", bubble);
-        }
+        @Nullable Shape subject = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}");
+        Shape shape = subject == null ? Core.<Shape>throwAssertionError("panic") : subject;
         if (shape instanceof Rect) {
             console.log("rect " + ((Rect) shape).width + "x" + ((Rect) shape).height);
         } else {
             console.log("not a rect");
         }
-        Record record_;
-        try {
-            record_ = decode(Record.jsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
-        } catch (Bubble bubble2) {
-            throw new AssertionError("panic", bubble2);
-        }
+        @Nullable Record subject2 = decode(Record.jsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
+        Record record_ = subject2 == null ? Core.<Record>throwAssertionError("panic") : subject2;
         String t = record_.name + " " + record_.active + " ";
-        @Nullable String subject = record_.nickname;
-        console.log(t + (subject == null ? "none" : subject) + " " + record_.points.size());
-        String t2;
-        try {
-            decode(Point.jsonAdapter(), "{\"x\": 1}");
-            t2 = "decoded";
-        } catch (Bubble ignored) {
-            t2 = "no y";
-        }
-        console.log(t2);
-        String t3;
-        try {
-            decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
-            t3 = "decoded";
-        } catch (Bubble ignored2) {
-            t3 = "no such kind";
-        }
-        console.log(t3);
+        @Nullable String subject3 = record_.nickname;
+        console.log(t + (subject3 == null ? "none" : subject3) + " " + record_.points.size());
+        @Nullable Point noY = decode(Point.jsonAdapter(), "{\"x\": 1}");
+        console.log(noY == null ? "no y" : "decoded");
+        @Nullable Message noKind = decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+        console.log(noKind == null ? "no such kind" : "decoded");
     }
 }

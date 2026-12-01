@@ -1,6 +1,6 @@
 package json_adapters;
 
-import temper.core.Core;
+import temper.core.Nullable;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonNumeric;
@@ -26,12 +26,53 @@ final class Rect implements Shape {
         p.endObject();
     }
 
-    public static Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        JsonObject obj = Core.cast(JsonObject.class, t);
-        JsonNumeric widthJson = Core.cast(JsonNumeric.class, obj.propertyValueOrBubble("width"));
-        int width = widthJson.asInt32();
-        JsonNumeric heightJson = Core.cast(JsonNumeric.class, obj.propertyValueOrBubble("height"));
-        int height = heightJson.asInt32();
+    public static @Nullable Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
+        JsonObject obj;
+        if (t instanceof JsonObject) {
+            obj = (JsonObject) t;
+        } else {
+            return null;
+        }
+        JsonSyntaxTree widthTree;
+        @Nullable JsonSyntaxTree subject = obj.propertyValueOrNull("width");
+        if (subject == null) {
+            return null;
+        } else {
+            widthTree = subject;
+        }
+        JsonNumeric widthJson;
+        if (widthTree instanceof JsonNumeric) {
+            widthJson = (JsonNumeric) widthTree;
+        } else {
+            return null;
+        }
+        int width;
+        @Nullable Integer subject2 = widthJson.asInt32();
+        if (subject2 == null) {
+            return null;
+        } else {
+            width = subject2;
+        }
+        JsonSyntaxTree heightTree;
+        @Nullable JsonSyntaxTree subject3 = obj.propertyValueOrNull("height");
+        if (subject3 == null) {
+            return null;
+        } else {
+            heightTree = subject3;
+        }
+        JsonNumeric heightJson;
+        if (heightTree instanceof JsonNumeric) {
+            heightJson = (JsonNumeric) heightTree;
+        } else {
+            return null;
+        }
+        int height;
+        @Nullable Integer subject4 = heightJson.asInt32();
+        if (subject4 == null) {
+            return null;
+        } else {
+            height = subject4;
+        }
         return new Rect(width, height);
     }
 

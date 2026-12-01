@@ -1,23 +1,20 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            println!("{}", Foo::new("initial").bar());
-            let foo = Foo::new("initial");
-            foo.set_bar("next");
-            println!("{}", foo.bar());
-            let bar = Bar::new("initial");
-            bar.using_set("next");
-            println!("{}", bar.bar());
-            let what = Whatever::new(ConcreteWhatever::new(4));
-            what.set_something(5);
-            println!("something set to {}", what.something());
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        println!("{}", Foo::new("initial").bar());
+        let foo = Foo::new("initial");
+        foo.set_bar("next");
+        println!("{}", foo.bar());
+        let bar = Bar::new("initial");
+        bar.using_set("next");
+        println!("{}", bar.bar());
+        let what = Whatever::new(ConcreteWhatever::new(4));
+        what.set_something(5);
+        println!("something set to {}", what.something());
+    });
 }
 
 struct FooStruct {

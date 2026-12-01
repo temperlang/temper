@@ -20,7 +20,7 @@ let { JsonTextProducer, listJsonAdapter } = import("std/json");
 let ls: List<Animal> = [new Cat(11), new Dog(111)];
 let p = new JsonTextProducer();
 List.jsonAdapter(Animal.jsonAdapter()).encodeToJson(ls, p);
-console.log(p.toJsonString() orelse "bad");
+console.log(p.toJsonString() ?? "bad");
 --- settled
 log [{"meowCount":11},{"hydrantsSniffed":111}]
 
@@ -29,8 +29,8 @@ let { listJsonAdapter, parseJson, NullInterchangeContext } = import("std/json");
 @json sealed interface Animal {}
 @json class Cat(public meowCount: Int) extends Animal {}
 @json class Dog(public hydrantsSniffed: Int) extends Animal {}
-let t = parseJson("[{ \"meowCount\": 137 }, { \"hydrantsSniffed\": 1337 }]") orelse panic();
-let animals = List.jsonAdapter(Animal.jsonAdapter()).decodeFromJson(t, NullInterchangeContext.instance) orelse panic();
+let t = parseJson("[{ \"meowCount\": 137 }, { \"hydrantsSniffed\": 1337 }]") ?? panic();
+let animals = List.jsonAdapter(Animal.jsonAdapter()).decodeFromJson(t, NullInterchangeContext.instance) ?? panic();
 for (let a of animals) {
   when (a) {
     is Cat -> console.log("cat ${a.meowCount}");
@@ -44,29 +44,32 @@ log dog 1337
 === nullable fields decode null and values
 let { NullInterchangeContext, parseJson, JsonTextProducer } = import("std/json");
 @json class C(public i: Int?) {}
-let decode(s: String): C throws Bubble {
-  C.jsonAdapter().decodeFromJson(parseJson(s), NullInterchangeContext.instance)
+let decode(s: String): C? {
+  C.jsonAdapter().decodeFromJson((parseJson(s) ?? return null), NullInterchangeContext.instance)
 }
 let encode(c: C): String {
   let p = new JsonTextProducer();
   C.jsonAdapter().encodeToJson(c, p);
-  p.toJsonString() orelse "bad"
+  p.toJsonString() ?? "bad"
 }
-console.log(encode(decode("{\"i\": null}") orelse panic()));
-console.log(encode(decode("{\"i\": 5}") orelse panic()));
-console.log(do { decode("{}"); "decoded" } orelse "missing i bubbles");
+console.log(encode(decode("{\"i\": null}") ?? panic()));
+console.log(encode(decode("{\"i\": 5}") ?? panic()));
+console.log(if (decode("{}") == null) { "missing i gives null" } else { "decoded" });
 --- settled
 log {"i":null}
 log {"i":5}
-log missing i bubbles
+log missing i gives null
 
-=== a list of nullable values
+=== a list of nullable values: a null element can't be told from one that doesn't fit
 let { NullInterchangeContext, OrNullJsonAdapter, booleanJsonAdapter, listJsonAdapter, parseJson } = import("std/json");
 let a = List.jsonAdapter(new OrNullJsonAdapter(Boolean.jsonAdapter()));
-let ls = a.decodeFromJson(parseJson("[null, false, true]") orelse panic(), NullInterchangeContext.instance) orelse panic();
+let ls = a.decodeFromJson(parseJson("[false, true]") ?? panic(), NullInterchangeContext.instance) ?? panic();
 console.log(ls.join(" ") { (b): String => if (b == null) { "null" } else { b.toString() } });
+let nulls = a.decodeFromJson(parseJson("[null, true]") ?? panic(), NullInterchangeContext.instance);
+console.log(if (nulls == null) { "not decoded" } else { "decoded" });
 --- settled
-log null false true
+log false true
+log not decoded
 
 === a class with other members gets encodeToJson, decodeFromJson and jsonAdapter
 let { JsonTextProducer, parseJson, NullInterchangeContext } = import("std/json");
@@ -78,8 +81,8 @@ let { JsonTextProducer, parseJson, NullInterchangeContext } = import("std/json")
 }
 let p = new JsonTextProducer();
 new Point(1, 2).encodeToJson(p);
-console.log(p.toJsonString() orelse "bad");
-let back = Point.decodeFromJson(parseJson("{\"y\": 5, \"x\": 4}") orelse panic(), NullInterchangeContext.instance) orelse panic();
+console.log(p.toJsonString() ?? "bad");
+let back = Point.decodeFromJson(parseJson("{\"y\": 5, \"x\": 4}") ?? panic(), NullInterchangeContext.instance) ?? panic();
 console.log(back.toString());
 --- settled
 log {"x":1,"y":2}
@@ -89,13 +92,13 @@ log (4, 5)
 let { InterchangeContext, JsonNumeric, JsonProducer, JsonSyntaxTree, JsonTextProducer } = import("std/json");
 @json class IntWrapper(public i: Int) {
   public encodeToJson(p: JsonProducer): Void { p.int32Value(i); }
-  public static decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): IntWrapper throws Bubble {
-    new IntWrapper((t as JsonNumeric).asInt32())
+  public static decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): IntWrapper? {
+    new IntWrapper((t as JsonNumeric).asInt32() ?? return null)
   }
 }
 let p = new JsonTextProducer();
 IntWrapper.jsonAdapter().encodeToJson(new IntWrapper(123), p);
-console.log(p.toJsonString() orelse "bad");
+console.log(p.toJsonString() ?? "bad");
 --- settled
 log 123
 
@@ -108,10 +111,10 @@ let { JsonTextProducer, NullInterchangeContext, parseJson } = import("std/json")
 let encode(r: Req): String {
   let p = new JsonTextProducer();
   Req.jsonAdapter().encodeToJson(r, p);
-  p.toJsonString() orelse "bad"
+  p.toJsonString() ?? "bad"
 }
 let kind(s: String): String {
-  let r = Req.jsonAdapter().decodeFromJson(parseJson(s) orelse panic(), NullInterchangeContext.instance) orelse null;
+  let r = Req.jsonAdapter().decodeFromJson(parseJson(s) ?? panic(), NullInterchangeContext.instance) ?? null;
   when (r) {
     is ReqV2 -> "v2 ${r.name}";
     is ReqV1 -> "v1 ${r.name}";
@@ -143,12 +146,12 @@ sealed interface T extends S {}
 @json class B(public x: Int, public z: Int) extends T {}
 @json class C(public y: Int, public z: Int) extends T {}
 let ls = List.jsonAdapter(S.jsonAdapter()).decodeFromJson(
-  parseJson("[{\"x\": 1, \"y\": 2}, {\"x\": 3, \"z\": 4}, {\"y\": 5, \"z\": 6}]") orelse panic(),
+  parseJson("[{\"x\": 1, \"y\": 2}, {\"x\": 3, \"z\": 4}, {\"y\": 5, \"z\": 6}]") ?? panic(),
   NullInterchangeContext.instance,
-) orelse panic();
+) ?? panic();
 let p = new JsonTextProducer();
 List.jsonAdapter(S.jsonAdapter()).encodeToJson(ls, p);
-console.log(p.toJsonString() orelse "bad");
+console.log(p.toJsonString() ?? "bad");
 --- settled
 log [{"x":1,"y":2},{"x":3,"z":4},{"y":5,"z":6}]
 
@@ -161,9 +164,9 @@ let JsonProducer = 1;
 }
 let p = new JsonTextProducer();
 C.jsonAdapter().encodeToJson(new C(1, "a", true, 2, 3), p);
-let text = p.toJsonString() orelse "bad";
+let text = p.toJsonString() ?? "bad";
 console.log(text);
-let c = C.jsonAdapter().decodeFromJson(parseJson(text) orelse panic(), NullInterchangeContext.instance) orelse panic();
+let c = C.jsonAdapter().decodeFromJson(parseJson(text) ?? panic(), NullInterchangeContext.instance) ?? panic();
 console.log("${c.sum} ${c.ic} ${c.obj}");
 --- settled
 log {"t":1,"ic":"a","obj":true,"tJson":2,"p":3}
@@ -174,7 +177,7 @@ let { Date } = import("std/temporal");
 Date.jsonAdapter();
 --- settled
 error 39..55: No member jsonAdapter in Date
-Failed: No member jsonAdapter in Date
+Panicked: No member jsonAdapter in Date
 
 === what @json can't derive
 @json interface I {}

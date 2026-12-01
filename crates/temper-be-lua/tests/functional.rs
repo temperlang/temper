@@ -1,7 +1,7 @@
 //! The Lua backend on Kotlin Temper's functional tests that tmpl's
 //! translation covers so far, in `temper-funtests`'s
 //! `cases/`, its class tests among them (`kit::CLASSES`),
-//! those with nullable types and `orelse` (`kit::NULLABLES`), those
+//! those with nullable types (`kit::NULLABLES`), those
 //! with generics (`kit::GENERICS`), those with core's other types
 //! and members (`kit::CORE_TYPES`), and those with a library's own
 //! connected functions and classes, whose host code `_connected.lua` is
@@ -114,12 +114,12 @@ const GLOBALS: &str = r#"# Globals
     export var string = "s";
     export var pairs = 0;
     export let type(next: Int, math: Int): Int { pairs += 1; next * math }
-    let half(error: Int): Int throws Bubble {
-      if (error % 2 != 0) { bubble(); }
+    let half(error: Int): Int? {
+      if (error % 2 != 0) { return null; }
       error / 2
     }
     let select(error: Int, table: List<Int>): Int {
-      let string = half(error) orelse panic();
+      let string = half(error) ?? panic();
       var select = 0;
       for (let next of table) { select += next; }
       select + string
@@ -182,95 +182,46 @@ fn no_lua_global_is_declared() {
 }
 
 /// What Lua can't write inline, hoisted before its statement: an `if`
-/// value of `Boolean`s whose condition does something, `orelse` on the
-/// right of `&&` and `||`, `orelse` in arguments after others, and `??`
-/// and `orelse` in a string template; and jumps out of an `orelse` body.
+/// value of `Boolean`s whose condition does something, `??` on the
+/// right of `&&` and `||`, `??` in arguments after others, and `??` in
+/// a string template.
 const HOISTING: &str = r#"# Hoisting
 
     var calls = 0;
     let noisy(b: Boolean): Boolean { calls += 1; b }
-    let half(n: Int): Int throws Bubble {
-      if (n % 2 != 0) { bubble(); }
+    let half(n: Int): Int? {
+      if (n % 2 != 0) { return null; }
       n / 2
     }
     let pick(c: Boolean, a: Boolean, b: Boolean): Boolean { if (noisy(c)) { a } else { b } }
     let isPos(n: Int): Boolean { n > 0 }
-    let both(a: Boolean, n: Int): Boolean { a && isPos(half(n) orelse 0) }
-    let either(a: Boolean, n: Int): Boolean { a || isPos(half(n) orelse 0) }
+    let both(a: Boolean, n: Int): Boolean { a && isPos(half(n) ?? 0) }
+    let either(a: Boolean, n: Int): Boolean { a || isPos(half(n) ?? 0) }
     let sum(a: Int, b: Int): Int { a + b }
-    let label(x: String?): String { "got ${x ?? "nothing"} and ${(half(3) orelse -1).toString()}" }
+    let label(x: String?): String { "got ${x ?? "nothing"} and ${(half(3) ?? -1).toString()}" }
     console.log("${pick(true, false, true)} ${pick(false, false, true)} ${calls}");
     console.log("${both(true, 4)} ${both(true, 3)} ${both(false, 4)}");
     console.log("${either(false, 4)} ${either(false, 3)} ${either(true, 3)}");
-    console.log(sum(half(8) orelse 0, half(7) orelse 100).toString());
+    console.log(sum(half(8) ?? 0, half(7) ?? 100).toString());
     console.log(label(null));
     console.log(label("x"));
-
-Jumps out of an `orelse` body, which `temper.pcall` runs as a function of
-its own: a `return`, a `break`, and a `continue`, of an outer loop too,
-and from an `orelse` in another.
-
-    let firstHalf(ns: List<Int>): Int {
-      for (var i = 0; i < ns.length; ++i) {
-        do {
-          if (ns[i] < 0) { continue; }
-          if (ns[i] == 0) { break; }
-          return half(ns[i]);
-        } orelse console.log("odd ${ns[i].toString()}");
-      }
-      -1
-    }
-    let halfOr(n: Int): Int {
-      var h = 0;
-      do {
-        if (n < 0) { return -100; }
-        h = half(n);
-      } orelse do { h = 7; }
-      h + 1
-    }
-    let pairsUpTo(n: Int): Int {
-      var count = 0;
-      outer: for (var i = 0; i < n; ++i) {
-        for (var j = 0; j < n; ++j) {
-          do {
-            if (j > i + half(2) - 1) { continue outer; }
-            if (i == 3) { break outer; }
-            do {
-              if (j == 1) { continue; }
-              count += 1 + half(0);
-            } orelse do { count += 100; }
-          } orelse do { count += 1000; }
-        }
-      }
-      count
-    }
-    console.log(firstHalf([3, -2, 8]).toString());
-    console.log(firstHalf([5, 0, 8]).toString());
-    console.log("${halfOr(-1).toString()} ${halfOr(4).toString()} ${halfOr(3).toString()}");
-    console.log(pairsUpTo(5).toString());
 "#;
 
 /// What [`HOISTING`] logs.
-const HOISTING_LOG: [&str; 12] = [
+const HOISTING_LOG: [&str; 6] = [
     "false true 2",
     "true false false",
     "true false true",
     "104",
     "got nothing and -1",
     "got x and -1",
-    "odd 3",
-    "4",
-    "odd 5",
-    "-1",
-    "-100 3 8",
-    "4",
 ];
 
 /// Jumps the frontend doesn't translate into tmpl yet, as tmpl: a
 /// `continue` in a `do … while` whose body declares a local, which Lua's
 /// `goto` can't jump past to `until`, so the body takes a `do … end` of
-/// its own; a `continue` of an outer loop from an inner one; and a
-/// bubble in a function with a result, which `return`s it.
+/// its own; a `continue` of an outer loop from an inner one; and an
+/// error in a function with a result, which panics where it runs.
 const REPEATS: &str = "tmpl 1 model 1 library repeats 0.0.0
 
 uses `temper-core`#1 0.1.0 {
@@ -317,7 +268,7 @@ module repeats#0 {
     return count#16;
   }
 
-  fn positive#21(n#22: Int32): Int32 throws Bubble {
+  fn positive#21(n#22: Int32): Int32 {
     if (%Int32.lt(n#22, 0)) {
       return (error(\"negative\")): Int32;
     }
@@ -328,7 +279,7 @@ module repeats#0 {
     init ~console#7 = getConsole#6(omitted);
     ~console#7.log#3(odds#8(9).toString#5(omitted));
     ~console#7.log#3(pairs#14(4).toString#5(omitted));
-    ~console#7.log#3(positive#21(3)^.toString#5(omitted));
+    ~console#7.log#3(positive#21(3).toString#5(omitted));
   }
 }
 ";
@@ -658,8 +609,7 @@ fn luarc(libraries: &[&Path]) -> String {
 /// for NaN, where LuaJIT's `math.max(nan, 2)` gives 2
 /// (`types/float/ops`).
 /// The runtime's regex engine needs Lua 5.3's `utf8` too (`regex/match`
-/// and `regex/zero-advance`, the shared `panics`, whose bubbles from
-/// integer division are checked on LuaJIT by hand, and `host-errors`).
+/// and `regex/zero-advance`, the shared `panics`, and `host-errors`).
 const NEEDS_LUA53: [&str; 6] = [
     "types-float-ops",
     "types-string-read",
@@ -1133,7 +1083,7 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",
                 "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                "halve 4 caught",
+                "halve null 4",
             ]
             .map(String::from),
         )

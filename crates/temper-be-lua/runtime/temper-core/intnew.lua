@@ -49,8 +49,9 @@ end
 
 local function int64_div(a, b)
     if b == 0 then
-        -- Not Lua's own error for `//` by zero, which isn't a bubble.
-        temper.bubble("division by zero")
+        -- A panic, as Lua's own error for `//` by zero is, but the same
+        -- message on every Lua.
+        error("division by zero", 2)
     end
     local result = a // b
     if (a < 0) ~= (b < 0) and a % b ~= 0 then
@@ -112,7 +113,7 @@ function temper.float64_toint64(n)
     if -mantissa_max <= n and n <= mantissa_max then
         return temper.float64_toint64unsafe(n)
     end
-    temper.bubble("out of range")
+    return temper.null
 end
 
 function temper.float64_toint64unsafe(x)
@@ -157,7 +158,7 @@ function temper.int64_tofloat64(n)
     if -mantissa_max <= n and n <= mantissa_max then
         return temper.int64_tofloat64unsafe(n)
     end
-    temper.bubble("out of range")
+    return temper.null
 end
 
 function temper.int64_tofloat64unsafe(n)
@@ -204,7 +205,7 @@ function temper.string_toint64(str, radix)
     if temper.int64_is_safe(ret) then
         return ret
     end
-    temper.bubble("bad parse")
+    return temper.null
 end
 
 return {

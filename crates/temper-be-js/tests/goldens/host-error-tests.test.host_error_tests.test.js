@@ -1,4 +1,4 @@
-import { endTest, isBubble } from "@temperlang/core";
+import { endTest } from "@temperlang/core";
 import { it } from "node:test";
 import { hostFails, hostFailsTest } from "../host_error_tests.internal.js";
 import { Test } from "@temperlang/std/testing";
@@ -8,41 +8,17 @@ it("host errors are panics", async function () {
   let failure;
   try {
     function fn() {
-      /** @type {number} */
-      let r;
-      try {
-        r = hostFails(1);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-        r = -1;
-      }
-      test.assert(r !== -1, () => "expected r != -1");
+      hostFails(1);
     }
     test.assertPanics(fn, "host error 1");
+    function fn2() {
+      hostFails(2);
+    }
+    test.assertPanics(fn2, "host error 2");
     function fn3() {
-      /** @type {number} */
-      let r;
-      try {
-        r = hostFails(2);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-        r = -1;
-      }
-      test.assert(r !== -1, () => "expected r != -1");
+      hostFails(3);
     }
-    test.assertPanics(fn3, "host error 2");
-    function fn4() {
-      /** @type {number} */
-      let r;
-      try {
-        r = hostFails(3);
-      } catch (e$) {
-        if (!isBubble(e$)) throw e$;
-        r = -1;
-      }
-      test.assert(r !== -1, () => "expected r != -1");
-    }
-    test.assertPanics(fn4, "host error 3");
+    test.assertPanics(fn3, "host error 3");
   } catch (e) {
     failure = e;
     throw e;

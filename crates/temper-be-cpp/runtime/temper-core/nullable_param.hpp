@@ -1,9 +1,22 @@
 #pragma once
+#include <memory>
 #include <type_traits>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 
 namespace temper {
     namespace core {
+
+        // Whether a value is one: a null `shared_ptr`, a class's null, is
+        // none, as Temper's `C??` is `C?`.
+        template<class T>
+        inline bool nullable_present(const T&) {
+            return true;
+        }
+
+        template<class U>
+        inline bool nullable_present(const std::shared_ptr<U>& p) {
+            return p != nullptr;
+        }
 
         template<class T>
         struct NullableParam {
@@ -16,9 +29,9 @@ namespace temper {
 
             NullableParam(NullableParam&& other) : value(std::move(other.value)), has_value(other.has_value) {}
 
-            NullableParam(const T& v) : value(v), has_value(true) {}
+            NullableParam(const T& v) : value(v), has_value(nullable_present(value)) {}
 
-            NullableParam(T&& v) : value(std::move(v)), has_value(true) {}
+            NullableParam(T&& v) : value(std::move(v)), has_value(nullable_present(value)) {}
 
             NullableParam(std::nullptr_t) : value(), has_value(false) {}
 
@@ -31,7 +44,7 @@ namespace temper {
                     int
                 >::type = 0
             >
-            NullableParam(U&& v) : value(std::forward<U>(v)), has_value(true) {}
+            NullableParam(U&& v) : value(std::forward<U>(v)), has_value(nullable_present(value)) {}
 
             NullableParam& operator=(const NullableParam& other) {
                 value = other.value;
@@ -47,13 +60,13 @@ namespace temper {
 
             NullableParam& operator=(const T& v) {
                 value = v;
-                has_value = true;
+                has_value = nullable_present(value);
                 return *this;
             }
 
             NullableParam& operator=(T&& v) {
                 value = std::move(v);
-                has_value = true;
+                has_value = nullable_present(value);
                 return *this;
             }
 
@@ -74,13 +87,13 @@ namespace temper {
             >
             NullableParam& operator=(U&& v) {
                 value = std::forward<U>(v);
-                has_value = true;
+                has_value = nullable_present(value);
                 return *this;
             }
 
             operator T() const {
                 if (!has_value) {
-                    throw TemperBubble("accessing null NullableParam");
+                    panic<T>("accessing null NullableParam");
                 }
                 return value;
             }
@@ -118,6 +131,13 @@ namespace temper {
                 return has_value;
             }
         };
+
+        // A `NullableParam` of none is none too: a `T?` whose `T` is
+        // nullable, as `OrNullJsonAdapter`'s `decodeFromJson`.
+        template<class U>
+        inline bool nullable_present(const NullableParam<U>& p) {
+            return p.has_value;
+        }
 
         template<class T>
         bool operator==(const T& a, const NullableParam<T>& b) {

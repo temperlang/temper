@@ -4,7 +4,7 @@
 //! (`temper_be_testkit::CLASSES`), and on the shared programs
 //! (`crates/temper-be-testkit/programs/`), which cover operators,
 //! jumps, module state, classes, and nullables beyond those tests, with
-//! the nullable and `orelse` tests (`temper_be_testkit::NULLABLES`) and
+//! the nullable tests (`temper_be_testkit::NULLABLES`) and
 //! the generics tests (`temper_be_testkit::GENERICS`), the function
 //! values, defaults, and core's other types tests
 //! (`temper_be_testkit::FUNCTIONS`, `DEFAULTS`, and `CORE_TYPES`), the
@@ -420,8 +420,8 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
                     let local_doc = js.starts_with("/**") && compiler_local(documented, temper);
                     // A `when`'s arm, `??`, `?.`, an `if` value, an
                     // `else if` value with a branch that jumps (spanning
-                    // from its condition), or an `orelse` whose fallback
-                    // jumps, each of which may become an `if` statement,
+                    // from its condition), each of which may become an
+                    // `if` statement,
                     // maps to its value or the statement it's in.
                     let arm = js.starts_with("if (")
                         && (source_line.contains("->")
@@ -430,8 +430,7 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
                             || temper.contains("if (")
                             || ["return", "break", "continue"]
                                 .iter()
-                                .any(|j| temper.contains(j))
-                            || temper.contains("orelse"));
+                                .any(|j| temper.contains(j)));
                     // A parameter's default, at the parameter.
                     let default = (js.split_once(" ??= ").map(|(n, _)| n))
                         .or_else(|| js.strip_prefix("if (")?.strip_suffix(" == null) {"))
@@ -782,7 +781,7 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",
                 "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                "halve 4 caught",
+                "halve null 4",
             ]
             .map(String::from),
         )

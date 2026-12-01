@@ -5,7 +5,6 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     float64_to_string as _float64_to_string,
@@ -77,21 +76,27 @@ class Grid:
     def values(self, /) -> _Sequence[float]:
         return self._values
 
-    def get(self, i: int, j: int, /) -> float:
-        return _list_get(self._values, _int_add(_int_mul(i, self._ncols), j))
+    def get(self, i: int, j: int, /) -> float | None:
+        k = _int_add(_int_mul(i, self._ncols), j)
+        if k >= len(self._values):
+            return None
+        return _list_get(self._values, k)
 
     @staticmethod
     def parse(s: str, /) -> 'Grid | None':
-        try:
-            return parse_grid(s)
-        except _Bubble:
-            return None
+        return parse_grid(s)
 
 
-def parse_grid(s: str, /) -> Grid:
+def parse_grid(s: str, /) -> Grid | None:
     if s == '':
-        raise _Bubble()
-    return Grid(1, (_string_to_float64(s),))
+        return None
+    t: float
+    subject: float | None = _string_to_float64(s)
+    if subject is None:
+        return None
+    else:
+        t = subject
+    return Grid(1, (t,))
 
 
 class Casing:
@@ -248,24 +253,23 @@ def _sizes(s: Shape, /) -> _Sequence[int]:
 
 
 def _rows(values: _Sequence[float], ncols: int, /) -> int:
-    try:
-        return _int_div(len(values), ncols)
-    except _Bubble as t_0:
-        raise BaseException('panic') from t_0
+    return _int_div(len(values), ncols)
 
 
-def _scaled(grid: Grid, /) -> Grid:
+def _scaled(grid: Grid, /) -> Grid | None:
     if grid.ncols == 0:
-        raise _Bubble()
+        return None
     return grid
 
 
 def _cubes(grid: Grid, /) -> _Sequence[float]:
-    try:
-        more = _list_map(_scaled(grid).values, lambda x: x * x * x)
-        return more
-    except _Bubble as t_0:
-        raise BaseException('panic') from t_0
+    t_0: Grid
+    if (subject := _scaled(grid)) is None:
+        raise BaseException('panic')
+    else:
+        t_0 = subject
+    more = _list_map(t_0.values, lambda x: x * x * x)
+    return more
 
 
 def _each(values: _Sequence[float], f: _Callable[[float], None], /) -> None:
@@ -279,20 +283,14 @@ def _total(values: _Sequence[float], /) -> float:
     sum = 0.0
     def fn(x: float, /) -> None:
         nonlocal sum
-        try:
-            part = x / 2.0
-            sum = sum + part
-        except _Bubble as t_0:
-            raise BaseException('panic') from t_0
+        part = x / 2.0
+        sum = sum + part
     _each(values, fn)
     return sum
 
 
 def _half(x: float, /) -> float:
-    try:
-        return x / 2.0
-    except _Bubble as t_0:
-        raise BaseException('panic') from t_0
+    return x / 2.0
 
 
 def _cube(x: float, /) -> float:
@@ -300,10 +298,11 @@ def _cube(x: float, /) -> float:
 
 
 def _corner(grid: Grid, /) -> float:
-    try:
-        return grid.get(1, 1)
-    except _Bubble:
+    subject: float | None = grid.get(1, 1)
+    if subject is None:
         return -1.0
+    else:
+        return subject
 
 
 def _maybe(n: int, /) -> Grid | None:
@@ -315,17 +314,17 @@ def _maybe(n: int, /) -> Grid | None:
 
 def _mapped(grid: Grid, /) -> _Sequence[float]:
     t_0: Grid
-    try:
-        t_0 = _scaled(grid)
-    except _Bubble as t_1:
-        raise BaseException('panic') from t_1
-    t_2 = t_0.values
+    if (subject := _scaled(grid)) is None:
+        raise BaseException('panic')
+    else:
+        t_0 = subject
+    t_1 = t_0.values
     def fn(x: float, /) -> float:
         if _float_cmp(x, 1.5) > 0:
             return x * 2.0
         else:
             return x
-    return _list_map(t_2, fn)
+    return _list_map(t_1, fn)
 
 
 def _byte_at(digits: _Sequence[int], short: bool, c: int, /) -> int:
@@ -398,11 +397,7 @@ def _casing(n: int, /) -> Casing | None:
 
 
 def _captured(s: str, /) -> str:
-    found: Grid | None
-    try:
-        found = parse_grid(s)
-    except _Bubble:
-        found = None
+    found: Grid | None = parse_grid(s)
     return _list_join(_list_map((1, 2), lambda x: found is None), ',', lambda b: _boolean_to_string(b))
 
 
@@ -712,16 +707,12 @@ def _sum_parsed(xs: _Sequence[str], /) -> int:
     while i < len(xs):
         x = _list_get(xs, i)
         n: int
-        held: int | None = None
-        try:
-            held = _string_to_int32(x)
-        except _Bubble:
-            pass
-        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        subject: int | None = _string_to_int32(x)
+        if subject is None:
             i = _int_add(i, 1)
             continue
         else:
-            n = held
+            n = subject
         total = _int_add(total, n)
         i = _int_add(i, 1)
     length = len(xs)
@@ -730,15 +721,11 @@ def _sum_parsed(xs: _Sequence[str], /) -> int:
         x = _list_get(xs, i)
         i = _int_add(i, 1)
         m: int
-        held = None
-        try:
-            held = _string_to_int32(x)
-        except _Bubble:
-            pass
-        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        subject = _string_to_int32(x)
+        if subject is None:
             continue
         else:
-            m = held
+            m = subject
         total = _int_add(total, _int_mul(m, 10))
     return total
 

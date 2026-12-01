@@ -6,7 +6,6 @@ import {
   int64Min,
   int64ToInt32,
   int64ToInt32Unsafe,
-  isBubble,
   modInt64,
   modIntInt,
   stringToInt32,
@@ -15,27 +14,25 @@ import {
 
 /** @param {string} string */
 function checkParse32(string) {
-  /** @type {string} */
-  let converted;
-  try {
-    converted = stringToInt32(string, 16).toString();
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    converted = "failed";
+  /** @type {string | null} */
+  let t$0;
+  {
+    const subject2 = stringToInt32(string, 16);
+    t$0 = subject2 == null ? null : subject2.toString();
   }
+  const converted = t$0 ?? "failed";
   console.log(`Parse ${string} -> ${converted}`);
 }
 
 /** @param {string} string */
 function checkParse64(string) {
-  /** @type {string} */
-  let converted;
-  try {
-    converted = stringToInt64(string, 16).toString();
-  } catch (e$) {
-    if (!isBubble(e$)) throw e$;
-    converted = "failed";
+  /** @type {string | null} */
+  let t$1;
+  {
+    const subject2 = stringToInt64(string, 16);
+    t$1 = subject2 == null ? null : subject2.toString();
   }
+  const converted = t$1 ?? "failed";
   console.log(`Parse ${string} -> ${converted}`);
 }
 
@@ -90,15 +87,13 @@ checkParse32("-80000000");
 checkParse32("80000000");
 checkParse32("-80000001");
 console.log(`Not so big: ${int64ToInt32Unsafe(notSoBig)}`);
-/** @type {string} */
-let t$0;
-try {
-  t$0 = int64ToInt32(big64).toString();
-} catch (e$) {
-  if (!isBubble(e$)) throw e$;
-  t$0 = "no";
+/** @type {string | null} */
+let t$2;
+{
+  const subject2 = int64ToInt32(big64);
+  t$2 = subject2 == null ? null : subject2.toString();
 }
-console.log(`Actually big: ${t$0}`);
+console.log(`Actually big: ${t$2 ?? "no"}`);
 checkParse64("7FFFFFFFFFFFFFFF");
 checkParse64("-8000000000000000");
 checkParse64("8000000000000000");

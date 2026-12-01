@@ -2,7 +2,6 @@ package java_nullables;
 
 import java.util.Objects;
 import java.util.logging.Logger;
-import temper.core.Bubble;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
@@ -41,9 +40,9 @@ public final class JavaNullablesGlobal {
         return n;
     }
 
-    static int half(int n) {
+    static @Nullable Integer half(int n) {
         if (n % 2 != 0) {
-            throw Core.bubble();
+            return null;
         }
         return n / 2;
     }
@@ -82,39 +81,26 @@ public final class JavaNullablesGlobal {
         console.log(same(1000, 1000) + " " + same(1000, 1001) + " " + same(null, 1));
         console.log(sameFlag(true, true) + " " + sameLong(5000000000L, 5000000000L));
         int t = noted(1);
-        int t2;
-        try {
-            t2 = half(noted(3));
-        } catch (Bubble ignored) {
-            t2 = noted(4);
+        @Nullable Integer subject = half(noted(3));
+        console.log(Integer.toString(t + (subject == null ? noted(4) : subject)));
+        boolean t2 = noted(2) > 0;
+        if (t2) {
+            @Nullable Integer subject2 = half(5);
+            t2 = (subject2 == null ? 0 : subject2) == 0;
         }
-        console.log(Integer.toString(t + t2));
-        boolean t3 = noted(2) > 0;
-        if (t3) {
-            int t4;
-            try {
-                t4 = half(5);
-            } catch (Bubble ignored2) {
-                t4 = 0;
-            }
-            t3 = t4 == 0;
-        }
-        console.log(Boolean.toString(t3));
-        int t5;
+        console.log(Boolean.toString(t2));
+        int t3;
         if (calls > 3) {
-            try {
-                t5 = half(8);
-            } catch (Bubble ignored3) {
-                t5 = 1;
-            }
+            @Nullable Integer subject3 = half(8);
+            t3 = subject3 == null ? 1 : subject3;
         } else {
-            t5 = 2;
+            t3 = 2;
         }
-        console.log(Integer.toString(t5));
-        @Nullable Integer subject = pick(false, null);
-        String t6 = (subject == null ? -1 : subject) + " ";
-        @Nullable Integer subject2 = pick(true, null);
-        console.log(t6 + (subject2 == null ? -1 : subject2));
+        console.log(Integer.toString(t3));
+        @Nullable Integer subject4 = pick(false, null);
+        String t4 = (subject4 == null ? -1 : subject4) + " ";
+        @Nullable Integer subject5 = pick(true, null);
+        console.log(t4 + (subject5 == null ? -1 : subject5));
         console.log(Integer.toString(count(9)));
     }
 }

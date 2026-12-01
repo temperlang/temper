@@ -197,37 +197,21 @@ interpreter and backends keep one per pass, with tests
 ### Failures as values, caught by table
 
 **Chosen:** an op that can't go on returns an
-[`Abrupt`](../../../crates/temper-frontend/src/interp.rs): a failure, a
-panic, a `yield`, a pending `await`, or a jump out of a `for … of`
-body's call. [`land`](../../../crates/temper-frontend/src/interp/frame.rs)
-looks up where it goes: a failure goes to the innermost `orelse` around
-the failing op, found in the code's
-[`Handler`](../../../crates/temper-frontend/src/interp/lower.rs) table
-by position; a jump from a `for … of` body goes to a
-[`Landing`](../../../crates/temper-frontend/src/interp/lower.rs).
-Anything else returns to the caller.
-
-```mermaid
-flowchart TD
-  op["An op fails"] --> handler{"A handler covers this op?"}
-  handler -->|yes| jump["Drop the stack to its depth, jump to its fallback"]
-  handler -->|no| caller["Return Abrupt to the caller's frame"]
-  caller --> handler2{"Its handlers cover the call?"}
-  handler2 -->|yes| jump
-  handler2 -->|no| top["Up to the module: the run's failure"]
-```
+[`Abrupt`](../../../crates/temper-frontend/src/interp.rs): a panic, a
+`yield`, a pending `await`, or a jump out of a `for … of` body's call.
+[`land`](../../../crates/temper-frontend/src/interp/frame.rs) looks up
+where a jump from a `for … of` body goes, a
+[`Landing`](../../../crates/temper-frontend/src/interp/lower.rs) found
+by position; anything else returns to the caller, and a panic ends the
+run, as nothing in Temper handles one.
 
 **Alternatives:** check a result after every op, or use Rust's
 unwinding (`panic!` and `catch_unwind`).
 
-**Pros:** the ordinary path pays nothing for an `orelse`; a panic
-(`Abrupt::Panic`) passes every handler, as Temper means.
+**Pros:** the ordinary path pays nothing for a jump that may come.
 
-**Cons:** "innermost" depends on an ordering: handlers are pushed after
-their body is lowered, so inner ones come first in the table and `find`
-returns them first. That's sound but implicit; no test names it. The
-lookup is linear in the number of handlers, which is fine at today's
-sizes.
+**Cons:** the lookup is linear in the number of landings, which is fine
+at today's sizes.
 
 ### Dynamic values, and errors that fail where they run
 
@@ -294,7 +278,7 @@ call, 2026-11-06 ([kotlin-differences.md](../../../notes/kotlin-differences.md),
 - **Nesting:** [`MAX_NESTING`](../../../crates/temper-frontend/src/interp/lower.rs),
   3000, bounds lowering's own recursion on deep expressions.
 
-Running out of any of these is a panic, which no `orelse` catches.
+Running out of any of these is a panic, which nothing in Temper catches.
 
 **Kotlin Temper** overflows the JVM's stack between 150 and 200 nested
 calls in `temper test -b interp` (2026-11-06), and caps compile-time
@@ -424,7 +408,7 @@ node and its captured cells);
 captures, statics, and supertypes and operator methods found when first
 needed); [`Object`](../../../crates/temper-frontend/src/interp.rs);
 [`Generator`](../../../crates/temper-frontend/src/interp.rs) (its
-paused frame, and [`GeneratorKind`](../../../crates/temper-frontend/src/interp/lower.rs)).
+paused frame).
 
 **Lowering** ([`lower.rs`](../../../crates/temper-frontend/src/interp/lower.rs)):
 

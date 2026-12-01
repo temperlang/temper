@@ -13,25 +13,10 @@ namespace TemperLang.Core
 {
     public class Async
     {
-#if NET6_0_OR_GREATER
-        public static void BreakPromise<T>(TaskCompletionSource<T> p, Exception? resolution = null)
-#else
-        public static void BreakPromise<T>(TaskCompletionSource<T> p, Exception resolution = null)
-#endif
-        {
-            if (resolution == null)
-            {
-                resolution = new Bubble();
-            }
-            Exception reason = resolution;
-            // Temper semantics allow for multiple resolution where subsequent
-            // resolutions are no-ops.
-            Settle(() => p.TrySetException(reason));
-        }
-
         public static void CompletePromise<T>(TaskCompletionSource<T> p, T resolution)
         {
-            // The note for BreakPromise above applies here too.
+            // Temper semantics allow for multiple resolution where subsequent
+            // resolutions are no-ops.
             Settle(() => p.TrySetResult(resolution));
         }
 
@@ -347,8 +332,9 @@ namespace TemperLang.Core
         /// <summary>
         /// The task's result, waiting for it if need be.  Waiting inside a
         /// turn for a task not yet settled throws rather than deadlocking,
-        /// since what would settle it may need the turn. A broken promise
-        /// bubbles.
+        /// since what would settle it may need the turn. Temper's promises
+        /// can't be broken; a host's broken one throws its exception, a
+        /// panic.
         /// </summary>
         public static T GetPromiseResult<T>(Task<T> task)
         {
@@ -358,19 +344,7 @@ namespace TemperLang.Core
                     "blocking on an unsettled Temper promise inside an async turn"
                         + " would deadlock; await it instead");
             }
-            try
-            {
-                return task.GetAwaiter().GetResult();
-            }
-            catch (Exception e) when (e is Bubble || e is Panic)
-            {
-                throw;
-            }
-            catch (Exception e)
-            {
-                // A broken promise bubbles, whatever broke it but a panic.
-                throw new Bubble(e.Message, e);
-            }
+            return task.GetAwaiter().GetResult();
         }
 
 #if NET6_0_OR_GREATER

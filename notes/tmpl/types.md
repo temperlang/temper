@@ -7,9 +7,9 @@ Part of the [tmpl design](README.md).
 Proposed; Level 2, below, has the structure. Nominal types with arguments,
 invariant type parameters (typing.md), nullable types, `Void`,
 `Never<T>`, and function types that carry their `@fun` interface's name
-(Decided, language.md "Function types and fun interfaces"). Bubbling is an
-effect on a function type, not a type; Kotlin's `Result<T, Bubble>` is
-one backend's lowering. Classes are final; only interfaces are
+(Decided, language.md "Function types and fun interfaces"). Temper has
+no failures (RFC #164, option 0), so function types carry no effect.
+Classes are final; only interfaces are
 extended, and they may carry method bodies.
 
 ## Level 2: The type model
@@ -22,7 +22,7 @@ variants:
   qname (`Int32`, `String`, `List`, `Map`, `Generator`, `Promise`, …).
 - `TypeParam(decl)`, with its bounds on the declaration.
 - `Nullable(T)`, never of a nullable `T`.
-- `Function { params, optional, result, bubbles }`: bare function
+- `Function { params, optional, result }`: bare function
   types, kept while tests use them; Decided to go in favor of named
   `@fun` interfaces.
 - `Void`, `Never(T)` (bottom with its fallback type), and `AnyValue`
@@ -55,7 +55,7 @@ pub struct TypeTable {
 }
 pub enum TypeData {
     Scalar(Scalar),               // ids 0 to 6, the same in every program
-    Function { params: TypeListId, result: TypeId, bubbles: bool },
+    Function { params: TypeListId, result: TypeId },
     // Subset B: Nominal, TypeParam, Nullable, Never; subset C: Result.
 }
 pub enum Scalar { Void, Boolean, Int32, Int64, Float64, String, AnyValue }
@@ -69,7 +69,7 @@ pub enum Scalar { Void, Boolean, Int32, Int64, Float64, String, AnyValue }
   ([question 26](open-questions.md)).
 - **Temper's `Int` is `Int32`,** in text and everywhere else.
 - **A function declaration's type is its signature,** a `Function`
-  entry: parameter types, result, and whether it may bubble. This
+  entry: parameter types and result. This
   stays when bare function types go away, since it's only how
   signatures are stored.
 - **Subtyping in subset A is equality;** with no classes or nullable

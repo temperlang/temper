@@ -2,11 +2,17 @@
 
 Part of the [tmpl design](README.md).
 
+> **Failures removed (error-option-zero, RFC #164 option 0).** tmpl has
+> no `OrElse` or `Bubble` node, no `MAY_BUBBLE` flag, no `^` in text,
+> no `throws` in function types, and no F3 or F4; an `Error` panics
+> where it runs. What below still speaks of bubbling describes the
+> design before that.
+
 ## Level 1: Errors stay values
 
 Unresolved code arrives as a typed `Error` node with its message, as in
-design.md section 6; every backend turns it into a run-time failure, as
-`bubble()`'s, which an `orelse` catches. The validator treats it as
+design.md section 6; every backend turns it into a panic where it
+runs. The validator treats it as
 valid in any profile, and as never completing. `to_tmpl` makes one of
 each error node, value that doesn't fit its place, call of an
 undeclared name or of a member that isn't there, and `let` or
@@ -70,7 +76,7 @@ and labels are declared by the statements below.
 - Equality and comparison, below.
 - Conversions ([overview.md](overview.md#fully-explicit)): `Upcast`, `ToFun` and `FromFun`, `AsNullable`,
   `NonNull` (checked), and `FromNever`; and run-time checks `Is` and
-  `As` (which may bubble).
+  `As` (which panics where it fails).
 - Functions: `FunctionLiteral`, with its parameters, captures, and
   body, typed by its `@fun` interface or bare function type (as built,
   2026-10-31: "Subset B's next step: function values", below).
@@ -285,8 +291,8 @@ Invariants, per kind (the validator's rule codes are below):
 - **Calls** have one argument per parameter, each of exactly the
   parameter's type after substituting the type arguments (subset A has
   no conversions, since it has no subtypes), or `Omitted` for an
-  optional one. `MAY_BUBBLE` is set exactly when the callee or
-  operator may bubble.
+  optional one. `MAY_BUBBLE` is set exactly when the callee may bubble
+  (no operator does: integer division by zero panics).
 - **Bubbling:** in subset A, a call that may bubble has no handler
   (`orelse` comes with B), so its function must be marked may-bubble.
   In an init block, it fails the module's initialization
@@ -436,29 +442,21 @@ Types gain `Nullable(T)` (`T?`, never of a nullable `T`;
 | `NonNull` | the value, `T?` | | written: `T`; unchecked, where flow facts (a null check) prove it isn't null |
 | `AsNullable` | the value, `T` | | written: `T?` |
 | `EqNullable` | left, right, both `T?` | `a`: `T`'s equality `Op` | `Boolean`: true if both are null, false if one is, else the `Op` |
-| `OrElse` | the body, then the fallback | | written: the fallback's value if the body bubbles |
-| `Bubble` | none | `MAY_BUBBLE`, always | written: as its place wants |
-| `Panic` | none | | written: as its place wants; no `OrElse` catches it |
+| `Panic` | none | | written: as its place wants; nothing catches it |
 
 - **`??`** has no node: `to_tmpl` writes it as a `BlockValue` with a
   `let`, an `IfValue` on `IsNull`, and `NonNull`.
-- **Calls in an `OrElse`'s body may bubble** wherever the `OrElse` is
-  (F4). One typed `Void`, where it stands as a statement, drops its
-  parts' values, whatever their types. Bodies may be `BlockValue`s, as
-  `do { x as String; 1 } orelse 0`.
 - **`As`** may also take `T?` to `T` (a checked null check, which
-  bubbles if null), or `I?` to a class `C`, checking null first.
+  panics if null), or `I?` to a class `C`, checking null first.
 - **Text:** `(null): T?`, `isNull(e)`, `(nonNull(e)): T`,
   `(asNullable(e)): T?`, `eqNullable(%String.eq, a, b)`,
-  `(orelse(body, fallback)): T`, `(bubble()^): T`, `(panic()): T`; types
+  `(panic()): T`; types
   `Int32?` and `Node#1?`.
 
 Validator rule N1: `Null` is typed nullable; `IsNull` and `NonNull` take
 only nullable values; `NonNull` goes from `T?` to `T` and `AsNullable`
 from `T` to `T?`, exactly; `EqNullable`'s `Op` is an equality on `T`,
-with both sides `T?`; an `OrElse`'s body and fallback have its type
-unless it's `Void`; and `Bubble` is marked may-bubble (F3), where its
-function may bubble or an `OrElse` encloses it (F4).
+with both sides `T?`.
 
 ### Subset B's next step: generics (As built, 2026-10-31, Proposed)
 
@@ -615,8 +613,7 @@ in the core fixture, used by the nodes that already exist.
   while (s.hasIndex(i)) { let c = s[i]; i = s.next(i); … }`.
 - **Not yet:** a library's own bodiless `@connected` function, which
   needs its backend code (`functions/connected`), while one with a body
-  translates as its body, its backend code unused; and a constant `/`
-  or `%` where nothing may bubble (`types/int/shifty`, `types/map`).
+  translates as its body, its backend code unused.
 
 ### Switch (As built, 2026-11-06, Proposed)
 
@@ -718,9 +715,11 @@ Proposed, replacing subset A's 113-key table:
   `ushr` (the integer types); `Float64.pow`; `Boolean.not`; and
   `String.cat`. As built, 69 since 2026-11-02, with `divSafe` and
   `modSafe` for the integer types: `/` and `%` by a constant that
-  can't fail them (not 0, and for `%` positive), which never bubble,
-  as Kotlin's `DivIntIntSafe` and the like, so a function that can't
-  bubble may divide by one. They belong to the language, not a library, and passes
+  can't be zero (not 0, and for `%` positive), which skip the zero
+  check, as Kotlin's `DivIntIntSafe` and the like. No operator fails
+  (2026-11-25): integer `div` and `mod` panic for a zero divisor, so
+  they aren't pure ([`OpInfo::pure`]), and `Float64`'s give IEEE 754's
+  results. They belong to the language, not a library, and passes
   and analyses (purity, value ranges, hoisting) match them by enum,
   never by string. Each variant spells every one.
 - **Everything else is a declaration of core or std,** referenced by
@@ -769,16 +768,14 @@ many times. Golden tests list problems as `RULE @node: message`.
   before each read. R6: only `VAR` declarations are assigned twice.
 - **F, flow.** F1: a function whose result isn't `Void` never falls
   off its end. F2: a `Return` has a value exactly when the result
-  isn't `Void`. F3: `MAY_BUBBLE` is set exactly when the callee may
-  bubble. F4: a call that may bubble has a handler, or its function
-  may bubble. F5: an initializer doesn't read a module `let` that's
+  isn't `Void`. (F3 and F4, on bubbling, are gone.) F5: an initializer doesn't read a module `let` that's
   initialized later (through a call, it's a warning, [question 19](open-questions.md)).
 - **D, declarations.** D1: every compiler-made declaration has a hint
   with at least one candidate. D2: owners form a tree rooted at
   modules. D3: every type an export mentions is exported or external.
   D4: `@imu` and `@partialImu` marks hold (subset B,
-  [mutability.md](mutability.md)). D5: stored facts (may-bubble marks,
-  and from subset B captures) match their recomputation.
+  [mutability.md](mutability.md)). D5: stored facts (from subset B,
+  captures) match their recomputation.
 - **Q, qnames and connected** (Proposed 2026-10-29, built;
   [names.md](names.md#level-3-qnames)). Q1: qnames are unique within a
   library. Q2: every declaration but compiler-made ones has one. Q3: a
@@ -791,7 +788,7 @@ many times. Golden tests list problems as `RULE @node: message`.
   M1: a module refers to another of the program's modules only for its
   exported top-level declarations, of a module before it in
   `Program::modules`, and assigns or initializes only its own module
-  `let`s. M2: a test's signature is `fn (Test): Void throws Bubble`, with
+  `let`s. M2: a test's signature is `fn (Test): Void`, with
   std's `testing` module's `Test`. M3 (2026-11-18): a module's library
   parts, its items and init block, use nothing of its test parts, its
   test items and test init.

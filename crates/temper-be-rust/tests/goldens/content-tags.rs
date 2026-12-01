@@ -1,39 +1,36 @@
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
-pub(crate) fn init() -> temper_core::Result<()> {
-    static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
-    INIT_ONCE
-        .get_or_init(|| {
-            TEXT_ESCAPER__INSTANCE
-                .set(TextEscaper::new())
-                .unwrap_or_else(|_| panic!());
-            QUOTE_ESCAPER__INSTANCE
-                .set(QuoteEscaper::new())
-                .unwrap_or_else(|_| panic!());
-            println!("{}", greet("Ann", "Bob"));
-            println!("{}", branch(true, "a"));
-            println!("{}", branch(false, "b"));
-            println!(
-                "{}",
-                each(Arc::new(vec![
-                    Arc::new("c".to_string()),
-                    Arc::new("d".to_string()),
-                ]))
-            );
-            println!("{}", counted(5, "e"));
-            println!("{} {}", attribute(false, "f"), attribute(true, "f"));
-            println!(
-                "{}",
-                opened(Arc::new(vec![
-                    Arc::new("g".to_string()),
-                    Arc::new("h".to_string()),
-                    Arc::new("i".to_string()),
-                ]))
-            );
-            Ok(())
-        })
-        .clone()
+pub(crate) fn init() {
+    static INIT_ONCE: OnceLock<()> = OnceLock::new();
+    INIT_ONCE.get_or_init(|| {
+        TEXT_ESCAPER__INSTANCE
+            .set(TextEscaper::new())
+            .unwrap_or_else(|_| panic!());
+        QUOTE_ESCAPER__INSTANCE
+            .set(QuoteEscaper::new())
+            .unwrap_or_else(|_| panic!());
+        println!("{}", greet("Ann", "Bob"));
+        println!("{}", branch(true, "a"));
+        println!("{}", branch(false, "b"));
+        println!(
+            "{}",
+            each(Arc::new(vec![
+                Arc::new("c".to_string()),
+                Arc::new("d".to_string()),
+            ]))
+        );
+        println!("{}", counted(5, "e"));
+        println!("{} {}", attribute(false, "f"), attribute(true, "f"));
+        println!(
+            "{}",
+            opened(Arc::new(vec![
+                Arc::new("g".to_string()),
+                Arc::new("h".to_string()),
+                Arc::new("i".to_string()),
+            ]))
+        );
+    });
 }
 
 struct MarkStruct {

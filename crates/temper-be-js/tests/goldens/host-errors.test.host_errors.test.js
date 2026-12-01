@@ -1,9 +1,7 @@
 import {
-  bubble,
   dequeConstructor,
   dequeRemoveFirst,
   endTest,
-  isBubble,
   listBuilderAdd,
   listBuilderRemoveLast,
   listBuilderSet,
@@ -20,9 +18,6 @@ import { Test } from "@temperlang/std/testing";
  * @returns {number}
  */
 function at(i) {
-  if (i === 99) {
-    bubble();
-  }
   return i;
 }
 
@@ -116,14 +111,7 @@ it("list read", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = read(Object.freeze([1, 2]), 5);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = read(Object.freeze([1, 2]), 5);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -139,14 +127,7 @@ it("list read at the end", async function () {
   try {
     /** @type {readonly number[]} */
     const ls = Object.freeze([1, 2]);
-    /** @type {number} */
-    let r;
-    try {
-      r = read(ls, ls.length);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = read(ls, ls.length);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -160,14 +141,7 @@ it("negative index", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = read(built(), -1);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = read(built(), -1);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -181,14 +155,7 @@ it("set", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = write(built(), 5);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = write(built(), 5);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -204,14 +171,7 @@ it("set at the end", async function () {
   try {
     /** @type {number[]} */
     const lb = built();
-    /** @type {number} */
-    let r;
-    try {
-      r = write(lb, lb.length);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = write(lb, lb.length);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -225,14 +185,7 @@ it("insert", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = insert(built(), 5);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = insert(built(), 5);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -248,14 +201,7 @@ it("insert past the end", async function () {
   try {
     /** @type {number[]} */
     const lb = built();
-    /** @type {number} */
-    let r;
-    try {
-      r = insert(lb, (lb.length + 1) | 0);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = insert(lb, (lb.length + 1) | 0);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -271,14 +217,7 @@ it("insert at the end appends", async function () {
   try {
     /** @type {number[]} */
     const lb = built();
-    /** @type {number} */
-    let n;
-    try {
-      n = insert(lb, lb.length);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      n = -1;
-    }
+    const n = insert(lb, lb.length);
     test.assert(n === 2 && listedGet(lb, 1) === 2, () => "didn't append");
   } catch (e) {
     failure = e;
@@ -292,14 +231,7 @@ it("remove last", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = removeLast([], 0);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = removeLast([], 0);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -313,14 +245,7 @@ it("remove first", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = removeFirst(dequeConstructor(), 0);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = removeFirst(dequeConstructor(), 0);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -334,14 +259,7 @@ it("reduce", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = sum(Object.freeze([]), 0);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = sum(Object.freeze([]), 0);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -355,14 +273,7 @@ it("string read", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {number} */
-    let r;
-    try {
-      r = codeAt("ab", 0);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = -1;
-    }
+    const r = codeAt("ab", 0);
     test.assert(r !== -1, () => "caught");
   } catch (e) {
     failure = e;
@@ -376,14 +287,7 @@ it("replace callback", async function () {
   const test = new Test();
   let failure;
   try {
-    /** @type {string} */
-    let r;
-    try {
-      r = replaced(3);
-    } catch (e$) {
-      if (!isBubble(e$)) throw e$;
-      r = "";
-    }
+    const r = replaced(3);
     test.assert(r !== "", () => "caught");
   } catch (e) {
     failure = e;

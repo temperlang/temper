@@ -2,8 +2,7 @@
 // std/net's requests go through a client, temper::core::net::Client. The
 // default is libcurl's, where the build defines TEMPER_NET_CURL (the
 // generated CMake does where it finds libcurl), the same in every file;
-// without it, requests give broken promises and say how to plug in a
-// client. Host code plugs in its own once, at the edge, before sending:
+// without it, requests give null and say how to plug in a client. Host code plugs in its own once, at the edge, before sending:
 // temper::core::net::set_client(std::make_shared<MyClient>()).
 #include <atomic>
 #include <cstdint>
@@ -267,7 +266,7 @@ namespace temper {
                             stderr
                         );
                     }
-                    breakpromise(builder);
+                    complete(builder, std::shared_ptr<R>());
                     return getpromise(builder);
                 }
                 async_hold();
@@ -281,7 +280,7 @@ namespace temper {
                         if (response) {
                             complete(builder, std::shared_ptr<R>(std::make_shared<ResponseOf<R>>(response)));
                         } else {
-                            breakpromise(builder);
+                            complete(builder, std::shared_ptr<R>());
                         }
                     });
                 });

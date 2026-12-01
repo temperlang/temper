@@ -8,7 +8,6 @@ Some utility functions for later use.
       var c = "";
       for (var i = 0; i < x.length; i++) {
         s.add(c);
-        // Can't actually bubble here, but swallow anyway until we can panic.
         s.add(x[i].toString());
         c = ", ";
       }

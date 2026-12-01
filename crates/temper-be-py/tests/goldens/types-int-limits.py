@@ -1,5 +1,4 @@
 from temper_core import (
-    Bubble as _Bubble,
     LoggingConsole as _LoggingConsole,
     arith_int_mod as _arith_int_mod,
     int64_add as _int64_add,
@@ -22,18 +21,12 @@ __all__ = ()
 
 
 def _check_parse32(string: str, /) -> None:
-    try:
-        converted = str(_string_to_int32(string, 16))
-    except _Bubble:
-        converted = 'failed'
+    converted = 'failed' if (subject := None if (subject2 := _string_to_int32(string, 16)) is None else str(subject2)) is None else subject
     _console.log(f'Parse {string} -> {converted}')
 
 
 def _check_parse64(string: str, /) -> None:
-    try:
-        converted = str(_string_to_int64(string, 16))
-    except _Bubble:
-        converted = 'failed'
+    converted = 'failed' if (subject := None if (subject2 := _string_to_int64(string, 16)) is None else str(subject2)) is None else subject
     _console.log(f'Parse {string} -> {converted}')
 
 
@@ -89,12 +82,7 @@ _check_parse32('-80000000')
 _check_parse32('80000000')
 _check_parse32('-80000001')
 _console.log(f'Not so big: {_int64_to_int32_unsafe(_not_so_big)}')
-_t_0: str
-try:
-    _t_0 = str(_int64_to_int32(_big64))
-except _Bubble:
-    _t_0 = 'no'
-_console.log(f'Actually big: {_t_0}')
+_console.log(f"Actually big: {'no' if (_subject := None if (_subject2 := _int64_to_int32(_big64)) is None else str(_subject2)) is None else _subject}")
 _check_parse64('7FFFFFFFFFFFFFFF')
 _check_parse64('-8000000000000000')
 _check_parse64('8000000000000000')

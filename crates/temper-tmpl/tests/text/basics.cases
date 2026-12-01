@@ -57,23 +57,23 @@ uses `temper-core`#1 0.1.0 {
     connected method toString#7(): String;
   }
   class String#8 {
-    connected static fromCodePoint#9(codePoint: Int32): String throws Bubble;
+    connected static fromCodePoint#9(codePoint: Int32): String;
     connected get isEmpty#10(): Boolean;
-    connected method toInt32#11(radix?: Int32): Int32 throws Bubble;
+    connected method toInt32#11(radix?: Int32): Int32;
   }
 }
 
 module members#0 {
-  fn parse#12(text#13: String): Int32 throws Bubble {
+  fn parse#12(text#13: String): Int32 {
     if (text#13.isEmpty#10()) {
       return 0;
     }
-    return text#13.toInt32#11(16)^.max#4(text#13.toInt32#11(omitted)^);
+    return text#13.toInt32#11(16).max#4(text#13.toInt32#11(omitted));
   }
 
-  fn show#14(x#15: Float64): String throws Bubble {
+  fn show#14(x#15: Float64): String {
     let r#16: Float64 = %Float64.add(x#15, 1.0).sqrt#6();
-    return %String.cat((1.5).sqrt#6().toString#7(), %String.cat(r#16.toString#7(), fromCodePoint#9(65)^));
+    return %String.cat((1.5).sqrt#6().toString#7(), %String.cat(r#16.toString#7(), fromCodePoint#9(65)));
   }
 
   init {}
@@ -95,7 +95,7 @@ uses `temper-core`#11 0.1.0 {
 module loops#0 {
   let ~console#17: Console#14;
 
-  fn sum#1(limit#2: Int32): Int32 throws Bubble {
+  fn sum#1(limit#2: Int32): Int32 {
     var total#3: Int32 = 0;
     var i#4: Int32 = 0;
     outer#5: while (true) {
@@ -105,7 +105,7 @@ module loops#0 {
       i#4 = %Int32.add(i#4, 1);
       ~loop#6: while (%Int32.lt(total#3, 100)) {
         total#3 = %Int32.add(total#3, i#4);
-        if (%Int32.eq(%Int32.mod(total#3, 2)^, 0)) {
+        if (%Int32.eq(%Int32.mod(total#3, 2), 0)) {
           continue outer#5;
         }
         break ~loop#6;
@@ -141,7 +141,7 @@ uses `temper-core`#6 0.1.0 {
     connected method toString#12(radix?: Int32): String;
   }
   class Float64#13 {
-    connected method toInt32#14(): Int32 throws Bubble;
+    connected method toInt32#14(): Int32;
     connected method toString#15(): String;
   }
   interface Console#16 {
@@ -175,7 +175,7 @@ module literals#0 {
     init yes#5 = %Boolean.not(false) || true && false;
     ~console#19.log#17(%Boolean.eq(%Boolean.not(yes#5), true).toString#8());
     ~console#19.log#17(%String.cat(text#4, big#2.toString#12(omitted)));
-    ~console#19.log#17(x#3.toInt32#14()^.toString#10(omitted));
+    ~console#19.log#17(x#3.toInt32#14().toString#10(omitted));
     ~console#19.log#17((-0.5).toString#15());
     ~console#19.log#17(-1.toString#10(2));
     ~console#19.log#17(5i64.toString#12(omitted));
@@ -209,15 +209,15 @@ module logic#0 {
   init {}
 }
 
-=== bubbling calls
-tmpl 1 model 1 library bubbles 0.1.0
+=== calls of core
+tmpl 1 model 1 library calls 0.1.0
 
 uses `temper-core`#5 0.1.0 {
   class Int32#6 {
     connected method toString#7(radix?: Int32): String;
   }
   class String#8 {
-    connected method toInt32#9(radix?: Int32): Int32 throws Bubble;
+    connected method toInt32#9(radix?: Int32): Int32;
   }
   interface Console#10 {
     connected method log#11(message: String): Void;
@@ -225,20 +225,20 @@ uses `temper-core`#5 0.1.0 {
   connected fn getConsole#12(name?: String): Console#10;
 }
 
-module bubbles#0 {
+module calls#0 {
   let ~console#13: Console#10;
 
-  fn parse#1(text#2: String): Int32 throws Bubble {
-    return text#2.toInt32#9(omitted)^;
+  fn parse#1(text#2: String): Int32 {
+    return text#2.toInt32#9(omitted);
   }
 
-  fn half#3(text#4: String): Int32 throws Bubble {
-    return %Int32.div(parse#1(text#4)^, 2)^;
+  fn half#3(text#4: String): Int32 {
+    return %Int32.div(parse#1(text#4), 2);
   }
 
   init {
     init ~console#13 = getConsole#12(omitted);
-    ~console#13.log#11(half#3("42")^.toString#7(omitted));
+    ~console#13.log#11(half#3("42").toString#7(omitted));
   }
 }
 
@@ -463,7 +463,7 @@ module mods#0 {
     addTwice#12(count#4);
   }
 
-  test "twice" ~test#14(~test#15: Test#7): Void throws Bubble {
+  test "twice" ~test#14(~test#15: Test#7): Void {
     let s#16: String = shout#3("hi");
     addTwice#12(1);
   }

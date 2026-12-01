@@ -204,17 +204,11 @@ impl Writer {
         }
     }
 
-    /// `: Result`, and `throws Bubble` if it may bubble.
+    /// `: Result`.
     fn result(&mut self, p: &Program, decl: DeclId) {
-        let (result, bubbles) = match p.signature(decl) {
-            Some(sig) => (sig.result, sig.bubbles),
-            None => (TypeId::NONE, false),
-        };
+        let result = p.signature(decl).map_or(TypeId::NONE, |sig| sig.result);
         self.out.push_str(": ");
         self.ty(p, result);
-        if bubbles {
-            self.out.push_str(" throws Bubble");
-        }
     }
 
     /// A declaration's doc comment and marks, each line started: `///`
@@ -714,7 +708,7 @@ impl Writer {
             Node::CallFunction { callee, args, .. } => {
                 self.reference(p, callee);
                 self.type_args(p, id);
-                self.args(p, args, id);
+                self.args(p, args);
             }
             Node::CallMethod {
                 method,
@@ -726,7 +720,7 @@ impl Writer {
                 self.out.push('.');
                 self.reference(p, method);
                 self.type_args(p, id);
-                self.args(p, args, id);
+                self.args(p, args);
             }
             Node::This {} if self.is_this(p, id) => self.out.push_str("this"),
             Node::This {} => {
@@ -743,7 +737,7 @@ impl Writer {
                 self.out.push_str("new ");
                 self.reference(p, ctor);
                 self.type_args(p, id);
-                self.args(p, args, id);
+                self.args(p, args);
             }
             Node::Upcast { value } | Node::Downcast { value } => {
                 let word = if p.nodes.kind(id) == Kind::Upcast {
@@ -760,9 +754,6 @@ impl Writer {
                 self.out.push_str("(as(");
                 self.expr(p, value);
                 self.out.push(')');
-                if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) {
-                    self.out.push('^');
-                }
                 self.written_type(p, id);
             }
             Node::Is { ty, value } => {
@@ -811,7 +802,7 @@ impl Writer {
             }
             Node::CallValue { callee, args, .. } => {
                 self.receiver(p, callee);
-                self.args(p, args, id);
+                self.args(p, args);
             }
             Node::ToFun { value } | Node::FromFun { value } => {
                 let word = if p.nodes.kind(id) == Kind::ToFun {
@@ -872,41 +863,20 @@ impl Writer {
                 self.out.push(')');
                 self.written_type(p, id);
             }
-            Node::OrElse { body, fallback } => {
-                self.out.push_str("(orelse(");
-                self.expr(p, body);
-                self.out.push_str(", ");
-                self.expr(p, fallback);
-                self.out.push(')');
-                self.written_type(p, id);
-            }
-            Node::Bubble { .. } => {
-                self.out.push_str("(bubble()");
-                if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) {
-                    self.out.push('^');
-                }
-                self.written_type(p, id);
-            }
             Node::Panic {} => {
                 self.out.push_str("(panic()");
                 self.written_type(p, id);
             }
-            Node::Await {
-                may_bubble,
-                promise,
-            } => {
+            Node::Await { promise } => {
                 self.out.push_str("(await(");
                 self.expr(p, promise);
                 self.out.push(')');
-                if may_bubble {
-                    self.out.push('^');
-                }
                 self.written_type(p, id);
             }
             Node::Op { op, args, .. } => {
                 self.out.push('%');
                 self.out.push_str(op.info().map_or("?", |info| info.name));
-                self.args(p, args, id);
+                self.args(p, args);
             }
             Node::And { left, right } => {
                 self.operand(p, left, Kind::And, false);
@@ -1004,7 +974,7 @@ impl Writer {
         }
     }
 
-    fn args(&mut self, p: &Program, args: Kids, call: NodeId) {
+    fn args(&mut self, p: &Program, args: Kids) {
         self.out.push('(');
         for (i, &arg) in p.nodes.list(args).iter().enumerate() {
             if i > 0 {
@@ -1013,9 +983,6 @@ impl Writer {
             self.expr(p, arg);
         }
         self.out.push(')');
-        if p.nodes.flags(call).contains(Flags::MAY_BUBBLE) {
-            self.out.push('^');
-        }
     }
 
     /// Closes a form whose type is written: `): T`.
