@@ -16,7 +16,8 @@
 //!   can't pass by refusing them all.
 //! - `formatting_time_grows_linearly` checks that formatting four times
 //!   the code takes about four times as long (under eight, where quadratic
-//!   work takes sixteen), on long lines and deep nesting.
+//!   work takes sixteen), on long lines, deep nesting, and chained
+//!   trailing blocks.
 
 mod common;
 
@@ -335,6 +336,9 @@ fn formatting_time_grows_linearly() {
             items(n, |i| format!("let f{i}(a: Int = fn {{ "), ""),
             "}) {} ".repeat(n)
         ),
+        // Each call's header holding all the calls before it.
+        "chained trailing blocks" => format!("let x = a{};\n", ".f { 1 }".repeat(n)),
+        "chained trailing blocks on lines" => format!("let x = a{};\n", "\n.f { 1 }".repeat(n)),
         _ => "// c\n".repeat(4 * n) + "x;\n",
     };
     let inputs = [
@@ -346,6 +350,8 @@ fn formatting_time_grows_linearly() {
         "blocks to split",
         "nested hugging blocks",
         "nested headers",
+        "chained trailing blocks",
+        "chained trailing blocks on lines",
         "comment lines",
     ];
     let (n, step, bound) = (1000, 4, 8.0);

@@ -607,7 +607,12 @@ census shows authors already agree on almost everything else.
   headers (a function literal as a default value in a function's
   parameters, thousands deep) were quadratic as each token was assigned
   to every enclosing header; now one sweep with a stack of open headers
-  assigns each token its innermost once.
+  assigns each token its innermost once. Chained trailing blocks
+  (`a.f { 1 }.f { 1 }…`, each call's header holding the calls before
+  it) were quadratic as each header looked for its first token down the
+  tree's left edge (20,000 calls: 7 s); now every node's first token is
+  found in one pass (0.14 s). An `else if` chain is still quadratic,
+  in the parser (4,000 links: 1.3 s to parse), not the formatter.
   `formatting_time_grows_linearly` checks that twice the code takes
   under three times as long, in debug. Finding statements, lists and operators' roles in the tree
   isn't slow: each is one walk over the tree, no searching. In release,

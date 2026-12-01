@@ -118,8 +118,9 @@
 //!
 //! **Speed:** linear in the source: per-token facts that need a look back
 //! (where a line starts) or around (what's in a list) are found in one
-//! pass beforehand, so a long line or deep nesting costs no more per
-//! token (tested by `formatting_time_grows_linearly`).
+//! pass beforehand, as is each node's first token, so a long line, deep
+//! nesting or a long chain of calls costs no more per token (tested by
+//! `formatting_time_grows_linearly`).
 
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
@@ -435,7 +436,11 @@ fn roles(parsed: &Parsed) -> HashMap<u32, (Role, Operator)> {
 /// token is left out (a line starting with it continues what's before),
 /// and a token in nested headers gets the innermost, each token assigned
 /// once, so nesting costs no more per token.
-fn headers(parsed: &Parsed, tokens: &[Token]) -> (HashMap<u32, u32>, HashMap<u32, u32>) {
+fn headers(
+    parsed: &Parsed,
+    firsts: &[Option<u32>],
+    tokens: &[Token],
+) -> (HashMap<u32, u32>, HashMap<u32, u32>) {
     use Operator::*;
     let tree = parsed.tree();
     // Each header's tokens, as a range of indices, with its first token's
@@ -449,7 +454,7 @@ fn headers(parsed: &Parsed, tokens: &[Token]) -> (HashMap<u32, u32>, HashMap<u32
         };
         let brace =
             (children.iter().skip(1)).find_map(|&c| parsed.token(c).filter(|t| !t.synthetic));
-        let (Some(brace), Some(start)) = (brace, first_token(parsed, head)) else {
+        let (Some(brace), Some(start)) = (brace, firsts[head.0 as usize]) else {
             continue;
         };
         let from = tokens.partition_point(|t| t.start < start);
@@ -500,7 +505,7 @@ fn headers(parsed: &Parsed, tokens: &[Token]) -> (HashMap<u32, u32>, HashMap<u32
 /// written between them do (`f()` and `g()` on lines of their own, or
 /// `f(a)` and a `{ x }` on the next line, which the line break makes a
 /// statement of its own, not a block argument).
-fn juxtaposed(parsed: &Parsed) -> HashSet<u32> {
+fn juxtaposed(parsed: &Parsed, firsts: &[Option<u32>]) -> HashSet<u32> {
     let tree = parsed.tree();
     let mut starts = HashSet::new();
     for id in nodes(parsed) {
@@ -511,7 +516,7 @@ fn juxtaposed(parsed: &Parsed) -> HashSet<u32> {
                 Some(_) => after_node = false,
                 None => {
                     if after_node {
-                        starts.extend(first_token(parsed, c));
+                        starts.extend(firsts[c.0 as usize]);
                     }
                     after_node = true;
                 }
@@ -521,12 +526,24 @@ fn juxtaposed(parsed: &Parsed) -> HashSet<u32> {
     starts
 }
 
-/// Where a node's first token as written starts.
-fn first_token(parsed: &Parsed, id: NodeId) -> Option<u32> {
-    if let Some(t) = parsed.token(id) {
-        return (!t.synthetic).then_some(t.start);
+/// Where each node's first token as written starts, by node index, found
+/// for all nodes at once, children before parents, so a long chain of
+/// calls each holding the ones before it costs no more per call.
+fn first_tokens(parsed: &Parsed) -> Vec<Option<u32>> {
+    let tree = parsed.tree();
+    let mut firsts: Vec<Option<u32>> = (0..tree.len() as u32)
+        .map(|i| {
+            parsed
+                .token(NodeId(i))
+                .filter(|t| !t.synthetic)
+                .map(|t| t.start)
+        })
+        .collect();
+    let order: Vec<NodeId> = nodes(parsed).collect();
+    for &id in order.iter().rev() {
+        firsts[id.0 as usize] = tree.children(id).iter().find_map(|c| firsts[c.0 as usize]);
     }
-    (parsed.tree().children(id).iter()).find_map(|&c| first_token(parsed, c))
+    firsts
 }
 
 /// A bracketed list: arguments, parameters, a list or object literal, or
@@ -814,7 +831,7 @@ impl<'a> Formatter<'a> {
                     && t.start as usize == parsed.source().len()
             }),
             roles: roles(parsed),
-            juxtaposed: juxtaposed(parsed),
+            juxtaposed: HashSet::new(),
             headers: HashMap::new(),
             bodies: HashMap::new(),
             header_lines: HashMap::new(),
@@ -845,7 +862,9 @@ impl<'a> Formatter<'a> {
             next_code,
         };
         (formatter.kept, formatter.region_ends) = formatter.off_regions();
-        (formatter.headers, formatter.bodies) = headers(parsed, &formatter.tokens);
+        let firsts = first_tokens(parsed);
+        formatter.juxtaposed = juxtaposed(parsed, &firsts);
+        (formatter.headers, formatter.bodies) = headers(parsed, &firsts, &formatter.tokens);
         formatter.header_lines = formatter.headers.values().map(|&h| (h, None)).collect();
         formatter.plan(parsed, &in_string);
         formatter
