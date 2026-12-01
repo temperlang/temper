@@ -210,20 +210,20 @@ local function doubled(inner)
   return generated(temper.adapt_generator_fn(fn))
 end
 
-print(take(upTo(3), 9))
+temper.log(take(upTo(3), 9))
 local one = upTo(1)
-print(take(one, 9))
-print(take(one, 9))
-print(take(squares(10), 9))
-print(take(count(2), 9))
+temper.log(take(one, 9))
+temper.log(take(one, 9))
+temper.log(take(squares(10), 9))
+temper.log(take(count(2), 9))
 
 local function fn()
   temper.yield(5)
 end
 
-print(take(generated(temper.adapt_generator_fn(fn)), 9))
-print(firstTwo(count(1)))
-print(take(doubled(upTo(2)), 9))
-print(take(doubled(count(2)), 9))
+temper.log(take(generated(temper.adapt_generator_fn(fn)), 9))
+temper.log(firstTwo(count(1)))
+temper.log(take(doubled(upTo(2)), 9))
+temper.log(take(doubled(count(2)), 9))
 
 return {}

@@ -30,7 +30,7 @@ public final class DateGlobal {
         console.log("ISO 8601 yonks: " + yonksAgo.toString());
         console.log("yonksAgo.year = " + yonksAgo.getYear());
         {
-            List<Integer> list = List.of(1700, 1800, 1900, 2000, 2100, 2400);
+            List<Integer> list = List.<Integer>of(1700, 1800, 1900, 2000, 2100, 2400);
             int length = list.size();
             int i = 0;
             while (i < length) {
@@ -40,7 +40,7 @@ public final class DateGlobal {
             }
         }
         console.log(checkDate(2024, 2, 29) + " " + checkDate(2023, 2, 29));
-        List<String> t = List.of("2024-02-29", "2023-02-29", "2023-2-1");
+        List<String> t = List.<String>of("2024-02-29", "2023-02-29", "2023-2-1");
         Function<String, String> fn = s -> {
             try {
                 return temper.std.temporal.Core.dateFromIsoString(s).toString();

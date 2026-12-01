@@ -123,9 +123,9 @@ local function stepped(g)
   return "no error"
 end
 
-print("before")
-print(stepped(steps(false)))
-print(stepped(steps(true)))
+temper.log("before")
+temper.log(stepped(steps(false)))
+temper.log(stepped(steps(true)))
 
 return {
   OopsError = OopsError,

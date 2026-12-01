@@ -150,7 +150,7 @@ module read#0 {
 
   init {
     init ~console#35 = getConsole#102(omitted);
-    reportSliceInfo#1(%String.cat("κόσμε", "𐆊"));
+    reportSliceInfo#1("κόσμε𐆊");
     reportSliceInfo#1("Hi");
     compareEnds#2("Hi");
     ~console#35.log#34(fromCodePoint#53(127757)^);
@@ -210,13 +210,13 @@ module read#0 {
     reportFound#13("hay 3", "in the nick of time", needle#16, omitted);
     reportFound#13("hay 4", "my name is tim", needle#16, omitted);
     reportFound#13("hay 5", "tim", needle#16, omitted);
-    init nulHay#23 = %String.cat(%String.cat(%String.cat("ab", "\u{0}"), "#"), "\u{0}");
+    init nulHay#23 = "ab\u{0}#\u{0}";
     ~console#35.log#34(%String.cat("nul: ", foundAt#22(nulHay#23, "\u{0}", omitted).toString#37(omitted)));
     init afterNul#24 = nulHay#23.next#43(nulHay#23.next#43(nulHay#23.next#43(begin#28)));
     ~console#35.log#34(%String.cat("nul again: ", foundAt#22(nulHay#23, "\u{0}", (asNullable(afterNul#24)): StringIndex#14?).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("soft hyphen: ", foundAt#22(%String.cat(%String.cat("ab", "­"), "#"), "­", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("past soft hyphen: ", foundAt#22(%String.cat(%String.cat("ab", "­"), "#"), "b#", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("zwj: ", foundAt#22(%String.cat(%String.cat("a", "‍"), "b"), "ab", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("composed: ", foundAt#22(%String.cat("e", "́"), "é", omitted).toString#37(omitted)));
+    ~console#35.log#34(%String.cat("soft hyphen: ", foundAt#22("ab­#", "­", omitted).toString#37(omitted)));
+    ~console#35.log#34(%String.cat("past soft hyphen: ", foundAt#22("ab­#", "b#", omitted).toString#37(omitted)));
+    ~console#35.log#34(%String.cat("zwj: ", foundAt#22("a‍b", "ab", omitted).toString#37(omitted)));
+    ~console#35.log#34(%String.cat("composed: ", foundAt#22("é", "é", omitted).toString#37(omitted)));
   }
 }

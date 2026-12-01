@@ -142,8 +142,9 @@ const UNUSED_KEYS: [&str; 5] = [
 /// rustfmt leaves out here, though it keeps it elsewhere, as
 /// `error-generators`' `Ok(Some(f(…)?))` too; and `host-errors`'
 /// `Ok(into_ok(…))` of a chain broken before its `.replace::<…>(`,
-/// whose arguments rustfmt indents a level less than the call.
-const LAYOUT_GAPS: [&str; 12] = [
+/// whose arguments rustfmt indents a level less than the call; and
+/// `callback-changes`' nested calls ending in a `vec!` too.
+const LAYOUT_GAPS: [&str; 13] = [
     "functions",
     "host-errors",
     "regex-match",
@@ -156,6 +157,7 @@ const LAYOUT_GAPS: [&str; 12] = [
     "test-async",
     "error-params",
     "error-generators",
+    "callback-changes",
 ];
 
 /// This crate's own programs, in `tests/programs/`, which test what's
@@ -167,6 +169,7 @@ fn cases() -> Vec<Case> {
         &kit::CLASSES[..],
         &kit::NULLABLES[..],
         &kit::GENERICS[..],
+        &kit::NAMES[..],
         &kit::FUNCTIONS[..],
         &kit::DEFAULTS[..],
         &kit::CORE_TYPES[..],
@@ -184,6 +187,9 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("rust", &kit::PROGRAMS, &tests);
+    // Null checks on a bare type parameter's value, which Rust refuses
+    // (`refuses_type_param_null_checks`).
+    cases.retain(|c| c.key != "generic-null-checks");
     // A library named a Rust keyword (`regex/match`'s `match`), which
     // cargo refuses as a package's name, by its key (`regex-match`).
     for case in &mut cases {
@@ -206,10 +212,32 @@ fn cases() -> Vec<Case> {
     cases
 }
 
-/// A case's generated files.
+/// A case's generated files; `kit::split_shape`'s at [`shape_variant`]'s
+/// low limits, so `runs_and_lints` runs split code on every push.
 fn generate(case: &Case) -> Vec<OutFile> {
-    translate(&kit::program_for(case, &RUST.rules), &RUST)
-        .unwrap_or_else(|e| panic!("{}: {e}", case.key))
+    let program = kit::program_for(case, &RUST.rules);
+    let files = match case.key == kit::split_shape().key {
+        true => translate(&program, &shape_variant()),
+        false => translate(&program, &RUST),
+    };
+    files.unwrap_or_else(|e| panic!("{}: {e}", case.key))
+}
+
+/// Rust with limits low enough that `kit::split_shape`'s list and map
+/// literals go in parts and its top level's statements in groups
+/// (`tree::Limits`).
+fn shape_variant() -> temper_be_rust::Variant {
+    temper_be_rust::Variant {
+        name: RUST.name,
+        profile: RUST.profile.clone(),
+        rules: temper_be_rust::names::RULES,
+        rust_version: RUST.rust_version,
+        limits: temper_be_rust::tree::Limits {
+            list_part: 4,
+            run: 6,
+            group: 4,
+        },
+    }
 }
 
 /// Whether a tool runs, as `program args… --version`.
@@ -328,6 +356,38 @@ fn goldens() {
             }
         }
         goldens.finish();
+    });
+}
+
+/// A null check of a bare type parameter's value, `x == null` for `x:
+/// T`, which Rust can't make, as `T` may be bound to an `Option` or not,
+/// fails to translate, saying where, where it was always false; the
+/// shared `generic-null-checks` program has such checks.
+#[test]
+fn refuses_type_param_null_checks() {
+    let texts = [
+        "export let isNull<T>(x: T): Boolean { x == null }\n",
+        "export let isSome<T>(x: T): Boolean { x != null }\n",
+        "export let orElse<T>(x: T, y: T): T { x ?? y }\n",
+    ];
+    kit::with_stack(move || {
+        for text in texts {
+            let case = Case::inline("checks", "checks.temper", text, Vec::new());
+            let error = translate(&kit::program_for(&case, &RUST.rules), &RUST).unwrap_err();
+            assert!(
+                error
+                    .what
+                    .contains("null check of a value of a type parameter"),
+                "{error}"
+            );
+            assert!(
+                error
+                    .at
+                    .as_ref()
+                    .is_some_and(|at| at.contains("checks.temper:1")),
+                "{error}"
+            );
+        }
     });
 }
 
@@ -484,7 +544,9 @@ const THREADS_MAIN: &str = "fn main() {
 /// A harness that calls libraries with no `init` first, which they run
 /// on the first read of a module-level value: `twice` reads none, so it
 /// runs no init, and `sum` initializes its library whole, each module
-/// after those it imports, as `magic_number` does its own.
+/// after those it imports, as `magic_number` does its own; reading
+/// `module-state`'s `Palette::warm` first runs its init, which sets it
+/// and `favorite`, which reads it, in order.
 const FIRST_USE: &str = "[package]
 name = \"first-use\"
 version = \"0.0.0\"
@@ -492,6 +554,7 @@ edition = \"2021\"
 
 [dependencies]
 modules = { path = \"../modules\" }
+module-state = { path = \"../module-state\" }
 values = { path = \"../values\" }
 ";
 
@@ -524,6 +587,8 @@ const FIRST_USE_MAIN: &str = "fn main() {
     println!(\"{}\", modules::sum(3));
     println!(\"{}\", values::exporter::magic_number());
     println!(\"{}\", values::times_magic(2));
+    let warm = module_state::Palette::warm().name();
+    println!(\"{warm} {}\", module_state::favorite().name());
 }
 ";
 
@@ -538,6 +603,8 @@ fn first_use_expected(cases: &[Case]) -> Vec<String> {
     out.push("17".into());
     out.extend(log("values"));
     out.extend(["42".to_string(), "84".to_string()]);
+    out.extend(log("module-state"));
+    out.push("p-warm p-warm".into());
     out
 }
 
@@ -568,7 +635,7 @@ fn runs_and_lints() {
         // `types/float/basics`) is named by its key instead, or where
         // that's taken too (the `functions` program, after
         // `imports/functions`), by its key and `-program`.
-        let mut cases = cases();
+        let mut cases = kit::with_split_programs(cases());
         let mut seen = std::collections::HashSet::new();
         for case in &mut cases {
             if !seen.insert(case.library.clone()) {
@@ -664,7 +731,7 @@ fn runs_and_lints() {
         for case in cases.iter().filter(|c| c.tests.is_none()) {
             let name = temper_be_rust::bin_name(&case.library);
             let out = Command::new(bin(&name)).output().unwrap();
-            kit::check_case(&mut failures, &name, &out, case);
+            kit::check_case(&mut failures, "rust", &name, &out, case);
         }
         let mut run = |name: &str, expected: &[String]| {
             let out = Command::new(bin(name)).output().unwrap();
@@ -678,7 +745,9 @@ fn runs_and_lints() {
         // standard way: it `.await`s a generated promise on a std-only
         // executor, blocks on one inside a turn, which fails clearly, and
         // loops over a generated generator with `for`, which a failed step
-        // leaves done; then it builds a generic class with its builder.
+        // leaves done; then it builds a generic class with its builder,
+        // updates a class's `var` from four threads at once, and fails an
+        // update under the lock, and reads one through another reference.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -693,6 +762,8 @@ fn runs_and_lints() {
                         "halve 4 caught",
                         "builder Ann",
                         "options Ann + Cy",
+                        "tally 400000",
+                        "split true 6",
                     ]
                     .map(String::from),
                 )
@@ -785,5 +856,44 @@ fn runs_and_lints() {
             kit::missing("no clippy");
         }
         kit::assert_none(&failures);
+    });
+}
+
+/// `kit::split_shape`'s program at [`shape_variant`]'s low limits,
+/// matching its golden, `split-shape.rs`, on every push, as
+/// `runs_and_lints` runs it; `huge_splits` and `runs_and_lints` take the
+/// huge program at the real limits, nightly (`TEMPER_HUGE`).
+#[test]
+fn split_shape() {
+    kit::with_stack(|| {
+        let files = generate(&kit::split_shape());
+        let source = (files.iter())
+            .find(|f| f.path.ends_with(".rs") && f.text.contains("INIT_ONCE"))
+            .unwrap();
+        assert!(source.text.contains(".flatten()"));
+        assert!(source.text.contains("temper_core::part(|| {"));
+        let mut goldens = Goldens::new(env!("CARGO_MANIFEST_DIR"));
+        goldens.check("split-shape.rs", &source.text);
+        goldens.finish();
+    });
+}
+
+/// The huge program (`kit::huge`) in parts: its list literals' items in
+/// closures, and its top level's long run of statements in groups,
+/// each `temper_core::part(|| …)`, so rustc compiles it in seconds,
+/// within its memory; `runs_and_lints` runs it. Nightly (`TEMPER_HUGE`).
+#[test]
+fn huge_splits() {
+    kit::with_stack(|| {
+        if !kit::huge_on() {
+            eprintln!("skipped: the huge program, nightly (TEMPER_HUGE)");
+            return;
+        }
+        let files = generate(&kit::huge());
+        let text: String = files.iter().map(|f| f.text.as_str()).collect();
+        assert!(text.contains(".flatten()"));
+        // 34 parts of the list, 4 of the map, and 24 groups of statements.
+        let parts = text.matches("temper_core::part(|| {").count();
+        assert_eq!(parts, 34 + 4 + 24);
     });
 }

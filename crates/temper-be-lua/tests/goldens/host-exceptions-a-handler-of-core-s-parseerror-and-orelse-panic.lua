@@ -82,7 +82,7 @@ local function parsed(text)
   return temper.int32_add(n, t)
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local v
 if not temper.catch(function()
@@ -90,7 +90,7 @@ if not temper.catch(function()
 end, temper.ParseError) then
   v = -1
 end
-print("after " .. v)
+temper.log("after " .. v)
 
 return {
   OopsError = OopsError,

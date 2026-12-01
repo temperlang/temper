@@ -1,7 +1,9 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace errors_undeclared_name {
 
@@ -26,6 +28,13 @@ int32_t good(int32_t x);
 
 // init.cpp
 #include <errors-undeclared-name/init.hpp>
+
+#include <temper-core/any_value.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
 
 namespace errors_undeclared_name {
 

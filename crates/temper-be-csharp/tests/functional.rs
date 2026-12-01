@@ -185,6 +185,7 @@ fn cases() -> Vec<Case> {
         &kit::CLASSES[..],
         &kit::NULLABLES[..],
         &kit::GENERICS[..],
+        &kit::NAMES[..],
         &kit::FUNCTIONS[..],
         &kit::DEFAULTS[..],
         &kit::CORE_TYPES[..],
@@ -193,6 +194,7 @@ fn cases() -> Vec<Case> {
         &kit::LOOPS_AND_CLASSES[..],
         &kit::TYPING[..],
         &kit::ANY_VALUES[..],
+        &kit::CORE_CHECKS[..],
         &kit::ERRORS[..],
         &kit::TYPE_VALUES[..],
         &kit::ASYNC[..],
@@ -696,7 +698,9 @@ fn std_options(
 /// The runner: runs each library named on its command line, by its
 /// generated `Program.cs`'s `Main` (renamed, so they can share one
 /// program), in a culture whose minus sign is U+2212; then, for
-/// `threads`, `module-state`'s `Tick` and `Report` from 8 threads.
+/// `threads`, `module-state`'s `Tick` and `Report` from 8 threads, and
+/// for `palette`, its `Palette.Warm` before anything else of it, whose
+/// init sets it and `Favorite`, which reads it, in order.
 fn runner(mains: &[(String, String)]) -> String {
     let mut cases = String::new();
     for (key, class) in mains {
@@ -727,7 +731,15 @@ static class Runner
         switch (args[0])
         {{
 {cases}                case "threads": Threads(); break;
+                case "palette": PaletteFirst(); break;
         }}
+    }}
+
+    static void PaletteFirst()
+    {{
+        Core.InitSimpleLogging();
+        string warm = ModuleState.Palette.Warm.Name;
+        Console.WriteLine(warm + " " + ModuleState.ModuleStateGlobal.Favorite.Name);
     }}
 
     static void Threads()
@@ -781,8 +793,9 @@ fn runs() {
         // (`types/int/basics` and `types/float/basics`) take others.
         // A library with host code names its own namespace (`namespace
         // Work`), so it can't be renamed, and compiles on its own.
-        let (tested, cases): (Vec<Case>, Vec<Case>) =
-            cases().into_iter().partition(|c| c.tests.is_some());
+        let (tested, cases): (Vec<Case>, Vec<Case>) = kit::with_split_programs(cases())
+            .into_iter()
+            .partition(|c| c.tests.is_some());
         let (hosted, mut cases): (Vec<Case>, Vec<Case>) =
             cases.into_iter().partition(|c| !c.host_files.is_empty());
         // std's `testing` needs MSTest, so std's assembly does, and the
@@ -969,7 +982,7 @@ fn runs() {
         };
         for case in &cases {
             let out = dotnet_run(&runner_dll, &[&case.key]);
-            kit::check_case(&mut failures, &case.key, &out, case);
+            kit::check_case(&mut failures, "csharp", &case.key, &out, case);
         }
         let mut run = |name: &str, dll: &Path, args: &[&str], expected: &[String]| {
             let out = dotnet_run(dll, args);
@@ -979,6 +992,10 @@ fn runs() {
         // Init logs as `module-state` does, then the threads tick.
         let expected = kit::threads_expected(&cases);
         run("module-state-threads", &runner_dll, &["threads"], &expected);
+        // Init logs as `module-state` does, on `Palette.Warm`'s first read.
+        let state = cases.iter().find(|c| c.library == "module-state").unwrap();
+        let expected = [&state.expected[..], &["p-warm p-warm".to_string()]].concat();
+        run("module-state-palette", &runner_dll, &["palette"], &expected);
         // `tests/host/Interop.cs`, host code that uses `async-turns` the
         // standard way: it `await`s generated promises, resuming outside
         // any turn, also with a runner of its own, blocks on one inside a
@@ -1118,7 +1135,7 @@ fn runs() {
                 fs::copy(dll, bin.join(dll.file_name().unwrap())).unwrap();
             }
             let out = dotnet_run(&exe, &[]);
-            kit::check_case(&mut failures, &case.key, &out, case);
+            kit::check_case(&mut failures, "csharp", &case.key, &out, case);
         }
         for case in &tested {
             run_tests(&mut failures, &dotnet, &runtime, &strict, &out, case);
@@ -1299,4 +1316,18 @@ fn run_tests(
         .unwrap();
     let actual = kit::runner_results(&String::from_utf8_lossy(&run.stdout));
     kit::check_tests(failures, case, actual, &run, kit::test_name_words);
+}
+
+/// Translating a template's chain of `String.cat`s takes work linear in
+/// its parts, counted, not timed: passes that looked over each operand's
+/// whole subtree at every level of the chain made it quadratic.
+#[test]
+fn template_work_is_linear() {
+    kit::with_stack(|| {
+        let growth = kit::template_work_growth(
+            |case| kit::program_for(case, &CSHARP.rules),
+            |program| drop(translate(program, &CSHARP).unwrap()),
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
+    });
 }

@@ -6,10 +6,10 @@ local function third(ls)
   return temper.list_get(ls, 2)
 end
 
-print("before")
+temper.log("before")
 
 local function fn()
-  print("in async")
+  temper.log("in async")
   third({ 1, 2 })
 end
 

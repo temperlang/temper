@@ -704,12 +704,24 @@ impl TypeTable {
                 format!("{pass} throws {fail}")
             }
             Some(&TypeData::Join(roots)) => {
-                let roots: Vec<String> = (self.list(roots).iter())
+                let roots: Vec<String> = (self.join_order(self.list(roots)).iter())
                     .map(|&r| self.show_with(r, decl))
                     .collect();
                 format!("Join<{}>", roots.join(", "))
             }
         }
+    }
+
+    /// A join's roots in the order text writes them, by their
+    /// declarations, which reading text keeps, as their types' ids, which
+    /// order the join itself, needn't be.
+    pub fn join_order(&self, roots: &[TypeId]) -> Vec<TypeId> {
+        let mut roots = roots.to_vec();
+        roots.sort_by_key(|&r| match self.data.get(r.index()) {
+            Some(&TypeData::Nominal { decl, .. }) => (decl.0, r.0),
+            _ => (u32::MAX, r.0),
+        });
+        roots
     }
 
     /// A type as text writes it, for messages, with a nominal type's

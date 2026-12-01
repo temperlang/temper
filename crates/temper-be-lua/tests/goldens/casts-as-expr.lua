@@ -57,23 +57,23 @@ do
   ---@type as-expr.Apple|temper.Null
   local x
   x = Fuji()
-  print(temper.cast_to(x, Apple).name)
-  print(temper.cast_to(x, Fuji).name)
+  temper.log(temper.cast_to(x, Apple).name)
+  temper.log(temper.cast_to(x, Fuji).name)
   x = Gala()
-  print(not temper.is_null(x) and temper.instance_of(x --[[@as as-expr.Apple]], Fuji) and temper.cast_to(x, Fuji).name or "Cast failed!")
+  temper.log(not temper.is_null(x) and temper.instance_of(x --[[@as as-expr.Apple]], Fuji) and temper.cast_to(x, Fuji).name or "Cast failed!")
   local y = x
-  print(temper.cast_to(y, Apple).name)
-  print(temper.cast_to(y, Gala).name)
+  temper.log(temper.cast_to(y, Apple).name)
+  temper.log(temper.cast_to(y, Gala).name)
   x = temper.null
-  print(not temper.is_null(x) and "Tasty nothing." or "Was null!")
+  temper.log(not temper.is_null(x) and "Tasty nothing." or "Was null!")
 end
 local thing2 = "two"
 local thing1 = 1
-print(describe(Fuji()))
-print(describe(Gala()))
-print(describe(thing2))
-print(describe(thing1))
-print(describe(temper.null))
+temper.log(describe(Fuji()))
+temper.log(describe(Gala()))
+temper.log(describe(thing2))
+temper.log(describe(thing1))
+temper.log(describe(temper.null))
 local thing0 = false
 local thing3 = 3.14
 

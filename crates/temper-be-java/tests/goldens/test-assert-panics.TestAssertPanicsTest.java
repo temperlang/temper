@@ -34,7 +34,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = at(List.of(1, 2), 1);
+                int actual = at(List.<Integer>of(1, 2), 1);
                 int expected = 2;
                 test.assert_(actual == expected, () -> "expected at([1, 2], 1) == (" + expected + ") not (" + actual + ")");
             }
@@ -51,7 +51,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 5));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 5));
             test.assertPanics(() -> Core.throwAssertionError("panic"));
         } catch (Throwable e) {
             failure = e;
@@ -91,7 +91,7 @@ public final class TestAssertPanicsTest {
             Runnable fn = () -> {
                 int n;
                 try {
-                    n = lucky(List.of(1, 2), 5);
+                    n = lucky(List.<Integer>of(1, 2), 5);
                 } catch (Unlucky ignored) {
                     n = -1;
                 }
@@ -113,7 +113,7 @@ public final class TestAssertPanicsTest {
         try {
             Runnable fn = () -> {
                 try {
-                    lucky(List.of(1, 2), 99);
+                    lucky(List.<Integer>of(1, 2), 99);
                 } catch (Unlucky failure) {
                     throw new AssertionError("panic", failure);
                 }
@@ -132,7 +132,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 0));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 0));
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -146,7 +146,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 1), "reading index 1 panics");
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 1), "reading index 1 panics");
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -160,7 +160,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 0));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 0));
             test.assert_(false, () -> "went on");
         } catch (Throwable e) {
             failure = e;
@@ -177,7 +177,7 @@ public final class TestAssertPanicsTest {
         try {
             Runnable fn = () -> {
                 test.assertPanics(() -> Core.throwAssertionError("panic"));
-                test.assertPanics(() -> at(List.of(1, 2), 0), "inner returns");
+                test.assertPanics(() -> at(List.<Integer>of(1, 2), 0), "inner returns");
                 throw new AssertionError("panic");
             };
             test.assertPanics(fn);
@@ -219,7 +219,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             test.assertPanics(() -> Core.throwAssertionError("panic"));
-            at(List.of(1, 2), 7);
+            at(List.<Integer>of(1, 2), 7);
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -253,7 +253,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            lucky(List.of(1, 2), 99);
+            lucky(List.<Integer>of(1, 2), 99);
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -268,7 +268,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             int i = Core.stringToInt("x");
-            lucky(List.of(1, 2), i);
+            lucky(List.<Integer>of(1, 2), i);
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -283,7 +283,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = lucky(List.of(1, 2), 0);
+                int actual = lucky(List.<Integer>of(1, 2), 0);
                 int expected = 1;
                 test.assert_(actual == expected, () -> "expected lucky([1, 2], 0) == (" + expected + ") not (" + actual + ")");
             }

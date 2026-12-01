@@ -40,9 +40,9 @@ public final class HostExceptionsAPanicPassesAGenericCallSHandlerOfSeveralLibrar
         console.log("before");
         List<Integer> d;
         try {
-            d = Core.listMapObjToInt(List.of("zero"), t -> divided(CountErrorsGlobal.parseCount(t)));
+            d = Core.listMapObjToInt(List.<String>of("zero"), t -> divided(CountErrorsGlobal.parseCount(t)));
         } catch (OopsException | CountException ignored) {
-            d = List.of(-1);
+            d = List.<Integer>of(-1);
         }
         console.log("after " + Core.listGet(d, 0));
     }

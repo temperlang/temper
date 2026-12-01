@@ -342,8 +342,8 @@ let b = \{ f(${ x }); g; };
 builtins.console; builtins.nym`+`; this.x; super.y; this;
 --- ast
 (Block
-  %console
-  %+
+  (Call %. builtins \console)
+  (Call %. builtins \+)
   (Call %. (Call #this) \x)
   (Call %. (Error) \y)
   (Call #this)
@@ -596,3 +596,31 @@ f(return, 1);
 f(break, 1);
 --- ast
 (Block (Call f (Call return) 1) (Call f (Call break) 1) #void)
+
+=== qualified new: the dots name the type
+new a.b(c); new ns.Box<Int>().m(); new ns.C(1) { x => x }; new (a.b)(c);
+--- ast
+(Block
+  (Call new (Call %. a \b) c)
+  (Call (Call %. (Call new (Call #<> (Call %. ns \Box) Int)) \m))
+  (Call (Call new (Call %. ns \C) 1) (Fun (Block \_complexArg_ x) (Block x)))
+  (Call new (Call %. a \b) c)
+  #void)
+
+=== new of an object literal is an error
+x = new { k: v };
+--- ast
+(Block (Call #desugarOperation = x (Error)) #void)
+error 4..16: `new` takes a class then arguments, as `new C(x)`
+
+=== new with a trailing block
+new C(1) { x => x };
+--- ast
+(Block (Call (Call new C 1) (Fun (Block \_complexArg_ x) (Block x))) #void)
+
+=== new without arguments is an error
+let c = new C; let d = new ns.C;
+--- ast
+(Block (Decl ^c \init (Error)) (Decl ^d \init (Error)) #void)
+error 8..13: `new` takes a class then arguments, as `new C(x)`
+error 23..31: `new` takes a class then arguments, as `new C(x)`

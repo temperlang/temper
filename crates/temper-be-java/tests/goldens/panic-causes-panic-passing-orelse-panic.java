@@ -25,7 +25,7 @@ public final class PanicCausesPanicPassingOrelsePanicGlobal {
         console.log("before");
         int r;
         try {
-            r = read(List.of(1, 2), 5);
+            r = read(List.<Integer>of(1, 2), 5);
         } catch (NotPositive failure) {
             throw new AssertionError("panic", failure);
         }

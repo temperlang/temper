@@ -2,22 +2,21 @@ tmpl 1 model 1 library `minimal-repro` 0.0.0
 
 uses `temper-core`#1 0.0.0-alpha.0.0 {
   class List#2<T#3> extends Listed#4<T#3> {}
-  interface Listed#4<T#5> {
-    connected method join#11<E#12 extends Error#13>(separator: String, stringify: fn (T#5): String throws E#12): String throws E#12;
-    connected method filter#18<E#19 extends Error#13>(predicate: fn (T#5): Boolean throws E#19): List#2<T#5> throws E#19;
-    connected method map#28<O#29, E#30 extends Error#13>(transform: fn (T#5): O#29 throws E#30): List#2<O#29> throws E#30;
-  }
+  interface Listed#4<T#5> {}
   interface Console#8 {
     connected method log#9(message: String): Void;
   }
-  interface Error#13 {}
-  class Int32#16 {
-    connected method toString#17(radix?: Int32): String;
+  connected fn listedJoin#11<T#12, E#13 extends Error#14>(listed: Listed#4<T#12>, separator: String, stringify: fn (T#12): String throws E#13): String throws E#13;
+  interface Error#14 {}
+  class Int32#17 {
+    connected method toString#18(radix?: Int32): String;
   }
-  class String#35 {
-    connected method split#36(separator: String): List#2<String>;
+  connected fn listedFilter#19<T#20, E#21 extends Error#14>(listed: Listed#4<T#20>, predicate: fn (T#20): Boolean throws E#21): List#2<T#20> throws E#21;
+  connected fn listedMap#30<T#31, O#32, E#33 extends Error#14>(listed: Listed#4<T#31>, transform: fn (T#31): O#32 throws E#33): List#2<O#32> throws E#33;
+  class String#38 {
+    connected method split#39(separator: String): List#2<String>;
   }
-  connected fn getConsole#39(name?: String): Console#8;
+  connected fn getConsole#42(name?: String): Console#8;
 }
 
 module `minimal-repro`#0 {
@@ -28,29 +27,29 @@ module `minimal-repro`#0 {
   let strs#7: List#2<String>;
 
   init {
-    init ~console#10 = getConsole#39(omitted);
+    init ~console#10 = getConsole#42(omitted);
     init ls#6 = (list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)): List#2<Int32>;
-    ~console#10.log#9(%String.cat("All  ", ls#6.join#11<Never<Error#13>>(", ", (fn ~fn#14(x#15: Int32): String {
-      return x#15.toString#17(omitted);
+    ~console#10.log#9(%String.cat("All  ", listedJoin#11<Int32, Never<Error#14>>((upcast(ls#6)): Listed#4<Int32>, ", ", (fn ~fn#15(x#16: Int32): String {
+      return x#16.toString#18(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Even ", ls#6.filter#18<Never<Error#13>>((fn ~fn#20(x#21: Int32): Boolean {
-      return %Int32.eq(%Int32.bitAnd(x#21, 1), 0);
-    }): fn (Int32): Boolean).join#11<Never<Error#13>>(", ", (fn ~fn#22(x#23: Int32): String {
-      return x#23.toString#17(omitted);
+    ~console#10.log#9(%String.cat("Even ", listedJoin#11<Int32, Never<Error#14>>((upcast(listedFilter#19<Int32, Never<Error#14>>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#22(x#23: Int32): Boolean {
+      return %Int32.eq(%Int32.bitAnd(x#23, 1), 0);
+    }): fn (Int32): Boolean))): Listed#4<Int32>, ", ", (fn ~fn#24(x#25: Int32): String {
+      return x#25.toString#18(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Odd  ", ls#6.filter#18<Never<Error#13>>((fn ~fn#24(x#25: Int32): Boolean {
-      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#25, 1), 0));
-    }): fn (Int32): Boolean).join#11<Never<Error#13>>(", ", (fn ~fn#26(x#27: Int32): String {
-      return x#27.toString#17(omitted);
+    ~console#10.log#9(%String.cat("Odd  ", listedJoin#11<Int32, Never<Error#14>>((upcast(listedFilter#19<Int32, Never<Error#14>>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#26(x#27: Int32): Boolean {
+      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#27, 1), 0));
+    }): fn (Int32): Boolean))): Listed#4<Int32>, ", ", (fn ~fn#28(x#29: Int32): String {
+      return x#29.toString#18(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Neg  ", ls#6.map#28<Int32, Never<Error#13>>((fn ~fn#31(x#32: Int32): Int32 {
-      return %Int32.neg(x#32);
-    }): fn (Int32): Int32).join#11<Never<Error#13>>(", ", (fn ~fn#33(x#34: Int32): String {
-      return x#34.toString#17(omitted);
+    ~console#10.log#9(%String.cat("Neg  ", listedJoin#11<Int32, Never<Error#14>>((upcast(listedMap#30<Int32, Int32, Never<Error#14>>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#34(x#35: Int32): Int32 {
+      return %Int32.neg(x#35);
+    }): fn (Int32): Int32))): Listed#4<Int32>, ", ", (fn ~fn#36(x#37: Int32): String {
+      return x#37.toString#18(omitted);
     }): fn (Int32): String)));
-    init strs#7 = "1 ; 2 ; 3".split#36(" ; ");
-    ~console#10.log#9(%String.cat("Splt ", strs#7.join#11<Never<Error#13>>(", ", (fn ~fn#37(x#38: String): String {
-      return x#38;
+    init strs#7 = "1 ; 2 ; 3".split#39(" ; ");
+    ~console#10.log#9(%String.cat("Splt ", listedJoin#11<String, Never<Error#14>>((upcast(strs#7)): Listed#4<String>, ", ", (fn ~fn#40(x#41: String): String {
+      return x#41;
     }): fn (String): String)));
   }
 }

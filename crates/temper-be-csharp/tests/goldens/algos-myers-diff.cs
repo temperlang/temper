@@ -46,13 +46,13 @@ public static class MyersDiffGlobal
         int rightLength = right.Count;
         int reachedRowLength = leftLength + 1;
         int reachedColLength = rightLength + 1;
-        BitArray reached = new BitArray(reachedRowLength * reachedColLength);
+        BitArray reached = new BitArray(Math.Max(reachedRowLength * reachedColLength, 0));
         Queue<DiffPath?> costZeroEdges = new Queue<DiffPath?>();
         costZeroEdges.Enqueue(null);
         Queue<DiffPath> costOneEdges = new Queue<DiffPath>();
         while (true)
         {
-            DiffPath? diffPath = costZeroEdges.Count != 0 ? Listed.RemoveFirst(costZeroEdges) : costOneEdges.Count != 0 ? Listed.RemoveFirst(costOneEdges) : null;
+            DiffPath? diffPath = costZeroEdges.Count != 0 ? Core.QueueRemoveFirst(costZeroEdges) : costOneEdges.Count != 0 ? Core.QueueRemoveFirst(costOneEdges) : null;
             int leftIndex;
             int? subject = diffPath == null ? null : (int?)diffPath.LeftIndex;
             leftIndex = subject == null ? 0 : subject.Value;

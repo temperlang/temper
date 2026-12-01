@@ -44,7 +44,7 @@ local function read(ls, i)
   return temper.list_get(ls, i)
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local r
 local t, t_1 = temper.catch(function()
@@ -53,6 +53,6 @@ end, NotPositive)
 if not t then
   error("panic\ncaused by: " .. tostring(t_1))
 end
-print("after " .. r)
+temper.log("after " .. r)
 
 return {}

@@ -19,11 +19,11 @@ local function checkDate(year, month, day)
 end
 
 local d = temper.date_constructor(2023, 6, 29)
-print("year    = " .. temper.date_year(d) .. "\nmonth   = " .. temper.date_month(d) .. "\nday     = " .. temper.date_day(d) .. "\nweekday = " .. temper.date_dayofweek(d))
-print("ISO 8601: " .. temper.date_tostring(d))
+temper.log("year    = " .. temper.date_year(d) .. "\nmonth   = " .. temper.date_month(d) .. "\nday     = " .. temper.date_day(d) .. "\nweekday = " .. temper.date_dayofweek(d))
+temper.log("ISO 8601: " .. temper.date_tostring(d))
 local yonksAgo = temper.date_constructor(12, 11, 10)
-print("ISO 8601 yonks: " .. temper.date_tostring(yonksAgo))
-print("yonksAgo.year = " .. temper.date_year(yonksAgo))
+temper.log("ISO 8601 yonks: " .. temper.date_tostring(yonksAgo))
+temper.log("yonksAgo.year = " .. temper.date_year(yonksAgo))
 do
   local list = { 1700, 1800, 1900, 2000, 2100, 2400 }
   local length = temper.list_length(list)
@@ -31,10 +31,10 @@ do
   while i < length do
     local y = temper.list_get(list, i)
     i = temper.int32_add(i, 1)
-    print(y .. ": Jan 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 1, 1)) .. ", Mar 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 3, 1)))
+    temper.log(y .. ": Jan 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 1, 1)) .. ", Mar 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 3, 1)))
   end
 end
-print(checkDate(2024, 2, 29) .. " " .. checkDate(2023, 2, 29))
+temper.log(checkDate(2024, 2, 29) .. " " .. checkDate(2023, 2, 29))
 
 ---@param s string
 ---@return string
@@ -50,13 +50,13 @@ local function fn(s)
 end
 
 local parsed = temper.listed_map({ "2024-02-29", "2023-02-29", "2023-2-1" }, fn)
-print(temper.listed_join(parsed, " ", function(it) return it end))
+temper.log(temper.listed_join(parsed, " ", function(it) return it end))
 temper.date_today()
 local start = temper.date_constructor(2010, 3, 21)
 local firstYears = temper.date_yearsbetween(start, temper.date_constructor(2012, 3, 20))
-print("First years between: " .. firstYears)
+temper.log("First years between: " .. firstYears)
 local secondYears = temper.date_yearsbetween(start, temper.date_constructor(2012, 3, 21))
-print("Second years between: " .. secondYears)
+temper.log("Second years between: " .. secondYears)
 ---@type std.temporal.Date
 local rdc
 local t_1, t_2 = temper.catch(function()
@@ -65,6 +65,6 @@ end, TemporalError)
 if not t_1 then
   error("panic\ncaused by: " .. tostring(t_2))
 end
-print("Happy birthday, René: day=" .. temper.date_day(rdc) .. ", month=" .. temper.date_month(rdc) .. ", year=" .. temper.date_year(rdc))
+temper.log("Happy birthday, René: day=" .. temper.date_day(rdc) .. ", month=" .. temper.date_month(rdc) .. ", year=" .. temper.date_year(rdc))
 
 return {}

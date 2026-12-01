@@ -64,7 +64,7 @@ function take(g, n) {
     }
     if (failed) {
       const e = /** @type {BrokenGenerator} */ (caught);
-      return `${listedJoin(taken, " ", (s) => s)} ${why(/** @type {Error} */ (/** @type {unknown} */ (e)))}`;
+      return `${listedJoin(/** @type {string[]} */ (taken), " ", (s) => s)} ${why(/** @type {Error} */ (/** @type {unknown} */ (e)))}`;
     } else {
       r = /** @type {IteratorResult<number, void>} */ (held);
     }
@@ -75,7 +75,7 @@ function take(g, n) {
       break;
     }
   }
-  return listedJoin(taken, " ", (s2) => s2);
+  return listedJoin(/** @type {string[]} */ (taken), " ", (s2) => s2);
 }
 
 /**

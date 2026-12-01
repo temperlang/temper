@@ -9,9 +9,7 @@ uses `temper-core`#9 0.0.0-alpha.0.0 {
   interface Generator#20<YIELD#21> {}
   class Empty#23 {}
   class List#30<T#31> extends Listed#32<T#31> {}
-  interface Listed#32<T#33> {
-    connected method join#107<E#108 extends Error#10>(separator: String, stringify: fn (T#33): String throws E#108): String throws E#108;
-  }
+  interface Listed#32<T#33> {}
   class PromiseBuilder#37<R#38> {
     connected constructor constructor#44(): PromiseBuilder#37<R#38>;
     connected method complete#65(completion: R#38): Void;
@@ -43,7 +41,8 @@ uses `temper-core`#9 0.0.0-alpha.0.0 {
     connected method add#103(newValue: T#97, at?: Int32): Void;
     connected method toList#105(): List#30<T#97>;
   }
-  connected fn getConsole#124(name?: String): Console#76;
+  connected fn listedJoin#107<T#108, E#109 extends Error#10>(listed: Listed#32<T#108>, separator: String, stringify: fn (T#108): String throws E#109): String throws E#109;
+  connected fn getConsole#125(name?: String): Console#76;
 }
 
 module `async-turns`#0 {
@@ -128,8 +127,8 @@ module `async-turns`#0 {
   }
 
   fn shown#34(ints#106: List#30<Int32>): String {
-    return ints#106.join#107<Never<Error#10>>(" ", (fn ~fn#109(i#110: Int32): String {
-      return i#110.toString#80(omitted);
+    return listedJoin#107<Int32, Never<Error#10>>((upcast(ints#106)): Listed#32<Int32>, " ", (fn ~fn#110(i#111: Int32): String {
+      return i#111.toString#80(omitted);
     }): fn (Int32): String);
   }
 
@@ -140,17 +139,17 @@ module `async-turns`#0 {
     constructor constructor#8(): Counter#2 {
       this.n#6 = 0;
     }
-    method bump#7(tag#111: String, times#112: Int32): Void {
-      ~console#78.log#77(%String.cat(tag#111, " start"));
+    method bump#7(tag#112: String, times#113: Int32): Void {
+      ~console#78.log#77(%String.cat(tag#112, " start"));
       {
-        var i#113: Int32 = 0;
-        ~loop#114: while (%Int32.lt(i#113, times#112)) {
-          let before#115: Int32 = this.n#6;
-          this.n#6 = %Int32.add(before#115, 1);
-          i#113 = %Int32.add(i#113, 1);
+        var i#114: Int32 = 0;
+        ~loop#115: while (%Int32.lt(i#114, times#113)) {
+          let before#116: Int32 = this.n#6;
+          this.n#6 = %Int32.add(before#116, 1);
+          i#114 = %Int32.add(i#114, 1);
         }
       }
-      ~console#78.log#77(%String.cat(%String.cat(tag#111, " done n="), this.n#6.toString#80(omitted)));
+      ~console#78.log#77(%String.cat(%String.cat(tag#112, " done n="), this.n#6.toString#80(omitted)));
     }
   }
 
@@ -164,23 +163,23 @@ module `async-turns`#0 {
 
   export class Odd#4 extends HalveError#3 {
     let n#11: Int32;
-    constructor constructor#12(n#121: Int32): Odd#4 {
-      this.n#11 = n#121;
+    constructor constructor#12(n#122: Int32): Odd#4 {
+      this.n#11 = n#122;
     }
-    get message#122(): String {
+    get message#123(): String {
       return %String.cat(%String.cat("odd (n: ", this.n#11.toString#80(omitted)), ")");
     }
   }
 
-  export fn halve#41(n#123: Int32): Int32 throws Odd#4 {
-    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n#123, 2), 0))) {
-      (throw(new constructor#12(n#123))^): Void;
+  export fn halve#41(n#124: Int32): Int32 throws Odd#4 {
+    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n#124, 2), 0))) {
+      (throw(new constructor#12(n#124))^): Void;
     }
-    return %Int32.divSafe(n#123, 2);
+    return %Int32.divSafe(n#124, 2);
   }
 
   init {
-    init ~console#78 = getConsole#124(omitted);
+    init ~console#78 = getConsole#125(omitted);
     init t#24 = ticks#22(2, (fn ~fn#74(i#75: Int32): Void {
       ~console#78.log#77(%String.cat("tick ", i#75.toString#80(omitted)));
     }): Tick#1);
@@ -195,17 +194,17 @@ module `async-turns`#0 {
     init c#36 = new constructor#8();
     init gateA#39 = new constructor#44<Int32>();
     init gateB#40 = new constructor#44<Int32>();
-    async#45((fn generator ~fn#116(): SafeGenerator#18<Empty#23> {
+    async#45((fn generator ~fn#117(): SafeGenerator#18<Empty#23> {
       c#36.bump#7("A", 10000);
-      let k#117: Int32 = (orelse((await(gateA#39.promise#66())^): Int32, %Int32.neg(1))): Int32;
-      c#36.bump#7(%String.cat("A", k#117.toString#80(omitted)), 10000);
+      let k#118: Int32 = (orelse((await(gateA#39.promise#66())^): Int32, %Int32.neg(1))): Int32;
+      c#36.bump#7(%String.cat("A", k#118.toString#80(omitted)), 10000);
     }): fn (): SafeGenerator#18<Empty#23>);
-    async#45((fn generator ~fn#118(): SafeGenerator#18<Empty#23> {
+    async#45((fn generator ~fn#119(): SafeGenerator#18<Empty#23> {
       c#36.bump#7("B", 10000);
-      let k#119: Int32 = (orelse((await(gateB#40.promise#66())^): Int32, %Int32.neg(1))): Int32;
-      c#36.bump#7(%String.cat("B", k#119.toString#80(omitted)), 10000);
+      let k#120: Int32 = (orelse((await(gateB#40.promise#66())^): Int32, %Int32.neg(1))): Int32;
+      c#36.bump#7(%String.cat("B", k#120.toString#80(omitted)), 10000);
     }): fn (): SafeGenerator#18<Empty#23>);
-    async#45((fn generator ~fn#120(): SafeGenerator#18<Empty#23> {
+    async#45((fn generator ~fn#121(): SafeGenerator#18<Empty#23> {
       ~console#78.log#77("opener: calling complete");
       gateA#39.complete#65(1);
       gateB#40.complete#65(2);

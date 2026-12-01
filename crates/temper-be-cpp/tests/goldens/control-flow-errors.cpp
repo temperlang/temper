@@ -1,7 +1,9 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <memory>
 
 namespace errors {
 
@@ -24,6 +26,17 @@ struct Missing : public virtual Problem {
 
 // init.cpp
 #include <errors/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/expected.hpp>
+#include <cstdint>
+#include <string>
 
 namespace errors {
 

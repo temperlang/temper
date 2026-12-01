@@ -9,6 +9,7 @@ import temper.core.Core.Console;
 import temper.core.MissingKey;
 import temper.core.Nullable;
 import temper.std.regex.Capture;
+import temper.std.regex.CodePart;
 import temper.std.regex.CodePoints;
 import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
@@ -40,9 +41,9 @@ public final class MatchGlobal {
 
     static {
         console = Core.getConsole(Logger.getLogger("match"));
-        Regex regex = new Sequence(List.of(RegexGlobal.oneOrMore(new CodeSet(List.of(new CodePoints("ab")))), new CodePoints("c"))).compiled();
+        Regex regex = new Sequence(List.<RegexNode>of(RegexGlobal.oneOrMore(new CodeSet(List.<CodePart>of(new CodePoints("ab")))), new CodePoints("c"))).compiled();
         Regex full = RegexGlobal.entire(regex.data).compiled();
-        List<String> strings = List.of("abc", "ac", "bbabac", "ab", "dc", "acc", "cbc");
+        List<String> strings = List.<String>of("abc", "ac", "bbabac", "ab", "dc", "acc", "cbc");
         {
             int length = strings.size();
             int i = 0;
@@ -53,14 +54,14 @@ public final class MatchGlobal {
                 console.log("matches " + string + ": " + full.found(string));
             }
         }
-        Regex catcher = new Sequence(List.of(new Repeat(new CodePoints("a"), 1, null, false), new Capture("intro", new Repeat(new CodePoints("b"), 1, null, false)), new CodePoints("c"), new Repeat(new Or(List.of(new Capture("option1", new CodePoints("d")), new Capture("alphaOption2", new CodePoints("e")))), 1, null, false))).compiled();
+        Regex catcher = new Sequence(List.<RegexNode>of(new Repeat(new CodePoints("a"), 1, null, false), new Capture("intro", new Repeat(new CodePoints("b"), 1, null, false)), new CodePoints("c"), new Repeat(new Or(List.<RegexNode>of(new Capture("option1", new CodePoints("d")), new Capture("alphaOption2", new CodePoints("e")))), 1, null, false))).compiled();
         text = "🌍aaabbceef";
         @Nullable Match subject = catcher.find(text);
         Match match = subject == null ? Core.throwAssertionError("panic") : subject;
         checkGroup(match.full);
         checkGroup(Core.mappedGet(match.groups, "intro"));
         checkGroup(Core.mappedGet(match.groups, "alphaOption2"));
-        Regex thing = new Repeat(new CodeSet(List.of(new CodeRange(97, 122)), false), 1, null, false).compiled();
+        Regex thing = new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(97, 122)), false), 1, null, false).compiled();
         String multiText = "---abc---xyz---";
         @Nullable Match subject2 = thing.find(multiText);
         Match first = subject2 == null ? Core.throwAssertionError("panic") : subject2;
@@ -94,44 +95,44 @@ public final class MatchGlobal {
         @Nullable String subject4 = subject5 == null ? null : subject5.value;
         String noMatch = subject4 == null ? "sorry" : subject4;
         console.log("No match says " + noMatch);
-        RegexNode or = new Or(List.of(new CodePoints("ab"), new CodePoints("bc"))).compiled().data;
+        RegexNode or = new Or(List.<RegexNode>of(new CodePoints("ab"), new CodePoints("bc"))).compiled().data;
         String option1 = "ab";
         String option2 = "bc";
         String optionNone = "cb";
         console.log("or option 1: " + or.found(option1));
         console.log("or option 2: " + or.found(option2));
         console.log("or option none: " + or.found(optionNone));
-        Regex begin = new Sequence(List.of(RegexGlobal.Begin, new CodePoints("a"))).compiled();
+        Regex begin = new Sequence(List.<RegexNode>of(RegexGlobal.Begin, new CodePoints("a"))).compiled();
         String beginsWithATrue = "ab";
         String beginsWithAFalse = "bab";
         console.log("begin true: " + begin.found(beginsWithATrue));
         console.log("begin false: " + begin.found(beginsWithAFalse));
-        Regex negatedBasic = RegexGlobal.entire(new Sequence(List.of(new CodePoints("a"), new CodeSet(List.of(new CodeRange(97, 99)), true))).compiled().data).compiled();
+        Regex negatedBasic = RegexGlobal.entire(new Sequence(List.<RegexNode>of(new CodePoints("a"), new CodeSet(List.<CodePart>of(new CodeRange(97, 99)), true))).compiled().data).compiled();
         String nbTrue = "a🌍";
         String nbFalse = "ac";
         console.log("negated basic true: " + negatedBasic.found(nbTrue));
         console.log("negated basic false: " + negatedBasic.found(nbFalse));
         String simplerLines = "It was the best of times.\nIt was the worst of times.";
-        @Nullable Match subject9 = new Repeat(new CodeSet(List.of(), true), 1, null, false).compiled().find(simplerLines);
+        @Nullable Match subject9 = new Repeat(new CodeSet(List.<CodePart>of(), true), 1, null, false).compiled().find(simplerLines);
         @Nullable Group subject8 = subject9 == null ? null : subject9.full;
         @Nullable String subject7 = subject8 == null ? null : subject8.value;
         console.log(subject7 == null ? "-" : subject7);
-        @Nullable Match subject12 = new Repeat(new CodeSet(List.of(), false), 1, null, false).compiled().find(simplerLines);
+        @Nullable Match subject12 = new Repeat(new CodeSet(List.<CodePart>of(), false), 1, null, false).compiled().find(simplerLines);
         @Nullable Group subject11 = subject12 == null ? null : subject12.full;
         @Nullable String subject10 = subject11 == null ? null : subject11.value;
         console.log(subject10 == null ? "-" : subject10);
-        Regex notLow = RegexGlobal.oneOrMore(new CodeSet(List.of(new CodeRange(0, 47)), true)).compiled();
+        Regex notLow = RegexGlobal.oneOrMore(new CodeSet(List.<CodePart>of(new CodeRange(0, 47)), true)).compiled();
         @Nullable Match subject15 = notLow.find("-/a🌍-");
         @Nullable Group subject14 = subject15 == null ? null : subject15.full;
         @Nullable String subject13 = subject14 == null ? null : subject14.value;
         console.log("not low: " + (subject13 == null ? "-" : subject13));
-        @Nullable Match subject18 = new Repeat(new CodeSet(List.of(new CodePoints("\t"), new CodePoints("\n"), new CodePoints(" "), new CodePoints(">")), true), 1, null, false).compiled().find("ab>c");
+        @Nullable Match subject18 = new Repeat(new CodeSet(List.<CodePart>of(new CodePoints("\t"), new CodePoints("\n"), new CodePoints(" "), new CodePoints(">")), true), 1, null, false).compiled().find("ab>c");
         @Nullable Group subject17 = subject18 == null ? null : subject18.full;
         @Nullable String subject16 = subject17 == null ? null : subject17.value;
         console.log("not space or >: " + (subject16 == null ? "-" : subject16));
-        RegexNode idStart = new CodeSet(List.of(new CodeRange(97, 122), new CodeRange(65, 90), new CodePoints("_")), false).compiled().data;
-        Or idContinue = new Or(List.of(idStart, new CodeSet(List.of(new CodeRange(48, 57)), false).compiled().data));
-        Regex word = new Sequence(List.of(RegexGlobal.WordBoundary, idStart, new Repeat(idContinue, 0, null), RegexGlobal.WordBoundary)).compiled();
+        RegexNode idStart = new CodeSet(List.<CodePart>of(new CodeRange(97, 122), new CodeRange(65, 90), new CodePoints("_")), false).compiled().data;
+        Or idContinue = new Or(List.<RegexNode>of(idStart, new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false).compiled().data));
+        Regex word = new Sequence(List.<RegexNode>of(RegexGlobal.WordBoundary, idStart, new Repeat(idContinue, 0, null), RegexGlobal.WordBoundary)).compiled();
         String expected = "def_456";
         @Nullable Match subject21 = word.find("123_abc " + expected + " ghi_789");
         @Nullable Group subject20 = subject21 == null ? null : subject21.full;
@@ -139,18 +140,18 @@ public final class MatchGlobal {
         String found = subject19 == null ? "-" : subject19;
         console.log("Found id: " + found);
         String stringToEscape = "$(*^";
-        Regex regexWithInterpolatedString = new Sequence(List.of(RegexGlobal.Dot, new Repeat(new CodePoints(stringToEscape), 1, null, false), RegexGlobal.Dot)).compiled();
+        Regex regexWithInterpolatedString = new Sequence(List.<RegexNode>of(RegexGlobal.Dot, new Repeat(new CodePoints(stringToEscape), 1, null, false), RegexGlobal.Dot)).compiled();
         String stringToEscapeAndMore = "a" + stringToEscape + stringToEscape + "b";
         @Nullable Match subject22 = regexWithInterpolatedString.find(stringToEscapeAndMore);
         Match escapedMatch = subject22 == null ? Core.throwAssertionError("panic") : subject22;
         console.log(escapedMatch.full.value);
-        @Nullable Match subject23 = new Sequence(List.of(RegexGlobal.Dot, new Capture("full", RegexGlobal.Dot))).compiled().find("ab");
+        @Nullable Match subject23 = new Sequence(List.<RegexNode>of(RegexGlobal.Dot, new Capture("full", RegexGlobal.Dot))).compiled().find("ab");
         Match ownFullMatch = subject23 == null ? Core.throwAssertionError("panic") : subject23;
         String ownFull = Core.mappedGet(ownFullMatch.groups, "full").value;
         console.log("Own full: " + ownFull + " vs " + ownFullMatch.full.value);
         String comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
         {
-            List<String> list = new Or(List.of(new CodePoints("\n"), new Sequence(List.of(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false))))).compiled().split(comboLines);
+            List<String> list = new Or(List.<RegexNode>of(new CodePoints("\n"), new Sequence(List.<RegexNode>of(new CodePoints("\r"), new Repeat(new CodePoints("\n"), 0, 1, false))))).compiled().split(comboLines);
             int length2 = list.size();
             int i2 = 0;
             while (i2 < length2) {

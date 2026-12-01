@@ -15,6 +15,7 @@ import temper.std.json.JsonException;
 import temper.std.json.JsonGlobal;
 import temper.std.json.JsonSyntaxException;
 import temper.std.json.JsonTextProducer;
+import temper.std.regex.CodePart;
 import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
 import temper.std.regex.Group;
@@ -120,7 +121,7 @@ public final class PanicsGlobal {
         } catch (InvalidCodePoint ignored6) {
             g = "?";
         }
-        Regex digits = new Repeat(new CodeSet(List.of(new CodeRange(48, 57)), false), 1, null, false).compiled();
+        Regex digits = new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false), 1, null, false).compiled();
         @Nullable Match subject3 = digits.find("none");
         @Nullable Group subject2 = subject3 == null ? null : subject3.full;
         @Nullable String subject = subject2 == null ? null : subject2.value;
@@ -151,7 +152,7 @@ public final class PanicsGlobal {
         } catch (ParseError ignored10) {
             n = -10;
         }
-        List<Integer> points = List.of(65, 1114112);
+        List<Integer> points = List.<Integer>of(65, 1114112);
         String o;
         try {
             o = Core.stringFromCodePoints(points);

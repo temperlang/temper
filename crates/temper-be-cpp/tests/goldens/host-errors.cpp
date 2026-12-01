@@ -1,8 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <memory>
 #ifdef TEMPER_TESTS
+#include <std/collections.hpp>
 #include <std/regex.hpp>
 #include <std/testing.hpp>
 #endif
@@ -46,6 +49,17 @@ void replaceCallback(std::shared_ptr<temper_std::Test> const & test);
 
 // init.cpp
 #include <host-errors/init.hpp>
+
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/list_builder.hpp>
+#include <temper-core/deque.hpp>
+#include <temper-core/expected.hpp>
+#include <cstdint>
+#include <deque>
+#include <vector>
 
 namespace host_errors {
 
@@ -113,7 +127,7 @@ static core::Expected<int32_t, std::shared_ptr<Oops>> removeFirst(std::shared_pt
   if (!atResult.has_value()) {
     return core::unexpected(atResult.error());
   }
-  return core::Deque::removeFirst<int32_t>(d);
+  return core::Queue::removeFirst<int32_t>(d);
 }
 
 static core::Expected<int32_t, std::shared_ptr<Oops>> sum(std::shared_ptr<std::vector<int32_t>> const & ls, int32_t i) {
@@ -254,7 +268,7 @@ void removeLast2(std::shared_ptr<temper_std::Test> const & test) {
 
 void removeFirst2(std::shared_ptr<temper_std::Test> const & test) {
   int32_t r;
-  auto removeFirstResult = host_errors::removeFirst(core::Deque::make<int32_t>(), 0);
+  auto removeFirstResult = host_errors::removeFirst(core::Queue::make<int32_t>(), 0);
   if (removeFirstResult.has_value()) {
     r = *removeFirstResult;
   } else {
@@ -312,10 +326,14 @@ int main() {
 // test.cpp
 #include "host-errors/init.hpp"
 #include "temper-core/test_main.hpp"
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <string>
 
 int main() {
   temper::core::install_stack_traces();
   host_errors::global_init_init();
+  temper_std::global_init_collections();
   temper_std::global_init_regex();
   temper_std::global_init_testing();
   return temper::core::run_tests({

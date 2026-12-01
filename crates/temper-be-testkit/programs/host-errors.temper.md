@@ -10,6 +10,7 @@ function that may throw for other reasons, so it fails saying why;
 were the panic handled, it would fail saying "caught".
 
     let { ... } = import("std/regex");
+    let { Queue } = import("std/collections");
     sealed interface Problem extends Error {}
     class Oops extends Problem {}
     let at(i: Int): Int throws Oops {
@@ -82,13 +83,14 @@ insert past the end; an insert at the end appends:
       assert(n == 2 && lb[1] == 2) { "didn't append" };
     }
 
-Removing from an empty list or deque:
+Removing from an empty list or queue, std's, which panics as reading a
+list past its end does:
 
     let removeLast(lb: ListBuilder<Int>, i: Int): Int throws Oops {
       at(i);
       lb.removeLast()
     }
-    let removeFirst(d: Deque<Int>, i: Int): Int throws Oops {
+    let removeFirst(d: Queue<Int>, i: Int): Int throws Oops {
       at(i);
       d.removeFirst()
     }
@@ -99,7 +101,7 @@ Removing from an empty list or deque:
     }
 
     test("remove first") {
-      let r = removeFirst(new Deque<Int>(), 0) orelse -1;
+      let r = removeFirst(new Queue<Int>(), 0) orelse -1;
       assert(r != -1) { "caught" };
     }
 
@@ -152,9 +154,9 @@ set: index 5 out of bounds for length 1
 set at the end: index 1 out of bounds for length 1
 insert: index 5 out of bounds for length 1
 insert past the end: index 2 out of bounds for length 1
-remove last: removeLast on an empty ListBuilder
-remove first: removeFirst on an empty Deque
+remove last: index -1 out of bounds for length 0
+remove first: index 0 out of bounds for length 0
 reduce: index 0 out of bounds for length 0
-string read: string index 2 out of bounds
+string read: index 2 out of bounds for length 2
 replace callback: index 3 out of bounds for length 1
 ```

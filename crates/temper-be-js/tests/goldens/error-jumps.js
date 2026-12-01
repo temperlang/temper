@@ -183,7 +183,7 @@ while (true) {
     break;
   }
 }
-console.log(listedJoin(taken, " ", (s) => s));
+console.log(listedJoin(/** @type {string[]} */ (taken), " ", (s) => s));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
@@ -253,7 +253,7 @@ while (true) {
     break;
   }
 }
-console.log(listedJoin(got, " ", (s) => s));
+console.log(listedJoin(/** @type {string[]} */ (got), " ", (s) => s));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait

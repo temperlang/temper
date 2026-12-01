@@ -1141,7 +1141,7 @@ let h2<E>(f: fn (): Int throws E): Int { f() catch (e) { -2 } }
 let h3<E>(f: fn (): Int throws E): Int { do { f(); 3 } catch (e) { -3 } }
 let h4<E>(f: fn (): Int throws E): Int { (f() + find("a")) orelse -4 }
 @fun interface Thunk<E>(): Int throws E;
-class Holder<E>(public t: Thunk<E>) {
+class Holder<E extends Error>(public t: Thunk<E>) {
   public get(): Int { t() orelse -5 }
 }
 let apply<E>(f: fn (): Int throws E): Int throws E { f() }
@@ -1215,7 +1215,7 @@ console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
     (Method ^apply:38 (Signature (Call throws Int E:36))))
   (Class
     ^Holder:8
-    (TypeParam ^E:39)
+    (TypeParam ^E:39 Error)
     (Param ^t:41 (Call <> Thunk:7 E:39))
     (Method ^get:42 (Fn Int (Block (Orelse (Call t:41) (Call - 5))))))
   (Let
@@ -1263,7 +1263,7 @@ console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
           (Fn
             (Call throws (Call <> GeneratorResult Int) E:51)
             GeneratorFn
-            (Block (Yield @1843 (Call f:52)) #void))))))
+            (Block (Yield @1857 (Call f:52)) #void))))))
   (Let
     ^h7:15
     (Fn
@@ -1281,8 +1281,8 @@ console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
         (Loop
           (If
             true
-            (Block (Orelse (Call f:56) (Break @2026)) #void)
-            (Break @2026)))
+            (Block (Orelse (Call f:56) (Break @2040)) #void)
+            (Break @2040)))
         8)))
   (Let
     ^h9:17
@@ -1349,16 +1349,16 @@ error 1136..1139: Can't handle generic error type E yet; declare `throws E` and 
 error 1193..1196: Can't handle generic error type E yet; declare `throws E` and let it pass
 error 1262..1265: Can't handle generic error type E yet; declare `throws E` and let it pass
 error 1332..1335: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1462..1465: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1580..1588: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1912..1915: A generator can't throw generic error type E yet, as its `next()` wraps only known types
-error 1964..1967: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2041..2044: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2126..2129: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2247..2250: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2330..2333: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2408..2411: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2536..2539: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error 1476..1479: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 1594..1602: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 1926..1929: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error 1978..1981: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2055..2058: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2140..2143: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2261..2264: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2344..2347: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2422..2425: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2550..2553: A generator can't throw generic error type E yet, as its `next()` wraps only known types
 Panicked: Can't handle generic error type E yet; declare `throws E` and let it pass
 
 === a handler can't take Error itself

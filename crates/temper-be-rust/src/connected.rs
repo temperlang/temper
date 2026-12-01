@@ -61,6 +61,42 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.getConsole()", Connection::Erased),
     ("core.getPromiseResultSync()", Connection::Method("get")),
     (
+        "core.listedFilter()",
+        Connection::Ufcs("temper_core::listed::filter"),
+    ),
+    (
+        "core.listedJoin()",
+        Connection::Ufcs("temper_core::listed::join"),
+    ),
+    (
+        "core.listedMap()",
+        Connection::Ufcs("temper_core::listed::map"),
+    ),
+    (
+        "core.listedReduce()",
+        Connection::Ufcs("temper_core::listed::reduce"),
+    ),
+    (
+        "core.listedReduceFrom()",
+        Connection::Ufcs("temper_core::listed::reduce_from"),
+    ),
+    (
+        "core.listedReduceFromIndex()",
+        Connection::Ufcs("temper_core::listed::reduce_from_index"),
+    ),
+    (
+        "core.listedSorted()",
+        Connection::Ufcs("temper_core::listed::sorted"),
+    ),
+    (
+        "core.mappedForEach()",
+        Connection::Ufcs("temper_core::MappedTrait::for_each"),
+    ),
+    (
+        "core.mappedToListWith()",
+        Connection::Ufcs("temper_core::mapped_to_list_with"),
+    ),
+    (
         "core.safeAdaptGeneratorFn()",
         Connection::Function("temper_core::SafeGenerator::from_fn"),
     ),
@@ -79,28 +115,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Console.log()",
         Connection::Translate(console_log),
-    ),
-    (
-        "core.type DenseBitVector.constructor()",
-        Connection::Function("temper_core::DenseBitVector::with_capacity"),
-    ),
-    ("core.type DenseBitVector.get()", Connection::Method("get")),
-    ("core.type DenseBitVector.set()", Connection::Method("set")),
-    (
-        "core.type Deque.add()",
-        Connection::Ufcs("temper_core::deque::add"),
-    ),
-    (
-        "core.type Deque.constructor()",
-        Connection::Translate(new_deque),
-    ),
-    (
-        "core.type Deque.get isEmpty()",
-        Connection::Ufcs("temper_core::deque::is_empty"),
-    ),
-    (
-        "core.type Deque.removeFirst()",
-        Connection::Ufcs("temper_core::deque::remove_first"),
     ),
     // A declared error's cause and message, `temper_core::Failure`'s.
     (
@@ -164,6 +178,7 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Function("temper_core::float64::to_string"),
     ),
     ("core.type Generator.next()", Connection::Method("next")),
+    ("core.type Int32.get signum()", Connection::Method("signum")),
     ("core.type Int32.max()", Connection::Method("max")),
     ("core.type Int32.min()", Connection::Method("min")),
     ("core.type Int32.toFloat64()", Connection::Cast("f64")),
@@ -254,10 +269,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::ListedTrait::to_list_builder"),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Ufcs("temper_core::listed::filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Ufcs("temper_core::ListedTrait::is_empty"),
     ),
@@ -274,28 +285,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(listed_get_or),
     ),
     (
-        "core.type Listed.join()",
-        Connection::Ufcs("temper_core::listed::join"),
-    ),
-    (
-        "core.type Listed.map()",
-        Connection::Ufcs("temper_core::listed::map"),
-    ),
-    (
-        "core.type Listed.reduce()",
-        Connection::Ufcs("temper_core::listed::reduce"),
-    ),
-    (
-        "core.type Listed.reduceFrom()",
-        Connection::Ufcs("temper_core::listed::reduce_from"),
-    ),
-    (
         "core.type Listed.slice()",
         Connection::Ufcs("temper_core::listed::slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Ufcs("temper_core::listed::sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -326,10 +317,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::MapBuilder::set"),
     ),
     (
-        "core.type Mapped.forEach()",
-        Connection::Ufcs("temper_core::MappedTrait::for_each"),
-    ),
-    (
         "core.type Mapped.get length()",
         Connection::Ufcs("temper_core::MappedTrait::len"),
     ),
@@ -352,10 +339,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Mapped.toList()",
         Connection::Ufcs("temper_core::MappedTrait::to_list"),
-    ),
-    (
-        "core.type Mapped.toListWith()",
-        Connection::Ufcs("temper_core::mapped_to_list_with"),
     ),
     (
         "core.type Mapped.toMap()",
@@ -515,6 +498,34 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type ValueResult.constructor()",
         Connection::Translate(some),
     ),
+    (
+        "std/collections.type BitVector.constructor()",
+        Connection::Function("temper_core::BitVector::with_capacity"),
+    ),
+    (
+        "std/collections.type BitVector.get()",
+        Connection::Method("get"),
+    ),
+    (
+        "std/collections.type BitVector.set()",
+        Connection::Method("set"),
+    ),
+    (
+        "std/collections.type Queue.add()",
+        Connection::Ufcs("temper_core::queue::add"),
+    ),
+    (
+        "std/collections.type Queue.constructor()",
+        Connection::Translate(new_queue),
+    ),
+    (
+        "std/collections.type Queue.get isEmpty()",
+        Connection::Ufcs("temper_core::queue::is_empty"),
+    ),
+    (
+        "std/collections.type Queue.removeFirst()",
+        Connection::Ufcs("temper_core::queue::remove_first"),
+    ),
     ("std/net.sendRequest()", Connection::Support("send_request")),
     (
         "std/regex.type Regex.compiledFind()",
@@ -584,35 +595,27 @@ pub fn lookup(qname: &str) -> Option<Connection> {
 /// `compiledReplace`, which only std's generic `Regex.replace` calls, is
 /// its support function either way. Sorted by qname.
 pub const TRY: &[(&str, &str)] = &[
+    ("core.listedFilter()", "temper_core::listed::try_filter"),
+    ("core.listedJoin()", "temper_core::listed::try_join"),
+    ("core.listedMap()", "temper_core::listed::try_map"),
+    ("core.listedReduce()", "temper_core::listed::try_reduce"),
     (
-        "core.type ListBuilder.sort()",
-        "temper_core::listed::try_sort",
-    ),
-    (
-        "core.type Listed.filter()",
-        "temper_core::listed::try_filter",
-    ),
-    ("core.type Listed.join()", "temper_core::listed::try_join"),
-    ("core.type Listed.map()", "temper_core::listed::try_map"),
-    (
-        "core.type Listed.reduce()",
-        "temper_core::listed::try_reduce",
-    ),
-    (
-        "core.type Listed.reduceFrom()",
+        "core.listedReduceFrom()",
         "temper_core::listed::try_reduce_from",
     ),
     (
-        "core.type Listed.sorted()",
-        "temper_core::listed::try_sorted",
+        "core.listedReduceFromIndex()",
+        "temper_core::listed::try_reduce_from_index",
     ),
+    ("core.listedSorted()", "temper_core::listed::try_sorted"),
+    ("core.mappedForEach()", "temper_core::mapped_try_for_each"),
     (
-        "core.type Mapped.forEach()",
-        "temper_core::mapped_try_for_each",
-    ),
-    (
-        "core.type Mapped.toListWith()",
+        "core.mappedToListWith()",
         "temper_core::mapped_try_to_list_with",
+    ),
+    (
+        "core.type ListBuilder.sort()",
+        "temper_core::listed::try_sort",
     ),
     ("std/regex.type Regex.compiledReplace()", "compiled_replace"),
 ];
@@ -897,9 +900,9 @@ fn string_index_none(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Ex
     Ok(Expr::tuple(Vec::new()))
 }
 
-/// `temper_core::deque::new()`, as Kotlin's.
-fn new_deque(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
-    Ok(Expr::path("temper_core::deque::new").call(Vec::new()))
+/// `temper_core::queue::new()`, as Kotlin's.
+fn new_queue(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    Ok(Expr::path("temper_core::queue::new").call(Vec::new()))
 }
 
 /// `Arc::new(RwLock::new(String::new()))`, as Kotlin's.
@@ -940,6 +943,15 @@ fn string_index_eq(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<E
 /// `@connected` members use their Temper bodies. Which std keys a backend
 /// connects is its own (notes/tmpl/open-questions.md, 48).
 pub const STD: &[&str] = &[
+    "std/collections.type BitVector",
+    "std/collections.type BitVector.constructor()",
+    "std/collections.type BitVector.get()",
+    "std/collections.type BitVector.set()",
+    "std/collections.type Queue",
+    "std/collections.type Queue.add()",
+    "std/collections.type Queue.constructor()",
+    "std/collections.type Queue.get isEmpty()",
+    "std/collections.type Queue.removeFirst()",
     "std/net.sendRequest()",
     "std/regex.type Regex.compiledFind()",
     "std/regex.type Regex.compiledFound()",
@@ -951,6 +963,16 @@ pub const STD: &[&str] = &[
     "std/testing.type Test.bail()",
     "std/testing.type Test.panics()",
 ];
+
+/// The runtime's type for a std class this backend connects, by its key
+/// (`temper_tmpl::qname::std_key`), as Python's `std_type`.
+pub fn std_type(key: &str) -> Option<&'static str> {
+    match key {
+        "std/collections.type BitVector" => Some("temper_core::BitVector"),
+        "std/collections.type Queue" => Some("temper_core::Queue"),
+        _ => None,
+    }
+}
 
 /// Whether this backend connects a std declaration, by its key
 /// (`temper_tmpl::qname::std_key`).

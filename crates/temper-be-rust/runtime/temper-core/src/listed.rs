@@ -1,21 +1,15 @@
+use super::index_out_of_bounds;
 use std::{
     cell::RefCell,
     ops::Deref,
     sync::{Arc, RwLock},
 };
 
-/// Panics for an index out of a list's bounds, as core's docs say.
-#[cold]
-pub(crate) fn out_of_bounds(index: i32, len: usize) -> ! {
-    panic!("index {index} out of bounds for length {len}")
-}
-
-/// `index` as a place to insert into a list of `len` items, from 0
-/// through `len`, or else a panic, as core's docs say.
-fn place(index: i32, len: usize) -> usize {
-    match usize::try_from(index) {
-        Ok(i) if i <= len => i,
-        _ => out_of_bounds(index, len),
+/// The value at `index` of `items`, or a panic out of bounds.
+fn item<T: Clone>(items: &[T], index: i32) -> T {
+    match usize::try_from(index).ok().and_then(|i| items.get(i)) {
+        Some(value) => value.clone(),
+        None => index_out_of_bounds(index, items.len()),
     }
 }
 
@@ -102,6 +96,11 @@ where
 pub use listed::*;
 
 // TODO Just switch to using <ListedTrait<_>>::whatever calls where needed?
+//
+// Those that call back walk a snapshot of the items (`to_list`, which
+// copies only a builder's), as the interpreter does, holding no lock
+// while the callback runs, so a callback may read or change a builder it
+// walks without deadlocking or reading past its end.
 mod listed {
     use super::{List, ListedTrait};
     use crate::ToArcString;
@@ -111,14 +110,11 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        // We could make a callback option for holding any lock on a vec,
-        // but that risks deadlock.
-        // So just loop externally, potentially paying more cost.
+        let items = listed.to_list();
         let mut result = vec![];
-        for i in 0..listed.len() {
-            let value = listed.get(i);
+        for value in items.iter() {
             if predicate(value.clone()) {
-                result.push(value);
+                result.push(value.clone());
             }
         }
         Arc::new(result)
@@ -128,8 +124,8 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        for i in 0..listed.len() {
-            action(listed.get(i));
+        for value in listed.to_list().iter() {
+            action(value.clone());
         }
     }
 
@@ -143,11 +139,11 @@ mod listed {
     {
         let separator = separator.to_arc_string();
         let mut result = String::new();
-        for i in 0..listed.len() {
+        for (i, value) in listed.to_list().iter().enumerate() {
             if i > 0 {
                 result.push_str(separator.as_str());
             }
-            result.push_str(&stringify(listed.get(i)));
+            result.push_str(&stringify(value.clone()));
         }
         result.to_arc_string()
     }
@@ -156,9 +152,10 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let mut result = vec![];
-        for i in 0..listed.len() {
-            result.push(transform(listed.get(i)));
+        let items = listed.to_list();
+        let mut result = Vec::with_capacity(items.as_slice().len());
+        for value in items.iter() {
+            result.push(transform(value.clone()));
         }
         Arc::new(result)
     }
@@ -182,7 +179,9 @@ mod listed {
         reduce_from_index(listed, initial, 0, accumulate)
     }
 
-    fn reduce_from_index<T, O>(
+    /// `reduceFromIndex`, from `index`, none past the end; a negative
+    /// index fails as `get` does.
+    pub fn reduce_from_index<T, O>(
         listed: &dyn ListedTrait<T>,
         initial: O,
         index: i32,
@@ -192,9 +191,13 @@ mod listed {
         T: Clone + Sync + Send,
         O: Clone + Sync + Send,
     {
+        if index < 0 {
+            listed.get(index);
+        }
+        let items = listed.to_list();
         let mut result = initial;
-        for i in index..listed.len() {
-            result = accumulate(result, listed.get(i));
+        for value in items.iter().skip(index as usize) {
+            result = accumulate(result, value.clone());
         }
         result
     }
@@ -275,7 +278,8 @@ mod listed {
         try_reduce_from_index(listed, initial, 0, accumulate)
     }
 
-    fn try_reduce_from_index<T, O, E>(
+    /// [`reduce_from_index`] with a callback that may fail.
+    pub fn try_reduce_from_index<T, O, E>(
         listed: &dyn ListedTrait<T>,
         initial: O,
         index: i32,
@@ -284,9 +288,13 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
+        if index < 0 {
+            listed.get(index);
+        }
+        let items = listed.to_list();
         let mut result = initial;
-        for i in index..listed.len() {
-            result = accumulate(result, listed.get(i))?;
+        for value in items.iter().skip(index as usize) {
+            result = accumulate(result, value.clone())?;
         }
         Ok(result)
     }
@@ -487,13 +495,7 @@ where
     }
 
     fn get(&self, index: i32) -> T {
-        match usize::try_from(index)
-            .ok()
-            .and_then(|i| <[T]>::get(self, i))
-        {
-            Some(item) => item.clone(),
-            None => out_of_bounds(index, <[T]>::len(self)),
-        }
+        item(self, index)
     }
 
     fn is_empty(&self) -> bool {
@@ -528,22 +530,26 @@ where
 pub use list_builder::*;
 
 pub mod list_builder {
-    use super::{out_of_bounds, place, List, ListBuilder, Listed, ToListed};
-    use std::{
-        cell::RefCell,
-        sync::{Arc, RwLock},
-    };
+    use super::{List, ListBuilder, ToListed, index_out_of_bounds};
+    use std::sync::{Arc, RwLock};
+
+    /// `index` as a place to insert into `items` of `length`, from 0 to
+    /// `length`, or a panic.
+    fn insertion_index(index: i32, length: usize) -> usize {
+        match usize::try_from(index) {
+            Ok(at) if at <= length => at,
+            _ => index_out_of_bounds(index, length),
+        }
+    }
 
     pub fn add<T>(builder: &ListBuilder<T>, value: T, index: Option<i32>) -> () {
+        let mut builder = builder.write().unwrap();
         match index {
             Some(index) => {
-                let mut builder = builder.write().unwrap();
-                let index = place(index, builder.len());
+                let index = insertion_index(index, builder.len());
                 builder.insert(index, value);
             }
-            None => {
-                builder.write().unwrap().push(value);
-            }
+            None => builder.push(value),
         }
     }
 
@@ -551,17 +557,15 @@ pub mod list_builder {
     where
         T: Clone + Sync + Send,
     {
-        let values = values.to_listed();
-        let builder = RefCell::new(builder.write().unwrap());
+        // Copy the values before locking: they may be this builder, whose
+        // values as they were before the call are added, as Python's do.
+        let values = values.to_listed().to_vec();
+        let mut builder = builder.write().unwrap();
         let index = match index {
-            Some(index) => place(index, builder.borrow().len()),
-            None => builder.borrow().len(),
+            Some(index) => insertion_index(index, builder.len()),
+            None => builder.len(),
         };
-        values.with_vec(&|values: &Vec<T>| {
-            builder
-                .borrow_mut()
-                .splice(index..index, values.iter().cloned());
-        });
+        builder.splice(index..index, values);
     }
 
     pub fn clear<T>(builder: &ListBuilder<T>) {
@@ -573,8 +577,8 @@ pub mod list_builder {
     }
 
     pub fn remove_last<T>(builder: &ListBuilder<T>) -> T {
-        (builder.write().unwrap().pop())
-            .unwrap_or_else(|| panic!("removeLast on an empty ListBuilder"))
+        let last = builder.write().unwrap().pop();
+        last.unwrap_or_else(|| index_out_of_bounds(-1, 0))
     }
 
     pub fn reverse<T>(builder: &ListBuilder<T>) {
@@ -583,21 +587,29 @@ pub mod list_builder {
 
     pub fn set<T>(builder: &ListBuilder<T>, index: i32, value: T) {
         let mut items = builder.write().unwrap();
-        let len = items.len();
+        let length = items.len();
         match usize::try_from(index).ok().and_then(|i| items.get_mut(i)) {
-            Some(item) => *item = value,
-            None => out_of_bounds(index, len),
+            Some(slot) => *slot = value,
+            None => index_out_of_bounds(index, length),
         }
     }
 
+    /// Sorts a copy, holding no lock while comparing, so the comparison
+    /// may read the builder, and a panic in it leaves the builder as it
+    /// was rather than poisoned. A comparison that changes the builder's
+    /// length panics, as Java's and Python's sorts fail.
     pub fn sort<T>(builder: &ListBuilder<T>, compare: &dyn Fn(T, T) -> i32)
     where
         T: Clone + Sync + Send,
     {
-        builder
-            .write()
-            .unwrap()
-            .sort_by(|a, b| compare(a.clone(), b.clone()).cmp(&0));
+        let mut items = builder.read().unwrap().clone();
+        let len = items.len();
+        items.sort_by(|a, b| compare(a.clone(), b.clone()).cmp(&0));
+        let mut stored = builder.write().unwrap();
+        if stored.len() != len {
+            panic!("ListBuilder changed length during sort");
+        }
+        *stored = items;
     }
 
     /// [`sort`] with a comparison that may fail: on a failure, the
@@ -624,29 +636,21 @@ pub mod list_builder {
     where
         T: 'static + Clone + Sync + Send,
     {
+        // Copy the values before locking, as `add_all` does.
         let values = match values {
-            Some(values) => values.to_listed(),
-            None => Listed::new(Arc::new(vec![])),
+            Some(values) => values.to_listed().to_vec(),
+            None => vec![],
         };
-        let builder = RefCell::new(builder.write().unwrap());
-        // Core's docs clamp the index to the items.
-        let len = builder.borrow().len();
+        let mut builder = builder.write().unwrap();
+        // Clamped to the bounds, as core says.
+        let len = builder.len();
         let begin = (index.unwrap_or(0).max(0) as usize).min(len);
-        let remove_count: usize = match remove_count {
-            Some(remove_count) => remove_count.max(0).try_into().unwrap(),
-            None => builder.borrow().len(),
+        let remove_count = match remove_count {
+            Some(remove_count) => remove_count.max(0) as usize,
+            None => len,
         };
         let end = begin + remove_count.min(len - begin);
-        let result: RefCell<Vec<T>> = RefCell::new(vec![]);
-        values.with_vec(&|values: &Vec<T>| {
-            result.replace(
-                builder
-                    .borrow_mut()
-                    .splice(begin..end, values.iter().cloned())
-                    .collect(),
-            );
-        });
-        Arc::new(result.into_inner())
+        Arc::new(builder.splice(begin..end, values).collect())
     }
 }
 
@@ -684,11 +688,7 @@ where
     }
 
     fn get(&self, index: i32) -> T {
-        let items = self.read().unwrap();
-        match usize::try_from(index).ok().and_then(|i| items.get(i)) {
-            Some(item) => item.clone(),
-            None => out_of_bounds(index, items.len()),
-        }
+        item(&self.read().unwrap(), index)
     }
 
     fn is_empty(&self) -> bool {

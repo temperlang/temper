@@ -53,7 +53,7 @@ function compared(eq) {
       }
     }
   }
-  return listedJoin(out, "", (s) => s);
+  return listedJoin(/** @type {string[]} */ (out), "", (s) => s);
 }
 
 /**
@@ -579,7 +579,7 @@ class Sql extends type() {
 
   /** @returns {string} */
   get accumulated() {
-    return listedJoin(this.#parts, "", (p) => p);
+    return listedJoin(/** @type {string[]} */ (this.#parts), "", (p) => p);
   }
 }
 

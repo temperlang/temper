@@ -52,7 +52,7 @@ public static class ErrorGeneratorsGlobal
             if (failed)
             {
                 BrokenGenerator e = caught!;
-                return Listed.Join(taken, " ", (string s) => s) + " " + Why(e);
+                return Listed.Join(Listed.AsReadOnly(taken), " ", (string s) => s) + " " + Why(e);
             }
             else
             {
@@ -68,7 +68,7 @@ public static class ErrorGeneratorsGlobal
                 break;
             }
         }
-        return Listed.Join(taken, " ", (string s2) => s2);
+        return Listed.Join(Listed.AsReadOnly(taken), " ", (string s2) => s2);
     }
 
     internal static IEnumerable<int> UpTo(int limit)

@@ -1,7 +1,10 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace panic_causes_panic_passing_orelse_panic {
 
@@ -26,6 +29,14 @@ struct NotPositive : public virtual Problem {
 
 // init.cpp
 #include <panic-causes-panic-passing-orelse-panic/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
+#include <string>
+#include <vector>
 
 namespace panic_causes_panic_passing_orelse_panic {
 

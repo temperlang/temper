@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace panic_causes_uncaught_panic {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,13 @@ void global_init_init();
 
 // init.cpp
 #include <panic-causes-uncaught-panic/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace panic_causes_uncaught_panic {
 

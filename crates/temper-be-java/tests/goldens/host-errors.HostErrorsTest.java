@@ -58,7 +58,7 @@ public final class HostErrorsTest {
 
     static String replaced(int i) throws Oops {
         at(i);
-        return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.of("x"), i));
+        return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.<String>of("x"), i));
     }
 
     @org.junit.jupiter.api.Test
@@ -68,7 +68,7 @@ public final class HostErrorsTest {
         try {
             int r;
             try {
-                r = read(List.of(1, 2), 5);
+                r = read(List.<Integer>of(1, 2), 5);
             } catch (Oops ignored) {
                 r = -1;
             }
@@ -86,7 +86,7 @@ public final class HostErrorsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            List<Integer> ls = List.of(1, 2);
+            List<Integer> ls = List.<Integer>of(1, 2);
             int r;
             try {
                 r = read(ls, ls.size());
@@ -272,7 +272,7 @@ public final class HostErrorsTest {
         try {
             int r;
             try {
-                r = sum(List.of(), 0);
+                r = sum(List.<Integer>of(), 0);
             } catch (Oops ignored) {
                 r = -1;
             }

@@ -76,17 +76,17 @@ local function remainder(n)
   return temper.int32_mod(10, n)
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local m
 local t, e = temper.catch(function()
   m = remainder(0)
 end, Oops)
 if not t then
-  print("caught " .. temper.error_message(e))
+  temper.log("caught " .. temper.error_message(e))
   m = -1
 end
-print("after " .. m)
+temper.log("after " .. m)
 
 return {
   OopsError = OopsError,

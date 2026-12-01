@@ -43,7 +43,7 @@ public final class HostExceptionsAGenericCallSHandlerOfSeveralLibrariesGlobal {
             counts = Core.listMapObjToInt(texts, t -> checked(CountErrorsGlobal.parseCount(t)));
         } catch (OopsException | CountException e) {
             console.log("caught " + e.getMessage());
-            counts = List.of();
+            counts = List.<Integer>of();
         }
         return "[" + Core.listJoinInt(counts, ",", n -> Integer.toString(n)) + "]";
     }
@@ -51,14 +51,14 @@ public final class HostExceptionsAGenericCallSHandlerOfSeveralLibrariesGlobal {
     static {
         console = Core.getConsole(Logger.getLogger("host_exceptions_a_generic_call_s_handler_of_several_libraries"));
         console.log("before");
-        console.log("counted " + counted(List.of("zero", "zero")));
-        console.log("counted " + counted(List.of("zero", "nine")));
-        console.log("counted " + counted(List.of("two")));
+        console.log("counted " + counted(List.<String>of("zero", "zero")));
+        console.log("counted " + counted(List.<String>of("zero", "nine")));
+        console.log("counted " + counted(List.<String>of("two")));
         List<Integer> h;
         try {
-            h = Core.listMapObjToInt(List.of("zero"), t -> CountErrorsGlobal.parseCount(t) + hostFails(1));
+            h = Core.listMapObjToInt(List.<String>of("zero"), t -> CountErrorsGlobal.parseCount(t) + hostFails(1));
         } catch (OopsException | CountException ignored) {
-            h = List.of(-1);
+            h = List.<Integer>of(-1);
         }
         console.log("after " + Core.listGet(h, 0));
     }

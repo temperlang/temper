@@ -88,7 +88,8 @@ module `async-waiters`#0 {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
                       }
                       case 3 {
-                        (orelse((value { v#37 = getPromiseResultSync#24<Int32>((nonNull(~awaited#66)): Promise#22<Int32>)^; ~caseIndex#64 = 2; void }): Void, (value { ~caseIndex#64 = 1; void }): Void)): Void;
+                        (orelse((value { v#37 = getPromiseResultSync#24<Int32>((nonNull(~awaited#66)): Promise#22<Int32>)^; void }): Void, (value { ~caseIndex#64 = 1; continue ~loop#65; void }): Void)): Void;
+                        ~caseIndex#64 = 2;
                       }
                       default {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
@@ -121,7 +122,8 @@ module `async-waiters`#0 {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
                       }
                       case 3 {
-                        (orelse((value { v#41 = getPromiseResultSync#24<Int32>((nonNull(~awaited#72)): Promise#22<Int32>)^; ~caseIndex#70 = 2; void }): Void, (value { ~caseIndex#70 = 1; void }): Void)): Void;
+                        (orelse((value { v#41 = getPromiseResultSync#24<Int32>((nonNull(~awaited#72)): Promise#22<Int32>)^; void }): Void, (value { ~caseIndex#70 = 1; continue ~loop#71; void }): Void)): Void;
+                        ~caseIndex#70 = 2;
                       }
                       default {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
@@ -182,7 +184,8 @@ module `async-waiters`#0 {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
                       }
                       case 3 {
-                        (orelse((value { v#54 = getPromiseResultSync#24<Int32>((nonNull(~awaited#83)): Promise#22<Int32>)^; ~caseIndex#81 = 2; void }): Void, (value { ~caseIndex#81 = 1; void }): Void)): Void;
+                        (orelse((value { v#54 = getPromiseResultSync#24<Int32>((nonNull(~awaited#83)): Promise#22<Int32>)^; void }): Void, (value { ~caseIndex#81 = 1; continue ~loop#82; void }): Void)): Void;
+                        ~caseIndex#81 = 2;
                       }
                       default {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
@@ -215,7 +218,8 @@ module `async-waiters`#0 {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
                       }
                       case 3 {
-                        (orelse((value { v#56 = getPromiseResultSync#24<Int32>((nonNull(~awaited#89)): Promise#22<Int32>)^; ~caseIndex#87 = 2; void }): Void, (value { ~caseIndex#87 = 1; void }): Void)): Void;
+                        (orelse((value { v#56 = getPromiseResultSync#24<Int32>((nonNull(~awaited#89)): Promise#22<Int32>)^; void }): Void, (value { ~caseIndex#87 = 1; continue ~loop#88; void }): Void)): Void;
+                        ~caseIndex#87 = 2;
                       }
                       default {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
@@ -246,19 +250,27 @@ module `async-waiters`#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 3 {
-              (orelse((value { first#43 = getPromiseResultSync#24<Int32>((nonNull(~awaited#100)): Promise#22<Int32>)^; ~awaited#101 = (asNullable(((nonNull(secondDone#35)): PromiseBuilder#30<Int32>).promise#38())): Promise#22<Int32>?; ~caseIndex#98 = 4; awakeUpon#20<Int32>((nonNull(~awaited#101)): Promise#22<Int32>, ~generator#97); return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>; void }): Void, (value { ~caseIndex#98 = 1; void }): Void)): Void;
+              (orelse((value { first#43 = getPromiseResultSync#24<Int32>((nonNull(~awaited#100)): Promise#22<Int32>)^; ~awaited#101 = (asNullable(((nonNull(secondDone#35)): PromiseBuilder#30<Int32>).promise#38())): Promise#22<Int32>?; void }): Void, (value { ~caseIndex#98 = 1; continue ~loop#99; void }): Void)): Void;
+              ~caseIndex#98 = 4;
+              awakeUpon#20<Int32>((nonNull(~awaited#101)): Promise#22<Int32>, ~generator#97);
+              return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 4 {
-              (orelse((value { second#44 = getPromiseResultSync#24<Int32>((nonNull(~awaited#101)): Promise#22<Int32>)^; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after complete: first got ", first#43.toString#49(omitted)), ", second got "), second#44.toString#49(omitted))); ~caseIndex#98 = 2; void }): Void, (value { ~caseIndex#98 = 1; void }): Void)): Void;
+              (orelse((value { second#44 = getPromiseResultSync#24<Int32>((nonNull(~awaited#101)): Promise#22<Int32>)^; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after complete: first got ", first#43.toString#49(omitted)), ", second got "), second#44.toString#49(omitted))); void }): Void, (value { ~caseIndex#98 = 1; continue ~loop#99; void }): Void)): Void;
+              ~caseIndex#98 = 2;
             }
             case 5 {
               (panic()): Void;
             }
             case 6 {
-              (orelse((value { first#59 = getPromiseResultSync#24<Int32>((nonNull(~awaited#102)): Promise#22<Int32>)^; ~awaited#103 = (asNullable(((nonNull(secondDone#52)): PromiseBuilder#30<Int32>).promise#38())): Promise#22<Int32>?; ~caseIndex#98 = 7; awakeUpon#20<Int32>((nonNull(~awaited#103)): Promise#22<Int32>, ~generator#97); return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>; void }): Void, (value { ~caseIndex#98 = 5; void }): Void)): Void;
+              (orelse((value { first#59 = getPromiseResultSync#24<Int32>((nonNull(~awaited#102)): Promise#22<Int32>)^; ~awaited#103 = (asNullable(((nonNull(secondDone#52)): PromiseBuilder#30<Int32>).promise#38())): Promise#22<Int32>?; void }): Void, (value { ~caseIndex#98 = 5; continue ~loop#99; void }): Void)): Void;
+              ~caseIndex#98 = 7;
+              awakeUpon#20<Int32>((nonNull(~awaited#103)): Promise#22<Int32>, ~generator#97);
+              return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 7 {
-              (orelse((value { second#60 = getPromiseResultSync#24<Int32>((nonNull(~awaited#103)): Promise#22<Int32>)^; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after breakPromise: first got ", first#59.toString#49(omitted)), ", second got "), second#60.toString#49(omitted))); ~caseIndex#98 = -1; void }): Void, (value { ~caseIndex#98 = 5; void }): Void)): Void;
+              (orelse((value { second#60 = getPromiseResultSync#24<Int32>((nonNull(~awaited#103)): Promise#22<Int32>)^; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after breakPromise: first got ", first#59.toString#49(omitted)), ", second got "), second#60.toString#49(omitted))); void }): Void, (value { ~caseIndex#98 = 5; continue ~loop#99; void }): Void)): Void;
+              ~caseIndex#98 = -1;
             }
             default {
               return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;

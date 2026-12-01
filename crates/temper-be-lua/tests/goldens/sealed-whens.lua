@@ -120,7 +120,7 @@ end
 
 local dot = shapeOf(1)
 local line = shapeOf(2)
-print(named(dot) .. " " .. named(line) .. " " .. pair(dot, line) .. " " .. pair(line, dot))
-print(code(line, true) .. " " .. code(dot, false) .. " " .. code(line, false) .. " " .. Namer():name(line))
+temper.log(named(dot) .. " " .. named(line) .. " " .. pair(dot, line) .. " " .. pair(line, dot))
+temper.log(code(line, true) .. " " .. code(dot, false) .. " " .. code(line, false) .. " " .. Namer():name(line))
 
 return {}

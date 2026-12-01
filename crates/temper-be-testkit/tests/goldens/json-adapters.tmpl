@@ -456,7 +456,7 @@ module `json-adapters`#0 {
     init messages#117 = (list((upcast(new constructor#87("hi"))): Message#16, (upcast(new constructor#95("so long"))): Message#16)): List#48<Message#16>;
     roundTrip#114<List#48<Message#16>>(listJsonAdapter#166<Message#16>(jsonAdapter#101()), messages#117);
     roundTrip#114<Celsius#18>(jsonAdapter#108(), new constructor#109(21));
-    init shape#118 = (orelse(decode#112<Shape#10>(jsonAdapter#79(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "height"), "\""), ": 6, "), "\""), "width"), "\""), ": 5}"))^, (panic()): Shape#10)): Shape#10;
+    init shape#118 = (orelse(decode#112<Shape#10>(jsonAdapter#79(), "{\"height\": 6, \"width\": 5}")^, (panic()): Shape#10)): Shape#10;
     {
       if (is(shape#118, Rect#8)) {
         ~console#303.log#302(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape#118)): Rect#8).width#68.toString#305(omitted)), "x"), ((downcast(shape#118)): Rect#8).height#69.toString#305(omitted)));
@@ -464,9 +464,9 @@ module `json-adapters`#0 {
         ~console#303.log#302("not a rect");
       }
     }
-    init record#119 = (orelse(decode#112<Record#4>(jsonAdapter#55(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Bo"), "\""), ", "), "\""), "is-active"), "\""), ": false, "), "\""), "score"), "\""), ": 2, "), "\""), "big"), "\""), ": 7, "), "\""), "nickname"), "\""), ": "), "\""), "B"), "\""), ", "), "\""), "points"), "\""), ": []}"))^, (panic()): Record#4)): Record#4;
+    init record#119 = (orelse(decode#112<Record#4>(jsonAdapter#55(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}")^, (panic()): Record#4)): Record#4;
     ~console#303.log#302(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record#119.name#43, " "), record#119.active#44.toString#307()), " "), (value { let subject#308: String? = record#119.nickname#47; (if (isNull(subject#308)) "none" else (nonNull(subject#308)): String): String }): String), " "), record#119.points#52.length#309().toString#305(omitted)));
-    ~console#303.log#302((catch((value { decode#112<Point#2>(jsonAdapter#38(), %String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "x"), "\""), ": 1}"))^; "decoded" }): String, e#310: JsonError#27, ((upcast(e#310)): Error#29).message#311())): String);
-    ~console#303.log#302((catch((value { decode#112<Message#16>(jsonAdapter#101(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "kind"), "\""), ": "), "\""), "what"), "\""), ", "), "\""), "text"), "\""), ": "), "\""), "?"), "\""), "}"))^; "decoded" }): String, e#312: JsonError#27, ((upcast(e#312)): Error#29).message#311())): String);
+    ~console#303.log#302((catch((value { decode#112<Point#2>(jsonAdapter#38(), "{\"x\": 1}")^; "decoded" }): String, e#310: JsonError#27, ((upcast(e#310)): Error#29).message#311())): String);
+    ~console#303.log#302((catch((value { decode#112<Message#16>(jsonAdapter#101(), "{\"kind\": \"what\", \"text\": \"?\"}")^; "decoded" }): String, e#312: JsonError#27, ((upcast(e#312)): Error#29).message#311())): String);
   }
 }

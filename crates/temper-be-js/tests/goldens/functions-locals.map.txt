@@ -15,7 +15,7 @@
 23:7 -> ../locals.temper.md:13:9  c = ", "; <- c = ", ";
 24:7 -> ../locals.temper.md:9:37  i = (i + 1) | 0; <- i++) {
 27:3 -> ../locals.temper.md:15:7  s.push("]"); <- s.add("]");
-28:3 -> ../locals.temper.md:17:7  return listedJoin(s, "", (v) <- return s.join("") { v => v }
+28:3 -> ../locals.temper.md:17:7  return listedJoin(/** @type <- return s.join("") { v => v }
 31:1 -> ../locals.temper.md:20:5  /** <- let nestBlock<T>(b: fn ():T)
 36:1 -> ../locals.temper.md:20:5  function nestBlock(b) { <- let nestBlock<T>(b: fn ():T)
 36:10 -> ../locals.temper.md:20:9 (nestBlock)  nestBlock(b) { <- nestBlock<T>(b: fn ():T): T

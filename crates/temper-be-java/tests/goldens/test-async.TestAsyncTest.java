@@ -356,7 +356,7 @@ public final class TestAsyncTest {
                 return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
             };
             Core.runAsync(fn2);
-            List<Integer> ls = List.of(1);
+            List<Integer> ls = List.<Integer>of(1);
             {
                 int actual = Core.listGet(ls, 5);
                 int expected = 1;

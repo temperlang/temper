@@ -215,7 +215,7 @@ local function each()
     while i < length do
       local k = temper.list_get(ks, i)
       i = temper.int32_add(i, 1)
-      print("each " .. find(k))
+      temper.log("each " .. find(k))
     end
   end
 end
@@ -227,14 +227,14 @@ local function codes()
     while temper.string_hasindex(string_, i) do
       local c = temper.string_get(string_, i)
       i = temper.string_next(string_, i)
-      print("code " .. find(c == 111 and "one" or "six"))
+      temper.log("code " .. find(c == 111 and "one" or "six"))
     end
   end
 end
 
 local function entries()
-  temper.mapped_foreach(m, function(k, v) print("entry " .. k .. " " .. v) end)
-  temper.mapped_foreach(m, function(k2, v2) print("entry " .. find(k2) .. " " .. v2) end)
+  temper.mapped_foreach(m, function(k, v) temper.log("entry " .. k .. " " .. v) end)
+  temper.mapped_foreach(m, function(k2, v2) temper.log("entry " .. find(k2) .. " " .. v2) end)
 end
 
 ---@return integer[]
@@ -271,7 +271,7 @@ local function keyed(text)
   ---@param m std.regex.Match
   ---@return string
   local function fn(m)
-    print("seen " .. m.full.value)
+    temper.log("seen " .. m.full.value)
     return tostring(find(m.full.value))
   end
   return Repeat(CodeSet({ CodeRange(97, 122) }, false), 1, temper.null, false):compiled():replace(text, fn)
@@ -285,7 +285,7 @@ end
 
 local doubled = mapAll({ 1, 2, 3 }, function(n) return temper.int32_mul(n, 2) end)
 local safe = function(n) return temper.int32_add(n, 1) end
-print(temper.listed_join(doubled, ",", function(n) return tostring(n) end) .. " " .. safe(1))
+temper.log(temper.listed_join(doubled, ",", function(n) return tostring(n) end) .. " " .. safe(1))
 ---@type integer[]
 local named
 if not temper.catch(function()
@@ -293,7 +293,7 @@ if not temper.catch(function()
 end, Missing) then
   named = {}
 end
-print(shown({ "one", "two" }) .. " " .. shown({ "one", "six", "ten" }) .. " " .. temper.list_length(named))
+temper.log(shown({ "one", "two" }) .. " " .. shown({ "one", "six", "ten" }) .. " " .. temper.list_length(named))
 ---@type integer
 local six
 if not temper.catch(function()
@@ -301,7 +301,7 @@ if not temper.catch(function()
 end, Missing) then
   six = -1
 end
-print(tostring(six))
+temper.log(tostring(six))
 ---@type integer
 local twelve
 if not temper.catch(function()
@@ -315,11 +315,11 @@ local t, e = temper.catch(function()
   lost = both(find, find, "six")
 end, Missing)
 if not t then
-  print("lost " .. e.key)
+  temper.log("lost " .. e.key)
   lost = -1
 end
-print(twelve .. " " .. lost)
-print(either("one") .. " " .. either("ten"))
+temper.log(twelve .. " " .. lost)
+temper.log(either("one") .. " " .. either("ten"))
 ---@type string
 local t_1
 if not temper.catch(function()
@@ -327,7 +327,7 @@ if not temper.catch(function()
 end, Missing) then
   t_1 = "?"
 end
-print(t_1)
+temper.log(t_1)
 ---@type string
 local t_2
 local t_3, e2 = temper.catch(function()
@@ -336,8 +336,8 @@ end, Missing)
 if not t_3 then
   t_2 = "missing " .. e2.key
 end
-print(t_2)
-print(temper.listed_join(temper.listed_sorted({ 3, 1, 2 }, function(a, b) return temper.int32_sub(a, b) end), ",", function(n) return tostring(n) end))
+temper.log(t_2)
+temper.log(temper.listed_join(temper.listed_sorted({ 3, 1, 2 }, function(a, b) return temper.int32_sub(a, b) end), ",", function(n) return tostring(n) end))
 ks = { "one", "two", "six" }
 m = temper.map_constructor({ temper.pair_constructor("one", 1), temper.pair_constructor("six", 2) })
 local safeBuilt = temper.list_tolistbuilder(temper.mapped_tolistwith(m, function(k, v) return temper.int32_mul(v, 10) end))
@@ -356,26 +356,26 @@ if not temper.catch(function()
 end, Missing) then
   t_5 = -1
 end
-print(t_4 .. " " .. t_5)
+temper.log(t_4 .. " " .. t_5)
 if not temper.catch(function()
   sortedHere()
 end, Missing) then
-  print("sort failed")
+  temper.log("sort failed")
 end
 if not temper.catch(function()
   each()
 end, Missing) then
-  print("each failed")
+  temper.log("each failed")
 end
 if not temper.catch(function()
   codes()
 end, Missing) then
-  print("codes failed")
+  temper.log("codes failed")
 end
 if not temper.catch(function()
   entries()
 end, Missing) then
-  print("entries failed")
+  temper.log("entries failed")
 end
 ---@type integer
 local t_6
@@ -391,7 +391,7 @@ if not temper.catch(function()
 end, Missing) then
   t_7 = -3
 end
-print(t_6 .. " " .. t_7 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
+temper.log(t_6 .. " " .. t_7 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
 local bumped = temper.listed_map({ 1, 2 }, safe)
 local twice = mapTwice({ 1, 2 }, safe)
 ---@type integer[]
@@ -400,10 +400,10 @@ local t_8, e3 = temper.catch(function()
   failed = mapTwice({ 1, 2 }, upToTwo)
 end, Missing)
 if not t_8 then
-  print("missing " .. e3.key)
+  temper.log("missing " .. e3.key)
   failed = {}
 end
-print(temper.listed_join(bumped, ",", function(n) return tostring(n) end) .. " " .. temper.listed_join(twice, ",", function(n) return tostring(n) end) .. " " .. temper.list_length(failed))
+temper.log(temper.listed_join(bumped, ",", function(n) return tostring(n) end) .. " " .. temper.listed_join(twice, ",", function(n) return tostring(n) end) .. " " .. temper.list_length(failed))
 ---@type string
 local allKeyed
 if not temper.catch(function()
@@ -420,6 +420,6 @@ if not t_9 then
   noneKeyed = "missing " .. e4.key
 end
 local plain = CodePoints("o"):compiled():replace("two", function(m) return "0" end)
-print(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))
+temper.log(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))
 
 return {}

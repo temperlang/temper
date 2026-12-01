@@ -38,7 +38,7 @@ public final class HostExceptionsAFailedCastPassesEveryHandlerGlobal {
     static {
         Console console = Core.getConsole(Logger.getLogger("host_exceptions_a_failed_cast_passes_every_handler"));
         console.log("before");
-        List<Shape> shapes = List.of(new Square(2), new Circle());
+        List<Shape> shapes = List.<Shape>of(new Square(2), new Circle());
         int total;
         try {
             int side = Core.cast(Square.class, Core.listGet(shapes, 1)).side;

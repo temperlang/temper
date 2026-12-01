@@ -106,7 +106,7 @@ local function checked(n)
   return n
 end
 
-print("before")
+temper.log("before")
 local shapes = { Square(2), Circle() }
 ---@type integer
 local total
@@ -115,10 +115,10 @@ local t, e = temper.catch(function()
   total = temper.int32_add(parseCount("two"), checked(side))
 end, CountError, OopsError)
 if not t then
-  print("caught " .. temper.error_message(e))
+  temper.log("caught " .. temper.error_message(e))
   total = -1
 end
-print("after " .. total)
+temper.log("after " .. total)
 
 return {
   OopsError = OopsError,

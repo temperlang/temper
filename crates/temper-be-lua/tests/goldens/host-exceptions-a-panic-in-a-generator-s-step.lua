@@ -73,7 +73,7 @@ local function generated(make)
   return make()
 end
 
-print("before")
+temper.log("before")
 
 local function fn()
   local t, caught = temper.catch(function()
@@ -105,10 +105,10 @@ local t_1, e = temper.catch(function()
   r = { temper.generator_next(outOfBounds) }
 end, temper.BrokenGenerator)
 if not t_1 then
-  print("caught " .. temper.error_message(e))
+  temper.log("caught " .. temper.error_message(e))
   r = temper.null
 end
-print("after " .. tostring(temper.is_null(r)))
+temper.log("after " .. tostring(temper.is_null(r)))
 
 return {
   OopsError = OopsError,

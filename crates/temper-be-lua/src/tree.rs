@@ -5,7 +5,7 @@
 //! rather than tabs. Double quotes unless a string has more of them than
 //! of single quotes, no semicolons, parentheses only where precedence needs
 //! them, and a blank line around each function. It doesn't break long
-//! lines.
+//! lines, but a list's or a string's literal past [`LONG_LINE`].
 //!
 //! Strings are bytes in Lua, so a literal is the string's UTF-8: printable
 //! characters as they are, and control, invisible, and bidirectional
@@ -16,6 +16,13 @@ use std::fmt::Write;
 
 /// The line width past which a returned table takes a line per field.
 pub const WIDTH: usize = 80;
+
+/// The longest line a list or string literal takes as it is: LuaLS
+/// reads a position as its line times 10,000 plus its column, so past
+/// 10,000 columns it loses track of scopes ("Undefined global" for a
+/// local declared after such a line). A longer list takes a line per
+/// item, and a longer string is pieces joined with `..`, a line each.
+pub const LONG_LINE: usize = 8000;
 
 /// A binary operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,6 +152,33 @@ pub enum Expr {
 }
 
 impl Expr {
+    /// Adds the names it uses to `out`: the locals and upvalues a
+    /// function made of it would need.
+    pub fn names_into<'a>(&'a self, out: &mut std::collections::HashSet<&'a str>) {
+        match self {
+            Expr::Name(n) => {
+                out.insert(n);
+            }
+            Expr::Int(_) | Expr::Float(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Nil => {}
+            Expr::Call(f, args) => {
+                f.names_into(out);
+                args.iter().for_each(|a| a.names_into(out));
+            }
+            Expr::Member(x, _) | Expr::Unary(_, x) | Expr::Cast(x, _) => x.names_into(out),
+            Expr::Index(a, b) | Expr::Bin(_, a, b) => {
+                a.names_into(out);
+                b.names_into(out);
+            }
+            Expr::Concat(xs) | Expr::Array(xs) => xs.iter().for_each(|x| x.names_into(out)),
+            Expr::Table(fields) => fields.iter().for_each(|(_, x)| x.names_into(out)),
+            Expr::Invoke(x, _, args) => {
+                x.names_into(out);
+                args.iter().for_each(|a| a.names_into(out));
+            }
+            Expr::Function { body, .. } => body.names_into(out),
+        }
+    }
+
     pub fn name(name: impl Into<String>) -> Expr {
         Expr::Name(name.into())
     }
@@ -195,8 +229,8 @@ impl Expr {
     fn prec(&self) -> u8 {
         match self {
             Expr::Int(n) if *n < 0 => UNARY,
-            Expr::Float(f) if f.is_sign_negative() && !f.is_nan() => UNARY,
-            Expr::Float(f) if f.is_nan() => MUL,
+            Expr::Float(f) if f.is_nan() || *f == 0.0 && f.is_sign_negative() => MUL,
+            Expr::Float(f) if f.is_sign_negative() => UNARY,
             Expr::Name(_)
             | Expr::Int(_)
             | Expr::Float(_)
@@ -240,7 +274,7 @@ pub enum Stmt {
     /// `local a, b`: names declared before what refers to them.
     Locals(Vec<String>),
     /// `---@cast name type`: what LuaLS takes a local to be from here on,
-    /// as after a parameter's default.
+    /// as after a parameter's default; `-type` takes `type` out of it.
     Cast {
         name: String,
         ty: String,
@@ -254,21 +288,15 @@ pub enum Stmt {
         then: Vec<Stmt>,
         els: Vec<Stmt>,
     },
-    /// `while cond do … end`, with `::label::` ending the body when a
-    /// `continue` needs one.
+    /// `while cond do … end`.
     While {
         cond: Expr,
         body: Vec<Stmt>,
-        next: Option<String>,
     },
-    /// `repeat … until cond`, with `::label::` before `until` when a
-    /// `continue` needs one. Lua's `until` sees the body's locals, so a
-    /// jump to the label would enter their scope: a body that declares any
-    /// is put in a `do … end` of its own first.
+    /// `repeat … until cond`.
     Repeat {
         body: Vec<Stmt>,
         cond: Expr,
-        next: Option<String>,
     },
     /// `do … end`.
     Do(Vec<Stmt>),
@@ -294,8 +322,6 @@ pub enum Stmt {
         caught: Vec<Expr>,
     },
     Break,
-    Goto(String),
-    Label(String),
     Return(Option<Expr>),
     /// `return a, b`: a jump's signal out of a function `temper.catch`
     /// runs ([`Stmt::PCall`]).
@@ -330,10 +356,7 @@ pub enum Stmt {
 impl Stmt {
     /// Whether nothing after it in its block can run.
     pub fn ends(&self) -> bool {
-        matches!(
-            self,
-            Stmt::Return(_) | Stmt::Returns(_) | Stmt::Break | Stmt::Goto(_)
-        )
+        matches!(self, Stmt::Return(_) | Stmt::Returns(_) | Stmt::Break)
     }
 }
 
@@ -382,9 +405,22 @@ pub fn string_literal(text: &str) -> String {
     out
 }
 
+/// A string literal in single quotes, as rockspecs have them, escaped as
+/// [`string_literal`] escapes one.
+pub fn single_quoted(text: &str) -> String {
+    let mut out = String::from('\'');
+    escape_into(&mut out, text, '\'');
+    out.push('\'');
+    out
+}
+
 fn float_literal(f: f64) -> String {
     if f.is_nan() {
         "0.0 / 0.0".into()
+    } else if f == 0.0 && f.is_sign_negative() {
+        // Not `-0.0`: Lua 5.1 keeps one constant per function for equal
+        // numbers, so `-0.0` and `0.0` there would be the same.
+        "-1 / math.huge".into()
     } else if f.is_infinite() {
         if f > 0.0 {
             "math.huge".into()
@@ -412,12 +448,31 @@ pub fn expr(e: &Expr, min: u8) -> String {
         Expr::Name(n) => n.clone(),
         Expr::Int(n) => int_literal(*n),
         Expr::Float(f) => float_literal(*f),
+        Expr::Str(s) if s.len() > LONG_LINE / 4 => {
+            let whole = string_literal(s);
+            if whole.len() <= LONG_LINE {
+                return whole;
+            }
+            // Each piece's bytes escaped take at most four times as many.
+            let pieces = temper_tmpl::chunks::split_text(s, LONG_LINE / 4, char::len_utf8);
+            // Joined by a call, as `..` between hundreds of pieces would
+            // nest past what Lua's parser takes (200 levels).
+            let pieces: Vec<String> = (pieces.into_iter())
+                .map(|p| format!("{},\n", string_literal(p)))
+                .collect();
+            format!("table.concat({{\n{}}})", pieces.concat())
+        }
         Expr::Str(s) => string_literal(s),
         Expr::Bool(b) => b.to_string(),
         Expr::Nil => "nil".into(),
         Expr::Call(f, args) => {
             let args: Vec<String> = args.iter().map(|a| expr(a, TOP)).collect();
-            format!("{}({})", expr(f, CALL), args.join(", "))
+            // A function called at once, in parentheses, as Lua needs.
+            let f = match &**f {
+                Expr::Function { .. } => format!("({})", expr(f, TOP)),
+                _ => expr(f, CALL),
+            };
+            format!("{f}({})", args.join(", "))
         }
         Expr::Member(obj, name) => {
             let o = prefix(obj);
@@ -495,7 +550,22 @@ pub fn expr(e: &Expr, min: u8) -> String {
         Expr::Array(items) if items.is_empty() => "{}".into(),
         Expr::Array(items) => {
             let items: Vec<String> = items.iter().map(|i| expr(i, TOP)).collect();
-            format!("{{ {} }}", items.join(", "))
+            let size: usize = items.iter().map(|i| i.len() + 2).sum();
+            if size > LONG_LINE {
+                // A line per item, indented a step from the line the
+                // list starts on, its own indent unknown here.
+                let mut out = String::from("{\n");
+                for item in &items {
+                    for line in item.lines() {
+                        let _ = writeln!(out, "  {line}");
+                    }
+                    out.insert(out.len() - 1, ',');
+                }
+                out.push('}');
+                out
+            } else {
+                format!("{{ {} }}", items.join(", "))
+            }
         }
         Expr::Table(entries) => {
             let entries: Vec<String> = (entries.iter())
@@ -566,27 +636,14 @@ fn caught_args(caught: &[Expr]) -> String {
 
 fn block(out: &mut String, body: &[Stmt], depth: usize) {
     for (i, s) in body.iter().enumerate() {
-        // `return` ends a block in every Lua; elsewhere, `do return end`.
-        if matches!(s, Stmt::Return(_) | Stmt::Returns(_)) && i + 1 < body.len() {
+        // `return` ends a block in every Lua, and `break` in 5.1;
+        // elsewhere, `do return end` and `do break end`.
+        if matches!(s, Stmt::Return(_) | Stmt::Returns(_) | Stmt::Break) && i + 1 < body.len() {
             stmt(out, &Stmt::Do(vec![s.clone()]), depth);
         } else {
             stmt(out, s, depth);
         }
     }
-}
-
-/// A loop's body with the label a `continue` jumps to, if any, ending
-/// it; in a `repeat` whose body declares locals, after a `do … end` of
-/// the body, so the jump doesn't enter their scope, which `until` shares.
-fn labeled(mut body: Vec<Stmt>, next: &Option<String>, repeat: bool) -> Vec<Stmt> {
-    let Some(next) = next else {
-        return body;
-    };
-    if repeat && body.iter().any(|s| matches!(s, Stmt::Local { .. })) {
-        body = vec![Stmt::Do(body)];
-    }
-    body.push(Stmt::Label(next.clone()));
-    body
 }
 
 fn stmt(out: &mut String, s: &Stmt, depth: usize) {
@@ -598,9 +655,12 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
     let start = out.len();
     stmt_text(out, s, depth);
     // A statement starting with `(` would continue the last one as a
-    // call (`f(x)\n(t).a = 1` is `f(x)(t).a = 1`), so `;` ends that.
+    // call (`f(x)\n(t).a = 1` is `f(x)(t).a = 1`), so it goes in a `do …
+    // end`: Lua 5.1 takes `;` only after a statement, not before one.
     if out[start..].starts_with('(') {
-        out.insert(start, ';');
+        out.insert_str(start, "do ");
+        out.truncate(out.len() - 1);
+        out.push_str(" end\n");
     }
 }
 
@@ -669,15 +729,15 @@ fn stmt_text(out: &mut String, s: &Stmt, depth: usize) {
             indent(out, depth);
             out.push_str("end\n");
         }
-        Stmt::While { cond, body, next } => {
+        Stmt::While { cond, body } => {
             let _ = writeln!(out, "while {} do", expr(cond, TOP));
-            block(out, &labeled(body.clone(), next, false), depth + 1);
+            block(out, body, depth + 1);
             indent(out, depth);
             out.push_str("end\n");
         }
-        Stmt::Repeat { body, cond, next } => {
+        Stmt::Repeat { body, cond } => {
             out.push_str("repeat\n");
-            block(out, &labeled(body.clone(), next, true), depth + 1);
+            block(out, body, depth + 1);
             indent(out, depth);
             let _ = writeln!(out, "until {}", expr(cond, TOP));
         }
@@ -690,6 +750,10 @@ fn stmt_text(out: &mut String, s: &Stmt, depth: usize) {
                         .map(|v| format!(" {}", expr(v, TOP)))
                         .unwrap_or_default();
                     let _ = writeln!(out, "do return{value} end");
+                    return;
+                }
+                [Stmt::Break] => {
+                    out.push_str("do break end\n");
                     return;
                 }
                 _ => out.push_str("do\n"),
@@ -727,12 +791,6 @@ fn stmt_text(out: &mut String, s: &Stmt, depth: usize) {
             let _ = writeln!(out, "return {}", values.join(", "));
         }
         Stmt::Break => out.push_str("break\n"),
-        Stmt::Goto(label) => {
-            let _ = writeln!(out, "goto {label}");
-        }
-        Stmt::Label(label) => {
-            let _ = writeln!(out, "::{label}::");
-        }
         Stmt::Return(None) => out.push_str("return\n"),
         Stmt::Return(Some(Expr::Table(entries))) => {
             let line = format!("return {}", expr(&Expr::Table(entries.clone()), TOP));
@@ -831,6 +889,69 @@ mod tests {
         Expr::name(s)
     }
 
+    /// Literals past [`LONG_LINE`]: a string in pieces of at most a
+    /// quarter of it, never splitting a character, a line each, and a
+    /// list a line per item; shorter ones as they are.
+    #[test]
+    fn long_lines() {
+        let short = "a".repeat(LONG_LINE / 4 + 1);
+        assert_eq!(expr(&Expr::Str(short.clone()), 0), format!("\"{short}\""));
+        // 8,001 bytes: pieces of 2,000 bytes, but the first, which `é`
+        // would take past it.
+        let q = LONG_LINE / 4;
+        let text = format!("{}é{}", "a".repeat(q - 1), "a".repeat(6000));
+        let pieces = [
+            "a".repeat(q - 1),
+            format!("é{}", "a".repeat(q - 2)),
+            "a".repeat(q),
+            "a".repeat(q),
+            "aa".into(),
+        ];
+        let pieces: Vec<String> = pieces
+            .iter()
+            .map(|p| format!("{},\n", string_literal(p)))
+            .collect();
+        let joined = format!("table.concat({{\n{}}})", pieces.concat());
+        assert_eq!(expr(&Expr::Str(text), 0), joined);
+        let item = Expr::Str("b".repeat(LONG_LINE / 4));
+        assert_eq!(
+            expr(&Expr::Array(vec![item.clone(); 2]), 0),
+            format!("{{ {0}, {0} }}", expr(&item, 0))
+        );
+        let lines = expr(&Expr::Array(vec![item.clone(); 4]), 0);
+        assert_eq!(
+            lines,
+            format!("{{\n{}}}", format!("  {},\n", expr(&item, 0)).repeat(4))
+        );
+    }
+
+    /// A string of half a megabyte loads, as `..` between its 250
+    /// pieces wouldn't: Lua's parser nests a level for each, and stops
+    /// at 200. Run by `LUA` (or `lua`), where it's there.
+    #[test]
+    fn huge_strings_load() {
+        let lua = temper_tmpl::tools::tool("LUA", "lua");
+        if temper_tmpl::tools::tool_file(&lua).is_none() {
+            eprintln!("skipped: no {lua}");
+            return;
+        }
+        let text = "abcd\u{e9}\n".repeat(500_000 / 6);
+        let source = format!(
+            "local s = {}\nassert(#s == {}, #s)\nprint(\"ok\")\n",
+            expr(&Expr::Str(text.clone()), 0),
+            text.len()
+        );
+        let file = std::env::temp_dir().join(format!("temper-lua-huge-{}.lua", std::process::id()));
+        std::fs::write(&file, source).unwrap();
+        let out = std::process::Command::new(&lua)
+            .arg(&file)
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_file(&file);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "ok\n", "{err}");
+    }
+
     #[test]
     fn precedence() {
         let sum = Expr::bin(Bin::Add, n("a"), n("b"));
@@ -883,6 +1004,11 @@ mod tests {
             expr(&Expr::bin(Bin::Div, n("x"), Expr::Float(f64::NAN)), 0),
             "x / (0.0 / 0.0)"
         );
+        assert_eq!(
+            expr(&Expr::bin(Bin::Div, n("x"), Expr::Float(-0.0)), 0),
+            "x / (-1 / math.huge)"
+        );
+        assert_eq!(expr(&Expr::Float(-0.5), 0), "-0.5");
     }
 
     #[test]
@@ -908,17 +1034,19 @@ mod tests {
         ];
         let mut out = String::new();
         block(&mut out, &body, 1);
-        assert_eq!(out, "  f()\n  ;(log --[[@as Log]]).hostEnd = 1\n");
+        assert_eq!(out, "  f()\n  do (log --[[@as Log]]).hostEnd = 1 end\n");
     }
 
+    /// `return` ends a block in every Lua, and `break` in 5.1.
     #[test]
-    fn returns_end_blocks() {
+    fn returns_and_breaks_end_blocks() {
         let body = vec![
             Stmt::Return(Some(Expr::Int(1))),
-            Stmt::Label("continue".into()),
+            Stmt::Break,
+            Stmt::Expr(Expr::name("f").call(vec![])),
         ];
         let mut out = String::new();
         block(&mut out, &body, 0);
-        assert_eq!(out, "do return 1 end\n::continue::\n");
+        assert_eq!(out, "do return 1 end\ndo break end\nf()\n");
     }
 }

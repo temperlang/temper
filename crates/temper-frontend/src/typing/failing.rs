@@ -441,24 +441,14 @@ impl Settle {
         let (name, supers, _) = core::class_parts(&self.lib.tree, class);
         let supers = supers.to_vec();
         let mut parents = Vec::new();
-        let mut foreign = None;
         for sup in supers {
             let t = self.eval_type(sup);
-            let symbol = match *self.typing.types.get(self.typing.types.base(t)) {
-                TypeData::Class(symbol) if self.typing.types.is_error_class(symbol) => symbol,
-                _ if t == ERROR => {
-                    parents.push((sup, t));
-                    continue;
-                }
+            match *self.typing.types.get(self.typing.types.base(t)) {
+                TypeData::Class(symbol) if self.typing.types.is_error_class(symbol) => {}
+                _ if t == ERROR => {}
                 _ => continue,
-            };
-            parents.push((sup, t));
-            let own = |n: Option<NodeId>| {
-                n.map(|n| self.lib.library_root_at(self.lib.tree.span(n).start))
-            };
-            if own(self.scopes.symbol(symbol).decl) != own(Some(class)) {
-                foreign = Some(sup);
             }
+            parents.push((sup, t));
         }
         if parents.is_empty() {
             return;
@@ -483,9 +473,6 @@ impl Settle {
                 problems.push(Message::ErrorClassExtendsRoot(text));
             }
             _ => {}
-        }
-        if let Some(sup) = foreign {
-            problems.push(Message::ForeignErrorParent(source(sup)));
         }
         let span = self.lib.tree.span(name);
         for message in problems {

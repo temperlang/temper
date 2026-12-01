@@ -36,7 +36,7 @@ local function positive(n)
   return n
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local k
 if not temper.catch(function()
@@ -55,6 +55,6 @@ else
   end
   error("panic")
 end
-print("after")
+temper.log("after")
 
 return {}

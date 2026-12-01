@@ -1,3 +1,5 @@
+local temper = require("temper-core")
+
 ---@param n integer
 ---@return integer
 local function boom(n)
@@ -7,8 +9,8 @@ local function boom(n)
   return n
 end
 
-print("before")
+temper.log("before")
 boom(1)
-print("after")
+temper.log("after")
 
 return {}

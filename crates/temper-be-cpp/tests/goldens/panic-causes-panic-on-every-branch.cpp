@@ -1,7 +1,10 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace panic_causes_panic_on_every_branch {
 
@@ -26,6 +29,12 @@ struct NotPositive : public virtual Problem {
 
 // init.cpp
 #include <panic-causes-panic-on-every-branch/init.hpp>
+
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
+#include <string>
 
 namespace panic_causes_panic_on_every_branch {
 

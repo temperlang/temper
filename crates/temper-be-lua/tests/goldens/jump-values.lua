@@ -7,7 +7,7 @@ local steps
 ---@return integer
 local function step(n)
   steps = temper.int32_add(steps, 1)
-  print("step " .. n)
+  temper.log("step " .. n)
   return n
 end
 
@@ -44,18 +44,19 @@ local function sumPresent(ys)
   do
     local i = 0
     while i < temper.list_length(ys) do
-      ---@type integer
-      local t
-      local subject = temper.list_get(ys, i)
-      if temper.is_null(subject) then
+      repeat
+        ---@type integer
+        local t
+        local subject = temper.list_get(ys, i)
+        if temper.is_null(subject) then
+          i = temper.int32_add(i, 1)
+          break
+        else
+          t = subject --[[@as integer]]
+        end
+        sum = temper.int32_add(sum, t)
         i = temper.int32_add(i, 1)
-        goto continue
-      else
-        t = subject --[[@as integer]]
-      end
-      sum = temper.int32_add(sum, t)
-      i = temper.int32_add(i, 1)
-      ::continue::
+      until true
     end
   end
   return sum
@@ -121,15 +122,16 @@ local function stepped()
   do
     local i = 0
     while i < 6 do
-      if i == 1 then
-        local subject = after(i)
-        i = temper.is_null(subject) and 9 or (subject --[[@as integer]])
-        goto continue
-      end
-      seen = seen .. i
-      local subject2 = after(i)
-      i = temper.is_null(subject2) and 9 or (subject2 --[[@as integer]])
-      ::continue::
+      repeat
+        if i == 1 then
+          local subject = after(i)
+          i = temper.is_null(subject) and 9 or (subject --[[@as integer]])
+          break
+        end
+        seen = seen .. i
+        local subject2 = after(i)
+        i = temper.is_null(subject2) and 9 or (subject2 --[[@as integer]])
+      until true
     end
   end
   return seen
@@ -221,7 +223,7 @@ local function firstWord(text)
   else
     t = text --[[@as string]]
   end
-  print("first " .. temper.list_get(temper.string_split(t, " "), 0))
+  temper.log("first " .. temper.list_get(temper.string_split(t, " "), 0))
 end
 
 ---@return integer
@@ -242,23 +244,29 @@ local function doJumps(ys)
   do
     local i = 0
     while i < temper.list_length(ys) do
-      ---@type integer
-      local v
-      local subject = temper.list_get(ys, i)
-      if temper.is_null(subject) then
-        seen = seen .. "a"
-        if i == 1 then
-          i = temper.int32_add(i, 1)
-          goto continue
+      local jump
+      repeat
+        ---@type integer
+        local v
+        local subject = temper.list_get(ys, i)
+        if temper.is_null(subject) then
+          seen = seen .. "a"
+          if i == 1 then
+            i = temper.int32_add(i, 1)
+            break
+          end
+          seen = seen .. "b"
+          jump = "break"
+          break
+        else
+          v = subject --[[@as integer]]
         end
-        seen = seen .. "b"
+        seen = seen .. v
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
         break
-      else
-        v = subject --[[@as integer]]
       end
-      seen = seen .. v
-      i = temper.int32_add(i, 1)
-      ::continue::
     end
   end
   return seen
@@ -300,20 +308,21 @@ local function ordered(ys)
   do
     local i = 0
     while i < temper.list_length(ys) do
-      local int32 = step(temper.int32_add(10, i))
-      ---@type integer
-      local t
-      local subject = temper.list_get(ys, i)
-      if temper.is_null(subject) then
-        step(temper.int32_add(20, i))
+      repeat
+        local int32 = step(temper.int32_add(10, i))
+        ---@type integer
+        local t
+        local subject = temper.list_get(ys, i)
+        if temper.is_null(subject) then
+          step(temper.int32_add(20, i))
+          i = temper.int32_add(i, 1)
+          break
+        else
+          t = subject --[[@as integer]]
+        end
+        sum = temper.int32_add(sum, trio(int32, t, step(temper.int32_add(30, i))))
         i = temper.int32_add(i, 1)
-        goto continue
-      else
-        t = subject --[[@as integer]]
-      end
-      sum = temper.int32_add(sum, trio(int32, t, step(temper.int32_add(30, i))))
-      i = temper.int32_add(i, 1)
-      ::continue::
+      until true
     end
   end
   return sum
@@ -354,37 +363,46 @@ local function gridded(rows)
   do
     local i = 0
     while i < temper.list_length(rows) do
-      local row = temper.list_get(rows, i)
-      do
-        local j = 0
-        while j < temper.list_length(row) do
-          ---@type integer
-          local v
-          local subject = temper.list_get(row, j)
-          if temper.is_null(subject) then
-            goto break_outer
-          else
-            v = subject --[[@as integer]]
+      local jump
+      repeat
+        local row = temper.list_get(rows, i)
+        do
+          local j = 0
+          while j < temper.list_length(row) do
+            ---@type integer
+            local v
+            local subject = temper.list_get(row, j)
+            if temper.is_null(subject) then
+              jump = "break"
+              break
+            else
+              v = subject --[[@as integer]]
+            end
+            ---@type integer
+            local w
+            local subject2 = v < 0 and temper.null or v
+            if temper.is_null(subject2) then
+              seen = seen .. "-"
+              i = temper.int32_add(i, 1)
+              jump = "continue"
+              break
+            else
+              w = subject2 --[[@as integer]]
+            end
+            seen = seen .. w
+            j = temper.int32_add(j, 1)
           end
-          ---@type integer
-          local w
-          local subject2 = v < 0 and temper.null or v
-          if temper.is_null(subject2) then
-            seen = seen .. "-"
-            i = temper.int32_add(i, 1)
-            goto continue_outer
-          else
-            w = subject2 --[[@as integer]]
+          if jump then
+            break
           end
-          seen = seen .. w
-          j = temper.int32_add(j, 1)
         end
+        seen = seen .. "|"
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
+        break
       end
-      seen = seen .. "|"
-      i = temper.int32_add(i, 1)
-      ::continue_outer::
     end
-    ::break_outer::
   end
   return seen
 end
@@ -397,44 +415,53 @@ local function firstBig(rows, keys)
   do
     local i = 0
     while i < temper.list_length(rows) do
-      local subject = temper.list_get(keys, i)
-      ---@type integer
-      local int32
-      if temper.is_null(subject) then
-        local row = temper.list_get(rows, i)
-        local first = -1
-        do
-          local j = 0
-          while j < temper.list_length(row) do
-            ---@type integer
-            local v
-            local subject2 = temper.list_get(row, j)
-            if temper.is_null(subject2) then
-              i = temper.int32_add(i, 1)
-              goto continue_outer
-            else
-              v = subject2 --[[@as integer]]
+      local jump
+      repeat
+        local subject = temper.list_get(keys, i)
+        ---@type integer
+        local int32
+        if temper.is_null(subject) then
+          local row = temper.list_get(rows, i)
+          local first = -1
+          do
+            local j = 0
+            while j < temper.list_length(row) do
+              ---@type integer
+              local v
+              local subject2 = temper.list_get(row, j)
+              if temper.is_null(subject2) then
+                i = temper.int32_add(i, 1)
+                jump = "continue"
+                break
+              else
+                v = subject2 --[[@as integer]]
+              end
+              if v > 5 then
+                jump = "break"
+                break
+              end
+              if v > 2 then
+                first = v
+                break
+              end
+              j = temper.int32_add(j, 1)
             end
-            if v > 5 then
-              goto break_outer
-            end
-            if v > 2 then
-              first = v
+            if jump then
               break
             end
-            j = temper.int32_add(j, 1)
           end
+          int32 = first
+        else
+          int32 = subject --[[@as integer]]
         end
-        int32 = first
-      else
-        int32 = subject --[[@as integer]]
+        local k = int32
+        seen = seen .. k .. ","
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
+        break
       end
-      local k = int32
-      seen = seen .. k .. ","
-      i = temper.int32_add(i, 1)
-      ::continue_outer::
     end
-    ::break_outer::
   end
   return seen
 end
@@ -446,27 +473,33 @@ local function viaOrelse(words)
   do
     local i = 0
     while i < temper.list_length(words) do
-      ---@type integer
-      local n
-      ---@type integer|temper.Null
-      local held = temper.null
-      if not temper.catch(function()
-        held = parse(temper.list_get(words, i))
-      end, temper.ParseError) then
-      end
-      if temper.is_null(held) then
-        seen = seen .. "!"
-        if i > 2 then
-          break
+      local jump
+      repeat
+        ---@type integer
+        local n
+        ---@type integer|temper.Null
+        local held = temper.null
+        if not temper.catch(function()
+          held = parse(temper.list_get(words, i))
+        end, temper.ParseError) then
         end
+        if temper.is_null(held) then
+          seen = seen .. "!"
+          if i > 2 then
+            jump = "break"
+            break
+          end
+          i = temper.int32_add(i, 1)
+          break
+        else
+          n = held --[[@as integer]]
+        end
+        seen = seen .. n
         i = temper.int32_add(i, 1)
-        goto continue
-      else
-        n = held --[[@as integer]]
+      until true
+      if jump == "break" then
+        break
       end
-      seen = seen .. n
-      i = temper.int32_add(i, 1)
-      ::continue::
     end
   end
   return seen
@@ -496,21 +529,22 @@ local function escaped(text)
   do
     local i = 1
     while temper.string_hasindex(text, i) do
-      ---@type string
-      local esc
-      local subject = temper.string_get(text, i)
-      if subject == 60 then
-        esc = "&lt;"
-      elseif subject == 62 then
-        esc = "&gt;"
-      else
-        temper.stringbuilder_appendbetween(out, text, i, temper.string_next(text, i))
+      repeat
+        ---@type string
+        local esc
+        local subject = temper.string_get(text, i)
+        if subject == 60 then
+          esc = "&lt;"
+        elseif subject == 62 then
+          esc = "&gt;"
+        else
+          temper.stringbuilder_appendbetween(out, text, i, temper.string_next(text, i))
+          i = temper.string_next(text, i)
+          break
+        end
+        temper.stringbuilder_append(out, esc)
         i = temper.string_next(text, i)
-        goto continue
-      end
-      temper.stringbuilder_append(out, esc)
-      i = temper.string_next(text, i)
-      ::continue::
+      until true
     end
   end
   return temper.stringbuilder_tostring(out)
@@ -519,22 +553,22 @@ end
 steps = 0
 local part = next_(1)
 local part2 = next_(temper.null)
-print((temper.is_null(part) and "null" or tostring(part --[[@as integer]])) .. " " .. (temper.is_null(part2) and "null" or tostring(part2 --[[@as integer]])))
-print(sumPresent({ 1, temper.null, 3 }) .. " " .. sumUntilBad({ "1", "2", "x", "4" }))
-print(parsedOr("12") .. " " .. parsedOr("x") .. " " .. stepped())
-print(paired(3) .. " " .. paired(temper.null))
-print(temper.list_length(listed(2, 4)) .. " " .. temper.list_length(listed(temper.null, 4)) .. " " .. temper.list_get(listed(2, temper.null), 0))
-print(shown(5) .. " " .. shown(temper.null))
-print(both(true, 1) .. " " .. both(true, temper.null) .. " " .. both(false, 1))
-print(sign(4) .. " " .. sign(-4) .. " " .. sign(0))
+temper.log((temper.is_null(part) and "null" or tostring(part --[[@as integer]])) .. " " .. (temper.is_null(part2) and "null" or tostring(part2 --[[@as integer]])))
+temper.log(sumPresent({ 1, temper.null, 3 }) .. " " .. sumUntilBad({ "1", "2", "x", "4" }))
+temper.log(parsedOr("12") .. " " .. parsedOr("x") .. " " .. stepped())
+temper.log(paired(3) .. " " .. paired(temper.null))
+temper.log(temper.list_length(listed(2, 4)) .. " " .. temper.list_length(listed(temper.null, 4)) .. " " .. temper.list_get(listed(2, temper.null), 0))
+temper.log(shown(5) .. " " .. shown(temper.null))
+temper.log(both(true, 1) .. " " .. both(true, temper.null) .. " " .. both(false, 1))
+temper.log(sign(4) .. " " .. sign(-4) .. " " .. sign(0))
 firstWord("hello there")
 firstWord(temper.null)
-print(doJumps({ 1, temper.null, 2, temper.null, 3 }) .. " " .. doReturn(1, 0) .. " " .. doReturn(temper.null, 9) .. " " .. doReturn(temper.null, 1) .. " " .. doReturn(temper.null, 0))
-print(tostring(ordered({ 1, temper.null })))
-print(nested({ 1, temper.null, temper.null, 4 }, { 0, 7, temper.null, 0 }) .. " " .. viaOrelse({ "1", "x", "2", "y", "z", "3" }))
-print(gridded({ { 1, 2 }, { 3, -1, 4 }, { 5, temper.null, 6 }, { 7 } }) .. " " .. firstBig({ { 1, 3 }, { temper.null, 1 }, { 4 }, { 9 }, { 1 } }, { 7, temper.null, temper.null, temper.null, temper.null }))
-print(viaIf(1) .. " " .. viaIf(-1) .. " " .. viaIf(-9))
-print(early() .. " " .. partly() .. " " .. steps)
-print(escaped("a<b>c"))
+temper.log(doJumps({ 1, temper.null, 2, temper.null, 3 }) .. " " .. doReturn(1, 0) .. " " .. doReturn(temper.null, 9) .. " " .. doReturn(temper.null, 1) .. " " .. doReturn(temper.null, 0))
+temper.log(tostring(ordered({ 1, temper.null })))
+temper.log(nested({ 1, temper.null, temper.null, 4 }, { 0, 7, temper.null, 0 }) .. " " .. viaOrelse({ "1", "x", "2", "y", "z", "3" }))
+temper.log(gridded({ { 1, 2 }, { 3, -1, 4 }, { 5, temper.null, 6 }, { 7 } }) .. " " .. firstBig({ { 1, 3 }, { temper.null, 1 }, { 4 }, { 9 }, { 1 } }, { 7, temper.null, temper.null, temper.null, temper.null }))
+temper.log(viaIf(1) .. " " .. viaIf(-1) .. " " .. viaIf(-9))
+temper.log(early() .. " " .. partly() .. " " .. steps)
+temper.log(escaped("a<b>c"))
 
 return {}

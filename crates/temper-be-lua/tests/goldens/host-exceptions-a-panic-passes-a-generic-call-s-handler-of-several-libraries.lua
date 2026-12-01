@@ -78,7 +78,7 @@ local function divided(n)
   return temper.int32_div(10, n)
 end
 
-print("before")
+temper.log("before")
 ---@type integer[]
 local d
 if not temper.catch(function()
@@ -86,7 +86,7 @@ if not temper.catch(function()
 end, OopsError, CountError) then
   d = { -1 }
 end
-print("after " .. temper.list_get(d, 0))
+temper.log("after " .. temper.list_get(d, 0))
 
 return {
   OopsError = OopsError,

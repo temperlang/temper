@@ -1,0 +1,33 @@
+tmpl 1 model 1 library `reduce-empty` 0.0.0
+
+uses `temper-core`#2 0.0.0-alpha.0.0 {
+  interface Listed#3<T#4> {}
+  connected fn listedReduce#6<T#7, E#8 extends Error#9>(listed: Listed#3<T#7>, accumulate: fn (T#7, T#7): T#7 throws E#8): T#7 throws E#8;
+  interface Error#9 {}
+  interface Console#13 {
+    connected method log#14(message: String): Void;
+  }
+  class Int32#16 {
+    connected method toString#17(radix?: Int32): String;
+  }
+  class List#18<T#19> extends Listed#3<T#19> {}
+  connected fn getConsole#20(name?: String): Console#13;
+}
+
+module `reduce-empty`#0 {
+  let ~console#15: Console#13;
+
+  fn sum#1(values#5: Listed#3<Int32>): Int32 {
+    return listedReduce#6<Int32, Never<Error#9>>(values#5, (fn ~fn#10(a#11: Int32, b#12: Int32): Int32 {
+      return %Int32.add(a#11, b#12);
+    }): fn (Int32, Int32): Int32);
+  }
+
+  init {
+    init ~console#15 = getConsole#20(omitted);
+    ~console#15.log#14(sum#1((upcast((list(1, 2, 3)): List#18<Int32>)): Listed#3<Int32>).toString#17(omitted));
+    ~console#15.log#14("before");
+    ~console#15.log#14(sum#1((upcast((list()): List#18<Int32>)): Listed#3<Int32>).toString#17(omitted));
+    ~console#15.log#14("not reached");
+  }
+}

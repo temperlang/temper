@@ -1,7 +1,13 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/promise.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <functional>
+#include <memory>
 
 namespace host_exceptions_a_generator_s_step {
 
@@ -29,6 +35,11 @@ std::shared_ptr<temper::core::Promise<int32_t>> hostBroken();
 // init.cpp
 #include <host-exceptions-a-generator-s-step/init.hpp>
 
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/generator.hpp>
+#include <temper-core/core.hpp>
 #include "_connected.hpp"
 
 namespace host_exceptions_a_generator_s_step {

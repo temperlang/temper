@@ -250,31 +250,32 @@ local function firstSign(texts)
     local length = temper.list_length(texts)
     local i = 0
     while i < length do
-      local t = temper.list_get(texts, i)
-      i = temper.int32_add(i, 1)
-      ---@type integer
-      local s
-      ---@type errors-interop.SignError|temper.Null
-      local caught = temper.null
-      ---@type integer|temper.Null
-      local held = temper.null
-      local t_1, failure = temper.catch(function()
-        held = sign(t)
-      end, SignError)
-      if not t_1 then
-        caught = failure
-      end
-      if temper.is_null(held) then
-        local e = caught --[[@as errors-interop.SignError]]
-        if temper.instance_of(e, BadSign) then
-          return "bad " .. (e --[[@as errors-interop.BadSign]]).text
+      repeat
+        local t = temper.list_get(texts, i)
+        i = temper.int32_add(i, 1)
+        ---@type integer
+        local s
+        ---@type errors-interop.SignError|temper.Null
+        local caught = temper.null
+        ---@type integer|temper.Null
+        local held = temper.null
+        local t_1, failure = temper.catch(function()
+          held = sign(t)
+        end, SignError)
+        if not t_1 then
+          caught = failure
         end
-        goto continue
-      else
-        s = held --[[@as integer]]
-      end
-      do return tostring(s) end
-      ::continue::
+        if temper.is_null(held) then
+          local e = caught --[[@as errors-interop.SignError]]
+          if temper.instance_of(e, BadSign) then
+            return "bad " .. (e --[[@as errors-interop.BadSign]]).text
+          end
+          break
+        else
+          s = held --[[@as integer]]
+        end
+        return tostring(s)
+      until true
     end
   end
   return "none"
@@ -315,11 +316,11 @@ local function firstMissing(keys)
   return "none"
 end
 
-print(lookup("a") .. " " .. sign("-") .. " " .. setting("a"))
-print(mixed("a", "") .. " " .. mixed("z", "+") .. " " .. mixed("a", "-"))
-print(explained("port") .. "; " .. explained("a") .. "; " .. signMessage("x"))
-print(earlyCause("soon") .. "; " .. firstMissing({ "a", "b", "c" }) .. " " .. firstMissing({ "a" }))
-print(firstSign({ "", "+" }) .. " " .. firstSign({ "", "?" }) .. " " .. firstSign({}))
+temper.log(lookup("a") .. " " .. sign("-") .. " " .. setting("a"))
+temper.log(mixed("a", "") .. " " .. mixed("z", "+") .. " " .. mixed("a", "-"))
+temper.log(explained("port") .. "; " .. explained("a") .. "; " .. signMessage("x"))
+temper.log(earlyCause("soon") .. "; " .. firstMissing({ "a", "b", "c" }) .. " " .. firstMissing({ "a" }))
+temper.log(firstSign({ "", "+" }) .. " " .. firstSign({ "", "?" }) .. " " .. firstSign({}))
 
 return {
   ErrorsInteropError = ErrorsInteropError,

@@ -7,6 +7,7 @@ import {
   listBuilderRemoveLast,
   listBuilderReverse,
   listBuilderSet,
+  listBuilderSort,
   listBuilderSplice,
   listBuilderToList,
   listedFilter,
@@ -89,7 +90,7 @@ reportSplit("🌍", "");
 function fn11(list) {
   /** @type {string[]} */
   const builder = list.slice();
-  builder.sort((a, b) => Math.sign(cmpString(a, b)));
+  listBuilderSort(builder, (a, b) => Math.sign(cmpString(a, b)));
   return builder;
 }
 
@@ -100,7 +101,7 @@ const triangleOfFooBar = listedMap(/** @type {(readonly string[])[]} */ (Object.
   while (j < triangleOfFooBar.length) {
     /** @type {string[]} */
     const row = listedGet(triangleOfFooBar, j);
-    console.log(`Fwd  [${listedJoin(row, " ", (x) => x)}]`);
+    console.log(`Fwd  [${listedJoin(/** @type {string[]} */ (row), " ", (x) => x)}]`);
     listBuilderReverse(row);
     j = (j + 1) | 0;
   }
@@ -111,7 +112,7 @@ listBuilderReverse(triangleOfFooBar);
   while (j2 < triangleOfFooBar.length) {
     /** @type {string[]} */
     const row2 = listedGet(triangleOfFooBar, j2);
-    console.log(`Back [${listedJoin(row2, " ", (x) => x)}]`);
+    console.log(`Back [${listedJoin(/** @type {string[]} */ (row2), " ", (x) => x)}]`);
     j2 = (j2 + 1) | 0;
   }
 }
@@ -125,27 +126,27 @@ listBuilderAdd(messageBuilder, "say", 0);
 const copyThat = messageBuilder.slice();
 listBuilderAddAll(messageBuilder, /** @type {string[]} */ (Object.freeze(["more", "than"])), 1);
 listBuilderAddAll(copyThat, /** @type {string[]} */ (messageBuilder));
-console.log(listedJoin(messageBuilder, " ", (x) => x));
-console.log(listedJoin(/** @type {string[]} */ (listedSorted(copyThat, (a, b) => Math.sign(cmpString(b, a)))), " ", (x) => x));
-console.log(listedJoin(copyThat, " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (messageBuilder), " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (listedSorted(/** @type {string[]} */ (copyThat), (a, b) => Math.sign(cmpString(b, a)))), " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (copyThat), " ", (x) => x));
 const oldLast = listBuilderRemoveLast(copyThat);
-console.log(`Removed ${oldLast} so ${listedJoin(copyThat, " ", (x) => x)}`);
+console.log(`Removed ${oldLast} so ${listedJoin(/** @type {string[]} */ (copyThat), " ", (x) => x)}`);
 /** @type {readonly string[]} */
 const nextLast = listBuilderSplice(copyThat, (copyThat.length - 1) | 0, 1, null);
 /** @type {readonly string[]} */
 const oldWords = listBuilderSplice(copyThat, 4, 3, nextLast);
 listBuilderSplice(copyThat, null, 0, oldWords);
 listBuilderSplice(copyThat, copyThat.length, null, Object.freeze(["and", "the", "end"]));
-console.log(listedJoin(copyThat, " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (copyThat), " ", (x) => x));
 listBuilderSplice(copyThat, null, null, Object.freeze(["gone"]));
-console.log(listedJoin(copyThat, " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (copyThat), " ", (x) => x));
 /** @type {readonly string[]} */
 const pastEnd = listBuilderSplice(copyThat, (copyThat.length + 5) | 0, 1, null);
 listBuilderSplice(copyThat, -3, 0, Object.freeze(["first"]));
-console.log(`${pastEnd.length} ${listedJoin(copyThat, " ", (x) => x)}`);
+console.log(`${pastEnd.length} ${listedJoin(/** @type {string[]} */ (copyThat), " ", (x) => x)}`);
 listBuilderClear(messageBuilder);
 messageBuilder.push("Bye");
-console.log(listedJoin(messageBuilder, " ", (x) => x));
+console.log(listedJoin(/** @type {string[]} */ (messageBuilder), " ", (x) => x));
 {
   let i2 = -2;
   while (i2 <= 10) {

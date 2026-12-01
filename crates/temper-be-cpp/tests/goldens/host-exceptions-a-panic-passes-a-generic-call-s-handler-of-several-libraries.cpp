@@ -1,7 +1,13 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/promise.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <count-errors/init.hpp>
 
 namespace host_exceptions_a_panic_passes_a_generic_call_s_handler_of_several_libraries {
@@ -30,6 +36,13 @@ std::shared_ptr<temper::core::Promise<int32_t>> hostBroken();
 // init.cpp
 #include <host-exceptions-a-panic-passes-a-generic-call-s-handler-of-several-libraries/init.hpp>
 
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
+#include <vector>
+#include <temper-core/core.hpp>
 #include "_connected.hpp"
 
 namespace host_exceptions_a_panic_passes_a_generic_call_s_handler_of_several_libraries {

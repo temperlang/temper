@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace jump_values {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -15,7 +13,23 @@ void global_init_init();
 // init.cpp
 #include <jump-values/init.hpp>
 
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/string_builder.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 #include <mutex>
+#include <sstream>
+#include <string>
+#include <vector>
 
 namespace jump_values {
 

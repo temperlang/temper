@@ -81,7 +81,7 @@ local function caused(e)
   end
 end
 
-print("before")
+temper.log("before")
 
 local function fn()
   local p = hostBroken()
@@ -91,7 +91,7 @@ local function fn()
     first = p:await()
   end, temper.BrokenPromise)
   if not t then
-    print("first caused by " .. caused(e))
+    temper.log("first caused by " .. caused(e))
     first = -1
   end
   ---@type integer
@@ -100,10 +100,10 @@ local function fn()
     again = p:await()
   end, temper.BrokenPromise)
   if not t_1 then
-    print("again caused by " .. caused(e2))
+    temper.log("again caused by " .. caused(e2))
     again = -2
   end
-  print("after " .. first .. " " .. again)
+  temper.log("after " .. first .. " " .. again)
   local ours = temper.promisebuilder_constructor()
   temper.promisebuilder_breakpromise(ours)
   ---@type integer
@@ -112,10 +112,10 @@ local function fn()
     o = temper.promisebuilder_promise(ours):await()
   end, temper.BrokenPromise)
   if not t_2 then
-    print("ours caused by " .. caused(e3))
+    temper.log("ours caused by " .. caused(e3))
     o = -3
   end
-  print("after " .. o)
+  temper.log("after " .. o)
   ---@type integer
   local m
   if not temper.catch(function()
@@ -123,7 +123,7 @@ local function fn()
   end, Oops) then
     m = -4
   end
-  print("after " .. m)
+  temper.log("after " .. m)
 end
 
 temper.async(temper.adapt_generator_fn(fn))

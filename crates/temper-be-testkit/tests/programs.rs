@@ -3,15 +3,21 @@
 //!
 //! - `programs_log_as_the_interpreter_does`: each Temper program logs, on
 //!   the interpreter, what its log block says, so every backend that runs
-//!   it is checked against the interpreter.
+//!   it is checked against the interpreter; one expected to fail
+//!   (`expectRunFailure = true`) must end in a panic.
 //! - `programs_translate_to_tmpl`: each Temper program translates to
 //!   valid tmpl, as its golden shows.
 //! - `tests_on_the_interpreter`: the programs that run as tests, and the
 //!   functional tests that do, fail on the interpreter just the tests
 //!   they expect to, saying why, and the others pass.
+//! - `panics_on_the_interpreter`: each functional test whose run must
+//!   panic (its ` ```panic ` block) panics so on the interpreter.
 //! - `net_tests_on_the_interpreter`: std `net`'s functional tests
 //!   (`NET`) log what they expect on the interpreter, against the shared
 //!   test server.
+//! - `net_tests_translate_alike_each_run`: those tests' tmpl, and so
+//!   every backend's code for them, names a port from a fixed few, the
+//!   same each run, so build caches such as ccache hit.
 //! - `specs_are_pending`: the specifications (`SPECS`), written ahead
 //!   of what they specify, each say what they should log and still have
 //!   errors, or settle but don't run yet on the interpreter ("Not
@@ -52,11 +58,18 @@ fn logs_as_expected(cases: Vec<kit::Case>) {
         }
         // Nor what its `stderr-absent` blocks say.
         let unsaid = temper_funtests::fenced_lines(text, "stderr-absent", &["interp"]);
+        // One that must panic (`expectRunFailure = true`) says the panic's
+        // message, its ` ```panic ` block's, if it gives one.
+        let panicked = |why: &str| match &case.panic {
+            Some(message) => kit::ends_line(why, "Panicked: ", message),
+            None => true,
+        };
         match &failure {
             Some(why) => assert!(
                 case.fails
                     && says.iter().all(|s| why.contains(s.trim()))
-                    && !unsaid.iter().any(|s| why.contains(s.trim())),
+                    && !unsaid.iter().any(|s| why.contains(s.trim()))
+                    && panicked(why),
                 "{}: {why}",
                 case.key
             ),
@@ -88,6 +101,29 @@ fn tests_on_the_interpreter() {
     });
 }
 
+/// Each functional test whose run must end in a panic (its ` ```panic `
+/// block), as list and string indices out of bounds, panics on the
+/// interpreter too, with that message, after logging what's expected.
+#[test]
+fn panics_on_the_interpreter() {
+    kit::with_stack(|| {
+        let tests = [&kit::CORE_TYPES[..], &kit::WITH_STD[..]].concat();
+        let mut panics = 0;
+        for case in kit::functional_cases("interp", &tests) {
+            let Some(message) = &case.panic else {
+                continue;
+            };
+            panics += 1;
+            let (failure, output) = kit::interpret(&case);
+            let failure = failure.unwrap_or_else(|| panic!("{}: no failure", case.key));
+            let panicked = kit::ends_line(&failure, "Panicked: ", message);
+            assert!(panicked, "{}: {failure}", case.key);
+            assert_eq!(output, case.expected, "{}", case.key);
+        }
+        assert!(panics >= 8, "{panics} cases must panic");
+    });
+}
+
 #[test]
 fn net_tests_on_the_interpreter() {
     kit::with_stack(|| {
@@ -97,6 +133,32 @@ fn net_tests_on_the_interpreter() {
             }
             let (failure, output) = kit::interpret(&case);
             assert_eq!((failure, output), (None, case.expected), "{}", case.key);
+        }
+    });
+}
+
+#[test]
+fn net_tests_translate_alike_each_run() {
+    kit::with_stack(|| {
+        // One of the fixed few, unless more test processes than that run
+        // at once, or something else holds them, which costs only cache
+        // hits, so it's said, not failed.
+        let port = kit::test_server_port();
+        assert_eq!(kit::test_server_port(), port);
+        if !kit::TEST_SERVER_PORTS.contains(&port) {
+            eprintln!(
+                "the test server's port is {port}, not one of {:?}: are other tests running?",
+                kit::TEST_SERVER_PORTS
+            );
+        }
+        for case in kit::functional_cases("interp", &kit::NET) {
+            if !kit::NET.iter().any(|t| t.replace('/', "-") == case.key) {
+                continue;
+            }
+            let mut program = kit::program(&case);
+            program.has_spans = false;
+            let text = temper_tmpl::text::write(&program);
+            assert!(text.contains(&port.to_string()), "{}:\n{text}", case.key);
         }
     });
 }
@@ -195,6 +257,21 @@ fn specs_run_on_the_interpreter() {
     kit::with_stack(|| {
         for name in kit::INTERP_SPECS {
             logs_as_expected(kit::spec_cases("rust", name));
+        }
+    });
+}
+
+/// The huge program (`kit::huge`), nightly (`TEMPER_HUGE`), and its
+/// small shape (`kit::split_shape`) log, on the interpreter, what they
+/// expect of every backend, so each backend's split code is checked
+/// against the interpreter.
+#[test]
+fn huge_logs_as_the_interpreter_does() {
+    kit::with_stack(|| {
+        let cases = [Some(kit::split_shape()), kit::huge_on().then(kit::huge)];
+        for case in cases.into_iter().flatten() {
+            let (failure, output) = kit::interpret(&case);
+            assert_eq!((failure, output), (None, case.expected), "{}", case.key);
         }
     });
 }

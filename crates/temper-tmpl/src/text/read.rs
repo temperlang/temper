@@ -659,8 +659,7 @@ impl Reader {
                 if text == "Join" && *self.peek_at(1) == Tok::Punct("<") {
                     self.next();
                     let roots = self.type_args()?;
-                    let mut sorted = roots.clone();
-                    sorted.sort();
+                    let mut sorted = self.b.program().types.join_order(&roots);
                     sorted.dedup();
                     if roots.len() < 2 || sorted != roots {
                         return self.error("Join takes two or more types, sorted, each once");

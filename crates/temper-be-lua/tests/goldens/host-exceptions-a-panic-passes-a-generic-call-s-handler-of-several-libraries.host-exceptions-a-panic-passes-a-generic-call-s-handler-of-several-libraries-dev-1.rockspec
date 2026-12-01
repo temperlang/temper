@@ -5,8 +5,9 @@ description = {
 }
 build = {
     type = 'builtin',
-    copy_directories = {'.'},
-    modules = {},
+    modules = {
+        ['host-exceptions-a-panic-passes-a-generic-call-s-handler-of-several-libraries'] = 'init.lua',
+    },
 }
 dependencies = {
     'lua >= 5.1',

@@ -63,7 +63,7 @@ local function total(key, count)
     t = temper.int32_add(hostLookup(key), parseCount(count))
   end, HostDeclaredErrorsError, CountError)
   if not t_1 then
-    print("caught " .. temper.error_message(e))
+    temper.log("caught " .. temper.error_message(e))
     t = temper.instance_of(e, NotFound) and -1 or -2
   end
   return t
@@ -152,8 +152,8 @@ local function ratio(key, count)
   return t
 end
 
-print("before")
-print(total("a", "two") .. " " .. total("z", "two") .. " " .. total("a", "x"))
+temper.log("before")
+temper.log(total("a", "two") .. " " .. total("z", "two") .. " " .. total("a", "x"))
 ---@type integer
 local r
 local t, e = temper.catch(function()
@@ -163,12 +163,12 @@ if not t then
   local string_ = temper.error_message(e) .. ", caused by "
   local subject2 = temper.error_cause(e)
   local subject = temper.is_null(subject2) and temper.null or temper.error_message(subject2 --[[@as any]])
-  print(string_ .. (temper.is_null(subject) and "nothing" or (subject --[[@as string]])))
+  temper.log(string_ .. (temper.is_null(subject) and "nothing" or (subject --[[@as string]])))
   r = 0
 end
-print(r .. " " .. ratio("a", "two") .. " " .. ratio("a", "zero") .. " " .. ratio("a", "x") .. " " .. ratio("z", "two"))
+temper.log(r .. " " .. ratio("a", "two") .. " " .. ratio("a", "zero") .. " " .. ratio("a", "x") .. " " .. ratio("z", "two"))
 parseCount("x")
-print("after")
+temper.log("after")
 
 return {
   HostDeclaredErrorsError = HostDeclaredErrorsError,

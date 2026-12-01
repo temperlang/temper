@@ -28,7 +28,7 @@ means, see the [language reference](../../language/README.md).
   - [Limits: fuel, call depth, and nesting](#limits-fuel-call-depth-and-nesting)
   - [Builtins and connected code](#builtins-and-connected-code)
   - [Async: a run queue after the top level](#async-a-run-queue-after-the-top-level)
-  - [Tests report through std's own runner](#tests-report-through-stds-own-runner)
+  - [Tests run in the interpreter's own runner](#tests-run-in-the-interpreters-own-runner)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Speed and size](#speed-and-size)

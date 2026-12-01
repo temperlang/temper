@@ -1,7 +1,13 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/promise.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <count-errors/init.hpp>
 
 namespace host_exceptions_several_libraries_handler {
@@ -30,6 +36,11 @@ std::shared_ptr<temper::core::Promise<int32_t>> hostBroken();
 // init.cpp
 #include <host-exceptions-several-libraries-handler/init.hpp>
 
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
+#include <temper-core/core.hpp>
 #include "_connected.hpp"
 
 namespace host_exceptions_several_libraries_handler {

@@ -1,14 +1,4 @@
-import { panic } from "./core.js";
-
-/**
- * Panics for an index out of a list's bounds, as core's docs say.
- *
- * @param {number} index
- * @param {number} length
- * @returns {never}
- */
-const panicOutOfBounds = (index, length) =>
-  panic(`index ${index} out of bounds for length ${length}`);
+import {indexOutOfBounds} from "./core.js";
 
 
 /**
@@ -29,6 +19,22 @@ export const listedMap = (ls, transform) => {
 }
 
 /**
+ * Implements extension method core.type Listed.reduce(), panicking if
+ * empty, as reading the first value does, where `Array.reduce` throws a
+ * `TypeError`.
+ * @template T
+ * @param {readonly T[]} ls
+ * @param {(prev: T, cur: T) => T} accumulate
+ * @returns {T}
+ */
+export const listedReduce = (ls, accumulate) => {
+  if (!ls.length) {
+    indexOutOfBounds(0, 0);
+  }
+  return ls.reduce(accumulate);
+}
+
+/**
  * Implements extension method core.type Listed.reduceFrom()
  * @template T, R
  * @param {readonly T[]} ls
@@ -41,18 +47,20 @@ export const listedReduceFrom = (ls, initial, accumulate) => {
 }
 
 /**
- * Implements extension method core.type Listed.reduce(), which panics on
- * an empty list, as reading its first item does.
- * @template T
+ * Implements extension method core.type Listed.reduceFromIndex(), from
+ * `index`, none past the end; a negative index fails as `listedGet` does.
+ * @template T, R
  * @param {readonly T[]} ls
- * @param {(prev: T, cur: T) => T} accumulate
- * @returns {T}
+ * @param {R} initial
+ * @param {number} index
+ * @param {(prev: R, cur: T) => R} accumulate
+ * @returns {R}
  */
-export const listedReduce = (ls, accumulate) => {
-  if (!ls.length) {
-    panicOutOfBounds(0, 0);
+export const listedReduceFromIndex = (ls, initial, index, accumulate) => {
+  if (index < 0) {
+    listedGet(ls, index);
   }
-  return ls.reduce(accumulate);
+  return ls.slice(index).reduce(accumulate, initial);
 }
 
 /**
@@ -94,9 +102,42 @@ export const listBuilderAdd = (ls, newItem, at) => {
     ls.push(newItem);
   } else {
     if (at < 0 || at > ls.length) {
-      panicOutOfBounds(at, ls.length);
+      indexOutOfBounds(at, ls.length);
     }
     ls.splice(at, 0, newItem);
+  }
+}
+
+/**
+ * Pushes `items[from..to]` onto `ls` one at a time, as `push(...items)`
+ * overflows the stack past about 120,000 arguments.
+ * @template T
+ * @param {T[]} ls
+ * @param {readonly T[]} items
+ * @param {number} [from]
+ * @param {number} [to]
+ */
+const pushAll = (ls, items, from = 0, to = items.length) => {
+  for (let i = from; i < to; ++i) {
+    ls.push(items[i]);
+  }
+}
+
+/**
+ * Inserts `items` into `ls` at `at`, with `ls` itself copied first.
+ * @template T
+ * @param {T[]} ls
+ * @param {number} at
+ * @param {readonly T[]} items
+ */
+const insertAll = (ls, at, items) => {
+  if (at === ls.length) {
+    pushAll(ls, items);
+  } else if (items.length) {
+    const inserted = items === ls ? ls.slice() : items;
+    const tail = ls.splice(at);
+    pushAll(ls, inserted);
+    pushAll(ls, tail);
   }
 }
 
@@ -109,12 +150,12 @@ export const listBuilderAdd = (ls, newItem, at) => {
  */
 export const listBuilderAddAll = (ls, newItems, at) => {
   if (at == null) {
-    ls.push(...newItems);
+    pushAll(ls, newItems);
   } else {
     if (at < 0 || at > ls.length) {
-      panicOutOfBounds(at, ls.length);
+      indexOutOfBounds(at, ls.length);
     }
-    ls.splice(at, 0, ...newItems);
+    insertAll(ls, at, newItems);
   }
 }
 
@@ -136,16 +177,20 @@ export const listedFilter = (ls, predicate) => {
       if (!filtered) {
         filtered = [];
       }
-      filtered.push(...ls.slice(nFiltered, i));
+      pushAll(filtered, ls, nFiltered, i);
       nFiltered = i + 1;
     }
   }
   let fullyFiltered;
   if (filtered) {
-    filtered.push(...ls.slice(nFiltered, length));
+    pushAll(filtered, ls, nFiltered, length);
     fullyFiltered = filtered;
-  } else {
+  } else if (Object.isFrozen(ls)) {
+    // An immutable list, kept as is.
     fullyFiltered = ls;
+  } else {
+    // A builder, which freezing would make immutable.
+    fullyFiltered = ls.slice();
   }
   return Object.freeze(fullyFiltered);
 }
@@ -162,7 +207,7 @@ export const listedGet = (ls, i) => {
   if (0 <= i && i < length) {
     return ls[i];
   }
-  return panicOutOfBounds(i, length);
+  return indexOutOfBounds(i, length);
 }
 
 /**
@@ -230,7 +275,7 @@ export const listBuilderRemoveLast = (ls) => {
   if (ls.length) {
     return ls.pop();
   }
-  return panic("removeLast on an empty ListBuilder");
+  return indexOutOfBounds(-1, 0);
 }
 
 /**
@@ -251,6 +296,22 @@ export const listBuilderReverse = (ls) => {
 }
 
 /**
+ * Implements extension method core.type ListBuilder.sort(): JS's sort is
+ * stable. A comparison that changes the builder's length panics, as Java's and
+ * Python's sorts fail, rather than leaving what it added among the items.
+ * @template T
+ * @param {T[]} ls
+ * @param {(a: T, b: T) => number} compare
+ */
+export const listBuilderSort = (ls, compare) => {
+  let { length } = ls;
+  ls.sort(compare);
+  if (ls.length !== length) {
+    throw new Error("ListBuilder changed length during sort");
+  }
+}
+
+/**
  * Implements extension method core.type ListBuilder.set()
  * @template T
  * @param {T[]} ls
@@ -261,7 +322,7 @@ export const listBuilderSet = (ls, i, newValue) => {
   if (0 <= i && i < ls.length) {
     ls[i] = newValue;
   } else {
-    panicOutOfBounds(i, ls.length);
+    indexOutOfBounds(i, ls.length);
   }
 }
 
@@ -279,7 +340,17 @@ export const listBuilderSplice = (ls, index, removeCount, newValues) => {
   if (removeCount == null) {
     removeCount = ls.length;
   }
-  return Object.freeze(ls.splice(index, removeCount, ...(newValues || [])));
+  // Where splice starts, which the new values go in at: clamped to the
+  // bounds, as core says, so a negative index is the start, not counted
+  // from the end, as JS's own `splice` takes it.
+  const start = Math.min(Math.max(Math.trunc(index ?? 0), 0), ls.length);
+  // Copied first if it's the builder itself, as splice changes it.
+  const values = newValues === ls ? ls.slice() : newValues;
+  const removed = ls.splice(start, removeCount);
+  if (values) {
+    insertAll(ls, start, values);
+  }
+  return Object.freeze(removed);
 }
 
 /**

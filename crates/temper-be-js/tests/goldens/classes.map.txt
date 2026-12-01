@@ -32,7 +32,7 @@
 49:11 -> ../classes.temper.md:163:9  const b = listedGet(/** @typ <- for (let b of ns) {
 50:11 -> ../classes.temper.md:163:9  i2 = (i2 + 1) | 0; <- for (let b of ns) {
 51:11 -> ../classes.temper.md:164:11  out.push(eq(maybeLoose(a), m <- out.add(if (eq(maybeLoose(a)
-56:3 -> ../classes.temper.md:167:7  return listedJoin(out, "", ( <- out.join("") { (s: String):
+56:3 -> ../classes.temper.md:167:7  return listedJoin(/** @type <- out.join("") { (s: String):
 59:1 -> ../classes.temper.md:190:5  /** <- let typeNamed(n: Int): Type
 63:1 -> ../classes.temper.md:190:5  function typeNamed(n) { <- let typeNamed(n: Int): Type
 63:10 -> ../classes.temper.md:190:9 (typeNamed)  typeNamed(n) { <- typeNamed(n: Int): Type {
@@ -325,7 +325,7 @@
 580:3 -> ../classes.temper.md:234:14  /** @returns {string} */ <- get accumulated(): String {
 581:3 -> ../classes.temper.md:234:14  get accumulated() { <- get accumulated(): String {
 581:7 -> ../classes.temper.md:234:18 (accumulated)  accumulated() { <- accumulated(): String { part
-582:5 -> ../classes.temper.md:234:42  return listedJoin(this.#part <- parts.join("") { (p: String)
+582:5 -> ../classes.temper.md:234:42  return listedJoin(/** @type <- parts.join("") { (p: String)
 586:1 -> ../classes.temper.md:261:5  export class Limited extends <- export interface Limited {
 586:14 -> ../classes.temper.md:261:22 (Limited)  Limited extends type() { <- Limited {
 586:21 -> ../classes.temper.md:261:5   extends type() { <- export interface Limited {

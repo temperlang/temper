@@ -1,7 +1,10 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace sealed_whens {
 
@@ -40,6 +43,13 @@ struct Namer : public std::enable_shared_from_this<Namer> {
 
 // init.cpp
 #include <sealed-whens/init.hpp>
+
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
 
 namespace sealed_whens {
 

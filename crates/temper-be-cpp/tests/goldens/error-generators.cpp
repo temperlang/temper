@@ -1,7 +1,10 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace error_generators {
 
@@ -26,6 +29,18 @@ struct TooBig : public virtual ErrorGeneratorsError {
 
 // init.cpp
 #include <error-generators/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <temper-core/generator.hpp>
+#include <temper-core/expected.hpp>
+#include <functional>
+#include <string>
+#include <vector>
 
 namespace error_generators {
 
@@ -82,8 +97,8 @@ static core::Str take(std::shared_ptr<core::Generator<int32_t>> const & g, int32
     }
     if (failed) {
       std::shared_ptr<core::BrokenGenerator> e = caught;
-      core::Str join = core::List::join(taken, TEMPER_STR(" "), [](core::Str s) -> core::Str { return s; });
-      return join + " " + error_generators::why(core::to_base<core::Failure>(e));
+      core::Str listedJoin = core::List::join(taken, TEMPER_STR(" "), [](core::Str s) -> core::Str { return s; });
+      return listedJoin + " " + error_generators::why(core::to_base<core::Failure>(e));
     } else {
       r = held;
     }

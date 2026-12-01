@@ -10,19 +10,19 @@ url = "http://127.0.0.1:" .. 28461 .. "/missing"
 local function fn()
   if not temper.catch(function()
     local resp = NetRequest(url):send():await()
-    print("status " .. temper.netresponse_status(resp))
+    temper.log("status " .. temper.netresponse_status(resp))
     local subject = temper.netresponse_bodycontent(resp):await()
     local body = temper.is_null(subject) and "missing" or (subject --[[@as string]])
-    print("body " .. body)
+    temper.log("body " .. body)
   end, temper.BrokenPromise) then
-    print("broken promise")
+    temper.log("broken promise")
   end
   local t, e = temper.catch(function()
     NetRequest("http://127.0.0.1:1/"):send():await()
-    print("port 1 answered")
+    temper.log("port 1 answered")
   end, temper.BrokenPromise)
   if not t then
-    print("no response from port 1: " .. temper.error_message(e))
+    temper.log("no response from port 1: " .. temper.error_message(e))
   end
 end
 

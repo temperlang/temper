@@ -4,6 +4,7 @@ import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
@@ -12,6 +13,7 @@ import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
+import temper.std.regex.CodePart;
 import temper.std.regex.CodePoints;
 import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
@@ -185,7 +187,7 @@ public final class ErrorParamsGlobal {
             console.log("seen " + m.full.value);
             return Integer.toString(find(m.full.value));
         };
-        return new Repeat(new CodeSet(List.of(new CodeRange(97, 122)), false), 1, null, false).compiled().replace(text, fn);
+        return new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(97, 122)), false), 1, null, false).compiled().replace(text, fn);
     }
 
     static String bracketed(Match m) {
@@ -194,16 +196,16 @@ public final class ErrorParamsGlobal {
 
     static {
         console = Core.getConsole(Logger.getLogger("error_params"));
-        List<Integer> doubled = mapAll(List.of(1, 2, 3), n -> n * 2);
+        List<Integer> doubled = mapAll(List.<Integer>of(1, 2, 3), n -> n * 2);
         IntUnaryOperator safe = n -> n + 1;
         console.log(Core.listJoinInt(doubled, ",", n -> Integer.toString(n)) + " " + safe.applyAsInt(1));
         List<Integer> named;
         try {
-            named = mapAll(List.of("two", "one"), ErrorParamsGlobal::find);
+            named = mapAll(List.<String>of("two", "one"), ErrorParamsGlobal::find);
         } catch (Missing ignored) {
-            named = List.of();
+            named = List.<Integer>of();
         }
-        console.log(shown(List.of("one", "two")) + " " + shown(List.of("one", "six", "ten")) + " " + named.size());
+        console.log(shown(List.<String>of("one", "two")) + " " + shown(List.<String>of("one", "six", "ten")) + " " + named.size());
         int six;
         try {
             six = applied(n -> n * 3, 2);
@@ -228,21 +230,21 @@ public final class ErrorParamsGlobal {
         console.log(either("one") + " " + either("ten"));
         String t;
         try {
-            t = parts(List.of("one", "two"));
+            t = parts(List.<String>of("one", "two"));
         } catch (Missing ignored4) {
             t = "?";
         }
         console.log(t);
         String t2;
         try {
-            t2 = parts(List.of("one", "six"));
+            t2 = parts(List.<String>of("one", "six"));
         } catch (Missing e2) {
             t2 = "missing " + e2.key;
         }
         console.log(t2);
-        console.log(Core.listJoinInt(Core.listSortedInt(List.of(3, 1, 2), (a, b) -> a - b), ",", n -> Integer.toString(n)));
-        ks = List.of("one", "two", "six");
-        m = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("one", 1), new SimpleImmutableEntry<>("six", 2)));
+        console.log(Core.listJoinInt(Core.listSortedInt(List.<Integer>of(3, 1, 2), (a, b) -> a - b), ",", n -> Integer.toString(n)));
+        ks = List.<String>of("one", "two", "six");
+        m = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("one", 1), new SimpleImmutableEntry<String, Integer>("six", 2)));
         List<Integer> safeBuilt = new ArrayList<>(Core.mappedToListWith(m, (k, v) -> v * 10));
         safeBuilt.add(30);
         String t3;
@@ -293,14 +295,14 @@ public final class ErrorParamsGlobal {
             t8 = -3;
         }
         console.log(t7 + t8 + " " + Core.listJoinInt(safeBuilt, ",", n -> Integer.toString(n)));
-        List<Integer> bumped = Core.listMapIntToInt(List.of(1, 2), safe);
-        List<Integer> twice = mapTwice(List.of(1, 2), safe::applyAsInt);
+        List<Integer> bumped = Core.listMapIntToInt(List.<Integer>of(1, 2), safe);
+        List<Integer> twice = mapTwice(List.<Integer>of(1, 2), safe::applyAsInt);
         List<Integer> failed;
         try {
-            failed = mapTwice(List.of(1, 2), ErrorParamsGlobal::upToTwo);
+            failed = mapTwice(List.<Integer>of(1, 2), ErrorParamsGlobal::upToTwo);
         } catch (Missing e3) {
             console.log("missing " + e3.key);
-            failed = List.of();
+            failed = List.<Integer>of();
         }
         console.log(Core.listJoinInt(bumped, ",", n -> Integer.toString(n)) + " " + Core.listJoinInt(twice, ",", n -> Integer.toString(n)) + " " + failed.size());
         String allKeyed;

@@ -63,7 +63,7 @@ public final class HostExceptionsAPanicInAGeneratorSStepGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            ls.value = List.of(1);
+                            ls.value = List.<Integer>of(1);
                             caseIndex.value = 4;
                             break;
                         case 1:

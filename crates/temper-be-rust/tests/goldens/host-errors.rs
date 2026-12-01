@@ -91,9 +91,9 @@ pub(crate) fn remove_last(lb: temper_core::ListBuilder<i32>, i: i32) -> Result<i
 }
 
 #[cfg(test)]
-pub(crate) fn remove_first(d: temper_core::Deque<i32>, i: i32) -> Result<i32, Oops> {
+pub(crate) fn remove_first(d: temper_core::Queue<i32>, i: i32) -> Result<i32, Oops> {
     at(i)?;
-    Ok(temper_core::deque::remove_first(&d))
+    Ok(temper_core::queue::remove_first(&d))
 }
 
 #[cfg(test)]
@@ -268,7 +268,7 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
-        let r = super::remove_first(temper_core::deque::new(), 0).unwrap_or(-1);
+        let r = super::remove_first(temper_core::queue::new(), 0).unwrap_or(-1);
         test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
         work.finish();
         test.soft_fail_to_hard();

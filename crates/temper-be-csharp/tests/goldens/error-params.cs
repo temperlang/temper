@@ -399,7 +399,7 @@ public static class ErrorParamsGlobal
         {
             t6 = -3;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t5} {t6} {(global::TemperLang.Core.Listed.Join(safeBuilt, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)))}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t5} {t6} {(global::TemperLang.Core.Listed.Join(global::TemperLang.Core.Listed.AsReadOnly(safeBuilt), ",", (int n) => n.ToString(CultureInfo.InvariantCulture)))}"));
         IReadOnlyList<int> bumped = global::TemperLang.Core.Listed.ToReadOnlyList(Enumerable.Select(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe));
         IReadOnlyList<int> twice = MapTwice(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> failed;

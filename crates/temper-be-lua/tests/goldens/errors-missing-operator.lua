@@ -52,8 +52,8 @@ function Box.methods.bad(this)
 end
 
 local box = Box(3)
-print(good(1) .. " " .. unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get())
+temper.log(good(1) .. " " .. unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get())
 dropped(1)
-print("after")
+temper.log("after")
 
 return { good = good }

@@ -1,7 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace host_declared_errors_host_error {
 
@@ -29,6 +33,10 @@ temper::core::Expected<int32_t, std::shared_ptr<NotFound>> hostLookup(temper::co
 // init.cpp
 #include <host-declared-errors-host-error/init.hpp>
 
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <string>
+#include <temper-core/core.hpp>
 #include "_connected.hpp"
 
 namespace host_declared_errors_host_error {

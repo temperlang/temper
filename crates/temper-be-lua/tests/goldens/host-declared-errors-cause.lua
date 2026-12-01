@@ -85,9 +85,9 @@ local function setting(name)
   return t
 end
 
-print("before")
+temper.log("before")
 setting("port")
-print("after")
+temper.log("after")
 
 return {
   HostDeclaredErrorsError = HostDeclaredErrorsError,

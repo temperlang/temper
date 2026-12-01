@@ -151,7 +151,8 @@ pub struct Translator<'a> {
     /// Labels printed, by loop: each loop's, and a labeled body's.
     labels: HashMap<DeclId, String>,
     body_labels: HashMap<DeclId, String>,
-    /// The `var` read and written under one lock, and its guard's name.
+    /// The module `var` or field read and written under one lock, and
+    /// its guard's name.
     guard: Option<(DeclId, String)>,
     /// The function or init block being translated, which says what's
     /// assigned where.
@@ -206,6 +207,8 @@ pub struct Translator<'a> {
     /// The paths of the modules whose items take host code ([`host`]),
     /// so the crate declares their `_connected` modules.
     pub host_dirs: BTreeSet<String>,
+    /// What code splits under ([`crate::tree::Limits`]): the variant's.
+    pub limits: crate::tree::Limits,
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
@@ -260,6 +263,7 @@ impl<'a> Translator<'a> {
             awaits: false,
             awaits_in_tests: false,
             host_dirs: BTreeSet::new(),
+            limits: crate::tree::LIMITS,
             group: None,
         }
     }
@@ -425,15 +429,20 @@ impl<'a> Translator<'a> {
 
     /// `::<A, B>`, a generic call's type arguments, all of them, where
     /// Rust can't infer them from the arguments, as when a type parameter
-    /// appears in no parameter's type (`analysis::infers_type_args`); its
-    /// error parameters' (RFC 164) where it has any, `::<_, _, Missing>`,
-    /// as rustc can't infer one from a closure that `?`s; otherwise
-    /// nothing, leaving them to Rust.
-    fn turbofish(&mut self, callee: DeclId, type_args: temper_tmpl::TypeArgs) -> R<String> {
+    /// appears in no parameter's type, or only in those given `null`
+    /// (`analysis::infers_type_args_at`); its error parameters' (RFC 164)
+    /// where it has any, `::<_, _, Missing>`, as rustc can't infer one
+    /// from a closure that `?`s; otherwise nothing, leaving them to Rust.
+    fn turbofish(
+        &mut self,
+        callee: DeclId,
+        type_args: temper_tmpl::TypeArgs,
+        args: &[NodeId],
+    ) -> R<String> {
         let p = self.p;
         let params = p.decls.type_params(callee).to_vec();
         let failure = |t: DeclId| temper_tmpl::declared_errors::is_error_param(p, t);
-        let infers = temper_tmpl::analysis::infers_type_args(p, callee);
+        let infers = temper_tmpl::analysis::infers_type_args_at(p, callee, args);
         if infers && !params.iter().any(|&t| failure(t)) {
             return Ok(String::new());
         }
@@ -490,7 +499,8 @@ impl<'a> Translator<'a> {
         let Some((&receiver, rest)) = args.split_first() else {
             return not_yet(format!("a receiver for {qname}"));
         };
-        // The receiver's type parameters, then the member's.
+        // The receiver's type parameters, then the member's; an instance
+        // extension's are all its own, its receiver's first.
         let owner = p.decls.type_params(p.decls.get(decl).owner).len();
         let mut texts = vec!["_".to_string(); owner];
         for (&t, &a) in p
@@ -504,6 +514,12 @@ impl<'a> Translator<'a> {
                 false => "_".into(),
             });
         }
+        // An extension's receiver, upcast to the handle, as it is, as
+        // `Connection::Ufcs` takes it.
+        let receiver = match p.nodes.get(receiver) {
+            Node::Upcast { value } => value,
+            _ => receiver,
+        };
         let mut fargs = vec![self.receiver_ref(receiver)?];
         self.connected_args(decl, rest, &mut fargs)?;
         Ok(Expr::path(format!("{path}::<{}>", texts.join(", "))).call(fargs))
@@ -549,7 +565,14 @@ impl<'a> Translator<'a> {
                 for &a in self.p.types.list(args) {
                     texts.push(self.ty(a)?);
                 }
-                let path = if self.elsewhere(decl) || self.own(decl) {
+                let path = if self.connected_type(decl) {
+                    // std's, connected to the runtime's own type.
+                    let key = temper_tmpl::qname::std_key(self.p, decl);
+                    match key.as_deref().and_then(connected::std_type) {
+                        Some(path) => path.into(),
+                        None => return not_yet(format!("a type for {key:?}")),
+                    }
+                } else if self.elsewhere(decl) || self.own(decl) {
                     self.top_path(decl)?
                 } else {
                     match self.qname(decl).as_str() {
@@ -570,7 +593,6 @@ impl<'a> Translator<'a> {
                             self.uses.insert("std::sync::Arc");
                             return Ok("Arc<std::sync::RwLock<String>>".into());
                         }
-                        "core.type Deque" => "temper_core::Deque".into(),
                         "core.type Promise" => "temper_core::Promise".into(),
                         "core.type PromiseBuilder" => "temper_core::PromiseBuilder".into(),
                         "core.type SafeGenerator" => "temper_core::SafeGenerator".into(),
@@ -584,7 +606,6 @@ impl<'a> Translator<'a> {
                         // nothing (`step_result`).
                         "core.type ValueResult" => return Ok(texts.join(", ")),
                         "core.type DoneResult" => return Ok("()".into()),
-                        "core.type DenseBitVector" => "temper_core::DenseBitVector".into(),
                         // Core's own errors, the runtime's.
                         "core.type CoreError" => "temper_core::CoreError".into(),
                         "core.type MissingKey" => "temper_core::MissingKey".into(),
@@ -844,10 +865,18 @@ impl<'a> Translator<'a> {
             Node::Interface { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 Vec::new()
             }
+            // std's connected to the runtime's own type (`Queue`).
+            Node::Class { decl, .. } if self.connected_type(decl) => Vec::new(),
             Node::Class { .. } => self.class(item)?,
             Node::Interface { .. } => self.interface(item)?,
             _ => Vec::new(),
         })
+    }
+
+    /// Whether a class is std's, connected to a type of the runtime's
+    /// own (`qname::connected_type`), as `Queue` is `temper_core::Queue`.
+    fn connected_type(&self, decl: DeclId) -> bool {
+        temper_tmpl::qname::connected_type(self.p, decl, crate::connected::connects_std)
     }
 
     /// `f`'s result, translating what only tests build, whose `use`s
@@ -1126,7 +1155,10 @@ impl<'a> Translator<'a> {
             },
             _ => None,
         };
-        let run = Expr::Closure(Vec::new(), Block::new(stmts, tail));
+        let run = Expr::Closure(
+            Vec::new(),
+            Block::new(crate::tree::group_runs(stmts, &self.limits), tail),
+        );
         let call = Expr::path("INIT_ONCE")
             .method("get_or_init", vec![run])
             .method("clone", Vec::new());
@@ -2118,9 +2150,10 @@ impl<'a> Translator<'a> {
         ))
     }
 
-    /// Arguments of a call of the program's own function.
-    fn args(
+    /// Arguments of a call of the program's own function, `call`.
+    pub(crate) fn args(
         &mut self,
+        call: NodeId,
         callee: DeclId,
         type_args: Option<temper_tmpl::TypeArgs>,
         args: &[NodeId],
@@ -2141,7 +2174,8 @@ impl<'a> Translator<'a> {
                 continue;
             }
             if concrete {
-                out.push(self.expr(a, Want::Owned)?);
+                let e = self.expr(a, Want::Owned)?;
+                out.push(self.nested_arg(call, params.get(i).copied(), a, e));
                 continue;
             }
             let wanted = (params.get(i).zip(type_args))
@@ -2166,7 +2200,8 @@ impl<'a> Translator<'a> {
                     continue;
                 }
             }
-            out.push(self.expr(a, want)?);
+            let e = self.expr(a, want)?;
+            out.push(self.nested_arg(call, params.get(i).copied(), a, e));
         }
         Ok(out)
     }
@@ -2284,6 +2319,13 @@ impl<'a> Translator<'a> {
             Connection::Ufcs(path) => {
                 let Some((&receiver, rest)) = args.split_first() else {
                     return not_yet(format!("a receiver for {qname}"));
+                };
+                // A list or map upcast to the handle, as an extension's
+                // receiver is (`listed::map(&ns, …)`), borrows as its
+                // trait object as it is, as a method's receiver does.
+                let receiver = match self.p.nodes.get(receiver) {
+                    Node::Upcast { value } => value,
+                    _ => receiver,
                 };
                 let mut fargs = vec![self.handle_ref(receiver)?];
                 self.connected_args(decl, rest, &mut fargs)?;
@@ -2452,17 +2494,25 @@ impl<'a> Translator<'a> {
             } => {
                 let args = p.nodes.list(args);
                 if temper_tmpl::qname::by_connection(p, callee, crate::connected::connects_std) {
+                    // An instance extension of core's, as `listedMap`, given a
+                    // callback that may fail: its try form, as a member's.
+                    let callbacks = args.get(1..).unwrap_or_default();
+                    if temper_tmpl::declared_errors::passes_results(p, callbacks) {
+                        let call = self.connected_try(callee, type_args, args)?;
+                        return Ok(self.settled(id, call, may_fail));
+                    }
                     let call = self.connected(callee, args, want)?;
                     return Ok(if may_fail { call.try_() } else { call });
                 }
-                let args = self.args(callee, Some(type_args), args)?;
+                let fish = self.turbofish(callee, type_args, args)?;
+                let args = self.args(id, callee, Some(type_args), args)?;
                 let path = match self.static_fn_path(callee)? {
                     Some(path) => path,
                     None => self.top_path(callee)?,
                 };
-                let fish = self.turbofish(callee, type_args)?;
                 let call = Expr::path(format!("{path}{fish}")).call(args);
-                self.settled(id, call, may_fail)
+                let call = self.settled(id, call, may_fail);
+                self.flattened(id, callee, call)
             }
             Node::CallMethod {
                 method,
@@ -2474,10 +2524,11 @@ impl<'a> Translator<'a> {
                 // Core's by the connection table; other libraries' as the
                 // library's own.
                 if !temper_tmpl::qname::by_connection(p, method, crate::connected::connects_std) {
-                    let fish = self.turbofish(method, type_args)?;
-                    let call =
-                        self.call_method(method, &fish, type_args, receiver, p.nodes.list(args))?;
-                    return Ok(self.settled(id, call, may_fail));
+                    let args = p.nodes.list(args);
+                    let fish = self.turbofish(method, type_args, args)?;
+                    let call = self.call_method(id, method, &fish, type_args, receiver, args)?;
+                    let call = self.settled(id, call, may_fail);
+                    return Ok(self.flattened(id, method, call));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
@@ -2595,10 +2646,12 @@ impl<'a> Translator<'a> {
                 ..
             } => {
                 let class = p.decls.get(ctor).owner;
-                let call = if is_external(p, ctor) && library_of(p, ctor) == "core" {
+                let call = if is_external(p, ctor) && library_of(p, ctor) == "core"
+                    || temper_tmpl::qname::by_connection(p, ctor, crate::connected::connects_std)
+                {
                     self.connected(ctor, p.nodes.list(args), want)?
                 } else {
-                    let args = self.args(ctor, None, p.nodes.list(args))?;
+                    let args = self.args(id, ctor, None, p.nodes.list(args))?;
                     Expr::path(format!("{}::new", self.top_path(class)?)).call(args)
                 };
                 self.settled(id, call, may_fail)
@@ -2644,9 +2697,11 @@ impl<'a> Translator<'a> {
             Node::Is { ty, value } => self.is(ty, value)?,
             Node::Identical { left, right } => self.identical(left, right)?,
             Node::Null {} => Expr::path("None"),
-            Node::IsNull { value } => self
-                .expr(value, Want::Borrowed)?
-                .method("is_none", Vec::new()),
+            Node::IsNull { value } => {
+                self.checkable(value)?;
+                self.expr(value, Want::Borrowed)?
+                    .method("is_none", Vec::new())
+            }
             Node::NonNull { value } => self.non_null(id, value, want)?,
             Node::AsNullable { value } => {
                 Expr::path("Some").call(vec![self.expr(value, Want::Owned)?])
@@ -2661,13 +2716,28 @@ impl<'a> Translator<'a> {
             } => self.catch(ty, local, body, fallback)?,
             // Code with an error panics, as `panic()` does.
             Node::Panic {} | Node::Error { .. } => Expr::Macro("panic".into(), Vec::new()),
-            // `Arc::new(vec![…])`, as Kotlin's.
+            // `Arc::new(vec![…])`, as Kotlin's; a long one in parts
+            // ([`crate::tree::Limits::list_part`]).
             Node::ListLit { items } => {
                 let mut xs = Vec::new();
                 for &item in p.nodes.list(items) {
                     xs.push(self.expr(item, Want::Owned)?);
                 }
-                self.arc(Expr::Macro("vec".into(), xs))
+                if xs.len() <= self.limits.list_part || !xs.iter().all(Expr::is_plain) {
+                    return Ok(self.arc(Expr::Macro("vec".into(), xs)));
+                }
+                let parts = (temper_tmpl::chunks::parts(xs, self.limits.list_part).into_iter())
+                    .map(|part| {
+                        let part = Expr::Macro("vec".into(), part);
+                        let made = Expr::Closure(Vec::new(), Block::new(Vec::new(), Some(part)));
+                        Expr::path("temper_core::part").call(vec![made])
+                    })
+                    .collect();
+                let all = Expr::Macro("vec".into(), parts)
+                    .method("into_iter", Vec::new())
+                    .method("flatten", Vec::new())
+                    .method("collect::<Vec<_>>", Vec::new());
+                self.arc(all)
             }
             Node::FunctionLiteral { decl, params, body } => self.literal(id, decl, params, body)?,
             Node::FunctionRef { target } => self.function_ref(id, target, ty)?,
@@ -3025,13 +3095,14 @@ pub fn library_crate(p: &Program, name: &str) -> String {
     crate::names::crate_name(&rust_name(name, p.metadata_of(name)))
 }
 
-/// A library's package name: std's is `temper-std`, as Kotlin's, and
-/// another's is its config's `rustName`, or else its own name.
+/// A library's package name: its config's `RustConfig` name
+/// ([`crate::CONFIG`]; std's is `temper-std`, as Kotlin's), or else its
+/// own name.
 pub fn rust_name(name: &str, metadata: &temper_tmpl::Metadata) -> String {
-    match name {
-        "std" => "temper-std".into(),
-        _ => metadata.get("rustName").unwrap_or(name).into(),
-    }
+    crate::CONFIG
+        .get(name, metadata, "name")
+        .unwrap_or(name)
+        .into()
 }
 
 /// `item` after `attrs`, but a macro's after `#[cfg(test)]` alone: its

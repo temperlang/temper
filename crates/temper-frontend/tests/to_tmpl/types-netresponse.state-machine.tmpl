@@ -77,7 +77,7 @@ module netresponse#0 {
               ~caseIndex#53 = -1;
             }
             case 2 {
-              (orelse((value { resp#41 = (asNullable(getPromiseResultSync#27<NetResponse#40>((nonNull(~awaited#55)): Promise#25<NetResponse#40>)^)): NetResponse#40?; if (%Int32.eq(((nonNull(resp#41)): NetResponse#40).status#43(), 200)) { ~caseIndex#53 = 3; } else { ~caseIndex#53 = 4; } void }): Void, (value { ~caseIndex#53 = 1; void }): Void)): Void;
+              (orelse((value { resp#41 = (asNullable(getPromiseResultSync#27<NetResponse#40>((nonNull(~awaited#55)): Promise#25<NetResponse#40>)^)): NetResponse#40?; if (%Int32.eq(((nonNull(resp#41)): NetResponse#40).status#43(), 200)) { ~caseIndex#53 = 3; } else { ~caseIndex#53 = 4; } void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
             }
             case 3 {
               ~awaited#56 = (asNullable(((nonNull(resp#41)): NetResponse#40).bodyContent#46())): Promise#25<String?>?;
@@ -92,7 +92,8 @@ module netresponse#0 {
               ~caseIndex#53 = -1;
             }
             case 5 {
-              (orelse((value { subject#45 = getPromiseResultSync#27<String?>((nonNull(~awaited#56)): Promise#25<String?>)^; body#44 = (if (isNull(subject#45)) "missing" else (nonNull(subject#45)): String): String; ~console#49.log#48(%String.cat(%String.cat("Thanks, server.  I got ", body#44), ".")); ~caseIndex#53 = -1; void }): Void, (value { ~caseIndex#53 = 1; void }): Void)): Void;
+              (orelse((value { subject#45 = getPromiseResultSync#27<String?>((nonNull(~awaited#56)): Promise#25<String?>)^; body#44 = (if (isNull(subject#45)) "missing" else (nonNull(subject#45)): String): String; ~console#49.log#48(%String.cat(%String.cat("Thanks, server.  I got ", body#44), ".")); void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
+              ~caseIndex#53 = -1;
             }
             default {
               return (upcast(doneResult#16<Empty#10>())): GeneratorResult#13<Empty#10>;

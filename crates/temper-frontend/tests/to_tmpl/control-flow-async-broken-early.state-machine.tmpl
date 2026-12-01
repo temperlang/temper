@@ -65,7 +65,8 @@ module `async-broken-early`#0 {
               return (upcast(doneResult#17<Empty#11>())): GeneratorResult#14<Empty#11>;
             }
             case 3 {
-              (orelse((value { v#34 = getPromiseResultSync#28<Int32>((nonNull(~awaited#47)): Promise#26<Int32>)^; ~caseIndex#45 = 2; void }): Void, (value { ~caseIndex#45 = 1; void }): Void)): Void;
+              (orelse((value { v#34 = getPromiseResultSync#28<Int32>((nonNull(~awaited#47)): Promise#26<Int32>)^; void }): Void, (value { ~caseIndex#45 = 1; continue ~loop#46; void }): Void)): Void;
+              ~caseIndex#45 = 2;
             }
             default {
               return (upcast(doneResult#17<Empty#11>())): GeneratorResult#14<Empty#11>;

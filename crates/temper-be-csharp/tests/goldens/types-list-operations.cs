@@ -74,7 +74,7 @@ public static class OperationsGlobal
             while (j < triangleOfFooBar.Count)
             {
                 IList<string> row = Listed.Get(triangleOfFooBar, j);
-                console.Log("Fwd  [" + Listed.Join(row, " ", (string x) => x) + "]");
+                console.Log("Fwd  [" + Listed.Join(Listed.AsReadOnly(row), " ", (string x) => x) + "]");
                 Listed.Reverse(row);
                 j = j + 1;
             }
@@ -85,7 +85,7 @@ public static class OperationsGlobal
             while (j2 < triangleOfFooBar.Count)
             {
                 IList<string> row2 = Listed.Get(triangleOfFooBar, j2);
-                console.Log("Back [" + Listed.Join(row2, " ", (string x) => x) + "]");
+                console.Log("Back [" + Listed.Join(Listed.AsReadOnly(row2), " ", (string x) => x) + "]");
                 j2 = j2 + 1;
             }
         }
@@ -97,24 +97,24 @@ public static class OperationsGlobal
         IList<string> copyThat = new List<string>(messageBuilder);
         Listed.AddAll(messageBuilder, Listed.CreateReadOnlyList<string>("more", "than"), 1);
         Listed.AddAll(copyThat, Listed.AsReadOnly(messageBuilder));
-        console.Log(Listed.Join(messageBuilder, " ", (string x) => x));
-        console.Log(Listed.Join(Listed.Sorted(copyThat, (string a, string b) => StringUtil.CompareStringsByCodePoint(b, a)), " ", (string x) => x));
-        console.Log(Listed.Join(copyThat, " ", (string x) => x));
+        console.Log(Listed.Join(Listed.AsReadOnly(messageBuilder), " ", (string x) => x));
+        console.Log(Listed.Join(Listed.Sorted(Listed.AsReadOnly(copyThat), (string a, string b) => StringUtil.CompareStringsByCodePoint(b, a)), " ", (string x) => x));
+        console.Log(Listed.Join(Listed.AsReadOnly(copyThat), " ", (string x) => x));
         string oldLast = Listed.RemoveLast(copyThat);
-        console.Log("Removed " + oldLast + " so " + Listed.Join(copyThat, " ", (string x) => x));
+        console.Log("Removed " + oldLast + " so " + Listed.Join(Listed.AsReadOnly(copyThat), " ", (string x) => x));
         IReadOnlyList<string> nextLast = Listed.Splice(copyThat, copyThat.Count - 1, 1);
         IReadOnlyList<string> oldWords = Listed.Splice(copyThat, 4, 3, nextLast);
         Listed.Splice(copyThat, null, 0, oldWords);
         Listed.Splice(copyThat, copyThat.Count, null, Listed.CreateReadOnlyList<string>("and", "the", "end"));
-        console.Log(Listed.Join(copyThat, " ", (string x) => x));
+        console.Log(Listed.Join(Listed.AsReadOnly(copyThat), " ", (string x) => x));
         Listed.Splice(copyThat, null, null, Listed.CreateReadOnlyList<string>("gone"));
-        console.Log(Listed.Join(copyThat, " ", (string x) => x));
+        console.Log(Listed.Join(Listed.AsReadOnly(copyThat), " ", (string x) => x));
         IReadOnlyList<string> pastEnd = Listed.Splice(copyThat, copyThat.Count + 5, 1);
         Listed.Splice(copyThat, -3, 0, Listed.CreateReadOnlyList<string>("first"));
-        console.Log(pastEnd.Count.ToString(CultureInfo.InvariantCulture) + " " + Listed.Join(copyThat, " ", (string x) => x));
+        console.Log(pastEnd.Count.ToString(CultureInfo.InvariantCulture) + " " + Listed.Join(Listed.AsReadOnly(copyThat), " ", (string x) => x));
         messageBuilder.Clear();
         messageBuilder.Add("Bye");
-        console.Log(Listed.Join(messageBuilder, " ", (string x) => x));
+        console.Log(Listed.Join(Listed.AsReadOnly(messageBuilder), " ", (string x) => x));
         {
             int i2 = -2;
             while (i2 <= 10)

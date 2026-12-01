@@ -9,6 +9,6 @@ if not temper.catch(function()
 end, NotFound) then
   n = -1
 end
-print(tostring(n))
+temper.log(tostring(n))
 
 return {}

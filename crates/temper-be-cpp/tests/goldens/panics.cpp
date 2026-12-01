@@ -1,7 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 #include <std/regex.hpp>
 #include <std/json.hpp>
 #include <std/temporal.hpp>
@@ -50,6 +54,27 @@ struct NotSquare : public virtual Problem {
 
 // init.cpp
 #include <panics/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int64.hpp>
+#include <temper-core/float64.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/string_builder.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map_builder.hpp>
+#include <temper-core/map.hpp>
+#include <temper-core/date.hpp>
+#include <temper-core/expected.hpp>
+#include <functional>
+#include <sstream>
+#include <string>
+#include <vector>
 
 namespace panics {
 

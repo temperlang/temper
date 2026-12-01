@@ -37,7 +37,7 @@ public final class TestPanicsTest {
         try {
             int n;
             try {
-                n = at(List.of(1, 2), 5);
+                n = at(List.<Integer>of(1, 2), 5);
             } catch (Oops ignored) {
                 n = -1;
             }
@@ -88,7 +88,7 @@ public final class TestPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = at(List.of(1, 2), 1);
+                int actual = at(List.<Integer>of(1, 2), 1);
                 int expected = 2;
                 test.assert_(actual == expected, () -> "expected at([1, 2], 1) == (" + expected + ") not (" + actual + ")");
             }

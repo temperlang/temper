@@ -1,7 +1,16 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/generator.hpp>
+#include <temper-core/promise.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <functional>
+#include <memory>
 
 namespace async_turns {
 
@@ -45,6 +54,14 @@ temper::core::Expected<int32_t, std::shared_ptr<Odd>> halve(int32_t n);
 
 // init.cpp
 #include <async-turns/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <string>
+#include <vector>
 
 namespace async_turns {
 

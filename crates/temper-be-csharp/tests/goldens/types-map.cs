@@ -54,7 +54,7 @@ public static class MapGlobal
     internal static void PrintMapBuilder(string name, IDictionary<string, string> map)
     {
         console.Log("--- " + name + " ---");
-        Mapped.ForEach(map, (string key, string value) => console.Log(key + " = " + value));
+        Mapped.ForEach(Mapped.AsReadOnly(map), (string key, string value) => console.Log(key + " = " + value));
     }
 
     static MapGlobal()
@@ -180,7 +180,7 @@ public static class MapGlobal
                 console.Log("getOr(\"" + color + "\") found " + got + " but wanted " + want);
             }
         }
-        Mapped.ForEach(eightColors, (Action<string, IReadOnlyList<bool>>)fn9);
+        Mapped.ForEach(Mapped.AsReadOnly(eightColors), (Action<string, IReadOnlyList<bool>>)fn9);
         IReadOnlyDictionary<string, string> map = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, string>>(new KeyValuePair<string, string>("key", "value"), new KeyValuePair<string, string>("other key", "other value")));
         PrintMap("map", map);
         IDictionary<string, string> builder = Mapped.ToMapBuilder(map);

@@ -173,7 +173,7 @@ public final class ErrorsInteropGlobal {
         console.log(lookup("a") + " " + sign("-") + " " + setting("a"));
         console.log(mixed("a", "") + " " + mixed("z", "+") + " " + mixed("a", "-"));
         console.log(explained("port") + "; " + explained("a") + "; " + signMessage("x"));
-        console.log(earlyCause("soon") + "; " + firstMissing(List.of("a", "b", "c")) + " " + firstMissing(List.of("a")));
-        console.log(firstSign(List.of("", "+")) + " " + firstSign(List.of("", "?")) + " " + firstSign(List.of()));
+        console.log(earlyCause("soon") + "; " + firstMissing(List.<String>of("a", "b", "c")) + " " + firstMissing(List.<String>of("a")));
+        console.log(firstSign(List.<String>of("", "+")) + " " + firstSign(List.<String>of("", "?")) + " " + firstSign(List.<String>of()));
     }
 }

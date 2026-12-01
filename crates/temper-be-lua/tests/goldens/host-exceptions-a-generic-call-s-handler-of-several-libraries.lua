@@ -87,16 +87,16 @@ local function counted(texts)
     counts = temper.listed_map(texts, function(t) return checked(parseCount(t)) end)
   end, OopsError, CountError)
   if not t_1 then
-    print("caught " .. temper.error_message(e))
+    temper.log("caught " .. temper.error_message(e))
     counts = {}
   end
   return "[" .. temper.listed_join(counts, ",", function(n) return tostring(n) end) .. "]"
 end
 
-print("before")
-print("counted " .. counted({ "zero", "zero" }))
-print("counted " .. counted({ "zero", "nine" }))
-print("counted " .. counted({ "two" }))
+temper.log("before")
+temper.log("counted " .. counted({ "zero", "zero" }))
+temper.log("counted " .. counted({ "zero", "nine" }))
+temper.log("counted " .. counted({ "two" }))
 ---@type integer[]
 local h
 if not temper.catch(function()
@@ -104,7 +104,7 @@ if not temper.catch(function()
 end, OopsError, CountError) then
   h = { -1 }
 end
-print("after " .. temper.list_get(h, 0))
+temper.log("after " .. temper.list_get(h, 0))
 
 return {
   OopsError = OopsError,

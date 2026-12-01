@@ -1,5 +1,6 @@
 import {
   listBuilderAddAll,
+  listBuilderSort,
   listBuilderToList,
   listedFilter,
   listedGet,
@@ -203,7 +204,7 @@ function sortedHere() {
   /** @type {string[]} */
   const b = [];
   listBuilderAddAll(b, /** @type {string[]} */ (ks));
-  b.sort((x, y) => (find(y) - find(x)) | 0);
+  listBuilderSort(b, (x, y) => (find(y) - find(x)) | 0);
 }
 
 /** @throws {Missing} */
@@ -490,7 +491,7 @@ try {
   if (!(e$ instanceof Missing)) throw e$;
   t$5 = -3;
 }
-console.log(`${t$4} ${t$5} ${listedJoin(safeBuilt, ",", (n) => n.toString())}`);
+console.log(`${t$4} ${t$5} ${listedJoin(/** @type {number[]} */ (safeBuilt), ",", (n) => n.toString())}`);
 /** @type {readonly number[]} */
 const bumped = listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), safe);
 /** @type {readonly number[]} */

@@ -2,16 +2,13 @@ tmpl 1 model 1 library `host-exceptions-a-generic-call-s-handler-of-several-libr
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {
-    connected get message#44(): String;
+    connected get message#45(): String;
   }
   class Promise#9<R#10> {}
   class List#13<T#14> extends Listed#15<T#14> {
-    connected method get#53(index: Int32): T#14;
+    connected method get#55(index: Int32): T#14;
   }
-  interface Listed#15<T#16> {
-    connected method map#33<O#34, E#35 extends Error#4>(transform: fn (T#16): O#34 throws E#35): List#13<O#34> throws E#35;
-    connected method join#45<E#46 extends Error#4>(separator: String, stringify: fn (T#16): String throws E#46): String throws E#46;
-  }
+  interface Listed#15<T#16> {}
   class PromiseBuilder#21<R#22> {
     connected constructor constructor#24(): PromiseBuilder#21<R#22>;
     connected method breakPromise#25(): Void;
@@ -20,17 +17,19 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Console#27 {
     connected method log#28(message: String): Void;
   }
-  class Int32#49 {
-    connected method toString#50(radix?: Int32): String;
+  connected fn listedMap#33<T#34, O#35, E#36 extends Error#4>(listed: Listed#15<T#34>, transform: fn (T#34): O#35 throws E#36): List#13<O#35> throws E#36;
+  connected fn listedJoin#46<T#47, E#48 extends Error#4>(listed: Listed#15<T#47>, separator: String, stringify: fn (T#47): String throws E#48): String throws E#48;
+  class Int32#51 {
+    connected method toString#52(radix?: Int32): String;
   }
-  connected fn getConsole#54(name?: String): Console#27;
+  connected fn getConsole#56(name?: String): Console#27;
 }
 
-uses `count-errors`#36 0.0.0 {
-  module ``#37 {
-    interface CountError#38 extends Error#4 {}
-    class BadCount#41 extends CountError#38 {}
-    fn parseCount#42(text: String): Int32 throws BadCount#41;
+uses `count-errors`#37 0.0.0 {
+  module ``#38 {
+    interface CountError#39 extends Error#4 {}
+    class BadCount#42 extends CountError#39 {}
+    fn parseCount#43(text: String): Int32 throws BadCount#42;
   }
 }
 
@@ -71,25 +70,25 @@ module `host-exceptions-a-generic-call-s-handler-of-several-libraries`#0 {
   }
 
   fn counted#12(texts#31: List#13<String>): String {
-    let counts#32: List#13<Int32> = (catch(texts#31.map#33<Int32, Join<OopsError#1, CountError#38>>((fn ~fn#39(t#40: String): Int32 throws Join<OopsError#1, CountError#38> {
-      return checked#11(parseCount#42(t#40)^)^;
-    }): fn (String): Int32 throws Join<OopsError#1, CountError#38>)^, e#43: Join<OopsError#1, CountError#38>, (value { ~console#29.log#28(%String.cat("caught ", ((upcast(e#43)): Error#4).message#44())); (list()): List#13<Int32> }): List#13<Int32>)): List#13<Int32>;
-    return %String.cat(%String.cat("[", counts#32.join#45<Never<Error#4>>(",", (fn ~fn#47(n#48: Int32): String {
-      return n#48.toString#50(omitted);
+    let counts#32: List#13<Int32> = (catch(listedMap#33<String, Int32, Join<OopsError#1, CountError#39>>((upcast(texts#31)): Listed#15<String>, (fn ~fn#40(t#41: String): Int32 throws Join<OopsError#1, CountError#39> {
+      return checked#11(parseCount#43(t#41)^)^;
+    }): fn (String): Int32 throws Join<OopsError#1, CountError#39>)^, e#44: Join<OopsError#1, CountError#39>, (value { ~console#29.log#28(%String.cat("caught ", ((upcast(e#44)): Error#4).message#45())); (list()): List#13<Int32> }): List#13<Int32>)): List#13<Int32>;
+    return %String.cat(%String.cat("[", listedJoin#46<Int32, Never<Error#4>>((upcast(counts#32)): Listed#15<Int32>, ",", (fn ~fn#49(n#50: Int32): String {
+      return n#50.toString#52(omitted);
     }): fn (Int32): String)), "]");
   }
 
   let h#17: List#13<Int32>;
 
   init {
-    init ~console#29 = getConsole#54(omitted);
+    init ~console#29 = getConsole#56(omitted);
     ~console#29.log#28("before");
     ~console#29.log#28(%String.cat("counted ", counted#12((list("zero", "zero")): List#13<String>)));
     ~console#29.log#28(%String.cat("counted ", counted#12((list("zero", "nine")): List#13<String>)));
     ~console#29.log#28(%String.cat("counted ", counted#12((list("two")): List#13<String>)));
-    init h#17 = (orelse(((list("zero")): List#13<String>).map#33<Int32, Join<OopsError#1, CountError#38>>((fn ~fn#51(t#52: String): Int32 throws Join<OopsError#1, CountError#38> {
-      return %Int32.add(parseCount#42(t#52)^, hostFails#6(1)^);
-    }): fn (String): Int32 throws Join<OopsError#1, CountError#38>)^, (list(%Int32.neg(1))): List#13<Int32>)): List#13<Int32>;
-    ~console#29.log#28(%String.cat("after ", h#17.get#53(0).toString#50(omitted)));
+    init h#17 = (orelse(listedMap#33<String, Int32, Join<OopsError#1, CountError#39>>((upcast((list("zero")): List#13<String>)): Listed#15<String>, (fn ~fn#53(t#54: String): Int32 throws Join<OopsError#1, CountError#39> {
+      return %Int32.add(parseCount#43(t#54)^, hostFails#6(1)^);
+    }): fn (String): Int32 throws Join<OopsError#1, CountError#39>)^, (list(%Int32.neg(1))): List#13<Int32>)): List#13<Int32>;
+    ~console#29.log#28(%String.cat("after ", h#17.get#55(0).toString#52(omitted)));
   }
 }

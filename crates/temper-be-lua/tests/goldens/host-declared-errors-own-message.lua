@@ -78,10 +78,10 @@ local function check(days)
   end
 end
 
-print("before")
+temper.log("before")
 check(0)
 check(3)
-print("after")
+temper.log("after")
 
 return {
   HostDeclaredErrorsError = HostDeclaredErrorsError,

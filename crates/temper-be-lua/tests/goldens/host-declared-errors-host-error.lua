@@ -51,14 +51,14 @@ local function hostLookup(key)
   return _connected.hostLookup(key)
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local n
 local t, e = temper.catch(function()
   n = hostLookup("z")
 end, NotFound)
 if not t then
-  print("caught " .. e.key)
+  temper.log("caught " .. e.key)
   n = -1
 end
 local string_ = "got " .. n .. " "
@@ -69,9 +69,9 @@ if not temper.catch(function()
 end, NotFound) then
   t_1 = 0
 end
-print(string_ .. t_1)
+temper.log(string_ .. t_1)
 hostLookup("y")
-print("after")
+temper.log("after")
 
 return {
   HostDeclaredErrorsError = HostDeclaredErrorsError,

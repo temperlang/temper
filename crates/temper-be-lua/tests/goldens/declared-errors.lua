@@ -302,7 +302,7 @@ end
 ---@param key string
 ---@return integer
 local function noted(key)
-  print("looking up " .. key)
+  temper.log("looking up " .. key)
   return lookup(key)
 end
 
@@ -320,14 +320,14 @@ if not temper.catch(function()
 end, NotFound) then
   missing = -1
 end
-print(found .. " " .. missing)
+temper.log(found .. " " .. missing)
 ---@type integer
 local n
 local t_1, e = temper.catch(function()
   n = lookup("q")
 end, NotFound)
 if not t_1 then
-  print("not found: " .. e.key)
+  temper.log("not found: " .. e.key)
   n = 0
 end
 ---@type integer
@@ -337,36 +337,37 @@ if not temper.catch(function()
 end, NotFound) then
   m = -1
 end
-print(n .. " " .. m)
-print(shown("a", "b") .. " " .. shown("a", "x") .. " " .. shown("y", "z"))
+temper.log(n .. " " .. m)
+temper.log(shown("a", "b") .. " " .. shown("a", "x") .. " " .. shown("y", "z"))
 do
   local list = { "+", "-", "", "x" }
   local length = temper.list_length(list)
   local i = 0
   while i < length do
-    local t = temper.list_get(list, i)
-    i = temper.int32_add(i, 1)
-    ---@type integer
-    local s
-    ---@type declared-errors.SignError|temper.Null
-    local caught = temper.null
-    ---@type integer|temper.Null
-    local held = temper.null
-    local t_2, failure = temper.catch(function()
-      held = parseSign(t)
-    end, SignError)
-    if not t_2 then
-      caught = failure
-    end
-    if temper.is_null(held) then
-      local e2 = caught --[[@as declared-errors.SignError]]
-      print(describe(e2))
-      goto continue
-    else
-      s = held --[[@as integer]]
-    end
-    print(tostring(s))
-    ::continue::
+    repeat
+      local t = temper.list_get(list, i)
+      i = temper.int32_add(i, 1)
+      ---@type integer
+      local s
+      ---@type declared-errors.SignError|temper.Null
+      local caught = temper.null
+      ---@type integer|temper.Null
+      local held = temper.null
+      local t_2, failure = temper.catch(function()
+        held = parseSign(t)
+      end, SignError)
+      if not t_2 then
+        caught = failure
+      end
+      if temper.is_null(held) then
+        local e2 = caught --[[@as declared-errors.SignError]]
+        temper.log(describe(e2))
+        break
+      else
+        s = held --[[@as integer]]
+      end
+      temper.log(tostring(s))
+    until true
   end
 end
 ---@type integer
@@ -377,7 +378,7 @@ end, SignError)
 if not t_3 then
   code = temper.instance_of(e3, EmptyText) and 0 or (temper.instance_of(e3, BadSign) and 9 or error("panic"))
 end
-print(tostring(code))
+temper.log(tostring(code))
 local kept = NotFound("none")
 ---@type integer
 local v
@@ -389,14 +390,14 @@ if not t_4 then
   v = -1
 end
 local problems = { NotFound("x"), kept }
-print(v .. " " .. temper.listed_join(problems, ",", function(p) return p.key end))
+temper.log(v .. " " .. temper.listed_join(problems, ",", function(p) return p.key end))
 ---@type integer
 local w
 local t_5, e5 = temper.catch(function()
   w = rethrown(kept)
 end, NotFound)
 if not t_5 then
-  print("again " .. e5.key)
+  temper.log("again " .. e5.key)
   w = 0
 end
 ---@type integer
@@ -405,7 +406,7 @@ local t_6, e6 = temper.catch(function()
   port = setting("port")
 end, ConfigError)
 if not t_6 then
-  print(e6.setting)
+  temper.log(e6.setting)
   port = -1
 end
 ---@type integer
@@ -415,8 +416,8 @@ if not temper.catch(function()
 end, ConfigError) then
   first = -1
 end
-print(port .. " " .. first)
-print(pair("a", "z") .. " " .. pair("z", "a"))
+temper.log(port .. " " .. first)
+temper.log(pair("a", "z") .. " " .. pair("z", "a"))
 local total = 0
 do
   local list2 = { "a", "b", "c", "a" }
@@ -442,12 +443,12 @@ do
     total = temper.int32_add(int32, t2)
   end
 end
-print(tostring(total))
-print(temper.error_message(Retry(503, true)))
+temper.log(tostring(total))
+temper.log(temper.error_message(Retry(503, true)))
 local range = Range(1, 3.0, "s")
-print(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))
+temper.log(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))
 local wrapped = Wrapped(NotFound("z"), { 1 })
-print(temper.error_message(wrapped) .. ", of " .. wrapped.inner.key .. " " .. temper.list_length(wrapped.all))
+temper.log(temper.error_message(wrapped) .. ", of " .. wrapped.inner.key .. " " .. temper.list_length(wrapped.all))
 if not temper.catch(function()
   noted("z")
 end, NotFound) then
@@ -456,13 +457,13 @@ local t_7, e7 = temper.catch(function()
   noted("a")
 end, NotFound)
 if not t_7 then
-  print("missing " .. e7.key)
+  temper.log("missing " .. e7.key)
 end
 local t_8, e8 = temper.catch(function()
   noted("y")
 end, NotFound)
 if not t_8 then
-  print("missing " .. e8.key)
+  temper.log("missing " .. e8.key)
 end
 ready = temper.promisebuilder_constructor()
 later = temper.promisebuilder_constructor()
@@ -499,7 +500,7 @@ local function fn2()
     c = lookup("u")
   end, NotFound)
   if not t_1 then
-    print("async missing " .. e.key)
+    temper.log("async missing " .. e.key)
     c = -1
   end
   if not temper.catch(function()
@@ -510,9 +511,9 @@ local function fn2()
     noted("s")
   end, NotFound)
   if not t_2 then
-    print("async missing " .. e2.key)
+    temper.log("async missing " .. e2.key)
   end
-  print("async " .. before .. " " .. r .. " " .. m .. " " .. c)
+  temper.log("async " .. before .. " " .. r .. " " .. m .. " " .. c)
   ---@type integer
   local around
   local t_3, e3 = temper.catch(function()
@@ -521,9 +522,9 @@ local function fn2()
   end, temper.CoreError, DeclaredErrorsError)
   if not t_3 then
     if temper.instance_of(e3, NotFound) then
-      print("around missing " .. (e3 --[[@as declared-errors.NotFound]]).key)
+      temper.log("around missing " .. (e3 --[[@as declared-errors.NotFound]]).key)
     else
-      print("around other")
+      temper.log("around other")
     end
     around = -1
   end
@@ -533,7 +534,7 @@ local function fn2()
     waited = lookup("q")
   end, NotFound)
   if not t_5 then
-    print("waiting, missing " .. e4.key)
+    temper.log("waiting, missing " .. e4.key)
     ---@type integer
     local t_4
     if not temper.catch(function()
@@ -543,7 +544,7 @@ local function fn2()
     end
     waited = t_4
   end
-  print("async " .. around .. " " .. waited)
+  temper.log("async " .. around .. " " .. waited)
 end
 
 temper.async(temper.adapt_generator_fn(fn2))

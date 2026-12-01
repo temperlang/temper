@@ -36,8 +36,8 @@ local function positive(n)
   return n
 end
 
-print("before")
+temper.log("before")
 positive(-1)
-print("after")
+temper.log("after")
 
 return {}

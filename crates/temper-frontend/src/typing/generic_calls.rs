@@ -122,13 +122,62 @@ impl Settle {
         // Type arguments count whatever the arguments' values, though
         // Kotlin Temper folds a call of constants first, so it passes
         // `let s: String = id<Int>("a")`.
-        if !type_args.is_empty() {
+        // An instance extension's call, `x.name<A>(…)`, may give only the
+        // type parameters its receiver's type doesn't name, as a method's
+        // own; the receiver binds the rest.
+        let own: Vec<usize> = match params.first() {
+            Some(receiver) if self.typing.extension_calls.contains(&call) => (0..formals.len())
+                .filter(|&i| !self.typing.types.mentions(receiver.ty, &formals[i..=i]))
+                .collect(),
+            _ => Vec::new(),
+        };
+        let as_method = !type_args.is_empty()
+            && type_args.len() != formals.len()
+            && type_args.len() == own.len();
+        // A call may give only the type parameters that aren't error
+        // parameters, its own if an extension's, as `O` in `xs.map<String>
+        // { … }`: the rest are solved from the arguments, as if none were
+        // given (RFC 164).
+        let givable: Vec<usize> = match own.is_empty() {
+            true => (0..formals.len()).collect(),
+            false => own.clone(),
+        };
+        let types = &mut self.typing.types;
+        let plain: Vec<usize> = (givable.iter().copied())
+            .filter(|&i| !types.fails_with(sig, &formals[i..=i]))
+            .collect();
+        let partial = !type_args.is_empty()
+            && !as_method
+            && plain.len() < givable.len()
+            && type_args.len() == plain.len();
+        if partial {
+            for (&i, &t) in plain.iter().zip(&type_args) {
+                actuals[i] = self.eval_type(t);
+            }
+        }
+        if !type_args.is_empty() && !as_method && !partial {
             if type_args.len() == formals.len() {
                 for (actual, &t) in actuals.iter_mut().zip(&type_args) {
                     *actual = self.eval_type(t);
                 }
             } else {
                 ambiguous.fill(true);
+            }
+        } else if as_method {
+            for (&i, &t) in own.iter().zip(&type_args) {
+                actuals[i] = self.eval_type(t);
+            }
+            let receiver = match args.first() {
+                Some(&first) => self.expr_type(first, forced)?,
+                None => UNKNOWN,
+            };
+            let mut bound = actuals.clone();
+            let types = &mut self.typing.types;
+            types.unify(params[0].ty, receiver, &formals, &mut bound, &mut ambiguous);
+            for (i, actual) in actuals.iter_mut().enumerate() {
+                if !own.contains(&i) {
+                    *actual = if ambiguous[i] { UNKNOWN } else { bound[i] };
+                }
             }
         } else {
             let placed = self.placed_params(&params, &args);
@@ -191,7 +240,7 @@ impl Settle {
             call,
             args,
             this,
-            has_type_args: !type_args.is_empty(),
+            has_type_args: !type_args.is_empty() && !partial,
         };
         // An error parameter the arguments leave unsolved is `Never<…>`,
         // so nothing passed may fail (RFC 164), unless a function literal's
@@ -407,20 +456,7 @@ impl Settle {
         let param = types.param(solved.formals[k]);
         let bound = types.upper(param);
         let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
-        self.fits_param_bound(actual, wanted)
-    }
-
-    /// Whether `actual` fits a type parameter's bound, `wanted`, as
-    /// Kotlin's check takes it: a nullable type fits `AnyValue`, so `new
-    /// PromiseBuilder<String?>()` and `f<Int?>(null)` for `<T extends
-    /// AnyValue>` (or `<T>`) pass.
-    fn fits_param_bound(&mut self, actual: TypeId, wanted: TypeId) -> bool {
-        let types = &mut self.typing.types;
-        let seen = match *types.get(actual) {
-            TypeData::Nullable(inner) if wanted == ANY_VALUE => inner,
-            _ => actual,
-        };
-        types.is_subtype(seen, wanted) != Some(false)
+        types.fits_bound(actual, wanted)
     }
 
     /// What a function literal's body gives as its result, without what
@@ -606,8 +642,10 @@ impl Settle {
             // extends MapKey<K>` does, so it's checked with what they're
             // bound to put in; the message shows it as declared.
             let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
-            let fits = self.fits_param_bound(actual, wanted);
-            if fits || !self.typing.types.is_known(wanted) {
+            // As Kotlin's check, a nullable type fits `AnyValue`, so `new
+            // PromiseBuilder<String?>()` and `f<Int?>(null)` for `<T
+            // extends AnyValue>` (or `<T>`) pass.
+            if types.fits_bound(actual, wanted) {
                 continue;
             }
             let message = Message::TypeFormalBound(
@@ -845,8 +883,18 @@ impl Settle {
                 types.substitute(p.ty, &solved.formals, &checked)
             })
             .collect();
+        for (i, &arg) in solved.args.iter().enumerate().take(wanted.len()) {
+            if arg_types[i] == NULL {
+                self.null_in_place(arg, wanted[i]);
+            }
+        }
+        // A `Void` argument is "Void expressions cannot be used as values"
+        // ([`Settle::check_not_void`]), not a mismatch too.
         let unfit: Vec<usize> = (0..wanted.len())
-            .filter(|&i| self.misfits(arg_types[i], wanted[i]))
+            .filter(|&i| {
+                !self.typing.types.is_void_like(arg_types[i])
+                    && self.misfits(arg_types[i], wanted[i])
+            })
             .collect();
         let (Some(&first), Some(&last)) = (unfit.first(), unfit.last()) else {
             return false;
@@ -1020,7 +1068,7 @@ impl Settle {
             }
         };
         let generic = !core::type_params(tree, class).is_empty();
-        let builtin = crate::builtins::TYPES.contains(&self.member_text(class));
+        let builtin = self.declares_builtin(class);
         (generic && !builtin && tree.data(class) & CLASS_INTERFACE == 0)
             .then_some((class, type_args))
     }
@@ -1047,7 +1095,7 @@ impl Settle {
 
     /// A type parameter with its bound, as Kotlin Temper writes it: `T
     /// extends AnyValue`.
-    fn show_formal(&mut self, formal: SymbolId) -> String {
+    pub(super) fn show_formal(&mut self, formal: SymbolId) -> String {
         let types = &mut self.typing.types;
         let param = types.param(formal);
         let bound = types.upper(param);

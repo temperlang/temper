@@ -69,17 +69,17 @@ local function hostBroken()
   return _connected.hostBroken()
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local j
 local t, e = temper.catch(function()
   j = temper.int32_add(parseCount("two"), hostFails(1))
 end, CountError, OopsError)
 if not t then
-  print("caught " .. temper.error_message(e))
+  temper.log("caught " .. temper.error_message(e))
   j = -1
 end
-print("after " .. j)
+temper.log("after " .. j)
 
 return {
   OopsError = OopsError,

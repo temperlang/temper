@@ -5,8 +5,9 @@ description = {
 }
 build = {
     type = 'builtin',
-    copy_directories = {'.'},
-    modules = {},
+    modules = {
+        ['host-exceptions-a-failed-cast-passes-every-handler'] = 'init.lua',
+    },
 }
 dependencies = {
     'lua >= 5.1',

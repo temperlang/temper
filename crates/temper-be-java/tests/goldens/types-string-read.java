@@ -125,17 +125,17 @@ public final class ReadGlobal {
             t2 = "no to surrogate";
         }
         console.log(t2);
-        console.log(fromCodesNoInline(List.of(128059, 8205, 10052, 65039)));
+        console.log(fromCodesNoInline(List.<Integer>of(128059, 8205, 10052, 65039)));
         String t3;
         try {
-            t3 = fromCodesNoInline(List.of(55296, 56320));
+            t3 = fromCodesNoInline(List.<Integer>of(55296, 56320));
         } catch (InvalidCodePoint ignored3) {
             t3 = "no to surrogates";
         }
         console.log(t3);
         String t4;
         try {
-            t4 = fromCodesNoInline(List.of(65, -1, 56320));
+            t4 = fromCodesNoInline(List.<Integer>of(65, -1, 56320));
         } catch (InvalidCodePoint e) {
             t4 = e.getMessage();
         }

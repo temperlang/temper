@@ -90,7 +90,8 @@ module async#0 {
               ~caseIndex#79 = 6;
             }
             case 3 {
-              (orelse((value { ~t#81 = getPromiseResultSync#24<String>((nonNull(~awaited#82)): Promise#22<String>)^; ~console#37.log#36(~t#81); ~caseIndex#79 = 2; void }): Void, (value { ~caseIndex#79 = 1; void }): Void)): Void;
+              (orelse((value { ~t#81 = getPromiseResultSync#24<String>((nonNull(~awaited#82)): Promise#22<String>)^; ~console#37.log#36(~t#81); void }): Void, (value { ~caseIndex#79 = 1; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 2;
             }
             case 4 {
               ~t#83 = "Broken synchronously";
@@ -109,7 +110,8 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 7 {
-              (orelse((value { ~t#83 = getPromiseResultSync#24<String>((nonNull(~awaited#84)): Promise#22<String>)^; ~caseIndex#79 = 5; void }): Void, (value { ~caseIndex#79 = 4; void }): Void)): Void;
+              (orelse((value { ~t#83 = getPromiseResultSync#24<String>((nonNull(~awaited#84)): Promise#22<String>)^; void }): Void, (value { ~caseIndex#79 = 4; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 5;
             }
             case 8 {
               ~t#85 = %String.cat("Caught ", ((upcast((nonNull(e#42)): BrokenPromise#26)): Error#28).message#43());
@@ -143,7 +145,8 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 11 {
-              (catch((value { ~t#85 = getPromiseResultSync#24<String>((nonNull(~awaited#86)): Promise#22<String>)^; ~caseIndex#79 = 9; void }): Void, ~failure#99: BrokenPromise#26, (value { e#42 = (asNullable(~failure#99)): BrokenPromise#26?; ~caseIndex#79 = 8; void }): Void)): Void;
+              (catch((value { ~t#85 = getPromiseResultSync#24<String>((nonNull(~awaited#86)): Promise#22<String>)^; void }): Void, ~failure#99: BrokenPromise#26, (value { e#42 = (asNullable(~failure#99)): BrokenPromise#26?; ~caseIndex#79 = 8; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 9;
             }
             case 12 {
               ~t#87 = %String.cat(%String.cat("Caught ", ((upcast((nonNull(e#46)): BrokenPromise#26)): Error#28).message#43()), " later");
@@ -160,7 +163,8 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 15 {
-              (catch((value { ~t#87 = getPromiseResultSync#24<String>((nonNull(~awaited#88)): Promise#22<String>)^; ~caseIndex#79 = 13; void }): Void, ~failure#100: BrokenPromise#26, (value { e#46 = (asNullable(~failure#100)): BrokenPromise#26?; ~caseIndex#79 = 12; void }): Void)): Void;
+              (catch((value { ~t#87 = getPromiseResultSync#24<String>((nonNull(~awaited#88)): Promise#22<String>)^; void }): Void, ~failure#100: BrokenPromise#26, (value { e#46 = (asNullable(~failure#100)): BrokenPromise#26?; ~caseIndex#79 = 12; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 13;
             }
             case 16 {
               (panic()): Void;
@@ -197,7 +201,8 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 19 {
-              (orelse((value { ~t#89 = getPromiseResultSync#24<String>((nonNull(~awaited#90)): Promise#22<String>)^; ~console#37.log#36(~t#89); ~caseIndex#79 = 17; void }): Void, (value { ~caseIndex#79 = 16; void }): Void)): Void;
+              (orelse((value { ~t#89 = getPromiseResultSync#24<String>((nonNull(~awaited#90)): Promise#22<String>)^; ~console#37.log#36(~t#89); void }): Void, (value { ~caseIndex#79 = 16; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 17;
             }
             case 20 {
               (panic()): Void;
@@ -228,7 +233,8 @@ module async#0 {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
                       }
                       case 3 {
-                        (orelse((value { getPromiseResultSync#24<Empty#7>((nonNull(~awaited#70)): Promise#22<Empty#7>)^; ~caseIndex#68 = 2; void }): Void, (value { ~caseIndex#68 = 1; void }): Void)): Void;
+                        (orelse((value { getPromiseResultSync#24<Empty#7>((nonNull(~awaited#70)): Promise#22<Empty#7>)^; void }): Void, (value { ~caseIndex#68 = 1; continue ~loop#69; void }): Void)): Void;
+                        ~caseIndex#68 = 2;
                       }
                       default {
                         return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;
@@ -260,10 +266,14 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 22 {
-              (orelse((value { ~t#91 = getPromiseResultSync#24<String>((nonNull(~awaited#92)): Promise#22<String>)^; ~console#37.log#36(~t#91); ~awaited#94 = (asNullable(((nonNull(b#49)): PromiseBuilder#30<String>).promise#38())): Promise#22<String>?; ~caseIndex#79 = 23; awakeUpon#20<String>((nonNull(~awaited#94)): Promise#22<String>, ~generator#78); return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>; void }): Void, (value { ~caseIndex#79 = 20; void }): Void)): Void;
+              (orelse((value { ~t#91 = getPromiseResultSync#24<String>((nonNull(~awaited#92)): Promise#22<String>)^; ~console#37.log#36(~t#91); ~awaited#94 = (asNullable(((nonNull(b#49)): PromiseBuilder#30<String>).promise#38())): Promise#22<String>?; void }): Void, (value { ~caseIndex#79 = 20; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 23;
+              awakeUpon#20<String>((nonNull(~awaited#94)): Promise#22<String>, ~generator#78);
+              return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 23 {
-              (orelse((value { ~t#93 = getPromiseResultSync#24<String>((nonNull(~awaited#94)): Promise#22<String>)^; ~console#37.log#36(~t#93); ~caseIndex#79 = 21; void }): Void, (value { ~caseIndex#79 = 20; void }): Void)): Void;
+              (orelse((value { ~t#93 = getPromiseResultSync#24<String>((nonNull(~awaited#94)): Promise#22<String>)^; ~console#37.log#36(~t#93); void }): Void, (value { ~caseIndex#79 = 20; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 21;
             }
             case 24 {
               (panic()): Void;
@@ -279,10 +289,12 @@ module async#0 {
               return (upcast(new constructor#12<Empty#7>(empty#17()))): GeneratorResult#10<Empty#7>;
             }
             case 26 {
-              (orelse((value { getPromiseResultSync#24<Empty#7>((nonNull(~awaited#95)): Promise#22<Empty#7>)^; ~caseIndex#79 = 25; void }): Void, (value { ~caseIndex#79 = 24; void }): Void)): Void;
+              (orelse((value { getPromiseResultSync#24<Empty#7>((nonNull(~awaited#95)): Promise#22<Empty#7>)^; void }): Void, (value { ~caseIndex#79 = 24; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = 25;
             }
             case 27 {
-              (orelse((value { ~t#96 = getPromiseResultSync#24<String>((nonNull(~awaited#97)): Promise#22<String>)^; ~console#37.log#36(~t#96); ~caseIndex#79 = -1; void }): Void, (value { ~caseIndex#79 = -1; void }): Void)): Void;
+              (orelse((value { ~t#96 = getPromiseResultSync#24<String>((nonNull(~awaited#97)): Promise#22<String>)^; ~console#37.log#36(~t#96); void }): Void, (value { ~caseIndex#79 = -1; continue ~loop#80; void }): Void)): Void;
+              ~caseIndex#79 = -1;
             }
             default {
               return (upcast(doneResult#13<Empty#7>())): GeneratorResult#10<Empty#7>;

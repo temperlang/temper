@@ -26,7 +26,7 @@ public static class LocalsGlobal
             }
         }
         s.Add("]");
-        return Listed.Join(s, "", (string v) => v);
+        return Listed.Join(Listed.AsReadOnly(s), "", (string v) => v);
     }
 
     internal static T NestBlock<T>(Func<T> b)

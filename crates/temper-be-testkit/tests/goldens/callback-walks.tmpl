@@ -1,0 +1,205 @@
+tmpl 1 model 1 library `callback-walks` 0.0.0
+
+uses `temper-core`#2 0.0.0-alpha.0.0 {
+  class ListBuilder#3<T#4> extends Listed#5<T#4> {
+    connected constructor constructor#25(): ListBuilder#3<T#4>;
+    connected method add#28(newValue: T#4, at?: Int32): Void;
+    connected get length#43(): Int32;
+    connected method removeLast#52(): T#4;
+  }
+  interface Listed#5<T#6> {}
+  class MapBuilder#13<K#14 extends MapKey#16<K#14>, V#15> extends Mapped#18<K#14, V#15> {
+    connected constructor constructor#77(): MapBuilder#13<K#14, V#15>;
+    connected method set#78(key: K#14, newValue: V#15): Void;
+    connected method remove#89(key: K#14): V#15 throws MissingKey#90;
+  }
+  interface MapKey#16<EQ#17> {}
+  interface Mapped#18<K#19 extends MapKey#16<K#19>, V#20> {
+    connected method has#88(key: K#19): Boolean;
+    connected get length#97(): Int32;
+  }
+  class Int32#29 {
+    connected method toString#30(radix?: Int32): String;
+  }
+  class List#32<T#33> extends Listed#5<T#33> {
+    connected method toListBuilder#34(): ListBuilder#3<T#33>;
+    connected get length#45(): Int32;
+  }
+  connected fn listedReduceFrom#35<T#36, O#37, E#38 extends Error#39>(listed: Listed#5<T#36>, initial: O#37, accumulate: fn (O#37, T#36): O#37 throws E#38): O#37 throws E#38;
+  interface Error#39 {}
+  connected fn listedMap#46<T#47, O#48, E#49 extends Error#39>(listed: Listed#5<T#47>, transform: fn (T#47): O#48 throws E#49): List#32<O#48> throws E#49;
+  connected fn listedReduce#55<T#56, E#57 extends Error#39>(listed: Listed#5<T#56>, accumulate: fn (T#56, T#56): T#56 throws E#57): T#56 throws E#57;
+  class String#61 {
+    connected get isEmpty#62(): Boolean;
+  }
+  connected fn listedFilter#64<T#65, E#66 extends Error#39>(listed: Listed#5<T#65>, predicate: fn (T#65): Boolean throws E#66): List#32<T#65> throws E#66;
+  connected fn listedJoin#71<T#72, E#73 extends Error#39>(listed: Listed#5<T#72>, separator: String, stringify: fn (T#72): String throws E#73): String throws E#73;
+  connected fn mappedForEach#81<K#82 extends MapKey#16<K#82>, V#83, E#84 extends Error#39>(mapped: Mapped#18<K#82, V#83>, func: fn (K#82, V#83): Void throws E#84): Void throws E#84;
+  class MissingKey#90 extends CoreError#91 {}
+  interface CoreError#91 extends Error#39 {}
+  connected fn mappedToListWith#99<K#100 extends MapKey#16<K#100>, V#101, T#102, E#103 extends Error#39>(mapped: Mapped#18<K#100, V#101>, func: fn (K#100, V#101): T#102 throws E#103): List#32<T#102> throws E#103;
+  interface Console#112 {
+    connected method log#113(message: String): Void;
+  }
+  connected fn getConsole#129(name?: String): Console#112;
+}
+
+uses std#107 0.0.0-alpha.0.0 {
+  module testing#108 {
+    class Test#109 {}
+  }
+}
+
+module `callback-walks`#0 {
+  let ~console#114: Console#112;
+
+  fn words#1(): ListBuilder#3<String> {
+    let w#24: ListBuilder#3<String> = new constructor#25<String>();
+    {
+      var i#26: Int32 = 0;
+      ~loop#27: while (%Int32.lt(i#26, 3)) {
+        w#24.add#28(%String.cat("w", i#26.toString#30(omitted)), omitted);
+        i#26 = %Int32.add(i#26, 1);
+      }
+    }
+    return w#24;
+  }
+
+  fn reduceFromGrowing#7(): Int32 {
+    let g#31: ListBuilder#3<Int32> = ((list(1, 2)): List#32<Int32>).toListBuilder#34();
+    return listedReduceFrom#35<Int32, Int32, Never<Error#39>>((upcast(g#31)): Listed#5<Int32>, 0, (fn ~fn#40(sum#41: Int32, n#42: Int32): Int32 [g#31] {
+      if (%Int32.lt(g#31.length#43(), 4)) {
+        g#31.add#28(9, omitted);
+      }
+      return %Int32.add(%Int32.mul(sum#41, 10), n#42);
+    }): fn (Int32, Int32): Int32);
+  }
+
+  fn mapShrinking#8(): Int32 {
+    let w#44: ListBuilder#3<String> = words#1();
+    return listedMap#46<String, String, Never<Error#39>>((upcast(w#44)): Listed#5<String>, (fn ~fn#50(s#51: String): String [w#44] {
+      if (%Int32.gt(w#44.length#43(), 1)) {
+        w#44.removeLast#52();
+      }
+      return s#51;
+    }): fn (String): String).length#45();
+  }
+
+  fn reduceShrinking#9(): Int32 {
+    let w#53: ListBuilder#3<String> = words#1();
+    let all#54: String = listedReduce#55<String, Never<Error#39>>((upcast(w#53)): Listed#5<String>, (fn ~fn#58(all#59: String, s#60: String): String [w#53] {
+      if (%Int32.gt(w#53.length#43(), 1)) {
+        w#53.removeLast#52();
+      }
+      return all#59;
+    }): fn (String, String): String);
+    if (all#54.isEmpty#62()) {
+      return 0;
+    } else {
+      return 1;
+    }
+  }
+
+  fn filterGrowing#10(): Int32 {
+    let g#63: ListBuilder#3<Int32> = ((list(1, 2)): List#32<Int32>).toListBuilder#34();
+    return listedFilter#64<Int32, Never<Error#39>>((upcast(g#63)): Listed#5<Int32>, (fn ~fn#67(n#68: Int32): Boolean [g#63] {
+      if (%Int32.lt(g#63.length#43(), 4)) {
+        g#63.add#28(9, omitted);
+      }
+      return true;
+    }): fn (Int32): Boolean).length#45();
+  }
+
+  fn joinGrowing#11(): Int32 {
+    let g#69: ListBuilder#3<Int32> = ((list(1, 2)): List#32<Int32>).toListBuilder#34();
+    let joined#70: String = listedJoin#71<Int32, Never<Error#39>>((upcast(g#69)): Listed#5<Int32>, ",", (fn ~fn#74(n#75: Int32): String [g#69] {
+      if (%Int32.lt(g#69.length#43(), 4)) {
+        g#69.add#28(9, omitted);
+      }
+      return n#75.toString#30(omitted);
+    }): fn (Int32): String);
+    if (joined#70.isEmpty#62()) {
+      return 0;
+    } else {
+      return 1;
+    }
+  }
+
+  fn letters#12(): MapBuilder#13<String, Int32> {
+    let m#76: MapBuilder#13<String, Int32> = new constructor#77<String, Int32>();
+    m#76.set#78(%String.cat("a", 1.toString#30(omitted)), 1);
+    m#76.set#78(%String.cat("b", 2.toString#30(omitted)), 2);
+    m#76.set#78(%String.cat("c", 3.toString#30(omitted)), 3);
+    return m#76;
+  }
+
+  fn forEachRemoving#21(): Int32 {
+    let m#79: MapBuilder#13<String, Int32> = letters#12();
+    var sum#80: Int32 = 0;
+    mappedForEach#81<String, Int32, Never<Error#39>>((upcast(m#79)): Mapped#18<String, Int32>, (fn ~fn#85(k#86: String, v#87: Int32): Void [m#79, sum#80] {
+      if (m#79.has#88("c3")) {
+        (orelse(m#79.remove#89("c3")^, void)): Void;
+      }
+      sum#80 = %Int32.add(sum#80, v#87);
+    }): fn (String, Int32): Void);
+    return sum#80;
+  }
+
+  fn forEachAdding#22(): Int32 {
+    let m#92: MapBuilder#13<String, Int32> = letters#12();
+    var count#93: Int32 = 0;
+    mappedForEach#81<String, Int32, Never<Error#39>>((upcast(m#92)): Mapped#18<String, Int32>, (fn ~fn#94(k#95: String, v#96: Int32): Void [m#92, count#93] {
+      count#93 = %Int32.add(count#93, 1);
+      if (%Int32.lt(m#92.length#97(), 30)) {
+        m#92.set#78(%String.cat("k", m#92.length#97().toString#30(omitted)), 1);
+      }
+    }): fn (String, Int32): Void);
+    return count#93;
+  }
+
+  fn toListWithRemoving#23(): Int32 {
+    let m#98: MapBuilder#13<String, Int32> = letters#12();
+    return mappedToListWith#99<String, Int32, Int32, Never<Error#39>>((upcast(m#98)): Mapped#18<String, Int32>, (fn ~fn#104(k#105: String, v#106: Int32): Int32 [m#98] {
+      if (m#98.has#88("c3")) {
+        (orelse(m#98.remove#89("c3")^, void)): Void;
+      }
+      return v#106;
+    }): fn (String, Int32): Int32).length#45();
+  }
+
+  init {
+    init ~console#114 = getConsole#129(omitted);
+  }
+
+  test "walk reduce from growing" ~test#110(test#111: Test#109): Void {
+    ~console#114.log#113(%String.cat("reduceFrom growing ", reduceFromGrowing#7().toString#30(omitted)));
+  }
+
+  test "walk map shrinking" ~test#115(test#116: Test#109): Void {
+    ~console#114.log#113(%String.cat("map shrinking ", mapShrinking#8().toString#30(omitted)));
+  }
+
+  test "walk reduce shrinking" ~test#117(test#118: Test#109): Void {
+    ~console#114.log#113(%String.cat("reduce shrinking ", reduceShrinking#9().toString#30(omitted)));
+  }
+
+  test "walk filter growing" ~test#119(test#120: Test#109): Void {
+    ~console#114.log#113(%String.cat("filter growing ", filterGrowing#10().toString#30(omitted)));
+  }
+
+  test "walk join growing" ~test#121(test#122: Test#109): Void {
+    ~console#114.log#113(%String.cat("join growing ", joinGrowing#11().toString#30(omitted)));
+  }
+
+  test "walk for each removing" ~test#123(test#124: Test#109): Void {
+    ~console#114.log#113(%String.cat("forEach removing ", forEachRemoving#21().toString#30(omitted)));
+  }
+
+  test "walk for each adding" ~test#125(test#126: Test#109): Void {
+    ~console#114.log#113(%String.cat("forEach adding ", forEachAdding#22().toString#30(omitted)));
+  }
+
+  test "walk to list with removing" ~test#127(test#128: Test#109): Void {
+    ~console#114.log#113(%String.cat("toListWith removing ", toListWithRemoving#23().toString#30(omitted)));
+  }
+}

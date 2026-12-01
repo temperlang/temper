@@ -3,50 +3,52 @@ tmpl 1 model 1 library `host-errors` 0.0.0
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {}
   class ListBuilder#8<T#9> extends Listed#10<T#9> {
-    connected constructor constructor#27(): ListBuilder#8<T#9>;
-    connected method add#28(newValue: T#9, at?: Int32): Void;
-    connected method set#34(index: Int32, newValue: T#9): Void;
-    connected get length#35(): Int32;
-    connected method removeLast#40(): T#9;
+    connected constructor constructor#29(): ListBuilder#8<T#9>;
+    connected method add#30(newValue: T#9, at?: Int32): Void;
+    connected method set#36(index: Int32, newValue: T#9): Void;
+    connected get length#37(): Int32;
+    connected method removeLast#42(): T#9;
   }
   interface Listed#10<T#11> {
-    connected method get#31(index: Int32): T#11;
-    connected method reduce#46<E#47 extends Error#4>(accumulate: fn (T#11, T#11): T#11 throws E#47): T#11 throws E#47;
+    connected method get#33(index: Int32): T#11;
   }
-  class Deque#17<T#18> {
-    connected method removeFirst#43(): T#18;
-    connected constructor constructor#121(): Deque#17<T#18>;
+  class List#22<T#23> extends Listed#10<T#23> {
+    connected method get#75(index: Int32): T#23;
+    connected get length#87(): Int32;
   }
-  class List#20<T#21> extends Listed#10<T#21> {
-    connected method get#73(index: Int32): T#21;
-    connected get length#85(): Int32;
+  connected fn listedReduce#48<T#49, E#50 extends Error#4>(listed: Listed#10<T#49>, accumulate: fn (T#49, T#49): T#49 throws E#50): T#49 throws E#50;
+  class String#56 {
+    connected method get#57(index: StringIndex#58): Int32;
+    connected get end#60(): StringIndex#58;
   }
-  class String#53 {
-    connected method get#54(index: StringIndex#55): Int32;
-    connected get end#57(): StringIndex#55;
-  }
-  class StringIndex#55 extends StringIndexOption#56 {}
-  interface StringIndexOption#56 {}
+  class StringIndex#58 extends StringIndexOption#59 {}
+  interface StringIndexOption#59 {}
 }
 
-uses std#59 0.0.0-alpha.0.0 {
-  module regex#60 {
-    class Regex#61 {
-      method replace#62<E#63 extends Error#4>(text: String, format: fn (Match#64): String throws E#63): String throws E#63;
+uses std#17 0.0.0-alpha.0.0 {
+  module collections#18 {
+    connected class Queue#19<T#20> {
+      connected method removeFirst#45(): T#20;
+      connected constructor constructor#123(): Queue#19<T#20>;
     }
-    class Match#64 {}
-    interface RegexNode#65 {
-      method compiled#66(): Regex#61;
-    }
-    class CodePoints#67 extends CodePart#68 {
-      let value#69: String;
-      constructor constructor#70(value: String): CodePoints#67;
-    }
-    interface CodePart#68 extends RegexNode#65 {}
   }
-  module testing#74 {
-    class Test#75 {
-      connected method assert#79(success: Boolean, message: fn (): String): Void;
+  module regex#62 {
+    class Regex#63 {
+      method replace#64<E#65 extends Error#4>(text: String, format: fn (Match#66): String throws E#65): String throws E#65;
+    }
+    class Match#66 {}
+    interface RegexNode#67 {
+      method compiled#68(): Regex#63;
+    }
+    class CodePoints#69 extends CodePart#70 {
+      let value#71: String;
+      constructor constructor#72(value: String): CodePoints#69;
+    }
+    interface CodePart#70 extends RegexNode#67 {}
+  }
+  module testing#76 {
+    class Test#77 {
+      connected method assert#81(success: Boolean, message: fn (): String): Void;
     }
   }
 }
@@ -56,160 +58,160 @@ module `host-errors`#0 {
 
   class Oops#2 extends Problem#1 {
     constructor constructor#5(): Oops#2 {}
-    get message#24(): String {
+    get message#26(): String {
       return "oops";
     }
   }
 
-  fn at#6(i#25: Int32): Int32 throws Oops#2 {
-    if (%Int32.eq(i#25, 99)) {
+  fn at#6(i#27: Int32): Int32 throws Oops#2 {
+    if (%Int32.eq(i#27, 99)) {
       (throw(new constructor#5())^): Void;
     }
-    return i#25;
+    return i#27;
   }
 
   fn built#7(): ListBuilder#8<Int32> {
-    let lb#26: ListBuilder#8<Int32> = new constructor#27<Int32>();
-    lb#26.add#28(1, omitted);
-    return lb#26;
+    let lb#28: ListBuilder#8<Int32> = new constructor#29<Int32>();
+    lb#28.add#30(1, omitted);
+    return lb#28;
   }
 
-  fn read#12(ls#29: Listed#10<Int32>, i#30: Int32): Int32 throws Oops#2 {
-    return ls#29.get#31(at#6(i#30)^);
+  fn read#12(ls#31: Listed#10<Int32>, i#32: Int32): Int32 throws Oops#2 {
+    return ls#31.get#33(at#6(i#32)^);
   }
 
-  fn write#13(lb#32: ListBuilder#8<Int32>, i#33: Int32): Int32 throws Oops#2 {
-    lb#32.set#34(at#6(i#33)^, 3);
-    return lb#32.length#35();
+  fn write#13(lb#34: ListBuilder#8<Int32>, i#35: Int32): Int32 throws Oops#2 {
+    lb#34.set#36(at#6(i#35)^, 3);
+    return lb#34.length#37();
   }
 
-  fn insert#14(lb#36: ListBuilder#8<Int32>, i#37: Int32): Int32 throws Oops#2 {
-    lb#36.add#28(2, at#6(i#37)^);
-    return lb#36.length#35();
+  fn insert#14(lb#38: ListBuilder#8<Int32>, i#39: Int32): Int32 throws Oops#2 {
+    lb#38.add#30(2, at#6(i#39)^);
+    return lb#38.length#37();
   }
 
-  fn removeLast#15(lb#38: ListBuilder#8<Int32>, i#39: Int32): Int32 throws Oops#2 {
-    at#6(i#39)^;
-    return lb#38.removeLast#40();
+  fn removeLast#15(lb#40: ListBuilder#8<Int32>, i#41: Int32): Int32 throws Oops#2 {
+    at#6(i#41)^;
+    return lb#40.removeLast#42();
   }
 
-  fn removeFirst#16(d#41: Deque#17<Int32>, i#42: Int32): Int32 throws Oops#2 {
-    at#6(i#42)^;
-    return d#41.removeFirst#43();
+  fn removeFirst#16(d#43: Queue#19<Int32>, i#44: Int32): Int32 throws Oops#2 {
+    at#6(i#44)^;
+    return d#43.removeFirst#45();
   }
 
-  fn sum#19(ls#44: List#20<Int32>, i#45: Int32): Int32 throws Oops#2 {
-    at#6(i#45)^;
-    return ls#44.reduce#46<Never<Error#4>>((fn ~fn#48(a#49: Int32, b#50: Int32): Int32 {
-      return %Int32.add(a#49, b#50);
+  fn sum#21(ls#46: List#22<Int32>, i#47: Int32): Int32 throws Oops#2 {
+    at#6(i#47)^;
+    return listedReduce#48<Int32, Never<Error#4>>((upcast(ls#46)): Listed#10<Int32>, (fn ~fn#51(a#52: Int32, b#53: Int32): Int32 {
+      return %Int32.add(a#52, b#53);
     }): fn (Int32, Int32): Int32);
   }
 
-  fn codeAt#22(s#51: String, i#52: Int32): Int32 throws Oops#2 {
-    at#6(i#52)^;
-    return s#51.get#54(s#51.end#57());
+  fn codeAt#24(s#54: String, i#55: Int32): Int32 throws Oops#2 {
+    at#6(i#55)^;
+    return s#54.get#57(s#54.end#60());
   }
 
-  fn replaced#23(i#58: Int32): String throws Oops#2 {
-    at#6(i#58)^;
-    return ((upcast(new constructor#70("b"))): RegexNode#65).compiled#66().replace#62<Never<Error#4>>("abc", (fn ~fn#71(match#72: Match#64): String [i#58] {
-      return ((list("x")): List#20<String>).get#73(i#58);
-    }): fn (Match#64): String);
+  fn replaced#25(i#61: Int32): String throws Oops#2 {
+    at#6(i#61)^;
+    return ((upcast(new constructor#72("b"))): RegexNode#67).compiled#68().replace#64<Never<Error#4>>("abc", (fn ~fn#73(match#74: Match#66): String [i#61] {
+      return ((list("x")): List#22<String>).get#75(i#61);
+    }): fn (Match#66): String);
   }
 
   init {}
 
-  test "list read" ~test#76(test#77: Test#75): Void {
-    let r#78: Int32 = (orelse(read#12((upcast((list(1, 2)): List#20<Int32>)): Listed#10<Int32>, 5)^, %Int32.neg(1))): Int32;
-    test#77.assert#79(%Boolean.not(%Int32.eq(r#78, %Int32.neg(1))), (fn ~fn#80(): String {
+  test "list read" ~test#78(test#79: Test#77): Void {
+    let r#80: Int32 = (orelse(read#12((upcast((list(1, 2)): List#22<Int32>)): Listed#10<Int32>, 5)^, %Int32.neg(1))): Int32;
+    test#79.assert#81(%Boolean.not(%Int32.eq(r#80, %Int32.neg(1))), (fn ~fn#82(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "list read at the end" ~test#81(test#82: Test#75): Void {
-    let ls#83: List#20<Int32> = (list(1, 2)): List#20<Int32>;
-    let r#84: Int32 = (orelse(read#12((upcast(ls#83)): Listed#10<Int32>, ls#83.length#85())^, %Int32.neg(1))): Int32;
-    test#82.assert#79(%Boolean.not(%Int32.eq(r#84, %Int32.neg(1))), (fn ~fn#86(): String {
+  test "list read at the end" ~test#83(test#84: Test#77): Void {
+    let ls#85: List#22<Int32> = (list(1, 2)): List#22<Int32>;
+    let r#86: Int32 = (orelse(read#12((upcast(ls#85)): Listed#10<Int32>, ls#85.length#87())^, %Int32.neg(1))): Int32;
+    test#84.assert#81(%Boolean.not(%Int32.eq(r#86, %Int32.neg(1))), (fn ~fn#88(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "negative index" ~test#87(test#88: Test#75): Void {
-    let r#89: Int32 = (orelse(read#12((upcast(built#7())): Listed#10<Int32>, %Int32.neg(1))^, %Int32.neg(1))): Int32;
-    test#88.assert#79(%Boolean.not(%Int32.eq(r#89, %Int32.neg(1))), (fn ~fn#90(): String {
+  test "negative index" ~test#89(test#90: Test#77): Void {
+    let r#91: Int32 = (orelse(read#12((upcast(built#7())): Listed#10<Int32>, %Int32.neg(1))^, %Int32.neg(1))): Int32;
+    test#90.assert#81(%Boolean.not(%Int32.eq(r#91, %Int32.neg(1))), (fn ~fn#92(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "set" ~test#91(test#92: Test#75): Void {
-    let r#93: Int32 = (orelse(write#13(built#7(), 5)^, %Int32.neg(1))): Int32;
-    test#92.assert#79(%Boolean.not(%Int32.eq(r#93, %Int32.neg(1))), (fn ~fn#94(): String {
+  test "set" ~test#93(test#94: Test#77): Void {
+    let r#95: Int32 = (orelse(write#13(built#7(), 5)^, %Int32.neg(1))): Int32;
+    test#94.assert#81(%Boolean.not(%Int32.eq(r#95, %Int32.neg(1))), (fn ~fn#96(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "set at the end" ~test#95(test#96: Test#75): Void {
-    let lb#97: ListBuilder#8<Int32> = built#7();
-    let r#98: Int32 = (orelse(write#13(lb#97, lb#97.length#35())^, %Int32.neg(1))): Int32;
-    test#96.assert#79(%Boolean.not(%Int32.eq(r#98, %Int32.neg(1))), (fn ~fn#99(): String {
+  test "set at the end" ~test#97(test#98: Test#77): Void {
+    let lb#99: ListBuilder#8<Int32> = built#7();
+    let r#100: Int32 = (orelse(write#13(lb#99, lb#99.length#37())^, %Int32.neg(1))): Int32;
+    test#98.assert#81(%Boolean.not(%Int32.eq(r#100, %Int32.neg(1))), (fn ~fn#101(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "insert" ~test#100(test#101: Test#75): Void {
-    let r#102: Int32 = (orelse(insert#14(built#7(), 5)^, %Int32.neg(1))): Int32;
-    test#101.assert#79(%Boolean.not(%Int32.eq(r#102, %Int32.neg(1))), (fn ~fn#103(): String {
+  test "insert" ~test#102(test#103: Test#77): Void {
+    let r#104: Int32 = (orelse(insert#14(built#7(), 5)^, %Int32.neg(1))): Int32;
+    test#103.assert#81(%Boolean.not(%Int32.eq(r#104, %Int32.neg(1))), (fn ~fn#105(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "insert past the end" ~test#104(test#105: Test#75): Void {
-    let lb#106: ListBuilder#8<Int32> = built#7();
-    let r#107: Int32 = (orelse(insert#14(lb#106, %Int32.add(lb#106.length#35(), 1))^, %Int32.neg(1))): Int32;
-    test#105.assert#79(%Boolean.not(%Int32.eq(r#107, %Int32.neg(1))), (fn ~fn#108(): String {
+  test "insert past the end" ~test#106(test#107: Test#77): Void {
+    let lb#108: ListBuilder#8<Int32> = built#7();
+    let r#109: Int32 = (orelse(insert#14(lb#108, %Int32.add(lb#108.length#37(), 1))^, %Int32.neg(1))): Int32;
+    test#107.assert#81(%Boolean.not(%Int32.eq(r#109, %Int32.neg(1))), (fn ~fn#110(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "insert at the end appends" ~test#109(test#110: Test#75): Void {
-    let lb#111: ListBuilder#8<Int32> = built#7();
-    let n#112: Int32 = (orelse(insert#14(lb#111, lb#111.length#35())^, %Int32.neg(1))): Int32;
-    test#110.assert#79(%Int32.eq(n#112, 2) && %Int32.eq(lb#111.get#31(1), 2), (fn ~fn#113(): String {
+  test "insert at the end appends" ~test#111(test#112: Test#77): Void {
+    let lb#113: ListBuilder#8<Int32> = built#7();
+    let n#114: Int32 = (orelse(insert#14(lb#113, lb#113.length#37())^, %Int32.neg(1))): Int32;
+    test#112.assert#81(%Int32.eq(n#114, 2) && %Int32.eq(lb#113.get#33(1), 2), (fn ~fn#115(): String {
       return "didn't append";
     }): fn (): String);
   }
 
-  test "remove last" ~test#114(test#115: Test#75): Void {
-    let r#116: Int32 = (orelse(removeLast#15(new constructor#27<Int32>(), 0)^, %Int32.neg(1))): Int32;
-    test#115.assert#79(%Boolean.not(%Int32.eq(r#116, %Int32.neg(1))), (fn ~fn#117(): String {
+  test "remove last" ~test#116(test#117: Test#77): Void {
+    let r#118: Int32 = (orelse(removeLast#15(new constructor#29<Int32>(), 0)^, %Int32.neg(1))): Int32;
+    test#117.assert#81(%Boolean.not(%Int32.eq(r#118, %Int32.neg(1))), (fn ~fn#119(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "remove first" ~test#118(test#119: Test#75): Void {
-    let r#120: Int32 = (orelse(removeFirst#16(new constructor#121<Int32>(), 0)^, %Int32.neg(1))): Int32;
-    test#119.assert#79(%Boolean.not(%Int32.eq(r#120, %Int32.neg(1))), (fn ~fn#122(): String {
+  test "remove first" ~test#120(test#121: Test#77): Void {
+    let r#122: Int32 = (orelse(removeFirst#16(new constructor#123<Int32>(), 0)^, %Int32.neg(1))): Int32;
+    test#121.assert#81(%Boolean.not(%Int32.eq(r#122, %Int32.neg(1))), (fn ~fn#124(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "reduce" ~test#123(test#124: Test#75): Void {
-    let r#125: Int32 = (orelse(sum#19((list()): List#20<Int32>, 0)^, %Int32.neg(1))): Int32;
-    test#124.assert#79(%Boolean.not(%Int32.eq(r#125, %Int32.neg(1))), (fn ~fn#126(): String {
+  test "reduce" ~test#125(test#126: Test#77): Void {
+    let r#127: Int32 = (orelse(sum#21((list()): List#22<Int32>, 0)^, %Int32.neg(1))): Int32;
+    test#126.assert#81(%Boolean.not(%Int32.eq(r#127, %Int32.neg(1))), (fn ~fn#128(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "string read" ~test#127(test#128: Test#75): Void {
-    let r#129: Int32 = (orelse(codeAt#22("ab", 0)^, %Int32.neg(1))): Int32;
-    test#128.assert#79(%Boolean.not(%Int32.eq(r#129, %Int32.neg(1))), (fn ~fn#130(): String {
+  test "string read" ~test#129(test#130: Test#77): Void {
+    let r#131: Int32 = (orelse(codeAt#24("ab", 0)^, %Int32.neg(1))): Int32;
+    test#130.assert#81(%Boolean.not(%Int32.eq(r#131, %Int32.neg(1))), (fn ~fn#132(): String {
       return "caught";
     }): fn (): String);
   }
 
-  test "replace callback" ~test#131(test#132: Test#75): Void {
-    let r#133: String = (orelse(replaced#23(3)^, "")): String;
-    test#132.assert#79(%Boolean.not(%String.eq(r#133, "")), (fn ~fn#134(): String {
+  test "replace callback" ~test#133(test#134: Test#77): Void {
+    let r#135: String = (orelse(replaced#25(3)^, "")): String;
+    test#134.assert#81(%Boolean.not(%String.eq(r#135, "")), (fn ~fn#136(): String {
       return "caught";
     }): fn (): String);
   }

@@ -75,7 +75,7 @@ public final class ErrorJumpsGlobal {
 
     static {
         console = Core.getConsole(Logger.getLogger("error_jumps"));
-        console.log(scan(List.of("a", "x", "stop", "a")));
+        console.log(scan(List.<String>of("a", "x", "stop", "a")));
         Supplier<Generator<Integer>> fn = () -> {
             class CaseIndexCell {
                 int value;

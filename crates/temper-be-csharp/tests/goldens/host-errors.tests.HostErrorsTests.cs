@@ -57,7 +57,7 @@ public class HostErrorsTests
     internal static int RemoveFirst(Queue<int> d, int i)
     {
         At(i);
-        return Listed.RemoveFirst(d);
+        return Core.QueueRemoveFirst(d);
     }
 
     /// <exception cref="Oops">Where it fails with Oops.</exception>

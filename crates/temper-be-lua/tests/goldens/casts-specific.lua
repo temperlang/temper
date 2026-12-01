@@ -27,12 +27,12 @@ end
 
 ---@param instance specific.AlphaInterface
 local function checkB(instance)
-  print(temper.instance_of(instance, BravoClass) and "yep" or "nope")
+  temper.log(temper.instance_of(instance, BravoClass) and "yep" or "nope")
 end
 
 ---@param instance specific.AlphaInterface
 local function checkIfB(instance)
-  print(temper.instance_of(instance, BravoClass) and "yep" or "nope")
+  temper.log(temper.instance_of(instance, BravoClass) and "yep" or "nope")
 end
 
 checkB(BravoClass())

@@ -739,7 +739,7 @@ local function roundTrip(adapter, value)
     error("panic\ncaused by: " .. tostring(t_2))
   end
   local again = encode(adapter, back)
-  print(again == text and text or text .. " became " .. again)
+  temper.log(again == text and text or text .. " became " .. again)
 end
 
 roundTrip(Point.jsonAdapter(), Point(1, -2))
@@ -758,9 +758,9 @@ if not t_1 then
   error("panic\ncaused by: " .. tostring(t_2))
 end
 if temper.instance_of(shape, Rect) then
-  print("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
+  temper.log("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
 else
-  print("not a rect")
+  temper.log("not a rect")
 end
 ---@type json-adapters.Record
 local record
@@ -772,7 +772,7 @@ if not t_3 then
 end
 local string_ = record.name .. " " .. tostring(record.active) .. " "
 local subject = record.nickname
-print(string_ .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. temper.list_length(record.points))
+temper.log(string_ .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. temper.list_length(record.points))
 ---@type string
 local t_5
 local t_6, e = temper.catch(function()
@@ -782,7 +782,7 @@ end, JsonError)
 if not t_6 then
   t_5 = temper.error_message(e)
 end
-print(t_5)
+temper.log(t_5)
 ---@type string
 local t_7
 local t_8, e2 = temper.catch(function()
@@ -792,6 +792,6 @@ end, JsonError)
 if not t_8 then
   t_7 = temper.error_message(e2)
 end
-print(t_7)
+temper.log(t_7)
 
 return {}

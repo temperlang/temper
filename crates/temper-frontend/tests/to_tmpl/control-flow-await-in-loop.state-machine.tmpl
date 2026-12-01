@@ -91,7 +91,8 @@ module `await-in-loop`#0 {
               ~caseIndex#52 = 1;
             }
             case 6 {
-              (orelse((value { s#38 = getPromiseResultSync#30<String>((nonNull(~awaited#54)): Promise#28<String>)^; ~caseIndex#52 = 5; void }): Void, (value { ~caseIndex#52 = 4; void }): Void)): Void;
+              (orelse((value { s#38 = getPromiseResultSync#30<String>((nonNull(~awaited#54)): Promise#28<String>)^; void }): Void, (value { ~caseIndex#52 = 4; continue ~loop#53; void }): Void)): Void;
+              ~caseIndex#52 = 5;
             }
             case 7 {
               if (%Int32.lt(j#45, 2)) {
@@ -122,7 +123,8 @@ module `await-in-loop`#0 {
               ~caseIndex#52 = 7;
             }
             case 12 {
-              (orelse((value { s#47 = getPromiseResultSync#30<String>((nonNull(~awaited#55)): Promise#28<String>)^; ~caseIndex#52 = 11; void }): Void, (value { ~caseIndex#52 = 10; void }): Void)): Void;
+              (orelse((value { s#47 = getPromiseResultSync#30<String>((nonNull(~awaited#55)): Promise#28<String>)^; void }): Void, (value { ~caseIndex#52 = 10; continue ~loop#53; void }): Void)): Void;
+              ~caseIndex#52 = 11;
             }
             case 13 {
               t#48 = "?";
@@ -133,7 +135,8 @@ module `await-in-loop`#0 {
               return (upcast(doneResult#19<Empty#13>())): GeneratorResult#16<Empty#13>;
             }
             case 15 {
-              (orelse((value { t#48 = getPromiseResultSync#30<String>((nonNull(~awaited#56)): Promise#28<String>)^; ~caseIndex#52 = 14; void }): Void, (value { ~caseIndex#52 = 13; void }): Void)): Void;
+              (orelse((value { t#48 = getPromiseResultSync#30<String>((nonNull(~awaited#56)): Promise#28<String>)^; void }): Void, (value { ~caseIndex#52 = 13; continue ~loop#53; void }): Void)): Void;
+              ~caseIndex#52 = 14;
             }
             default {
               return (upcast(doneResult#19<Empty#13>())): GeneratorResult#16<Empty#13>;

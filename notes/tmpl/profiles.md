@@ -57,7 +57,7 @@ kept; otherwise lowered):
 |---|---|---|---|
 | Statements inside expressions | no: temporaries | native | only Rust |
 | `ForOf` | native | native | all primary targets; `forEach` or index loops are the translator's choice |
-| Labeled `break` and `continue` | no: flags or restructuring | native | Java, JS native; C# and Lua (`continue`) by `goto` |
+| Labeled `break` and `continue` | no: flags or restructuring | native | Java, JS native; C# by `goto`; Lua by `repeat … until true` and flags |
 | `Switch` (`SWITCH`, built 2026-11-06 for state machines) | no: `if` chains | native (`match`) | C++, C#, Java native (Java's `long` ones as `if` chains); JS, Lua `if` chains until one needs it |
 | Generators | native | no: state machine | C#, JS, Lua (coroutines) native; C++, Java state machine |
 | `async` | native | native ([question 20](open-questions.md)) | C#, JS native; others state machine |
@@ -112,22 +112,23 @@ them, and Rust's, as Kotlin's, puts required ones in `RectBuilder { w
 
 **As built, core's other types (2026-11-02, Proposed):** no profile
 feature or pass; each backend's connection table writes core's string
-indices, `StringBuilder`, `Empty`, `Deque`, `DenseBitVector`, and the
+indices, `StringBuilder`, `Empty`, `Deque`, `DenseBitVector` (std's
+`Queue` and `BitVector` since 2026-11-23, connected the same way), and the
 rest of `String`'s and `Float64`'s members as Kotlin's do, through its
 runtime, and reads core's statics (`String.begin`, `Float64.pi`)
 through the same table. A string index is an offset into the
 language's own string, and no index is a value no offset takes, so `is`
 and `as` on them are comparisons and the runtime's checks:
 
-| Backend | `StringIndex`, `StringIndexOption`, `NoStringIndex` | `is StringIndex` | `StringBuilder` | `Deque<T>` | `DenseBitVector` | `Empty` |
+| Backend | `StringIndex`, `StringIndexOption`, `NoStringIndex` | `is StringIndex` | `StringBuilder` | std's `Queue<T>` | std's `BitVector` | `Empty` |
 |---|---|---|---|---|---|---|
-| Python | `int`, none `-1` | `i >= 0` | `list[str]`, `''.join(b)` | `collections.deque` | `temper_core.DenseBitVector` | `tuple[()]`, `()` |
-| Rust | `usize`, `Option<usize>`, `()` | `i.is_some()` | `Arc<RwLock<String>>` | `temper_core::Deque<T>` | `temper_core::DenseBitVector` | `()` |
+| Python | `int`, none `-1` | `i >= 0` | `list[str]`, `''.join(b)` | `collections.deque` | `temper_core.BitVector` | `tuple[()]`, `()` |
+| Rust | `usize`, `Option<usize>`, `()` | `i.is_some()` | `Arc<RwLock<String>>` | `temper_core::Queue<T>` | `temper_core::BitVector` | `()` |
 | JS | `number`, none `-1` | `i >= 0` | `string[]`, `b[0] += s` | `T[]` | the runtime's | `{}` |
 | Java | `int` (`Integer` boxed), none `-1` | `i >= 0` | `java.lang.StringBuilder` | `ArrayDeque`, `LinkedList` for nullable items | `java.util.BitSet` | `Optional<?>` |
 | C# | `int`, none `-1` | `i >= 0` | `System.Text.StringBuilder` | `Queue<T>` | `BitArray` | `Tuple<object?>` |
 | C++ | `int32_t` | `String::isStringIndex(i)` | `shared_ptr<ostringstream>` | `shared_ptr<std::deque<T>>` | `shared_ptr<vector<bool>>` | `shared_ptr<core::Empty>` |
-| Lua | `integer`, byte offsets from 1, none `-1` | `i >= 1` | `temper.StringBuilder` | `temper.Deque` | `temper.DenseBitVector` | `table` |
+| Lua | `integer`, byte offsets from 1, none `-1` | `i >= 1` | `temper.StringBuilder` | `temper.Queue` | `temper.BitVector` | `table` |
 
 `compareTo` is a difference or the language's compare, and `as` the
 runtime's `requireStringIndex` (Rust's `cast_as_index`). `near` with a
@@ -222,7 +223,11 @@ them, are made by the translator for now, since no pass reads them yet:
   runs 8,000 such updates from 8 threads and gets 8,000). A value that
   calls anything, or reads other module state, is computed first and
   stored under the lock after, as Kotlin's, since holding the lock
-  across a call could deadlock with a call that takes it again.
+  across a call could deadlock with a call that takes it again. A
+  class's `var` field is the same: `count += n`, reading only that
+  field of the same object (`this` or a local), locals, and literals,
+  is one write lock (`analysis::reads_only_its_field`; `class-edges`
+  runs 400,000 updates from 4 host threads).
 
 ### As built: JS
 
@@ -420,7 +425,8 @@ choices, made by the translator for now:
   constructors and static functions of exported types, and accessors
   call it first, where it does anything; `main.cpp` calls it too.
   Module values and statics are `GlobalSlot`s (`temper_globals::x`,
-  `Type::temper_statics::x`), constructed first by the init, and users
+  `Type::temper_statics::x`, private to its class), constructed first
+  by the init, and users
   read them through `x()` and `Type::x()`, `const &`s, except an
   exported `var` that functions write, whose accessor gives a copy read
   under the module's lock.
@@ -510,11 +516,12 @@ yet. Lua keeps natively everything else subset A has: `Void` as `nil`,
 left-to-right order (its reference implementation and LuaJIT evaluate
 operands and arguments in order; the manual leaves open only multiple
 assignment, which isn't printed), and `do … while` as `repeat … until
-not …`. Labeled jumps are `goto`, as Level 2's table has it: `continue`
-to a label ending the loop's body, which a `repeat`'s condition follows
-(a body that declares locals takes a `do … end` of its own first, since
-`until` is in their scope and a `goto` may not enter it), and a jump
-from an inner loop to a label named for the outer one. Its choices,
+not …`. Labeled jumps are `break`s, without `goto`, which Lua 5.1
+lacks: a `continue`'s loop has its body in a `repeat … until true` that
+the `continue` leaves, which a `repeat`'s condition follows, and a jump
+that leaves more than one loop (or `repeat`) sets the target loop's
+flag, a local its body declares, and breaks, with `if flag then break
+end` after each one it leaves. Its choices,
 made by the translator for now:
 
 - **Failure: errors.** An error is raised with `error(x)`, a value of
@@ -618,9 +625,10 @@ and the operators are Lua's own or the runtime's (`int64_div`, `shl64`).
 **Lua 5.1 and later**, and generated code calls the runtime for integer
 and bitwise work, never Lua 5.3's operators, so the runtime's
 `intold.lua` can stand in on 5.1 and LuaJIT. In practice: generated code
-needs **Lua 5.2 or LuaJIT** where it has `goto` (a `continue`, or a jump
-out of an inner loop; Kotlin's needs it for every early return too), and
-nothing more for integers: on 5.1 and LuaJIT, where numbers are doubles,
+needed **Lua 5.2 or LuaJIT** where it had `goto` (a `continue`, or a jump
+out of an inner loop; Kotlin's needs it for every early return too)
+until 2026-11-20, when it dropped `goto`; and it needs nothing more for
+integers: on 5.1 and LuaJIT, where numbers are doubles,
 `int32_mul` splits its operands to stay exact, and `Int64`s are the
 runtime's tables of halves; Kotlin's CI runs Lua 5.4.
 The tests use Lua 5.4.6, locally and in CI (Ubuntu 24.04's `lua5.4`,

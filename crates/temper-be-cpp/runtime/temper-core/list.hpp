@@ -56,6 +56,23 @@ namespace temper {
                 return list;
             }
 
+            // A list literal too long for one function, which compilers take
+            // a long time over, as its parts, each made by a lambda of its own.
+            template<class Elem, class... Parts>
+            std::shared_ptr<std::vector<Elem>> make_parts(Parts const &... parts) {
+                std::initializer_list<std::shared_ptr<std::vector<Elem>>> all = {parts...};
+                std::shared_ptr<std::vector<Elem>> list = std::make_shared<std::vector<Elem>>();
+                std::size_t size = 0;
+                for (auto const & part : all) {
+                    size += part->size();
+                }
+                list->reserve(size);
+                for (auto const & part : all) {
+                    list->insert(list->end(), part->begin(), part->end());
+                }
+                return list;
+            }
+
             template<
                 class Base,
                 class Derived,
@@ -92,7 +109,7 @@ namespace temper {
             Elem get(const std::shared_ptr<std::vector<Elem>>& list, int32_t index) {
                 int32_t sz = static_cast<int32_t>(list->size());
                 if (index < 0 || index >= sz) {
-                    panic_out_of_bounds<Elem>(index, sz);
+                    index_out_of_bounds<Elem>(index, list->size());
                 }
                 return (*list)[index];
             }
@@ -135,14 +152,22 @@ namespace temper {
                 return std::make_shared<std::vector<Elem>>(*list);
             }
 
+            // Those that call back (`map`, `filter`, `join` with a function,
+            // `reduce`, and `reduceFrom`) walk a copy of the items, as the
+            // interpreter walks a snapshot: the callback may change a
+            // builder it walks, which would free or shrink the storage a
+            // walk of the vector itself reads.
+
             template<class Elem, class F>
             auto map(
                 const std::shared_ptr<std::vector<Elem>>& list,
                 F fn
             ) -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Elem&>()))>> {
                 using R = decltype(fn(std::declval<const Elem&>()));
+                const std::vector<Elem> items(*list);
                 std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
-                for (const Elem& elem : *list) {
+                result->reserve(items.size());
+                for (const Elem& elem : items) {
                     result->push_back(fn(elem));
                 }
                 return result;
@@ -150,8 +175,9 @@ namespace temper {
 
             template<class Elem, class F>
             std::shared_ptr<std::vector<Elem>> filter(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
+                const std::vector<Elem> items(*list);
                 std::shared_ptr<std::vector<Elem>> result = std::make_shared<std::vector<Elem>>();
-                for (const Elem& elem : *list) {
+                for (const Elem& elem : items) {
                     if (fn(elem)) {
                         result->push_back(elem);
                     }
@@ -175,9 +201,10 @@ namespace temper {
 
             template<class Elem, class F>
             Str join(const std::shared_ptr<std::vector<Elem>>& list, const Str& separator, F fn) {
+                const std::vector<Elem> items(*list);
                 std::ostringstream oss;
                 bool first = true;
-                for (const Elem& elem : *list) {
+                for (const Elem& elem : items) {
                     if (!first) {
                         oss << separator;
                     }
@@ -235,22 +262,23 @@ namespace temper {
 
             template<class Elem, class F>
             Elem reduce(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                if (list->empty()) {
-                    // Core's reduce starts from `this[0]`.
-                    panic_out_of_bounds<Elem>(0, 0);
+                const std::vector<Elem> items(*list);
+                if (items.empty()) {
+                    // As reading its first value does.
+                    index_out_of_bounds<Elem>(0, 0);
                 }
-                Elem acc = (*list)[0];
-                int32_t sz = static_cast<int32_t>(list->size());
-                for (int32_t i = 1; i < sz; ++i) {
-                    acc = fn(acc, (*list)[i]);
+                Elem acc = items[0];
+                for (std::size_t i = 1; i < items.size(); ++i) {
+                    acc = fn(acc, items[i]);
                 }
                 return acc;
             }
 
             template<class Elem, class Acc, class F>
             Acc reduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn) {
+                const std::vector<Elem> items(*list);
                 Acc acc = init;
-                for (const Elem& elem : *list) {
+                for (const Elem& elem : items) {
                     acc = fn(acc, elem);
                 }
                 return acc;
@@ -259,7 +287,9 @@ namespace temper {
             // Each `try` form takes a callback that returns an `Expected`
             // (RFC 164's failure parameters), stops at its first failure,
             // and returns it, else what its plain form gives, in an
-            // `Expected` of the callback's failure type.
+            // `Expected` of the callback's failure type. Each walks a copy
+            // of the list's values, as its plain form does, so a callback
+            // that changes the list reads no freed memory.
 
             // The failure type of what `F` returns given `Args`.
             template<class F, class... Args>
@@ -273,7 +303,8 @@ namespace temper {
             auto tryMap(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<std::shared_ptr<std::vector<ValueOf<F, const Elem&>>>, FailureOf<F, const Elem&>> {
                 auto result = std::make_shared<std::vector<ValueOf<F, const Elem&>>>();
-                for (const Elem& elem : *list) {
+                const std::vector<Elem> items(*list);
+                for (const Elem& elem : items) {
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
@@ -287,7 +318,8 @@ namespace temper {
             auto tryFilter(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<std::shared_ptr<std::vector<Elem>>, FailureOf<F, const Elem&>> {
                 auto result = std::make_shared<std::vector<Elem>>();
-                for (const Elem& elem : *list) {
+                const std::vector<Elem> items(*list);
+                for (const Elem& elem : items) {
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
@@ -304,7 +336,8 @@ namespace temper {
                 -> Expected<Str, FailureOf<F, const Elem&>> {
                 std::ostringstream oss;
                 bool first = true;
-                for (const Elem& elem : *list) {
+                const std::vector<Elem> items(*list);
+                for (const Elem& elem : items) {
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
@@ -322,8 +355,51 @@ namespace temper {
             auto tryReduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn)
                 -> Expected<Acc, FailureOf<F, const Acc&, const Elem&>> {
                 Acc acc = init;
-                for (const Elem& elem : *list) {
+                const std::vector<Elem> items(*list);
+                for (const Elem& elem : items) {
                     auto r = fn(acc, elem);
+                    if (!r.has_value()) {
+                        return unexpected(r.error());
+                    }
+                    acc = *r;
+                }
+                return acc;
+            }
+
+            // From `index`, none past the end; a negative index fails as
+            // `get` does.
+            template<class Elem, class Acc, class F>
+            Acc reduceFromIndex(
+                const std::shared_ptr<std::vector<Elem>>& list,
+                Acc init,
+                int32_t index,
+                F fn
+            ) {
+                if (index < 0) {
+                    get(list, index);
+                }
+                const std::vector<Elem> items(*list);
+                Acc acc = init;
+                for (size_t i = static_cast<size_t>(index); i < items.size(); ++i) {
+                    acc = fn(acc, items[i]);
+                }
+                return acc;
+            }
+
+            template<class Elem, class Acc, class F>
+            auto tryReduceFromIndex(
+                const std::shared_ptr<std::vector<Elem>>& list,
+                Acc init,
+                int32_t index,
+                F fn
+            ) -> Expected<Acc, FailureOf<F, const Acc&, const Elem&>> {
+                if (index < 0) {
+                    get(list, index);
+                }
+                const std::vector<Elem> items(*list);
+                Acc acc = init;
+                for (size_t i = static_cast<size_t>(index); i < items.size(); ++i) {
+                    auto r = fn(acc, items[i]);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
@@ -335,14 +411,14 @@ namespace temper {
             template<class Elem, class F>
             auto tryReduce(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<Elem, FailureOf<F, const Elem&, const Elem&>> {
-                if (list->empty()) {
-                    // Core's reduce starts from `this[0]`.
-                    panic_out_of_bounds<Elem>(0, 0);
+                const std::vector<Elem> items(*list);
+                if (items.empty()) {
+                    // As reading its first value does.
+                    index_out_of_bounds<Elem>(0, 0);
                 }
-                Elem acc = (*list)[0];
-                int32_t sz = static_cast<int32_t>(list->size());
-                for (int32_t i = 1; i < sz; ++i) {
-                    auto r = fn(acc, (*list)[i]);
+                Elem acc = items[0];
+                for (std::size_t i = 1; i < items.size(); ++i) {
+                    auto r = fn(acc, items[i]);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }

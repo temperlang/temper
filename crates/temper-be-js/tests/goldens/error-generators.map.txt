@@ -38,13 +38,13 @@
 63:7 -> ../error-generators.temper.md:38:17  failed = true; <- g.next() catch (e) {
 65:5 -> ../error-generators.temper.md:38:17  if (failed) { <- g.next() catch (e) {
 66:7 -> ../error-generators.temper.md:38:33  const e = /** @type {BrokenG <- e) {
-67:7 -> ../error-generators.temper.md:39:11  return `${listedJoin(taken, <- return "${taken.join(" ") {
+67:7 -> ../error-generators.temper.md:39:11  return `${listedJoin(/** @ty <- return "${taken.join(" ") {
 69:7 -> ../error-generators.temper.md:38:17  r = /** @type {IteratorResul <- g.next() catch (e) {
 71:5 -> ../error-generators.temper.md:41:9  if (!r.done) { <- if (r is ValueResult<Int>) {
 72:7 -> ../error-generators.temper.md:42:11  taken.push(/** @type {Iterat <- taken.add(r.value.toString()
 74:7 -> ../error-generators.temper.md:44:11  taken.push("done"); <- taken.add("done");
 75:7 -> ../error-generators.temper.md:45:11  break; <- break;
-78:3 -> ../error-generators.temper.md:48:7  return listedJoin(taken, " " <- taken.join(" ") { s => s }
+78:3 -> ../error-generators.temper.md:48:7  return listedJoin(/** @type <- taken.join(" ") { s => s }
 81:1 -> ../error-generators.temper.md:57:5  /** <- let upTo(limit: Int): Genera
 85:1 -> ../error-generators.temper.md:57:5  function upTo(limit) { <- let upTo(limit: Int): Genera
 85:10 -> ../error-generators.temper.md:57:9 (upTo)  upTo(limit) { <- upTo(limit: Int): Generator<

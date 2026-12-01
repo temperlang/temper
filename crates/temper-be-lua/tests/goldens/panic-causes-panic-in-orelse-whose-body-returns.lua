@@ -53,7 +53,7 @@ local function checked(n)
   return n
 end
 
-print("before")
-print("after " .. checked(-1))
+temper.log("before")
+temper.log("after " .. checked(-1))
 
 return {}

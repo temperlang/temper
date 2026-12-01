@@ -42,7 +42,7 @@ internal class Sql
     {
         get
         {
-            return Listed.Join(this.parts, "", (string p) => p);
+            return Listed.Join(Listed.AsReadOnly(this.parts), "", (string p) => p);
         }
     }
 }

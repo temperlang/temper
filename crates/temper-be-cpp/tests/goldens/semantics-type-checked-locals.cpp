@@ -1,7 +1,9 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/failure.hpp>
+#include <memory>
 
 namespace type_checked_locals {
 
@@ -24,6 +26,12 @@ struct Oops : public virtual Problem {
 
 // init.cpp
 #include <type-checked-locals/init.hpp>
+
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
+#include <cstdint>
 
 namespace type_checked_locals {
 

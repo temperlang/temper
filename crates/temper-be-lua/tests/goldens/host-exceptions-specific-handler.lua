@@ -67,9 +67,9 @@ local function hostBroken()
   return _connected.hostBroken()
 end
 
-print("before")
+temper.log("before")
 local h = specific(function() return hostFails(1) end)
-print("after " .. h)
+temper.log("after " .. h)
 
 return {
   OopsError = OopsError,

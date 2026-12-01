@@ -1,7 +1,12 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace errors_interop {
 
@@ -65,6 +70,15 @@ temper::core::Str firstMissing(std::shared_ptr<std::vector<temper::core::Str>> c
 
 // init.cpp
 #include <errors-interop/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <string>
 
 namespace errors_interop {
 

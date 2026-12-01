@@ -12,9 +12,9 @@ local function orElse(n)
   return temper.int32_add(n, 2)
 end
 
-print(tostring(caught(1)))
-print(tostring(orElse(1)))
-print("caught")
-print("or else")
+temper.log(tostring(caught(1)))
+temper.log(tostring(orElse(1)))
+temper.log("caught")
+temper.log("or else")
 
 return {}

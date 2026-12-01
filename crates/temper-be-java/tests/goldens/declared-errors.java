@@ -147,7 +147,7 @@ public final class DeclaredErrorsGlobal {
         console.log(n + " " + m);
         console.log(shown("a", "b") + " " + shown("a", "x") + " " + shown("y", "z"));
         {
-            List<String> list = List.of("+", "-", "", "x");
+            List<String> list = List.<String>of("+", "-", "", "x");
             int length = list.size();
             int i = 0;
             while (i < length) {
@@ -186,7 +186,7 @@ public final class DeclaredErrorsGlobal {
             kept = e4;
             v = -1;
         }
-        List<NotFound> problems = List.of(new NotFound("x"), kept);
+        List<NotFound> problems = List.<NotFound>of(new NotFound("x"), kept);
         console.log(v + " " + Core.listJoinObj(problems, ",", p -> p.key));
         int w;
         try {
@@ -212,7 +212,7 @@ public final class DeclaredErrorsGlobal {
         console.log(pair("a", "z") + " " + pair("z", "a"));
         int total = 0;
         {
-            List<String> list2 = List.of("a", "b", "c", "a");
+            List<String> list2 = List.<String>of("a", "b", "c", "a");
             int length2 = list2.size();
             int i2 = 0;
             while (i2 < length2) {
@@ -237,7 +237,7 @@ public final class DeclaredErrorsGlobal {
         console.log(new Retry(503, true).getMessage());
         Range range = new Range(1, 3.0, "s");
         console.log(range.getMessage() + ", secret " + range.isHasSecret());
-        Wrapped wrapped = new Wrapped(new NotFound("z"), List.of(1));
+        Wrapped wrapped = new Wrapped(new NotFound("z"), List.<Integer>of(1));
         console.log(wrapped.getMessage() + ", of " + wrapped.inner.key + " " + wrapped.all.size());
         try {
             noted("z");

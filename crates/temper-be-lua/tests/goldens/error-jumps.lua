@@ -113,7 +113,7 @@ local function broken()
   return temper.promisebuilder_promise(b)
 end
 
-print(scan({ "a", "x", "stop", "a" }))
+temper.log(scan({ "a", "x", "stop", "a" }))
 
 local function fn()
   do
@@ -155,7 +155,7 @@ while true do
     break
   end
 end
-print(temper.listed_join(taken, " ", function(s) return s end))
+temper.log(temper.listed_join(taken, " ", function(s) return s end))
 
 local function fn3()
   local t_2, caught = temper.catch(function()
@@ -212,7 +212,7 @@ while true do
     break
   end
 end
-print(temper.listed_join(got, " ", function(s) return s end))
+temper.log(temper.listed_join(got, " ", function(s) return s end))
 
 local function fn5()
   ---@type integer
@@ -278,43 +278,49 @@ local function fn5()
   do
     local i = 1
     while i < 5 do
-      local t_6, t_7, t_8 = temper.catch(function()
-        ---@type integer
-        local got
-        if not temper.catch(function()
-          got = resolved(i):await()
-        end, temper.BrokenPromise) then
-          got = 0
+      local jump
+      repeat
+        local t_6, t_7, t_8 = temper.catch(function()
+          ---@type integer
+          local got
+          if not temper.catch(function()
+            got = resolved(i):await()
+          end, temper.BrokenPromise) then
+            got = 0
+          end
+          if got == 2 then
+            i = temper.int32_add(i, 1)
+            return "continue", "flow"
+          end
+          if got == 4 then
+            return "break", "flow"
+          end
+          c = c .. " " .. checked(got)
+        end, TooBig)
+        if not t_6 then
+          local e3 = t_7
+          ---@type integer
+          local n
+          if not temper.catch(function()
+            n = resolved(temper.int32_unm(e3.n)):await()
+          end, temper.BrokenPromise) then
+            n = 0
+          end
+          c = c .. " " .. n
+        elseif t_7 == "continue" then
+          break
+        elseif t_7 == "break" then
+          jump = "break"
+          break
         end
-        if got == 2 then
-          i = temper.int32_add(i, 1)
-          return "continue", "flow"
-        end
-        if got == 4 then
-          return "break", "flow"
-        end
-        c = c .. " " .. checked(got)
-      end, TooBig)
-      if not t_6 then
-        local e3 = t_7
-        ---@type integer
-        local n
-        if not temper.catch(function()
-          n = resolved(temper.int32_unm(e3.n)):await()
-        end, temper.BrokenPromise) then
-          n = 0
-        end
-        c = c .. " " .. n
-      elseif t_7 == "continue" then
-        goto continue
-      elseif t_7 == "break" then
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
         break
       end
-      i = temper.int32_add(i, 1)
-      ::continue::
     end
   end
-  print(a .. " " .. b .. " " .. d .. c)
+  temper.log(a .. " " .. b .. " " .. d .. c)
 end
 
 temper.async(temper.adapt_generator_fn(fn5))

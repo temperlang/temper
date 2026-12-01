@@ -83,17 +83,22 @@ module `netresponse-not-found`#0 {
               return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>;
             }
             case 3 {
-              (orelse((value { resp#36 = (asNullable(getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#55)): Promise#25<NetResponse#35>)^)): NetResponse#35?; ~console#43.log#42(%String.cat("status ", ((nonNull(resp#36)): NetResponse#35).status#44().toString#4(omitted))); ~awaited#56 = (asNullable(((nonNull(resp#36)): NetResponse#35).bodyContent#47())): Promise#25<String?>?; ~caseIndex#53 = 4; awakeUpon#23<String?>((nonNull(~awaited#56)): Promise#25<String?>, ~generator#52); return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>; void }): Void, (value { ~caseIndex#53 = 1; void }): Void)): Void;
+              (orelse((value { resp#36 = (asNullable(getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#55)): Promise#25<NetResponse#35>)^)): NetResponse#35?; ~console#43.log#42(%String.cat("status ", ((nonNull(resp#36)): NetResponse#35).status#44().toString#4(omitted))); ~awaited#56 = (asNullable(((nonNull(resp#36)): NetResponse#35).bodyContent#47())): Promise#25<String?>?; void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
+              ~caseIndex#53 = 4;
+              awakeUpon#23<String?>((nonNull(~awaited#56)): Promise#25<String?>, ~generator#52);
+              return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>;
             }
             case 4 {
-              (orelse((value { subject#46 = getPromiseResultSync#27<String?>((nonNull(~awaited#56)): Promise#25<String?>)^; body#45 = (if (isNull(subject#46)) "missing" else (nonNull(subject#46)): String): String; ~console#43.log#42(%String.cat("body ", body#45)); ~caseIndex#53 = 2; void }): Void, (value { ~caseIndex#53 = 1; void }): Void)): Void;
+              (orelse((value { subject#46 = getPromiseResultSync#27<String?>((nonNull(~awaited#56)): Promise#25<String?>)^; body#45 = (if (isNull(subject#46)) "missing" else (nonNull(subject#46)): String): String; ~console#43.log#42(%String.cat("body ", body#45)); void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
+              ~caseIndex#53 = 2;
             }
             case 5 {
               (value { ~console#43.log#42(%String.cat("no response from port 1: ", ((upcast((nonNull(e#48)): BrokenPromise#29)): Error#31).message#49())); void }): Void;
               ~caseIndex#53 = -1;
             }
             case 6 {
-              (catch((value { getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#57)): Promise#25<NetResponse#35>)^; ~console#43.log#42("port 1 answered"); ~caseIndex#53 = -1; void }): Void, ~failure#59: BrokenPromise#29, (value { e#48 = (asNullable(~failure#59)): BrokenPromise#29?; ~caseIndex#53 = 5; void }): Void)): Void;
+              (catch((value { getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#57)): Promise#25<NetResponse#35>)^; ~console#43.log#42("port 1 answered"); void }): Void, ~failure#59: BrokenPromise#29, (value { e#48 = (asNullable(~failure#59)): BrokenPromise#29?; ~caseIndex#53 = 5; continue ~loop#54; void }): Void)): Void;
+              ~caseIndex#53 = -1;
             }
             default {
               return (upcast(doneResult#16<Empty#10>())): GeneratorResult#13<Empty#10>;

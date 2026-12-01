@@ -14,6 +14,7 @@ from temper_core import (
 )
 from temper_std.regex import CodePoints
 from temper_std.testing import Test
+from typing import cast
 from unittest import TestCase
 
 
@@ -190,7 +191,7 @@ class TestHostErrors(TestCase):
         test: Test = Test()
         with end_test(test):
             try:
-                r = _remove_first(deque(), 0)
+                r = _remove_first(cast('deque[int]', deque()), 0)
             except _Oops:
                 r = -1
             test.assert_(r != -1, lambda: 'caught')

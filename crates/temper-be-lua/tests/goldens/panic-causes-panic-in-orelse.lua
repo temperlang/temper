@@ -36,7 +36,7 @@ local function positive(n)
   return n
 end
 
-print("before")
+temper.log("before")
 ---@type integer
 local p
 local t, t_1 = temper.catch(function()
@@ -45,6 +45,6 @@ end, NotPositive)
 if not t then
   error("panic\ncaused by: " .. tostring(t_1))
 end
-print("after " .. p)
+temper.log("after " .. p)
 
 return {}

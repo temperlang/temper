@@ -170,7 +170,7 @@ public static class ErrorJumpsGlobal
                 break;
             }
         }
-        console.Log(Listed.Join(taken, " ", (string s) => s));
+        console.Log(Listed.Join(Listed.AsReadOnly(taken), " ", (string s) => s));
         IEnumerable<int> fn3()
         {
             int caseIndex = 0;
@@ -287,7 +287,7 @@ public static class ErrorJumpsGlobal
                 break;
             }
         }
-        console.Log(Listed.Join(got, " ", (string s) => s));
+        console.Log(Listed.Join(Listed.AsReadOnly(got), " ", (string s) => s));
         IEnumerable<Tuple<object?>> fn5()
         {
             int caseIndex = 0;

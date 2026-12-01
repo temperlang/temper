@@ -48,6 +48,33 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.getPromiseResultSync()",
         Connection::Static("Async", "GetPromiseResult"),
     ),
+    ("core.listedFilter()", Connection::Translate(list_filter)),
+    ("core.listedJoin()", Connection::Static("Listed", "Join")),
+    ("core.listedMap()", Connection::Translate(list_map)),
+    (
+        "core.listedReduce()",
+        Connection::Static("Listed", "Reduce"),
+    ),
+    (
+        "core.listedReduceFrom()",
+        Connection::Translate(listed_reduce),
+    ),
+    (
+        "core.listedReduceFromIndex()",
+        Connection::Static("Listed", "ReduceFromIndex"),
+    ),
+    (
+        "core.listedSorted()",
+        Connection::Static("Listed", "Sorted"),
+    ),
+    (
+        "core.mappedForEach()",
+        Connection::Static("Mapped", "ForEach"),
+    ),
+    (
+        "core.mappedToListWith()",
+        Connection::Static("Mapped", "ToListWith"),
+    ),
     (
         "core.safeAdaptGeneratorFn()",
         Connection::Translate(adapt_generator_fn),
@@ -65,28 +92,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_broken_promise),
     ),
     ("core.type Console.log()", Connection::Method("Log")),
-    (
-        "core.type DenseBitVector.constructor()",
-        Connection::Translate(new_of_type),
-    ),
-    (
-        "core.type DenseBitVector.get()",
-        Connection::Static("Core", "BitGet"),
-    ),
-    (
-        "core.type DenseBitVector.set()",
-        Connection::Static("Core", "BitSet"),
-    ),
-    ("core.type Deque.add()", Connection::Method("Enqueue")),
-    (
-        "core.type Deque.constructor()",
-        Connection::Translate(new_of_type),
-    ),
-    ("core.type Deque.get isEmpty()", Connection::Translate(none)),
-    (
-        "core.type Deque.removeFirst()",
-        Connection::Static("Listed", "RemoveFirst"),
-    ),
     // Any error's, a host's exception's too: its cause, its
     // `InnerException`, or one it took after it was made (the runtime's
     // `Core.WithCause`); its message, `Message`, which every error class
@@ -197,6 +202,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Generator.next()",
         Connection::Static("Core", "GeneratorNext"),
     ),
+    (
+        "core.type Int32.get signum()",
+        Connection::Static("Math", "Sign"),
+    ),
     ("core.type Int32.max()", Connection::Static("Math", "Max")),
     ("core.type Int32.min()", Connection::Static("Math", "Min")),
     (
@@ -290,10 +299,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_list),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Translate(list_filter),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Translate(none),
     ),
@@ -310,25 +315,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(listed_get_or),
     ),
     (
-        "core.type Listed.join()",
-        Connection::Static("Listed", "Join"),
-    ),
-    ("core.type Listed.map()", Connection::Translate(list_map)),
-    (
-        "core.type Listed.reduce()",
-        Connection::Static("Listed", "Reduce"),
-    ),
-    (
-        "core.type Listed.reduceFrom()",
-        Connection::Translate(listed_reduce),
-    ),
-    (
         "core.type Listed.slice()",
         Connection::Static("Listed", "Slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Static("Listed", "Sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -356,10 +344,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(set_index),
     ),
     (
-        "core.type Mapped.forEach()",
-        Connection::Static("Mapped", "ForEach"),
-    ),
-    (
         "core.type Mapped.get length()",
         Connection::Translate(count),
     ),
@@ -379,10 +363,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Mapped.toList()",
         Connection::Static("Mapped", "ToList"),
-    ),
-    (
-        "core.type Mapped.toListWith()",
-        Connection::Static("Mapped", "ToListWith"),
     ),
     (
         "core.type Mapped.toMap()",
@@ -538,6 +518,34 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type ValueResult.constructor()",
         Connection::Translate(new_of_type),
+    ),
+    (
+        "std/collections.type BitVector.constructor()",
+        Connection::Translate(new_bit_array),
+    ),
+    (
+        "std/collections.type BitVector.get()",
+        Connection::Static("Core", "BitGet"),
+    ),
+    (
+        "std/collections.type BitVector.set()",
+        Connection::Static("Core", "BitSet"),
+    ),
+    (
+        "std/collections.type Queue.add()",
+        Connection::Method("Enqueue"),
+    ),
+    (
+        "std/collections.type Queue.constructor()",
+        Connection::Translate(new_of_type),
+    ),
+    (
+        "std/collections.type Queue.get isEmpty()",
+        Connection::Translate(none),
+    ),
+    (
+        "std/collections.type Queue.removeFirst()",
+        Connection::Static("Core", "QueueRemoveFirst"),
     ),
     (
         "std/net.sendRequest()",
@@ -727,20 +735,6 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         },
     ),
     (
-        "core.type DenseBitVector",
-        TypeConnection {
-            name: "BitArray",
-            namespace: "System.Collections",
-        },
-    ),
-    (
-        "core.type Deque",
-        TypeConnection {
-            name: "Queue",
-            namespace: "System.Collections.Generic",
-        },
-    ),
-    (
         "core.type DoneResult",
         TypeConnection {
             name: "DoneResult",
@@ -901,6 +895,20 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         TypeConnection {
             name: "ValueResult",
             namespace: "TemperLang.Core",
+        },
+    ),
+    (
+        "std/collections.type BitVector",
+        TypeConnection {
+            name: "BitArray",
+            namespace: "System.Collections",
+        },
+    ),
+    (
+        "std/collections.type Queue",
+        TypeConnection {
+            name: "Queue",
+            namespace: "System.Collections.Generic",
         },
     ),
     (
@@ -1171,7 +1179,8 @@ fn set_index(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     ))
 }
 
-/// `b.Add(x)`, or with a place, `Listed.Add(b, x, at)`.
+/// `b.Add(x)`, or with a place, `Listed.Add(b, x, at)`, which panics out
+/// of bounds.
 fn list_add(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (b, x, at) = match args {
         [b, x] => (*b, *x, None),
@@ -1351,18 +1360,35 @@ fn linq(t: &mut Translator<'_>, args: &[NodeId], method: &str) -> Result<Expr, N
     Ok(t.class("Listed").method("ToReadOnlyList", vec![found]))
 }
 
-/// `Enumerable.Aggregate(ls, initial, f)`, `reduceFrom`, as Kotlin's.
+/// `Enumerable.Aggregate(ls, initial, f)`, as Kotlin's, for
+/// `reduceFrom`; `reduce` is `Listed.Reduce`, which panics if empty.
 fn listed_reduce(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let exprs = t.connected_args(args)?;
     Ok(t.class("Enumerable").method("Aggregate", exprs))
 }
 
-/// `new T()`, or `new T(n)`, its type the call's: a `StringBuilder`, a
-/// `Queue<T>` for a `Deque`, or a `BitArray` for a `DenseBitVector`, as
-/// Kotlin's.
+/// `new T()`, or `new T(n)`, its type the call's: a `StringBuilder`, or
+/// a `Queue<T>` for std's `Queue`, as Kotlin's.
 fn new_of_type(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let ty = t.call_type()?;
     let args = t.connected_args(args)?;
+    Ok(Expr::name(format!("new {ty}")).call(args))
+}
+
+/// `new BitArray(capacity)` for std's `BitVector`, as Kotlin's;
+/// `Math.Max(capacity, 0)` but for a literal, since a negative capacity
+/// is none, which `BitArray` rejects.
+fn new_bit_array(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let literal =
+        matches!(args, [x] if matches!(t.node(*x), Node::Int32Lit { value } if value >= 0));
+    let ty = t.call_type()?;
+    let mut args = t.connected_args(args)?;
+    if !literal {
+        args = vec![
+            t.class("Math")
+                .method("Max", vec![args.remove(0), Expr::Int(0)]),
+        ];
+    }
     Ok(Expr::name(format!("new {ty}")).call(args))
 }
 
@@ -1426,6 +1452,15 @@ fn append(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 /// `@connected` members use their Temper bodies. Which std keys a backend
 /// connects is its own (notes/tmpl/open-questions.md, 48).
 pub const STD: &[&str] = &[
+    "std/collections.type BitVector",
+    "std/collections.type BitVector.constructor()",
+    "std/collections.type BitVector.get()",
+    "std/collections.type BitVector.set()",
+    "std/collections.type Queue",
+    "std/collections.type Queue.add()",
+    "std/collections.type Queue.constructor()",
+    "std/collections.type Queue.get isEmpty()",
+    "std/collections.type Queue.removeFirst()",
     "std/net.sendRequest()",
     "std/net.type NetResponse",
     "std/net.type NetResponse.get bodyContent()",

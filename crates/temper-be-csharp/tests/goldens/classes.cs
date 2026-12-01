@@ -49,7 +49,7 @@ public static class ClassesGlobal
                 }
             }
         }
-        return Listed.Join(@out, "", (string s) => s);
+        return Listed.Join(Listed.AsReadOnly(@out), "", (string s) => s);
     }
 
     internal static Type TypeNamed(int n)

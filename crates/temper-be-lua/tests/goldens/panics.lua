@@ -147,7 +147,7 @@ end
 ---@param name string
 ---@return integer
 local function noted(name)
-  print(name .. " fallback")
+  temper.log(name .. " fallback")
   return -2
 end
 
@@ -211,7 +211,7 @@ local subject2 = temper.is_null(subject3) and temper.null or (subject3 --[[@as s
 local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as std.regex.Group]]).value
 local h = temper.is_null(subject) and "no digits" or (subject --[[@as string]])
 local i = calling(function() return failing(2) end)
-print(a .. " " .. b .. " " .. e .. " " .. tostring(temper.float_eq(f, -6.0)) .. " " .. g .. " " .. h .. " " .. i)
+temper.log(a .. " " .. b .. " " .. e .. " " .. tostring(temper.float_eq(f, -6.0)) .. " " .. g .. " " .. h .. " " .. i)
 ---@type integer
 local k
 if not temper.catch(function()
@@ -304,9 +304,9 @@ end, JsonSyntaxError)
 if not t_4 then
   v = e5.problem
 end
-print(temper.int64_tostring(k) .. " " .. l .. " " .. m .. " " .. n .. " " .. o .. " " .. q .. " " .. r .. " " .. r2 .. " " .. s .. " " .. t .. " " .. u)
-print(v)
-print("panicking")
+temper.log(temper.int64_tostring(k) .. " " .. l .. " " .. m .. " " .. n .. " " .. o .. " " .. q .. " " .. r .. " " .. r2 .. " " .. s .. " " .. t .. " " .. u)
+temper.log(v)
+temper.log("panicking")
 ---@type integer
 local p
 if not temper.catch(function()
@@ -314,6 +314,6 @@ if not temper.catch(function()
 end, Positive) then
   p = -1
 end
-print("after the panic " .. p)
+temper.log("after the panic " .. p)
 
 return {}

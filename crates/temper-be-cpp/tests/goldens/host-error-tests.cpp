@@ -1,7 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <cstdint>
+#include <memory>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
 #endif
@@ -38,6 +42,7 @@ void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test);
 // init.cpp
 #include <host-error-tests/init.hpp>
 
+#include <temper-core/core.hpp>
 #include "_connected.hpp"
 
 namespace host_error_tests {
@@ -126,6 +131,9 @@ int main() {
 // test.cpp
 #include "host-error-tests/init.hpp"
 #include "temper-core/test_main.hpp"
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <string>
 
 int main() {
   temper::core::install_stack_traces();

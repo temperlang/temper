@@ -1,7 +1,11 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
+#include <memory>
 #include <std/regex.hpp>
 
 namespace error_params {
@@ -42,6 +46,23 @@ struct Unknown : public virtual ErrorParamsError {
 
 // init.cpp
 #include <error-params/init.hpp>
+
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/pair.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/list_builder.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
 
 namespace error_params {
 
@@ -220,7 +241,7 @@ static core::Expected<core::Str, std::shared_ptr<Missing>> parts(std::shared_ptr
     return core::unexpected(Result2.error());
   }
   int32_t total = *Result2;
-  core::Str join = core::List::join(found, TEMPER_STR(","), [](core::Str k3) -> core::Str { return k3; });
+  core::Str listedJoin = core::List::join(found, TEMPER_STR(","), [](core::Str k3) -> core::Str { return k3; });
   auto fn4 = [](core::Str k4) -> core::Expected<core::Str, std::shared_ptr<Missing>> {
     auto findResult3 = error_params::find(k4);
     if (!findResult3.has_value()) {
@@ -232,7 +253,7 @@ static core::Expected<core::Str, std::shared_ptr<Missing>> parts(std::shared_ptr
   if (!Result3.has_value()) {
     return core::unexpected(Result3.error());
   }
-  return join + " " + std::to_string(total) + " " + *Result3;
+  return listedJoin + " " + std::to_string(total) + " " + *Result3;
 }
 
 static core::Expected<core::Str, std::shared_ptr<Missing>> reduced() {
@@ -408,8 +429,8 @@ void global_init_init() {
     temper_globals::console.value = core::Console::get_console();
     std::shared_ptr<std::vector<int32_t>> doubled = *error_params::mapAll<int32_t, int32_t, core::Never>(core::List::make<int32_t>(1, 2, 3), [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::mul(n, 2); });
     std::function<core::Expected<int32_t, core::Never>(int32_t)> safe = [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::add(n, 1); };
-    core::Str join = core::List::join(doubled, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
-    core::Console::log(temper_globals::console.value, join + " " + std::to_string(*safe(1)));
+    core::Str listedJoin = core::List::join(doubled, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    core::Console::log(temper_globals::console.value, listedJoin + " " + std::to_string(*safe(1)));
     std::shared_ptr<std::vector<int32_t>> named;
     auto mapAllResult = error_params::mapAll<core::Str, int32_t, std::shared_ptr<Missing>>(core::List::make<core::Str>(TEMPER_STR("two"), TEMPER_STR("one")), find);
     if (mapAllResult.has_value()) {
@@ -466,8 +487,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, value6);
     core::Console::log(temper_globals::console.value, core::List::join(core::List::sorted(core::List::make<int32_t>(3, 1, 2), [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); }), TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
     temper_globals::ks.value = core::List::make<core::Str>(TEMPER_STR("one"), TEMPER_STR("two"), TEMPER_STR("six"));
-    std::shared_ptr<core::Pair<core::Str, int32_t>> pair = core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("one"), 1);
-    temper_globals::m.value = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(pair, core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("six"), 2)));
+    temper_globals::m.value = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("one"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("six"), 2)));
     std::shared_ptr<std::vector<int32_t>> safeBuilt = core::List::toListBuilder<int32_t>(core::Mapped::toListWith(temper_globals::m.value, [](core::Str, int32_t v) -> int32_t { return core::Int::mul(v, 10); }));
     core::ListBuilder::add<int32_t>(safeBuilt, 30);
     core::Str value7;
