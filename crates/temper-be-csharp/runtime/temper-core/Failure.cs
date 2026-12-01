@@ -154,12 +154,5 @@ namespace TemperLang.Core
         /// C# needs a value.
         /// </summary>
         public static T ThrowError<T>(Exception error) => throw error;
-
-        /// <summary>
-        /// Whether <paramref name="e"/> is an error, any exception but a
-        /// <see cref="Panic"/> or a test framework's failure: what a
-        /// handler of core's <c>Error</c> itself catches.
-        /// </summary>
-        public static bool IsError(Exception e) => !(e is Panic) && !IsTestFailure(e);
     }
 }

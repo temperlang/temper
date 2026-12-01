@@ -1238,9 +1238,8 @@ fails comes from its solved signature (`failing.rs`). As built
 - **Joins:** arguments that solve it two ways give their join
   (`Types::join_errors`, in `solve_call`): `both(find, check)` for
   callbacks failing with `Missing` and `Bad` under `AppError` fails with
-  `AppError`; under different roots, with `Error`, which only a handler
-  takes ("Cannot throw Error, errors under different roots, from a
-  function; handle them with orelse or catch").
+  `AppError`; under different roots, with their join of roots, which
+  only a handler takes ("Joins of errors", below).
 - **No handlers of one yet** (Tom, 2026-11-30): a handler (`orelse`,
   `catch`) whose body may fail with an error parameter, alone or beside
   other errors, is "Can't handle generic error type E yet; declare
@@ -1296,8 +1295,8 @@ one place each, as they may change.
   "UtilError is another library's error type; an error type is under
   a root of its own library"), so roots stay sealed. Core's `Error` is
   the one open interface. The root is an `AnyValue`, and what extends it
-  is an `Error`; joins of two error types with no closer common type
-  (two roots' types) are `Error`.
+  is an `Error`; joins of error types under different roots keep their
+  roots ("Joins of errors", below).
 - **`throws E`** (`eval_result`, `check_throws`): `E` is an error type,
   a type parameter, or a `Never`. Anything else is "String isn't an
   error type; …", and the root, "Error is the root of error types;
@@ -1392,6 +1391,35 @@ one place each, as they may change.
 - **Not yet:** `error case`, promises with `E`, and checks that an
   error type's own `message` or `cause` fits the root's.
 
+## Joins of errors
+
+Errors of several libraries, which a generic call's error parameter is
+solved to where its callbacks throw them, as `ks.map { k => find(k) +
+k.toInt32() }` with `Missing` and core's `ParseError`, join to
+`TypeData::Join`, the sorted set of their roots (`AppError`,
+`CoreError`), never core's `Error` itself (Tom, option (b),
+2026-11-30). Every handler sits where its operand's error parameters
+are solved (generic handlers are errors), so each checks specific
+roots, and no handler catches a panic or a host's exception, anywhere.
+As built (`Types::join_errors`, `Types::roots`):
+
+- **It's an `Error`:** a subtype of `Error`, with only its members
+  (`upper`), shown as `Error` in messages; what's under one of its roots
+  is one of it, so `when (e) { is Missing -> … }` narrows, and an `is`
+  of another root's type is "Unrelated types". A `catch (e)` binds it,
+  and `throw e` there keeps its roots for an outer handler. One root
+  alone is that root. No source can write one.
+- **No function throws one,** as each throws one type: "Cannot throw
+  errors of several libraries, AppError and OtherError, from a function,
+  which throws one type; handle them with orelse or catch, and throw one
+  of its own there if need be".
+- **No handler takes `Error` itself:** a body that throws a value typed
+  `Error`, or a join with an error parameter (which has no root), is
+  "Can't handle Error itself, as a handler checks the types it catches;
+  throw an error of a declared type", and a generator's body likewise.
+- **tmpl** has the same type ([tmpl/types.md](tmpl/types.md#joins-of-errors)),
+  whose handlers catch each root (`Handled::Roots`).
+
 ## What may fail
 
 A function fails only with what its declared result `throws`
@@ -1403,7 +1431,8 @@ without Oops in its return type"):
 - `throw x`.
 - A call of a function value whose type `throws`: a parameter, local,
   function, or method, with its error parameters as the call solves
-  them. Core's methods that fail throw `ParseError` (conversions),
+  them, after its arguments' own failing places (2026-11-30: `h(g(x))`
+  is two). Core's methods that fail throw `ParseError` (conversions),
   `MissingKey` (`Mapped.get`, `MapBuilder.remove`), and
   `InvalidCodePoint` (code points). A call with the wrong number of
   arguments isn't reported, as its callee is unknown.

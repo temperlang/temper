@@ -1782,6 +1782,8 @@ impl Settle {
         let t = self.known_type(object);
         let base = match self.typing.types.get(t) {
             TypeData::Applied { base, .. } => *base,
+            // A join of errors has `Error`'s members.
+            TypeData::Join(_) => ERROR,
             _ => t,
         };
         let known = match *self.typing.types.get(base) {

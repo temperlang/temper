@@ -596,6 +596,11 @@ impl<'a> Translator<'a> {
             TypeData::Never(_) => "core::Never".into(),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "bool",
@@ -3075,9 +3080,11 @@ impl<'a> Translator<'a> {
             }
             Node::Is { ty, value } => {
                 let class = self.pointee(ty)?;
-                // An `AnyValue` is its polymorphic base's.
+                // An `AnyValue` is its polymorphic base's, and a join of
+                // errors core's `Error`'s.
                 let from = p.nodes.ty(value);
                 let polymorphic = from == TypeId::ANY_VALUE
+                    || matches!(p.types.get(from), TypeData::Join(_))
                     || temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
                         p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
                     });
@@ -3518,7 +3525,7 @@ fn depends(p: &Program, t: TypeId) -> bool {
     match p.types.get(t) {
         TypeData::Never(inner) => depends(p, inner),
         TypeData::TypeParam { .. } => true,
-        TypeData::Scalar(_) => false,
+        TypeData::Scalar(_) | TypeData::Join(_) => false,
         TypeData::Nullable(inner) => depends(p, inner),
         TypeData::Function { params, result, .. } => {
             p.types.list(params).iter().any(|&t| depends(p, t)) || depends(p, result)
@@ -3543,7 +3550,7 @@ fn mentions_type(p: &Program) -> bool {
                 p.types.list(params).iter().any(|&t| has(p, t)) || has(p, result)
             }
             TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&t| has(p, t)),
-            TypeData::TypeParam { .. } => false,
+            TypeData::TypeParam { .. } | TypeData::Join(_) => false,
             TypeData::Result { pass, fail } => has(p, pass) || has(p, fail),
         }
     }

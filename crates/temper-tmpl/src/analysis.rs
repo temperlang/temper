@@ -432,6 +432,9 @@ pub(crate) fn nominals(p: &Program, ty: crate::ids::TypeId, out: &mut Vec<DeclId
             nominals(p, pass, out);
             nominals(p, fail, out);
         }
+        crate::types::TypeData::Join(roots) => {
+            out.extend((p.types.list(roots).iter()).filter_map(|&r| nominal_decl(p, r)))
+        }
         crate::types::TypeData::Scalar(_) => {}
     }
 }
@@ -714,6 +717,14 @@ pub fn is_subtype(p: &Program, sub: TypeId, sup: TypeId) -> bool {
         (TypeData::Nullable(a), TypeData::Nullable(b)) => return is_subtype(p, a, b),
         (TypeData::Nullable(_), _) => return false,
         (_, TypeData::Nullable(b)) => return is_subtype(p, sub, b),
+        // A join of errors is what each of its roots is, and what's under
+        // one of them is one of it.
+        (TypeData::Join(roots), _) => {
+            return (p.types.list(roots).iter()).all(|&r| is_subtype(p, r, sup));
+        }
+        (_, TypeData::Join(roots)) => {
+            return (p.types.list(roots).iter()).any(|&r| is_subtype(p, sub, r));
+        }
         _ => {}
     }
     match p.types.get(sub) {

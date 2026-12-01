@@ -230,7 +230,7 @@ impl Translator<'_> {
             TypeData::Result { pass, fail } => {
                 self.mentions_type_param(pass) || self.mentions_type_param(fail)
             }
-            TypeData::Scalar(_) => false,
+            TypeData::Scalar(_) | TypeData::Join(_) => false,
         }
     }
 
@@ -251,6 +251,7 @@ impl Translator<'_> {
             TypeData::Nominal { decl, .. } | TypeData::TypeParam { decl } => p.name(decl).into(),
             TypeData::Nullable(_) => "Any".into(),
             TypeData::Result { pass, .. } => self.simple_name(pass),
+            TypeData::Join(_) => "Error".into(),
         }
     }
 

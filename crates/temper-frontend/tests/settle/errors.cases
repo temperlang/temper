@@ -1361,10 +1361,54 @@ error 2408..2411: Can't handle generic error type E yet; declare `throws E` and 
 error 2536..2539: A generator can't throw generic error type E yet, as its `next()` wraps only known types
 Panicked: Can't handle generic error type E yet; declare `throws E` and let it pass
 
+=== a handler can't take Error itself
+// A handler checks the roots of what it handles, so its body can't
+// throw an `Error` of no known type: a value typed `Error` (r1), or a
+// join of an error parameter with another error (r2).
+sealed interface AppError extends Error {}
+class Missing(public key: String) extends AppError {}
+let find(key: String): Int throws Missing { throw new Missing(key) }
+let r1(e: Error): Int { do { throw e } orelse 0 }
+let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { a("k") + b("k") }
+let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Missing:1 AppError:0 (Param ^key:8 String))
+  (Let
+    ^find:2
+    (Fn
+      (Let ^key:9 String)
+      (Call throws Int Missing:1)
+      (Block (Fail (Call new Missing:1 key:9)))))
+  (Let ^r1:3 (Fn (Let ^e:10 Error) Int (Block (Orelse (Block (Fail e:10)) 0))))
+  (Let
+    ^both:4
+    (Fn
+      (TypeParam ^E:11)
+      (Let ^a:12 (Call FnType String (Call throws Int E:11)))
+      (Let ^b:13 (Call FnType String (Call throws Int E:11)))
+      (Call throws Int E:11)
+      (Block (Call + (Call a:12 "k") (Call b:13 "k")))))
+  (Let
+    ^r2:5
+    (Fn
+      (TypeParam ^E:14)
+      (Let ^f:15 (Call FnType String (Call throws Int E:14)))
+      Int
+      (Block (Orelse (Call both:4 f:15 find:2) 0)))))
+error 389..396: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+error 563..576: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+
 === an error parameter solved two ways is their join
 // Two arguments that fail differently solve one error parameter as
-// their join: the sealed type both are under (j1), or else the root,
-// `Error`, which only a handler takes (j3, j4).
+// their join: the sealed type both are under (j1), or else, for errors
+// of several libraries, the set of their roots, an `Error` whose
+// handler checks each root (j3, `is` checks narrowing to what's under
+// them), which no function may let pass, as it throws one type (j4,
+// j6). Core's callback methods join so too (`mapped`: core's
+// `ParseError` and `Missing`), and a join thrown again in a handler
+// keeps its roots (`rethrown`).
 sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 class Bad(public why: String) extends AppError {}
@@ -1387,86 +1431,145 @@ let j2(key: String): Int throws Missing { both(find, check, key) }
 let j3(key: String): Int { both(find, other, key) catch (e) { when (e) { is Missing -> -1; else -> -2 } } }
 let j4(key: String): Int { both(find, other, key) }
 let j5(key: String): Int { both(find, fn (k: String): Int { 2 }, key) orelse -3 }
+let j6(key: String): Int throws Missing { both(find, other, key) }
+let mapped(ks: List<String>): List<Int> {
+  ks.map { k => if (k == "one") { find(k) } else { k.toInt32() } } orelse []
+}
+let which(key: String): String {
+  both(check, other, key).toString() catch (e) { when (e) { is Bad -> "bad"; is Other -> "other"; else -> "?" } }
+}
+let rethrown(key: String): Int { do { both(find, other, key) catch (e) { throw e } } orelse -4 }
 console.log("${j1("one")} ${j1("two") orelse -5} ${j3("two")} ${j3("one")} ${j5("one")}");
+console.log("${mapped(["one", "2"]).length} ${mapped(["one", "x"]).length} ${which("two")} ${which("one")} ${rethrown("two")}");
 --- settled
 (Block
   (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:16 String))
-  (Class ^Bad:2 AppError:0 (Param ^why:18 String))
+  (Class ^Missing:1 AppError:0 (Param ^key:20 String))
+  (Class ^Bad:2 AppError:0 (Param ^why:22 String))
   (Interface ^OtherError:3 Error)
   (Class ^Other:4 OtherError:3)
   (Let
     ^find:5
     (Fn
-      (Let ^key:21 String)
+      (Let ^key:25 String)
       (Call throws Int Missing:1)
       (Block
         (If
-          (Call != key:21 "one")
-          (Block (Fail (Call new Missing:1 key:21)))
+          (Call != key:25 "one")
+          (Block (Fail (Call new Missing:1 key:25)))
           (Block))
         1)))
   (Let
     ^check:6
     (Fn
-      (Let ^key:22 String)
+      (Let ^key:26 String)
       (Call throws Int Bad:2)
       (Block
         (If
-          (Call != key:22 "one")
-          (Block (Fail (Call new Bad:2 key:22)))
+          (Call != key:26 "one")
+          (Block (Fail (Call new Bad:2 key:26)))
           (Block))
         1)))
   (Let
     ^other:7
     (Fn
-      (Let ^key:23 String)
+      (Let ^key:27 String)
       (Call throws Int Other:4)
       (Block (Fail (Call new Other:4)))))
   (Let
     ^both:8
     (Fn
-      (TypeParam ^E:24)
-      (Let ^a:25 (Call FnType String (Call throws Int E:24)))
-      (Let ^b:26 (Call FnType String (Call throws Int E:24)))
-      (Let ^key:27 String)
-      (Call throws Int E:24)
-      (Block (Call + (Call a:25 key:27) (Call b:26 key:27)))))
+      (TypeParam ^E:28)
+      (Let ^a:29 (Call FnType String (Call throws Int E:28)))
+      (Let ^b:30 (Call FnType String (Call throws Int E:28)))
+      (Let ^key:31 String)
+      (Call throws Int E:28)
+      (Block (Call + (Call a:29 key:31) (Call b:30 key:31)))))
   (Let
     ^j1:9
     (Fn
-      (Let ^key:28 String)
+      (Let ^key:32 String)
       (Call throws Int AppError:0)
-      (Block (Call both:8 find:5 check:6 key:28))))
+      (Block (Call both:8 find:5 check:6 key:32))))
   (Let
     ^j2:10
     (Fn
-      (Let ^key:29 String)
+      (Let ^key:33 String)
       (Call throws Int Missing:1)
-      (Block (Call both:8 find:5 check:6 key:29))))
+      (Block (Call both:8 find:5 check:6 key:33))))
   (Let
     ^j3:11
     (Fn
-      (Let ^key:30 String)
+      (Let ^key:34 String)
       Int
       (Block
         (Orelse
-          (Call both:8 find:5 other:7 key:30)
+          (Call both:8 find:5 other:7 key:34)
           (Block
-            (Let ^e:31 (Call caught))
-            (Block (If (Call is e:31 Missing:1) (Call - 1) (Call - 2))))))))
+            (Let ^e:35 (Call caught))
+            (Block (If (Call is e:35 Missing:1) (Call - 1) (Call - 2))))))))
   (Let
     ^j4:12
-    (Fn (Let ^key:32 String) Int (Block (Call both:8 find:5 other:7 key:32))))
+    (Fn (Let ^key:36 String) Int (Block (Call both:8 find:5 other:7 key:36))))
   (Let
     ^j5:13
     (Fn
-      (Let ^key:33 String)
+      (Let ^key:37 String)
       Int
       (Block
         (Orelse
-          (Call both:8 find:5 (Fn (Let ^k:34 String) Int (Block 2)) key:33)
+          (Call both:8 find:5 (Fn (Let ^k:38 String) Int (Block 2)) key:37)
           (Call - 3)))))
+  (Let
+    ^j6:14
+    (Fn
+      (Let ^key:39 String)
+      (Call throws Int Missing:1)
+      (Block (Call both:8 find:5 other:7 key:39))))
+  (Let
+    ^mapped:15
+    (Fn
+      (Let ^ks:40 (Call <> List String))
+      (Call <> List Int)
+      (Block
+        (Orelse
+          (Call
+            (Call . ks:40 \map)
+            (Fn
+              (Let ^k:41)
+              (Block
+                (If
+                  (Call == k:41 "one")
+                  (Block (Call find:5 k:41))
+                  (Block (Call (Call . k:41 \toInt32)))))))
+          (Call list)))))
+  (Let
+    ^which:16
+    (Fn
+      (Let ^key:42 String)
+      String
+      (Block
+        (Orelse
+          (Call (Call . (Call both:8 check:6 other:7 key:42) \toString))
+          (Block
+            (Let ^e:43 (Call caught))
+            (Block
+              (If
+                (Call is e:43 Bad:2)
+                "bad"
+                (If (Call is e:43 Other:4) "other" "?"))))))))
+  (Let
+    ^rethrown:17
+    (Fn
+      (Let ^key:44 String)
+      Int
+      (Block
+        (Orelse
+          (Block
+            (Orelse
+              (Call both:8 find:5 other:7 key:44)
+              (Block (Let ^e:45 (Call caught)) (Fail e:45))))
+          (Call - 4)))))
   (Call
     (Call . console \log)
     (Call
@@ -1480,10 +1583,25 @@ console.log("${j1("one")} ${j1("two") orelse -5} ${j3("two")} ${j3("one")} ${j5(
       (Call j3:11 "one")
       " "
       (Call j5:13 "one")))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . (Call mapped:15 (Call list "one" "2")) \length)
+      " "
+      (Call . (Call mapped:15 (Call list "one" "x")) \length)
+      " "
+      (Call which:16 "two")
+      " "
+      (Call which:16 "one")
+      " "
+      (Call rethrown:17 "two")))
   #void)
-error 896..918: Cannot throw AppError from a function that throws Missing; catch it, and throw a Missing there if need be
-error 1056..1078: Cannot throw Error, errors under different roots, from a function; handle them with orelse or catch
+error 1219..1241: Cannot throw AppError from a function that throws Missing; catch it, and throw a Missing there if need be
+error 1379..1401: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error 1528..1550: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
 log 2 -5 -1 -2 3
+log 2 0 bad other -4
 
 === core's functions that take callbacks fail as their callbacks do
 // RFC 164: core's `Listed` and `Mapped` functions that take callbacks

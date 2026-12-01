@@ -1,6 +1,6 @@
 local temper = require("temper-core")
-local parseCount = require("count-errors").parseCount
 local CountError = require("count-errors").CountError
+local parseCount = require("count-errors").parseCount
 
 local NotFound
 

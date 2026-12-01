@@ -238,13 +238,10 @@ do
     end
 
     -- Whether a handler that catches `caught`, an error type or a list
-    -- of them, catches `err`; an empty list, anything but a test's
-    -- failure, a panic too, as Lua can't tell them apart.
+    -- of them, catches `err`.
     local function catches(caught, err)
         if rawget(caught, "typename") ~= nil then
             return temper.instance_of(err, caught)
-        elseif #caught == 0 then
-            return not temper.is_test_failure(err)
         end
         for i = 1, #caught do
             if catches(caught[i], err) then
@@ -265,8 +262,7 @@ do
     -- A handler of errors, `orelse` or `catch`: `pcall`, but catching
     -- only what follows `f`, each an error type, whose subtypes' errors
     -- it catches too, raising anything else (a panic, a host's error,
-    -- another error) again, unchanged; with nothing after `f`, as a
-    -- handler of core's `Error` itself, anything but a test's failure.
+    -- another error) again, unchanged.
     function temper.catch(f, ...)
         local caught = select('#', ...) == 1 and ... or { ... }
         return caught_by(caught, xpcall(f, traced))

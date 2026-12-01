@@ -1,0 +1,80 @@
+tmpl 1 model 1 library `host-exceptions-a-panic-passes-a-generic-call-s-handler-of-several-libraries` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {}
+  class Promise#9<R#10> {}
+  class List#12<T#13> extends Listed#14<T#13> {
+    connected method get#40(index: Int32): T#13;
+  }
+  interface Listed#14<T#15> {
+    connected method map#30<O#31, E#32 extends Error#4>(transform: fn (T#15): O#31 throws E#32): List#12<O#31> throws E#32;
+  }
+  class PromiseBuilder#20<R#21> {
+    connected constructor constructor#23(): PromiseBuilder#20<R#21>;
+    connected method breakPromise#24(): Void;
+    connected get promise#25(): Promise#9<R#21>;
+  }
+  interface Console#26 {
+    connected method log#27(message: String): Void;
+  }
+  class Int32#41 {
+    connected method toString#42(radix?: Int32): String;
+  }
+  connected fn getConsole#43(name?: String): Console#26;
+}
+
+uses `count-errors`#33 0.0.0 {
+  module ``#34 {
+    interface CountError#35 extends Error#4 {}
+    class BadCount#38 extends CountError#35 {}
+    fn parseCount#39(text: String): Int32 throws BadCount#38;
+  }
+}
+
+module `host-exceptions-a-panic-passes-a-generic-call-s-handler-of-several-libraries`#0 {
+  let ~console#28: Console#26;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#17(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#18: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#18, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#19: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#19()^, %Int32.neg(1))): Int32;
+  }
+
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#22: PromiseBuilder#20<Int32> = new constructor#23<Int32>();
+    broken#22.breakPromise#24();
+    return broken#22.promise#25();
+  }
+
+  fn divided#11(n#29: Int32): Int32 throws Oops#2 {
+    if (%Int32.lt(n#29, 0)) {
+      (throw(new constructor#5())^): Void;
+    }
+    return %Int32.div(10, n#29);
+  }
+
+  let d#16: List#12<Int32>;
+
+  init {
+    init ~console#28 = getConsole#43(omitted);
+    ~console#28.log#27("before");
+    init d#16 = (orelse(((list("zero")): List#12<String>).map#30<Int32, Join<OopsError#1, CountError#35>>((fn ~fn#36(t#37: String): Int32 throws Join<OopsError#1, CountError#35> {
+      return divided#11(parseCount#39(t#37)^)^;
+    }): fn (String): Int32 throws Join<OopsError#1, CountError#35>)^, (list(%Int32.neg(1))): List#12<Int32>)): List#12<Int32>;
+    ~console#28.log#27(%String.cat("after ", d#16.get#40(0).toString#42(omitted)));
+  }
+}

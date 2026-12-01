@@ -656,6 +656,17 @@ impl Reader {
                     }
                     return Ok(self.b.never(of));
                 }
+                if text == "Join" && *self.peek_at(1) == Tok::Punct("<") {
+                    self.next();
+                    let roots = self.type_args()?;
+                    let mut sorted = roots.clone();
+                    sorted.sort();
+                    sorted.dedup();
+                    if roots.len() < 2 || sorted != roots {
+                        return self.error("Join takes two or more types, sorted, each once");
+                    }
+                    return Ok(self.b.join(&roots));
+                }
             }
             Tok::Decl { .. } => {
                 let decl = self.reference()?;

@@ -12,19 +12,19 @@
 34:1 -> ../host-exceptions.temper.md:38:5  export function hostBroken() <- @connected
 34:17 -> ../host-exceptions.temper.md:39:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
 34:27 -> ../host-exceptions.temper.md:38:5  () { <- @connected
-38:1 -> ../host-exceptions.temper.md:206:5  /** <- let caused(e: Error): String
-42:1 -> ../host-exceptions.temper.md:206:5  export function caused(e) { <- let caused(e: Error): String
-42:17 -> ../host-exceptions.temper.md:206:9 (caused)  caused(e) { <- caused(e: Error): String { e
-42:23 -> ../host-exceptions.temper.md:206:5  (e) { <- let caused(e: Error): String
-43:3 -> ../host-exceptions.temper.md:206:36  { <- e.cause?.message ?? "nothing
-44:5 -> ../host-exceptions.temper.md:206:36  /** @type {string | null} */ <- e.cause?.message ?? "nothing
-45:5 -> ../host-exceptions.temper.md:206:36  let t$0; <- e.cause?.message ?? "nothing
-46:5 -> ../host-exceptions.temper.md:206:36  { <- e.cause?.message ?? "nothing
-47:7 -> ../host-exceptions.temper.md:206:36  const subject2 = errorCause( <- e.cause?.message ?? "nothing
-50:5 -> ../host-exceptions.temper.md:206:36  const subject = t$0; <- e.cause?.message ?? "nothing
-51:5 -> ../host-exceptions.temper.md:206:36  if (subject == null) { <- e.cause?.message ?? "nothing
-52:7 -> ../host-exceptions.temper.md:206:56  return "nothing"; <- "nothing" }
-54:7 -> ../host-exceptions.temper.md:206:36  return subject; <- e.cause?.message ?? "nothing
+38:1 -> ../host-exceptions.temper.md:265:5  /** <- let caused(e: Error): String
+42:1 -> ../host-exceptions.temper.md:265:5  export function caused(e) { <- let caused(e: Error): String
+42:17 -> ../host-exceptions.temper.md:265:9 (caused)  caused(e) { <- caused(e: Error): String { e
+42:23 -> ../host-exceptions.temper.md:265:5  (e) { <- let caused(e: Error): String
+43:3 -> ../host-exceptions.temper.md:265:36  { <- e.cause?.message ?? "nothing
+44:5 -> ../host-exceptions.temper.md:265:36  /** @type {string | null} */ <- e.cause?.message ?? "nothing
+45:5 -> ../host-exceptions.temper.md:265:36  let t$0; <- e.cause?.message ?? "nothing
+46:5 -> ../host-exceptions.temper.md:265:36  { <- e.cause?.message ?? "nothing
+47:7 -> ../host-exceptions.temper.md:265:36  const subject2 = errorCause( <- e.cause?.message ?? "nothing
+50:5 -> ../host-exceptions.temper.md:265:36  const subject = t$0; <- e.cause?.message ?? "nothing
+51:5 -> ../host-exceptions.temper.md:265:36  if (subject == null) { <- e.cause?.message ?? "nothing
+52:7 -> ../host-exceptions.temper.md:265:56  return "nothing"; <- "nothing" }
+54:7 -> ../host-exceptions.temper.md:265:36  return subject; <- e.cause?.message ?? "nothing
 59:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
 59:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
 59:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
@@ -35,29 +35,29 @@
 65:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
 66:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
 70:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
-72:1 -> ../host-exceptions.temper.md:208:11  /** <- { (): GeneratorResult<Empty>
-76:1 -> ../host-exceptions.temper.md:208:11  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
-77:3 -> ../host-exceptions.temper.md:209:7  /** @type {Promise<number>} <- let p = hostBroken();
-78:3 -> ../host-exceptions.temper.md:209:7  const p = hostBroken(); <- let p = hostBroken();
-79:3 -> ../host-exceptions.temper.md:210:7  /** @type {number} */ <- let first = await p catch (e
-80:3 -> ../host-exceptions.temper.md:210:7  let first; <- let first = await p catch (e
-81:3 -> ../host-exceptions.temper.md:210:7  try { <- let first = await p catch (e
-85:5 -> ../host-exceptions.temper.md:210:39  console.log(`first caused by <- console.log("first caused by
-88:3 -> ../host-exceptions.temper.md:211:7  /** @type {number} */ <- let again = await p catch (e
-89:3 -> ../host-exceptions.temper.md:211:7  let again; <- let again = await p catch (e
-90:3 -> ../host-exceptions.temper.md:211:7  try { <- let again = await p catch (e
-94:5 -> ../host-exceptions.temper.md:211:39  console.log(`again caused by <- console.log("again caused by
-97:3 -> ../host-exceptions.temper.md:212:7  console.log(`after ${first} <- console.log("after ${first}
-98:3 -> ../host-exceptions.temper.md:213:7  /** @type {import("@temperla <- let ours = new PromiseBuilde
-99:3 -> ../host-exceptions.temper.md:213:7  const ours = new PromiseBuil <- let ours = new PromiseBuilde
-100:3 -> ../host-exceptions.temper.md:214:7  ours.breakPromise(); <- ours.breakPromise();
-101:3 -> ../host-exceptions.temper.md:215:7  /** @type {number} */ <- let o = await ours.promise c
-102:3 -> ../host-exceptions.temper.md:215:7  let o; <- let o = await ours.promise c
-103:3 -> ../host-exceptions.temper.md:215:7  try { <- let o = await ours.promise c
-107:5 -> ../host-exceptions.temper.md:215:46  console.log(`ours caused by <- console.log("ours caused by
-110:3 -> ../host-exceptions.temper.md:216:7  console.log(`after ${o}`); <- console.log("after ${o}");
-111:3 -> ../host-exceptions.temper.md:217:7  /** @type {number} */ <- let m = hostFails(1) orelse
-112:3 -> ../host-exceptions.temper.md:217:7  let m; <- let m = hostFails(1) orelse
-113:3 -> ../host-exceptions.temper.md:217:7  try { <- let m = hostFails(1) orelse
-119:3 -> ../host-exceptions.temper.md:218:7  console.log(`after ${m}`); <- console.log("after ${m}");
-122:1 -> ../host-exceptions.temper.md:208:5  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<
+72:1 -> ../host-exceptions.temper.md:267:11  /** <- { (): GeneratorResult<Empty>
+76:1 -> ../host-exceptions.temper.md:267:11  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
+77:3 -> ../host-exceptions.temper.md:268:7  /** @type {Promise<number>} <- let p = hostBroken();
+78:3 -> ../host-exceptions.temper.md:268:7  const p = hostBroken(); <- let p = hostBroken();
+79:3 -> ../host-exceptions.temper.md:269:7  /** @type {number} */ <- let first = await p catch (e
+80:3 -> ../host-exceptions.temper.md:269:7  let first; <- let first = await p catch (e
+81:3 -> ../host-exceptions.temper.md:269:7  try { <- let first = await p catch (e
+85:5 -> ../host-exceptions.temper.md:269:39  console.log(`first caused by <- console.log("first caused by
+88:3 -> ../host-exceptions.temper.md:270:7  /** @type {number} */ <- let again = await p catch (e
+89:3 -> ../host-exceptions.temper.md:270:7  let again; <- let again = await p catch (e
+90:3 -> ../host-exceptions.temper.md:270:7  try { <- let again = await p catch (e
+94:5 -> ../host-exceptions.temper.md:270:39  console.log(`again caused by <- console.log("again caused by
+97:3 -> ../host-exceptions.temper.md:271:7  console.log(`after ${first} <- console.log("after ${first}
+98:3 -> ../host-exceptions.temper.md:272:7  /** @type {import("@temperla <- let ours = new PromiseBuilde
+99:3 -> ../host-exceptions.temper.md:272:7  const ours = new PromiseBuil <- let ours = new PromiseBuilde
+100:3 -> ../host-exceptions.temper.md:273:7  ours.breakPromise(); <- ours.breakPromise();
+101:3 -> ../host-exceptions.temper.md:274:7  /** @type {number} */ <- let o = await ours.promise c
+102:3 -> ../host-exceptions.temper.md:274:7  let o; <- let o = await ours.promise c
+103:3 -> ../host-exceptions.temper.md:274:7  try { <- let o = await ours.promise c
+107:5 -> ../host-exceptions.temper.md:274:46  console.log(`ours caused by <- console.log("ours caused by
+110:3 -> ../host-exceptions.temper.md:275:7  console.log(`after ${o}`); <- console.log("after ${o}");
+111:3 -> ../host-exceptions.temper.md:276:7  /** @type {number} */ <- let m = hostFails(1) orelse
+112:3 -> ../host-exceptions.temper.md:276:7  let m; <- let m = hostFails(1) orelse
+113:3 -> ../host-exceptions.temper.md:276:7  try { <- let m = hostFails(1) orelse
+119:3 -> ../host-exceptions.temper.md:277:7  console.log(`after ${m}`); <- console.log("after ${m}");
+122:1 -> ../host-exceptions.temper.md:267:5  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<

@@ -837,10 +837,8 @@ pub fn classy(p: &Program, id: NodeId, classy: &HashSet<DeclId>) -> bool {
 /// tables, as `temper.catch`'s arguments
 /// ([`temper_tmpl::declared_errors::handled`]): the one nearest above
 /// the errors its body may fail with, or each library root's for several
-/// libraries'; none for one of core's `Error` itself (an error parameter
-/// solved to it, errors of several libraries), which catches any error,
-/// nor for a body that can't
-/// fail, which backends drop first.
+/// libraries'; none for a body that can't fail, which backends drop
+/// first.
 pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
     use temper_tmpl::declared_errors::Handled;
     let (Node::OrElse { body, .. } | Node::Catch { body, .. }) = p.nodes.get(handler) else {
@@ -849,7 +847,7 @@ pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
     let types = match temper_tmpl::declared_errors::handled(p, body) {
         Handled::Type(ty) => vec![ty],
         Handled::Roots(roots) => roots,
-        Handled::Any | Handled::Nothing => Vec::new(),
+        Handled::Nothing => Vec::new(),
     };
     types
         .into_iter()

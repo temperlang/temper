@@ -575,6 +575,7 @@ pub fn hints(p: &Program, expr: NodeId) -> Vec<String> {
     let type_name = match p.types.get(p.types.fallback(p.types.non_null(ty))) {
         crate::TypeData::Scalar(s) => s.name().to_string(),
         crate::TypeData::Nominal { decl, .. } => p.name(decl).to_string(),
+        crate::TypeData::Join(_) => "Error".to_string(),
         crate::TypeData::TypeParam { .. }
         | crate::TypeData::Function { .. }
         | crate::TypeData::Nullable(_)

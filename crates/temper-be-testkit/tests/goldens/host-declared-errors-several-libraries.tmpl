@@ -45,7 +45,7 @@ module `host-declared-errors-several-libraries`#0 {
   }
 
   fn total#14(key#25: String, count#26: String): Int32 {
-    return (catch(%Int32.add(hostLookup#13(key#25)^, parseCount#31(count#26)^), e#32: Error#7, (value { ~console#24.log#23(%String.cat("caught ", e#32.message#33())); (if (is(e#32, NotFound#2)) %Int32.neg(1) else %Int32.neg(2)): Int32 }): Int32)): Int32;
+    return (catch(%Int32.add(hostLookup#13(key#25)^, parseCount#31(count#26)^), e#32: Join<HostDeclaredErrorsError#1, CountError#30>, (value { ~console#24.log#23(%String.cat("caught ", ((upcast(e#32)): Error#7).message#33())); (if (is(e#32, NotFound#2)) %Int32.neg(1) else %Int32.neg(2)): Int32 }): Int32)): Int32;
   }
 
   class Unreadable#3 extends HostDeclaredErrorsError#1 {

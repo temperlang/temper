@@ -687,6 +687,14 @@ impl Translator<'_> {
                 }
                 return Ok(self.b.applied(decl, &made));
             }
+            // Errors of several libraries: their roots.
+            FTypeData::Join(roots) => {
+                let mut made = Vec::new();
+                for r in roots.clone() {
+                    made.push(self.ty(r, at)?);
+                }
+                return Ok(self.b.join(&made));
+            }
             _ => {}
         }
         if let FTypeData::Fn { params, result } = self.s.typing.types.get(t) {
@@ -778,6 +786,7 @@ impl Translator<'_> {
                     FTypeData::Nullable(_) => "a nullable type",
                     FTypeData::Fn { .. } => "a function type",
                     FTypeData::Result { .. } => "a result type",
+                    FTypeData::Join(_) => "a join of errors",
                 };
                 return self.not_yet(at, what);
             }
@@ -987,6 +996,12 @@ impl Translator<'_> {
             TypeData::Result { pass, fail } => {
                 let (pass, fail) = (self.core_type(pass), self.core_type(fail));
                 self.b.result(pass, fail)
+            }
+            TypeData::Join(roots) => {
+                let roots: Vec<TypeId> = (cat.types.list(roots).iter().copied())
+                    .map(|r| self.core_type(r))
+                    .collect();
+                self.b.join(&roots)
             }
         }
     }

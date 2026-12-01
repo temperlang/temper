@@ -399,6 +399,11 @@ impl<'a> Translator<'a> {
             .to_string(),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Nominal { decl, args } => {
                 let mut texts = Vec::new();
                 let args = self.p.types.list(args);
@@ -1555,10 +1560,7 @@ impl<'a> Translator<'a> {
     /// ([`temper_tmpl::declared_errors::handled`]), by `instanceof` (a
     /// `catch`'s binding, narrowed so for TypeScript): the error class
     /// nearest above its errors, or each library root's for errors of
-    /// several libraries; for one of core's `Error` itself (an error
-    /// parameter solved to it, errors of several libraries), any `Error`
-    /// but a test's failure, a panic too, by
-    /// the runtime's `isError(e$)`. Anything else, a panic or a
+    /// several libraries. Anything else, a panic or a
     /// host's exception, passes it, even where the fallback only panics,
     /// whose panic then has what it caught as its `cause`, `panic("panic",
     /// e$)`.
@@ -1573,11 +1575,6 @@ impl<'a> Translator<'a> {
         let (classes, mut caught) = match temper_tmpl::declared_errors::handled(p, body_node) {
             Handled::Type(ty) => (vec![ty], None),
             Handled::Roots(roots) => (roots, None),
-            Handled::Any => {
-                self.imports.insert("isError");
-                let is_error = Expr::name("isError").call(vec![Expr::name(var.clone())]);
-                (Vec::new(), Some(is_error))
-            }
             // A body that can't fail, which backends drop first: nothing.
             Handled::Nothing => (Vec::new(), Some(Expr::Bool(false))),
         };

@@ -281,7 +281,7 @@ impl Translator<'_> {
             TypeData::Result { pass, fail } => {
                 self.mentions_type_param(pass) || self.mentions_type_param(fail)
             }
-            TypeData::Scalar(_) => false,
+            TypeData::Scalar(_) | TypeData::Join(_) => false,
         }
     }
 }

@@ -61,7 +61,7 @@ module `host-exceptions-several-libraries-handler`#0 {
   init {
     init ~console#23 = getConsole#33(omitted);
     ~console#23.log#22("before");
-    init j#11 = (catch(%Int32.add(parseCount#28("two")^, hostFails#6(1)^), e#29: Error#4, (value { ~console#23.log#22(%String.cat("caught ", e#29.message#30())); %Int32.neg(1) }): Int32)): Int32;
+    init j#11 = (catch(%Int32.add(parseCount#28("two")^, hostFails#6(1)^), e#29: Join<OopsError#1, CountError#27>, (value { ~console#23.log#22(%String.cat("caught ", ((upcast(e#29)): Error#4).message#30())); %Int32.neg(1) }): Int32)): Int32;
     ~console#23.log#22(%String.cat("after ", j#11.toString#32(omitted)));
   }
 }

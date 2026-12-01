@@ -59,6 +59,12 @@ pub enum TypeData {
     /// one, and Temper code can't name one. Made by [`Types::result`], so
     /// `pass` isn't a result and `E` isn't a `Never`.
     Result { pass: TypeId, fail: TypeId },
+    /// Errors of several libraries, what joins them: an `Error` that's
+    /// one of these roots' errors, two or more, sorted, so a handler
+    /// checks each root (notes/typing.md, "Joins of errors"). Its members
+    /// are `Error`'s; no source can write one, nor may a function throw
+    /// one, as it throws one type. Made by [`Types::join_errors`].
+    Join(Vec<TypeId>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -315,10 +321,11 @@ impl Types {
     }
 
     /// What a type is known to be a subtype of: a type parameter's bound,
-    /// or the type itself.
+    /// `Error` for a join of errors, or the type itself.
     pub fn upper(&self, t: TypeId) -> TypeId {
         match self.get(t) {
             TypeData::Param(symbol) => self.bounds.get(symbol).copied().unwrap_or(UNKNOWN),
+            TypeData::Join(_) => ERROR,
             _ => t,
         }
     }
@@ -692,15 +699,52 @@ impl Types {
     }
 
     /// One type for what two places may fail with: unknown if either is,
-    /// else their join, or the root, `Error`, where they have no closer
-    /// common type.
+    /// else their join; for errors of several libraries, the set of
+    /// their roots ([`TypeData::Join`]); or the root, `Error`, where one
+    /// has no root, as an error parameter.
     pub fn join_errors(&mut self, a: TypeId, b: TypeId) -> TypeId {
         match (a, b) {
             (UNKNOWN, _) | (_, UNKNOWN) => UNKNOWN,
             _ => match self.join(a, b) {
-                UNKNOWN => ERROR,
+                UNKNOWN | ERROR => {
+                    let (Some(mut roots), Some(more)) = (self.roots(a), self.roots(b)) else {
+                        return ERROR;
+                    };
+                    roots.extend(more);
+                    roots.sort_by_key(|r| r.0);
+                    roots.dedup();
+                    self.intern(TypeData::Join(roots))
+                }
                 t => t,
             },
+        }
+    }
+
+    /// The roots an error type, or a join of them, is under: those right
+    /// under `Error`, as `CoreError` for `MissingKey`; `None` for `Error`
+    /// itself or what isn't an error type.
+    fn roots(&mut self, t: TypeId) -> Option<Vec<TypeId>> {
+        let under_root = |name: &str| builtin_ancestors(name).next() == Some(ERROR_ROOT);
+        match self.get(t).clone() {
+            TypeData::Join(roots) => Some(roots),
+            TypeData::Builtin(i) => {
+                let name = TYPES[i as usize];
+                let root = std::iter::once(name)
+                    .chain(builtin_ancestors(name))
+                    .find(|&n| under_root(n))?;
+                let index = TYPES.iter().position(|&n| n == root)?;
+                Some(vec![self.builtin(index as u8)])
+            }
+            _ => {
+                let is_root = |c: &TypeId| match self.get(*c) {
+                    TypeData::Class(s) => {
+                        (self.classes.get(s)).is_some_and(|i| i.supers.contains(&ERROR))
+                    }
+                    _ => false,
+                };
+                let root = self.bases_above(t).into_iter().find(is_root)?;
+                Some(vec![root])
+            }
         }
     }
 
@@ -818,6 +862,17 @@ impl Types {
                 UNKNOWN => UNKNOWN,
                 t => self.nullable(t),
             },
+            // A join of errors is an `Error` beside what isn't under it.
+            (TypeData::Join(_), _) | (_, TypeData::Join(_)) => {
+                if self.is_subtype(a, b) == Some(true) {
+                    b
+                } else if self.is_subtype(b, a) == Some(true) {
+                    a
+                } else {
+                    let (x, y) = (self.upper(a), self.upper(b));
+                    self.join(x, y)
+                }
+            }
             _ => self.common_supertype(a, b).unwrap_or(UNKNOWN),
         }
     }
@@ -937,6 +992,13 @@ impl Types {
             (NeverOf(a), NeverOf(b)) => self.subtype(a, b, depth),
             (NeverOf(a), _) => self.subtype(a, t, depth),
             (_, NeverOf(_)) => Some(false),
+            // A join of errors is an `Error`, and what's under its roots
+            // is one of it.
+            (Join(a), Join(b)) => Some(a.iter().all(|r| b.contains(r))),
+            (Join(_), _) => self.subtype(ERROR, t, depth),
+            (_, Join(roots)) => {
+                Some((self.roots(s)).is_some_and(|r| r.iter().all(|x| roots.contains(x))))
+            }
             // Unless its bound is nullable, `T` isn't.
             (Null | Nullable(_), Param(_))
                 if self.subtype(NULL, self.upper(t), depth) != Some(false) =>
@@ -1252,6 +1314,7 @@ impl Types {
                 self.display(*pass, class_name),
                 self.display(*fail, class_name)
             ),
+            TypeData::Join(_) => ERROR_ROOT.into(),
         }
     }
 }

@@ -246,9 +246,16 @@ pub enum Message {
     /// A declared error, of the type named, in a function that can't
     /// fail.
     UndeclaredError(String),
-    /// Errors under different roots, whose join is the root, `Error`,
-    /// which no function but a test may throw, in one that can't fail.
+    /// Core's `Error` itself, an error of no declared type, which no
+    /// function but a test may throw, in one that can't fail.
     UnhandledRootError,
+    /// Errors of several libraries, their roots named, which no function
+    /// may let pass, as it throws one type.
+    JoinPassed(String),
+    /// A handler whose body may fail with core's `Error` itself, which it
+    /// can't check (`true` for a generator's body, whose `next()` wraps
+    /// what it throws).
+    RootHandled(bool),
     /// A declared error, of the first type, in a function that throws
     /// the second, which it isn't one of.
     ErrorMismatch(String, String),
@@ -559,8 +566,20 @@ impl Message {
                 format!("Cannot throw {t} from a function without {t} in its return type")
             }
             Message::UnhandledRootError => format!(
-                "Cannot throw {ERROR_ROOT}, errors under different roots, from a function; \
-                 handle them with orelse or catch"
+                "Cannot throw {ERROR_ROOT} itself from a function; throw an error of a declared type"
+            ),
+            Message::JoinPassed(roots) => format!(
+                "Cannot throw errors of several libraries, {roots}, from a function, which \
+                 throws one type; handle them with orelse or catch, and throw one of its own \
+                 there if need be"
+            ),
+            Message::RootHandled(false) => format!(
+                "Can't handle {ERROR_ROOT} itself, as a handler checks the types it catches; \
+                 throw an error of a declared type"
+            ),
+            Message::RootHandled(true) => format!(
+                "A generator can't throw {ERROR_ROOT} itself, as its `next()` wraps only known \
+                 types; throw an error of a declared type"
             ),
             Message::ErrorMismatch(t, allowed) => format!(
                 "Cannot throw {t} from a function that throws {allowed}; catch it, and throw {} \

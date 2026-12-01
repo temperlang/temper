@@ -18,6 +18,13 @@ pub fn root(p: &Program) -> Option<DeclId> {
     p.decls.ids().find(|&d| is_root(p, d))
 }
 
+/// Core's `Error`'s type, if the program has it: how targets write a
+/// join of errors ([`TypeData::Join`]) where a type goes, as only their
+/// handlers check its roots.
+pub fn root_type(p: &Program) -> Option<TypeId> {
+    root(p).map(|r| p.decls.get(r).ty)
+}
+
 /// Whether a declaration is core's `Error`.
 fn is_root(p: &Program, d: DeclId) -> bool {
     p.decls.contains(d)
@@ -75,8 +82,7 @@ pub fn is_guarded_elsewhere(p: &Program, id: NodeId) -> bool {
 }
 
 /// Whether `ty` is core's `Error`, any error: what a test may fail
-/// with, and an error parameter solved to it (errors of several
-/// libraries).
+/// with.
 pub fn is_root_type(p: &Program, ty: TypeId) -> bool {
     nominal_decl(p, ty).is_some_and(|d| is_root(p, d))
 }
@@ -116,6 +122,7 @@ pub fn is_error_decl(p: &Program, root: Option<DeclId>, decl: DeclId) -> bool {
 pub fn is_error_type(p: &Program, root: Option<DeclId>, ty: TypeId) -> bool {
     match p.types.get(ty) {
         TypeData::TypeParam { decl } => root.is_some() && is_error_param(p, decl),
+        TypeData::Join(_) => root.is_some(),
         _ => nominal_decl(p, ty).is_some_and(|d| is_error_decl(p, root, d)),
     }
 }
@@ -390,23 +397,17 @@ pub enum Handled {
     Nothing,
     /// One error type's class, the join below core's `Error`.
     Type(TypeId),
-    /// Each library root's class, for errors of several libraries.
+    /// Each library root's class, for errors of several libraries, as a
+    /// generic call's error parameter solved to their join
+    /// ([`TypeData::Join`]) fails with.
     Roots(Vec<TypeId>),
-    /// Any error: what a handler of core's `Error` itself catches, of a
-    /// generic call whose error parameter is solved to it (errors of
-    /// several libraries; no source may write `throws Error`); never a
-    /// test's failure, and a
-    /// panic too where the host can't tell one from an error (JS, Lua). (A handler of an
-    /// error parameter, which hosts that erase it can't check, is the
-    /// frontend's error for now.)
-    Any,
 }
 
 /// What a handler around `body` catches ([`Handled`]): the types its
 /// body declares it fails with, never a host's own exceptions, which
-/// pass, as panics do, but where its body fails with core's `Error`
-/// itself, as a generic call whose error parameter is solved to it
-/// does (errors of several libraries).
+/// pass, as panics do. (The frontend lets no handler's body fail with
+/// core's `Error` itself, nor with an error parameter, which hosts that
+/// erase it can't check.)
 pub fn handled(p: &Program, body: NodeId) -> Handled {
     let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
     handled_of(p, &fails)
@@ -418,23 +419,29 @@ fn handled_of(p: &Program, fails: &[TypeId]) -> Handled {
     let Some(joined) = join(p, root, fails) else {
         return Handled::Nothing;
     };
-    if root.is_none_or(|r| p.decls.get(r).ty != joined) {
+    if nominal_decl(p, joined).is_some_and(|d| Some(d) != root) {
         return Handled::Type(joined);
     }
-    if fails.iter().any(|&f| is_root_type(p, f)) {
-        return Handled::Any;
-    }
+    // Errors of several libraries: each one's root, or a join's.
     let mut roots = Vec::new();
     for &f in fails {
-        let decl = nominal_decl(p, f);
-        let found = (decl
-            .into_iter()
-            .chain(decl.map_or(Vec::new(), |d| ancestors(p, d))))
-        .find(|&d| is_library_root(p, root, d));
-        match found.map(|d| p.decls.get(d).ty) {
-            Some(ty) if !roots.contains(&ty) => roots.push(ty),
-            Some(_) => {}
-            None => return Handled::Any,
+        let found = match p.types.get(f) {
+            TypeData::Join(list) => p.types.list(list).to_vec(),
+            _ => {
+                let decl = nominal_decl(p, f);
+                let mut up = decl
+                    .into_iter()
+                    .chain(decl.map_or(Vec::new(), |d| ancestors(p, d)));
+                up.find(|&d| is_library_root(p, root, d))
+                    .map(|d| p.decls.get(d).ty)
+                    .into_iter()
+                    .collect()
+            }
+        };
+        for ty in found {
+            if !roots.contains(&ty) {
+                roots.push(ty);
+            }
         }
     }
     Handled::Roots(roots)
@@ -540,7 +547,7 @@ fn names_as_value(p: &Program, ty: TypeId) -> bool {
     }
     match p.types.get(ty) {
         TypeData::TypeParam { decl } => is_error_param(p, decl),
-        TypeData::Scalar(_) => false,
+        TypeData::Scalar(_) | TypeData::Join(_) => false,
         TypeData::Nullable(inner) | TypeData::Never(inner) => names_as_value(p, inner),
         TypeData::Result { pass, .. } => names_as_value(p, pass),
         TypeData::Nominal { decl, args } => {
@@ -682,8 +689,7 @@ module t#0 {
     }
 
     /// A handler of errors from below two roots catches each root's
-    /// class; one of one type, that class; one of core's `Error`
-    /// itself, anything.
+    /// class, as one of their join does; one of one type, that class.
     #[test]
     fn handled_roots() {
         let text = PROGRAM
@@ -708,7 +714,11 @@ module t#0 {
         assert_eq!(handlers, [Handled::Type(ty(5)), Handled::Type(ty(11))]);
         let roots = Handled::Roots(vec![ty(1), ty(10)]);
         assert_eq!(handled_of(&p, &[ty(5), ty(11), ty(3)]), roots);
-        assert_eq!(handled_of(&p, &[ty(5), ty(21)]), Handled::Any);
+        let (one, five, ten) = (ty(1), ty(5), ty(10));
+        let mut p = p;
+        let join = p.types.join(&[ten, one]);
+        assert_eq!(handled_of(&p, &[join]), roots);
+        assert_eq!(handled_of(&p, &[five, join]), roots);
         assert_eq!(handled_of(&p, &[]), Handled::Nothing);
     }
 

@@ -511,6 +511,11 @@ impl<'a> Translator<'a> {
             TypeData::Never(t) => return self.ty(t),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "nil",
                 Scalar::Boolean => "boolean",
@@ -1338,7 +1343,7 @@ impl<'a> Translator<'a> {
                     self.function_type_params(t, out);
                 }
             }
-            TypeData::Scalar(_) => {}
+            TypeData::Scalar(_) | TypeData::Join(_) => {}
         }
     }
 

@@ -433,6 +433,11 @@ impl<'a> Translator<'a> {
             ),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ann_raw(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Nominal { decl, args } => {
                 let args = self.p.types.list(args);
                 let args = temper_tmpl::declared_errors::unchecked_args(self.p, decl, args);
@@ -1510,27 +1515,19 @@ impl<'a> Translator<'a> {
     }
 
     /// What a handler around `body` catches, the `except` clause's
-    /// class, and what that clause mustn't catch, which an `except`
-    /// before it raises again ([`temper_tmpl::declared_errors::handled`]):
-    /// an error class, a tuple of several libraries' roots, or for one of
-    /// core's `Error` itself (an error parameter solved to it, errors of
-    /// several libraries), `Exception` but a test's failure, an
-    /// `AssertionError`, as std's `bail` raises. Panics are
+    /// class ([`temper_tmpl::declared_errors::handled`]): an error class,
+    /// or a tuple of several libraries' roots. Panics are
     /// `BaseException`s, which none catches.
-    fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Expr>)> {
+    fn handled(&mut self, body: NodeId) -> R<Expr> {
         use temper_tmpl::declared_errors::Handled;
         Ok(match temper_tmpl::declared_errors::handled(self.p, body) {
-            Handled::Type(ty) => (self.type_ref(ty)?, None),
+            Handled::Type(ty) => self.type_ref(ty)?,
             Handled::Roots(roots) => {
                 let roots = roots.iter().map(|&r| self.type_ref(r));
-                (Expr::Tuple(roots.collect::<R<_>>()?), None)
+                Expr::Tuple(roots.collect::<R<_>>()?)
             }
-            Handled::Any => (
-                Expr::builtin("Exception"),
-                Some(Expr::builtin("AssertionError")),
-            ),
             // A body that can't fail, which backends drop first: nothing.
-            Handled::Nothing => (Expr::Tuple(Vec::new()), None),
+            Handled::Nothing => Expr::Tuple(Vec::new()),
         })
     }
 
@@ -1614,7 +1611,7 @@ impl<'a> Translator<'a> {
                     Sink::Discard => Sink::Discard,
                 };
                 self.value_into(body, sink, &mut tried)?;
-                let (class, passes) = self.handled(body)?;
+                let class = self.handled(body)?;
                 let mut bound = local.map(|l| self.name(l));
                 // `orelse panic()` panics with the error as its cause.
                 match self.p.nodes.get(fallback) {
@@ -1626,7 +1623,6 @@ impl<'a> Translator<'a> {
                 }
                 out.push(Stmt::Try {
                     body: tried,
-                    passes,
                     except: Some((class, bound, caught)),
                     finally: Vec::new(),
                 });
@@ -2934,7 +2930,7 @@ fn only_as_a_parameter(p: &Program, decl: DeclId, param: TypeId) -> bool {
                     .sum()
             }),
             TypeData::Result { pass, fail } => count(p, pass, param) + count(p, fail, param),
-            TypeData::Scalar(_) | TypeData::TypeParam { .. } => 0,
+            TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => 0,
         }
     }
     let Some(sig) = p.signature(decl) else {

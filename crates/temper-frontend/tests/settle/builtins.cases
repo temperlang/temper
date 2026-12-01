@@ -993,9 +993,11 @@ error 1089..1102: Cannot assign to Int32 from Float64
 error 1097..1101: Cannot throw Oops from a function without Oops in its return type
 error 1135..1139: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1129..1139: Expected subtype of Int32, but got Float64
+error 1135..1139: Cannot throw Oops from a function without Oops in its return type
 error 1127..1140: Cannot throw Oops from a function without Oops in its return type
 error 1184..1195: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1178..1195: Expected subtype of Int32?, but got Float64
+error 1184..1195: Cannot throw ParseError from a function without ParseError in its return type
 error 1168..1196: Cannot throw ParseError from a function without ParseError in its return type
 error 1230..1241: Expected subtype of Boolean, but got Int32
 error 1230..1241: Cannot throw ParseError from a function without ParseError in its return type

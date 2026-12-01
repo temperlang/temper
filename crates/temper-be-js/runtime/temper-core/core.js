@@ -351,18 +351,6 @@ export class BrokenGenerator extends CoreError {
 }
 
 /**
- * Whether `e` is an error, any `Error` but a test framework's failure (an
- * `AssertionError`, as Node's `assert` and Chai throw): what a handler
- * of core's `Error` itself catches, an error parameter solved to it
- * (errors of several libraries). A panic, a plain `Error`, is one too,
- * as JS can't tell them apart.
- *
- * @param {unknown} e
- * @returns {e is Error}
- */
-export const isError = (e) => e instanceof Error && e.name !== "AssertionError";
-
-/**
  * An error's cause, as Temper's `Error.cause` gives it: its standard
  * `cause`, a host's exception's too, where that's an `Error`.
  *

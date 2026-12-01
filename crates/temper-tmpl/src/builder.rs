@@ -239,6 +239,11 @@ impl Builder {
         self.p.types.never(ty)
     }
 
+    /// A join of errors' roots ([`crate::TypeData::Join`]).
+    pub fn join(&mut self, roots: &[TypeId]) -> TypeId {
+        self.p.types.join(roots)
+    }
+
     /// A library this one uses; external declarations are owned by it.
     pub fn uses(&mut self, library: &str, version: &str) -> DeclId {
         let decl = self.declare(DeclKind::Library, library, DeclId::NONE, TypeId::NONE);

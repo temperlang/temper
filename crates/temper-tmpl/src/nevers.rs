@@ -148,7 +148,7 @@ fn has_never(p: &Program, ty: TypeId) -> bool {
     }
     match p.types.get(ty) {
         TypeData::Never(_) => true,
-        TypeData::Scalar(_) | TypeData::TypeParam { .. } => false,
+        TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => false,
         TypeData::Nullable(inner) => has_never(p, inner),
         TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&a| has_never(p, a)),
         TypeData::Function { .. } => p.types.signature(ty).is_some_and(|sig| {
@@ -179,7 +179,7 @@ fn fallback(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered<'_>) ->
         return made;
     }
     let made = match types.get(ty) {
-        TypeData::Scalar(_) | TypeData::TypeParam { .. } => ty,
+        TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => ty,
         TypeData::Never(inner) => fallback(types, inner, done),
         TypeData::Nullable(inner) => {
             let inner = fallback(types, inner, done);

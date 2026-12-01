@@ -322,7 +322,7 @@ module `declared-errors`#0 {
       (orelse(noted#58("t")^, void)): Void;
       (catch(noted#58("s")^, e#180: NotFound#2, (value { ~console#68.log#67(%String.cat("async missing ", e#180.key#12)); void }): Void)): Void;
       ~console#68.log#67(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("async ", before#174.toString#70(omitted)), " "), r#175.toString#70(omitted)), " "), m#177.toString#70(omitted)), " "), c#178.toString#70(omitted)));
-      let around#181: Int32 = (catch((value { let a#182: Int32 = (await(ready#61.promise#176())^): Int32; lookup#35(%String.cat("r", a#182.toString#70(omitted)))^ }): Int32, e#183: Error#11, (value { { if (is(e#183, NotFound#2)) { ~console#68.log#67(%String.cat("around missing ", ((downcast(e#183)): NotFound#2).key#12)); } else { ~console#68.log#67("around other"); } } %Int32.neg(1) }): Int32)): Int32;
+      let around#181: Int32 = (catch((value { let a#182: Int32 = (await(ready#61.promise#176())^): Int32; lookup#35(%String.cat("r", a#182.toString#70(omitted)))^ }): Int32, e#183: Join<DeclaredErrorsError#1, CoreError#172>, (value { { if (is(e#183, NotFound#2)) { ~console#68.log#67(%String.cat("around missing ", ((downcast(e#183)): NotFound#2).key#12)); } else { ~console#68.log#67("around other"); } } %Int32.neg(1) }): Int32)): Int32;
       let waited#184: Int32 = (catch(lookup#35("q")^, e#185: NotFound#2, (value { ~console#68.log#67(%String.cat("waiting, missing ", e#185.key#12)); (orelse((await(later#62.promise#176())^): Int32, %Int32.neg(9))): Int32 }): Int32)): Int32;
       ~console#68.log#67(%String.cat(%String.cat(%String.cat("async ", around#181.toString#70(omitted)), " "), waited#184.toString#70(omitted)));
     }): fn (): SafeGenerator#148<Empty#152>);

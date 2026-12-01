@@ -1,0 +1,12 @@
+{
+    "name": "host-exceptions-a-generic-call-s-handler-of-several-libraries",
+    "type": "module",
+    "exports": {
+        "./host_exceptions_a_generic_call_s_handler_of_several_libraries": "./host_exceptions_a_generic_call_s_handler_of_several_libraries.js",
+        ".": "./index.js"
+    },
+    "dependencies": {
+        "@temperlang/core": "0.0.0-alpha.0.0",
+        "count-errors": "*"
+    }
+}

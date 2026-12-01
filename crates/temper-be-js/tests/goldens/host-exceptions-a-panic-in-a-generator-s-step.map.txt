@@ -12,11 +12,11 @@
 33:1 -> ../host-exceptions.temper.md:38:5  export function hostBroken() <- @connected
 33:17 -> ../host-exceptions.temper.md:39:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
 33:27 -> ../host-exceptions.temper.md:38:5  () { <- @connected
-37:1 -> ../host-exceptions.temper.md:174:5  /** <- let generated(make: fn (): G
-41:1 -> ../host-exceptions.temper.md:174:5  export function generated(ma <- let generated(make: fn (): G
-41:17 -> ../host-exceptions.temper.md:174:9 (generated)  generated(make) { <- generated(make: fn (): Gener
-41:26 -> ../host-exceptions.temper.md:174:5  (make) { <- let generated(make: fn (): G
-42:3 -> ../host-exceptions.temper.md:174:66  return make(); <- make() }
+37:1 -> ../host-exceptions.temper.md:233:5  /** <- let generated(make: fn (): G
+41:1 -> ../host-exceptions.temper.md:233:5  export function generated(ma <- let generated(make: fn (): G
+41:17 -> ../host-exceptions.temper.md:233:9 (generated)  generated(make) { <- generated(make: fn (): Gener
+41:26 -> ../host-exceptions.temper.md:233:5  (make) { <- let generated(make: fn (): G
+42:3 -> ../host-exceptions.temper.md:233:66  return make(); <- make() }
 45:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
 45:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
 45:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
@@ -27,18 +27,18 @@
 51:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
 52:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
 56:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
-58:1 -> ../host-exceptions.temper.md:175:33  /** <- { (): GeneratorResult<Int> t
-62:1 -> ../host-exceptions.temper.md:175:33  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
-63:3 -> ../host-exceptions.temper.md:176:7  try { <- let ls = [1];
-64:5 -> ../host-exceptions.temper.md:176:7  { <- let ls = [1];
-65:7 -> ../host-exceptions.temper.md:176:7  /** @type {readonly number[] <- let ls = [1];
-66:7 -> ../host-exceptions.temper.md:176:7  const ls = Object.freeze([1] <- let ls = [1];
-67:7 -> ../host-exceptions.temper.md:177:7  yield listedGet(/** @type {n <- yield ls[5];
-68:7 -> ../host-exceptions.temper.md:178:7  throw new Oops(); <- throw new Oops();
-76:1 -> ../host-exceptions.temper.md:175:5  /** @type {Generator<number> <- let outOfBounds = generated
-77:1 -> ../host-exceptions.temper.md:175:5  export const outOfBounds = g <- let outOfBounds = generated
-78:1 -> ../host-exceptions.temper.md:180:5  /** @type {IteratorResult<nu <- let r = outOfBounds.next() c
-79:1 -> ../host-exceptions.temper.md:180:5  export let r; <- let r = outOfBounds.next() c
-80:1 -> ../host-exceptions.temper.md:180:5  try { <- let r = outOfBounds.next() c
-84:3 -> ../host-exceptions.temper.md:180:44  console.log(`caught ${/** @t <- console.log("caught ${e.mess
-87:1 -> ../host-exceptions.temper.md:181:5  console.log(`after ${r == nu <- console.log("after ${r == nu
+58:1 -> ../host-exceptions.temper.md:234:33  /** <- { (): GeneratorResult<Int> t
+62:1 -> ../host-exceptions.temper.md:234:33  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
+63:3 -> ../host-exceptions.temper.md:235:7  try { <- let ls = [1];
+64:5 -> ../host-exceptions.temper.md:235:7  { <- let ls = [1];
+65:7 -> ../host-exceptions.temper.md:235:7  /** @type {readonly number[] <- let ls = [1];
+66:7 -> ../host-exceptions.temper.md:235:7  const ls = Object.freeze([1] <- let ls = [1];
+67:7 -> ../host-exceptions.temper.md:236:7  yield listedGet(/** @type {n <- yield ls[5];
+68:7 -> ../host-exceptions.temper.md:237:7  throw new Oops(); <- throw new Oops();
+76:1 -> ../host-exceptions.temper.md:234:5  /** @type {Generator<number> <- let outOfBounds = generated
+77:1 -> ../host-exceptions.temper.md:234:5  export const outOfBounds = g <- let outOfBounds = generated
+78:1 -> ../host-exceptions.temper.md:239:5  /** @type {IteratorResult<nu <- let r = outOfBounds.next() c
+79:1 -> ../host-exceptions.temper.md:239:5  export let r; <- let r = outOfBounds.next() c
+80:1 -> ../host-exceptions.temper.md:239:5  try { <- let r = outOfBounds.next() c
+84:3 -> ../host-exceptions.temper.md:239:44  console.log(`caught ${/** @t <- console.log("caught ${e.mess
+87:1 -> ../host-exceptions.temper.md:240:5  console.log(`after ${r == nu <- console.log("after ${r == nu

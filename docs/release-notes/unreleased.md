@@ -733,7 +733,15 @@ let lengths = mapAll(texts) { t => t.countBetween(String.begin, t.end) };
 
 Each call solves `E` from its arguments, a function literal's body too,
 so `ports` may fail with `ParseError` and `lengths` can't fail; two
-callbacks of one `E` give their closest common error type. A `@fun
+callbacks of one `E` give their closest common error type. Errors of
+several libraries keep their roots, so `ks.map { k => find(k) +
+k.toInt32() } orelse []` catches `find`'s library's errors and core's,
+and nothing else, never a panic or a host's exception, on every
+backend; a function can't throw them on, as it throws one type: "Cannot
+throw errors of several libraries, AppError and CoreError, from a
+function, which throws one type; handle them with orelse or catch, and
+throw one of its own there if need be". Nor can a handler take an error
+typed `Error` itself, which it couldn't check. A `@fun
 interface` may take an `E` too. Core's `Listed.map`, `filter`, `reduce`,
 `reduceFrom`, `join`, and `sorted`, `List.forEach`, `String.forEach`,
 `ListBuilder.sort`, and `Mapped.forEach`, `toListWith`, and
@@ -761,7 +769,10 @@ fail", now returns `Ok`s; such calls didn't build before. Also fixed: a module's
 `let xs = f() orelse []`, which failed on every backend;
 `Mapped.toListBuilderWith`, which didn't translate on any backend; and
 on C#, `sorted` and `ListBuilder.sort` with a callback that fails,
-whose error .NET's sort wrapped in an `InvalidOperationException`.
+whose error .NET's sort wrapped in an `InvalidOperationException`; and
+a failing call among a failing call's arguments, as `h(g(x))`, which
+went unchecked, only `h`'s error being reported where neither may
+fail.
 
 ## 🚨Breaking change: generators throw errors, not bubbles
 

@@ -1463,3 +1463,57 @@ fn members_through_type_parameters_bounds() {
         assert_eq!(output, ["2"]);
     });
 }
+
+/// A generic call whose callbacks throw errors of several libraries
+/// solves its error parameter to their join, the set of their roots,
+/// so its handler catches each root's class, never any error: here a
+/// library's `Missing` and core's `ParseError`, through `map`, `orelse`
+/// and `catch` alike, and a join thrown again in a handler keeps its
+/// roots for the handler around it.
+#[test]
+fn joined_errors_keep_their_roots() {
+    use temper_tmpl::declared_errors::{Handled, handled};
+    with_stack(|| {
+        let source = "
+    export sealed interface AppError extends Error {}
+    export class Missing(public key: String) extends AppError {}
+    let find(key: String): Int throws Missing { throw new Missing(key) }
+    export let mapped(ks: List<String>): List<Int> {
+      ks.map { k => find(k) + k.toInt32() } orelse []
+    }
+    export let caught(ks: List<String>): Int {
+      ks.map { k => find(k) + k.toInt32() }.length catch (e) { e.message.length }
+    }
+    export let rethrown(ks: List<String>): Int {
+      do { ks.map { k => find(k) + k.toInt32() }.length catch (e) { throw e } } orelse -1
+    }
+";
+        let mut library = Library::new();
+        library.add_file("joined.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}");
+        let program = to_tmpl(&settled, "joined").unwrap();
+        assert!(validate(&program, &Profile::full()).is_empty());
+        let named = |name: &str| {
+            (program.decls.ids())
+                .find(|&d| program.name(d) == name)
+                .map(|d| program.decls.get(d).ty)
+                .unwrap()
+        };
+        let roots = Handled::Roots(vec![named("AppError"), named("CoreError")]);
+        let handlers: Vec<Handled> = (0..program.nodes.len() as u32)
+            .map(NodeId)
+            .filter_map(|n| match program.nodes.get(n) {
+                Node::OrElse { body, .. } | Node::Catch { body, .. } => {
+                    Some(handled(&program, body))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(handlers, vec![roots; 4]);
+    });
+}

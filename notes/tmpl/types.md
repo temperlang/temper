@@ -208,6 +208,23 @@ It fails with an error type (a class or interface below core's
   callee's error type, with type arguments put in
   (`declared_errors::node_error`).
 
+## Joins of errors
+
+As built (2026-11-30, Proposed): **`Join(roots)`** (text `Join<AError#1,
+BError#9>`), interned once per set (`TypeTable::join`), is errors of
+several libraries, as the frontend joins them (typing.md, "Joins of
+errors"): two or more library roots, sorted by id, each once. It's an
+error type, a subtype of core's `Error`, and what's under one of its
+roots is one of it (`analysis::is_subtype`). It's what a generic call's
+error parameter is solved to, what its function literals fail with, and
+a `catch`'s local, never a declared signature's error.
+
+- **Handlers check each root:** `declared_errors::handled` gives
+  `Handled::Roots`, so no handler catches anything but declared errors,
+  never a panic or a host's exception.
+- **Elsewhere it's `Error`:** targets write it as core's `Error`
+  (`declared_errors::root_type`), as Rust's and C++'s results do.
+
 ## Never
 
 As built (2026-11-17, Proposed): **`Never(T)`** (text `Never<Int32>`),

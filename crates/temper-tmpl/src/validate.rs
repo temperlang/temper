@@ -702,6 +702,20 @@ impl Validator {
                         self.decl_problem(Rule::T5, decl, message)
                     }
                 }
+                (_, Some(TypeData::Join(roots))) => {
+                    let roots = p.types.list(roots);
+                    let root = |&r: &TypeId| {
+                        let decl = crate::analysis::nominal_decl(p, r);
+                        decl.is_some_and(|r| {
+                            crate::declared_errors::is_library_root(p, self.root, r)
+                        })
+                    };
+                    if roots.len() < 2 || !roots.iter().all(root) {
+                        let message =
+                            format!("{} isn't a join of two roots or more", p.show_type(d.ty));
+                        self.decl_problem(Rule::T5, decl, message)
+                    }
+                }
                 (_, Some(TypeData::Never(_))) => {
                     let message = format!("a {} isn't typed Never, only a result", d.kind.name());
                     self.decl_problem(Rule::T5, decl, message)

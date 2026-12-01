@@ -279,6 +279,11 @@ impl<'a> Translator<'a> {
             TypeData::Never(t) => return self.ty(t),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "boolean",
@@ -697,10 +702,9 @@ impl<'a> Translator<'a> {
 
     /// What a handler around `body` catches, its `catch` clause's class
     /// ([`temper_tmpl::declared_errors::handled`]): the error class
-    /// nearest above all its errors, each library root's for errors of
-    /// several libraries (a multi-catch), or for an erased error
-    /// parameter's, `RuntimeException`, any error. Panics, and test
-    /// frameworks' failures, are `java.lang.Error`s, which none catches.
+    /// nearest above all its errors, or each library root's for errors of
+    /// several libraries (a multi-catch). Panics, and test frameworks'
+    /// failures, are `java.lang.Error`s, which none catches.
     fn handled(&mut self, body: NodeId) -> R<String> {
         use temper_tmpl::declared_errors::Handled;
         match temper_tmpl::declared_errors::handled(self.p, body) {
@@ -709,7 +713,6 @@ impl<'a> Translator<'a> {
                 let roots = roots.iter().map(|&r| self.ty(r));
                 Ok(roots.collect::<R<Vec<_>>>()?.join(" | "))
             }
-            Handled::Any => Ok("RuntimeException".into()),
             // Backends drop handlers whose bodies can't fail first.
             Handled::Nothing => not_yet("a handler whose body can't fail"),
         }

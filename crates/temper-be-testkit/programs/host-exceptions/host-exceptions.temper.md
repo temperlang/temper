@@ -132,6 +132,65 @@ Panicked: panic()
 host io failed
 ```
 
+## A generic call's handler of several libraries
+
+A generic call whose callback throws two libraries' errors, as `map`'s
+here, fails with both, so its handler catches each library's errors,
+and nothing else: a host's exception passes it.
+
+    let { parseCount } = import("count-errors");
+
+    let checked(n: Int): Int throws Oops {
+      if (n > 1) { throw new Oops(); }
+      n
+    }
+    let counted(texts: List<String>): String {
+      let counts = texts.map { t => checked(parseCount(t)) } catch (e) {
+        console.log("caught ${e.message}");
+        []
+      };
+      "[${counts.join(",") { n => n.toString() }}]"
+    }
+    console.log("counted ${counted(["zero", "zero"])}");
+    console.log("counted ${counted(["zero", "nine"])}");
+    console.log("counted ${counted(["two"])}");
+    let h = ["zero"].map { t => parseCount(t) + hostFails(1) } orelse [-1];
+    console.log("after ${h[0]}");
+
+```log
+before
+counted [0,0]
+caught bad count (text: nine)
+counted []
+caught oops
+counted []
+```
+
+```stderr interp
+Panicked: panic()
+```
+
+```stderr ~interp
+host io failed
+```
+
+## A panic passes a generic call's handler of several libraries
+
+So does a panic, division by zero's here:
+
+    let { parseCount } = import("count-errors");
+
+    let divided(n: Int): Int throws Oops {
+      if (n < 0) { throw new Oops(); }
+      10 / n
+    }
+    let d = ["zero"].map { t => divided(parseCount(t)) } orelse [-1];
+    console.log("after ${d[0]}");
+
+```log
+before
+```
+
 ## A generator's step
 
 A generator's `next()` wraps what its body declares, an `Oops`, in a

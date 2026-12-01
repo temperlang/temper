@@ -651,6 +651,11 @@ impl<'a> Translator<'a> {
             TypeData::Never(t) => return self.ty(t),
             // Only a signature's result, never a value's (tmpl's T5).
             TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "bool",
@@ -2265,8 +2270,7 @@ impl<'a> Translator<'a> {
                     caught.push(Stmt::Throw(panic));
                 }
                 // Several types: `catch (Exception e) when (e is A || e
-                // is B)`, or `when (Core.IsError(e))`, which leaves the
-                // rest unhandled.
+                // is B)`, which leaves the rest unhandled.
                 let filter = match filtered {
                     None => None,
                     Some(types) => {
@@ -2479,15 +2483,13 @@ impl<'a> Translator<'a> {
     }
 
     /// A `catch`'s filter of several types, `e is A || e is B`, for its
-    /// `var`; or with none, for any error, `Core.IsError(e)`.
+    /// `var`.
     fn filter(&mut self, types: Vec<String>, var: &str) -> Expr {
         let e = || Box::new(Expr::name(var.to_string()));
-        let filter = (types.into_iter())
+        (types.into_iter())
             .map(|t| Expr::Is(e(), t))
-            .reduce(|a, b| Expr::bin(Bin::Or, a, b));
-        filter.unwrap_or_else(|| {
-            (self.class("Core")).method("IsError", vec![Expr::name(var.to_string())])
-        })
+            .reduce(|a, b| Expr::bin(Bin::Or, a, b))
+            .expect("a type")
     }
 
     /// `panic()`, and code with an error: throws the runtime's `Panic`,

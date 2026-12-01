@@ -88,7 +88,7 @@ module `host-exceptions-a-failed-cast-passes-every-handler`#0 {
     init ~console#35 = getConsole#49(omitted);
     ~console#35.log#34("before");
     init shapes#22 = (list((upcast(new constructor#10(2))): Shape#3, (upcast(new constructor#11())): Shape#3)): List#18<Shape#3>;
-    init total#23 = (catch((value { let side#38: Int32 = ((as(shapes#22.get#39(1))): Square#4).side#9; %Int32.add(parseCount#44("two")^, checked#17(side#38)^) }): Int32, e#45: Error#7, (value { ~console#35.log#34(%String.cat("caught ", e#45.message#46())); %Int32.neg(1) }): Int32)): Int32;
+    init total#23 = (catch((value { let side#38: Int32 = ((as(shapes#22.get#39(1))): Square#4).side#9; %Int32.add(parseCount#44("two")^, checked#17(side#38)^) }): Int32, e#45: Join<OopsError#1, CountError#43>, (value { ~console#35.log#34(%String.cat("caught ", ((upcast(e#45)): Error#7).message#46())); %Int32.neg(1) }): Int32)): Int32;
     ~console#35.log#34(%String.cat("after ", total#23.toString#48(omitted)));
   }
 }

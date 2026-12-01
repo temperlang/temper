@@ -29,9 +29,7 @@
 //!   (NotFound e)`, or for several libraries' errors, `catch (Exception
 //!   e) when (e is AError || e is BError)`, a filter, which leaves the
 //!   rest unhandled, never caught and thrown again: panics and hosts'
-//!   exceptions pass. A handler of core's `Error` itself (an error
-//!   parameter solved to it, errors of several libraries) catches any
-//!   error but a panic or a test's failure, `when (Core.IsError(e))`.
+//!   exceptions pass.
 //! - **Docs:** a function or method that fails with an error type says
 //!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
 
@@ -302,9 +300,8 @@ impl Translator<'_> {
     /// ([`temper_tmpl::declared_errors::handled`]): its `catch` clause's
     /// class, the error class nearest above all its errors; or
     /// `Exception`, filtered by the types it catches, each library root's
-    /// for errors of several libraries, or by none, for an erased error
-    /// parameter's, which catches any error (`Core.IsError`). Panics,
-    /// and test frameworks' failures, pass.
+    /// for errors of several libraries. Panics, and test frameworks'
+    /// failures, pass.
     pub(super) fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Vec<String>>)> {
         use temper_tmpl::declared_errors::Handled;
         match temper_tmpl::declared_errors::handled(self.p, body) {
@@ -314,7 +311,6 @@ impl Translator<'_> {
                 let roots = roots.collect::<R<Vec<_>>>()?;
                 Ok((self.class("Exception"), Some(roots)))
             }
-            Handled::Any => Ok((self.class("Exception"), Some(Vec::new()))),
             // Backends drop handlers whose bodies can't fail first.
             Handled::Nothing => not_yet("a handler whose body can't fail"),
         }
@@ -341,7 +337,6 @@ impl Translator<'_> {
                     .reduce(|a, b| Expr::bin(Bin::Or, a, b))
                     .expect("a root")
             }
-            Handled::Any => (self.class("Core")).method("IsError", vec![Expr::name(e.clone())]),
         };
         Ok(Some(Expr::Lambda(vec![e], Box::new(test))))
     }

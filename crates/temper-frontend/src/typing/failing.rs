@@ -223,18 +223,18 @@ impl Settle {
     /// may fail with an error parameter, which hosts that erase it can't
     /// check, so neither a handler nor a generator's `next()`, which
     /// wraps what its body throws, can tell it from other errors: not
-    /// yet (RFC 670 may let them).
+    /// yet (RFC 670 may let them); or with core's `Error` itself, of no
+    /// known type, which they can't check either.
     pub(super) fn check_generic_errors(&mut self, fails: Vec<(NodeId, TypeId)>, generator: bool) {
         for (node, fail) in fails {
-            if matches!(self.typing.types.get(fail), TypeData::Param(_)) {
-                let name = self.show(fail);
-                let message = match generator {
-                    true => Message::GenericGeneratorError(name),
-                    false => Message::GenericHandler(name),
-                };
-                let span = self.lib.tree.span(node);
-                self.lib.report(Level::Error, message, span);
-            }
+            let message = match self.typing.types.get(fail) {
+                TypeData::Param(_) if generator => Message::GenericGeneratorError(self.show(fail)),
+                TypeData::Param(_) => Message::GenericHandler(self.show(fail)),
+                _ if fail == ERROR => Message::RootHandled(generator),
+                _ => continue,
+            };
+            let span = self.lib.tree.span(node);
+            self.lib.report(Level::Error, message, span);
         }
     }
 
@@ -247,7 +247,10 @@ impl Settle {
             let message = match fail {
                 UNKNOWN => continue,
                 ERROR => Message::UnhandledRootError,
-                _ => Message::UndeclaredError(self.show(fail)),
+                _ => match self.join_passed(fail) {
+                    Some(message) => message,
+                    None => Message::UndeclaredError(self.show(fail)),
+                },
             };
             let span = self.lib.tree.span(node);
             self.lib.report(Level::Error, message, span);
@@ -260,8 +263,25 @@ impl Settle {
         if fail == UNKNOWN || allowed == UNKNOWN || fail == allowed || allowed == ERROR {
             return None;
         }
+        if let Some(message) = self.join_passed(fail) {
+            return Some(message);
+        }
         let misfit = self.typing.types.is_subtype(fail, allowed) == Some(false);
         misfit.then(|| Message::ErrorMismatch(self.show(fail), self.show(allowed)))
+    }
+
+    /// "Cannot throw errors of several libraries …", for a join of
+    /// errors, which no function may throw.
+    fn join_passed(&self, fail: TypeId) -> Option<Message> {
+        let TypeData::Join(roots) = self.typing.types.get(fail) else {
+            return None;
+        };
+        let names: Vec<String> = roots.iter().map(|&r| self.show(r)).collect();
+        Some(Message::JoinPassed(match &names[..] {
+            [a, b] => format!("{a} and {b}"),
+            [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+            [] => String::new(),
+        }))
     }
 
     /// What may fail in a function's parameters' defaults and body, each
@@ -520,15 +540,15 @@ impl Settle {
                 found.push((node, self.typing.types.broken_promise()));
             }
             _ => {
-                if tree.kind(node) == NodeKind::Call {
-                    if let Some(fail) = self.call_error(node) {
-                        found.push((node, fail));
-                        return;
-                    }
-                }
+                // A call may fail itself, after its arguments.
+                let fail = match tree.kind(node) {
+                    NodeKind::Call => self.call_error(node),
+                    _ => None,
+                };
                 for child in children {
                     self.find_errors(child, found);
                 }
+                found.extend(fail.map(|f| (node, f)));
             }
         }
     }

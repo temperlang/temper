@@ -112,6 +112,14 @@ pub enum TypeData {
     /// "Never"). Targets without a bottom type lower it to `T`
     /// ([`crate::nevers`]).
     Never(TypeId),
+    /// Errors of several libraries: an error of one of these roots, two
+    /// or more, sorted by id (the libraries' sealed interfaces right
+    /// under core's `Error`), as the frontend joins them where generic
+    /// code passes on callbacks' errors (notes/tmpl/types.md, "Joins of
+    /// errors"). It's an `Error`, a handler of which checks each root
+    /// ([`crate::declared_errors::handled`]); targets write it as core's
+    /// `Error` elsewhere.
+    Join(TypeList),
 }
 
 /// A signature, as [`TypeTable::signature`] gives it.
@@ -149,6 +157,7 @@ pub struct TypeTable {
     nullables: HashMap<TypeId, TypeId>,
     nevers: HashMap<TypeId, TypeId>,
     results: HashMap<(TypeId, TypeId), TypeId>,
+    joins: HashMap<Vec<TypeId>, TypeId>,
     /// Calls' type arguments, by [`TypeArgs`]; the first is none.
     arg_lists: Vec<TypeList>,
     arg_ids: HashMap<Vec<TypeId>, TypeArgs>,
@@ -175,6 +184,7 @@ impl Default for TypeTable {
             nullables: HashMap::new(),
             nevers: HashMap::new(),
             results: HashMap::new(),
+            joins: HashMap::new(),
             arg_lists: vec![TypeList { start: 0, len: 0 }],
             arg_ids: HashMap::new(),
         }
@@ -302,6 +312,31 @@ impl TypeTable {
         id
     }
 
+    /// Interns a join of errors' roots ([`TypeData::Join`]), sorted and
+    /// without repeats: the one root itself where there's one.
+    pub fn join(&mut self, roots: &[TypeId]) -> TypeId {
+        let mut roots = roots.to_vec();
+        roots.sort();
+        roots.dedup();
+        if let [one] = roots[..] {
+            return one;
+        }
+        if let Some(&id) = self.joins.get(&roots) {
+            return id;
+        }
+        let start = self.lists.len() as u32;
+        self.lists.extend_from_slice(&roots);
+        self.optional.extend(roots.iter().map(|_| false));
+        let id = TypeId(self.data.len() as u32);
+        let list = TypeList {
+            start,
+            len: roots.len() as u32,
+        };
+        self.data.push(TypeData::Join(list));
+        self.joins.insert(roots, id);
+        id
+    }
+
     /// Interns a type parameter's type.
     pub fn type_param(&mut self, decl: DeclId) -> TypeId {
         if let Some(&id) = self.params.get(&decl) {
@@ -357,7 +392,7 @@ impl TypeTable {
                 Some(i) => to.get(i).copied().unwrap_or(ty),
                 None => ty,
             },
-            TypeData::Scalar(_) => ty,
+            TypeData::Scalar(_) | TypeData::Join(_) => ty,
             TypeData::Nullable(inner) => {
                 let inner = self.substitute(inner, from, to);
                 self.nullable(inner)
@@ -401,7 +436,7 @@ impl TypeTable {
                 Some(i) => to.get(i).copied().unwrap_or(ty),
                 None => ty,
             }),
-            TypeData::Scalar(_) => Some(ty),
+            TypeData::Scalar(_) | TypeData::Join(_) => Some(ty),
             TypeData::Nullable(inner) => {
                 let inner = self.substituted(inner, from, to)?;
                 self.nullable_of(inner)
@@ -449,7 +484,7 @@ impl TypeTable {
         }
         match self.get(ty) {
             TypeData::TypeParam { .. } => true,
-            TypeData::Scalar(_) => false,
+            TypeData::Scalar(_) | TypeData::Join(_) => false,
             TypeData::Nullable(inner) | TypeData::Never(inner) => self.is_generic(inner),
             TypeData::Nominal { args, .. } => self.list(args).iter().any(|&a| self.is_generic(a)),
             TypeData::Function { .. } => self.signature(ty).is_some_and(|sig| {
@@ -468,7 +503,7 @@ impl TypeTable {
             return false;
         }
         match self.get(ty) {
-            TypeData::TypeParam { .. } | TypeData::Scalar(_) => false,
+            TypeData::TypeParam { .. } | TypeData::Scalar(_) | TypeData::Join(_) => false,
             TypeData::Nullable(inner) | TypeData::Never(inner) => self.mentions(inner, param),
             TypeData::Nominal { args, .. } => {
                 self.list(args).iter().any(|&a| self.mentions(a, param))
@@ -576,7 +611,8 @@ impl TypeTable {
             | TypeData::TypeParam { .. }
             | TypeData::Nullable(_)
             | TypeData::Never(_)
-            | TypeData::Result { .. } => None,
+            | TypeData::Result { .. }
+            | TypeData::Join(_) => None,
         }
     }
 
@@ -610,6 +646,10 @@ impl TypeTable {
             }
             (TypeData::Result { pass: a, fail: e }, TypeData::Result { pass: b, fail: f }) => {
                 self.same(a, others, b) && self.same(e, others, f)
+            }
+            (TypeData::Join(x), TypeData::Join(y)) => {
+                let (x, y) = (self.list(x), others.list(y));
+                x.len() == y.len() && x.iter().zip(y).all(|(&a, &b)| self.same(a, others, b))
             }
             _ => false,
         }
@@ -662,6 +702,12 @@ impl TypeTable {
             Some(&TypeData::Result { pass, fail }) => {
                 let (pass, fail) = (self.show_with(pass, decl), self.show_with(fail, decl));
                 format!("{pass} throws {fail}")
+            }
+            Some(&TypeData::Join(roots)) => {
+                let roots: Vec<String> = (self.list(roots).iter())
+                    .map(|&r| self.show_with(r, decl))
+                    .collect();
+                format!("Join<{}>", roots.join(", "))
             }
         }
     }

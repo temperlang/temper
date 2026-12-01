@@ -12,13 +12,13 @@
 33:1 -> ../host-exceptions.temper.md:38:5  export function hostBroken() <- @connected
 33:17 -> ../host-exceptions.temper.md:39:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
 33:27 -> ../host-exceptions.temper.md:38:5  () { <- @connected
-37:1 -> ../host-exceptions.temper.md:274:5  /** <- let checked(n: Int): Int thr
-42:1 -> ../host-exceptions.temper.md:274:5  export function checked(n) { <- let checked(n: Int): Int thr
-42:17 -> ../host-exceptions.temper.md:274:9 (checked)  checked(n) { <- checked(n: Int): Int throws
-42:24 -> ../host-exceptions.temper.md:274:5  (n) { <- let checked(n: Int): Int thr
-43:3 -> ../host-exceptions.temper.md:275:7  if (n < 0) { <- if (n < 0) { throw new Oops(
-44:5 -> ../host-exceptions.temper.md:275:20  throw new Oops(); <- throw new Oops(); }
-46:3 -> ../host-exceptions.temper.md:276:7  return n; <- n
+37:1 -> ../host-exceptions.temper.md:333:5  /** <- let checked(n: Int): Int thr
+42:1 -> ../host-exceptions.temper.md:333:5  export function checked(n) { <- let checked(n: Int): Int thr
+42:17 -> ../host-exceptions.temper.md:333:9 (checked)  checked(n) { <- checked(n: Int): Int throws
+42:24 -> ../host-exceptions.temper.md:333:5  (n) { <- let checked(n: Int): Int thr
+43:3 -> ../host-exceptions.temper.md:334:7  if (n < 0) { <- if (n < 0) { throw new Oops(
+44:5 -> ../host-exceptions.temper.md:334:20  throw new Oops(); <- throw new Oops(); }
+46:3 -> ../host-exceptions.temper.md:335:7  return n; <- n
 49:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
 49:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
 49:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
@@ -28,29 +28,29 @@
 54:3 -> ../host-exceptions.temper.md:26:5  /** @returns {string} */ <- export class Oops extends Oo
 55:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
 56:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
-60:1 -> ../host-exceptions.temper.md:270:5  export class Shape extends t <- export interface Shape {}
-60:14 -> ../host-exceptions.temper.md:270:22 (Shape)  Shape extends type() {} <- Shape {}
-60:19 -> ../host-exceptions.temper.md:270:5   extends type() {} <- export interface Shape {}
-62:1 -> ../host-exceptions.temper.md:271:5  export class Square extends <- export class Square(public s
-62:14 -> ../host-exceptions.temper.md:271:18 (Square)  Square extends type(Shape) { <- Square(public side: Int) ext
-62:20 -> ../host-exceptions.temper.md:271:5   extends type(Shape) { <- export class Square(public s
-63:3 -> ../host-exceptions.temper.md:271:32  /** @type {number} */ <- side: Int) extends Shape {}
-64:3 -> ../host-exceptions.temper.md:271:32  #side; <- side: Int) extends Shape {}
-66:3 -> ../host-exceptions.temper.md:271:5  /** @param {number} side */ <- export class Square(public s
-67:3 -> ../host-exceptions.temper.md:271:5  constructor(side) { <- export class Square(public s
-69:5 -> ../host-exceptions.temper.md:271:32  this.#side = side; <- side: Int) extends Shape {}
-72:3 -> ../host-exceptions.temper.md:271:32  /** @returns {number} */ <- side: Int) extends Shape {}
-73:3 -> ../host-exceptions.temper.md:271:32  get side() { <- side: Int) extends Shape {}
-73:7 -> ../host-exceptions.temper.md:271:32 (side)  side() { <- side: Int) extends Shape {}
-78:1 -> ../host-exceptions.temper.md:272:5  export class Circle extends <- export class Circle extends
-78:14 -> ../host-exceptions.temper.md:272:18 (Circle)  Circle extends type(Shape) { <- Circle extends Shape {}
-78:20 -> ../host-exceptions.temper.md:272:5   extends type(Shape) {} <- export class Circle extends
+60:1 -> ../host-exceptions.temper.md:329:5  export class Shape extends t <- export interface Shape {}
+60:14 -> ../host-exceptions.temper.md:329:22 (Shape)  Shape extends type() {} <- Shape {}
+60:19 -> ../host-exceptions.temper.md:329:5   extends type() {} <- export interface Shape {}
+62:1 -> ../host-exceptions.temper.md:330:5  export class Square extends <- export class Square(public s
+62:14 -> ../host-exceptions.temper.md:330:18 (Square)  Square extends type(Shape) { <- Square(public side: Int) ext
+62:20 -> ../host-exceptions.temper.md:330:5   extends type(Shape) { <- export class Square(public s
+63:3 -> ../host-exceptions.temper.md:330:32  /** @type {number} */ <- side: Int) extends Shape {}
+64:3 -> ../host-exceptions.temper.md:330:32  #side; <- side: Int) extends Shape {}
+66:3 -> ../host-exceptions.temper.md:330:5  /** @param {number} side */ <- export class Square(public s
+67:3 -> ../host-exceptions.temper.md:330:5  constructor(side) { <- export class Square(public s
+69:5 -> ../host-exceptions.temper.md:330:32  this.#side = side; <- side: Int) extends Shape {}
+72:3 -> ../host-exceptions.temper.md:330:32  /** @returns {number} */ <- side: Int) extends Shape {}
+73:3 -> ../host-exceptions.temper.md:330:32  get side() { <- side: Int) extends Shape {}
+73:7 -> ../host-exceptions.temper.md:330:32 (side)  side() { <- side: Int) extends Shape {}
+78:1 -> ../host-exceptions.temper.md:331:5  export class Circle extends <- export class Circle extends
+78:14 -> ../host-exceptions.temper.md:331:18 (Circle)  Circle extends type(Shape) { <- Circle extends Shape {}
+78:20 -> ../host-exceptions.temper.md:331:5   extends type(Shape) {} <- export class Circle extends
 80:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
-81:1 -> ../host-exceptions.temper.md:278:5  /** @type {readonly Shape[]} <- let shapes: List<Shape> = [n
-82:1 -> ../host-exceptions.temper.md:278:5  export const shapes = Object <- let shapes: List<Shape> = [n
-83:1 -> ../host-exceptions.temper.md:279:5  /** @type {number} */ <- let total = do {
-84:1 -> ../host-exceptions.temper.md:279:5  export let total; <- let total = do {
-85:1 -> ../host-exceptions.temper.md:279:5  try { <- let total = do {
-86:3 -> ../host-exceptions.temper.md:280:7  const side = requireInstance <- let side = (shapes[1] as Squ
-90:3 -> ../host-exceptions.temper.md:283:7  console.log(`caught ${e.mess <- console.log("caught ${e.mess
-93:1 -> ../host-exceptions.temper.md:286:5  console.log(`after ${total}` <- console.log("after ${total}"
+81:1 -> ../host-exceptions.temper.md:337:5  /** @type {readonly Shape[]} <- let shapes: List<Shape> = [n
+82:1 -> ../host-exceptions.temper.md:337:5  export const shapes = Object <- let shapes: List<Shape> = [n
+83:1 -> ../host-exceptions.temper.md:338:5  /** @type {number} */ <- let total = do {
+84:1 -> ../host-exceptions.temper.md:338:5  export let total; <- let total = do {
+85:1 -> ../host-exceptions.temper.md:338:5  try { <- let total = do {
+86:3 -> ../host-exceptions.temper.md:339:7  const side = requireInstance <- let side = (shapes[1] as Squ
+90:3 -> ../host-exceptions.temper.md:342:7  console.log(`caught ${e.mess <- console.log("caught ${e.mess
+93:1 -> ../host-exceptions.temper.md:345:5  console.log(`after ${total}` <- console.log("after ${total}"

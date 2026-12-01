@@ -343,6 +343,11 @@ impl Translator<'_> {
         if let TypeData::TypeParam { decl } = p.types.get(from) {
             return p.decls.supers(decl).iter().any(|&b| self.assignable(b, to));
         }
+        // A join of errors is written as core's `Error`.
+        if let TypeData::Join(_) = p.types.get(from) {
+            let root = temper_tmpl::declared_errors::root_type(p);
+            return root.is_some_and(|r| self.assignable(r, to));
+        }
         let (Some(from), Some(to)) = (nominal_decl(p, from), nominal_decl(p, to)) else {
             return false;
         };

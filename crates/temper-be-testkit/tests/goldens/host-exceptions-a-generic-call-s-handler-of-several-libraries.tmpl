@@ -1,0 +1,95 @@
+tmpl 1 model 1 library `host-exceptions-a-generic-call-s-handler-of-several-libraries` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {
+    connected get message#44(): String;
+  }
+  class Promise#9<R#10> {}
+  class List#13<T#14> extends Listed#15<T#14> {
+    connected method get#53(index: Int32): T#14;
+  }
+  interface Listed#15<T#16> {
+    connected method map#33<O#34, E#35 extends Error#4>(transform: fn (T#16): O#34 throws E#35): List#13<O#34> throws E#35;
+    connected method join#45<E#46 extends Error#4>(separator: String, stringify: fn (T#16): String throws E#46): String throws E#46;
+  }
+  class PromiseBuilder#21<R#22> {
+    connected constructor constructor#24(): PromiseBuilder#21<R#22>;
+    connected method breakPromise#25(): Void;
+    connected get promise#26(): Promise#9<R#22>;
+  }
+  interface Console#27 {
+    connected method log#28(message: String): Void;
+  }
+  class Int32#49 {
+    connected method toString#50(radix?: Int32): String;
+  }
+  connected fn getConsole#54(name?: String): Console#27;
+}
+
+uses `count-errors`#36 0.0.0 {
+  module ``#37 {
+    interface CountError#38 extends Error#4 {}
+    class BadCount#41 extends CountError#38 {}
+    fn parseCount#42(text: String): Int32 throws BadCount#41;
+  }
+}
+
+module `host-exceptions-a-generic-call-s-handler-of-several-libraries`#0 {
+  let ~console#29: Console#27;
+
+  export interface OopsError#1 extends Error#4 {}
+
+  export class Oops#2 extends OopsError#1 {
+    constructor constructor#5(): Oops#2 {}
+    get message#18(): String {
+      return "oops";
+    }
+  }
+
+  connected export fn hostFails#6(n#19: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#19, 0)) {
+      (panic()): Void;
+    }
+    (throw(new constructor#5())^): Void;
+  }
+
+  export fn specific#7(f#20: fn (): Int32 throws Oops#2): Int32 {
+    return (orelse(f#20()^, %Int32.neg(1))): Int32;
+  }
+
+  connected export fn hostBroken#8(): Promise#9<Int32> {
+    let broken#23: PromiseBuilder#21<Int32> = new constructor#24<Int32>();
+    broken#23.breakPromise#25();
+    return broken#23.promise#26();
+  }
+
+  fn checked#11(n#30: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#30, 1)) {
+      (throw(new constructor#5())^): Void;
+    }
+    return n#30;
+  }
+
+  fn counted#12(texts#31: List#13<String>): String {
+    let counts#32: List#13<Int32> = (catch(texts#31.map#33<Int32, Join<OopsError#1, CountError#38>>((fn ~fn#39(t#40: String): Int32 throws Join<OopsError#1, CountError#38> {
+      return checked#11(parseCount#42(t#40)^)^;
+    }): fn (String): Int32 throws Join<OopsError#1, CountError#38>)^, e#43: Join<OopsError#1, CountError#38>, (value { ~console#29.log#28(%String.cat("caught ", ((upcast(e#43)): Error#4).message#44())); (list()): List#13<Int32> }): List#13<Int32>)): List#13<Int32>;
+    return %String.cat(%String.cat("[", counts#32.join#45<Never<Error#4>>(",", (fn ~fn#47(n#48: Int32): String {
+      return n#48.toString#50(omitted);
+    }): fn (Int32): String)), "]");
+  }
+
+  let h#17: List#13<Int32>;
+
+  init {
+    init ~console#29 = getConsole#54(omitted);
+    ~console#29.log#28("before");
+    ~console#29.log#28(%String.cat("counted ", counted#12((list("zero", "zero")): List#13<String>)));
+    ~console#29.log#28(%String.cat("counted ", counted#12((list("zero", "nine")): List#13<String>)));
+    ~console#29.log#28(%String.cat("counted ", counted#12((list("two")): List#13<String>)));
+    init h#17 = (orelse(((list("zero")): List#13<String>).map#33<Int32, Join<OopsError#1, CountError#38>>((fn ~fn#51(t#52: String): Int32 throws Join<OopsError#1, CountError#38> {
+      return %Int32.add(parseCount#42(t#52)^, hostFails#6(1)^);
+    }): fn (String): Int32 throws Join<OopsError#1, CountError#38>)^, (list(%Int32.neg(1))): List#13<Int32>)): List#13<Int32>;
+    ~console#29.log#28(%String.cat("after ", h#17.get#53(0).toString#50(omitted)));
+  }
+}
