@@ -1,7 +1,8 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <memory>
 
 namespace nullable_type_args {
 
@@ -22,6 +23,17 @@ struct Named : public std::enable_shared_from_this<Named> {
 
 // init.cpp
 #include <nullable-type-args/init.hpp>
+
+#include <temper-core/temper_bubble.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/pair.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <string>
 
 namespace nullable_type_args {
 

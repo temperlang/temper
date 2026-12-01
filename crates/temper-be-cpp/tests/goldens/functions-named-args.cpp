@@ -1,7 +1,10 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace named_args {
 
@@ -48,7 +51,13 @@ struct CalcOptions : public std::enable_shared_from_this<CalcOptions> {
 // init.cpp
 #include <named-args/init.hpp>
 
+#include <temper-core/base_types.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <functional>
 #include <mutex>
+#include <string>
 
 namespace named_args {
 
@@ -169,7 +178,7 @@ static T calc(int32_t n, std::function<T(int32_t)> const & transform, std::share
 
 template <class T>
 static T calc(int32_t n, std::function<T(int32_t)> const & transform) {
-  return calc(n, transform, nullptr);
+  return calc<T>(n, transform, nullptr);
 }
 
 void global_init_init() {

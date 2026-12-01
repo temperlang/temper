@@ -57,7 +57,7 @@ public static class NullableTypeArgsGlobal
         IReadOnlyList<Tag?> empty = shelf.All();
         shelf.Top = new Tag("u");
         IReadOnlyList<Tag?> full = shelf.All();
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfThree.Key} {(halfThree.Value == null ? "true" : "false")} {ShownOr(halfTag.Value)} {ShownOr(empty[0])} {ShownOr(full[0])} {full.Count}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfThree.Key} {(halfThree.Value == null ? "true" : "false")} {ShownOr(halfTag.Value)} {ShownOr(Listed.Get(empty, 0))} {ShownOr(Listed.Get(full, 0))} {full.Count}"));
         Named? named = null;
         int? none = null;
         Named got;
@@ -101,6 +101,6 @@ public static class NullableTypeArgsGlobal
         {
             lost = new Tag("lost");
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfNull.Key} {ShownOr(halfNull.Value)} {wrappedNull.Count} {ShownOr(wrappedNone[0])} {lost.Shown}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfNull.Key} {ShownOr(halfNull.Value)} {wrappedNull.Count} {ShownOr(Listed.Get(wrappedNone, 0))} {lost.Shown}"));
     }
 }

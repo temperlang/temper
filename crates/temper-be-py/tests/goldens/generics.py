@@ -12,6 +12,7 @@ from temper_core import (
     int_mul as _int_mul,
     int_sub as _int_sub,
     list_builder_add as _list_builder_add,
+    list_builder_remove_last as _list_builder_remove_last,
     list_builder_set as _list_builder_set,
     list_get as _list_get,
     list_get_or as _list_get_or,
@@ -21,7 +22,7 @@ from temper_core import (
     mapped_has as _mapped_has,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import Generic as _Generic, TypeVar as _TypeVar
+from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
 
 __all__ = (
     'Holder',
@@ -279,8 +280,8 @@ _empty: Shelf[Named] = Shelf(_no_names)
 _console.log('none' if (_subject2 := _empty.first_name()) is None else _subject2)
 _n: int = _int_add(_shelf.tally(1), _shelf.tally(2))
 _console.log(f"{_tagged(4)} {_tagged('t')} {_count_of(3)} {_relayed(5)} {_n}")
-_half: _Pair[int, _Sequence[object]] = _half_pair(8)
-_half_too: _Pair[str, _Sequence[object]] = _half_pair('h')
+_half: _Pair[int, _Sequence[object]] = _cast('_Pair[int, _Sequence[object]]', _half_pair(8))
+_half_too: _Pair[str, _Sequence[object]] = _cast('_Pair[str, _Sequence[object]]', _half_pair('h'))
 _console.log(f'{_half.key} {len(_half.value)} {_half_too.key}')
 _opt_none: object | None = _opt(None)
 _opt_some: int | None = _opt(6)
@@ -294,7 +295,7 @@ _builder: _MutableSequence[str] = []
 _builder.append('x')
 _builder.append('y')
 _list_builder_add(_builder, 'w', 0)
-_console.log(f'{len(_builder)} {_list_get(_builder, 0)} {_builder.pop()}')
+_console.log(f'{len(_builder)} {_list_get(_builder, 0)} {_list_builder_remove_last(_builder)}')
 _built: _Sequence[str] = tuple(_builder)
 _console.log(f"{len(_built)} {_list_get_or(_built, 5, '?')} {_list_get(_list_slice(_built, 1, 2), 0)}")
 _m: _MappingProxyType[str, int] = _map_constructor((_Pair('a', 1), _Pair('b', 2)))

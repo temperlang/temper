@@ -1,6 +1,6 @@
 from collections.abc import Sequence as _Sequence
 from temper_core import LoggingConsole as _LoggingConsole, Pair as _Pair
-from typing import TypeVar as _TypeVar
+from typing import TypeVar as _TypeVar, cast as _cast
 
 __all__ = ('empty_of', 'nothing', 'failing', 'Maker')
 
@@ -37,16 +37,16 @@ class Maker:
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
-_ints: _Sequence[int] = empty_of()
-_none: str | None = nothing()
-_half: _Pair[int, _Sequence[str]] = _halved(2)
-_pair: _Pair[int, _Sequence[str]] = Maker().pair_of(3)
-_made: _Sequence[int] = Maker.none()
+_ints: _Sequence[int] = _cast('_Sequence[int]', empty_of())
+_none: str | None = _cast('str | None', nothing())
+_half: _Pair[int, _Sequence[str]] = _cast('_Pair[int, _Sequence[str]]', _halved(2))
+_pair: _Pair[int, _Sequence[str]] = _cast('_Pair[int, _Sequence[str]]', Maker().pair_of(3))
+_made: _Sequence[int] = _cast('_Sequence[int]', Maker.none())
 _t_2 = len(_ints)
 _t_1 = '-' if _none is None else _none
 _t_0: int
 try:
-    _t_0 = failing()
+    _t_0 = _cast('int', failing())
 except Exception:
     _t_0 = 4
 _console.log(f'{_t_2} {_t_1} {_t_0}')

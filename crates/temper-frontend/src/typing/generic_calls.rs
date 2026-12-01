@@ -55,6 +55,9 @@ pub(super) struct Solved {
     this: Option<(TypeId, TypeId)>,
     /// How many type arguments the call has, as one in `id<Int>(x)`.
     type_args: usize,
+    /// Whether a type argument gives each type parameter: the leading
+    /// ones, or an instance extension's own ([`Settle::solve_call`]).
+    by_type_arg: Vec<bool>,
 }
 
 impl Solved {
@@ -164,6 +167,23 @@ impl Settle {
         // String>(1)` for `make<A, B>(a: A): P<A, B?>`. It doesn't fold
         // a constructor's call.
         let folds = foldable && self.may_fold(call, 0);
+        // An instance extension's call, `x.name<A>(…)`, may give only the
+        // type parameters its receiver's type doesn't name, as a method's
+        // own; the arguments, the receiver among them, bind the rest.
+        // Otherwise type arguments give the leading type parameters.
+        let own: Vec<usize> = match params.first() {
+            Some(receiver) if self.typing.extension_calls.contains(&call) => (0..formals.len())
+                .filter(|&i| !self.typing.types.mentions(receiver.ty, &formals[i..=i]))
+                .collect(),
+            _ => Vec::new(),
+        };
+        let as_method = !type_args.is_empty()
+            && type_args.len() != formals.len()
+            && type_args.len() == own.len();
+        let given_at: Vec<usize> = match as_method {
+            true => own,
+            false => (0..type_args.len()).collect(),
+        };
         let given = if folds { &[][..] } else { &type_args[..] };
         if given.len() < formals.len() {
             let placed = self.placed_params(&params, &args);
@@ -244,20 +264,22 @@ impl Settle {
             ..
         } = solution;
         if given.len() <= formals.len() {
-            for (actual, &t) in actuals.iter_mut().zip(given) {
-                *actual = self.eval_type(t);
+            for (&k, &t) in given_at.iter().zip(given) {
+                actuals[k] = self.eval_type(t);
             }
         }
         // Type arguments are never limited, even where Kotlin would fold
         // the call and ignore them.
-        clash = clash.filter(|&(k, ..)| k >= type_args.len());
-        for k in 0..type_args.len().min(nulled.len()) {
+        let mut by_type_arg = vec![false; formals.len()];
+        for &k in given_at.iter().filter(|&&k| k < formals.len()) {
+            by_type_arg[k] = true;
             nulled[k] = false;
         }
+        clash = clash.filter(|&(k, ..)| !by_type_arg[k]);
         if folds && type_args.len() <= formals.len() {
-            for (actual, &t) in actuals.iter_mut().zip(&type_args) {
-                if *actual == UNKNOWN {
-                    *actual = self.eval_type(t);
+            for (&k, &t) in given_at.iter().zip(&type_args) {
+                if actuals[k] == UNKNOWN {
+                    actuals[k] = self.eval_type(t);
                 }
             }
         }
@@ -272,6 +294,7 @@ impl Settle {
             args,
             this,
             type_args: type_args.len(),
+            by_type_arg,
         }))
     }
 
@@ -414,15 +437,10 @@ impl Settle {
             // extends MapKey<K>` does, so it's checked with what they're
             // bound to put in; the message shows it as declared.
             let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
-            // Kotlin's check takes a nullable type as fitting `AnyValue`,
-            // so `new PromiseBuilder<String?>()` and `f<Int?>(null)` for
-            // `<T extends AnyValue>` (or `<T>`) pass.
-            let seen = match *types.get(actual) {
-                TypeData::Nullable(inner) if wanted == ANY_VALUE => inner,
-                _ => actual,
-            };
-            let fits = types.is_subtype(seen, wanted) != Some(false);
-            if fits || !types.is_known(wanted) {
+            // As Kotlin's check, a nullable type fits `AnyValue`, so `new
+            // PromiseBuilder<String?>()` and `f<Int?>(null)` for `<T
+            // extends AnyValue>` (or `<T>`) pass.
+            if types.fits_bound(actual, wanted) {
                 continue;
             }
             let message = Message::TypeFormalBound(
@@ -492,9 +510,8 @@ impl Settle {
         }
         let mut any = false;
         let bindings = self.wanted_bindings(ret, wanted, &solved.formals);
-        let given = solved.type_args;
-        for (actual, b) in solved.actuals.iter_mut().zip(bindings).skip(given) {
-            if b != UNKNOWN {
+        for (k, (actual, b)) in solved.actuals.iter_mut().zip(bindings).enumerate() {
+            if !solved.by_type_arg[k] && b != UNKNOWN {
                 *actual = b;
                 any = true;
             }
@@ -547,9 +564,8 @@ impl Settle {
             let types = &self.typing.types;
             let bare = matches!(types.get(self.non_null(ret)), TypeData::Param(_));
             let bindings = self.wanted_bindings(ret, wanted, &solved.formals);
-            let given = solved.type_args;
-            for (actual, b) in solved.actuals.iter_mut().zip(bindings).skip(given) {
-                if b != UNKNOWN && (*actual == UNKNOWN || !bare) {
+            for (k, (actual, b)) in solved.actuals.iter_mut().zip(bindings).enumerate() {
+                if !solved.by_type_arg[k] && b != UNKNOWN && (*actual == UNKNOWN || !bare) {
                     *actual = b;
                 }
             }
@@ -617,6 +633,7 @@ impl Settle {
             // would, so a null that doesn't fit it misfits as any element
             // does, as Kotlin reports it.
             type_args: 1,
+            by_type_arg: vec![true],
         })
     }
 
@@ -684,7 +701,7 @@ impl Settle {
             let types = &mut self.typing.types;
             let t = checked[k];
             let nullable = matches!(types.get(t), TypeData::Nullable(_));
-            if k < solved.type_args || !types.is_known(t) || nullable {
+            if solved.by_type_arg[k] || !types.is_known(t) || nullable {
                 continue;
             }
             let t_or_null = types.nullable(t);
@@ -699,6 +716,11 @@ impl Settle {
                 types.substitute(p.ty, &solved.formals, &checked)
             })
             .collect();
+        for (i, &arg) in solved.args.iter().enumerate().take(wanted.len()) {
+            if arg_types[i] == NULL {
+                self.null_in_place(arg, wanted[i]);
+            }
+        }
         // A list literal whose elements have no common type, or none
         // that keeps them apart ([`Settle::list_apart`]), as `["a", 3]`,
         // is checked element by element ([`Settle::check_list_wanted`]).
@@ -712,8 +734,14 @@ impl Settle {
                 (done[i], reported) = (true, true);
             }
         }
+        // A `Void` argument is "Void expressions cannot be used as values"
+        // ([`Settle::check_not_void`]), not a mismatch too.
         let unfit: Vec<usize> = (0..wanted.len())
-            .filter(|&i| !done[i] && self.misfits(arg_types[i], wanted[i], solved.args[i]))
+            .filter(|&i| {
+                !done[i]
+                    && !self.typing.types.is_void_like(arg_types[i])
+                    && self.misfits(arg_types[i], wanted[i], solved.args[i])
+            })
             .collect();
         let (Some(&first), Some(&last)) = (unfit.first(), unfit.last()) else {
             return reported;
@@ -890,7 +918,7 @@ impl Settle {
             }
         };
         let generic = !core::type_params(tree, class).is_empty();
-        let builtin = crate::builtins::TYPES.contains(&self.member_text(class));
+        let builtin = self.declares_builtin(class);
         (generic && !builtin && tree.data(class) & CLASS_INTERFACE == 0)
             .then_some((class, type_args))
     }
@@ -924,7 +952,7 @@ impl Settle {
 
     /// A type parameter with its bound, as Kotlin Temper writes it: `T
     /// extends AnyValue`.
-    fn show_formal(&mut self, formal: SymbolId) -> String {
+    pub(super) fn show_formal(&mut self, formal: SymbolId) -> String {
         let param = self.formal_type(formal);
         let bound = self.typing.types.upper(param);
         format!("{} extends {}", self.show(param), self.show(bound))
