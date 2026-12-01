@@ -1882,6 +1882,52 @@ fn fmt_walk() {
         "{out}"
     );
     assert_eq!(err, "temper fmt: 3 files checked, 3 need formatting\n");
+    // A file named twice, or also under a directory named, counts once.
+    let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+        .args(["fmt", "--check", ".", "top.temper", "./a/x.temper", "a"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let (out, err) = (
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    );
+    let listed: Vec<String> = out.lines().map(|l| l.replace(sep, "/")).collect();
+    assert_eq!(
+        listed,
+        ["./a/x.temper", "./ign/keep.temper", "./top.temper"],
+        "{out}"
+    );
+    assert_eq!(err, "temper fmt: 3 files checked, 3 need formatting\n");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A name that isn't UTF-8, of a Temper source file or a directory the
+/// walk would enter, is reported, failing the run, not skipped silently.
+#[cfg(target_os = "linux")]
+#[test]
+fn fmt_reports_names_not_utf8() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-names", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let bad = std::ffi::OsStr::from_bytes(b"bad\xff.temper");
+    fs::write(dir.join(bad), "let x = 1;\n").unwrap();
+    fs::write(dir.join(std::ffi::OsStr::from_bytes(b"other\xff.txt")), "").unwrap();
+    fs::write(dir.join("ok.temper"), "let x = 1;\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+        .args(["fmt", "--check", "."])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let err = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{err}");
+    assert!(
+        err.contains("bad\u{fffd}.temper: a name that isn't UTF-8"),
+        "{err}"
+    );
+    assert!(!err.contains("other"), "{err}");
+    assert!(err.contains("1 file checked"), "{err}");
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -1899,6 +1945,7 @@ fn fmt_files() {
     fs::write(dir.join("binary.temper"), b"let x = \"\xff\";\n").unwrap();
     fs::write(dir.join("tidy.temper"), "let x = 1;\n").unwrap();
     fs::write(dir.join("locked.temper"), "let x=1;\n").unwrap();
+    fs::write(dir.join("bom.temper"), "\u{feff}let x=1;\n").unwrap();
     // An old time, which a write would change.
     let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
     let tidy = fs::File::options()
@@ -1923,6 +1970,13 @@ fn fmt_files() {
     );
     assert!(
         err.contains(&format!("{}: isn't UTF-8 text", path("binary.temper"))),
+        "{err}"
+    );
+    assert!(
+        err.contains(&format!(
+            "{}: the file starts with a byte-order mark",
+            path("bom.temper")
+        )),
         "{err}"
     );
     let modified = fs::metadata(dir.join("tidy.temper"))
@@ -2096,6 +2150,8 @@ fn fmt_survives_a_panic() {
         err.contains(&format!("temper fmt: {b}: internal error")),
         "{err}"
     );
+    // Once, not also by the default panic hook.
+    assert_eq!(err.matches("BOOM").count(), 1, "{err}");
     let _ = fs::remove_dir_all(&dir);
 }
 

@@ -264,6 +264,44 @@ let z = 3;
 	  a tab where the first line has spaces */
 let w = 4;
 
+=== block comments after code on their line move as units too, by their own move
+let f() {
+g(); /* right
+     with it */
+}
+let g() {
+      h(); /* left
+           with it */
+}
+let x=1;   /* right,
+           spaced as written */
+let  y  =  2;   /* left,
+                   after respacing */
+--- formatted
+let f() {
+  g(); /* right
+       with it */
+}
+let g() {
+  h(); /* left
+       with it */
+}
+let x = 1;   /* right,
+             spaced as written */
+let y = 2;   /* left,
+                after respacing */
+
+=== block comments after code stay where moving left would cut into a line
+let g() {
+    h(); /* stays:
+ a line with less */
+}
+--- formatted
+let g() {
+  h(); /* stays:
+ a line with less */
+}
+
 === commented-out code keeps its layout
 class C {
     /*

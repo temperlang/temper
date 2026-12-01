@@ -1,126 +1,36 @@
 //! `temper fmt`: lays out Temper source in one canonical way.
 //!
-//! The formatter keeps every token as written, and every line break outside
-//! bracketed lists and blocks, and rewrites only the space between
-//! tokens: each line's indentation, the space between tokens on a line,
-//! trailing space and blank lines. Line breaks matter in Temper (a `}`
-//! ending a line or a `{` starting one can end a statement), and keeping
-//! them makes the result predictable. Inside a list's brackets, after its
-//! commas, a line break can't end a statement, so lists are laid out as
-//! their author's line breaks and trailing commas ask (docs/tools/fmt.md); nor
-//! can one after a block's `{`, before its `}` or after a `;`, so a block
-//! over several lines puts its statements on lines of their own. There's
-//! no line width.
+//! The formatter keeps every token as written, and every line break
+//! outside bracketed lists and blocks, and rewrites only the space
+//! between tokens: indentation, spacing on a line, trailing space and
+//! blank lines. The rules, with examples, are in `docs/tools/fmt.md`; the
+//! design and its history, in `notes/fmt.md`.
 //!
-//! The rules are the style the compiler's libraries and Temper's own
-//! libraries already use, measured by `compat/fmt_census.py`:
+//! How it works:
 //!
-//! - **Indentation:** two spaces per bracket level, counted from the open
-//!   bracket's line if that line started at the bracket's depth, or else
-//!   from the line that started the statement there: `foo(a, fn {`,
-//!   `.map { x =>` on a continuation line, and the `{` closing a `for (`
-//!   header over several lines each indent their contents one level. A
-//!   line starting with a close bracket lines up with that line. A line
-//!   continuing a statement (the one before didn't end with `;`, `;;` (an
-//!   old block signature's), `{`, `}`, `,`, `=>` or a label's `:`, or inside
-//!   `( )` and `[ ]` with `,`, or `;` if their contents start on a line of
-//!   their own; or it starts with an infix operator like `.` or `&&`) is
-//!   indented from the statement's first line, once, wherever it breaks; but
-//!   twice, to tell it from what follows, in a header (a class's,
-//!   interface's, function's or function literal's, from its first token to
-//!   the `{` of its body, as `extends` or `throws` lines, not in the
-//!   header's own brackets), from the header's first line, and in `( )`
-//!   whose contents start on the `(` line (`if (a ||\n    b) {`), from that
-//!   line. One starting with `;`, `;;` or `,` lines up with the statement,
-//!   as a close bracket does. Comments never count. A bracket opened on a
-//!   continuation line indents its contents from that line, but a header's
-//!   body from the header's first line. Lines starting a node right after
-//!   another (statements with no `;` between them) start statements, and
-//!   comment lines go with the code after them.
-//! - **Spacing on a line:** as the operator table says
-//!   ([`Spacing`]): one space around infix operators (not `.`, `?.`,
-//!   `..`, `::` or `<`/`>` of type arguments), after `,`, `;` and colons,
-//!   around `{ }` and `\{ }` contents (but `{}` as written), between a
-//!   `}` and a word (`} else`), and between a word like `if` or `fn` and
-//!   `(`; none before `,`, `;` and colons, inside `( )`, `\( )`, `[ ]`
-//!   and a string's `${x}`, between a called name and `(`, after prefix
-//!   operators and `@`, or before postfix ones. Words (`return`, `is`),
-//!   `;;;` and a marker's `:` keep their space, and runs of spaces and
-//!   tabs become one. Space next to comments, inside strings (a
-//!   `\u{...}` escape's too), and before `<` (which decides whether it
-//!   may be an angle bracket) is left as written.
-//! - **Lines:** no trailing space (after comments too, on each of their
-//!   lines), blank lines as written but at most one in a row (at a
-//!   markdown code block's start and end too), none at the start of a
-//!   file, and one line break at its end, the file's own (CRLF if it has
-//!   any); a file of only space becomes empty.
-//! - **Lists** (arguments, parameters, list and object literals, type
-//!   arguments, and single items in `( )`, `[ ]` and `< >`, quasi-quotes'
-//!   `\( )` and `\{ }` as their plain brackets) are laid out
-//!   as their author asks: with a trailing comma, one item per line if
-//!   the items are written on one line (no line break around a comma
-//!   between them), else the list's line breaks as written; without one,
-//!   with a line break after the open bracket, the items together on one
-//!   line between the brackets' lines ("hugged"); else on one line,
-//!   however long. Commas are never added or removed. Any item may span
-//!   lines, laid out by its own rules: each item starts on the line the
-//!   one before ends (`}, b`), or with a trailing comma on its own; a
-//!   comma starting a line joins the item before it. A list with a
-//!   comment, a `// fmt: off` region or markdown prose between items, an
-//!   item that must end its line (a multi-quoted string, whose comma
-//!   starts the next line) or starts with `<`, or in a string keeps its
-//!   line breaks as written. What the items are never matters.
-//! - **Blocks** (`{ }` holding statements, and a function literal's body
-//!   after its `=>` header) are on one line, or put each statement on a
-//!   line of its own and their contents on lines between their braces':
-//!   a break after the `{` (or `=>`), after a `;` with the next statement
-//!   on its line, and before the `}`. A block's only statement may hug
-//!   its braces, starting on the `{` line and ending on the `}` line. A
-//!   file's or code block's top level over several lines puts each
-//!   statement on a line of its own too.
+//! - `code_ranges` finds the code to format: the whole of a `.temper`
+//!   file, or a `.temper.md` file's Temper code blocks, with their margins.
+//! - `Formatter::new` finds per-token facts in a few passes over the
+//!   tokens and the parse tree beforehand: operators' roles, headers,
+//!   statements, `// fmt: off` regions, line starts, and, in `plan`, how
+//!   each list and block is laid out, so the main pass needn't look back
+//!   or around.
+//! - `Formatter::run` writes each token after the space it wants (`gap`),
+//!   tracking open brackets, statements and multi-quoted strings for
+//!   indentation. Multi-line block comments move as units
+//!   (`comment_move`); doc comments get their gutter (`doc_lines`).
+//! - [`check_same`] parses the result again, and it must have the same
+//!   tokens, comments (`comment_shape`), parse tree and markdown prose;
+//!   if not, the formatter refuses rather than change meaning.
 //!
-//! Comment text is never touched, apart from trailing space, but doc
-//! comments' framing is fmt's. A block comment over several lines moves
-//! with the line it starts on as a unit, every line by the same amount
-//! (its layout, tabs too, kept), or stays where it is if moving left would
-//! take more indentation from a line than they all share exactly with its
-//! first ([`comment_move`]). A doc comment over several lines, `/** ...
-//! */`, gets the usual frame: its star gutter one column past its `/`,
-//! inserted where missing, its lines' text after their common indentation
-//! kept ([`doc_lines`]). A multi-quoted string's margins go under its
-//! `"""` if that starts its line, else one step past the line, and one
-//! more step per bracket its `:` lines leave open: the space before them
-//! is never content. No space after a `:` margin, whose line is code.
-//! Comments between its lines line up with its margins.
+//! **Refusals** leave the source as written: code that doesn't parse, a
+//! lone `\r`, a byte-order mark starting a `.temper` file, or brackets
+//! nested more than `MAX_DEPTH` levels deep.
 //!
-//! Lines after a `// fmt: off` comment on a line of its own stay as
-//! written, trailing space included, up to a `// fmt: on` on a line of its
-//! own or the end of the brackets around it, whichever is first, or else
-//! the end of its code block (markdown) or of the file. Only those exact comments count (but for
-//! space after them), not `//fmt: off` or `/* fmt: off */`.
-//!
-//! In a literate `.temper.md` file only Temper code blocks change, each
-//! indented from its block's own margin (the fence's indentation, or four
-//! columns past its list items' for indented code). Blocks continue each
-//! other's brackets. Lines indented with tabs keep their indentation, as
-//! do lines starting like a fence (```` ``` ````), which moving could make
-//! close their block (a block comment's lines too).
-//!
-//! **Safety:** code that doesn't parse is left alone, with an error. After
-//! formatting, the result is parsed again and must have the same tokens,
-//! comments (apart from trailing space and the indentation their lines
-//! share exactly; doc comments as their text, [`comment_shape`]), parse
-//! tree and, in markdown, prose; if not, the formatter
-//! refuses rather than change meaning. Formatting is idempotent:
-//! formatted code formats to itself (tested over every Temper file in the
-//! repository, and fuzzed, with checks of the tests' own that only space
-//! changed).
-//!
-//! **Speed:** linear in the source: per-token facts that need a look back
-//! (where a line starts) or around (what's in a list) are found in one
-//! pass beforehand, as is each node's first token, so a long line, deep
-//! nesting or a long chain of calls costs no more per token (tested by
-//! `formatting_time_grows_linearly`).
+//! **Speed:** linear in its input plus its output, and the output is at
+//! most the input plus indentation for at most `MAX_DEPTH` levels per
+//! line (tested by `formatting_time_grows_linearly` and
+//! `deep_nesting_is_refused`).
 
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
@@ -132,6 +42,10 @@ use std::fmt;
 
 /// Spaces per indentation level.
 const UNIT: i32 = 2;
+
+/// The deepest bracket nesting formatted: far past real code, and a cap
+/// on output, as each nested line's indentation grows with its depth.
+const MAX_DEPTH: usize = 256;
 
 /// Words that get a space before their call's `(`, as a style choice:
 /// `if (x)` and `fn (x)`, but `f(x)`. Temper has no keywords: the lexer
@@ -152,7 +66,9 @@ pub enum FmtError {
     /// prose: a bug in the formatter.
     Unsafe(String),
     /// The source has what the formatter doesn't take: a lone `\r`, a
-    /// line break to some editors but not to Temper.
+    /// line break to some editors but not to Temper; a byte-order mark
+    /// starting a `.temper` file; or brackets nested deeper than 256
+    /// levels.
     Unsupported(String),
 }
 
@@ -184,11 +100,18 @@ pub fn format_parsed(parsed: &Parsed, kind: SourceKind) -> Result<String, FmtErr
              (temper fmt takes line breaks as \\n or \\r\\n)"
         )));
     }
+    if kind == SourceKind::Standalone && parsed.source().starts_with('\u{feff}') {
+        return Err(FmtError::Unsupported(
+            "the file starts with a byte-order mark, which Temper doesn't take \
+             (save it as UTF-8 without one)"
+                .to_string(),
+        ));
+    }
     if let Some(why) = first_error(parsed) {
         return Err(FmtError::Unparseable(why));
     }
     let ranges = code_ranges(parsed.source(), kind);
-    let text = Formatter::new(parsed, &ranges, kind).run();
+    let text = Formatter::new(parsed, &ranges, kind).run()?;
     check_same(parsed, &text, kind)?;
     Ok(text)
 }
@@ -1160,17 +1083,17 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    fn run(mut self) -> String {
+    fn run(mut self) -> Result<String, FmtError> {
         let source = self.source;
         if self.tokens.is_empty() {
             // Only space: a `.temper` file is empty, as one with code has
             // no blank lines at its start or end.
             let space = source.trim_matches([' ', '\t', '\r', '\n']).is_empty();
-            return if self.standalone && space {
+            return Ok(if self.standalone && space {
                 String::new()
             } else {
                 source.to_string()
-            };
+            });
         }
         // A copy, as other methods read `self.tokens` too.
         let tokens = self.tokens.clone();
@@ -1199,6 +1122,12 @@ impl<'a> Formatter<'a> {
                     .push_str(&source[end as usize..token.start as usize]);
             }
             self.token(token);
+            if self.stack.len() > MAX_DEPTH {
+                let line = source[..token.start as usize].matches('\n').count() + 1;
+                return Err(FmtError::Unsupported(format!(
+                    "line {line}: brackets nested deeper than {MAX_DEPTH} levels"
+                )));
+            }
             end = token.end;
         }
         let rest = &source[end as usize..];
@@ -1228,7 +1157,7 @@ impl<'a> Formatter<'a> {
         } else {
             self.out.push_str(rest);
         }
-        self.out
+        Ok(self.out)
     }
 
     /// Writes the space before a token in a `// fmt: off` region as written,
@@ -1631,18 +1560,20 @@ impl<'a> Formatter<'a> {
                 }
                 return;
             }
+            // Its own move, from its column as written to its column now,
+            // which all its lines make by swapping the indentation they
+            // share with what's before it ([`comment_move`]), as space but
+            // for tabs.
+            let before = &self.out[self.out.rfind('\n').map_or(0, |i| i + 1)..];
+            let from: String = self.source
+                [self.line_starts[self.index] as usize..token.start as usize]
+                .chars()
+                .map(|c| if c == '\t' { '\t' } else { ' ' })
+                .collect();
+            let shift = before.chars().count() as i32 - from.chars().count() as i32;
             put(&mut self.out, lines.next().unwrap());
-            // Its first line's shift, if it starts the line, which all its
-            // lines make by swapping the indentation they share with it
-            // ([`comment_move`]).
-            let shift = if self.line_first == token.start {
-                self.line.formatted - self.line.actual
-            } else {
-                0
-            };
-            let from = &self.source[self.line_starts[self.index] as usize..token.start as usize];
             let margin = self.range_of(token.start).map_or(0, |r| r.margin);
-            let shared = comment_move(text, from, shift, margin, !self.standalone);
+            let shared = comment_move(text, &from, shift, margin, !self.standalone);
             for line in lines {
                 self.out.push('\n');
                 match shared {
@@ -1925,8 +1856,9 @@ fn common_prefix<'a>(a: &'a str, b: &str) -> &'a str {
     &a[..n]
 }
 
-/// How a multi-line block comment starting a line indented `from`, as
-/// written, moves `shift` columns with it: each of its later lines swaps
+/// How a multi-line block comment after `from` on its line, as written
+/// (its indentation, or code before it as spaces but for tabs), moves
+/// `shift` columns with its first line: each of its later lines swaps
 /// the indentation they all share exactly with `from` (the length
 /// returned) for that many spaces plus `shift`, keeping the rest of the
 /// line, tabs too. None if it can't: moving left, `from` past the shared

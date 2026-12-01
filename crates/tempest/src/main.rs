@@ -677,9 +677,10 @@ fn init_command(args: &[String]) -> u8 {
 /// the ones that would change, then says how many it checked. Under a
 /// directory, what `--ignorefile`'s file lists is skipped too, with the
 /// last word, as for `build`, and so is a directory named that it lists.
-/// Exits with 1 when a file couldn't be read, parsed, formatted (a bug,
-/// which costs only that file) or written, or with `--check`, when one
-/// needs formatting (or the list's reader stopped reading).
+/// Each file counts once, however often it's named. Exits with 1 when a
+/// file couldn't be read (or its name, not UTF-8), parsed, formatted (a
+/// bug, which costs only that file) or written, or with `--check`, when
+/// one needs formatting (or the list's reader stopped reading).
 fn fmt_command(args: &[String]) -> u8 {
     let flags = match parse("fmt", args, &["check", "ignorefile"], usize::MAX) {
         Ok(flags) => flags,
@@ -732,6 +733,9 @@ fn fmt_command(args: &[String]) -> u8 {
             return USAGE;
         }
     }
+    // Each file once, however often it's named.
+    let mut seen = std::collections::HashSet::new();
+    files.retain(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.clone())));
     let mut stdout = std::io::stdout().lock();
     let mut unformatted = 0;
     for file in &files {
@@ -748,7 +752,10 @@ fn fmt_command(args: &[String]) -> u8 {
                 continue;
             }
         };
-        // A panic, a bug in the formatter, costs only this file.
+        // A panic, a bug in the formatter, costs only this file, reported
+        // below, not also by the default hook.
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
         let formatted = std::panic::catch_unwind(|| {
             #[cfg(debug_assertions)]
             if let Ok(marker) = std::env::var("TEMPER_TEST_FMT_PANIC_ON") {
@@ -758,6 +765,7 @@ fn fmt_command(args: &[String]) -> u8 {
             }
             temper_syntax::fmt::format(&text, kind)
         });
+        std::panic::set_hook(hook);
         let formatted = match formatted {
             Ok(formatted) => formatted,
             Err(payload) => {
@@ -811,16 +819,19 @@ fn file_kind(path: &Path) -> Option<temper_syntax::lex::SourceKind> {
 }
 
 /// Replaces a file's text whole or not at all: writes a new file beside
-/// it (hidden, so no walk takes it for a source), with its permissions,
-/// syncs it, and renames it over the file, removing it if any step fails.
-/// The original stays intact if the disk fills up or the process is
-/// killed (which may leave the new file behind). A read-only file is an
-/// error, as writing it would be. A link names the file it links to,
-/// which is replaced, the link kept. A file with other hard links (Unix),
-/// or in a directory where no file can be added, is written in place, as
-/// a new file would split the links or can't be made. On Windows,
-/// `rename` replaces the file too, but fails if another program has it
-/// open without sharing deletes.
+/// it (hidden, so no walk takes it for a source, and named by process and
+/// time, so one left behind doesn't block the next run), with its
+/// permissions, set before anything's written (and on Unix, made private
+/// to start with), syncs it, and renames it over the file, removing it if
+/// any step fails. The original stays intact if the disk fills up or the
+/// process is killed (which may leave the new file behind). A read-only
+/// file is an error, as writing it would be. A link names the file it
+/// links to, which is replaced, the link kept. A file with other hard
+/// links or another owner (Unix), or in a directory where no file can be
+/// added, is written in place, as a new file would split the links, take
+/// the file over, or can't be made. On Windows, `rename` replaces the
+/// file too, but fails if another program has it open without sharing
+/// deletes.
 fn replace_file(path: &Path, text: &str) -> io::Result<()> {
     use std::fs;
     let target = if fs::symlink_metadata(path)?.file_type().is_symlink() {
@@ -836,24 +847,40 @@ fn replace_file(path: &Path, text: &str) -> io::Result<()> {
         ));
     }
     #[cfg(unix)]
-    if std::os::unix::fs::MetadataExt::nlink(&metadata) > 1 {
+    use std::os::unix::fs::MetadataExt;
+    #[cfg(unix)]
+    if metadata.nlink() > 1 {
         return fs::write(&target, text);
     }
     let dir = (target.parent())
         .filter(|d| !d.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let name = target.file_name().unwrap_or_default().to_string_lossy();
-    let temp = dir.join(format!(".{name}.{}.fmt-new", std::process::id()));
-    let mut file = match fs::File::options().write(true).create_new(true).open(&temp) {
+    let time = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let temp = dir.join(format!(".{name}.{}.{time}.fmt-new", std::process::id()));
+    let mut options = fs::File::options();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = match options.open(&temp) {
         Ok(file) => file,
         Err(why) if why.kind() == io::ErrorKind::PermissionDenied => {
             return fs::write(&target, text);
         }
         Err(why) => return Err(why),
     };
+    #[cfg(unix)]
+    if !(file.metadata()).is_ok_and(|m| m.uid() == metadata.uid()) {
+        drop(file);
+        let _ = fs::remove_file(&temp);
+        return fs::write(&target, text);
+    }
     let written = file
-        .write_all(text.as_bytes())
-        .and_then(|()| file.set_permissions(metadata.permissions()))
+        .set_permissions(metadata.permissions())
+        .and_then(|()| file.write_all(text.as_bytes()))
         .and_then(|()| file.sync_all());
     drop(file);
     let replaced = written.and_then(|()| fs::rename(&temp, &target));
@@ -894,14 +921,29 @@ impl Walk<'_> {
                 return false;
             }
         };
-        // Its entries but links, with whether each is a directory.
+        // Its entries but links, with whether each is a directory; a
+        // source or directory whose name isn't UTF-8 is an error.
+        let mut ok = true;
         let mut entries: Vec<Entry> = (read.filter_map(Result::ok))
             .filter_map(|e| {
                 let kind = e.file_type().ok().filter(|t| !t.is_symlink())?;
-                Some(Entry {
-                    name: e.file_name().into_string().ok()?,
-                    is_dir: kind.is_dir(),
-                })
+                let is_dir = kind.is_dir();
+                match e.file_name().into_string() {
+                    Ok(name) => Some(Entry { name, is_dir }),
+                    Err(name) => {
+                        let lossy = name.to_string_lossy();
+                        let wanted = match is_dir {
+                            true => project::scanned_dir(&lossy),
+                            false => project::is_source(&lossy),
+                        };
+                        if wanted {
+                            let path = dir.join(&name);
+                            eprintln!("temper fmt: {}: a name that isn't UTF-8", path.display());
+                            ok = false;
+                        }
+                        None
+                    }
+                }
             })
             .collect();
         entries.sort_by(|a, b| a.name.cmp(&b.name));
@@ -913,7 +955,6 @@ impl Walk<'_> {
             scanned,
             &entries,
         ));
-        let mut ok = true;
         for Entry { name, is_dir } in entries {
             let relative = match scanned {
                 "" => name.clone(),

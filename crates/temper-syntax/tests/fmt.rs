@@ -22,7 +22,8 @@
 //!   the code takes about four times as long (under eight, where quadratic
 //!   work takes sixteen), on long lines, deep nesting, chained trailing
 //!   blocks, strings, comments, `fmt: off` regions, lists, infix chains
-//!   and markdown code blocks.
+//!   and markdown code blocks; `deep_nesting_is_refused`, that nesting
+//!   past 256 levels is refused, and soon.
 
 mod common;
 
@@ -174,14 +175,47 @@ fn lone_carriage_returns_are_refused() {
     );
 }
 
+/// Brackets nested deeper than 256 levels, which no real code reaches,
+/// are refused, as each nested line's indentation grows with its depth,
+/// so output could grow with the square of the input. The refusal comes
+/// early: refusing four times the nesting takes about four times as long
+/// (as `formatting_time_grows_linearly` times).
+#[test]
+fn deep_nesting_is_refused() {
+    let lists = |n: usize| format!("let x={}1{};\n", "[\n".repeat(n), "]".repeat(n));
+    let blocks = |n: usize| format!("{}a;\n{}\n", "f {\n".repeat(n), "}".repeat(n));
+    for make in [lists, blocks] {
+        assert!(format(&make(256), SourceKind::Standalone).is_ok());
+        let why = format(&make(257), SourceKind::Standalone);
+        assert!(
+            matches!(&why, Err(FmtError::Unsupported(e)) if e.contains("deeper than 256")),
+            "{why:?}"
+        );
+        let time = |text: &str| {
+            let start = Instant::now();
+            assert!(format(text, SourceKind::Standalone).is_err());
+            start.elapsed().as_secs_f64()
+        };
+        let (small, large) = (make(10_000), make(40_000));
+        let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);
+        for _ in 0..5 {
+            once = once.min(time(&small));
+            more = more.min(time(&large));
+        }
+        let message = format!("{:.1} ms, then {:.1} ms", once * 1e3, more * 1e3);
+        println!("{message}");
+        assert!(more < 8.0 * once.max(0.002), "{message}");
+    }
+}
+
 /// Formatting time grows linearly with the code, on one long line and in
 /// deep nesting too. Formatting four times as much should take about four
 /// times as long, and quadratic work sixteen; the bound, eight, is twice
 /// from each, so timing noise on a busy machine or CI runner doesn't fail
 /// linear work, and quadratic work can't pass. Each size is timed at its
 /// best of five runs, the two sizes taking turns so a busy spell slows
-/// both. (Deep nesting over many lines is quadratic by nature, as each
-/// line's indentation grows.)
+/// both. Nesting is at most 256 levels deep (`deep_nesting_is_refused`),
+/// so nested shapes repeat, each 200 brackets deep.
 #[test]
 fn formatting_time_grows_linearly() {
     let items = |n: usize, item: fn(usize) -> String, between: &str| {
@@ -192,19 +226,26 @@ fn formatting_time_grows_linearly() {
         "statements on one line" => items(n, |i| format!("let x{i} = {i};"), "") + "\n",
         // Each to start a line of its own, in a block over several lines.
         "statements to split" => format!("let x = 0;\n{}\n", items(n, |i| format!("f({i});"), "")),
-        "nested parentheses" => format!("let x = {}1{};\n", "(".repeat(n), ")".repeat(n)),
-        "nested blocks" => format!("{}{}\n", "if (a) {".repeat(n), "}".repeat(n)),
+        "nested parentheses" => {
+            format!("let x = {}1{};\n", "(".repeat(200), ")".repeat(200)).repeat(n / 200)
+        }
+        "nested blocks" => {
+            format!("{}{}\n", "if (a) {".repeat(200), "}".repeat(200)).repeat(n / 200)
+        }
         // Each with its contents to put on lines of their own.
         "blocks to split" => "if (a) { b(); c()\n}\n".repeat(n),
         // Each one's only statement hugging its braces.
-        "nested hugging blocks" => format!("{}a()\n{}\n", "run { x => ".repeat(n), "} ".repeat(n)),
+        "nested hugging blocks" => {
+            format!("{}a()\n{}\n", "run { x => ".repeat(200), "} ".repeat(200)).repeat(n / 200)
+        }
         // Headers in headers: each function literal a default value in
-        // the parameters of the one around it.
+        // the parameters of the one around it, two brackets each.
         "nested headers" => format!(
             "{}{}\n",
-            items(n, |i| format!("let f{i}(a: Int = fn {{ "), ""),
-            "}) {} ".repeat(n)
-        ),
+            items(100, |i| format!("let f{i}(a: Int = fn {{ "), ""),
+            "}) {} ".repeat(100)
+        )
+        .repeat(n / 200),
         // Each call's header holding all the calls before it.
         "chained trailing blocks" => format!("let x = a{};\n", ".f { 1 }".repeat(n)),
         "chained trailing blocks on lines" => format!("let x = a{};\n", "\n.f { 1 }".repeat(n)),

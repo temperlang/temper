@@ -1050,16 +1050,19 @@ pub fn range_edits(old: &str, new: &str, kind: SourceKind, wanted: Range<usize>)
         }
     }
     spans.retain(|s| s.len() > 1);
-    let mut wanted = wanted;
-    loop {
-        let before = wanted.clone();
-        for s in &spans {
-            if s.start < wanted.end && wanted.start < s.end {
-                wanted = wanted.start.min(s.start)..wanted.end.max(s.end);
-            }
+    // Overlapping spans merged, so taking in one can't bring in another.
+    spans.sort_by_key(|s| s.start);
+    let mut merged: Vec<Range<usize>> = Vec::new();
+    for s in spans {
+        match merged.last_mut() {
+            Some(last) if s.start < last.end => last.end = last.end.max(s.end),
+            _ => merged.push(s),
         }
-        if wanted == before {
-            break;
+    }
+    let mut wanted = wanted;
+    for s in &merged {
+        if s.start < wanted.end && wanted.start < s.end {
+            wanted = wanted.start.min(s.start)..wanted.end.max(s.end);
         }
     }
     (pieces(old, new, &tokens, &token_lines(new, kind)).into_iter())

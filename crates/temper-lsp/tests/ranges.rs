@@ -64,3 +64,34 @@ fn range_formatting_changes_only_space() {
     println!("seed {seed}: {ranges} ranges formatted");
     assert!(only.is_some() || ranges > 1000, "only {ranges} ranges");
 }
+
+/// Widening a range to the comments and strings it touches takes linear
+/// time, on a chain of block comments each sharing a line with the next
+/// too: four times the comments take about four times as long (under
+/// eight, where quadratic work takes sixteen; best of five, as
+/// temper-syntax's `formatting_time_grows_linearly` times).
+#[test]
+fn range_widening_time_grows_linearly() {
+    use temper_syntax::lex::SourceKind;
+    let time = |n: usize| {
+        let text = format!("/*\n{}*/\nlet x=1;\n", "*/ /*\n".repeat(n));
+        let formatted = format_parsed(
+            &parse(&text, SourceKind::Standalone),
+            SourceKind::Standalone,
+        )
+        .unwrap();
+        let start = std::time::Instant::now();
+        let edits = range_edits(&text, &formatted, SourceKind::Standalone, n..n + 1);
+        let elapsed = start.elapsed().as_secs_f64();
+        assert_eq!(apply_edits(&text, &edits), text);
+        elapsed
+    };
+    let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);
+    for _ in 0..5 {
+        once = once.min(time(4000));
+        more = more.min(time(16_000));
+    }
+    let message = format!("{:.1} ms, then {:.1} ms", once * 1e3, more * 1e3);
+    println!("{message}");
+    assert!(more < 8.0 * once.max(0.002), "{message}");
+}

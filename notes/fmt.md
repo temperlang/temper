@@ -459,10 +459,13 @@ census shows authors already agree on almost everything else.
   - `//` comments move with their code: their leading whitespace is
     indentation.
   - A block comment over several lines (not a doc comment) moves as a
-    unit, every line by the same amount, right or left, so its layout
+    unit, every line by as much as its start moves, right or left,
+    whether it starts its line or follows code (the code review,
+    2026-12-01: after code, only its first line moved), so its layout
     (commented-out code, an ASCII diagram, a tab inside) is kept: each
     later line swaps the indentation all its lines share exactly with
-    the first line's for that many spaces plus the move. Moving left
+    what's before the comment on its first line (code counted as
+    spaces, tabs kept) for that many spaces plus the move. Moving left
     takes only that shared part, and only if what the first line loses
     beyond it is spaces; otherwise (a line with less, or lines starting
     with different space, as a tab against spaces) the comment stays
@@ -597,7 +600,12 @@ census shows authors already agree on almost everything else.
   repository and randomly edited inputs (with lists' line breaks and
   trailing commas added and removed).
 - **Speed:** one lex and parse, a linear pass, and one more parse for
-  the check. Linear in the source, long lines and deep nesting too:
+  the check. Linear in the input plus the output, long lines and deep
+  nesting too. Output can grow with the square of the nesting depth (each
+  nested line's indentation grows), so brackets nested more than 256
+  levels deep are refused (the code review, 2026-12-01: 20,000 levels
+  over lines, 60 KB, made 800 MB in 7.6 s, and would hit the language
+  server on save); the refusal comes before the growth. Per token:
   where each token's line starts, and how many tokens before each are
   kept or after prose, are found in one pass beforehand, not by looking
   back per token, which took quadratic time on a 600 KiB line (40k
@@ -636,7 +644,9 @@ census shows authors already agree on almost everything else.
   same tokens before and after (a line respaced, lines joined or split,
   a comment moved), linear, with no search. A range takes the pieces it
   holds whole, widened first to any comment or string over several
-  lines it touches, as those move as a unit (a review, 2026-12-01: line
+  lines it touches (merged where they overlap, so widening is one pass,
+  not a loop that was quadratic on a chain of comments sharing lines),
+  as those move as a unit (a review, 2026-12-01: line
   for line clipping changed a block comment's text), and its result is
   checked as formatting checks its own, or it gets no edits and a
   warning; so `formatOnSaveMode: "modifications"` never touches lines
@@ -645,7 +655,8 @@ census shows authors already agree on almost everything else.
   without a line break counts UTF-16 units. A document formatting
   refuses gets no edits and no error. One that doesn't parse gets
   nothing more, as its syntax error is already a diagnostic (Tom,
-  2026-11-24); the surprising refusals, a lone `\r` or a bug, get a
+  2026-11-24); the surprising refusals (a lone `\r`, a byte-order mark, nesting past
+  256 levels, or a bug) get a
   `window/showMessage` warning saying why, once per version of the
   document, so saving again doesn't nag. The VS Code
   extension formats on save by default (`editor.formatOnSave` for
@@ -653,16 +664,26 @@ census shows authors already agree on almost everything else.
 - **Writing files:** each is written whole or not at all (a new hidden
   file beside it, with its permissions, synced, then renamed over it,
   and removed on any error), so a full disk or a kill mid-run leaves
-  the original. A link named on the command line has its target
-  replaced, staying a link. Files with other hard links (Unix), or in a
-  directory where no file can be added, are written in place, as a new
-  file would split the links or can't be made; read-only files are an
+  the original. The new file is private (Unix) and gets the file's
+  permissions before any text is written, and its name has the process
+  and the time, so one a killed run left doesn't block later runs. A
+  link named on the command line has its target
+  replaced, staying a link. Files with other hard links or another owner
+  (Unix; the owner checked against the new file's, as no user id call
+  is needed then), or in a directory where no file can be added, are
+  written in place, as a new file would split the links, take the file
+  over, or can't be made; read-only files are an
   error, as before. On Windows `rename` replaces too, but fails if
   another program holds the file open without sharing deletes. There's
   no check that the file didn't change between reading and replacing
   (gofmt and rustfmt don't either). A panic, a bug, costs only its
-  file: the CLI catches it, as the language server does, reports it,
-  and goes on, failing at the end.
+  file: the CLI catches it, as the language server does, reports it
+  (once: the default panic hook is quiet meanwhile), and goes on,
+  failing at the end. A file named twice is formatted and counted once
+  (by its canonical path). A source or directory whose name isn't UTF-8
+  is reported and fails the run. A `.temper` file starting with a
+  byte-order mark is refused with a message saying so (the compiler
+  rejects it too; in `.temper.md` it's prose).
 - **The walk** shares the library scanner's ignore and skip rules
   (`project::{dir_ignores, skipped, scanned_dir, ignores_above}`), reads
   the ignore files above the directory named up to its git repository's
@@ -763,6 +784,16 @@ quadratic time; silent refusals and range edits past the range in the
 language server; and the docs script's CRLF pages and mixed
 indentation. The VS Code extension's server settings are now
 machine-scoped (a workspace can't pick the binary).
+
+The pre-PR code review (2026-12-01) found and this branch fixed:
+quadratic output on deep nesting (now capped at 256 levels); quadratic
+range widening; block comments after code not moving as a unit (S8);
+a temporary file readable before its permissions were set; a stale
+temporary file blocking a run; the module docs' "linear" claim; and,
+in the CLI, files named twice counted twice, panics printed twice,
+non-UTF-8 names skipped silently, and an unclear BOM message. Left for
+later: its literate unclosed-fence bug (an existing compiler bug, a
+branch of its own) and internal speedups.
 
 Next: the docs' `<!-- fmt: off -->` blocks could move to a
 `// fmt: off` first line, if wanted.

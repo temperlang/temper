@@ -552,10 +552,20 @@ let été=1;let s="😀";
 --- formatted
 let été = 1; let s = "😀";
 
-=== a byte order mark doesn't lex as Temper
+=== a byte order mark is refused, as the compiler refuses it
 ﻿let x = 1;
 --- formatted
-error: doesn't parse (line 1: unrecognized token); left as written
+error: the file starts with a byte-order mark, which Temper doesn't take (save it as UTF-8 without one); left as written
+
+=== a byte order mark in markdown is prose (markdown)
+﻿# A
+
+    let x=1;
+
+--- formatted
+﻿# A
+
+    let x = 1;
 
 === a line kept left of the margin starts its statement; its continuation indents from it (markdown)
 Code:

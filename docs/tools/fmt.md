@@ -254,10 +254,11 @@ let g(): Int { do {
 - Line breaks, except in lists and blocks.
 - Comments' text, apart from trailing spaces. A comment on its own line
   indents like the code around it. A block comment over several lines
-  moves as a unit, every line by the same amount, keeping its layout
-  (commented-out code, a diagram, tabs inside it); it stays where it is
-  if moving left would take from a line more indentation than all its
-  lines share exactly with its first line.
+  moves as a unit, every line by as much as its start moves (whether it
+  starts its line or follows code), keeping its layout (commented-out
+  code, a diagram, tabs inside it); it stays where it is if moving left
+  would take from a line more indentation than all its lines share
+  exactly with what's before the comment on its first line.
 - Strings, `\u{ }` runs included (a space there is part of a code
   point). The space before a multi-quoted string's margins (`"`, `~`,
   `:`) is indentation, never content: margins go under a `"""` that
@@ -316,7 +317,11 @@ let sizes = [
 
 Code that doesn't parse is left as written, with an error, as is a
 file with a carriage return not followed by a line feed (a line break to
-some editors but not to Temper; `fmt` takes `\n` and `\r\n`). `fmt`
+some editors but not to Temper; `fmt` takes `\n` and `\r\n`), a
+`.temper` file starting with a byte-order mark (which the compiler
+doesn't take either), or brackets nested more than 256 levels deep
+(which no real code reaches, and whose indentation would grow the
+output with the square of the input). `fmt`
 also checks its own work: if formatting would change a file's tokens,
 comments, or parse tree, it leaves the file alone and says so. A bug
 that stops formatting a file costs only that file: `fmt` reports it and
@@ -325,8 +330,10 @@ goes on.
 Each file is written whole or not at all: the formatted text goes to a
 new file beside it, with its permissions, which then replaces it. A
 file with other hard links is written in place instead, so they all
-see the change, as is one in a directory where no file can be added. A
-read-only file is an error.
+see the change, as is one another user owns (so it stays theirs) or
+one in a directory where no file can be added. A read-only file is an
+error, as is a name that isn't UTF-8 under a directory named. A file
+named twice is formatted once.
 
 ## What it leaves out
 
