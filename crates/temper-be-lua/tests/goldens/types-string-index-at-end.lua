@@ -8,9 +8,9 @@ local function codeAt(s, i)
 end
 
 local text = "abc"
-print(tostring(codeAt(text, 1)))
-print("before")
-print(tostring(codeAt(text, temper.string_end(text))))
-print("not reached")
+temper.log(tostring(codeAt(text, 1)))
+temper.log("before")
+temper.log(tostring(codeAt(text, temper.string_end(text))))
+temper.log("not reached")
 
 return {}

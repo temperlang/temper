@@ -7,11 +7,11 @@ local function bump(console)
   return temper.int32_add(console, 1)
 end
 
-print(tostring(summary()))
+temper.log(tostring(summary()))
 local s = "core's string"
-print(s)
+temper.log(s)
 local xs = { 1, 2 }
-print(tostring(temper.list_length(xs)))
-print(tostring(bump(5)))
+temper.log(tostring(temper.list_length(xs)))
+temper.log(tostring(bump(5)))
 
 return {}

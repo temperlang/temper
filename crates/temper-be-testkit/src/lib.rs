@@ -301,16 +301,22 @@ pub fn without_net(cases: &mut [Case]) {
 /// example; `content-tags` tagged strings whose contexts are worked out
 /// at compile time, so their escapers are called directly, in branches
 /// and loops, and one left to run time; `reach` what only tests reach,
-/// and what nothing does, which runs as tests ([`AS_TESTS`]);
-/// `core-numbers` core's number members where hosts differ, `succ`,
-/// `pred`, `signum`, `Float64.near` on NaN and infinities, and
-/// `reduceFromIndex`; `callback-changes` builders added to and spliced
-/// into themselves, and callbacks that change the builder or map they
-/// walk, which must stay memory safe and never deadlock, ending with a
-/// sort whose comparison grows its builder, which panics, so the run
-/// fails (`expectRunFailure = true`, as functional tests say it), with
-/// the message its ` ```panic ` block gives ([`check_case`]).
-pub const PROGRAMS: [&str; 22] = [
+/// and what nothing does, which runs as tests ([`AS_TESTS`]); `big-lists`
+/// list builders and functions given 200,000 values at once, more than
+/// JS's arguments or Lua's unpacked values can hold; `nullable-generics`
+/// type parameters bound to nullable types, whose `T?` is no more
+/// nullable, where a backend's `T?` may wrap a `T` that already does
+/// (Rust's `Option`, C++'s `NullableParam`), and parameters of type `T`
+/// with defaults; `generic-null-checks` null checks on a bare `T`, which
+/// Rust refuses; `core-numbers` core's number members where hosts
+/// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
+/// infinities, and `reduceFromIndex`; `callback-changes` builders added
+/// to and spliced into themselves, and callbacks that change the builder
+/// or map they walk, which must stay memory safe and never deadlock,
+/// ending with a sort whose comparison grows its builder, which panics,
+/// so the run fails (`expectRunFailure = true`, as functional tests say
+/// it), with the message its ` ```panic ` block gives ([`check_case`]).
+pub const PROGRAMS: [&str; 25] = [
     "classes",
     "nullables",
     "generics",
@@ -331,6 +337,9 @@ pub const PROGRAMS: [&str; 22] = [
     "content-tags",
     "json-adapters",
     "reach",
+    "big-lists",
+    "nullable-generics",
+    "generic-null-checks",
     "core-numbers",
     "callback-changes",
 ];

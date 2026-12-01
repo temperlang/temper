@@ -3,9 +3,9 @@ local Queue = require("std/collections").Queue
 
 local queue = temper.queue_constructor()
 temper.queue_add(queue, "a")
-print(temper.queue_removefirst(queue))
-print("before")
-print(temper.queue_removefirst(queue))
-print("not reached")
+temper.log(temper.queue_removefirst(queue))
+temper.log("before")
+temper.log(temper.queue_removefirst(queue))
+temper.log("not reached")
 
 return {}

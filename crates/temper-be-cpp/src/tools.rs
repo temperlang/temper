@@ -29,6 +29,7 @@ pub const TOOLS: Tools = Tools {
     note: Some(note),
     test,
     run,
+    dirs: &[],
 };
 
 /// The shared build's directory in `temper.out/cpp`, a name no

@@ -36,6 +36,9 @@
 # limits compiles and runs; per-push CI checks only its small shape's
 # goldens (`split_shape`), with each backend's limits set low.
 #
+# And the CLI's tests that fetch packages from registries
+# (`connecteds_*`), which per-push CI leaves out.
+#
 # And an early warning for the checkers of generated code: the backends'
 # tests with the latest TypeScript, pyright, mypy, or LuaLS in place of
 # the version ci.yml pins, one job each, so a failure names its checker.
@@ -64,8 +67,8 @@ jobs:
   # Whether main has changed lately, so a scheduled run skips what an
   # earlier one already tested on the same code: `day`, "true" if its
   # latest commit is under 26 hours old (a day, with room for GitHub's
-  # delays in starting scheduled runs), for `cpp`, `huge`, and
-  # `platforms-quick`; and `week`, under 8 days, for `platforms`. The
+  # delays in starting scheduled runs), for `cpp`, `huge`, `connecteds`,
+  # and `platforms-quick`; and `week`, under 8 days, for `platforms`. The
   # jobs check for "false", so if this fails they run. `libraries` and
   # `latest-checkers` run every night regardless: they test other
   # repositories' main branches and the checkers' latest releases.
@@ -205,6 +208,28 @@ jobs:
       - name: The interpreter's run
         if: ${{ !cancelled() && matrix.backend == 'py' }}
         run: cargo test --locked -p temper-be-testkit --test programs huge_logs
+
+  # The CLI's `connecteds_*` tests, which fetch real packages (a Roaring
+  # bitmap) from NuGet, Maven Central, npm, PyPI, and crates.io with
+  # each language's own tools: nightly, not on every push, so a
+  # registry's hiccup doesn't fail a pull request (`TEMPER_NETWORK_TESTS`).
+  connecteds:
+    needs: recent
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || (github.event.schedule == '41 3 * * *' && needs.recent.outputs.day != 'false')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@cfcaf53ba4c621917ec7f78a66bff7a8848ddad4 # 1.85.0 branch, 2026-10-16
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/toolchains
+        with:
+          backends: py js java csharp rust
+      - name: Tests
+        run: cargo test --locked -p tempest --test cli connecteds_
+        env:
+          TEMPER_NETWORK_TESTS: "1"
+          TEMPER_REQUIRE_CHECKERS: "1"
 
   # The list of libraries, as a matrix. When there are many, this is
   # where to shard or rotate them (a slice per night), keeping each job

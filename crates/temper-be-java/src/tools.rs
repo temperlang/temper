@@ -10,7 +10,11 @@
 //! library's tests run in a JVM of their own. `temper run -b java`
 //! compiles the runtime, std, and the library with those it uses the
 //! same way, quietly, and runs the library's `…Main` class under `java`,
-//! as Kotlin runs it by exec.
+//! as Kotlin runs it by exec. Packages that libraries' configs list are
+//! found first with Maven (`mvn`, or `MVN`), which fetches them, with
+//! what they need, into its local repository, and their jars join the
+//! libraries' class paths ([`resolve`]), so a changed list compiles
+//! them again.
 //!
 //! javac's warnings are hidden, as in Kotlin, unless
 //! `TEMPER_STRICT_WARNINGS` is set ([`strict_warnings`]): then the
@@ -22,17 +26,18 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_tmpl::files::{fnv64, write_if_changed};
 use temper_tmpl::tools::{
-    files_with, output, program, reuse_or_clear, strict_warnings, tool, tool_identity, tool_output,
-    write_stamp,
+    files_with, install_once, output, program, reuse_or_clear, step, strict_warnings, tool,
+    tool_identity, tool_output, write_stamp,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
 
 pub const TOOLS: Tools = Tools {
-    prepare: Some(build),
+    prepare: Some(prepare),
     build_dirs: &[".build", "*/target/temper"],
     note: None,
     test,
     run,
+    dirs: &[".deps"],
 };
 
 /// The shared build's directory in `temper.out/java`, a name no
@@ -41,6 +46,13 @@ pub const TOOLS: Tools = Tools {
 /// ([`compile_main`]); `runner`, the test runner's; and `test-classes`,
 /// every tested library's tests.
 const BUILD: &str = ".build";
+
+/// Readies `temper.out/java`: finds the packages that configs list
+/// ([`resolve`]), then compiles what tests need ([`build`]).
+fn prepare(dir: &Path, all: &[Tested]) -> Result<(), String> {
+    resolve(dir, all)?;
+    build(dir, all)
+}
 
 /// Compiles, for `temper test`, the runtime, std, every library's main
 /// sources ([`compile_main`]), and the test runner, then every tested
@@ -149,13 +161,14 @@ fn junit() -> Result<Vec<PathBuf>, String> {
     })
 }
 
-/// A class path of every directory of main classes ([`compile_main`])
-/// and JUnit's jars.
+/// A class path of every directory of main classes ([`compile_main`]),
+/// the packages' jars ([`dependency_jars`]), and JUnit's jars.
 fn with_main(dir: &Path, all: &[Tested], jars: &[PathBuf]) -> Result<std::ffi::OsString, String> {
     let names = ["temper-core", "std"].map(String::from);
     let units = names.into_iter().chain(all.iter().map(|l| l.name.clone()));
     let main = units.map(|unit| classes(dir, &unit));
-    std::env::join_paths(main.chain(jars.iter().cloned())).map_err(|e| e.to_string())
+    let deps = dependency_jars(dir);
+    std::env::join_paths(main.chain(deps).chain(jars.iter().cloned())).map_err(|e| e.to_string())
 }
 
 /// The directory of a unit's main classes: the runtime's
@@ -241,6 +254,15 @@ fn compile_main(
     }
     if let Some(done) = done.iter().find(|u| u.name == unit) {
         return done.error.clone().map_or(Ok(()), Err);
+    }
+    // A library's, with the packages that configs list, whose paths
+    // name their versions, so the key changes with them.
+    if !matches!(unit, "temper-core" | "std") {
+        for jar in dependency_jars(dir) {
+            if !path.contains(&jar) {
+                path.push(jar);
+            }
+        }
     }
     let mut sources = Vec::new();
     files_with(&dir.join(unit).join("src/main/java"), "java", &mut sources);
@@ -343,6 +365,76 @@ pub fn argfile(path: &Path, args: &[PathBuf]) -> std::io::Result<std::ffi::OsStr
 /// UTF-8, as written; JDK 18 and later read it so by default, and
 /// earlier ones by the system's code page.
 pub const ARGFILE_ENCODING: &str = "-J-Dfile.encoding=UTF-8";
+
+/// Finds the jars of the packages that libraries' configs list, and of
+/// what they need, as Maven's dependency plugin resolves them from a POM
+/// of just them in `temper.out/java/.deps`, into `classpath.txt` there,
+/// once for each list of them and Maven ([`install_once`]);
+/// [`dependency_jars`] reads it.
+fn resolve(dir: &Path, all: &[Tested]) -> Result<(), String> {
+    let mut packages: Vec<(&str, &str, &str)> = (all.iter())
+        .flat_map(|l| crate::CONFIG.strings(&l.metadata, "dependencies"))
+        .filter_map(|d| crate::maven_dependency(d))
+        .collect();
+    packages.sort();
+    packages.dedup();
+    let pom = deps_pom(&packages);
+    let deps = dir.join(".deps");
+    install_once(
+        &deps,
+        "pom.xml",
+        &pom,
+        || tool("MVN", "mvn"),
+        |deps| {
+            step(
+                Command::new(tool("MVN", "mvn"))
+                    .args(["-q", "-B", "-f", "pom.xml"])
+                    .arg("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath")
+                    .arg("-Dmdep.outputFile=classpath.txt")
+                    .current_dir(deps),
+                "mvn",
+            )
+        },
+    )?;
+    Ok(())
+}
+
+/// The jars that [`resolve`] found; none without packages to find.
+fn dependency_jars(dir: &Path) -> Vec<PathBuf> {
+    let listed = dir.join(".deps/classpath.txt");
+    let text = std::fs::read_to_string(listed).unwrap_or_default();
+    match text.trim() {
+        "" => Vec::new(),
+        paths => std::env::split_paths(paths).collect(),
+    }
+}
+
+/// A POM of just the packages that configs list, for Maven's dependency
+/// plugin, each value escaped; none without packages.
+fn deps_pom(packages: &[(&str, &str, &str)]) -> String {
+    if packages.is_empty() {
+        return String::new();
+    }
+    let xml = temper_tmpl::xml_text;
+    let dependencies = (packages.iter())
+        .map(|(group, artifact, version)| {
+            format!(
+                "    <dependency><groupId>{}</groupId><artifactId>{}</artifactId>\
+                 <version>{}</version></dependency>\n",
+                xml(group),
+                xml(artifact),
+                xml(version)
+            )
+        })
+        .collect::<Vec<_>>()
+        .concat();
+    format!(
+        "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  \
+         <modelVersion>4.0.0</modelVersion>\n  <groupId>temper</groupId>\n  \
+         <artifactId>deps</artifactId>\n  <version>0</version>\n  \
+         <dependencies>\n{dependencies}  </dependencies>\n</project>\n"
+    )
+}
 
 /// Compiles the library and what it uses as [`build`] does, quietly, and
 /// runs the library's main class, the one its `…Main.java` declares.
@@ -540,7 +632,7 @@ pub fn results(stdout: &str) -> Vec<(String, Option<String>)> {
 
 #[cfg(test)]
 mod tests {
-    use super::compile_key;
+    use super::{compile_key, deps_pom, with_main};
     use std::ffi::OsStr;
     use std::fs;
 
@@ -572,6 +664,41 @@ mod tests {
             .set_modified(time)
             .unwrap();
         assert_ne!(compile_key(OsStr::new("x.jar"), files, false, &[]), key);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// The dependencies' POM, for `temper test` and `temper run`, each
+    /// value escaped, though configs' spellings allow no markup.
+    #[test]
+    fn deps_pom_lists_packages() {
+        assert_eq!(deps_pom(&[]), "");
+        let pom = deps_pom(&[("org.x", "y", "1.0"), ("a&b", "<c>", "\"1'")]);
+        assert!(
+            pom.contains(
+                "    <dependency><groupId>org.x</groupId><artifactId>y</artifactId>\
+             <version>1.0</version></dependency>\n    <dependency><groupId>a&amp;b</groupId>\
+             <artifactId>&lt;c&gt;</artifactId><version>&quot;1&apos;</version></dependency>\n"
+            ),
+            "{pom}"
+        );
+    }
+
+    /// The jars [`super::resolve`] found join the tests' class path, so
+    /// a changed list of packages changes the tests' key, as the
+    /// libraries' classes' (`compile_main`) join it too.
+    #[test]
+    fn dependency_jars_join_the_class_path() {
+        let dir = std::env::temp_dir().join(format!("temper-java-deps-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let paths = |dir: &std::path::Path| with_main(dir, &[], &[]).unwrap();
+        fs::create_dir_all(dir.join(".deps")).unwrap();
+        let without = paths(&dir);
+        let jar = dir.join("roaring-1.0.jar");
+        let listed = std::env::join_paths([&jar]).unwrap();
+        fs::write(dir.join(".deps/classpath.txt"), listed.as_encoded_bytes()).unwrap();
+        let with = paths(&dir);
+        assert!(std::env::split_paths(&with).any(|p| p == jar), "{with:?}");
+        assert!(!std::env::split_paths(&without).any(|p| p == jar));
         let _ = fs::remove_dir_all(dir);
     }
 }

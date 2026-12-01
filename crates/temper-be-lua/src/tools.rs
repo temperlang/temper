@@ -18,6 +18,7 @@ pub const TOOLS: Tools = Tools {
     note: None,
     test,
     run,
+    dirs: &["luaunit"],
 };
 
 fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {

@@ -1,13 +1,14 @@
 //! How Rust runs built libraries' tests, for `temper test -b rust`:
-//! Cargo (`CARGO`), offline, on one workspace for every library built in
+//! Cargo (`CARGO`), on one workspace for every library built in
 //! `temper.out/rust` ([`workspace`]), with one target directory,
 //! `temper.out/rust/target`, so a crate that several libraries use (a
 //! library, std, temper-core) is built once for them all, and all of
-//! them at once. Every tested library's tests build together first
-//! (`cargo build --tests`), then each library's run with `cargo test`
-//! there, which only checks they're fresh. Where that workspace doesn't
-//! load, it's `cargo test` in the library's own crate, as before.
-//! `temper run -b rust` builds the library's program
+//! them at once; offline unless a library's config lists crates to
+//! fetch ([`offline`]). Every tested library's tests build together
+//! first (`cargo build --tests`), then each library's run with `cargo
+//! test` there, which only checks they're fresh. Where that workspace
+//! doesn't load, it's `cargo test` in the library's own crate, as
+//! before. `temper run -b rust` builds the library's program
 //! (`src/main.rs`) the same way, quietly, then runs it, as Kotlin's
 //! `cargo run` does.
 
@@ -23,7 +24,22 @@ pub const TOOLS: Tools = Tools {
     note: None,
     test,
     run,
+    dirs: &["target"],
 };
+
+/// `--offline`, unless a library's config lists crates
+/// (`dependencies`), which cargo fetches, as Kotlin's runs always may.
+fn offline(all: &[Tested]) -> &'static [&'static str] {
+    let listed = |l: &Tested| {
+        !crate::CONFIG
+            .strings(&l.metadata, "dependencies")
+            .is_empty()
+    };
+    match all.iter().any(listed) {
+        true => &[],
+        false => &["--offline"],
+    }
+}
 
 /// The workspace's directory in `temper.out/rust`, a name no library's
 /// directory has: its `Cargo.toml` and `Cargo.lock`, and a link to each
@@ -40,7 +56,7 @@ const WORKSPACE: &str = ".build";
 /// is the target directory, so Cargo rebuilds only the crates whose
 /// files `temper build` rewrote, or whose tools or flags changed, as it
 /// tracks them itself. Where it doesn't load (it can't
-/// link, the libraries' packages clash, or their dependencies aren't
+/// link, the libraries' packages clash, or their dependencies can't be
 /// there offline), it's removed, and libraries build alone; that's never
 /// an error here, as each library's own build says what's wrong.
 fn workspace(dir: &Path, all: &[Tested]) -> Result<(), String> {
@@ -64,7 +80,8 @@ members = [{}]
         && write_if_changed(&root.join("Cargo.toml"), text.as_bytes()).is_ok()
         && output(
             Command::new(tool("CARGO", "cargo"))
-                .args(["metadata", "--offline", "--format-version", "1"])
+                .args(["metadata", "--format-version", "1"])
+                .args(offline(all))
                 .current_dir(&root),
             "cargo metadata",
         )
@@ -80,7 +97,8 @@ members = [{}]
     if !tested.is_empty() {
         let target = std::path::absolute(dir.join("target")).map_err(|e| e.to_string())?;
         let mut build = Command::new(tool("CARGO", "cargo"));
-        build.args(["build", "--offline", "--tests", "--keep-going", "--quiet"]);
+        build.args(["build", "--tests", "--keep-going", "--quiet"]);
+        build.args(offline(all));
         for package in &tested {
             build.args(["-p", package]);
         }
@@ -141,14 +159,15 @@ fn package(library: &Tested) -> String {
     crate::translate::rust_name(&library.name, &library.metadata)
 }
 
-fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {
+fn run(dir: &Path, library: &Tested, all: &[Tested]) -> Result<bool, String> {
     let target = std::path::absolute(dir.join("target")).map_err(|e| e.to_string())?;
     // The package's binary, as its config may name it ([`crate::bin_name`]).
     let package = package(library);
     let bin = crate::bin_name(&package);
     let mut build = Command::new(tool("CARGO", "cargo"));
     build
-        .args(["build", "--offline", "--bin", &bin])
+        .args(["build", "--bin", &bin])
+        .args(offline(all))
         .env("CARGO_TARGET_DIR", &target);
     match workspace_root(dir) {
         Some(root) => build.args(["-p", &package]).current_dir(root),
@@ -161,10 +180,11 @@ fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {
     program(&mut Command::new(exe), &library.name)
 }
 
-fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
+fn test(dir: &Path, library: &Tested, all: &[Tested]) -> TestResults {
     let target = std::path::absolute(dir.join("target")).map_err(|e| e.to_string())?;
     let mut test = Command::new(tool("CARGO", "cargo"));
-    test.args(["test", "--offline"])
+    test.arg("test")
+        .args(offline(all))
         .env("CARGO_TARGET_DIR", target);
     match workspace_root(dir) {
         Some(root) => test.args(["-p", &package(library)]).current_dir(root),
@@ -226,7 +246,7 @@ fn failure(stdout: &str, name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::failure;
+    use super::{failure, offline};
 
     /// A Rust test's failure, from what `cargo test` prints.
     #[test]
@@ -239,5 +259,32 @@ mod tests {
             "expected 1 + 1 == (3) not (2)"
         );
         assert_eq!(failure(out, "r#mod::tests::c"), "failed");
+    }
+    use temper_tmpl::{ConfigValue, Metadata, Tested};
+
+    /// Offline unless a library's config lists crates.
+    #[test]
+    fn offline_unless_crates_are_listed() {
+        let tested = |dependencies: &[&str]| Tested {
+            name: "a".into(),
+            tests: 0,
+            metadata: Metadata {
+                configs: vec![(
+                    "rust".into(),
+                    vec![(
+                        "dependencies".into(),
+                        ConfigValue::Strings(dependencies.iter().map(|d| d.to_string()).collect()),
+                    )],
+                )],
+                ..Metadata::default()
+            },
+            uses: Vec::new(),
+        };
+        assert_eq!(offline(&[]), ["--offline"]);
+        assert_eq!(offline(&[tested(&[])]), ["--offline"]);
+        assert_eq!(
+            offline(&[tested(&[]), tested(&["roaring@0.11.1"])]),
+            [] as [&str; 0]
+        );
     }
 }

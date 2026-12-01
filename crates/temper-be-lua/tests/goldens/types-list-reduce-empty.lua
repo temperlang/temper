@@ -6,9 +6,9 @@ local function sum(values)
   return temper.listed_reduce(values, function(a, b) return temper.int32_add(a, b) end)
 end
 
-print(tostring(sum({ 1, 2, 3 })))
-print("before")
-print(tostring(sum({})))
-print("not reached")
+temper.log(tostring(sum({ 1, 2, 3 })))
+temper.log("before")
+temper.log(tostring(sum({})))
+temper.log("not reached")
 
 return {}

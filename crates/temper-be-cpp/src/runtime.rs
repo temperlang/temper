@@ -135,7 +135,15 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
 pub const FEATURES: &[(&str, &[&str])] = &[
     ("temper_bubble.hpp", &["TemperBubble"]),
     ("any_value.hpp", &["AnyValueBase", "AnyValueBox", "any_box"]),
-    ("nullable_param.hpp", &["NullableParam"]),
+    (
+        "nullable_param.hpp",
+        &[
+            "NullableParam",
+            "FlatNullableParam",
+            "NullableParamIsNull",
+            "SharedPtrIsNull",
+        ],
+    ),
     ("pair.hpp", &["Pair", "PairFactory"]),
     ("str.hpp", &["Str", "str_detail"]),
     (

@@ -22,14 +22,14 @@ local function twice(core)
 end
 
 local core = greet("a module named core")
-print(core)
-print("shares " .. share(7, 2) .. " " .. share(1, 0))
+temper.log(core)
+temper.log("shares " .. share(7, 2) .. " " .. share(1, 0))
 local builtins = 1
 builtins = temper.int32_add(builtins, 1)
-print("builtins is " .. builtins)
+temper.log("builtins is " .. builtins)
 local s = "core's String"
 local mine = String(3)
-print(s .. ", and mine holds " .. mine.n)
-print(tostring(twice(21)))
+temper.log(s .. ", and mine holds " .. mine.n)
+temper.log(tostring(twice(21)))
 
 return {}

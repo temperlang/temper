@@ -118,6 +118,10 @@ pub enum Message {
     NewQualifierNotNamespace(String),
     /// An object literal whose property names no visible constructor takes.
     NoSignatureMatches,
+    /// An object literal's property that its class's constructor doesn't
+    /// take: the class, the property, and what was likely meant, or what
+    /// it has.
+    NoLiteralProperty(String, String, String),
     /// An object literal that several classes' constructors match: their names.
     MultipleConstructorsMatch(String),
     /// A constructor parameter without a default that an object literal skips.
@@ -431,6 +435,9 @@ impl Message {
                  {qualifier} is not a module namespace"
             ),
             Message::NoSignatureMatches => "No signature matches".into(),
+            Message::NoLiteralProperty(class, name, has) => {
+                format!("{class} has no property `{name}`; {has}")
+            }
             Message::MultipleConstructorsMatch(names) => {
                 format!("Multiple types have matching constructors: {names}")
             }

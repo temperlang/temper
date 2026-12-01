@@ -37,16 +37,16 @@ end
 
 local bits = temper.bitvector_constructor(8)
 local ints = { 1, 2 }
-print(describe(Thing()))
-print(describe(temper.pair_constructor("a", 1)))
-print(describe(bits))
-print(describe("s"))
-print(describe(1))
-print(describe(ints))
-print(describe(temper.map_constructor({ temper.pair_constructor("m", 2) })))
-print(describe(temper.listbuilder_constructor()))
-print(describe(temper.queue_constructor()))
-print(tostring(isThing(Thing())))
-print(tostring(isThing(bits)))
+temper.log(describe(Thing()))
+temper.log(describe(temper.pair_constructor("a", 1)))
+temper.log(describe(bits))
+temper.log(describe("s"))
+temper.log(describe(1))
+temper.log(describe(ints))
+temper.log(describe(temper.map_constructor({ temper.pair_constructor("m", 2) })))
+temper.log(describe(temper.listbuilder_constructor()))
+temper.log(describe(temper.queue_constructor()))
+temper.log(tostring(isThing(Thing())))
+temper.log(tostring(isThing(bits)))
 
 return {}

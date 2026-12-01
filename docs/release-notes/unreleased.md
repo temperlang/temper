@@ -9,6 +9,7 @@
 - [🆕 Bitwise operators](#-bitwise-operators)
 - [🚨Breaking change: Details of rules for `<` ambiguity have changed](#breaking-change-details-of-rules-for--ambiguity-have-changed)
 - [🚨Breaking change: Python parameters keep builtins' names](#breaking-change-python-parameters-keep-builtins-names)
+- [🚨Breaking change: backend settings are typed config values](#breaking-change-backend-settings-are-typed-config-values)
 - [🚨Breaking change: `Deque` and `DenseBitVector` are std's `Queue` and `BitVector`](#breaking-change-deque-and-densebitvector-are-stds-queue-and-bitvector)
 - [Lists and strings out of bounds panic everywhere](#lists-and-strings-out-of-bounds-panic-everywhere)
 - [Explicit `null` for a parameter with a default gives the default](#explicit-null-for-a-parameter-with-a-default-gives-the-default)
@@ -31,6 +32,24 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+
+## 🚨Breaking change: backend settings are typed config values
+
+`config.temper.md` sets each backend's options with one typed value,
+in place of flat names such as `javaName` and `pyName`:
+
+```temper
+export let java: JavaConfig = { name: "geometry-java" };
+export let py: PyConfig = { name: "geometry-py" };
+```
+
+The classes are `CSharpConfig`, `JavaConfig`, `JsConfig`, `PyConfig`,
+and `RustConfig` (`CppConfig` and `LuaConfig` have no settings yet);
+[Backends](../backends/README.md#configuration) lists every setting. A
+setting the class doesn't have, or a value of the wrong type, is an
+error when you build. **The old flat names are now ordinary values with
+no effect**, so a config that still uses them silently gets the default
+names: move them into the matching config value.
 
 ## 🚨Breaking change: `Deque` and `DenseBitVector` are std's `Queue` and `BitVector`
 

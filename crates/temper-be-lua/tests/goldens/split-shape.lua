@@ -26,7 +26,7 @@ if mid < 0 then
 end
 temper.listbuilder_add(built, "item 9 é✓𝄞")
 local all = temper.listbuilder_tolist(built)
-print(temper.list_length(items) .. " " .. temper.list_get(items, 9))
+temper.log(temper.list_length(items) .. " " .. temper.list_get(items, 9))
 local string_ = temper.mapped_length(table_) .. " "
 ---@type string
 local t
@@ -35,9 +35,9 @@ if not temper.pcall(function()
 end) then
   t = "none"
 end
-print(string_ .. t)
-print(tostring(temper.list_length(temper.string_split(long, "✓"))))
-print(temper.list_length(all) .. " " .. temper.list_get(all, 9))
-print(mid .. " " .. temper.list_get(all, mid) .. " " .. missing)
+temper.log(string_ .. t)
+temper.log(tostring(temper.list_length(temper.string_split(long, "✓"))))
+temper.log(temper.list_length(all) .. " " .. temper.list_get(all, 9))
+temper.log(mid .. " " .. temper.list_get(all, mid) .. " " .. missing)
 
 return {}

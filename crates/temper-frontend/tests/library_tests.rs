@@ -209,7 +209,7 @@ fn work_root_and_skipped_directories() {
         config: Config::read(config, dir),
     };
     assert_eq!(
-        find_libraries(&disk, root),
+        find_libraries(&disk, root, &Default::default()),
         [
             sources("lib", &["lib/a.temper.md", "lib/sub/b.temper"], CONFIG),
             sources("other", &[], OTHER),
@@ -248,7 +248,7 @@ fn gitignore_files_skip_what_they_list() {
     );
     let root = format!("{}/repo", tree.root);
     let disk = Sources::standard();
-    let found = find_libraries(&disk, &root);
+    let found = find_libraries(&disk, &root, &Default::default());
     assert_eq!(found.len(), 1, "{found:?}");
     let files: Vec<&str> = (found[0].files.iter())
         .map(|f| f.strip_prefix(&root).unwrap_or(f))
@@ -400,7 +400,8 @@ fn library_in_memory() {
 }
 
 /// Libraries' names, as Kotlin's `libraryNameFor` gives them: what the
-/// config exports, else its first line as a slug, else the root's path.
+/// config exports, which may be computed, else its first line as a slug,
+/// else the root's path.
 #[test]
 fn library_names() {
     let name = |text: &str, path: &str| Config::read(text, path).name;
@@ -411,6 +412,8 @@ fn library_names() {
         "source-path"
     );
     assert_eq!(name("", ""), "unnamed");
+    let computed = "# A\n\n    let base = \"geo\";\n    export let name = \"${base}-lib\";\n";
+    assert_eq!(name(computed, ""), "geo-lib");
     let config = Config::read(
         "# A\n\n    export let name = \"a\";\n    export let version = \"1.2.0\";\n",
         "",
@@ -547,7 +550,7 @@ fn temper_core_is_reserved() {
     assert!(!passed);
     // Loaded anyway, it's no more core than any library.
     let sources = Sources::memory(&files);
-    let libraries = find_libraries(&sources, "user");
+    let libraries = find_libraries(&sources, "user", &Default::default());
     let mut library = temper_frontend::library::Library::new();
     library.libraries = vec![("temper-core".into(), "user".into())];
     library.add_file("user/core.temper", text, SourceKind::Standalone);
@@ -564,7 +567,7 @@ fn temper_core_is_reserved() {
             .collect();
         let files: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), *t)).collect();
         let sources = Sources::memory(&files);
-        let libraries = find_libraries(&sources, "copy");
+        let libraries = find_libraries(&sources, "copy", &Default::default());
         load_library(&sources, &libraries[0], &libraries).is_ok()
     };
     assert!(copy(&[], 0));
@@ -598,7 +601,7 @@ fn temper_core_is_reserved() {
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
         let sources = Sources::memory(&files);
-        let libraries = find_libraries(&sources, root);
+        let libraries = find_libraries(&sources, root, &Default::default());
         load_library(&sources, &libraries[0], &libraries)
     };
     let checkout = |root: &str, name: &str| checkout_with(root, name, &edited, &[]);
@@ -727,7 +730,7 @@ fn std_is_reserved() {
                     .map(|(p, t)| (p.as_str(), t.as_str()))
                     .collect();
                 let sources = Sources::memory(&files);
-                let libraries = find_libraries(&sources, root);
+                let libraries = find_libraries(&sources, root, &Default::default());
                 let library = load_library(&sources, &libraries[0], &libraries)?;
                 for file in library.files.iter().filter(|f| f.path.starts_with(root)) {
                     assert!(library.in_std(file.base), "{}", file.path);

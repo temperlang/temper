@@ -484,12 +484,14 @@ pub mod list_builder {
             None => vec![],
         };
         let mut builder = builder.write().unwrap();
-        let begin = index.unwrap_or(0).max(0) as usize;
-        let remove_count: usize = match remove_count {
-            Some(remove_count) => remove_count.max(0).try_into().unwrap(),
-            None => builder.len(),
+        // Clamped to the bounds, as core says.
+        let len = builder.len();
+        let begin = (index.unwrap_or(0).max(0) as usize).min(len);
+        let remove_count = match remove_count {
+            Some(remove_count) => remove_count.max(0) as usize,
+            None => len,
         };
-        let end = begin + remove_count.min(builder.len() - begin);
+        let end = begin + remove_count.min(len - begin);
         Arc::new(builder.splice(begin..end, values).collect())
     }
 }

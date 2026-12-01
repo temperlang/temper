@@ -8,9 +8,9 @@ local function at(listed, i)
 end
 
 local letters = { "a", "b", "c" }
-print(at(letters, 2))
-print("before")
-print(at(letters, 3))
-print("not reached")
+temper.log(at(letters, 2))
+temper.log("before")
+temper.log(at(letters, 3))
+temper.log("not reached")
 
 return {}

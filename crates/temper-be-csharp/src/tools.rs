@@ -30,6 +30,7 @@ pub const TOOLS: Tools = Tools {
     note: None,
     test,
     run,
+    dirs: &[],
 };
 
 /// The shared build's directory in `temper.out/csharp`, a name no

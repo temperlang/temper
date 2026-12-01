@@ -11,9 +11,9 @@ local builder = temper.listbuilder_constructor()
 temper.listbuilder_add(builder, 1)
 temper.listbuilder_add(builder, 2)
 put(builder, 1, 5)
-print(temper.listed_join(builder, ", ", function(n) return tostring(n) end))
-print("before")
+temper.log(temper.listed_join(builder, ", ", function(n) return tostring(n) end))
+temper.log("before")
 put(builder, -1, 0)
-print("not reached")
+temper.log("not reached")
 
 return {}

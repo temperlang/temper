@@ -31,8 +31,8 @@ local function bump(shapes)
   return temper.int32_add(shapes, 1)
 end
 
-print(tostring(unit))
-print(tostring(twice(21)))
+temper.log(tostring(unit))
+temper.log(tostring(twice(21)))
 local box = Box(3)
 local squares = { Square(4), Square(unit), Square.sized(5) }
 do
@@ -41,7 +41,7 @@ do
   while i < length do
     local s = temper.list_get(squares, i)
     i = temper.int32_add(i, 1)
-    print("area " .. s:area())
+    temper.log("area " .. s:area())
   end
 end
 local mixed = { Circle(2), Square(2) }
@@ -52,12 +52,12 @@ do
     local s2 = temper.list_get(mixed, i2)
     i2 = temper.int32_add(i2, 1)
     if temper.instance_of(s2, Square) then
-      print("a square of " .. (s2 --[[@as namespaces.shapes.Square]]):area())
+      temper.log("a square of " .. (s2 --[[@as namespaces.shapes.Square]]):area())
     else
-      print("something else of " .. s2:area())
+      temper.log("something else of " .. s2:area())
     end
   end
 end
-print(tostring(bump(box.value)))
+temper.log(tostring(bump(box.value)))
 
 return {}

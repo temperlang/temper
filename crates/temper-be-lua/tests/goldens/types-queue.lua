@@ -5,23 +5,23 @@ local Queue = require("std/collections").Queue
 local queue
 
 local function checkEmpty()
-  print(temper.queue_isempty(queue) and "Empty" or "Not empty")
+  temper.log(temper.queue_isempty(queue) and "Empty" or "Not empty")
 end
 
 queue = temper.queue_constructor()
 checkEmpty()
 if not temper.queue_isempty(queue) then
-  print(temper.queue_removefirst(queue))
+  temper.log(temper.queue_removefirst(queue))
 end
 temper.queue_add(queue, "foo")
 temper.queue_add(queue, "bar")
-print(temper.queue_removefirst(queue))
+temper.log(temper.queue_removefirst(queue))
 temper.queue_add(queue, "baz")
-print(temper.queue_removefirst(queue))
+temper.log(temper.queue_removefirst(queue))
 temper.queue_add(queue, "boo")
 checkEmpty()
 while not temper.queue_isempty(queue) do
-  print(temper.queue_removefirst(queue))
+  temper.log(temper.queue_removefirst(queue))
 end
 checkEmpty()
 local numbers = temper.queue_constructor()
@@ -53,6 +53,6 @@ while not temper.queue_isempty(numbers) do
     expected = temper.int32_add(expected, 1)
   end
 end
-print("sum " .. sum .. ", in order " .. tostring(order) .. ", through " .. expected)
+temper.log("sum " .. sum .. ", in order " .. tostring(order) .. ", through " .. expected)
 
 return {}

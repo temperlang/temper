@@ -180,11 +180,11 @@ local c = temper.list_tolistbuilder({ 1, 2 })
 temper.listbuilder_addall(c, c, 1)
 local d = temper.list_tolistbuilder({ 1, 2, 3 })
 local removed = temper.listbuilder_splice(d, 1, 1, d)
-print("self " .. show(b) .. " " .. show(c) .. " " .. show(d) .. " " .. show(removed))
+temper.log("self " .. show(b) .. " " .. show(c) .. " " .. show(d) .. " " .. show(removed))
 local e = temper.list_tolistbuilder({ 1, 2 })
 local kept = temper.listed_filter(e, function(n) return n > 0 end)
 temper.listbuilder_add(e, 3)
-print("filter " .. show(kept) .. " " .. show(e))
+temper.log("filter " .. show(kept) .. " " .. show(e))
 f = temper.list_tolistbuilder({ 3, 1, 2 })
 peeks = 0
 
@@ -197,7 +197,7 @@ local function fn2(a, z)
 end
 
 temper.listbuilder_sort(f, fn2)
-print("peeking " .. show(f))
+temper.log("peeking " .. show(f))
 ---@type integer
 local t_1
 if not temper.pcall(function()
@@ -255,7 +255,7 @@ end) then
   t_8 = -1
 end
 local walked = { t_1, t_2, t_3, t_4, t_5, t_6, t_7, t_8 }
-print("walks " .. show(walked))
+temper.log("walks " .. show(walked))
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
@@ -279,7 +279,7 @@ local function fn4(a, z)
 end
 
 temper.listbuilder_sort(u, fn4)
-print("same length " .. show(t) .. " " .. show(u))
+temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
@@ -293,6 +293,6 @@ local function fn5(a, z)
 end
 
 temper.listbuilder_sort(s, fn5)
-print("sorted " .. temper.listbuilder_length(s))
+temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}
