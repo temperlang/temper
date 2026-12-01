@@ -33,11 +33,25 @@ pub enum Connection {
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     (
+        "core.adaptGeneratorFn()",
+        Connection::Translate(adapt_generator_fn),
+    ),
+    (
         "core.async()",
         Connection::Static("Async", "LaunchGeneratorAsync"),
     ),
+    ("core.awakeUpon()", Connection::Static("Async", "AwakeUpon")),
+    ("core.doneResult()", Connection::Translate(done_result)),
     ("core.empty()", Connection::Static("Core", "Empty")),
     ("core.getConsole()", Connection::Translate(get_console)),
+    (
+        "core.getPromiseResultSync()",
+        Connection::Static("Async", "GetPromiseResult"),
+    ),
+    (
+        "core.safeAdaptGeneratorFn()",
+        Connection::Translate(adapt_generator_fn),
+    ),
     (
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
@@ -520,6 +534,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type StringIndexOption.eq()",
         Connection::Method("Equals"),
+    ),
+    (
+        "core.type ValueResult.constructor()",
+        Connection::Translate(new_of_type),
     ),
     (
         "std/net.sendRequest()",
@@ -1210,6 +1228,22 @@ fn new_missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotY
 fn new_broken_generator(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let args = t.connected_args(args)?;
     Ok(t.construct("BrokenGenerator", args))
+}
+
+/// `Core.AdaptGeneratorFn<T>(step)`: a generator literal's state
+/// machine's step a generator (`temper_tmpl::coroutines`), for
+/// `safeAdaptGeneratorFn` too, as C#'s errors are unchecked.
+fn adapt_generator_fn(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let ty = t.call_item_type()?;
+    let step = t.connected_args(args)?;
+    Ok(t.class("Core")
+        .method(format!("AdaptGeneratorFn<{ty}>"), step))
+}
+
+/// `Core.Done<T>()`, `DoneResult<T>`'s one.
+fn done_result(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
+    let ty = t.call_item_type()?;
+    Ok(t.class("Core").method(format!("Done<{ty}>"), Vec::new()))
 }
 
 /// `new BrokenPromise()`, the runtime's class.

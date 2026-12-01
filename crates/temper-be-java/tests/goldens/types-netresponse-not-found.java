@@ -90,22 +90,23 @@ public final class NetresponseNotFoundGlobal {
                                 resp.value = Core.getPromiseResult(awaited.value);
                                 console.log("status " + resp.value.getStatus());
                                 awaited2.value = resp.value.getBodyContent();
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited2.value, generator);
-                                return new ValueResult<>(Optional.empty());
                             } catch (BrokenPromise ignored) {
                                 caseIndex.value = 1;
+                                continue;
                             }
-                            break;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited2.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 4:
                             try {
                                 subject.value = Core.getPromiseResult(awaited2.value);
                                 body.value = subject.value == null ? "missing" : subject.value;
                                 console.log("body " + body.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         case 5:
                             console.log("no response from port 1: " + e.value.getMessage());
@@ -115,11 +116,12 @@ public final class NetresponseNotFoundGlobal {
                             try {
                                 Core.getPromiseResult(awaited3.value);
                                 console.log("port 1 answered");
-                                caseIndex.value = -1;
                             } catch (BrokenPromise failure) {
                                 e.value = failure;
                                 caseIndex.value = 5;
+                                continue;
                             }
+                            caseIndex.value = -1;
                             break;
                         default:
                             return DoneResult.get();

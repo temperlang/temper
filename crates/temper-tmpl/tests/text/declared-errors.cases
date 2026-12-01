@@ -254,6 +254,9 @@ uses `temper-core`#40 0.1.0 {
   interface SafeGenerator#49<YIELD#50> extends Generator#46<YIELD#50> {
     connected method nextSafe#51(): GeneratorResult#44<YIELD#50>;
   }
+  class BrokenGenerator#52 extends Error#41 {
+    connected constructor constructor#53(): BrokenGenerator#52;
+  }
 }
 
 module errors#0 {
@@ -266,7 +269,7 @@ module errors#0 {
   fn failing#3(): fn (): Generator#46<Int32> {
     return (fn generator ~fn#11(): Generator#46<Int32> {
       yield 1;
-      (throw(new constructor#10())^): Void;
+      (throw(new constructor#53())^): Void;
     }): fn (): Generator#46<Int32>;
   }
 

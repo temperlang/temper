@@ -3919,8 +3919,7 @@ impl Translator<'_> {
     /// one that does nothing else, as `f() orelse -1;`'s fallback.
     fn dropped(&mut self, value: NodeId) -> NodeId {
         let p = self.b.program();
-        let ty = p.nodes.ty(value);
-        if ty.is_none() || ty == TypeId::VOID || !temper_tmpl::spill::does_nothing(p, value) {
+        if !temper_tmpl::spill::does_nothing(p, value) {
             return self.fit_void(value);
         }
         let span = p.nodes.span(value);

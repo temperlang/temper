@@ -12,13 +12,13 @@
 27:1 -> ../host-exceptions.temper.md:38:5  export function hostBroken() <- @connected
 27:17 -> ../host-exceptions.temper.md:39:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
 27:27 -> ../host-exceptions.temper.md:38:5  () { <- @connected
-31:1 -> ../host-exceptions.temper.md:312:5  /** <- let divided(n: Int): Int thr
-36:1 -> ../host-exceptions.temper.md:312:5  export function divided(n) { <- let divided(n: Int): Int thr
-36:17 -> ../host-exceptions.temper.md:312:9 (divided)  divided(n) { <- divided(n: Int): Int throws
-36:24 -> ../host-exceptions.temper.md:312:5  (n) { <- let divided(n: Int): Int thr
-37:3 -> ../host-exceptions.temper.md:313:7  if (n < 0) { <- if (n < 0) { throw new Oops(
-38:5 -> ../host-exceptions.temper.md:313:20  throw new Oops(); <- throw new Oops(); }
-40:3 -> ../host-exceptions.temper.md:314:7  return divIntInt(10, n); <- 10 / n
+31:1 -> ../host-exceptions.temper.md:327:5  /** <- let divided(n: Int): Int thr
+36:1 -> ../host-exceptions.temper.md:327:5  export function divided(n) { <- let divided(n: Int): Int thr
+36:17 -> ../host-exceptions.temper.md:327:9 (divided)  divided(n) { <- divided(n: Int): Int throws
+36:24 -> ../host-exceptions.temper.md:327:5  (n) { <- let divided(n: Int): Int thr
+37:3 -> ../host-exceptions.temper.md:328:7  if (n < 0) { <- if (n < 0) { throw new Oops(
+38:5 -> ../host-exceptions.temper.md:328:20  throw new Oops(); <- throw new Oops(); }
+40:3 -> ../host-exceptions.temper.md:329:7  return divIntInt(10, n); <- 10 / n
 43:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
 43:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
 43:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
@@ -29,7 +29,7 @@
 49:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
 50:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
 54:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
-55:1 -> ../host-exceptions.temper.md:316:5  /** @type {number} */ <- let d = divided(0) orelse -1
-56:1 -> ../host-exceptions.temper.md:316:5  export let d; <- let d = divided(0) orelse -1
-57:1 -> ../host-exceptions.temper.md:316:5  try { <- let d = divided(0) orelse -1
-63:1 -> ../host-exceptions.temper.md:317:5  console.log(`after ${d}`); <- console.log("after ${d}");
+55:1 -> ../host-exceptions.temper.md:331:5  /** @type {number} */ <- let d = divided(0) orelse -1
+56:1 -> ../host-exceptions.temper.md:331:5  export let d; <- let d = divided(0) orelse -1
+57:1 -> ../host-exceptions.temper.md:331:5  try { <- let d = divided(0) orelse -1
+63:1 -> ../host-exceptions.temper.md:332:5  console.log(`after ${d}`); <- console.log("after ${d}");

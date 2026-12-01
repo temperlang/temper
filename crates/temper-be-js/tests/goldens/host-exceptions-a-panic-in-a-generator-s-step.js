@@ -64,7 +64,14 @@ function* fn(doAwait) {
     {
       /** @type {readonly number[]} */
       const ls = Object.freeze([1]);
-      yield listedGet(/** @type {number[]} */ (ls), 5);
+      try {
+        yield listedGet(/** @type {number[]} */ (ls), 0);
+        yield listedGet(/** @type {number[]} */ (ls), 5);
+        throw new Oops();
+      } catch (e$) {
+        if (!(e$ instanceof Oops)) throw e$;
+        yield -1;
+      }
       throw new Oops();
     }
   } catch (caught) {
@@ -75,6 +82,11 @@ function* fn(doAwait) {
 
 /** @type {Generator<number>} */
 export const outOfBounds = generated(adaptAwaiter(fn));
+try {
+  outOfBounds.next();
+} catch (e$) {
+  if (!(e$ instanceof BrokenGenerator)) throw e$;
+}
 /** @type {IteratorResult<number, void> | null} */
 export let r;
 try {

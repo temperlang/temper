@@ -371,81 +371,41 @@ namespace TemperLang.Core
             }
         }
 
-#if NET6_0_OR_GREATER
-        public static void LaunchGeneratorAsync(Func<IEnumerable<object?>> e)
-#else
-        public static void LaunchGeneratorAsync(Func<IEnumerable<object>> e)
-#endif
+        /// <summary>
+        /// Queues the first step of an async block, the generator
+        /// <paramref name="factory"/> makes, whose steps after an await
+        /// <see cref="AwakeUpon"/> queues.
+        /// </summary>
+        public static void LaunchGeneratorAsync<T>(Func<IEnumerable<T>> factory)
         {
-#if NET6_0_OR_GREATER
-            IEnumerator<object?> enumerator = e().GetEnumerator();
-#else
-            IEnumerator<object> enumerator = e().GetEnumerator();
-#endif
+            IEnumerator<T> generator = factory().GetEnumerator();
             IncrementUnresolved();
-            Schedule(() => OneStep(enumerator));
+            Schedule(() => OneStep(generator));
         }
 
-        private class AwaitResult
+        /// <summary>
+        /// Queues <paramref name="generator"/>'s next step once
+        /// <paramref name="task"/> settles, which runs on whichever thread
+        /// settles it, or at once if it has; either way, the step waits its
+        /// turn on the runner.
+        /// </summary>
+        public static void AwakeUpon<T, U>(Task<T> task, IEnumerable<U> generator)
         {
-            public readonly Task Task;
-            public AwaitResult(Task task)
+            IEnumerator<U> steps = generator.GetEnumerator();
+            task.ContinueWith((_) =>
             {
-                this.Task = task;
-            }
+                Schedule(() => OneStep(steps));
+            }, TaskContinuationOptions.ExecuteSynchronously);
         }
 
-#if NET6_0_OR_GREATER
-        public static System.Tuple<object?> AwakeUpon<T>(Task<T> task)
+        // One step of an async block: one that pauses at an await has its
+        // next step queued (`AwakeUpon`); one that ends, or fails, is done.
+        private static void OneStep<T>(IEnumerator<T> generator)
         {
-            return new System.Tuple<object?>(new AwaitResult((Task)task));
-        }
-#else
-        public static System.Tuple<object> AwakeUpon<T>(Task<T> task)
-        {
-            return new System.Tuple<object>(new AwaitResult((Task)task));
-        }
-#endif
-
-#if NET6_0_OR_GREATER
-        private static void OneStep(IEnumerator<object?> awaiter)
-#else
-        private static void OneStep(IEnumerator<object> awaiter)
-#endif
-        {
-            bool continuing = false; // Is responsibility to decrement unresolved handed off?
+            bool continuing = false;
             try
             {
-                if (awaiter.MoveNext())
-                {
-#if NET6_0_OR_GREATER
-                    object? yielded = awaiter.Current;
-                    bool isOneTuple = yielded != null && yielded.GetType() == typeof(System.Tuple<object?>);
-#else
-                    object yielded = awaiter.Current;
-                    bool isOneTuple = yielded != null && yielded.GetType() == typeof(System.Tuple<object>);
-#endif
-                    if (isOneTuple)
-                    {
-#if NET6_0_OR_GREATER
-                        object? tupleContent = ((System.Tuple<object?>)yielded).Item1;
-#else
-                        object tupleContent = ((System.Tuple<object>)yielded).Item1;
-#endif
-                        if (tupleContent != null && tupleContent.GetType() == typeof(AwaitResult))
-                        {
-                            Task task = ((AwaitResult)tupleContent).Task;
-                            // Runs on whichever thread settles the task, or
-                            // at once if it has; either way, the resume
-                            // waits its turn on the runner.
-                            task.ContinueWith((_) =>
-                            {
-                                Schedule(() => OneStep(awaiter));
-                            }, TaskContinuationOptions.ExecuteSynchronously);
-                            continuing = true; // The continuation is responsible for decrementing
-                        }
-                    }
-                }
+                continuing = generator.MoveNext();
             }
             catch (Exception ex)
             {

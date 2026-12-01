@@ -380,178 +380,201 @@ public static class DeclaredErrorsGlobal
         }
         ready = new TaskCompletionSource<int>();
         later = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fn2Steps1()
+        IEnumerable<Tuple<object?>> fn2()
         {
-            int before;
-            try
+            int caseIndex = 0;
+            int before = 0;
+            int r = 0;
+            int m = 0;
+            int c = 0;
+            int around = 0;
+            int a = 0;
+            int waited = 0;
+            Task<int>? awaited = null;
+            Exception? e3 = null;
+            Task<int>? awaited2 = null;
+            NotFound? e4 = null;
+            Task<int>? awaited3 = null;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                before = Lookup("x");
-            }
-            catch (NotFound)
-            {
-                before = -2;
-            }
-            try
-            {
-                Noted("w");
-            }
-            catch (NotFound)
-            {
-            }
-            int r;
-            {
-                Task<int> promise1;
-                try
+                while (true)
                 {
-                    promise1 = ready.Task;
-                }
-                catch (BrokenPromise)
-                {
-                    goto CATCH1;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                try
-                {
-                    r = global::TemperLang.Core.Async.GetPromiseResult(promise1);
-                }
-                catch (BrokenPromise)
-                {
-                    goto CATCH1;
-                }
-                goto OK1;
-                CATCH1: ;
-                {
-                    r = -3;
-                }
-                OK1: ;
-            }
-            int m;
-            try
-            {
-                m = Lookup("v");
-            }
-            catch (NotFound)
-            {
-                m = -2;
-            }
-            int c;
-            try
-            {
-                c = Lookup("u");
-            }
-            catch (NotFound e)
-            {
-                console.Log("async missing " + e.Key);
-                c = -1;
-            }
-            try
-            {
-                Noted("t");
-            }
-            catch (NotFound)
-            {
-            }
-            try
-            {
-                Noted("s");
-            }
-            catch (NotFound e2)
-            {
-                console.Log("async missing " + e2.Key);
-            }
-            console.Log(string.Create(CultureInfo.InvariantCulture, $"async {before} {r} {m} {c}"));
-            int around;
-            {
-                Exception e3;
-                Task<int> promise2;
-                int a;
-                try
-                {
-                    promise2 = ready.Task;
-                }
-                catch (Exception failure1) when (failure1 is CoreException || failure1 is DeclaredErrorsException)
-                {
-                    e3 = failure1;
-                    goto CATCH2;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                try
-                {
-                    a = global::TemperLang.Core.Async.GetPromiseResult(promise2);
-                    around = Lookup("r" + a.ToString(CultureInfo.InvariantCulture));
-                }
-                catch (Exception failure1) when (failure1 is CoreException || failure1 is DeclaredErrorsException)
-                {
-                    e3 = failure1;
-                    goto CATCH2;
-                }
-                goto OK2;
-                CATCH2: ;
-                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
                     {
-                        if (e3 is NotFound)
-                        {
-                            console.Log("around missing " + ((NotFound)e3).Key);
-                        }
-                        else
-                        {
-                            console.Log("around other");
-                        }
-                    }
-                    around = -1;
-                }
-                OK2: ;
-            }
-            int waited;
-            {
-                NotFound e4;
-                try
-                {
-                    waited = Lookup("q");
-                }
-                catch (NotFound failure2)
-                {
-                    e4 = failure2;
-                    goto CATCH4;
-                }
-                goto OK4;
-                CATCH4: ;
-                {
-                    console.Log("waiting, missing " + e4.Key);
-                    {
-                        Task<int> promise3;
                         try
                         {
-                            promise3 = later.Task;
+                            before = Lookup("x");
+                        }
+                        catch (NotFound)
+                        {
+                            before = -2;
+                        }
+                        try
+                        {
+                            Noted("w");
+                        }
+                        catch (NotFound)
+                        {
+                        }
+                        caseIndex = 3;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        r = -3;
+                        caseIndex = 2;
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        try
+                        {
+                            m = Lookup("v");
+                        }
+                        catch (NotFound)
+                        {
+                            m = -2;
+                        }
+                        try
+                        {
+                            c = Lookup("u");
+                        }
+                        catch (NotFound e)
+                        {
+                            console.Log("async missing " + e.Key);
+                            c = -1;
+                        }
+                        try
+                        {
+                            Noted("t");
+                        }
+                        catch (NotFound)
+                        {
+                        }
+                        try
+                        {
+                            Noted("s");
+                        }
+                        catch (NotFound e2)
+                        {
+                            console.Log("async missing " + e2.Key);
+                        }
+                        console.Log(string.Create(CultureInfo.InvariantCulture, $"async {before} {r} {m} {c}"));
+                        caseIndex = 7;
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        awaited = ready.Task;
+                        caseIndex = 4;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 4)
+                    {
+                        try
+                        {
+                            r = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
                         }
                         catch (BrokenPromise)
                         {
-                            goto CATCH3;
+                            caseIndex = 1;
+                            continue;
                         }
-                        yield return global::TemperLang.Core.Async.AwakeUpon(promise3);
+                        caseIndex = 2;
+                    }
+                    else if (caseIndexLocal == 5)
+                    {
+                        {
+                            if (e3! is NotFound)
+                            {
+                                console.Log("around missing " + ((NotFound)e3!).Key);
+                            }
+                            else
+                            {
+                                console.Log("around other");
+                            }
+                        }
+                        around = -1;
+                        caseIndex = 6;
+                    }
+                    else if (caseIndexLocal == 6)
+                    {
                         try
                         {
-                            waited = global::TemperLang.Core.Async.GetPromiseResult(promise3);
+                            waited = Lookup("q");
+                        }
+                        catch (NotFound failure)
+                        {
+                            e4 = failure;
+                            caseIndex = 9;
+                            continue;
+                        }
+                        caseIndex = 10;
+                    }
+                    else if (caseIndexLocal == 7)
+                    {
+                        awaited2 = ready.Task;
+                        caseIndex = 8;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 8)
+                    {
+                        try
+                        {
+                            a = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
+                            around = Lookup("r" + a.ToString(CultureInfo.InvariantCulture));
+                        }
+                        catch (Exception failure) when (failure is CoreException || failure is DeclaredErrorsException)
+                        {
+                            e3 = failure;
+                            caseIndex = 5;
+                            continue;
+                        }
+                        caseIndex = 6;
+                    }
+                    else if (caseIndexLocal == 9)
+                    {
+                        console.Log("waiting, missing " + e4!.Key);
+                        caseIndex = 12;
+                    }
+                    else if (caseIndexLocal == 10)
+                    {
+                        console.Log(string.Create(CultureInfo.InvariantCulture, $"async {around} {waited}"));
+                        return Core.Done<Tuple<object?>>();
+                    }
+                    else if (caseIndexLocal == 11)
+                    {
+                        waited = -9;
+                        caseIndex = 10;
+                    }
+                    else if (caseIndexLocal == 12)
+                    {
+                        awaited3 = later.Task;
+                        caseIndex = 13;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 13)
+                    {
+                        try
+                        {
+                            waited = global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
                         }
                         catch (BrokenPromise)
                         {
-                            goto CATCH3;
+                            caseIndex = 11;
+                            continue;
                         }
-                        goto OK3;
-                        CATCH3: ;
-                        {
-                            waited = -9;
-                        }
-                        OK3: ;
+                        caseIndex = 10;
+                    }
+                    else
+                    {
+                        return Core.Done<Tuple<object?>>();
                     }
                 }
-                OK4: ;
             }
-            console.Log(string.Create(CultureInfo.InvariantCulture, $"async {around} {waited}"));
-        }
-        IGenerator<Tuple<object?>> fn2()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fn2Steps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn2);
         global::TemperLang.Core.Async.CompletePromise(ready, 5);

@@ -79,7 +79,13 @@ local function fn()
   local t, caught = temper.catch(function()
     do
       local ls = { 1 }
-      temper.yield(temper.list_get(ls, 5))
+      if not temper.catch(function()
+        temper.yield(temper.list_get(ls, 0))
+        temper.yield(temper.list_get(ls, 5))
+        error(Oops())
+      end, Oops) then
+        temper.yield(-1)
+      end
       error(Oops())
     end
   end, Oops)
@@ -89,6 +95,10 @@ local function fn()
 end
 
 local outOfBounds = generated(temper.adapt_generator_fn(fn))
+if not temper.catch(function()
+  local _ = { temper.generator_next(outOfBounds) }
+end, temper.BrokenGenerator) then
+end
 ---@type table|temper.Null
 local r
 local t_1, e = temper.catch(function()

@@ -79,10 +79,11 @@ void global_init_init() {
                         auto Result = core::get_promise_result_sync((*awaited));
                         if (Result.has_value()) {
                           *v = *Result;
-                          *caseIndex = 2;
                         } else {
                           *caseIndex = 1;
+                          continue;
                         }
+                        *caseIndex = 2;
                         break;
                       }
                       default:
@@ -118,10 +119,11 @@ void global_init_init() {
                         auto Result2 = core::get_promise_result_sync((*awaited));
                         if (Result2.has_value()) {
                           *v = *Result2;
-                          *caseIndex = 2;
                         } else {
                           *caseIndex = 1;
+                          continue;
                         }
+                        *caseIndex = 2;
                         break;
                       }
                       default:
@@ -184,10 +186,11 @@ void global_init_init() {
                         auto Result3 = core::get_promise_result_sync((*awaited));
                         if (Result3.has_value()) {
                           *v = *Result3;
-                          *caseIndex = 2;
                         } else {
                           *caseIndex = 1;
+                          continue;
                         }
+                        *caseIndex = 2;
                         break;
                       }
                       default:
@@ -223,10 +226,11 @@ void global_init_init() {
                         auto Result4 = core::get_promise_result_sync((*awaited));
                         if (Result4.has_value()) {
                           *v = *Result4;
-                          *caseIndex = 2;
                         } else {
                           *caseIndex = 1;
+                          continue;
                         }
+                        *caseIndex = 2;
                         break;
                       }
                       default:
@@ -263,23 +267,24 @@ void global_init_init() {
               if (Result5.has_value()) {
                 *first = *Result5;
                 *awaited3 = core::getpromise((*secondDone));
-                *caseIndex2 = 4;
-                core::awake_upon((*awaited3), generator2);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
               } else {
                 *caseIndex2 = 1;
+                continue;
               }
-              break;
+              *caseIndex2 = 4;
+              core::awake_upon((*awaited3), generator2);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
             case 4: {
               auto Result6 = core::get_promise_result_sync((*awaited3));
               if (Result6.has_value()) {
                 *second = *Result6;
                 core::Console::log(temper_globals::console.value, "after complete: first got " + std::to_string((*first)) + ", second got " + std::to_string((*second)));
-                *caseIndex2 = 2;
               } else {
                 *caseIndex2 = 1;
+                continue;
               }
+              *caseIndex2 = 2;
               break;
             }
             case 5:
@@ -289,23 +294,24 @@ void global_init_init() {
               if (Result7.has_value()) {
                 *first2 = *Result7;
                 *awaited5 = core::getpromise((*secondDone2));
-                *caseIndex2 = 7;
-                core::awake_upon((*awaited5), generator2);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
               } else {
                 *caseIndex2 = 5;
+                continue;
               }
-              break;
+              *caseIndex2 = 7;
+              core::awake_upon((*awaited5), generator2);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
             case 7: {
               auto Result8 = core::get_promise_result_sync((*awaited5));
               if (Result8.has_value()) {
                 *second2 = *Result8;
                 core::Console::log(temper_globals::console.value, "after breakPromise: first got " + std::to_string((*first2)) + ", second got " + std::to_string((*second2)));
-                *caseIndex2 = -1;
               } else {
                 *caseIndex2 = 5;
+                continue;
               }
+              *caseIndex2 = -1;
               break;
             }
             default:

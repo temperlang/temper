@@ -635,7 +635,7 @@ fn promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 
 /// `g.next()`: a JS generator's step, as Kotlin's, for `nextSafe()` and
 /// a `Generator`'s `next()`, whose body throws a `BrokenGenerator` for
-/// what it declares itself (`temper_tmpl::declared_errors::wrap_generator_errors`).
+/// what it declares itself, as the frontend wraps it.
 fn next_safe(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "nextSafe")?.method("next", Vec::new()))
 }

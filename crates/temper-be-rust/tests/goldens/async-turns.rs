@@ -69,15 +69,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 2;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 2;
                             }
                             _ => {
                                 return None;
@@ -129,15 +130,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 2;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 2;
                             }
                             _ => {
                                 return None;

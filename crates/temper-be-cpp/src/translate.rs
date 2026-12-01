@@ -318,6 +318,10 @@ pub struct Translator<'a> {
     /// Where a declared error goes from the code being translated
     /// ([`declared_errors`]).
     fail_to: FailTo,
+    /// The handlers whose bodies run in place, innermost last, by
+    /// [`FailTo::Jump`]: each one's label for its fallback, and its
+    /// `catch`'s local, where the fallback reads it.
+    in_place: Vec<(String, Option<String>)>,
     /// A failing call already computed, and its value, `*lookupResult`,
     /// which a handler's body reads in its place ([`declared_errors`]).
     substitute: Option<(NodeId, Expr)>,
@@ -336,6 +340,9 @@ pub(crate) enum FailTo {
     Return(TypeId, TypeId),
     /// Out of the module's init, or a test, `core::uncaught_failure(e);`.
     Init,
+    /// To the fallback of a handler whose body runs in place, by its
+    /// index in [`Translator::in_place`]: `e = …; goto caught;`.
+    Jump(usize),
 }
 
 /// Where an `orelse`'s value, or any value given to
@@ -422,6 +429,7 @@ impl<'a> Translator<'a> {
             call: NodeId(0),
             cells: temper_tmpl::analysis::assigned_captures(p),
             fail_to: FailTo::Nowhere,
+            in_place: Vec::new(),
             substitute: None,
             raw_call: None,
         }
@@ -3613,6 +3621,10 @@ pub(crate) fn completes(s: &Stmt) -> bool {
                 || cases.iter().any(|(_, body)| body.iter().all(completes))
         }
         Stmt::Break | Stmt::Continue | Stmt::Goto(_) | Stmt::Return(_) | Stmt::Never(_) => false,
+        // Its body completes, or its fallback, where the body fails.
+        Stmt::InPlace { body, fallback, .. } => {
+            body.iter().all(completes) || fallback.iter().all(completes)
+        }
         Stmt::Block(body) | Stmt::TestsOnly(body) => body.iter().all(completes),
         Stmt::If { then, els, .. } => {
             els.is_empty() || then.iter().all(completes) || els.iter().all(completes)
@@ -3652,7 +3664,12 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::Break => brk,
         Stmt::Continue => !brk,
         Stmt::Block(b) => jumps(b, brk),
-        Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
+        Stmt::If { then, els, .. }
+        | Stmt::InPlace {
+            body: then,
+            fallback: els,
+            ..
+        } => jumps(then, brk) || jumps(els, brk),
         // Its own `break`s are written only when it's printed.
         Stmt::Switch { cases, .. } => cases.iter().any(|(_, body)| jumps(body, brk)),
         _ => false,

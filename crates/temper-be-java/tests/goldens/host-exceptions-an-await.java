@@ -144,11 +144,12 @@ public final class HostExceptionsAnAwaitGlobal {
                         case 4:
                             try {
                                 first.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise failure) {
                                 e.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         case 5:
                             console.log("again caused by " + caused(e2.value));
@@ -164,11 +165,12 @@ public final class HostExceptionsAnAwaitGlobal {
                         case 7:
                             try {
                                 again.value = Core.getPromiseResult(awaited2.value);
-                                caseIndex.value = 6;
                             } catch (BrokenPromise failure) {
                                 e2.value = failure;
                                 caseIndex.value = 5;
+                                continue;
                             }
+                            caseIndex.value = 6;
                             break;
                         case 8:
                             console.log("ours caused by " + caused(e3.value));
@@ -192,11 +194,12 @@ public final class HostExceptionsAnAwaitGlobal {
                         case 11:
                             try {
                                 o.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex.value = 9;
                             } catch (BrokenPromise failure) {
                                 e3.value = failure;
                                 caseIndex.value = 8;
+                                continue;
                             }
+                            caseIndex.value = 9;
                             break;
                         default:
                             return DoneResult.get();

@@ -201,6 +201,7 @@ patches that made them (other docs cite these numbers):
 | C++ | 0030 | A panic while an error is being handled, as `orelse panic()`'s, adds `caused by: WHAT` to its message (`panic_cause`), and the terminate handler no longer reports the bubble it replaced as uncaught (`panicking()`), where it printed `panic` and then `uncaught bubble: bubble` |
 | C++ | 0031 | No bubble (2026-11-27): `TemperPanic` and `bubble<T>()` are gone; errors are `Expected` values alone, handlers branch on them, runtime errors that bubbled now panic, and `orelse panic()` names the error as its cause (`panic_caused_by`) |
 | C++ | 0034 | Each await of a broken promise gives a new `BrokenPromise`, caused by the one `breakpromise` made (2026-11-30) |
+| C++ | 0035 | A generator's step fails with the `BrokenGenerator` its body throws, which `next` gives as it is, where it wrapped any failure (2026-12-01) |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0026 | A distinct bubble, `TemperLang.Core.Bubble`, which `Core.Bubble()`, `Core.Cast<T>` (`as`), and `CastToNonNull` throw; builtins that threw host exceptions bubble (number parses and conversions, code points, string index casts, `Mapped.Get` and `RemoveGet` for a missing key, `Date` and `FromIsoString`, a regex that finds nothing), and `GetPromiseResult` turns a broken promise's exception into one |
@@ -210,6 +211,7 @@ patches that made them (other docs cite these numbers):
 | C# | 0032 | An async step's error, a panic or a host's error, is reported on stderr, not in what the program logs, and `WaitUntilSafeToExit` rethrows any, where only a panic ended the run |
 | C# | 0033 | No bubble (2026-11-27): `Bubble` and `Core.Bubble()` are gone, so a handler catches only its error types; `Core.ThrowPanic<T>` panics where C# needs a value |
 | C# | 0034 | No error marker (2026-11-28): `IFailure` and `Core.FailureCause` are gone (`Core.Cause` takes any exception); `Core.ThrowError<T>`, was `ThrowFailure`; `Core.IsError`, any exception but a `Panic` or a test's failure, what a handler of core's `Error` catches; `BlockPanics` catches all but a test's failure (its block can't throw an error, 2026-11-30); `AdaptGenerator` takes a predicate of what the body declares, which its steps wrap; `GeneratorNext` passes the rest as it is; `GetPromiseResult` throws a new `BrokenPromise` per wait, caused by what broke the promise |
+| C# | 0035 | Generators as tmpl's state machines (2026-12-01): `Core.AdaptGeneratorFn<T>(step)` and `Core.Done<T>()`; `Async.LaunchGeneratorAsync` takes the factory and `Async.AwakeUpon(task, generator)` queues its next step; `AdaptGenerator`, its predicate of declared errors, and the iterator-driven steps are gone |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0026 | A distinct bubble, `temper.core.Bubble` (unchecked, no stack trace), which `Core.bubble()` makes; `Core.cast`, `castToNonNull`, `check`, and `requireNonNull` bubble for `as`; builtins that threw host exceptions bubble (number parses, code points, string index casts, std's `Date` through `temper.std.temporal.Core`, a regex that finds nothing), `getPromiseResult` bubbles for a broken promise (a panic's `Error` passes), and regex `replace` no longer swallows its callback's exceptions |
 | Java | 0027 | Index errors panic (an `AssertionError`), as core's docs say, where host exceptions flew: `listGet`, new `listSet` and `stringGet`, `listAdd` and `listAddAll` at a place, `listRemoveLast`, `dequeRemoveFirst`, and `listedReduce*` |
@@ -414,7 +416,7 @@ then the naming pass, then its own translator, module by module.
 | Backend | Profile: native | Generators | Lowerings, in order |
 |---|---|---|---|
 | C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
-| C# | none | C# iterators | errors, switches, `spill_with` (`panic()`), naming |
+| C# | none | state machines | errors, coroutines, switches, `spill_with` (`panic()`), naming |
 | Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming |
 | JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming |
 | Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming |

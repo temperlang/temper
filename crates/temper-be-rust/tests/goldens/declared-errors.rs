@@ -219,15 +219,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 2;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 2;
                             }
                             5 => {
                                 *around.write().unwrap() = {
@@ -255,12 +256,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             6 => {
                                 if let Err(failure) = (|| {
                                     *waited.write().unwrap() = lookup("q")?;
-                                    *case_index.write().unwrap() = 10;
                                     Ok::<_, NotFound>(())
                                 })() {
                                     *e3.write().unwrap() = Some(failure.clone());
                                     *case_index.write().unwrap() = 9;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = 10;
                             }
                             7 => {
                                 *awaited2.write().unwrap() = Some(ready().promise());
@@ -281,12 +283,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         "r{}",
                                         temper_core::read_locked(&a)
                                     )))?;
-                                    *case_index.write().unwrap() = 6;
                                     Ok::<_, Arc<dyn temper_core::Failure>>(())
                                 })() {
                                     *e2.write().unwrap() = Some(failure.clone());
                                     *case_index.write().unwrap() = 5;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = 6;
                             }
                             9 => {
                                 println!(
@@ -322,15 +325,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 10;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 11;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 10;
                             }
                             _ => {
                                 return None;

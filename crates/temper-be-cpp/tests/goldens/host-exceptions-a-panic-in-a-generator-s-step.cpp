@@ -76,29 +76,68 @@ void global_init_init() {
     auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<std::vector<int32_t>>> ls = std::make_shared<std::shared_ptr<std::vector<int32_t>>>(nullptr);
-      auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
-        int32_t caseIndexLocal = (*caseIndex);
-        *caseIndex = -1;
-        switch (caseIndexLocal) {
-          case 0:
-            *ls = core::List::make<int32_t>(1);
-            *caseIndex = 1;
-            return core::ValueResult<int32_t>::make(core::List::get<int32_t>((*ls), 5));
-          case 1:
-            return core::unexpected(Oops::make());
-          default:
-            return core::doneResult();
+      std::shared_ptr<std::shared_ptr<Oops>> caught = std::make_shared<std::shared_ptr<Oops>>(nullptr);
+      auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
+        while (true) {
+          int32_t caseIndexLocal = (*caseIndex);
+          *caseIndex = -1;
+          switch (caseIndexLocal) {
+            case 0:
+              *ls = core::List::make<int32_t>(1);
+              *caseIndex = 4;
+              break;
+            case 1: {
+              std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+              return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
+            }
+            case 2:
+              *caseIndex = 3;
+              return core::ValueResult<int32_t>::make(-1);
+            case 3: {
+              auto result = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+                return core::unexpected(Oops::make());
+              }();
+              if (!result.has_value()) {
+                std::shared_ptr<Oops> failure = result.error();
+                *caught = failure;
+                *caseIndex = 1;
+                continue;
+              }
+              break;
+            }
+            case 4:
+              *caseIndex = 5;
+              return core::ValueResult<int32_t>::make(core::List::get<int32_t>((*ls), 0));
+            case 5:
+              *caseIndex = 6;
+              return core::ValueResult<int32_t>::make(core::List::get<int32_t>((*ls), 5));
+            case 6: {
+              auto result2 = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+                return core::unexpected(Oops::make());
+              }();
+              if (!result2.has_value()) {
+                *caseIndex = 2;
+                continue;
+              }
+              break;
+            }
+            default:
+              return core::doneResult();
+          }
         }
       };
       return core::adapt_generator_fn<int32_t>(convertedCoroutine);
     };
     std::shared_ptr<core::Generator<int32_t>> outOfBounds = host_exceptions_a_panic_in_a_generator_s_step::generated(fn);
-    std::shared_ptr<core::GeneratorResult<int32_t>> r;
     auto Result = core::next(outOfBounds);
-    if (Result.has_value()) {
-      r = *Result;
+    if (!Result.has_value()) {
+    }
+    std::shared_ptr<core::GeneratorResult<int32_t>> r;
+    auto Result2 = core::next(outOfBounds);
+    if (Result2.has_value()) {
+      r = *Result2;
     } else {
-      std::shared_ptr<core::BrokenGenerator> e = Result.error();
+      std::shared_ptr<core::BrokenGenerator> e = Result2.error();
       core::Console::log(console, "caught " + e->get_message());
       r = nullptr;
     }

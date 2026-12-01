@@ -26,8 +26,7 @@
 //! nullables beyond those tests, the testkit's programs of declared
 //! errors, `declared-errors`, `host-declared-errors`, and `errors-interop` (with
 //! host code that catches its errors, `tests/host/errors.lua`), and
-//! the specification `error-jumps` ([`SPECS`]),
-//! and on
+//! `error-jumps`, and on
 //! programs of Lua's own ([`HIDING`], [`HOISTING`], [`MEMBERS`],
 //! [`REPEATS`], [`locals`], and [`ERROR_IMPORTS`]).
 //!
@@ -430,8 +429,7 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("lua", &programs, &tests);
+    let mut cases = kit::cases_with("lua", &kit::PROGRAMS, &tests);
     // Kotlin's suite expects `regex/zero-advance` to fail on Lua (its
     // issue 166): the runtime's engine replaces nothing for `(^|,)\s*`
     // (`^` alone matches, and `,\s*` leaves the space), so the slice
@@ -483,10 +481,6 @@ fn cases() -> Vec<Case> {
     cases.push(imports);
     cases
 }
-
-/// The testkit's specifications (`kit::SPECS`) Lua runs, which other
-/// backends don't all yet: `error-jumps`.
-const SPECS: [&str; 1] = ["error-jumps"];
 
 /// A library whose root module handles errors of a type only its
 /// module `a` names, which the root then requires for `temper.catch` to

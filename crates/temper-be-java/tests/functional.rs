@@ -18,7 +18,7 @@
 //! generators, `async`, and `await`, as state machines
 //! (`temper_be_testkit::ASYNC`), and tests run as tests with std (`temper_be_testkit::TESTS`);
 //! and declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, and its specification `error-jumps` ([`SPECS`]);
+//! `errors-interop`, and `error-jumps`;
 //! and on this crate's own programs, in `tests/programs/` ([`OWN`]).
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
@@ -82,10 +82,6 @@ const RUNTIME_OPTIONS: &[&str] = &[
     "-Xlint:-options",
 ];
 
-/// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-jumps`.
-const SPECS: [&str; 1] = ["error-jumps"];
-
 fn cases() -> Vec<Case> {
     let tests = [
         &kit::CLASSES[..],
@@ -107,8 +103,7 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("java", &programs, &tests);
+    let mut cases = kit::cases_with("java", &kit::PROGRAMS, &tests);
     for case in &mut cases {
         rename_host_code(case);
     }

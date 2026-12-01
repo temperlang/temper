@@ -17,15 +17,25 @@ public static class PanicCausesPanicInAnAsyncBlockGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("PanicCausesPanicInAnAsyncBlock");
         console.Log("before");
-        IEnumerable<Tuple<object?>> fnSteps1()
+        IEnumerable<Tuple<object?>> fn()
         {
-            console.Log("in async");
-            Third(Listed.CreateReadOnlyList<int>(1, 2));
-            yield break;
-        }
-        IGenerator<Tuple<object?>> fn()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fnSteps1);
+            int caseIndex = 0;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
+            {
+                int caseIndexLocal = caseIndex;
+                caseIndex = -1;
+                if (caseIndexLocal == 0)
+                {
+                    console.Log("in async");
+                    Third(Listed.CreateReadOnlyList<int>(1, 2));
+                    return Core.Done<Tuple<object?>>();
+                }
+                else
+                {
+                    return Core.Done<Tuple<object?>>();
+                }
+            }
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
     }

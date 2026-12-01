@@ -2,11 +2,11 @@ tmpl 1 model 1 library `host-exceptions-a-panic-in-a-generator-s-step` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {
-    connected get message#63(): String;
+    connected get message#64(): String;
   }
   class Promise#9<R#10> {}
   interface Generator#12<YIELD#13> {
-    connected method next#61(): GeneratorResult#15<YIELD#13> throws BrokenGenerator#52;
+    connected method next#62(): GeneratorResult#15<YIELD#13> throws BrokenGenerator#52;
   }
   interface GeneratorResult#15<YIELD#16> {}
   class PromiseBuilder#21<R#22> {
@@ -30,7 +30,7 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
   connected fn getPromiseResultSync#46<T#47>(promise: Promise#9<T#47>): T#47 throws BrokenPromise#48;
   class BrokenPromise#48 extends CoreError#49 {}
   interface CoreError#49 extends Error#4 {}
-  connected fn adaptGeneratorFn#50<YIELD#51>(step: fn (Generator#12<YIELD#51>): GeneratorResult#15<YIELD#51> throws Error#4): Generator#12<YIELD#51>;
+  connected fn adaptGeneratorFn#50<YIELD#51>(step: fn (Generator#12<YIELD#51>): GeneratorResult#15<YIELD#51> throws BrokenGenerator#52): Generator#12<YIELD#51>;
   class BrokenGenerator#52 extends CoreError#49 {
     connected constructor constructor#53(): BrokenGenerator#52;
   }
@@ -38,10 +38,10 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
     connected method get#60(index: Int32): T#56;
   }
   interface Listed#57<T#58> {}
-  class Boolean#64 {
-    connected method toString#65(): String;
+  class Boolean#65 {
+    connected method toString#66(): String;
   }
-  connected fn getConsole#66(name?: String): Console#27;
+  connected fn getConsole#67(name?: String): Console#27;
 }
 
 module `host-exceptions-a-panic-in-a-generator-s-step`#0 {
@@ -82,14 +82,13 @@ module `host-exceptions-a-panic-in-a-generator-s-step`#0 {
   let r#17: GeneratorResult#15<Int32>?;
 
   init {
-    init ~console#29 = getConsole#66(omitted);
+    init ~console#29 = getConsole#67(omitted);
     ~console#29.log#28("before");
     init outOfBounds#14 = generated#11((fn generator ~fn#54(): Generator#12<Int32> {
-      let ls#59: List#55<Int32> = (list(1)): List#55<Int32>;
-      yield ls#59.get#60(5);
-      (throw(new constructor#5())^): Void;
+      (catch((value { { let ls#59: List#55<Int32> = (list(1)): List#55<Int32>; (orelse((value { yield ls#59.get#60(0); yield ls#59.get#60(5); (throw(new constructor#5())^): Void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor#5())^): Void; } void }): Void, ~caught#61: Oops#2, (throw(new constructor#53(), ~caught#61)^): Void)): Void;
     }): fn (): Generator#12<Int32>);
-    init r#17 = (catch((asNullable(outOfBounds#14.next#61()^)): GeneratorResult#15<Int32>?, e#62: BrokenGenerator#52, (value { ~console#29.log#28(%String.cat("caught ", ((upcast(e#62)): Error#4).message#63())); (null): GeneratorResult#15<Int32>? }): GeneratorResult#15<Int32>?)): GeneratorResult#15<Int32>?;
-    ~console#29.log#28(%String.cat("after ", isNull(r#17).toString#65()));
+    (orelse(outOfBounds#14.next#62()^, void)): Void;
+    init r#17 = (catch((asNullable(outOfBounds#14.next#62()^)): GeneratorResult#15<Int32>?, e#63: BrokenGenerator#52, (value { ~console#29.log#28(%String.cat("caught ", ((upcast(e#63)): Error#4).message#64())); (null): GeneratorResult#15<Int32>? }): GeneratorResult#15<Int32>?)): GeneratorResult#15<Int32>?;
+    ~console#29.log#28(%String.cat("after ", isNull(r#17).toString#66()));
   }
 }

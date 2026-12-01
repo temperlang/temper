@@ -59,10 +59,11 @@ public final class AsyncBrokenEarlyGlobal {
                         case 3:
                             try {
                                 v.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise ignored) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();

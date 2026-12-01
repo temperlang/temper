@@ -68,13 +68,13 @@ void global_init_init() {
                 *resp = *Result;
                 core::Console::log(temper_globals::console.value, "status " + std::to_string((*resp)->get_status()));
                 *awaited2 = (*resp)->get_bodyContent();
-                *caseIndex = 4;
-                core::awake_upon((*awaited2), generator);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
               } else {
                 *caseIndex = 1;
+                continue;
               }
-              break;
+              *caseIndex = 4;
+              core::awake_upon((*awaited2), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
             case 4: {
               auto Result2 = core::get_promise_result_sync((*awaited2));
@@ -82,10 +82,11 @@ void global_init_init() {
                 *subject = *Result2;
                 *body = (*subject) == nullptr ? TEMPER_STR("missing") : (*subject).value;
                 core::Console::log(temper_globals::console.value, "body " + (*body));
-                *caseIndex = 2;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             case 5:
@@ -96,12 +97,13 @@ void global_init_init() {
               auto Result3 = core::get_promise_result_sync((*awaited3));
               if (Result3.has_value()) {
                 core::Console::log(temper_globals::console.value, TEMPER_STR("port 1 answered"));
-                *caseIndex = -1;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result3.error();
                 *e = failure;
                 *caseIndex = 5;
+                continue;
               }
+              *caseIndex = -1;
               break;
             }
             default:

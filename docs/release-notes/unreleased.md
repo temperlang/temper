@@ -812,6 +812,17 @@ declares, and a panic or a host's error passes as it is (Python's
 gone: `next()` steps the host's generator). Also fixed: Python's
 `yield` of a value with an `orelse` in it.
 
+Every backend now has handlers that span a generator's pauses: an
+`orelse` or `catch` whose body or block yields or awaits, nested, in
+a loop, or around a `break`, and a `catch` whose body jumps out of
+its loop outside generators too, where Rust and C++ said "not yet".
+The frontend wraps a body's errors in its `BrokenGenerator` for every
+backend, so no runtime wraps anything: Rust's `GeneratorTrait` steps
+give `Next<T>` (a `BrokenGenerator` error), its `Step<T>` is gone, and
+C++'s `Generator<T>::Result` fails with a `BrokenGenerator`. C#'s
+generators are state machines, as Java's are: `Core.AdaptGenerator`
+and its predicate are gone (`Core.AdaptGeneratorFn<T>` takes a step).
+
 ## 🚨Breaking change: handlers check their types; no error markers
 
 A handler checks the types it declares: one of `Oops` catches `Oops`,

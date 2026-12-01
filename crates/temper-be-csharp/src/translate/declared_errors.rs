@@ -34,7 +34,7 @@
 //!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
 
 use super::{R, Translator, not_yet};
-use crate::tree::{Access, Bin, Expr, Member};
+use crate::tree::{Access, Expr, Member};
 use std::collections::HashSet;
 use temper_tmpl::analysis::nominal_decl;
 use temper_tmpl::qname::is_external;
@@ -314,31 +314,6 @@ impl Translator<'_> {
             // Backends drop handlers whose bodies can't fail first.
             Handled::Nothing => not_yet("a handler whose body can't fail"),
         }
-    }
-
-    /// What a generator's step wraps in a `BrokenGenerator`, the errors
-    /// its body declares ([`Self::handled`]), as `Core.AdaptGenerator`'s
-    /// predicate, `e => e is NotFound`; `None` for a body that can't
-    /// fail. C#'s iterators can't `yield return` in a `try` with a
-    /// `catch`, so the body can't wrap them itself, as other exception
-    /// targets' do (`temper_tmpl::declared_errors::wrap_generator_errors`).
-    pub(super) fn wrapped_errors(&mut self, body: NodeId) -> R<Option<Expr>> {
-        use temper_tmpl::declared_errors::Handled;
-        let e = self.temporary("e");
-        let is = |t: String| Expr::Is(Box::new(Expr::name(e.clone())), t);
-        let test = match temper_tmpl::declared_errors::handled(self.p, body) {
-            Handled::Nothing => return Ok(None),
-            Handled::Type(ty) => is(self.ty(ty)?),
-            Handled::Roots(roots) => {
-                let roots = roots.iter().map(|&r| self.ty(r));
-                let roots = roots.collect::<R<Vec<_>>>()?;
-                let tests = roots.into_iter().map(is);
-                tests
-                    .reduce(|a, b| Expr::bin(Bin::Or, a, b))
-                    .expect("a root")
-            }
-        };
-        Ok(Some(Expr::Lambda(vec![e], Box::new(test))))
     }
 
     /// `throw value`'s value, with its cause, the error a handler

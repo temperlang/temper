@@ -24,19 +24,35 @@ public static class ActorRunGlobal
     static ActorRunGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("ActorRun");
-        IEnumerable<Tuple<object?>> fnSteps1()
+        IEnumerable<Tuple<object?>> fn()
         {
+            int caseIndex = 0;
             int i = 0;
-            while (true)
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                console.Log("generated " + i.ToString(CultureInfo.InvariantCulture));
-                i = i + 1;
-                yield return default!;
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        i = 0;
+                        caseIndex = 1;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        console.Log("generated " + i.ToString(CultureInfo.InvariantCulture));
+                        i = i + 1;
+                        caseIndex = 1;
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else
+                    {
+                        return Core.Done<Tuple<object?>>();
+                    }
+                }
             }
-        }
-        IGenerator<Tuple<object?>> fn()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fnSteps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         F(fn);
     }

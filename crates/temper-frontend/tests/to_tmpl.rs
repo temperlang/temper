@@ -1372,50 +1372,14 @@ fn error_parameters_in_tmpl() {
     });
 }
 
-/// A generator whose body may throw makes a `Generator<Y>`, whose body
-/// may fail with any error, and whose `next()` throws core's `Error`; as
-/// a state machine, its step fails as its body does, adapted by
-/// `adaptGeneratorFn`. One that can't fail stays a `SafeGenerator<Y>`.
+/// A generator whose body may throw makes a `Generator<Y>`, its body in
+/// a `catch` of what it declares, which throws core's `BrokenGenerator`
+/// with that as its cause (S9), so its `next()` wraps only those and a
+/// host's exception passes, on every target; as a state machine, its
+/// step fails with that `BrokenGenerator`, adapted by
+/// `adaptGeneratorFn`. One that can't fail stays as it is.
 #[test]
 fn failing_generators_in_tmpl() {
-    with_stack(|| {
-        let source = "
-    sealed interface AppError extends Error {}
-    class TooBig(public n: Int) extends AppError {}
-    let make(body: fn (): Generator<Int>): Generator<Int> { body() }
-    let g = make { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
-      yield 1;
-      throw new TooBig(2);
-    };
-    let ok = g.next() is ValueResult<Int> catch (e) { e.message.isEmpty };
-    console.log(ok.toString());
-";
-        let program = translate_source("generators", source);
-        let written = text::write(&program);
-        assert!(
-            written.contains("(fn generator ~fn#") && written.contains("): Generator#"),
-            "{written}"
-        );
-        assert!(written.contains("method next#"), "{written}");
-        let lowered = lower(&program, CoroutineStrategy::TranslateToRegularFunction)
-            .unwrap()
-            .unwrap();
-        let problems = validate(&lowered, &Profile::full());
-        assert!(problems.is_empty(), "{problems:#?}");
-        let written = text::write(&lowered);
-        assert!(written.contains("adaptGeneratorFn#"), "{written}");
-        assert!(written.contains("): GeneratorResult#"), "{written}");
-        assert!(written.contains("throws Error#"), "{written}");
-    });
-}
-
-/// For targets whose errors are exceptions, a generator's body that may
-/// fail is wrapped in a `catch` of what it declares, which throws core's
-/// `BrokenGenerator` with that as its cause, so its `next()` wraps only
-/// those and a host's exception passes; it lowers as a state machine
-/// too. One that can't fail stays as it is.
-#[test]
-fn generator_errors_wrapped_in_tmpl() {
     with_stack(|| {
         let source = "
     sealed interface AppError extends Error {}
@@ -1431,20 +1395,26 @@ fn generator_errors_wrapped_in_tmpl() {
     console.log(\"${ok} ${s.nextSafe() is ValueResult<Int>}\");
 ";
         let program = translate_source("generators", source);
-        let wrapped = temper_tmpl::declared_errors::wrap_generator_errors(&program).unwrap();
-        let problems = validate(&wrapped, &Profile::full());
-        assert!(problems.is_empty(), "{problems:#?}");
-        let written = text::write(&wrapped);
-        let catches = written.matches("~caught#").count();
-        assert!(catches >= 2, "{written}");
+        let written = text::write(&program);
+        assert!(
+            written.contains("(fn generator ~fn#") && written.contains("): Generator#"),
+            "{written}"
+        );
+        assert!(written.contains("method next#"), "{written}");
+        // The failing body's `catch` and the `next()` call's.
+        assert_eq!(written.matches("(catch(").count(), 2, "{written}");
+        assert!(written.contains("~caught#"), "{written}");
         assert!(written.contains(": TooBig#"), "{written}");
         assert!(written.contains("throw(new constructor#"), "{written}");
-        assert_eq!(written.matches("(catch(").count(), 2, "{written}");
-        let lowered = lower(&wrapped, CoroutineStrategy::TranslateToRegularFunction)
+        let lowered = lower(&program, CoroutineStrategy::TranslateToRegularFunction)
             .unwrap()
             .unwrap();
         let problems = validate(&lowered, &Profile::full());
         assert!(problems.is_empty(), "{problems:#?}");
+        let written = text::write(&lowered);
+        assert!(written.contains("adaptGeneratorFn#"), "{written}");
+        assert!(written.contains("): GeneratorResult#"), "{written}");
+        assert!(written.contains("throws BrokenGenerator#"), "{written}");
     });
 }
 
@@ -1482,7 +1452,7 @@ fn joined_errors_keep_their_roots() {
       ks.map { k => find(k) + k.toInt32() } orelse []
     }
     export let caught(ks: List<String>): Int {
-      ks.map { k => find(k) + k.toInt32() }.length catch (e) { e.message.length }
+      ks.map { k => find(k) + k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
     }
     export let rethrown(ks: List<String>): Int {
       do { ks.map { k => find(k) + k.toInt32() }.length catch (e) { throw e } } orelse -1

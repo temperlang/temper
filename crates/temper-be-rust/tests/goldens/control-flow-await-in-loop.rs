@@ -80,15 +80,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 5;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 4;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 5;
                             }
                             7 => {
                                 if temper_core::read_locked(&j) < 2 {
@@ -134,15 +135,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 11;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 10;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 11;
                             }
                             13 => {
                                 *t.write().unwrap() = Arc::new("?".to_string());
@@ -158,15 +160,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 14;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 13;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 14;
                             }
                             _ => {
                                 return None;

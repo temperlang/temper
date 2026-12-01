@@ -1,9 +1,14 @@
 import {
   BrokenGenerator,
+  BrokenPromise,
+  PromiseBuilder,
   adaptAwaiter,
+  errorCause,
   listedGet,
   listedJoin,
   namedErrors,
+  runAsync,
+  withCause,
 } from "@temperlang/core";
 
 /**
@@ -62,6 +67,25 @@ function checked(n) {
  */
 function generated(make) {
   return make();
+}
+
+/**
+ * @param {number} n
+ * @returns {Promise<number>}
+ */
+function resolved(n) {
+  /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
+  const b = new PromiseBuilder();
+  b.complete(n);
+  return b.promise;
+}
+
+/** @returns {Promise<number>} */
+function broken() {
+  /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
+  const b = new PromiseBuilder();
+  b.breakPromise();
+  return b.promise;
 }
 
 export class ErrorJumpsError extends Error {}
@@ -160,3 +184,187 @@ while (true) {
   }
 }
 console.log(listedJoin(taken, " ", (s) => s));
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn3(doAwait) {
+  try {
+    {
+      try {
+        yield 1;
+        try {
+          yield checked(5);
+        } catch (e) {
+          if (!(e instanceof TooBig)) throw e;
+          yield -e.n | 0;
+          yield checked((e.n + 1) | 0);
+        }
+        yield 99;
+      } catch (e2) {
+        if (!(e2 instanceof TooBig)) throw e2;
+        yield Math.imul(e2.n, 100);
+      }
+      yield checked(7);
+    }
+  } catch (caught) {
+    if (!(caught instanceof TooBig)) throw caught;
+    throw withCause(new BrokenGenerator(), caught);
+  }
+}
+
+/** @type {Generator<number>} */
+const nested = generated(adaptAwaiter(fn3));
+/** @type {string[]} */
+const got = [];
+while (true) {
+  /** @type {IteratorResult<number, void>} */
+  let r2;
+  let failed2 = false;
+  /** @type {BrokenGenerator | null} */
+  let caught2 = null;
+  /** @type {IteratorResult<number, void> | null} */
+  let held2 = null;
+  try {
+    held2 = nested.next();
+  } catch (failure) {
+    if (!(failure instanceof BrokenGenerator)) throw failure;
+    caught2 = failure;
+    failed2 = true;
+  }
+  if (failed2) {
+    const e = /** @type {BrokenGenerator} */ (caught2);
+    const t$1 = got;
+    /** @type {string | null} */
+    let t$0;
+    {
+      const subject2 = errorCause(/** @type {Error} */ (/** @type {unknown} */ (e)));
+      t$0 = subject2 == null ? null : subject2.message;
+    }
+    t$1.push(`broken by ${t$0 ?? "nothing"}`);
+    break;
+  } else {
+    r2 = /** @type {IteratorResult<number, void>} */ (held2);
+  }
+  if (!r2.done) {
+    got.push(/** @type {IteratorYieldResult<number>} */ (/** @type {unknown} */ (r2)).value.toString());
+  } else {
+    break;
+  }
+}
+console.log(listedJoin(got, " ", (s) => s));
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn5(doAwait) {
+  /** @type {number} */
+  let a;
+  try {
+    /** @type {number} */
+    let t$2;
+    try {
+      t$2 = yield doAwait(resolved(3));
+    } catch (e$) {
+      if (!(e$ instanceof BrokenPromise)) throw e$;
+      t$2 = 0;
+    }
+    a = checked(t$2);
+  } catch (e) {
+    if (!(e instanceof TooBig)) throw e;
+    /** @type {number} */
+    let t$3;
+    try {
+      t$3 = yield doAwait(resolved(100));
+    } catch (e$) {
+      if (!(e$ instanceof BrokenPromise)) throw e$;
+      t$3 = 0;
+    }
+    a = (t$3 + e.n) | 0;
+  }
+  /** @type {number} */
+  let b;
+  try {
+    /** @type {number} */
+    let inner;
+    try {
+      inner = yield doAwait(broken());
+    } catch (e$) {
+      if (!(e$ instanceof BrokenPromise)) throw e$;
+      /** @type {number} */
+      let t$4;
+      try {
+        t$4 = yield doAwait(resolved(7));
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
+        t$4 = 0;
+      }
+      inner = t$4;
+    }
+    const t$6 = inner;
+    /** @type {number} */
+    let t$5;
+    try {
+      t$5 = yield doAwait(resolved(1));
+    } catch (e$) {
+      if (!(e$ instanceof BrokenPromise)) throw e$;
+      t$5 = 0;
+    }
+    b = checked((t$6 + t$5) | 0);
+  } catch (e2) {
+    if (!(e2 instanceof TooBig)) throw e2;
+    b = -e2.n | 0;
+  }
+  /** @type {number} */
+  let d;
+  try {
+    const x = yield doAwait(resolved(1));
+    d = (x + (yield doAwait(broken()))) | 0;
+  } catch (e$) {
+    if (!(e$ instanceof BrokenPromise)) throw e$;
+    d = -1;
+  }
+  let c = "";
+  {
+    let i = 1;
+    while (i < 5) {
+      try {
+        /** @type {number} */
+        let got;
+        try {
+          got = yield doAwait(resolved(i));
+        } catch (e$) {
+          if (!(e$ instanceof BrokenPromise)) throw e$;
+          got = 0;
+        }
+        if (got === 2) {
+          {
+            i = (i + 1) | 0;
+            continue;
+          }
+        }
+        if (got === 4) {
+          break;
+        }
+        c = `${c} ${checked(got)}`;
+      } catch (e3) {
+        if (!(e3 instanceof TooBig)) throw e3;
+        /** @type {number} */
+        let n;
+        try {
+          n = yield doAwait(resolved(-e3.n | 0));
+        } catch (e$) {
+          if (!(e$ instanceof BrokenPromise)) throw e$;
+          n = 0;
+        }
+        c = `${c} ${n}`;
+      }
+      i = (i + 1) | 0;
+    }
+  }
+  console.log(`${a} ${b} ${d}${c}`);
+}
+
+runAsync(adaptAwaiter(fn5));

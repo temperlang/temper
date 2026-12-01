@@ -13,56 +13,27 @@ namespace TemperLang.Core
     public static partial class Core
     {
         /// <summary>
-        /// A generator stepping the iterator <paramref name="makeEnumerable"/>
-        /// makes. Where its body may fail, <paramref name="declared"/> tells
-        /// the errors it declares, which a step throws as a
-        /// <see cref="BrokenGenerator"/>'s inner exception, leaving it done;
-        /// anything else, a panic or a host's exception, passes as it is.
+        /// A generator stepping <paramref name="step"/>, a generator
+        /// literal's state machine: each call runs the body to its next
+        /// pause. What a step throws passes as it is, leaving it done: a
+        /// <see cref="BrokenGenerator"/> around an error the body declares,
+        /// as the body wraps them, a panic, or a host's exception.
         /// </summary>
-#if NET6_0_OR_GREATER
-        public static IGenerator<T> AdaptGenerator<T>(
-            Func<IEnumerable<T>> makeEnumerable, Func<Exception, bool>? declared = null)
-#else
-        public static IGenerator<T> AdaptGenerator<T>(
-            Func<IEnumerable<T>> makeEnumerable, Func<Exception, bool> declared = null)
-#endif
+        public static IGenerator<T> AdaptGeneratorFn<T>(Func<IEnumerable<T>, IGeneratorResult<T>> step)
         {
-            IEnumerable<T> steps = makeEnumerable();
-            return new EnumerableWrapper<T>(declared == null ? steps : Wrapped(steps, declared));
+            return new FnGenerator<T>(step);
         }
 
-        private static IEnumerable<T> Wrapped<T>(IEnumerable<T> steps, Func<Exception, bool> declared)
+        /// <summary>The result of a step that ends its generator.</summary>
+        public static IGeneratorResult<T> Done<T>()
         {
-            using (IEnumerator<T> enumerator = steps.GetEnumerator())
-            {
-                while (true)
-                {
-                    bool hasNext;
-                    try
-                    {
-                        hasNext = enumerator.MoveNext();
-                    }
-                    catch (Exception e) when (declared(e))
-                    {
-                        throw new BrokenGenerator(e);
-                    }
-                    if (!hasNext)
-                    {
-                        yield break;
-                    }
-                    yield return enumerator.Current;
-                }
-            }
+            return DoneResult<T>.Singleton;
         }
 
         public static IGeneratorResult<T> GeneratorNext<T>(IEnumerable<T> generator)
         {
-            // The `IEnumerable`s returned by `yield return`ing methods
-            // are their own IEnumerators so this should be the same object.
-            // Cast instead of calling GetEnumerator() to avoid any reset.
-            // What a step throws passes as it is: a `BrokenGenerator`
-            // around an error the body declares (`AdaptGenerator` wraps
-            // them), a panic, or a host's exception.
+            // A generator is its own enumerator, so this steps it, with no
+            // reset.
             IEnumerator<T> enumerator = generator.GetEnumerator();
             if (enumerator.MoveNext())
             {
@@ -520,15 +491,23 @@ namespace TemperLang.Core
         }
     }
 
-    internal class EnumerableWrapper<T> : IGenerator<T>, IDisposable
+    /// <summary>
+    /// A generator literal's state machine as a <see cref="IGenerator{T}"/>,
+    /// an enumerator too, so <c>foreach</c> steps it.
+    /// </summary>
+    internal sealed class FnGenerator<T> : IGenerator<T>, IDisposable
     {
-        private IEnumerable<T> wrapped;
-        private IEnumerator<T> enumerator;
+        private readonly Func<IEnumerable<T>, IGeneratorResult<T>> step;
+        private bool done;
+#if NET6_0_OR_GREATER
+        private T? current;
+#else
+        private T current;
+#endif
 
-        public EnumerableWrapper(IEnumerable<T> wrapped)
+        public FnGenerator(Func<IEnumerable<T>, IGeneratorResult<T>> step)
         {
-            this.wrapped = wrapped;
-            this.enumerator = wrapped.GetEnumerator();
+            this.step = step;
         }
 
         public IEnumerator<T> GetEnumerator()
@@ -541,28 +520,40 @@ namespace TemperLang.Core
             return this;
         }
 
-        public T Current
-        {
-            get { return enumerator.Current; }
-        }
-        object C.IEnumerator.Current
-        {
-            get { return enumerator.Current; }
-        }
+        public T Current => current!;
+
+#if NET6_0_OR_GREATER
+        object? C.IEnumerator.Current => current;
+#else
+        object C.IEnumerator.Current => current;
+#endif
 
         public bool MoveNext()
         {
-            return enumerator.MoveNext();
+            if (done)
+            {
+                return false;
+            }
+            // A step that throws, or ends, leaves it done.
+            done = true;
+            IGeneratorResult<T> result = step(this);
+            if (result.Done)
+            {
+                return false;
+            }
+            done = false;
+            current = result.Value;
+            return true;
         }
 
         public void Reset()
         {
-            enumerator.Reset();
+            throw new NotSupportedException();
         }
 
         public void Dispose()
         {
-            enumerator.Dispose();
+            done = true;
         }
     }
 }

@@ -204,11 +204,6 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     // (`temper_tmpl::declared_errors`).
     let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
     let p = alive.as_ref().unwrap_or(p);
-    // Generators' bodies that may fail in a handler of what they declare,
-    // which throws core's `BrokenGenerator`
-    // (`temper_tmpl::declared_errors::wrap_generator_errors`).
-    let wrapped = temper_tmpl::declared_errors::wrap_generator_errors(p);
-    let p = wrapped.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))
         .then(|| temper_tmpl::switches::to_if_chains(p))

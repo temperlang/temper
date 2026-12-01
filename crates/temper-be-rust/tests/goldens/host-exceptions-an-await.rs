@@ -86,12 +86,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 2;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })() {
                                     *e.write().unwrap() = Some(failure.clone());
                                     *case_index.write().unwrap() = 1;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = 2;
                             }
                             5 => {
                                 *again.write().unwrap() = {
@@ -124,12 +125,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 6;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })() {
                                     *e2.write().unwrap() = Some(failure.clone());
                                     *case_index.write().unwrap() = 5;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = 6;
                             }
                             8 => {
                                 *o.write().unwrap() = {
@@ -166,12 +168,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
-                                    *case_index.write().unwrap() = 9;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })() {
                                     *e3.write().unwrap() = Some(failure.clone());
                                     *case_index.write().unwrap() = 8;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = 9;
                             }
                             _ => {
                                 return None;

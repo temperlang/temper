@@ -114,7 +114,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                     .as_ref()
                                                                     .unwrap()
                                                                     .get()?;
-                                                                *case_index.write().unwrap() = 2;
                                                                 Ok::<_, temper_core::BrokenPromise>(
                                                                     (),
                                                                 )
@@ -124,8 +123,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                 {
                                                                     *case_index.write().unwrap() =
                                                                         1;
+                                                                    continue;
                                                                 };
                                                             }
+                                                            *case_index.write().unwrap() = 2;
                                                         }
                                                         _ => {
                                                             return None;
@@ -195,7 +196,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                     .as_ref()
                                                                     .unwrap()
                                                                     .get()?;
-                                                                *case_index2.write().unwrap() = 2;
                                                                 Ok::<_, temper_core::BrokenPromise>(
                                                                     (),
                                                                 )
@@ -205,8 +205,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                 {
                                                                     *case_index2.write().unwrap() =
                                                                         1;
+                                                                    continue;
                                                                 };
                                                             }
+                                                            *case_index2.write().unwrap() = 2;
                                                         }
                                                         _ => {
                                                             return None;
@@ -325,7 +327,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                     .as_ref()
                                                                     .unwrap()
                                                                     .get()?;
-                                                                *case_index4.write().unwrap() = 2;
                                                                 Ok::<_, temper_core::BrokenPromise>(
                                                                     (),
                                                                 )
@@ -335,8 +336,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                 {
                                                                     *case_index4.write().unwrap() =
                                                                         1;
+                                                                    continue;
                                                                 };
                                                             }
+                                                            *case_index4.write().unwrap() = 2;
                                                         }
                                                         _ => {
                                                             return None;
@@ -406,7 +409,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                     .as_ref()
                                                                     .unwrap()
                                                                     .get()?;
-                                                                *case_index5.write().unwrap() = 2;
                                                                 Ok::<_, temper_core::BrokenPromise>(
                                                                     (),
                                                                 )
@@ -416,8 +418,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                                                 {
                                                                     *case_index5.write().unwrap() =
                                                                         1;
+                                                                    continue;
                                                                 };
                                                             }
+                                                            *case_index5.write().unwrap() = 2;
                                                         }
                                                         _ => {
                                                             return None;
@@ -469,30 +473,32 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 return Some(());
                             }
                             3 => {
-                                'orelse: {
-                                    *first.write().unwrap() = if let Ok(v) =
-                                        temper_core::read_locked(&awaited5).as_ref().unwrap().get()
-                                    {
-                                        v
-                                    } else {
-                                        break 'orelse;
-                                    };
+                                if (|| {
+                                    *first.write().unwrap() = temper_core::read_locked(&awaited5)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
                                     *awaited6.write().unwrap() = Some(
                                         temper_core::read_locked(&second_done)
                                             .as_ref()
                                             .unwrap()
                                             .promise(),
                                     );
-                                    *case_index7.write().unwrap() = 4;
-                                    crate::support::awake_upon(
-                                        temper_core::read_locked(&awaited6).unwrap(),
-                                        generator2.clone(),
-                                    );
-                                    return Some(());
-                                }
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
                                 {
-                                    *case_index7.write().unwrap() = 1;
-                                };
+                                    {
+                                        *case_index7.write().unwrap() = 1;
+                                        continue;
+                                    };
+                                }
+                                *case_index7.write().unwrap() = 4;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited6).unwrap(),
+                                    generator2.clone(),
+                                );
+                                return Some(());
                             }
                             4 => {
                                 if (|| {
@@ -505,44 +511,47 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         temper_core::read_locked(&first),
                                         temper_core::read_locked(&second)
                                     );
-                                    *case_index7.write().unwrap() = 2;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index7.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index7.write().unwrap() = 2;
                             }
                             5 => {
                                 panic!();
                             }
                             6 => {
-                                'orelse: {
-                                    *first2.write().unwrap() = if let Ok(v) =
-                                        temper_core::read_locked(&awaited7).as_ref().unwrap().get()
-                                    {
-                                        v
-                                    } else {
-                                        break 'orelse;
-                                    };
+                                if (|| {
+                                    *first2.write().unwrap() = temper_core::read_locked(&awaited7)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
                                     *awaited8.write().unwrap() = Some(
                                         temper_core::read_locked(&second_done2)
                                             .as_ref()
                                             .unwrap()
                                             .promise(),
                                     );
-                                    *case_index7.write().unwrap() = 7;
-                                    crate::support::awake_upon(
-                                        temper_core::read_locked(&awaited8).unwrap(),
-                                        generator2.clone(),
-                                    );
-                                    return Some(());
-                                }
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
                                 {
-                                    *case_index7.write().unwrap() = 5;
-                                };
+                                    {
+                                        *case_index7.write().unwrap() = 5;
+                                        continue;
+                                    };
+                                }
+                                *case_index7.write().unwrap() = 7;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited8).unwrap(),
+                                    generator2.clone(),
+                                );
+                                return Some(());
                             }
                             7 => {
                                 if (|| {
@@ -555,15 +564,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         temper_core::read_locked(&first2),
                                         temper_core::read_locked(&second2)
                                     );
-                                    *case_index7.write().unwrap() = -1;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index7.write().unwrap() = 5;
+                                        continue;
                                     };
                                 }
+                                *case_index7.write().unwrap() = -1;
                             }
                             _ => {
                                 return None;

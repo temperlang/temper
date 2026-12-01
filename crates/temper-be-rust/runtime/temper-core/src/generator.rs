@@ -1,19 +1,16 @@
-use crate::failure::{BrokenGenerator, Failure};
+use crate::failure::BrokenGenerator;
 use std::sync::{Arc, RwLock};
 
-/// What a step of a `Generator`'s body gives: its next value, `None` once
-/// it's done, or the failure its body threw, any library's.
-pub type Step<T> = std::result::Result<Option<T>, Arc<dyn Failure>>;
-
-/// What a `Generator`'s `next()` gives: its next value, `None` once it's
-/// done, or a `BrokenGenerator` whose cause is what its body threw.
+/// What a `Generator`'s `next()` gives, a step of its body: its next
+/// value, `None` once it's done, or a `BrokenGenerator` whose cause is
+/// what its body threw, as a generator literal's body wraps it.
 pub type Next<T> = std::result::Result<Option<T>, BrokenGenerator>;
 
 /// A generator whose body may throw, Temper's `Generator<T>`: each step
-/// gives its next value, `None` once it's done, or what the body threw,
+/// gives its next value, `None` once it's done, or a `BrokenGenerator`,
 /// which leaves it done. A `SafeGenerator` becomes one by `From`.
 pub trait GeneratorTrait<T>: Send + Sync {
-    fn next_with(&self, selfish: &Generator<T>) -> Step<T>;
+    fn next_with(&self, selfish: &Generator<T>) -> Next<T>;
 }
 
 #[derive(Clone)]
@@ -25,7 +22,7 @@ where
 {
     /// A generator from a step function, which gets the generator.
     pub fn from_fn(
-        generator_fn: Arc<dyn Fn(Generator<T>) -> Step<T> + Send + Sync>,
+        generator_fn: Arc<dyn Fn(Generator<T>) -> Next<T> + Send + Sync>,
     ) -> Generator<T> {
         Generator::new(FnGenerator {
             done: RwLock::new(false),
@@ -40,24 +37,20 @@ where
     /// Runs the body to its next pause: its value, `None` once it's done,
     /// or a `BrokenGenerator` whose cause is what it threw.
     pub fn next(&self) -> Next<T> {
-        self.0.next_with(self).map_err(|e| {
-            let broken = BrokenGenerator::new();
-            broken.set_cause(e);
-            broken
-        })
+        self.0.next_with(self)
     }
 }
 
 struct FnGenerator<T> {
     done: RwLock<bool>,
-    generator_fn: Arc<dyn Fn(Generator<T>) -> Step<T> + Send + Sync>,
+    generator_fn: Arc<dyn Fn(Generator<T>) -> Next<T> + Send + Sync>,
 }
 
 impl<T> GeneratorTrait<T> for FnGenerator<T>
 where
     T: Clone + Send + Sync + 'static,
 {
-    fn next_with(&self, selfish: &Generator<T>) -> Step<T> {
+    fn next_with(&self, selfish: &Generator<T>) -> Next<T> {
         if *self.done.read().unwrap() {
             return Ok(None);
         }
@@ -73,7 +66,7 @@ impl<T> GeneratorTrait<T> for SafeGenerator<T>
 where
     T: Clone + Send + Sync + 'static,
 {
-    fn next_with(&self, _: &Generator<T>) -> Step<T> {
+    fn next_with(&self, _: &Generator<T>) -> Next<T> {
         Ok(self.next_safe())
     }
 }

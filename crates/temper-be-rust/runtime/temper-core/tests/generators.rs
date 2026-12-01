@@ -1,11 +1,10 @@
 //! Generators whose bodies may throw (`Generator`): a step gives its
-//! value, `None` once done, or a `BrokenGenerator` whose cause is the
-//! body's failure, which leaves it done; and a `SafeGenerator` as one,
-//! which never fails.
+//! value, `None` once done, or the `BrokenGenerator` its body throws,
+//! which leaves it done; and a `SafeGenerator` as one, which never
+//! fails.
 
 use std::sync::{Arc, RwLock};
-use temper_core::failure::failure;
-use temper_core::{BrokenPromise, Failure, Generator, SafeGenerator};
+use temper_core::{BrokenGenerator, Failure, Generator, SafeGenerator};
 
 #[test]
 fn a_failing_step_leaves_it_done() {
@@ -15,13 +14,12 @@ fn a_failing_step_leaves_it_done() {
         *n += 1;
         match *n {
             1 => Ok(Some(1)),
-            _ => Err(failure(BrokenPromise::new())),
+            _ => Err(BrokenGenerator::new()),
         }
     }));
     assert_eq!(g.next().ok(), Some(Some(1)));
     let e = g.next().err().unwrap();
     assert_eq!(*e.message(), "broken generator");
-    assert_eq!(*Failure::cause(&e).unwrap().message(), "broken promise");
     // Done: the step doesn't run again.
     assert_eq!(g.next().ok(), Some(None));
     assert_eq!(g.next().ok(), Some(None));

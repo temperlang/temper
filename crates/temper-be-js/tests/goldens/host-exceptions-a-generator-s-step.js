@@ -54,8 +54,14 @@ export function steps(host) {
   function* fn(doAwait) {
     try {
       {
-        if (host) {
-          yield hostFails(1);
+        try {
+          yield 0;
+          if (host) {
+            hostFails(1);
+          }
+        } catch (e$) {
+          if (!(e$ instanceof Oops)) throw e$;
+          yield -1;
         }
         throw new Oops();
       }
@@ -72,6 +78,11 @@ export function steps(host) {
  * @returns {string}
  */
 export function stepped(g) {
+  try {
+    g.next();
+  } catch (e$) {
+    if (!(e$ instanceof BrokenGenerator)) throw e$;
+  }
   let failed = false;
   /** @type {BrokenGenerator | null} */
   let caught = null;

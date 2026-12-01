@@ -65,25 +65,50 @@ pub(crate) fn generated(
 pub(crate) fn steps(host: bool) -> temper_core::Generator<i32> {
     generated(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+        let caught: Arc<RwLock<Option<Oops>>> = Arc::new(RwLock::new(None));
         temper_core::Generator::from_fn({
+            let caught = caught.clone();
             let case_index = case_index.clone();
             Arc::new(move |_generator: temper_core::Generator<i32>| loop {
                 let case_index_local = temper_core::read_locked(&case_index);
                 *case_index.write().unwrap() = -1;
                 match case_index_local {
                     0 => {
-                        if host {
-                            *case_index.write().unwrap() = 1;
-                        } else {
-                            *case_index.write().unwrap() = 2;
-                        }
+                        *case_index.write().unwrap() = 4;
+                        return Ok(Some(0));
                     }
                     1 => {
-                        *case_index.write().unwrap() = 2;
-                        return Ok(Some(host_fails(1)?));
+                        return Err(temper_core::with_cause(
+                            temper_core::BrokenGenerator::new(),
+                            temper_core::read_locked(&caught).unwrap(),
+                        ));
                     }
                     2 => {
-                        return Err(Oops::new().into());
+                        *case_index.write().unwrap() = 3;
+                        return Ok(Some(-1));
+                    }
+                    3 => {
+                        if let Err(failure) = Err::<(), Oops>(Oops::new()) {
+                            *caught.write().unwrap() = Some(failure.clone());
+                            *case_index.write().unwrap() = 1;
+                            continue;
+                        }
+                    }
+                    4 => {
+                        if (|| {
+                            if host {
+                                host_fails(1)?;
+                            }
+                            Ok::<_, Oops>(())
+                        })()
+                        .is_err()
+                        {
+                            {
+                                *case_index.write().unwrap() = 2;
+                                continue;
+                            };
+                        }
+                        *case_index.write().unwrap() = 3;
                     }
                     _ => {
                         return Ok(None);
@@ -95,6 +120,7 @@ pub(crate) fn steps(host: bool) -> temper_core::Generator<i32> {
 }
 
 pub(crate) fn stepped(g: temper_core::Generator<i32>) -> Arc<String> {
+    let _ = g.next();
     let mut failed = false;
     let mut caught: Option<temper_core::BrokenGenerator> = None;
     if let Err(failure) = (|| {

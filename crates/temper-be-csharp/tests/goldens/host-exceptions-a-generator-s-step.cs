@@ -37,24 +37,79 @@ public static class HostExceptionsAGeneratorSStepGlobal
 
     internal static IEnumerable<int> Steps(bool host)
     {
-        IEnumerable<int> fnSteps1()
+        IEnumerable<int> fn()
         {
-            if (host)
+            int caseIndex = 0;
+            Oops? caught = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
-                int yielded1 = HostFails(1);
-                yield return yielded1;
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        caseIndex = 4;
+                        return new ValueResult<int>(0);
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        throw Core.WithCause(new BrokenGenerator(), caught!);
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        caseIndex = 3;
+                        return new ValueResult<int>(-1);
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        try
+                        {
+                            throw new Oops();
+                        }
+                        catch (Oops failure)
+                        {
+                            caught = failure;
+                            caseIndex = 1;
+                            continue;
+                        }
+                    }
+                    else if (caseIndexLocal == 4)
+                    {
+                        try
+                        {
+                            if (host)
+                            {
+                                HostFails(1);
+                            }
+                        }
+                        catch (Oops)
+                        {
+                            caseIndex = 2;
+                            continue;
+                        }
+                        caseIndex = 3;
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
+                }
             }
-            throw new Oops();
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps1, e1 => e1 is Oops);
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         return Generated(fn);
     }
 
     internal static string Stepped(IEnumerable<int> g)
     {
+        try
+        {
+            Core.GeneratorNext(g);
+        }
+        catch (BrokenGenerator)
+        {
+        }
         bool failed = false;
         BrokenGenerator? caught = null;
         try

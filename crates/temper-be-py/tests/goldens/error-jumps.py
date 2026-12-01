@@ -7,13 +7,20 @@ from collections.abc import (
 from concurrent.futures import Future as _Future
 from temper_core import (
     BrokenGenerator as _BrokenGenerator,
+    BrokenPromise as _BrokenPromise,
     LoggingConsole as _LoggingConsole,
+    TemperFuture as _TemperFuture,
     adapt_generator_factory as _adapt_generator_factory,
+    async_launch as _async_launch,
+    break_promise as _break_promise,
+    complete_promise as _complete_promise,
+    error_cause as _error_cause,
     int_add as _int_add,
     int_mul as _int_mul,
     int_negate as _int_negate,
     list_get as _list_get,
     list_join as _list_join,
+    new_unbound_promise as _new_unbound_promise,
 )
 from typing import Any as _Any, Generator as _Generator
 
@@ -96,6 +103,18 @@ def _generated(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generat
     return make()
 
 
+def _resolved(n: int, /) -> _TemperFuture[int]:
+    b: _TemperFuture[int] = _new_unbound_promise()
+    _complete_promise(b, n)
+    return b
+
+
+def _broken() -> _TemperFuture[int]:
+    b: _TemperFuture[int] = _new_unbound_promise()
+    _break_promise(b)
+    return b
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(scan(('a', 'x', 'stop', 'a')))
 
@@ -131,3 +150,111 @@ while True:
     else:
         break
 _console.log(_list_join(_taken, ' ', lambda s: s))
+
+
+@_adapt_generator_factory
+def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    try:
+        try:
+            yield 1
+            try:
+                yield _checked(5)
+            except _TooBig as e:
+                yield _int_negate(e.n)
+                yield _checked(_int_add(e.n, 1))
+            yield 99
+        except _TooBig as e:
+            yield _int_mul(e.n, 100)
+        yield _checked(7)
+    except _TooBig as caught:
+        raise _BrokenGenerator() from caught
+
+
+_nested: _Generator[_Any, _Any, None] = _generated(_fn3)
+_got: _MutableSequence[str] = []
+while True:
+    _r2: tuple[int] | None
+    _failed2 = False
+    _caught2: _BrokenGenerator | None = None
+    _held2: tuple[int] | None | None = None
+    try:
+        _held2 = next(map(lambda v: (v,), _nested), None)
+    except _BrokenGenerator as _failure:
+        _caught2 = _failure
+        _failed2 = True
+    if _failed2:
+        assert _caught2 is not None
+        _e = _caught2
+        _got.append(f"broken by {'nothing' if (_subject := None if (_subject2 := _error_cause(_e)) is None else str(_subject2)) is None else _subject}")
+        break
+    else:
+        _r2 = _held2
+    if isinstance(_r2, tuple):
+        _got.append(str(_r2[0]))
+    else:
+        break
+_console.log(_list_join(_got, ' ', lambda s: s))
+
+
+@_adapt_generator_factory
+def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    try:
+        t_0: int
+        try:
+            t_0 = yield do_await(_resolved(3))
+        except _BrokenPromise:
+            t_0 = 0
+        a = _checked(t_0)
+    except _TooBig as e:
+        t_1: int
+        try:
+            t_1 = yield do_await(_resolved(100))
+        except _BrokenPromise:
+            t_1 = 0
+        a = _int_add(t_1, e.n)
+    try:
+        try:
+            inner = yield do_await(_broken())
+        except _BrokenPromise:
+            try:
+                inner = yield do_await(_resolved(7))
+            except _BrokenPromise:
+                inner = 0
+        t_2: int
+        try:
+            t_2 = yield do_await(_resolved(1))
+        except _BrokenPromise:
+            t_2 = 0
+        b = _checked(_int_add(inner, t_2))
+    except _TooBig as e:
+        b = _int_negate(e.n)
+    try:
+        x = yield do_await(_resolved(1))
+        d = _int_add(x, (yield do_await(_broken())))
+    except _BrokenPromise:
+        d = -1
+    c = ''
+    i = 1
+    while i < 5:
+        try:
+            try:
+                got = yield do_await(_resolved(i))
+            except _BrokenPromise:
+                got = 0
+            if got == 2:
+                i = _int_add(i, 1)
+                continue
+            if got == 4:
+                break
+            c = f'{c} {_checked(got)}'
+        except _TooBig as e:
+            try:
+                n = yield do_await(_resolved(_int_negate(e.n)))
+            except _BrokenPromise:
+                n = 0
+            c = f'{c} {n}'
+        i = _int_add(i, 1)
+    _console.log(f'{a} {b} {d}{c}')
+
+
+_async_launch(_fn5)

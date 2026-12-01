@@ -57,10 +57,11 @@ void global_init_init() {
               auto Result = core::get_promise_result_sync((*awaited));
               if (Result.has_value()) {
                 *v = *Result;
-                *caseIndex = 2;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             default:

@@ -628,8 +628,7 @@ fn int_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
 /// Python's own loops. A bare `next`, as Kotlin's, raises `StopIteration`
 /// once the generator is done, where `nextSafe` says it's done. A
 /// `Generator`'s `next()` too, whose body raises a `BrokenGenerator` for
-/// what it declares itself
-/// (`temper_tmpl::declared_errors::wrap_generator_errors`).
+/// what it declares itself, as the frontend wraps it.
 fn next_safe(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
     let g = arg(&mut args, 0).unwrap_or(Expr::None);
     let one = Expr::Lambda(

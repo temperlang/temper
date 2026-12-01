@@ -97,7 +97,7 @@ pub(crate) enum Params {
 }
 
 /// An enclosing loop.
-struct Frame {
+pub(crate) struct Frame {
     label: DeclId,
     /// A `do … while` with a `continue`, whose body is a labeled block
     /// that a `continue` leaves.
@@ -142,10 +142,10 @@ pub struct Translator<'a> {
     /// or a module's init, `temper_core::Result`); `None` where it
     /// returns no `Result`.
     fails: Option<TypeId>,
-    /// The labels of the `orelse`s whose bodies run in place, in labeled
-    /// blocks, innermost last, which an error breaks out of
-    /// (`or_else_in_place`).
-    orelse: Vec<String>,
+    /// The labels of the handlers whose bodies run in place, in labeled
+    /// blocks, innermost last, which an error breaks out of, with a
+    /// `catch`'s local and the type it catches (`in_place`).
+    orelse: Vec<(String, Option<(String, TypeId)>)>,
     /// The enclosing loops, innermost last.
     loops: Vec<Frame>,
     /// Labels printed, by loop: each loop's, and a labeled body's.
@@ -1435,6 +1435,20 @@ impl<'a> Translator<'a> {
                     }
                     loops.pop();
                 }
+                // A handler's body run in place, a labeled block, which a
+                // jump out of names its loop: a frame of no loop.
+                Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. }
+                    if nullables::jumps_out(p, body) =>
+                {
+                    loops.push(Frame {
+                        label: DeclId::NONE,
+                        labeled_body: false,
+                        body,
+                    });
+                    visit(p, body, loops, labeled, bodies);
+                    loops.pop();
+                    visit(p, fallback, loops, labeled, bodies);
+                }
                 Node::Break { label } | Node::Continue { label } => {
                     let to_body = matches!(p.nodes.get(id), Node::Continue { .. })
                         && loops.iter().any(|f| f.label == label && f.labeled_body);
@@ -1710,6 +1724,24 @@ impl<'a> Translator<'a> {
         };
         let c = self.expr(cause, Want::Owned)?;
         Ok(Expr::path("temper_core::with_cause").call(vec![v, c]))
+    }
+
+    /// `throw x` in a handler's body run in place: `break 'orelse;`, or
+    /// in a `catch`'s, `e = x; break 'catch;`.
+    fn thrown_in_place(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Vec<Stmt>> {
+        let Some((label, caught)) = self.orelse.last().cloned() else {
+            return not_yet("a throw in place outside a handler");
+        };
+        let mut stmts = Vec::new();
+        if let Some((name, fail)) = caught {
+            let mut v = self.thrown(value, cause)?;
+            if self.p.nodes.ty(value) != fail {
+                v = v.method("into", Vec::new());
+            }
+            stmts.push(Stmt::Assign(Expr::path(name), v));
+        }
+        stmts.push(Stmt::Break(Some(label)));
+        Ok(stmts)
     }
 
     /// `throw value` as what the code returns: `Err(value)`, converted
@@ -2025,10 +2057,11 @@ impl<'a> Translator<'a> {
                     _ => {}
                 }
                 // `throw x;` is `return Err(…);`, which may end a function
-                // as its value, or `break 'orelse;` in an `orelse`'s body.
-                if matches!(p.nodes.get(expr), Node::Throw { .. }) {
-                    if let Some(label) = self.orelse.last() {
-                        out.push(Stmt::Break(Some(label.clone())));
+                // as its value, or `break 'orelse;` in an `orelse`'s body
+                // run in place, after `e = x;` in a `catch`'s.
+                if let Node::Throw { value, cause, .. } = p.nodes.get(expr) {
+                    if !self.orelse.is_empty() {
+                        out.extend(self.thrown_in_place(value, cause)?);
                         return Ok(());
                     }
                 }
@@ -2221,8 +2254,9 @@ impl<'a> Translator<'a> {
             }
             Connection::Translate(hook) => hook(self, args, want),
             Connection::Function(path) => {
+                // One of no arguments, as core's errors' constructors.
                 let Some((&receiver, rest)) = args.split_first() else {
-                    return not_yet(format!("a receiver for {qname}"));
+                    return Ok(Expr::path(path).call(Vec::new()));
                 };
                 let first = if self.p.nodes.ty(receiver) == TypeId::STRING {
                     let bound_ref = self.bound_ref(receiver);
@@ -2541,10 +2575,13 @@ impl<'a> Translator<'a> {
                 };
                 Expr::Block(Block::new(out, tail))
             }
-            Node::Throw { .. } if !self.orelse.is_empty() => Expr::path(format!(
-                "break {}",
-                self.orelse.last().cloned().unwrap_or_default()
-            )),
+            Node::Throw { value, cause, .. } if !self.orelse.is_empty() => {
+                let stmts = self.thrown_in_place(value, cause)?;
+                match &stmts[..] {
+                    [Stmt::Break(Some(label))] => Expr::path(format!("break {label}")),
+                    _ => Expr::Block(Block::new(stmts, None)),
+                }
+            }
             Node::Throw { value, cause, .. } => {
                 Expr::Return(Some(Box::new(self.throw(value, cause)?)))
             }

@@ -97,13 +97,13 @@ public final class ErrorGeneratorsGlobal {
                                 if (i.value > limit) {
                                     throw new TooBig(i.value);
                                 }
-                                caseIndex.value = 3;
-                                return new ValueResult<>(i.value);
                             } catch (TooBig failure) {
                                 caught.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
-                            break;
+                            caseIndex.value = 3;
+                            return new ValueResult<>(i.value);
                         case 3:
                             i.value = i.value + 1;
                             caseIndex.value = 2;
@@ -142,6 +142,11 @@ public final class ErrorGeneratorsGlobal {
             }
             final CaughtCell caught = new CaughtCell();
             caught.value = null;
+            class TCell {
+                int value;
+            }
+            final TCell t = new TCell();
+            t.value = 0;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -149,13 +154,13 @@ public final class ErrorGeneratorsGlobal {
                     switch (caseIndexLocal) {
                         case 0: {
                             caseIndex.value = 2;
-                            int t;
+                            int t2;
                             try {
-                                t = checked(50, limit);
+                                t2 = checked(50, limit);
                             } catch (TooBig ignored) {
-                                t = 0;
+                                t2 = 0;
                             }
-                            return new ValueResult<>(t);
+                            return new ValueResult<>(t2);
                         }
                         case 1:
                             throw Core.withCause(new BrokenGenerator(), caught.value);
@@ -165,13 +170,14 @@ public final class ErrorGeneratorsGlobal {
                             break;
                         case 3:
                             try {
-                                caseIndex.value = 4;
-                                return new ValueResult<>(checked(i.value * i.value, limit));
+                                t.value = checked(i.value * i.value, limit);
                             } catch (TooBig failure) {
                                 caught.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
-                            break;
+                            caseIndex.value = 4;
+                            return new ValueResult<>(t.value);
                         case 4:
                             i.value = i.value + 1;
                             caseIndex.value = 3;
@@ -283,19 +289,17 @@ public final class ErrorGeneratorsGlobal {
                                 if (r.value instanceof ValueResult) {
                                     caseIndex.value = 3;
                                 } else {
-                                    caseIndex.value = 4;
+                                    caseIndex.value = -1;
                                 }
                             } catch (BrokenGenerator failure) {
                                 caught.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
                             break;
                         case 3:
                             caseIndex.value = 2;
                             return new ValueResult<>(((ValueResult<Integer>) r.value).value * 2);
-                        case 4:
-                            caseIndex.value = -1;
-                            continue;
                         default:
                             return DoneResult.get();
                     }

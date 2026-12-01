@@ -8,27 +8,66 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let out_of_bounds: temper_core::Generator<i32> = generated(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let ls: Arc<RwLock<Option<temper_core::List<i32>>>> = Arc::new(RwLock::new(None));
+                let caught: Arc<RwLock<Option<Oops>>> = Arc::new(RwLock::new(None));
                 temper_core::Generator::from_fn({
                     let ls = ls.clone();
+                    let caught = caught.clone();
                     let case_index = case_index.clone();
-                    Arc::new(move |_generator: temper_core::Generator<i32>| {
+                    Arc::new(move |_generator: temper_core::Generator<i32>| loop {
                         let case_index_local = temper_core::read_locked(&case_index);
                         *case_index.write().unwrap() = -1;
                         match case_index_local {
                             0 => {
                                 *ls.write().unwrap() = Some(Arc::new(vec![1]));
-                                *case_index.write().unwrap() = 1;
-                                Ok(Some(temper_core::ListedTrait::get(
+                                *case_index.write().unwrap() = 4;
+                            }
+                            1 => {
+                                return Err(temper_core::with_cause(
+                                    temper_core::BrokenGenerator::new(),
+                                    temper_core::read_locked(&caught).unwrap(),
+                                ));
+                            }
+                            2 => {
+                                *case_index.write().unwrap() = 3;
+                                return Ok(Some(-1));
+                            }
+                            3 => {
+                                if let Err(failure) = Err::<(), Oops>(Oops::new()) {
+                                    *caught.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 1;
+                                    continue;
+                                }
+                            }
+                            4 => {
+                                *case_index.write().unwrap() = 5;
+                                return Ok(Some(temper_core::ListedTrait::get(
+                                    temper_core::read_locked(&ls).as_ref().unwrap(),
+                                    0,
+                                )));
+                            }
+                            5 => {
+                                *case_index.write().unwrap() = 6;
+                                return Ok(Some(temper_core::ListedTrait::get(
                                     temper_core::read_locked(&ls).as_ref().unwrap(),
                                     5,
-                                )))
+                                )));
                             }
-                            1 => Err(Oops::new().into()),
-                            _ => Ok(None),
+                            6 => {
+                                if Err::<(), Oops>(Oops::new()).is_err() {
+                                    {
+                                        *case_index.write().unwrap() = 2;
+                                        continue;
+                                    };
+                                }
+                            }
+                            _ => {
+                                return Ok(None);
+                            }
                         }
                     })
                 })
             }));
+            let _ = out_of_bounds.next();
             let r: Option<Option<i32>> =
                 (|| Ok::<_, temper_core::BrokenGenerator>(Some(out_of_bounds.next()?)))()
                     .unwrap_or_else(|e| {

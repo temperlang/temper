@@ -18,108 +18,154 @@ public static class AwaitInLoopGlobal
         once = new TaskCompletionSource<string>();
         global::TemperLang.Core.Async.CompletePromise(once, "same");
         later = new TaskCompletionSource<string>();
-        IEnumerable<Tuple<object?>> fnSteps1()
+        IEnumerable<Tuple<object?>> fn()
         {
-            {
-                int i = 0;
-                while (i < 2)
-                {
-                    string s;
-                    {
-                        Task<string> promise1;
-                        try
-                        {
-                            promise1 = once.Task;
-                        }
-                        catch (BrokenPromise)
-                        {
-                            goto CATCH1;
-                        }
-                        yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                        try
-                        {
-                            s = global::TemperLang.Core.Async.GetPromiseResult(promise1);
-                        }
-                        catch (BrokenPromise)
-                        {
-                            goto CATCH1;
-                        }
-                        goto OK1;
-                        CATCH1: ;
-                        {
-                            s = "?";
-                        }
-                        OK1: ;
-                    }
-                    console.Log(s + " " + i.ToString(CultureInfo.InvariantCulture));
-                    i = i + 1;
-                }
-            }
+            int caseIndex = 0;
+            int i = 0;
+            string s = "";
             int j = 0;
-            while (j < 2)
+            string s2 = "";
+            string t = "";
+            Task<string>? awaited = null;
+            Task<string>? awaited2 = null;
+            Task<string>? awaited3 = null;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                string s;
+                while (true)
                 {
-                    Task<string> promise2;
-                    try
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
                     {
-                        promise2 = later.Task;
+                        i = 0;
+                        caseIndex = 1;
                     }
-                    catch (BrokenPromise)
+                    else if (caseIndexLocal == 1)
                     {
-                        goto CATCH2;
+                        if (i < 2)
+                        {
+                            caseIndex = 2;
+                        }
+                        else
+                        {
+                            caseIndex = 3;
+                        }
                     }
-                    yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                    try
+                    else if (caseIndexLocal == 2)
                     {
-                        s = global::TemperLang.Core.Async.GetPromiseResult(promise2);
+                        awaited = once.Task;
+                        caseIndex = 6;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
                     }
-                    catch (BrokenPromise)
+                    else if (caseIndexLocal == 3)
                     {
-                        goto CATCH2;
+                        j = 0;
+                        caseIndex = 7;
                     }
-                    goto OK2;
-                    CATCH2: ;
+                    else if (caseIndexLocal == 4)
                     {
                         s = "?";
+                        caseIndex = 5;
                     }
-                    OK2: ;
+                    else if (caseIndexLocal == 5)
+                    {
+                        console.Log(s + " " + i.ToString(CultureInfo.InvariantCulture));
+                        i = i + 1;
+                        caseIndex = 1;
+                    }
+                    else if (caseIndexLocal == 6)
+                    {
+                        try
+                        {
+                            s = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                        }
+                        catch (BrokenPromise)
+                        {
+                            caseIndex = 4;
+                            continue;
+                        }
+                        caseIndex = 5;
+                    }
+                    else if (caseIndexLocal == 7)
+                    {
+                        if (j < 2)
+                        {
+                            caseIndex = 8;
+                        }
+                        else
+                        {
+                            caseIndex = 9;
+                        }
+                    }
+                    else if (caseIndexLocal == 8)
+                    {
+                        awaited2 = later.Task;
+                        caseIndex = 12;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 9)
+                    {
+                        awaited3 = once.Task;
+                        caseIndex = 15;
+                        global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 10)
+                    {
+                        s2 = "?";
+                        caseIndex = 11;
+                    }
+                    else if (caseIndexLocal == 11)
+                    {
+                        console.Log(s2 + " " + j.ToString(CultureInfo.InvariantCulture));
+                        j = j + 1;
+                        caseIndex = 7;
+                    }
+                    else if (caseIndexLocal == 12)
+                    {
+                        try
+                        {
+                            s2 = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
+                        }
+                        catch (BrokenPromise)
+                        {
+                            caseIndex = 10;
+                            continue;
+                        }
+                        caseIndex = 11;
+                    }
+                    else if (caseIndexLocal == 13)
+                    {
+                        t = "?";
+                        caseIndex = 14;
+                    }
+                    else if (caseIndexLocal == 14)
+                    {
+                        console.Log(t + " after the loops");
+                        return Core.Done<Tuple<object?>>();
+                    }
+                    else if (caseIndexLocal == 15)
+                    {
+                        try
+                        {
+                            t = global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
+                        }
+                        catch (BrokenPromise)
+                        {
+                            caseIndex = 13;
+                            continue;
+                        }
+                        caseIndex = 14;
+                    }
+                    else
+                    {
+                        return Core.Done<Tuple<object?>>();
+                    }
                 }
-                console.Log(s + " " + j.ToString(CultureInfo.InvariantCulture));
-                j = j + 1;
             }
-            string t;
-            {
-                Task<string> promise3;
-                try
-                {
-                    promise3 = once.Task;
-                }
-                catch (BrokenPromise)
-                {
-                    goto CATCH3;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise3);
-                try
-                {
-                    t = global::TemperLang.Core.Async.GetPromiseResult(promise3);
-                }
-                catch (BrokenPromise)
-                {
-                    goto CATCH3;
-                }
-                goto OK3;
-                CATCH3: ;
-                {
-                    t = "?";
-                }
-                OK3: ;
-            }
-            console.Log(t + " after the loops");
-        }
-        IGenerator<Tuple<object?>> fn()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fnSteps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         global::TemperLang.Core.Async.CompletePromise(later, "later");

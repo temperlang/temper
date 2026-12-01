@@ -12,52 +12,56 @@
 33:1 -> ../host-exceptions.temper.md:38:5  export function hostBroken() <- @connected
 33:17 -> ../host-exceptions.temper.md:39:16 (hostBroken)  hostBroken() { <- hostBroken(): Promise<Int> {
 33:27 -> ../host-exceptions.temper.md:38:5  () { <- @connected
-37:1 -> ../host-exceptions.temper.md:199:5  /** <- let generated(make: fn (): G
-41:1 -> ../host-exceptions.temper.md:199:5  export function generated(ma <- let generated(make: fn (): G
-41:17 -> ../host-exceptions.temper.md:199:9 (generated)  generated(make) { <- generated(make: fn (): Gener
-41:26 -> ../host-exceptions.temper.md:199:5  (make) { <- let generated(make: fn (): G
-42:3 -> ../host-exceptions.temper.md:199:66  return make(); <- make() }
-45:1 -> ../host-exceptions.temper.md:201:5  /** <- let steps(host: Boolean): Ge
-49:1 -> ../host-exceptions.temper.md:201:5  export function steps(host) <- let steps(host: Boolean): Ge
-49:17 -> ../host-exceptions.temper.md:201:9 (steps)  steps(host) { <- steps(host: Boolean): Genera
-49:22 -> ../host-exceptions.temper.md:201:5  (host) { <- let steps(host: Boolean): Ge
-50:3 -> ../host-exceptions.temper.md:202:17  /** <- { (): GeneratorResult<Int> t
-54:3 -> ../host-exceptions.temper.md:202:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
-55:5 -> ../host-exceptions.temper.md:203:9  try { <- if (host) { yield hostFails(
-56:7 -> ../host-exceptions.temper.md:203:9  { <- if (host) { yield hostFails(
-57:9 -> ../host-exceptions.temper.md:203:9  if (host) { <- if (host) { yield hostFails(
-58:11 -> ../host-exceptions.temper.md:203:21  yield hostFails(1); <- yield hostFails(1); }
-60:9 -> ../host-exceptions.temper.md:204:9  throw new Oops(); <- throw new Oops();
-67:3 -> ../host-exceptions.temper.md:202:7  return generated(adaptAwaite <- generated { (): GeneratorRes
-70:1 -> ../host-exceptions.temper.md:208:5  /** <- let stepped(g: Generator<Int
-74:1 -> ../host-exceptions.temper.md:208:5  export function stepped(g) { <- let stepped(g: Generator<Int
-74:17 -> ../host-exceptions.temper.md:208:9 (stepped)  stepped(g) { <- stepped(g: Generator<Int>):
-74:24 -> ../host-exceptions.temper.md:208:5  (g) { <- let stepped(g: Generator<Int
-75:3 -> ../host-exceptions.temper.md:209:7  let failed = false; <- g.next() catch (e) { return
-76:3 -> ../host-exceptions.temper.md:209:7  /** @type {BrokenGenerator | <- g.next() catch (e) { return
-77:3 -> ../host-exceptions.temper.md:209:7  let caught = null; <- g.next() catch (e) { return
-78:3 -> ../host-exceptions.temper.md:209:7  try { <- g.next() catch (e) { return
-79:5 -> ../host-exceptions.temper.md:209:7  g.next(); <- g.next() catch (e) { return
-82:5 -> ../host-exceptions.temper.md:209:7  caught = failure; <- g.next() catch (e) { return
-83:5 -> ../host-exceptions.temper.md:209:7  failed = true; <- g.next() catch (e) { return
-85:3 -> ../host-exceptions.temper.md:209:7  if (failed) { <- g.next() catch (e) { return
-86:5 -> ../host-exceptions.temper.md:209:26  { <- { return "${e.message}, caus
-87:7 -> ../host-exceptions.temper.md:209:23  const e = /** @type {BrokenG <- e) { return "${e.message}, c
-88:7 -> ../host-exceptions.temper.md:209:28  /** @type {boolean} */ <- return "${e.message}, caused
-89:7 -> ../host-exceptions.temper.md:209:28  let t$0; <- return "${e.message}, caused
-90:7 -> ../host-exceptions.temper.md:209:28  { <- return "${e.message}, caused
-91:9 -> ../host-exceptions.temper.md:209:71  const it_ = errorCause(/** @ <- e.cause is Oops}"; };
-94:7 -> ../host-exceptions.temper.md:209:28  return `${/** @type {Error} <- return "${e.message}, caused
-97:3 -> ../host-exceptions.temper.md:210:7  return "no error"; <- "no error"
-100:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
-100:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
-100:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
-104:1 -> ../host-exceptions.temper.md:26:5  export class Oops extends Oo <- export class Oops extends Oo
-104:14 -> ../host-exceptions.temper.md:26:18 (Oops)  Oops extends OopsError { <- Oops extends OopsError {}
-104:18 -> ../host-exceptions.temper.md:26:5   extends OopsError { <- export class Oops extends Oo
-105:3 -> ../host-exceptions.temper.md:26:5  /** @returns {string} */ <- export class Oops extends Oo
-106:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
-107:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
-111:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
-112:1 -> ../host-exceptions.temper.md:213:5  console.log(stepped(steps(fa <- console.log(stepped(steps(fa
-113:1 -> ../host-exceptions.temper.md:214:5  console.log(stepped(steps(tr <- console.log(stepped(steps(tr
+37:1 -> ../host-exceptions.temper.md:200:5  /** <- let generated(make: fn (): G
+41:1 -> ../host-exceptions.temper.md:200:5  export function generated(ma <- let generated(make: fn (): G
+41:17 -> ../host-exceptions.temper.md:200:9 (generated)  generated(make) { <- generated(make: fn (): Gener
+41:26 -> ../host-exceptions.temper.md:200:5  (make) { <- let generated(make: fn (): G
+42:3 -> ../host-exceptions.temper.md:200:66  return make(); <- make() }
+45:1 -> ../host-exceptions.temper.md:202:5  /** <- let steps(host: Boolean): Ge
+49:1 -> ../host-exceptions.temper.md:202:5  export function steps(host) <- let steps(host: Boolean): Ge
+49:17 -> ../host-exceptions.temper.md:202:9 (steps)  steps(host) { <- steps(host: Boolean): Genera
+49:22 -> ../host-exceptions.temper.md:202:5  (host) { <- let steps(host: Boolean): Ge
+50:3 -> ../host-exceptions.temper.md:203:17  /** <- { (): GeneratorResult<Int> t
+54:3 -> ../host-exceptions.temper.md:203:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
+55:5 -> ../host-exceptions.temper.md:204:9  try { <- do {
+56:7 -> ../host-exceptions.temper.md:204:9  { <- do {
+57:9 -> ../host-exceptions.temper.md:204:9  try { <- do {
+58:11 -> ../host-exceptions.temper.md:205:11  yield 0; <- yield 0;
+59:11 -> ../host-exceptions.temper.md:206:11  if (host) { <- if (host) { hostFails(1); }
+60:13 -> ../host-exceptions.temper.md:206:23  hostFails(1); <- hostFails(1); }
+64:11 -> ../host-exceptions.temper.md:208:11  yield -1; <- yield -1;
+66:9 -> ../host-exceptions.temper.md:210:9  throw new Oops(); <- throw new Oops();
+73:3 -> ../host-exceptions.temper.md:203:7  return generated(adaptAwaite <- generated { (): GeneratorRes
+76:1 -> ../host-exceptions.temper.md:214:5  /** <- let stepped(g: Generator<Int
+80:1 -> ../host-exceptions.temper.md:214:5  export function stepped(g) { <- let stepped(g: Generator<Int
+80:17 -> ../host-exceptions.temper.md:214:9 (stepped)  stepped(g) { <- stepped(g: Generator<Int>):
+80:24 -> ../host-exceptions.temper.md:214:5  (g) { <- let stepped(g: Generator<Int
+81:3 -> ../host-exceptions.temper.md:215:7  try { <- g.next() orelse null;
+86:3 -> ../host-exceptions.temper.md:216:7  let failed = false; <- g.next() catch (e) { return
+87:3 -> ../host-exceptions.temper.md:216:7  /** @type {BrokenGenerator | <- g.next() catch (e) { return
+88:3 -> ../host-exceptions.temper.md:216:7  let caught = null; <- g.next() catch (e) { return
+89:3 -> ../host-exceptions.temper.md:216:7  try { <- g.next() catch (e) { return
+90:5 -> ../host-exceptions.temper.md:216:7  g.next(); <- g.next() catch (e) { return
+93:5 -> ../host-exceptions.temper.md:216:7  caught = failure; <- g.next() catch (e) { return
+94:5 -> ../host-exceptions.temper.md:216:7  failed = true; <- g.next() catch (e) { return
+96:3 -> ../host-exceptions.temper.md:216:7  if (failed) { <- g.next() catch (e) { return
+97:5 -> ../host-exceptions.temper.md:216:26  { <- { return "${e.message}, caus
+98:7 -> ../host-exceptions.temper.md:216:23  const e = /** @type {BrokenG <- e) { return "${e.message}, c
+99:7 -> ../host-exceptions.temper.md:216:28  /** @type {boolean} */ <- return "${e.message}, caused
+100:7 -> ../host-exceptions.temper.md:216:28  let t$0; <- return "${e.message}, caused
+101:7 -> ../host-exceptions.temper.md:216:28  { <- return "${e.message}, caused
+102:9 -> ../host-exceptions.temper.md:216:71  const it_ = errorCause(/** @ <- e.cause is Oops}"; };
+105:7 -> ../host-exceptions.temper.md:216:28  return `${/** @type {Error} <- return "${e.message}, caused
+108:3 -> ../host-exceptions.temper.md:217:7  return "no error"; <- "no error"
+111:1 -> ../host-exceptions.temper.md:25:5  export class OopsError exten <- export sealed interface Oops
+111:14 -> ../host-exceptions.temper.md:25:29 (OopsError)  OopsError extends Error {} <- OopsError extends Error {}
+111:23 -> ../host-exceptions.temper.md:25:5   extends Error {} <- export sealed interface Oops
+115:1 -> ../host-exceptions.temper.md:26:5  export class Oops extends Oo <- export class Oops extends Oo
+115:14 -> ../host-exceptions.temper.md:26:18 (Oops)  Oops extends OopsError { <- Oops extends OopsError {}
+115:18 -> ../host-exceptions.temper.md:26:5   extends OopsError { <- export class Oops extends Oo
+116:3 -> ../host-exceptions.temper.md:26:5  /** @returns {string} */ <- export class Oops extends Oo
+117:3 -> ../host-exceptions.temper.md:26:5  get message() { <- export class Oops extends Oo
+118:5 -> ../host-exceptions.temper.md:26:5  return "oops"; <- export class Oops extends Oo
+122:1 -> ../host-exceptions.temper.md:45:5  console.log("before"); <- console.log("before");
+123:1 -> ../host-exceptions.temper.md:220:5  console.log(stepped(steps(fa <- console.log(stepped(steps(fa
+124:1 -> ../host-exceptions.temper.md:221:5  console.log(stepped(steps(tr <- console.log(stepped(steps(tr

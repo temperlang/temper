@@ -109,10 +109,11 @@ void failsInALaterTurn(std::shared_ptr<temper_std::Test> const & test) {
             auto Result = core::get_promise_result_sync((*awaited));
             if (Result.has_value()) {
               *n = *Result;
-              *caseIndex = 2;
             } else {
               *caseIndex = 1;
+              continue;
             }
+            *caseIndex = 2;
             break;
           }
           default:
@@ -221,10 +222,11 @@ void waitsOnNothing(std::shared_ptr<temper_std::Test> const & test) {
             auto Result = core::get_promise_result_sync((*awaited));
             if (Result.has_value()) {
               *n = *Result;
-              *caseIndex = 2;
             } else {
               *caseIndex = 1;
+              continue;
             }
+            *caseIndex = 2;
             break;
           }
           default:

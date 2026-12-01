@@ -644,16 +644,12 @@ Generators and `async`, as Kotlin's `CoroutineStrategy` has them:
 - **Nodes:** a generator literal is a `FunctionLiteral` whose
   declaration has the fact `GENERATOR` (text: `fn generator ~fn#8()`).
   Its value is a factory, typed `fn (T): SafeGenerator<Y>`, whose body
-  can't fail, or `fn (T): Generator<Y>`, whose body may fail with any
-  error (F4, F6; `declared_errors::generator_error`; 2026-11-26), and whose
-  `next()` throws core's `BrokenGenerator` with that error as its cause,
-  wrapping only what the body declares (2026-11-30): targets whose
-  errors are exceptions put the body in a `catch` of those that throws
-  `BrokenGenerator` (`declared_errors::wrap_generator_errors`), so a
-  host's exception passes, as a panic does; C#, whose iterators can't
-  `yield return` in a `try` with a `catch`, gives `Core.AdaptGenerator`
-  a predicate of what `handled` gives (`e => e is TooBig`); Rust's and
-  C++'s runtimes wrap error values at the step. Each `await` of a broken
+  can't fail, or `fn (T): Generator<Y>`, whose body may fail with
+  core's `BrokenGenerator` (F4, F6; `declared_errors::generator_error`),
+  which its `next()` throws: the frontend puts a body that may fail in
+  a `catch` of what it declares that throws a `BrokenGenerator` with
+  that error as its cause, for every target (2026-12-01), so a host's
+  exception passes, as a panic does, and no runtime wraps anything. Each `await` of a broken
   promise throws a new `BrokenPromise`, its cause what broke it (the one
   `breakPromise` made, or a host's error, as I/O's). A `SafeGenerator`'s
   `next()`, which core overrides with that signature, is
@@ -667,21 +663,27 @@ Generators and `async`, as Kotlin's `CoroutineStrategy` has them:
   value, a `Y` (`yield x;`), or for `Empty`, none (`yield;`).
   `async { … }` calls core's `async` with the factory.
 - **Strategies** (`temper_tmpl::coroutines`): each backend's profile
-  names one. `TranslateToGenerator` (Python, JS, Lua, C#) keeps the
+  names one. `TranslateToGenerator` (Python, JS, Lua) keeps the
   nodes for the target's generators. `TranslateToRegularFunction` (Rust,
-  C++, Java) lowers each literal to a factory whose body declares the
+  C++, Java, and C#, whose iterators can't `yield return` in a `try`
+  with a `catch`; 2026-12-01) lowers each literal to a factory whose body declares the
   body's locals (a type without a zero made nullable, read through
   `nonNull`), the state, and each awaited promise, and returns
   `safeAdaptGeneratorFn(step)`. The step is a state machine: `while
   (true) { let s = caseIndex; caseIndex = -1; switch (s) { case 0 { … }
   … default { return doneResult(); } } }`, so a step that fails is
   done (for a `Generator<Y>`, `adaptGeneratorFn(step)`, whose step
-  fails with core's `Error`), each state's code that may fail in the `orelse` or `catch` it's
-  in, whose fallback sets the handler's state; a `catch`'s keeps the
-  error in its local, made the factory's and nullable, which the
-  handler's states read through `nonNull`, and an `await` in one, after
-  code that may fail, pauses from a state of its own, so a `catch`'s
-  states that may fail never return (2026-11-26). A branch on a literal (`while (true)`'s) goes
+  fails with its `BrokenGenerator`). **Protected states,** an exception
+  table: each state records the `orelse` or `catch` it's in, and its
+  code that may fail, but its jumps, is in an `orelse` or `catch` of
+  its own, whose fallback keeps a `catch`'s error in its local (made the
+  factory's and nullable, which the handler's states read through
+  `nonNull`), sets the handler's state, and loops back; the jumps
+  (setting the next state, `awakeUpon`, a `return`) follow it, so no
+  handler's body jumps and targets need no try around a jump. In a
+  handler, a `yield` of a value that may fail holds it in a local
+  first, and a block, `if`, or loop that jumps out of its state is
+  states too (2026-12-01). A branch on a literal (`while (true)`'s) goes
   straight to its state, states that nothing reaches are dropped, a jump
   to a state that only jumps on goes straight on, states that only end
   the generator become -1 (the default's), and the rest are numbered

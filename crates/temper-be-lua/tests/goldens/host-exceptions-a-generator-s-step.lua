@@ -78,8 +78,13 @@ end
 local function steps(host)
   local function fn()
     local t, caught = temper.catch(function()
-      if host then
-        temper.yield(hostFails(1))
+      if not temper.catch(function()
+        temper.yield(0)
+        if host then
+          hostFails(1)
+        end
+      end, Oops) then
+        temper.yield(-1)
       end
       error(Oops())
     end, Oops)
@@ -93,6 +98,10 @@ end
 ---@param g temper.Generator
 ---@return string
 local function stepped(g)
+  if not temper.catch(function()
+    local _ = { temper.generator_next(g) }
+  end, temper.BrokenGenerator) then
+  end
   local failed = false
   ---@type temper.BrokenGenerator|temper.Null
   local caught = temper.null

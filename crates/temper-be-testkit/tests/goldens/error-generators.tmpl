@@ -9,7 +9,7 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
     connected method next#49(): GeneratorResult#23<YIELD#10> throws BrokenGenerator#50;
   }
   interface SafeGenerator#13<YIELD#14> extends Generator#9<YIELD#14> {
-    connected method nextSafe#107(): GeneratorResult#23<YIELD#14>;
+    connected method nextSafe#109(): GeneratorResult#23<YIELD#14>;
   }
   interface GeneratorResult#23<YIELD#24> {}
   class Int32#29 {
@@ -40,15 +40,15 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
   class Promise#79<R#80> {}
   connected fn getPromiseResultSync#81<T#82>(promise: Promise#79<T#82>): T#82 throws BrokenPromise#83;
   class BrokenPromise#83 extends CoreError#51 {}
-  connected fn adaptGeneratorFn#84<YIELD#85>(step: fn (Generator#9<YIELD#85>): GeneratorResult#23<YIELD#85> throws Error#4): Generator#9<YIELD#85>;
-  interface Console#90 {
-    connected method log#91(message: String): Void;
+  connected fn adaptGeneratorFn#84<YIELD#85>(step: fn (Generator#9<YIELD#85>): GeneratorResult#23<YIELD#85> throws BrokenGenerator#50): Generator#9<YIELD#85>;
+  interface Console#91 {
+    connected method log#92(message: String): Void;
   }
-  connected fn getConsole#113(name?: String): Console#90;
+  connected fn getConsole#116(name?: String): Console#91;
 }
 
 module `error-generators`#0 {
-  let ~console#92: Console#90;
+  let ~console#93: Console#91;
 
   interface ErrorGeneratorsError#1 extends Error#4 {}
 
@@ -110,89 +110,70 @@ module `error-generators`#0 {
 
   fn upTo#17(limit#67: Int32): Generator#9<Int32> {
     return generated#7<Int32>((fn generator ~fn#87(): Generator#9<Int32> [limit#67] {
-      var i#88: Int32 = 1;
-      ~loop#89: while (true) {
-        if (%Int32.gt(i#88, limit#67)) {
-          (throw(new constructor#6(i#88))^): Void;
-        }
-        yield i#88;
-        i#88 = %Int32.add(i#88, 1);
-      }
+      (catch((value { { var i#88: Int32 = 1; ~loop#89: while (true) { if (%Int32.gt(i#88, limit#67)) { (throw(new constructor#6(i#88))^): Void; } yield i#88; i#88 = %Int32.add(i#88, 1); } } void }): Void, ~caught#90: TooBig#2, (throw(new constructor#86(), ~caught#90)^): Void)): Void;
     }): fn (): Generator#9<Int32>);
   }
 
   let one#18: Generator#9<Int32>;
 
-  fn checked#19(n#93: Int32, limit#94: Int32): Int32 throws TooBig#2 {
-    if (%Int32.gt(n#93, limit#94)) {
-      (throw(new constructor#6(n#93))^): Void;
+  fn checked#19(n#94: Int32, limit#95: Int32): Int32 throws TooBig#2 {
+    if (%Int32.gt(n#94, limit#95)) {
+      (throw(new constructor#6(n#94))^): Void;
     }
-    return n#93;
+    return n#94;
   }
 
-  fn squares#20(limit#95: Int32): Generator#9<Int32> {
-    return generated#7<Int32>((fn generator ~fn#96(): Generator#9<Int32> [limit#95] {
-      yield (orelse(checked#19(50, limit#95)^, 0)): Int32;
-      var i#97: Int32 = 1;
-      ~loop#98: while (true) {
-        yield checked#19(%Int32.mul(i#97, i#97), limit#95)^;
-        i#97 = %Int32.add(i#97, 1);
-      }
+  fn squares#20(limit#96: Int32): Generator#9<Int32> {
+    return generated#7<Int32>((fn generator ~fn#97(): Generator#9<Int32> [limit#96] {
+      (catch((value { { yield (orelse(checked#19(50, limit#96)^, 0)): Int32; var i#98: Int32 = 1; ~loop#99: while (true) { yield checked#19(%Int32.mul(i#98, i#98), limit#96)^; i#98 = %Int32.add(i#98, 1); } } void }): Void, ~caught#100: TooBig#2, (throw(new constructor#86(), ~caught#100)^): Void)): Void;
     }): fn (): Generator#9<Int32>);
   }
 
-  fn count#21(n#99: Int32): SafeGenerator#13<Int32> {
-    return safely#11<Int32>((fn generator ~fn#100(): SafeGenerator#13<Int32> [n#99] {
+  fn count#21(n#101: Int32): SafeGenerator#13<Int32> {
+    return safely#11<Int32>((fn generator ~fn#102(): SafeGenerator#13<Int32> [n#101] {
       {
-        var i#101: Int32 = 1;
-        ~loop#102: while (%Int32.le(i#101, n#99)) {
-          yield i#101;
-          i#101 = %Int32.add(i#101, 1);
+        var i#103: Int32 = 1;
+        ~loop#104: while (%Int32.le(i#103, n#101)) {
+          yield i#103;
+          i#103 = %Int32.add(i#103, 1);
         }
       }
     }): fn (): SafeGenerator#13<Int32>);
   }
 
-  fn shown#22(r#104: GeneratorResult#23<Int32>): String {
-    if (is(r#104, ValueResult#61<Int32>)) {
-      return ((downcast(r#104)): ValueResult#61<Int32>).value#64.toString#30(omitted);
+  fn shown#22(r#106: GeneratorResult#23<Int32>): String {
+    if (is(r#106, ValueResult#61<Int32>)) {
+      return ((downcast(r#106)): ValueResult#61<Int32>).value#64.toString#30(omitted);
     } else {
       return "done";
     }
   }
 
-  fn firstTwo#25(g#105: SafeGenerator#13<Int32>): String {
-    let a#106: String = shown#22(g#105.nextSafe#107());
-    let b#108: String = (orelse(shown#22(((upcast(g#105)): Generator#9<Int32>).next#49()^), "failed")): String;
-    return %String.cat(%String.cat(a#106, " "), b#108);
+  fn firstTwo#25(g#107: SafeGenerator#13<Int32>): String {
+    let a#108: String = shown#22(g#107.nextSafe#109());
+    let b#110: String = (orelse(shown#22(((upcast(g#107)): Generator#9<Int32>).next#49()^), "failed")): String;
+    return %String.cat(%String.cat(a#108, " "), b#110);
   }
 
-  fn doubled#26(inner#109: Generator#9<Int32>): Generator#9<Int32> {
-    return generated#7<Int32>((fn generator ~fn#110(): Generator#9<Int32> [inner#109] {
-      ~loop#111: while (true) {
-        let r#112: GeneratorResult#23<Int32> = inner#109.next#49()^;
-        if (is(r#112, ValueResult#61<Int32>)) {
-          yield %Int32.mul(((downcast(r#112)): ValueResult#61<Int32>).value#64, 2);
-        } else {
-          break ~loop#111;
-        }
-      }
+  fn doubled#26(inner#111: Generator#9<Int32>): Generator#9<Int32> {
+    return generated#7<Int32>((fn generator ~fn#112(): Generator#9<Int32> [inner#111] {
+      (catch((value { { ~loop#113: while (true) { let r#114: GeneratorResult#23<Int32> = inner#111.next#49()^; if (is(r#114, ValueResult#61<Int32>)) { yield %Int32.mul(((downcast(r#114)): ValueResult#61<Int32>).value#64, 2); } else { break ~loop#113; } } } void }): Void, ~caught#115: BrokenGenerator#50, (throw(new constructor#86(), ~caught#115)^): Void)): Void;
     }): fn (): Generator#9<Int32>);
   }
 
   init {
-    init ~console#92 = getConsole#113(omitted);
-    ~console#92.log#91(take#16(upTo#17(3), 9));
+    init ~console#93 = getConsole#116(omitted);
+    ~console#93.log#92(take#16(upTo#17(3), 9));
     init one#18 = upTo#17(1);
-    ~console#92.log#91(take#16(one#18, 9));
-    ~console#92.log#91(take#16(one#18, 9));
-    ~console#92.log#91(take#16(squares#20(10), 9));
-    ~console#92.log#91(take#16((upcast(count#21(2))): Generator#9<Int32>, 9));
-    ~console#92.log#91(take#16(generated#7<Int32>((fn generator ~fn#103(): Generator#9<Int32> {
+    ~console#93.log#92(take#16(one#18, 9));
+    ~console#93.log#92(take#16(one#18, 9));
+    ~console#93.log#92(take#16(squares#20(10), 9));
+    ~console#93.log#92(take#16((upcast(count#21(2))): Generator#9<Int32>, 9));
+    ~console#93.log#92(take#16(generated#7<Int32>((fn generator ~fn#105(): Generator#9<Int32> {
       yield 5;
     }): fn (): Generator#9<Int32>), 9));
-    ~console#92.log#91(firstTwo#25(count#21(1)));
-    ~console#92.log#91(take#16(doubled#26(upTo#17(2)), 9));
-    ~console#92.log#91(take#16(doubled#26((upcast(count#21(2))): Generator#9<Int32>), 9));
+    ~console#93.log#92(firstTwo#25(count#21(1)));
+    ~console#93.log#92(take#16(doubled#26(upTo#17(2)), 9));
+    ~console#93.log#92(take#16(doubled#26((upcast(count#21(2))): Generator#9<Int32>), 9));
   }
 }

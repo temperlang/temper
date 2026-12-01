@@ -142,10 +142,11 @@ public final class AsyncWaitersGlobal {
                                             case 3:
                                                 try {
                                                     v.value = Core.getPromiseResult(awaited.value);
-                                                    caseIndex.value = 2;
                                                 } catch (BrokenPromise ignored) {
                                                     caseIndex.value = 1;
+                                                    continue;
                                                 }
+                                                caseIndex.value = 2;
                                                 break;
                                             default:
                                                 return DoneResult.get();
@@ -191,10 +192,11 @@ public final class AsyncWaitersGlobal {
                                             case 3:
                                                 try {
                                                     v.value = Core.getPromiseResult(awaited.value);
-                                                    caseIndex.value = 2;
                                                 } catch (BrokenPromise ignored2) {
                                                     caseIndex.value = 1;
+                                                    continue;
                                                 }
+                                                caseIndex.value = 2;
                                                 break;
                                             default:
                                                 return DoneResult.get();
@@ -271,10 +273,11 @@ public final class AsyncWaitersGlobal {
                                             case 3:
                                                 try {
                                                     v.value = Core.getPromiseResult(awaited.value);
-                                                    caseIndex.value = 2;
                                                 } catch (BrokenPromise ignored3) {
                                                     caseIndex.value = 1;
+                                                    continue;
                                                 }
+                                                caseIndex.value = 2;
                                                 break;
                                             default:
                                                 return DoneResult.get();
@@ -320,10 +323,11 @@ public final class AsyncWaitersGlobal {
                                             case 3:
                                                 try {
                                                     v.value = Core.getPromiseResult(awaited.value);
-                                                    caseIndex.value = 2;
                                                 } catch (BrokenPromise ignored4) {
                                                     caseIndex.value = 1;
+                                                    continue;
                                                 }
+                                                caseIndex.value = 2;
                                                 break;
                                             default:
                                                 return DoneResult.get();
@@ -362,21 +366,22 @@ public final class AsyncWaitersGlobal {
                             try {
                                 first.value = Core.getPromiseResult(awaited2.value);
                                 awaited3.value = secondDone.value;
-                                caseIndex2.value = 4;
-                                Core.awakeUpon(awaited3.value, generator2);
-                                return new ValueResult<>(Optional.empty());
                             } catch (BrokenPromise ignored5) {
                                 caseIndex2.value = 1;
+                                continue;
                             }
-                            break;
+                            caseIndex2.value = 4;
+                            Core.awakeUpon(awaited3.value, generator2);
+                            return new ValueResult<>(Optional.empty());
                         case 4:
                             try {
                                 second.value = Core.getPromiseResult(awaited3.value);
                                 console.log("after complete: first got " + first.value + ", second got " + second.value);
-                                caseIndex2.value = 2;
                             } catch (BrokenPromise ignored6) {
                                 caseIndex2.value = 1;
+                                continue;
                             }
+                            caseIndex2.value = 2;
                             break;
                         case 5:
                             throw new AssertionError("panic");
@@ -384,21 +389,22 @@ public final class AsyncWaitersGlobal {
                             try {
                                 first2.value = Core.getPromiseResult(awaited4.value);
                                 awaited5.value = secondDone2.value;
-                                caseIndex2.value = 7;
-                                Core.awakeUpon(awaited5.value, generator2);
-                                return new ValueResult<>(Optional.empty());
                             } catch (BrokenPromise ignored7) {
                                 caseIndex2.value = 5;
+                                continue;
                             }
-                            break;
+                            caseIndex2.value = 7;
+                            Core.awakeUpon(awaited5.value, generator2);
+                            return new ValueResult<>(Optional.empty());
                         case 7:
                             try {
                                 second2.value = Core.getPromiseResult(awaited5.value);
                                 console.log("after breakPromise: first got " + first2.value + ", second got " + second2.value);
-                                caseIndex2.value = -1;
                             } catch (BrokenPromise ignored8) {
                                 caseIndex2.value = 5;
+                                continue;
                             }
+                            caseIndex2.value = -1;
                             break;
                         default:
                             return DoneResult.get();

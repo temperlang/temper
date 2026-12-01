@@ -83,10 +83,11 @@ void global_init_init() {
               if (Result.has_value()) {
                 *t = *Result;
                 core::Console::log(temper_globals::console.value, (*t));
-                *caseIndex2 = 2;
               } else {
                 *caseIndex2 = 1;
+                continue;
               }
+              *caseIndex2 = 2;
               break;
             }
             case 4:
@@ -108,10 +109,11 @@ void global_init_init() {
               auto Result2 = core::get_promise_result_sync((*awaited3));
               if (Result2.has_value()) {
                 *t2 = *Result2;
-                *caseIndex2 = 5;
               } else {
                 *caseIndex2 = 4;
+                continue;
               }
+              *caseIndex2 = 5;
               break;
             }
             case 8:
@@ -149,12 +151,13 @@ void global_init_init() {
               auto Result3 = core::get_promise_result_sync((*awaited4));
               if (Result3.has_value()) {
                 *t3 = *Result3;
-                *caseIndex2 = 9;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result3.error();
                 *e = failure;
                 *caseIndex2 = 8;
+                continue;
               }
+              *caseIndex2 = 9;
               break;
             }
             case 12:
@@ -174,12 +177,13 @@ void global_init_init() {
               auto Result4 = core::get_promise_result_sync((*awaited5));
               if (Result4.has_value()) {
                 *t4 = *Result4;
-                *caseIndex2 = 13;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result4.error();
                 *e2 = failure;
                 *caseIndex2 = 12;
+                continue;
               }
+              *caseIndex2 = 13;
               break;
             }
             case 16:
@@ -219,10 +223,11 @@ void global_init_init() {
               if (Result5.has_value()) {
                 *t5 = *Result5;
                 core::Console::log(temper_globals::console.value, (*t5));
-                *caseIndex2 = 17;
               } else {
                 *caseIndex2 = 16;
+                continue;
               }
+              *caseIndex2 = 17;
               break;
             }
             case 20:
@@ -251,11 +256,11 @@ void global_init_init() {
                         return core::doneResult();
                       case 3: {
                         auto Result6 = core::get_promise_result_sync((*awaited));
-                        if (Result6.has_value()) {
-                          *caseIndex = 2;
-                        } else {
+                        if (!Result6.has_value()) {
                           *caseIndex = 1;
+                          continue;
                         }
+                        *caseIndex = 2;
                         break;
                       }
                       default:
@@ -294,23 +299,24 @@ void global_init_init() {
                 *t6 = *Result7;
                 core::Console::log(temper_globals::console.value, (*t6));
                 *awaited8 = core::getpromise((*b6));
-                *caseIndex2 = 23;
-                core::awake_upon((*awaited8), generator2);
-                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
               } else {
                 *caseIndex2 = 20;
+                continue;
               }
-              break;
+              *caseIndex2 = 23;
+              core::awake_upon((*awaited8), generator2);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
             case 23: {
               auto Result8 = core::get_promise_result_sync((*awaited8));
               if (Result8.has_value()) {
                 *t7 = *Result8;
                 core::Console::log(temper_globals::console.value, (*t7));
-                *caseIndex2 = 21;
               } else {
                 *caseIndex2 = 20;
+                continue;
               }
+              *caseIndex2 = 21;
               break;
             }
             case 24:
@@ -326,11 +332,11 @@ void global_init_init() {
               return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 26: {
               auto Result9 = core::get_promise_result_sync((*awaited9));
-              if (Result9.has_value()) {
-                *caseIndex2 = 25;
-              } else {
+              if (!Result9.has_value()) {
                 *caseIndex2 = 24;
+                continue;
               }
+              *caseIndex2 = 25;
               break;
             }
             case 27: {
@@ -338,10 +344,11 @@ void global_init_init() {
               if (Result10.has_value()) {
                 *t8 = *Result10;
                 core::Console::log(temper_globals::console.value, (*t8));
-                *caseIndex2 = -1;
               } else {
                 *caseIndex2 = -1;
+                continue;
               }
+              *caseIndex2 = -1;
               break;
             }
             default:

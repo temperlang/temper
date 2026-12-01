@@ -24,7 +24,10 @@
 //!   (r.has_value()) { …the body, *r for the call… } else { …the
 //!   fallback… }`; otherwise the body is a lambda called at once, giving
 //!   a `core::Expected` of exactly what it may fail with, branched on the
-//!   same way. Panics and host code's exceptions pass every handler.
+//!   same way; or where it jumps out of itself (a `break` of a loop
+//!   around it), in place, each error `e = …; goto caught;` to the
+//!   fallback ([`Stmt::InPlace`]). Panics and host code's exceptions
+//!   pass every handler.
 //!
 //! The success path allocates nothing: a value is held in place in its
 //! `Expected`. An error costs its object (`make_shared`) and a branch per
@@ -83,16 +86,27 @@ impl Translator<'_> {
     }
 
     /// What an error does where it goes ([`FailTo`]).
-    fn failed(&self, failure: Expr) -> R<Stmt> {
-        match self.fail_to {
-            FailTo::Return(..) => Ok(Stmt::Return(Some(
+    fn failed(&self, failure: Expr) -> R<Vec<Stmt>> {
+        Ok(match self.fail_to {
+            FailTo::Return(..) => vec![Stmt::Return(Some(
                 self.core("unexpected").call(vec![failure]),
-            ))),
-            FailTo::Init => Ok(Stmt::Never(
+            ))],
+            FailTo::Init => vec![Stmt::Never(
                 self.core("uncaught_failure").call(vec![failure]),
-            )),
-            FailTo::Nowhere => not_yet("an error with nowhere to go"),
-        }
+            )],
+            FailTo::Jump(i) => {
+                let (label, local) = self.in_place[i].clone();
+                let mut out: Vec<Stmt> = (local.into_iter())
+                    .map(|target| Stmt::Assign {
+                        target,
+                        value: failure.clone(),
+                    })
+                    .collect();
+                out.push(Stmt::Goto(label));
+                out
+            }
+            FailTo::Nowhere => return not_yet("an error with nowhere to go"),
+        })
     }
 
     /// A name for a failing call's result: `lookupResult`.
@@ -131,7 +145,7 @@ impl Translator<'_> {
         });
         self.pending.push(Stmt::If {
             cond: Expr::unary(Unary::Not, result.clone().method("has_value", Vec::new())),
-            then: vec![failed],
+            then: failed,
             els: Vec::new(),
         });
         Ok(Expr::unary(Unary::Deref, result))
@@ -168,7 +182,7 @@ impl Translator<'_> {
             failure = self.core("with_cause").call(vec![failure, cause]);
         }
         let mut out = std::mem::take(&mut self.pending);
-        out.push(self.failed(failure)?);
+        out.extend(self.failed(failure)?);
         Ok(out)
     }
 
@@ -217,11 +231,10 @@ impl Translator<'_> {
                 self.substitute = outer;
                 (name, then?)
             }
+            // The body in place, where it jumps out of itself.
+            None if jumps_out(p, body) => return self.in_place(body, local, fallback, sink),
             // The body, as a lambda called at once.
             None => {
-                if jumps_out(p, body) {
-                    return not_yet("a handler's body that jumps out of it");
-                }
                 let pass = p.nodes.ty(body);
                 let result = self.result_type(pass, Some(join))?;
                 let outer = std::mem::replace(&mut self.fail_to, FailTo::Return(pass, join));
@@ -280,6 +293,52 @@ impl Translator<'_> {
                 then,
                 els,
             },
+        });
+        Ok(out)
+    }
+
+    /// A handler whose body jumps out of it, as a `break` of a loop
+    /// around it, in place ([`Stmt::InPlace`]): each error in
+    /// its body `e = …; goto caught;` to its fallback, a `catch`'s local
+    /// `e` declared first, where the fallback reads it.
+    fn in_place(
+        &mut self,
+        body: NodeId,
+        local: Option<DeclId>,
+        fallback: NodeId,
+        sink: &Sink,
+    ) -> R<Vec<Stmt>> {
+        let p = self.p;
+        let mut out = Vec::new();
+        let kept = match local.filter(|&l| self.is_read(l)) {
+            Some(local) => {
+                let name = self.local_name(local);
+                out.push(Stmt::Local {
+                    ty: self.ty(p.decls.get(local).ty)?,
+                    name: name.clone(),
+                    value: None,
+                });
+                Some(name)
+            }
+            None => None,
+        };
+        let caught = self.fresh_local("caught");
+        let done = self.fresh_local("handled");
+        self.in_place.push((caught.clone(), kept));
+        let jump = FailTo::Jump(self.in_place.len() - 1);
+        let outer = std::mem::replace(&mut self.fail_to, jump);
+        let deferred = std::mem::replace(&mut self.deferred, 0);
+        let stmts = self.deliver(body, sink);
+        self.fail_to = outer;
+        self.deferred = deferred;
+        self.in_place.pop();
+        let body = stmts?;
+        let fallback = self.deliver_marked(fallback, sink)?;
+        out.push(Stmt::InPlace {
+            body,
+            caught,
+            fallback,
+            done,
         });
         Ok(out)
     }

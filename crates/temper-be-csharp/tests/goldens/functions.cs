@@ -241,26 +241,63 @@ public static class FunctionsGlobal
             }
         }
         console.Log(Listed.Join(makers, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
-        IEnumerable<Tuple<object?>> fn8Steps1()
+        IEnumerable<Tuple<object?>> fn8()
         {
-            IList<Func<int>> fs = new List<Func<int>>();
+            int caseIndex = 0;
+            IList<Func<int>>? fs = null;
+            int i = 0;
+            int j = 0;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                int i = 0;
-                while (i < 3)
+                while (true)
                 {
-                    int j = i * 10;
-                    fs.Add(() => j);
-                    yield return default!;
-                    fs.Add(() => j + 1);
-                    i = i + 1;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        fs = new List<Func<int>>();
+                        i = 0;
+                        caseIndex = 1;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        if (i < 3)
+                        {
+                            caseIndex = 2;
+                        }
+                        else
+                        {
+                            caseIndex = 3;
+                        }
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        j = i * 10;
+                        int j21 = j;
+                        fs!.Add(() => j21);
+                        caseIndex = 4;
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        console.Log(Listed.Join(fs!, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
+                        caseIndex = -1;
+                        return new ValueResult<Tuple<object?>>(Core.Empty());
+                    }
+                    else if (caseIndexLocal == 4)
+                    {
+                        int j22 = j;
+                        fs!.Add(() => j22 + 1);
+                        i = i + 1;
+                        caseIndex = 1;
+                    }
+                    else
+                    {
+                        return Core.Done<Tuple<object?>>();
+                    }
                 }
             }
-            console.Log(Listed.Join(fs, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
-            yield return default!;
-        }
-        IGenerator<Tuple<object?>> fn8()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fn8Steps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         Drive(5, fn8);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"sum {SumFrom(ns, 4)} doubles {Doubles("bookkeeper")}"));

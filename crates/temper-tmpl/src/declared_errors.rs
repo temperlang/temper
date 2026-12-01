@@ -49,17 +49,20 @@ pub fn broken_promise(p: &Program) -> Option<TypeId> {
 }
 
 /// What a generator literal's body may fail with, for its factory's
-/// signature: core's `Error`, any error, where the factory makes core's
-/// `Generator<Y>`, whose `next()` throws a `BrokenGenerator` with what
-/// the body declares as the cause (Rust's and C++'s runtimes wrap it;
-/// elsewhere the body itself, [`wrap_generator_errors`]); nothing where
-/// it makes a `SafeGenerator<Y>`, which can't fail.
+/// signature: core's `BrokenGenerator` where the factory makes core's
+/// `Generator<Y>`, as the frontend puts a body that may fail in a
+/// `catch` that throws one, caused by what the body declares; nothing
+/// where it makes a `SafeGenerator<Y>`, which can't fail.
 pub fn generator_error(p: &Program, factory: DeclId) -> Option<TypeId> {
     let made = p.signature(factory)?.pass;
     let decl = nominal_decl(p, made)?;
     let is_generator =
         p.name(decl) == "Generator" && is_external(p, decl) && library_of(p, decl) == "core";
-    Some(p.decls.get(root(p).filter(|_| is_generator)?).ty)
+    Some(
+        p.decls
+            .get(core_decl(p, "BrokenGenerator").filter(|_| is_generator)?)
+            .ty,
+    )
 }
 
 /// Whether a node reads a compiler-made local that a handler sets and a
@@ -288,67 +291,6 @@ pub fn drop_dead_handlers(p: &Program) -> Option<Program> {
     // Inner ones first, so an outer one copies its body as it ends up.
     for &(handler, body) in dead.iter().rev() {
         b.replace_with(handler, body);
-    }
-    b.renumber();
-    Some(b.finish())
-}
-
-/// The program with each generator literal's body that may fail
-/// ([`may_fail`]) in a `catch` that throws core's `BrokenGenerator`, with
-/// what it caught as its cause, for targets whose errors are exceptions:
-/// so a generator's `next()` wraps only the errors its body declares,
-/// checked as handlers check them ([`handled`]), and a host's exception
-/// passes as it is, as a panic does. `None` where there's none. Targets
-/// whose errors are values (Rust, C++) wrap them in their runtimes, where
-/// a host's exception is a panic already, and C#, whose iterators can't
-/// `yield return` in a `try` with a `catch`, gives its runtime's adapter
-/// what [`handled`] gives instead.
-pub fn wrap_generator_errors(p: &Program) -> Option<Program> {
-    let mut bodies = Vec::new();
-    for root in p.modules.iter().flat_map(|m| m.roots()) {
-        walk(p, root, &mut |n| {
-            if let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(n) {
-                let generator = p
-                    .decls
-                    .get(decl)
-                    .facts
-                    .contains(crate::decls::Facts::GENERATOR);
-                if generator && may_fail(p, body) {
-                    bodies.push((decl, body));
-                }
-            }
-        });
-    }
-    let broken = core_decl(p, "BrokenGenerator")?;
-    let ctor = (p.decls.ids()).find(|&d| {
-        p.decls.contains(d)
-            && p.decls.get(d).kind == DeclKind::Constructor
-            && p.decls.get(d).owner == broken
-    })?;
-    if bodies.is_empty() {
-        return None;
-    }
-    let mut b = crate::Builder::from_program(p.clone());
-    for (literal, body) in bodies {
-        let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
-        let caught_ty = join(p, root(p), &fails).expect("a body that may fail");
-        let caught = b.declare_made(DeclKind::Local, &["caught"], literal, caught_ty);
-        let old = b.moved(body);
-        let void = b.void();
-        let tried = b.block_value(TypeId::VOID, &[old], void);
-        let made = b.new_object(ctor, &[]);
-        let cause = b.local(caught);
-        let thrown = b.throw(TypeId::VOID, made, Some(cause));
-        let handler = b.catch(TypeId::VOID, caught, tried, thrown);
-        let stmt = b.expr_statement(handler);
-        let wrapped = b.block(&[stmt]);
-        // Each made node and the local where the body is.
-        let span = p.nodes.span(body);
-        for made in [void, tried, made, cause, thrown, handler, stmt, wrapped] {
-            b.set_span(made, span, true);
-        }
-        b.set_decl_spans(caught, span, span);
-        b.replace_with(body, wrapped);
     }
     b.renumber();
     Some(b.finish())

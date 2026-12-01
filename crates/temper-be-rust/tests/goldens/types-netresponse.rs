@@ -73,6 +73,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
                             }
@@ -115,15 +116,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         "Thanks, server.  I got {}.",
                                         temper_core::read_locked(&body)
                                     );
-                                    *case_index.write().unwrap() = -1;
                                     Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = -1;
                             }
                             _ => {
                                 return None;

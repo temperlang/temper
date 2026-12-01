@@ -72,28 +72,51 @@ static std::shared_ptr<core::Generator<int32_t>> generated(std::function<std::sh
 static std::shared_ptr<core::Generator<int32_t>> steps(bool host) {
   auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
-    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+    std::shared_ptr<std::shared_ptr<Oops>> caught = std::make_shared<std::shared_ptr<Oops>>(nullptr);
+    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
       while (true) {
         int32_t caseIndexLocal = (*caseIndex);
         *caseIndex = -1;
         switch (caseIndexLocal) {
           case 0:
-            if (host) {
-              *caseIndex = 1;
-            } else {
-              *caseIndex = 2;
-            }
-            break;
+            *caseIndex = 4;
+            return core::ValueResult<int32_t>::make(0);
           case 1: {
-            *caseIndex = 2;
-            auto hostFailsResult = hostFails(1);
-            if (!hostFailsResult.has_value()) {
-              return core::unexpected(hostFailsResult.error());
-            }
-            return core::ValueResult<int32_t>::make(*hostFailsResult);
+            std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+            return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
           }
           case 2:
-            return core::unexpected(Oops::make());
+            *caseIndex = 3;
+            return core::ValueResult<int32_t>::make(-1);
+          case 3: {
+            auto result = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+              return core::unexpected(Oops::make());
+            }();
+            if (!result.has_value()) {
+              std::shared_ptr<Oops> failure = result.error();
+              *caught = failure;
+              *caseIndex = 1;
+              continue;
+            }
+            break;
+          }
+          case 4: {
+            auto result2 = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+              if (host) {
+                auto hostFailsResult = hostFails(1);
+                if (!hostFailsResult.has_value()) {
+                  return core::unexpected(hostFailsResult.error());
+                }
+              }
+              return {};
+            }();
+            if (!result2.has_value()) {
+              *caseIndex = 2;
+              continue;
+            }
+            *caseIndex = 3;
+            break;
+          }
           default:
             return core::doneResult();
         }
@@ -105,11 +128,14 @@ static std::shared_ptr<core::Generator<int32_t>> steps(bool host) {
 }
 
 static core::Str stepped(std::shared_ptr<core::Generator<int32_t>> const & g) {
-  bool failed = false;
-  std::shared_ptr<core::BrokenGenerator> caught = nullptr;
   auto Result = core::next(g);
   if (!Result.has_value()) {
-    std::shared_ptr<core::BrokenGenerator> failure = Result.error();
+  }
+  bool failed = false;
+  std::shared_ptr<core::BrokenGenerator> caught = nullptr;
+  auto Result2 = core::next(g);
+  if (!Result2.has_value()) {
+    std::shared_ptr<core::BrokenGenerator> failure = Result2.error();
     caught = failure;
     failed = true;
   }

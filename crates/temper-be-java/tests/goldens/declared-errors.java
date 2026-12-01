@@ -374,10 +374,11 @@ public final class DeclaredErrorsGlobal {
                         case 4:
                             try {
                                 r.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise ignored11) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         case 5:
                             if (e10.value instanceof NotFound) {
@@ -391,11 +392,12 @@ public final class DeclaredErrorsGlobal {
                         case 6:
                             try {
                                 waited.value = lookup("q");
-                                caseIndex.value = 10;
                             } catch (NotFound failure) {
                                 e11.value = failure;
                                 caseIndex.value = 9;
+                                continue;
                             }
+                            caseIndex.value = 10;
                             break;
                         case 7:
                             awaited2.value = ready;
@@ -406,11 +408,12 @@ public final class DeclaredErrorsGlobal {
                             try {
                                 a.value = Core.getPromiseResult(awaited2.value);
                                 around.value = lookup("r" + a.value);
-                                caseIndex.value = 6;
                             } catch (CoreException | DeclaredErrorsException failure) {
                                 e10.value = failure;
                                 caseIndex.value = 5;
+                                continue;
                             }
+                            caseIndex.value = 6;
                             break;
                         case 9:
                             console.log("waiting, missing " + e11.value.key);
@@ -431,10 +434,11 @@ public final class DeclaredErrorsGlobal {
                         case 13:
                             try {
                                 waited.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex.value = 10;
                             } catch (BrokenPromise ignored12) {
                                 caseIndex.value = 11;
+                                continue;
                             }
+                            caseIndex.value = 10;
                             break;
                         default:
                             return DoneResult.get();

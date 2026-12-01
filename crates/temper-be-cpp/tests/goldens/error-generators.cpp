@@ -101,24 +101,39 @@ static std::shared_ptr<core::Generator<int32_t>> upTo(int32_t limit) {
   auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
-    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+    std::shared_ptr<std::shared_ptr<TooBig>> caught = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
+    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
       while (true) {
         int32_t caseIndexLocal = (*caseIndex);
         *caseIndex = -1;
         switch (caseIndexLocal) {
           case 0:
             *i = 1;
-            *caseIndex = 1;
-            break;
-          case 1:
-            if ((*i) > limit) {
-              return core::unexpected(TooBig::make((*i)));
-            }
             *caseIndex = 2;
+            break;
+          case 1: {
+            std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+            return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
+          }
+          case 2: {
+            auto result = [&]() -> core::Expected<void, std::shared_ptr<TooBig>> {
+              if ((*i) > limit) {
+                return core::unexpected(TooBig::make((*i)));
+              }
+              return {};
+            }();
+            if (!result.has_value()) {
+              std::shared_ptr<TooBig> failure = result.error();
+              *caught = failure;
+              *caseIndex = 1;
+              continue;
+            }
+            *caseIndex = 3;
             return core::ValueResult<int32_t>::make((*i));
-          case 2:
+          }
+          case 3:
             *i = core::Int::add((*i), 1);
-            *caseIndex = 1;
+            *caseIndex = 2;
             break;
           default:
             return core::doneResult();
@@ -141,13 +156,15 @@ static std::shared_ptr<core::Generator<int32_t>> squares(int32_t limit) {
   auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
-    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+    std::shared_ptr<std::shared_ptr<TooBig>> caught = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
+    std::shared_ptr<int32_t> t = std::make_shared<int32_t>(0);
+    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
       while (true) {
         int32_t caseIndexLocal = (*caseIndex);
         *caseIndex = -1;
         switch (caseIndexLocal) {
           case 0: {
-            *caseIndex = 1;
+            *caseIndex = 2;
             int32_t value;
             auto checkedResult = checked(50, limit);
             if (checkedResult.has_value()) {
@@ -157,21 +174,30 @@ static std::shared_ptr<core::Generator<int32_t>> squares(int32_t limit) {
             }
             return core::ValueResult<int32_t>::make(value);
           }
-          case 1:
-            *i = 1;
-            *caseIndex = 2;
-            break;
-          case 2: {
-            *caseIndex = 3;
-            auto checkedResult2 = checked(core::Int::mul((*i), (*i)), limit);
-            if (!checkedResult2.has_value()) {
-              return core::unexpected(checkedResult2.error());
-            }
-            return core::ValueResult<int32_t>::make(*checkedResult2);
+          case 1: {
+            std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+            return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
           }
-          case 3:
+          case 2:
+            *i = 1;
+            *caseIndex = 3;
+            break;
+          case 3: {
+            auto checkedResult2 = checked(core::Int::mul((*i), (*i)), limit);
+            if (checkedResult2.has_value()) {
+              *t = *checkedResult2;
+            } else {
+              std::shared_ptr<TooBig> failure = checkedResult2.error();
+              *caught = failure;
+              *caseIndex = 1;
+              continue;
+            }
+            *caseIndex = 4;
+            return core::ValueResult<int32_t>::make((*t));
+          }
+          case 4:
             *i = core::Int::add((*i), 1);
-            *caseIndex = 2;
+            *caseIndex = 3;
             break;
           default:
             return core::doneResult();
@@ -244,37 +270,39 @@ static std::shared_ptr<core::Generator<int32_t>> doubled(std::shared_ptr<core::G
   auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<core::GeneratorResult<int32_t>>> r = std::make_shared<std::shared_ptr<core::GeneratorResult<int32_t>>>(nullptr);
-    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+    std::shared_ptr<std::shared_ptr<core::BrokenGenerator>> caught = std::make_shared<std::shared_ptr<core::BrokenGenerator>>(nullptr);
+    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
       while (true) {
         int32_t caseIndexLocal = (*caseIndex);
         *caseIndex = -1;
         switch (caseIndexLocal) {
           case 0:
-            *caseIndex = 1;
+            *caseIndex = 2;
             break;
           case 1: {
+            std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+            return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
+          }
+          case 2: {
             auto Result = core::next(inner);
-            if (!Result.has_value()) {
-              return core::unexpected(Result.error());
-            }
-            *r = *Result;
-            if (!(*r)->is_done()) {
-              *caseIndex = 2;
+            if (Result.has_value()) {
+              *r = *Result;
+              if (!(*r)->is_done()) {
+                *caseIndex = 3;
+              } else {
+                *caseIndex = -1;
+              }
             } else {
-              *caseIndex = 3;
+              std::shared_ptr<core::BrokenGenerator> failure = Result.error();
+              *caught = failure;
+              *caseIndex = 1;
+              continue;
             }
             break;
           }
-          case 2:
-            *caseIndex = 1;
-            return core::ValueResult<int32_t>::make(core::Int::mul((*r)->value(), 2));
           case 3:
-            {
-              {
-                *caseIndex = -1;
-                continue;
-              }
-            }
+            *caseIndex = 2;
+            return core::ValueResult<int32_t>::make(core::Int::mul((*r)->value(), 2));
           default:
             return core::doneResult();
         }
@@ -296,7 +324,7 @@ void global_init_init() {
     core::Console::log(console, error_generators::take(core::generator_of(count(2)), 9));
     auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
-      auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::Failure>> {
+      auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
         int32_t caseIndexLocal = (*caseIndex);
         *caseIndex = -1;
         switch (caseIndexLocal) {

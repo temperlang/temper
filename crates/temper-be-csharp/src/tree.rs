@@ -328,12 +328,6 @@ pub enum Stmt {
         filter: Option<Expr>,
         catch: Vec<Stmt>,
     },
-    /// `yield return value;`, in an iterator: a generator's.
-    YieldReturn(Expr),
-    /// `yield break;`: a generator's `return`.
-    YieldBreak,
-    /// `label: ;`, which a `goto` jumps to.
-    Label(String),
     /// Where the statements after it come from, for `temper run` and
     /// `temper test` only: a `#line` directive, where the position
     /// changes ([`temper_tmpl::line_directives`]).
@@ -799,13 +793,6 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
             }
             out.push('\n');
             block(out, catch, depth);
-        }
-        Stmt::YieldReturn(e) => {
-            let _ = writeln!(out, "yield return {};", expr(e, TOP));
-        }
-        Stmt::YieldBreak => out.push_str("yield break;\n"),
-        Stmt::Label(l) => {
-            let _ = writeln!(out, "{l}: ;");
         }
         // Written above, without the indent.
         Stmt::Line(_) => {}

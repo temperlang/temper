@@ -70,8 +70,12 @@ def _steps(host: bool, /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
         try:
-            if host:
-                yield host_fails(1)
+            try:
+                yield 0
+                if host:
+                    host_fails(1)
+            except Oops:
+                yield -1
             raise Oops()
         except Oops as caught:
             raise _BrokenGenerator() from caught
@@ -79,6 +83,10 @@ def _steps(host: bool, /) -> _Generator[_Any, _Any, None]:
 
 
 def _stepped(g: _Generator[_Any, _Any, None], /) -> str:
+    try:
+        next(map(lambda v: (v,), g), None)
+    except _BrokenGenerator:
+        pass
     failed = False
     caught: _BrokenGenerator | None = None
     try:

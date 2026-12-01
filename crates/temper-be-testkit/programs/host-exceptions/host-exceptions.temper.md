@@ -194,18 +194,25 @@ before
 ## A generator's step
 
 A generator's `next()` wraps what its body declares, an `Oops`, in a
-`BrokenGenerator`, its cause, but a host's exception passes as it is:
+`BrokenGenerator`, its cause, but a host's exception passes as it is,
+past a handler around a `yield` too:
 
     let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
 
     let steps(host: Boolean): Generator<Int> {
       generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
-        if (host) { yield hostFails(1); }
+        do {
+          yield 0;
+          if (host) { hostFails(1); }
+        } orelse do {
+          yield -1;
+        }
         throw new Oops();
       }
     }
 
     let stepped(g: Generator<Int>): String {
+      g.next() orelse null;
       g.next() catch (e) { return "${e.message}, caused by an Oops: ${e.cause is Oops}"; };
       "no error"
     }
@@ -228,14 +235,22 @@ host io failed
 
 ## A panic in a generator's step
 
-A panic in a generator's body passes its `next()` as it is too:
+A panic in a generator's body passes its `next()` as it is too, and a
+handler around a `yield` there:
 
     let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
     let outOfBounds = generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
       let ls = [1];
-      yield ls[5];
+      do {
+        yield ls[0];
+        yield ls[5];
+        throw new Oops();
+      } orelse do {
+        yield -1;
+      }
       throw new Oops();
     };
+    outOfBounds.next() orelse null;
     let r = outOfBounds.next() catch (e) { console.log("caught ${e.message}"); null };
     console.log("after ${r == null}");
 

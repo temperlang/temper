@@ -64,18 +64,34 @@ public final class HostExceptionsAPanicInAGeneratorSStepGlobal {
                     switch (caseIndexLocal) {
                         case 0:
                             ls.value = List.of(1);
-                            caseIndex.value = 2;
-                            return new ValueResult<>(Core.listGet(ls.value, 5));
+                            caseIndex.value = 4;
+                            break;
                         case 1:
                             throw Core.withCause(new BrokenGenerator(), caught.value);
                         case 2:
+                            caseIndex.value = 3;
+                            return new ValueResult<>(-1);
+                        case 3:
                             try {
                                 throw new Oops();
                             } catch (Oops failure) {
                                 caught.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
-                            break;
+                        case 4:
+                            caseIndex.value = 5;
+                            return new ValueResult<>(Core.listGet(ls.value, 0));
+                        case 5:
+                            caseIndex.value = 6;
+                            return new ValueResult<>(Core.listGet(ls.value, 5));
+                        case 6:
+                            try {
+                                throw new Oops();
+                            } catch (Oops ignored) {
+                                caseIndex.value = 2;
+                                continue;
+                            }
                         default:
                             return DoneResult.get();
                     }
@@ -84,6 +100,10 @@ public final class HostExceptionsAPanicInAGeneratorSStepGlobal {
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
         Generator<Integer> outOfBounds = generated(fn);
+        try {
+            outOfBounds.get();
+        } catch (BrokenGenerator ignored2) {
+        }
         @Nullable Result<Integer> r;
         try {
             r = outOfBounds.get();

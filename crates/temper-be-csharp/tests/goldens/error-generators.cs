@@ -73,22 +73,56 @@ public static class ErrorGeneratorsGlobal
 
     internal static IEnumerable<int> UpTo(int limit)
     {
-        IEnumerable<int> fnSteps1()
+        IEnumerable<int> fn()
         {
-            int i = 1;
-            while (true)
+            int caseIndex = 0;
+            int i = 0;
+            TooBig? caught = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
-                if (i > limit)
+                while (true)
                 {
-                    throw new TooBig(i);
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        i = 1;
+                        caseIndex = 2;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        throw Core.WithCause(new BrokenGenerator(), caught!);
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        try
+                        {
+                            if (i > limit)
+                            {
+                                throw new TooBig(i);
+                            }
+                        }
+                        catch (TooBig failure)
+                        {
+                            caught = failure;
+                            caseIndex = 1;
+                            continue;
+                        }
+                        caseIndex = 3;
+                        return new ValueResult<int>(i);
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        i = i + 1;
+                        caseIndex = 2;
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
                 }
-                yield return i;
-                i = i + 1;
             }
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps1, e1 => e1 is TooBig);
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }
@@ -105,49 +139,117 @@ public static class ErrorGeneratorsGlobal
 
     internal static IEnumerable<int> Squares(int limit)
     {
-        IEnumerable<int> fnSteps2()
+        IEnumerable<int> fn()
         {
-            int t1;
-            try
+            int caseIndex = 0;
+            int i = 0;
+            TooBig? caught = null;
+            int t = 0;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
-                t1 = Checked(50, limit);
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        caseIndex = 2;
+                        int t1;
+                        try
+                        {
+                            t1 = Checked(50, limit);
+                        }
+                        catch (TooBig)
+                        {
+                            t1 = 0;
+                        }
+                        return new ValueResult<int>(t1);
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        throw Core.WithCause(new BrokenGenerator(), caught!);
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        i = 1;
+                        caseIndex = 3;
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        try
+                        {
+                            t = Checked(i * i, limit);
+                        }
+                        catch (TooBig failure)
+                        {
+                            caught = failure;
+                            caseIndex = 1;
+                            continue;
+                        }
+                        caseIndex = 4;
+                        return new ValueResult<int>(t);
+                    }
+                    else if (caseIndexLocal == 4)
+                    {
+                        i = i + 1;
+                        caseIndex = 3;
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
+                }
             }
-            catch (TooBig)
-            {
-                t1 = 0;
-            }
-            yield return t1;
-            int i = 1;
-            while (true)
-            {
-                int yielded1 = Checked(i * i, limit);
-                yield return yielded1;
-                i = i + 1;
-            }
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps2, e2 => e2 is TooBig);
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }
 
     internal static IEnumerable<int> Count(int n)
     {
-        IEnumerable<int> fnSteps3()
+        IEnumerable<int> fn()
         {
+            int caseIndex = 0;
+            int i = 0;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
-                int i = 1;
-                while (i <= n)
+                while (true)
                 {
-                    yield return i;
-                    i = i + 1;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        i = 1;
+                        caseIndex = 1;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        if (i <= n)
+                        {
+                            caseIndex = 2;
+                        }
+                        else
+                        {
+                            caseIndex = -1;
+                        }
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        caseIndex = 3;
+                        return new ValueResult<int>(i);
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        i = i + 1;
+                        caseIndex = 1;
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
                 }
             }
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps3);
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         return Safely((Func<IEnumerable<int>>)fn);
     }
@@ -181,24 +283,58 @@ public static class ErrorGeneratorsGlobal
 
     internal static IEnumerable<int> Doubled(IEnumerable<int> inner)
     {
-        IEnumerable<int> fnSteps4()
+        IEnumerable<int> fn()
         {
-            while (true)
+            int caseIndex = 0;
+            IGeneratorResult<int>? r = null;
+            BrokenGenerator? caught = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
-                IGeneratorResult<int> r = Core.GeneratorNext(inner);
-                if (r is ValueResult<int>)
+                while (true)
                 {
-                    yield return ((ValueResult<int>)r).Value * 2;
-                }
-                else
-                {
-                    break;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        caseIndex = 2;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        throw Core.WithCause(new BrokenGenerator(), caught!);
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        try
+                        {
+                            r = Core.GeneratorNext(inner);
+                            if (r! is ValueResult<int>)
+                            {
+                                caseIndex = 3;
+                            }
+                            else
+                            {
+                                caseIndex = -1;
+                            }
+                        }
+                        catch (BrokenGenerator failure)
+                        {
+                            caught = failure;
+                            caseIndex = 1;
+                            continue;
+                        }
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        caseIndex = 2;
+                        return new ValueResult<int>(((ValueResult<int>)r!).Value * 2);
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
                 }
             }
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps4, e4 => e4 is BrokenGenerator);
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         return Generated((Func<IEnumerable<int>>)fn);
     }
@@ -212,13 +348,24 @@ public static class ErrorGeneratorsGlobal
         console.Log(Take(one, 9));
         console.Log(Take(Squares(10), 9));
         console.Log(Take(Count(2), 9));
-        IEnumerable<int> fnSteps5()
+        IEnumerable<int> fn()
         {
-            yield return 5;
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps5);
+            int caseIndex = 0;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
+            {
+                int caseIndexLocal = caseIndex;
+                caseIndex = -1;
+                if (caseIndexLocal == 0)
+                {
+                    caseIndex = -1;
+                    return new ValueResult<int>(5);
+                }
+                else
+                {
+                    return Core.Done<int>();
+                }
+            }
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         console.Log(Take(Generated((Func<IEnumerable<int>>)fn), 9));
         console.Log(FirstTwo(Count(1)));

@@ -14,8 +14,8 @@
 //! (`crates/temper-be-testkit/programs/`), which cover operators,
 //! jumps, module state, string order, several modules, imports, tests,
 //! classes, and nullables beyond those tests; and declared errors, the
-//! testkit's `declared-errors`, `host-declared-errors`, and `errors-interop`, and its
-//! specifications `error-causes` and `error-jumps` ([`SPECS`]).
+//! testkit's `declared-errors`, `host-declared-errors`, and `errors-interop`, and `error-jumps`, and its
+//! specification `error-causes` ([`SPECS`]).
 //!
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `ROOTGlobal.cs` matching the golden in `tests/goldens/`,
@@ -229,8 +229,8 @@ fn cases() -> Vec<Case> {
 
 /// The testkit's specifications (`kit::SPECS`) C# runs, which other
 /// backends don't all yet: `error-causes`, whose errors
-/// `tests/host/ErrorsHost.cs` reads too, and `error-jumps`.
-const SPECS: [&str; 2] = ["error-causes", "error-jumps"];
+/// `tests/host/ErrorsHost.cs` reads too.
+const SPECS: [&str; 1] = ["error-causes"];
 
 /// A run of a program in sections (`host-declared-errors-cause`, of
 /// `host-declared-errors`), a library of its own, with the program's host code

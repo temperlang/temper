@@ -1774,8 +1774,9 @@ Other differences we won't copy:
     which Kotlin's Lua calls but lacks (its issue 144); a block starts
     at once and runs to its first pause.
   - **C#:** `Async` is `global::TemperLang.Core.Async`, in Program.cs
-    too, as a library named `async` hides it; a `yield` yields
-    `default!`, where Kotlin's `null` warns.
+    too, as a library named `async` hides it. Generators are tmpl's
+    state machines, as Java's, where Kotlin's are iterators, which
+    can't `yield return` in a `try` with a `catch` (2026-12-01).
   - **Java:** a state machine's
     lasting locals are cells, as tempest's captured locals are, where
     Kotlin's share one class.
@@ -1783,7 +1784,7 @@ Other differences we won't copy:
     the queue (runtime [change 0005](../docs/internals/detail/06-backends.md#changes-from-kotlin-tempers-runtimes)), so `async-broken-early` and
     `await-in-loop` pass, which Kotlin's C++ fails (its note 520); and
     C++20 code can `co_await` a Temper promise.
-  - **State machines** (Rust, Java, C++) are tmpl's `if`/`else if`
+  - **State machines** (Rust, Java, C++, C#) are tmpl's `if`/`else if`
     chains, where Kotlin's are `switch`es; as Kotlin's, a step sets its
     state to `-1` before it runs, so a step that failed is done.
   - **Closures in a generator's loop** each get their own copy of a

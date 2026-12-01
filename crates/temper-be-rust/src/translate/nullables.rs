@@ -26,7 +26,7 @@
 //! what it may fail with ([`Translator::handled`]), then handles its
 //! `Err` ([`Translator::catch`]), never a panic: no `catch_unwind`.
 
-use super::{R, Translator, Want, not_yet};
+use super::{Frame, R, Translator, Want, not_yet};
 use crate::ops::{self, Spelling};
 use crate::tree::{Bin, Block, Expr, Fail, Stmt, Unary, panic_caused_by};
 use temper_tmpl::analysis::walk;
@@ -258,22 +258,7 @@ impl Translator<'_> {
     /// Whether `body` returns, breaks, or continues, which a closure
     /// around it can't.
     fn jumps(&self, body: NodeId) -> bool {
-        // Loops in it, whose own jumps stay in it.
-        let mut inner = Vec::new();
-        self.jumps_from(body, &mut inner)
-    }
-
-    fn jumps_from(&self, id: NodeId, inner: &mut Vec<DeclId>) -> bool {
-        let p = self.p;
-        match p.nodes.get(id) {
-            // A function literal's jumps are its own.
-            Node::FunctionLiteral { .. } => return false,
-            Node::Return { .. } => return true,
-            Node::Break { label } | Node::Continue { label } => return !inner.contains(&label),
-            Node::While { label, .. } | Node::DoWhile { label, .. } => inner.push(label),
-            _ => {}
-        }
-        p.nodes.kids(id).iter().any(|&k| self.jumps_from(k, inner))
+        jumps_out(self.p, body)
     }
 
     /// A Void body's statements: a block's, its value too unless it's
@@ -298,37 +283,75 @@ impl Translator<'_> {
         }
     }
 
-    /// A statement `orelse` whose body jumps, as Kotlin's: the body in
-    /// place, in a labeled block that an error breaks out of to the
-    /// fallback, and that a body run to its end skips the fallback from:
-    /// `'ok: { 'orelse: { …; break 'ok; } fallback; }`. A `?` in the body
-    /// (outside its closures) is `if let Ok(v) = e { v } else { break
-    /// 'orelse; }`. With `orelse panic()`, the body alone, whose errors
-    /// panic in place, saying their error ([`Fail::Panic`]).
-    fn or_else_in_place(&mut self, body: NodeId, fallback: NodeId, out: &mut Vec<Stmt>) -> R<()> {
-        let (orelse, ok) = match self.orelse.len() {
-            0 => ("'orelse".to_string(), "'ok".to_string()),
-            d => (format!("'orelse{}", d + 1), format!("'ok{}", d + 1)),
+    /// A statement `orelse` or `catch` whose body jumps, as a `break` of
+    /// a loop around it: the body in place, in a labeled
+    /// block that an error breaks out of to the fallback, and that a body
+    /// run to its end skips the fallback from: `'ok: { 'orelse: { …;
+    /// break 'ok; } fallback; }`. A `?` in the body (outside its
+    /// closures) is `if let Ok(v) = e { v } else { break 'orelse; }`; in
+    /// a `catch`'s, `match e { Ok(v) => v, Err(failure) => { local =
+    /// Into::into(failure); break 'catch; } }` (`failure` a name nothing
+    /// else has), its local declared first
+    /// (`let local: E;`). With `orelse panic()`, the body alone, whose
+    /// errors panic in place, saying their error ([`Fail::Panic`]).
+    fn in_place(
+        &mut self,
+        body: NodeId,
+        local: Option<DeclId>,
+        fallback: NodeId,
+        out: &mut Vec<Stmt>,
+    ) -> R<()> {
+        let depth = self.orelse.len();
+        let suffix = if depth == 0 {
+            String::new()
+        } else {
+            (depth + 1).to_string()
         };
+        let label = match local {
+            Some(_) => format!("'catch{suffix}"),
+            None => format!("'orelse{suffix}"),
+        };
+        let ok = format!("'ok{suffix}");
         if !self.may_fail(body) {
             // Its fallback never runs: std's `parseJsonNumber`'s `do { … }
             // orelse panic()`, whose one error has an `orelse` of its own.
             return self.body_stmts(body, out);
         }
-        self.orelse.push(orelse.clone());
+        let caught = match local {
+            Some(local) if self.is_cell(local) => return not_yet("a cell caught in place"),
+            Some(local) => Some((self.name(local), self.ty(self.p.decls.get(local).ty)?)),
+            None => None,
+        };
+        let fail = self.handled(body)?;
+        let caught_name = caught.as_ref().map(|(name, _)| name.clone());
+        self.orelse
+            .push((label.clone(), caught_name.clone().map(|n| (n, fail))));
+        // A frame of no loop, so jumps out of it name their loops, as
+        // Rust's labeled blocks need ([`Translator::plan_labels`]).
+        self.loops.push(Frame {
+            label: DeclId::NONE,
+            labeled_body: false,
+            body,
+        });
         let mut stmts = Vec::new();
         let result = self.body_stmts(body, &mut stmts);
+        self.loops.pop();
         self.orelse.pop();
         result?;
         // `orelse panic()` panics where the body fails, its error the
         // cause, so the body needs no block to break out of.
         if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
-            crate::tree::retarget_tries(&mut stmts, Fail::Panic(&orelse));
+            crate::tree::retarget_tries(&mut stmts, Fail::Panic(&label));
             out.append(&mut stmts);
             return Ok(());
         }
-        if !crate::tree::retarget_tries(&mut stmts, Fail::Break(&orelse)) {
-            return not_yet("an error too long for a line in an orelse's body that jumps");
+        let bound = self.free_name("failure");
+        let retarget = match &caught_name {
+            Some(name) => Fail::Catch(&label, name, &bound),
+            None => Fail::Break(&label),
+        };
+        if !crate::tree::retarget_tries(&mut stmts, retarget) {
+            return not_yet("an error too long for a line in a handler's body that jumps");
         }
         // A body that ends in a `return` on every path (std's
         // `parseJsonObject`) needs no `break` past the fallback, nor the
@@ -337,12 +360,26 @@ impl Translator<'_> {
         if !diverges {
             stmts.push(Stmt::Break(Some(ok.clone())));
         }
-        let mut fallback_stmts = vec![Stmt::Labeled {
-            label: orelse,
+        let mut fallback_stmts = Vec::new();
+        if let Some((name, ty)) = caught {
+            fallback_stmts.push(Stmt::Let {
+                name,
+                mutable: false,
+                ty: Some(ty),
+                value: None,
+            });
+        }
+        fallback_stmts.push(Stmt::Labeled {
+            label,
             body: Block::new(stmts, None),
-        }];
-        let f = self.expr(fallback, Want::Owned)?;
-        fallback_stmts.push(Stmt::Expr(f));
+        });
+        match local {
+            Some(_) => self.body_stmts(fallback, &mut fallback_stmts)?,
+            None => {
+                let f = self.expr(fallback, Want::Owned)?;
+                fallback_stmts.push(Stmt::Expr(f));
+            }
+        }
         if diverges {
             out.append(&mut fallback_stmts);
         } else {
@@ -369,11 +406,13 @@ impl Translator<'_> {
         }
         let ty = p.nodes.ty(body);
         let mut stmts = Vec::new();
-        // Whether a statement before the value may fail, with a `?`.
-        let mut stmts_fail = false;
+        // Whether a statement before the value may fail, with a `?`, and
+        // whether one before the last may.
+        let (mut stmts_fail, mut before_last_fail) = (false, false);
         let value = match p.nodes.get(body) {
             Node::BlockValue { stmts: kids, value } => {
                 for &s in p.nodes.list(kids) {
+                    before_last_fail = stmts_fail;
                     walk(p, s, &mut |n| {
                         stmts_fail |= p.nodes.flags(n).contains(Flags::MAY_FAIL);
                     });
@@ -388,6 +427,25 @@ impl Translator<'_> {
             if !matches!(p.nodes.get(value), Node::VoidLit {}) {
                 let v = self.expr(value, Want::Owned)?;
                 stmts.push(Stmt::Expr(v));
+            }
+            // A body that ends in a `throw` gives its error, typed, as
+            // nothing follows it (rustc's `unreachable_code`).
+            if let Some(Stmt::Return(Some(Expr::Call(f, x)))) = stmts.last() {
+                if **f == Expr::path("Err") {
+                    let fail = self.error_ty(self.handled(body)?)?;
+                    let failed = Expr::path(format!("Err::<(), {fail}>")).call(x.clone());
+                    stmts.pop();
+                    // With no `?` before it, a block (clippy's
+                    // `redundant_closure_call`).
+                    if stmts.is_empty() {
+                        return Ok(failed);
+                    }
+                    let block = Block::new(stmts, Some(failed));
+                    return Ok(match before_last_fail {
+                        true => Expr::Closure(Vec::new(), block).call(Vec::new()),
+                        false => Expr::Block(block),
+                    });
+                }
             }
             Expr::path("()")
         } else {
@@ -489,7 +547,7 @@ impl Translator<'_> {
         out: &mut Vec<Stmt>,
     ) -> R<()> {
         if self.jumps(body) {
-            return self.or_else_in_place(body, fallback, out);
+            return self.in_place(body, None, fallback, out);
         }
         let attempt = self.attempt(body)?;
         // A closure called in place that can't fail, as a state machine's
@@ -541,15 +599,6 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// A `catch` whose body can't run as a `Result`'s closure says not
-    /// yet.
-    fn catchable(&self, body: NodeId) -> R<()> {
-        if self.jumps(body) {
-            return not_yet("a catch whose body jumps");
-        }
-        Ok(())
-    }
-
     /// `body catch (local) { fallback }` as a value: `attempt
     /// .unwrap_or_else(|e| fallback)`; where the fallback throws,
     /// `attempt.map_err(|e| thrown)?`; and where it may fail otherwise,
@@ -569,7 +618,9 @@ impl Translator<'_> {
         if self.jumps(fallback) {
             return not_yet("a catch's fallback that jumps, as a value");
         }
-        self.catchable(body)?;
+        if self.jumps(body) {
+            return not_yet("a catch whose body jumps, as a value");
+        }
         let attempt = self.attempt(body)?;
         let e = vec![self.name(local)];
         if let Node::Throw { value, cause, .. } = self.p.nodes.get(fallback) {
@@ -624,7 +675,9 @@ impl Translator<'_> {
         fallback: NodeId,
         out: &mut Vec<Stmt>,
     ) -> R<()> {
-        self.catchable(body)?;
+        if self.jumps(body) {
+            return self.in_place(body, Some(local), fallback, out);
+        }
         let attempt = self.attempt(body)?;
         let mut then = Vec::new();
         self.body_stmts(fallback, &mut then)?;
@@ -829,4 +882,21 @@ fn simple(e: &Expr) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether `body` returns, breaks, or continues out of itself.
+pub(crate) fn jumps_out(p: &temper_tmpl::Program, body: NodeId) -> bool {
+    fn visit(p: &temper_tmpl::Program, id: NodeId, inner: &mut Vec<DeclId>) -> bool {
+        match p.nodes.get(id) {
+            // A function literal's jumps are its own.
+            Node::FunctionLiteral { .. } => return false,
+            Node::Return { .. } => return true,
+            Node::Break { label } | Node::Continue { label } => return !inner.contains(&label),
+            // Loops in it, whose own jumps stay in it.
+            Node::While { label, .. } | Node::DoWhile { label, .. } => inner.push(label),
+            _ => {}
+        }
+        p.nodes.kids(id).iter().any(|&k| visit(p, k, inner))
+    }
+    visit(p, body, &mut Vec::new())
 }

@@ -280,10 +280,11 @@ public final class AsyncTurnsGlobal {
                         case 4:
                             try {
                                 k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise ignored) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();
@@ -333,10 +334,11 @@ public final class AsyncTurnsGlobal {
                         case 4:
                             try {
                                 k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
                             } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();

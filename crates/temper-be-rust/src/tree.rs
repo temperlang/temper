@@ -1952,13 +1952,17 @@ pub fn if_ok(e: &Expr, els: Block) -> Option<Expr> {
     ))
 }
 
-/// What an error in an `orelse`'s body run in place does: break out of
-/// the labeled block `label` to the fallback, or, where the fallback is
-/// `panic()`, panic at once, the error its cause, in place of that
-/// block's `break`s ([`retarget_tries`]).
+/// What an error in a handler's body run in place does: break out of
+/// the labeled block `label` to the fallback, for a `catch` after
+/// setting its local, or, where the fallback is `panic()`, panic at
+/// once, the error its cause, in place of that block's `break`s
+/// ([`retarget_tries`]).
 #[derive(Clone, Copy)]
 pub enum Fail<'a> {
     Break(&'a str),
+    /// The label, the `catch`'s local, and a name for the error until
+    /// it's set, which no declaration has.
+    Catch(&'a str, &'a str, &'a str),
     Panic(&'a str),
 }
 
@@ -1975,7 +1979,7 @@ pub fn panic_caused_by(cause: &str) -> Expr {
 /// Each `?` in `stmts`, outside their closures, as an error `fail`
 /// says: a break out of the labeled block where it fails, `if let Ok(v)
 /// = e { v } else { break 'orelse; }`, for an `orelse`'s body run in
-/// place, or a panic, `e.unwrap_or_else(|e| panic!(…))`, which a
+/// place (a `catch`'s keeps the error first), or a panic, `e.unwrap_or_else(|e| panic!(…))`, which a
 /// `break` to the block becomes too. False if an `e` doesn't fit on a
 /// line, which the `let` needs.
 pub fn retarget_tries(stmts: &mut [Stmt], fail: Fail) -> bool {
@@ -2031,6 +2035,25 @@ fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
                         return false;
                     };
                     made
+                }
+                // `Into::into`, as `?` converts it, which clippy's
+                // `useless_conversion` leaves be where it's the same type.
+                Fail::Catch(label, local, bound) => {
+                    let caught = Stmt::Assign(
+                        Expr::path(local),
+                        Expr::path("Into::into").call(vec![Expr::path(bound)]),
+                    );
+                    let leave = Stmt::Break(Some(label.to_string()));
+                    Expr::Match(
+                        x.clone(),
+                        vec![
+                            ("Ok(v)".into(), Block::of(Expr::path("v"))),
+                            (
+                                format!("Err({bound})"),
+                                Block::new(vec![caught, leave], None),
+                            ),
+                        ],
+                    )
                 }
                 Fail::Panic(_) => {
                     let panic = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));

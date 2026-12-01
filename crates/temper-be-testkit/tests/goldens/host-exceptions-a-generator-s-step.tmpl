@@ -2,12 +2,12 @@ tmpl 1 model 1 library `host-exceptions-a-generator-s-step` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {
-    connected get message#62(): String;
-    connected get cause#63(): Error#4?;
+    connected get message#63(): String;
+    connected get cause#64(): Error#4?;
   }
   class Promise#9<R#10> {}
   interface Generator#12<YIELD#13> {
-    connected method next#57(): GeneratorResult#32<YIELD#13> throws BrokenGenerator#53;
+    connected method next#58(): GeneratorResult#32<YIELD#13> throws BrokenGenerator#53;
   }
   class PromiseBuilder#19<R#20> {
     connected constructor constructor#22(): PromiseBuilder#19<R#20>;
@@ -31,14 +31,14 @@ uses `temper-core`#3 0.0.0-alpha.0.0 {
   connected fn getPromiseResultSync#47<T#48>(promise: Promise#9<T#48>): T#48 throws BrokenPromise#49;
   class BrokenPromise#49 extends CoreError#50 {}
   interface CoreError#50 extends Error#4 {}
-  connected fn adaptGeneratorFn#51<YIELD#52>(step: fn (Generator#12<YIELD#52>): GeneratorResult#32<YIELD#52> throws Error#4): Generator#12<YIELD#52>;
+  connected fn adaptGeneratorFn#51<YIELD#52>(step: fn (Generator#12<YIELD#52>): GeneratorResult#32<YIELD#52> throws BrokenGenerator#53): Generator#12<YIELD#52>;
   class BrokenGenerator#53 extends CoreError#50 {
     connected constructor constructor#54(): BrokenGenerator#53;
   }
-  class Boolean#65 {
-    connected method toString#66(): String;
+  class Boolean#66 {
+    connected method toString#67(): String;
   }
-  connected fn getConsole#67(name?: String): Console#25;
+  connected fn getConsole#68(name?: String): Console#25;
 }
 
 module `host-exceptions-a-generator-s-step`#0 {
@@ -76,28 +76,26 @@ module `host-exceptions-a-generator-s-step`#0 {
 
   fn steps#14(host#29: Boolean): Generator#12<Int32> {
     return generated#11((fn generator ~fn#55(): Generator#12<Int32> [host#29] {
-      if (host#29) {
-        yield hostFails#6(1)^;
-      }
-      (throw(new constructor#5())^): Void;
+      (catch((value { { (orelse((value { yield 0; if (host#29) { hostFails#6(1)^; } void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor#5())^): Void; } void }): Void, ~caught#56: Oops#2, (throw(new constructor#54(), ~caught#56)^): Void)): Void;
     }): fn (): Generator#12<Int32>);
   }
 
-  fn stepped#15(g#56: Generator#12<Int32>): String {
-    var ~failed#58: Boolean = false;
-    var ~caught#59: BrokenGenerator#53? = (null): BrokenGenerator#53?;
-    (catch((value { g#56.next#57()^; void }): Void, ~failure#60: BrokenGenerator#53, (value { ~caught#59 = (asNullable(~failure#60)): BrokenGenerator#53?; ~failed#58 = true; void }): Void)): Void;
-    if (~failed#58) {
+  fn stepped#15(g#57: Generator#12<Int32>): String {
+    (orelse(g#57.next#58()^, void)): Void;
+    var ~failed#59: Boolean = false;
+    var ~caught#60: BrokenGenerator#53? = (null): BrokenGenerator#53?;
+    (catch((value { g#57.next#58()^; void }): Void, ~failure#61: BrokenGenerator#53, (value { ~caught#60 = (asNullable(~failure#61)): BrokenGenerator#53?; ~failed#59 = true; void }): Void)): Void;
+    if (~failed#59) {
       {
-        let e#61: BrokenGenerator#53 = (nonNull(~caught#59)): BrokenGenerator#53;
-        return %String.cat(%String.cat(((upcast(e#61)): Error#4).message#62(), ", caused by an Oops: "), ((value { let ~it#64: Error#4? = ((upcast(e#61)): Error#4).cause#63(); %Boolean.not(isNull(~it#64)) && is((nonNull(~it#64)): Error#4, Oops#2) }): Boolean).toString#66());
+        let e#62: BrokenGenerator#53 = (nonNull(~caught#60)): BrokenGenerator#53;
+        return %String.cat(%String.cat(((upcast(e#62)): Error#4).message#63(), ", caused by an Oops: "), ((value { let ~it#65: Error#4? = ((upcast(e#62)): Error#4).cause#64(); %Boolean.not(isNull(~it#65)) && is((nonNull(~it#65)): Error#4, Oops#2) }): Boolean).toString#67());
       }
     }
     return "no error";
   }
 
   init {
-    init ~console#27 = getConsole#67(omitted);
+    init ~console#27 = getConsole#68(omitted);
     ~console#27.log#26("before");
     ~console#27.log#26(stepped#15(steps#14(false)));
     ~console#27.log#26(stepped#15(steps#14(true)));

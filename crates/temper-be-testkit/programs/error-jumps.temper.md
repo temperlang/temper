@@ -1,9 +1,9 @@
 # Error jumps
 
-A specification, run where backends have it (`SPECS` in the testkit):
-a `catch` whose body jumps out of its loop, and a generator's body that
-yields inside a handler's operand and its block, which a state machine
-makes jumps of too. Rust and C++ say they don't have them yet.
+Handlers whose bodies jump: a `catch` whose body jumps out of its loop,
+and generator and `async` bodies that yield and await inside handlers'
+operands and blocks, nested, and in loops, which a state machine makes
+jumps of too.
 
     export sealed interface ErrorJumpsError extends Error {}
     export class NotFound(public key: String) extends ErrorJumpsError {}
@@ -60,4 +60,84 @@ A body that handles every error it may throw can't fail:
 
 ```log
 10 1 20 2 30 -3 40 -4
+```
+
+Handlers nested across yields: the inner one's block yields and then
+throws to the outer one, whose block yields too; an error outside
+every handler breaks the generator:
+
+    let nested = generated { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
+      do {
+        yield 1;
+        do {
+          yield checked(5);
+        } catch (e) {
+          yield -e.n;
+          yield checked(e.n + 1);
+        }
+        yield 99;
+      } catch (e) {
+        yield e.n * 100;
+      }
+      yield checked(7);
+    };
+    let got = new ListBuilder<String>();
+    while (true) {
+      let r = nested.next() catch (e) {
+        got.add("broken by ${e.cause?.message ?? "nothing"}");
+        break;
+      };
+      if (r is ValueResult<Int>) { got.add(r.value.toString()); } else { break; }
+    }
+    console.log(got.join(" ") { s => s });
+
+```log
+1 -5 600 broken by too big (n: 7)
+```
+
+Handlers in an `async` block whose operands and blocks await, nested
+across awaits, and in a loop whose handler's body jumps out:
+
+    let resolved(n: Int): Promise<Int> {
+      let b = new PromiseBuilder<Int>();
+      b.complete(n);
+      b.promise
+    }
+    let broken(): Promise<Int> {
+      let b = new PromiseBuilder<Int>();
+      b.breakPromise();
+      b.promise
+    }
+
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      let a = do { checked(await resolved(3) orelse 0) } catch (e) {
+        (await resolved(100) orelse 0) + e.n
+      };
+      let b = do {
+        let inner = await broken() orelse (await resolved(7) orelse 0);
+        checked(inner + (await resolved(1) orelse 0))
+      } catch (e) {
+        -e.n
+      };
+      let d = do {
+        let x = await resolved(1);
+        x + await broken()
+      } orelse -1;
+      var c = "";
+      for (var i = 1; i < 5; i += 1) {
+        do {
+          let got = await resolved(i) orelse 0;
+          if (got == 2) { continue; }
+          if (got == 4) { break; }
+          c = "${c} ${checked(got)}";
+        } catch (e) {
+          let n = await resolved(-e.n) orelse 0;
+          c = "${c} ${n}";
+        }
+      }
+      console.log("${a} ${b} ${d}${c}");
+    }
+
+```log
+103 -8 -1 1 -3
 ```

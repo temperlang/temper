@@ -89,7 +89,7 @@ pub static CSHARP: Variant = Variant {
     name: "csharp",
     profile: Profile {
         native: Features::NONE,
-        coroutines: CoroutineStrategy::TranslateToGenerator,
+        coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
     target_framework: "net6.0",
@@ -222,6 +222,11 @@ pub fn translate_with_lines(
     // (`temper_tmpl::declared_errors`).
     let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
     let p = alive.as_ref().unwrap_or(p);
+    // Generators as state machines (`temper_tmpl::coroutines`), as C#'s
+    // iterators can't `yield return` in a `try` with a `catch`.
+    let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
+        .map_err(|what| NotYet { what })?;
+    let p = lowered.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))
         .then(|| temper_tmpl::switches::to_if_chains(p))

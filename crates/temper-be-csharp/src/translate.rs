@@ -180,13 +180,14 @@ pub struct Translator<'a> {
     module_namespaces: Vec<String>,
     /// Module `let`s and `var`s kept as static fields.
     statics: HashSet<DeclId>,
+    /// Locals that function literals capture and that are assigned, as a
+    /// state machine's are, whose reads C# can't narrow from null there.
+    captured_vars: HashSet<DeclId>,
     /// The module's lock, if a function takes it.
     lock: Option<String>,
     /// Whether translating a function, not the static constructor, and its
     /// result type, if not `void`.
     in_function: bool,
-    /// Whether it's translating a generator's body, an iterator.
-    pub(crate) in_generator: bool,
     result: Option<String>,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
@@ -308,9 +309,9 @@ impl<'a> Translator<'a> {
             taken,
             module_namespaces,
             statics: HashSet::new(),
+            captured_vars: temper_tmpl::analysis::assigned_captures(p),
             lock: None,
             in_function: false,
-            in_generator: false,
             result: None,
             loops: Vec::new(),
             labels: HashMap::new(),
@@ -2149,17 +2150,6 @@ impl<'a> Translator<'a> {
                 found.insert(id);
                 return;
             }
-            // An `await` is a `yield return` before its statement, after
-            // its promise, which may hoist parts of its own; what comes
-            // after it waits for it.
-            Node::Await { promise, .. } => {
-                if !*effect {
-                    found.insert(id);
-                }
-                self.hoist_walk(promise, effect, found);
-                *effect = true;
-                return;
-            }
             Node::And { left, .. } | Node::Or { left, .. } => {
                 self.hoist_walk(left, effect, found);
                 *effect = true;
@@ -2240,7 +2230,6 @@ impl<'a> Translator<'a> {
                     Node::Catch { local, .. } => Some(local),
                     _ => None,
                 };
-                let catch_decl = local;
                 let local = local.map(|l| self.name(l));
                 let mut tried = Vec::new();
                 self.mark(body, &mut tried);
@@ -2248,14 +2237,6 @@ impl<'a> Translator<'a> {
                 let mut caught = Vec::new();
                 self.mark(fallback, &mut caught);
                 self.sink(fallback, place, &mut caught)?;
-                if yields(&tried) || yields(&caught) {
-                    let bound = match (catch_decl, local) {
-                        (Some(decl), Some(name)) => Some((self.ty(p.decls.get(decl).ty)?, name)),
-                        _ => None,
-                    };
-                    out.push(self.try_around_yields(class, filtered, bound, tried, caught)?);
-                    return Ok(());
-                }
                 // `orelse panic()` panics with the error as its inner
                 // exception.
                 let mut var = local;
@@ -2357,10 +2338,7 @@ impl<'a> Translator<'a> {
         let mut found = HashSet::new();
         let mut effect = false;
         self.hoist_walk(id, &mut effect, &mut found);
-        // An `await` stays, as its `yield` goes before it.
-        if !matches!(self.p.nodes.get(id), Node::Await { .. }) {
-            found.remove(&id);
-        }
+        found.remove(&id);
         let saved_hoist = std::mem::replace(&mut self.hoist, found);
         let e = self.expr(id);
         let pre = std::mem::replace(&mut self.pre, saved);
@@ -2368,118 +2346,6 @@ impl<'a> Translator<'a> {
         let e = e?;
         out.extend(pre);
         Ok(e)
-    }
-
-    /// An `orelse` whose `try` would hold a `yield return`, which C#
-    /// forbids, as Kotlin's: each run of statements between `yield`s is a
-    /// `try` of its own, whose `catch` jumps to the fallback, after
-    /// them; its locals and local functions are declared before them all,
-    /// so each run sees the others'.
-    fn try_around_yields(
-        &mut self,
-        class: Expr,
-        filtered: Option<Vec<String>>,
-        bound: Option<(String, String)>,
-        tried: Vec<Stmt>,
-        caught: Vec<Stmt>,
-    ) -> R<Stmt> {
-        let catch_label = self.temporary("CATCH");
-        let ok_label = self.temporary("OK");
-        // A `catch`'s local, declared first, which each run's `catch`
-        // sets from its own before jumping to the fallback.
-        let (decls, local) = match bound {
-            Some((ty, name)) => {
-                let local = Stmt::Local {
-                    ty,
-                    name: name.clone(),
-                    value: None,
-                };
-                (vec![local], Some(name))
-            }
-            None => (Vec::new(), None),
-        };
-        let var = (local.is_some() || filtered.is_some()).then(|| self.temporary("failure"));
-        let filter = match (filtered, &var) {
-            (Some(types), Some(var)) => Some(self.filter(types, var)),
-            _ => None,
-        };
-        let mut split = Split {
-            class,
-            local,
-            var,
-            filter,
-            catch: catch_label.clone(),
-            decls,
-            out: Vec::new(),
-            run: Vec::new(),
-        };
-        self.split_yields(tried, &mut split)?;
-        split.flush();
-        let Split { mut decls, out, .. } = split;
-        decls.extend(out);
-        decls.push(Stmt::Goto(ok_label.clone()));
-        decls.push(Stmt::Label(catch_label));
-        decls.push(Stmt::Block(caught));
-        decls.push(Stmt::Label(ok_label));
-        Ok(Stmt::Block(decls))
-    }
-
-    /// [`Translator::try_around_yields`]'s statements, into `split`: an
-    /// `if` or a block that yields is split too, an `if` by `goto`s to
-    /// labels outside the `try`s, as a `try`'s `catch` can't hold a
-    /// `yield return` nor a `goto` jump into a `try`.
-    fn split_yields(&mut self, stmts: Vec<Stmt>, split: &mut Split) -> R<()> {
-        for s in stmts {
-            match s {
-                Stmt::YieldReturn(_) => {
-                    split.flush();
-                    split.out.push(s);
-                }
-                Stmt::Block(b) if yields(&b) => self.split_yields(b, split)?,
-                Stmt::If { cond, then, els } if yields(&then) || yields(&els) => {
-                    let els_label = self.temporary("ELSE");
-                    let end_label = self.temporary("END");
-                    split.run.push(Stmt::If {
-                        cond: Expr::Unary(Unary::Not, Box::new(cond)),
-                        then: vec![Stmt::Goto(els_label.clone())],
-                        els: Vec::new(),
-                    });
-                    self.split_yields(then, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Goto(end_label.clone()));
-                    split.out.push(Stmt::Label(els_label));
-                    self.split_yields(els, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Label(end_label));
-                }
-                s if yields(std::slice::from_ref(&s)) => {
-                    return not_yet("an await nested in a loop in an orelse");
-                }
-                Stmt::Local { ty, name, value } => {
-                    // Declared first, so each run sees it; a name declared
-                    // twice, in blocks of their own, would clash there.
-                    let declared =
-                        |d: &Stmt| matches!(d, Stmt::Local { name: n, .. } if *n == name);
-                    if split.decls.iter().any(declared) {
-                        return not_yet("a local declared twice in an orelse that awaits");
-                    }
-                    if let Some(value) = value {
-                        split.run.push(Stmt::Assign {
-                            target: Expr::name(name.clone()),
-                            value,
-                        });
-                    }
-                    split.decls.push(Stmt::Local {
-                        ty,
-                        name,
-                        value: None,
-                    });
-                }
-                s @ Stmt::LocalFunction { .. } => split.decls.push(s),
-                s => split.run.push(s),
-            }
-        }
-        Ok(())
     }
 
     /// A `catch`'s filter of several types, `e is A || e is B`, for its
@@ -2767,13 +2633,11 @@ impl<'a> Translator<'a> {
                 }
                 // An object made for its constructor's effects alone, `_ =
                 // new C();`, as C#'s analyzers want (CA1806); a cast for its
-                // check alone, `_ = (C)x;`; or an `await`'s result, which
-                // throws if its promise is broken.
+                // check alone, `_ = (C)x;`.
                 let discard = match p.nodes.get(expr) {
                     Node::New { ctor, .. } => {
                         !by_connection(p, ctor, crate::connected::connects_std)
                     }
-                    Node::Await { .. } => true,
                     _ => false,
                 };
                 if discard || matches!(p.nodes.get(expr), Node::As { .. }) {
@@ -2791,27 +2655,6 @@ impl<'a> Translator<'a> {
                 // Any other value: a call as itself, nothing for a value
                 // without effects, else `_ = e;`.
                 self.sink(expr, &Sink::Drop, out)?;
-            }
-            // What a generator yields is the runtime's business. A value
-            // that may fail is a local's first, so a handler around it,
-            // which can't hold the `yield return`, holds that.
-            Node::Yield { value } => {
-                let value = match value {
-                    Some(v) if temper_tmpl::declared_errors::may_fail(p, v) => {
-                        let ty = self.ty(p.nodes.ty(v))?;
-                        let name = self.temporary("yielded");
-                        let value = Some(self.expr(v)?);
-                        out.push(Stmt::Local {
-                            ty,
-                            name: name.clone(),
-                            value,
-                        });
-                        Expr::name(name)
-                    }
-                    Some(v) => self.expr(v)?,
-                    None => Expr::name("default!"),
-                };
-                out.push(Stmt::YieldReturn(value));
             }
             other => return not_yet(format!("a {} statement", other.kind().name())),
         }
@@ -3322,7 +3165,8 @@ impl<'a> Translator<'a> {
                 let e = self.expr(value)?;
                 if self.is_value_type(p.nodes.ty(id)) || self.is_optional(p.nodes.ty(value)) {
                     e.member("Value")
-                } else if matches!(p.nodes.get(value), Node::Local { .. })
+                } else if matches!(p.nodes.get(value),
+                        Node::Local { local } if !self.captured_vars.contains(&local))
                     && !declared_errors::is_kept_error(p, value)
                     || matches!(p.nodes.get(value),
                         Node::GetModuleLet { target } if !self.statics.contains(&target))
@@ -3368,32 +3212,6 @@ impl<'a> Translator<'a> {
             }
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
-            }
-            // `Task<T> promise = p; yield return Async.AwakeUpon(promise);`
-            // before its statement, which reads
-            // `Async.GetPromiseResult(promise)`, where Kotlin's reads
-            // `promise.Result`: the runtime steps the generator again once
-            // the task is done, and a broken one throws `BrokenPromise`, where `Result`
-            // throws an `AggregateException`.
-            Node::Await { promise, .. } => {
-                if !self.in_generator {
-                    return not_yet("an await outside a generator");
-                }
-                if !self.hoist.contains(&id) {
-                    return not_yet("an await after an effect in its statement");
-                }
-                let ty = self.ty(p.nodes.ty(promise))?;
-                let value = self.expr(promise)?;
-                let name = self.temporary("promise");
-                self.pre.push(Stmt::Local {
-                    ty,
-                    name: name.clone(),
-                    value: Some(value),
-                });
-                let awake =
-                    (self.class("Async")).method("AwakeUpon", vec![Expr::name(name.clone())]);
-                self.pre.push(Stmt::YieldReturn(awake));
-                (self.class("Async")).method("GetPromiseResult", vec![Expr::name(name)])
             }
             Node::FunctionRef { target } => self.function_ref(target)?,
             Node::CallValue { callee, args, .. } => {
@@ -3750,14 +3568,11 @@ pub(crate) fn completes(s: &Stmt) -> bool {
         | Stmt::Continue
         | Stmt::Goto(_)
         | Stmt::Return(_)
-        | Stmt::YieldBreak
         | Stmt::Throw(_)
         | Stmt::Expr(Expr::Throw(_)) => false,
         Stmt::TryCatch { body, catch, .. } => {
             body.iter().all(completes) || catch.iter().all(completes)
         }
-        // A label is reached by a `goto` from before it.
-        Stmt::Block(body) if body.iter().any(|s| matches!(s, Stmt::Label(_))) => true,
         Stmt::Block(body) | Stmt::Lock { body, .. } => body.iter().all(completes),
         // A catch that keeps the error rethrows it, never completing.
         Stmt::Try { body, finally, .. } => {
@@ -3781,48 +3596,7 @@ pub(crate) fn completes(s: &Stmt) -> bool {
         | Stmt::Assign { .. }
         | Stmt::Line(_)
         | Stmt::Raw(_)
-        | Stmt::YieldReturn(_)
-        | Stmt::Label(_)
         | Stmt::LocalFunction { .. } => true,
-    }
-}
-
-/// Whether statements hold a `yield`, but in a local function's body,
-/// which is its own.
-pub(crate) fn yields(body: &[Stmt]) -> bool {
-    body.iter().any(|s| match s {
-        Stmt::YieldReturn(_) | Stmt::YieldBreak => true,
-        Stmt::Block(b) | Stmt::Lock { body: b, .. } => yields(b),
-        Stmt::Try { body, finally, .. } => yields(body) || yields(finally),
-        Stmt::TryCatch { body, catch, .. } => yields(body) || yields(catch),
-        Stmt::If { then, els, .. } => yields(then) || yields(els),
-        Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => yields(body),
-        _ => false,
-    })
-}
-
-/// A generator's statements, its `return`s `yield break`s, but in local
-/// functions, whose `return`s are their own.
-pub(crate) fn yield_breaks(body: &mut [Stmt]) {
-    for s in body {
-        match s {
-            Stmt::Return(None) => *s = Stmt::YieldBreak,
-            Stmt::Block(b) | Stmt::Lock { body: b, .. } => yield_breaks(b),
-            Stmt::Try { body, finally, .. } => {
-                yield_breaks(body);
-                yield_breaks(finally);
-            }
-            Stmt::TryCatch { body, catch, .. } => {
-                yield_breaks(body);
-                yield_breaks(catch);
-            }
-            Stmt::If { then, els, .. } => {
-                yield_breaks(then);
-                yield_breaks(els);
-            }
-            Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => yield_breaks(body),
-            _ => {}
-        }
     }
 }
 
@@ -3979,48 +3753,6 @@ fn block_writes(p: &Program) -> HashSet<DeclId> {
         });
     }
     out
-}
-
-/// An `orelse` that awaits, as [`Translator::try_around_yields`] splits
-/// it: the class it catches, the `catch` label, the locals declared first, the statements so
-/// far, and the run of statements not yet in a `try`.
-struct Split {
-    class: Expr,
-    /// A `catch`'s local, which each run's `catch` sets to what it caught.
-    local: Option<String>,
-    /// The name each run's `catch` gives what it catches, where it's
-    /// read: by the local, or by the filter.
-    var: Option<String>,
-    /// The types it catches of its class, where there are several.
-    filter: Option<Expr>,
-    catch: String,
-    decls: Vec<Stmt>,
-    out: Vec<Stmt>,
-    run: Vec<Stmt>,
-}
-
-impl Split {
-    /// The run so far, as a `try` whose `catch` jumps to the fallback,
-    /// keeping what it caught in the `catch`'s local, if there is one.
-    fn flush(&mut self) {
-        if !self.run.is_empty() {
-            let mut catch = Vec::new();
-            if let (Some(local), Some(var)) = (&self.local, &self.var) {
-                catch.push(Stmt::Assign {
-                    target: Expr::name(local.clone()),
-                    value: Expr::name(var.clone()),
-                });
-            }
-            catch.push(Stmt::Goto(self.catch.clone()));
-            self.out.push(Stmt::TryCatch {
-                body: std::mem::take(&mut self.run),
-                class: self.class.clone(),
-                var: self.var.clone(),
-                filter: self.filter.clone(),
-                catch,
-            });
-        }
-    }
 }
 
 /// A value without the conversions around it that check nothing at run

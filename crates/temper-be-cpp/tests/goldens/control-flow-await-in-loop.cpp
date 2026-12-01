@@ -84,10 +84,11 @@ void global_init_init() {
               auto Result = core::get_promise_result_sync((*awaited));
               if (Result.has_value()) {
                 *s = *Result;
-                *caseIndex = 5;
               } else {
                 *caseIndex = 4;
+                continue;
               }
+              *caseIndex = 5;
               break;
             }
             case 7:
@@ -120,10 +121,11 @@ void global_init_init() {
               auto Result2 = core::get_promise_result_sync((*awaited2));
               if (Result2.has_value()) {
                 *s2 = *Result2;
-                *caseIndex = 11;
               } else {
                 *caseIndex = 10;
+                continue;
               }
+              *caseIndex = 11;
               break;
             }
             case 13:
@@ -137,10 +139,11 @@ void global_init_init() {
               auto Result3 = core::get_promise_result_sync((*awaited3));
               if (Result3.has_value()) {
                 *t = *Result3;
-                *caseIndex = 14;
               } else {
                 *caseIndex = 13;
+                continue;
               }
+              *caseIndex = 14;
               break;
             }
             default:

@@ -334,8 +334,18 @@ pub enum Stmt {
     Break,
     Continue,
     /// `goto label;`: a `break` or `continue` of a loop that isn't the
-    /// innermost, which C++ has no other way to write.
+    /// innermost, which C++ has no other way to write, or an error to a
+    /// handler's fallback ([`Stmt::InPlace`]).
     Goto(String),
+    /// A handler whose body jumps out of it, in place: `{ body } goto
+    /// done; caught:; { fallback } done:;`, each error in the body a
+    /// `goto caught;`; without `done` where the body never completes.
+    InPlace {
+        body: Vec<Stmt>,
+        caught: String,
+        fallback: Vec<Stmt>,
+        done: String,
+    },
     Return(Option<Expr>),
     /// `std::lock_guard<std::mutex> name(mutex);`: holds the module's lock
     /// to the end of its block.
@@ -904,6 +914,27 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
         Stmt::Continue => out.push_str("continue;\n"),
         Stmt::Goto(l) => {
             let _ = writeln!(out, "goto {l};");
+        }
+        Stmt::InPlace {
+            body,
+            caught,
+            fallback,
+            done,
+        } => {
+            let completes = body.iter().all(crate::translate::completes);
+            self::body(out, body, depth);
+            out.push('\n');
+            if completes {
+                indent(out, depth);
+                let _ = writeln!(out, "goto {done};");
+            }
+            indent(out, depth);
+            let _ = writeln!(out, "{caught}:;");
+            stmt(out, &Stmt::Block(fallback.clone()), depth);
+            if completes {
+                indent(out, depth);
+                let _ = writeln!(out, "{done}:;");
+            }
         }
         Stmt::Return(None) => out.push_str("return;\n"),
         Stmt::Return(Some(e)) => {

@@ -318,10 +318,11 @@ void global_init_init() {
               auto Result = core::get_promise_result_sync((*awaited));
               if (Result.has_value()) {
                 *k = *Result;
-                *caseIndex = 2;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             default:
@@ -361,10 +362,11 @@ void global_init_init() {
               auto Result2 = core::get_promise_result_sync((*awaited));
               if (Result2.has_value()) {
                 *k = *Result2;
-                *caseIndex = 2;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             default:

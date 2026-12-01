@@ -564,10 +564,11 @@ void global_init_init() {
               auto Result = core::get_promise_result_sync((*awaited));
               if (Result.has_value()) {
                 *r = *Result;
-                *caseIndex = 2;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             case 5:
@@ -585,12 +586,13 @@ void global_init_init() {
               auto lookupResult10 = declared_errors::lookup(TEMPER_STR("q"));
               if (lookupResult10.has_value()) {
                 *waited = *lookupResult10;
-                *caseIndex = 10;
               } else {
                 std::shared_ptr<NotFound> failure = lookupResult10.error();
                 *e11 = failure;
                 *caseIndex = 9;
+                continue;
               }
+              *caseIndex = 10;
               break;
             }
             case 7:
@@ -610,14 +612,15 @@ void global_init_init() {
                   return core::unexpected(lookupResult11.error());
                 }
                 *around = *lookupResult11;
-                *caseIndex = 6;
                 return {};
               }();
               if (!result.has_value()) {
                 std::shared_ptr<core::Failure> failure = result.error();
                 *e10 = failure;
                 *caseIndex = 5;
+                continue;
               }
+              *caseIndex = 6;
               break;
             }
             case 9:
@@ -640,10 +643,11 @@ void global_init_init() {
               auto Result3 = core::get_promise_result_sync((*awaited3));
               if (Result3.has_value()) {
                 *waited = *Result3;
-                *caseIndex = 10;
               } else {
                 *caseIndex = 11;
+                continue;
               }
+              *caseIndex = 10;
               break;
             }
             default:

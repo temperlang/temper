@@ -69,6 +69,7 @@ void global_init_init() {
                 }
               } else {
                 *caseIndex = 1;
+                continue;
               }
               break;
             }
@@ -89,10 +90,11 @@ void global_init_init() {
                 *subject = *Result2;
                 *body = (*subject) == nullptr ? TEMPER_STR("missing") : (*subject).value;
                 core::Console::log(temper_globals::console.value, "Thanks, server.  I got " + (*body) + ".");
-                *caseIndex = -1;
               } else {
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = -1;
               break;
             }
             default:

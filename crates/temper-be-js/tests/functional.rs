@@ -16,7 +16,7 @@
 //! (`temper_be_testkit::LOOPS_AND_CLASSES`), and of generators, `async`,
 //! and `await`, as `function*`s (`temper_be_testkit::ASYNC`), and
 //! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, and its specification `error-jumps` ([`SPECS`]),
+//! `errors-interop`, and `error-jumps`,
 //! and this crate's own programs (`tests/programs/`,
 //! [`OWN`]).
 //!
@@ -63,10 +63,6 @@ use temper_be_js::{JS, OutFile, names, translate, translate_with_source_maps};
 use temper_be_testkit::{self as kit, Case, Goldens};
 use temper_tmpl::source_map::{Segment, decode_mappings};
 
-/// The testkit's specifications (`kit::SPECS`) this backend runs, which
-/// others don't all yet: `error-jumps`.
-const SPECS: [&str; 1] = ["error-jumps"];
-
 fn cases() -> Vec<Case> {
     let tests = [
         &kit::CLASSES[..],
@@ -88,8 +84,7 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("js", &programs, &tests);
+    let mut cases = kit::cases_with("js", &kit::PROGRAMS, &tests);
     for case in &mut cases {
         rename_host_code(case);
     }

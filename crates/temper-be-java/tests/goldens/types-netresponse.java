@@ -87,6 +87,7 @@ public final class NetresponseGlobal {
                                 }
                             } catch (BrokenPromise ignored) {
                                 caseIndex.value = 1;
+                                continue;
                             }
                             break;
                         case 3:
@@ -103,10 +104,11 @@ public final class NetresponseGlobal {
                                 subject.value = Core.getPromiseResult(awaited2.value);
                                 body.value = subject.value == null ? "missing" : subject.value;
                                 console.log("Thanks, server.  I got " + body.value + ".");
-                                caseIndex.value = -1;
                             } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = -1;
                             break;
                         default:
                             return DoneResult.get();

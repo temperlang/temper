@@ -55,30 +55,31 @@ public final class HostExceptionsAGeneratorSStepGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            if (host) {
-                                caseIndex.value = 2;
-                            } else {
-                                caseIndex.value = 3;
-                            }
-                            break;
+                            caseIndex.value = 4;
+                            return new ValueResult<>(0);
                         case 1:
                             throw Core.withCause(new BrokenGenerator(), caught.value);
                         case 2:
-                            try {
-                                caseIndex.value = 3;
-                                return new ValueResult<>(hostFails(1));
-                            } catch (Oops failure) {
-                                caught.value = failure;
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            caseIndex.value = 3;
+                            return new ValueResult<>(-1);
                         case 3:
                             try {
                                 throw new Oops();
                             } catch (Oops failure) {
                                 caught.value = failure;
                                 caseIndex.value = 1;
+                                continue;
                             }
+                        case 4:
+                            try {
+                                if (host) {
+                                    hostFails(1);
+                                }
+                            } catch (Oops ignored) {
+                                caseIndex.value = 2;
+                                continue;
+                            }
+                            caseIndex.value = 3;
                             break;
                         default:
                             return DoneResult.get();
@@ -91,6 +92,10 @@ public final class HostExceptionsAGeneratorSStepGlobal {
     }
 
     static String stepped(Generator<Integer> g) {
+        try {
+            g.get();
+        } catch (BrokenGenerator ignored) {
+        }
         boolean failed = false;
         @Nullable BrokenGenerator caught = null;
         try {

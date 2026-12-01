@@ -22,8 +22,7 @@
 //! the testkit's test server; and for generators, `async`,
 //! and `await`, as Python's generators, the testkit's `ASYNC`; and for
 //! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
-//! `errors-interop`, `error-params`, and `error-generators`, and its
-//! specification `error-jumps`.
+//! `errors-interop`, `error-params`, `error-generators`, and `error-jumps`.
 //!
 //! - `goldens`: each test's generated Python, laid out as Kotlin's, with
 //!   its root module matching the golden in `tests/goldens/`, named for
@@ -63,8 +62,7 @@ use std::{env, fs};
 use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
-/// The shared programs that Python's translation covers so far, and the
-/// testkit's specification `error-jumps` (`kit::SPECS`).
+/// The shared programs that Python's translation covers so far.
 const PROGRAMS: [&str; 34] = [
     "classes",
     "nullables",

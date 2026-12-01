@@ -130,12 +130,13 @@ void global_init_init() {
               auto Result = core::get_promise_result_sync((*awaited));
               if (Result.has_value()) {
                 *first = *Result;
-                *caseIndex = 2;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result.error();
                 *e = failure;
                 *caseIndex = 1;
+                continue;
               }
+              *caseIndex = 2;
               break;
             }
             case 5:
@@ -153,12 +154,13 @@ void global_init_init() {
               auto Result2 = core::get_promise_result_sync((*awaited2));
               if (Result2.has_value()) {
                 *again = *Result2;
-                *caseIndex = 6;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result2.error();
                 *e2 = failure;
                 *caseIndex = 5;
+                continue;
               }
+              *caseIndex = 6;
               break;
             }
             case 8:
@@ -186,12 +188,13 @@ void global_init_init() {
               auto Result3 = core::get_promise_result_sync((*awaited3));
               if (Result3.has_value()) {
                 *o = *Result3;
-                *caseIndex = 9;
               } else {
                 std::shared_ptr<core::BrokenPromise> failure = Result3.error();
                 *e3 = failure;
                 *caseIndex = 8;
+                continue;
               }
+              *caseIndex = 9;
               break;
             }
             default:

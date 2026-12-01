@@ -190,10 +190,11 @@ public final class AsyncGlobal {
                             try {
                                 t.value = Core.getPromiseResult(awaited2.value);
                                 console.log(t.value);
-                                caseIndex2.value = 2;
                             } catch (BrokenPromise ignored) {
                                 caseIndex2.value = 1;
+                                continue;
                             }
+                            caseIndex2.value = 2;
                             break;
                         case 4:
                             t2.value = "Broken synchronously";
@@ -213,10 +214,11 @@ public final class AsyncGlobal {
                         case 7:
                             try {
                                 t2.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex2.value = 5;
                             } catch (BrokenPromise ignored2) {
                                 caseIndex2.value = 4;
+                                continue;
                             }
+                            caseIndex2.value = 5;
                             break;
                         case 8:
                             t3.value = "Caught " + e.value.getMessage();
@@ -256,11 +258,12 @@ public final class AsyncGlobal {
                         case 11:
                             try {
                                 t3.value = Core.getPromiseResult(awaited4.value);
-                                caseIndex2.value = 9;
                             } catch (BrokenPromise failure) {
                                 e.value = failure;
                                 caseIndex2.value = 8;
+                                continue;
                             }
+                            caseIndex2.value = 9;
                             break;
                         case 12:
                             t4.value = "Caught " + e2.value.getMessage() + " later";
@@ -278,11 +281,12 @@ public final class AsyncGlobal {
                         case 15:
                             try {
                                 t4.value = Core.getPromiseResult(awaited5.value);
-                                caseIndex2.value = 13;
                             } catch (BrokenPromise failure) {
                                 e2.value = failure;
                                 caseIndex2.value = 12;
+                                continue;
                             }
+                            caseIndex2.value = 13;
                             break;
                         case 16:
                             throw new AssertionError("panic");
@@ -324,10 +328,11 @@ public final class AsyncGlobal {
                             try {
                                 t5.value = Core.getPromiseResult(awaited6.value);
                                 console.log(t5.value);
-                                caseIndex2.value = 17;
                             } catch (BrokenPromise ignored3) {
                                 caseIndex2.value = 16;
+                                continue;
                             }
+                            caseIndex2.value = 17;
                             break;
                         case 20:
                             throw new AssertionError("panic");
@@ -364,10 +369,11 @@ public final class AsyncGlobal {
                                             case 3:
                                                 try {
                                                     Core.getPromiseResult(awaited.value);
-                                                    caseIndex.value = 2;
                                                 } catch (BrokenPromise ignored4) {
                                                     caseIndex.value = 1;
+                                                    continue;
                                                 }
+                                                caseIndex.value = 2;
                                                 break;
                                             default:
                                                 return DoneResult.get();
@@ -408,21 +414,22 @@ public final class AsyncGlobal {
                                 t6.value = Core.getPromiseResult(awaited7.value);
                                 console.log(t6.value);
                                 awaited8.value = b6.value;
-                                caseIndex2.value = 23;
-                                Core.awakeUpon(awaited8.value, generator2);
-                                return new ValueResult<>(Optional.empty());
                             } catch (BrokenPromise ignored5) {
                                 caseIndex2.value = 20;
+                                continue;
                             }
-                            break;
+                            caseIndex2.value = 23;
+                            Core.awakeUpon(awaited8.value, generator2);
+                            return new ValueResult<>(Optional.empty());
                         case 23:
                             try {
                                 t7.value = Core.getPromiseResult(awaited8.value);
                                 console.log(t7.value);
-                                caseIndex2.value = 21;
                             } catch (BrokenPromise ignored6) {
                                 caseIndex2.value = 20;
+                                continue;
                             }
+                            caseIndex2.value = 21;
                             break;
                         case 24:
                             throw new AssertionError("panic");
@@ -438,19 +445,21 @@ public final class AsyncGlobal {
                         case 26:
                             try {
                                 Core.getPromiseResult(awaited9.value);
-                                caseIndex2.value = 25;
                             } catch (BrokenPromise ignored7) {
                                 caseIndex2.value = 24;
+                                continue;
                             }
+                            caseIndex2.value = 25;
                             break;
                         case 27:
                             try {
                                 t8.value = Core.getPromiseResult(awaited10.value);
                                 console.log(t8.value);
-                                caseIndex2.value = -1;
                             } catch (BrokenPromise ignored8) {
                                 caseIndex2.value = -1;
+                                continue;
                             }
+                            caseIndex2.value = -1;
                             break;
                         default:
                             return DoneResult.get();

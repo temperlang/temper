@@ -39,17 +39,82 @@ public static class HostExceptionsAPanicInAGeneratorSStepGlobal
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("HostExceptionsAPanicInAGeneratorSStep");
         console.Log("before");
-        IEnumerable<int> fnSteps1()
+        IEnumerable<int> fn()
         {
-            IReadOnlyList<int> ls = Listed.CreateReadOnlyList<int>(1);
-            yield return Listed.Get(ls, 5);
-            throw new Oops();
-        }
-        IGenerator<int> fn()
-        {
-            return Core.AdaptGenerator<int>(fnSteps1, e1 => e1 is Oops);
+            int caseIndex = 0;
+            IReadOnlyList<int>? ls = null;
+            Oops? caught = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
+            {
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    if (caseIndexLocal == 0)
+                    {
+                        ls = Listed.CreateReadOnlyList<int>(1);
+                        caseIndex = 4;
+                    }
+                    else if (caseIndexLocal == 1)
+                    {
+                        throw Core.WithCause(new BrokenGenerator(), caught!);
+                    }
+                    else if (caseIndexLocal == 2)
+                    {
+                        caseIndex = 3;
+                        return new ValueResult<int>(-1);
+                    }
+                    else if (caseIndexLocal == 3)
+                    {
+                        try
+                        {
+                            throw new Oops();
+                        }
+                        catch (Oops failure)
+                        {
+                            caught = failure;
+                            caseIndex = 1;
+                            continue;
+                        }
+                    }
+                    else if (caseIndexLocal == 4)
+                    {
+                        caseIndex = 5;
+                        return new ValueResult<int>(Listed.Get(ls!, 0));
+                    }
+                    else if (caseIndexLocal == 5)
+                    {
+                        caseIndex = 6;
+                        return new ValueResult<int>(Listed.Get(ls!, 5));
+                    }
+                    else if (caseIndexLocal == 6)
+                    {
+                        try
+                        {
+                            throw new Oops();
+                        }
+                        catch (Oops)
+                        {
+                            caseIndex = 2;
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        return Core.Done<int>();
+                    }
+                }
+            }
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
         }
         IEnumerable<int> outOfBounds = Generated(fn);
+        try
+        {
+            Core.GeneratorNext(outOfBounds);
+        }
+        catch (BrokenGenerator)
+        {
+        }
         IGeneratorResult<int>? r;
         try
         {

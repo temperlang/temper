@@ -109,10 +109,11 @@ public final class AwaitInLoopGlobal {
                         case 6:
                             try {
                                 s.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 5;
                             } catch (BrokenPromise ignored) {
                                 caseIndex.value = 4;
+                                continue;
                             }
+                            caseIndex.value = 5;
                             break;
                         case 7:
                             if (j.value < 2) {
@@ -143,10 +144,11 @@ public final class AwaitInLoopGlobal {
                         case 12:
                             try {
                                 s2.value = Core.getPromiseResult(awaited2.value);
-                                caseIndex.value = 11;
                             } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 10;
+                                continue;
                             }
+                            caseIndex.value = 11;
                             break;
                         case 13:
                             t.value = "?";
@@ -158,10 +160,11 @@ public final class AwaitInLoopGlobal {
                         case 15:
                             try {
                                 t.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex.value = 14;
                             } catch (BrokenPromise ignored3) {
                                 caseIndex.value = 13;
+                                continue;
                             }
+                            caseIndex.value = 14;
                             break;
                         default:
                             return DoneResult.get();

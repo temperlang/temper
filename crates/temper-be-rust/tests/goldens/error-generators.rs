@@ -149,8 +149,10 @@ pub(crate) fn up_to(limit: i32) -> temper_core::Generator<i32> {
     generated(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+        let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
         temper_core::Generator::from_fn({
             let i = i.clone();
+            let caught = caught.clone();
             let case_index = case_index.clone();
             Arc::new(move |_generator: temper_core::Generator<i32>| loop {
                 let case_index_local = temper_core::read_locked(&case_index);
@@ -158,18 +160,31 @@ pub(crate) fn up_to(limit: i32) -> temper_core::Generator<i32> {
                 match case_index_local {
                     0 => {
                         *i.write().unwrap() = 1;
-                        *case_index.write().unwrap() = 1;
+                        *case_index.write().unwrap() = 2;
                     }
                     1 => {
-                        if temper_core::read_locked(&i) > limit {
-                            return Err(TooBig::new(temper_core::read_locked(&i)).into());
-                        }
-                        *case_index.write().unwrap() = 2;
-                        return Ok(Some(temper_core::read_locked(&i)));
+                        return Err(temper_core::with_cause(
+                            temper_core::BrokenGenerator::new(),
+                            temper_core::read_locked(&caught).unwrap(),
+                        ));
                     }
                     2 => {
+                        if let Err(failure) = (|| {
+                            if temper_core::read_locked(&i) > limit {
+                                return Err(TooBig::new(temper_core::read_locked(&i)));
+                            }
+                            Ok::<_, TooBig>(())
+                        })() {
+                            *caught.write().unwrap() = Some(failure.clone());
+                            *case_index.write().unwrap() = 1;
+                            continue;
+                        }
+                        *case_index.write().unwrap() = 3;
+                        return Ok(Some(temper_core::read_locked(&i)));
+                    }
+                    3 => {
                         *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
-                        *case_index.write().unwrap() = 1;
+                        *case_index.write().unwrap() = 2;
                     }
                     _ => {
                         return Ok(None);
@@ -191,31 +206,50 @@ pub(crate) fn squares(limit: i32) -> temper_core::Generator<i32> {
     generated(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+        let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+        let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         temper_core::Generator::from_fn({
             let i = i.clone();
+            let caught = caught.clone();
             let case_index = case_index.clone();
+            let t = t.clone();
             Arc::new(move |_generator: temper_core::Generator<i32>| loop {
                 let case_index_local = temper_core::read_locked(&case_index);
                 *case_index.write().unwrap() = -1;
                 match case_index_local {
                     0 => {
-                        *case_index.write().unwrap() = 1;
+                        *case_index.write().unwrap() = 2;
                         return Ok(Some(checked(50, limit).unwrap_or(0)));
                     }
                     1 => {
-                        *i.write().unwrap() = 1;
-                        *case_index.write().unwrap() = 2;
+                        return Err(temper_core::with_cause(
+                            temper_core::BrokenGenerator::new(),
+                            temper_core::read_locked(&caught).unwrap(),
+                        ));
                     }
                     2 => {
+                        *i.write().unwrap() = 1;
                         *case_index.write().unwrap() = 3;
-                        return Ok(Some(checked(
-                            temper_core::read_locked(&i).wrapping_mul(temper_core::read_locked(&i)),
-                            limit,
-                        )?,));
                     }
                     3 => {
+                        if let Err(failure) = (|| {
+                            *t.write().unwrap() = checked(
+                                temper_core::read_locked(&i)
+                                    .wrapping_mul(temper_core::read_locked(&i)),
+                                limit,
+                            )?;
+                            Ok::<_, TooBig>(())
+                        })() {
+                            *caught.write().unwrap() = Some(failure.clone());
+                            *case_index.write().unwrap() = 1;
+                            continue;
+                        }
+                        *case_index.write().unwrap() = 4;
+                        return Ok(Some(temper_core::read_locked(&t)));
+                    }
+                    4 => {
                         *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
-                        *case_index.write().unwrap() = 2;
+                        *case_index.write().unwrap() = 3;
                     }
                     _ => {
                         return Ok(None);
@@ -290,41 +324,49 @@ pub(crate) fn doubled(inner: temper_core::Generator<i32>) -> temper_core::Genera
         Arc::new(move || {
             let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
             let r: Arc<RwLock<Option<Option<i32>>>> = Arc::new(RwLock::new(None));
+            let caught: Arc<RwLock<Option<temper_core::BrokenGenerator>>> =
+                Arc::new(RwLock::new(None));
             temper_core::Generator::from_fn({
                 let inner = inner.clone();
                 let r = r.clone();
+                let caught = caught.clone();
                 let case_index = case_index.clone();
                 Arc::new(move |_generator: temper_core::Generator<i32>| loop {
                     let case_index_local = temper_core::read_locked(&case_index);
                     *case_index.write().unwrap() = -1;
                     match case_index_local {
                         0 => {
-                            *case_index.write().unwrap() = 1;
+                            *case_index.write().unwrap() = 2;
                         }
                         1 => {
-                            *r.write().unwrap() = Some(inner.next()?);
-                            if temper_core::read_locked(&r).unwrap().is_some() {
-                                *case_index.write().unwrap() = 2;
-                            } else {
-                                *case_index.write().unwrap() = 3;
-                            }
+                            return Err(temper_core::with_cause(
+                                temper_core::BrokenGenerator::new(),
+                                temper_core::read_locked(&caught).unwrap(),
+                            ));
                         }
                         2 => {
-                            *case_index.write().unwrap() = 1;
+                            if let Err(failure) = (|| {
+                                *r.write().unwrap() = Some(inner.next()?);
+                                if temper_core::read_locked(&r).unwrap().is_some() {
+                                    *case_index.write().unwrap() = 3;
+                                } else {
+                                    *case_index.write().unwrap() = -1;
+                                }
+                                Ok::<_, temper_core::BrokenGenerator>(())
+                            })() {
+                                *caught.write().unwrap() = Some(failure.clone());
+                                *case_index.write().unwrap() = 1;
+                                continue;
+                            }
+                        }
+                        3 => {
+                            *case_index.write().unwrap() = 2;
                             return Ok(Some(
                                 temper_core::read_locked(&r)
                                     .unwrap()
                                     .unwrap()
                                     .wrapping_mul(2),
                             ));
-                        }
-                        3 => {
-                            {
-                                {
-                                    *case_index.write().unwrap() = -1;
-                                    continue;
-                                }
-                            }
                         }
                         _ => {
                             return Ok(None);

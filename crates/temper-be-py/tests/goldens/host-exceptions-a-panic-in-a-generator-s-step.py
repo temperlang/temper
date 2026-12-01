@@ -74,13 +74,22 @@ _console.log('before')
 def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     try:
         ls = (1,)
-        yield _list_get(ls, 5)
+        try:
+            yield _list_get(ls, 0)
+            yield _list_get(ls, 5)
+            raise Oops()
+        except Oops:
+            yield -1
         raise Oops()
     except Oops as caught:
         raise _BrokenGenerator() from caught
 
 
 _out_of_bounds: _Generator[_Any, _Any, None] = _generated(_fn)
+try:
+    next(map(lambda v: (v,), _out_of_bounds), None)
+except _BrokenGenerator:
+    pass
 _r: tuple[int] | None | None
 try:
     _r = next(map(lambda v: (v,), _out_of_bounds), None)
