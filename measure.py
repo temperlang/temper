@@ -64,10 +64,10 @@ STD_USES = """\
 
     let { JsonTextProducer } = import("std/json");
 
-    export let f(): String throws Bubble {
+    export let f(): String {
       let p = new JsonTextProducer();
       p.stringValue("hi");
-      p.toJsonString()
+      p.toJsonString() orelse ""
     }
 """
 
