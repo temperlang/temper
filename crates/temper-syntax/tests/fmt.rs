@@ -22,9 +22,8 @@
 //!   the code takes about four times as long (under eight, where quadratic
 //!   work takes sixteen), on long lines, deep nesting, chained trailing
 //!   blocks, strings, comments, `fmt: off` regions, lists, infix chains
-//!   and markdown code blocks; `deep_nesting_caps_indentation`, that
-//!   indentation stops growing past 256 bracket levels, and that 20,000
-//!   levels format in linear time.
+//!   and markdown code blocks. The indentation cap past 256 bracket
+//!   levels is tested in `src/fmt.rs`, with small caps.
 
 mod common;
 
@@ -176,75 +175,6 @@ fn lone_carriage_returns_are_refused() {
     );
 }
 
-/// Brackets nested past 256 levels, which no real code reaches, format
-/// as others do, but indent no further: each line's indentation level is
-/// its bracket depth up to 256, so a line's indentation, continuation
-/// steps included, stays under a constant, and output grows at most
-/// linearly with the input.
-#[test]
-fn deep_nesting_caps_indentation() {
-    // Each line at two spaces per bracket open before it (one less if it
-    // starts with a close bracket), up to 256 levels.
-    let check_levels = |text: &str| {
-        let mut depth: usize = 0;
-        for (i, line) in text.lines().enumerate() {
-            let code = line.trim_start();
-            let starts_closed = code.starts_with([']', '}', ')']);
-            let level = depth.saturating_sub(usize::from(starts_closed)).min(256);
-            let indent = line.len() - code.len();
-            assert_eq!(indent, 2 * level, "line {}: {line:?}", i + 1);
-            depth += code.matches(['[', '{', '(']).count();
-            depth -= code.matches([']', '}', ')']).count();
-        }
-    };
-    let lists = |n: usize| format!("let x={}1{};\n", "[\n".repeat(n), "]".repeat(n));
-    let blocks = |n: usize| format!("{}a;\n{}\n", "f {\n".repeat(n), "}".repeat(n));
-    for make in [lists, blocks] {
-        for n in [255, 256, 257, 300] {
-            let text = format_checked(&make(n), SourceKind::Standalone).unwrap();
-            check_levels(&text);
-        }
-    }
-    // Continuation lines, which indent past their statement's, and
-    // multi-quoted strings' `:` lines, which indent for the brackets they
-    // open, at every level: past the cap, lines indent no further.
-    let shapes: [fn(usize) -> String; 4] = [
-        lists,
-        |n| format!("let x = {}1{};\n", "a +\n(\n".repeat(n), ")".repeat(n)),
-        |n| format!("let x = a{};\n", "+\nf(b".repeat(n) + &")".repeat(n)),
-        |n| {
-            format!(
-                "let s = \"\"\"\n  \"x\n{}  :\n{};\n",
-                "  :f(\n".repeat(n),
-                "  :)\n".repeat(n)
-            )
-        },
-    ];
-    for make in shapes {
-        let widest = |n: usize| {
-            let text = format_checked(&make(n), SourceKind::Standalone).unwrap();
-            text.lines().map(|l| l.len() - l.trim_start().len()).max()
-        };
-        assert_eq!(widest(1_000), widest(20_000), "{}", &make(1)[..20]);
-        // Linear time: four times the nesting, about four times as long
-        // (as in `formatting_time_grows_linearly`).
-        let time = |text: &str| {
-            let start = Instant::now();
-            format(text, SourceKind::Standalone).unwrap();
-            start.elapsed().as_secs_f64()
-        };
-        let (small, large) = (make(5_000), make(20_000));
-        let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);
-        for _ in 0..5 {
-            once = once.min(time(&small));
-            more = more.min(time(&large));
-        }
-        let message = format!("{:.1} ms, then {:.1} ms", once * 1e3, more * 1e3);
-        println!("{message}");
-        assert!(more < 8.0 * once.max(0.002), "{message}");
-    }
-}
-
 /// Formatting time grows linearly with the code, on one long line and in
 /// deep nesting too. Formatting four times as much should take about four
 /// times as long, and quadratic work sixteen; the bound, eight, is twice
@@ -252,7 +182,7 @@ fn deep_nesting_caps_indentation() {
 /// linear work, and quadratic work can't pass. Each size is timed at its
 /// best of five runs, the two sizes taking turns so a busy spell slows
 /// both. Nested shapes repeat, each 200 brackets deep, under the
-/// indentation cap (`deep_nesting_caps_indentation` times deeper ones).
+/// indentation cap.
 #[test]
 fn formatting_time_grows_linearly() {
     let items = |n: usize, item: fn(usize) -> String, between: &str| {

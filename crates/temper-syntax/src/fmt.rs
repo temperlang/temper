@@ -29,7 +29,7 @@
 //! **Speed:** linear in its input. Indentation stops growing past
 //! `MAX_LEVEL` bracket levels, so the output is at most the input plus a
 //! constant per line (tested by `formatting_time_grows_linearly` and
-//! `deep_nesting_caps_indentation`).
+//! `indentation_stops_at_the_cap`).
 
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
@@ -92,6 +92,12 @@ pub fn format(source: &str, kind: SourceKind) -> Result<String, FmtError> {
 /// Formats a source already parsed, as the language server keeps an open
 /// document's parse; `kind` is the one it was parsed as.
 pub fn format_parsed(parsed: &Parsed, kind: SourceKind) -> Result<String, FmtError> {
+    format_capped(parsed, kind, MAX_LEVEL)
+}
+
+/// Formats as [`format_parsed`], indenting at most `max_level` bracket
+/// levels, so tests can reach the cap with little nesting.
+fn format_capped(parsed: &Parsed, kind: SourceKind, max_level: usize) -> Result<String, FmtError> {
     if let Some(at) = lone_carriage_return(parsed.source()) {
         let line = parsed.source()[..at].matches('\n').count() + 1;
         return Err(FmtError::Unsupported(format!(
@@ -110,7 +116,7 @@ pub fn format_parsed(parsed: &Parsed, kind: SourceKind) -> Result<String, FmtErr
         return Err(FmtError::Unparseable(why));
     }
     let ranges = code_ranges(parsed.source(), kind);
-    let text = Formatter::new(parsed, &ranges, kind).run()?;
+    let text = Formatter::new(parsed, &ranges, kind, max_level).run()?;
     check_same(parsed, &text, kind)?;
     Ok(text)
 }
@@ -652,7 +658,7 @@ struct Open {
     /// Whether its contents start on a line of their own.
     contents_own_line: bool,
     /// Whether its contents indent a step past `base`: not past
-    /// `MAX_LEVEL` levels.
+    /// `max_level` levels.
     indents: bool,
 }
 
@@ -685,6 +691,8 @@ struct Formatter<'a> {
     standalone: bool,
     out: String,
     stack: Vec<Open>,
+    /// The deepest bracket level that indents, `MAX_LEVEL` but in tests.
+    max_level: usize,
     /// The line that started the statement at each bracket depth, if any.
     statements: Vec<Option<Indent>>,
     /// The last code token so far.
@@ -732,7 +740,12 @@ struct Formatter<'a> {
 }
 
 impl<'a> Formatter<'a> {
-    fn new(parsed: &'a Parsed, ranges: &'a [CodeRange], kind: SourceKind) -> Self {
+    fn new(
+        parsed: &'a Parsed,
+        ranges: &'a [CodeRange],
+        kind: SourceKind,
+        max_level: usize,
+    ) -> Self {
         let (tokens, code_gaps, in_string) = code_gaps(parsed.source(), parsed.lexed());
         let source = parsed.source();
         let mut line_starts = Vec::with_capacity(tokens.len());
@@ -771,6 +784,7 @@ impl<'a> Formatter<'a> {
             standalone: kind == SourceKind::Standalone,
             out: String::with_capacity(parsed.source().len() + 64),
             stack: Vec::new(),
+            max_level,
             statements: vec![None],
             previous: None,
             line: Indent::default(),
@@ -1322,7 +1336,7 @@ impl<'a> Formatter<'a> {
                 && self.index + 1 < self.tokens.len()
                 && self.closes_bracket(self.index + 1);
             self.strings.last().map_or(actual, |s| {
-                let open = self.stack.len().min(MAX_LEVEL).saturating_sub(s.1);
+                let open = self.stack.len().min(self.max_level).saturating_sub(s.1);
                 s.0 + UNIT * open.saturating_sub(usize::from(closes)) as i32
             })
         } else if self.closes_bracket(self.index) {
@@ -1630,7 +1644,7 @@ impl<'a> Formatter<'a> {
                     indents: true,
                 };
                 let mut statement = self.line;
-                if self.stack.len() >= MAX_LEVEL {
+                if self.stack.len() >= self.max_level {
                     // Past the cap, indented as the bracket around it,
                     // its contents no further, and continuing from the
                     // statement around it, so lines don't step right
@@ -2170,5 +2184,98 @@ mod tests {
         let ok = |text: &str| check_same(&wide, text, SourceKind::Standalone);
         assert_eq!(ok("/*\n  \u{3000}a\n   b\n  */\nx;\n"), Ok(()));
         assert!(ok("/*\n\u{3000}a\nb\n*/\nx;\n").is_err());
+    }
+
+    /// Brackets nested past the cap indent their contents no further, so
+    /// each line's indentation stays under a constant and output grows at
+    /// most linearly with the input. Each shape, nested `n` levels, gives
+    /// its lines' indentation under a cap: 2 spaces a level, the level
+    /// being the bracket depth up to the cap, plus a step for a line
+    /// continuing a statement (`a +` then a line), and in multi-quoted
+    /// strings, `:` lines past the string's column. The result is
+    /// idempotent, and passed the safety check (`check_same`) in
+    /// `format_capped`.
+    #[test]
+    fn indentation_stops_at_the_cap() {
+        type Shape = (fn(usize) -> String, fn(usize, usize) -> Vec<usize>);
+        let shapes: [Shape; 5] = [
+            // Each `[` and `1` a level deeper, the `]`s back out.
+            (
+                |n| format!("let x={}1{};\n", "[\n".repeat(n), "]".repeat(n)),
+                |n, cap| {
+                    (0..=n)
+                        .chain((0..n).rev())
+                        .map(|d| 2 * d.min(cap))
+                        .collect()
+                },
+            ),
+            (
+                |n| format!("{}a;\n{}\n", "f {\n".repeat(n), "}".repeat(n)),
+                |n, cap| {
+                    (0..=n)
+                        .chain((0..n).rev())
+                        .map(|d| 2 * d.min(cap))
+                        .collect()
+                },
+            ),
+            // Each `(` continues the `a +` before it, a step further, and
+            // its contents indent from its line: two steps a level.
+            (
+                |n| format!("let x = {}1{};\n", "a +\n(\n".repeat(n), ")".repeat(n)),
+                |n, cap| {
+                    let lines = (0..n).flat_map(|k| [4 * k.min(cap) + 2, 4 * (k + 1).min(cap)]);
+                    let closes = (0..n).rev().map(|k| (4 * k + 2).min(4 * cap));
+                    [0].into_iter().chain(lines).chain(closes).collect()
+                },
+            ),
+            // Each `f(b +` line continues the `b +` before it.
+            (
+                |n| format!("let x = a{};\n", "+\nf(b".repeat(n) + &")".repeat(n)),
+                |n, cap| {
+                    let line = |k: usize| if k > cap { 4 * cap } else { 4 * k + 2 };
+                    [0].into_iter().chain((0..n).map(line)).collect()
+                },
+            ),
+            // `:` lines a step past the string's column for each bracket
+            // they opened (a `:` line starting with a close one less).
+            (
+                |n| {
+                    let (opens, closes) = ("  :f(\n".repeat(n), "  :)\n".repeat(n));
+                    format!("let s = \"\"\"\n  \"x\n{opens}  :\n{closes};\n")
+                },
+                |n, cap| {
+                    let opens = (0..=n).map(|k| 2 + 2 * k.min(cap));
+                    let closes = (0..n).rev().map(|k| 2 * (k + 1).min(cap));
+                    [0, 2]
+                        .into_iter()
+                        .chain(opens)
+                        .chain(closes)
+                        .chain([0])
+                        .collect()
+                },
+            ),
+        ];
+        let kind = SourceKind::Standalone;
+        let indents = |text: &str| -> Vec<usize> {
+            text.lines()
+                .map(|l| l.len() - l.trim_start().len())
+                .collect()
+        };
+        for (make, expected) in shapes {
+            for cap in [4, 8] {
+                let widest = [20, 30].map(|n| {
+                    let once = format_capped(&parse(&make(n), kind), kind, cap).unwrap();
+                    let twice = format_capped(&parse(&once, kind), kind, cap).unwrap();
+                    assert_eq!(once, twice, "not idempotent:\n{once}");
+                    assert_eq!(indents(&once), expected(n, cap), "cap {cap}:\n{once}");
+                    indents(&once).into_iter().max()
+                });
+                assert_eq!(widest[0], widest[1], "cap {cap}: {:?}", make(1));
+            }
+        }
+        // The real cap, 256 levels.
+        let deep = format!("let x={}1{};\n", "[\n".repeat(260), "]".repeat(260));
+        let text = format(&deep, kind).unwrap();
+        assert_eq!(indents(&text).into_iter().max(), Some(2 * 256));
     }
 }
