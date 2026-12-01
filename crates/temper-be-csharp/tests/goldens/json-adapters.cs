@@ -60,6 +60,8 @@ public static class JsonAdaptersGlobal
         IReadOnlyList<IMessage> messages = Listed.CreateReadOnlyList<IMessage>(new Hello("hi"), new Bye("so long"));
         RoundTrip(JsonGlobal.ListJsonAdapter(IMessage.JsonAdapter()), messages);
         RoundTrip(Celsius.JsonAdapter(), new Celsius(21));
+        ITree tree = new Branch(new Leaf(new Positive(1)), new Branch(new Leaf(new Positive(2)), new Leaf(new Positive(3))));
+        RoundTrip(ITree.JsonAdapter(), tree);
         IShape shape;
         IShape? subject = Optional.OrNull<IShape>(Decode(IShape.JsonAdapter(), "{\"height\": 6, \"width\": 5}"));
         IShape value;
@@ -95,8 +97,8 @@ public static class JsonAdaptersGlobal
         }
         record = record2;
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
-        string? subject3 = record.Nickname;
-        console.Log(@string + (subject3 == null ? "none" : subject3) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
+        string? subject31 = record.Nickname;
+        console.Log(@string + (subject31 == null ? "none" : subject31) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
         Point? noY = Optional.OrNull<Point>(Decode(Point.JsonAdapter(), "{\"x\": 1}"));
         console.Log(noY == null ? "no y" : "decoded");
         IMessage? noKind = Optional.OrNull<IMessage>(Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}"));
@@ -105,5 +107,9 @@ public static class JsonAdaptersGlobal
         IReadOnlyList<Point>? badPoints = Optional.OrNull<IReadOnlyList<Point>>(Decode(JsonGlobal.ListJsonAdapter(Point.JsonAdapter()), "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]"));
         Record? badRecord = Optional.OrNull<Record>(Decode(Record.JsonAdapter(), "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}"));
         console.Log((notPoint == null ? "true" : "false") + " " + (badPoints == null ? "true" : "false") + " " + (badRecord == null ? "true" : "false"));
+        Positive? notPositive = Optional.OrNull<Positive>(Decode(Positive.JsonAdapter(), "{\"n\": \"one\"}"));
+        ITree? noTree = Optional.OrNull<ITree>(Decode(ITree.JsonAdapter(), "{\"other\": 1}"));
+        ITree? badLeaf = Optional.OrNull<ITree>(Decode(ITree.JsonAdapter(), "{\"left\": {\"value\": {\"n\": 1}}, \"right\": {\"value\": []}}"));
+        console.Log((notPositive == null ? "true" : "false") + " " + (noTree == null ? "true" : "false") + " " + (badLeaf == null ? "true" : "false"));
     }
 }

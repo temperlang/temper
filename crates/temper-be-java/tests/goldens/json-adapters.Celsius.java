@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonGlobal;
@@ -17,8 +18,15 @@ final class Celsius {
         p.int32Value(this.degrees);
     }
 
-    public static Celsius decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
-        return new Celsius(JsonGlobal.int32JsonAdapter().decodeFromJson(t, d));
+    public static @Nullable Celsius decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        int t2;
+        @Nullable Integer subject = JsonGlobal.int32JsonAdapter().decodeFromJson(t, d);
+        if (subject == null) {
+            return null;
+        } else {
+            t2 = subject;
+        }
+        return new Celsius(t2);
     }
 
     public static JsonAdapter<Celsius> jsonAdapter() {

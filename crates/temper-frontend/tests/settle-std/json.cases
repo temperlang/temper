@@ -98,8 +98,8 @@ log (4, 5)
 let { JsonDecodingContext, JsonProducer, JsonSyntaxTree, JsonTextProducer, int32JsonAdapter } = import("std/json");
 @json class IntWrapper(public i: Int) {
   public encodeToJson(p: JsonProducer): Void { p.int32Value(i); }
-  public static decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): IntWrapper {
-    new IntWrapper(Int.jsonAdapter().decodeFromJson(t, d))
+  public static decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): IntWrapper? {
+    new IntWrapper(Int.jsonAdapter().decodeFromJson(t, d) ?? return null)
   }
 }
 let p = new JsonTextProducer();

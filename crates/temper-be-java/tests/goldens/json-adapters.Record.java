@@ -44,14 +44,53 @@ final class Record {
         p.endObject();
     }
 
-    public static Record decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
-        JsonObject obj = d.expectObject(t);
-        String name = JsonGlobal.stringJsonAdapter().decodeFromJson(d.expectProperty(obj, "name"), d);
-        boolean active = JsonGlobal.booleanJsonAdapter().decodeFromJson(d.expectProperty(obj, "is-active"), d);
-        double score = JsonGlobal.float64JsonAdapter().decodeFromJson(d.expectProperty(obj, "score"), d);
-        long big = JsonGlobal.int64JsonAdapter().decodeFromJson(d.expectProperty(obj, "big"), d);
-        @Nullable String nickname = new OrNullJsonAdapter<String>(JsonGlobal.stringJsonAdapter()).decodeFromJson(d.expectProperty(obj, "nickname"), d);
-        List<Point> points = JsonGlobal.listJsonAdapter(Point.jsonAdapter()).decodeFromJson(d.expectProperty(obj, "points"), d);
+    public static @Nullable Record decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj;
+        @Nullable JsonObject subject = d.expectObject(t);
+        if (subject == null) {
+            return null;
+        } else {
+            obj = subject;
+        }
+        String name;
+        @Nullable String subject2 = d.decodeProperty(obj, "name", JsonGlobal.stringJsonAdapter());
+        if (subject2 == null) {
+            return null;
+        } else {
+            name = subject2;
+        }
+        boolean active;
+        @Nullable Boolean subject3 = d.decodeProperty(obj, "is-active", JsonGlobal.booleanJsonAdapter());
+        if (subject3 == null) {
+            return null;
+        } else {
+            active = subject3;
+        }
+        double score;
+        @Nullable Double subject4 = d.decodeProperty(obj, "score", JsonGlobal.float64JsonAdapter());
+        if (subject4 == null) {
+            return null;
+        } else {
+            score = subject4;
+        }
+        long big;
+        @Nullable Long subject5 = d.decodeProperty(obj, "big", JsonGlobal.int64JsonAdapter());
+        if (subject5 == null) {
+            return null;
+        } else {
+            big = subject5;
+        }
+        @Nullable String nickname = d.decodeProperty(obj, "nickname", new OrNullJsonAdapter<String>(JsonGlobal.stringJsonAdapter()));
+        if (d.failed) {
+            return null;
+        }
+        List<Point> points;
+        @Nullable List<Point> subject6 = d.decodeProperty(obj, "points", JsonGlobal.listJsonAdapter(Point.jsonAdapter()));
+        if (subject6 == null) {
+            return null;
+        } else {
+            points = subject6;
+        }
         return new Record(name, active, score, big, nickname, points);
     }
 

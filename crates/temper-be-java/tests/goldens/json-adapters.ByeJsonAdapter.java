@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class ByeJsonAdapter implements JsonAdapter<Bye> {
         x.encodeToJson(p);
     }
 
-    public Bye decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    public @Nullable Bye decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         return Bye.decodeFromJson(t, d);
     }
 }

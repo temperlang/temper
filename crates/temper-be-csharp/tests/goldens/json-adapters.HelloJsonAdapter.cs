@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -13,7 +14,12 @@ internal class HelloJsonAdapter : IJsonAdapter<Hello>
         x.EncodeToJson(p);
     }
 
-    public Hello DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    Optional<Hello> IJsonAdapter<Hello>.DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    {
+        return Optional.Of<Hello>(DecodeFromJson(t, d));
+    }
+
+    public Hello? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
         return Hello.DecodeFromJson(t, d);
     }

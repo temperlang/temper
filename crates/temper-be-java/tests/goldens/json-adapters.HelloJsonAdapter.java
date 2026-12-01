@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class HelloJsonAdapter implements JsonAdapter<Hello> {
         x.encodeToJson(p);
     }
 
-    public Hello decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    public @Nullable Hello decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         return Hello.decodeFromJson(t, d);
     }
 }

@@ -810,6 +810,48 @@ pub fn bindings(
     (from, to)
 }
 
+/// Whether `call`, a function or method call, gives a `T?` whose `T` it
+/// gives a nullable type: `T` its callee's own type parameter, by the
+/// call's type arguments, or its class's, by the receiver's type. Temper's
+/// `T??` is `T?`, but a backend whose `T?` wraps `T`, as Rust's `Option<T>`
+/// and C#'s `Optional<T>`, gets an option of an option there, to flatten.
+pub fn gives_nested_nullable(p: &Program, call: NodeId) -> bool {
+    let (callee, type_args, receiver) = match p.nodes.get(call) {
+        Node::CallFunction {
+            callee, type_args, ..
+        } => (callee, type_args, None),
+        Node::CallMethod {
+            method,
+            type_args,
+            receiver,
+            ..
+        } => (method, type_args, Some(receiver)),
+        _ => return false,
+    };
+    let Some(result) = p.signature(callee).map(|s| s.result) else {
+        return false;
+    };
+    if !p.types.is_nullable(result) {
+        return false;
+    }
+    let TypeData::TypeParam { decl: param } = p.types.get(p.types.non_null(result)) else {
+        return false;
+    };
+    let arg = match p.decls.type_params(callee).iter().position(|&t| t == param) {
+        Some(i) => p.types.args_of(type_args).get(i).copied(),
+        None => receiver.and_then(|r| {
+            let owner = p.decls.get(callee).owner;
+            let i = p
+                .decls
+                .type_params(owner)
+                .iter()
+                .position(|&t| t == param)?;
+            as_super(p, p.nodes.ty(r), owner)?.get(i).copied()
+        }),
+    };
+    arg.is_some_and(|a| p.types.is_nullable(a))
+}
+
 /// Whether a call of `callee`, a generic function or method, could leave
 /// out its own type arguments in a target that infers them only from
 /// the arguments (Rust, C#, C++): whether each of its type parameters

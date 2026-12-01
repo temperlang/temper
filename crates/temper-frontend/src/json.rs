@@ -23,12 +23,10 @@
 //!   module, through sealed interfaces, so the decoder is written once
 //!   the module's scope is complete ([`Settle::json_sealed_body`]).
 //!
-//! Decoders go on past what doesn't fit, as std's adapters do: they tell
-//! the `JsonDecodingContext`, `d`, and give a placeholder, a value made
-//! of placeholders, so std's `decodeFromJson` gives null. A sealed
-//! decoder that finds no subtype makes one of a subtype whose fields
-//! are all built-in types, lists, or nullable, where there is one, so a
-//! recursive type's placeholder ends.
+//! Decoders give null where what they decode doesn't fit, as std's
+//! adapters do, marking the `JsonDecodingContext`, `d`, failed, and stop
+//! there: a field's null, where its type can't be null, or `d` failed,
+//! returns null at once, so no constructor runs on what doesn't fit.
 //!
 //! Each also gets `jsonAdapter()`, making a `CJsonAdapter`, a class
 //! declared after the type, whose methods call the type's. Names from
@@ -80,10 +78,6 @@ pub(crate) struct JsonState {
     /// Names resolved in a std module's exports, not the scope they're
     /// in, by the module's import path.
     pub std_refs: HashMap<NodeId, &'static str>,
-    /// `@json` classes whose fields all decode from JSON's `null`
-    /// without decoding another class: built-in types, lists, and
-    /// nullables, by `Class`.
-    pub leaves: std::collections::HashSet<NodeId>,
 }
 
 /// A sealed interface's generated decoder, waiting for its module.
@@ -389,14 +383,6 @@ impl Settle {
             fields.iter().map(|f| (f.key.clone(), None)).collect();
         shape.extend(extras.iter().map(|(k, v)| (k.clone(), Some(v.clone()))));
         self.json.shapes.insert(call, shape);
-        let leaf = fields.iter().all(|f| {
-            f.ty.is_some_and(|ty| {
-                self.prim(ty).is_some() || self.nullable_inner(ty).is_some() || self.is_list(ty)
-            })
-        });
-        if leaf {
-            self.json.leaves.insert(call);
-        }
         let report = |s: &mut Self, text: String| {
             s.lib.report(
                 crate::library::Level::Error,
@@ -461,7 +447,7 @@ impl Settle {
             writeln!(
                 body,
                 "public encodeToJson(p: {producer}): Void;\n\
-                 public static decodeFromJson(t: {tree_ty}, d: {d}): {me} {{ {decode}() }}"
+                 public static decodeFromJson(t: {tree_ty}, d: {d}): {me}? {{ {decode}() }}"
             )
             .unwrap();
         } else {
@@ -546,18 +532,6 @@ impl Settle {
             "String" => Prim::String,
             _ => return None,
         })
-    }
-
-    /// Whether a type is written `List<…>`.
-    fn is_list(&self, ty: NodeId) -> bool {
-        let tree = &self.lib.tree;
-        match (tree.kind(ty), tree.children(ty)) {
-            (NodeKind::Call, &[callee, base, ..]) => {
-                self.lib.value(callee) == Some(&Value::Builtin(SyntaxBuiltin::Angle))
-                    && self.lib.name(base).map(|n| self.lib.names.get(n)) == Some("List")
-            }
-            _ => false,
-        }
     }
 
     /// `T` for a type written `T?`.
@@ -724,13 +698,13 @@ impl Settle {
 
         // Decoding reads each constructor parameter's field, by name,
         // into a local named for it, unless that's taken, through its
-        // type's adapter. A tree of another shape, or a missing property,
-        // fails, telling `d`, and decoding goes on.
+        // type's adapter. A tree of another shape, a missing property, or
+        // a field that doesn't fit gives null at once, `d` failed.
         let (tree_ty, d_ty) = (g.std("JsonSyntaxTree"), g.std("JsonDecodingContext"));
         let me = g.ph(Sub::Name(class));
         let mut decode = format!(
-            "public static decodeFromJson(t: {tree_ty}, d: {d_ty}): {me} {{\n  \
-             let obj = d.expectObject(t);\n"
+            "public static decodeFromJson(t: {tree_ty}, d: {d_ty}): {me}? {{\n  \
+             let obj = d.expectObject(t) ?? return null;\n"
         );
         let mut taken: Vec<String> = ["t", "d", "obj"].map(String::from).to_vec();
         let mut args = Vec::new();
@@ -752,8 +726,13 @@ impl Settle {
             let Some(adapter) = self.adapter_expr(g, ty) else {
                 continue;
             };
-            let value = format!("{adapter}.decodeFromJson(d.expectProperty(obj, {key}), d)");
-            writeln!(decode, "  let {local_ph}: {ty_ph} = {value};").unwrap();
+            let value = format!("d.decodeProperty(obj, {key}, {adapter})");
+            // A nullable field's null is JSON's `null` unless `d` failed.
+            let line = match self.nullable_inner(ty) {
+                Some(_) => format!("{value}; if (d.failed) {{ return null; }}"),
+                None => format!("{value} ?? return null;"),
+            };
+            writeln!(decode, "  let {local_ph}: {ty_ph} = {line}").unwrap();
             args.push(g.ph(Sub::Name(local_name)));
         }
         let me = g.ph(Sub::Name(class));
@@ -787,7 +766,7 @@ impl Settle {
         format!(
             "class {adapter} extends {json_adapter}<{m1}> {{\n\
              public encodeToJson(x: {m2}, p: {producer}): Void {{\n  x.encodeToJson(p);\n}}\n\
-             public decodeFromJson(t: {tree_ty}, d: {d}): {m3} {{\n  \
+             public decodeFromJson(t: {tree_ty}, d: {d}): {m3}? {{\n  \
              {m4}.decodeFromJson(t, d)\n}}\n}}\n"
         )
     }
@@ -1059,25 +1038,11 @@ impl Settle {
         };
         let cases: Vec<usize> = (0..subtypes.len()).collect();
         let tree = decision_tree(&cases, &features, &categorize);
-        let mut text = "do {\n  let obj = d.expectObject(t);\n".to_string();
+        let mut text = "do {\n  let obj = d.expectObject(t) ?? return null;\n".to_string();
         let mut names = Vec::new();
         self.plant_tree(g, &tree, subtypes, class_text, &mut names, &mut text, 1)?;
-        // No subtype fits: a placeholder, of a subtype whose own
-        // placeholder decodes no other class, if one has.
-        let fallback = (subtypes.iter())
-            .find(|(c, _)| self.json.leaves.contains(c))
-            .or(subtypes.first());
-        match fallback {
-            Some(&(_, name)) => {
-                let sub = g.ph(Sub::Name(name));
-                writeln!(
-                    text,
-                    "  d.fail({sub}.jsonAdapter().decodeFromJson(obj, d))\n}}"
-                )
-                .unwrap();
-            }
-            None => text.push_str("  panic()\n}\n"),
-        }
+        // No subtype fits.
+        text.push_str("  d.failed = true;\n  null\n}\n");
         Ok(text)
     }
 

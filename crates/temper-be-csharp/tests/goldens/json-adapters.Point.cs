@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -39,11 +40,38 @@ internal class Point
         p.EndObject();
     }
 
-    public static Point DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    public static Point? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj = d.ExpectObject(t);
-        int x = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "x"), d);
-        int y = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "y"), d);
+        JsonObject obj;
+        JsonObject? subject = d.ExpectObject(t);
+        if (subject == null)
+        {
+            return null;
+        }
+        else
+        {
+            obj = subject;
+        }
+        int x;
+        int? subject2 = Optional.ToNullable<int>(d.DecodeProperty(obj, "x", JsonGlobal.Int32_JsonAdapter()));
+        if (subject2 == null)
+        {
+            return null;
+        }
+        else
+        {
+            x = subject2.Value;
+        }
+        int y;
+        int? subject3 = Optional.ToNullable<int>(d.DecodeProperty(obj, "y", JsonGlobal.Int32_JsonAdapter()));
+        if (subject3 == null)
+        {
+            return null;
+        }
+        else
+        {
+            y = subject3.Value;
+        }
         return new Point(x, y);
     }
 

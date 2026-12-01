@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class CircleJsonAdapter implements JsonAdapter<Circle> {
         x.encodeToJson(p);
     }
 
-    public Circle decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    public @Nullable Circle decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         return Circle.decodeFromJson(t, d);
     }
 }

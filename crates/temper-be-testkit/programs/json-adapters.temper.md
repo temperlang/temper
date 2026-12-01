@@ -4,10 +4,13 @@
 built-in types read and written directly, a nullable field, a list of
 another `@json` class, and a field `@jsonName` renames; a sealed
 interface whose decoder tells its classes apart by their properties,
-and one by a `@jsonExtra` value; and a class that encodes itself.
+and one by a `@jsonExtra` value; a recursive one; a class whose
+constructor checks its input; and a class that encodes itself.
 Decoding gives null on a missing property, on a value no class has,
-and on what doesn't fit anywhere inside. The log is what the
-interpreter gives.
+and on what doesn't fit anywhere inside, without running a
+constructor on what doesn't fit. The log is what the interpreter
+gives. (A list of nullable values is in settle-std's json.cases: C#
+can't yet compile its adapter, t1314.)
 
     let {
       JsonAdapter,
@@ -43,6 +46,18 @@ interpreter gives.
     @json @jsonExtra("kind", "bye")
     class Bye(public text: String) extends Message {}
 
+    @json class Positive {
+      public n: Int;
+      public constructor(n: Int) {
+        if (n <= 0) { panic(); }
+        this.n = n;
+      }
+    }
+
+    @json sealed interface Tree {}
+    @json class Branch(public left: Tree, public right: Tree) extends Tree {}
+    @json class Leaf(public value: Positive) extends Tree {}
+
     @json class Celsius(public degrees: Int) {
       public encodeToJson(p: JsonProducer): Void {
         p.int32Value(degrees);
@@ -51,8 +66,8 @@ interpreter gives.
       public static decodeFromJson(
         t: JsonSyntaxTree,
         d: JsonDecodingContext,
-      ): Celsius {
-        new Celsius(Int.jsonAdapter().decodeFromJson(t, d))
+      ): Celsius? {
+        new Celsius(Int.jsonAdapter().decodeFromJson(t, d) ?? return null)
       }
     }
 
@@ -83,6 +98,11 @@ interpreter gives.
     let messages: List<Message> = [new Hello("hi"), new Bye("so long")];
     roundTrip(List.jsonAdapter(Message.jsonAdapter()), messages);
     roundTrip(Celsius.jsonAdapter(), new Celsius(21));
+    let tree: Tree = new Branch(
+      new Leaf(new Positive(1)),
+      new Branch(new Leaf(new Positive(2)), new Leaf(new Positive(3))),
+    );
+    roundTrip(Tree.jsonAdapter(), tree);
 
     let shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}") ?? panic();
     when (shape) {
@@ -108,6 +128,10 @@ interpreter gives.
       "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}",
     );
     console.log("${notPoint == null} ${badPoints == null} ${badRecord == null}");
+    let notPositive = decode(Positive.jsonAdapter(), "{\"n\": \"one\"}");
+    let noTree = decode(Tree.jsonAdapter(), "{\"other\": 1}");
+    let badLeaf = decode(Tree.jsonAdapter(), "{\"left\": {\"value\": {\"n\": 1}}, \"right\": {\"value\": []}}");
+    console.log("${notPositive == null} ${noTree == null} ${badLeaf == null}");
 
 ```log
 {"x":1,"y":-2}
@@ -115,9 +139,11 @@ interpreter gives.
 [{"radius":2},{"width":3,"height":4}]
 [{"text":"hi","kind":"hello"},{"text":"so long","kind":"bye"}]
 21
+{"left":{"value":{"n":1}},"right":{"left":{"value":{"n":2}},"right":{"value":{"n":3}}}}
 rect 5x6
 Bo false B 0
 no y
 no such kind
+true true true
 true true true
 ```

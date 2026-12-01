@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonGlobal;
@@ -25,10 +26,28 @@ final class Rect implements Shape {
         p.endObject();
     }
 
-    public static Rect decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
-        JsonObject obj = d.expectObject(t);
-        int width = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "width"), d);
-        int height = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "height"), d);
+    public static @Nullable Rect decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj;
+        @Nullable JsonObject subject = d.expectObject(t);
+        if (subject == null) {
+            return null;
+        } else {
+            obj = subject;
+        }
+        int width;
+        @Nullable Integer subject2 = d.decodeProperty(obj, "width", JsonGlobal.int32JsonAdapter());
+        if (subject2 == null) {
+            return null;
+        } else {
+            width = subject2;
+        }
+        int height;
+        @Nullable Integer subject3 = d.decodeProperty(obj, "height", JsonGlobal.int32JsonAdapter());
+        if (subject3 == null) {
+            return null;
+        } else {
+            height = subject3;
+        }
         return new Rect(width, height);
     }
 

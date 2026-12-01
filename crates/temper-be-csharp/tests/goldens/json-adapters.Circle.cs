@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -27,10 +28,28 @@ internal class Circle : IShape
         p.EndObject();
     }
 
-    public static Circle DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    public static Circle? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj = d.ExpectObject(t);
-        int radius = JsonGlobal.Int32_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "radius"), d);
+        JsonObject obj;
+        JsonObject? subject = d.ExpectObject(t);
+        if (subject == null)
+        {
+            return null;
+        }
+        else
+        {
+            obj = subject;
+        }
+        int radius;
+        int? subject2 = Optional.ToNullable<int>(d.DecodeProperty(obj, "radius", JsonGlobal.Int32_JsonAdapter()));
+        if (subject2 == null)
+        {
+            return null;
+        }
+        else
+        {
+            radius = subject2.Value;
+        }
         return new Circle(radius);
     }
 

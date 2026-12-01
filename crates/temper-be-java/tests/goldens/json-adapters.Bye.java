@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonGlobal;
@@ -23,9 +24,21 @@ final class Bye implements Message {
         p.endObject();
     }
 
-    public static Bye decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
-        JsonObject obj = d.expectObject(t);
-        String text = JsonGlobal.stringJsonAdapter().decodeFromJson(d.expectProperty(obj, "text"), d);
+    public static @Nullable Bye decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj;
+        @Nullable JsonObject subject = d.expectObject(t);
+        if (subject == null) {
+            return null;
+        } else {
+            obj = subject;
+        }
+        String text;
+        @Nullable String subject2 = d.decodeProperty(obj, "text", JsonGlobal.stringJsonAdapter());
+        if (subject2 == null) {
+            return null;
+        } else {
+            text = subject2;
+        }
         return new Bye(text);
     }
 

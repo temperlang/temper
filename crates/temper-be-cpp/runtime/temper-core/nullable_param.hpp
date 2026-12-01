@@ -19,6 +19,17 @@ namespace temper {
         }
 
         template<class T>
+        struct NullableParam;
+
+        // Whether a type is a `NullableParam`, so its own none stands
+        // for an outer one, as Temper's `T??` is `T?`.
+        template<class T>
+        struct is_nullable_param : std::false_type {};
+
+        template<class U>
+        struct is_nullable_param<NullableParam<U>> : std::true_type {};
+
+        template<class T>
         struct NullableParam {
             T value;
             bool has_value;
@@ -93,9 +104,18 @@ namespace temper {
 
             operator T() const {
                 if (!has_value) {
-                    panic<T>("accessing null NullableParam");
+                    return none(is_nullable_param<T>());
                 }
                 return value;
+            }
+
+            // A `T?` whose `T` is nullable: none is the inner none.
+            static T none(std::true_type) {
+                return T();
+            }
+
+            static T none(std::false_type) {
+                return panic<T>("accessing null NullableParam");
             }
 
             bool operator==(const NullableParam& other) const {

@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -13,7 +14,12 @@ internal class MessageJsonAdapter : IJsonAdapter<IMessage>
         x.EncodeToJson(p);
     }
 
-    public IMessage DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    Optional<IMessage> IJsonAdapter<IMessage>.DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    {
+        return Optional.Of<IMessage>(DecodeFromJson(t, d));
+    }
+
+    public IMessage? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
         return IMessage.DecodeFromJson(t, d);
     }

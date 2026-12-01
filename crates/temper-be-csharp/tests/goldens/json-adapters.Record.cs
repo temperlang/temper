@@ -89,15 +89,73 @@ internal class Record
         p.EndObject();
     }
 
-    public static Record DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    public static Record? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
-        JsonObject obj = d.ExpectObject(t);
-        string name = JsonGlobal.StringJsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "name"), d);
-        bool active = JsonGlobal.BooleanJsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "is-active"), d);
-        double score = JsonGlobal.Float64_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "score"), d);
-        long big = JsonGlobal.Int64_JsonAdapter().DecodeFromJson(d.ExpectProperty(obj, "big"), d);
-        string? nickname = Optional.OrNull<string>(new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()).DecodeFromJson(d.ExpectProperty(obj, "nickname"), d));
-        IReadOnlyList<Point> points = JsonGlobal.ListJsonAdapter(Point.JsonAdapter()).DecodeFromJson(d.ExpectProperty(obj, "points"), d);
+        JsonObject obj;
+        JsonObject? subject = d.ExpectObject(t);
+        if (subject == null)
+        {
+            return null;
+        }
+        else
+        {
+            obj = subject;
+        }
+        string name;
+        string? subject2 = Optional.OrNull<string>(d.DecodeProperty(obj, "name", JsonGlobal.StringJsonAdapter()));
+        if (subject2 == null)
+        {
+            return null;
+        }
+        else
+        {
+            name = subject2;
+        }
+        bool active;
+        bool? subject3 = Optional.ToNullable<bool>(d.DecodeProperty(obj, "is-active", JsonGlobal.BooleanJsonAdapter()));
+        if (subject3 == null)
+        {
+            return null;
+        }
+        else
+        {
+            active = subject3.Value;
+        }
+        double score;
+        double? subject4 = Optional.ToNullable<double>(d.DecodeProperty(obj, "score", JsonGlobal.Float64_JsonAdapter()));
+        if (subject4 == null)
+        {
+            return null;
+        }
+        else
+        {
+            score = subject4.Value;
+        }
+        long big;
+        long? subject5 = Optional.ToNullable<long>(d.DecodeProperty(obj, "big", JsonGlobal.Int64_JsonAdapter()));
+        if (subject5 == null)
+        {
+            return null;
+        }
+        else
+        {
+            big = subject5.Value;
+        }
+        string? nickname = Optional.OrNull<string>(Optional.Flatten<string>(d.DecodeProperty(obj, "nickname", new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()))));
+        if (d.Failed)
+        {
+            return null;
+        }
+        IReadOnlyList<Point> points;
+        IReadOnlyList<Point>? subject6 = Optional.OrNull<IReadOnlyList<Point>>(d.DecodeProperty(obj, "points", JsonGlobal.ListJsonAdapter(Point.JsonAdapter())));
+        if (subject6 == null)
+        {
+            return null;
+        }
+        else
+        {
+            points = subject6;
+        }
         return new Record(name, active, score, big, nickname, points);
     }
 

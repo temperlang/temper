@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class RecordJsonAdapter implements JsonAdapter<Record> {
         x.encodeToJson(p);
     }
 
-    public Record decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    public @Nullable Record decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         return Record.decodeFromJson(t, d);
     }
 }

@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -6,26 +7,36 @@ internal interface IMessage
 {
     void EncodeToJson(IJsonProducer p);
 
-    public static IMessage DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    public static IMessage? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
         {
-            JsonObject obj = d.ExpectObject(t);
+            JsonObject obj;
+            JsonObject? subject = d.ExpectObject(t);
+            if (subject == null)
+            {
+                return null;
+            }
+            else
+            {
+                obj = subject;
+            }
             IJsonSyntaxTree? valueForKind = obj.PropertyValueOrNull("kind");
             {
                 if (valueForKind != null && valueForKind is JsonString)
                 {
-                    string subject = ((JsonString)valueForKind).Content;
-                    if (subject == "hello")
+                    string subject2 = ((JsonString)valueForKind).Content;
+                    if (subject2 == "hello")
                     {
-                        return Hello.JsonAdapter().DecodeFromJson(obj, d);
+                        return Optional.OrNull<Hello>(Hello.JsonAdapter().DecodeFromJson(obj, d));
                     }
-                    else if (subject == "bye")
+                    else if (subject2 == "bye")
                     {
-                        return Bye.JsonAdapter().DecodeFromJson(obj, d);
+                        return Optional.OrNull<Bye>(Bye.JsonAdapter().DecodeFromJson(obj, d));
                     }
                 }
             }
-            return d.Fail(Hello.JsonAdapter().DecodeFromJson(obj, d));
+            d.Failed = true;
+            return null;
         }
     }
 

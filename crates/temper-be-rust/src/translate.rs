@@ -2102,7 +2102,7 @@ impl<'a> Translator<'a> {
                         None => self.top_path(callee)?,
                     };
                     let fish = self.turbofish(callee, type_args)?;
-                    Expr::path(format!("{path}{fish}")).call(args)
+                    flatten_nested(p, id, Expr::path(format!("{path}{fish}")).call(args))
                 }
             }
             Node::CallMethod {
@@ -2115,7 +2115,8 @@ impl<'a> Translator<'a> {
                 // library's own.
                 if !temper_tmpl::qname::by_connection(p, method, crate::connected::connects_std) {
                     let fish = self.turbofish(method, type_args)?;
-                    return self.call_method(method, &fish, receiver, p.nodes.list(args));
+                    let call = self.call_method(method, &fish, receiver, p.nodes.list(args))?;
+                    return Ok(flatten_nested(p, id, call));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
@@ -2744,4 +2745,13 @@ fn test_name(text: &str, used: &mut BTreeSet<String>) -> String {
 pub(crate) fn borrowed_unwrap(e: &Expr) -> bool {
     matches!(e, Expr::Method(inner, unwrap, _)
         if unwrap == "unwrap" && matches!(&**inner, Expr::Method(_, r, _) if r == "as_ref"))
+}
+
+/// A call's result, `.flatten()`ed where it's an option of an option
+/// ([`temper_tmpl::analysis::gives_nested_nullable`]).
+fn flatten_nested(p: &temper_tmpl::Program, call: NodeId, e: Expr) -> Expr {
+    match temper_tmpl::analysis::gives_nested_nullable(p, call) {
+        true => e.method("flatten", Vec::new()),
+        false => e,
+    }
 }

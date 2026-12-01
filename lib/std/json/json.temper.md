@@ -1261,16 +1261,26 @@ type.
     export interface JsonAdapter<T> {
       public encodeToJson(x: T, p: JsonProducer): Void;
       /**
-       * [t] as a [T], or, where it doesn't fit, a placeholder, after
-       * telling [d] with [JsonDecodingContext.fail].
+       * [t] as a [T], or null: JSON's `null`, where [T] is nullable, or,
+       * with [d] marked [failed][JsonDecodingContext.failed], a misfit.
        */
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): T;
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): T?;
+      /**
+       * Decodes [t] into [b], or, where it doesn't fit, marks [d] failed.
+       * A generic adapter, such as a list's, decodes its parts this way,
+       * as a null [T]'s place in [b] is known only to the adapter of a
+       * nullable [T].
+       */
+      public decodeInto(t: JsonSyntaxTree, d: JsonDecodingContext, b: ListBuilder<T>): Void {
+        let x = decodeFromJson(t, d);
+        if (x == null) { d.failed = true; } else { b.add(x); }
+      }
     }
 
-Decoding goes on past a part that doesn't fit its type: the part tells
-the decoding's context and gives a placeholder, such as `0`, so null
-within decoding means only JSON's `null`, and a list of nullable values
-decodes its `null` elements.
+Decoding stops at the first part that doesn't fit its type: that part
+marks the decoding's context failed and gives null, and so does each
+part around it. A null with the context not failed is JSON's `null`,
+which only an adapter of a nullable type gives.
 
     export class JsonDecodingContext(
       public interchangeContext: InterchangeContext,
@@ -1278,24 +1288,20 @@ decodes its `null` elements.
       /** Whether some part didn't fit its type. */
       public var failed: Boolean = false;
 
-      /** Records that a part didn't fit, and gives [placeholder] for it. */
-      public fail<T>(placeholder: T): T {
-        failed = true;
-        placeholder
+      /** [t] if it's an object, else null, failing. */
+      public expectObject(t: JsonSyntaxTree): JsonObject? {
+        if (t is JsonObject) { t } else { failed = true; null }
       }
 
-      /** [t] if it's an object, else, failing, an empty one. */
-      public expectObject(t: JsonSyntaxTree): JsonObject {
-        if (t is JsonObject) {
-          t
+      /** [obj]'s property [key] decoded by [adapter]; a missing one fails. */
+      public decodeProperty<T>(obj: JsonObject, key: String, adapter: JsonAdapter<T>): T? {
+        let t = obj.propertyValueOrNull(key);
+        if (t == null) {
+          failed = true;
+          null
         } else {
-          fail(new JsonObject(new Map<String, List<JsonSyntaxTree>>([])))
+          adapter.decodeFromJson(t, this)
         }
-      }
-
-      /** An object's property, else, failing, JSON's `null`. */
-      public expectProperty(obj: JsonObject, key: String): JsonSyntaxTree {
-        obj.propertyValueOrNull(key) ?? fail(new JsonNull())
       }
     }
 
@@ -1320,8 +1326,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Boolean, p: JsonProducer): Void {
         p.booleanValue(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Boolean {
-        if (t is JsonBoolean) { t.content } else { d.fail(false) }
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Boolean? {
+        if (t is JsonBoolean) { t.content } else { d.failed = true; null }
       }
     }
 
@@ -1334,8 +1340,10 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Float64, p: JsonProducer): Void {
         p.float64Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Float64 {
-        if (t is JsonNumeric) { t.asFloat64() ?? d.fail(0.0) } else { d.fail(0.0) }
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Float64? {
+        let x = if (t is JsonNumeric) { t.asFloat64() } else { null };
+        if (x == null) { d.failed = true; }
+        x
       }
     }
 
@@ -1348,8 +1356,10 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Int, p: JsonProducer): Void {
         p.int32Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Int {
-        if (t is JsonNumeric) { t.asInt32() ?? d.fail(0) } else { d.fail(0) }
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Int? {
+        let x = if (t is JsonNumeric) { t.asInt32() } else { null };
+        if (x == null) { d.failed = true; }
+        x
       }
     }
 
@@ -1362,8 +1372,10 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: Int64, p: JsonProducer): Void {
         p.int64Value(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Int64 {
-        if (t is JsonNumeric) { t.asInt64() ?? d.fail(0i64) } else { d.fail(0i64) }
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): Int64? {
+        let x = if (t is JsonNumeric) { t.asInt64() } else { null };
+        if (x == null) { d.failed = true; }
+        x
       }
     }
 
@@ -1376,8 +1388,8 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       public encodeToJson(x: String, p: JsonProducer): Void {
         p.stringValue(x);
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): String {
-        if (t is JsonString) { t.content } else { d.fail("") }
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): String? {
+        if (t is JsonString) { t.content } else { d.failed = true; null }
       }
     }
 
@@ -1396,13 +1408,15 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         }
         p.endArray();
       }
-      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): List<T> {
+      public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): List<T>? {
         if (!(t is JsonArray)) {
-          return d.fail([]);
+          d.failed = true;
+          return null;
         }
         let b = new ListBuilder<T>();
         for (let el of t.elements) {
-          b.add(adapterForT.decodeFromJson(el, d));
+          adapterForT.decodeInto(el, d, b);
+          if (d.failed) { return null; }
         }
         b.toList()
       }
@@ -1424,11 +1438,11 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         }
       }
       public decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): T? {
-        if (t is JsonNull) {
-          null
-        } else {
-          adapterForT.decodeFromJson(t, d)
-        }
+        if (t is JsonNull) { null } else { adapterForT.decodeFromJson(t, d) }
+      }
+      public decodeInto(t: JsonSyntaxTree, d: JsonDecodingContext, b: ListBuilder<T?>): Void {
+        let x = decodeFromJson(t, d);
+        if (!d.failed) { b.add(x); }
       }
     }
 

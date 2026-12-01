@@ -269,9 +269,10 @@ Here's just enough of a Date type to get us started.
       public static decodeFromJson(
         t: JsonSyntaxTree,
         d: JsonDecodingContext,
-      ): Date {
+      ): Date? {
         let date = if (t is JsonString) { Date.fromIsoString(t.content) } else { null };
-        date ?? d.fail(new Date(1970, 1, 1))
+        if (date == null) { d.failed = true; }
+        date
       }
     };
 

@@ -154,6 +154,10 @@ namespace TemperLang.Core
 
         public static Optional<T> Some<T>(T value) => new Optional<T>(value, true);
 
+        // Temper's `T??` is `T?`: an outer none is the inner one.
+        public static Optional<T> Flatten<T>(in Optional<Optional<T>> o)
+            => o.HasValue ? o.Value : Optional<T>.None;
+
         public static Nullable<T> ToNullable<T>(in Optional<T> o)
             where T : struct
             => o.HasValue ? (T?)o.Value : null;

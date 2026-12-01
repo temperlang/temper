@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonGlobal;
@@ -25,10 +26,28 @@ final class Point {
         p.endObject();
     }
 
-    public static Point decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
-        JsonObject obj = d.expectObject(t);
-        int x = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "x"), d);
-        int y = JsonGlobal.int32JsonAdapter().decodeFromJson(d.expectProperty(obj, "y"), d);
+    public static @Nullable Point decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+        JsonObject obj;
+        @Nullable JsonObject subject = d.expectObject(t);
+        if (subject == null) {
+            return null;
+        } else {
+            obj = subject;
+        }
+        int x;
+        @Nullable Integer subject2 = d.decodeProperty(obj, "x", JsonGlobal.int32JsonAdapter());
+        if (subject2 == null) {
+            return null;
+        } else {
+            x = subject2;
+        }
+        int y;
+        @Nullable Integer subject3 = d.decodeProperty(obj, "y", JsonGlobal.int32JsonAdapter());
+        if (subject3 == null) {
+            return null;
+        } else {
+            y = subject3;
+        }
         return new Point(x, y);
     }
 

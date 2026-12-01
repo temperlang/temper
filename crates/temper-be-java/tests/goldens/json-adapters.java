@@ -50,6 +50,8 @@ public final class JsonAdaptersGlobal {
         List<Message> messages = List.of(new Hello("hi"), new Bye("so long"));
         roundTrip(JsonGlobal.listJsonAdapter(Message.jsonAdapter()), messages);
         roundTrip(Celsius.jsonAdapter(), new Celsius(21));
+        Tree tree = new Branch(new Leaf(new Positive(1)), new Branch(new Leaf(new Positive(2)), new Leaf(new Positive(3))));
+        roundTrip(Tree.jsonAdapter(), tree);
         @Nullable Shape subject = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}");
         Shape shape = subject == null ? Core.<Shape>throwAssertionError("panic") : subject;
         if (shape instanceof Rect) {
@@ -70,5 +72,9 @@ public final class JsonAdaptersGlobal {
         @Nullable List<Point> badPoints = decode(JsonGlobal.listJsonAdapter(Point.jsonAdapter()), "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]");
         @Nullable Record badRecord = decode(Record.jsonAdapter(), "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}");
         console.log((notPoint == null) + " " + (badPoints == null) + " " + (badRecord == null));
+        @Nullable Positive notPositive = decode(Positive.jsonAdapter(), "{\"n\": \"one\"}");
+        @Nullable Tree noTree = decode(Tree.jsonAdapter(), "{\"other\": 1}");
+        @Nullable Tree badLeaf = decode(Tree.jsonAdapter(), "{\"left\": {\"value\": {\"n\": 1}}, \"right\": {\"value\": []}}");
+        console.log((notPositive == null) + " " + (noTree == null) + " " + (badLeaf == null));
     }
 }

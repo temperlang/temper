@@ -54,14 +54,16 @@ let n = parsed("12") ?? return null;
   null couldn't tell a missing key from a null value there.
 - `Date`'s constructor is private: `Date.fromYmd(year, month, day)`
   gives a `Date?`, null for a day that doesn't exist.
-- JSON decoding goes on past what doesn't fit: an adapter's
-  `decodeFromJson(tree, d)` tells the `JsonDecodingContext` `d` and
-  gives a placeholder, so null inside decoding means only JSON's `null`,
-  and a list of nullable values decodes its `null` elements. std's
+- JSON decoding stops at what doesn't fit: an adapter's
+  `decodeFromJson(tree, d)` gives a `T?`, null marking the
+  `JsonDecodingContext` `d` failed where the tree doesn't fit, so a null
+  with `d` not failed is JSON's `null` (a nullable type's adapter's),
+  and a list of nullable values decodes its `null` elements (through
+  the new `JsonAdapter.decodeInto`). std's
   `decodeFromJson(adapter, tree, context)` decodes a whole tree, null if
   anything didn't fit; to read a top-level JSON `null`, check for a
   `JsonNull` tree first. `@json` classes' static `decodeFromJson` takes
-  the decoding context too.
+  the decoding context too and gives a nullable value.
 - `a ?? b` where `a` can't be null, such as an `Int`, is an error (a
   type parameter's value may still be null).
 - std/net's `send()` gives a `Promise<NetResponse?>`, null where no

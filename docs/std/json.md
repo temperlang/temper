@@ -48,12 +48,16 @@ instead, and reports errors to the producer's `parseErrorReceiver`.
 ## Adapters
 
 A `JsonAdapter<T>` has `encodeToJson(x, producer)` and
-`decodeFromJson(tree, d)`. Decoding goes on past what doesn't fit: that
-part tells the `JsonDecodingContext` `d` (`d.fail(placeholder)`) and
-gives a placeholder, so null inside decoding is only JSON's `null`. The
-function `decodeFromJson(adapter, tree, context)` decodes a whole tree,
-giving null if any part doesn't fit; its type can't be nullable, so to
-read a top-level JSON `null`, check for a `JsonNull` tree first.
+`decodeFromJson(tree, d)`, which gives a `T?`. Decoding stops at the
+first part that doesn't fit: that part marks the `JsonDecodingContext`
+`d` failed (`d.failed`) and gives null, and so does each part around it,
+so a null with `d` not failed is JSON's `null`, which only an adapter of
+a nullable type gives. A list's adapter adds each element with its
+adapter's `decodeInto(tree, d, builder)`, which a nullable type's
+adapter overrides to add JSON's `null`. The function
+`decodeFromJson(adapter, tree, context)` decodes a whole tree, giving
+null if any part doesn't fit; its type can't be nullable, so to read a
+top-level JSON `null`, check for a `JsonNull` tree first.
 `Boolean`, `Int`, `Int64`, `Float64`,
 `String`, and `List` have them too (`Int.jsonAdapter()`,
 `List.jsonAdapter(Int.jsonAdapter())`), and `OrNullJsonAdapter` makes

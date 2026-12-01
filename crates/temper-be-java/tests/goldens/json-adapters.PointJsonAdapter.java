@@ -1,5 +1,6 @@
 package json_adapters;
 
+import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
 import temper.std.json.JsonDecodingContext;
 import temper.std.json.JsonProducer;
@@ -12,7 +13,7 @@ final class PointJsonAdapter implements JsonAdapter<Point> {
         x.encodeToJson(p);
     }
 
-    public Point decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    public @Nullable Point decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         return Point.decodeFromJson(t, d);
     }
 }

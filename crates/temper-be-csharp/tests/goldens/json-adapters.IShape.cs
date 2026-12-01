@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -6,22 +7,32 @@ internal interface IShape
 {
     void EncodeToJson(IJsonProducer p);
 
-    public static IShape DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
+    public static IShape? DecodeFromJson(IJsonSyntaxTree t, JsonDecodingContext d)
     {
         {
-            JsonObject obj = d.ExpectObject(t);
+            JsonObject obj;
+            JsonObject? subject = d.ExpectObject(t);
+            if (subject == null)
+            {
+                return null;
+            }
+            else
+            {
+                obj = subject;
+            }
             IJsonSyntaxTree? valueForRadius = obj.PropertyValueOrNull("radius");
             {
                 if (valueForRadius != null)
                 {
-                    return Circle.JsonAdapter().DecodeFromJson(obj, d);
+                    return Optional.OrNull<Circle>(Circle.JsonAdapter().DecodeFromJson(obj, d));
                 }
                 if (valueForRadius == null)
                 {
-                    return Rect.JsonAdapter().DecodeFromJson(obj, d);
+                    return Optional.OrNull<Rect>(Rect.JsonAdapter().DecodeFromJson(obj, d));
                 }
             }
-            return d.Fail(Circle.JsonAdapter().DecodeFromJson(obj, d));
+            d.Failed = true;
+            return null;
         }
     }
 

@@ -10,9 +10,15 @@ import temper.std.json.JsonSyntaxTree;
 interface Shape {
     void encodeToJson(JsonProducer p);
 
-    static Shape decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
+    static @Nullable Shape decodeFromJson(JsonSyntaxTree t, JsonDecodingContext d) {
         {
-            JsonObject obj = d.expectObject(t);
+            JsonObject obj;
+            @Nullable JsonObject subject = d.expectObject(t);
+            if (subject == null) {
+                return null;
+            } else {
+                obj = subject;
+            }
             @Nullable JsonSyntaxTree valueForRadius = obj.propertyValueOrNull("radius");
             if (valueForRadius != null) {
                 return Circle.jsonAdapter().decodeFromJson(obj, d);
@@ -20,7 +26,8 @@ interface Shape {
             if (valueForRadius == null) {
                 return Rect.jsonAdapter().decodeFromJson(obj, d);
             }
-            return d.fail(Circle.jsonAdapter().decodeFromJson(obj, d));
+            d.failed = true;
+            return null;
         }
     }
 

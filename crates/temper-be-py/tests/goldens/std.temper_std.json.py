@@ -25,7 +25,6 @@ from temper_core import (
     list_get as _list_get,
     list_get_or as _list_get_or,
     map_builder_set as _map_builder_set,
-    map_constructor as _map_constructor,
     mapped_for_each as _mapped_for_each,
     mapped_get as _mapped_get,
     mapped_has as _mapped_has,
@@ -1053,22 +1052,20 @@ class JsonDecodingContext:
     def failed(self, value: bool, /) -> None:
         self._failed = value
 
-    def fail(self, placeholder: _T, /) -> _T:
-        self._failed = True
-        return placeholder
-
-    def expect_object(self, t: JsonSyntaxTree, /) -> JsonObject:
+    def expect_object(self, t: JsonSyntaxTree, /) -> JsonObject | None:
         if isinstance(t, JsonObject):
             return t
         else:
-            return self.fail(JsonObject(_map_constructor(())))
+            self._failed = True
+            return None
 
-    def expect_property(self, obj: JsonObject, key: str, /) -> JsonSyntaxTree:
-        subject: JsonSyntaxTree | None = obj.property_value_or_null(key)
-        if subject is None:
-            return self.fail(JsonNull())
+    def decode_property(self, obj: JsonObject, key: str, adapter: 'JsonAdapter[_T]', /) -> _T | None:
+        t: JsonSyntaxTree | None = obj.property_value_or_null(key)
+        if t is None:
+            self._failed = True
+            return None
         else:
-            return subject
+            return adapter.decode_from_json(t, self)
 
 
 class JsonAdapter(_Generic[_T], metaclass=_ABCMeta):
@@ -1079,13 +1076,20 @@ class JsonAdapter(_Generic[_T], metaclass=_ABCMeta):
         ...
 
     @_abstractmethod
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> _T:
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> _T | None:
         ...
+
+    def decode_into(self, t: JsonSyntaxTree, d: JsonDecodingContext, b: _MutableSequence[_T], /) -> None:
+        x: _T | None = self.decode_from_json(t, d)
+        if x is None:
+            d.failed = True
+        else:
+            b.append(x)
 
 
 def decode_from_json(adapter: JsonAdapter[_T], t: JsonSyntaxTree, ic: InterchangeContext, /) -> _T | None:
     d = JsonDecodingContext(ic)
-    value = adapter.decode_from_json(t, d)
+    value: _T | None = adapter.decode_from_json(t, d)
     if d.failed:
         return None
     else:
@@ -1098,11 +1102,12 @@ class _BooleanJsonAdapter(JsonAdapter[bool]):
     def encode_to_json(self, x: bool, p: JsonProducer, /) -> None:
         p.boolean_value(x)
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> bool:
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> bool | None:
         if isinstance(t, JsonBoolean):
             return t.content
         else:
-            return d.fail(False)
+            d.failed = True
+            return None
 
 
 def boolean_json_adapter() -> JsonAdapter[bool]:
@@ -1115,15 +1120,11 @@ class _Float64JsonAdapter(JsonAdapter[float]):
     def encode_to_json(self, x: float, p: JsonProducer, /) -> None:
         p.float64_value(x)
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> float:
-        if isinstance(t, JsonNumeric):
-            subject: float | None = t.as_float64()
-            if subject is None:
-                return d.fail(0.0)
-            else:
-                return subject
-        else:
-            return d.fail(0.0)
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> float | None:
+        x: float | None = t.as_float64() if isinstance(t, JsonNumeric) else None
+        if x is None:
+            d.failed = True
+        return x
 
 
 def float64_json_adapter() -> JsonAdapter[float]:
@@ -1136,15 +1137,11 @@ class _Int32JsonAdapter(JsonAdapter[int]):
     def encode_to_json(self, x: int, p: JsonProducer, /) -> None:
         p.int32_value(x)
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> int:
-        if isinstance(t, JsonNumeric):
-            subject: int | None = t.as_int32()
-            if subject is None:
-                return d.fail(0)
-            else:
-                return subject
-        else:
-            return d.fail(0)
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> int | None:
+        x: int | None = t.as_int32() if isinstance(t, JsonNumeric) else None
+        if x is None:
+            d.failed = True
+        return x
 
 
 def int32_json_adapter() -> JsonAdapter[int]:
@@ -1157,15 +1154,11 @@ class _Int64JsonAdapter(JsonAdapter[int]):
     def encode_to_json(self, x: int, p: JsonProducer, /) -> None:
         p.int64_value(x)
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> int:
-        if isinstance(t, JsonNumeric):
-            subject: int | None = t.as_int64()
-            if subject is None:
-                return d.fail(0)
-            else:
-                return subject
-        else:
-            return d.fail(0)
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> int | None:
+        x: int | None = t.as_int64() if isinstance(t, JsonNumeric) else None
+        if x is None:
+            d.failed = True
+        return x
 
 
 def int64_json_adapter() -> JsonAdapter[int]:
@@ -1178,11 +1171,12 @@ class _StringJsonAdapter(JsonAdapter[str]):
     def encode_to_json(self, x: str, p: JsonProducer, /) -> None:
         p.string_value(x)
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> str:
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> str | None:
         if isinstance(t, JsonString):
             return t.content
         else:
-            return d.fail('')
+            d.failed = True
+            return None
 
 
 def string_json_adapter() -> JsonAdapter[str]:
@@ -1206,9 +1200,10 @@ class _ListJsonAdapter(JsonAdapter[_Sequence[_T]], _Generic[_T]):
             self._adapter_for_t.encode_to_json(el, p)
         p.end_array()
 
-    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> _Sequence[_T]:
+    def decode_from_json(self, t: JsonSyntaxTree, d: JsonDecodingContext, /) -> _Sequence[_T] | None:
         if not isinstance(t, JsonArray):
-            return d.fail(())
+            d.failed = True
+            return None
         b: _MutableSequence[_T] = []
         list_ = t.elements
         length = len(list_)
@@ -1216,7 +1211,9 @@ class _ListJsonAdapter(JsonAdapter[_Sequence[_T]], _Generic[_T]):
         while i < length:
             el = _list_get(list_, i)
             i = _int_add(i, 1)
-            b.append(self._adapter_for_t.decode_from_json(el, d))
+            self._adapter_for_t.decode_into(el, d, b)
+            if d.failed:
+                return None
         return tuple(b)
 
 
@@ -1242,6 +1239,11 @@ class OrNullJsonAdapter(JsonAdapter[_T | None], _Generic[_T]):
             return None
         else:
             return self._adapter_for_t.decode_from_json(t, d)
+
+    def decode_into(self, t: JsonSyntaxTree, d: JsonDecodingContext, b: _MutableSequence[_T | None], /) -> None:
+        x: _T | None = self.decode_from_json(t, d)
+        if not d.failed:
+            b.append(x)
 
 
 NullInterchangeContext.instance = NullInterchangeContext()

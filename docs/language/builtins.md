@@ -2458,10 +2458,10 @@ let {
     p.int32Value(i);
   }
 
-  // What doesn't fit tells `d` and gives a placeholder, as `Int`'s
-  // adapter does: decoding goes on, and gives null at the end.
-  public static decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): IntWrapper {
-    new IntWrapper(Int.jsonAdapter().decodeFromJson(t, d))
+  // What doesn't fit gives null, marking `d` failed, as `Int`'s
+  // adapter does.
+  public static decodeFromJson(t: JsonSyntaxTree, d: JsonDecodingContext): IntWrapper? {
+    new IntWrapper(Int.jsonAdapter().decodeFromJson(t, d) ?? return null)
   }
 }
 

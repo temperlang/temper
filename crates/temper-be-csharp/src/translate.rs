@@ -2773,7 +2773,7 @@ impl<'a> Translator<'a> {
     /// A call's result, where its callee gives a `T?`, `Optional<T>`, and
     /// the call's type isn't one, unwrapped as Kotlin's `UnwrapOptional`:
     /// `Optional.ToNullable<A>(r)` for a value type's, else
-    /// `Optional.OrNull<A>(r)`.
+    /// `Optional.OrNull<A>(r)`, flattened first where `T` is nullable.
     fn optional_result(&mut self, callee: DeclId, call: NodeId, e: Expr) -> R<Expr> {
         let p = self.p;
         let declared = p.signature(callee).map(|s| s.result);
@@ -2792,6 +2792,11 @@ impl<'a> Translator<'a> {
         };
         let optional = self.optional_name();
         let inner = self.ty(inner)?;
+        // An `Optional<Optional<A>>`, where `T` is `A?`, flattened first.
+        let e = match temper_tmpl::analysis::gives_nested_nullable(p, call) {
+            true => Expr::name(optional.clone()).method(format!("Flatten<{inner}>"), vec![e]),
+            false => e,
+        };
         Ok(Expr::name(optional).method(format!("{method}<{inner}>"), vec![e]))
     }
 
