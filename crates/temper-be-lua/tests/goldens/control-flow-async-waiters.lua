@@ -21,7 +21,7 @@ local function fn()
     temper.async(temper.adapt_generator_fn(fn4))
     local first = temper.promisebuilder_promise(firstDone):await()
     local second = temper.promisebuilder_promise(secondDone):await()
-    print("after complete: first got " .. first .. ", second got " .. second)
+    temper.log("after complete: first got " .. first .. ", second got " .. second)
   end
 end
 

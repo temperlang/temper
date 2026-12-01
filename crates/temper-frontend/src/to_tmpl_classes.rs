@@ -93,25 +93,16 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// The class or interface a symbol names, following imports: a `let C =
-    /// C'` an import makes.
+    /// The class or interface a symbol names, through aliases, as imports
+    /// make ([`crate::scope::Scopes::type_symbol`]).
     pub(super) fn class_node(&self, symbol: SymbolId) -> Option<FNode> {
-        let mut symbol = symbol;
-        for _ in 0..8 {
-            let decl = self.s.scopes.symbol(symbol).decl?;
-            match self.kind(decl) {
-                NodeKind::Class => return Some(decl),
-                NodeKind::Let if self.data(decl) & ROLE_MASK == 0 => {
-                    let init = core::let_parts(&self.s.library.tree, decl).2?;
-                    if self.kind(init) != NodeKind::RightName {
-                        return None;
-                    }
-                    symbol = self.s.scopes.resolved(init)?;
-                }
-                _ => return None,
-            }
-        }
-        None
+        let tree = &self.s.library.tree;
+        let decl = self
+            .s
+            .scopes
+            .symbol(self.s.scopes.type_symbol(tree, symbol))
+            .decl?;
+        (self.kind(decl) == NodeKind::Class).then_some(decl)
     }
 
     /// A class's or interface's type, by its node: the library's own, or
@@ -136,10 +127,10 @@ impl Translator<'_> {
         let interface = self.data(class) & CLASS_INTERFACE != 0;
         let span = self.s.library.tree.span(class);
         if self.data(class) & CLASS_CONNECTED != 0 && !self.s.library.in_std(span.start) {
-            // A user's `@connected` class with its Temper implementation,
-            // which backends without host code for it translate (one
-            // without, all bodiless methods, is "not yet", below):
-            // connected as a function is (`declare_top_level`).
+            // A user's `@connected` class, connected as a function is
+            // (`declare_top_level`): with its Temper implementation, which
+            // backends without host code for it translate, or without,
+            // its methods bodiless and connected (`declare_member`).
             match (self.s.library.connected.get(&class)).and_then(|c| c.backends.as_ref()) {
                 None => self.b.add_facts(decl, Facts::CONNECTED),
                 Some(listed) if listed.is_empty() => {}
@@ -304,9 +295,15 @@ impl Translator<'_> {
                 let Some(f) = core::let_parts(&self.s.library.tree, m).2 else {
                     return self.not_yet(m, "a member of another kind");
                 };
-                // Only a connected class's methods (#633) have no body.
-                if !interface && !connected && self.data(f) & FN_NO_BODY != 0 {
-                    return self.not_yet(m, "a connected class");
+                // Only an interface's, or a connected class's (#633), whose
+                // bodiless methods are host code's (Kotlin's
+                // `TypeDeclChecker`), may have no body.
+                if self.data(f) & FN_NO_BODY != 0 && !interface && !connected {
+                    let program = self.b.program();
+                    if !program.decls.get(decl).facts.contains(Facts::CONNECTED) {
+                        return self.not_yet(m, "a bodiless method");
+                    }
+                    facts = facts | Facts::CONNECTED;
                 }
                 let generic = !core::type_params(&self.s.library.tree, f).is_empty();
                 let sig = if role == ROLE_SETTER || generic {
@@ -1481,7 +1478,7 @@ impl Translator<'_> {
             .flatten();
         let Some(class) = class.filter(|_| base.is_none() || applied.is_some()) else {
             // `x is T` for `x: T?`, where `T` is builtin: a null check.
-            if let Some(crate::builtins::Builtin::Type(i)) = self.s.scopes.resolved_builtin(ty) {
+            if let Some(i) = self.s.scopes.type_builtin(&self.s.library.tree, ty) {
                 let name = match crate::builtins::TYPES[i as usize] {
                     "Int" => "Int32",
                     name => name,
@@ -1585,9 +1582,9 @@ impl Translator<'_> {
             }
             _ => ty,
         };
-        let name = match self.s.scopes.resolved_builtin(base) {
-            Some(crate::builtins::Builtin::Type(i)) => crate::builtins::TYPES[i as usize],
-            _ => "",
+        let name = match self.s.scopes.type_builtin(tree, base) {
+            Some(i) => crate::builtins::TYPES[i as usize],
+            None => "",
         };
         if !matches!(name, "ValueResult" | "DoneResult") {
             return self.not_yet(node, "an is check of another type");

@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace panic_causes_panic_on_every_branch {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,14 @@ void global_init_init();
 
 // init.cpp
 #include <panic-causes-panic-on-every-branch/init.hpp>
+
+#include <temper-core/temper_panic.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
 
 namespace panic_causes_panic_on_every_branch {
 

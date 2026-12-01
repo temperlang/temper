@@ -51,7 +51,10 @@ server goes on
   found as `temper build` finds libraries (the nearest
   `config.temper.md`, under its work root), or else the file alone.
   One [`Analysis`](../../crates/temper-analysis/src/lib.rs) answers for
-  all of its files, so references and rename cross files.
+  all of its files, so references and rename cross files. A library's
+  `config.temper.md` stands alone, and shows the problems `temper build`
+  reports for it: those of settling it with each backend's config
+  class, as `RustConfig`, beside its work root's other configs.
 - **Staying current:** a change marks its unit stale. Once typing
   pauses for 250 ms, stale units are settled again and their
   diagnostics published, for each of the unit's own files (not std's).
@@ -65,8 +68,11 @@ server goes on
   open. Go to definition into std, or to a builtin (`String`, `ignore`,
   a `ListBuilder`'s `add`), writes std's sources and core's once,
   read-only, to a directory in the system's temporary directory, and
-  points there; core's are under `core/`. Hover on a builtin shows its
-  doc comment from core.
+  points there; core's are under `core/`. Hover and signature help on
+  a builtin show its docs from core, by std's rule (a doc comment, or
+  the prose paragraphs from the one starting with its name), keywords
+  included (`if`, `when`), which core documents with bodiless
+  `@connected` declarations.
 
 What makes a unit stale, and the costs of settling it whole each time:
 [units and staying current](detail/09-language-server.md#units-and-staying-current)

@@ -1,8 +1,14 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-#include <typeindex>
+#include <temper-core/temper_panic.hpp>
+#include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace classes {
 
@@ -37,9 +43,13 @@ struct Shape : public virtual temper::core::AnyValueBase {
 };
 
 struct Rect : public virtual Shape {
+ private:
   struct temper_statics {
     static temper::core::GlobalSlot<std::shared_ptr<Rect>> unit;
   };
+  friend void global_init_init();
+
+ public:
   int32_t w;
   int32_t h;
   static std::shared_ptr<Rect> const & unit();
@@ -218,6 +228,17 @@ T AnyFailing<T>::fail() const {
 
 // init.cpp
 #include <classes/init.hpp>
+
+#include <temper-core/list.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/compare.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/list_builder.hpp>
+#include <functional>
+#include <string>
+#include <typeindex>
 
 namespace classes {
 

@@ -224,10 +224,9 @@ mod tests {
         );
         test.assert_panics(
             Arc::new(move || {
-                temper_core::string::from_code_points(&*temper_core::Listed::new(Arc::new(vec![
-                    65,
-                    super::code_point(55296),
-                ])));
+                temper_core::string::from_code_points(
+                    &Arc::new(vec![65, super::code_point(55296)]),
+                );
             }),
             None::<Arc<String>>,
         );

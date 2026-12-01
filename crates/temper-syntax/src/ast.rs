@@ -204,6 +204,8 @@ pub enum Message {
     /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
     /// that jump, which ends before it, where Kotlin finds no argument.
     JumpBeforeComma(Operator),
+    /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
+    NewWithoutArguments,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -231,6 +233,7 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
+            Message::NewWithoutArguments => "NewWithoutArguments",
         }
     }
 
@@ -280,6 +283,9 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::JumpBeforeComma(op) => jump_before_comma(*op),
+            Message::NewWithoutArguments => {
+                "`new` takes a class then arguments, as `new C(x)`".into()
+            }
         }
     }
 }

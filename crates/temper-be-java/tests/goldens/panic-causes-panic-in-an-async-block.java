@@ -35,7 +35,7 @@ public final class PanicCausesPanicInAnAsyncBlockGlobal {
                 switch (caseIndexLocal) {
                     case 0:
                         console.log("in async");
-                        third(List.of(1, 2));
+                        third(List.<Integer>of(1, 2));
                         return DoneResult.get();
                     default:
                         return DoneResult.get();

@@ -4,6 +4,7 @@ import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import temper.core.Core;
 import temper.core.Nullable;
 import temper.std.testing.Test;
@@ -35,7 +36,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = at(List.of(1, 2), 1);
+                int actual = at(List.<Integer>of(1, 2), 1);
                 int expected = 2;
                 test.assert_(actual == expected, () -> "expected at([1, 2], 1) == (" + expected + ") not (" + actual + ")");
             }
@@ -52,7 +53,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 5));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 5));
             test.assertPanics(() -> Core.throwAssertionError("panic"));
         } catch (Throwable e) {
             failure = e;
@@ -90,9 +91,9 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             test.assertPanics(() -> Core.stringFromCodePoint(codePoint(1114112)));
-            test.assertPanics(() -> Core.stringFromCodePoints(List.of(65, codePoint(55296))));
+            test.assertPanics(() -> Core.stringFromCodePoints(List.<Integer>of(65, codePoint(55296))));
             test.assertPanics(() -> Core.stringBuilderAppendCodePoint(new StringBuilder(), codePoint(-1)));
-            Map<String, Integer> m = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("a", 1)));
+            Map<String, Integer> m = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1)));
             test.assertPanics(() -> Core.mappedGet(m, "b"));
             Map<String, Integer> mb = new LinkedHashMap<>();
             test.assertPanics(() -> Core.mapBuilderRemove(mb, "b"));
@@ -126,7 +127,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 0));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 0));
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -140,7 +141,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 1), "reading index 1 panics");
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 1), "reading index 1 panics");
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -154,7 +155,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            test.assertPanics(() -> at(List.of(1, 2), 0));
+            test.assertPanics(() -> at(List.<Integer>of(1, 2), 0));
             test.assert_(false, () -> "went on");
         } catch (Throwable e) {
             failure = e;
@@ -171,7 +172,7 @@ public final class TestAssertPanicsTest {
         try {
             Runnable fn = () -> {
                 test.assertPanics(() -> Core.throwAssertionError("panic"));
-                test.assertPanics(() -> at(List.of(1, 2), 0), "inner returns");
+                test.assertPanics(() -> at(List.<Integer>of(1, 2), 0), "inner returns");
                 throw new AssertionError("panic");
             };
             test.assertPanics(fn);
@@ -213,7 +214,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             test.assertPanics(() -> Core.throwAssertionError("panic"));
-            at(List.of(1, 2), 7);
+            at(List.<Integer>of(1, 2), 7);
         } catch (Throwable e) {
             failure = e;
             throw e;
@@ -248,7 +249,7 @@ public final class TestAssertPanicsTest {
         Throwable failure = null;
         try {
             {
-                int actual = at(List.of(1, 2), 0);
+                int actual = at(List.<Integer>of(1, 2), 0);
                 int expected = 1;
                 test.assert_(actual == expected, () -> "expected at([1, 2], 0) == (" + expected + ") not (" + actual + ")");
             }

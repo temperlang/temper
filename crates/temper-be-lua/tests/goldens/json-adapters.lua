@@ -1122,7 +1122,7 @@ local function roundTrip(adapter, value)
   local subject = decode(adapter, text)
   local back = temper.is_null(subject) and error("panic") or (subject --[[@as any]])
   local again = encode(adapter, back)
-  print(again == text and text or text .. " became " .. again)
+  temper.log(again == text and text or text .. " became " .. again)
 end
 
 roundTrip(Point.jsonAdapter(), Point(1, -2))
@@ -1137,26 +1137,26 @@ roundTrip(Tree.jsonAdapter(), tree)
 local subject = decode(Shape.jsonAdapter(), '{"height": 6, "width": 5}')
 local shape = temper.is_null(subject) and error("panic") or (subject --[[@as json-adapters.Shape]])
 if temper.instance_of(shape, Rect) then
-  print("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
+  temper.log("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
 else
-  print("not a rect")
+  temper.log("not a rect")
 end
 local subject2 = decode(Record.jsonAdapter(), '{"name": "Bo", "is-active": false, "score": 2, "big": 7, "nickname": "B", "points": []}')
 local record = temper.is_null(subject2) and error("panic") or (subject2 --[[@as json-adapters.Record]])
 local string_ = record.name .. " " .. tostring(record.active) .. " "
 local subject3 = record.nickname
-print(string_ .. (temper.is_null(subject3) and "none" or (subject3 --[[@as string]])) .. " " .. temper.list_length(record.points))
+temper.log(string_ .. (temper.is_null(subject3) and "none" or (subject3 --[[@as string]])) .. " " .. temper.list_length(record.points))
 local noY = decode(Point.jsonAdapter(), '{"x": 1}')
-print(temper.is_null(noY) and "no y" or "decoded")
+temper.log(temper.is_null(noY) and "no y" or "decoded")
 local noKind = decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}')
-print(temper.is_null(noKind) and "no such kind" or "decoded")
+temper.log(temper.is_null(noKind) and "no such kind" or "decoded")
 local notPoint = decode(Point.jsonAdapter(), "[1, 2]")
 local badPoints = decode(listJsonAdapter(Point.jsonAdapter()), '[{"x": 1, "y": 2}, {"x": true, "y": 2}]')
 local badRecord = decode(Record.jsonAdapter(), '{"name": "Cy", "is-active": true, "score": 1, "big": 1, "nickname": null, "points": [{"x": 1}]}')
-print(tostring(temper.is_null(notPoint)) .. " " .. tostring(temper.is_null(badPoints)) .. " " .. tostring(temper.is_null(badRecord)))
+temper.log(tostring(temper.is_null(notPoint)) .. " " .. tostring(temper.is_null(badPoints)) .. " " .. tostring(temper.is_null(badRecord)))
 local notPositive = decode(Positive.jsonAdapter(), '{"n": "one"}')
 local noTree = decode(Tree.jsonAdapter(), '{"other": 1}')
 local badLeaf = decode(Tree.jsonAdapter(), '{"left": {"value": {"n": 1}}, "right": {"value": []}}')
-print(tostring(temper.is_null(notPositive)) .. " " .. tostring(temper.is_null(noTree)) .. " " .. tostring(temper.is_null(badLeaf)))
+temper.log(tostring(temper.is_null(notPositive)) .. " " .. tostring(temper.is_null(noTree)) .. " " .. tostring(temper.is_null(badLeaf)))
 
 return {}

@@ -1,0 +1,30 @@
+# generated line:column -> source:line:column, and the text at each
+9:1 -> ../core-classes.temper.md:14:5  /** <- let describe(x: AnyValue): S
+13:1 -> ../core-classes.temper.md:14:5  function describe(x) { <- let describe(x: AnyValue): S
+13:10 -> ../core-classes.temper.md:14:9 (describe)  describe(x) { <- describe(x: AnyValue): Strin
+13:18 -> ../core-classes.temper.md:14:5  (x) { <- let describe(x: AnyValue): S
+14:3 -> ../core-classes.temper.md:15:7  if (x instanceof Thing) { <- if (x is Thing) {
+15:5 -> ../core-classes.temper.md:16:9  return "thing"; <- return "thing";
+17:3 -> ../core-classes.temper.md:18:7  return "other"; <- "other"
+20:1 -> ../core-classes.temper.md:49:5  /** <- let isThing(x: AnyValue): Bo
+24:1 -> ../core-classes.temper.md:49:5  function isThing(x) { <- let isThing(x: AnyValue): Bo
+24:10 -> ../core-classes.temper.md:49:9 (isThing)  isThing(x) { <- isThing(x: AnyValue): Boolea
+24:17 -> ../core-classes.temper.md:49:5  (x) { <- let isThing(x: AnyValue): Bo
+25:3 -> ../core-classes.temper.md:51:7  return x instanceof Thing; <- x is T
+28:1 -> ../core-classes.temper.md:12:5  class Thing extends type() { <- class Thing {}
+28:7 -> ../core-classes.temper.md:12:11 (Thing)  Thing extends type() {} <- Thing {}
+28:12 -> ../core-classes.temper.md:12:5   extends type() {} <- class Thing {}
+30:1 -> ../core-classes.temper.md:21:5  const bits = denseBitVectorC <- let bits = new BitVector(8);
+31:1 -> ../core-classes.temper.md:22:5  /** @type {readonly number[] <- let ints: List<Int> = [1, 2]
+32:1 -> ../core-classes.temper.md:22:5  const ints = Object.freeze([ <- let ints: List<Int> = [1, 2]
+33:1 -> ../core-classes.temper.md:23:5  console.log(describe(new Thi <- console.log(describe(new Thi
+34:1 -> ../core-classes.temper.md:24:5  console.log(describe(pairCon <- console.log(describe(new Pai
+35:1 -> ../core-classes.temper.md:25:5  console.log(describe(bits)); <- console.log(describe(bits));
+36:1 -> ../core-classes.temper.md:26:5  console.log(describe("s")); <- console.log(describe("s"));
+37:1 -> ../core-classes.temper.md:27:5  console.log(describe(1)); <- console.log(describe(1));
+38:1 -> ../core-classes.temper.md:28:5  console.log(describe(ints)); <- console.log(describe(ints));
+39:1 -> ../core-classes.temper.md:29:5  console.log(describe(mapCons <- console.log(describe(new Map
+40:1 -> ../core-classes.temper.md:30:5  console.log(describe([])); <- console.log(describe(new Lis
+41:1 -> ../core-classes.temper.md:31:5  console.log(describe(dequeCo <- console.log(describe(new Que
+42:1 -> ../core-classes.temper.md:53:5  console.log(isThing(new Thin <- console.log(isThing(new Thin
+43:1 -> ../core-classes.temper.md:54:5  console.log(isThing(bits).to <- console.log(isThing(bits).to

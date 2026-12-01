@@ -16,14 +16,17 @@ weekly, and whenever someone asks (below).
 
 [ci.yml](../../.github/workflows/ci.yml) runs on every push to `main`
 and every pull request, on `ubuntu-24.04`, in four parallel jobs, so a
-run takes about as long as its slowest job:
+run takes about as long as its slowest job. It can also be run by hand
+on any pushed branch (Actions, CI, "Run workflow", or `gh workflow run
+ci.yml --ref <branch>`), as for a branch not yet ready for a pull
+request; with no base to compare with, every job runs.
 
 | Job | What it checks |
 | --- | --- |
-| `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included |
+| `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts, drawn from the `stats` branch's data, and the tests of the scripts that write its rows and commit them, with stats.yml's permissions; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included |
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
-| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Node's test runner, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT; the Rust runtime's own; and the version's spellings, sorted by each ecosystem's comparator |
-| `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by g++ 12 and 14 and clang++ |
+| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Node's test runner, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own; and the version's spellings, sorted by each ecosystem's comparator |
+| `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
 
 `cli` and `release, playground` check out the whole history and its
@@ -67,10 +70,27 @@ downloads: the workspace's own crates are rebuilt in each job, which is most
 of a job's build, so there are few jobs, each running many checks. A
 newer push to a pull request cancels the older run.
 
-**Rough timings,** to be checked against the first full runs: about 15
-to 25 minutes for each job, so 20 to 25 minutes for a run. A change to
-notes alone takes about 10. GitHub's standard runners are free for
-public repositories, so the job count is about time, not cost.
+**ccache.** The jobs that compile C++ (`cli`, `java, csharp, cpp`, and
+nightly.yml's `cpp`, `libraries`, and `platforms`) compile it through
+ccache, set up by one local action,
+[.github/actions/ccache](../../.github/actions/ccache/action.yml): CMake's
+builds by `CMAKE_CXX_COMPILER_LAUNCHER`, and the C++ backend's own
+tests, which run `g++` and `clang++` themselves, through ccache's links
+named for them, first on `PATH`. Each job keeps its own cache (1 GB at
+most), saved under a key of its own each run on `main`, as rust-cache's,
+and restored from the newest, so it follows the code; pull requests
+read `main`'s. The runtime's precompiled header is cached too, so the
+files that include it hit. Each job's summary shows ccache's stats. Not
+on Windows, where CMake's MSVC builds put debug info in `.pdb` files,
+which ccache can't cache. The `netresponse` tests' generated C++ names
+the port of a server the test starts, so their files miss every run.
+
+**Rough timings:** 3 to 8 minutes a job in November 2026's runs, so a
+run takes about as long as `java, csharp, cpp`, the longest
+(notes/test-speed.md, "C++ in CI"). A change to notes alone runs only
+`lint, core`'s lints and checks, a few minutes. GitHub's standard
+runners are free for public repositories, so the job count is about
+time, not cost.
 
 ### Nightly, weekly, and on demand: the other platforms
 
@@ -83,15 +103,20 @@ they're the cue to fix a platform before release.
 
 A scheduled run skips what an earlier one already tested on the same
 code: a first job, `recent`, reads the date of `main`'s latest commit,
-and the nightly `cpp` and `platforms-quick` jobs run only if it's under
-26 hours old (a day, with room for GitHub's delays in starting
-scheduled runs), and the weekly `platforms` only if it's under 8 days.
+and the nightly `cpp`, `huge`, `connecteds`, and `platforms-quick` jobs
+run only if it's under 26 hours old (a day, with room for GitHub's
+delays in starting scheduled runs), and the weekly `platforms` only if
+it's under 8 days.
 `libraries` and `latest-checkers` run every night regardless, since
 they test other repositories' `main` and the checkers' latest
 releases. Run by hand, everything runs.
 
-Besides its Linux jobs (more C++ compilers, real libraries, and the
-checkers' latest releases; below), it tests, natively, each other
+Besides its Linux jobs (more C++ compilers, `strict` by g++ 12 and 14
+and clang++ at -O2 and g++ 14 at -O3, the huge program on every
+backend, real libraries, the CLI's tests that fetch real packages from
+five registries, `connecteds_*`, which run only with
+`TEMPER_NETWORK_TESTS` set, and the checkers' latest releases; below),
+it tests, natively, each other
 platform [binaries.yml](../../.github/workflows/binaries.yml) releases
 for, one job each from one definition, in two tiers:
 
@@ -177,7 +202,7 @@ What's left out, and why:
   there through CMake, as users build it, by `temper`'s tests
   (`temper test -b cpp` and CMake's build of `temper build`'s
   output); the C++ backend's goldens and other tests still run.
-- **LuaJIT** runs on Linux x64 only, in `ci.yml`.
+- **LuaJIT** and **Lua 5.1** run on Linux x64 only, in `ci.yml`.
 
 `TEMPER_ALLOW_MISSING` takes comma-separated words, each matched in a
 missing tool's message; the test still says what it skipped.
@@ -201,6 +226,40 @@ platform before anything is published: its contents, `version`,
 ([smoke.py](../../.github/ci-tools/smoke.py)). nightly.yml's
 `platforms` jobs test the rest, with each language's tools.
 
+### Nightly: size and speed
+
+[stats.yml](../../.github/workflows/stats.yml) measures `main`'s latest
+commit every night (04:23 UTC, skipped if `stats` already has rows for
+it) and whenever it's run by hand (**Actions → Stats → Run
+workflow**), and records the rows on the `stats` branch
+([Size and speed](size-and-speed.md) says what's measured). Three jobs:
+`recent` reads the last row's commit; `measure`, read-only, runs the
+measurements on one `ubuntu-24.04` runner, with every backend's
+toolchain and no build cache, and passes the rows on as an artifact,
+even after a failed step; and `commit`, the only job that can write
+(`contents: write`), only for `main` and only in temperlang/temper,
+appends them to `stats`' CSV, redraws its charts, and commits them.
+
+The commit goes through GitHub's GraphQL API, `createCommitOnBranch`
+([commit_stats.py](../../.github/ci-tools/commit_stats.py), by `gh api
+graphql`), with the workflow's own token: GitHub makes the commit, so
+it's signed by GitHub and shows as Verified, authored by
+`github-actions[bot]`, with no key to keep and no `git push`. It names
+the head it expects (`expectedHeadOid`); if `stats` moved meanwhile, the
+job checks out the new head, appends its rows again, and tries once
+more; a re-run after a commit finds its rows there and adds nothing.
+One run at a time (`concurrency`), so two never race. Only
+commit_stats.py gets the token (`GH_TOKEN`). In the `lint` job,
+[test_size_speed.py](../../compat/test_size_speed.py) and
+[test_commit_stats.py](../../.github/ci-tools/test_commit_stats.py)
+test the rows from writing to the charts, the request and exit codes
+with a fake `gh`, and stats.yml's read-only token outside `commit`,
+its guards, and that no `${{ }}` expression reaches a shell script.
+[pages.yml](../../.github/workflows/pages.yml) checks `stats` out too,
+and copies the charts onto the docs site, so it also runs whenever a
+Stats run on `main` finishes (`workflow_run`), after the night's
+commit; it runs as it is on `main`, never the Stats run's code.
+
 ### On a `v` tag: the release
 
 [release.yml](../../.github/workflows/release.yml) checks the tag
@@ -220,12 +279,16 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   contents: read`) except where a job needs more: the `release` and
   `nightly` job in [binaries.yml](../../.github/workflows/binaries.yml)
   and the `release` job in
-  [release.yml](../../.github/workflows/release.yml) (`contents:
+  [release.yml](../../.github/workflows/release.yml) and the `commit`
+  job in [stats.yml](../../.github/workflows/stats.yml) (`contents:
   write`), and [pages.yml](../../.github/workflows/pages.yml) (`pages:
   write`, `id-token: write`). release.yml's call of binaries.yml grants
   it `contents: write` too, as a called workflow can't otherwise have
   what its `nightly` job asks for, though that job never runs for a
-  tag; binaries.yml's other jobs stay read-only.
+  tag; binaries.yml's other jobs stay read-only. A ruleset on `stats`
+  should block force-pushes and deletion, and `main`'s protection
+  should reject writes by `GITHUB_TOKEN`, so the `commit` job's token
+  can only add commits to `stats`.
 - **Crates:** every `cargo` command over the workspace runs with
   `--locked`, so CI builds exactly `Cargo.lock`. Crates the backends'
   tests generate have no lockfile and aren't locked.
@@ -256,13 +319,14 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   .NET 6, and Node 24, as the tests', and Java 8, the Maven toolchain
   temper-core's pom asks for; Maven as the image has it.
 
-- **Runner images:** ci.yml's and pages.yml's jobs are pinned to
-  `ubuntu-24.04`, for Lua (above); nightly.yml's `platforms` and `platforms-quick` to the
+- **Runner images:** ci.yml's, stats.yml's, and pages.yml's jobs are
+  pinned to `ubuntu-24.04`, for Lua (above); nightly.yml's `platforms` and `platforms-quick` to the
   images in its table above, so a new image arrives as a deliberate
   bump, not a surprise.
 
 Not pinned: the other jobs' runner images, and what the images and
-`apt` install besides Lua; Node, Java, and .NET by major version; and
+`apt` install besides Lua (ccache too, and on macOS, Homebrew's); Node,
+Java, and .NET by major version; and
 Playwright's Chromium (from its own CDN, by the version in the Mermaid
 renderer's lockfile).
 
@@ -275,7 +339,10 @@ the image has, updates from Ubuntu's own sources only, and retries each
 download three times with a 30-second timeout, so a dead mirror fails
 in minutes; Playwright's Chromium is installed without `--with-deps`
 (which runs apt), as the image has Chrome's libraries; VS Code is cached
-(`actions/cache`, keyed on its version), and
+(`actions/cache`, keyed on its version); JUnit's jars, the only things
+CI fetches from Maven Central, are cached in Maven's local repository
+by the [java action](../../.github/actions/java/action.yml), which on
+a miss tries each fetch three times; and
 [test/run.ts](../../editors/vscode/test/run.ts) tries a failed download
 three times before running the tests, which run once, and prints each
 error inside an `AggregateError` or `cause`.
@@ -289,6 +356,22 @@ tests with one checker at a time at its latest release (TypeScript,
 pyright, mypy, or LuaLS), the rest at their pins. They block nothing: a
 failure, named for its checker and with the versions in its summary,
 is the cue to fix the backend or the tests before bumping that pin.
+
+## The huge program, nightly
+
+Generated data can be past compilers' limits: Java's 64 KB methods and
+65,535-byte constants, MSVC's 16,380-byte literals, Lua 5.1's
+constants a function, and g++'s and rustc's time and memory,
+superlinear in a function's size. Backends split such code under
+limits of their own (each backend's `Limits`), and the testkit's
+`huge` program, an 8,500-item list, a 1,000-entry map, an 80 KB
+string, and 6,000 statements, checks it compiles and runs. That adds
+up to a minute to a backend's tests, so only nightly.yml sets
+`TEMPER_HUGE`, which adds it to every backend's `runs` (`cpp` for C++,
+`huge` for the rest, a job each). Every push checks the same splits
+on a small copy of it (`split_shape`, beside Java's `java-split`), each
+backend's limits set low, against goldens; set `TEMPER_HUGE=1`
+locally to run the huge program too.
 
 ## Real libraries' Python types, nightly
 
@@ -308,7 +391,7 @@ baseline says.
 
 - **Actions:** Dependabot ([.github/dependabot.yml](../../.github/dependabot.yml))
   opens one monthly pull request updating the SHAs and their comments,
-  in the workflows and the local action together, for releases at least
+  in the workflows and the local actions together, for releases at least
   two weeks old, majors included. Read each major's release notes and
   check the inputs we pass before merging, and after merging, run
   Nightly, Binaries, and Pages by hand, since only `ci.yml` runs on the

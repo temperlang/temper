@@ -1,8 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
-
 namespace panic_causes_panic_in_an_async_block {
 
 // Runs the module's top level, once. Exported functions, constructors,
@@ -14,6 +12,17 @@ void global_init_init();
 
 // init.cpp
 #include <panic-causes-panic-in-an-async-block/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/console.hpp>
+#include <temper-core/generator.hpp>
+#include <temper-core/promise.hpp>
+#include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace panic_causes_panic_in_an_async_block {
 

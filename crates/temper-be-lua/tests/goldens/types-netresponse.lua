@@ -12,13 +12,13 @@ local function fn()
   req:post("[]", "application/json")
   local resp = req:send():await()
   if temper.is_null(resp) then
-    print("failed")
+    temper.log("failed")
   elseif temper.netresponse_status(resp --[[@as temper.NetResponse]]) == 200 then
     local subject = temper.netresponse_bodycontent(resp --[[@as temper.NetResponse]]):await()
     local body = temper.is_null(subject) and "missing" or (subject --[[@as string]])
-    print("Thanks, server.  I got " .. body .. ".")
+    temper.log("Thanks, server.  I got " .. body .. ".")
   else
-    print("HTTP status was not 200: " .. temper.netresponse_status(resp --[[@as temper.NetResponse]]) .. "!")
+    temper.log("HTTP status was not 200: " .. temper.netresponse_status(resp --[[@as temper.NetResponse]]) .. "!")
   end
 end
 

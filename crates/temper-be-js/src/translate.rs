@@ -431,9 +431,11 @@ impl<'a> Translator<'a> {
                     // `[""]`, its one string growing, as Kotlin's.
                     "core.type StringBuilder" => "string[]".to_string(),
                     // An array, as the runtime's helpers take it.
-                    "core.type Deque" => format!("{}[]", item_in_array(&texts.join(", "))),
-                    "core.type DenseBitVector" => {
-                        format!("import(\"{RUNTIME}/bitvector.js\").DenseBitVector")
+                    "std/collections.type Queue" => {
+                        format!("{}[]", item_in_array(&texts.join(", ")))
+                    }
+                    "std/collections.type BitVector" => {
+                        format!("import(\"{RUNTIME}/bitvector.js\").BitVector")
                     }
                     // `empty()`'s, as the runtime declares it.
                     "core.type Empty" => "{}".to_string(),
@@ -2016,19 +2018,18 @@ fn is_constant(e: &Expr) -> bool {
     )
 }
 
-/// A library's npm package, as imports name it: std's is
-/// `@temperlang/std`, as Kotlin's, and another's is its config's
-/// `jsName`, or else its own name.
+/// A library's npm package, as imports name it: its config's `JsConfig`
+/// name ([`crate::CONFIG`]; std's is `@temperlang/std`, as Kotlin's), or
+/// else its own name.
 pub fn package_of(p: &Program, library: &str) -> String {
     js_name(library, p.metadata_of(library))
 }
 
 /// [`package_of`], given what the library's config says.
 pub fn js_name(library: &str, metadata: &temper_tmpl::Metadata) -> String {
-    match library {
-        "std" => "@temperlang/std".into(),
-        _ => metadata.get("jsName").unwrap_or(library).into(),
-    }
+    (crate::CONFIG.get(library, metadata, "name"))
+        .unwrap_or(library)
+        .into()
 }
 
 /// The names by which a connected declaration's backend list can mean this

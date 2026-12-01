@@ -25,7 +25,7 @@ do
     local s = temper.list_get(list, i)
     i = temper.int32_add(i, 1)
     local jsonValue = parseJson(s)
-    print("`" .. s .. "` is empty array: " .. tostring(not temper.is_null(jsonValue) and temper.instance_of(jsonValue --[[@as std.json.JsonSyntaxTree]], JsonArray) and temper.listed_isempty((jsonValue --[[@as std.json.JsonArray]]).elements)))
+    temper.log("`" .. s .. "` is empty array: " .. tostring(not temper.is_null(jsonValue) and temper.instance_of(jsonValue --[[@as std.json.JsonSyntaxTree]], JsonArray) and temper.listed_isempty((jsonValue --[[@as std.json.JsonArray]]).elements)))
   end
 end
 do
@@ -39,14 +39,14 @@ do
     parseJsonToProducer(s2, p)
     local failed = temper.is_null(p:toJsonSyntaxTree())
     local error_ = p.jsonError
-    print("`" .. s2 .. "` has" .. (failed and "" or " no") .. " error: " .. (temper.is_null(error_) and "MISSING ERROR" or (error_ --[[@as string]])))
+    temper.log("`" .. s2 .. "` has" .. (failed and "" or " no") .. " error: " .. (temper.is_null(error_) and "MISSING ERROR" or (error_ --[[@as string]])))
   end
 end
 local selectCodePoints = "\000\001\002\003\004\005\006\007\008\t\n\011\012\r\014\015\016\017\018\019\020\021\022\023\024\025\026\027\028\029\030\031 -𐀀--퟿\226\128\168\226\128\169\194\133"
 do
   local p2 = JsonTextProducer(NullInterchangeContext.instance)
   p2:stringValue(selectCodePoints)
-  print("string with select code points: " .. p2:toJsonString())
+  temper.log("string with select code points: " .. p2:toJsonString())
 end
 do
   local p3 = JsonTextProducer(NullInterchangeContext.instance)
@@ -61,7 +61,7 @@ do
   p3:objectKey("y")
   intOrNullAdapter:encodeToJson(y, p3)
   p3:endObject()
-  print(p3:toJsonString())
+  temper.log(p3:toJsonString())
 end
 do
   local s3 = '{"x":null,"y":123,"z":123456789012}'
@@ -72,24 +72,24 @@ do
   local xAst = temper.is_null(subject2) and error("panic") or (subject2 --[[@as std.json.JsonSyntaxTree]])
   local subject3 = obj:propertyValueOrNull("y")
   local yAst = temper.is_null(subject3) and error("panic") or (subject3 --[[@as std.json.JsonSyntaxTree]])
-  print("for x, got JSON null: " .. tostring(temper.instance_of(xAst, JsonNull)))
-  print("for y, got JSON numeric: " .. tostring(temper.instance_of(yAst, JsonNumeric)))
+  temper.log("for x, got JSON null: " .. tostring(temper.instance_of(xAst, JsonNull)))
+  temper.log("for y, got JSON numeric: " .. tostring(temper.instance_of(yAst, JsonNumeric)))
   local d = JsonDecodingContext(NullInterchangeContext.instance)
   local intOrNullAdapter2 = OrNullJsonAdapter(int32JsonAdapter())
   local x2 = intOrNullAdapter2:decodeFromJson(xAst, d)
   local y2 = intOrNullAdapter2:decodeFromJson(yAst, d)
-  print("x ?? -1 -> " .. (temper.is_null(x2) and -1 or (x2 --[[@as integer]])))
-  print("y ?? -1 -> " .. (temper.is_null(y2) and -1 or (y2 --[[@as integer]])))
+  temper.log("x ?? -1 -> " .. (temper.is_null(x2) and -1 or (x2 --[[@as integer]])))
+  temper.log("y ?? -1 -> " .. (temper.is_null(y2) and -1 or (y2 --[[@as integer]])))
   local subject4 = obj:propertyValueOrNull("z")
   local zAst = temper.is_null(subject4) and error("panic") or (subject4 --[[@as std.json.JsonSyntaxTree]])
   local int64OrNullAdapter = OrNullJsonAdapter(int64JsonAdapter())
   local z = int64OrNullAdapter:decodeFromJson(zAst, d)
-  print("z ?? -1 -> " .. temper.int64_tostring(temper.is_null(z) and int64_neg1 or (z --[[@as integer]])))
-  print("all fit: " .. tostring(not d.failed))
+  temper.log("z ?? -1 -> " .. temper.int64_tostring(temper.is_null(z) and int64_neg1 or (z --[[@as integer]])))
+  temper.log("all fit: " .. tostring(not d.failed))
 end
 local normalJson = JsonTextProducer()
 parseJsonToProducer('{\n  "foo": "bar",\n  "baz": [\n    "boo",\n    { "f": 1, "a": null, "r": 123.0 }\n  ]\n}\n', normalJson)
-print("Normalized:")
-print(normalJson:toJsonString())
+temper.log("Normalized:")
+temper.log(normalJson:toJsonString())
 
 return {}

@@ -146,18 +146,18 @@ public final class GenericsGlobal {
 
     static {
         console = Core.getConsole(Logger.getLogger("generics"));
-        List<Integer> ns = List.of(1, 2, 3);
-        List<Integer> none = List.of();
+        List<Integer> ns = List.<Integer>of(1, 2, 3);
+        List<Integer> none = List.<Integer>of();
         console.log(total(ns) + " " + first(ns, 0) + " " + first(none, -1));
-        console.log(first(List.of("a", "b"), "z"));
+        console.log(first(List.<String>of("a", "b"), "z"));
         Box<String> box = new Box<String>("boxed");
         console.log(held(box));
         Entry<String, Integer> pair = box.pairWith(7);
         console.log(pair.getKey() + " " + pair.getValue());
-        Shelf<Named> shelf = new Shelf<Named>(List.of(new Named("ann"), new Named("bo")));
+        Shelf<Named> shelf = new Shelf<Named>(List.<Named>of(new Named("ann"), new Named("bo")));
         @Nullable String subject = shelf.firstName();
         console.log(subject == null ? "none" : subject);
-        List<Named> noNames = List.of();
+        List<Named> noNames = List.<Named>of();
         Shelf<Named> empty = new Shelf<Named>(noNames);
         @Nullable String subject2 = empty.firstName();
         console.log(subject2 == null ? "none" : subject2);
@@ -170,7 +170,7 @@ public final class GenericsGlobal {
         console.log(builder.size() + " " + Core.listGet(builder, 0) + " " + Core.listRemoveLast(builder));
         List<String> built = List.copyOf(builder);
         console.log(built.size() + " " + Core.listGetOr(built, 5, "?") + " " + Core.listGet(Core.listSlice(built, 1, 2), 0));
-        Map<String, Integer> m = Core.mapConstructor(List.of(new SimpleImmutableEntry<>("a", 1), new SimpleImmutableEntry<>("b", 2)));
+        Map<String, Integer> m = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
         console.log(m.getOrDefault("b", -1) + " " + m.getOrDefault("c", -1) + " " + m.containsKey("a") + " " + m.size());
         Map<String, @Nullable Integer> mb = new LinkedHashMap<>();
         mb.put("q", 5);
@@ -190,6 +190,6 @@ public final class GenericsGlobal {
         String t2 = (subject6 == null ? -1 : subject6) + " ";
         @Nullable Integer subject7 = bump("z");
         console.log(t2 + (subject7 == null ? -1 : subject7) + " " + tally.getOrDefault("k", -1));
-        console.log(firstSame(List.of(1000), List.of(1000)) + " " + firstSame(List.of(1000), List.of(7)));
+        console.log(firstSame(List.<Integer>of(1000), List.<Integer>of(1000)) + " " + firstSame(List.<Integer>of(1000), List.<Integer>of(7)));
     }
 }

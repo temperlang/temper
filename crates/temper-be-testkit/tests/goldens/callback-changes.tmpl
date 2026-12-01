@@ -1,0 +1,103 @@
+tmpl 1 model 1 library `callback-changes` 0.0.0
+
+uses `temper-core`#2 0.0.0-alpha.0.0 {
+  interface Listed#3<T#4> {
+    connected method join#21(separator: String, stringify: fn (T#4): String): String;
+    connected method filter#32(predicate: fn (T#4): Boolean): List#10<T#4>;
+  }
+  class ListBuilder#5<T#6> extends Listed#3<T#6> {
+    connected method addAll#27(newValues: Listed#3<T#6>, at?: Int32): Void;
+    connected method splice#28(index?: Int32, removeCount?: Int32, newValues?: Listed#3<T#6>): List#10<T#6>;
+    connected method add#35(newValue: T#6, at?: Int32): Void;
+    connected method sort#36(compare: fn (T#6, T#6): Int32): Void;
+    connected get length#40(): Int32;
+    connected method set#44(index: Int32, newValue: T#6): Void;
+    connected method removeLast#49(): T#6;
+  }
+  class List#10<T#11> extends Listed#3<T#11> {
+    connected method toListBuilder#26(): ListBuilder#5<T#11>;
+  }
+  class Int32#24 {
+    connected method toString#25(radix?: Int32): String;
+  }
+  interface Console#29 {
+    connected method log#30(message: String): Void;
+  }
+  connected fn getConsole#53(name?: String): Console#29;
+}
+
+module `callback-changes`#0 {
+  let ~console#31: Console#29;
+
+  fn show#1(ls#20: Listed#3<Int32>): String {
+    return ls#20.join#21(",", (fn ~fn#22(n#23: Int32): String {
+      return n#23.toString#25(omitted);
+    }): fn (Int32): String);
+  }
+
+  let b#7: ListBuilder#5<Int32>;
+
+  let c#8: ListBuilder#5<Int32>;
+
+  let d#9: ListBuilder#5<Int32>;
+
+  let removed#12: List#10<Int32>;
+
+  let e#13: ListBuilder#5<Int32>;
+
+  let kept#14: List#10<Int32>;
+
+  let f#15: ListBuilder#5<Int32>;
+
+  var peeks#16: Int32;
+
+  let t#17: ListBuilder#5<Int32>;
+
+  let u#18: ListBuilder#5<Int32>;
+
+  let s#19: ListBuilder#5<Int32>;
+
+  init {
+    init ~console#31 = getConsole#53(omitted);
+    init b#7 = ((list(1, 2)): List#10<Int32>).toListBuilder#26();
+    b#7.addAll#27((upcast(b#7)): Listed#3<Int32>, omitted);
+    init c#8 = ((list(1, 2)): List#10<Int32>).toListBuilder#26();
+    c#8.addAll#27((upcast(c#8)): Listed#3<Int32>, 1);
+    init d#9 = ((list(1, 2, 3)): List#10<Int32>).toListBuilder#26();
+    init removed#12 = d#9.splice#28(1, 1, (upcast(d#9)): Listed#3<Int32>);
+    ~console#31.log#30(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("self ", show#1((upcast(b#7)): Listed#3<Int32>)), " "), show#1((upcast(c#8)): Listed#3<Int32>)), " "), show#1((upcast(d#9)): Listed#3<Int32>)), " "), show#1((upcast(removed#12)): Listed#3<Int32>)));
+    init e#13 = ((list(1, 2)): List#10<Int32>).toListBuilder#26();
+    init kept#14 = e#13.filter#32((fn ~fn#33(n#34: Int32): Boolean {
+      return %Int32.gt(n#34, 0);
+    }): fn (Int32): Boolean);
+    e#13.add#35(3, omitted);
+    ~console#31.log#30(%String.cat(%String.cat(%String.cat("filter ", show#1((upcast(kept#14)): Listed#3<Int32>)), " "), show#1((upcast(e#13)): Listed#3<Int32>)));
+    init f#15 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#26();
+    init peeks#16 = 0;
+    f#15.sort#36((fn ~fn#37(a#38: Int32, z#39: Int32): Int32 {
+      peeks#16 = %Int32.add(peeks#16, f#15.length#40());
+      return %Int32.sub(a#38, z#39);
+    }): fn (Int32, Int32): Int32);
+    ~console#31.log#30(%String.cat("peeking ", show#1((upcast(f#15)): Listed#3<Int32>)));
+    init t#17 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#26();
+    t#17.sort#36((fn ~fn#41(a#42: Int32, z#43: Int32): Int32 {
+      t#17.set#44(0, 99);
+      return %Int32.sub(a#42, z#43);
+    }): fn (Int32, Int32): Int32);
+    init u#18 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#26();
+    u#18.sort#36((fn ~fn#45(a#46: Int32, z#47: Int32): Int32 {
+      let last#48: Int32 = u#18.removeLast#49();
+      u#18.add#35(%Int32.add(last#48, 10), omitted);
+      return %Int32.sub(a#46, z#47);
+    }): fn (Int32, Int32): Int32);
+    ~console#31.log#30(%String.cat(%String.cat(%String.cat("same length ", show#1((upcast(t#17)): Listed#3<Int32>)), " "), show#1((upcast(u#18)): Listed#3<Int32>)));
+    init s#19 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#26();
+    s#19.sort#36((fn ~fn#50(a#51: Int32, z#52: Int32): Int32 {
+      if (%Int32.lt(s#19.length#40(), 40)) {
+        s#19.add#35(0, omitted);
+      }
+      return %Int32.sub(a#51, z#52);
+    }): fn (Int32, Int32): Int32);
+    ~console#31.log#30(%String.cat("sorted ", s#19.length#40().toString#25(omitted)));
+  }
+}

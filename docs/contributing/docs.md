@@ -1,7 +1,7 @@
 # Writing these docs
 
 The docs are Markdown that reads well on GitHub, and the same files,
-unchanged, make the [docs site](https://temperlang.github.io/tempest/)
+unchanged, make the [docs site](https://temperlang.dev/)
 (see [the site](#the-site)).
 
 ## Where things go
@@ -48,8 +48,9 @@ styles:
 - **Temper examples** are ```` ```temper ```` blocks, and each ends
   with a marker comment saying what it does, as below. Literate Temper
   files are ```` ```tempermd ````, interactive sessions ```` ```console ````,
-  and Temper that's only shown, never compiled, ```` ```temper inert ````,
-  which the site highlights, tints, and labels "inert".
+  and Temper that isn't compiled as part of its file
+  ```` ```temper inert ```` (checked as an example when marked, as
+  below), which the site highlights, tints, and labels "inert".
 - Links are relative, to files in this repository, and never carry line
   numbers; link a file, and name what's in it.
 - Write "Temper" for the language, its compiler, and its tools, and
@@ -59,20 +60,30 @@ styles:
 ### Examples that are checked
 
 `compat/check_doc_examples.py` runs every ```` ```temper ```` block in
-the docs (all but `internals/` and `release-notes/`), each as its own
+the docs (all but `internals/` and `release-notes/`), and every example
+in core's and std's literate Markdown (`lib/`), each as its own
 one-file library, with `temper test -v`, on the interpreter. The
 marker on a block's last line says what should happen:
 
 | Marker | Means | Checked |
 |---|---|---|
-| `// ✅` or `// ✅ value` | It runs without errors | It runs cleanly, and logs what its `//!outputs` comments say |
-| `// ❌` or `// ❌ errors` | It's an error | It reports an error |
+| `// ✅` | It runs without errors | It runs cleanly, and logs what its `//!outputs` comments say |
+| `// ✅ value` | Its last expression is *value* | As `✅`, and the value, as `"${…}"` shows it, is *value* (`true`, `8`, or a JSON string such as `"a\\b"`) |
+| `// ❌` or `// ❌ errors` | It's an error | It reports an error, or panics or fails as it runs (`temper test` still exits 0 then, so the checker reads its report) |
 | `// ⏸️` | A fragment, or it needs context | Not run |
 | none | Usually part of a longer example | Run, but only counted |
 
 A `//!outputs "text"` comment (a JSON string, or a list of them) after
-a statement says what it logs. The values after `✅` and the errors
-after `❌` aren't compared yet.
+a statement says what it logs. The errors after `❌` aren't compared
+yet, nor is a value where none is given (the previous compiler took a
+bare `✅` to mean `true`).
+
+In a library's literate Markdown, a ```` ```temper ```` block is the
+library's own code, so an example in prose is ```` ```temper inert ````,
+which the library never runs, ending with a `✅` or `❌` marker, which
+the checker runs; an inert block with no such marker is only shown. An
+example in a doc comment is a ```` ```temper ```` block there, its lines
+starting with `*`, as in the first compiler's builtins.
 
     uv run compat/check_doc_examples.py [--verbose] [PATH...]
 
@@ -86,14 +97,15 @@ hidden on GitHub, on the line right before its fence, naming its
 [inconsistencies](../inconsistencies.md) entries, such as
 `<!-- known: I10 I20 -->`. It's then counted as known, not fatal, and
 the checker lists the known examples by entry. Once one agrees, the
-checker fails until you remove the comment and update the entry. Today, 14 are known
+checker fails until you remove the comment and update the entry. Today, 15 are known
 ([I10](../inconsistencies.md#i10-examples-that-dont-run-as-marked)).
 
 ## Where they came from
 
 Most of the guide, reference, and release notes were Temper's mkdocs
-site, built from `docs/for-users/` and `build-user-docs/` in the
-[temperlang/temper](https://github.com/temperlang/temper) repository.
+site, built from `docs/for-users/` and `build-user-docs/` in the first
+compiler's tree
+([kotlin-final](https://github.com/temperlang/temper/tree/kotlin-final)).
 There, the reference pages (types, builtins, and syntax) were woven
 together from doc comments in the compiler's Kotlin source and std,
 with each example's marker and value filled in by running it. Here,
@@ -124,7 +136,7 @@ The old site's addresses map to these pages, for redirects:
 | `/reference/backend/` | [internals/kotlin/writing-a-backend.md](../internals/kotlin/writing-a-backend.md) |
 | `/reference/out-grammar/` | [internals/kotlin/out-grammars.md](../internals/kotlin/out-grammars.md) |
 | `/legal/playground-terms/` | [legal/playground-terms.md](../legal/playground-terms.md) |
-| `/blog/` | stays in its own repository, `temperlang/temperlang-blog` |
+| `/blog/` and its posts | the same addresses, from the `blog/` submodule ([the site](#the-site)) |
 
 Anchors changed too: the old pages linked generated anchors, such as
 `#type-Boolean`; these link GitHub's heading anchors, such as
@@ -132,11 +144,23 @@ Anchors changed too: the old pages linked generated anchors, such as
 
 ## The site
 
-The [docs site](https://temperlang.github.io/tempest/) is README.md
+The [docs site](https://temperlang.dev/) is README.md
 as its home page and every page of docs/ at the same path, as
 `.html`, with the
-[playground](https://temperlang.github.io/tempest/playground/) beside
+[playground](https://temperlang.dev/playground/) and the
+[blog](https://temperlang.dev/blog/) beside
 them.
+
+The blog stays in its own repository,
+[temperlang/temperlang-blog](https://github.com/temperlang/temperlang-blog),
+a git submodule at `blog/`, under its own license, CC BY-NC-SA 4.0
+(its `LICENSE`), unlike the docs; its pages' footer says so. Its posts
+keep the addresses they had on temperlang.dev, `blog/YYYY/MM/DD/SLUG/`,
+the slug from the title, as mkdocs-material's blog plugin made them;
+those marked `draft: true` in their front matter are left out.
+`blog/index.html` lists the rest, newest first, each with its excerpt:
+up to a `<!-- more -->` line, else its first paragraph. A post goes up
+by committing it there, then moving the submodule forward here.
 
 [Kelpto](https://github.com/temperlang/kelpto), the lossless Markdown
 and HTML library written in Temper, renders it: `temper` builds Kelpto
@@ -188,7 +212,8 @@ runs `npm ci` there when they change. Drawings are cached in
 diagrams shrink to fit only so far, then scroll sideways.
 
 To preview it, with Kelpto checked out beside this repository
-(`../kelpto`, or `--kelpto DIR`) and `temper` built:
+(`../kelpto`, or `--kelpto DIR`), the blog checked out
+(`git submodule update --init`), and `temper` built:
 
     uv run site/playground/build.py --out site/_out/site/playground   # optional
     uv run site/docs/build.py [--chromium PATH | --no-diagrams]
@@ -201,8 +226,8 @@ installs. Without one, the build stops and says so; `--no-diagrams`
 shows their source instead. The pages take about ten seconds, and
 drawing every diagram, uncached, about seven more. CI
 ([pages.yml](../../.github/workflows/pages.yml)) does the same on each
-push to `main` that changes the docs or the playground, with the Kelpto
-commit in site/docs' [`kelpto-ref`](../../site/docs/kelpto-ref); move
+push to `main` that changes the docs, the blog, or the playground, with
+the Kelpto commit in site/docs' [`kelpto-ref`](../../site/docs/kelpto-ref); move
 that forward to pick up Kelpto's fixes. CI
 ([ci.yml](../../.github/workflows/ci.yml)) builds it too, diagrams and
 link check included, on every push and pull request.
@@ -226,8 +251,8 @@ translations, made by `temper` at build time, in place of the old tabs.
 ## To do
 
 - Make the known examples zero, by fixing the compiler or the docs.
-- Compare the values after `✅` and the errors after `❌`, as Temper's
-  first doc generator did.
+- Compare the errors after `❌`, and give the bare `✅` examples that
+  are boolean their `true`, as Temper's first doc generator did.
 - Make tutorial steps checkable: mark fragments `⏸️`, or run a page's
   unmarked blocks together, in order, as one literate file.
 - Write the reference for what the old generator left as "TODO", such as

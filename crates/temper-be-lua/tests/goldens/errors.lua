@@ -58,8 +58,8 @@ function Box.methods.bad(this)
 end
 
 local box = Box(3)
-print(good(1) .. " " .. unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get())
-print(tostring(mismatched(1)))
-print(tostring(undeclared()))
+temper.log(good(1) .. " " .. unknownType(1) .. " " .. afterUnclosed(2) .. " " .. box:get())
+temper.log(tostring(mismatched(1)))
+temper.log(tostring(undeclared()))
 
 return { good = good }

@@ -6,7 +6,7 @@
 //! reading a `var` field reads what calls may write.
 
 use std::collections::{HashMap, HashSet};
-use temper_tmpl::analysis::{Effect, PURE_CORE, module_writes, walk};
+use temper_tmpl::analysis::{Effect, PURE_CORE, Subtrees, module_writes, walk};
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::is_external;
 use temper_tmpl::schema::Family;
@@ -15,7 +15,9 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, QNames
 /// Core's connected declarations that, in C++, neither write nor read
 /// anything a call could change, beyond [`PURE_CORE`]: strings and string
 /// indices are values, and `Float64`'s functions are math, as Kotlin's
-/// marks them (`.pure()` and `.reads()` of values). Sorted.
+/// marks them (`.pure()` and `.reads()` of values), and a new `Pair`,
+/// which a map literal's entries are, so they needn't each be a local
+/// first. Sorted.
 const PURE_HERE: &[&str] = &[
     "core.empty()",
     "core.type Float64.abs()",
@@ -44,6 +46,7 @@ const PURE_HERE: &[&str] = &[
     "core.type Float64.sqrt()",
     "core.type Float64.tan()",
     "core.type Float64.tanh()",
+    "core.type Pair.constructor()",
     "core.type String.begin",
     "core.type String.countBetween()",
     "core.type String.get end()",
@@ -60,12 +63,11 @@ const PURE_HERE: &[&str] = &[
     "core.type StringIndexOption.eq()",
 ];
 
-/// Core's connected declarations that, in C++, read what calls could
-/// change but write nothing: lists', maps', and deques' reads, so two of
-/// them need no order kept between them, but one and a write do. Sorted.
+/// Core's and std's connected declarations that, in C++, read what calls
+/// could change but write nothing: lists', maps', queues', and bit
+/// vectors' reads, so two of them need no order kept between them, but
+/// one and a write do. Sorted.
 const READS_HERE: &[&str] = &[
-    "core.type DenseBitVector.get()",
-    "core.type Deque.get isEmpty()",
     "core.type List.get length()",
     "core.type List.get()",
     "core.type ListBuilder.get length()",
@@ -79,6 +81,8 @@ const READS_HERE: &[&str] = &[
     "core.type Mapped.getOr()",
     "core.type Mapped.getOrNull()",
     "core.type Mapped.has()",
+    "std/collections.type BitVector.get()",
+    "std/collections.type Queue.get isEmpty()",
 ];
 
 /// Every function-like item of a module, in order: its functions, and
@@ -208,63 +212,65 @@ impl Effects {
     /// setting and reading the new object's fields shows nowhere else.
     fn node_in(&self, p: &Program, id: NodeId, names: &NameMap, ctor: bool) -> Effect {
         let mut effect = Effect::default();
-        let this = |object: NodeId| ctor && matches!(p.nodes.get(object), Node::This {});
         // A function literal's body runs where it's called, not here.
         let mut stack = vec![id];
         while let Some(n) = stack.pop() {
             if !matches!(p.nodes.get(n), Node::FunctionLiteral { .. }) {
                 stack.extend(p.nodes.kids(n).iter().rev());
             }
-            let here = match p.nodes.get(n) {
-                // A function value may do anything, its captures' writes
-                // among them.
-                Node::CallValue { .. } => Effect {
-                    reads: true,
-                    writes: true,
-                },
-                Node::Local { local } if self.cells.contains(&local) => Effect {
-                    reads: true,
-                    ..Effect::default()
-                },
-                Node::Assign { local, .. } if self.cells.contains(&local) => Effect {
-                    writes: true,
-                    ..Effect::default()
-                },
-                Node::SetField { object, .. } if this(object) => Effect::default(),
-                Node::SetModuleLet { .. } | Node::SetField { .. } | Node::InitStatic { .. } => {
-                    Effect {
-                        writes: true,
-                        ..Effect::default()
-                    }
-                }
-                Node::GetModuleLet { target } => Effect {
-                    reads: self.mutable.contains(&target),
-                    ..Effect::default()
-                },
-                Node::GetField { field, object } => Effect {
-                    reads: p.decls.get(field).facts.contains(Facts::VAR) && !this(object),
-                    ..Effect::default()
-                },
-                Node::CallFunction { callee: d, .. }
-                | Node::CallMethod { method: d, .. }
-                | Node::New { ctor: d, .. } => self.called(p, d, names),
-                // An integer division panics for a zero divisor, and a
-                // cast where it fails, as `panic()` does.
-                Node::Op { op, .. } => Effect {
-                    writes: !op.pure(),
-                    ..Effect::default()
-                },
-                // Stopping the program shows before or after anything
-                // else that shows, as code with an error does.
-                Node::As { .. } | Node::Panic {} | Node::Error { .. } => Effect {
-                    writes: true,
-                    ..Effect::default()
-                },
-                _ => Effect::default(),
-            };
-            effect = effect.and(here);
+            effect = effect.and(self.own(p, n, names, ctor));
         }
         effect
+    }
+
+    /// What `n` itself may do, apart from its kids ([`Self::node_in`]).
+    fn own(&self, p: &Program, n: NodeId, names: &NameMap, ctor: bool) -> Effect {
+        let this = |object: NodeId| ctor && matches!(p.nodes.get(object), Node::This {});
+        match p.nodes.get(n) {
+            // A function value may do anything, its captures' writes
+            // among them.
+            Node::CallValue { .. } => Effect {
+                reads: true,
+                writes: true,
+            },
+            Node::Local { local } if self.cells.contains(&local) => Effect {
+                reads: true,
+                ..Effect::default()
+            },
+            Node::Assign { local, .. } if self.cells.contains(&local) => Effect {
+                writes: true,
+                ..Effect::default()
+            },
+            Node::SetField { object, .. } if this(object) => Effect::default(),
+            Node::SetModuleLet { .. } | Node::SetField { .. } | Node::InitStatic { .. } => Effect {
+                writes: true,
+                ..Effect::default()
+            },
+            Node::GetModuleLet { target } => Effect {
+                reads: self.mutable.contains(&target),
+                ..Effect::default()
+            },
+            Node::GetField { field, object } => Effect {
+                reads: p.decls.get(field).facts.contains(Facts::VAR) && !this(object),
+                ..Effect::default()
+            },
+            Node::CallFunction { callee: d, .. }
+            | Node::CallMethod { method: d, .. }
+            | Node::New { ctor: d, .. } => self.called(p, d, names),
+            // An integer division panics for a zero divisor, and a
+            // cast where it fails, as `panic()` does.
+            Node::Op { op, .. } => Effect {
+                writes: !op.pure(),
+                ..Effect::default()
+            },
+            // Stopping the program shows before or after anything
+            // else that shows, as code with an error does.
+            Node::As { .. } | Node::Panic {} | Node::Error { .. } => Effect {
+                writes: true,
+                ..Effect::default()
+            },
+            _ => Effect::default(),
+        }
     }
 }
 
@@ -276,11 +282,21 @@ impl Effects {
 /// part or a loop's condition holding one statements, where temporaries
 /// can go. Choices run their parts in order, so aren't among them.
 pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> HashSet<NodeId> {
+    // Each operand's effect, kept: asked of every node's operands, a
+    // walk of each would be quadratic in a deep tree's depth.
+    let each = Subtrees::new(
+        p,
+        |n| {
+            let closed = matches!(p.nodes.get(n), Node::FunctionLiteral { .. });
+            (effects.own(p, n, names, false), !closed)
+        },
+        Effect::and,
+    );
     let mut found = HashSet::new();
     for module in &p.modules {
         for root in module.roots() {
             walk(p, root, &mut |n| {
-                if needs_temporaries(p, effects, names, n) {
+                if needs_temporaries(p, &each, n) {
                     found.insert(n);
                 }
             });
@@ -291,7 +307,7 @@ pub fn needing_temporaries(p: &Program, effects: &Effects, names: &NameMap) -> H
 
 /// Whether `n` may hold some of its own operands in temporaries
 /// ([`needing_temporaries`]).
-fn needs_temporaries(p: &Program, effects: &Effects, names: &NameMap, n: NodeId) -> bool {
+fn needs_temporaries(p: &Program, effects: &Subtrees<Effect>, n: NodeId) -> bool {
     let operands: Vec<NodeId> = (p.nodes.kids(n).iter().copied())
         .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
         .collect();
@@ -320,8 +336,6 @@ fn needs_temporaries(p: &Program, effects: &Effects, names: &NameMap, n: NodeId)
     if named {
         return true;
     }
-    let each: Vec<Effect> = (operands.iter())
-        .map(|&k| effects.node_with(p, k, names))
-        .collect();
+    let each: Vec<Effect> = operands.iter().map(|&k| effects.of(k)).collect();
     (0..each.len()).any(|i| each[i + 1..].iter().any(|&j| each[i].conflicts(j)))
 }

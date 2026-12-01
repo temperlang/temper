@@ -7,6 +7,7 @@ import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
 import temper.std.json.JsonGlobal;
+import temper.std.regex.CodePart;
 import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
 import temper.std.regex.Group;
@@ -41,7 +42,7 @@ public final class PanicsGlobal {
         int e = subject3 == null ? -5 : subject3;
         @Nullable Double subject4 = Core.stringToFloat64("x");
         double f = subject4 == null ? -6.0 : subject4;
-        Regex digits = new Repeat(new CodeSet(List.of(new CodeRange(48, 57)), false), 1, null, false).compiled();
+        Regex digits = new Repeat(new CodeSet(List.<CodePart>of(new CodeRange(48, 57)), false), 1, null, false).compiled();
         @Nullable Match subject7 = digits.find("none");
         @Nullable Group subject6 = subject7 == null ? null : subject7.full;
         @Nullable String subject5 = subject6 == null ? null : subject6.value;

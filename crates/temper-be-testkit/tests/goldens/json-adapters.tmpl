@@ -752,7 +752,7 @@ module `json-adapters`#0 {
     roundTrip#154<Celsius#26>(jsonAdapter#148(), new constructor#149(21));
     init tree#158 = (upcast(new constructor#127((upcast(new constructor#135(new constructor#118(1)))): Tree#24, (upcast(new constructor#127((upcast(new constructor#135(new constructor#118(2)))): Tree#24, (upcast(new constructor#135(new constructor#118(3)))): Tree#24))): Tree#24))): Tree#24;
     roundTrip#154<Tree#24>(jsonAdapter#141(), tree#158);
-    init shape#159 = (value { let subject#394: Shape#10? = decode#152<Shape#10>(jsonAdapter#88(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "height"), "\""), ": 6, "), "\""), "width"), "\""), ": 5}")); (if (isNull(subject#394)) (panic()): Shape#10 else (nonNull(subject#394)): Shape#10): Shape#10 }): Shape#10;
+    init shape#159 = (value { let subject#394: Shape#10? = decode#152<Shape#10>(jsonAdapter#88(), "{\"height\": 6, \"width\": 5}"); (if (isNull(subject#394)) (panic()): Shape#10 else (nonNull(subject#394)): Shape#10): Shape#10 }): Shape#10;
     {
       if (is(shape#159, Rect#8)) {
         ~console#393.log#392(%String.cat(%String.cat(%String.cat("rect ", ((downcast(shape#159)): Rect#8).width#77.toString#396(omitted)), "x"), ((downcast(shape#159)): Rect#8).height#78.toString#396(omitted)));
@@ -760,19 +760,19 @@ module `json-adapters`#0 {
         ~console#393.log#392("not a rect");
       }
     }
-    init record#160 = (value { let subject#397: Record#4? = decode#152<Record#4>(jsonAdapter#64(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Bo"), "\""), ", "), "\""), "is-active"), "\""), ": false, "), "\""), "score"), "\""), ": 2, "), "\""), "big"), "\""), ": 7, "), "\""), "nickname"), "\""), ": "), "\""), "B"), "\""), ", "), "\""), "points"), "\""), ": []}")); (if (isNull(subject#397)) (panic()): Record#4 else (nonNull(subject#397)): Record#4): Record#4 }): Record#4;
+    init record#160 = (value { let subject#397: Record#4? = decode#152<Record#4>(jsonAdapter#64(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}"); (if (isNull(subject#397)) (panic()): Record#4 else (nonNull(subject#397)): Record#4): Record#4 }): Record#4;
     ~console#393.log#392(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(record#160.name#54, " "), record#160.active#55.toString#399()), " "), (value { let subject#400: String? = record#160.nickname#58; (if (isNull(subject#400)) "none" else (nonNull(subject#400)): String): String }): String), " "), record#160.points#61.length#401().toString#396(omitted)));
-    init noY#161 = decode#152<Point#2>(jsonAdapter#49(), %String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "x"), "\""), ": 1}"));
+    init noY#161 = decode#152<Point#2>(jsonAdapter#49(), "{\"x\": 1}");
     ~console#393.log#392((if (isNull(noY#161)) "no y" else "decoded"): String);
-    init noKind#162 = decode#152<Message#16>(jsonAdapter#110(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "kind"), "\""), ": "), "\""), "what"), "\""), ", "), "\""), "text"), "\""), ": "), "\""), "?"), "\""), "}"));
+    init noKind#162 = decode#152<Message#16>(jsonAdapter#110(), "{\"kind\": \"what\", \"text\": \"?\"}");
     ~console#393.log#392((if (isNull(noKind#162)) "no such kind" else "decoded"): String);
     init notPoint#163 = decode#152<Point#2>(jsonAdapter#49(), "[1, 2]");
-    init badPoints#164 = decode#152<List#59<Point#2>>(listJsonAdapter#208<Point#2>(jsonAdapter#49()), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("[{", "\""), "x"), "\""), ": 1, "), "\""), "y"), "\""), ": 2}, {"), "\""), "x"), "\""), ": true, "), "\""), "y"), "\""), ": 2}]"));
-    init badRecord#165 = decode#152<Record#4>(jsonAdapter#64(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "name"), "\""), ": "), "\""), "Cy"), "\""), ", "), "\""), "is-active"), "\""), ": true, "), "\""), "score"), "\""), ": 1, "), "\""), "big"), "\""), ": 1, "), "\""), "nickname"), "\""), ": null, "), "\""), "points"), "\""), ": [{"), "\""), "x"), "\""), ": 1}]}"));
+    init badPoints#164 = decode#152<List#59<Point#2>>(listJsonAdapter#208<Point#2>(jsonAdapter#49()), "[{\"x\": 1, \"y\": 2}, {\"x\": true, \"y\": 2}]");
+    init badRecord#165 = decode#152<Record#4>(jsonAdapter#64(), "{\"name\": \"Cy\", \"is-active\": true, \"score\": 1, \"big\": 1, \"nickname\": null, \"points\": [{\"x\": 1}]}");
     ~console#393.log#392(%String.cat(%String.cat(%String.cat(%String.cat(isNull(notPoint#163).toString#399(), " "), isNull(badPoints#164).toString#399()), " "), isNull(badRecord#165).toString#399()));
-    init notPositive#166 = decode#152<Positive#18>(jsonAdapter#117(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "n"), "\""), ": "), "\""), "one"), "\""), "}"));
-    init noTree#167 = decode#152<Tree#24>(jsonAdapter#141(), %String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "other"), "\""), ": 1}"));
-    init badLeaf#168 = decode#152<Tree#24>(jsonAdapter#141(), %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("{", "\""), "left"), "\""), ": {"), "\""), "value"), "\""), ": {"), "\""), "n"), "\""), ": 1}}, "), "\""), "right"), "\""), ": {"), "\""), "value"), "\""), ": []}}"));
+    init notPositive#166 = decode#152<Positive#18>(jsonAdapter#117(), "{\"n\": \"one\"}");
+    init noTree#167 = decode#152<Tree#24>(jsonAdapter#141(), "{\"other\": 1}");
+    init badLeaf#168 = decode#152<Tree#24>(jsonAdapter#141(), "{\"left\": {\"value\": {\"n\": 1}}, \"right\": {\"value\": []}}");
     ~console#393.log#392(%String.cat(%String.cat(%String.cat(%String.cat(isNull(notPositive#166).toString#399(), " "), isNull(noTree#167).toString#399()), " "), isNull(badLeaf#168).toString#399()));
   }
 }

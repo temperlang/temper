@@ -9,7 +9,7 @@ local function positive(n)
   return n
 end
 
-print("before")
+temper.log("before")
 local subject = positive(1)
 local k = temper.is_null(subject) and 0 or (subject --[[@as integer]])
 if k > 0 then
@@ -23,6 +23,6 @@ else
   end
   error("panic")
 end
-print("after")
+temper.log("after")
 
 return {}

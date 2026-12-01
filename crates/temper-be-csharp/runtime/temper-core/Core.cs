@@ -2,7 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using C = System.Collections;
@@ -77,10 +80,16 @@ namespace TemperLang.Core
         }
 
         public static bool BitGet(this BitArray bits, int index) =>
-            index >= bits.Length ? false : bits[index];
+            index >= 0 && index < bits.Length && bits[index];
 
         public static void BitSet(this BitArray bits, int index, bool value)
         {
+            if (index < 0)
+            {
+                // Panics, even to set false, as a list's set out of bounds
+                // does, for length 0: a bit vector has none.
+                IndexOutOfBounds(index, 0);
+            }
             if (index >= bits.Length)
             {
                 if (!value)
@@ -106,10 +115,35 @@ namespace TemperLang.Core
         /// </summary>
         public static Exception Panic(string message) => new Panic(message);
 
-        internal static Exception OutOfBounds(int index, int length) =>
-            Panic(FormattableString.Invariant(
-                $"index {index} out of bounds for length {length}"
-            ));
+        /// <summary>
+        /// std's <c>Queue.removeFirst</c>: panics if empty, as reading a
+        /// list out of bounds does, where <c>Dequeue</c> throws.
+        /// </summary>
+        public static T QueueRemoveFirst<T>(Queue<T> queue)
+        {
+            if (queue.Count == 0)
+            {
+                IndexOutOfBounds(0, 0);
+            }
+            return queue.Dequeue();
+        }
+
+        /// <summary>
+        /// Panics for an index out of bounds of a list or string of
+        /// <paramref name="length"/>, as core's docs say reading or writing
+        /// there does, with the message every backend gives for a list; for a
+        /// string, in its own units (UTF-16). Never inlined, so callers'
+        /// checks stay small.
+        /// </summary>
+#if NET
+        [DoesNotReturn]
+#endif
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void IndexOutOfBounds(int index, int length) =>
+            throw Panic(
+                "index " + index.ToString(CultureInfo.InvariantCulture)
+                + " out of bounds for length " + length.ToString(CultureInfo.InvariantCulture)
+            );
 
         /// <summary>A panic as a value of any type, for code with an error.</summary>
         public static T ThrowPanic<T>() => throw new Panic("panic");

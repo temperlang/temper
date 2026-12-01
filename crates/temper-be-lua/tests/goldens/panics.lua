@@ -43,7 +43,7 @@ local subject7 = digits:find("none")
 local subject6 = temper.is_null(subject7) and temper.null or (subject7 --[[@as std.regex.Match]]).full
 local subject5 = temper.is_null(subject6) and temper.null or (subject6 --[[@as std.regex.Group]]).value
 local h = temper.is_null(subject5) and "no digits" or (subject5 --[[@as string]])
-print(zero .. " " .. a .. " " .. e .. " " .. tostring(temper.float_eq(f, -6.0)) .. " " .. h)
+temper.log(zero .. " " .. a .. " " .. e .. " " .. tostring(temper.float_eq(f, -6.0)) .. " " .. h)
 local subject8 = temper.string_toint64("zz")
 local k = temper.is_null(subject8) and int64_neg7 or (subject8 --[[@as integer]])
 local subject9 = temper.string_toint32("99999999999")
@@ -56,9 +56,9 @@ local subject13 = temper.date_fromisostring("2023-13-01")
 local subject12 = temper.is_null(subject13) and temper.null or temper.date_tostring(subject13 --[[@as std.temporal.Date]])
 local t = temper.is_null(subject12) and "bad date" or (subject12 --[[@as string]])
 local u = temper.is_null(parseJson("[1,")) and "bad json" or "parsed"
-print(temper.int64_tostring(k) .. " " .. l .. " " .. m .. " " .. n .. " " .. t .. " " .. u)
-print("panicking")
+temper.log(temper.int64_tostring(k) .. " " .. l .. " " .. m .. " " .. n .. " " .. t .. " " .. u)
+temper.log("panicking")
 local p = explode(1)
-print("after the panic " .. p)
+temper.log("after the panic " .. p)
 
 return {}

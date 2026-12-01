@@ -154,19 +154,37 @@ namespace TemperLang.Core
 
         public static Optional<T> Some<T>(T value) => new Optional<T>(value, true);
 
-        // Temper's `T??` is `T?`: an outer none is the inner one.
-        public static Optional<T> Flatten<T>(in Optional<Optional<T>> o)
-            => o.HasValue ? o.Value : Optional<T>.None;
-
         public static Nullable<T> ToNullable<T>(in Optional<T> o)
             where T : struct
             => o.HasValue ? (T?)o.Value : null;
 
+        // An optional of a nullable value type, as a `T?` bound to `int?`
+        // gives, holds no null, as converting one gives none.
+        public static Nullable<T> ToNullable<T>(in Optional<Nullable<T>> o)
+            where T : struct
+            => o.HasValue ? o.Value : null;
+
 #if NET6_0_OR_GREATER
-        public static T? OrNull<T>(this in Optional<T> o) where T : class
+        // `class?`, so an `Optional<string?>`, which a `T?` bound to
+        // `string?` gives, is `OrNull<string?>`'s.
+        public static T? OrNull<T>(this in Optional<T> o) where T : class?
 #else
         public static T OrNull<T>(this in Optional<T> o) where T : class
 #endif
             => o.HasValue ? o.Value : null;
+
+        // An optional of an optional, as a `T?` bound to a nullable type
+        // through a generic class's `T?` (its `Optional<T>`) gives: none
+        // outside or in is none, as Temper's `T??` is `T?`.
+        public static Nullable<T> ToNullable<T>(in Optional<Optional<T>> o)
+            where T : struct
+            => o.HasValue ? ToNullable(o.Value) : null;
+
+#if NET6_0_OR_GREATER
+        public static T? OrNull<T>(in Optional<Optional<T>> o) where T : class?
+#else
+        public static T OrNull<T>(in Optional<Optional<T>> o) where T : class
+#endif
+            => o.HasValue ? o.Value.OrNull() : null;
     }
 }

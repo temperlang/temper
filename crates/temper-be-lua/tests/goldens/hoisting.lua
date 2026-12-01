@@ -76,13 +76,13 @@ local function label(x)
 end
 
 calls = 0
-print(tostring(pick(true, false, true)) .. " " .. tostring(pick(false, false, true)) .. " " .. calls)
-print(tostring(both(true, 4)) .. " " .. tostring(both(true, 3)) .. " " .. tostring(both(false, 4)))
-print(tostring(either(false, 4)) .. " " .. tostring(either(false, 3)) .. " " .. tostring(either(true, 3)))
+temper.log(tostring(pick(true, false, true)) .. " " .. tostring(pick(false, false, true)) .. " " .. calls)
+temper.log(tostring(both(true, 4)) .. " " .. tostring(both(true, 3)) .. " " .. tostring(both(false, 4)))
+temper.log(tostring(either(false, 4)) .. " " .. tostring(either(false, 3)) .. " " .. tostring(either(true, 3)))
 local subject = half(8)
 local subject2 = half(7)
-print(tostring(sum(temper.is_null(subject) and 0 or (subject --[[@as integer]]), temper.is_null(subject2) and 100 or (subject2 --[[@as integer]]))))
-print(label(temper.null))
-print(label("x"))
+temper.log(tostring(sum(temper.is_null(subject) and 0 or (subject --[[@as integer]]), temper.is_null(subject2) and 100 or (subject2 --[[@as integer]]))))
+temper.log(label(temper.null))
+temper.log(label("x"))
 
 return {}

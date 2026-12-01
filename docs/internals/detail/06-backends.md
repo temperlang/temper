@@ -192,13 +192,14 @@ patches that made them (other docs cite these numbers):
 | C++ | 0019 | std/net through a pluggable client (`temper::core::net::set_client`), by default libcurl's multi interface on a `temper-io` thread where the build defines `TEMPER_NET_CURL`; other threads post work back to the async queue, which waits while any hold is out |
 | C++ | 0021 | `to_base`, an upcast of a never-null `shared_ptr`, so g++'s `-Wnull-dereference` has no null path to follow |
 | C++ | 0022 | Skip `List::make`'s `reserve` for Booleans, so g++'s false `-Warray-bounds` at -O3 in `vector<bool>` doesn't fail `-Werror` builds |
-| C++ | 0023 | `DenseBitVector`, as core's Temper body: `get` past the end is false, and `set` past it grows the vector for a true bit, where both bubbled (the regex engine's `ctype`) |
+| C++ | 0023 | `DenseBitVector` (std's `BitVector` now), as core's Temper body: `get` past the end is false, and `set` past it grows the vector for a true bit, where both bubbled (the regex engine's `ctype`) |
 | C++ | 0025 | `panic()` flushes what was logged and prints `panic` before `std::terminate`, which lost both |
 | C++ | 0026 | `Date::makeDate`, and so `fromIso`, bubbles for no such date (month 13, February 30), where it kept the fields as given |
 | C++ | 0027 | List and string index errors panic, as core's docs say, where they bubbled: reads, `set`, and inserts out of bounds, `removeLast` and `removeFirst` when empty, `reduce` of an empty list, and `String::get` at the end (`panic_out_of_bounds`) |
 | C++ | 0028 | `panic()` calls `panic_hook()` first, which a test build's `run_tests` sets to throw `TemperPanic` and catches test by test, so a test that panics fails alone (`Panicked: MESSAGE`), where the whole run ended |
 | C++ | 0029 | Stack traces (`stack_trace.hpp`): `install_stack_traces()`, which only generated programs call, sets a terminate handler printing an uncaught exception and the stack of generated functions (C++23 `std::stacktrace` where `stack_trace.cmake` finds it, else `backtrace()`, else none); a test's panic carries its trace (`TemperPanic::trace`); `init_once` resets its flag by a guard, not a `catch (...)` that unwound the stack before an uncaught bubble ended the process |
 | C++ | 0030 | A panic while a failure is being handled, as `orelse panic()`'s, adds `caused by: WHAT` to its message (`panic_cause`), and the terminate handler no longer reports the bubble it replaced as uncaught (`panicking()`), where it printed `panic` and then `uncaught bubble: bubble` |
+| C++ | 0031 | A list builder's `splice` of its own values copies them first, where inserting a vector into itself was undefined |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0026 | A distinct bubble, `TemperLang.Core.Bubble`, which `Core.Bubble()`, `Core.Cast<T>` (`as`), and `CastToNonNull` throw; builtins that threw host exceptions bubble (number parses and conversions, code points, string index casts, `Mapped.Get` and `RemoveGet` for a missing key, `Date` and `FromIsoString`, a regex that finds nothing), and `GetPromiseResult` turns a broken promise's exception into one |
@@ -206,12 +207,14 @@ patches that made them (other docs cite these numbers):
 | C# | 0028 | A panic throws `TemperLang.Core.Panic` (no `Bubble`), where `Environment.FailFast` ended the process, test runs too; an async step's panic passes the runner, and an await doesn't bubble it |
 | C# | 0030 | `Core.Panic(message, cause)`, a panic with the bubble an `orelse panic()` replaces as its inner exception |
 | C# | 0032 | An async step's failure, a panic or a host's error, is reported on stderr, not in what the program logs, and `WaitUntilSafeToExit` rethrows any, where only a panic ended the run |
+| C# | 0029 | A list builder's `splice` of its own values copies them first, where it put back what was left after removing |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0026 | A distinct bubble, `temper.core.Bubble` (unchecked, no stack trace), which `Core.bubble()` makes; `Core.cast`, `castToNonNull`, `check`, and `requireNonNull` bubble for `as`; builtins that threw host exceptions bubble (number parses, code points, string index casts, std's `Date` through `temper.std.temporal.Core`, a regex that finds nothing), `getPromiseResult` bubbles for a broken promise (a panic's `Error` passes), and regex `replace` no longer swallows its callback's exceptions |
 | Java | 0027 | Index errors panic (an `AssertionError`), as core's docs say, where host exceptions flew: `listGet`, new `listSet` and `stringGet`, `listAdd` and `listAddAll` at a place, `listRemoveLast`, `dequeRemoveFirst`, and `listedReduce*` |
 | Java | 0030 | `Bubble.keepStackTraces()`, which a program's generated main method calls, so a bubble that escapes it has a stack trace; library code's stay stackless |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0032 | `Core.finishProgram`, which generated `main`s call after the top level, waits as `waitUntilTasksComplete` does, then exits with status 1 if a failure escaped an async step, where the run passed |
+| Java | 0030 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
@@ -220,6 +223,7 @@ patches that made them (other docs cite these numbers):
 | JS | 0026 | `Date`'s constructor and `dateFromIsoString` bubble for no such date, where JS rolled it over or gave an invalid `Date`; `requireNotNull` returns `NonNullable<T>`, so a value TypeScript narrowed to `null` checks |
 | JS | 0027 | Index errors panic (`panic(message)`, an `Error`), as core's docs say: list reads, `set` (which ignored the index), inserts, and `removeLast` (which called a `bubble` they didn't import), `dequeRemoveFirst` (which bubbled), new `listedReduce`, and `stringGet` |
 | JS | 0030 | `panic(message, cause)`, an `Error` with `cause`, for the bubble an `orelse panic()` replaces |
+| JS | 0031 | List builders' `addAll` and `splice`, `filter`, and `String.fromCodePoints` take more values than a call's arguments can hold (about 120,000); `splice` clamps a negative index to 0, as core says, where JS's own counts from the end |
 | Lua | 0006 | Add promises and async blocks, which Kotlin's Lua calls but its runtime lacks |
 | Lua | 0011 | Queue promise waiters behind one drain loop; make generators callable tables that `for`-`in` steps and a failed step leaves done |
 | Lua | 0018 | std/net through a pluggable client (`temper.set_net_client`), by default LuaSocket's `socket.http`, on sockets that never block a turn |
@@ -228,6 +232,10 @@ patches that made them (other docs cite these numbers):
 | Lua | 0025 | `temper.pcall` catches only a bubble (`temper.is_bubble`, a table `temper.bubble` raises), raising anything else again; integer division by zero, failed `Float64` and `Int64` conversions, `String.toInt32` with a bad radix, and `as` on a value with no class (`temper.null`, a builtin's) bubble, where they raised strings or host errors |
 | Lua | 0027 | Index errors panic (`error`), as core's docs say, where they bubbled: list reads, `set` (which grew the list), inserts, `removeLast`, `removeFirst`, `reduce`, and `string_get`; `listbuilder_splice` clamps its index, where it bubbled |
 | Lua | 0032 | `temper.pcall` runs its function under `xpcall`, keeping where an error that passes it was first raised (`temper.raised_trace(err)`), which `temper run`'s handler shows, where the trace began at the `orelse` that raised it again |
+| Lua | 0035 | `float64_max` and `float64_min` NaN if either argument is, where LuaJIT's `math.max` and `math.min` drop a NaN first argument (so `Float64.near` with a NaN tolerance, too) |
+| Lua | 0026 | List each module in the rockspec's `build.modules`, so `luarocks make` installs what `require` finds; powersort's early returns as `return`s, not `goto`s, so it loads on Lua 5.1 |
+| Lua | 0036 | A list builder's `splice` clamps its index and count, as core says, where it bubbled or removed past the end; `splice` and `addAll` move the values after the change once, not once per value, so 200,000 values take linear time, not quadratic; both copy a builder's own values first |
+| Lua | 0034 | `Float64.log10` on Lua 5.1, whose `math.log` takes no base: `math.log10` where Lua has it |
 | Python | 0007 | Run async steps one at a time on one runner, settle promises by queueing waiters, and make promises awaitable from asyncio |
 | Python | 0013 | Annotate promises and std/net's futures as `TemperFuture`, so strict checkers take a bare `await` of them |
 | Python | 0026 | A distinct bubble, `temper_core.Bubble`, which `bubble()` raises, a `RuntimeError` as Kotlin's bubble is, so host code catches it as before; builtins that raised host errors raise it (casts, `Int` and `Float64` division by zero through `int_div`, `float64_div`, and the like, number parses and conversions, code points, string index casts, `mapped_get` and `map_builder_remove` for a missing key, `date_of` and `date_from_iso_string`, a regex that finds nothing), an awaited promise broken by any `Exception` bubbles, `list_map_dropping` drops only bubbles, and settling a settled promise catches only `InvalidStateError` |
@@ -235,11 +243,13 @@ patches that made them (other docs cite these numbers):
 | Python | 0028 | `temper_core.testing` gives an error's message (a panic's), where it left it empty |
 | Python | 0029 | A label's `break_` and `continue_` return `NoReturn`, so strict checkers see a labeled jump end its branch, as `x ?? break outer` from an inner loop has it |
 | Python | 0032 | `await_safe_to_exit` waits for async steps too, not only promises, and exits with status 1 if a failure escaped one, where the run ended before a failing step's report and passed |
+| Python | 0033 | Index a `Pair` as its key and value: `__getitem__`, which was misspelled `__subscript__` |
 | Rust | 0003 | Make `Promise` a std `Future`, so Rust code can `.await` Temper promises on any executor |
 | Rust | 0010 | Queue resumes on the runner (`AsyncRunner::awake_upon`), guard turns, and make `SafeGenerator` an `Iterator` |
 | Rust | 0017 | Let work outside any turn hold the runner (`AsyncRunner::hold`), so `run_all_blocking` waits for the tasks it will queue |
 | Rust | 0027 | Index errors panic with core's messages (`index 5 out of bounds for length 2`), where they unwrapped or panicked bare; `list_builder::splice` clamps its index, where it panicked past the end |
 | Rust | 0031 | A bubble keeps the stack where it was made when `std::backtrace` captures one (`RUST_BACKTRACE` or `RUST_LIB_BACKTRACE` set; `Error::backtrace`), and `uncaught`, which a program's generated `main` calls, panics with it; a bubble without a cause or trace allocates nothing |
+| Rust | 0033 | A list builder's `addAll` and `splice` take its own values, which deadlocked reading them under its write lock; `splice` clamps an index past the end, which overflowed |
 
 ### Versions: one version, spelled for each ecosystem
 
@@ -379,7 +389,7 @@ command's own output, so what it prints streams.
 | Backend | How its tests run |
 |---|---|
 | C++ | CMake on the `CMakeLists.txt` this compiler writes, its test target, then the program, which writes JUnit XML |
-| C# | `dotnet test --logger:junit` in the `tests` project, then `dotnet build-server shutdown` |
+| C# | `dotnet build`, then `dotnet test --logger:junit`, once over a solution of every library's `tests` project, then `dotnet build-server shutdown` |
 | Java | `javac` on runtime, std, and libraries, then JUnit 5's launcher from Maven's local repository (Kotlin runs Maven, which needs the network) |
 | JavaScript | Node's own runner, `node --test`, in one process, with its JUnit reporter, packages linked under `temper.out/js/node_modules` (Kotlin runs Mocha) |
 | Lua | Each library's `tests/init-test.lua` with LuaUnit, writing JUnit XML |
@@ -425,7 +435,7 @@ spills nor fails; its translator hoists and orders operands itself.
 | **Statements in expressions** | translator, after `spill_with` | translator (`hoist`, `sink`), after `spill_with` | translator (`spilled`) | translator (`pre`, `t$0`) | translator, after `spill` | translator (`:=` for `??`) | native block expressions |
 | **Order of evaluation** | its own analysis ([`effects`](../../../crates/temper-be-cpp/src/effects.rs)), since C++ leaves argument order open | left to right | left to right | left to right | left to right | left to right | left to right |
 | **Checked by** | `g++ -Wall -Wextra -Wpedantic -Werror` and more ([policy below](#cs-warning-policy)), at `-O1` to `-O3`; ASan, UBSan, TSan | `csc`, nullable references, warnings and analyzers as errors | `javac -Xlint:all -Werror` | `tsc --checkJs --strict` | `luac`, LuaLS | mypy and pyright, strict | `cargo build`, clippy |
-| **Notable** | module `var`s under a lock; shifts defined for every count; only exports in headers; strings the runtime's shared `core::Str`, literals `TEMPER_STR("…")`, as Kotlin | parameter names are API, never renamed; culture-invariant formatting | lists that may hold null via `Core.listOf` | source maps ([`translate_with_source_maps`](../../../crates/temper-be-js/src/lib.rs)) | `goto` only for `continue` and jumps out of inner loops; LuaCATS annotations | module privates start with `_` | module state safe across threads; `Arc<String>` strings |
+| **Notable** | module `var`s under a lock; shifts defined for every count; only exports in headers; strings the runtime's shared `core::Str`, literals `TEMPER_STR("…")`, as Kotlin | parameter names are API, never renamed; culture-invariant formatting | lists that may hold null via `Core.listOf` | source maps ([`translate_with_source_maps`](../../../crates/temper-be-js/src/lib.rs)) | no `goto`, so 5.1 parses it; LuaCATS annotations | module privates start with `_` | module state safe across threads; `Arc<String>` strings |
 
 Each row is from the crate's `lib.rs` doc comment and its profile;
 the per-language API rules are in

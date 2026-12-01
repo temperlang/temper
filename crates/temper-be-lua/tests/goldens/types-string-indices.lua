@@ -20,7 +20,7 @@ end
 local function comparePositions(s, a, b)
   local delta = indexOfChar(s, a) - indexOfChar(s, b)
   local relPos = delta < 0 and "before" or (delta == 0 and "at" or "after")
-  print("'" .. temper.string_fromcodepoint(a) .. "' is " .. relPos .. " '" .. temper.string_fromcodepoint(b) .. "' in \"" .. s .. '".')
+  temper.log("'" .. temper.string_fromcodepoint(a) .. "' is " .. relPos .. " '" .. temper.string_fromcodepoint(b) .. "' in \"" .. s .. '".')
 end
 
 ---@param s string
@@ -76,7 +76,7 @@ do
   while i < length do
     local c = temper.list_get(list, i)
     i = temper.int32_add(i, 1)
-    print("'" .. temper.string_fromcodepoint(c) .. "' in \"" .. s .. '": ' .. (has0(s, c) and "y" or "n") .. ", " .. (has1(s, c) and "y" or "n") .. ", " .. (has2(s, c) and "y" or "n") .. ", " .. (has3(s, c) and "y" or "n") .. ", " .. (has4(s, c) and "y" or "n"))
+    temper.log("'" .. temper.string_fromcodepoint(c) .. "' in \"" .. s .. '": ' .. (has0(s, c) and "y" or "n") .. ", " .. (has1(s, c) and "y" or "n") .. ", " .. (has2(s, c) and "y" or "n") .. ", " .. (has3(s, c) and "y" or "n") .. ", " .. (has4(s, c) and "y" or "n"))
   end
 end
 do
@@ -86,8 +86,8 @@ do
   local afterComma = temper.stringbuilder_end(stringBuilder)
   temper.stringbuilder_append(stringBuilder, " World!")
   local str = temper.stringbuilder_tostring(stringBuilder)
-  print(temper.string_slice(str, 1, afterComma))
-  print(temper.string_slice(str, afterComma, temper.string_end(str)))
+  temper.log(temper.string_slice(str, 1, afterComma))
+  temper.log(temper.string_slice(str, afterComma, temper.string_end(str)))
 end
 
 return {}

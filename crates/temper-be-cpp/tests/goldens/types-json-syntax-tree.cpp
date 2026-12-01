@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
 #include <std/json.hpp>
 
 namespace json_syntax_tree {
@@ -15,6 +14,20 @@ void global_init_init();
 
 // init.cpp
 #include <json-syntax-tree/init.hpp>
+
+#include <temper-core/temper_panic.hpp>
+#include <temper-core/nullable_param.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
+#include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace json_syntax_tree {
 
@@ -51,12 +64,12 @@ void global_init_init() {
     }
     core::Str selectCodePoints = TEMPER_STR("\000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\t\n\u000B\u000C\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F -𐀀-\uE000-퟿\u2028\u2029\u0085", 54);
     {
-      std::shared_ptr<temper_std::JsonTextProducer> p2 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+      std::shared_ptr<temper_std::JsonTextProducer> p2 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
       p2->stringValue(selectCodePoints);
       core::Console::log(console, "string with select code points: " + p2->toJsonString());
     }
     {
-      std::shared_ptr<temper_std::JsonTextProducer> p3 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+      std::shared_ptr<temper_std::JsonTextProducer> p3 = temper_std::JsonTextProducer::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
       p3->startObject();
       std::shared_ptr<temper_std::OrNullJsonAdapter<int32_t>> intOrNullAdapter = temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter());
       core::NullableParam<int32_t> x = nullptr;
@@ -88,7 +101,7 @@ void global_init_init() {
       std::shared_ptr<temper_std::JsonSyntaxTree> yAst = subject3;
       core::Console::log(console, "for x, got JSON null: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNull const *>(xAst.get()) != nullptr));
       core::Console::log(console, "for y, got JSON numeric: " + core::Boolean::toString(dynamic_cast<temper_std::JsonNumeric const *>(yAst.get()) != nullptr));
-      std::shared_ptr<temper_std::JsonDecodingContext> d = temper_std::JsonDecodingContext::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::temper_statics::instance.value));
+      std::shared_ptr<temper_std::JsonDecodingContext> d = temper_std::JsonDecodingContext::make(core::to_base<temper_std::InterchangeContext>(temper_std::NullInterchangeContext::instance()));
       std::shared_ptr<temper_std::OrNullJsonAdapter<int32_t>> intOrNullAdapter2 = temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter());
       core::NullableParam<int32_t> x2 = intOrNullAdapter2->decodeFromJson(xAst, d);
       core::NullableParam<int32_t> y2 = intOrNullAdapter2->decodeFromJson(yAst, d);

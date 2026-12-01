@@ -14,18 +14,18 @@ local function fn()
     local i = 0
     while i < 2 do
       local s = temper.promisebuilder_promise(once):await()
-      print(s .. " " .. i)
+      temper.log(s .. " " .. i)
       i = temper.int32_add(i, 1)
     end
   end
   local j = 0
   while j < 2 do
     local s = temper.promisebuilder_promise(later):await()
-    print(s .. " " .. j)
+    temper.log(s .. " " .. j)
     j = temper.int32_add(j, 1)
   end
   local t = temper.promisebuilder_promise(once):await()
-  print(t .. " after the loops")
+  temper.log(t .. " after the loops")
 end
 
 temper.async(temper.adapt_generator_fn(fn))

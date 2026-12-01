@@ -1,7 +1,7 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <memory>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
 #endif
@@ -31,6 +31,17 @@ void ownFailureWins(std::shared_ptr<temper_std::Test> const & test);
 
 // init.cpp
 #include <test-async/init.hpp>
+
+#include <temper-core/temper_panic.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/generator.hpp>
+#include <temper-core/promise.hpp>
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace test_async {
 
@@ -249,6 +260,9 @@ int main() {
 // test.cpp
 #include "test-async/init.hpp"
 #include "temper-core/test_main.hpp"
+#include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <string>
 
 int main() {
   temper::core::install_stack_traces();

@@ -106,7 +106,7 @@ public final class ReadGlobal {
         compareEnds("Hi");
         console.log(Core.stringFromCodePoint(127757));
         console.log(fromCodeNoInline(127757));
-        console.log(fromCodesNoInline(List.of(128059, 8205, 10052, 65039)));
+        console.log(fromCodesNoInline(List.<Integer>of(128059, 8205, 10052, 65039)));
         checkParse("-1", null);
         checkParse("2", null);
         checkParse(" 2 ", null);

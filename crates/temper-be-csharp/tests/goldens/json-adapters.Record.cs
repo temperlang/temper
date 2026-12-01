@@ -141,7 +141,7 @@ internal class Record
         {
             big = subject5.Value;
         }
-        string? nickname = Optional.OrNull<string>(Optional.Flatten<string>(d.DecodeProperty(obj, "nickname", new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()))));
+        string? nickname = Optional.OrNull(d.DecodeProperty(obj, "nickname", new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter())));
         if (d.Failed)
         {
             return null;

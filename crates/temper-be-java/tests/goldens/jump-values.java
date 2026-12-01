@@ -128,18 +128,18 @@ public final class JumpValuesGlobal {
     static List<Integer> listed(@Nullable Integer y, @Nullable Integer z) {
         int t;
         if (y == null) {
-            return List.of();
+            return List.<Integer>of();
         } else {
             t = y;
         }
         int t3 = t;
         int t2;
         if (z == null) {
-            return List.of(9);
+            return List.<Integer>of(9);
         } else {
             t2 = z;
         }
-        return List.of(1, t3, 3, t2);
+        return List.<Integer>of(1, t3, 3, t2);
     }
 
     static String shown(@Nullable Integer y) {
@@ -407,7 +407,7 @@ public final class JumpValuesGlobal {
         String t = (part == null ? "null" : Integer.toString(part)) + " ";
         @Nullable Integer part2 = next(null);
         console.log(t + (part2 == null ? "null" : Integer.toString(part2)));
-        console.log(sumPresent(Core.listOf(1, null, 3)) + " " + sumUntilBad(List.of("1", "2", "x", "4")));
+        console.log(sumPresent(Core.<@Nullable Integer>listOf(1, null, 3)) + " " + sumUntilBad(List.<String>of("1", "2", "x", "4")));
         console.log(parsedOr("12") + " " + parsedOr("x") + " " + stepped());
         console.log(paired(3) + " " + paired(null));
         console.log(listed(2, 4).size() + " " + listed(null, 4).size() + " " + Core.listGet(listed(2, null), 0));
@@ -416,10 +416,10 @@ public final class JumpValuesGlobal {
         console.log(sign(4) + " " + sign(-4) + " " + sign(0));
         firstWord("hello there");
         firstWord(null);
-        console.log(doJumps(Core.listOf(1, null, 2, null, 3)) + " " + doReturn(1, 0) + " " + doReturn(null, 9) + " " + doReturn(null, 1) + " " + doReturn(null, 0));
-        console.log(Integer.toString(ordered(Core.listOf(1, null))));
-        console.log(nested(Core.listOf(1, null, null, 4), Core.listOf(0, 7, null, 0)) + " " + viaFallback(List.of("1", "x", "2", "y", "z", "3")));
-        console.log(gridded(List.of(Core.listOf(1, 2), Core.listOf(3, -1, 4), Core.listOf(5, null, 6), Core.listOf(7))) + " " + firstBig(List.of(Core.listOf(1, 3), Core.listOf(null, 1), Core.listOf(4), Core.listOf(9), Core.listOf(1)), Core.listOf(7, null, null, null, null)));
+        console.log(doJumps(Core.<@Nullable Integer>listOf(1, null, 2, null, 3)) + " " + doReturn(1, 0) + " " + doReturn(null, 9) + " " + doReturn(null, 1) + " " + doReturn(null, 0));
+        console.log(Integer.toString(ordered(Core.<@Nullable Integer>listOf(1, null))));
+        console.log(nested(Core.<@Nullable Integer>listOf(1, null, null, 4), Core.<@Nullable Integer>listOf(0, 7, null, 0)) + " " + viaFallback(List.<String>of("1", "x", "2", "y", "z", "3")));
+        console.log(gridded(List.<List<@Nullable Integer>>of(Core.<@Nullable Integer>listOf(1, 2), Core.<@Nullable Integer>listOf(3, -1, 4), Core.<@Nullable Integer>listOf(5, null, 6), Core.<@Nullable Integer>listOf(7))) + " " + firstBig(List.<List<@Nullable Integer>>of(Core.<@Nullable Integer>listOf(1, 3), Core.<@Nullable Integer>listOf(null, 1), Core.<@Nullable Integer>listOf(4), Core.<@Nullable Integer>listOf(9), Core.<@Nullable Integer>listOf(1)), Core.<@Nullable Integer>listOf(7, null, null, null, null)));
         console.log(viaIf(1) + " " + viaIf(-1) + " " + viaIf(-9));
         console.log(early() + " " + partly() + " " + steps);
     }

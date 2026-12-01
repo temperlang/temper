@@ -47,7 +47,7 @@ public class HostErrorsTests
     internal static int RemoveFirst(Queue<int> d, int i)
     {
         At(i);
-        return Listed.RemoveFirst(d);
+        return Core.QueueRemoveFirst(d);
     }
 
     internal static int Sum(IReadOnlyList<int> ls, int i)

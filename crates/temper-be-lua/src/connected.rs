@@ -2,8 +2,7 @@
 //! written, by qname, with Kotlin's strings as keys (notes/tmpl/names.md,
 //! "Connected declarations"). Each entry matches what Kotlin's Lua backend
 //! gives for it (its `LuaSupportNetwork.kt`), or a prettier equivalent:
-//! `print(message)` for `temper.log(message)`, which is `print` in the
-//! runtime; `tostring(n)` for `temper.int32_tostring(n)` without a radix,
+//! `tostring(n)` for `temper.int32_tostring(n)` without a radix,
 //! which formats an integer the same way; and `s == ""` for `#s == 0`.
 
 use crate::NotYet;
@@ -39,6 +38,19 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("async")),
     ("core.empty()", Connection::Helper("empty")),
     ("core.getConsole()", Connection::Erased),
+    ("core.listedMap()", Connection::Helper("listed_map")),
+    (
+        "core.listedReduceFrom()",
+        Connection::Helper("listed_reducefrom"),
+    ),
+    (
+        "core.listedReduceFromIndex()",
+        Connection::Helper("listed_reducefromindex"),
+    ),
+    (
+        "core.mappedToListWith()",
+        Connection::Helper("mapped_tolistwith"),
+    ),
     (
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
@@ -46,31 +58,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Console.log()",
         Connection::Translate(console_log),
-    ),
-    (
-        "core.type DenseBitVector.constructor()",
-        Connection::Helper("densebitvector_constructor"),
-    ),
-    (
-        "core.type DenseBitVector.get()",
-        Connection::Helper("densebitvector_get"),
-    ),
-    (
-        "core.type DenseBitVector.set()",
-        Connection::Helper("densebitvector_set"),
-    ),
-    ("core.type Deque.add()", Connection::Helper("deque_add")),
-    (
-        "core.type Deque.constructor()",
-        Connection::Helper("deque_constructor"),
-    ),
-    (
-        "core.type Deque.get isEmpty()",
-        Connection::Helper("deque_isempty"),
-    ),
-    (
-        "core.type Deque.removeFirst()",
-        Connection::Helper("deque_removefirst"),
     ),
     ("core.type Float64.abs()", Connection::Math("abs")),
     ("core.type Float64.acos()", Connection::Math("acos")),
@@ -147,6 +134,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Float64.toString()",
         Connection::Helper("float64_tostring"),
+    ),
+    (
+        "core.type Int32.get signum()",
+        Connection::Helper("int32_signum"),
     ),
     ("core.type Int32.max()", Connection::Math("max")),
     ("core.type Int32.min()", Connection::Math("min")),
@@ -260,14 +251,9 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("listed_getor"),
     ),
     ("core.type Listed.join()", Connection::Helper("listed_join")),
-    ("core.type Listed.map()", Connection::Helper("listed_map")),
     (
         "core.type Listed.reduce()",
         Connection::Helper("listed_reduce"),
-    ),
-    (
-        "core.type Listed.reduceFrom()",
-        Connection::Helper("listed_reducefrom"),
     ),
     (
         "core.type Listed.slice()",
@@ -327,10 +313,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Mapped.toList()",
         Connection::Helper("mapped_tolist"),
-    ),
-    (
-        "core.type Mapped.toListWith()",
-        Connection::Helper("mapped_tolistwith"),
     ),
     (
         "core.type Mapped.toMap()",
@@ -472,8 +454,8 @@ pub const TABLE: &[(&str, Connection)] = &[
 pub enum TypeConnection {
     /// Not kept: a module `let` of this type isn't declared, and its
     /// methods ignore it as a receiver. `Console` is, since `Console.log`
-    /// is `print`, as Kotlin's `temper.log` is (Kotlin keeps a `0.0` for
-    /// the console).
+    /// is `temper.log`, as Kotlin's is (Kotlin keeps a `0.0` for the
+    /// console).
     Erased,
 }
 
@@ -517,7 +499,8 @@ pub fn lookup_type(qname: &str) -> Option<TypeConnection> {
         .map(|i| TYPES[i].1)
 }
 
-/// `print(message)`.
+/// `temper.log(message)`, Lua's `print` but on Lua 5.1, whose `print`
+/// stops at a NUL.
 fn console_log(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [console, message] = args else {
         return Err(NotYet {
@@ -530,7 +513,8 @@ fn console_log(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> 
         });
     }
     let message = t.expr(*message)?;
-    Ok(Expr::name("print").call(vec![message]))
+    t.uses_temper = true;
+    Ok(Expr::name("temper").method("log", vec![message]))
 }
 
 /// The receiver and the radix, if given.

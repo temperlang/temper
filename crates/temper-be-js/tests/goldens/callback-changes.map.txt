@@ -1,0 +1,57 @@
+# generated line:column -> source:line:column, and the text at each
+11:1 -> ../callback-changes.temper.md:13:5  /** <- let show(ls: Listed<Int>): S
+15:1 -> ../callback-changes.temper.md:13:5  function show(ls) { <- let show(ls: Listed<Int>): S
+15:10 -> ../callback-changes.temper.md:13:9 (show)  show(ls) { <- show(ls: Listed<Int>): Strin
+15:14 -> ../callback-changes.temper.md:13:5  (ls) { <- let show(ls: Listed<Int>): S
+16:3 -> ../callback-changes.temper.md:14:7  return listedJoin(/** @type <- ls.join(",") { (n: Int): Str
+19:1 -> ../callback-changes.temper.md:20:5  /** @type {number[]} */ <- let b = [1, 2].toListBuilder
+20:1 -> ../callback-changes.temper.md:20:5  const b = Object.freeze([1, <- let b = [1, 2].toListBuilder
+21:1 -> ../callback-changes.temper.md:21:5  listBuilderAddAll(b, /** @ty <- b.addAll(b);
+22:1 -> ../callback-changes.temper.md:22:5  /** @type {number[]} */ <- let c = [1, 2].toListBuilder
+23:1 -> ../callback-changes.temper.md:22:5  const c = Object.freeze([1, <- let c = [1, 2].toListBuilder
+24:1 -> ../callback-changes.temper.md:23:5  listBuilderAddAll(c, /** @ty <- c.addAll(c, 1);
+25:1 -> ../callback-changes.temper.md:24:5  /** @type {number[]} */ <- let d = [1, 2, 3].toListBuil
+26:1 -> ../callback-changes.temper.md:24:5  const d = Object.freeze([1, <- let d = [1, 2, 3].toListBuil
+27:1 -> ../callback-changes.temper.md:25:5  /** @type {readonly number[] <- let removed = d.splice(1, 1,
+28:1 -> ../callback-changes.temper.md:25:5  const removed = listBuilderS <- let removed = d.splice(1, 1,
+29:1 -> ../callback-changes.temper.md:26:5  console.log(`self ${show(b)} <- console.log("self ${show(b)}
+30:1 -> ../callback-changes.temper.md:31:5  /** @type {number[]} */ <- let e = [1, 2].toListBuilder
+31:1 -> ../callback-changes.temper.md:31:5  const e = Object.freeze([1, <- let e = [1, 2].toListBuilder
+32:1 -> ../callback-changes.temper.md:32:5  /** @type {readonly number[] <- let kept = e.filter { (n: In
+33:1 -> ../callback-changes.temper.md:32:5  const kept = listedFilter(e, <- let kept = e.filter { (n: In
+34:1 -> ../callback-changes.temper.md:33:5  e.push(3); <- e.add(3);
+35:1 -> ../callback-changes.temper.md:34:5  console.log(`filter ${show(k <- console.log("filter ${show(k
+36:1 -> ../callback-changes.temper.md:39:5  /** @type {number[]} */ <- let f = [3, 1, 2].toListBuil
+37:1 -> ../callback-changes.temper.md:39:5  const f = Object.freeze([3, <- let f = [3, 1, 2].toListBuil
+38:1 -> ../callback-changes.temper.md:40:5  let peeks = 0; <- var peeks = 0;
+40:1 -> ../callback-changes.temper.md:41:12  /** <- { (a: Int, z: Int): Int => p
+45:1 -> ../callback-changes.temper.md:41:12  function fn2(a, z) { <- { (a: Int, z: Int): Int => p
+46:3 -> ../callback-changes.temper.md:41:39  peeks = (peeks + f.length) | <- peeks += f.length; a - z };
+47:3 -> ../callback-changes.temper.md:41:58  return (a - z) | 0; <- a - z };
+50:1 -> ../callback-changes.temper.md:41:5  listBuilderSort(f, fn2); <- f.sort { (a: Int, z: Int): I
+51:1 -> ../callback-changes.temper.md:42:5  console.log(`peeking ${show( <- console.log("peeking ${show(
+52:1 -> ../callback-changes.temper.md:53:5  /** @type {number[]} */ <- let t = [3, 1, 2].toListBuil
+53:1 -> ../callback-changes.temper.md:53:5  const t = Object.freeze([3, <- let t = [3, 1, 2].toListBuil
+55:1 -> ../callback-changes.temper.md:54:12  /** <- { (a: Int, z: Int): Int => t
+60:1 -> ../callback-changes.temper.md:54:12  function fn3(a, z) { <- { (a: Int, z: Int): Int => t
+61:3 -> ../callback-changes.temper.md:54:39  listBuilderSet(t, 0, 99); <- t[0] = 99; a - z };
+62:3 -> ../callback-changes.temper.md:54:50  return (a - z) | 0; <- a - z };
+65:1 -> ../callback-changes.temper.md:54:5  listBuilderSort(t, fn3); <- t.sort { (a: Int, z: Int): I
+66:1 -> ../callback-changes.temper.md:55:5  /** @type {number[]} */ <- let u = [3, 1, 2].toListBuil
+67:1 -> ../callback-changes.temper.md:55:5  const u = Object.freeze([3, <- let u = [3, 1, 2].toListBuil
+69:1 -> ../callback-changes.temper.md:56:12  /** <- { (a: Int, z: Int): Int =>
+74:1 -> ../callback-changes.temper.md:56:12  function fn4(a, z) { <- { (a: Int, z: Int): Int =>
+75:3 -> ../callback-changes.temper.md:57:7  const last = listBuilderRemo <- let last = u.removeLast();
+76:3 -> ../callback-changes.temper.md:58:7  u.push((last + 10) | 0); <- u.add(last + 10);
+77:3 -> ../callback-changes.temper.md:59:7  return (a - z) | 0; <- a - z
+80:1 -> ../callback-changes.temper.md:56:5  listBuilderSort(u, fn4); <- u.sort { (a: Int, z: Int): I
+81:1 -> ../callback-changes.temper.md:61:5  console.log(`same length ${s <- console.log("same length ${s
+82:1 -> ../callback-changes.temper.md:68:5  /** @type {number[]} */ <- let s = [3, 1, 2].toListBuil
+83:1 -> ../callback-changes.temper.md:68:5  const s = Object.freeze([3, <- let s = [3, 1, 2].toListBuil
+85:1 -> ../callback-changes.temper.md:69:12  /** <- { (a: Int, z: Int): Int =>
+90:1 -> ../callback-changes.temper.md:69:12  function fn5(a, z) { <- { (a: Int, z: Int): Int =>
+91:3 -> ../callback-changes.temper.md:70:7  if (s.length < 40) { <- if (s.length < 40) { s.add(0
+92:5 -> ../callback-changes.temper.md:70:28  s.push(0); <- s.add(0); }
+94:3 -> ../callback-changes.temper.md:71:7  return (a - z) | 0; <- a - z
+97:1 -> ../callback-changes.temper.md:69:5  listBuilderSort(s, fn5); <- s.sort { (a: Int, z: Int): I
+98:1 -> ../callback-changes.temper.md:73:5  console.log(`sorted ${s.leng <- console.log("sorted ${s.leng

@@ -1,5 +1,6 @@
 local temper = require("temper-core")
 local tested = require("host-errors")["$test"]
+local Queue = require("std/collections").Queue
 local Match = require("std/regex").Match
 local RegexNode = require("std/regex").RegexNode
 local CodePoints = require("std/regex").CodePoints
@@ -50,12 +51,12 @@ local function removeLast(lb, i)
   return temper.listbuilder_removelast(lb)
 end
 
----@param d temper.Deque
+---@param d temper.Queue
 ---@param i integer
 ---@return integer
 local function removeFirst(d, i)
   at(i)
-  return temper.deque_removefirst(d)
+  return temper.queue_removefirst(d)
 end
 
 ---@param ls integer[]
@@ -152,7 +153,7 @@ end
 
 function Test_.test_remove_first()
   temper.test("remove first", function(test)
-    local r = removeFirst(temper.deque_constructor(), 0)
+    local r = removeFirst(temper.queue_constructor(), 0)
     temper.test_assert(test, r ~= -1, function() return "caught" end)
   end)
 end

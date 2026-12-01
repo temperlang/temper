@@ -12,6 +12,7 @@ console.log((Date.fromYmd(2000, 12, 31) ?? panic()).toString()); //!outputs "200
 
 | Module | What it's for |
 |---|---|
+| [`std/collections`](collections.md) | A first-in, first-out `Queue` and a growable `BitVector` |
 | [`std/json`](json.md) | Converting values to and from JSON, with `@json` |
 | [`std/regex`](regex.md) | Regular expressions, from literals or built as data |
 | [`std/temporal`](temporal.md) | Calendar dates |

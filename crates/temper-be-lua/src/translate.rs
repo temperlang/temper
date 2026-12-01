@@ -57,13 +57,18 @@
 //! 100 and puts the rest in a table (`env_t1`); a function with more than
 //! 200 locals alive at once is not yet.
 //!
-//! **Jumps:** `break` is Lua's own for the innermost loop. A `continue` is
-//! `goto continue`, to a label ending the loop's body (`::continue::`),
-//! which runs a `repeat`'s condition, as Temper's `do … while` does; a
-//! jump from an inner loop to an outer one is a `goto` to a label named
-//! for the loop, ending its body (`continue_outer`) or after it
-//! (`break_outer`). Labels are printed only where a jump needs one, and
-//! `goto` needs Lua 5.2 or later, or LuaJIT, as Kotlin's output does.
+//! **Jumps:** `break` is Lua's own for the innermost loop. Without
+//! `goto`, which Lua 5.1 lacks (Kotlin's output uses it), a loop that a
+//! `continue` jumps to has its body in a `repeat … until true` of its
+//! own, which the `continue` leaves by `break`, running a `repeat`'s
+//! condition next, as Temper's `do … while` does. A jump that must leave
+//! more than one of these (a `break` from inside that `repeat`, or any
+//! jump from an inner loop to an outer one) sets the outer loop's flag, a
+//! local its body declares first (`jump`, or `jump_outer` for a loop
+//! labeled `outer`), to `"break"` or `"continue"`, and breaks; after each
+//! loop and `repeat` it leaves, `if jump then break end` goes on, and
+//! after the outer loop's `repeat`, `if jump == "break" then break end`.
+//! The next turn's `local` clears it.
 //!
 //! **Hoisting:** what Lua can't write inline goes before the statement
 //! it's in, leaving a temporary (`t`, `t_1`, …, named unlike anything
@@ -106,6 +111,24 @@ fn not_yet<T>(what: impl Into<String>) -> R<T> {
 /// (`LUAI_MAXVARS`, 200 in every Lua since 5.1, and in LuaJIT).
 pub const MAX_LOCALS: usize = 200;
 
+/// What code splits under; tests set them low, to see the split shape
+/// on small programs.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    /// The most items a list literal makes in one function; a longer one
+    /// is parts of this many, each a function called at once, joined:
+    /// `temper.list_of_parts((function() return { … } end)(), …)`.
+    pub list_part: usize,
+}
+
+/// Lua 5.1's: it allows a function 262,143 constants ("constant table
+/// overflow").
+pub const LIMITS: Limits = Limits { list_part: 8192 };
+
+/// The most names a list literal's items may use and still go in parts,
+/// under Lua 5.1's 60 upvalues a function.
+const MAX_PART_NAMES: usize = 50;
+
 /// Past this many module-level locals, module-level declarations after
 /// the first [`KEPT_LOCALS`] go into a table, as Kotlin's do
 /// (`MAX_ALLOWABLE_LOCALS`), leaving room in the chunk for the init
@@ -147,13 +170,34 @@ struct Int64s {
     taken: HashSet<String>,
 }
 
-/// Labels a loop needs, by what jumps to it.
+/// What a loop needs, by what jumps to it ([`Translator::begin`]).
 #[derive(Clone, Debug, Default)]
 struct Labels {
-    /// Ending its body, for a `continue`.
-    next: Option<String>,
-    /// After it, for a `break` from an inner loop.
-    end: Option<String>,
+    /// Whether its body is in a `repeat … until true` of its own, which a
+    /// `continue` leaves by `break`.
+    wrap: bool,
+    /// Its jump flag, a local its body declares first, where a jump to it
+    /// leaves more than one `break` can: `"break"` or `"continue"`.
+    flag: Option<String>,
+    /// Whether a `break` sets the flag, which then breaks it after its
+    /// body's `repeat`.
+    flag_breaks: bool,
+    /// The loops enclosing it whose flags a jump from inside it sets, each
+    /// checked after it, and after its body's `repeat`, to `break` on.
+    checks: Vec<DeclId>,
+}
+
+/// How many `break`s a jump to `target` from inside the loops `inner`
+/// (those it encloses, outermost first) takes: one for each loop it
+/// leaves, and each one's `repeat`, and then its own `repeat`, or for a
+/// `break` (`brk`), the loop itself and its `repeat`.
+fn hops(labels: &HashMap<DeclId, Labels>, inner: &[DeclId], target: DeclId, brk: bool) -> usize {
+    let wrapped = |l: &DeclId| usize::from(labels.get(l).is_some_and(|l| l.wrap));
+    let own = match brk {
+        true => 1 + wrapped(&target),
+        false => 1,
+    };
+    inner.iter().map(|m| 1 + wrapped(m)).sum::<usize>() + own
 }
 
 /// What a chunk declares and runs ([`Translator::part`]), in the order
@@ -179,6 +223,8 @@ pub struct Translator<'a> {
     pub(crate) effects: Effects,
     /// Whether [`ty`](Self::ty) writes a local's `---@type`.
     local_types: std::cell::Cell<bool>,
+    /// What code splits under ([`Limits`]): the variant's.
+    pub limits: Limits,
     /// Module `let`s of an erased type, which aren't declared.
     pub(crate) erased: HashSet<DeclId>,
     /// Module-level declarations that are fields of a table, by the
@@ -188,7 +234,7 @@ pub struct Translator<'a> {
     pub(crate) uses_temper: bool,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
-    /// Labels printed, by loop.
+    /// What each loop needs for the jumps to it, by loop.
     labels: HashMap<DeclId, Labels>,
     /// Whether translating a function with a result.
     pub(crate) returns: bool,
@@ -340,6 +386,7 @@ impl<'a> Translator<'a> {
     pub fn new(p: &'a Program, names: &'a NameMap, module: &Module) -> Translator<'a> {
         Translator {
             local_types: std::cell::Cell::new(false),
+            limits: LIMITS,
             p,
             names,
             qnames: QNames::derive(p),
@@ -509,8 +556,8 @@ impl<'a> Translator<'a> {
                     ) => "integer".to_string(),
                     // The runtime's tables, typed in its LuaCATS view.
                     ("core.type StringBuilder", []) => "temper.StringBuilder".to_string(),
-                    ("core.type Deque", [_]) => "temper.Deque".to_string(),
-                    ("core.type DenseBitVector", []) => "temper.DenseBitVector".to_string(),
+                    ("std/collections.type Queue", [_]) => "temper.Queue".to_string(),
+                    ("std/collections.type BitVector", []) => "temper.BitVector".to_string(),
                     ("core.type Promise", [_]) => "temper.Promise".to_string(),
                     ("core.type PromiseBuilder", [_]) => "temper.PromiseBuilder".to_string(),
                     // A response is the runtime's table, whose members
@@ -566,9 +613,10 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// A local's type, in its `---@type`, or a cast's, in its `@as`: as
-    /// [`ty`](Self::ty), but any for a function's type parameter, whose `---@generic` name LuaLS knows
-    /// only in the function's own annotations.
+    /// A local's type, in its `---@type`, or a cast's, `---@cast` or
+    /// `--[[@as T]]`: as [`ty`](Self::ty), but any for a function's type
+    /// parameter, whose `---@generic` name LuaLS knows only in the
+    /// function's own annotations.
     fn local_ty(&self, ty: TypeId) -> R<String> {
         let saved = self.local_types.replace(true);
         let out = self.ty(ty);
@@ -1512,20 +1560,21 @@ impl<'a> Translator<'a> {
         result
     }
 
-    /// Starts translating a function or the init block: plans which loops
-    /// need labels. A `continue` of the innermost loop goes to
-    /// `continue`, ending its body; a jump from an inner loop, to a label
-    /// named for the loop it leaves or continues: its source name, or for
-    /// a compiler-made one, `outer`, numbered only if another label in the
-    /// function has it.
+    /// Starts translating a function or the init block: plans what each
+    /// loop needs for the jumps to it (the module docs' "Jumps"): a
+    /// `repeat` around its body where a `continue` jumps to it, a flag
+    /// where a jump leaves more than one `break` can, and the checks of
+    /// enclosing loops' flags after it. A flag is named for the loop it
+    /// leaves or continues, its source name, or for a compiler-made one,
+    /// `outer`, numbered only if another in the function has it.
     fn begin(&mut self, scope: NodeId) {
-        /// Jumps to each loop: (loop, whether a `break`, whether from an
-        /// inner loop).
+        /// Jumps to each loop: (loop, whether a `break`, the loops it
+        /// leaves first, outermost first).
         fn visit(
             p: &Program,
             id: NodeId,
             loops: &mut Vec<DeclId>,
-            jumps: &mut Vec<(DeclId, bool, bool)>,
+            jumps: &mut Vec<(DeclId, bool, Vec<DeclId>)>,
         ) {
             match p.nodes.get(id) {
                 Node::While { label, .. } | Node::DoWhile { label, .. } => {
@@ -1537,9 +1586,12 @@ impl<'a> Translator<'a> {
                 }
                 Node::Break { label } | Node::Continue { label } => {
                     let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                    let inner = loops.last() != Some(&label);
-                    if (inner || !brk) && !jumps.contains(&(label, brk, inner)) {
-                        jumps.push((label, brk, inner));
+                    let Some(i) = loops.iter().rposition(|&l| l == label) else {
+                        return;
+                    };
+                    let jump = (label, brk, loops[i + 1..].to_vec());
+                    if !jumps.contains(&jump) {
+                        jumps.push(jump);
                     }
                 }
                 _ => {
@@ -1555,44 +1607,53 @@ impl<'a> Translator<'a> {
         visit(p, scope, &mut Vec::new(), &mut jumps);
         self.loops.clear();
         self.labels.clear();
-        let mut taken: HashSet<String> = HashSet::new();
-        for &(l, brk, inner) in &jumps {
-            let labels = self.labels.entry(l).or_default();
-            if brk || inner || labels.next.is_some() {
-                continue;
-            }
-            // A `continue` only from the loop itself.
-            if !jumps.contains(&(l, false, true)) {
-                labels.next = Some("continue".into());
+        for &(l, brk, ..) in &jumps {
+            if !brk {
+                self.labels.entry(l).or_default().wrap = true;
             }
         }
-        for (l, brk, inner) in jumps {
-            if !inner {
-                continue;
-            }
+        // A name for a loop: its source name, or `outer`.
+        let base = |l: DeclId| {
             let d = p.decls.get(l);
-            let base = if d.facts.contains(Facts::COMPILER_MADE) || p.name(l).is_empty() {
+            if d.facts.contains(Facts::COMPILER_MADE) || p.name(l).is_empty() {
                 "outer".to_string()
             } else {
                 p.name(l)
                     .chars()
                     .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
                     .collect()
-            };
-            let base = format!("{}_{base}", if brk { "break" } else { "continue" });
-            let name = (1..)
+            }
+        };
+        let fresh = |base: String, taken: &HashSet<String>| {
+            (1..)
                 .map(|n| match n {
                     1 => base.clone(),
                     n => format!("{base}{n}"),
                 })
                 .find(|n| !taken.contains(n))
-                .unwrap_or_default();
-            taken.insert(name.clone());
-            let labels = self.labels.entry(l).or_default();
-            if brk {
-                labels.end = Some(name);
-            } else {
-                labels.next = Some(name);
+                .unwrap_or_default()
+        };
+        let mut flags: HashSet<String> = self.taken.clone();
+        for (l, brk, inner) in &jumps {
+            if hops(&self.labels, inner, *l, *brk) == 1 {
+                continue;
+            }
+            for &m in inner {
+                let checks = &mut self.labels.entry(m).or_default().checks;
+                if !checks.contains(l) {
+                    checks.push(*l);
+                }
+            }
+            let labels = self.labels.entry(*l).or_default();
+            labels.flag_breaks |= brk;
+            if labels.flag.is_none() {
+                let name = match base(*l).as_str() {
+                    "outer" => "jump".to_string(),
+                    b => format!("jump_{b}"),
+                };
+                let name = fresh(name, &flags);
+                flags.insert(name.clone());
+                labels.flag = Some(name);
             }
         }
     }
@@ -1733,11 +1794,20 @@ impl<'a> Translator<'a> {
                         then,
                         els: Vec::new(),
                     });
+                    // Not null from here on: its type, or where that names
+                    // a function's type parameter, which a body's
+                    // annotations can't, its parameter's type less
+                    // `temper.Null`, so `T|temper.Null` is still a `T`.
                     let ty = p.decls.get(local).ty;
                     if !p.types.is_nullable(ty) {
+                        let full = self.ty(ty)?;
+                        let ty = match self.local_ty(ty)? {
+                            local if local == full => full,
+                            _ => "-temper.Null".to_string(),
+                        };
                         out.push(Stmt::Cast {
                             name: self.name(param),
-                            ty: self.ty(ty)?,
+                            ty,
                         });
                     }
                 }
@@ -1797,28 +1867,20 @@ impl<'a> Translator<'a> {
             Node::While { label, cond, body } => {
                 let cond = self.expr(cond)?;
                 let body = self.loop_body(label, body)?;
-                let labels = self.labels.get(&label).cloned().unwrap_or_default();
-                out.push(Stmt::While {
-                    cond,
-                    body,
-                    next: labels.next,
-                });
-                out.extend(labels.end.map(Stmt::Label));
+                let (body, after) = self.jumped(label, body);
+                out.push(Stmt::While { cond, body });
+                out.extend(after);
             }
             Node::DoWhile { label, body, cond } => {
                 let body = self.loop_body(label, body)?;
                 let cond = self.expr(cond)?.negate();
-                let labels = self.labels.get(&label).cloned().unwrap_or_default();
-                out.push(Stmt::Repeat {
-                    body,
-                    cond,
-                    next: labels.next,
-                });
-                out.extend(labels.end.map(Stmt::Label));
+                let (body, after) = self.jumped(label, body);
+                out.push(Stmt::Repeat { body, cond });
+                out.extend(after);
             }
             Node::Break { label } | Node::Continue { label } => {
                 let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                out.push(self.jump(label, brk)?);
+                out.extend(self.jump(label, brk)?);
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => out.push(Stmt::Return(None)),
@@ -1900,23 +1962,74 @@ impl<'a> Translator<'a> {
             if !by_connection(p, method, crate::connected::connects_std) && p.decls.get(method).kind == DeclKind::Setter)
     }
 
-    /// A `break` or a `continue` of the loop `label`: Lua's `break` for
-    /// the innermost loop's, a `goto` to the label [`Self::begin`] planned
-    /// otherwise.
-    fn jump(&mut self, label: DeclId, brk: bool) -> R<Stmt> {
-        let target = |me: &Self| {
-            let labels = me.labels.get(&label);
-            match brk {
-                true => labels.and_then(|l| l.end.clone()),
-                false => labels.and_then(|l| l.next.clone()),
-            }
-        };
-        if brk && self.loops.last() == Some(&label) {
-            return Ok(Stmt::Break);
+    /// A loop's body, and what follows the loop, for the jumps to it and
+    /// out of it that [`Self::begin`] planned: the body in a `repeat …
+    /// until true` where a `continue` jumps to it, then checks of the
+    /// flags of the loops enclosing it that a jump from inside sets, and
+    /// of its own where a `break` sets it; its flag declared first; and the
+    /// enclosing loops' checks again after it.
+    fn jumped(&self, label: DeclId, body: Vec<Stmt>) -> (Vec<Stmt>, Vec<Stmt>) {
+        let labels = self.labels.get(&label).cloned().unwrap_or_default();
+        // One `if`, of every flag: `if jump or jump_outer then break end`.
+        let checks: Vec<Stmt> = (labels.checks.iter())
+            .filter_map(|l| self.labels.get(l).and_then(|l| l.flag.as_deref()))
+            .map(Expr::name)
+            .reduce(|a, b| Expr::bin(Bin::Or, a, b))
+            .map(|cond| Stmt::If {
+                cond,
+                then: vec![Stmt::Break],
+                els: Vec::new(),
+            })
+            .into_iter()
+            .collect();
+        let mut body = body;
+        if labels.wrap {
+            body = vec![Stmt::Repeat {
+                body,
+                cond: Expr::Bool(true),
+            }];
+            body.extend(checks.iter().cloned());
         }
-        match target(self) {
-            Some(l) => Ok(Stmt::Goto(l)),
-            None => not_yet("a jump to a loop that doesn't enclose it"),
+        if let Some(flag) = &labels.flag {
+            if labels.wrap && labels.flag_breaks {
+                body.push(Stmt::If {
+                    cond: Expr::bin(Bin::Eq, Expr::name(flag), Expr::Str("break".into())),
+                    then: vec![Stmt::Break],
+                    els: Vec::new(),
+                });
+            }
+            body.insert(
+                0,
+                Stmt::Local {
+                    name: flag.clone(),
+                    ty: None,
+                    value: None,
+                },
+            );
+        }
+        (body, checks)
+    }
+
+    /// A `break` or a `continue` of the loop `label`: Lua's `break` where
+    /// that leaves just what it must (the loop, or for a `continue`, its
+    /// body's `repeat`), else setting the loop's flag first
+    /// ([`Self::jumped`]).
+    fn jump(&mut self, label: DeclId, brk: bool) -> R<Vec<Stmt>> {
+        let Some(i) = self.loops.iter().rposition(|&l| l == label) else {
+            return not_yet("a jump to a loop that doesn't enclose it");
+        };
+        if hops(&self.labels, &self.loops[i + 1..], label, brk) == 1 {
+            return Ok(vec![Stmt::Break]);
+        }
+        match self.labels.get(&label).and_then(|l| l.flag.clone()) {
+            Some(flag) => Ok(vec![
+                Stmt::Assign {
+                    target: Expr::name(&flag),
+                    value: Expr::Str(if brk { "break" } else { "continue" }.into()),
+                },
+                Stmt::Break,
+            ]),
+            None => not_yet("a jump that needs a flag its loop hasn't"),
         }
     }
 
@@ -2220,8 +2333,33 @@ impl<'a> Translator<'a> {
             {
                 self.connected(ctor, p.nodes.list(args))?
             }
-            // `{ a, b }`, as Kotlin's.
-            Node::ListLit { items } => Expr::Array(self.args(p.nodes.list(items))?),
+            // `{ a, b }`, as Kotlin's; a long one in parts
+            // ([`Limits::list_part`]).
+            Node::ListLit { items } => {
+                let items = self.args(p.nodes.list(items))?;
+                let mut names = HashSet::new();
+                if items.len() > self.limits.list_part {
+                    items.iter().for_each(|i| i.names_into(&mut names));
+                }
+                // Each part's names are its upvalues, of which Lua 5.1
+                // allows 60.
+                if items.len() <= self.limits.list_part || names.len() > MAX_PART_NAMES {
+                    Expr::Array(items)
+                } else {
+                    let parts = (temper_tmpl::chunks::parts(items, self.limits.list_part)
+                        .into_iter())
+                    .map(|part| {
+                        let made = Expr::Function {
+                            params: Vec::new(),
+                            body: Box::new(Expr::Array(part)),
+                            returns: true,
+                        };
+                        made.call(Vec::new())
+                    })
+                    .collect();
+                    Expr::name("temper").member("list_of_parts").call(parts)
+                }
+            }
             Node::New { ctor, args, .. } => {
                 let owner = classes::owner_type(p, ctor).unwrap_or(ctor);
                 let args = self.args(p.nodes.list(args))?;
