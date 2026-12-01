@@ -75,116 +75,101 @@ public static class HostExceptionsAnAwaitGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        p = HostBroken();
-                        caseIndex = 3;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        console.Log("first caused by " + Caused(e!));
-                        first = -1;
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        awaited2 = p!;
-                        caseIndex = 7;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        awaited = p!;
-                        caseIndex = 4;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        try
-                        {
-                            first = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                        }
-                        catch (BrokenPromise failure)
-                        {
-                            e = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 5)
-                    {
-                        console.Log("again caused by " + Caused(e2!));
-                        again = -2;
-                        caseIndex = 6;
-                    }
-                    else if (caseIndexLocal == 6)
-                    {
-                        console.Log(string.Create(CultureInfo.InvariantCulture, $"after {first} {again}"));
-                        ours = new TaskCompletionSource<int>();
-                        global::TemperLang.Core.Async.BreakPromise(ours!);
-                        caseIndex = 10;
-                    }
-                    else if (caseIndexLocal == 7)
-                    {
-                        try
-                        {
-                            again = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
-                        }
-                        catch (BrokenPromise failure)
-                        {
-                            e2 = failure;
-                            caseIndex = 5;
-                            continue;
-                        }
-                        caseIndex = 6;
-                    }
-                    else if (caseIndexLocal == 8)
-                    {
-                        console.Log("ours caused by " + Caused(e3!));
-                        o = -3;
-                        caseIndex = 9;
-                    }
-                    else if (caseIndexLocal == 9)
-                    {
-                        console.Log("after " + o.ToString(CultureInfo.InvariantCulture));
-                        try
-                        {
-                            m = HostFails(1);
-                        }
-                        catch (Oops)
-                        {
-                            m = -4;
-                        }
-                        console.Log("after " + m.ToString(CultureInfo.InvariantCulture));
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else if (caseIndexLocal == 10)
-                    {
-                        awaited3 = ours!.Task;
-                        caseIndex = 11;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 11)
-                    {
-                        try
-                        {
-                            o = global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
-                        }
-                        catch (BrokenPromise failure)
-                        {
-                            e3 = failure;
-                            caseIndex = 8;
-                            continue;
-                        }
-                        caseIndex = 9;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            p = HostBroken();
+                            caseIndex = 3;
+                            break;
+                        case 1:
+                            console.Log("first caused by " + Caused(e!));
+                            first = -1;
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            awaited2 = p!;
+                            caseIndex = 7;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 3:
+                            awaited = p!;
+                            caseIndex = 4;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            try
+                            {
+                                first = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise failure)
+                            {
+                                e = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        case 5:
+                            console.Log("again caused by " + Caused(e2!));
+                            again = -2;
+                            caseIndex = 6;
+                            break;
+                        case 6:
+                            console.Log(string.Create(CultureInfo.InvariantCulture, $"after {first} {again}"));
+                            ours = new TaskCompletionSource<int>();
+                            global::TemperLang.Core.Async.BreakPromise(ours!);
+                            caseIndex = 10;
+                            break;
+                        case 7:
+                            try
+                            {
+                                again = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
+                            }
+                            catch (BrokenPromise failure)
+                            {
+                                e2 = failure;
+                                caseIndex = 5;
+                                continue;
+                            }
+                            caseIndex = 6;
+                            break;
+                        case 8:
+                            console.Log("ours caused by " + Caused(e3!));
+                            o = -3;
+                            caseIndex = 9;
+                            break;
+                        case 9:
+                            console.Log("after " + o.ToString(CultureInfo.InvariantCulture));
+                            try
+                            {
+                                m = HostFails(1);
+                            }
+                            catch (Oops)
+                            {
+                                m = -4;
+                            }
+                            console.Log("after " + m.ToString(CultureInfo.InvariantCulture));
+                            return Core.Done<Tuple<object?>>();
+                        case 10:
+                            awaited3 = ours!.Task;
+                            caseIndex = 11;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 11:
+                            try
+                            {
+                                o = global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
+                            }
+                            catch (BrokenPromise failure)
+                            {
+                                e3 = failure;
+                                caseIndex = 8;
+                                continue;
+                            }
+                            caseIndex = 9;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

@@ -34,21 +34,19 @@ public static class ActorRunGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        i = 0;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        console.Log("generated " + i.ToString(CultureInfo.InvariantCulture));
-                        i = i + 1;
-                        caseIndex = 1;
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            console.Log("generated " + i.ToString(CultureInfo.InvariantCulture));
+                            i = i + 1;
+                            caseIndex = 1;
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

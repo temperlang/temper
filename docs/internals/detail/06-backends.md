@@ -416,7 +416,7 @@ then the naming pass, then its own translator, module by module.
 | Backend | Profile: native | Generators | Lowerings, in order |
 |---|---|---|---|
 | C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
-| C# | none | state machines | errors, coroutines, switches, `spill_with` (`panic()`), naming |
+| C# | `SWITCH` | state machines | errors, coroutines, `spill_with` (`panic()`), naming |
 | Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming |
 | JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming |
 | Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming |

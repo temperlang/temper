@@ -40,9 +40,31 @@ public final class JumpsGlobal {
         return sum;
     }
 
+    static int tally() {
+        int total = 0;
+        int i = 0;
+        scan: while (true) {
+            i = i + 1;
+            switch (i) {
+                case 1:
+                case 2:
+                    continue;
+                case 6:
+                    break scan;
+                default: {
+                    int step = i + 100;
+                    total = total + step;
+                    break;
+                }
+            }
+        }
+        return total;
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("jumps"));
         console.log(Integer.toString(search(5)));
         console.log(Integer.toString(odds(9)));
+        console.log(Integer.toString(tally()));
     }
 }

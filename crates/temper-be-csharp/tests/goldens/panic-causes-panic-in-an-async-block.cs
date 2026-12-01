@@ -24,15 +24,14 @@ public static class PanicCausesPanicInAnAsyncBlockGlobal
             {
                 int caseIndexLocal = caseIndex;
                 caseIndex = -1;
-                if (caseIndexLocal == 0)
+                switch (caseIndexLocal)
                 {
-                    console.Log("in async");
-                    Third(Listed.CreateReadOnlyList<int>(1, 2));
-                    return Core.Done<Tuple<object?>>();
-                }
-                else
-                {
-                    return Core.Done<Tuple<object?>>();
+                    case 0:
+                        console.Log("in async");
+                        Third(Listed.CreateReadOnlyList<int>(1, 2));
+                        return Core.Done<Tuple<object?>>();
+                    default:
+                        return Core.Done<Tuple<object?>>();
                 }
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);

@@ -31,72 +31,65 @@ public static class NetresponseGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        req = new NetRequest(url);
-                        req!.Post("[]", "application/json");
-                        awaited = req!.Send();
-                        caseIndex = 2;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        console.Log("failed");
-                        caseIndex = -1;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        try
-                        {
-                            resp = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                            if (resp!.Status == 200)
+                        case 0:
+                            req = new NetRequest(url);
+                            req!.Post("[]", "application/json");
+                            awaited = req!.Send();
+                            caseIndex = 2;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 1:
+                            console.Log("failed");
+                            caseIndex = -1;
+                            break;
+                        case 2:
+                            try
                             {
-                                caseIndex = 3;
+                                resp = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                                if (resp!.Status == 200)
+                                {
+                                    caseIndex = 3;
+                                }
+                                else
+                                {
+                                    caseIndex = 4;
+                                }
                             }
-                            else
+                            catch (BrokenPromise)
                             {
-                                caseIndex = 4;
+                                caseIndex = 1;
+                                continue;
                             }
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        awaited2 = resp!.BodyContent;
-                        caseIndex = 5;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        {
-                            console.Log("HTTP status was not 200: " + resp!.Status.ToString(CultureInfo.InvariantCulture) + "!");
-                        }
-                        caseIndex = -1;
-                    }
-                    else if (caseIndexLocal == 5)
-                    {
-                        try
-                        {
-                            subject = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
-                            body = subject == null ? "missing" : subject!;
-                            console.Log("Thanks, server.  I got " + body + ".");
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = -1;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                            break;
+                        case 3:
+                            awaited2 = resp!.BodyContent;
+                            caseIndex = 5;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            {
+                                console.Log("HTTP status was not 200: " + resp!.Status.ToString(CultureInfo.InvariantCulture) + "!");
+                            }
+                            caseIndex = -1;
+                            break;
+                        case 5:
+                            try
+                            {
+                                subject = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
+                                body = subject == null ? "missing" : subject!;
+                                console.Log("Thanks, server.  I got " + body + ".");
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = -1;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

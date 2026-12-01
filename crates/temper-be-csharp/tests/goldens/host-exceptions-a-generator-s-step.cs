@@ -47,52 +47,44 @@ public static class HostExceptionsAGeneratorSStepGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        caseIndex = 4;
-                        return new ValueResult<int>(0);
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        throw Core.WithCause(new BrokenGenerator(), caught!);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        caseIndex = 3;
-                        return new ValueResult<int>(-1);
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        try
-                        {
-                            throw new Oops();
-                        }
-                        catch (Oops failure)
-                        {
-                            caught = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        try
-                        {
-                            if (host)
+                        case 0:
+                            caseIndex = 4;
+                            return new ValueResult<int>(0);
+                        case 1:
+                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                        case 2:
+                            caseIndex = 3;
+                            return new ValueResult<int>(-1);
+                        case 3:
+                            try
                             {
-                                HostFails(1);
+                                throw new Oops();
                             }
-                        }
-                        catch (Oops)
-                        {
-                            caseIndex = 2;
-                            continue;
-                        }
-                        caseIndex = 3;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                            catch (Oops failure)
+                            {
+                                caught = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                        case 4:
+                            try
+                            {
+                                if (host)
+                                {
+                                    HostFails(1);
+                                }
+                            }
+                            catch (Oops)
+                            {
+                                caseIndex = 2;
+                                continue;
+                            }
+                            caseIndex = 3;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }

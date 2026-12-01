@@ -84,41 +84,36 @@ public static class ErrorGeneratorsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        i = 1;
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        throw Core.WithCause(new BrokenGenerator(), caught!);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        try
-                        {
-                            if (i > limit)
+                        case 0:
+                            i = 1;
+                            caseIndex = 2;
+                            break;
+                        case 1:
+                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                        case 2:
+                            try
                             {
-                                throw new TooBig(i);
+                                if (i > limit)
+                                {
+                                    throw new TooBig(i);
+                                }
                             }
-                        }
-                        catch (TooBig failure)
-                        {
-                            caught = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 3;
-                        return new ValueResult<int>(i);
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        i = i + 1;
-                        caseIndex = 2;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                            catch (TooBig failure)
+                            {
+                                caught = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 3;
+                            return new ValueResult<int>(i);
+                        case 3:
+                            i = i + 1;
+                            caseIndex = 2;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -151,52 +146,47 @@ public static class ErrorGeneratorsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        caseIndex = 2;
-                        int t1;
-                        try
-                        {
-                            t1 = Checked(50, limit);
-                        }
-                        catch (TooBig)
-                        {
-                            t1 = 0;
-                        }
-                        return new ValueResult<int>(t1);
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        throw Core.WithCause(new BrokenGenerator(), caught!);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        i = 1;
-                        caseIndex = 3;
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        try
-                        {
-                            t = Checked(i * i, limit);
-                        }
-                        catch (TooBig failure)
-                        {
-                            caught = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 4;
-                        return new ValueResult<int>(t);
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        i = i + 1;
-                        caseIndex = 3;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                        case 0:
+                            {
+                                caseIndex = 2;
+                                int t1;
+                                try
+                                {
+                                    t1 = Checked(50, limit);
+                                }
+                                catch (TooBig)
+                                {
+                                    t1 = 0;
+                                }
+                                return new ValueResult<int>(t1);
+                            }
+                        case 1:
+                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                        case 2:
+                            i = 1;
+                            caseIndex = 3;
+                            break;
+                        case 3:
+                            try
+                            {
+                                t = Checked(i * i, limit);
+                            }
+                            catch (TooBig failure)
+                            {
+                                caught = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 4;
+                            return new ValueResult<int>(t);
+                        case 4:
+                            i = i + 1;
+                            caseIndex = 3;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -217,35 +207,31 @@ public static class ErrorGeneratorsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        i = 1;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        if (i <= n)
-                        {
-                            caseIndex = 2;
-                        }
-                        else
-                        {
-                            caseIndex = -1;
-                        }
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        caseIndex = 3;
-                        return new ValueResult<int>(i);
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        i = i + 1;
-                        caseIndex = 1;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                        case 0:
+                            i = 1;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i <= n)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = -1;
+                            }
+                            break;
+                        case 2:
+                            caseIndex = 3;
+                            return new ValueResult<int>(i);
+                        case 3:
+                            i = i + 1;
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -294,43 +280,38 @@ public static class ErrorGeneratorsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        throw Core.WithCause(new BrokenGenerator(), caught!);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        try
-                        {
-                            r = Core.GeneratorNext(inner);
-                            if (r! is ValueResult<int>)
+                        case 0:
+                            caseIndex = 2;
+                            break;
+                        case 1:
+                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                        case 2:
+                            try
                             {
-                                caseIndex = 3;
+                                r = Core.GeneratorNext(inner);
+                                if (r! is ValueResult<int>)
+                                {
+                                    caseIndex = 3;
+                                }
+                                else
+                                {
+                                    caseIndex = -1;
+                                }
                             }
-                            else
+                            catch (BrokenGenerator failure)
                             {
-                                caseIndex = -1;
+                                caught = failure;
+                                caseIndex = 1;
+                                continue;
                             }
-                        }
-                        catch (BrokenGenerator failure)
-                        {
-                            caught = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        caseIndex = 2;
-                        return new ValueResult<int>(((ValueResult<int>)r!).Value * 2);
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                            break;
+                        case 3:
+                            caseIndex = 2;
+                            return new ValueResult<int>(((ValueResult<int>)r!).Value * 2);
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -355,14 +336,13 @@ public static class ErrorGeneratorsGlobal
             {
                 int caseIndexLocal = caseIndex;
                 caseIndex = -1;
-                if (caseIndexLocal == 0)
+                switch (caseIndexLocal)
                 {
-                    caseIndex = -1;
-                    return new ValueResult<int>(5);
-                }
-                else
-                {
-                    return Core.Done<int>();
+                    case 0:
+                        caseIndex = -1;
+                        return new ValueResult<int>(5);
+                    default:
+                        return Core.Done<int>();
                 }
             }
             return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);

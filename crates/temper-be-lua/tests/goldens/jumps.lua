@@ -39,7 +39,27 @@ local function odds(n)
   return sum
 end
 
+---@return integer
+local function tally()
+  local total = 0
+  local i = 0
+  while true do
+    i = temper.int32_add(i, 1)
+    if i == 1 or i == 2 then
+      goto continue
+    elseif i == 6 then
+      break
+    else
+      local step = temper.int32_add(i, 100)
+      total = temper.int32_add(total, step)
+    end
+    ::continue::
+  end
+  return total
+end
+
 print(tostring(search(5)))
 print(tostring(odds(9)))
+print(tostring(tally()))
 
 return {}

@@ -385,7 +385,7 @@ already have errors).
 | [`drop_dead_handlers`](../../../crates/temper-tmpl/src/declared_errors.rs) | An `orelse` or `catch` whose body can't fail is its body alone, as `to_tmpl` writes one | No translator handles a dead handler | all seven |
 | [`coroutines::lower`](../../../crates/temper-tmpl/src/coroutines.rs) | Generator literals as state machines: a factory whose step function is a `Switch` on the state, folded so no unreachable states remain | Kotlin's `CoroutineStrategy`, done once | C++, Java, Rust |
 | [`copy_captured_params`](../../../crates/temper-tmpl/src/cells.rs) | A parameter a closure captures and reassigns becomes a local, so it can be a cell | Targets whose closures copy captures | C++, Java, Rust |
-| [`to_if_chains`](../../../crates/temper-tmpl/src/switches.rs) and [`to_if_chains_where`](../../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s, its scrutinee held once | Targets without `switch`, or Java's without `long` | C#, JS, Lua, Python; Java for `Int64` |
+| [`to_if_chains`](../../../crates/temper-tmpl/src/switches.rs) and [`to_if_chains_where`](../../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s, its scrutinee held once | Targets without `switch`, or Java's without `long` | JS, Lua, Python; Java for `Int64` |
 | [`spill`](../../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../../crates/temper-tmpl/src/spill.rs) | Operands that run before an `orelse` or a block's value are held first, so order survives hoisting; choices and loop conditions that need statements become statements | Step 1 of the planned `hoist` pass | C#, C++, Lua |
 | [`naming::assign`](../../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names | One resolver | all seven |
 

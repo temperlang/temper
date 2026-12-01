@@ -88,7 +88,7 @@ pub struct Variant {
 pub static CSHARP: Variant = Variant {
     name: "csharp",
     profile: Profile {
-        native: Features::NONE,
+        native: Features::SWITCH,
         coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
@@ -227,11 +227,6 @@ pub fn translate_with_lines(
     let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
         .map_err(|what| NotYet { what })?;
     let p = lowered.as_ref().unwrap_or(p);
-    // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
-    let chained = (!variant.profile.native.contains(Features::SWITCH))
-        .then(|| temper_tmpl::switches::to_if_chains(p))
-        .flatten();
-    let p = chained.as_ref().unwrap_or(p);
     // Operands that run before an `orelse` or a block's value, which C#
     // writes as statements before, held first, and choices with a
     // `panic()`, which is statements too, as statements

@@ -32,80 +32,71 @@ public static class NetresponseNotFoundGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        awaited = new NetRequest(url).Send();
-                        caseIndex = 3;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        console.Log("broken promise");
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        awaited3 = new NetRequest("http://127.0.0.1:1/").Send();
-                        caseIndex = 6;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        try
-                        {
-                            resp = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                            console.Log("status " + resp!.Status.ToString(CultureInfo.InvariantCulture));
-                            awaited2 = resp!.BodyContent;
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 4;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        try
-                        {
-                            subject = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
-                            body = subject == null ? "missing" : subject!;
-                            console.Log("body " + body);
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 5)
-                    {
-                        console.Log("no response from port 1: " + e!.Message);
-                        caseIndex = -1;
-                    }
-                    else if (caseIndexLocal == 6)
-                    {
-                        try
-                        {
-                            global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
-                            console.Log("port 1 answered");
-                        }
-                        catch (BrokenPromise failure)
-                        {
-                            e = failure;
-                            caseIndex = 5;
-                            continue;
-                        }
-                        caseIndex = -1;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            awaited = new NetRequest(url).Send();
+                            caseIndex = 3;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 1:
+                            console.Log("broken promise");
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            awaited3 = new NetRequest("http://127.0.0.1:1/").Send();
+                            caseIndex = 6;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited3!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 3:
+                            try
+                            {
+                                resp = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                                console.Log("status " + resp!.Status.ToString(CultureInfo.InvariantCulture));
+                                awaited2 = resp!.BodyContent;
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 4;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited2!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            try
+                            {
+                                subject = global::TemperLang.Core.Async.GetPromiseResult(awaited2!);
+                                body = subject == null ? "missing" : subject!;
+                                console.Log("body " + body);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        case 5:
+                            console.Log("no response from port 1: " + e!.Message);
+                            caseIndex = -1;
+                            break;
+                        case 6:
+                            try
+                            {
+                                global::TemperLang.Core.Async.GetPromiseResult(awaited3!);
+                                console.Log("port 1 answered");
+                            }
+                            catch (BrokenPromise failure)
+                            {
+                                e = failure;
+                                caseIndex = 5;
+                                continue;
+                            }
+                            caseIndex = -1;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

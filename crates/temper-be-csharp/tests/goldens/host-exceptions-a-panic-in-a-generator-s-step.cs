@@ -50,58 +50,46 @@ public static class HostExceptionsAPanicInAGeneratorSStepGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        ls = Listed.CreateReadOnlyList<int>(1);
-                        caseIndex = 4;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        throw Core.WithCause(new BrokenGenerator(), caught!);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        caseIndex = 3;
-                        return new ValueResult<int>(-1);
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        try
-                        {
-                            throw new Oops();
-                        }
-                        catch (Oops failure)
-                        {
-                            caught = failure;
-                            caseIndex = 1;
-                            continue;
-                        }
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        caseIndex = 5;
-                        return new ValueResult<int>(Listed.Get(ls!, 0));
-                    }
-                    else if (caseIndexLocal == 5)
-                    {
-                        caseIndex = 6;
-                        return new ValueResult<int>(Listed.Get(ls!, 5));
-                    }
-                    else if (caseIndexLocal == 6)
-                    {
-                        try
-                        {
-                            throw new Oops();
-                        }
-                        catch (Oops)
-                        {
-                            caseIndex = 2;
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                        case 0:
+                            ls = Listed.CreateReadOnlyList<int>(1);
+                            caseIndex = 4;
+                            break;
+                        case 1:
+                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                        case 2:
+                            caseIndex = 3;
+                            return new ValueResult<int>(-1);
+                        case 3:
+                            try
+                            {
+                                throw new Oops();
+                            }
+                            catch (Oops failure)
+                            {
+                                caught = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                        case 4:
+                            caseIndex = 5;
+                            return new ValueResult<int>(Listed.Get(ls!, 0));
+                        case 5:
+                            caseIndex = 6;
+                            return new ValueResult<int>(Listed.Get(ls!, 5));
+                        case 6:
+                            try
+                            {
+                                throw new Oops();
+                            }
+                            catch (Oops)
+                            {
+                                caseIndex = 2;
+                                continue;
+                            }
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }

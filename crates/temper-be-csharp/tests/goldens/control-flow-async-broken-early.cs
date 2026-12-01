@@ -26,39 +26,34 @@ public static class AsyncBrokenEarlyGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        awaited = b.Task;
-                        caseIndex = 3;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        v = -1;
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        console.Log("got " + v.ToString(CultureInfo.InvariantCulture));
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        try
-                        {
-                            v = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 2;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            awaited = b.Task;
+                            caseIndex = 3;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 1:
+                            v = -1;
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            console.Log("got " + v.ToString(CultureInfo.InvariantCulture));
+                            return Core.Done<Tuple<object?>>();
+                        case 3:
+                            try
+                            {
+                                v = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

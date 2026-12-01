@@ -15,7 +15,8 @@
 //! are plain statics.
 //!
 //! C# has no labeled loops: a `break` or `continue` of a loop that isn't
-//! the innermost is a `goto` to a label after the loop or at the end of
+//! the innermost, or a `break` from inside a `switch`, which would leave
+//! the switch, is a `goto` to a label after the loop or at the end of
 //! its body. Arithmetic on constants alone is `unchecked`, since C#
 //! rejects a constant that overflows. A self-assignment (`zero = zero`),
 //! which C# warns of, is left out: it does nothing.
@@ -189,7 +190,8 @@ pub struct Translator<'a> {
     /// result type, if not `void`.
     in_function: bool,
     result: Option<String>,
-    /// The enclosing loops, innermost last.
+    /// The enclosing loops, innermost last, and `DeclId::NONE` for each
+    /// enclosing `switch`, which a `break` in it leaves.
     loops: Vec<DeclId>,
     /// The module's class, `NAMEGlobal`, which the module's classes and
     /// interfaces reach its functions and statics through.
@@ -2017,9 +2019,18 @@ impl<'a> Translator<'a> {
                     }
                     loops.pop();
                 }
+                // A `break` in a `switch` leaves the switch, so one inside
+                // leaves a loop around it by a label; a `continue` doesn't.
+                Node::Switch { .. } => {
+                    loops.push(DeclId::NONE);
+                    for &kid in p.nodes.kids(id) {
+                        visit(p, kid, loops, jumps);
+                    }
+                    loops.pop();
+                }
                 Node::Break { label } | Node::Continue { label } => {
                     let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                    if loops.last() != Some(&label) && !jumps.contains(&(label, brk)) {
+                    if innermost(loops, brk) != Some(label) && !jumps.contains(&(label, brk)) {
                         jumps.push((label, brk));
                     }
                 }
@@ -2084,6 +2095,27 @@ impl<'a> Translator<'a> {
         let body = self.stmts(body);
         self.loops.pop();
         body
+    }
+
+    /// A `switch`'s cases: each one's labels, none for the default, and
+    /// its body.
+    fn cases(&mut self, cases: temper_tmpl::Kids) -> R<Vec<(Vec<Expr>, Vec<Stmt>)>> {
+        let p = self.p;
+        self.loops.push(DeclId::NONE);
+        let made = (p.nodes.list(cases).iter())
+            .filter_map(|&case| match p.nodes.get(case) {
+                Node::Case { labels, body } => Some((labels, body)),
+                _ => None,
+            })
+            .map(|(labels, body)| {
+                let labels = (p.nodes.list(labels).iter())
+                    .map(|&l| self.expr(l))
+                    .collect::<R<Vec<_>>>()?;
+                Ok((labels, self.stmts(body)?))
+            })
+            .collect();
+        self.loops.pop();
+        made
     }
 
     /// Where a node's code comes from, as a `#line` directive before it
@@ -2560,6 +2592,11 @@ impl<'a> Translator<'a> {
                 };
                 out.push(Stmt::If { cond, then, els });
             }
+            Node::Switch { scrutinee, cases } => {
+                let scrutinee = self.expr(scrutinee)?;
+                let cases = self.cases(cases)?;
+                out.push(Stmt::Switch { scrutinee, cases });
+            }
             Node::While { label, cond, body } => {
                 let cond = self.expr(cond)?;
                 let body = self.loop_body(label, body)?;
@@ -2580,7 +2617,7 @@ impl<'a> Translator<'a> {
             }
             Node::Break { label } | Node::Continue { label } => {
                 let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                if self.loops.last() == Some(&label) {
+                if innermost(&self.loops, brk) == Some(label) {
                     out.push(if brk { Stmt::Break } else { Stmt::Continue });
                 } else {
                     let labels = self.labels.get(&label);
@@ -3561,9 +3598,24 @@ fn single_value(p: &Program, body: NodeId) -> bool {
     }
 }
 
+/// The loop a `break` or `continue` without a label would jump from:
+/// for a `break`, the innermost loop or `switch` (`DeclId::NONE`), which
+/// a `break` leaves; for a `continue`, the innermost loop.
+fn innermost(loops: &[DeclId], brk: bool) -> Option<DeclId> {
+    match brk {
+        true => loops.last().copied(),
+        false => loops.iter().rev().copied().find(|l| !l.is_none()),
+    }
+}
+
 /// Whether a statement can complete normally, by C#'s rules.
 pub(crate) fn completes(s: &Stmt) -> bool {
     match s {
+        // Each case's body that completes ends with `break`.
+        Stmt::Switch { cases, .. } => {
+            !cases.iter().any(|(labels, _)| labels.is_empty())
+                || cases.iter().any(|(_, body)| body.iter().all(completes))
+        }
         Stmt::Break
         | Stmt::Continue
         | Stmt::Goto(_)
@@ -3616,6 +3668,8 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::Block(b) | Stmt::Lock { body: b, .. } | Stmt::Try { body: b, .. } => jumps(b, brk),
         Stmt::TryCatch { body, catch, .. } => jumps(body, brk) || jumps(catch, brk),
         Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
+        // Its own `break`s are written only when it's printed.
+        Stmt::Switch { cases, .. } => cases.iter().any(|(_, body)| jumps(body, brk)),
         _ => false,
     })
 }

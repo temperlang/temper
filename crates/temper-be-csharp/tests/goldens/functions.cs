@@ -253,47 +253,45 @@ public static class FunctionsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        fs = new List<Func<int>>();
-                        i = 0;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        if (i < 3)
-                        {
-                            caseIndex = 2;
-                        }
-                        else
-                        {
-                            caseIndex = 3;
-                        }
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        j = i * 10;
-                        int j21 = j;
-                        fs!.Add(() => j21);
-                        caseIndex = 4;
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        console.Log(Listed.Join(fs!, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
-                        caseIndex = -1;
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        int j22 = j;
-                        fs!.Add(() => j22 + 1);
-                        i = i + 1;
-                        caseIndex = 1;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            fs = new List<Func<int>>();
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < 3)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = 3;
+                            }
+                            break;
+                        case 2:
+                            {
+                                j = i * 10;
+                                int j21 = j;
+                                fs!.Add(() => j21);
+                                caseIndex = 4;
+                                return new ValueResult<Tuple<object?>>(Core.Empty());
+                            }
+                        case 3:
+                            console.Log(Listed.Join(fs!, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
+                            caseIndex = -1;
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            {
+                                int j22 = j;
+                                fs!.Add(() => j22 + 1);
+                                i = i + 1;
+                                caseIndex = 1;
+                                break;
+                            }
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }

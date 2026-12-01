@@ -23,14 +23,13 @@ public static class AsyncTurnsGlobal
             {
                 int caseIndexLocal = caseIndex;
                 caseIndex = -1;
-                if (caseIndexLocal == 0)
+                switch (caseIndexLocal)
                 {
-                    global::TemperLang.Core.Async.CompletePromise(pb, n * 2);
-                    return Core.Done<Tuple<object?>>();
-                }
-                else
-                {
-                    return Core.Done<Tuple<object?>>();
+                    case 0:
+                        global::TemperLang.Core.Async.CompletePromise(pb, n * 2);
+                        return Core.Done<Tuple<object?>>();
+                    default:
+                        return Core.Done<Tuple<object?>>();
                 }
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -56,36 +55,32 @@ public static class AsyncTurnsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        i = 0;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        if (i < n)
-                        {
-                            caseIndex = 2;
-                        }
-                        else
-                        {
-                            caseIndex = -1;
-                        }
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        each(i);
-                        caseIndex = 3;
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        i = i + 1;
-                        caseIndex = 1;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < n)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = -1;
+                            }
+                            break;
+                        case 2:
+                            each(i);
+                            caseIndex = 3;
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 3:
+                            i = i + 1;
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }
@@ -113,27 +108,24 @@ public static class AsyncTurnsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        a = 0;
-                        b = 1;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        caseIndex = 2;
-                        return new ValueResult<int>(a);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        next = a + b;
-                        a = b;
-                        b = next;
-                        caseIndex = 1;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                        case 0:
+                            a = 0;
+                            b = 1;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            caseIndex = 2;
+                            return new ValueResult<int>(a);
+                        case 2:
+                            next = a + b;
+                            a = b;
+                            b = next;
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -154,38 +146,35 @@ public static class AsyncTurnsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        n = first;
-                        caseIndex = 1;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        caseIndex = 2;
-                        return new ValueResult<int>(n);
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        if (n == 1)
-                        {
+                        case 0:
+                            n = first;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            caseIndex = 2;
+                            return new ValueResult<int>(n);
+                        case 2:
+                            if (n == 1)
                             {
-                                caseIndex = -1;
-                                continue;
+                                {
+                                    caseIndex = -1;
+                                    continue;
+                                }
                             }
-                        }
-                        if (Core.Mod(n, 2) == 0)
-                        {
-                            n = Core.Div(n, 2);
-                        }
-                        else
-                        {
-                            n = 3 * n + 1;
-                        }
-                        caseIndex = 1;
-                    }
-                    else
-                    {
-                        return Core.Done<int>();
+                            if (Core.Mod(n, 2) == 0)
+                            {
+                                n = Core.Div(n, 2);
+                            }
+                            else
+                            {
+                                n = 3 * n + 1;
+                            }
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<int>();
                     }
                 }
             }
@@ -253,44 +242,38 @@ public static class AsyncTurnsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        c.Bump("A", 10000);
-                        caseIndex = 3;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        k = -1;
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        c.Bump("A" + k.ToString(CultureInfo.InvariantCulture), 10000);
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        awaited = gateA.Task;
-                        caseIndex = 4;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        try
-                        {
-                            k = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 2;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            c.Bump("A", 10000);
+                            caseIndex = 3;
+                            break;
+                        case 1:
+                            k = -1;
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            c.Bump("A" + k.ToString(CultureInfo.InvariantCulture), 10000);
+                            return Core.Done<Tuple<object?>>();
+                        case 3:
+                            awaited = gateA.Task;
+                            caseIndex = 4;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            try
+                            {
+                                k = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }
@@ -308,44 +291,38 @@ public static class AsyncTurnsGlobal
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        c.Bump("B", 10000);
-                        caseIndex = 3;
-                    }
-                    else if (caseIndexLocal == 1)
-                    {
-                        k = -1;
-                        caseIndex = 2;
-                    }
-                    else if (caseIndexLocal == 2)
-                    {
-                        c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else if (caseIndexLocal == 3)
-                    {
-                        awaited = gateB.Task;
-                        caseIndex = 4;
-                        global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                        return new ValueResult<Tuple<object?>>(Core.Empty());
-                    }
-                    else if (caseIndexLocal == 4)
-                    {
-                        try
-                        {
-                            k = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                        }
-                        catch (BrokenPromise)
-                        {
-                            caseIndex = 1;
-                            continue;
-                        }
-                        caseIndex = 2;
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            c.Bump("B", 10000);
+                            caseIndex = 3;
+                            break;
+                        case 1:
+                            k = -1;
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
+                            return Core.Done<Tuple<object?>>();
+                        case 3:
+                            awaited = gateB.Task;
+                            caseIndex = 4;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            try
+                            {
+                                k = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
             }
@@ -359,17 +336,16 @@ public static class AsyncTurnsGlobal
             {
                 int caseIndexLocal = caseIndex;
                 caseIndex = -1;
-                if (caseIndexLocal == 0)
+                switch (caseIndexLocal)
                 {
-                    console.Log("opener: calling complete");
-                    global::TemperLang.Core.Async.CompletePromise(gateA, 1);
-                    global::TemperLang.Core.Async.CompletePromise(gateB, 2);
-                    console.Log("opener: complete returned");
-                    return Core.Done<Tuple<object?>>();
-                }
-                else
-                {
-                    return Core.Done<Tuple<object?>>();
+                    case 0:
+                        console.Log("opener: calling complete");
+                        global::TemperLang.Core.Async.CompletePromise(gateA, 1);
+                        global::TemperLang.Core.Async.CompletePromise(gateB, 2);
+                        console.Log("opener: complete returned");
+                        return Core.Done<Tuple<object?>>();
+                    default:
+                        return Core.Done<Tuple<object?>>();
                 }
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);

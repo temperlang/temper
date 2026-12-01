@@ -293,6 +293,13 @@ pub enum Stmt {
         cond: Expr,
         labels: Labels,
     },
+    /// `switch (scrutinee) { case 0: … break; … default: … }`: each case's
+    /// labels, none for the default, and its body, in braces where it
+    /// declares locals, and ending with `break;` where it completes.
+    Switch {
+        scrutinee: Expr,
+        cases: Vec<(Vec<Expr>, Vec<Stmt>)>,
+    },
     Break,
     Continue,
     /// `goto label;`: a `break` or `continue` of a loop that isn't the
@@ -719,6 +726,37 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
             out.pop();
             let _ = writeln!(out, " while ({});", expr(cond, TOP));
             label(out, &labels.end, depth);
+        }
+        Stmt::Switch { scrutinee, cases } => {
+            let _ = writeln!(out, "switch ({})", expr(scrutinee, TOP));
+            indent(out, depth);
+            out.push_str("{\n");
+            for (labels, body) in cases {
+                for l in labels {
+                    indent(out, depth + 1);
+                    let _ = writeln!(out, "case {}:", expr(l, TOP));
+                }
+                if labels.is_empty() {
+                    indent(out, depth + 1);
+                    out.push_str("default:\n");
+                }
+                let mut body = body.clone();
+                if body.iter().all(crate::translate::completes) {
+                    body.push(Stmt::Break);
+                }
+                // A switch's sections share its scope.
+                let declares = (body.iter())
+                    .any(|s| matches!(s, Stmt::Local { .. } | Stmt::LocalFunction { .. }));
+                if declares {
+                    block(out, &body, depth + 2);
+                } else {
+                    for s in &body {
+                        stmt(out, s, depth + 2);
+                    }
+                }
+            }
+            indent(out, depth);
+            out.push_str("}\n");
         }
         Stmt::Break => out.push_str("break;\n"),
         Stmt::Continue => out.push_str("continue;\n"),

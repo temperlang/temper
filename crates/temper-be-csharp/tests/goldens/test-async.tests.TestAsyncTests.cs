@@ -25,14 +25,13 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        test.Assert(unchecked(1 + 1) == 3, () => "failed in async");
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            test.Assert(unchecked(1 + 1) == 3, () => "failed in async");
+                            return Core.Done<Tuple<object?>>();
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -64,14 +63,13 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        test.Assert(unchecked(1 + 1) == 2, () => "not shown");
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            test.Assert(unchecked(1 + 1) == 2, () => "not shown");
+                            return Core.Done<Tuple<object?>>();
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -108,39 +106,34 @@ public class TestAsyncTests
                     {
                         int caseIndexLocal = caseIndex;
                         caseIndex = -1;
-                        if (caseIndexLocal == 0)
+                        switch (caseIndexLocal)
                         {
-                            awaited = pb.Task;
-                            caseIndex = 3;
-                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                            return new ValueResult<Tuple<object?>>(Core.Empty());
-                        }
-                        else if (caseIndexLocal == 1)
-                        {
-                            n = -1;
-                            caseIndex = 2;
-                        }
-                        else if (caseIndexLocal == 2)
-                        {
-                            test.Assert(n == 2, () => "later turn got " + n.ToString(CultureInfo.InvariantCulture));
-                            return Core.Done<Tuple<object?>>();
-                        }
-                        else if (caseIndexLocal == 3)
-                        {
-                            try
-                            {
-                                n = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                            }
-                            catch (BrokenPromise)
-                            {
-                                caseIndex = 1;
-                                continue;
-                            }
-                            caseIndex = 2;
-                        }
-                        else
-                        {
-                            return Core.Done<Tuple<object?>>();
+                            case 0:
+                                awaited = pb.Task;
+                                caseIndex = 3;
+                                global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                                return new ValueResult<Tuple<object?>>(Core.Empty());
+                            case 1:
+                                n = -1;
+                                caseIndex = 2;
+                                break;
+                            case 2:
+                                test.Assert(n == 2, () => "later turn got " + n.ToString(CultureInfo.InvariantCulture));
+                                return Core.Done<Tuple<object?>>();
+                            case 3:
+                                try
+                                {
+                                    n = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                                }
+                                catch (BrokenPromise)
+                                {
+                                    caseIndex = 1;
+                                    continue;
+                                }
+                                caseIndex = 2;
+                                break;
+                            default:
+                                return Core.Done<Tuple<object?>>();
                         }
                     }
                 }
@@ -154,14 +147,13 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        global::TemperLang.Core.Async.CompletePromise(pb, 1);
-                        return Core.Done<Tuple<object?>>();
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            global::TemperLang.Core.Async.CompletePromise(pb, 1);
+                            return Core.Done<Tuple<object?>>();
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -217,14 +209,13 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        test.Fail("failed hard in async");
-                        throw Core.Panic("panic");
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            test.Fail("failed hard in async");
+                            throw Core.Panic("panic");
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -256,13 +247,12 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        throw Core.Panic("panic");
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            throw Core.Panic("panic");
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
@@ -323,39 +313,34 @@ public class TestAsyncTests
                     {
                         int caseIndexLocal = caseIndex;
                         caseIndex = -1;
-                        if (caseIndexLocal == 0)
+                        switch (caseIndexLocal)
                         {
-                            awaited = never.Task;
-                            caseIndex = 3;
-                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
-                            return new ValueResult<Tuple<object?>>(Core.Empty());
-                        }
-                        else if (caseIndexLocal == 1)
-                        {
-                            n = -1;
-                            caseIndex = 2;
-                        }
-                        else if (caseIndexLocal == 2)
-                        {
-                            test.Assert(false, () => "ran " + n.ToString(CultureInfo.InvariantCulture));
-                            return Core.Done<Tuple<object?>>();
-                        }
-                        else if (caseIndexLocal == 3)
-                        {
-                            try
-                            {
-                                n = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
-                            }
-                            catch (BrokenPromise)
-                            {
-                                caseIndex = 1;
-                                continue;
-                            }
-                            caseIndex = 2;
-                        }
-                        else
-                        {
-                            return Core.Done<Tuple<object?>>();
+                            case 0:
+                                awaited = never.Task;
+                                caseIndex = 3;
+                                global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                                return new ValueResult<Tuple<object?>>(Core.Empty());
+                            case 1:
+                                n = -1;
+                                caseIndex = 2;
+                                break;
+                            case 2:
+                                test.Assert(false, () => "ran " + n.ToString(CultureInfo.InvariantCulture));
+                                return Core.Done<Tuple<object?>>();
+                            case 3:
+                                try
+                                {
+                                    n = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                                }
+                                catch (BrokenPromise)
+                                {
+                                    caseIndex = 1;
+                                    continue;
+                                }
+                                caseIndex = 2;
+                                break;
+                            default:
+                                return Core.Done<Tuple<object?>>();
                         }
                     }
                 }
@@ -389,14 +374,13 @@ public class TestAsyncTests
                 {
                     int caseIndexLocal = caseIndex;
                     caseIndex = -1;
-                    if (caseIndexLocal == 0)
+                    switch (caseIndexLocal)
                     {
-                        test.Fail("async failure");
-                        throw Core.Panic("panic");
-                    }
-                    else
-                    {
-                        return Core.Done<Tuple<object?>>();
+                        case 0:
+                            test.Fail("async failure");
+                            throw Core.Panic("panic");
+                        default:
+                            return Core.Done<Tuple<object?>>();
                     }
                 }
                 return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);

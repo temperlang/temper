@@ -53,11 +53,34 @@ static int32_t odds(int32_t n) {
   return sum;
 }
 
+static int32_t tally() {
+  int32_t total = 0;
+  int32_t i = 0;
+  while (true) {
+    i = core::Int::add(i, 1);
+    switch (i) {
+      case 1:
+      case 2:
+        continue;
+      case 6:
+        goto scanEnd;
+      default: {
+        int32_t step = core::Int::add(i, 100);
+        total = core::Int::add(total, step);
+        break;
+      }
+    }
+  }
+  scanEnd:;
+  return total;
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Console::log(console, std::to_string(search(5)));
     core::Console::log(console, std::to_string(odds(9)));
+    core::Console::log(console, std::to_string(tally()));
   });
 }
 
