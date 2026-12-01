@@ -760,7 +760,7 @@ mod tests {
         symlink(&shared, app.join("lib/shared")).unwrap();
         symlink(&app, app.join("src/loop")).unwrap();
         let root = app.to_string_lossy().into_owned();
-        let found = find_libraries(&Sources::standard(), &root);
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
         let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
         assert_eq!(roots, [format!("{root}/lib/shared"), format!("{root}/src")]);
         let names: Vec<&str> = found.iter().map(|l| l.config.name.as_str()).collect();
