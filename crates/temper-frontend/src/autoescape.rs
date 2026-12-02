@@ -1109,12 +1109,14 @@ impl<'a> Analysis<'a> {
             start: tree.span(node).start,
             end: tree.span(node).start,
         });
-        if !safe && let Some(check) = self.check_before_hole.clone() {
-            let args = vec![state.clone(), self.callout.clone()];
-            let checked = self.ev.call(s, check, args);
-            self.drain(at);
-            if checked.is_err() || self.error {
-                return self.failed();
+        if !safe {
+            if let Some(check) = self.check_before_hole.clone() {
+                let args = vec![state.clone(), self.callout.clone()];
+                let checked = self.ev.call(s, check, args);
+                self.drain(at);
+                if checked.is_err() || self.error {
+                    return self.failed();
+                }
             }
         }
         let args = vec![
