@@ -2,17 +2,17 @@
 //! value is dropped, as a statement, is an error unless its type is
 //! `Void` (or it never returns), or what it calls is marked
 //! `@ignoredResult`, by the declaration the call resolves to;
-//! `ignore(f())` uses it. A value is dropped where it's a block's
-//! statement but the last, or the last of a block whose own value is
-//! dropped, as an `if`'s branch, a loop's body, or the body of a
-//! function literal whose type wants `Void`; a declared `Void`
-//! function's result that isn't `Void` is already an error. Anything
-//! else uses it: an initializer, an argument, an operand, an assigned
-//! or returned value, a condition. A file's last top-level expression is
-//! its value, as the REPL shows, so it's used. Only calls are checked,
-//! operators, member reads, and `new` among them: a bare name or a
-//! literal, a list literal too, does nothing, and lowering leaves some,
-//! as the `null` of `a?.b` as a statement.
+//! `ignore(f())`, or `_ = f()`, the same, uses it. A value is dropped
+//! where it's a block's statement but the last, or the last of a block
+//! whose own value is dropped, as an `if`'s branch, a loop's body, or
+//! the body of a function literal whose type wants `Void`; a declared
+//! `Void` function's result that isn't `Void` is already an error.
+//! Anything else uses it: an initializer, an argument, an operand, an
+//! assigned or returned value, a condition. A file's last top-level
+//! expression is its value, as the REPL shows, so it's used. Only calls
+//! are checked, operators, member reads, and `new` among them: a bare
+//! name or a literal, a list literal too, does nothing, and lowering
+//! leaves some, as the `null` of `a?.b` as a statement.
 
 use super::Resolved;
 use super::core_members::core_ignores_result;

@@ -32,8 +32,8 @@ saying "expected a panic", or the message given before the block. Like
 ```temper
 test("reads past the end") { test =>
   let ls = [1, 2];
-  test.assertPanics { ignore(ls[5]); };
-  test.assertPanics("index 2 is past the end") { ignore(ls[2]); };
+  test.assertPanics { _ = ls[5]; };
+  test.assertPanics("index 2 is past the end") { _ = ls[2]; };
 }
 ```
 

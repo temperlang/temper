@@ -15,7 +15,7 @@ before it panicked stays changed.
     }
 
     test("passes when the block panics") { test =>
-      test.assertPanics { ignore(at([1, 2], 5)); };
+      test.assertPanics { _ = at([1, 2], 5); };
       test.assertPanics { panic(); };
     }
 
@@ -32,10 +32,10 @@ the runtime's:
     let squared(s: Shape): Square { s as Square }
 
     test("passes when division by zero or a cast panics") { test =>
-      test.assertPanics { ignore(divide(1, 0)); };
-      test.assertPanics { ignore(remainder(1i64, 0i64)); };
-      test.assertPanics { ignore(squared(new Circle())); };
-      ignore(squared(new Square()));
+      test.assertPanics { _ = divide(1, 0); };
+      test.assertPanics { _ = remainder(1i64, 0i64); };
+      test.assertPanics { _ = squared(new Circle()); };
+      _ = squared(new Square());
       assert(divide(-7, 2) == -3);
     }
 
@@ -45,37 +45,37 @@ missing map key, and a null cast to a non-null type:
     let codePoint(n: Int): Int { n }
 
     test("passes when builtins' bugs panic") { test =>
-      test.assertPanics { ignore(String.fromCodePoint(codePoint(0x110000))); };
-      test.assertPanics { ignore(String.fromCodePoints([0x41, codePoint(0xD800)])); };
+      test.assertPanics { _ = String.fromCodePoint(codePoint(0x110000)); };
+      test.assertPanics { _ = String.fromCodePoints([0x41, codePoint(0xD800)]); };
       test.assertPanics { new StringBuilder().appendCodePoint(codePoint(-1)); };
       let m = new Map([new Pair("a", 1)]);
-      test.assertPanics { ignore(m["b"]); };
+      test.assertPanics { _ = m["b"]; };
       let mb = new MapBuilder<String, Int>();
       test.assertPanics { mb.remove("b"); };
       let nothing: String? = null;
-      test.assertPanics { ignore(nothing as String); };
+      test.assertPanics { _ = nothing as String; };
       assert(m["a"] == 1);
       assert(m.getOr("b", 7) == 7);
       assert(String.fromCodePoint(codePoint(0x41)) == "A");
     }
 
     test("fails when the block returns") { test =>
-      test.assertPanics { ignore(at([1, 2], 0)); };
+      test.assertPanics { _ = at([1, 2], 0); };
     }
 
     test("fails with its message") { test =>
-      test.assertPanics("reading index 1 panics") { ignore(at([1, 2], 1)); };
+      test.assertPanics("reading index 1 panics") { _ = at([1, 2], 1); };
     }
 
     test("goes on after failing") { test =>
-      test.assertPanics { ignore(at([1, 2], 0)); };
+      test.assertPanics { _ = at([1, 2], 0); };
       assert(false) { "went on" };
     }
 
     test("nests") { test =>
       test.assertPanics {
         test.assertPanics { panic(); };
-        test.assertPanics("inner returns") { ignore(at([1, 2], 0)); };
+        test.assertPanics("inner returns") { _ = at([1, 2], 0); };
         panic();
       };
     }
@@ -88,7 +88,7 @@ missing map key, and a null cast to a non-null type:
 
     test("fails on a panic after the block") { test =>
       test.assertPanics { panic(); };
-      ignore(at([1, 2], 7));
+      _ = at([1, 2], 7);
     }
 
     test("ends on a fail in the block") { test =>

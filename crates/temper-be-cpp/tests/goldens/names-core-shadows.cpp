@@ -37,6 +37,7 @@ int32_t summary();
 
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
+#include <functional>
 
 namespace core_shadows {
 
@@ -83,7 +84,15 @@ int32_t summary() {
   global_init_mine();
   std::shared_ptr<String> s = String::make(3);
   std::shared_ptr<List> l = List::make(4);
-  return core::Int::add(core::Int::add(core::Int::add(core::Int::add(s->text, s->get_doubled()), l->n), ignore(10)), temper_globals::Boolean.value);
+  std::shared_ptr<int32_t> calls = std::make_shared<int32_t>(0);
+  auto fn = [=]() -> int32_t {
+    *calls = core::Int::add((*calls), 1);
+    return (*calls);
+  };
+  std::function<int32_t()> counted = fn;
+  counted();
+  ignore(counted());
+  return core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(s->text, s->get_doubled()), l->n), ignore(10)), temper_globals::Boolean.value), (*calls));
 }
 
 void global_init_mine() {

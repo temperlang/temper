@@ -12,7 +12,15 @@ export function ignore(x) {
 export function summary() {
   const s = new String_(3);
   const l = new List(4);
-  return (((((((s.text + s.doubled) | 0) + l.n) | 0) + ignore(10)) | 0) + Boolean) | 0;
+  let calls = 0;
+  /** @returns {number} */
+  function counted() {
+    calls = (calls + 1) | 0;
+    return calls;
+  }
+  counted();
+  ignore(counted());
+  return (((((((((s.text + s.doubled) | 0) + l.n) | 0) + ignore(10)) | 0) + Boolean) | 0) + calls) | 0;
 }
 
 export class String_ extends type() {

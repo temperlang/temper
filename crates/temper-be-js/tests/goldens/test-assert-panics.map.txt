@@ -39,42 +39,42 @@
 77:7 -> ../../test-assert-panics.temper.md:14:7  const expected = 2; <- assert(at([1, 2], 1) == 2);
 78:7 -> ../../test-assert-panics.temper.md:14:7  test.assert(actual === expec <- assert(at([1, 2], 1) == 2);
 88:1 -> ../../test-assert-panics.temper.md:17:5  it("passes when the block pa <- test("passes when the block
-92:5 -> ../../test-assert-panics.temper.md:18:25  function fn() { <- { ignore(at([1, 2], 5)); };
-93:7 -> ../../test-assert-panics.temper.md:18:34  at(Object.freeze([1, 2]), 5) <- at([1, 2], 5)); };
-95:5 -> ../../test-assert-panics.temper.md:18:7  test.assertPanics(fn); <- test.assertPanics { ignore(a
+92:5 -> ../../test-assert-panics.temper.md:18:25  function fn() { <- { _ = at([1, 2], 5); };
+93:7 -> ../../test-assert-panics.temper.md:18:31  at(Object.freeze([1, 2]), 5) <- at([1, 2], 5); };
+95:5 -> ../../test-assert-panics.temper.md:18:7  test.assertPanics(fn); <- test.assertPanics { _ = at([
 96:5 -> ../../test-assert-panics.temper.md:19:25  function fn2() { <- { panic(); };
 97:7 -> ../../test-assert-panics.temper.md:19:27  panic(); <- panic(); };
 99:5 -> ../../test-assert-panics.temper.md:19:7  test.assertPanics(fn2); <- test.assertPanics { panic();
 108:1 -> ../../test-assert-panics.temper.md:34:5  it("passes when division by <- test("passes when division b
-112:5 -> ../../test-assert-panics.temper.md:35:25  function fn() { <- { ignore(divide(1, 0)); };
-113:7 -> ../../test-assert-panics.temper.md:35:34  divide(1, 0); <- divide(1, 0)); };
-115:5 -> ../../test-assert-panics.temper.md:35:7  test.assertPanics(fn); <- test.assertPanics { ignore(d
-116:5 -> ../../test-assert-panics.temper.md:36:25  function fn2() { <- { ignore(remainder(1i64, 0i6
-117:7 -> ../../test-assert-panics.temper.md:36:34  remainder(1n, 0n); <- remainder(1i64, 0i64)); };
-119:5 -> ../../test-assert-panics.temper.md:36:7  test.assertPanics(fn2); <- test.assertPanics { ignore(r
-120:5 -> ../../test-assert-panics.temper.md:37:25  function fn3() { <- { ignore(squared(new Circle(
-121:7 -> ../../test-assert-panics.temper.md:37:34  squared(new Circle()); <- squared(new Circle())); };
-123:5 -> ../../test-assert-panics.temper.md:37:7  test.assertPanics(fn3); <- test.assertPanics { ignore(s
-124:5 -> ../../test-assert-panics.temper.md:38:14  squared(new Square()); <- squared(new Square()));
+112:5 -> ../../test-assert-panics.temper.md:35:25  function fn() { <- { _ = divide(1, 0); };
+113:7 -> ../../test-assert-panics.temper.md:35:31  divide(1, 0); <- divide(1, 0); };
+115:5 -> ../../test-assert-panics.temper.md:35:7  test.assertPanics(fn); <- test.assertPanics { _ = divi
+116:5 -> ../../test-assert-panics.temper.md:36:25  function fn2() { <- { _ = remainder(1i64, 0i64);
+117:7 -> ../../test-assert-panics.temper.md:36:31  remainder(1n, 0n); <- remainder(1i64, 0i64); };
+119:5 -> ../../test-assert-panics.temper.md:36:7  test.assertPanics(fn2); <- test.assertPanics { _ = rema
+120:5 -> ../../test-assert-panics.temper.md:37:25  function fn3() { <- { _ = squared(new Circle());
+121:7 -> ../../test-assert-panics.temper.md:37:31  squared(new Circle()); <- squared(new Circle()); };
+123:5 -> ../../test-assert-panics.temper.md:37:7  test.assertPanics(fn3); <- test.assertPanics { _ = squa
+124:5 -> ../../test-assert-panics.temper.md:38:11  squared(new Square()); <- squared(new Square());
 125:5 -> ../../test-assert-panics.temper.md:39:7  { <- assert(divide(-7, 2) == -3);
 126:7 -> ../../test-assert-panics.temper.md:39:7  const actual = divide(-7, 2) <- assert(divide(-7, 2) == -3);
 127:7 -> ../../test-assert-panics.temper.md:39:7  const expected = -3; <- assert(divide(-7, 2) == -3);
 128:7 -> ../../test-assert-panics.temper.md:39:7  test.assert(actual === expec <- assert(divide(-7, 2) == -3);
 138:1 -> ../../test-assert-panics.temper.md:47:5  it("passes when builtins' bu <- test("passes when builtins'
-142:5 -> ../../test-assert-panics.temper.md:48:25  function fn() { <- { ignore(String.fromCodePoin
-143:7 -> ../../test-assert-panics.temper.md:48:34  stringFromCodePoint(codePoin <- String.fromCodePoint(codePoi
-145:5 -> ../../test-assert-panics.temper.md:48:7  test.assertPanics(fn); <- test.assertPanics { ignore(S
-146:5 -> ../../test-assert-panics.temper.md:49:25  function fn2() { <- { ignore(String.fromCodePoin
-147:7 -> ../../test-assert-panics.temper.md:49:34  stringFromCodePoints(/** @ty <- String.fromCodePoints([0x41,
-149:5 -> ../../test-assert-panics.temper.md:49:7  test.assertPanics(fn2); <- test.assertPanics { ignore(S
+142:5 -> ../../test-assert-panics.temper.md:48:25  function fn() { <- { _ = String.fromCodePoint(c
+143:7 -> ../../test-assert-panics.temper.md:48:31  stringFromCodePoint(codePoin <- String.fromCodePoint(codePoi
+145:5 -> ../../test-assert-panics.temper.md:48:7  test.assertPanics(fn); <- test.assertPanics { _ = Stri
+146:5 -> ../../test-assert-panics.temper.md:49:25  function fn2() { <- { _ = String.fromCodePoints(
+147:7 -> ../../test-assert-panics.temper.md:49:31  stringFromCodePoints(/** @ty <- String.fromCodePoints([0x41,
+149:5 -> ../../test-assert-panics.temper.md:49:7  test.assertPanics(fn2); <- test.assertPanics { _ = Stri
 150:5 -> ../../test-assert-panics.temper.md:50:25  function fn3() { <- { new StringBuilder().append
 151:7 -> ../../test-assert-panics.temper.md:50:27  stringBuilderAppendCodePoint <- new StringBuilder().appendCo
 153:5 -> ../../test-assert-panics.temper.md:50:7  test.assertPanics(fn3); <- test.assertPanics { new Stri
 154:5 -> ../../test-assert-panics.temper.md:51:7  /** @type {Map<string, numbe <- let m = new Map([new Pair("a
 155:5 -> ../../test-assert-panics.temper.md:51:7  const m = mapConstructor(/** <- let m = new Map([new Pair("a
-156:5 -> ../../test-assert-panics.temper.md:52:25  function fn4() { <- { ignore(m["b"]); };
-157:7 -> ../../test-assert-panics.temper.md:52:34  mappedGet(m, "b"); <- m["b"]); };
-159:5 -> ../../test-assert-panics.temper.md:52:7  test.assertPanics(fn4); <- test.assertPanics { ignore(m
+156:5 -> ../../test-assert-panics.temper.md:52:25  function fn4() { <- { _ = m["b"]; };
+157:7 -> ../../test-assert-panics.temper.md:52:31  mappedGet(m, "b"); <- m["b"]; };
+159:5 -> ../../test-assert-panics.temper.md:52:7  test.assertPanics(fn4); <- test.assertPanics { _ = m["b
 160:5 -> ../../test-assert-panics.temper.md:53:7  /** @type {Map<string, numbe <- let mb = new MapBuilder<Stri
 161:5 -> ../../test-assert-panics.temper.md:53:7  const mb = new Map(); <- let mb = new MapBuilder<Stri
 162:5 -> ../../test-assert-panics.temper.md:54:25  function fn5() { <- { mb.remove("b"); };
@@ -82,9 +82,9 @@
 165:5 -> ../../test-assert-panics.temper.md:54:7  test.assertPanics(fn5); <- test.assertPanics { mb.remov
 166:5 -> ../../test-assert-panics.temper.md:55:7  /** @type {string | null} */ <- let nothing: String? = null;
 167:5 -> ../../test-assert-panics.temper.md:55:7  const nothing = null; <- let nothing: String? = null;
-168:5 -> ../../test-assert-panics.temper.md:56:25  function fn6() { <- { ignore(nothing as String);
-169:7 -> ../../test-assert-panics.temper.md:56:34  requireNotNull(nothing); <- nothing as String); };
-171:5 -> ../../test-assert-panics.temper.md:56:7  test.assertPanics(fn6); <- test.assertPanics { ignore(n
+168:5 -> ../../test-assert-panics.temper.md:56:25  function fn6() { <- { _ = nothing as String; };
+169:7 -> ../../test-assert-panics.temper.md:56:31  requireNotNull(nothing); <- nothing as String; };
+171:5 -> ../../test-assert-panics.temper.md:56:7  test.assertPanics(fn6); <- test.assertPanics { _ = noth
 172:5 -> ../../test-assert-panics.temper.md:57:7  { <- assert(m["a"] == 1);
 173:7 -> ../../test-assert-panics.temper.md:57:7  const actual = mappedGet(m, <- assert(m["a"] == 1);
 174:7 -> ../../test-assert-panics.temper.md:57:7  const expected = 1; <- assert(m["a"] == 1);
@@ -98,25 +98,25 @@
 184:7 -> ../../test-assert-panics.temper.md:59:7  const expected = "A"; <- assert(String.fromCodePoint(
 185:7 -> ../../test-assert-panics.temper.md:59:7  test.assert(actual === expec <- assert(String.fromCodePoint(
 195:1 -> ../../test-assert-panics.temper.md:62:5  it("fails when the block ret <- test("fails when the block r
-199:5 -> ../../test-assert-panics.temper.md:63:25  function fn() { <- { ignore(at([1, 2], 0)); };
-200:7 -> ../../test-assert-panics.temper.md:63:34  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0)); };
-202:5 -> ../../test-assert-panics.temper.md:63:7  test.assertPanics(fn); <- test.assertPanics { ignore(a
+199:5 -> ../../test-assert-panics.temper.md:63:25  function fn() { <- { _ = at([1, 2], 0); };
+200:7 -> ../../test-assert-panics.temper.md:63:31  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
+202:5 -> ../../test-assert-panics.temper.md:63:7  test.assertPanics(fn); <- test.assertPanics { _ = at([
 211:1 -> ../../test-assert-panics.temper.md:66:5  it("fails with its message", <- test("fails with its message
-215:5 -> ../../test-assert-panics.temper.md:67:51  function fn() { <- { ignore(at([1, 2], 1)); };
-216:7 -> ../../test-assert-panics.temper.md:67:60  at(Object.freeze([1, 2]), 1) <- at([1, 2], 1)); };
+215:5 -> ../../test-assert-panics.temper.md:67:51  function fn() { <- { _ = at([1, 2], 1); };
+216:7 -> ../../test-assert-panics.temper.md:67:57  at(Object.freeze([1, 2]), 1) <- at([1, 2], 1); };
 218:5 -> ../../test-assert-panics.temper.md:67:7  test.assertPanics(fn, "readi <- test.assertPanics("reading i
 227:1 -> ../../test-assert-panics.temper.md:70:5  it("goes on after failing", <- test("goes on after failing"
-231:5 -> ../../test-assert-panics.temper.md:71:25  function fn() { <- { ignore(at([1, 2], 0)); };
-232:7 -> ../../test-assert-panics.temper.md:71:34  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0)); };
-234:5 -> ../../test-assert-panics.temper.md:71:7  test.assertPanics(fn); <- test.assertPanics { ignore(a
+231:5 -> ../../test-assert-panics.temper.md:71:25  function fn() { <- { _ = at([1, 2], 0); };
+232:7 -> ../../test-assert-panics.temper.md:71:31  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
+234:5 -> ../../test-assert-panics.temper.md:71:7  test.assertPanics(fn); <- test.assertPanics { _ = at([
 235:5 -> ../../test-assert-panics.temper.md:72:7  test.assert(false, () => "we <- assert(false) { "went on" };
 244:1 -> ../../test-assert-panics.temper.md:75:5  it("nests", async function ( <- test("nests") { test =>
 248:5 -> ../../test-assert-panics.temper.md:76:25  function fn() { <- {
 249:7 -> ../../test-assert-panics.temper.md:77:27  function fn2() { <- { panic(); };
 250:9 -> ../../test-assert-panics.temper.md:77:29  panic(); <- panic(); };
 252:7 -> ../../test-assert-panics.temper.md:77:9  test.assertPanics(fn2); <- test.assertPanics { panic();
-253:7 -> ../../test-assert-panics.temper.md:78:44  function fn3() { <- { ignore(at([1, 2], 0)); };
-254:9 -> ../../test-assert-panics.temper.md:78:53  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0)); };
+253:7 -> ../../test-assert-panics.temper.md:78:44  function fn3() { <- { _ = at([1, 2], 0); };
+254:9 -> ../../test-assert-panics.temper.md:78:50  at(Object.freeze([1, 2]), 0) <- at([1, 2], 0); };
 256:7 -> ../../test-assert-panics.temper.md:78:9  test.assertPanics(fn3, "inne <- test.assertPanics("inner ret
 257:7 -> ../../test-assert-panics.temper.md:79:9  panic(); <- panic();
 259:5 -> ../../test-assert-panics.temper.md:76:7  test.assertPanics(fn); <- test.assertPanics {
@@ -131,7 +131,7 @@
 291:5 -> ../../test-assert-panics.temper.md:90:25  function fn() { <- { panic(); };
 292:7 -> ../../test-assert-panics.temper.md:90:27  panic(); <- panic(); };
 294:5 -> ../../test-assert-panics.temper.md:90:7  test.assertPanics(fn); <- test.assertPanics { panic();
-295:5 -> ../../test-assert-panics.temper.md:91:14  at(Object.freeze([1, 2]), 7) <- at([1, 2], 7));
+295:5 -> ../../test-assert-panics.temper.md:91:11  at(Object.freeze([1, 2]), 7) <- at([1, 2], 7);
 304:1 -> ../../test-assert-panics.temper.md:94:5  it("ends on a fail in the bl <- test("ends on a fail in the
 308:5 -> ../../test-assert-panics.temper.md:95:25  function fn() { <- { test.fail("failed inside")
 309:7 -> ../../test-assert-panics.temper.md:95:27  test.fail("failed inside"); <- test.fail("failed inside");

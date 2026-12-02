@@ -679,6 +679,10 @@ impl Settle {
             return;
         }
         let name = self.lib.name(name_node).unwrap();
+        if self.is_underscore(name_node) {
+            let (span, message) = (self.lib.tree.span(name_node), Message::Underscore(true));
+            self.lib.report(Level::Error, message, span);
+        }
         let is_let = self.lib.tree.kind(let_node) == NodeKind::Let;
         let mutable = is_let && self.lib.tree.data(let_node) & core::LET_VAR != 0;
         let kind = if self.lib.names.is_temporary(name) {
@@ -988,6 +992,7 @@ impl Settle {
             Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
             Lookup::Missing => match self.core_binding(node, name) {
                 Some(b) => self.scopes.resolve(node, b),
+                None if self.is_underscore(node) => self.error(node, Message::Underscore(false)),
                 None => {
                     let text = self.lib.names.get(name).to_string();
                     self.error(node, Message::UndeclaredName(text));
@@ -1263,6 +1268,16 @@ impl Settle {
             .within_function(scope)
             .map(|s| (s.kind, s.node))
             .collect()
+    }
+
+    /// Whether a node is the bare name `_`, which isn't a name: only
+    /// `_ = x` uses it, to drop `x`'s value ([`crate::macros`]).
+    pub(crate) fn is_underscore(&self, node: NodeId) -> bool {
+        let name = matches!(
+            self.lib.tree.kind(node),
+            NodeKind::RightName | NodeKind::LeftName
+        );
+        name && (self.lib.name(node)).is_some_and(|n| self.lib.names.get(n) == "_")
     }
 
     /// A pre-resolved name node for a builtin that macros use.

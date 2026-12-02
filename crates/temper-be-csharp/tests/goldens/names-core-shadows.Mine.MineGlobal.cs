@@ -13,7 +13,15 @@ public static class MineGlobal
     {
         String s = new String(3);
         List l = new List(4);
-        return s.Text + s.Doubled + l.N + Ignore(10) + Boolean;
+        int calls = 0;
+        int counted()
+        {
+            calls = calls + 1;
+            return calls;
+        }
+        counted();
+        Ignore(counted());
+        return s.Text + s.Doubled + l.N + Ignore(10) + Boolean + calls;
     }
 
     static MineGlobal()

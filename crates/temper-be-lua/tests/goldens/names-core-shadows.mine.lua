@@ -46,7 +46,15 @@ end
 local function summary()
   local s = String(3)
   local l = List(4)
-  return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(s.text, s.doubled), l.n), ignore(10)), Boolean)
+  local calls = 0
+  ---@return integer
+  local function counted()
+    calls = temper.int32_add(calls, 1)
+    return calls
+  end
+  counted()
+  ignore(counted())
+  return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(s.text, s.doubled), l.n), ignore(10)), Boolean), calls)
 end
 
 Boolean = 7

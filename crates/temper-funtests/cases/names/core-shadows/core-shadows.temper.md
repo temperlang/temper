@@ -1,7 +1,8 @@
 # Core Names Shadowed Functional Test
 
 A module may declare names core declares too, as `String`, `List`, or
-`ignore`, and its own declarations are what those names mean there.
+`ignore`, and its own declarations are what those names mean there,
+but `_ = …` still drops a value as core's `ignore` does.
 
     let { summary } = import("./mine");
     console.log(summary().toString());
@@ -21,7 +22,7 @@ And a local may shadow a core name, as `console`:
 Expected output:
 
 ```log
-31
+33
 core's string
 2
 6

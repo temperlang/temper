@@ -38,7 +38,14 @@ def ignore(x: int, /) -> int:
 def summary() -> int:
     s = String(3)
     l = List(4)
-    return _int_add(_int_add(_int_add(_int_add(s.text, s.doubled), l.n), ignore(10)), _boolean)
+    calls = 0
+    def counted() -> int:
+        nonlocal calls
+        calls = _int_add(calls, 1)
+        return calls
+    counted()
+    ignore(counted())
+    return _int_add(_int_add(_int_add(_int_add(_int_add(s.text, s.doubled), l.n), ignore(10)), _boolean), calls)
 
 
 _boolean: int = 7

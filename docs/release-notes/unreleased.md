@@ -85,7 +85,8 @@ let m = parsed("34")?; // the same
 - A call whose result is dropped, as a statement, is an error unless the
   result is `Void` or the call never returns, so a `Boolean` or `T?`
   that says whether something worked isn't lost: use it, or write
-  `ignore(f(x))`. Functions and methods marked `@ignoredResult` may be
+  `ignore(f(x))`, or `_ = f(x)`, the same, under evaluation beside it
+  (`_` is no other name). Functions and methods marked `@ignoredResult` may be
   called for their effect alone; core's `ListBuilder.removeLast`,
   `ListBuilder.splice`, and `MapBuilder.remove`, and std's
   `Queue.removeFirst`, are

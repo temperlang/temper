@@ -240,3 +240,16 @@ let n: Int? = s.toInt32()?;
     =
     (PostQuest (Paren (Dot s . toInt32) "(" ")") ?))
   ;)
+
+=== `_ = x` parses as an assignment to the name `_`, which settling makes a drop
+_ = f(x);
+_ = a.b(c) { d };
+let _ = y;
+--- tree
+(Semi
+  (Eq _ = (Paren f "(" x ")"))
+  ;
+  (Eq _ = (Curly (Paren (Dot a . b) "(" c ")") { d }))
+  ;
+  (Eq [let _] = y)
+  ;)

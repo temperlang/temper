@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() {
     static INIT_ONCE: OnceLock<()> = OnceLock::new();
@@ -62,9 +62,20 @@ pub(crate) fn boolean() -> i32 {
 pub fn summary() -> i32 {
     let s = String_::new(3);
     let l = List::new(4);
+    let calls: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+    let counted = {
+        let calls = calls.clone();
+        Arc::new(move || {
+            *calls.write().unwrap() = temper_core::read_locked(&calls).wrapping_add(1);
+            temper_core::read_locked(&calls)
+        })
+    };
+    counted();
+    ignore(counted());
     s.0.text
         .wrapping_add(s.doubled())
         .wrapping_add(l.0.n)
         .wrapping_add(ignore(10))
         .wrapping_add(boolean())
+        .wrapping_add(temper_core::read_locked(&calls))
 }

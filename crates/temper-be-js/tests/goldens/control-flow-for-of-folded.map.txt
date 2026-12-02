@@ -30,11 +30,11 @@
 43:10 -> ../for-of-folded.temper.md:21:9 (totalFiltered)  totalFiltered(xs) { <- totalFiltered(xs: List<Int>)
 43:23 -> ../for-of-folded.temper.md:21:5  (xs) { <- let totalFiltered(xs: List<I
 44:3 -> ../for-of-folded.temper.md:22:7  let t = 0; <- var t = 0;
-45:3 -> ../for-of-folded.temper.md:23:24  /** <- { (x): Boolean => t += x; tr
-49:3 -> ../for-of-folded.temper.md:23:24  function fn(x) { <- { (x): Boolean => t += x; tr
-50:5 -> ../for-of-folded.temper.md:23:42  t = (t + x) | 0; <- t += x; true });
-51:5 -> ../for-of-folded.temper.md:23:50  return true; <- true });
-53:3 -> ../for-of-folded.temper.md:23:14  listedFilter(/** @type {numb <- xs.filter { (x): Boolean =>
+45:3 -> ../for-of-folded.temper.md:23:21  /** <- { (x): Boolean => t += x; tr
+49:3 -> ../for-of-folded.temper.md:23:21  function fn(x) { <- { (x): Boolean => t += x; tr
+50:5 -> ../for-of-folded.temper.md:23:39  t = (t + x) | 0; <- t += x; true };
+51:5 -> ../for-of-folded.temper.md:23:47  return true; <- true };
+53:3 -> ../for-of-folded.temper.md:23:11  listedFilter(/** @type {numb <- xs.filter { (x): Boolean =>
 54:3 -> ../for-of-folded.temper.md:24:7  return t; <- t
 57:1 -> ../for-of-folded.temper.md:27:5  /** <- let totalNested(xss: List<Li
 61:1 -> ../for-of-folded.temper.md:27:5  function totalNested(xss) { <- let totalNested(xss: List<Li

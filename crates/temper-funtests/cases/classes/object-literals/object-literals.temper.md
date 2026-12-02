@@ -47,10 +47,10 @@ literal syntax.
     let circle2 = { radius: 1 };
 
     let things: List<Stringable> = [person1, person2, circle1, circle2];
-    ignore(things.map { (thing): Int =>
+    _ = things.map { (thing): Int =>
       console.log("${thing}");
       0
-    })
+    }
 
 We expect each of the objects to be constructed and printed correctly.
 
@@ -91,15 +91,15 @@ Only one of these two constructors can be in the class.
     { blah: "hi" };
 ```
 
-    ignore(new Whatever(456));
-    ignore({ blech: 321 });
+    _ = new Whatever(456);
+    _ = { blech: 321 };
 
 Again, try out imported types as well, since these are handled differently in
 the internal processing. And use implied classes/constructors only here.
 
 TODO Overloaded constructors or factories or whatever we move to.
 
-    ignore({ width: 7, height: 8 });
+    _ = { width: 7, height: 8 };
     // IMPORTANT! Don't ever reference `Rectangle` explicitly in this module,
     // outside the `import` below so we can test that reorder works on just the
     // implied constructor.

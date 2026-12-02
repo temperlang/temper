@@ -167,9 +167,9 @@ parentheses around its argument are optional.
 let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
-  ignore(generator.nextSafe());
+  _ = generator.nextSafe();
   console.log("S: Between calls");
-  ignore(generator.nextSafe());
+  _ = generator.nextSafe();
   console.log("S: After calls");
 }
 
@@ -294,9 +294,15 @@ let builder = new ListBuilder<Int>();
 builder.add(1);                 // Void: fine
 let text = "1".toInt32();       // used
 ignore("x".toInt32());          // dropped on purpose
+_ = "y".toInt32();              // the same, written another way
 builder.removeLast();           // @ignoredResult: fine
 // ✅
 ```
+
+`_ = x;` is `ignore(x)` too, the same tree, an alternative under
+evaluation beside it. `_` is no name otherwise: reading it, or declaring
+it, as `let _ = …` or a parameter `_`, is an error, so `_ = …` always
+drops.
 
 A result is dropped where it's a block's statement but the last, or the
 last of a block whose own value is dropped: an `if` statement's branch,

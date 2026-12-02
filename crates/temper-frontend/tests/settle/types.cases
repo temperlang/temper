@@ -4530,6 +4530,52 @@ error 1013..1028: The result of toString is unused; use it, or write ignore(…)
 error 1043..1046: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
 Panicked: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
 
+=== `_ = x` drops x's value as ignore(x) does, with core's ignore
+let n(): Int { 1 }
+class C { public m(): Int { 3 } }
+let f(c: C): Void {
+  _ = n();
+  _ = c.m();
+  _ = n() + 1;
+  _ = c;
+  let ignore(x: Int): Int { x }
+  _ = ignore(2);
+}
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Class ^C:1 (Method ^m:4 (Fn Int (Block 3))))
+  (Let
+    ^f:2
+    (Fn
+      (Let ^c:5 C:1)
+      Void
+      (Block
+        (Call ignore (Call n:0))
+        (Call ignore (Call (Call . c:5 \m)))
+        (Call ignore (Call + (Call n:0) 1))
+        (Call ignore c:5)
+        (Let ^ignore:6 (Fn (Let ^x:7 Int) Int (Block x:7)))
+        (Call ignore (Call ignore:6 2))
+        #void))))
+
+=== `_` is no name: reading it or declaring it is an error
+let f(_: Int): Int {
+  let _ = 1;
+  _ + 1
+}
+_ += 1;
+--- settled
+(Block
+  (Let ^f:0 (Fn (Let ^_:1 Int) Int (Block (Let ^_:2 1) (Call + _:2 1))))
+  (Assign (Error) (Call + (Error) 1))
+  #void)
+error 6..7: `_` isn't a name to declare; `_ = …` drops a value
+error 27..28: `_` isn't a name to declare; `_ = …` drops a value
+error 44..45: `_` isn't a value; `_ = …` drops one
+error 44..45: `_` isn't a value; `_ = …` drops one
+Panicked: `_` isn't a value; `_ = …` drops one
+
 === a trailing ? is ?? return null, where the function's result is nullable
 // Valid: `x?` gives x where it isn't null and returns null from the
 // function where it is, the same tree as `x ?? return null`, as an

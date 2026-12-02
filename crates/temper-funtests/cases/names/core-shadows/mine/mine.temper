@@ -11,5 +11,11 @@ let Boolean = 7;
 export let summary(): Int {
   let s = new String(3);
   let l = new List(4);
-  s.text + s.doubled + l.n + ignore(10) + Boolean
+  // `_ = …` drops a value with core's `ignore`, not this module's, so
+  // dropping what this `ignore` returns works too; each is evaluated.
+  var calls = 0;
+  let counted(): Int { calls += 1; calls }
+  _ = counted();
+  _ = ignore(counted());
+  s.text + s.doubled + l.n + ignore(10) + Boolean + calls
 }

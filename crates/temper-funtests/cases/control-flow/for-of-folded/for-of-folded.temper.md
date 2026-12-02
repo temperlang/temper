@@ -20,7 +20,7 @@ that did not exist before it ran.
 
     let totalFiltered(xs: List<Int>): Int {
       var t = 0;
-      ignore(xs.filter { (x): Boolean => t += x; true });
+      _ = xs.filter { (x): Boolean => t += x; true };
       t
     }
 
