@@ -181,8 +181,9 @@ fn lone_carriage_returns_are_refused() {
 /// from each, so timing noise on a busy machine or CI runner doesn't fail
 /// linear work, and quadratic work can't pass. Each size is timed at its
 /// best of five runs, the two sizes taking turns so a busy spell slows
-/// both. Nested shapes repeat, each 200 brackets deep, under the
-/// indentation cap.
+/// both. Nested shapes repeat, each 200 brackets deep, below the
+/// 256-level indentation cap, so they time nesting, not the cap, which
+/// `src/fmt.rs` tests with small caps.
 #[test]
 fn formatting_time_grows_linearly() {
     let items = |n: usize, item: fn(usize) -> String, between: &str| {

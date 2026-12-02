@@ -897,7 +897,8 @@ where such a distinction is not possible to represent.
     }
 
     let parseJsonStringTo(
-      sourceText: String, var i: StringIndex, sb: StringBuilder, errOut: JsonProducer
+      sourceText: String, var i: StringIndex, sb: StringBuilder,
+      errOut: JsonProducer,
     ): StringIndexOption {
       if (!sourceText.hasIndex(i) || sourceText[i] != char'"') {
         expectedTokenError(sourceText, i, errOut, '"');
@@ -1081,7 +1082,9 @@ where such a distinction is not possible to represent.
     }
 
     let afterSubstring(
-      string: String, inString: StringIndex, substring: String
+      string: String,
+      inString: StringIndex,
+      substring: String,
     ): StringIndexOption {
       var i = inString;
       var j = String.begin;

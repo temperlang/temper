@@ -166,7 +166,10 @@ Find run with same changeType.
             }
             changes.add(
               new Change<T>(
-                changeType, leftPatchIndex, rightPatchIndex, items
+                changeType,
+                leftPatchIndex,
+                rightPatchIndex,
+                items,
               )
             );
             leftPatchIndex += nLeftItems;
@@ -186,7 +189,8 @@ or unchanged transition where possible.
               reached[sameReachedIndex] = true;
               costZeroEdges.add(
                 new DiffPath(
-                  leftIndex + 1, rightIndex + 1, ChangeTypeUnchanged, diffPath
+                  leftIndex + 1, rightIndex + 1,
+                  ChangeTypeUnchanged, diffPath,
                 )
               );
             }
@@ -195,7 +199,8 @@ or unchanged transition where possible.
           if (!reached[delReachedIndex]) {
             reached[delReachedIndex] = true;
             costOneEdges.add(new DiffPath(
-              leftIndex + 1, rightIndex, ChangeTypeDeletion, diffPath
+              leftIndex + 1, rightIndex,
+              ChangeTypeDeletion, diffPath,
             ));
           }
         }

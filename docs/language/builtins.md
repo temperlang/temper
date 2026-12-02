@@ -2558,7 +2558,8 @@ let {
 let jsonTextProducer = new JsonTextProducer();
 // Encode a point
 IntPoint.jsonAdapter().encodeToJson(
-  new IntPoint(1, 2), jsonTextProducer
+  new IntPoint(1, 2),
+  jsonTextProducer,
 );
 //!outputs "{\"x\":1,\"y\":2}"
 console.log(jsonTextProducer.toJsonString());
