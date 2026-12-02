@@ -1573,7 +1573,7 @@ fn error_parameters_in_tmpl() {
 
 /// A generator whose body may throw makes a `Generator<Y>`, its body in
 /// a `catch` of what it declares, which throws core's `BrokenGenerator`
-/// with that as its cause (S9), so its `next()` wraps only those and a
+/// with that as its cause (S15), so its `next()` wraps only those and a
 /// host's exception passes, on every target; as a state machine, its
 /// step fails with that `BrokenGenerator`, adapted by
 /// `adaptGeneratorFn`. One that can't fail stays as it is.
