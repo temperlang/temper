@@ -125,6 +125,23 @@ public static class DeclaredErrorsGlobal
         }
     }
 
+    /// <exception cref="NotFound">Where it fails with NotFound.</exception>
+    internal static Func<Func<int, int>, int> Stepper(string key)
+    {
+        Lookup(key);
+        return (Func<int, int> f) => f(10);
+    }
+
+    internal static int Once(Func<int, int> f)
+    {
+        return f(1);
+    }
+
+    internal static int Twice(int x)
+    {
+        return x * 2;
+    }
+
     internal static string Pair(string a, string b)
     {
         try
@@ -337,6 +354,76 @@ public static class DeclaredErrorsGlobal
             first = -1;
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{port} {first}"));
+        Func<Func<int, int>, int> t1;
+        try
+        {
+            t1 = Stepper("z");
+        }
+        catch (NotFound)
+        {
+            t1 = Once;
+        }
+        int called = t1((int x) => x + 1);
+        Func<Func<int, int>, int> t3;
+        try
+        {
+            t3 = Stepper("a");
+        }
+        catch (NotFound)
+        {
+            t3 = Once;
+        }
+        int calledOrElse = t3((int x) => x + 1);
+        string t4;
+        try
+        {
+            t4 = Lookup("z").ToString(CultureInfo.InvariantCulture);
+        }
+        catch (NotFound)
+        {
+            t4 = "";
+        }
+        bool empty = t4.Length == 0;
+        int t5;
+        try
+        {
+            t5 = Lookup("z");
+        }
+        catch (NotFound)
+        {
+            t5 = 4;
+        }
+        int argued = Twice(t5);
+        int t6;
+        try
+        {
+            t6 = Lookup("b");
+        }
+        catch (NotFound)
+        {
+            t6 = 0;
+        }
+        int t7;
+        try
+        {
+            t7 = Lookup("z");
+        }
+        catch (NotFound)
+        {
+            t7 = 5;
+        }
+        int summed = t6 + t7;
+        string @string = string.Create(CultureInfo.InvariantCulture, $"{called} {calledOrElse} {(empty ? "true" : "false")} {argued} {summed} <");
+        string t8;
+        try
+        {
+            t8 = Lookup("z").ToString(CultureInfo.InvariantCulture);
+        }
+        catch (NotFound e7)
+        {
+            t8 = e7.Key;
+        }
+        console.Log(@string + t8 + ">");
         console.Log(Pair("a", "z") + " " + Pair("z", "a"));
         int total = 0;
         {
@@ -387,21 +474,21 @@ public static class DeclaredErrorsGlobal
         {
             Noted("a");
         }
-        catch (NotFound e7)
+        catch (NotFound e8)
         {
-            console.Log("missing " + e7.Key);
+            console.Log("missing " + e8.Key);
         }
         try
         {
             Noted("y");
         }
-        catch (NotFound e8)
+        catch (NotFound e9)
         {
-            console.Log("missing " + e8.Key);
+            console.Log("missing " + e9.Key);
         }
         ready = new TaskCompletionSource<int>();
         later = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fn2()
+        IEnumerable<Tuple<object?>> fn4()
         {
             int caseIndex = 0;
             int before = 0;
@@ -580,7 +667,7 @@ public static class DeclaredErrorsGlobal
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn2);
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn4);
         global::TemperLang.Core.Async.CompletePromise(ready, 5);
         global::TemperLang.Core.Async.CompletePromise(later, 7);
     }

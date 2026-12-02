@@ -1171,13 +1171,19 @@ impl Grammar {
 
     /// The block at `p`, or leftmost under infix and postfix operators
     /// there, however deep (a bare one, `CurlyGroup`, or a call ending in
-    /// one, `Curly`), and whether it's under an operator: what follows
-    /// `catch`, wrongly, if not a name and a block alone.
+    /// one, `Curly`), and whether something follows it: an operator it's
+    /// under, or another block, as in `(e) { a } { b }`, a `Curly` whose
+    /// callee is one. What follows `catch`, wrongly, if not a name and a
+    /// block alone.
     fn leftmost_block(&self, p: usize) -> Option<(O, bool)> {
         let mut q = p;
         while let Some(part) = self.part(q).filter(|part| part.kind == PartKind::Open) {
             if matches!(part.op, O::Curly | O::CurlyGroup) {
-                return Some((part.op, q != p));
+                let then_block = part.op == O::Curly
+                    && self
+                        .part(q + 1)
+                        .is_some_and(|c| c.kind == PartKind::Open && c.op == O::Curly);
+                return Some((part.op, q != p || then_block));
             }
             if !matches!(part.op.op_type(), OpType::Infix | OpType::Postfix) {
                 return None;

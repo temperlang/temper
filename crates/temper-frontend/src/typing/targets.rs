@@ -144,6 +144,20 @@ impl Settle {
         }
     }
 
+    /// Whether a value is a function literal or a reference to a declared
+    /// function or method, which takes the `@fun` interface its place
+    /// wants ([`Settle::target_fun`]), or a block whose value is.
+    fn ends_in_fn_value(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::Block => match self.lib.tree.children(node).last() {
+                Some(&last) => self.ends_in_fn_value(last, forced),
+                None => Ok(false),
+            },
+            NodeKind::Fn => Ok(true),
+            _ => self.is_fn_reference(node, forced),
+        }
+    }
+
     /// The element type of a list where a `wanted` is wanted, if it's a
     /// `List` or `Listed` (maybe nullable) whose element type is known.
     pub(super) fn wanted_element(&self, wanted: TypeId) -> Option<TypeId> {
@@ -238,16 +252,25 @@ impl Settle {
         let other_branch = other_branch.copied();
         Ok(match tree.kind(parent) {
             NodeKind::Block if is_last => self.wanted_type(parent, forced)?,
-            // An `if`'s branches and an `orelse`'s. With nothing wanted, a
-            // branch that's `[]` wants the other's type, as Kotlin
-            // Temper's solver finds: `if (c) { xs } else { [] }`, `f()
-            // orelse []`.
+            // An `if`'s branches and an `orelse`'s (a `catch`'s handler
+            // too). With nothing wanted, a branch that's `[]` wants the
+            // other's type, as Kotlin Temper's solver finds: `if (c) { xs
+            // } else { [] }`, `f() orelse []`; and one that's a function
+            // literal or reference wants the other's `@fun` interface:
+            // `pick() orelse fallback`.
             NodeKind::If | NodeKind::Orelse if is_branch => {
                 match self.wanted_type(parent, forced)? {
                     None if self.ends_in_empty_list(node) => match other_branch {
                         Some(other) if !self.ends_in_empty_list(other) => {
                             Some(self.expr_type(other, forced)?)
                                 .filter(|&t| self.wanted_element(t).is_some())
+                        }
+                        _ => None,
+                    },
+                    None if self.ends_in_fn_value(node, forced)? => match other_branch {
+                        Some(other) if !self.ends_in_fn_value(other, forced)? => {
+                            Some(self.expr_type(other, forced)?)
+                                .filter(|&t| self.typing.types.is_fun_interface(self.non_null(t)))
                         }
                         _ => None,
                     },

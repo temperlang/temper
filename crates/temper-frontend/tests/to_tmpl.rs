@@ -740,6 +740,67 @@ fn result_values_are_typed_however_nested() {
     });
 }
 
+/// `catch` is an expression wherever `orelse` is: a callee, a receiver,
+/// an argument, an operand, and in a string template; and a function
+/// reference in a branch of either, or of an `if`, takes the other
+/// branch's `@fun` interface, as it would where one is wanted. Each is typed, translates,
+/// and runs as the same `orelse` does.
+#[test]
+fn catch_is_an_expression_like_orelse() {
+    with_stack(|| {
+        let source = r#"
+    sealed interface AppError extends Error {}
+    class Oops extends AppError {}
+    @fun interface Mapper(x: Int): Int;
+    @fun interface Runner(f: Mapper): Int;
+    class Box(public n: Int) { public twice(): Int { n * 2 } }
+    let pick(): Runner throws Oops { throw new Oops() }
+    let fallback(f: Mapper): Int { f(1) }
+    let box(): Box throws Oops { throw new Oops() }
+    let num(): Int throws Oops { throw new Oops() }
+    let text(): String throws Oops { throw new Oops() }
+    let id(x: Int): Int { x }
+    export let callee(): Int { (pick() catch (e) { fallback }) { x => x + 1 } }
+    export let calleeOrelse(): Int { (pick() orelse fallback) { x => x + 1 } }
+    export let receiver(): Int { (box() catch (e) { new Box(3) }).twice() }
+    export let receiverOrelse(): Int { (box() orelse new Box(4)).n }
+    export let getter(): Boolean { (text() catch (e) { "" }).isEmpty }
+    export let argument(): Int { id(num() catch (e) { 3 }) }
+    export let operand(): Int { (num() catch (e) { 4 }) + 1 }
+    export let template(): String { "<${text() catch (e) { "t" }}>" }
+    export let held(): Int { let r = pick() catch (e) { fallback }; r { x => x * 5 } }
+    export let heldOrelse(): Int { let s = pick() orelse fallback; s { x => x * 6 } }
+    let runner(): Runner { fn (f: Mapper): Int { f(2) } }
+    export let first(k: Boolean): Int { let t = if (k) { fallback } else { runner() }; t { x => x * 7 } }
+    console.log("${callee()} ${calleeOrelse()} ${receiver()} ${receiverOrelse()} ${getter()}");
+    console.log("${argument()} ${operand()} ${template()} ${held()} ${heldOrelse()} ${first(true)} ${first(false)}");
+"#;
+        let mut library = Library::new();
+        library.add_file("catches.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new());
+        let lib = &settled.library;
+        let text = |node| lib.source_text(lib.tree.span(node)).to_string();
+        let file = coverage(&settled)
+            .into_iter()
+            .find(|f| f.path == "catches.temper.md")
+            .unwrap();
+        let untyped: Vec<String> = file.untyped.iter().map(|&(n, _)| text(n)).collect();
+        assert_eq!(untyped, Vec::<String>::new());
+        assert_eq!(gaps(&settled, "catches"), Vec::new());
+        let program = to_tmpl(&settled, "catches").unwrap_or_else(|e| panic!("{e}"));
+        let problems = validate(&program, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        let ran = run(&settled, Some(1_000_000));
+        assert_eq!(ran.failure, None);
+        assert_eq!(ran.output, ["2 2 6 4 true", "3 5 <t> 5 6 7 14"]);
+    });
+}
+
 /// A class whose members can't all be declared, as one with a user's
 /// `@connected` member, is a gap once: `gaps` leaves the class out and
 /// goes on, rather than translating a class it only half declared.

@@ -140,6 +140,32 @@ function setting(name) {
 }
 
 /**
+ * @param {string} key
+ * @returns {(arg0: (arg0: number) => number) => number}
+ * @throws {NotFound}
+ */
+function stepper(key) {
+  lookup(key);
+  return (f) => f(10);
+}
+
+/**
+ * @param {(arg0: number) => number} f
+ * @returns {number}
+ */
+function once(f) {
+  return f(1);
+}
+
+/**
+ * @param {number} x
+ * @returns {number}
+ */
+function twice(x) {
+  return Math.imul(x, 2);
+}
+
+/**
  * @param {string} a
  * @param {string} b
  * @returns {string}
@@ -545,6 +571,69 @@ try {
   first = -1;
 }
 console.log(`${port} ${first}`);
+/** @type {(arg0: (arg0: number) => number) => number} */
+let t$0;
+try {
+  t$0 = stepper("z");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$0 = once;
+}
+const called = t$0((x) => (x + 1) | 0);
+/** @type {(arg0: (arg0: number) => number) => number} */
+let t$1;
+try {
+  t$1 = stepper("a");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$1 = once;
+}
+const calledOrElse = t$1((x) => (x + 1) | 0);
+/** @type {string} */
+let t$2;
+try {
+  t$2 = lookup("z").toString();
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$2 = "";
+}
+const empty_ = !t$2;
+/** @type {number} */
+let t$3;
+try {
+  t$3 = lookup("z");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$3 = 4;
+}
+const argued = twice(t$3);
+/** @type {number} */
+let t$4;
+try {
+  t$4 = lookup("b");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$4 = 0;
+}
+const t$6 = t$4;
+/** @type {number} */
+let t$5;
+try {
+  t$5 = lookup("z");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$5 = 5;
+}
+const summed = (t$6 + t$5) | 0;
+/** @type {string} */
+let t$7;
+try {
+  t$7 = lookup("z").toString();
+} catch (e7) {
+  if (!(e7 instanceof NotFound)) throw e7;
+  t$7 = e7.key;
+}
+console.log(`${called} ${calledOrElse} ${empty_} ${argued} ${summed} <${t$7}>`);
 console.log(`${pair("a", "z")} ${pair("z", "a")}`);
 let total = 0;
 {
@@ -555,9 +644,9 @@ let total = 0;
   while (i2 < length2) {
     const k = listedGet(/** @type {string[]} */ (list2), i2);
     i2 = (i2 + 1) | 0;
-    const t$1 = total;
+    const t$9 = total;
     /** @type {number} */
-    let t$0;
+    let t$8;
     {
       /** @type {number} */
       let t2;
@@ -573,9 +662,9 @@ let total = 0;
       } else {
         t2 = held2;
       }
-      t$0 = t2;
+      t$8 = t2;
     }
-    total = (t$1 + t$0) | 0;
+    total = (t$9 + t$8) | 0;
   }
 }
 console.log(total.toString());
@@ -594,15 +683,15 @@ try {
 }
 try {
   noted("a");
-} catch (e7) {
-  if (!(e7 instanceof NotFound)) throw e7;
-  console.log(`missing ${e7.key}`);
-}
-try {
-  noted("y");
 } catch (e8) {
   if (!(e8 instanceof NotFound)) throw e8;
   console.log(`missing ${e8.key}`);
+}
+try {
+  noted("y");
+} catch (e9) {
+  if (!(e9 instanceof NotFound)) throw e9;
+  console.log(`missing ${e9.key}`);
 }
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const ready = new PromiseBuilder();
@@ -613,7 +702,7 @@ const later = new PromiseBuilder();
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn2(doAwait) {
+function* fn4(doAwait) {
   /** @type {number} */
   let before;
   try {
@@ -688,18 +777,18 @@ function* fn2(doAwait) {
     if (!(e4 instanceof NotFound)) throw e4;
     console.log(`waiting, missing ${e4.key}`);
     /** @type {number} */
-    let t$2;
+    let t$10;
     try {
-      t$2 = yield doAwait(later.promise);
+      t$10 = yield doAwait(later.promise);
     } catch (e$) {
       if (!(e$ instanceof BrokenPromise)) throw e$;
-      t$2 = -9;
+      t$10 = -9;
     }
-    waited = t$2;
+    waited = t$10;
   }
   console.log(`async ${around} ${waited}`);
 }
 
-runAsync(adaptAwaiter(fn2));
+runAsync(adaptAwaiter(fn4));
 ready.complete(5);
 later.complete(7);

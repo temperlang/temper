@@ -74,14 +74,33 @@ f() catch (e, g) { a };
 f() catch (1) { a };
 f() catch { a };
 f() catch { a } + 1;
+f() catch (e) { a } { b };
+f() catch (e) { a }.m();
+f() catch (e) { a }(1);
+f() catch (e) { a }[0];
 --- ast
-(Block (Error) (Error) (Error) (Error) (Error) (Error) #void)
+(Block
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  (Error)
+  #void)
 error 0..11: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`
 error 13..36: A `catch` block ends its expression; put the `catch` in parentheses to use its value
 error 38..60: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`
 error 62..81: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`
 error 83..98: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0`
 error 100..119: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0`
+error 121..146: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error 148..171: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error 173..195: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error 197..219: A `catch` block ends its expression; put the `catch` in parentheses to use its value
 
 === catch with nothing before it is a call, as orelse is, for the frontend to reject
 catch (e) { a };

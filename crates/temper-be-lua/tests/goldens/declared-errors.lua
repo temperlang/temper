@@ -195,6 +195,37 @@ local function setting(name)
   return t_1
 end
 
+---@class declared-errors.Step
+---@field apply fun(self: declared-errors.Step, x: integer): integer
+
+---@class declared-errors.Step.type: temper.Type
+local Step = temper.type("declared-errors.Step")
+
+---@class declared-errors.Stepper
+---@field apply fun(self: declared-errors.Stepper, f: fun(arg0: integer): integer): integer
+
+---@class declared-errors.Stepper.type: temper.Type
+local Stepper = temper.type("declared-errors.Stepper")
+
+---@param key string
+---@return fun(arg0: fun(arg0: integer): integer): integer
+local function stepper(key)
+  lookup(key)
+  return function(f) return f(10) end
+end
+
+---@param f fun(arg0: integer): integer
+---@return integer
+local function once(f)
+  return f(1)
+end
+
+---@param x integer
+---@return integer
+local function twice(x)
+  return temper.int32_mul(x, 2)
+end
+
 ---@param a string
 ---@param b string
 ---@return string
@@ -446,6 +477,63 @@ end, ConfigError) then
   first = -1
 end
 temper.log(port .. " " .. first)
+---@type fun(arg0: fun(arg0: integer): integer): integer
+local t_7
+if not temper.catch(function()
+  t_7 = stepper("z")
+end, NotFound) then
+  t_7 = once
+end
+local called = t_7(function(x) return temper.int32_add(x, 1) end)
+---@type fun(arg0: fun(arg0: integer): integer): integer
+local t_8
+if not temper.catch(function()
+  t_8 = stepper("a")
+end, NotFound) then
+  t_8 = once
+end
+local calledOrElse = t_8(function(x) return temper.int32_add(x, 1) end)
+---@type string
+local t_9
+if not temper.catch(function()
+  t_9 = tostring(lookup("z"))
+end, NotFound) then
+  t_9 = ""
+end
+local empty = t_9 == ""
+---@type integer
+local t_10
+if not temper.catch(function()
+  t_10 = lookup("z")
+end, NotFound) then
+  t_10 = 4
+end
+local argued = twice(t_10)
+---@type integer
+local t_11
+if not temper.catch(function()
+  t_11 = lookup("b")
+end, NotFound) then
+  t_11 = 0
+end
+---@type integer
+local t_12
+if not temper.catch(function()
+  t_12 = lookup("z")
+end, NotFound) then
+  t_12 = 5
+end
+local summed = temper.int32_add(t_11, t_12)
+local string_ = called .. " " .. calledOrElse .. " " .. tostring(empty) .. " " .. argued .. " " .. summed .. " <"
+---@type string
+local t_13
+local t_14, e7 = temper.catch(function()
+  t_13 = tostring(lookup("z"))
+end, NotFound)
+if not t_14 then
+  t_13 = e7.key
+end
+temper.log(string_ .. t_13 .. ">")
 temper.log(pair("a", "z") .. " " .. pair("z", "a"))
 local total = 0
 do
@@ -484,22 +572,22 @@ if not temper.catch(function()
   noted("z")
 end, NotFound) then
 end
-local t_7, e7 = temper.catch(function()
+local t_15, e8 = temper.catch(function()
   noted("a")
 end, NotFound)
-if not t_7 then
-  temper.log("missing " .. e7.key)
+if not t_15 then
+  temper.log("missing " .. e8.key)
 end
-local t_8, e8 = temper.catch(function()
+local t_16, e9 = temper.catch(function()
   noted("y")
 end, NotFound)
-if not t_8 then
-  temper.log("missing " .. e8.key)
+if not t_16 then
+  temper.log("missing " .. e9.key)
 end
 ready = temper.promisebuilder_constructor()
 later = temper.promisebuilder_constructor()
 
-local function fn2()
+local function fn4()
   ---@type integer
   local before
   if not temper.catch(function()
@@ -578,7 +666,7 @@ local function fn2()
   temper.log("async " .. around .. " " .. waited)
 end
 
-temper.async(temper.adapt_generator_fn(fn2))
+temper.async(temper.adapt_generator_fn(fn4))
 temper.promisebuilder_complete(ready, 5)
 temper.promisebuilder_complete(later, 7)
 

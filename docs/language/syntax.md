@@ -409,7 +409,9 @@ and `return` in it leave the loop or function around it. `catch` binds a
 little tighter than `orelse` and chains to the left, so
 `f() catch (e) { a } orelse b` is `(f() catch (e) { a }) orelse b`. A
 `catch` block ends its expression: `f() catch (e) { 0 } + 1` is an
-error, and needs parentheses, `(f() catch (e) { 0 }) + 1`. `catch`
+error, and needs parentheses, `(f() catch (e) { 0 }) + 1`; in them
+it's a value like any other, as an `orelse` is: called, a receiver, an
+argument, or in a string template. `catch`
 without a binding, `f() catch { 0 }`, is an error that points to
 `orelse`.
 

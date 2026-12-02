@@ -86,6 +86,25 @@ pub(crate) fn init() -> temper_core::Result<()> {
             });
             let first = setting("a").unwrap_or(-1);
             println!("{port} {first}");
+            let called = stepper("z").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
+                x.wrapping_add(1)
+            }));
+            let called_or_else =
+                stepper("a").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
+                    x.wrapping_add(1)
+                }));
+            let empty = (|| Ok::<_, NotFound>(Arc::new(lookup("z")?.to_string())))()
+                .unwrap_or_else(|_| Arc::new(String::new()))
+                .is_empty();
+            let argued = twice(lookup("z").unwrap_or(4));
+            let summed = lookup("b")
+                .unwrap_or(0)
+                .wrapping_add(lookup("z").unwrap_or(5));
+            println!(
+                "{called} {called_or_else} {empty} {argued} {summed} <{}>",
+                (|| Ok::<_, NotFound>(Arc::new(lookup("z")?.to_string())))()
+                    .unwrap_or_else(|e7| e7.0.key.clone())
+            );
             println!("{} {}", pair("a", "z"), pair("z", "a"));
             let mut total: i32 = 0;
             {
@@ -144,11 +163,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::len(&wrapped.0.all)
             );
             let _ = noted("z");
-            if let Err(e7) = noted("a") {
-                println!("missing {}", e7.0.key);
-            }
-            if let Err(e8) = noted("y") {
+            if let Err(e8) = noted("a") {
                 println!("missing {}", e8.0.key);
+            }
+            if let Err(e9) = noted("y") {
+                println!("missing {}", e9.0.key);
             }
             READY
                 .set(temper_core::PromiseBuilder::new())
@@ -577,6 +596,24 @@ pub(crate) fn setting(name: impl ToArcString) -> Result<i32, ConfigError> {
             e.clone(),
         )
     })
+}
+
+pub(crate) fn stepper(
+    key: impl ToArcString,
+) -> Result<Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync>, NotFound> {
+    let key = key.to_arc_string();
+    lookup(key.clone())?;
+    Ok(
+        Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(10)),
+    )
+}
+
+pub(crate) fn once(f: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 {
+    f(1)
+}
+
+pub(crate) fn twice(x: i32) -> i32 {
+    x.wrapping_mul(2)
 }
 
 pub(crate) fn pair(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {

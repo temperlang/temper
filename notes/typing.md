@@ -1039,7 +1039,11 @@ With nothing wanted, a branch that's `[]` takes the other branch's list
 type, as Kotlin's solver finds it: `when (b) { is H -> b.kids; else ->
 [] }` is a `List<Inline>`. An `orelse`'s or `catch`'s fallback and its
 operand are branches alike, so `let xs = f() orelse []` is a list of
-`f()`'s type, at a module's level too (t1016).
+`f()`'s type, at a module's level too (t1016). Likewise a branch that's
+a function literal or a reference to a declared function takes the other
+branch's `@fun` interface, so `pick() orelse fallback` and `pick() catch
+(e) { fallback }` are a `Runner` for `pick(): Runner`, wherever they're
+used: held, called, or passed (t1380).
 
 A sealed interface's subtypes are the classes and interfaces of its
 library that extend it directly. An `if` chain without a final `else`,

@@ -2301,3 +2301,118 @@ let m: Int = parse("2");
 error 166..172: Bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
 error 192..198: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
 error 224..230: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
+
+=== catch is an expression wherever orelse is
+// As callee, receiver, argument, operand, and in a string template, each
+// beside the same orelse; a function reference in either branch takes
+// the other branch's @fun interface, as it would where one is wanted.
+sealed interface AppError extends Error {}
+class Oops extends AppError {}
+@fun interface Mapper(x: Int): Int;
+@fun interface Runner(f: Mapper): Int;
+class Box(public n: Int) { public twice(): Int { n * 2 } }
+let pick(): Runner throws Oops { throw new Oops() }
+let fallback(f: Mapper): Int { f(1) }
+let box(): Box throws Oops { throw new Oops() }
+let num(): Int throws Oops { throw new Oops() }
+let text(): String throws Oops { throw new Oops() }
+let id(x: Int): Int { x }
+let a = (pick() catch (e) { fallback }) { x => x + 1 };
+let b = (pick() orelse fallback) { x => x + 1 };
+let c = (box() catch (e) { new Box(3) }).twice();
+let d = (box() orelse new Box(4)).n;
+let f = (text() catch (e) { "" }).isEmpty;
+let g = id(num() catch (e) { 3 });
+let h = (num() catch (e) { 4 }) + 1;
+let i = "<${text() catch (e) { "t" }}>";
+let r = pick() catch (e) { fallback };
+let s = pick() orelse fallback;
+console.log("${a} ${b} ${c} ${d} ${f} ${g} ${h} ${i} ${r { x => x * 5 }} ${s { x => x * 6 }}");
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Oops:1 AppError:0)
+  (Interface ^Mapper:2 (Method ^apply:24 (Signature (Let ^x:25 Int) Int)))
+  (Interface ^Runner:3 (Method ^apply:27 (Signature (Let ^f:28 Mapper:2) Int)))
+  (Class
+    ^Box:4
+    (Param ^n:30 Int)
+    (Method ^twice:31 (Fn Int (Block (Call * n:30 2)))))
+  (Let
+    ^pick:5
+    (Fn (Call throws Runner:3 Oops:1) (Block (Fail (Call new Oops:1)))))
+  (Let ^fallback:6 (Fn (Let ^f:32 Mapper:2) Int (Block (Call f:32 1))))
+  (Let ^box:7 (Fn (Call throws Box:4 Oops:1) (Block (Fail (Call new Oops:1)))))
+  (Let ^num:8 (Fn (Call throws Int Oops:1) (Block (Fail (Call new Oops:1)))))
+  (Let
+    ^text:9
+    (Fn (Call throws String Oops:1) (Block (Fail (Call new Oops:1)))))
+  (Let ^id:10 (Fn (Let ^x:33 Int) Int (Block x:33)))
+  (Let
+    ^a:11
+    (Call
+      (Orelse (Call pick:5) (Block (Let ^e:34 (Call caught)) fallback:6))
+      (Fn (Let ^x:35) (Block (Call + x:35 1)))))
+  (Let
+    ^b:12
+    (Call
+      (Orelse (Call pick:5) fallback:6)
+      (Fn (Let ^x:36) (Block (Call + x:36 1)))))
+  (Let
+    ^c:13
+    (Call
+      (Call
+        .
+        (Orelse
+          (Call box:7)
+          (Block (Let ^e:37 (Call caught)) (Call new Box:4 3)))
+        \twice)))
+  (Let ^d:14 (Call . (Orelse (Call box:7) (Call new Box:4 4)) \n))
+  (Let
+    ^f:15
+    (Call
+      .
+      (Orelse (Call text:9) (Block (Let ^e:38 (Call caught)) ""))
+      \isEmpty))
+  (Let
+    ^g:16
+    (Call id:10 (Orelse (Call num:8) (Block (Let ^e:39 (Call caught)) 3))))
+  (Let
+    ^h:17
+    (Call + (Orelse (Call num:8) (Block (Let ^e:40 (Call caught)) 4)) 1))
+  (Let
+    ^i:18
+    (Call
+      cat
+      "<"
+      (Orelse (Call text:9) (Block (Let ^e:41 (Call caught)) "t"))
+      ">"))
+  (Let
+    ^r:19
+    (Orelse (Call pick:5) (Block (Let ^e:42 (Call caught)) fallback:6)))
+  (Let ^s:20 (Orelse (Call pick:5) fallback:6))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      a:11
+      " "
+      b:12
+      " "
+      c:13
+      " "
+      d:14
+      " "
+      f:15
+      " "
+      g:16
+      " "
+      h:17
+      " "
+      i:18
+      " "
+      (Call r:19 (Fn (Let ^x:43) (Block (Call * x:43 5))))
+      " "
+      (Call s:20 (Fn (Let ^x:44) (Block (Call * x:44 6))))))
+  #void)
+log 2 2 6 4 true 3 5 <t> 5 6

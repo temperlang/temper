@@ -165,6 +165,31 @@ port: missing port
 -1 1
 ```
 
+## Handlers as values
+
+In parentheses, a `catch` is a value like any other, as an `orelse`
+is: called, a receiver, an argument, an operand, or in a template. A
+function in either branch takes the other's `@fun` interface:
+
+    @fun interface Step(x: Int): Int;
+    @fun interface Stepper(f: Step): Int;
+    let stepper(key: String): Stepper throws NotFound {
+      lookup(key);
+      fn (f: Step): Int { f(10) }
+    }
+    let once(f: Step): Int { f(1) }
+    let twice(x: Int): Int { x * 2 }
+    let called = (stepper("z") catch (e) { once }) { x => x + 1 };
+    let calledOrElse = (stepper("a") orelse once) { x => x + 1 };
+    let empty = (lookup("z").toString() catch (e) { "" }).isEmpty;
+    let argued = twice(lookup("z") catch (e) { 4 });
+    let summed = (lookup("b") catch (e) { 0 }) + (lookup("z") catch (e) { 5 });
+    console.log("${called} ${calledOrElse} ${empty} ${argued} ${summed} <${lookup("z").toString() catch (e) { e.key }}>");
+
+```log
+2 11 true 8 7 <z>
+```
+
 ## Blocks and loops
 
 `do { … } catch (e) { … }` handles what any `try` in its block passes

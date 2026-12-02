@@ -14,6 +14,7 @@ from temper_core import (
     complete_promise as _complete_promise,
     float64_to_string as _float64_to_string,
     int_add as _int_add,
+    int_mul as _int_mul,
     list_get as _list_get,
     list_join as _list_join,
     map_constructor as _map_constructor,
@@ -171,6 +172,19 @@ def _setting(name: str, /) -> int:
         return _lookup(name)
     except _NotFound as e:
         raise _ConfigError(f'{name}: missing {e.key}') from e
+
+
+def _stepper(key: str, /) -> _Callable[[_Callable[[int], int]], int]:
+    _lookup(key)
+    return lambda f: f(10)
+
+
+def _once(f: _Callable[[int], int], /) -> int:
+    return f(1)
+
+
+def _twice(x: int, /) -> int:
+    return _int_mul(x, 2)
 
 
 def _pair(a: str, b: str, /) -> str:
@@ -381,6 +395,48 @@ try:
 except _ConfigError:
     _first = -1
 _console.log(f'{_port} {_first}')
+_t_2: _Callable[[_Callable[[int], int]], int]
+try:
+    _t_2 = _stepper('z')
+except _NotFound:
+    _t_2 = _once
+_called: int = _t_2(lambda x: _int_add(x, 1))
+_t_3: _Callable[[_Callable[[int], int]], int]
+try:
+    _t_3 = _stepper('a')
+except _NotFound:
+    _t_3 = _once
+_called_or_else: int = _t_3(lambda x: _int_add(x, 1))
+_t_4: str
+try:
+    _t_4 = str(_lookup('z'))
+except _NotFound:
+    _t_4 = ''
+_empty: bool = not _t_4
+_t_5: int
+try:
+    _t_5 = _lookup('z')
+except _NotFound:
+    _t_5 = 4
+_argued: int = _twice(_t_5)
+_t_6: int
+try:
+    _t_6 = _lookup('b')
+except _NotFound:
+    _t_6 = 0
+_t_7: int
+try:
+    _t_7 = _lookup('z')
+except _NotFound:
+    _t_7 = 5
+_summed: int = _int_add(_t_6, _t_7)
+_t_9 = _boolean_to_string(_empty)
+_t_8: str
+try:
+    _t_8 = str(_lookup('z'))
+except _NotFound as _e7:
+    _t_8 = _e7.key
+_console.log(f'{_called} {_called_or_else} {_t_9} {_argued} {_summed} <{_t_8}>')
 _console.log(f"{_pair('a', 'z')} {_pair('z', 'a')}")
 _total: int = 0
 _list2 = ('a', 'b', 'c', 'a')
@@ -414,18 +470,18 @@ except _NotFound:
     pass
 try:
     _noted('a')
-except _NotFound as _e7:
-    _console.log(f'missing {_e7.key}')
-try:
-    _noted('y')
 except _NotFound as _e8:
     _console.log(f'missing {_e8.key}')
+try:
+    _noted('y')
+except _NotFound as _e9:
+    _console.log(f'missing {_e9.key}')
 _ready: _TemperFuture[int] = _new_unbound_promise()
 _later: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
-def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     try:
         before = _lookup('x')
     except _NotFound:
@@ -478,6 +534,6 @@ def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _console.log(f'async {around} {waited}')
 
 
-_async_launch(_fn2)
+_async_launch(_fn4)
 _complete_promise(_ready, 5)
 _complete_promise(_later, 7)

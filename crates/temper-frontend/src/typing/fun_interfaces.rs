@@ -48,7 +48,7 @@ impl Settle {
     /// Whether `node` reads a declared function, as `isPos` for `let
     /// isPos(x: Int): Boolean { … }`, or a method, as `c.m` or a bare `m`
     /// in its class, but not a callee.
-    fn is_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+    pub(super) fn is_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
         let parent = self.typing.parent(node);
         let tree = &self.lib.tree;
         if (parent.filter(|&p| tree.kind(p) == NodeKind::Call))
