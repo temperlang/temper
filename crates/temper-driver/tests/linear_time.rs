@@ -38,6 +38,13 @@ fn make(what: &str, n: usize) -> (String, bool) {
             "export let f(a: Int): Int {{\n  var s = a;\n{}  s\n}}\n",
             items(n, |i| format!("  s += {i};\n"))
         ),
+        // Once quadratic in Rust: each local's `mut` counted its
+        // assignments over the whole function. In blocks, as Lua allows
+        // only 200 locals at once.
+        "many locals in one function" => format!(
+            "export let f(a: Int): Int {{\n{}  a\n}}\n",
+            items(n, |i| format!("  if (a > {i}) {{ let a{i} = a + {i}; }}\n"))
+        ),
         "many classes with members" => items(n, |i| {
             format!("class C{i}(public a: Int) {{\n  public b(): Int {{ a + {i} }}\n}}\n")
         }),
@@ -53,13 +60,8 @@ fn make(what: &str, n: usize) -> (String, bool) {
     (text, false)
 }
 
-/// Backends still quadratic in a shape, left out of its timing until
-/// fixed, so the shape still times the rest.
-const KNOWN_SLOW: [(&str, &str); 1] = [("a long function body", "cpp")];
-
-/// Builds a library from one file's text for every backend but those
-/// `KNOWN_SLOW` names for the shape.
-fn build(what: &str, text: &str, markdown: bool) {
+/// Builds a library from one file's text for every backend.
+fn build(text: &str, markdown: bool) {
     let mut library = Library::new();
     let (path, kind) = match markdown {
         true => ("a.temper.md", SourceKind::Markdown),
@@ -75,9 +77,6 @@ fn build(what: &str, text: &str, markdown: bool) {
     assert!(errors.is_empty(), "{errors:?}");
     let program = checked(&settled, "a").unwrap();
     for backend in Registry::built_in().all() {
-        if KNOWN_SLOW.contains(&(what, backend.name)) {
-            continue;
-        }
         let _ = interface(&program, backend);
         translate(&program, backend, None).unwrap();
     }
@@ -94,7 +93,8 @@ fn building_time_grows_linearly() {
         ("the same top-level name in markdown blocks", 250),
         ("distinct top-level names", 250),
         ("many functions", 125),
-        ("a long function body", 250),
+        ("a long function body", 500),
+        ("many locals in one function", 250),
         ("many classes with members", 50),
         ("many imports of the same module", 250),
         ("a long string template", 250),
@@ -111,7 +111,7 @@ fn building_time_grows_linearly() {
                 let (large, _) = make(what, step * n);
                 let time = |text: &str| {
                     let start = std::time::Instant::now();
-                    build(what, text, markdown);
+                    build(text, markdown);
                     start.elapsed().as_secs_f64()
                 };
                 let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);

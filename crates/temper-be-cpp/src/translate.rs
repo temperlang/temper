@@ -272,7 +272,8 @@ pub struct Translator<'a> {
     /// temporary can't go before its statement: the right of `&&` or
     /// `||`, a branch of `?:`, or a loop's condition.
     deferred: usize,
-    /// The names in the function or init block being translated.
+    /// The names in the function or init block being translated, beside
+    /// those `taken`, which it can't take either ([`Self::free_local`]).
     locals: HashSet<String>,
     /// Each test's function's name, by its declaration.
     pub test_names: HashMap<DeclId, String>,
@@ -1010,7 +1011,7 @@ impl<'a> Translator<'a> {
         // continues it.
         let blocks: Vec<NodeId> = [module.init].into_iter().chain(module.test_init).collect();
         self.begin(&blocks);
-        self.locals = self.taken.clone();
+        self.locals.clear();
         // Its storage constructed first, even before the modules it
         // imports run, so a read that comes back here while they do
         // finds a live value, as Kotlin's.
@@ -1338,7 +1339,7 @@ impl<'a> Translator<'a> {
             && self.class.is_some();
         let ctor = kind == DeclKind::Constructor;
         self.renamed.clear();
-        self.locals = self.taken.clone();
+        self.locals.clear();
         // A method's parameters and locals don't shadow its object's
         // fields, which `-Wshadow` would mention.
         let fields: HashSet<String> = match (&self.class, method) {
@@ -1638,7 +1639,7 @@ impl<'a> Translator<'a> {
             return not_yet(format!("a generic connected function, {}", p.name(decl)));
         }
         self.renamed.clear();
-        self.locals = self.taken.clone();
+        self.locals.clear();
         temper_tmpl::analysis::walk(p, item, &mut |id| {
             if let Node::Param { decl: d } | Node::Let { local: d, .. } = p.nodes.get(id) {
                 self.locals.insert(self.names.get(d).to_string());
@@ -1779,6 +1780,7 @@ impl<'a> Translator<'a> {
         };
         let mut out = Vec::new();
         let groups = temper_tmpl::analysis::function_groups(p, &list);
+        let mut runs = None;
         let mut i = 0;
         while i < list.len() {
             if let Some(g) = groups.iter().find(|g| g.lets.contains(&list[i])) {
@@ -1791,7 +1793,7 @@ impl<'a> Translator<'a> {
             // A run of statements that use shared state and call nothing
             // runs under one lock.
             let run = if self.in_function && !self.locked {
-                self.lock_run(&list[i..])
+                runs.get_or_insert_with(|| self.lock_runs(&list))[i]
             } else {
                 0
             };
@@ -1821,12 +1823,13 @@ impl<'a> Translator<'a> {
         Ok(reachable(out))
     }
 
-    /// How many statements at the start of `list` run under one lock: a
+    /// How many statements, from each of `list`'s on, run under one lock: a
     /// run that calls nothing, of assignments, `return`s, and, if the run
     /// reaches the end of its block, locals' declarations, at least one
     /// of which reads or writes a module `var` that functions write;
-    /// none if not.
-    fn lock_run(&self, list: &[NodeId]) -> usize {
+    /// none if not. One pass from the end, so a long block takes linear
+    /// time.
+    fn lock_runs(&self, list: &[NodeId]) -> Vec<usize> {
         let p = self.p;
         let shared = |id: NodeId| {
             let mut found = false;
@@ -1838,39 +1841,42 @@ impl<'a> Translator<'a> {
             });
             found
         };
-        let mut run = 0;
-        let mut uses = false;
-        let mut locals = false;
-        for &s in list {
+        let mut runs = vec![0; list.len()];
+        // What fits from the statement on: where it stops, after a
+        // `return` or before what doesn't fit, the last statement there
+        // that uses shared state, and whether any declares a local.
+        let (mut end, mut last, mut locals) = (list.len(), None, false);
+        for (i, &s) in list.iter().enumerate().rev() {
             let fits = match p.nodes.get(s) {
                 Node::Assign { value, .. } | Node::SetModuleLet { value, .. } => {
                     calls_nothing(p, value)
                 }
-                Node::Let { init, .. } => {
-                    locals = true;
-                    init.is_none_or(|v| calls_nothing(p, v))
-                }
+                Node::Let { init, .. } => init.is_none_or(|v| calls_nothing(p, v)),
                 Node::Return { value } => value.is_none_or(|v| calls_nothing(p, v)),
                 _ => false,
             };
+            let returns = matches!(p.nodes.get(s), Node::Return { .. });
+            if !fits || returns {
+                (end, last, locals) = (i + usize::from(fits), None, false);
+            }
             if !fits {
-                break;
+                continue;
             }
-            uses |= shared(s);
-            run += 1;
-            if let Node::Return { .. } = p.nodes.get(s) {
-                break;
+            locals |= matches!(p.nodes.get(s), Node::Let { .. });
+            if last.is_none() && shared(s) {
+                last = Some(i);
+            }
+            let Some(last) = last else { continue };
+            // Trailing statements that don't use shared state stay
+            // outside, unless the run reaches the end of the block.
+            let stop = if end == list.len() { end } else { last + 1 };
+            let to_end =
+                stop == list.len() || matches!(p.nodes.get(list[stop - 1]), Node::Return { .. });
+            if !locals || to_end {
+                runs[i] = stop - i;
             }
         }
-        // Trailing statements that don't use shared state stay outside.
-        while run > 0 && !shared(list[run - 1]) && run < list.len() {
-            run -= 1;
-        }
-        if run == 0 {
-            return 0;
-        }
-        let to_end = run == list.len() || matches!(p.nodes.get(list[run - 1]), Node::Return { .. });
-        if !uses || (locals && !to_end) { 0 } else { run }
+        runs
     }
 
     /// Whether anything reads a local.
@@ -1895,10 +1901,16 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.locals.contains(n))
+            .find(|n| self.free_local(n))
             .unwrap_or_default();
         self.locals.insert(name.clone());
         name
+    }
+
+    /// Whether a local the translator adds may take `name`: neither the
+    /// module's names nor its function's take it.
+    fn free_local(&self, name: &str) -> bool {
+        !self.taken.contains(name) && !self.locals.contains(name)
     }
 
     /// A local's name where it's declared: a `BlockValue`'s, moved into
@@ -2653,7 +2665,7 @@ impl<'a> Translator<'a> {
         let ty = self.ty(self.p.nodes.ty(id))?;
         let mut name = None;
         for hint in naming::hints(self.p, id) {
-            if !self.locals.contains(&hint) {
+            if self.free_local(&hint) {
                 name = Some(hint);
                 break;
             }

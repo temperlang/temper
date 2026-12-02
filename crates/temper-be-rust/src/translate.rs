@@ -154,6 +154,9 @@ pub struct Translator<'a> {
     /// The function or init block being translated, which says what's
     /// assigned where.
     scope: NodeId,
+    /// What's assigned in each scope asked about, a function, an init
+    /// block, or a loop's body ([`assignments`]).
+    assignments: HashMap<NodeId, Assignments>,
     /// The module being translated.
     here: DeclId,
     /// Whether in its `tests` module, which names its items `super::…`.
@@ -238,6 +241,7 @@ impl<'a> Translator<'a> {
             boxed: HashSet::new(),
             narrowed: HashMap::new(),
             subst: HashMap::new(),
+            assignments: HashMap::new(),
             cells: temper_tmpl::analysis::assigned_captures(p),
             runs_async: false,
             host_dirs: BTreeSet::new(),
@@ -1198,50 +1202,21 @@ impl<'a> Translator<'a> {
     }
 
     /// How many times `decl` may be assigned on one path through `id`: 0,
-    /// 1, or 2 for more, or for any assignment in a loop.
-    fn assigned(&self, id: NodeId, decl: DeclId) -> u32 {
+    /// 1, or 2 for more, or for any assignment in a loop. Counted for
+    /// every declaration at once, and kept, so a function with many
+    /// locals takes linear time.
+    fn assigned(&mut self, id: NodeId, decl: DeclId) -> u32 {
         let p = self.p;
-        let sum = |kids: &[NodeId]| {
-            kids.iter()
-                .map(|&k| self.assigned(k, decl))
-                .sum::<u32>()
-                .min(2)
-        };
-        match p.nodes.get(id) {
-            Node::Assign { local: d, value } | Node::SetModuleLet { target: d, value } => {
-                (u32::from(d == decl) + self.assigned(value, decl)).min(2)
-            }
-            Node::If { cond, then, els } => {
-                let branches = self
-                    .assigned(then, decl)
-                    .max(els.map_or(0, |e| self.assigned(e, decl)));
-                (self.assigned(cond, decl) + branches).min(2)
-            }
-            Node::Switch { scrutinee, cases } => {
-                let branches = (p.nodes.list(cases).iter())
-                    .map(|&c| self.assigned(c, decl))
-                    .max()
-                    .unwrap_or(0);
-                (self.assigned(scrutinee, decl) + branches).min(2)
-            }
-            Node::IfValue { cond, then, els } => {
-                let branches = self.assigned(then, decl).max(self.assigned(els, decl));
-                (self.assigned(cond, decl) + branches).min(2)
-            }
-            Node::While { .. } | Node::DoWhile { .. } => {
-                if sum(p.nodes.kids(id)) > 0 {
-                    2
-                } else {
-                    0
-                }
-            }
-            _ => sum(p.nodes.kids(id)),
-        }
+        let counts = self
+            .assignments
+            .entry(id)
+            .or_insert_with(|| assignments(p, id));
+        counts.get(&decl).copied().unwrap_or(0)
     }
 
     /// Whether a local needs `mut`: assigned at all after its
     /// initializer, or, without one, more than once on some path.
-    fn is_mut(&self, decl: DeclId, initialized: bool) -> bool {
+    fn is_mut(&mut self, decl: DeclId, initialized: bool) -> bool {
         // A local declared in a loop's body is a new one each time round,
         // so only that body's assignments count.
         let scope = self.loops.last().map_or(self.scope, |f| f.body);
@@ -2655,6 +2630,60 @@ fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
             Some(nullables::unwrap_or(Expr::If(Box::new(cond), then, els)))
         }
         _ => None,
+    }
+}
+
+/// How many times each declaration may be assigned on one path, 1, or 2
+/// for more, or for any assignment in a loop; those never assigned left
+/// out.
+type Assignments = HashMap<DeclId, u32>;
+
+/// What's assigned on one path through `id` ([`Assignments`]).
+fn assignments(p: &Program, id: NodeId) -> Assignments {
+    // One after the other, adding into the larger.
+    fn then(a: Assignments, b: Assignments) -> Assignments {
+        let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        for (d, n) in b {
+            let m = a.entry(d).or_default();
+            *m = (*m + n).min(2);
+        }
+        a
+    }
+    // One or the other.
+    fn either(a: Assignments, b: Assignments) -> Assignments {
+        let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        for (d, n) in b {
+            let m = a.entry(d).or_default();
+            *m = (*m).max(n);
+        }
+        a
+    }
+    let all = |kids: &[NodeId]| {
+        (kids.iter()).fold(Assignments::new(), |a, &k| then(a, assignments(p, k)))
+    };
+    match p.nodes.get(id) {
+        Node::Assign { local: d, value } | Node::SetModuleLet { target: d, value } => {
+            then(assignments(p, value), Assignments::from([(d, 1)]))
+        }
+        Node::If { cond, then: t, els } => {
+            let els = els.map_or_else(Assignments::new, |e| assignments(p, e));
+            then(assignments(p, cond), either(assignments(p, t), els))
+        }
+        Node::Switch { scrutinee, cases } => {
+            let cases = (p.nodes.list(cases).iter())
+                .fold(Assignments::new(), |a, &c| either(a, assignments(p, c)));
+            then(assignments(p, scrutinee), cases)
+        }
+        Node::IfValue { cond, then: t, els } => {
+            let branches = either(assignments(p, t), assignments(p, els));
+            then(assignments(p, cond), branches)
+        }
+        Node::While { .. } | Node::DoWhile { .. } => {
+            let mut counts = all(p.nodes.kids(id));
+            counts.values_mut().for_each(|n| *n = 2);
+            counts
+        }
+        _ => all(p.nodes.kids(id)),
     }
 }
 
