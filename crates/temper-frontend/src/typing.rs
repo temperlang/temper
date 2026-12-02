@@ -153,8 +153,14 @@ pub struct Typing {
     unreachable: HashSet<NodeId>,
     /// Each sealed interface's subtypes, by its symbol, once one's needed.
     sealed_subtypes: Option<HashMap<SymbolId, Vec<SymbolId>>>,
-    /// The null checks `a ?? b` expands to, by the check, with `a`'s span.
-    pub(crate) coalesce_checks: HashMap<NodeId, Span>,
+    /// The null checks `a ?? b` expands to, by the check, with `a`'s span
+    /// and whether it was written `a?`.
+    pub(crate) coalesce_checks: HashMap<NodeId, (Span, bool)>,
+    /// The calls `a?` that settling made `a ?? return null`, which
+    /// expands them in place.
+    pub(crate) trailing_quests: HashSet<NodeId>,
+    /// The returns of null those make, with the span of their `a?`.
+    pub(crate) quest_returns: HashMap<NodeId, Span>,
     /// The nullable type each place wants of a null there, by the null
     /// (or other expression typed [`NULL`]), as `String?` for `f(null)`
     /// with `f(s: String?)`, where checks find one ([`Typing::in_place`]).
@@ -1332,9 +1338,14 @@ impl Settle {
             }
             (NodeKind::Return, Some(value), _) => {
                 let f = NodeId(self.lib.tree.data(node));
-                match self.declared_result(f) {
-                    Some(t) => self.check_value(t, value, Site::Return(node)),
-                    None => self.check_literal_return(f, value),
+                let quest = self.typing.quest_returns.get(&node).copied();
+                if quest.is_some_and(|span| self.check_quest_return(f, span)) {
+                    // Reported as `a?`'s, not as a null that doesn't fit.
+                } else {
+                    match self.declared_result(f) {
+                        Some(t) => self.check_value(t, value, Site::Return(node)),
+                        None => self.check_literal_return(f, value),
+                    }
                 }
             }
             (NodeKind::Fn, ..) => {
@@ -1542,6 +1553,24 @@ impl Settle {
     /// `return` gives `Void`, at the `return`, and null is shown as the
     /// nullable result wanted. A value that never returns, as `panic()`,
     /// fits.
+    /// Reports `a?` in a function whose result, declared or wanted of a
+    /// function literal, can't be null, returning whether it did.
+    fn check_quest_return(&mut self, f: NodeId, span: Span) -> bool {
+        let t = match self.declared_result(f) {
+            Some(t) => t,
+            None => match self.fn_result(f, false).unwrap_or(None) {
+                Some(t) if core::fn_parts(&self.lib.tree, f).1.is_none() => t,
+                _ => return false,
+            },
+        };
+        if !self.misfits(NULL, t) {
+            return false;
+        }
+        let message = Message::NullReturnNotAllowed(Some(self.show(t)));
+        self.lib.report(Level::Error, message, span);
+        true
+    }
+
     fn check_literal_return(&mut self, f: NodeId, value: NodeId) {
         if core::fn_parts(&self.lib.tree, f).1.is_some() {
             return;
@@ -1593,7 +1622,7 @@ impl Settle {
     /// `a ?? b`, whose null check reads `a` as `subject`: an error if `a`
     /// can't be null. A type parameter's value may be, for now, as the
     /// RFC on bare `T` hasn't settled whether it admits null.
-    fn check_coalesce(&mut self, subject: NodeId, span: Span) {
+    fn check_coalesce(&mut self, subject: NodeId, span: Span, quest: bool) {
         let t = self.known_type(subject);
         let may_be_null = matches!(
             self.typing.types.get(t),
@@ -1604,7 +1633,7 @@ impl Settle {
                 | TypeData::Param(_)
         );
         if !may_be_null {
-            let message = Message::NeverNull(self.show(t));
+            let message = Message::NeverNull(self.show(t), quest);
             self.lib.report(Level::Error, message, span);
         }
     }
@@ -1665,8 +1694,8 @@ impl Settle {
         let Some((&callee, args)) = children.split_first() else {
             return;
         };
-        if let Some(&span) = self.typing.coalesce_checks.get(&node) {
-            self.check_coalesce(args[0], span);
+        if let Some(&(span, quest)) = self.typing.coalesce_checks.get(&node) {
+            self.check_coalesce(args[0], span, quest);
         }
         self.check_get_or_null(callee);
         let params = match self.scopes.resolved_builtin(callee) {

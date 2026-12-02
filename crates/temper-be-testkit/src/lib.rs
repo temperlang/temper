@@ -97,7 +97,8 @@ pub const NAMES: [&str; 2] = ["names/core-named", "names/core-shadows"];
 /// The functional tests with nullable types and `panic()` that tmpl's
 /// translation covers (subset B's third step): each backend runs them as
 /// it covers nullables, with [`cases_with`].
-pub const NULLABLES: [&str; 3] = [
+pub const NULLABLES: [&str; 4] = [
+    "control-flow/trailing-quest",
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",

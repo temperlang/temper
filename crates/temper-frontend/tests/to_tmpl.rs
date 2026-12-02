@@ -71,7 +71,8 @@ const NAMES: [&str; 2] = ["names/core-named", "names/core-shadows"];
 
 /// The functional tests with nullable types and `panic()` that
 /// translate, as the backends' testkit lists them.
-const NULLABLES: [&str; 3] = [
+const NULLABLES: [&str; 4] = [
+    "control-flow/trailing-quest",
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",

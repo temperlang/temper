@@ -46,6 +46,7 @@ which no Temper code handles:
 ```temper inert
 let parsed(s: String): Int? { s.toInt32() }
 let n = parsed("12") ?? return null;
+let m = parsed("34")?; // the same
 ```
 
 - Conversions that may not fit give null: `String.toInt32()`,
@@ -74,6 +75,11 @@ let n = parsed("12") ?? return null;
   anything didn't fit; to read a top-level JSON `null`, check for a
   `JsonNull` tree first. `@json` classes' static `decodeFromJson` takes
   the decoding context too and gives a nullable value.
+- Postfix `?` on a value is `?? return null`: `parsed(a)? +
+  parsed(b)?` returns null if either is. It's an error outside a
+  function whose result type is nullable (a `Boolean` function writes
+  `?? return false`). `a?.b?` returns null where `a` or `b` is null;
+  `(a?).b` only where `a` is.
 - `a ?? b` where `a` can't be null, such as an `Int`, is an error (a
   type parameter's value may still be null).
 - A call whose result is dropped, as a statement, is an error unless the

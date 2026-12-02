@@ -1040,6 +1040,16 @@ impl Settle {
             self.expand_chain_null(node, callee, scope);
             return Ok(true);
         }
+        // `a?` on a value is `a ?? return null`.
+        let quest = self.lib.tree.kind(callee) == NodeKind::BuiltinName
+            && self
+                .lib
+                .name(callee)
+                .is_some_and(|n| self.lib.names.get(n) == "?");
+        if quest && children.len() == 2 && self.quest_on_value(children[1], scope, forced)? {
+            self.expand_quest(node, children[1]);
+            return Ok(true);
+        }
         match self.lib.tree.kind(callee) {
             NodeKind::BuiltinName if self.is_chain_null(node) => {
                 self.expand_chain_null(node, node, scope);

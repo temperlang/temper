@@ -4529,3 +4529,237 @@ error 1004..1007: The result of n is unused; use it, or write ignore(…) around
 error 1013..1028: The result of toString is unused; use it, or write ignore(…) around the call
 error 1043..1046: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
 Panicked: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+
+=== a trailing ? is ?? return null, where the function's result is nullable
+// Valid: `x?` gives x where it isn't null and returns null from the
+// function where it is, the same tree as `x ?? return null`, as an
+// operand of an operator, an argument, after `?.`, in a function
+// literal, on a type parameter's value. `T?` stays a type, as does an
+// alias's `let A = Int?`.
+let p(s: String): Int? { s.toInt32() }
+let pair(a: Int, b: Int): Int { a * 10 + b }
+let a(s: String): Int? { p(s)? + 1 }
+let b(s: String?): Int? { s?.toInt32()? * 2 }
+let c(x: Int?, y: Int?): Int? { pair(x?, y?) }
+let d(x: Int?, y: Int?): Int? { let v = x ?? return null; let w = y?; v + w }
+let A = Int?;
+let e(v: A): A { -v? }
+let f<T>(t: T?): T? { let u: T = t?; u }
+let twice(x: Int?, g: fn (Int?): Int?): Int? { g(g(x)?) }
+let lit(x: Int?): Int? { twice(x, fn (y: Int?): Int? { y? + 1 }) }
+console.log("${a("1")} ${a("x")} ${b("2")} ${b(null)} ${b("y")} ${c(1, 2)} ${c(1, null)}");
+console.log("${d(3, 4)} ${d(null, 4)} ${d(3, null)} ${e(4)} ${e(null)} ${f<Int>(5)} ${f<Int>(null)} ${lit(6)} ${lit(null)}");
+--- settled
+(Block
+  (Let
+    ^p:0
+    (Fn (Let ^s:11 String) (Call ? Int) (Block (Call (Call . s:11 \toInt32)))))
+  (Let
+    ^pair:1
+    (Fn
+      (Let ^a:12 Int)
+      (Let ^b:13 Int)
+      Int
+      (Block (Call + (Call * a:12 10) b:13))))
+  (Let
+    ^a:2
+    (Fn
+      (Let ^s:14 String)
+      (Call ? Int)
+      (Block
+        (Call
+          +
+          (Block
+            (Let ^subject#15 (Call p:0 s:14))
+            (If (Call == subject#15 #null) (Return @385 #null) subject#15))
+          1))))
+  (Let
+    ^b:3
+    (Fn
+      (Let ^s:16 (Call ? String))
+      (Call ? Int)
+      (Block
+        (Call
+          *
+          (Block
+            (Let
+              ^subject#17
+              (Block
+                (If (Call == s:16 #null) #null (Call (Call . s:16 \toInt32)))))
+            (If (Call == subject#17 #null) (Return @422 #null) subject#17))
+          2))))
+  (Let
+    ^c:4
+    (Fn
+      (Let ^x:18 (Call ? Int))
+      (Let ^y:19 (Call ? Int))
+      (Call ? Int)
+      (Block
+        (Call
+          pair:1
+          (Block (If (Call == x:18 #null) (Return @468 #null) x:18))
+          (Block (If (Call == y:19 #null) (Return @468 #null) y:19))))))
+  (Let
+    ^d:5
+    (Fn
+      (Let ^x:20 (Call ? Int))
+      (Let ^y:21 (Call ? Int))
+      (Call ? Int)
+      (Block
+        (Let ^v:22 (Block (If (Call == x:20 #null) (Return @515 null) x:20)))
+        (Let ^w:23 (Block (If (Call == y:21 #null) (Return @515 #null) y:21)))
+        (Call + v:22 w:23))))
+  (Let ^A:6 (Call ? Int))
+  (Let
+    ^e:7
+    (Fn
+      (Let ^v:24 A:6)
+      A:6
+      (Block
+        (Call - (Block (If (Call == v:24 #null) (Return @607 #null) v:24))))))
+  (Let
+    ^f:8
+    (Fn
+      (TypeParam ^T:25)
+      (Let ^t:26 (Call ? T:25))
+      (Call ? T:25)
+      (Block
+        (Let
+          ^u:27
+          T:25
+          (Block (If (Call == t:26 #null) (Return @630 #null) t:26)))
+        u:27)))
+  (Let
+    ^twice:9
+    (Fn
+      (Let ^x:28 (Call ? Int))
+      (Let ^g:29 (Call FnType (Call ? Int) (Call ? Int)))
+      (Call ? Int)
+      (Block
+        (Call
+          g:29
+          (Block
+            (Let ^subject#30 (Call g:29 x:28))
+            (If (Call == subject#30 #null) (Return @671 #null) subject#30))))))
+  (Let
+    ^lit:10
+    (Fn
+      (Let ^x:31 (Call ? Int))
+      (Call ? Int)
+      (Block
+        (Call
+          twice:9
+          x:31
+          (Fn
+            (Let ^y:32 (Call ? Int))
+            (Call ? Int)
+            (Block
+              (Call
+                +
+                (Block (If (Call == y:32 #null) (Return @763 #null) y:32))
+                1)))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call a:2 "1")
+      " "
+      (Call a:2 "x")
+      " "
+      (Call b:3 "2")
+      " "
+      (Call b:3 null)
+      " "
+      (Call b:3 "y")
+      " "
+      (Call c:4 1 2)
+      " "
+      (Call c:4 1 null)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call d:5 3 4)
+      " "
+      (Call d:5 null 4)
+      " "
+      (Call d:5 3 null)
+      " "
+      (Call e:7 4)
+      " "
+      (Call e:7 null)
+      " "
+      (Call f:8 \typeArg Int 5)
+      " "
+      (Call f:8 \typeArg Int null)
+      " "
+      (Call lit:10 6)
+      " "
+      (Call lit:10 null)))
+  #void)
+log 2 null 4 null null 12 null
+log 7 null null -4 null 5 null 8 null
+
+=== a trailing ? is an error where the function's result can't be null, or on what can't be null
+// One meaning only: in a Boolean function, `x?` doesn't return false;
+// write `x ?? return false`. Outside a function, there's nothing to
+// return from.
+let p(s: String): Int? { s.toInt32() }
+let notNullable(s: String): Int { p(s)? }
+let boolean(s: String): Boolean { p(s)? > 0 }
+let needless(n: Int): Int? { n? }
+let literal(): fn (Int?): Int { fn (y: Int?): Int { y? } }
+let top = p("1")?;
+--- settled
+(Block
+  (Let
+    ^p:0
+    (Fn (Let ^s:6 String) (Call ? Int) (Block (Call (Call . s:6 \toInt32)))))
+  (Let
+    ^notNullable:1
+    (Fn
+      (Let ^s:7 String)
+      Int
+      (Block
+        (Block
+          (Let ^subject#8 (Call p:0 s:7))
+          (If (Call == subject#8 #null) (Return @195 #null) subject#8)))))
+  (Let
+    ^boolean:2
+    (Fn
+      (Let ^s:9 String)
+      Boolean
+      (Block
+        (Call
+          >
+          (Block
+            (Let ^subject#10 (Call p:0 s:9))
+            (If (Call == subject#10 #null) (Return @237 #null) subject#10))
+          0))))
+  (Let
+    ^needless:3
+    (Fn
+      (Let ^n:11 Int)
+      (Call ? Int)
+      (Block (Block (If (Call == n:11 #null) (Return @283 #null) n:11)))))
+  (Let
+    ^literal:4
+    (Fn
+      (Call FnType (Call ? Int) Int)
+      (Block
+        (Fn
+          (Let ^y:12 (Call ? Int))
+          Int
+          (Block (Block (If (Call == y:12 #null) (Return @349 #null) y:12)))))))
+  (Let
+    ^top:5
+    (Block
+      (Let ^subject#13 (Call p:0 "1"))
+      (If (Call == subject#13 #null) (Error) subject#13)))
+  #void)
+error 386..393: `?` returns null from the enclosing function, and there's none here
+error 229..234: `?` returns null where its operand is null, but the function's result type, Int32, can't be null: write `?? return …` or `??` with a fallback
+error 271..276: `?` returns null where its operand is null, but the function's result type, Boolean, can't be null: write `?? return …` or `??` with a fallback
+error 312..314: Needless `?`: its operand's type, Int32, can't be null
+error 369..371: `?` returns null where its operand is null, but the function's result type, Int32, can't be null: write `?? return …` or `??` with a fallback
+Panicked: `?` returns null from the enclosing function, and there's none here

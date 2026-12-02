@@ -197,3 +197,43 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== a trailing ? on a value, as `?? return null`, beside `?.` and nullable types
+x?;
+f(x?);
+g(x?, y);
+x?.y;
+x?.y?;
+(x?).y;
+x? + 1;
+x? == y;
+-x?;
+x?.f()?;
+let n: Int? = s.toInt32()?;
+--- tree
+(Semi
+  (PostQuest x ?)
+  ;
+  (Paren f "(" (PostQuest x ?) ")")
+  ;
+  (Paren g "(" (Comma (PostQuest x ?) , y) ")")
+  ;
+  (ChainNull x ?. y)
+  ;
+  (PostQuest (ChainNull x ?. y) ?)
+  ;
+  (Dot (ParenGroup "(" (PostQuest x ?) ")") . y)
+  ;
+  (Plus (PostQuest x ?) + 1)
+  ;
+  (EqEq (PostQuest x ?) == y)
+  ;
+  (PreDash - (PostQuest x ?))
+  ;
+  (PostQuest (Paren (ChainNull x ?. f) "(" ")") ?)
+  ;
+  (Eq
+    (HighColon [let n] : (PostQuest Int ?))
+    =
+    (PostQuest (Paren (Dot s . toInt32) "(" ")") ?))
+  ;)

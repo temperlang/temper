@@ -262,7 +262,7 @@ assignment context such as in
 #### No failures
 Temper has no failures to handle: what may have no value gives null, a
 nullable type's value ([`null`](#null)), which
-[`??`](#null-coalescing-), `?.`, and null checks read, and a bug
+[`??`](#null-coalescing-), `?.`, [`?`](#null-returning-), and null checks read, and a bug
 [panics](#panic), which no Temper code handles. `bubble()`, `orelse`,
 and `throws` are errors.
 
@@ -2208,6 +2208,27 @@ prod(2, null) == 2
 
 A left side that can't be null, such as an `Int`, is an error, as the
 `??` would do nothing. A type parameter's value may be null for now.
+
+### Null-returning `?`
+Postfix `?` on a value gives the value where it isn't null and returns
+null from the enclosing function where it is: `x?` is `x ?? return
+null`, in one character.
+
+```temper
+let parsed(s: String): Int? { s.toInt32() }
+let sum(a: String, b: String): Int? { parsed(a)? + parsed(b)? }
+sum("1", "2") == 3 &&
+sum("1", "x") == null
+// ✅
+```
+
+It's only for a function whose result type is nullable, as returning
+null is what it does; elsewhere it's an error, a `Boolean` function's
+included: write `?? return false` there. On a type, `?` still makes a
+nullable type (`Int?`), and `a?.b` is still [null-chaining](#null-chaining-),
+which gives null where `a` is null. To return null where either is,
+end the chain with `?`: `a?.b?`. To return only where `a` is null,
+keeping a null `b`, use parentheses: `(a?).b`.
 
 ### `@`
 Decorators like `@Foo` allow adapting or adjusting the behavior of definitions.

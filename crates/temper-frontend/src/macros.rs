@@ -131,7 +131,11 @@ impl Settle {
                     };
                     let null_check = self.null_check(name, span, call);
                     let a_span = self.lib.tree.span(a);
-                    self.typing.coalesce_checks.insert(null_check, a_span);
+                    let quest = self.typing.trailing_quests.contains(&call);
+                    let check_span = if quest { span } else { a_span };
+                    self.typing
+                        .coalesce_checks
+                        .insert(null_check, (check_span, quest));
                     let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,
@@ -2135,9 +2139,75 @@ impl Settle {
         };
         match self.enclosing(scope).last() {
             Some(&(ScopeKind::Fn, f)) => self.rewrite(call, NodeKind::Return, f.0, &[value]),
+            _ if self.typing.quest_returns.contains_key(&call) => {
+                self.error(call, Message::NullReturnNotAllowed(None))
+            }
             _ => self.error(call, Message::ReturnOutsideFunction),
         }
         true
+    }
+
+    /// Whether `a?`'s operand is a value, making it `a ?? return null`,
+    /// rather than a type, making `a?` a nullable type: a name of
+    /// something other than a type or an alias of one, or any expression
+    /// but a type's, as `List<A>` or `fn (A): B`. An unresolved name
+    /// stays a type, as its error says what's wrong.
+    pub(crate) fn quest_on_value(
+        &mut self,
+        operand: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<bool, crate::settle::Fact> {
+        let tree = &self.lib.tree;
+        match tree.kind(operand) {
+            NodeKind::RightName => {
+                self.resolve_name(operand, scope, forced)?;
+                let Some(b) = self.scopes.resolved(operand) else {
+                    return Ok(false);
+                };
+                let tree = &self.lib.tree;
+                let t = self.scopes.type_symbol(tree, b);
+                let symbol = self.scopes.symbol(t);
+                let is_type = match symbol.kind {
+                    SymbolKind::Builtin(Builtin::Type(_)) | SymbolKind::TypeParam => true,
+                    SymbolKind::Namespace => true,
+                    _ => {
+                        symbol.decl.is_some_and(|d| tree.kind(d) == NodeKind::Class)
+                            || self.scopes.alias_init(tree, t).is_some()
+                    }
+                };
+                Ok(!is_type)
+            }
+            NodeKind::Call => {
+                let callee = tree.children(operand)[0];
+                if let Some(Value::Builtin(b)) = self.lib.value(callee) {
+                    return Ok(*b != SyntaxBuiltin::Angle);
+                }
+                self.resolve_name(callee, scope, forced)?;
+                Ok(!matches!(
+                    self.scopes.resolved_builtin(callee),
+                    Some(
+                        Builtin::Function(Function::Angle | Function::Nullable | Function::FnType)
+                            | Builtin::Macro(Macro::Fn)
+                    )
+                ))
+            }
+            _ => Ok(true),
+        }
+    }
+
+    /// Makes `a?` on a value `a ?? return null`, expanded as written so.
+    pub(crate) fn expand_quest(&mut self, call: NodeId, operand: NodeId) {
+        let span = self.lib.tree.span(call);
+        let null = self.lib.add_value(Value::Null, span, call);
+        let ret = self.scopes.hidden(Builtin::Macro(Macro::Return));
+        let ret = self.builtin_name(ret, span, call);
+        let ret = self.lib.add(NodeKind::Call, span, 0, &[ret, null], call);
+        let coalesce = self.scopes.hidden(Builtin::Macro(Macro::Coalesce));
+        let coalesce = self.builtin_name(coalesce, span, call);
+        self.typing.trailing_quests.insert(call);
+        self.typing.quest_returns.insert(ret, span);
+        self.rewrite(call, NodeKind::Call, 0, &[coalesce, operand, ret]);
     }
 
     /// `yield(x)`, or a bare `yield`, which yields null as in Kotlin

@@ -326,7 +326,7 @@ let lengthSuffix(length: Int): String? {
 ```
 
 `?? return null` passes the absence on, as `lengthSuffix(n) ?? return null`
-in a function that's nullable itself.
+in a function that's nullable itself, or `lengthSuffix(n)?` for short.
 
 Also, we currently have no capabilities to handle resources other than memory,
 so we don't yet have a way to manage automatic closing of resources (see

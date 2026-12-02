@@ -272,8 +272,12 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
-    /// `a ?? b` where `a` can't be null: `a`'s type.
-    NeverNull(String),
+    /// `a ?? b`, or `a?`, where `a` can't be null: `a`'s type, and
+    /// whether it's `a?`.
+    NeverNull(String, bool),
+    /// `a?` where it can't return null: the enclosing function's result
+    /// type, which can't be null, or none outside a function.
+    NullReturnNotAllowed(Option<String>),
     /// A call whose result isn't `Void` as a statement, unused: what it
     /// calls, as `f`, `m` for `c.m()` or `==`, if named, and whether it's
     /// a declaration its author could mark `@ignoredResult`.
@@ -604,8 +608,18 @@ impl Message {
                 }
                 text
             }
-            Message::NeverNull(ty) => {
+            Message::NeverNull(ty, false) => {
                 format!("Needless `??`: the left side's type, {ty}, can't be null")
+            }
+            Message::NeverNull(ty, true) => {
+                format!("Needless `?`: its operand's type, {ty}, can't be null")
+            }
+            Message::NullReturnNotAllowed(Some(ty)) => format!(
+                "`?` returns null where its operand is null, but the function's result type, \
+                 {ty}, can't be null: write `?? return …` or `??` with a fallback"
+            ),
+            Message::NullReturnNotAllowed(None) => {
+                "`?` returns null from the enclosing function, and there's none here".into()
             }
             Message::ImpossibleRttiCheck(from, to) => {
                 format!("Runtime type check from {from} to {to} can never succeed")

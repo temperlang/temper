@@ -337,6 +337,7 @@ right operand, `return` is that operand without parentheses:
 
 ```temper
 let x = y ?? return null;
+let w = y?; // the same, with postfix `?`
 let n = parse(s) ?? break;
 let v = map.getOrNull(key) ?? continue;
 let sign = if (n > 0) { 1 } else if (n < 0) { -1 } else { return "zero" };
