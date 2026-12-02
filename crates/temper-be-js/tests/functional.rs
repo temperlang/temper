@@ -331,8 +331,9 @@ fn synthesized(temper: &str) -> bool {
 }
 
 /// Whether a generated statement is a compiler-made local's declaration
-/// (`const o = a;`, for `a.n += 1`), or code lowered from `||` or `&&`,
-/// which map to the source they're made for.
+/// (`const o = a;`, for `a.n += 1`), or code lowered from `||`, `&&`, or
+/// a trailing `?` (`if (subject == null) { return null; }`), which map to
+/// the source they're made for.
 fn compiler_local(js: &str, temper: &str) -> bool {
     let declared = ["const ", "let "]
         .iter()
@@ -345,7 +346,7 @@ fn compiler_local(js: &str, temper: &str) -> bool {
     };
     match declared {
         Some(name) => !temper.starts_with("let ") && !temper.starts_with("var ") && !word(name),
-        None => js.starts_with("if (") && (temper.contains("||") || temper.contains("&&")),
+        None => js.starts_with("if (") && ["||", "&&", "?"].iter().any(|op| temper.contains(op)),
     }
 }
 

@@ -8,7 +8,7 @@ function literal.
 
     class Box(public label: String, public inner: Box?) {
       public get depth(): Int? { (inner?).labelLength() + 1 }
-      public labelLength(): Int { label.length }
+      public labelLength(): Int { label.countBetween(String.begin, label.end) }
     }
 
     let parse(s: String): Int? { s.toInt32() }
@@ -36,7 +36,7 @@ function literal.
     console.log("inner: ${innerLabel(box) ?? "none"} ${innerLabel(box.inner) ?? "none"} ${innerLabel(null) ?? "none"}");
     console.log("depth: ${show(box.depth)} ${show(new Box("leaf", null).depth)}");
     console.log("digits: ${(firstDigits(["1", "2"]) ?? []).length} ${firstDigits(["1", "z"]) == null}");
-    let double = fn (x: Int?): Int? { x? * 2 };
+    let double: fn (Int?): Int? = fn (x: Int?): Int? { x? * 2 };
     console.log("literal: ${applied("4", double)} ${applied("w", double)}");
 
 Expected results:

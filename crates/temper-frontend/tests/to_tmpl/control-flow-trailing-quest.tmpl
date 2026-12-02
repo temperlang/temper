@@ -2,95 +2,100 @@ tmpl 1 model 1 library `trailing-quest` 0.0.0
 
 uses `temper-core`#11 0.0.0-alpha.0.0 {
   class List#12<T#13> extends Listed#14<T#13> {
-    connected get length#42(): Int32;
-    connected method get#43(index: Int32): T#13;
+    connected get length#47(): Int32;
+    connected method get#48(index: Int32): T#13;
   }
   interface Listed#14<T#15> {}
-  class String#25 {
-    connected method toInt32#26(radix?: Int32): Int32?;
+  class String#22 {
+    connected method countBetween#23(begin: StringIndex#24, end: StringIndex#24): Int32;
+    connected static let begin#26: StringIndex#24;
+    connected get end#27(): StringIndex#24;
+    connected method toInt32#31(radix?: Int32): Int32?;
   }
-  class ListBuilder#38<T#39> extends Listed#14<T#39> {
-    connected constructor constructor#41(): ListBuilder#38<T#39>;
-    connected method add#48(newValue: T#39, at?: Int32): Void;
-    connected method toList#51(): List#12<T#39>;
+  class StringIndex#24 extends StringIndexOption#25 {}
+  interface StringIndexOption#25 {}
+  class ListBuilder#43<T#44> extends Listed#14<T#44> {
+    connected constructor constructor#46(): ListBuilder#43<T#44>;
+    connected method add#53(newValue: T#44, at?: Int32): Void;
+    connected method toList#56(): List#12<T#44>;
   }
-  class Int32#54 {
-    connected method toString#55(radix?: Int32): String;
+  class Int32#59 {
+    connected method toString#60(radix?: Int32): String;
   }
-  interface Console#58 {
-    connected method log#59(message: String): Void;
+  interface Console#63 {
+    connected method log#64(message: String): Void;
   }
-  class Boolean#65 {
-    connected method toString#66(): String;
+  class Boolean#70 {
+    connected method toString#71(): String;
   }
-  connected fn getConsole#69(name?: String): Console#58;
+  connected fn getConsole#74(name?: String): Console#63;
 }
 
 module `trailing-quest`#0 {
-  let ~console#60: Console#58;
+  let ~console#65: Console#63;
 
   class Box#1 {
     let label#2: String;
     let inner#3: Box#1?;
-    constructor constructor#6(label#22: String, inner#23: Box#1?): Box#1 {
-      this.label#2 = label#22;
-      this.inner#3 = inner#23;
+    constructor constructor#6(label#28: String, inner#29: Box#1?): Box#1 {
+      this.label#2 = label#28;
+      this.inner#3 = inner#29;
     }
     get depth#4(): Int32? {
       return (asNullable(%Int32.add(((value { var ~t#20: Box#1; let subject#21: Box#1? = this.inner#3; if (isNull(subject#21)) { return (null): Int32?; } else { ~t#20 = (nonNull(subject#21)): Box#1; } ~t#20 }): Box#1).labelLength#5(), 1))): Int32?;
     }
     method labelLength#5(): Int32 {
-      return (error("No member length in String")): Int32;
+      return this.label#2.countBetween#23(begin#26, this.label#2.end#27());
     }
   }
 
-  fn parse#7(s#24: String): Int32? {
-    return s#24.toInt32#26(omitted);
+  fn parse#7(s#30: String): Int32? {
+    return s#30.toInt32#31(omitted);
   }
 
-  fn sum#8(a#27: String, b#28: String): Int32? {
-    return (asNullable(%Int32.add((value { var ~t#29: Int32; let subject#30: Int32? = parse#7(a#27); if (isNull(subject#30)) { return (null): Int32?; } else { ~t#29 = (nonNull(subject#30)): Int32; } ~t#29 }): Int32, (value { var ~t#31: Int32; let subject#32: Int32? = parse#7(b#28); if (isNull(subject#32)) { return (null): Int32?; } else { ~t#31 = (nonNull(subject#32)): Int32; } ~t#31 }): Int32))): Int32?;
+  fn sum#8(a#32: String, b#33: String): Int32? {
+    return (asNullable(%Int32.add((value { var ~t#34: Int32; let subject#35: Int32? = parse#7(a#32); if (isNull(subject#35)) { return (null): Int32?; } else { ~t#34 = (nonNull(subject#35)): Int32; } ~t#34 }): Int32, (value { var ~t#36: Int32; let subject#37: Int32? = parse#7(b#33); if (isNull(subject#37)) { return (null): Int32?; } else { ~t#36 = (nonNull(subject#37)): Int32; } ~t#36 }): Int32))): Int32?;
   }
 
-  fn innerLabel#9(box#33: Box#1?): String? {
-    return (asNullable(%String.cat(%String.cat("[", (value { var ~t#34: String; let subject#35: String? = (value { let subject#36: Box#1? = (if (isNull(box#33)) (null): Box#1? else ((nonNull(box#33)): Box#1).inner#3): Box#1?; (if (isNull(subject#36)) (null): String? else (asNullable(((nonNull(subject#36)): Box#1).label#2)): String?): String? }): String?; if (isNull(subject#35)) { return (null): String?; } else { ~t#34 = (nonNull(subject#35)): String; } ~t#34 }): String), "]"))): String?;
+  fn innerLabel#9(box#38: Box#1?): String? {
+    return (asNullable(%String.cat(%String.cat("[", (value { var ~t#39: String; let subject#40: String? = (value { let subject#41: Box#1? = (if (isNull(box#38)) (null): Box#1? else ((nonNull(box#38)): Box#1).inner#3): Box#1?; (if (isNull(subject#41)) (null): String? else (asNullable(((nonNull(subject#41)): Box#1).label#2)): String?): String? }): String?; if (isNull(subject#40)) { return (null): String?; } else { ~t#39 = (nonNull(subject#40)): String; } ~t#39 }): String), "]"))): String?;
   }
 
-  fn firstDigits#10(texts#37: List#12<String>): List#12<Int32>? {
-    let out#40: ListBuilder#38<Int32> = new constructor#41<Int32>();
+  fn firstDigits#10(texts#42: List#12<String>): List#12<Int32>? {
+    let out#45: ListBuilder#43<Int32> = new constructor#46<Int32>();
     {
-      let ~length#44: Int32 = texts#37.length#42();
-      var ~i#45: Int32 = 0;
-      ~loop#46: while (%Int32.lt(~i#45, ~length#44)) {
-        let text#47: String = texts#37.get#43(~i#45);
-        ~i#45 = %Int32.add(~i#45, 1);
-        out#40.add#48((value { var ~t#49: Int32; let subject#50: Int32? = parse#7(text#47); if (isNull(subject#50)) { return (null): List#12<Int32>?; } else { ~t#49 = (nonNull(subject#50)): Int32; } ~t#49 }): Int32, omitted);
+      let ~length#49: Int32 = texts#42.length#47();
+      var ~i#50: Int32 = 0;
+      ~loop#51: while (%Int32.lt(~i#50, ~length#49)) {
+        let text#52: String = texts#42.get#48(~i#50);
+        ~i#50 = %Int32.add(~i#50, 1);
+        out#45.add#53((value { var ~t#54: Int32; let subject#55: Int32? = parse#7(text#52); if (isNull(subject#55)) { return (null): List#12<Int32>?; } else { ~t#54 = (nonNull(subject#55)): Int32; } ~t#54 }): Int32, omitted);
       }
     }
-    return (asNullable(out#40.toList#51())): List#12<Int32>?;
+    return (asNullable(out#45.toList#56())): List#12<Int32>?;
   }
 
-  fn applied#16(s#52: String, f#53: fn (Int32?): Int32?): String {
-    return ((value { let subject#56: Int32? = f#53(parse#7(s#52)); (if (isNull(subject#56)) %Int32.neg(1) else (nonNull(subject#56)): Int32): Int32 }): Int32).toString#55(omitted);
+  fn applied#16(s#57: String, f#58: fn (Int32?): Int32?): String {
+    return ((value { let subject#61: Int32? = f#58(parse#7(s#57)); (if (isNull(subject#61)) %Int32.neg(1) else (nonNull(subject#61)): Int32): Int32 }): Int32).toString#60(omitted);
   }
 
-  fn show#17(x#57: Int32?): String {
-    return ((if (isNull(x#57)) %Int32.neg(1) else (nonNull(x#57)): Int32): Int32).toString#55(omitted);
+  fn show#17(x#62: Int32?): String {
+    return ((if (isNull(x#62)) %Int32.neg(1) else (nonNull(x#62)): Int32): Int32).toString#60(omitted);
   }
 
   let box#18: Box#1;
 
-  fn double#19(x#67: Int32?): Int32? {
-    return (asNullable(%Int32.mul((value { var ~t#68: Int32; if (isNull(x#67)) { return (null): Int32?; } else { ~t#68 = (nonNull(x#67)): Int32; } ~t#68 }): Int32, 2))): Int32?;
+  fn double#19(x#72: Int32?): Int32? {
+    return (asNullable(%Int32.mul((value { var ~t#73: Int32; if (isNull(x#72)) { return (null): Int32?; } else { ~t#73 = (nonNull(x#72)): Int32; } ~t#73 }): Int32, 2))): Int32?;
   }
 
   init {
-    init ~console#60 = getConsole#69(omitted);
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("sum: ", show#17(sum#8("1", "2"))), " "), show#17(sum#8("1", "x"))), " "), show#17(sum#8("y", "2"))));
+    init ~console#65 = getConsole#74(omitted);
+    ~console#65.log#64(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("sum: ", show#17(sum#8("1", "2"))), " "), show#17(sum#8("1", "x"))), " "), show#17(sum#8("y", "2"))));
     init box#18 = new constructor#6("outer", (asNullable(new constructor#6("in", (null): Box#1?))): Box#1?);
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("inner: ", (value { let subject#61: String? = innerLabel#9((asNullable(box#18)): Box#1?); (if (isNull(subject#61)) "none" else (nonNull(subject#61)): String): String }): String), " "), (value { let subject#62: String? = innerLabel#9(box#18.inner#3); (if (isNull(subject#62)) "none" else (nonNull(subject#62)): String): String }): String), " "), (value { let subject#63: String? = innerLabel#9((null): Box#1?); (if (isNull(subject#63)) "none" else (nonNull(subject#63)): String): String }): String));
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat("depth: ", show#17(box#18.depth#4())), " "), show#17(new constructor#6("leaf", (null): Box#1?).depth#4())));
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat("digits: ", ((value { let subject#64: List#12<Int32>? = firstDigits#10((list("1", "2")): List#12<String>); (if (isNull(subject#64)) (list()): List#12<Int32> else (nonNull(subject#64)): List#12<Int32>): List#12<Int32> }): List#12<Int32>).length#42().toString#55(omitted)), " "), isNull(firstDigits#10((list("1", "z")): List#12<String>)).toString#66()));
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat("literal: ", applied#16("4", (ref(double#19)): fn (Int32?): Int32?)), " "), applied#16("w", (ref(double#19)): fn (Int32?): Int32?)));
+    ~console#65.log#64(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("inner: ", (value { let subject#66: String? = innerLabel#9((asNullable(box#18)): Box#1?); (if (isNull(subject#66)) "none" else (nonNull(subject#66)): String): String }): String), " "), (value { let subject#67: String? = innerLabel#9(box#18.inner#3); (if (isNull(subject#67)) "none" else (nonNull(subject#67)): String): String }): String), " "), (value { let subject#68: String? = innerLabel#9((null): Box#1?); (if (isNull(subject#68)) "none" else (nonNull(subject#68)): String): String }): String));
+    ~console#65.log#64(%String.cat(%String.cat(%String.cat("depth: ", show#17(box#18.depth#4())), " "), show#17(new constructor#6("leaf", (null): Box#1?).depth#4())));
+    ~console#65.log#64(%String.cat(%String.cat(%String.cat("digits: ", ((value { let subject#69: List#12<Int32>? = firstDigits#10((list("1", "2")): List#12<String>); (if (isNull(subject#69)) (list()): List#12<Int32> else (nonNull(subject#69)): List#12<Int32>): List#12<Int32> }): List#12<Int32>).length#47().toString#60(omitted)), " "), isNull(firstDigits#10((list("1", "z")): List#12<String>)).toString#71()));
+    ~console#65.log#64(%String.cat(%String.cat(%String.cat("literal: ", applied#16("4", (ref(double#19)): fn (Int32?): Int32?)), " "), applied#16("w", (ref(double#19)): fn (Int32?): Int32?)));
   }
 }

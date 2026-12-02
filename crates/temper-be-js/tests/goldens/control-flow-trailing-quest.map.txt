@@ -1,0 +1,134 @@
+# generated line:column -> source:line:column, and the text at each
+9:1 -> ../trailing-quest.temper.md:14:5  /** <- let parse(s: String): Int? {
+13:1 -> ../trailing-quest.temper.md:14:5  function parse(s) { <- let parse(s: String): Int? {
+13:10 -> ../trailing-quest.temper.md:14:9 (parse)  parse(s) { <- parse(s: String): Int? { s.t
+13:15 -> ../trailing-quest.temper.md:14:5  (s) { <- let parse(s: String): Int? {
+14:3 -> ../trailing-quest.temper.md:14:34  return stringToInt32(s, null <- s.toInt32() }
+17:1 -> ../trailing-quest.temper.md:16:5  /** <- let sum(a: String, b: String
+22:1 -> ../trailing-quest.temper.md:16:5  function sum(a, b) { <- let sum(a: String, b: String
+22:10 -> ../trailing-quest.temper.md:16:9 (sum)  sum(a, b) { <- sum(a: String, b: String): I
+22:13 -> ../trailing-quest.temper.md:16:5  (a, b) { <- let sum(a: String, b: String
+23:3 -> ../trailing-quest.temper.md:16:43  /** @type {number} */ <- parse(a)? + parse(b)? }
+24:3 -> ../trailing-quest.temper.md:16:43  let t$0; <- parse(a)? + parse(b)? }
+25:3 -> ../trailing-quest.temper.md:16:43  { <- parse(a)? + parse(b)? }
+26:5 -> ../trailing-quest.temper.md:16:43  /** @type {number} */ <- parse(a)? + parse(b)? }
+27:5 -> ../trailing-quest.temper.md:16:43  let t; <- parse(a)? + parse(b)? }
+28:5 -> ../trailing-quest.temper.md:16:43  const subject = parse(a); <- parse(a)? + parse(b)? }
+29:5 -> ../trailing-quest.temper.md:16:43  if (subject == null) { <- parse(a)? + parse(b)? }
+30:7 -> ../trailing-quest.temper.md:16:43  return null; <- parse(a)? + parse(b)? }
+32:7 -> ../trailing-quest.temper.md:16:43  t = subject; <- parse(a)? + parse(b)? }
+36:3 -> ../trailing-quest.temper.md:16:43  const t$2 = t$0; <- parse(a)? + parse(b)? }
+37:3 -> ../trailing-quest.temper.md:16:43  /** @type {number} */ <- parse(a)? + parse(b)? }
+38:3 -> ../trailing-quest.temper.md:16:43  let t$1; <- parse(a)? + parse(b)? }
+39:3 -> ../trailing-quest.temper.md:16:43  { <- parse(a)? + parse(b)? }
+40:5 -> ../trailing-quest.temper.md:16:55  /** @type {number} */ <- parse(b)? }
+41:5 -> ../trailing-quest.temper.md:16:55  let t2; <- parse(b)? }
+42:5 -> ../trailing-quest.temper.md:16:55  const subject2 = parse(b); <- parse(b)? }
+43:5 -> ../trailing-quest.temper.md:16:55  if (subject2 == null) { <- parse(b)? }
+44:7 -> ../trailing-quest.temper.md:16:55  return null; <- parse(b)? }
+46:7 -> ../trailing-quest.temper.md:16:55  t2 = subject2; <- parse(b)? }
+50:3 -> ../trailing-quest.temper.md:16:43  return (t$2 + t$1) | 0; <- parse(a)? + parse(b)? }
+53:1 -> ../trailing-quest.temper.md:18:5  /** <- let innerLabel(box: Box?): S
+57:1 -> ../trailing-quest.temper.md:18:5  function innerLabel(box) { <- let innerLabel(box: Box?): S
+57:10 -> ../trailing-quest.temper.md:18:9 (innerLabel)  innerLabel(box) { <- innerLabel(box: Box?): Strin
+57:20 -> ../trailing-quest.temper.md:18:5  (box) { <- let innerLabel(box: Box?): S
+58:3 -> ../trailing-quest.temper.md:18:42  /** @type {string} */ <- "[${box?.inner?.label?}]" }
+59:3 -> ../trailing-quest.temper.md:18:42  let t$3; <- "[${box?.inner?.label?}]" }
+60:3 -> ../trailing-quest.temper.md:18:42  { <- "[${box?.inner?.label?}]" }
+61:5 -> ../trailing-quest.temper.md:18:46  /** @type {string} */ <- box?.inner?.label?}]" }
+62:5 -> ../trailing-quest.temper.md:18:46  let t; <- box?.inner?.label?}]" }
+63:5 -> ../trailing-quest.temper.md:18:46  /** @type {string | null} */ <- box?.inner?.label?}]" }
+64:5 -> ../trailing-quest.temper.md:18:46  let t$4; <- box?.inner?.label?}]" }
+65:5 -> ../trailing-quest.temper.md:18:46  { <- box?.inner?.label?}]" }
+66:7 -> ../trailing-quest.temper.md:18:46  const subject2 = box == null <- box?.inner?.label?}]" }
+69:5 -> ../trailing-quest.temper.md:18:46  const subject = t$4; <- box?.inner?.label?}]" }
+70:5 -> ../trailing-quest.temper.md:18:46  if (subject == null) { <- box?.inner?.label?}]" }
+71:7 -> ../trailing-quest.temper.md:18:46  return null; <- box?.inner?.label?}]" }
+73:7 -> ../trailing-quest.temper.md:18:46  t = subject; <- box?.inner?.label?}]" }
+77:3 -> ../trailing-quest.temper.md:18:42  return `[${t$3}]`; <- "[${box?.inner?.label?}]" }
+80:1 -> ../trailing-quest.temper.md:20:5  /** <- let firstDigits(texts: List<
+84:1 -> ../trailing-quest.temper.md:20:5  function firstDigits(texts) <- let firstDigits(texts: List<
+84:10 -> ../trailing-quest.temper.md:20:9 (firstDigits)  firstDigits(texts) { <- firstDigits(texts: List<Stri
+84:21 -> ../trailing-quest.temper.md:20:5  (texts) { <- let firstDigits(texts: List<
+85:3 -> ../trailing-quest.temper.md:21:7  /** @type {number[]} */ <- let out = new ListBuilder<In
+86:3 -> ../trailing-quest.temper.md:21:7  const out = []; <- let out = new ListBuilder<In
+87:3 -> ../trailing-quest.temper.md:22:7  { <- for (let text of texts) {
+88:5 -> ../trailing-quest.temper.md:22:7  const length = texts.length; <- for (let text of texts) {
+89:5 -> ../trailing-quest.temper.md:22:7  let i = 0; <- for (let text of texts) {
+90:5 -> ../trailing-quest.temper.md:22:7  while (i < length) { <- for (let text of texts) {
+91:7 -> ../trailing-quest.temper.md:22:7  const text = listedGet(/** @ <- for (let text of texts) {
+92:7 -> ../trailing-quest.temper.md:22:7  i = (i + 1) | 0; <- for (let text of texts) {
+93:7 -> ../trailing-quest.temper.md:23:9  const t$6 = out; <- out.add(parse(text)?);
+94:7 -> ../trailing-quest.temper.md:23:9  /** @type {number} */ <- out.add(parse(text)?);
+95:7 -> ../trailing-quest.temper.md:23:9  let t$5; <- out.add(parse(text)?);
+96:7 -> ../trailing-quest.temper.md:23:9  { <- out.add(parse(text)?);
+97:9 -> ../trailing-quest.temper.md:23:17  /** @type {number} */ <- parse(text)?);
+98:9 -> ../trailing-quest.temper.md:23:17  let t; <- parse(text)?);
+99:9 -> ../trailing-quest.temper.md:23:17  const subject = parse(text); <- parse(text)?);
+100:9 -> ../trailing-quest.temper.md:23:17  if (subject == null) { <- parse(text)?);
+101:11 -> ../trailing-quest.temper.md:23:17  return null; <- parse(text)?);
+103:11 -> ../trailing-quest.temper.md:23:17  t = subject; <- parse(text)?);
+107:7 -> ../trailing-quest.temper.md:23:9  t$6.push(t$5); <- out.add(parse(text)?);
+110:3 -> ../trailing-quest.temper.md:25:7  return listBuilderToList(out <- out.toList()
+113:1 -> ../trailing-quest.temper.md:28:5  /** <- let applied(s: String, f: fn
+118:1 -> ../trailing-quest.temper.md:28:5  function applied(s, f) { <- let applied(s: String, f: fn
+118:10 -> ../trailing-quest.temper.md:28:9 (applied)  applied(s, f) { <- applied(s: String, f: fn (In
+118:17 -> ../trailing-quest.temper.md:28:5  (s, f) { <- let applied(s: String, f: fn
+119:3 -> ../trailing-quest.temper.md:29:7  return (f(parse(s)) ?? -1).t <- (f(parse(s)) ?? -1).toString
+122:1 -> ../trailing-quest.temper.md:32:5  /** <- let show(x: Int?): String {
+126:1 -> ../trailing-quest.temper.md:32:5  function show(x) { <- let show(x: Int?): String {
+126:10 -> ../trailing-quest.temper.md:32:9 (show)  show(x) { <- show(x: Int?): String { (x ?
+126:14 -> ../trailing-quest.temper.md:32:5  (x) { <- let show(x: Int?): String {
+127:3 -> ../trailing-quest.temper.md:32:33  return (x == null ? -1 : x). <- (x ?? -1).toString() }
+130:1 -> ../trailing-quest.temper.md:39:5  /** <- let double: fn (Int?): Int?
+134:1 -> ../trailing-quest.temper.md:39:5  function double(x) { <- let double: fn (Int?): Int?
+134:10 -> ../trailing-quest.temper.md:39:9 (double)  double(x) { <- double: fn (Int?): Int? = fn
+134:16 -> ../trailing-quest.temper.md:39:5  (x) { <- let double: fn (Int?): Int?
+135:3 -> ../trailing-quest.temper.md:39:56  /** @type {number} */ <- x? * 2 };
+136:3 -> ../trailing-quest.temper.md:39:56  let t$7; <- x? * 2 };
+137:3 -> ../trailing-quest.temper.md:39:56  { <- x? * 2 };
+138:5 -> ../trailing-quest.temper.md:39:56  /** @type {number} */ <- x? * 2 };
+139:5 -> ../trailing-quest.temper.md:39:56  let t; <- x? * 2 };
+140:5 -> ../trailing-quest.temper.md:39:56  if (x == null) { <- x? * 2 };
+141:7 -> ../trailing-quest.temper.md:39:56  return null; <- x? * 2 };
+143:7 -> ../trailing-quest.temper.md:39:56  t = x; <- x? * 2 };
+147:3 -> ../trailing-quest.temper.md:39:56  return Math.imul(t$7, 2); <- x? * 2 };
+150:1 -> ../trailing-quest.temper.md:9:5  class Box extends type() { <- class Box(public label: Stri
+150:7 -> ../trailing-quest.temper.md:9:11 (Box)  Box extends type() { <- Box(public label: String, pu
+150:10 -> ../trailing-quest.temper.md:9:5   extends type() { <- class Box(public label: Stri
+151:3 -> ../trailing-quest.temper.md:9:22  /** @type {string} */ <- label: String, public inner:
+152:3 -> ../trailing-quest.temper.md:9:22  #label; <- label: String, public inner:
+153:3 -> ../trailing-quest.temper.md:9:44  /** @type {Box | null} */ <- inner: Box?) {
+154:3 -> ../trailing-quest.temper.md:9:44  #inner; <- inner: Box?) {
+164:3 -> ../trailing-quest.temper.md:9:5  /** <- class Box(public label: Stri
+168:3 -> ../trailing-quest.temper.md:9:5  constructor(label, inner) { <- class Box(public label: Stri
+170:5 -> ../trailing-quest.temper.md:9:22  this.#label = label; <- label: String, public inner:
+171:5 -> ../trailing-quest.temper.md:9:44  this.#inner = inner; <- inner: Box?) {
+174:3 -> ../trailing-quest.temper.md:9:22  /** @returns {string} */ <- label: String, public inner:
+175:3 -> ../trailing-quest.temper.md:9:22  get label() { <- label: String, public inner:
+175:7 -> ../trailing-quest.temper.md:9:22 (label)  label() { <- label: String, public inner:
+179:3 -> ../trailing-quest.temper.md:9:44  /** @returns {Box | null} */ <- inner: Box?) {
+180:3 -> ../trailing-quest.temper.md:9:44  get inner() { <- inner: Box?) {
+180:7 -> ../trailing-quest.temper.md:9:44 (inner)  inner() { <- inner: Box?) {
+184:3 -> ../trailing-quest.temper.md:10:14  /** @returns {number | null} <- get depth(): Int? { (inner?)
+185:3 -> ../trailing-quest.temper.md:10:14  get depth() { <- get depth(): Int? { (inner?)
+185:7 -> ../trailing-quest.temper.md:10:18 (depth)  depth() { <- depth(): Int? { (inner?).lab
+186:5 -> ../trailing-quest.temper.md:10:34  /** @type {Box} */ <- (inner?).labelLength() + 1 }
+187:5 -> ../trailing-quest.temper.md:10:34  let t$8; <- (inner?).labelLength() + 1 }
+188:5 -> ../trailing-quest.temper.md:10:34  { <- (inner?).labelLength() + 1 }
+189:7 -> ../trailing-quest.temper.md:10:35  /** @type {Box} */ <- inner?).labelLength() + 1 }
+190:7 -> ../trailing-quest.temper.md:10:35  let t; <- inner?).labelLength() + 1 }
+191:7 -> ../trailing-quest.temper.md:10:35  const subject = this.#inner; <- inner?).labelLength() + 1 }
+192:7 -> ../trailing-quest.temper.md:10:35  if (subject == null) { <- inner?).labelLength() + 1 }
+193:9 -> ../trailing-quest.temper.md:10:35  return null; <- inner?).labelLength() + 1 }
+195:9 -> ../trailing-quest.temper.md:10:35  t = subject; <- inner?).labelLength() + 1 }
+199:5 -> ../trailing-quest.temper.md:10:34  return (t$8.labelLength() + <- (inner?).labelLength() + 1 }
+202:3 -> ../trailing-quest.temper.md:11:14  /** @returns {number} */ <- labelLength(): Int { label.c
+203:3 -> ../trailing-quest.temper.md:11:14 (labelLength)  labelLength() { <- labelLength(): Int { label.c
+204:5 -> ../trailing-quest.temper.md:11:35  return stringCountBetween(th <- label.countBetween(String.be
+208:1 -> ../trailing-quest.temper.md:34:5  console.log(`sum: ${show(sum <- console.log("sum: ${show(sum
+209:1 -> ../trailing-quest.temper.md:35:5  const box = new Box("outer", <- let box = new Box("outer", n
+210:1 -> ../trailing-quest.temper.md:36:5  console.log(`inner: ${innerL <- console.log("inner: ${innerL
+211:1 -> ../trailing-quest.temper.md:37:5  console.log(`depth: ${show(b <- console.log("depth: ${show(b
+212:1 -> ../trailing-quest.temper.md:38:5  console.log(`digits: ${(firs <- console.log("digits: ${(firs
+213:1 -> ../trailing-quest.temper.md:40:5  console.log(`literal: ${appl <- console.log("literal: ${appl

@@ -9,6 +9,7 @@ from temper_core import (
     int_add as _int_add,
     int_mul as _int_mul,
     list_get as _list_get,
+    string_count_between as _string_count_between,
     string_to_int32 as _string_to_int32,
 )
 
@@ -43,7 +44,7 @@ class _Box:
         return _int_add(t.label_length(), 1)
 
     def label_length(self, /) -> int:
-        raise BaseException('panic')
+        return _string_count_between(self._label, 0, len(self._label))
 
 
 def _parse(s: str, /) -> int | None:

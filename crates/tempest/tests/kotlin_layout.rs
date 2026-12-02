@@ -13,7 +13,9 @@
 //! libraries, and the package files' names and versions, as
 //! `kotlin-out.txt` records Kotlin's (`compat/kotlin_out.py` writes it
 //! from Kotlin's output). What differs on
-//! purpose is in [`ALLOWED`], with why.
+//! purpose is in [`ALLOWED`], with why. Tests of syntax newer than the
+//! record ([`NEWER`]) are built, each alone, but have no Kotlin layout
+//! to compare.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -23,6 +25,10 @@ use temper_be_testkit::{CLASSES, COVERED, NULLABLES, copy_dir};
 
 /// The backends compared, all of Kotlin's that tempest has.
 const BACKENDS: [&str; 7] = ["cpp", "csharp", "java", "js", "lua", "py", "rust"];
+
+/// The functional tests of syntax Kotlin Temper lacks, so the record has
+/// none of their output: a trailing `?` (RFC #164, option 0).
+const NEWER: [&str; 1] = ["control-flow/trailing-quest"];
 
 /// Differences on purpose: a backend, a file's end, which side has it,
 /// and why.
@@ -394,6 +400,9 @@ fn temper_out_is_kotlins() {
             "{library}: {}",
             String::from_utf8_lossy(&out.stderr)
         );
+        if NEWER.contains(path) {
+            continue;
+        }
         for backend in BACKENDS {
             let dir = root.join("temper.out").join(backend);
             let mut found = Vec::new();
@@ -442,5 +451,11 @@ fn allowances_are_used() {
             });
             assert!(used, "{backend} {end}: {why}");
         }
+    }
+    // A test in `NEWER` is one the record has none of.
+    for path in NEWER {
+        let library = temper_funtests::test(path).unwrap().name().to_string();
+        let recorded = text.lines().any(|l| l.split(' ').next() == Some(&library));
+        assert!(!recorded, "{path} is in the record, so not newer");
     }
 }
