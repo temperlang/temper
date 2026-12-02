@@ -62,20 +62,22 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     )),
                     temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("c")),
                     temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
-                        temper_std::regex::RegexNode::new(temper_std::regex::Or::new(Arc::new(vec![
-                            temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
-                                "option1",
-                                temper_std::regex::RegexNode::new(
-                                    temper_std::regex::CodePoints::new("d"),
-                                ),
-                            )),
-                            temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
-                                "alphaOption2",
-                                temper_std::regex::RegexNode::new(
-                                    temper_std::regex::CodePoints::new("e"),
-                                ),
-                            )),
-                        ]))),
+                        temper_std::regex::RegexNode::new(temper_std::regex::Or::new(Arc::new(
+                            vec![
+                                temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                                    "option1",
+                                    temper_std::regex::RegexNode::new(
+                                        temper_std::regex::CodePoints::new("d"),
+                                    ),
+                                )),
+                                temper_std::regex::RegexNode::new(temper_std::regex::Capture::new(
+                                    "alphaOption2",
+                                    temper_std::regex::RegexNode::new(
+                                        temper_std::regex::CodePoints::new("e"),
+                                    ),
+                                )),
+                            ],
+                        ))),
                         1,
                         None,
                         Some(false),
@@ -89,24 +91,26 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 subject.clone().unwrap_or_else(|| panic!())
             };
             check_group(r#match.full());
-            check_group(
-                temper_core::MappedTrait::get(&r#match.groups(), Arc::new("intro".to_string()))?,
-            );
+            check_group(temper_core::MappedTrait::get(
+                &r#match.groups(),
+                Arc::new("intro".to_string()),
+            )?);
             check_group(temper_core::MappedTrait::get(
                 &r#match.groups(),
                 Arc::new("alphaOption2".to_string()),
-            )?,);
-            let thing = temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
-                temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
-                    Arc::new(vec![temper_std::regex::CodePart::new(
-                        temper_std::regex::CodeRange::new(97, 122),
-                    )]),
+            )?);
+            let thing =
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
+                    temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
+                        Arc::new(vec![temper_std::regex::CodePart::new(
+                            temper_std::regex::CodeRange::new(97, 122),
+                        )]),
+                        Some(false),
+                    )),
+                    1,
+                    None,
                     Some(false),
-                )),
-                1,
-                None,
-                Some(false),
-            ));
+                ));
             let multi_text = Arc::new("---abc---xyz---".to_string());
             let first = {
                 let subject2 = thing.find(multi_text.clone(), None);
@@ -163,7 +167,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let not_replaced = temper_core::into_ok(
                 catcher.replace::<Infallible>(
                     "nope",
-                    Arc::new(move |_match: temper_std::regex::Match| Ok(Arc::new("hi".to_string()))),
+                    Arc::new(move |_match: temper_std::regex::Match| {
+                        Ok(Arc::new("hi".to_string()))
+                    }),
                 ),
             );
             println!("not replaced: {not_replaced}");

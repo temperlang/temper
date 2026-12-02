@@ -30,9 +30,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let kept: temper_core::List<i32> = temper_core::listed::filter(&e, &(|n: i32| n > 0));
             temper_core::listed::add(&e, 3, None);
             println!("filter {} {}", show(kept.clone()), show(e.clone()));
-            F.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            F.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             *PEEKS.write().unwrap() = Some(0);
             temper_core::listed::sort(
@@ -44,9 +46,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("peeking {}", show(f()));
-            T.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            T.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &t(),
@@ -55,9 +59,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     a.wrapping_sub(z)
                 }),
             );
-            U.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            U.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &u(),
@@ -68,9 +74,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("same length {} {}", show(t()), show(u()));
-            S.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            S.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &s(),

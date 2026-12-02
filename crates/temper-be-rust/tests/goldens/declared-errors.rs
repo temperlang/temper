@@ -86,9 +86,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
             });
             let first = setting("a").unwrap_or(-1);
             println!("{port} {first}");
-            let called = stepper("z").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
-                x.wrapping_add(1)
-            }));
+            let called =
+                stepper("z").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
+                    x.wrapping_add(1)
+                }));
             let called_or_else =
                 stepper("a").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
                     x.wrapping_add(1)
@@ -603,9 +604,9 @@ pub(crate) fn stepper(
 ) -> Result<Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync>, NotFound> {
     let key = key.to_arc_string();
     lookup(key.clone())?;
-    Ok(
-        Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(10)),
-    )
+    Ok(Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| {
+        f(10)
+    }))
 }
 
 pub(crate) fn once(f: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 {

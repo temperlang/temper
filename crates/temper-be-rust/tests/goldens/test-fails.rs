@@ -102,7 +102,9 @@ mod tests {
                     Ok(())
                 })
             }),
-            Arc::new(move || Arc::new("expected tries { assert(find(\"one\") == 1); }".to_string())),
+            Arc::new(move || {
+                Arc::new("expected tries { assert(find(\"one\") == 1); }".to_string())
+            }),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -142,7 +144,9 @@ mod tests {
             let expected: i32 = 2;
             test.assert(
                 actual == expected,
-                Arc::new(move || Arc::new(format!("expected n + 1 == ({expected}) not ({actual})"))),
+                Arc::new(move || {
+                    Arc::new(format!("expected n + 1 == ({expected}) not ({actual})"))
+                }),
             );
         }
         work.finish();

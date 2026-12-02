@@ -662,18 +662,22 @@ impl Shape {
         let value_for_radius = obj.property_value_or_null("radius");
         {
             if value_for_radius.is_some() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Circle::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
+                return Ok(Shape::new(
+                    temper_std::json::JsonAdapterTrait::decode_from_json(
+                        &Circle::json_adapter(),
+                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                        ic.clone(),
+                    )?,
+                ));
             }
             if value_for_radius.is_none() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Rect::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
+                return Ok(Shape::new(
+                    temper_std::json::JsonAdapterTrait::decode_from_json(
+                        &Rect::json_adapter(),
+                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                        ic.clone(),
+                    )?,
+                ));
             }
         }
         Err(temper_std::json::JsonShapeError::new("expected one of Shape's JSON shapes").into())
@@ -986,17 +990,21 @@ impl Message {
                 .unwrap()
                 .content();
                 if subject.as_str() == "hello" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Hello::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
+                    return Ok(Message::new(
+                        temper_std::json::JsonAdapterTrait::decode_from_json(
+                            &Hello::json_adapter(),
+                            temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                            ic.clone(),
+                        )?,
+                    ));
                 } else if subject.as_str() == "bye" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Bye::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
+                    return Ok(Message::new(
+                        temper_std::json::JsonAdapterTrait::decode_from_json(
+                            &Bye::json_adapter(),
+                            temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                            ic.clone(),
+                        )?,
+                    ));
                 }
             }
         }

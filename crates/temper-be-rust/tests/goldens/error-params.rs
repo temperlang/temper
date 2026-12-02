@@ -6,10 +6,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let doubled: temper_core::List<i32> = temper_core::into_ok(map_all::<_, _, Infallible>(
-                Arc::new(vec![1, 2, 3]),
-                Arc::new(move |n: i32| Ok(n.wrapping_mul(2))),
-            ));
+            let doubled: temper_core::List<i32> =
+                temper_core::into_ok(map_all::<_, _, Infallible>(
+                    Arc::new(vec![1, 2, 3]),
+                    Arc::new(move |n: i32| Ok(n.wrapping_mul(2))),
+                ));
             let safe: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> =
                 Arc::new(move |n: i32| Ok(n.wrapping_add(1)));
             println!(
@@ -165,9 +166,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let none_keyed =
                 keyed("one+six+ten").unwrap_or_else(|e4| Arc::new(format!("missing {}", e4.0.key)));
             let plain = temper_core::into_ok(
-                temper_std::regex::RegexNodeTrait::compiled(
-                    &temper_std::regex::CodePoints::new("o"),
-                )
+                temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
+                    "o",
+                ))
                 .replace::<Infallible>(
                     "two",
                     Arc::new(move |_m: temper_std::regex::Match| Ok(Arc::new("0".to_string()))),
@@ -176,9 +177,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{all_keyed} {none_keyed} {plain} {}",
                 temper_core::into_ok(
-                    temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
-                        "w",
-                    ))
+                    temper_std::regex::RegexNodeTrait::compiled(
+                        &temper_std::regex::CodePoints::new("w"),
+                    )
                     .replace::<Infallible>(
                         "two",
                         Arc::new(|a0: temper_std::regex::Match| Ok(bracketed(a0))),
@@ -351,7 +352,7 @@ pub(crate) fn either(key: impl ToArcString) -> Arc<String> {
             Arc::new(move |x: Arc<String>| Ok(find(x.clone())?)),
             Arc::new(move |x: Arc<String>| Ok(word(x.clone())?)),
             key.clone(),
-        )?,);
+        )?);
         Ok::<_, ErrorParamsError>(())
     })() {
         caught = Some(failure.clone());
@@ -523,10 +524,9 @@ pub(crate) fn keyed(text: impl ToArcString) -> Result<Arc<String>, Missing> {
     let text = text.to_arc_string();
     temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Repeat::new(
         temper_std::regex::RegexNode::new(temper_std::regex::CodeSet::new(
-            Arc::new(vec![temper_std::regex::CodePart::new(temper_std::regex::CodeRange::new(
-                97,
-                122,
-            ))]),
+            Arc::new(vec![temper_std::regex::CodePart::new(
+                temper_std::regex::CodeRange::new(97, 122),
+            )]),
             Some(false),
         )),
         1,

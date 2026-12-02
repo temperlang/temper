@@ -129,38 +129,20 @@ const UNUSED_KEYS: [&str; 5] = [
 /// isn't checked against it yet: std's regex built structurally, calls
 /// nested several deep whose last argument is a `vec!`, where rustfmt
 /// stops overflowing a nested call's last argument sooner than the
-/// printer does, and breaks a `let` before its value; and state machines
-/// nested deep in `async` blocks, where rustfmt lays out a closure's
-/// header past its width differently, and a generic type past it, as
-/// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
-/// call rustfmt doesn't overflow there, and a `let` of a chain whose
-/// first line is just 100 wide, which rustfmt breaks inside the call;
-/// and `test-panics`' and `test-fails`' assertion message closures, a
-/// call's last argument left on one line that's 100 wide before the `,`
-/// after the call, which the printer doesn't count there; and
-/// `test-async`'s `async` blocks in tests; and `error-params`' `let`
-/// of a call whose lone argument is a generic call, which rustfmt breaks
-/// after the `=`, and `Some(f::<E>(…)?)`, whose comma after the `?`
-/// rustfmt leaves out here, though it keeps it elsewhere, as
-/// `error-generators`' `Ok(Some(f(…)?))` too, and `error-causes`'
-/// `Ok(f(…).map_err(…)?)`, which fits on one line; and `host-errors`'
-/// `Ok(into_ok(…))` of a chain broken before its `.replace::<…>(`,
-/// whose arguments rustfmt indents a level less than the call; and
-/// `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 14] = [
+/// printer does, and breaks a `let` before its value; `functions`'
+/// generator's generic type past the line; `json-adapters`' `let`s of a
+/// chain or a call whose first line is just 100 wide, which rustfmt
+/// breaks after the `=`, and `Err(…into())` within a column of the end;
+/// `host-errors`' `Ok(into_ok(…))` of a chain broken before its
+/// `.replace::<…>(`, whose arguments rustfmt indents a level less than
+/// the call; and `callback-changes`' nested calls ending in a `vec!`
+/// too, whose numbers rustfmt puts on one line.
+const LAYOUT_GAPS: [&str; 6] = [
     "functions",
     "host-errors",
     "regex-match",
     "regex-zero-advance",
-    "control-flow-async",
-    "control-flow-async-waiters",
     "json-adapters",
-    "test-panics",
-    "test-fails",
-    "test-async",
-    "error-params",
-    "error-generators",
-    "error-causes",
     "callback-changes",
 ];
 

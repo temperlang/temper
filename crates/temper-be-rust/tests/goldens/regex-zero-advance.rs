@@ -7,22 +7,24 @@ pub(crate) fn init() -> temper_core::Result<()> {
     INIT_ONCE
         .get_or_init(|| {
             COMMA_ITEM_START_REGEX
-                .set(temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Sequence::new(
-                    Arc::new(vec![
-                        temper_std::regex::RegexNode::new(temper_std::regex::Or::new(Arc::new(vec![
-                            temper_std::regex::RegexNode::new(temper_std::regex::begin()),
-                            temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new(
-                                ",",
-                            )),
-                        ]))),
+                .set(temper_std::regex::RegexNodeTrait::compiled(
+                    &temper_std::regex::Sequence::new(Arc::new(vec![
+                        temper_std::regex::RegexNode::new(temper_std::regex::Or::new(Arc::new(
+                            vec![
+                                temper_std::regex::RegexNode::new(temper_std::regex::begin()),
+                                temper_std::regex::RegexNode::new(
+                                    temper_std::regex::CodePoints::new(","),
+                                ),
+                            ],
+                        ))),
                         temper_std::regex::RegexNode::new(temper_std::regex::Repeat::new(
                             temper_std::regex::RegexNode::new(temper_std::regex::space()),
                             0,
                             None,
                             Some(false),
                         )),
-                    ]),
-                )))
+                    ])),
+                ))
                 .unwrap_or_else(|_| panic!());
             println!("{}", bulletize_list("apples, bananas, cherries"));
             Ok(())

@@ -69,7 +69,9 @@ mod tests {
             let expected: i32 = 2;
             test.assert(
                 actual == expected,
-                Arc::new(move || Arc::new(format!("expected 1 + 1 == ({expected}) not ({actual})"))),
+                Arc::new(move || {
+                    Arc::new(format!("expected 1 + 1 == ({expected}) not ({actual})"))
+                }),
             );
         }
         work.finish();

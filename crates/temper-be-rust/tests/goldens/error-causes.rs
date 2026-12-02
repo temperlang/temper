@@ -317,9 +317,7 @@ pub(crate) fn again() -> Result<i32, First> {
 }
 
 pub(crate) fn wrapped() -> Result<i32, ErrorCausesError> {
-    Ok(
-        first(2).map_err(|e| temper_core::with_cause(Second::new(), e.clone()))?,
-    )
+    Ok(first(2).map_err(|e| temper_core::with_cause(Second::new(), e.clone()))?)
 }
 
 pub(crate) fn called() -> Result<i32, Second> {
@@ -331,9 +329,7 @@ pub(crate) fn twice() -> Result<i32, ErrorCausesError> {
 }
 
 pub(crate) fn rewrapped() -> Result<i32, ErrorCausesError> {
-    Ok(
-        wrapped().map_err(|e| temper_core::with_cause(First::new(4), e.clone()))?,
-    )
+    Ok(wrapped().map_err(|e| temper_core::with_cause(First::new(4), e.clone()))?)
 }
 
 static KEPT: RwLock<Option<First>> = RwLock::new(None);
