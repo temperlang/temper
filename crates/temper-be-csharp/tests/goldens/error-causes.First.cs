@@ -7,12 +7,7 @@ internal sealed class First : ErrorCausesException
 {
     private readonly int n;
 
-    public First(int n)
-        : this(n, null)
-    {
-    }
-
-    internal First(int n, Exception? cause)
+    public First(int n, Exception? cause = null)
         : base(cause)
     {
         this.n = n;

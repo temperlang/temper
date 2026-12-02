@@ -2959,7 +2959,7 @@ impl<'a> Translator<'a> {
                             let qname = self.qname(callee);
                             return not_yet(format!("{qname} with a callback that may fail"));
                         };
-                        let call = self.call_connection(callee, f, args)?;
+                        let call = self.call_connection(callee, &f, args)?;
                         return Ok(self.settled(id, call));
                     }
                     return self.connected(callee, args);
@@ -3037,7 +3037,7 @@ impl<'a> Translator<'a> {
                             let qname = self.qname(method);
                             return not_yet(format!("{qname} with a callback that may fail"));
                         };
-                        let call = self.call_connection(method, f, &all)?;
+                        let call = self.call_connection(method, &f, &all)?;
                         return Ok(self.settled(id, call));
                     }
                     return self.connected(method, &all);

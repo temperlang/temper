@@ -100,7 +100,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             ])))
             .unwrap_or_else(|_| panic!());
             let safe_built: temper_core::ListBuilder<i32> =
-                temper_core::ListedTrait::to_list_builder(&temper_core::mapped_to_list_with(
+                temper_core::ListedTrait::to_list_builder(&temper_core::mapped::to_list_with(
                     &m(),
                     &(|_k: Arc<String>, v: i32| v.wrapping_mul(10)),
                 ));
@@ -468,13 +468,13 @@ pub(crate) fn m() -> temper_core::Map<Arc<String>, i32> {
 }
 
 pub(crate) fn entries() -> Result<(), Missing> {
-    temper_core::MappedTrait::for_each(
+    temper_core::mapped::for_each(
         &m(),
         &(|k: Arc<String>, v: i32| {
             println!("entry {k} {v}");
         }),
     );
-    temper_core::mapped_try_for_each::<_, _, Missing>(
+    temper_core::mapped::try_for_each::<_, _, Missing>(
         &m(),
         &(|k: Arc<String>, v: i32| {
             println!("entry {} {v}", find(k.clone())?);
@@ -485,7 +485,7 @@ pub(crate) fn entries() -> Result<(), Missing> {
 }
 
 pub(crate) fn listed() -> Result<temper_core::List<i32>, Missing> {
-    temper_core::mapped_try_to_list_with::<_, _, _, Missing>(
+    temper_core::mapped::try_to_list_with::<_, _, _, Missing>(
         &m(),
         &(|k: Arc<String>, v: i32| Ok(find(k.clone())?.wrapping_add(v))),
     )
@@ -493,7 +493,7 @@ pub(crate) fn listed() -> Result<temper_core::List<i32>, Missing> {
 
 pub(crate) fn built() -> Result<temper_core::ListBuilder<i32>, Missing> {
     Ok(temper_core::ListedTrait::to_list_builder(
-        &temper_core::mapped_try_to_list_with::<_, _, _, Missing>(
+        &temper_core::mapped::try_to_list_with::<_, _, _, Missing>(
             &m(),
             &(|k: Arc<String>, v: i32| Ok(find(k.clone())?.wrapping_add(v))),
         )?,

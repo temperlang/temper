@@ -111,7 +111,6 @@ const NAMESPACES: &[(&str, &str)] = &[
     ),
     ("Async", "TemperLang.Core"),
     ("Core", "TemperLang.Core"),
-    ("CoreException", "TemperLang.Core"),
     ("CultureInfo", "System.Globalization"),
     ("Enumerable", "System.Linq"),
     ("Float64", "TemperLang.Core"),
@@ -697,11 +696,15 @@ impl<'a> Translator<'a> {
                         Expr::Name(n) => n,
                         _ => c.name.to_string(),
                     },
-                    // Core's own errors, the runtime's classes.
-                    (None, Some(name)) => match self.class_in(name, "TemperLang.Core") {
-                        Expr::Name(n) => n,
-                        _ => name.to_string(),
-                    },
+                    // Core's own errors, the runtime's classes, named as
+                    // the program's are (`CoreException`).
+                    (None, Some(name)) => {
+                        let name = crate::names::error_class(name);
+                        match self.class_in(&name, "TemperLang.Core") {
+                            Expr::Name(n) => n,
+                            _ => name,
+                        }
+                    }
                     _ if !is_external(self.p, decl) || library_of(self.p, decl) != "core" => {
                         self.type_name(decl)
                     }

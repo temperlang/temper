@@ -198,7 +198,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 (Arc::new("a".to_string()), 1),
                 (Arc::new("b".to_string()), 2),
             ]));
-            let entries: temper_core::List<Arc<String>> = temper_core::mapped_to_list_with(
+            let entries: temper_core::List<Arc<String>> = temper_core::mapped::to_list_with(
                 &named,
                 &(|k: Arc<String>, v: i32| Arc::new(format!("{k}={v}"))),
             );

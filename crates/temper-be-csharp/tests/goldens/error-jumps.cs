@@ -247,7 +247,7 @@ public static class ErrorJumpsGlobal
                             caseIndex = 4;
                             return new ValueResult<int>(1);
                         case 1:
-                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                            throw new BrokenGenerator(caught!);
                         case 2:
                             caseIndex = 3;
                             return new ValueResult<int>(e2!.N * 100);
@@ -324,7 +324,7 @@ public static class ErrorJumpsGlobal
             {
                 BrokenGenerator e = caught2!;
                 string? subject;
-                Exception? subject2 = Core.Cause(e);
+                Exception? subject2 = e.InnerException;
                 subject = subject2 == null ? null : subject2.Message;
                 got.Add("broken by " + (subject == null ? "nothing" : subject));
                 break;

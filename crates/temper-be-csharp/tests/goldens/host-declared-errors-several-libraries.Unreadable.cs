@@ -6,12 +6,7 @@ internal sealed class Unreadable : HostDeclaredErrorsException
 {
     private readonly string key;
 
-    public Unreadable(string key)
-        : this(key, null)
-    {
-    }
-
-    internal Unreadable(string key, Exception? cause)
+    public Unreadable(string key, Exception? cause = null)
         : base(cause)
     {
         this.key = key;

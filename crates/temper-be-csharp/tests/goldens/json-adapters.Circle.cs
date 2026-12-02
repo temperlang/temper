@@ -55,9 +55,9 @@ internal class Circle : IShape
         {
             radius = radiusJson.AsInt32();
         }
-        catch (ParseError failure)
+        catch (ParseException failure)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int for radius"), failure);
+            throw new JsonShapeException("expected Int for radius", failure);
         }
         return new Circle(radius);
     }

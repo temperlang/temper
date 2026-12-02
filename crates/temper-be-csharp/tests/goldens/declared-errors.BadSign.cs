@@ -6,12 +6,7 @@ internal sealed class BadSign : SignException
 {
     private readonly string text;
 
-    public BadSign(string text)
-        : this(text, null)
-    {
-    }
-
-    internal BadSign(string text, Exception? cause)
+    public BadSign(string text, Exception? cause = null)
         : base(cause)
     {
         this.text = text;

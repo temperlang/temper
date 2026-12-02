@@ -147,6 +147,25 @@ public static class DeclaredErrorsGlobal
         }
     }
 
+    /// <exception cref="CoreException">Where it fails with CoreException.</exception>
+    internal static int ParsedAt(IReadOnlyDictionary<string, string> m, string key)
+    {
+        string text = Mapped.Get(m, key);
+        return Core.ToInt(text);
+    }
+
+    internal static string ParsedOr(IReadOnlyDictionary<string, string> m, string key)
+    {
+        try
+        {
+            return ParsedAt(m, key).ToString(CultureInfo.InvariantCulture);
+        }
+        catch (CoreException e)
+        {
+            return e is MissingKey ? "missing" : "bad";
+        }
+    }
+
     /// <exception cref="NotFound">Where it fails with NotFound.</exception>
     internal static int Noted(string key)
     {
@@ -350,6 +369,8 @@ public static class DeclaredErrorsGlobal
             }
         }
         console.Log(total.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyDictionary<string, string> digits = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, string>>(new KeyValuePair<string, string>("a", "12"), new KeyValuePair<string, string>("b", "x")));
+        console.Log(ParsedOr(digits, "a") + " " + ParsedOr(digits, "b") + " " + ParsedOr(digits, "c"));
         console.Log(new Retry(503, true).Message);
         Range range = new Range(1, 3.0, "s");
         console.Log(range.Message + ", secret " + (range.HasSecret ? "true" : "false"));

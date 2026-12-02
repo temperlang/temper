@@ -41,7 +41,7 @@ public class Grid
         {
             return LibrariesGlobal.ParseGrid(s);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             return null;
         }

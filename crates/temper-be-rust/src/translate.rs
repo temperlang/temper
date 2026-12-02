@@ -495,7 +495,7 @@ impl<'a> Translator<'a> {
     }
 
     /// A call of core's member whose callback returns a result
-    /// (`declared_errors::passes_results`), as [`connected::TRY`] connects it,
+    /// (`declared_errors::passes_results`), as [`connected::lookup_try`] connects it,
     /// its error type named: `temper_core::listed::try_map::<_, _,
     /// Missing>(&xs, &(|x| …))`.
     fn connected_try(

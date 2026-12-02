@@ -4,12 +4,7 @@ namespace ErrorCauses;
 
 internal sealed class Second : ErrorCausesException
 {
-    public Second()
-        : this(null)
-    {
-    }
-
-    internal Second(Exception? cause)
+    public Second(Exception? cause = null)
         : base(cause)
     {
     }

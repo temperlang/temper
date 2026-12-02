@@ -999,7 +999,7 @@ which each library's roots extend: Python `Exception` (a root gets a
 `temper.error_type(…)`). Gone: Python's `temper_core.Failure` and
 `failure_cause`; Java's `temper.core.Failure`, `Core.failureCause`, and
 `Core.throwFailure` (now `Core.throwError`); C#'s `IFailure`,
-`Core.FailureCause` (use `Core.Cause`), and `Core.ThrowFailure` (now
+`Core.FailureCause` (use `InnerException`), and `Core.ThrowFailure` (now
 `Core.ThrowError`); JavaScript's `isFailure`, `failureCause`, and
 `failureBase` (now `namedErrors`, which gives a root's instances their
 `name`); Lua's `temper.Failure`, `temper.is_failure`,

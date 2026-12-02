@@ -6,12 +6,7 @@ internal sealed class ConfigException : DeclaredErrorsException
 {
     private readonly string setting;
 
-    public ConfigException(string setting)
-        : this(setting, null)
-    {
-    }
-
-    internal ConfigException(string setting, Exception? cause)
+    public ConfigException(string setting, Exception? cause = null)
         : base(cause)
     {
         this.setting = setting;

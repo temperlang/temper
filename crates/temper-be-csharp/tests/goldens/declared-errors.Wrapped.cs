@@ -10,12 +10,7 @@ internal sealed class Wrapped : DeclaredErrorsException
     private readonly DeclaredErrorsException? maybe;
     private readonly IReadOnlyList<int> all;
 
-    public Wrapped(NotFound inner, DeclaredErrorsException any, DeclaredErrorsException? maybe, IReadOnlyList<int> all)
-        : this(inner, any, maybe, all, null)
-    {
-    }
-
-    internal Wrapped(NotFound inner, DeclaredErrorsException any, DeclaredErrorsException? maybe, IReadOnlyList<int> all, Exception? cause)
+    public Wrapped(NotFound inner, DeclaredErrorsException any, DeclaredErrorsException? maybe, IReadOnlyList<int> all, Exception? cause = null)
         : base(cause)
     {
         this.inner = inner;

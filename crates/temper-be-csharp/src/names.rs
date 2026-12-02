@@ -145,6 +145,15 @@ pub const RULES: NamingRules = NamingRules {
     error_member_reserved: &[],
 };
 
+/// An error class's name, as [`RULES`]' `error_suffix` makes it from its
+/// Temper name: `Exception` for a final `Error` (`ParseException`).
+pub fn error_class(name: &str) -> String {
+    match (RULES.error_suffix).and_then(|(from, to)| Some((name.strip_suffix(from)?, to))) {
+        Some((stem, to)) => format!("{stem}{to}"),
+        None => name.to_string(),
+    }
+}
+
 /// A library's root namespace, as Kotlin's `dashToPascal` makes it from
 /// a library's name in lowercase words: the words between `-`s and `_`s,
 /// each lowercased but for its first letter, joined (`hello-world` gives

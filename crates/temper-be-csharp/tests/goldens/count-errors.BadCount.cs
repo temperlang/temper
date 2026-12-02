@@ -6,12 +6,7 @@ public sealed class BadCount : CountException
 {
     private readonly string text;
 
-    public BadCount(string text)
-        : this(text, null)
-    {
-    }
-
-    internal BadCount(string text, Exception? cause)
+    public BadCount(string text, Exception? cause = null)
         : base(cause)
     {
         this.text = text;

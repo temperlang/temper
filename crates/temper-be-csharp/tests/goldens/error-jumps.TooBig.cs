@@ -7,12 +7,7 @@ internal sealed class TooBig : ErrorJumpsException
 {
     private readonly int n;
 
-    public TooBig(int n)
-        : this(n, null)
-    {
-    }
-
-    internal TooBig(int n, Exception? cause)
+    public TooBig(int n, Exception? cause = null)
         : base(cause)
     {
         this.n = n;

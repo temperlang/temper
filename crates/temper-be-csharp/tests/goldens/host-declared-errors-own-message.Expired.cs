@@ -7,12 +7,7 @@ internal sealed class Expired : HostDeclaredErrorsException
 {
     private readonly int days;
 
-    public Expired(int days)
-        : this(days, null)
-    {
-    }
-
-    internal Expired(int days, Exception? cause)
+    public Expired(int days, Exception? cause = null)
         : base(cause)
     {
         this.days = days;

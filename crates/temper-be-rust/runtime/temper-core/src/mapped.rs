@@ -1,7 +1,6 @@
-use super::{i32_to_usize, List, Listed, MissingKey, ToList};
+use super::{i32_to_usize, into_ok, List, Listed, MissingKey, ToList};
 use indexmap::IndexMap;
 use std::{
-    cell::RefCell,
     hash::Hash,
     sync::{Arc, RwLock},
 };
@@ -39,26 +38,44 @@ where
     fn values(&self) -> Listed<V>;
 }
 
-pub fn mapped_to_list_with<K, V, T>(
-    mapped: &dyn MappedTrait<K, V>,
-    action: &dyn Fn(K, V) -> T,
-) -> List<T>
+// Core's members that call back, as free functions, as [`MappedTrait`]'s
+// methods can't be generic over the failure type and stay callable on
+// its trait objects. Each plain form is its `try_` form whose callback
+// can't fail (`Infallible`), which compiles away. Each `try_` form takes
+// a callback that may fail (RFC 164's failure parameters) and stops at
+// its first failure. Both walk a copy of the entries.
+
+pub fn for_each<K, V>(mapped: &dyn MappedTrait<K, V>, action: &dyn Fn(K, V))
 where
     K: Clone + Sync + Send + Eq + Hash,
     V: Clone + Sync + Send,
 {
-    let result: RefCell<Vec<T>> = RefCell::new(vec![]);
-    mapped.for_each(&mut |key, value| {
-        result.borrow_mut().push(action(key, value));
-    });
-    result.into_inner().to_list()
+    into_ok(try_for_each(mapped, &|k, v| Ok(action(k, v))))
 }
 
-/// [`mapped_to_list_with`] with a callback that may fail (RFC 164's
-/// failure parameters), stopping at its first failure. A free function,
-/// as [`MappedTrait`]'s methods can't be generic over the failure type
-/// and stay callable on its trait objects.
-pub fn mapped_try_to_list_with<K, V, T, E>(
+pub fn to_list_with<K, V, T>(mapped: &dyn MappedTrait<K, V>, action: &dyn Fn(K, V) -> T) -> List<T>
+where
+    K: Clone + Sync + Send + Eq + Hash,
+    V: Clone + Sync + Send,
+{
+    into_ok(try_to_list_with(mapped, &|k, v| Ok(action(k, v))))
+}
+
+pub fn try_for_each<K, V, E>(
+    mapped: &dyn MappedTrait<K, V>,
+    action: &dyn Fn(K, V) -> Result<(), E>,
+) -> Result<(), E>
+where
+    K: Clone + Sync + Send + Eq + Hash,
+    V: Clone + Sync + Send,
+{
+    for (key, value) in mapped.to_list().iter().cloned() {
+        action(key, value)?;
+    }
+    Ok(())
+}
+
+pub fn try_to_list_with<K, V, T, E>(
     mapped: &dyn MappedTrait<K, V>,
     action: &dyn Fn(K, V) -> Result<T, E>,
 ) -> Result<List<T>, E>
@@ -71,22 +88,6 @@ where
         result.push(action(key, value)?);
     }
     Ok(result.to_list())
-}
-
-/// `MappedTrait::for_each` with a callback that may fail, as
-/// [`mapped_try_to_list_with`].
-pub fn mapped_try_for_each<K, V, E>(
-    mapped: &dyn MappedTrait<K, V>,
-    action: &dyn Fn(K, V) -> Result<(), E>,
-) -> Result<(), E>
-where
-    K: Clone + Sync + Send + Eq + Hash,
-    V: Clone + Sync + Send,
-{
-    for (key, value) in mapped.to_list().iter().cloned() {
-        action(key, value)?;
-    }
-    Ok(())
 }
 
 #[derive(Clone)]

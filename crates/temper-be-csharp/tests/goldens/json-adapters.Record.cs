@@ -138,9 +138,9 @@ internal class Record
         {
             score = scoreJson.AsFloat64();
         }
-        catch (ParseError failure)
+        catch (ParseException failure)
         {
-            throw Core.WithCause(new JsonShapeException("expected Float64 for score"), failure);
+            throw new JsonShapeException("expected Float64 for score", failure);
         }
         IJsonSyntaxTree bigTree = obj.PropertyValueOrThrow("big");
         IJsonNumeric bigJson;
@@ -157,9 +157,9 @@ internal class Record
         {
             big = bigJson.AsInt64();
         }
-        catch (ParseError failure2)
+        catch (ParseException failure2)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int64 for big"), failure2);
+            throw new JsonShapeException("expected Int64 for big", failure2);
         }
         string? nickname = Optional.OrNull<string>(new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()).DecodeFromJson(obj.PropertyValueOrThrow("nickname"), ic));
         IReadOnlyList<Point> points = JsonGlobal.ListJsonAdapter(Point.JsonAdapter()).DecodeFromJson(obj.PropertyValueOrThrow("points"), ic);

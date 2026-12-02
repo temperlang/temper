@@ -657,7 +657,7 @@ jobs:
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked -p temper-be-rust
-          cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
       - name: C++
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
         run: ${{ matrix.cpp }}

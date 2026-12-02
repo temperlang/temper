@@ -62,13 +62,13 @@ public static class ErrorsGlobal
         return Core.Div(total, cols);
     }
 
-    /// <exception cref="ParseError">Where it fails with ParseError.</exception>
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     internal static int Parsed(string s)
     {
         return Core.ToInt(s);
     }
 
-    /// <exception cref="ParseError">Where it fails with ParseError.</exception>
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     internal static int CountBelow(string s)
     {
         int i = 0;
@@ -283,7 +283,7 @@ public static class ErrorsGlobal
         {
             t4 = CountBelow("abc");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t4 = -1;
         }

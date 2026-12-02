@@ -10,12 +10,7 @@ internal sealed class Range : DeclaredErrorsException
     private readonly string secret;
     private readonly string? note;
 
-    public Range(int low, double high, string secret)
-        : this(low, high, secret, null)
-    {
-    }
-
-    internal Range(int low, double high, string secret, Exception? cause)
+    public Range(int low, double high, string secret, Exception? cause = null)
         : base(cause)
     {
         this.low = low;

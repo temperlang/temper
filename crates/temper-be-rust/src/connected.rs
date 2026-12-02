@@ -90,11 +90,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.mappedForEach()",
-        Connection::Ufcs("temper_core::MappedTrait::for_each"),
+        Connection::Ufcs("temper_core::mapped::for_each"),
     ),
     (
         "core.mappedToListWith()",
-        Connection::Ufcs("temper_core::mapped_to_list_with"),
+        Connection::Ufcs("temper_core::mapped::to_list_with"),
     ),
     (
         "core.safeAdaptGeneratorFn()",
@@ -585,47 +585,26 @@ pub fn lookup(qname: &str) -> Option<Connection> {
         .map(|i| TABLE[i].1)
 }
 
-/// Core's members that take a callback that may fail (RFC 164's error
-/// parameters), where a call gives an error parameter an error type:
-/// each a runtime function, called as [`Connection::Ufcs`] is, whose type
-/// parameters are the receiver's, then the member's, so a call names its
-/// error type (`try_filter::<_, Missing>`), which rustc can't infer
-/// from a closure that `?`s, and which stops at the first error. A
-/// call whose callbacks can't fail is the member's own connection. std's
-/// `compiledReplace`, which only std's generic `Regex.replace` calls, is
-/// its support function either way. Sorted by qname.
-pub const TRY: &[(&str, &str)] = &[
-    ("core.listedFilter()", "temper_core::listed::try_filter"),
-    ("core.listedJoin()", "temper_core::listed::try_join"),
-    ("core.listedMap()", "temper_core::listed::try_map"),
-    ("core.listedReduce()", "temper_core::listed::try_reduce"),
-    (
-        "core.listedReduceFrom()",
-        "temper_core::listed::try_reduce_from",
-    ),
-    (
-        "core.listedReduceFromIndex()",
-        "temper_core::listed::try_reduce_from_index",
-    ),
-    ("core.listedSorted()", "temper_core::listed::try_sorted"),
-    ("core.mappedForEach()", "temper_core::mapped_try_for_each"),
-    (
-        "core.mappedToListWith()",
-        "temper_core::mapped_try_to_list_with",
-    ),
-    (
-        "core.type ListBuilder.sort()",
-        "temper_core::listed::try_sort",
-    ),
-    ("std/regex.type Regex.compiledReplace()", "compiled_replace"),
-];
-
-/// The runtime function for a call of core's `qname` whose callback may
-/// fail ([`TRY`]).
-pub fn lookup_try(qname: &str) -> Option<&'static str> {
-    TRY.binary_search_by_key(&qname, |(k, _)| k)
-        .ok()
-        .map(|i| TRY[i].1)
+/// The runtime function for a call of `qname`, a member that takes a
+/// callback that may fail (RFC 164's error parameters), where a call
+/// gives an error parameter an error type: core's member's `try_` form,
+/// its connection's function with `try_` before its name
+/// (`temper_core::listed::try_filter`), which stops at the first error,
+/// called as [`Connection::Ufcs`] is, whose type parameters are the
+/// receiver's, then the member's, so a call names its error type
+/// (`try_filter::<_, Missing>`), which rustc can't infer from a closure
+/// that `?`s. A call whose callbacks can't fail is the member's own
+/// connection. std's support functions, as `compiledReplace`, which only
+/// std's generic `Regex.replace` calls, take either.
+pub fn lookup_try(qname: &str) -> Option<String> {
+    match lookup(qname)? {
+        Connection::Ufcs(path) if qname.starts_with("core.") => {
+            let (module, name) = path.rsplit_once("::")?;
+            Some(format!("{module}::try_{name}"))
+        }
+        Connection::Support(name) => Some(name.to_string()),
+        _ => None,
+    }
 }
 
 /// The connection for a type's qname.

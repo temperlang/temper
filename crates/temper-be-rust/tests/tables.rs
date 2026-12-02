@@ -73,27 +73,31 @@ fn type_connections_name_core_types() {
 
 /// Each of core's connected members that a callback's error parameter
 /// makes fail (RFC 164) has a runtime function for calls whose callback
-/// may fail ([`connected::TRY`]), and only those, beside std's members
-/// this backend connects.
+/// may fail ([`connected::lookup_try`]), which the runtime defines.
 #[test]
 fn members_with_error_parameters_have_try_forms() {
-    let all: Vec<&str> = connected::TRY.iter().map(|(k, _)| *k).collect();
-    sorted_and_unique(&all);
-    let (std, keys): (Vec<&str>, Vec<&str>) = all.into_iter().partition(|k| k.starts_with("std/"));
-    for key in std {
-        assert!(connected::connects_std(key), "{key} isn't in STD");
-    }
     let p = core();
     let qnames = QNames::derive(&p);
-    let mut generic: Vec<String> = (p.decls.ids())
+    let runtime: String = (temper_be_rust::runtime::FILES.iter())
+        .map(|(_, text)| *text)
+        .collect();
+    let generic = (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && p.decls.get(d).facts.contains(Facts::CONNECTED))
         .filter(|&d| {
             (p.decls.type_params(d).iter())
                 .any(|&t| temper_tmpl::declared_errors::is_error_param(&p, t))
         })
         .filter_map(|d| qnames.get(d).map(|q| q.to_string()))
-        .filter(|q| connected::lookup(q).is_some())
-        .collect();
-    generic.sort();
-    assert_eq!(keys, generic);
+        .filter(|q| connected::lookup(q).is_some());
+    let mut count = 0;
+    for qname in generic {
+        let path = connected::lookup_try(&qname).unwrap_or_else(|| panic!("{qname}"));
+        let name = path.rsplit("::").next().unwrap();
+        assert!(
+            runtime.contains(&format!("pub fn {name}<")),
+            "{qname}: {path}"
+        );
+        count += 1;
+    }
+    assert!(count >= 10, "{count}");
 }

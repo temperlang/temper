@@ -6,12 +6,7 @@ internal sealed class Unknown : ErrorParamsException
 {
     private readonly string word;
 
-    public Unknown(string word)
-        : this(word, null)
-    {
-    }
-
-    internal Unknown(string word, Exception? cause)
+    public Unknown(string word, Exception? cause = null)
         : base(cause)
     {
         this.word = word;

@@ -37,7 +37,7 @@ public static class HostExceptionsAnAwaitGlobal
     {
         {
             string? subject;
-            Exception? subject2 = Core.Cause(e);
+            Exception? subject2 = e.InnerException;
             subject = subject2 == null ? null : subject2.Message;
             if (subject == null)
             {

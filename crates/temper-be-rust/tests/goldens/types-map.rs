@@ -54,7 +54,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|it: Arc<String>| it.clone()),
                 )
             );
-            let groups: temper_core::List<i32> = temper_core::mapped_to_list_with(
+            let groups: temper_core::List<i32> = temper_core::mapped::to_list_with(
                 &messages(),
                 &(|key: i32, _value: Arc<String>| key.wrapping_div(100)),
             );
@@ -233,7 +233,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "with 3 bits you can draw {} colors.",
                 temper_core::MappedTrait::len(&eight_colors())
             );
-            temper_core::MappedTrait::for_each(
+            temper_core::mapped::for_each(
                 &eight_colors(),
                 &(|color: Arc<String>, bits: temper_core::List<bool>| {
                     let found_by_get_or: temper_core::List<bool> = temper_core::MappedTrait::get_or(
@@ -382,7 +382,7 @@ pub(crate) fn eight_colors() -> temper_core::MapBuilder<Arc<String>, temper_core
 pub(crate) fn print_map(name: impl ToArcString, map: temper_core::Map<Arc<String>, Arc<String>>) {
     let name = name.to_arc_string();
     println!("--- {name} ---");
-    temper_core::MappedTrait::for_each(
+    temper_core::mapped::for_each(
         &map,
         &(|key: Arc<String>, value: Arc<String>| {
             println!("{key} = {value}");
@@ -396,7 +396,7 @@ pub(crate) fn print_map_builder(
 ) {
     let name = name.to_arc_string();
     println!("--- {name} ---");
-    temper_core::MappedTrait::for_each(
+    temper_core::mapped::for_each(
         &map,
         &(|key: Arc<String>, value: Arc<String>| {
             println!("{key} = {value}");

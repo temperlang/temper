@@ -20,7 +20,7 @@ public static class ErrorGeneratorsGlobal
     internal static string Why(Exception e)
     {
         string mine = e is TooBig ? "too big " + ((TooBig)e).N.ToString(CultureInfo.InvariantCulture) : e.Message;
-        Exception? cause = Core.Cause(e);
+        Exception? cause = e.InnerException;
         if (cause == null)
         {
             return mine;
@@ -91,7 +91,7 @@ public static class ErrorGeneratorsGlobal
                             caseIndex = 2;
                             break;
                         case 1:
-                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                            throw new BrokenGenerator(caught!);
                         case 2:
                             try
                             {
@@ -163,7 +163,7 @@ public static class ErrorGeneratorsGlobal
                                 return new ValueResult<int>(t1);
                             }
                         case 1:
-                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                            throw new BrokenGenerator(caught!);
                         case 2:
                             i = 1;
                             caseIndex = 3;
@@ -286,7 +286,7 @@ public static class ErrorGeneratorsGlobal
                             caseIndex = 2;
                             break;
                         case 1:
-                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                            throw new BrokenGenerator(caught!);
                         case 2:
                             try
                             {

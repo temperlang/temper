@@ -8,12 +8,7 @@ public sealed class Retry : ErrorCausesException
     private readonly string reason;
     private readonly int tries;
 
-    public Retry(string cause, int? tries = null)
-        : this(cause, tries, null)
-    {
-    }
-
-    internal Retry(string cause, int? tries, Exception? cause2)
+    public Retry(string cause, int? tries = null, Exception? cause2 = null)
         : base(cause2)
     {
         int tries2 = tries ?? 1;

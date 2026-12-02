@@ -4,12 +4,7 @@ namespace TestAssertPanics;
 
 internal sealed class Unlucky : AtException
 {
-    public Unlucky()
-        : this(null)
-    {
-    }
-
-    internal Unlucky(Exception? cause)
+    public Unlucky(Exception? cause = null)
         : base(cause)
     {
     }

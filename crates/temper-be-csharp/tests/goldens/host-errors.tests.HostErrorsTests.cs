@@ -637,7 +637,7 @@ public class HostErrorsTests
                                 caseIndex = 4;
                                 break;
                             case 1:
-                                throw Core.WithCause(new BrokenGenerator(), caught!);
+                                throw new BrokenGenerator(caught!);
                             case 2:
                                 caseIndex = 3;
                                 return new ValueResult<int>(-1);

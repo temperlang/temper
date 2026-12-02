@@ -40,7 +40,7 @@ public static class BasicsGlobal
         {
             converted = FormatFloat64(ParseFloat64(@string));
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             converted = "failed";
         }
@@ -54,7 +54,7 @@ public static class BasicsGlobal
         {
             positive = Float64.Compare(ParseFloat64(@string), 0.0) > 0 ? "true" : "false";
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             positive = "failed";
         }
@@ -84,7 +84,7 @@ public static class BasicsGlobal
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.ParseError("invalid Float64");
+            throw new global::TemperLang.Core.ParseException("invalid Float64");
         }
         return trimmed switch
         {
@@ -94,7 +94,7 @@ public static class BasicsGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.ParseError("invalid Float64"),
+                out double d) ? d : throw new global::TemperLang.Core.ParseException("invalid Float64"),
         };
     }
 
@@ -225,7 +225,7 @@ public static class BasicsGlobal
         {
             t1 = Float64.ToInt(infinity).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t1 = "no";
         }
@@ -235,7 +235,7 @@ public static class BasicsGlobal
         {
             t2 = Float64.ToInt(double.NaN).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t2 = "no";
         }
@@ -256,7 +256,7 @@ public static class BasicsGlobal
         {
             t3 = Float64.ToInt64(sneakyBig).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t3 = "no";
         }
@@ -266,7 +266,7 @@ public static class BasicsGlobal
         {
             t4 = FormatFloat64(Float64.ToFloat64(tooBigForFloat64));
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t4 = "no";
         }
@@ -276,7 +276,7 @@ public static class BasicsGlobal
         {
             t5 = Float64.ToInt64(infinity).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t5 = "no";
         }
@@ -286,7 +286,7 @@ public static class BasicsGlobal
         {
             t6 = Float64.ToInt64(double.NaN).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t6 = "no";
         }

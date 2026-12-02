@@ -67,9 +67,9 @@ internal class Point
         {
             x = xJson.AsInt32();
         }
-        catch (ParseError failure)
+        catch (ParseException failure)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int for x"), failure);
+            throw new JsonShapeException("expected Int for x", failure);
         }
         IJsonSyntaxTree yTree = obj.PropertyValueOrThrow("y");
         IJsonNumeric yJson;
@@ -86,9 +86,9 @@ internal class Point
         {
             y = yJson.AsInt32();
         }
-        catch (ParseError failure2)
+        catch (ParseException failure2)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int for y"), failure2);
+            throw new JsonShapeException("expected Int for y", failure2);
         }
         return new Point(x, y);
     }

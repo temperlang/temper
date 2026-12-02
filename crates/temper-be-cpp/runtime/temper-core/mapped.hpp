@@ -119,13 +119,6 @@ namespace temper {
                 return result;
             }
 
-            template<class Key, class Value, class F>
-            void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    fn(entry.first, entry.second);
-                }
-            }
-
             template<class Key, class Value>
             std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> toList(const std::shared_ptr<Ordered<Key, Value>>& m) {
                 std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> result =
@@ -141,24 +134,14 @@ namespace temper {
                 return toList(m);
             }
 
-            template<class Key, class Value, class F>
-            auto toListWith(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
-                -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()))>> {
-                using R = decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()));
-                std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    result->push_back(fn(entry.first, entry.second));
-                }
-                return result;
-            }
-
             // `forEach` and `toListWith` with a callback that may fail
-            // (RFC 164's failure parameters), as `List`'s `try` forms.
+            // (RFC 164's failure parameters), as `List`'s `try` forms, and
+            // each plain form as its `try` form whose callback can't fail.
             template<class Key, class Value, class F>
             auto tryForEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
                 -> Expected<void, List::FailureOf<F, const Key&, const Value&>> {
-                for (const Key& k : m->order) {
-                    auto r = fn(k, m->data.at(k));
+                for (const std::pair<Key, Value>& entry : entries(m)) {
+                    auto r = fn(entry.first, entry.second);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
@@ -173,14 +156,28 @@ namespace temper {
                     List::FailureOf<F, const Key&, const Value&>
                 > {
                 auto result = std::make_shared<std::vector<List::ValueOf<F, const Key&, const Value&>>>();
-                for (const Key& k : m->order) {
-                    auto r = fn(k, m->data.at(k));
+                for (const std::pair<Key, Value>& entry : entries(m)) {
+                    auto r = fn(entry.first, entry.second);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
                     result->push_back(std::move(*r));
                 }
                 return result;
+            }
+
+            template<class Key, class Value, class F>
+            void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
+                (void)tryForEach(m, [&fn](const Key& k, const Value& v) -> Expected<void, Never> {
+                    fn(k, v);
+                    return {};
+                });
+            }
+
+            template<class Key, class Value, class F>
+            auto toListWith(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
+                -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()))>> {
+                return *tryToListWith(m, List::CantFail<F>{fn});
             }
 
             template<class Key, class Value, class F>

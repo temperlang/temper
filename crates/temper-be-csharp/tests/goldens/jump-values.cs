@@ -26,7 +26,7 @@ public static class JumpValuesGlobal
         return a * 10 + b;
     }
 
-    /// <exception cref="ParseError">Where it fails with ParseError.</exception>
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     internal static int Parse(string s)
     {
         return Core.ToInt(s);
@@ -85,7 +85,7 @@ public static class JumpValuesGlobal
             {
                 held1 = Parse(global::TemperLang.Core.Listed.Get(words, i));
             }
-            catch (ParseError)
+            catch (ParseException)
             {
             }
             if (held1 == null)
@@ -110,7 +110,7 @@ public static class JumpValuesGlobal
         {
             held = Parse(s);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
         }
         if (held == null)
@@ -518,7 +518,7 @@ public static class JumpValuesGlobal
                 {
                     held = Parse(global::TemperLang.Core.Listed.Get(words, i));
                 }
-                catch (ParseError)
+                catch (ParseException)
                 {
                 }
                 if (held == null)

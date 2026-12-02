@@ -203,6 +203,7 @@ patches that made them (other docs cite these numbers):
 | C++ | 0034 | Each await of a broken promise gives a new `BrokenPromise`, caused by the one `breakpromise` made (2026-11-30) |
 | C++ | 0035 | A generator's step fails with the `BrokenGenerator` its body throws, which `next` gives as it is, where it wrapped any failure (2026-12-01) |
 | C++ | 0036 | A list builder's `splice` of its own values copies them first, where inserting a vector into itself was undefined |
+| C++ | 0037 | Each plain callback form (`map`, `filter`, `join`, `reduce*`, `Mapped::forEach` and `toListWith`) is its `try` form given a callback that can't fail (`List::CantFail`); `Mapped`'s `try` forms walk a copy of the entries, as the plain forms did (2026-12-02) |
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0026 | A distinct bubble, `TemperLang.Core.Bubble`, which `Core.Bubble()`, `Core.Cast<T>` (`as`), and `CastToNonNull` throw; builtins that threw host exceptions bubble (number parses and conversions, code points, string index casts, `Mapped.Get` and `RemoveGet` for a missing key, `Date` and `FromIsoString`, a regex that finds nothing), and `GetPromiseResult` turns a broken promise's exception into one |
@@ -214,6 +215,7 @@ patches that made them (other docs cite these numbers):
 | C# | 0033 | No bubble (2026-11-27): `Bubble` and `Core.Bubble()` are gone, so a handler catches only its error types; `Core.ThrowPanic<T>` panics where C# needs a value |
 | C# | 0034 | No error marker (2026-11-28): `IFailure` and `Core.FailureCause` are gone (`Core.Cause` takes any exception); `Core.ThrowError<T>`, was `ThrowFailure`; `Core.IsError`, any exception but a `Panic` or a test's failure, what a handler of core's `Error` catches; `BlockPanics` catches all but a test's failure (its block can't throw an error, 2026-11-30); `AdaptGenerator` takes a predicate of what the body declares, which its steps wrap; `GeneratorNext` passes the rest as it is; `GetPromiseResult` throws a new `BrokenPromise` per wait, caused by what broke the promise |
 | C# | 0035 | Generators as tmpl's state machines (2026-12-01): `Core.AdaptGeneratorFn<T>(step)` and `Core.Done<T>()`; `Async.LaunchGeneratorAsync` takes the factory and `Async.AwakeUpon(task, generator)` queues its next step; `AdaptGenerator`, its predicate of declared errors, and the iterator-driven steps are gone |
+| C# | 0036 | Core's errors named as the program's (`ParseException`, was `ParseError`); an error class's constructor takes its cause last, `Exception? cause = null`, so Temper's `cause` is `InnerException`, and `Core.WithCause` and `Core.Cause` are gone (2026-12-02) |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0026 | A distinct bubble, `temper.core.Bubble` (unchecked, no stack trace), which `Core.bubble()` makes; `Core.cast`, `castToNonNull`, `check`, and `requireNonNull` bubble for `as`; builtins that threw host exceptions bubble (number parses, code points, string index casts, std's `Date` through `temper.std.temporal.Core`, a regex that finds nothing), `getPromiseResult` bubbles for a broken promise (a panic's `Error` passes), and regex `replace` no longer swallows its callback's exceptions |
@@ -266,6 +268,7 @@ patches that made them (other docs cite these numbers):
 | Rust | 0032 | No bubble (2026-11-27): `temper_core::Error` is `Arc<dyn Failure>`, any error, and `temper_core::Result<T>` its alias, which module init and tests fail with; bubble traces and `keep_bubble_traces` are gone |
 | Rust | 0033 | A list builder's `addAll` and `splice` take its own values, which deadlocked reading them under its write lock; `splice` clamps an index past the end, which overflowed |
 | Rust | 0034 | Each wait for a broken promise gives a new `BrokenPromise`, caused by the one `break_promise` made (2026-11-30) |
+| Rust | 0035 | Each plain callback form is its `try_` form given a callback that can't fail; the `try_` forms walk a copy of the items, as the plain forms did; `mapped::{for_each, to_list_with, try_for_each, try_to_list_with}`, were `mapped_to_list_with` and `mapped_try_*`; `TestWork` behind the `test-work` feature, which generated crates' tests turn on; core's errors by one `core_error!` macro, each message made once (2026-12-02) |
 
 ### Versions: one version, spelled for each ecosystem
 

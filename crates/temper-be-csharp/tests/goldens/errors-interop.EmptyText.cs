@@ -4,12 +4,7 @@ namespace ErrorsInterop;
 
 public sealed class EmptyText : SignException
 {
-    public EmptyText()
-        : this(null)
-    {
-    }
-
-    internal EmptyText(Exception? cause)
+    public EmptyText(Exception? cause = null)
         : base(cause)
     {
     }

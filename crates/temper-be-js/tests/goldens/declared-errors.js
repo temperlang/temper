@@ -1,14 +1,19 @@
 import {
   BrokenPromise,
   CoreError,
+  MissingKey,
   PromiseBuilder,
   adaptAwaiter,
   float64ToString,
   listedGet,
   listedJoin,
+  mapConstructor,
+  mappedGet,
   namedErrors,
+  pairConstructor,
   panic,
   runAsync,
+  stringToInt32,
   withCause,
 } from "@temperlang/core";
 
@@ -154,6 +159,31 @@ function pair(a, b) {
   } catch (e) {
     if (!(e instanceof NotFound)) throw e;
     return `outer ${e.key}`;
+  }
+}
+
+/**
+ * @param {Map<string, string>} m
+ * @param {string} key
+ * @returns {number}
+ * @throws {CoreError}
+ */
+function parsedAt(m, key) {
+  const text = mappedGet(m, key);
+  return stringToInt32(text, null);
+}
+
+/**
+ * @param {Map<string, string>} m
+ * @param {string} key
+ * @returns {string}
+ */
+function parsedOr(m, key) {
+  try {
+    return parsedAt(m, key).toString();
+  } catch (e) {
+    if (!(e instanceof CoreError)) throw e;
+    return e instanceof MissingKey ? "missing" : "bad";
   }
 }
 
@@ -549,6 +579,9 @@ let total = 0;
   }
 }
 console.log(total.toString());
+/** @type {Map<string, string>} */
+const digits = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", "12"), pairConstructor("b", "x")])));
+console.log(`${parsedOr(digits, "a")} ${parsedOr(digits, "b")} ${parsedOr(digits, "c")}`);
 console.log(new Retry(503, true).message);
 const range = new Range(1, 3.0, "s");
 console.log(`${range.message}, secret ${range.hasSecret}`);

@@ -66,10 +66,10 @@ fn try_forms_give_what_plain_forms_do() {
     assert!(listed::try_sort(&builder, &|a, b| ok(b - a)).is_ok());
     assert_eq!(*builder.read().unwrap(), vec![3, 2, 1]);
     let map = Map::new(vec![(1, 10), (2, 20)]);
-    let pairs = temper_core::mapped_try_to_list_with(&map, &|k, v| ok(k + v));
+    let pairs = temper_core::mapped::try_to_list_with(&map, &|k, v| ok(k + v));
     assert_eq!(*pairs.ok().unwrap(), vec![11, 22]);
     let total = std::cell::Cell::new(0);
-    let each = temper_core::mapped_try_for_each(&map, &|k, v| {
+    let each = temper_core::mapped::try_for_each(&map, &|k, v| {
         total.set(total.get() + k * v);
         ok(0).map(|_| ())
     });
@@ -110,10 +110,10 @@ fn try_forms_stop_at_the_first_failure() {
     assert_eq!(*builder.read().unwrap(), vec![3, 0, 2, 0]);
     let map = Map::new(vec![(1, 1), (0, 2), (3, 0)]);
     let pair = |k: i32, v: i32| check(k, &calls).map(|k| k + v);
-    let pairs = temper_core::mapped_try_to_list_with(&map, &pair);
+    let pairs = temper_core::mapped::try_to_list_with(&map, &pair);
     assert_eq!(failed(pairs), missing);
     calls.set(0);
-    let each = temper_core::mapped_try_for_each(&map, &|k, _| check(k, &calls).map(|_| ()));
+    let each = temper_core::mapped::try_for_each(&map, &|k, _| check(k, &calls).map(|_| ()));
     assert_eq!(failed(each), missing);
     assert_eq!(calls.get(), 2);
 }

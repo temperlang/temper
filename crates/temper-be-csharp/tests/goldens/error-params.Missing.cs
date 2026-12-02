@@ -6,12 +6,7 @@ internal sealed class Missing : ErrorParamsException
 {
     private readonly string key;
 
-    public Missing(string key)
-        : this(key, null)
-    {
-    }
-
-    internal Missing(string key, Exception? cause)
+    public Missing(string key, Exception? cause = null)
         : base(cause)
     {
         this.key = key;

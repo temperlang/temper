@@ -6,12 +6,7 @@ public sealed class LookupFailed : ErrorsInteropException
 {
     private readonly string name;
 
-    public LookupFailed(string name)
-        : this(name, null)
-    {
-    }
-
-    internal LookupFailed(string name, Exception? cause)
+    public LookupFailed(string name, Exception? cause = null)
         : base(cause)
     {
         this.name = name;

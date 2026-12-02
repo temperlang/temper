@@ -103,21 +103,21 @@ pub use listed::*;
 // walks without deadlocking or reading past its end.
 mod listed {
     use super::{List, ListedTrait};
-    use crate::ToArcString;
+    use crate::{into_ok, ToArcString};
     use std::{cell::RefCell, sync::Arc};
+
+    // Each plain form is its `try_` form whose callback can't fail
+    // (`Infallible`), which compiles away. Each `try_` form takes a
+    // callback that may fail, stops at its first failure, and returns it
+    // (RFC 164's failure parameters). Its type parameters are the
+    // receiver's, then the method's, its failure type last, which
+    // generated code names.
 
     pub fn filter<T>(listed: &dyn ListedTrait<T>, predicate: &dyn Fn(T) -> bool) -> List<T>
     where
         T: Clone + Sync + Send,
     {
-        let items = listed.to_list();
-        let mut result = vec![];
-        for value in items.iter() {
-            if predicate(value.clone()) {
-                result.push(value.clone());
-            }
-        }
-        Arc::new(result)
+        into_ok(try_filter(listed, &|x| Ok(predicate(x))))
     }
 
     pub fn for_each<T>(listed: &dyn ListedTrait<T>, action: &dyn Fn(T))
@@ -137,34 +137,21 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let separator = separator.to_arc_string();
-        let mut result = String::new();
-        for (i, value) in listed.to_list().iter().enumerate() {
-            if i > 0 {
-                result.push_str(separator.as_str());
-            }
-            result.push_str(&stringify(value.clone()));
-        }
-        result.to_arc_string()
+        into_ok(try_join(listed, separator, &|x| Ok(stringify(x))))
     }
 
     pub fn map<T, O>(listed: &dyn ListedTrait<T>, transform: &dyn Fn(T) -> O) -> List<O>
     where
         T: Clone + Sync + Send,
     {
-        let items = listed.to_list();
-        let mut result = Vec::with_capacity(items.as_slice().len());
-        for value in items.iter() {
-            result.push(transform(value.clone()));
-        }
-        Arc::new(result)
+        into_ok(try_map(listed, &|x| Ok(transform(x))))
     }
 
     pub fn reduce<T>(listed: &dyn ListedTrait<T>, accumulate: &dyn Fn(T, T) -> T) -> T
     where
         T: Clone + Sync + Send,
     {
-        reduce_from_index(listed, listed.get(0), 1, accumulate)
+        into_ok(try_reduce(listed, &|a, x| Ok(accumulate(a, x))))
     }
 
     pub fn reduce_from<T, O>(
@@ -174,13 +161,12 @@ mod listed {
     ) -> O
     where
         T: Clone + Sync + Send,
-        O: Clone + Sync + Send,
     {
-        reduce_from_index(listed, initial, 0, accumulate)
+        into_ok(try_reduce_from(listed, initial, &|a, x| {
+            Ok(accumulate(a, x))
+        }))
     }
 
-    /// `reduceFromIndex`, from `index`, none past the end; a negative
-    /// index fails as `get` does.
     pub fn reduce_from_index<T, O>(
         listed: &dyn ListedTrait<T>,
         initial: O,
@@ -189,23 +175,11 @@ mod listed {
     ) -> O
     where
         T: Clone + Sync + Send,
-        O: Clone + Sync + Send,
     {
-        if index < 0 {
-            listed.get(index);
-        }
-        let items = listed.to_list();
-        let mut result = initial;
-        for value in items.iter().skip(index as usize) {
-            result = accumulate(result, value.clone());
-        }
-        result
+        into_ok(try_reduce_from_index(listed, initial, index, &|a, x| {
+            Ok(accumulate(a, x))
+        }))
     }
-
-    // Each `try_` form takes a callback that may fail, stops at its
-    // first failure, and returns it (RFC 164's failure parameters). Its
-    // type parameters are the receiver's, then the method's, its failure
-    // type last, which generated code names.
 
     pub fn try_filter<T, E>(
         listed: &dyn ListedTrait<T>,
@@ -215,10 +189,9 @@ mod listed {
         T: Clone + Sync + Send,
     {
         let mut result = vec![];
-        for i in 0..listed.len() {
-            let value = listed.get(i);
+        for value in listed.to_list().iter() {
             if predicate(value.clone())? {
-                result.push(value);
+                result.push(value.clone());
             }
         }
         Ok(Arc::new(result))
@@ -234,11 +207,11 @@ mod listed {
     {
         let separator = separator.to_arc_string();
         let mut result = String::new();
-        for i in 0..listed.len() {
+        for (i, value) in listed.to_list().iter().enumerate() {
             if i > 0 {
                 result.push_str(separator.as_str());
             }
-            result.push_str(&stringify(listed.get(i))?);
+            result.push_str(&stringify(value.clone())?);
         }
         Ok(result.to_arc_string())
     }
@@ -250,9 +223,10 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let mut result = vec![];
-        for i in 0..listed.len() {
-            result.push(transform(listed.get(i))?);
+        let items = listed.to_list();
+        let mut result = Vec::with_capacity(items.as_slice().len());
+        for value in items.iter() {
+            result.push(transform(value.clone())?);
         }
         Ok(Arc::new(result))
     }
@@ -278,7 +252,8 @@ mod listed {
         try_reduce_from_index(listed, initial, 0, accumulate)
     }
 
-    /// [`reduce_from_index`] with a callback that may fail.
+    /// `reduceFromIndex`, from `index`, none past the end; a negative
+    /// index fails as `get` does.
     pub fn try_reduce_from_index<T, O, E>(
         listed: &dyn ListedTrait<T>,
         initial: O,
@@ -299,6 +274,8 @@ mod listed {
         Ok(result)
     }
 
+    /// Sorted by a comparison that may fail ([`super::try_merge_sort`]);
+    /// [`sorted`], whose comparison can't, uses std's faster sort.
     pub fn try_sorted<T, E>(
         listed: &dyn ListedTrait<T>,
         compare: &dyn Fn(T, T) -> Result<i32, E>,

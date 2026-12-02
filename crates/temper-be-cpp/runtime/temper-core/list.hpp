@@ -152,39 +152,6 @@ namespace temper {
                 return std::make_shared<std::vector<Elem>>(*list);
             }
 
-            // Those that call back (`map`, `filter`, `join` with a function,
-            // `reduce`, and `reduceFrom`) walk a copy of the items, as the
-            // interpreter walks a snapshot: the callback may change a
-            // builder it walks, which would free or shrink the storage a
-            // walk of the vector itself reads.
-
-            template<class Elem, class F>
-            auto map(
-                const std::shared_ptr<std::vector<Elem>>& list,
-                F fn
-            ) -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Elem&>()))>> {
-                using R = decltype(fn(std::declval<const Elem&>()));
-                const std::vector<Elem> items(*list);
-                std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
-                result->reserve(items.size());
-                for (const Elem& elem : items) {
-                    result->push_back(fn(elem));
-                }
-                return result;
-            }
-
-            template<class Elem, class F>
-            std::shared_ptr<std::vector<Elem>> filter(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                const std::vector<Elem> items(*list);
-                std::shared_ptr<std::vector<Elem>> result = std::make_shared<std::vector<Elem>>();
-                for (const Elem& elem : items) {
-                    if (fn(elem)) {
-                        result->push_back(elem);
-                    }
-                }
-                return result;
-            }
-
             template<class Elem>
             Str join(const std::shared_ptr<std::vector<Elem>>& list, const Str& separator) {
                 std::ostringstream oss;
@@ -194,21 +161,6 @@ namespace temper {
                         oss << separator;
                     }
                     oss << elem;
-                    first = false;
-                }
-                return Str::written_to(oss.rdbuf());
-            }
-
-            template<class Elem, class F>
-            Str join(const std::shared_ptr<std::vector<Elem>>& list, const Str& separator, F fn) {
-                const std::vector<Elem> items(*list);
-                std::ostringstream oss;
-                bool first = true;
-                for (const Elem& elem : items) {
-                    if (!first) {
-                        oss << separator;
-                    }
-                    oss << fn(elem);
                     first = false;
                 }
                 return Str::written_to(oss.rdbuf());
@@ -260,36 +212,17 @@ namespace temper {
                 );
             }
 
-            template<class Elem, class F>
-            Elem reduce(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                const std::vector<Elem> items(*list);
-                if (items.empty()) {
-                    // As reading its first value does.
-                    index_out_of_bounds<Elem>(0, 0);
-                }
-                Elem acc = items[0];
-                for (std::size_t i = 1; i < items.size(); ++i) {
-                    acc = fn(acc, items[i]);
-                }
-                return acc;
-            }
-
-            template<class Elem, class Acc, class F>
-            Acc reduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn) {
-                const std::vector<Elem> items(*list);
-                Acc acc = init;
-                for (const Elem& elem : items) {
-                    acc = fn(acc, elem);
-                }
-                return acc;
-            }
-
-            // Each `try` form takes a callback that returns an `Expected`
-            // (RFC 164's failure parameters), stops at its first failure,
-            // and returns it, else what its plain form gives, in an
-            // `Expected` of the callback's failure type. Each walks a copy
-            // of the list's values, as its plain form does, so a callback
-            // that changes the list reads no freed memory.
+            // Those that call back (`map`, `filter`, `join` with a
+            // function, `reduce`, and `reduceFrom`) walk a copy of the
+            // items, as the interpreter walks a snapshot: the callback may
+            // change a builder it walks, which would free or shrink the
+            // storage a walk of the vector itself reads. Each `try` form
+            // takes a callback that returns an `Expected` (RFC 164's
+            // failure parameters), stops at its first failure, and returns
+            // it, else what its plain form gives, in an `Expected` of the
+            // callback's failure type. Each plain form is its `try` form
+            // given a callback that can't fail (`CantFail`), which
+            // compiles away.
 
             // The failure type of what `F` returns given `Args`.
             template<class F, class... Args>
@@ -299,11 +232,26 @@ namespace temper {
             template<class F, class... Args>
             using ValueOf = typename decltype(std::declval<F&>()(std::declval<Args>()...))::value_type;
 
+            // `fn` as a callback that can't fail, for a plain form to call
+            // its `try` form: what `fn` gives, in an `Expected` that always
+            // holds it.
+            template<class F>
+            struct CantFail {
+                F& fn;
+
+                template<class... Args>
+                auto operator()(Args&&... args) const
+                    -> Expected<decltype(fn(std::forward<Args>(args)...)), Never> {
+                    return fn(std::forward<Args>(args)...);
+                }
+            };
+
             template<class Elem, class F>
             auto tryMap(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<std::shared_ptr<std::vector<ValueOf<F, const Elem&>>>, FailureOf<F, const Elem&>> {
-                auto result = std::make_shared<std::vector<ValueOf<F, const Elem&>>>();
                 const std::vector<Elem> items(*list);
+                auto result = std::make_shared<std::vector<ValueOf<F, const Elem&>>>();
+                result->reserve(items.size());
                 for (const Elem& elem : items) {
                     auto r = fn(elem);
                     if (!r.has_value()) {
@@ -369,24 +317,6 @@ namespace temper {
             // From `index`, none past the end; a negative index fails as
             // `get` does.
             template<class Elem, class Acc, class F>
-            Acc reduceFromIndex(
-                const std::shared_ptr<std::vector<Elem>>& list,
-                Acc init,
-                int32_t index,
-                F fn
-            ) {
-                if (index < 0) {
-                    get(list, index);
-                }
-                const std::vector<Elem> items(*list);
-                Acc acc = init;
-                for (size_t i = static_cast<size_t>(index); i < items.size(); ++i) {
-                    acc = fn(acc, items[i]);
-                }
-                return acc;
-            }
-
-            template<class Elem, class Acc, class F>
             auto tryReduceFromIndex(
                 const std::shared_ptr<std::vector<Elem>>& list,
                 Acc init,
@@ -425,6 +355,37 @@ namespace temper {
                     acc = *r;
                 }
                 return acc;
+            }
+
+            template<class Elem, class F>
+            auto map(const std::shared_ptr<std::vector<Elem>>& list, F fn)
+                -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Elem&>()))>> {
+                return *tryMap(list, CantFail<F>{fn});
+            }
+
+            template<class Elem, class F>
+            std::shared_ptr<std::vector<Elem>> filter(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
+                return *tryFilter(list, CantFail<F>{fn});
+            }
+
+            template<class Elem, class F>
+            Str join(const std::shared_ptr<std::vector<Elem>>& list, const Str& separator, F fn) {
+                return *tryJoin(list, separator, CantFail<F>{fn});
+            }
+
+            template<class Elem, class F>
+            Elem reduce(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
+                return *tryReduce(list, CantFail<F>{fn});
+            }
+
+            template<class Elem, class Acc, class F>
+            Acc reduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn) {
+                return *tryReduceFrom(list, init, CantFail<F>{fn});
+            }
+
+            template<class Elem, class Acc, class F>
+            Acc reduceFromIndex(const std::shared_ptr<std::vector<Elem>>& list, Acc init, int32_t index, F fn) {
+                return *tryReduceFromIndex(list, init, index, CantFail<F>{fn});
             }
 
             // A stable merge sort by a comparison that may fail, which

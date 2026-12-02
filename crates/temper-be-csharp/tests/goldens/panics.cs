@@ -97,7 +97,7 @@ public static class PanicsGlobal
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.ParseError("invalid Float64");
+            throw new global::TemperLang.Core.ParseException("invalid Float64");
         }
         return trimmed switch
         {
@@ -107,7 +107,7 @@ public static class PanicsGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.ParseError("invalid Float64"),
+                out double d) ? d : throw new global::TemperLang.Core.ParseException("invalid Float64"),
         };
     }
 
@@ -146,7 +146,7 @@ public static class PanicsGlobal
         {
             e = Core.ToInt("nope");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             e = -5;
         }
@@ -155,7 +155,7 @@ public static class PanicsGlobal
         {
             f = ParseFloat64("x");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             f = -6.0;
         }
@@ -183,7 +183,7 @@ public static class PanicsGlobal
         {
             k = Core.ToInt64("zz");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             k = -7L;
         }
@@ -192,7 +192,7 @@ public static class PanicsGlobal
         {
             l = Core.ToInt("99999999999");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             l = -8;
         }
@@ -201,7 +201,7 @@ public static class PanicsGlobal
         {
             m = Float64.ToInt(1e20);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             m = -9;
         }
@@ -210,7 +210,7 @@ public static class PanicsGlobal
         {
             n = Core.ToInt(5000000000L);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             n = -10;
         }

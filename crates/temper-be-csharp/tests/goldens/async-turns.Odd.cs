@@ -7,12 +7,7 @@ public sealed class Odd : HalveException
 {
     private readonly int n;
 
-    public Odd(int n)
-        : this(n, null)
-    {
-    }
-
-    internal Odd(int n, Exception? cause)
+    public Odd(int n, Exception? cause = null)
         : base(cause)
     {
         this.n = n;

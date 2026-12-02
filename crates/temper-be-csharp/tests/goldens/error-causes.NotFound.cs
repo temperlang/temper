@@ -6,12 +6,7 @@ public sealed class NotFound : ErrorCausesException
 {
     private readonly string key;
 
-    public NotFound(string key)
-        : this(key, null)
-    {
-    }
-
-    internal NotFound(string key, Exception? cause)
+    public NotFound(string key, Exception? cause = null)
         : base(cause)
     {
         this.key = key;

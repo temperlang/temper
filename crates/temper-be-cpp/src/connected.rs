@@ -646,36 +646,25 @@ pub fn lookup(qname: &str) -> Option<Connection> {
         .map(|i| TABLE[i].1)
 }
 
-/// Core's members that take a callback that may fail (RFC 164's error
-/// parameters), where a call passes one that returns an `Expected`: each
-/// a runtime function, relative to `temper::core`, called as
-/// [`Connection::Call`] is, that stops at the first error and returns
-/// it, else what the member's own connection gives, in an `Expected` of
-/// the callback's error type. std's `compiledReplace`, which only std's
-/// generic `Regex.replace` calls, is that form alone. Sorted by qname.
-pub const TRY: &[(&str, &str)] = &[
-    ("core.listedFilter()", "List::tryFilter"),
-    ("core.listedJoin()", "List::tryJoin"),
-    ("core.listedMap()", "List::tryMap"),
-    ("core.listedReduce()", "List::tryReduce"),
-    ("core.listedReduceFrom()", "List::tryReduceFrom"),
-    ("core.listedReduceFromIndex()", "List::tryReduceFromIndex"),
-    ("core.listedSorted()", "List::trySorted"),
-    ("core.mappedForEach()", "Mapped::tryForEach"),
-    ("core.mappedToListWith()", "Mapped::tryToListWith"),
-    ("core.type ListBuilder.sort()", "ListBuilder::trySort"),
-    (
-        "std/regex.type Regex.compiledReplace()",
-        "Regex::compiledReplace",
-    ),
-];
-
-/// The runtime function for a call of core's `qname` whose callback
-/// returns an `Expected` ([`TRY`]).
-pub fn lookup_try(qname: &str) -> Option<&'static str> {
-    TRY.binary_search_by_key(&qname, |(k, _)| k)
-        .ok()
-        .map(|i| TRY[i].1)
+/// The runtime function for a call of `qname`, a member that takes a
+/// callback that may fail (RFC 164's error parameters), where a call
+/// passes one that returns an `Expected`: core's member's `try` form, its
+/// connection's function with `try` before its name (`List::tryFilter`),
+/// called as [`Connection::Call`] is, which stops at the first error and
+/// returns it, else what the member's own connection gives, in an
+/// `Expected` of the callback's error type. std's, as `compiledReplace`,
+/// which only std's generic `Regex.replace` calls, is that form alone.
+pub fn lookup_try(qname: &str) -> Option<String> {
+    let Connection::Call(path) = lookup(qname)? else {
+        return None;
+    };
+    if !qname.starts_with("core.") {
+        return Some(path.to_string());
+    }
+    let (owner, name) = path.rsplit_once("::")?;
+    let mut chars = name.chars();
+    let first = chars.next()?.to_ascii_uppercase();
+    Some(format!("{owner}::try{first}{}", chars.as_str()))
 }
 
 /// The connection for a type's qname.

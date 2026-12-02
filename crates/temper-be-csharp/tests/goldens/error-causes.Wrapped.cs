@@ -7,12 +7,7 @@ public sealed class Wrapped : ErrorCausesException
     private readonly string label;
     private readonly Wrapped? first;
 
-    public Wrapped(string label, Wrapped? first)
-        : this(label, first, null)
-    {
-    }
-
-    internal Wrapped(string label, Wrapped? first, Exception? cause)
+    public Wrapped(string label, Wrapped? first, Exception? cause = null)
         : base(cause)
     {
         this.label = label;

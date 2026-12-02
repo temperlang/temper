@@ -47,8 +47,10 @@ pub fn in_turn() -> bool {
 
 /// Where a test keeps the first panic that escaped a step of the async
 /// work it started ([`TestWork`]).
+#[cfg(feature = "test-work")]
 type Kept = Arc<Mutex<Option<crate::Caught>>>;
 
+#[cfg(feature = "test-work")]
 thread_local! {
     /// The test whose work this thread is running: its body, or a step
     /// of a block it started, which blocks started here belong to too.
@@ -56,12 +58,14 @@ thread_local! {
 }
 
 /// The test that what's running now belongs to, if any.
+#[cfg(feature = "test-work")]
 fn keeper() -> Option<Kept> {
     KEEPER.with(|k| k.borrow().clone())
 }
 
 /// Runs `step` as a turn ([`turn`]) of a block that `kept`'s test
 /// started, keeping its panic there, or of no test's, letting it pass.
+#[cfg(feature = "test-work")]
 fn step_of(kept: &Option<Kept>, step: impl FnOnce()) {
     let Some(kept) = kept else {
         return turn(step);
@@ -75,6 +79,22 @@ fn step_of(kept: &Option<Kept>, step: impl FnOnce()) {
     }
 }
 
+/// Without tests' work to keep ([`TestWork`], only with the
+/// `test-work` feature, which generated tests turn on), no test owns a
+/// step, so a panic there passes.
+#[cfg(not(feature = "test-work"))]
+type Kept = ();
+
+#[cfg(not(feature = "test-work"))]
+fn keeper() -> Option<Kept> {
+    None
+}
+
+#[cfg(not(feature = "test-work"))]
+fn step_of(_: &Option<Kept>, step: impl FnOnce()) {
+    turn(step)
+}
+
 /// The async work of a test, from its start ([`TestWork::begin`]), which
 /// generated tests call before a test's body, to
 /// [`finish`](TestWork::finish), after it. Tests run on several threads
@@ -83,12 +103,14 @@ fn step_of(kept: &Option<Kept>, step: impl FnOnce()) {
 /// fails skips `finish`, but its work still runs when this is dropped,
 /// what fails there written to stderr, as the failure fails the test
 /// (not while a panic unwinds, as a panic then would abort).
+#[cfg(feature = "test-work")]
 pub struct TestWork {
     kept: Kept,
     outer: Option<Kept>,
     runner: Option<AsyncRunner>,
 }
 
+#[cfg(feature = "test-work")]
 impl TestWork {
     /// Starts the work of the test running on this thread, queued on
     /// `runner`.
@@ -133,6 +155,7 @@ impl TestWork {
 }
 
 /// A panic's message, if it has one.
+#[cfg(feature = "test-work")]
 fn message_of(
     payload: Box<dyn std::any::Any + Send>,
 ) -> std::result::Result<String, Box<dyn std::any::Any + Send>> {
@@ -142,6 +165,7 @@ fn message_of(
     }
 }
 
+#[cfg(feature = "test-work")]
 impl Drop for TestWork {
     fn drop(&mut self) {
         if !std::thread::panicking() {
@@ -476,6 +500,7 @@ pub type Task = std::sync::Arc<dyn Fn() + Send + Sync>;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "test-work")]
     use std::panic::AssertUnwindSafe;
 
     fn log_task(log: &Arc<Mutex<Vec<String>>>, line: &str) -> Task {
@@ -581,6 +606,7 @@ mod tests {
     /// A test whose body fails, so never calls `finish`, still runs
     /// its async work when its `TestWork` drops, a panic there reported
     /// but not raised, as the failure already fails the test.
+    #[cfg(feature = "test-work")]
     #[test]
     fn dropped_work_still_runs() {
         let runner = SingleThreadAsyncRunner::new();
@@ -599,6 +625,7 @@ mod tests {
 
     /// A test's async step that panics fails the test, saying where the
     /// step panicked, not where `finish` panics again.
+    #[cfg(feature = "test-work")]
     #[test]
     fn finish_says_where_a_step_panicked() {
         let runner = SingleThreadAsyncRunner::new();

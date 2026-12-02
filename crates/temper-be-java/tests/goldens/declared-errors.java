@@ -1,6 +1,9 @@
 package declared_errors;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -14,6 +17,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.MissingKey;
 import temper.core.Nullable;
 
 public final class DeclaredErrorsGlobal {
@@ -108,6 +112,19 @@ public final class DeclaredErrorsGlobal {
             return x + "+" + y;
         } catch (NotFound e) {
             return "outer " + e.key;
+        }
+    }
+
+    static int parsedAt(Map<String, String> m, String key) throws CoreException {
+        String text = Core.mappedGet(m, key);
+        return Core.stringToInt(text);
+    }
+
+    static String parsedOr(Map<String, String> m, String key) {
+        try {
+            return Integer.toString(parsedAt(m, key));
+        } catch (CoreException e) {
+            return e instanceof MissingKey ? "missing" : "bad";
         }
     }
 
@@ -234,6 +251,8 @@ public final class DeclaredErrorsGlobal {
             }
         }
         console.log(Integer.toString(total));
+        Map<String, String> digits = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("a", "12"), new SimpleImmutableEntry<String, String>("b", "x")));
+        console.log(parsedOr(digits, "a") + " " + parsedOr(digits, "b") + " " + parsedOr(digits, "c"));
         console.log(new Retry(503, true).getMessage());
         Range range = new Range(1, 3.0, "s");
         console.log(range.getMessage() + ", secret " + range.isHasSecret());

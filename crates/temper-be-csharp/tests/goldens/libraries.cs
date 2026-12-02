@@ -15,7 +15,7 @@ public static class LibrariesGlobal
     internal static readonly IReadOnlyList<int> extras;
     private static readonly object moduleLock = new();
 
-    /// <exception cref="ParseError">Where it fails with ParseError.</exception>
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     public static Grid ParseGrid(string s)
     {
         return new Grid(1, Listed.CreateReadOnlyList<double>(ParseFloat64(s)));
@@ -286,7 +286,7 @@ public static class LibrariesGlobal
         {
             found = ParseGrid(s);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             found = null;
         }
@@ -425,7 +425,7 @@ public static class LibrariesGlobal
                 {
                     held = Core.ToInt(x);
                 }
-                catch (ParseError)
+                catch (ParseException)
                 {
                 }
                 if (held == null)
@@ -456,7 +456,7 @@ public static class LibrariesGlobal
                 {
                     held = Core.ToInt(x);
                 }
-                catch (ParseError)
+                catch (ParseException)
                 {
                 }
                 if (held == null)
@@ -514,7 +514,7 @@ public static class LibrariesGlobal
         string trimmed = s.Trim();
         if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
         {
-            throw new global::TemperLang.Core.ParseError("invalid Float64");
+            throw new global::TemperLang.Core.ParseException("invalid Float64");
         }
         return trimmed switch
         {
@@ -524,7 +524,7 @@ public static class LibrariesGlobal
                 trimmed,
                 global::System.Globalization.NumberStyles.Float,
                 global::System.Globalization.CultureInfo.InvariantCulture,
-                out double d) ? d : throw new global::TemperLang.Core.ParseError("invalid Float64"),
+                out double d) ? d : throw new global::TemperLang.Core.ParseException("invalid Float64"),
         };
     }
 

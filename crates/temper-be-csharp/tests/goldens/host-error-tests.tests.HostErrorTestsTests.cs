@@ -14,7 +14,7 @@ public class HostErrorTestsTests
 {
     internal static readonly ILoggingConsole console;
 
-    /// <exception cref="ParseError">Where it fails with ParseError.</exception>
+    /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     internal static int Parsed(string text)
     {
         int n = Core.ToInt(text);
@@ -77,7 +77,7 @@ public class HostErrorTestsTests
                             caseIndex = 4;
                             return new ValueResult<int>(0);
                         case 1:
-                            throw Core.WithCause(new BrokenGenerator(), caught!);
+                            throw new BrokenGenerator(caught!);
                         case 2:
                             caseIndex = 3;
                             return new ValueResult<int>(-1);
@@ -142,7 +142,7 @@ public class HostErrorTestsTests
             {
                 BrokenGenerator e = caught!;
                 string @string = e.Message + ", caused by an Oops: ";
-                Exception? it = Core.Cause(e);
+                Exception? it = e.InnerException;
                 return @string + (it != null && it is Oops ? "true" : "false");
             }
         }
@@ -248,7 +248,7 @@ public class HostErrorTestsTests
             {
                 v = Parsed("1");
             }
-            catch (ParseError)
+            catch (ParseException)
             {
                 v = -1;
             }

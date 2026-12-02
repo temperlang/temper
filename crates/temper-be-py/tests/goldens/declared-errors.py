@@ -5,6 +5,8 @@ from temper_core import (
     BrokenPromise as _BrokenPromise,
     CoreError as _CoreError,
     LoggingConsole as _LoggingConsole,
+    MissingKey as _MissingKey,
+    Pair as _Pair,
     TemperFuture as _TemperFuture,
     adapt_generator_factory as _adapt_generator_factory,
     async_launch as _async_launch,
@@ -14,8 +16,12 @@ from temper_core import (
     int_add as _int_add,
     list_get as _list_get,
     list_join as _list_join,
+    map_constructor as _map_constructor,
+    mapped_get as _mapped_get,
     new_unbound_promise as _new_unbound_promise,
+    string_to_int32 as _string_to_int32,
 )
+from types import MappingProxyType as _MappingProxyType
 from typing import Any as _Any, Generator as _Generator
 
 __all__ = ()
@@ -177,6 +183,18 @@ def _pair(a: str, b: str, /) -> str:
         return f'{x}+{y}'
     except _NotFound as e:
         return f'outer {e.key}'
+
+
+def _parsed_at(m: _MappingProxyType[str, str], key: str, /) -> int:
+    text = _mapped_get(m, key)
+    return _string_to_int32(text)
+
+
+def _parsed_or(m: _MappingProxyType[str, str], key: str, /) -> str:
+    try:
+        return str(_parsed_at(m, key))
+    except _CoreError as e:
+        return 'missing' if isinstance(e, _MissingKey) else 'bad'
 
 
 class _Retry(_DeclaredErrorsError):
@@ -383,6 +401,8 @@ while _i2 < _length2:
         _t2 = _held2
     _total = _int_add(_total, _t2)
 _console.log(str(_total))
+_digits: _MappingProxyType[str, str] = _map_constructor((_Pair('a', '12'), _Pair('b', 'x')))
+_console.log(f"{_parsed_or(_digits, 'a')} {_parsed_or(_digits, 'b')} {_parsed_or(_digits, 'c')}")
 _console.log(str(_Retry(503, True)))
 _range: _Range = _Range(1, 3.0, 's')
 _console.log(f'{str(_range)}, secret {_boolean_to_string(_range.has_secret)}')

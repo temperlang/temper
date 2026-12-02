@@ -80,7 +80,7 @@ public static class HostDeclaredErrorsSeveralLibrariesGlobal
         {
             string @string = e.Message + ", caused by ";
             string? subject;
-            Exception? subject2 = Core.Cause(e);
+            Exception? subject2 = e.InnerException;
             subject = subject2 == null ? null : subject2.Message;
             console.Log(@string + (subject == null ? "nothing" : subject));
             r = 0;

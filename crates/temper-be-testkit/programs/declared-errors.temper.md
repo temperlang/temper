@@ -193,6 +193,27 @@ a loop, a handler's block may `break` or `continue`:
 3
 ```
 
+## Core's errors
+
+Core's own errors have a root, `CoreError`, which a function may
+declare and a handler catch, as any library's:
+
+    let parsedAt(m: Map<String, String>, key: String): Int throws CoreError {
+      let text = m.get(key);
+      text.toInt32()
+    }
+    let parsedOr(m: Map<String, String>, key: String): String {
+      parsedAt(m, key).toString() catch (e) {
+        if (e is MissingKey) { "missing" } else { "bad" }
+      }
+    }
+    let digits = new Map([new Pair("a", "12"), new Pair("b", "x")]);
+    console.log("${parsedOr(digits, "a")} ${parsedOr(digits, "b")} ${parsedOr(digits, "c")}");
+
+```log
+12 bad missing
+```
+
 ## Messages
 
 An error's message, unless its type gives its own, is its type's name in

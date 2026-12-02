@@ -1,14 +1,13 @@
 #nullable enable
 
 using System;
-using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
 namespace TemperLang.Core
 {
     /// <summary>
     /// The root of core's own declared errors, <see cref="MissingKey"/>,
-    /// <see cref="ParseError"/>, <see cref="InvalidCodePoint"/>,
+    /// <see cref="ParseException"/>, <see cref="InvalidCodePoint"/>,
     /// <see cref="BrokenPromise"/>, and <see cref="BrokenGenerator"/>, as
     /// each library's roots are its errors' (Temper's <c>CoreError</c>).
     /// Core's <c>Error</c>, any error, is <see cref="Exception"/>.
@@ -39,9 +38,9 @@ namespace TemperLang.Core
     /// says what was wanted, as <c>invalid Int32</c>, without repeating the
     /// input.
     /// </summary>
-    public sealed class ParseError : CoreException
+    public sealed class ParseException : CoreException
     {
-        public ParseError(string message, Exception? cause = null)
+        public ParseException(string message, Exception? cause = null)
             : base(message, cause)
         {
         }
@@ -84,54 +83,8 @@ namespace TemperLang.Core
         }
     }
 
-    // Declared failures' causes. C# sets an exception's `InnerException`
-    // only through its constructor, so a Temper `throw new X(…)` in a
-    // handler calls an internal constructor of X's that takes the cause
-    // too, which passes it down to `Exception`'s. Another library's
-    // failure can't take one then: `WithCause` keeps its cause beside
-    // it, for Temper's `cause` alone.
     public static partial class Core
     {
-        // Causes of other libraries' failures made by a throw in a handler.
-        static readonly ConditionalWeakTable<Exception, Exception> lateCauses =
-            new ConditionalWeakTable<Exception, Exception>();
-
-        /// <summary>
-        /// <paramref name="failure"/>, with <paramref name="cause"/> as its
-        /// cause, for a Temper <c>throw new</c> in a handler of a failure
-        /// of another library, whose constructor that takes a cause is
-        /// internal; made there, it has none yet. Its
-        /// <see cref="Exception.InnerException"/> stays null; Temper's
-        /// <c>cause</c> sees this one (<see cref="Cause"/>).
-        /// </summary>
-        public static T WithCause<T>(T failure, Exception cause)
-            where T : Exception
-        {
-            lock (lateCauses)
-            {
-                lateCauses.Add(failure, cause);
-            }
-            return failure;
-        }
-
-        /// <summary>
-        /// What was being handled where <paramref name="failure"/> was
-        /// thrown: its inner exception, else a cause it took after it was
-        /// made (<see cref="WithCause"/>). Temper's <c>Error.cause</c>, a
-        /// host exception's too.
-        /// </summary>
-        public static Exception? Cause(Exception failure)
-        {
-            if (failure.InnerException != null)
-            {
-                return failure.InnerException;
-            }
-            lock (lateCauses)
-            {
-                return lateCauses.TryGetValue(failure, out var cause) ? cause : null;
-            }
-        }
-
         /// <summary>
         /// Throws an error, as an expression: Temper's <c>throw</c> where
         /// C# needs a value, keeping the stack trace of one thrown before

@@ -941,16 +941,13 @@ seal a hierarchy across files). An error's `message` getter is
 `public override string Message`; a member named as another of
 `Exception`'s is "not yet". The cause is `InnerException`, which C#
 sets only by constructor, so passed as hand-written C# does: each
-error class's public constructor calls an `internal` one that takes
-the cause too and has the body, `: this(key, null)` (its parameter
-`cause`, numbered past the class's own names), passing it to the
-base's, `private protected`, and on to `Exception`'s; the `Throw` of an
-error made in a handler calls it, `throw new LookupFailed(name, e)`,
-every argument given, so an error made among its arguments takes none.
-An error made before and thrown in a handler, or another library's
-(whose internal constructor is out of reach), is `Core.WithCause(x,
-e)`, keeping the cause beside it (a `ConditionalWeakTable`) for
-Temper's `cause` (`Core.Cause`) alone, unless it has one. `Throw` is `throw`,
+error class's constructor takes it last, `Exception? cause = null`
+(its parameter `cause`, numbered past the class's own names), passing
+it to the base's, `private protected`, and on to `Exception`'s; the
+`Throw` of an error made in a handler passes it, `throw new
+LookupFailed(name, e)`, every argument given, so an error made among
+its arguments takes none, and one made before takes none either.
+Temper's `cause` is `InnerException`. `Throw` is `throw`,
 `Core.ThrowError<T>(x)` where C# needs a value. `OrElse` and `Catch`
 catch what `handled` gives: `catch (NotFound e)`, `catch (Exception e)
 when (e is AException || e is BException)`, or `when

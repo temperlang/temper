@@ -17,14 +17,13 @@ pub use generator::{Generator, GeneratorTrait, SafeGenerator, SafeGeneratorTrait
 pub mod listed;
 pub use listed::{List, ListBuilder, Listed, ListedTrait, ToList, ToListBuilder, ToListed};
 pub mod mapped;
-pub use mapped::{
-    mapped_to_list_with, mapped_try_for_each, mapped_try_to_list_with, Map, MapBuilder, Mapped,
-    MappedTrait, Pair,
-};
+pub use mapped::{Map, MapBuilder, Mapped, MappedTrait, Pair};
 pub mod promise;
+#[cfg(feature = "test-work")]
+pub use promise::TestWork;
 pub use promise::{
     in_turn, AsyncRunner, AsyncRunnerTrait, Hold, Promise, PromiseBuilder, SingleThreadAsyncRunner,
-    Task, TestWork,
+    Task,
 };
 pub mod string;
 pub use string::AsStr;
@@ -568,7 +567,9 @@ pub(crate) fn catch_quietly(block: impl FnOnce()) -> std::result::Result<(), Cau
     })
 }
 
-/// A panic [`catch_quietly`] caught, and where it happened, if known.
+/// A panic [`catch_quietly`] caught, and where it happened, if known,
+/// which only tests' async work reads.
+#[cfg_attr(not(feature = "test-work"), allow(dead_code))]
 pub(crate) struct Caught {
     pub(crate) payload: Box<dyn Any + Send>,
     pub(crate) at: Option<String>,

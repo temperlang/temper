@@ -4,12 +4,7 @@ namespace Panics;
 
 internal sealed class NotSquare : Problem
 {
-    public NotSquare()
-        : this(null)
-    {
-    }
-
-    internal NotSquare(Exception? cause)
+    public NotSquare(Exception? cause = null)
         : base(cause)
     {
     }

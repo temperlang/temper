@@ -125,7 +125,7 @@ pub(crate) fn letters() -> temper_core::MapBuilder<Arc<String>, i32> {
 pub(crate) fn for_each_removing() -> i32 {
     let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
     let sum: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-    temper_core::MappedTrait::for_each(
+    temper_core::mapped::for_each(
         &m,
         &(|_k: Arc<String>, v: i32| {
             if temper_core::MappedTrait::has(&m, Arc::new("c3".to_string())) {
@@ -141,7 +141,7 @@ pub(crate) fn for_each_removing() -> i32 {
 pub(crate) fn for_each_adding() -> i32 {
     let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
     let count: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-    temper_core::MappedTrait::for_each(
+    temper_core::mapped::for_each(
         &m,
         &(|_k: Arc<String>, _v: i32| {
             *count.write().unwrap() = temper_core::read_locked(&count).wrapping_add(1);
@@ -160,7 +160,7 @@ pub(crate) fn for_each_adding() -> i32 {
 #[cfg(test)]
 pub(crate) fn to_list_with_removing() -> i32 {
     let m: temper_core::MapBuilder<Arc<String>, i32> = letters();
-    temper_core::ListedTrait::len(&temper_core::mapped_to_list_with(
+    temper_core::ListedTrait::len(&temper_core::mapped::to_list_with(
         &m,
         &(|_k: Arc<String>, v: i32| {
             if temper_core::MappedTrait::has(&m, Arc::new("c3".to_string())) {

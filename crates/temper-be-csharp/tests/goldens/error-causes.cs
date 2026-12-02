@@ -59,10 +59,10 @@ public static class ErrorCausesGlobal
         catch (global::ErrorCauses.Wrapped e)
         {
             global::ErrorCauses.Wrapped? first = e.First;
-            string inner = first != null && Core.Cause(first) == null ? "none" : "some";
+            string inner = first != null && first.InnerException == null ? "none" : "some";
             string @string1 = e.Label + " ";
             string? subject1;
-            Exception? subject2 = Core.Cause(e);
+            Exception? subject2 = e.InnerException;
             subject1 = subject2 == null ? null : subject2.Message;
             string? subject3 = first == null ? null : first.Label;
             return @string1 + (subject1 == null ? "none" : subject1) + ", " + (subject3 == null ? "-" : subject3) + " " + inner;
@@ -79,7 +79,7 @@ public static class ErrorCausesGlobal
         {
             string @string2 = e.Reason + " " + e.Tries.ToString(CultureInfo.InvariantCulture) + " ";
             string? subject4;
-            Exception? subject2 = Core.Cause(e);
+            Exception? subject2 = e.InnerException;
             subject4 = subject2 == null ? null : subject2.Message;
             return @string2 + (subject4 == null ? "none" : subject4);
         }
@@ -190,7 +190,7 @@ public static class ErrorCausesGlobal
 
     internal static string Chain(Exception e)
     {
-        Exception? c = Core.Cause(e);
+        Exception? c = e.InnerException;
         if (c == null)
         {
             return e.Message;

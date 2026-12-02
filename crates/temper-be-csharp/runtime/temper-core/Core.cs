@@ -412,31 +412,31 @@ namespace TemperLang.Core
             return string.Concat(codePoints.Select(StringFromCodePoint));
         }
 
-        /// <summary>The value as an int, or a ParseError out of range.</summary>
+        /// <summary>The value as an int, or a ParseException out of range.</summary>
         public static int ToInt(this long i64)
         {
             if (i64 < int.MinValue || i64 > int.MaxValue)
             {
-                throw new ParseError("out of Int32 range");
+                throw new ParseException("out of Int32 range");
             }
             return (int)i64;
         }
 
-        /// <summary>The int the text spells in the radix, or a ParseError.</summary>
+        /// <summary>The int the text spells in the radix, or a ParseException.</summary>
         public static int ToInt(this string text, int radix = 10)
         {
             // Just reuse int64 parsing for convenience.
             long? i64 = ParseInt64(text, radix);
             if (i64 is not long n || n < int.MinValue || n > int.MaxValue)
             {
-                throw new ParseError("invalid Int32");
+                throw new ParseException("invalid Int32");
             }
             return (int)n;
         }
 
-        /// <summary>The long the text spells in the radix, or a ParseError.</summary>
+        /// <summary>The long the text spells in the radix, or a ParseException.</summary>
         public static long ToInt64(this string text, int radix = 10) =>
-            ParseInt64(text, radix) ?? throw new ParseError("invalid Int64");
+            ParseInt64(text, radix) ?? throw new ParseException("invalid Int64");
 
         /// <summary>The long the text spells in the radix, or null.</summary>
         private static long? ParseInt64(string text, int radix)

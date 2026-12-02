@@ -15,14 +15,11 @@
 //!   of `Exception`'s (`Source`, `Data`, …) is "not yet".
 //! - **Causes:** `InnerException`, which C# sets only through
 //!   `Exception`'s constructor, so passed as hand-written C# passes it:
-//!   each error class's public constructor calls an internal one that
-//!   takes the cause too, `: this(key, null)`, and `throw new X(…)` in a
-//!   handler calls that one, `throw new X(…, e)`, so only the error
-//!   thrown takes it, never one made among its arguments. Another
-//!   library's error, whose internal constructor is out of reach, is
-//!   made without one: `Core.WithCause(x, e)` keeps the handled one
-//!   beside it, for Temper's `cause` (`Core.Cause`) alone. A `throw` of
-//!   an error that already exists takes no cause (RFC 164).
+//!   each error class's constructor takes it last, `Exception? cause =
+//!   null`, and `throw new X(…)` in a handler passes it, `throw new
+//!   X(…, e)`, so only the error thrown takes it, never one made among
+//!   its arguments. A `throw` of an error that already exists takes no
+//!   cause (RFC 164).
 //! - **Handlers:** an `orelse` or `catch` catches exactly what its body
 //!   may fail with, the error class nearest above its errors, `catch
 //!   (NotFound e)`, or for several libraries' errors, `catch (Exception
@@ -137,15 +134,13 @@ impl Translator<'_> {
 
     /// An error type's constructors. C# sets `InnerException` only
     /// through `Exception`'s constructor, so as hand-written C# passes it:
-    /// an error class's constructor, `public NotFound(string key)`,
-    /// becomes an internal one that takes the cause too and has its body,
-    /// `internal NotFound(string key, Exception? cause) : base(cause)`,
-    /// which the public one calls with none, `: this(key, null)`, and a
-    /// `throw` in a handler with the handled error ([`Self::thrown`]);
-    /// an abstract one's, `private protected`, passes it on, and the
-    /// library's base's to `Exception`'s, `base(null, cause)`, as
-    /// `Message` is each class's own. The cause's parameter is `cause`,
-    /// numbered where the class has a name of that already.
+    /// an error class's constructor takes the cause last, `public
+    /// NotFound(string key, Exception? cause = null) : base(cause)`,
+    /// which a `throw` in a handler gives the handled error
+    /// ([`Self::thrown`]); an abstract one's, `private protected`, passes
+    /// it on, and the library's base's to `Exception`'s, `base(null,
+    /// cause)`, as `Message` is each class's own. The cause's parameter
+    /// is `cause`, numbered where the class has a name of that already.
     fn error_constructors(
         &mut self,
         item: NodeId,
@@ -187,7 +182,7 @@ impl Translator<'_> {
                     0,
                     Member::Constructor {
                         access: Access::Public,
-                        name: name.clone(),
+                        name,
                         params: Vec::new(),
                         init: None,
                         body: Vec::new(),
@@ -195,31 +190,12 @@ impl Translator<'_> {
                 );
                 0
             });
-        let Member::Constructor { params, body, .. } = &mut members[at] else {
+        let Member::Constructor { params, init, .. } = &mut members[at] else {
             unreachable!()
         };
-        let body = std::mem::take(body);
-        // Its parameters as the internal one has them: all given.
-        let mut given: Vec<(String, String)> = (params.iter())
-            .map(|(t, n)| (t.clone(), n.trim_end_matches(" = null").to_string()))
-            .collect();
-        let cause = self.free_name(item, "cause", &given);
-        let mut args: Vec<Expr> = given.iter().map(|(_, n)| Expr::name(n.clone())).collect();
-        args.push(Expr::name("null"));
-        if let Member::Constructor { init, .. } = &mut members[at] {
-            *init = Some(Expr::name("this").call(args));
-        }
-        given.push((cause_ty, cause.clone()));
-        members.insert(
-            at + 1,
-            Member::Constructor {
-                access: Access::Internal,
-                name,
-                params: given,
-                init: Some(Expr::name("base").call(vec![Expr::name(cause)])),
-                body,
-            },
-        );
+        let cause = self.free_name(item, "cause", params);
+        params.push((cause_ty, format!("{cause} = null")));
+        *init = Some(Expr::name("base").call(vec![Expr::name(cause)]));
     }
 
     /// `base`, numbered (`cause2`) where it'd clash with a name declared
@@ -227,7 +203,11 @@ impl Translator<'_> {
     fn free_name(&self, item: NodeId, base: &str, params: &[(String, String)]) -> String {
         let p = self.p;
         let mut taken: HashSet<String> = (params.iter())
-            .map(|(_, n)| n.trim_start_matches('@').to_string())
+            .map(|(_, n)| {
+                n.trim_start_matches('@')
+                    .trim_end_matches(" = null")
+                    .to_string()
+            })
             .collect();
         temper_tmpl::analysis::walk(p, item, &mut |id| {
             let declared = match p.nodes.get(id) {
@@ -297,30 +277,22 @@ impl Translator<'_> {
     }
 
     /// `throw value`'s value, with its cause, the error a handler
-    /// handles, where `throw new X(…)` makes it there: an error of this
-    /// library's by the internal constructor that takes the cause too
-    /// (`new X(…, e)`, every argument given); another library's, whose
-    /// internal constructor is out of reach, by `Core.WithCause(x, e)`.
+    /// handles, where `throw new X(…)` makes it there: by the constructor
+    /// that takes the cause too (`new X(…, e)`, every argument given).
     pub(super) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
         let p = self.p;
         let Some(cause) = cause else {
             return self.expr(value);
         };
-        match p.nodes.get(value) {
-            Node::New { ctor, args, .. } if is_own_error_type(p, p.decls.get(ctor).owner) => {
-                let ty = self.ty(p.nodes.ty(value))?;
-                let mut args = self.args(p.nodes.list(args))?;
-                let all = p.signature(ctor).map_or(0, |s| s.params.len());
-                args.resize(all.max(args.len()), Expr::name("null"));
-                args.push(self.expr(cause)?);
-                Ok(Expr::name(format!("new {ty}")).call(args))
-            }
-            _ => {
-                let thrown = self.expr(value)?;
-                let cause = self.expr(cause)?;
-                Ok((self.class("Core")).method("WithCause", vec![thrown, cause]))
-            }
-        }
+        let Node::New { ctor, args, .. } = p.nodes.get(value) else {
+            return not_yet("a cause for an error not made where it's thrown");
+        };
+        let ty = self.ty(p.nodes.ty(value))?;
+        let mut args = self.args(p.nodes.list(args))?;
+        let all = p.signature(ctor).map_or(0, |s| s.params.len());
+        args.resize(all.max(args.len()), Expr::name("null"));
+        args.push(self.expr(cause)?);
+        Ok(Expr::name(format!("new {ty}")).call(args))
     }
 }
 

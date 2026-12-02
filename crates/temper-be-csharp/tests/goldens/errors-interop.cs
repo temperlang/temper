@@ -105,7 +105,7 @@ public static class ErrorsInteropGlobal
         }
         catch (LookupFailed e)
         {
-            Exception? cause = Core.Cause(e);
+            Exception? cause = e.InnerException;
             string why = cause != null ? cause.Message : "nothing";
             return e.Message + " for " + e.Name + ", from " + why;
         }
@@ -131,7 +131,7 @@ public static class ErrorsInteropGlobal
         }
         catch (LookupFailed e)
         {
-            Exception? cause = Core.Cause(e);
+            Exception? cause = e.InnerException;
             return cause != null ? cause.Message : "nothing";
         }
     }

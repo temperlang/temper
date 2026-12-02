@@ -375,7 +375,7 @@ jobs:
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked -p temper-be-rust
-          cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
       # Each ecosystem's own comparator sorts temper_tmpl::version's
       # spellings (crates/temper-tmpl/tests/version_order.rs), required
       # here: PEP 440's `packaging` and node-semver at exact versions,

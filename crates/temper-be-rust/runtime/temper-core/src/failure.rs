@@ -381,154 +381,93 @@ crate::impl_failure_enum!(
     BrokenGenerator(BrokenGenerator)
 );
 
-pub struct MissingKeyStruct {
-    cause: Cause,
-}
-
-/// What a map's `get` gives for a key it doesn't have. It has no fields,
-/// and its message doesn't repeat the key, which may be large or secret.
-#[derive(Clone)]
-pub struct MissingKey(Arc<MissingKeyStruct>);
-
-impl MissingKey {
-    pub fn new() -> MissingKey {
-        MissingKey(Arc::new(MissingKeyStruct {
-            cause: Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        Arc::new("missing key".to_string())
-    }
-}
-
-impl Default for MissingKey {
-    fn default() -> MissingKey {
-        MissingKey::new()
-    }
-}
-
-crate::impl_failure!(MissingKey, message, cause);
-
-crate::impl_any_value_trait!(MissingKey, [CoreError]);
-
-pub struct ParseErrorStruct {
+/// What each of core's failures holds: its message and its cause.
+pub struct CoreErrorFields {
     message: Arc<String>,
     cause: Cause,
 }
 
-/// What a conversion gives for a value it can't convert. Its message says
-/// what was wanted, as `invalid Int32`, without repeating the input.
-#[derive(Clone)]
-pub struct ParseError(Arc<ParseErrorStruct>);
+/// One of core's failures, under `CoreError`; with `$message`, one
+/// without fields, whose message is always that.
+macro_rules! core_error {
+    ($(#[$doc:meta])* $type:ident) => {
+        $(#[$doc])*
+        #[derive(Clone)]
+        pub struct $type(Arc<CoreErrorFields>);
+
+        impl $type {
+            fn with_message(message: Arc<String>) -> $type {
+                $type(Arc::new(CoreErrorFields {
+                    message,
+                    cause: Cause::new(),
+                }))
+            }
+
+            pub fn message(&self) -> Arc<String> {
+                self.0.message.clone()
+            }
+        }
+
+        crate::impl_failure!($type, message, cause);
+
+        crate::impl_any_value_trait!($type, [CoreError]);
+    };
+    ($(#[$doc:meta])* $type:ident, $message:literal) => {
+        core_error!($(#[$doc])* $type);
+
+        impl $type {
+            pub fn new() -> $type {
+                $type::with_message(Arc::new($message.to_string()))
+            }
+        }
+
+        impl Default for $type {
+            fn default() -> $type {
+                $type::new()
+            }
+        }
+    };
+}
+
+core_error!(
+    /// What a map's `get` gives for a key it doesn't have. It has no
+    /// fields, and its message doesn't repeat the key, which may be large
+    /// or secret.
+    MissingKey,
+    "missing key"
+);
+
+core_error!(
+    /// What a conversion gives for a value it can't convert. Its message
+    /// says what was wanted, as `invalid Int32`, without repeating the
+    /// input.
+    ParseError
+);
 
 impl ParseError {
     pub fn new(message: impl crate::ToArcString) -> ParseError {
-        ParseError(Arc::new(ParseErrorStruct {
-            message: message.to_arc_string(),
-            cause: Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        self.0.message.clone()
+        ParseError::with_message(message.to_arc_string())
     }
 }
 
-crate::impl_failure!(ParseError, message, cause);
+core_error!(
+    /// What making a string from a code point gives for one that isn't a
+    /// Unicode scalar value.
+    InvalidCodePoint,
+    "invalid code point"
+);
 
-crate::impl_any_value_trait!(ParseError, [CoreError]);
+core_error!(
+    /// What awaiting a broken promise gives. It has no fields: a broken
+    /// promise doesn't say why.
+    BrokenPromise,
+    "broken promise"
+);
 
-pub struct InvalidCodePointStruct {
-    cause: Cause,
-}
-
-/// What making a string from a code point gives for one that isn't a
-/// Unicode scalar value.
-#[derive(Clone)]
-pub struct InvalidCodePoint(Arc<InvalidCodePointStruct>);
-
-impl InvalidCodePoint {
-    pub fn new() -> InvalidCodePoint {
-        InvalidCodePoint(Arc::new(InvalidCodePointStruct {
-            cause: Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        Arc::new("invalid code point".to_string())
-    }
-}
-
-impl Default for InvalidCodePoint {
-    fn default() -> InvalidCodePoint {
-        InvalidCodePoint::new()
-    }
-}
-
-crate::impl_failure!(InvalidCodePoint, message, cause);
-
-crate::impl_any_value_trait!(InvalidCodePoint, [CoreError]);
-
-pub struct BrokenPromiseStruct {
-    cause: Cause,
-}
-
-/// What awaiting a broken promise gives. It has no fields: a broken
-/// promise doesn't say why.
-#[derive(Clone)]
-pub struct BrokenPromise(Arc<BrokenPromiseStruct>);
-
-impl BrokenPromise {
-    pub fn new() -> BrokenPromise {
-        BrokenPromise(Arc::new(BrokenPromiseStruct {
-            cause: Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        Arc::new("broken promise".to_string())
-    }
-}
-
-impl Default for BrokenPromise {
-    fn default() -> BrokenPromise {
-        BrokenPromise::new()
-    }
-}
-
-crate::impl_failure!(BrokenPromise, message, cause);
-
-crate::impl_any_value_trait!(BrokenPromise, [CoreError]);
-
-pub struct BrokenGeneratorStruct {
-    cause: Cause,
-}
-
-/// What a generator's `next()` gives when its body fails, with that
-/// failure as its cause; the generator is done after. It has no other
-/// fields.
-#[derive(Clone)]
-pub struct BrokenGenerator(Arc<BrokenGeneratorStruct>);
-
-impl BrokenGenerator {
-    pub fn new() -> BrokenGenerator {
-        BrokenGenerator(Arc::new(BrokenGeneratorStruct {
-            cause: Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        Arc::new("broken generator".to_string())
-    }
-}
-
-impl Default for BrokenGenerator {
-    fn default() -> BrokenGenerator {
-        BrokenGenerator::new()
-    }
-}
-
-crate::impl_failure!(BrokenGenerator, message, cause);
-
-crate::impl_any_value_trait!(BrokenGenerator, [CoreError]);
+core_error!(
+    /// What a generator's `next()` gives when its body fails, with that
+    /// failure as its cause; the generator is done after. It has no other
+    /// fields.
+    BrokenGenerator,
+    "broken generator"
+);

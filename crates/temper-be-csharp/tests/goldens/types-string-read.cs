@@ -68,7 +68,7 @@ public static class ReadGlobal
         {
             converted = (radix != null ? Core.ToInt(@string, radix.Value) : Core.ToInt(@string)).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             converted = "failed";
         }
@@ -174,7 +174,7 @@ public static class ReadGlobal
         {
             t6 = Core.ToInt("x").ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError e3)
+        catch (ParseException e3)
         {
             t6 = e3.Message;
         }
@@ -184,7 +184,7 @@ public static class ReadGlobal
         {
             t7 = Float64.ToInt(1e300).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError e4)
+        catch (ParseException e4)
         {
             t7 = e4.Message;
         }
@@ -194,7 +194,7 @@ public static class ReadGlobal
         {
             t8 = Core.ToInt64("12");
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t8 = -1L;
         }
@@ -217,7 +217,7 @@ public static class ReadGlobal
         {
             t9 = Core.ToInt64("10", 0).ToString(CultureInfo.InvariantCulture);
         }
-        catch (ParseError e5)
+        catch (ParseException e5)
         {
             t9 = e5.Message;
         }
@@ -227,7 +227,7 @@ public static class ReadGlobal
         {
             t10 = Core.ToInt64("10", -2);
         }
-        catch (ParseError)
+        catch (ParseException)
         {
             t10 = -1L;
         }

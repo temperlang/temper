@@ -117,6 +117,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             }
             println!("{total}");
+            let digits: temper_core::Map<Arc<String>, Arc<String>> =
+                temper_core::Map::new(Arc::new(vec![
+                    (Arc::new("a".to_string()), Arc::new("12".to_string())),
+                    (Arc::new("b".to_string()), Arc::new("x".to_string())),
+                ]));
+            println!(
+                "{} {} {}",
+                parsed_or(digits.clone(), "a"),
+                parsed_or(digits.clone(), "b"),
+                parsed_or(digits.clone(), "c")
+            );
             println!("{}", Retry::new(503, true).message());
             let range = Range::new(1, 3.0, "s");
             println!("{}, secret {}", range.message(), range.has_secret());
@@ -577,6 +588,30 @@ pub(crate) fn pair(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
         Ok::<_, NotFound>(Arc::new(format!("{x}+{y}")))
     })()
     .unwrap_or_else(|e| Arc::new(format!("outer {}", e.0.key)))
+}
+
+pub(crate) fn parsed_at(
+    m: temper_core::Map<Arc<String>, Arc<String>>,
+    key: impl ToArcString,
+) -> Result<i32, temper_core::CoreError> {
+    let key = key.to_arc_string();
+    let text = temper_core::MappedTrait::get(&m, key.clone())?;
+    Ok(temper_core::string::to_int(&text, None)?)
+}
+
+pub(crate) fn parsed_or(
+    m: temper_core::Map<Arc<String>, Arc<String>>,
+    key: impl ToArcString,
+) -> Arc<String> {
+    let key = key.to_arc_string();
+    (|| Ok::<_, temper_core::CoreError>(Arc::new(parsed_at(m.clone(), key.clone())?.to_string())))()
+        .unwrap_or_else(|e| {
+            if temper_core::is::<temper_core::MissingKey>(e.clone()) {
+                Arc::new("missing".to_string())
+            } else {
+                Arc::new("bad".to_string())
+            }
+        })
 }
 
 struct RetryStruct {

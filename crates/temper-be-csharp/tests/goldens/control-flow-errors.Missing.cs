@@ -4,12 +4,7 @@ namespace Errors;
 
 internal sealed class Missing : Problem
 {
-    public Missing()
-        : this(null)
-    {
-    }
-
-    internal Missing(Exception? cause)
+    public Missing(Exception? cause = null)
         : base(cause)
     {
     }

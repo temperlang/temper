@@ -9,3 +9,4 @@ temper-core = { path = "../temper-core", version = "=0.0.0-alpha.0.0" }
 
 [dev-dependencies]
 temper-std = { path = "../std", version = "0.0.0-alpha.0.0" }
+temper-core = { path = "../temper-core", version = "=0.0.0-alpha.0.0", features = ["test-work"] }

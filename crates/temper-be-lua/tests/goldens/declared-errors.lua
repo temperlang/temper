@@ -218,6 +218,29 @@ local function pair(a, b)
   return t_1
 end
 
+---@param m table<string, string>
+---@param key string
+---@return integer
+local function parsedAt(m, key)
+  local text = temper.mapped_get(m, key)
+  return temper.string_toint32(text)
+end
+
+---@param m table<string, string>
+---@param key string
+---@return string
+local function parsedOr(m, key)
+  ---@type string
+  local t_1
+  local t_2, e = temper.catch(function()
+    t_1 = tostring(parsedAt(m, key))
+  end, temper.CoreError)
+  if not t_2 then
+    t_1 = temper.instance_of(e, temper.MissingKey) and "missing" or "bad"
+  end
+  return t_1
+end
+
 ---@class declared-errors.Retry: declared-errors.DeclaredErrorsError
 ---@field status integer
 ---@field again boolean
@@ -450,6 +473,8 @@ do
   end
 end
 temper.log(tostring(total))
+local digits = temper.map_constructor({ temper.pair_constructor("a", "12"), temper.pair_constructor("b", "x") })
+temper.log(parsedOr(digits, "a") .. " " .. parsedOr(digits, "b") .. " " .. parsedOr(digits, "c"))
 temper.log(temper.error_message(Retry(503, true)))
 local range = Range(1, 3.0, "s")
 temper.log(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))

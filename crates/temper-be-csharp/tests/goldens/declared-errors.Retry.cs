@@ -8,12 +8,7 @@ internal sealed class Retry : DeclaredErrorsException
     private readonly int status;
     private readonly bool again;
 
-    public Retry(int status, bool again)
-        : this(status, again, null)
-    {
-    }
-
-    internal Retry(int status, bool again, Exception? cause)
+    public Retry(int status, bool again, Exception? cause = null)
         : base(cause)
     {
         this.status = status;

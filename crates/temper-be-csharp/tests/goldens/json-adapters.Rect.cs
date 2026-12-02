@@ -67,9 +67,9 @@ internal class Rect : IShape
         {
             width = widthJson.AsInt32();
         }
-        catch (ParseError failure)
+        catch (ParseException failure)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int for width"), failure);
+            throw new JsonShapeException("expected Int for width", failure);
         }
         IJsonSyntaxTree heightTree = obj.PropertyValueOrThrow("height");
         IJsonNumeric heightJson;
@@ -86,9 +86,9 @@ internal class Rect : IShape
         {
             height = heightJson.AsInt32();
         }
-        catch (ParseError failure2)
+        catch (ParseException failure2)
         {
-            throw Core.WithCause(new JsonShapeException("expected Int for height"), failure2);
+            throw new JsonShapeException("expected Int for height", failure2);
         }
         return new Rect(width, height);
     }

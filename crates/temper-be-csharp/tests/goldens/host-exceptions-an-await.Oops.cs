@@ -4,12 +4,7 @@ namespace HostExceptionsAnAwait;
 
 public sealed class Oops : OopsException
 {
-    public Oops()
-        : this(null)
-    {
-    }
-
-    internal Oops(Exception? cause)
+    public Oops(Exception? cause = null)
         : base(cause)
     {
     }

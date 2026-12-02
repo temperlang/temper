@@ -95,6 +95,7 @@ struct Wrapped : public virtual DeclaredErrorsError {
 // init.cpp
 #include <declared-errors/init.hpp>
 
+#include <temper-core/pair.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
@@ -103,6 +104,9 @@ struct Wrapped : public virtual DeclaredErrorsError {
 #include <temper-core/int.hpp>
 #include <temper-core/float64.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/string.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
 #include <temper-core/generator.hpp>
 #include <temper-core/promise.hpp>
 #include <temper-core/expected.hpp>
@@ -279,6 +283,29 @@ static core::Str pair(core::Str const & a, core::Str const & b) {
   } else {
     std::shared_ptr<NotFound> e = lookupResult.error();
     return "outer " + e->key;
+  }
+}
+
+static core::Expected<int32_t, std::shared_ptr<core::CoreError>> parsedAt(std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> const & m, core::Str const & key) {
+  auto Result = core::Mapped::get<core::Str, core::Str>(m, key);
+  if (!Result.has_value()) {
+    return core::unexpected(Result.error());
+  }
+  core::Str text = *Result;
+  auto Result2 = core::String::toInt32(text);
+  if (!Result2.has_value()) {
+    return core::unexpected(Result2.error());
+  }
+  return *Result2;
+}
+
+static core::Str parsedOr(std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> const & m, core::Str const & key) {
+  auto parsedAtResult = declared_errors::parsedAt(m, key);
+  if (parsedAtResult.has_value()) {
+    return std::to_string(*parsedAtResult);
+  } else {
+    std::shared_ptr<core::CoreError> e = parsedAtResult.error();
+    return dynamic_cast<core::MissingKey const *>(e.get()) != nullptr ? TEMPER_STR("missing") : TEMPER_STR("bad");
   }
 }
 
@@ -503,12 +530,16 @@ void global_init_init() {
       }
     }
     core::Console::log(temper_globals::console.value, std::to_string(total));
+    std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> digits = core::Map::make<core::Str, core::Str>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::Str>>>(core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("a"), TEMPER_STR("12")), core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("b"), TEMPER_STR("x"))));
+    core::Str string = declared_errors::parsedOr(digits, TEMPER_STR("a"));
+    core::Str value = declared_errors::parsedOr(digits, TEMPER_STR("b"));
+    core::Console::log(temper_globals::console.value, string + " " + value + " " + declared_errors::parsedOr(digits, TEMPER_STR("c")));
     core::Console::log(temper_globals::console.value, Retry::make(503, true)->get_message());
     std::shared_ptr<Range> range = Range::make(1, 3.0, TEMPER_STR("s"));
     core::Console::log(temper_globals::console.value, range->get_message() + ", secret " + core::Boolean::toString(range->get_hasSecret()));
     std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::to_base<DeclaredErrorsError>(Retry::make(1, false)), core::to_base<DeclaredErrorsError>(NotFound::make(TEMPER_STR("y"))), core::List::make<int32_t>(1));
-    core::Str string = wrapped->get_message();
-    core::Console::log(temper_globals::console.value, string + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
+    core::Str value2 = wrapped->get_message();
+    core::Console::log(temper_globals::console.value, value2 + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));
     auto notedResult2 = declared_errors::noted(TEMPER_STR("a"));
     if (!notedResult2.has_value()) {

@@ -539,6 +539,14 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     if !features.is_empty() {
         dependencies.push_str(&format!("\n[features]\n{features}"));
     }
+    // Its tests keep their async work's panics, with the runtime's
+    // `TestWork`, behind a feature so the library itself doesn't pay.
+    if p.modules.iter().any(|m| !m.tests.is_empty()) {
+        dev_dependencies.push_str(&format!(
+            "temper-core = {{ path = \"../temper-core\", version = \"={}\", features = [\"test-work\"] }}\n",
+            temper_tmpl::version::current()
+        ));
+    }
     if !dev_dependencies.is_empty() {
         dev_dependencies.insert_str(0, "\n[dev-dependencies]\n");
     }

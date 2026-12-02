@@ -4,12 +4,7 @@ namespace Dropped;
 
 internal sealed class Zero : Problem
 {
-    public Zero()
-        : this(null)
-    {
-    }
-
-    internal Zero(Exception? cause)
+    public Zero(Exception? cause = null)
         : base(cause)
     {
     }

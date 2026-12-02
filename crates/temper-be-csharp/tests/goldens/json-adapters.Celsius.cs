@@ -33,9 +33,9 @@ internal class Celsius
         {
             t1 = Core.Cast<IJsonNumeric>(t).AsInt32();
         }
-        catch (ParseError failure)
+        catch (ParseException failure)
         {
-            throw Core.WithCause(new JsonShapeException("expected degrees"), failure);
+            throw new JsonShapeException("expected degrees", failure);
         }
         return new Celsius(t1);
     }

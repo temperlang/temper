@@ -85,12 +85,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.type Console.log()", Connection::Method("Log")),
     // Any error's, a host's exception's too: its cause, its
-    // `InnerException`, or one it took after it was made (the runtime's
-    // `Core.WithCause`); its message, `Message`, which every error class
+    // `InnerException`; its message, `Message`, which every error class
     // overrides.
     (
         "core.type Error.get cause()",
-        Connection::Static("Core", "Cause"),
+        Connection::Translate(error_cause),
     ),
     (
         "core.type Error.get message()",
@@ -659,7 +658,7 @@ return main + frac + exp;",
         body: "string trimmed = s.Trim();
 if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
 {
-    throw new global::TemperLang.Core.ParseError(\"invalid Float64\");
+    throw new global::TemperLang.Core.ParseException(\"invalid Float64\");
 }
 return trimmed switch
 {
@@ -669,7 +668,7 @@ return trimmed switch
         trimmed,
         global::System.Globalization.NumberStyles.Float,
         global::System.Globalization.CultureInfo.InvariantCulture,
-        out double d) ? d : throw new global::TemperLang.Core.ParseError(\"invalid Float64\"),
+        out double d) ? d : throw new global::TemperLang.Core.ParseException(\"invalid Float64\"),
 };",
     },
 ];
@@ -689,14 +688,6 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         "core.type Console",
         TypeConnection {
             name: "ILoggingConsole",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    // Core's own errors, the runtime's classes.
-    (
-        "core.type CoreError",
-        TypeConnection {
-            name: "CoreException",
             namespace: "TemperLang.Core",
         },
     ),
@@ -1098,6 +1089,10 @@ fn count(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
 }
 
 /// `e.Message`, a declared error's.
+fn error_cause(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    Ok(one(t, args, "cause")?.member("InnerException"))
+}
+
 fn error_message(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "message")?.member("Message"))
 }

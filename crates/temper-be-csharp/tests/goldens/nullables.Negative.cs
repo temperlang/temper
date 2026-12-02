@@ -7,12 +7,7 @@ internal sealed class Negative : Problem
 {
     private readonly int n;
 
-    public Negative(int n)
-        : this(n, null)
-    {
-    }
-
-    internal Negative(int n, Exception? cause)
+    public Negative(int n, Exception? cause = null)
         : base(cause)
     {
         this.n = n;
