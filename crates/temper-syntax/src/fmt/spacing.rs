@@ -1,0 +1,110 @@
+//! Spacing between tokens on a line.
+
+use super::facts::{Role, closes, opens};
+use super::formatter::Formatter;
+use crate::lex::{SourceKind, Token, TokenKind};
+use crate::operator::{Operator, Spacing};
+
+/// Words that get a space before their call's `(`, as a style choice:
+/// `if (x)` and `fn (x)`, but `f(x)`. Temper has no keywords: the lexer
+/// and parser read these as names, and the frontend's builtins make them
+/// control flow, which this crate can't see, so the list is here. A
+/// function of the user's with one of these names is spaced the same.
+/// (Words the grammar reads as operators, as `return` and `new`, keep
+/// the space before their `(` as written.)
+const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "fn"];
+
+/// Whether `a`, `space` and `b` lex as just the tokens `a` and `b`. Space
+/// changes only in code, where each token's lexing depends only on its
+/// own text, the token before it, and whether `<` follows space (which
+/// [`Formatter::space`] keeps), so the pair alone almost always tells, after
+/// a value and after an operator both, as `/` divides after a value and
+/// starts a regex after an operator (`x /  .y` mustn't become `x /.y`),
+/// or only after a value if `a` is `after_value`, as an infix operator
+/// is (`a/b` as `a / b`); the check after formatting catches the rest.
+fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool) -> bool {
+    let contexts: &[&str] = if after_value { &["x "] } else { &["", "x "] };
+    contexts.iter().all(|before| {
+        let text = format!("{before}{a}{space}{b}");
+        let mut tokens = crate::lex::lex(&text, SourceKind::Standalone)
+            .into_iter()
+            .filter(|t| t.kind != TokenKind::Space && t.synthetic.is_none())
+            .skip(usize::from(!before.is_empty()));
+        let (Some(x), Some(y), None) = (tokens.next(), tokens.next(), tokens.next()) else {
+            return false;
+        };
+        // Alone, brackets don't match, so inserted closers don't count.
+        x.text(&text) == a && y.text(&text) == b
+    })
+}
+
+impl Formatter<'_> {
+    /// The space between two tokens on a line, or `None` to keep it.
+    pub(super) fn space(&self, a: Token, b: Token, gap: &str) -> Option<&'static str> {
+        use Role::*;
+        use Spacing::*;
+        use TokenKind::*;
+        if gap.contains(['\n', '\r'])
+            || matches!(a.kind, Comment | LeftDelimiter | QuotedString | Margin)
+            || matches!(b.kind, Comment | QuotedString | Margin | RightDelimiter)
+        {
+            return None;
+        }
+        let (ta, tb) = (self.text(a), self.text(b));
+        // Whether space comes before `<` decides whether it may be an
+        // angle bracket (`List<T>` against `a < b`), so it stays.
+        if tb == "<" {
+            return None;
+        }
+        // Each token's role and spacing.
+        let (ra, rb) = (self.role(a), self.role(b));
+        let spacing = |t: Token, r: Option<(Role, Operator)>| {
+            r.map(|(role, op)| (role, op.spacing(self.text(t))))
+        };
+        let (sa, sb) = (spacing(a, ra), spacing(b, rb));
+        let is = |s: Option<(Role, Spacing)>, role: Role, spacing| s == Some((role, spacing));
+        let empty = opens(ta) && closes(tb);
+        // The first rule that applies decides; `None` keeps the space.
+        let rules = [
+            // `(a)`, `a[i]`, `List<T>`, `${a}`: none inside.
+            (is(sa, Open, Tight) || is(sb, Close, Tight), Some("")),
+            // `,`, `;` and colons: none before, one after.
+            (is(sb, Separator, After) || is(sb, Infix, After), Some("")),
+            (is(sa, Separator, After) || is(sa, Infix, After), Some(" ")),
+            (is(sa, Infix, Tight) || is(sb, Infix, Tight), Some("")),
+            (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
+            // `if (` and `fn (`, but `f(`.
+            (
+                rb == Some((Open, Operator::Paren)),
+                (a.kind == Word).then_some(if SPACED_BEFORE_PAREN.contains(&ta) {
+                    " "
+                } else {
+                    ""
+                }),
+            ),
+            // `{ a }`, `f {`, `} else`, but `{}` as written.
+            (
+                !empty
+                    && (is(sa, Open, Spaced)
+                        || is(sb, Open, Spaced)
+                        || is(sb, Close, Spaced)
+                        || (is(sa, Close, Spaced) && b.kind == Word)),
+                Some(" "),
+            ),
+            // `-a`, `x!`.
+            (is(sa, Prefix, Tight) || is(sb, Postfix, Tight), Some("")),
+            // Runs of spaces and tabs.
+            (
+                gap != " " && !gap.is_empty() && gap.bytes().all(|c| c == b' ' || c == b'\t'),
+                Some(" "),
+            ),
+        ];
+        let want = rules.into_iter().find(|rule| rule.0)?.1?;
+        // Never respace tokens so they'd lex differently, as `- -x`.
+        let after_value = matches!(ra, Some((Infix, _)));
+        if want != gap && !lexes_alone(ta, want, tb, after_value) {
+            return None;
+        }
+        Some(want)
+    }
+}

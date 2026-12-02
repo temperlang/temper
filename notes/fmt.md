@@ -5,7 +5,7 @@ Part of the [rewrite plan](README.md); for
 the spec: [the formatting rules](../docs/tools/fmt.md) and
 [the command line](../docs/tools/cli.md#fmt); this note is the design
 and census record. Code:
-`crates/temper-syntax/src/fmt.rs`, tests in
+`crates/temper-syntax/src/fmt/` (unit tests in its `tests.rs`), tests in
 `crates/temper-syntax/tests/fmt.rs` and `tests/fmt/`.
 
 Goals: one layout with no options and no line width (the author decides

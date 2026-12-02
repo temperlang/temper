@@ -23,7 +23,7 @@
 //!   work takes sixteen), on long lines, deep nesting, chained trailing
 //!   blocks, strings, comments, `fmt: off` regions, lists, infix chains
 //!   and markdown code blocks. The indentation cap past 256 bracket
-//!   levels is tested in `src/fmt.rs`, with small caps.
+//!   levels is tested in `src/fmt/tests.rs`, with small caps.
 
 mod common;
 
@@ -183,7 +183,7 @@ fn lone_carriage_returns_are_refused() {
 /// best of five runs, the two sizes taking turns so a busy spell slows
 /// both. Nested shapes repeat, each 200 brackets deep, below the
 /// 256-level indentation cap, so they time nesting, not the cap, which
-/// `src/fmt.rs` tests with small caps.
+/// `src/fmt/tests.rs` tests with small caps.
 #[test]
 fn formatting_time_grows_linearly() {
     let items = |n: usize, item: fn(usize) -> String, between: &str| {

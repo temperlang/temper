@@ -214,7 +214,7 @@ def headers_of(nodes: list, toks: list) -> dict[int, int]:
     """Where the tokens of headers start, each with where its header's
     first token starts: from a class's, interface's, function's or
     function literal's first token (left out) to the `{` opening its body,
-    innermost first, as `temper fmt` finds them (`headers` in fmt.rs)."""
+    innermost first, as `temper fmt` finds them (`headers` in fmt/facts.rs)."""
     texts = {t.start: t.text for t in toks}
     starts = sorted(texts)
     found = {}
