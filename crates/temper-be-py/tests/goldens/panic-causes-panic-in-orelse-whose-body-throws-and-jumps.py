@@ -53,8 +53,8 @@ def _first(ns: _Sequence[int], /) -> int:
             if found > 0:
                 break
             found = n
-        except _NotPositive as t_0:
-            raise BaseException('panic') from t_0
+        except _NotPositive as failure:
+            raise BaseException('panic') from failure
         i = _int_add(i, 1)
     return found
 

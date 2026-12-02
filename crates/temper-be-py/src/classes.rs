@@ -129,7 +129,7 @@ impl Translator<'_> {
             // Kotlin's (`dict` for a `MapBuilder`).
             Some(decl) if is_external(self.p, decl) && library_of(self.p, decl) == "core" => {
                 let q = self.qname(decl);
-                let Some((from, name)) = crate::translate::core_type(&q) else {
+                let Some((from, name)) = crate::translate::core_type(self.p, decl, &q) else {
                     return not_yet(format!("a type test of {q}"));
                 };
                 // A builtin, bare, as `dict`, or reached through

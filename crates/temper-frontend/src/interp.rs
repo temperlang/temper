@@ -40,7 +40,7 @@ mod regexes;
 pub(crate) mod repl;
 mod strings;
 
-use crate::builtins::{Builtin, Constant, Function, TYPES};
+use crate::builtins::{Builtin, CORE_ERRORS, Constant, Function, TYPES};
 use crate::core::{
     self, CLASS_CONNECTED, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
     MEMBER_OPERATOR_EQ, MEMBER_PRIVATE, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
@@ -1098,8 +1098,7 @@ impl Interp<'_> {
                     ))
                 }
                 Some((Val::BuiltinType(t), [])) => match TYPES[*t as usize] {
-                    name @ ("BrokenPromise" | "BrokenGenerator" | "MissingKey"
-                    | "InvalidCodePoint") => Ok(CoreDeclaredError::value(name)),
+                    name if CORE_ERRORS.contains(&name) => Ok(CoreDeclaredError::value(name)),
                     _ => Err(fail("new needs a class")),
                 },
                 _ => Err(fail("new needs a class")),
@@ -1495,7 +1494,7 @@ fn is_builtin_type(value: &Val, ty: &str) -> bool {
         "Promise" => matches!(value, Val::Promise(_)),
         "PromiseBuilder" => matches!(value, Val::PromiseBuilder(_)),
         "CoreError" => matches!(value, Val::CoreDeclaredError(_)),
-        "MissingKey" | "ParseError" | "InvalidCodePoint" | "BrokenPromise" | "BrokenGenerator" => {
+        _ if CORE_ERRORS.contains(&ty) => {
             matches!(value, Val::CoreDeclaredError(f) if f.type_name == ty)
         }
         "AnyValue" => !matches!(value, Val::Null),

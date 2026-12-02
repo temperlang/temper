@@ -108,8 +108,8 @@ def _positive(n: int, /) -> int:
 def _checked(n: int, /) -> int:
     try:
         return _positive(n)
-    except _Negative as t_0:
-        raise BaseException('panic') from t_0
+    except _Negative as failure:
+        raise BaseException('panic') from failure
 
 
 def stops() -> int:

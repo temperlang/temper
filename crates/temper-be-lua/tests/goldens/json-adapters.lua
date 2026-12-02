@@ -732,11 +732,11 @@ local function roundTrip(adapter, value)
   local text = encode(adapter, value)
   ---@type any
   local back
-  local t_1, t_2 = temper.catch(function()
+  local t_1, failure = temper.catch(function()
     back = decode(adapter, text)
   end, JsonError)
   if not t_1 then
-    error("panic\ncaused by: " .. tostring(t_2))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   local again = encode(adapter, back)
   temper.log(again == text and text or text .. " became " .. again)
@@ -751,11 +751,11 @@ roundTrip(listJsonAdapter(Message.jsonAdapter()), messages)
 roundTrip(Celsius.jsonAdapter(), Celsius(21))
 ---@type json-adapters.Shape
 local shape
-local t_1, t_2 = temper.catch(function()
+local t_1, failure = temper.catch(function()
   shape = decode(Shape.jsonAdapter(), '{"height": 6, "width": 5}')
 end, JsonError)
 if not t_1 then
-  error("panic\ncaused by: " .. tostring(t_2))
+  error("panic\ncaused by: " .. tostring(failure))
 end
 if temper.instance_of(shape, Rect) then
   temper.log("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
@@ -764,34 +764,34 @@ else
 end
 ---@type json-adapters.Record
 local record
-local t_3, t_4 = temper.catch(function()
+local t_2, failure2 = temper.catch(function()
   record = decode(Record.jsonAdapter(), '{"name": "Bo", "is-active": false, "score": 2, "big": 7, "nickname": "B", "points": []}')
 end, JsonError)
-if not t_3 then
-  error("panic\ncaused by: " .. tostring(t_4))
+if not t_2 then
+  error("panic\ncaused by: " .. tostring(failure2))
 end
 local string_ = record.name .. " " .. tostring(record.active) .. " "
 local subject = record.nickname
 temper.log(string_ .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. temper.list_length(record.points))
 ---@type string
-local t_5
-local t_6, e = temper.catch(function()
+local t_3
+local t_4, e = temper.catch(function()
   decode(Point.jsonAdapter(), '{"x": 1}')
+  t_3 = "decoded"
+end, JsonError)
+if not t_4 then
+  t_3 = temper.error_message(e)
+end
+temper.log(t_3)
+---@type string
+local t_5
+local t_6, e2 = temper.catch(function()
+  decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}')
   t_5 = "decoded"
 end, JsonError)
 if not t_6 then
-  t_5 = temper.error_message(e)
+  t_5 = temper.error_message(e2)
 end
 temper.log(t_5)
----@type string
-local t_7
-local t_8, e2 = temper.catch(function()
-  decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}')
-  t_7 = "decoded"
-end, JsonError)
-if not t_8 then
-  t_7 = temper.error_message(e2)
-end
-temper.log(t_7)
 
 return {}

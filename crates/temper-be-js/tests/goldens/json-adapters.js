@@ -64,9 +64,9 @@ function roundTrip(adapter, value) {
   let back;
   try {
     back = decode(adapter, text);
-  } catch (e$) {
-    if (!(e$ instanceof JsonError)) throw e$;
-    back = panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof JsonError)) throw failure;
+    back = panic("panic", failure);
   }
   const again = encode(adapter, back);
   console.log(again === text ? text : `${text} became ${again}`);
@@ -811,9 +811,9 @@ roundTrip(Celsius.jsonAdapter(), new Celsius(21));
 let shape;
 try {
   shape = decode(Shape.jsonAdapter(), '{"height": 6, "width": 5}');
-} catch (e$) {
-  if (!(e$ instanceof JsonError)) throw e$;
-  shape = panic("panic", e$);
+} catch (failure) {
+  if (!(failure instanceof JsonError)) throw failure;
+  shape = panic("panic", failure);
 }
 {
   if (shape instanceof Rect) {
@@ -826,9 +826,9 @@ try {
 let record;
 try {
   record = decode(Record.jsonAdapter(), '{"name": "Bo", "is-active": false, "score": 2, "big": 7, "nickname": "B", "points": []}');
-} catch (e$) {
-  if (!(e$ instanceof JsonError)) throw e$;
-  record = panic("panic", e$);
+} catch (failure2) {
+  if (!(failure2 instanceof JsonError)) throw failure2;
+  record = panic("panic", failure2);
 }
 console.log(`${record.name} ${record.active} ${record.nickname ?? "none"} ${record.points.length}`);
 /** @type {string} */

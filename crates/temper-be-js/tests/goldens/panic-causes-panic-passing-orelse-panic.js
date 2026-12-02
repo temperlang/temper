@@ -53,8 +53,8 @@ console.log("before");
 let r;
 try {
   r = read(Object.freeze([1, 2]), 5);
-} catch (e$) {
-  if (!(e$ instanceof NotPositive)) throw e$;
-  r = panic("panic", e$);
+} catch (failure) {
+  if (!(failure instanceof NotPositive)) throw failure;
+  r = panic("panic", failure);
 }
 console.log(`after ${r}`);

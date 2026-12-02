@@ -65,6 +65,7 @@ kept; otherwise lowered):
 | Properties | native (`@property`) | no: methods | C#, JS native; C++, Java, Lua methods |
 | `Void` as a value | no | native (`()`) | JS, Lua native |
 | Bottom type, `Never<T>` as a result (`NEVER`, built 2026-11-17; `nevers::lower`, [types.md](types.md#never)) | native (`NoReturn`) | no: `T` | JS native (`never`); others `T` |
+| Errors as results (`ERROR_RESULTS`, 2026-12-02): error parameters generic, a handler's error read from the result | no: exceptions; error parameters erased (`erase_params`), `orelse panic()`'s cause bound (`cause_panics`) | native (`Result`) | C++ native (`expected`); others exceptions |
 | Left-to-right arguments | native | native | all but C++ |
 | Null-safe `EqNullable` | native | native (`Option`) | JS for builtin types; others expanded |
 

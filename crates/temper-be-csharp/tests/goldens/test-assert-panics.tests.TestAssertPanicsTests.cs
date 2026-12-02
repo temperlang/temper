@@ -153,7 +153,7 @@ public class TestAssertPanicsTests
     public void PassesWhenTheBlockPanicsForAnError()
     {
         Test test = new Test();
-        global::System.Exception? failure6 = null;
+        global::System.Exception? failure5 = null;
         try
         {
             void fn()
@@ -162,16 +162,36 @@ public class TestAssertPanicsTests
                 {
                     Lucky(Listed.CreateReadOnlyList<int>(1, 2), 99);
                 }
-                catch (Unlucky failure5)
+                catch (Unlucky failure)
                 {
-                    throw Core.Panic("panic", failure5);
+                    throw Core.Panic("panic", failure);
                 }
             }
             test.AssertPanics(fn);
         }
         catch (global::System.Exception e5)
         {
-            failure6 = e5;
+            failure5 = e5;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure5, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void FailsWhenTheBlockReturns()
+    {
+        Test test = new Test();
+        global::System.Exception? failure6 = null;
+        try
+        {
+            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
+        }
+        catch (global::System.Exception e6)
+        {
+            failure6 = e6;
             throw;
         }
         finally
@@ -181,17 +201,17 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWhenTheBlockReturns()
+    public void FailsWithItsMessage()
     {
         Test test = new Test();
         global::System.Exception? failure7 = null;
         try
         {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
+            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 1), "reading index 1 panics");
         }
-        catch (global::System.Exception e6)
+        catch (global::System.Exception e7)
         {
-            failure7 = e6;
+            failure7 = e7;
             throw;
         }
         finally
@@ -201,17 +221,18 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWithItsMessage()
+    public void GoesOnAfterFailing()
     {
         Test test = new Test();
         global::System.Exception? failure8 = null;
         try
         {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 1), "reading index 1 panics");
+            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
+            test.Assert(false, () => "went on");
         }
-        catch (global::System.Exception e7)
+        catch (global::System.Exception e8)
         {
-            failure8 = e7;
+            failure8 = e8;
             throw;
         }
         finally
@@ -221,31 +242,10 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void GoesOnAfterFailing()
-    {
-        Test test = new Test();
-        global::System.Exception? failure9 = null;
-        try
-        {
-            test.AssertPanics(() => At(Listed.CreateReadOnlyList<int>(1, 2), 0));
-            test.Assert(false, () => "went on");
-        }
-        catch (global::System.Exception e8)
-        {
-            failure9 = e8;
-            throw;
-        }
-        finally
-        {
-            global::TemperLang.Core.Async.EndTest(failure9, test.SoftFailToHard);
-        }
-    }
-
-    [TestMethod]
     public void Nests()
     {
         Test test = new Test();
-        global::System.Exception? failure10 = null;
+        global::System.Exception? failure9 = null;
         try
         {
             void fn()
@@ -262,12 +262,12 @@ public class TestAssertPanicsTests
         }
         catch (global::System.Exception e9)
         {
-            failure10 = e9;
+            failure9 = e9;
             throw;
         }
         finally
         {
-            global::TemperLang.Core.Async.EndTest(failure10, test.SoftFailToHard);
+            global::TemperLang.Core.Async.EndTest(failure9, test.SoftFailToHard);
         }
     }
 
@@ -275,7 +275,7 @@ public class TestAssertPanicsTests
     public void KeepsWhatTheBlockChanged()
     {
         Test test = new Test();
-        global::System.Exception? failure11 = null;
+        global::System.Exception? failure10 = null;
         try
         {
             int n = 0;
@@ -289,12 +289,12 @@ public class TestAssertPanicsTests
         }
         catch (global::System.Exception e10)
         {
-            failure11 = e10;
+            failure10 = e10;
             throw;
         }
         finally
         {
-            global::TemperLang.Core.Async.EndTest(failure11, test.SoftFailToHard);
+            global::TemperLang.Core.Async.EndTest(failure10, test.SoftFailToHard);
         }
     }
 
@@ -302,7 +302,7 @@ public class TestAssertPanicsTests
     public void FailsOnAPanicAfterTheBlock()
     {
         Test test = new Test();
-        global::System.Exception? failure12 = null;
+        global::System.Exception? failure11 = null;
         try
         {
             void fn()
@@ -314,12 +314,12 @@ public class TestAssertPanicsTests
         }
         catch (global::System.Exception e11)
         {
-            failure12 = e11;
+            failure11 = e11;
             throw;
         }
         finally
         {
-            global::TemperLang.Core.Async.EndTest(failure12, test.SoftFailToHard);
+            global::TemperLang.Core.Async.EndTest(failure11, test.SoftFailToHard);
         }
     }
 
@@ -327,7 +327,7 @@ public class TestAssertPanicsTests
     public void EndsOnAFailInTheBlock()
     {
         Test test = new Test();
-        global::System.Exception? failure13 = null;
+        global::System.Exception? failure12 = null;
         try
         {
             void fn()
@@ -341,7 +341,27 @@ public class TestAssertPanicsTests
         }
         catch (global::System.Exception e12)
         {
-            failure13 = e12;
+            failure12 = e12;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure12, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void FailsWhenItsBodyThrows()
+    {
+        Test test = new Test();
+        global::System.Exception? failure13 = null;
+        try
+        {
+            Lucky(Listed.CreateReadOnlyList<int>(1, 2), 99);
+        }
+        catch (global::System.Exception e13)
+        {
+            failure13 = e13;
             throw;
         }
         finally
@@ -351,17 +371,18 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWhenItsBodyThrows()
+    public void FailsWhenItsBodyThrowsACoreError()
     {
         Test test = new Test();
         global::System.Exception? failure14 = null;
         try
         {
-            Lucky(Listed.CreateReadOnlyList<int>(1, 2), 99);
+            int i = Core.ToInt("x");
+            Lucky(Listed.CreateReadOnlyList<int>(1, 2), i);
         }
-        catch (global::System.Exception e13)
+        catch (global::System.Exception e14)
         {
-            failure14 = e13;
+            failure14 = e14;
             throw;
         }
         finally
@@ -371,31 +392,10 @@ public class TestAssertPanicsTests
     }
 
     [TestMethod]
-    public void FailsWhenItsBodyThrowsACoreError()
-    {
-        Test test = new Test();
-        global::System.Exception? failure15 = null;
-        try
-        {
-            int i = Core.ToInt("x");
-            Lucky(Listed.CreateReadOnlyList<int>(1, 2), i);
-        }
-        catch (global::System.Exception e14)
-        {
-            failure15 = e14;
-            throw;
-        }
-        finally
-        {
-            global::TemperLang.Core.Async.EndTest(failure15, test.SoftFailToHard);
-        }
-    }
-
-    [TestMethod]
     public void PassesAfter()
     {
         Test test = new Test();
-        global::System.Exception? failure16 = null;
+        global::System.Exception? failure15 = null;
         try
         {
             {
@@ -406,12 +406,12 @@ public class TestAssertPanicsTests
         }
         catch (global::System.Exception e15)
         {
-            failure16 = e15;
+            failure15 = e15;
             throw;
         }
         finally
         {
-            global::TemperLang.Core.Async.EndTest(failure16, test.SoftFailToHard);
+            global::TemperLang.Core.Async.EndTest(failure15, test.SoftFailToHard);
         }
     }
 }

@@ -901,8 +901,12 @@ impl Writer {
                 }
                 self.written_type(p, id);
             }
-            Node::Panic {} => {
-                self.out.push_str("(panic()");
+            Node::Panic { cause } => {
+                self.out.push_str("(panic(");
+                if let Some(cause) = cause {
+                    self.expr(p, cause);
+                }
+                self.out.push(')');
                 self.written_type(p, id);
             }
             Node::Await { may_fail, promise } => {

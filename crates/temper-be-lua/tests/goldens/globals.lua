@@ -48,11 +48,11 @@ end
 local function select_(error_, table_)
   ---@type integer
   local string_
-  local t, t_1 = temper.catch(function()
+  local t, failure = temper.catch(function()
     string_ = half(error_)
   end, Odd)
   if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   local select_ = 0
   do

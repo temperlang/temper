@@ -2076,7 +2076,7 @@ impl<'a> Translator<'a> {
                 }
                 out.extend(self.deliver(value, sink)?);
             }
-            Node::Panic {} | Node::Error { .. } => {
+            Node::Panic { .. } | Node::Error { .. } => {
                 out.push(Stmt::Never(self.core("panic").call(Vec::new())));
             }
             // `void`, as an `orelse`'s fallback, does nothing, and as a
@@ -2439,7 +2439,7 @@ impl<'a> Translator<'a> {
                     Stmt::Return(self.this_expr.clone())
                 }
                 None | Some((_, Node::VoidLit {})) => Stmt::Return(None),
-                Some((_, Node::Panic {} | Node::Error { .. })) => {
+                Some((_, Node::Panic { .. } | Node::Error { .. })) => {
                     Stmt::Never(self.core("panic").call(Vec::new()))
                 }
                 Some((v, Node::OrElse { .. } | Node::Catch { .. } | Node::Throw { .. })) => {
@@ -2470,7 +2470,7 @@ impl<'a> Translator<'a> {
                 value: self.expr(value)?,
             },
             Node::ExprStatement { expr } => {
-                if let Node::Panic {} | Node::Error { .. } = p.nodes.get(expr) {
+                if let Node::Panic { .. } | Node::Error { .. } = p.nodes.get(expr) {
                     Stmt::Never(self.core("panic").call(Vec::new()))
                 } else if let Node::OrElse { .. }
                 | Node::Catch { .. }
@@ -3287,7 +3287,7 @@ impl<'a> Translator<'a> {
                     els: Box::new(els),
                 }
             }
-            Node::Panic {} | Node::Error { .. } => {
+            Node::Panic { .. } | Node::Error { .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 self.core(&format!("panic<{ty}>")).call(Vec::new())
             }

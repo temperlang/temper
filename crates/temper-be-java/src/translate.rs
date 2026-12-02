@@ -745,14 +745,9 @@ impl<'a> Translator<'a> {
     /// several libraries (a multi-catch). Panics, and test frameworks'
     /// failures, are `java.lang.Error`s, which none catches.
     fn handled(&mut self, body: NodeId) -> R<String> {
-        use temper_tmpl::declared_errors::Handled;
-        match temper_tmpl::declared_errors::handled(self.p, body) {
-            Handled::Type(ty) => self.ty(ty),
-            Handled::Roots(roots) => {
-                let roots = roots.iter().map(|&r| self.ty(r));
-                Ok(roots.collect::<R<Vec<_>>>()?.join(" | "))
-            }
-        }
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let classes = classes.iter().map(|&c| self.ty(c));
+        Ok(classes.collect::<R<Vec<_>>>()?.join(" | "))
     }
 
     /// `throw value`, as Java's, with its cause, the error a handler
@@ -1242,21 +1237,9 @@ impl<'a> Translator<'a> {
                 // What it catches: the binding, where there's one.
                 let var = match local {
                     Some(local) => self.name(local),
-                    None if matches!(p.nodes.get(fallback), Node::Panic {}) => {
-                        self.fresh("failure")
-                    }
                     None => self.fresh("ignored"),
                 };
-                let caught = Expr::name(var.clone());
-                let mut handler = Vec::new();
-                // `orelse panic()` panics with the error as its cause.
-                match p.nodes.get(fallback) {
-                    Node::Panic {} => handler.push(Stmt::Throw(Expr::New(
-                        "AssertionError".into(),
-                        vec![Expr::Str("panic".into()), caught],
-                    ))),
-                    _ => handler.extend(self.sub(|t, o| t.into(into, fallback, o))?),
-                }
+                let handler = self.sub(|t, o| t.into(into, fallback, o))?;
                 let stmt = Stmt::TryCatch {
                     body,
                     class,
@@ -1314,7 +1297,14 @@ impl<'a> Translator<'a> {
                 self.emit(out, Stmt::If { cond, then, els });
                 Ok(())
             }
-            (_, Node::Panic {} | Node::Error { .. }) => {
+            // `orelse panic()`'s with the error it handles as its cause.
+            (_, Node::Panic { cause: Some(cause) }) => {
+                let message = Expr::Str("panic".into());
+                let error = Expr::New("AssertionError".into(), vec![message, self.expr(cause)?]);
+                self.emit(out, Stmt::Throw(error));
+                Ok(())
+            }
+            (_, Node::Panic { .. } | Node::Error { .. }) => {
                 self.emit(out, panic());
                 Ok(())
             }
@@ -1898,7 +1888,7 @@ impl<'a> Translator<'a> {
                 let (left, right) = (self.expr(left)?, self.expr(right)?);
                 Expr::name("Objects").method("equals", vec![left, right])
             }
-            Node::Panic {} | Node::Error { .. } => {
+            Node::Panic { cause: None } | Node::Error { .. } => {
                 self.import("temper.core.Core");
                 Expr::name("Core").method("throwAssertionError", vec![Expr::Str("panic".into())])
             }

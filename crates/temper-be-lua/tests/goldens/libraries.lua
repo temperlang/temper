@@ -296,12 +296,12 @@ end
 local function cubes(grid)
   ---@type number[]
   local t_1
-  local t_2, t_3 = temper.catch(function()
+  local t_2, failure = temper.catch(function()
     local more = temper.listed_map(scaled(grid).values, function(x) return x * x * x end)
     t_1 = more
   end, NoColumns)
   if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   return t_1
 end
@@ -365,11 +365,11 @@ end
 local function mapped(grid)
   ---@type libraries.Grid
   local t_1
-  local t_2, t_3 = temper.catch(function()
+  local t_2, failure = temper.catch(function()
     t_1 = scaled(grid)
   end, NoColumns)
   if not t_2 then
-    error("panic\ncaused by: " .. tostring(t_3))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   ---@param x number
   ---@return number

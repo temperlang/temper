@@ -100,9 +100,9 @@ function cubes(grid) {
     /** @type {readonly number[]} */
     const more = listedMap(/** @type {number[]} */ (scaled(grid).values), (x) => x * x * x);
     return more;
-  } catch (e$) {
-    if (!(e$ instanceof NoColumns)) throw e$;
-    return panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof NoColumns)) throw failure;
+    return panic("panic", failure);
   }
 }
 
@@ -186,9 +186,9 @@ function mapped(grid) {
   let t$1;
   try {
     t$1 = scaled(grid);
-  } catch (e$) {
-    if (!(e$ instanceof NoColumns)) throw e$;
-    t$1 = panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof NoColumns)) throw failure;
+    t$1 = panic("panic", failure);
   }
   /**
    * @param {number} x

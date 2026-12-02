@@ -280,8 +280,8 @@ def _cubes(grid: Grid, /) -> _Sequence[float]:
     try:
         more = _list_map(_scaled(grid).values, lambda x: x * x * x)
         return more
-    except _NoColumns as t_0:
-        raise BaseException('panic') from t_0
+    except _NoColumns as failure:
+        raise BaseException('panic') from failure
 
 
 def _each(values: _Sequence[float], f: _Callable[[float], None], /) -> None:
@@ -324,15 +324,15 @@ def _mapped(grid: Grid, /) -> _Sequence[float]:
     t_0: Grid
     try:
         t_0 = _scaled(grid)
-    except _NoColumns as t_1:
-        raise BaseException('panic') from t_1
-    t_2 = t_0.values
+    except _NoColumns as failure:
+        raise BaseException('panic') from failure
+    t_1 = t_0.values
     def fn(x: float, /) -> float:
         if _float_cmp(x, 1.5) > 0:
             return x * 2.0
         else:
             return x
-    return _list_map(t_2, fn)
+    return _list_map(t_1, fn)
 
 
 def _byte_at(digits: _Sequence[int], short: bool, c: int, /) -> int:

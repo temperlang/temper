@@ -34,9 +34,9 @@ public static class PanicCausesPanicInOrelseWhoseBodyThrowsAndJumpsGlobal
                     }
                     found = n;
                 }
-                catch (NotPositive failure1)
+                catch (NotPositive failure)
                 {
-                    throw Core.Panic("panic", failure1);
+                    throw Core.Panic("panic", failure);
                 }
                 i = i + 1;
             }

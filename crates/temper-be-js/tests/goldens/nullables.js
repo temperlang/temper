@@ -94,9 +94,9 @@ function positive(n) {
 function checked(n) {
   try {
     return positive(n);
-  } catch (e$) {
-    if (!(e$ instanceof Negative)) throw e$;
-    return panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof Negative)) throw failure;
+    return panic("panic", failure);
   }
 }
 

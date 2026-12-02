@@ -286,7 +286,7 @@ impl Effects {
             Node::Throw { .. } => fails(true),
             // Stopping the program shows before or after anything
             // else that shows, as code with an error does.
-            Node::Panic {} | Node::Error { .. } => Effect {
+            Node::Panic { .. } | Node::Error { .. } => Effect {
                 writes: true,
                 ..Effect::default()
             },

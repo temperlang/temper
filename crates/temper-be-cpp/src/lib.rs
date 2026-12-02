@@ -111,7 +111,7 @@ pub struct Variant {
 pub static CPP: Variant = Variant {
     name: "cpp",
     profile: Profile {
-        native: Features::SWITCH,
+        native: Features::SWITCH.with(Features::ERROR_RESULTS),
         coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
@@ -245,21 +245,9 @@ pub fn translate_with_lines(
     variant: &Variant,
     lines: Option<&str>,
 ) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Handlers whose bodies can't fail as their bodies alone
-    // (`temper_tmpl::declared_errors`).
-    let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
-    let p = alive.as_ref().unwrap_or(p);
-    // Generators as state machines (`temper_tmpl::coroutines`).
-    let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
-        .map_err(|what| NotYet { what })?;
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
     let p = lowered.as_ref().unwrap_or(p);
     // A captured `var` parameter as a local, which may be a cell.
     let copied = temper_tmpl::cells::copy_captured_params(p);

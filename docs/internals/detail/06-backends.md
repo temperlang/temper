@@ -420,22 +420,26 @@ CI and locally.
 
 ## The pipeline each backend runs
 
-Every backend's `translate` starts the same way: shared lowerings,
-then the naming pass, then its own translator, module by module.
+Every backend's `translate` starts the same way: the shared lowerings
+its profile picks, in one order (`Profile::lower`: errors, error
+parameters, `Never`, dead handlers, coroutines, panics' causes,
+switches), then its own lowerings, the naming pass, and its own
+translator, module by module.
 
 | Backend | Profile: native | Generators | Lowerings, in order |
 |---|---|---|---|
-| C++ | `SWITCH` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
+| C++ | `SWITCH`, `ERROR_RESULTS` | state machines | errors, coroutines, cells, naming (for its effects analysis), `spill_with` (what its order of evaluation needs), naming again |
 | C# | `SWITCH` | state machines | errors, coroutines, `spill_with` (`panic()`), naming |
 | Java | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, switches on `Int64` only, naming |
 | JavaScript | `RUNS_TYPE_ERRORS` | `function*` | errors, switches, naming |
 | Lua | `RUNS_TYPE_ERRORS` | coroutines | errors, switches, `spill`, naming |
 | Python | statements in expressions, `RUNS_TYPE_ERRORS` | generators | errors, switches, naming |
-| Rust | statements in expressions, `SWITCH` | state machines | errors, coroutines, cells, naming |
+| Rust | statements in expressions, `SWITCH`, `ERROR_RESULTS` | state machines | errors, coroutines, cells, naming |
 
 Read across, the order is the same everywhere: errors, coroutines,
-cells, switches, spill, naming. That's by care: each list is written
-out by hand in its crate. And "statements in expressions" means
+cells, switches, spill, naming. `Profile::lower` owns the shared part
+of it; each crate lists only its own lowerings after. And "statements
+in expressions" means
 "handles them somehow": Rust has block expressions, but Java's and
 Python's translators hoist them, and JS lacks the feature yet neither
 spills nor fails; its translator hoists and orders operands itself.

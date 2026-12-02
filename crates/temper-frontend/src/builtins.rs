@@ -156,6 +156,17 @@ pub enum Constant {
 /// later rename (`Exception`?) is one line here and core's declaration.
 pub const ERROR_ROOT: &str = "Error";
 
+/// Core's own error types under its sealed `CoreError`, each a class of
+/// the same name in every target's runtime (tmpl's
+/// `declared_errors::core_error_name`).
+pub const CORE_ERRORS: [&str; 5] = [
+    "MissingKey",
+    "ParseError",
+    "InvalidCodePoint",
+    "BrokenPromise",
+    "BrokenGenerator",
+];
+
 /// Type names, resolved but not checked yet.
 pub const TYPES: &[&str] = &[
     "AnyValue",

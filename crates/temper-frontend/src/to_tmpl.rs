@@ -2835,7 +2835,7 @@ impl Translator<'_> {
     /// A `panic()` statement where a missing `else` is never reached
     /// (`Typing::is_unreachable`), as Kotlin's.
     fn unreachable(&mut self, node: FNode, ty: TypeId) -> NodeId {
-        let panic = self.b.panic(ty);
+        let panic = self.b.panic(ty, None);
         let panic = self.made(panic, node);
         let stmt = self.b.expr_statement(panic);
         self.made(stmt, node)
@@ -3223,7 +3223,7 @@ impl Translator<'_> {
             _ => return self.expr(node),
         }
         if self.s.typing.is_unreachable(node) {
-            let made = self.b.panic(ty);
+            let made = self.b.panic(ty, None);
             return Ok(self.made(made, node));
         }
         let children = self.children(node).to_vec();
@@ -3634,7 +3634,7 @@ impl Translator<'_> {
             return self.core_method(node, key, object, rest);
         }
         if key == "panic" && args.is_empty() {
-            let made = self.b.panic(TypeId::NONE);
+            let made = self.b.panic(TypeId::NONE, None);
             return Ok(self.own(made, node));
         }
         if key == "console.log" {

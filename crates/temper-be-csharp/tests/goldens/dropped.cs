@@ -51,9 +51,9 @@ public static class DroppedGlobal
         {
             Go(l, true, 1);
         }
-        catch (Zero failure1)
+        catch (Zero failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
         console.Log(l.N.ToString(CultureInfo.InvariantCulture));
         int t1;

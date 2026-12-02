@@ -52,7 +52,8 @@ local function first(ns)
         found = n
       end, NotPositive)
       if not t then
-        error("panic\ncaused by: " .. tostring(t_1))
+        local failure = t_1
+        error("panic\ncaused by: " .. tostring(failure))
       elseif t_1 == "break" then
         break
       end

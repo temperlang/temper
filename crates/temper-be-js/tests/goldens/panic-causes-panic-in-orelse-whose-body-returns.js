@@ -22,9 +22,9 @@ function checked(n) {
     if (p === 1) {
       return 0;
     }
-  } catch (e$) {
-    if (!(e$ instanceof NotPositive)) throw e$;
-    panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof NotPositive)) throw failure;
+    panic("panic", failure);
   }
   return n;
 }

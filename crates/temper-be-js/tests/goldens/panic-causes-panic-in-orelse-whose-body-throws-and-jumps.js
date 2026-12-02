@@ -27,9 +27,9 @@ function first(ns) {
           break;
         }
         found = n;
-      } catch (e$) {
-        if (!(e$ instanceof NotPositive)) throw e$;
-        panic("panic", e$);
+      } catch (failure) {
+        if (!(failure instanceof NotPositive)) throw failure;
+        panic("panic", failure);
       }
       i = (i + 1) | 0;
     }

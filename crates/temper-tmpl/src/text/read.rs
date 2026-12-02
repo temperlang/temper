@@ -2144,13 +2144,18 @@ impl Reader {
             let ty = self.written_type()?;
             return Ok(self.b.null(ty));
         }
-        if self.is_word("panic")
-            && *self.peek_at(1) == Tok::Punct("(")
-            && *self.peek_at(2) == Tok::Punct(")")
-        {
-            self.pos += 3;
+        if self.is_word("panic") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            let cause = match self.eat(")") {
+                true => None,
+                false => {
+                    let cause = self.expr()?;
+                    self.expect(")")?;
+                    Some(cause)
+                }
+            };
             let ty = self.written_type()?;
-            return Ok(self.b.raw(Kind::Panic, ty, (0, 0), Flags::NONE, &[]));
+            return Ok(self.b.panic(ty, cause));
         }
         if self.is_word("coalesce") && *self.peek_at(1) == Tok::Punct("(") {
             self.pos += 2;

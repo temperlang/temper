@@ -23,24 +23,24 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
         b: _TemperFuture[str] = _new_unbound_promise()
         _complete_promise(b, 'Completed synchronously')
         _console.log((yield do_await(b)))
-    except _BrokenPromise as t_0:
-        raise BaseException('panic') from t_0
+    except _BrokenPromise as failure:
+        raise BaseException('panic') from failure
+    b = _new_unbound_promise()
+    _break_promise(b)
+    t_0: str
+    try:
+        t_0 = yield do_await(b)
+    except _BrokenPromise:
+        t_0 = 'Broken synchronously'
+    _console.log(t_0)
     b = _new_unbound_promise()
     _break_promise(b)
     t_1: str
     try:
         t_1 = yield do_await(b)
-    except _BrokenPromise:
-        t_1 = 'Broken synchronously'
-    _console.log(t_1)
-    b = _new_unbound_promise()
-    _break_promise(b)
-    t_2: str
-    try:
-        t_2 = yield do_await(b)
     except _BrokenPromise as e:
-        t_2 = f'Caught {str(e)}'
-    _console.log(t_2)
+        t_1 = f'Caught {str(e)}'
+    _console.log(t_1)
     b = _new_unbound_promise()
     @_adapt_generator_factory
     def fn2(do_await_1: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
@@ -48,12 +48,12 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
             yield
         _break_promise(b)
     _async_launch(fn2)
-    t_3: str
+    t_2: str
     try:
-        t_3 = yield do_await(b)
+        t_2 = yield do_await(b)
     except _BrokenPromise as e:
-        t_3 = f'Caught {str(e)} later'
-    _console.log(t_3)
+        t_2 = f'Caught {str(e)} later'
+    _console.log(t_2)
     try:
         b2: _TemperFuture[str] = _new_unbound_promise()
         @_adapt_generator_factory
@@ -63,15 +63,15 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
             _complete_promise(b2, 'Completed asynchronously')
         _async_launch(fn3)
         _console.log((yield do_await(b2)))
-    except _BrokenPromise as t_4:
-        raise BaseException('panic') from t_4
+    except _BrokenPromise as failure:
+        raise BaseException('panic') from failure
     try:
         b3: _TemperFuture[str] = _new_unbound_promise()
         _complete_promise(b3, 'Worth doing twice')
         _console.log((yield do_await(b3)))
         _console.log((yield do_await(b3)))
-    except _BrokenPromise as t_5:
-        raise BaseException('panic') from t_5
+    except _BrokenPromise as failure:
+        raise BaseException('panic') from failure
     try:
         a: _TemperFuture[tuple[()]] = _new_unbound_promise()
         b4: _TemperFuture[tuple[()]] = _new_unbound_promise()
@@ -79,8 +79,8 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
         def fn4(do_await_1: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
             try:
                 yield do_await_1(b4)
-            except _BrokenPromise as t_0:
-                raise BaseException('panic') from t_0
+            except _BrokenPromise as failure:
+                raise BaseException('panic') from failure
             _console.log('After')
             _complete_promise(a, ())
         _async_launch(fn4)
@@ -92,8 +92,8 @@ def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any,
             _complete_promise(b4, ())
         _async_launch(fn5)
         yield do_await(a)
-    except _BrokenPromise as t_6:
-        raise BaseException('panic') from t_6
+    except _BrokenPromise as failure:
+        raise BaseException('panic') from failure
     try:
         _console.log('What is your favourite colour?')
         b3 = _new_unbound_promise()

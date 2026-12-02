@@ -953,9 +953,11 @@ impl Builder {
         self.expr(Kind::Catch, ty, (local.0, 0), &[body, fallback])
     }
 
-    /// `panic()`, typed as its place wants.
-    pub fn panic(&mut self, ty: TypeId) -> NodeId {
-        self.expr(Kind::Panic, ty, (0, 0), &[])
+    /// `panic()`, typed as its place wants, with the error being handled
+    /// as its `cause` where it's a handler's fallback.
+    pub fn panic(&mut self, ty: TypeId, cause: Option<NodeId>) -> NodeId {
+        let kids: Vec<NodeId> = cause.into_iter().collect();
+        self.expr(Kind::Panic, ty, (0, 0), &kids)
     }
 
     /// Calls an operator.

@@ -47,11 +47,11 @@ end
 if k > 0 then
   error("panic")
 else
-  local t, t_1 = temper.catch(function()
+  local t, failure = temper.catch(function()
     positive(-1)
   end, NotPositive)
   if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   error("panic")
 end

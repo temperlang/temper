@@ -574,31 +574,31 @@ class _RegexFormatter:
             escape_need = _list_get(_escape_needs, code)
             if escape_need == _needs_simple_escape or inside_code_set and code == _Codes.dash:
                 self._out.append('\\')
-                t_2 = self._out
+                t_1 = self._out
                 t_0: str
                 try:
                     t_0 = _string_from_code_point(code)
-                except _InvalidCodePoint as t_1:
-                    raise BaseException('panic') from t_1
-                t_2.append(t_0)
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
+                t_1.append(t_0)
                 return
             elif escape_need == _needs_no_escape:
-                t_5 = self._out
-                t_3: str
+                t_3 = self._out
+                t_2: str
                 try:
-                    t_3 = _string_from_code_point(code)
-                except _InvalidCodePoint as t_4:
-                    raise BaseException('panic') from t_4
-                t_5.append(t_3)
+                    t_2 = _string_from_code_point(code)
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
+                t_3.append(t_2)
                 return
         if code >= _Codes.supplemental_min or code > _Codes.high_control_max and not (_Codes.surrogate_min <= code and code <= _Codes.surrogate_max or code == _Codes.uint16_max):
-            t_8 = self._out
-            t_6: str
+            t_5 = self._out
+            t_4: str
             try:
-                t_6 = _string_from_code_point(code)
-            except _InvalidCodePoint as t_7:
-                raise BaseException('panic') from t_7
-            t_8.append(t_6)
+                t_4 = _string_from_code_point(code)
+            except _InvalidCodePoint as failure:
+                raise BaseException('panic') from failure
+            t_5.append(t_4)
         else:
             _regex_formatter_push_code_to(self, self._out, code, inside_code_set)
 

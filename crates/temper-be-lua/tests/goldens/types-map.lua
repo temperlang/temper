@@ -87,51 +87,51 @@ end, temper.MissingKey) then
 end
 ---@type string[]
 local was
-local t_1, t_2 = temper.catch(function()
+local t_1, failure = temper.catch(function()
   was = temper.mapbuilder_remove(builder2, "El Salvador")
 end, temper.MissingKey)
 if not t_1 then
-  error("panic\ncaused by: " .. tostring(t_2))
+  error("panic\ncaused by: " .. tostring(failure))
 end
 temper.log("Was there: " .. temper.listed_join(was, ", ", function(it) return it end))
 ---@type string
-local t_3
+local t_2
 if not temper.catch(function()
-  t_3 = temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0)
+  t_2 = temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0)
 end, temper.MissingKey) then
-  t_3 = "Gone"
+  t_2 = "Gone"
+end
+temper.log(t_2)
+---@type string
+local t_3
+local t_4, e = temper.catch(function()
+  temper.mapbuilder_remove(builder2, "Belize")
+  t_3 = "removed"
+end, temper.MissingKey)
+if not t_4 then
+  t_3 = temper.error_message(e)
 end
 temper.log(t_3)
----@type string
-local t_4
-local t_5, e = temper.catch(function()
-  temper.mapbuilder_remove(builder2, "Belize")
-  t_4 = "removed"
-end, temper.MissingKey)
-if not t_5 then
-  t_4 = temper.error_message(e)
-end
-temper.log(t_4)
 local neighbors = temper.mapped_tomap(builder2)
 temper.log("From built: " .. temper.listed_join(temper.mapped_get(neighbors, "Nicaragua"), ", ", function(it) return it end))
 ---@type string
-local t_6
-local t_7, e2 = temper.catch(function()
-  t_6 = lookUp(302)
+local t_5
+local t_6, e2 = temper.catch(function()
+  t_5 = lookUp(302)
 end, temper.MissingKey)
-if not t_7 then
-  t_6 = temper.error_message(e2)
+if not t_6 then
+  t_5 = temper.error_message(e2)
 end
-temper.log(t_6)
+temper.log(t_5)
 local fromBuilder = temper.mapbuilder_constructor()
 ---@type integer
-local t_8
+local t_7
 if not temper.catch(function()
-  t_8 = temper.mapped_get(fromBuilder, "nope")
+  t_7 = temper.mapped_get(fromBuilder, "nope")
 end, temper.MissingKey) then
-  t_8 = -1
+  t_7 = -1
 end
-temper.log(tostring(t_8))
+temper.log(tostring(t_7))
 local mapOfNone = temper.map_constructor({})
 local mapOfOne = temper.map_constructor({ temper.pair_constructor("jack", "all trades") })
 local mapOfTwo = temper.map_constructor({ temper.pair_constructor(1, "one"), temper.pair_constructor(2, "electric boogaloo") })

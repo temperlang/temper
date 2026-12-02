@@ -822,7 +822,7 @@ impl Machine<'_> {
         if let Node::ExprStatement { expr } = self.p().nodes.get(id) {
             if matches!(
                 self.p().nodes.get(expr),
-                Node::Throw { .. } | Node::Panic {}
+                Node::Throw { .. } | Node::Panic { .. }
             ) {
                 self.end();
             }
@@ -1029,7 +1029,10 @@ impl Machine<'_> {
                 self.b.assign(local, e)
             }
         };
-        let ends = matches!(self.p().nodes.get(e), Node::Panic {} | Node::Throw { .. });
+        let ends = matches!(
+            self.p().nodes.get(e),
+            Node::Panic { .. } | Node::Throw { .. }
+        );
         self.emit(stmt);
         if ends {
             self.end();

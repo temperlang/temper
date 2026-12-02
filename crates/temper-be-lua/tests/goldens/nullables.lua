@@ -129,11 +129,11 @@ end
 local function checked(n)
   ---@type integer
   local t
-  local t_1, t_2 = temper.catch(function()
+  local t_1, failure = temper.catch(function()
     t = positive(n)
   end, Negative)
   if not t_1 then
-    error("panic\ncaused by: " .. tostring(t_2))
+    error("panic\ncaused by: " .. tostring(failure))
   end
   return t
 end

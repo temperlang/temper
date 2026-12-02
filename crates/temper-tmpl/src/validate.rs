@@ -47,10 +47,9 @@
 //!   with any error (F4), not a `SafeGenerator<Y>`; **F7** a
 //!   `Switch`'s scrutinee an `Int32` or `Int64`, its labels literals of
 //!   that type, all different, and its default, if any, one and last;
-//!   **F8** (declared errors) a `Throw`'s value and cause are error
-//!   types, a `Throw` with a cause makes its value (a `New`, maybe
-//!   upcast), and a
-//!   `Catch` binds one.
+//!   **F8** (declared errors) a `Throw`'s value and cause, and a
+//!   `Panic`'s cause, are error types, a `Throw` with a cause makes its
+//!   value (a `New`, maybe upcast), and a `Catch` binds one.
 //! - **D1** compiler-made declarations have a hint; **D2** owners form a
 //!   tree rooted at modules, or for external declarations at their `uses`
 //!   section's library; **D6** (declared errors) the program's error
@@ -2180,7 +2179,18 @@ impl Validator {
                 // Nothing after it runs.
                 flow.live = false;
             }
-            Node::Panic {} => flow.live = false,
+            Node::Panic { cause } => {
+                if let Some(cause) = cause {
+                    self.expr(p, cause, flow);
+                    let have = p.nodes.ty(cause);
+                    if !crate::declared_errors::is_error_type(p, self.root, have) {
+                        let message =
+                            format!("panic's cause is {}, not an error type", p.show_type(have));
+                        self.node_problem(Rule::F8, cause, message);
+                    }
+                }
+                flow.live = false;
+            }
             Node::Await { may_fail, promise } => {
                 self.expr(p, promise, flow);
                 if !self.body.generator {

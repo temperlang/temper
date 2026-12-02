@@ -293,7 +293,7 @@ impl Translator<'_> {
     /// A handler's fallback, given the error it handles, `failure`:
     /// `orelse panic()`'s panic, the error its cause, or the fallback.
     fn fallback(&mut self, fallback: NodeId, failure: Expr, sink: &Sink) -> R<Vec<Stmt>> {
-        if let Node::Panic {} = self.p.nodes.get(fallback) {
+        if let Node::Panic { .. } = self.p.nodes.get(fallback) {
             let mut out = Vec::new();
             self.mark(fallback, &mut out);
             out.push(Stmt::Never(

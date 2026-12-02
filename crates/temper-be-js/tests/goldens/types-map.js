@@ -135,9 +135,9 @@ let t$1;
   let was;
   try {
     was = mapBuilderRemove(builder2, "El Salvador");
-  } catch (e$) {
-    if (!(e$ instanceof MissingKey)) throw e$;
-    was = panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof MissingKey)) throw failure;
+    was = panic("panic", failure);
   }
   console.log(`Was there: ${listedJoin(/** @type {string[]} */ (was), ", ", (it) => it)}`);
   /** @type {string} */

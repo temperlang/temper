@@ -245,27 +245,10 @@ pub fn translate_with_source_maps(
 }
 
 fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // Error parameters as their bounds in code: exceptions are
-    // unchecked (`temper_tmpl::declared_errors::erase_params`).
-    let erased = temper_tmpl::declared_errors::erase_params(p).map_err(|what| NotYet { what })?;
-    let p = erased.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Handlers whose bodies can't fail as their bodies alone
-    // (`temper_tmpl::declared_errors`).
-    let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
-    let p = alive.as_ref().unwrap_or(p);
-    // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
-    let chained = (!variant.profile.native.contains(Features::SWITCH))
-        .then(|| temper_tmpl::switches::to_if_chains(p))
-        .flatten();
-    let p = chained.as_ref().unwrap_or(p);
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
+    let p = lowered.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests files, and what nothing
     // reaches left out (`temper_tmpl::reach`), as the lowerings left it:
     // errors' may drop a call.

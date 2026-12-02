@@ -117,7 +117,7 @@ pub enum Expr {
     /// A builtin, as `len`: bare, unless the function it's in hides it
     /// by a name of its own, which [`qualify_builtins`] turns into
     /// `builtins.len`.
-    Builtin(&'static str),
+    Builtin(String),
     /// A type's annotation where an expression goes, as is (`Box[int]`,
     /// or quoted, `'list[Any]'`): its builtins' names are reached as
     /// [`Expr::Builtin`]'s are.
@@ -170,8 +170,8 @@ impl Expr {
         Expr::Name(name.into())
     }
 
-    pub fn builtin(name: &'static str) -> Expr {
-        Expr::Builtin(name)
+    pub fn builtin(name: &str) -> Expr {
+        Expr::Builtin(name.to_string())
     }
 
     pub fn call(self, args: Vec<Expr>) -> Expr {
@@ -804,9 +804,9 @@ impl Qualify<'_> {
 
     fn expr(&mut self, e: &mut Expr, hidden: &BTreeSet<String>) {
         match e {
-            Expr::Builtin(name) if hidden.contains(*name) => {
+            Expr::Builtin(name) if hidden.contains(name.as_str()) => {
                 self.used = true;
-                *e = Expr::name(self.alias).attr(*name);
+                *e = Expr::name(self.alias).attr(name.as_str());
             }
             Expr::Type(text) => self.ann(text, hidden),
             // `float('inf')`, which the printer writes.

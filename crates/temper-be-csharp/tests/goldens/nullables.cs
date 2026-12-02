@@ -78,9 +78,9 @@ public static class NullablesGlobal
         {
             return Positive(n);
         }
-        catch (Negative failure1)
+        catch (Negative failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
     }
 

@@ -25,9 +25,9 @@ public static class PanicCausesPanicInOrelseWhoseBodyReturnsGlobal
                 return 0;
             }
         }
-        catch (NotPositive failure1)
+        catch (NotPositive failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
         return n;
     }

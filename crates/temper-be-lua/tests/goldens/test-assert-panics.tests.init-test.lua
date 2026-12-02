@@ -143,11 +143,11 @@ end
 function Test_.test_passes_when_the_block_panics_for_an_error()
   temper.test("passes when the block panics for an error", function(test)
     local function fn()
-      local t, t_1 = temper.catch(function()
+      local t, failure = temper.catch(function()
         lucky({ 1, 2 }, 99)
       end, Unlucky)
       if not t then
-        error("panic\ncaused by: " .. tostring(t_1))
+        error("panic\ncaused by: " .. tostring(failure))
       end
     end
     temper.test_assertpanics(test, fn)

@@ -32,9 +32,9 @@ function parsed(text) {
   let h;
   try {
     h = hostFails(1);
-  } catch (e$) {
-    if (!(e$ instanceof Oops)) throw e$;
-    h = panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof Oops)) throw failure;
+    h = panic("panic", failure);
   }
   return (n + h) | 0;
 }
@@ -133,7 +133,7 @@ function stepped(g) {
       let t$0;
       {
         const it_ = errorCause(/** @type {Error} */ (/** @type {unknown} */ (e)));
-        t$0 = it_ != null && /** @type {Error} */ (it_) instanceof Oops;
+        t$0 = it_ != null && it_ instanceof Oops;
       }
       return `${/** @type {Error} */ (/** @type {unknown} */ (e)).message}, caused by an Oops: ${t$0}`;
     }

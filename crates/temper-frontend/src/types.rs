@@ -13,7 +13,7 @@
 //! [`UNKNOWN`] stands for a type not worked out, and never causes an error
 //! either.
 
-use crate::builtins::{ERROR_ROOT, TYPES};
+use crate::builtins::{CORE_ERRORS, ERROR_ROOT, TYPES};
 use crate::scope::SymbolId;
 use std::collections::HashMap;
 
@@ -130,12 +130,11 @@ pub struct Types {
 /// same type arguments, as `class List<T> extends Listed<T>` in core; the
 /// types that are `MapKey`s or `Equatable`s of themselves, as `class
 /// String extends MapKey<String>`; and `StringIndex` and `NoStringIndex`,
-/// which extend `StringIndexOption`; and core's error types, `CoreError`
-/// under the root and `MissingKey`, `ParseError`, `InvalidCodePoint`,
-/// `BrokenPromise`, and `BrokenGenerator` under it. Each extends one, as
-/// core declares (`core_capabilities.rs`'s `builtin_supertypes_are_cores`
-/// checks).
-pub const BUILTIN_SUPERTYPES: [(&str, &str); 23] = [
+/// which extend `StringIndexOption`; and `CoreError`, under the root. Each
+/// extends one, as core declares (`core_capabilities.rs`'s
+/// `builtin_supertypes_are_cores` checks); with core's own errors
+/// ([`CORE_ERRORS`]) under `CoreError`, [`builtin_supertypes`].
+const BUILTIN_SUPERTYPES: [(&str, &str); 18] = [
     ("Boolean", "Equatable"),
     ("Int64", "Equatable"),
     ("Float64", "Equatable"),
@@ -154,20 +153,21 @@ pub const BUILTIN_SUPERTYPES: [(&str, &str); 23] = [
     ("StringIndex", "StringIndexOption"),
     ("NoStringIndex", "StringIndexOption"),
     ("CoreError", ERROR_ROOT),
-    ("MissingKey", "CoreError"),
-    ("ParseError", "CoreError"),
-    ("InvalidCodePoint", "CoreError"),
-    ("BrokenPromise", "CoreError"),
-    ("BrokenGenerator", "CoreError"),
 ];
+
+/// Each builtin type with the type it extends ([`BUILTIN_SUPERTYPES`]),
+/// core's own errors ([`CORE_ERRORS`]) `CoreError`.
+pub fn builtin_supertypes() -> impl Iterator<Item = (&'static str, &'static str)> {
+    (BUILTIN_SUPERTYPES.into_iter()).chain(CORE_ERRORS.map(|e| (e, "CoreError")))
+}
 
 /// What builtin type `name` extends, then what that extends, and so on,
 /// as `CoreError` and `Error` for `MissingKey`.
 fn builtin_ancestors(name: &str) -> impl Iterator<Item = &'static str> {
     let up = |n: &str| {
-        (BUILTIN_SUPERTYPES.iter())
-            .find(|&&(sub, _)| sub == n)
-            .map(|&(_, sup)| sup)
+        builtin_supertypes()
+            .find(|&(sub, _)| sub == n)
+            .map(|(_, sup)| sup)
     };
     std::iter::successors(up(name), move |&n| up(n))
 }
@@ -175,25 +175,19 @@ fn builtin_ancestors(name: &str) -> impl Iterator<Item = &'static str> {
 /// The builtin generic type that builtin generic type `name` extends with
 /// the same type arguments, as `Listed` for `List`, if any.
 pub fn builtin_supertype(name: &str) -> Option<&'static str> {
-    (BUILTIN_SUPERTYPES.iter())
-        .find(|&&(sub, _)| sub == name && !WELL_KNOWN.contains(&sub))
-        .map(|&(_, sup)| sup)
+    builtin_supertypes()
+        .find(|&(sub, _)| sub == name && !WELL_KNOWN.contains(&sub))
+        .map(|(_, sup)| sup)
 }
 
 /// Core's non-generic classes and interface beyond the final types:
 /// `StringIndex` and `NoStringIndex` extend the sealed `StringIndexOption`,
-/// `MissingKey`, `ParseError`, `InvalidCodePoint`, `BrokenPromise`, and
-/// `BrokenGenerator` the sealed `CoreError`, and nothing else extends any
-/// of them, so each is a subtype of only itself and what core says it
-/// extends ([`Types::is_subtype`]).
-const CORE_NOMINAL: [&str; 10] = [
-    "BrokenGenerator",
-    "BrokenPromise",
+/// core's own errors ([`CORE_ERRORS`]) the sealed `CoreError`, and
+/// nothing else extends any of them, so each is a subtype of only itself
+/// and what core says it extends ([`Types::is_subtype`]).
+const CORE_NOMINAL: [&str; 5] = [
     "CoreError",
-    "InvalidCodePoint",
-    "MissingKey",
     "NoStringIndex",
-    "ParseError",
     "StringBuilder",
     "StringIndex",
     "StringIndexOption",
@@ -532,9 +526,9 @@ impl Types {
                 // `Equatable<String>`; `List<T>`, a `Listed<T>`;
                 // `StringIndex`, a `StringIndexOption`; and `MissingKey`,
                 // a `CoreError`, and so an `Error`, neither generic.
-                let up = (BUILTIN_SUPERTYPES.iter())
-                    .find(|&&(sub, _)| sub == TYPES[i as usize])
-                    .map(|&(_, up)| up)?;
+                let up = builtin_supertypes()
+                    .find(|&(sub, _)| sub == TYPES[i as usize])
+                    .map(|(_, up)| up)?;
                 let index = TYPES.iter().position(|&n| n == up)?;
                 let up = self.builtin(index as u8);
                 let sup = match (
@@ -1332,7 +1326,7 @@ impl Types {
     /// beyond the final types ([`CORE_NOMINAL`]).
     fn is_core_nominal(&self, x: TypeId) -> bool {
         self.builtin_name(x)
-            .is_some_and(|n| CORE_NOMINAL.contains(&n))
+            .is_some_and(|n| CORE_NOMINAL.contains(&n) || CORE_ERRORS.contains(&n))
     }
 
     /// Whether `x` is a class's or interface's type, a type parameter, or
@@ -1662,7 +1656,7 @@ mod tests {
     #[test]
     fn builtin_supertypes_are_cores() {
         let core = crate::corelib::code();
-        for (sub, sup) in BUILTIN_SUPERTYPES {
+        for (sub, sup) in builtin_supertypes() {
             let declared = core.lines().any(|line| {
                 let line = line.trim_start().trim_start_matches("export ");
                 let declares = ["class ", "interface ", "sealed interface "]

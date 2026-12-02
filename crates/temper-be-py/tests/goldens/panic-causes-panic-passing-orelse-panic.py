@@ -53,6 +53,6 @@ _console.log('before')
 _r: int
 try:
     _r = _read((1, 2), 5)
-except _NotPositive as _t_0:
-    raise BaseException('panic') from _t_0
+except _NotPositive as _failure:
+    raise BaseException('panic') from _failure
 _console.log(f'after {_r}')

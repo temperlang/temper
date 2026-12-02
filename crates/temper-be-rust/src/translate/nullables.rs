@@ -351,7 +351,7 @@ impl Translator<'_> {
             None => None,
         };
         let fail = self.handled(body)?;
-        let panics = matches!(self.p.nodes.get(fallback), Node::Panic {});
+        let panics = matches!(self.p.nodes.get(fallback), Node::Panic { .. });
         self.orelse.push(match &caught {
             _ if panics => InPlace::Panic,
             Some((name, _)) => InPlace::Catch(label.clone(), name.clone(), fail),
@@ -556,7 +556,7 @@ impl Translator<'_> {
         }
         Ok(if simple(&f) {
             attempt.method("unwrap_or", vec![f])
-        } else if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
+        } else if matches!(self.p.nodes.get(fallback), Node::Panic { .. }) {
             let f = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));
             attempt.method("unwrap_or_else", vec![f])
         } else {
@@ -605,7 +605,7 @@ impl Translator<'_> {
                 });
                 return Ok(());
             }
-            Node::Panic {} => {
+            Node::Panic { .. } => {
                 out.push(Stmt::If {
                     cond: Expr::Let("Err(e)".into(), Box::new(attempt)),
                     then: Block::new(vec![Stmt::Expr(panic_caused_by("{e}"))], None),

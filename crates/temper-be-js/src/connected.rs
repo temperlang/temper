@@ -73,14 +73,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(to_string),
     ),
     (
-        "core.type BrokenGenerator.constructor()",
-        Connection::Translate(broken_generator),
-    ),
-    (
-        "core.type BrokenPromise.constructor()",
-        Connection::Translate(broken_promise),
-    ),
-    (
         "core.type Console.log()",
         Connection::Translate(console_log),
     ),
@@ -175,10 +167,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Translate(to_string),
-    ),
-    (
-        "core.type InvalidCodePoint.constructor()",
-        Connection::Translate(invalid_code_point),
     ),
     ("core.type List.get length()", Connection::Translate(length)),
     ("core.type List.get()", Connection::ListHelper("listedGet")),
@@ -302,16 +290,8 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.type Mapped.values()", Connection::Translate(values)),
     (
-        "core.type MissingKey.constructor()",
-        Connection::Translate(missing_key),
-    ),
-    (
         "core.type Pair.constructor()",
         Connection::Helper("pairConstructor"),
-    ),
-    (
-        "core.type ParseError.constructor()",
-        Connection::Translate(parse_error),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -755,41 +735,6 @@ fn date_from_iso_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr,
     args.push(Expr::name(t.import_std("temporal", "InvalidIsoDate")));
     t.import("dateFromIsoString");
     Ok(Expr::name("dateFromIsoString").call(args))
-}
-
-/// `new BrokenGenerator()`, the runtime's class.
-fn broken_generator(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.in_order(args)?;
-    t.import("BrokenGenerator");
-    Ok(Expr::New(Box::new(Expr::name("BrokenGenerator")), args))
-}
-
-/// `new BrokenPromise()`, the runtime's class.
-fn broken_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.in_order(args)?;
-    t.import("BrokenPromise");
-    Ok(Expr::New(Box::new(Expr::name("BrokenPromise")), args))
-}
-
-/// `new InvalidCodePoint()`, the runtime's class.
-fn invalid_code_point(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.in_order(args)?;
-    t.import("InvalidCodePoint");
-    Ok(Expr::New(Box::new(Expr::name("InvalidCodePoint")), args))
-}
-
-/// `new ParseError(message)`, the runtime's class.
-fn parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.in_order(args)?;
-    t.import("ParseError");
-    Ok(Expr::New(Box::new(Expr::name("ParseError")), args))
-}
-
-/// `new MissingKey()`, the runtime's class.
-fn missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.in_order(args)?;
-    t.import("MissingKey");
-    Ok(Expr::New(Box::new(Expr::name("MissingKey")), args))
 }
 
 /// `BigInt(n)`, as Kotlin's `Int32.toInt64()`.

@@ -46,8 +46,8 @@ use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// Builtin types whose members core's table has in full, and whose values
-/// are never functions.
-const FULL_TYPES: [&str; 17] = [
+/// are never functions, with core's own errors ([`is_full_type`]).
+const FULL_TYPES: [&str; 12] = [
     "Boolean",
     "Float64",
     "Int",
@@ -60,12 +60,14 @@ const FULL_TYPES: [&str; 17] = [
     "String",
     crate::builtins::ERROR_ROOT,
     "CoreError",
-    "MissingKey",
-    "ParseError",
-    "InvalidCodePoint",
-    "BrokenPromise",
-    "BrokenGenerator",
 ];
+
+/// Whether core's table has a builtin type's members in full
+/// ([`FULL_TYPES`]), as it has core's own errors'.
+fn is_full_type(i: u8) -> bool {
+    let name = crate::builtins::TYPES[i as usize];
+    FULL_TYPES.contains(&name) || crate::builtins::CORE_ERRORS.contains(&name)
+}
 
 mod builtin_uses;
 mod connected;
@@ -1264,7 +1266,7 @@ impl Settle {
                 _ => t,
             };
             if let TypeData::Builtin(i) = *self.typing.types.get(base) {
-                if FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]) {
+                if is_full_type(i) {
                     let message = Message::IncompatibleUsage(name, owner_text);
                     self.lib.report(Level::Error, message, span);
                     return;
@@ -1921,7 +1923,7 @@ impl Settle {
                 self.lib.tree.kind(c) == NodeKind::Class
                     && self.lib.tree.data(c) & core::CLASS_INTERFACE == 0
             }),
-            TypeData::Builtin(i) => FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]),
+            TypeData::Builtin(i) => is_full_type(i),
             _ => false,
         };
         let span = self.lib.tree.span(node);

@@ -47,11 +47,11 @@ end
 temper.log("before")
 ---@type integer
 local r
-local t, t_1 = temper.catch(function()
+local t, failure = temper.catch(function()
   r = read({ 1, 2 }, 5)
 end, NotPositive)
 if not t then
-  error("panic\ncaused by: " .. tostring(t_1))
+  error("panic\ncaused by: " .. tostring(failure))
 end
 temper.log("after " .. r)
 

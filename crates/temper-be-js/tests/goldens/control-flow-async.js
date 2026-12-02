@@ -17,9 +17,9 @@ function* fn(doAwait) {
     const b = new PromiseBuilder();
     b.complete("Completed synchronously");
     console.log(yield doAwait(b.promise));
-  } catch (e$) {
-    if (!(e$ instanceof BrokenPromise)) throw e$;
-    panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof BrokenPromise)) throw failure;
+    panic("panic", failure);
   }
   {
     /** @type {import("@temperlang/core/async.js").PromiseBuilder<string>} */
@@ -82,9 +82,9 @@ function* fn(doAwait) {
     }
     runAsync(adaptAwaiter(fn3));
     console.log(yield doAwait(b3.promise));
-  } catch (e$) {
-    if (!(e$ instanceof BrokenPromise)) throw e$;
-    panic("panic", e$);
+  } catch (failure2) {
+    if (!(failure2 instanceof BrokenPromise)) throw failure2;
+    panic("panic", failure2);
   }
   try {
     /** @type {import("@temperlang/core/async.js").PromiseBuilder<string>} */
@@ -92,9 +92,9 @@ function* fn(doAwait) {
     b4.complete("Worth doing twice");
     console.log(yield doAwait(b4.promise));
     console.log(yield doAwait(b4.promise));
-  } catch (e$) {
-    if (!(e$ instanceof BrokenPromise)) throw e$;
-    panic("panic", e$);
+  } catch (failure3) {
+    if (!(failure3 instanceof BrokenPromise)) throw failure3;
+    panic("panic", failure3);
   }
   try {
     /** @type {import("@temperlang/core/async.js").PromiseBuilder<{}>} */
@@ -108,9 +108,9 @@ function* fn(doAwait) {
     function* fn4(doAwait_1) {
       try {
         yield doAwait_1(b5.promise);
-      } catch (e$) {
-        if (!(e$ instanceof BrokenPromise)) throw e$;
-        panic("panic", e$);
+      } catch (failure5) {
+        if (!(failure5 instanceof BrokenPromise)) throw failure5;
+        panic("panic", failure5);
       }
       console.log("After");
       a.complete(empty());
@@ -126,9 +126,9 @@ function* fn(doAwait) {
     }
     runAsync(adaptAwaiter(fn5));
     yield doAwait(a.promise);
-  } catch (e$) {
-    if (!(e$ instanceof BrokenPromise)) throw e$;
-    panic("panic", e$);
+  } catch (failure4) {
+    if (!(failure4 instanceof BrokenPromise)) throw failure4;
+    panic("panic", failure4);
   }
   try {
     console.log("What is your favourite colour?");

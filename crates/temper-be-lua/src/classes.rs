@@ -44,6 +44,7 @@ use crate::translate::{R, Translator, require_path};
 use crate::tree::{Bin, Expr, Signature, Stmt};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{ancestors, home, is_plain_to_string, nominal_decl, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
 use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program, TypeId};
 
@@ -224,34 +225,17 @@ impl Translator<'_> {
     /// Core's error types are the runtime's: `MissingKey` its
     /// `temper.MissingKey`.
     pub(crate) fn type_ref(&self, ty: DeclId) -> Expr {
-        if let Some(name) = self.core_error(ty) {
+        if let Some(name) = core_error_name(self.p, ty) {
             return ops::temper().member(name);
         }
         self.access(ty)
-    }
-
-    /// The runtime's name for one of core's error types, the type's own;
-    /// not `Error`, any error, which is no type of the runtime's.
-    pub(crate) fn core_error(&self, ty: DeclId) -> Option<&'static str> {
-        if !is_external(self.p, ty) {
-            return None;
-        }
-        match self.qname(ty).as_str() {
-            "core.type CoreError" => Some("CoreError"),
-            "core.type MissingKey" => Some("MissingKey"),
-            "core.type ParseError" => Some("ParseError"),
-            "core.type InvalidCodePoint" => Some("InvalidCodePoint"),
-            "core.type BrokenPromise" => Some("BrokenPromise"),
-            "core.type BrokenGenerator" => Some("BrokenGenerator"),
-            _ => None,
-        }
     }
 
     /// A type's name, for the runtime and for LuaLS: its module's path,
     /// with `.` for `/`, and its name; for core's error types, the
     /// runtime's, as `temper.MissingKey`.
     pub(crate) fn lua_type(&self, ty: DeclId) -> String {
-        if let Some(name) = self.core_error(ty) {
+        if let Some(name) = core_error_name(self.p, ty) {
             return format!("temper.{name}");
         }
         let module = home(self.p, ty).unwrap_or(ty);
@@ -840,16 +824,10 @@ pub fn classy(p: &Program, id: NodeId, classy: &HashSet<DeclId>) -> bool {
 /// libraries'; none for a body that can't fail, which backends drop
 /// first.
 pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
-    use temper_tmpl::declared_errors::Handled;
     let (Node::OrElse { body, .. } | Node::Catch { body, .. }) = p.nodes.get(handler) else {
         return Vec::new();
     };
-    let types = match temper_tmpl::declared_errors::handled(p, body) {
-        Handled::Type(ty) => vec![ty],
-        Handled::Roots(roots) => roots,
-    };
-    types
-        .into_iter()
+    (temper_tmpl::declared_errors::handled(p, body).into_iter())
         .filter_map(|t| nominal_decl(p, t))
         .collect()
 }

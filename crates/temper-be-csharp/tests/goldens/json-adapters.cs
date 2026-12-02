@@ -37,9 +37,9 @@ public static class JsonAdaptersGlobal
         {
             back = Decode(adapter, text);
         }
-        catch (JsonException failure1)
+        catch (JsonException failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
         string again = Encode(adapter, back);
         console.Log(again == text ? text : text + " became " + again);
@@ -60,9 +60,9 @@ public static class JsonAdaptersGlobal
         {
             shape = Decode(IShape.JsonAdapter(), "{\"height\": 6, \"width\": 5}");
         }
-        catch (JsonException failure3)
+        catch (JsonException failure)
         {
-            throw Core.Panic("panic", failure3);
+            throw Core.Panic("panic", failure);
         }
         {
             if (shape is Rect)
@@ -79,9 +79,9 @@ public static class JsonAdaptersGlobal
         {
             record = Decode(Record.JsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
         }
-        catch (JsonException failure4)
+        catch (JsonException failure2)
         {
-            throw Core.Panic("panic", failure4);
+            throw Core.Panic("panic", failure2);
         }
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
         string? subject1 = record.Nickname;

@@ -74,8 +74,8 @@ console.log(`Second years between: ${secondYears}`);
 let rdc;
 try {
   rdc = dateFromIsoString("1596-03-31", InvalidIsoDate);
-} catch (e$) {
-  if (!(e$ instanceof TemporalError)) throw e$;
-  rdc = panic("panic", e$);
+} catch (failure) {
+  if (!(failure instanceof TemporalError)) throw failure;
+  rdc = panic("panic", failure);
 }
 console.log(`Happy birthday, René: day=${rdc.getUTCDate()}, month=${rdc.getUTCMonth() + 1}, year=${rdc.getUTCFullYear()}`);

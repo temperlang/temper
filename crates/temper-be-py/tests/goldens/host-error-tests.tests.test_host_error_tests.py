@@ -30,8 +30,8 @@ def _parsed(text: str, /) -> int:
     n = string_to_int32(text)
     try:
         h = host_fails(1)
-    except Oops as t_0:
-        raise BaseException('panic') from t_0
+    except Oops as failure:
+        raise BaseException('panic') from failure
     return int_add(n, h)
 
 

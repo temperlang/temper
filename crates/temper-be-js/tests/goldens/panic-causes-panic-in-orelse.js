@@ -42,8 +42,8 @@ console.log("before");
 let p;
 try {
   p = positive(-1);
-} catch (e$) {
-  if (!(e$ instanceof NotPositive)) throw e$;
-  p = panic("panic", e$);
+} catch (failure) {
+  if (!(failure instanceof NotPositive)) throw failure;
+  p = panic("panic", failure);
 }
 console.log(`after ${p}`);

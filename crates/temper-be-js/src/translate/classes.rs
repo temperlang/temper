@@ -91,26 +91,6 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// Whether a class or interface is a declared error type of the
-    /// program's own (`temper_tmpl::declared_errors`): a JS class extending the one
-    /// error type above it, natively, each of the library's roots
-    /// extending JS's `Error`, so `instanceof`, `stack`, `name`, and
-    /// `message` work as hosts expect; an interface (a root, or another
-    /// sealed one) is a class that's never made itself, as other
-    /// interfaces are.
-    pub(super) fn is_error_type(&self, decl: DeclId) -> bool {
-        let p = self.p;
-        matches!(
-            p.decls.get(decl).kind,
-            DeclKind::Class | DeclKind::Interface
-        ) && !is_external(p, decl)
-            && temper_tmpl::declared_errors::is_error_decl(
-                p,
-                temper_tmpl::declared_errors::root(p),
-                decl,
-            )
-    }
-
     /// What an error type extends: the one error type above it, or
     /// JS's `Error` for a root, which core's `Error` is. Not
     /// yet for other supertypes, which JS's single inheritance can't give
@@ -147,33 +127,13 @@ impl Translator<'_> {
     /// A class or interface, by its name, imported if it's another
     /// module's.
     pub(super) fn class_ref(&mut self, decl: DeclId) -> Expr {
-        if let Some(name) = self.core_error(decl) {
+        if let Some(name) = core_error_name(self.p, decl) {
             self.import(name);
             return Expr::name(name);
         }
         match self.std_type(decl) {
             Some(name) => Expr::name(name),
             None => Expr::name(self.top(decl)),
-        }
-    }
-
-    /// The runtime's class for one of core's own error types, as
-    /// `MissingKey`.
-    pub(super) fn core_error(&self, decl: DeclId) -> Option<&'static str> {
-        let p = self.p;
-        if !temper_tmpl::qname::is_external(p, decl)
-            || temper_tmpl::qname::library_of(p, decl) != "core"
-        {
-            return None;
-        }
-        match p.name(decl) {
-            "CoreError" => Some("CoreError"),
-            "MissingKey" => Some("MissingKey"),
-            "ParseError" => Some("ParseError"),
-            "InvalidCodePoint" => Some("InvalidCodePoint"),
-            "BrokenPromise" => Some("BrokenPromise"),
-            "BrokenGenerator" => Some("BrokenGenerator"),
-            _ => None,
         }
     }
 
@@ -320,7 +280,8 @@ impl Translator<'_> {
         }
         let ty = self.ty(to)?;
         // Error classes extend each other natively, which TypeScript sees.
-        let failure = |t: TypeId| nominal_decl(self.p, t).is_some_and(|c| self.is_error_type(c));
+        let failure =
+            |t: TypeId| nominal_decl(self.p, t).is_some_and(|c| is_own_error_type(self.p, c));
         if failure(from) && failure(to) {
             return Ok(Expr::Cast(ty, Box::new(e)));
         }
@@ -352,7 +313,7 @@ impl Translator<'_> {
             return false;
         };
         // An error type is a JS `Error`, core's `Error`.
-        if Some(to) == temper_tmpl::declared_errors::root(p) && self.is_error_type(from) {
+        if Some(to) == temper_tmpl::declared_errors::root(p) && is_own_error_type(self.p, from) {
             return true;
         }
         // Core's lists as arrays, and maps as maps.
@@ -569,7 +530,13 @@ impl Translator<'_> {
         self.class = outer;
         self.type_args.clear();
         let members = body?;
-        let extends = match self.is_error_type(decl) {
+        // A declared error type of the program's own: a JS class
+        // extending the one error type above it, natively, each of the
+        // library's roots extending JS's `Error`, so `instanceof`,
+        // `stack`, `name`, and `message` work as hosts expect; an
+        // interface (a root, or another sealed one) is a class that's
+        // never made itself, as other interfaces are.
+        let extends = match is_own_error_type(p, decl) {
             true => self.error_extends(decl, members_kids)?,
             false => {
                 self.imports.insert("type");
@@ -598,7 +565,7 @@ impl Translator<'_> {
         // An error interface's classes extend it natively, so they need
         // nothing declared again for TypeScript.
         let interface =
-            p.decls.get(class).kind == DeclKind::Interface && !self.is_error_type(class);
+            p.decls.get(class).kind == DeclKind::Interface && !is_own_error_type(self.p, class);
         let (mut fields, mut constructor, mut accessors, mut methods) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         // An interface's abstract properties, declared once for a getter
@@ -780,7 +747,7 @@ impl Translator<'_> {
                     let made = kind == MethodKind::Constructor
                         || d.facts.contains(Facts::AUTO)
                         || d.facts.contains(Facts::COMPILER_MADE)
-                        || (self.is_error_type(class)
+                        || (is_own_error_type(self.p, class)
                             && d.name_span == p.decls.get(class).name_span);
                     let member = Member::Method {
                         span,

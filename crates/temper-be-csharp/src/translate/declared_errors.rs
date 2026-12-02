@@ -36,8 +36,8 @@ use super::{R, Translator, not_yet};
 use crate::tree::{Access, Expr, Member, Stmt};
 use std::collections::HashSet;
 use temper_tmpl::analysis::{nominal_decl, walk};
-use temper_tmpl::qname::is_external;
-use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program};
+use temper_tmpl::declared_errors::is_own_error_type;
+use temper_tmpl::{DeclId, Node, NodeId, Program};
 
 /// `Exception`'s members that an error type's own mustn't hide, as
 /// they'd change what C#'s exceptions do or their types clash: all but
@@ -54,36 +54,6 @@ const EXCEPTION_MEMBERS: &[&str] = &[
     "StackTrace",
     "TargetSite",
 ];
-
-/// Whether a declaration is a declared error type of the program's own
-/// (`temper_tmpl::declared_errors`): a class, or an interface (the library's
-/// base, or a sealed one) as an abstract class, since C#'s exceptions are
-/// classes.
-pub(super) fn error_class(p: &Program, decl: DeclId) -> bool {
-    matches!(
-        p.decls.get(decl).kind,
-        DeclKind::Class | DeclKind::Interface
-    ) && !is_external(p, decl)
-        && temper_tmpl::declared_errors::is_error_decl(
-            p,
-            temper_tmpl::declared_errors::root(p),
-            decl,
-        )
-}
-
-/// Whether a node reads a compiler-made local holding an error or null,
-/// a `catch`'s `~caught`, which C# doesn't narrow, as its check is of
-/// another (`~held`), so takes `!`; and others alike
-/// (`declared_errors::is_guarded_elsewhere`).
-pub(super) fn is_kept_error(p: &Program, id: NodeId) -> bool {
-    let Node::Local { local } = p.nodes.get(id) else {
-        return false;
-    };
-    let d = p.decls.get(local);
-    d.facts.contains(Facts::COMPILER_MADE)
-        && nominal_decl(p, p.types.non_null(d.ty)).is_some_and(|c| error_class(p, c))
-        || temper_tmpl::declared_errors::is_guarded_elsewhere(p, id)
-}
 
 impl Translator<'_> {
     /// An error type's bases: the one error type above it, or for one
@@ -104,7 +74,7 @@ impl Translator<'_> {
                     unreachable!()
                 };
                 parent = Some(vec![exception]);
-            } else if up.is_some_and(|u| error_class(p, u)) {
+            } else if up.is_some_and(|u| is_own_error_type(p, u)) {
                 if parent.is_some() {
                     return not_yet("an error type with two error types above it");
                 }
@@ -302,15 +272,12 @@ impl Translator<'_> {
     /// for errors of several libraries. Panics, and test frameworks'
     /// failures, pass.
     pub(super) fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Vec<String>>)> {
-        use temper_tmpl::declared_errors::Handled;
-        match temper_tmpl::declared_errors::handled(self.p, body) {
-            Handled::Type(ty) => Ok((Expr::name(self.ty(ty)?), None)),
-            Handled::Roots(roots) => {
-                let roots = roots.iter().map(|&r| self.ty(r));
-                let roots = roots.collect::<R<Vec<_>>>()?;
-                Ok((self.class("Exception"), Some(roots)))
-            }
-        }
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let mut classes = classes.iter().map(|&c| self.ty(c)).collect::<R<Vec<_>>>()?;
+        Ok(match classes.len() {
+            1 => (Expr::name(classes.remove(0)), None),
+            _ => (self.class("Exception"), Some(classes)),
+        })
     }
 
     /// `throw value;` for an error made there; `throw;` for the error
@@ -340,7 +307,7 @@ impl Translator<'_> {
             return self.expr(value);
         };
         match p.nodes.get(value) {
-            Node::New { ctor, args, .. } if error_class(p, p.decls.get(ctor).owner) => {
+            Node::New { ctor, args, .. } if is_own_error_type(p, p.decls.get(ctor).owner) => {
                 let ty = self.ty(p.nodes.ty(value))?;
                 let mut args = self.args(p.nodes.list(args))?;
                 let all = p.signature(ctor).map_or(0, |s| s.params.len());

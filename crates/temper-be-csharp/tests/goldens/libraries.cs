@@ -91,9 +91,9 @@ public static class LibrariesGlobal
             IReadOnlyList<double> more = Listed.ToReadOnlyList(Enumerable.Select(Scaled(grid).Values, (double x) => x * x * x));
             return more;
         }
-        catch (NoColumns failure1)
+        catch (NoColumns failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
     }
 
@@ -155,9 +155,9 @@ public static class LibrariesGlobal
         {
             t1 = Scaled(grid);
         }
-        catch (NoColumns failure2)
+        catch (NoColumns failure)
         {
-            throw Core.Panic("panic", failure2);
+            throw Core.Panic("panic", failure);
         }
         double fn(double x)
         {

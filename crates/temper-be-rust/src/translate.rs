@@ -54,6 +54,7 @@ use crate::tree::{Bin, Block, Expr, Item, Stmt, Unary};
 use classes::This;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{home, module_refs, module_state, reads_only_itself, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::naming::{NameMap, snake_case};
 use temper_tmpl::qname::{is_external, library_of};
 use temper_tmpl::{
@@ -586,6 +587,9 @@ impl<'a> Translator<'a> {
                     }
                 } else if self.elsewhere(decl) || self.own(decl) {
                     self.top_path(decl)?
+                } else if let Some(name) = core_error_name(self.p, decl) {
+                    // Core's own errors, the runtime's.
+                    format!("temper_core::{name}")
                 } else {
                     match self.qname(decl).as_str() {
                         "core.type List" => "temper_core::List".into(),
@@ -618,13 +622,6 @@ impl<'a> Translator<'a> {
                         // nothing (`step_result`).
                         "core.type ValueResult" => return Ok(texts.join(", ")),
                         "core.type DoneResult" => return Ok("()".into()),
-                        // Core's own errors, the runtime's.
-                        "core.type CoreError" => "temper_core::CoreError".into(),
-                        "core.type MissingKey" => "temper_core::MissingKey".into(),
-                        "core.type ParseError" => "temper_core::ParseError".into(),
-                        "core.type InvalidCodePoint" => "temper_core::InvalidCodePoint".into(),
-                        "core.type BrokenPromise" => "temper_core::BrokenPromise".into(),
-                        "core.type BrokenGenerator" => "temper_core::BrokenGenerator".into(),
                         // Core's root of declared errors, any library's
                         // error, as an error's cause is.
                         "core.type Error" => {
@@ -2736,7 +2733,7 @@ impl<'a> Translator<'a> {
                 fallback,
             } => self.catch(ty, local, body, fallback)?,
             // Code with an error panics, as `panic()` does.
-            Node::Panic {} | Node::Error { .. } => Expr::Macro("panic".into(), Vec::new()),
+            Node::Panic { .. } | Node::Error { .. } => Expr::Macro("panic".into(), Vec::new()),
             // `Arc::new(vec![…])`, as Kotlin's; a long one in parts
             // ([`crate::tree::Limits::list_part`]).
             Node::ListLit { items } => {

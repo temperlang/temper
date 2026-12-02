@@ -88,6 +88,7 @@ use temper_tmpl::analysis::{
     self, TestParts, ancestors, as_super, checks_type_param, home, is_plain_to_string, members,
     module_refs, module_state, module_writes, nominal_decl, reads_only_itself,
 };
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -125,11 +126,6 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("List", "System.Collections.Generic"),
     ("Listed", "TemperLang.Core"),
     ("Mapped", "TemperLang.Core"),
-    ("MissingKey", "TemperLang.Core"),
-    ("ParseError", "TemperLang.Core"),
-    ("InvalidCodePoint", "TemperLang.Core"),
-    ("BrokenPromise", "TemperLang.Core"),
-    ("BrokenGenerator", "TemperLang.Core"),
     ("Optional", "TemperLang.Core"),
     ("Math", "System"),
     ("BitArray", "System.Collections"),
@@ -362,6 +358,11 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
+        self.class_in(name, namespace)
+    }
+
+    /// [`Translator::class`], of a class in `namespace`.
+    fn class_in(&mut self, name: &str, namespace: &str) -> Expr {
         // `Async` always in full: a library or module named `async` is
         // likely, and its namespace, which other libraries' code sees
         // too, hides the class.
@@ -689,16 +690,22 @@ impl<'a> Translator<'a> {
                 for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.ty(a)?);
                 }
-                let name = match connected::lookup_type(&qname) {
-                    Some(c) if c.namespace.is_empty() => c.name.to_string(),
-                    Some(c) => match self.class(c.name) {
+                let connected = connected::lookup_type(&qname);
+                let name = match (connected, core_error_name(self.p, decl)) {
+                    (Some(c), _) if c.namespace.is_empty() => c.name.to_string(),
+                    (Some(c), _) => match self.class(c.name) {
                         Expr::Name(n) => n,
                         _ => c.name.to_string(),
                     },
-                    None if !is_external(self.p, decl) || library_of(self.p, decl) != "core" => {
+                    // Core's own errors, the runtime's classes.
+                    (None, Some(name)) => match self.class_in(name, "TemperLang.Core") {
+                        Expr::Name(n) => n,
+                        _ => name.to_string(),
+                    },
+                    _ if !is_external(self.p, decl) || library_of(self.p, decl) != "core" => {
                         self.type_name(decl)
                     }
-                    None => return not_yet(format!("a type for {qname}")),
+                    _ => return not_yet(format!("a type for {qname}")),
                 };
                 if texts.is_empty() {
                     name
@@ -1254,7 +1261,7 @@ impl<'a> Translator<'a> {
         };
         // A declared error type is a class, a sealed error interface
         // an abstract one ([`declared_errors`]).
-        let failure = declared_errors::error_class(p, decl);
+        let failure = temper_tmpl::declared_errors::is_own_error_type(p, decl);
         let declared_interface = p.decls.get(decl).kind == DeclKind::Interface;
         let interface = declared_interface && !failure;
         let modifiers = match (failure, declared_interface) {
@@ -2292,19 +2299,7 @@ impl<'a> Translator<'a> {
                 let sunk = self.sink(fallback, place, &mut caught);
                 self.catch_local = outer;
                 sunk?;
-                // `orelse panic()` panics with the error as its inner
-                // exception.
                 let mut var = named;
-                if matches!(p.nodes.get(fallback), Node::Panic {}) {
-                    let failure = var.get_or_insert_with(|| self.temporary("failure")).clone();
-                    let message = Expr::Str("panic".into());
-                    let panic = self
-                        .class("Core")
-                        .method("Panic", vec![message, Expr::name(failure)]);
-                    // Its mark kept, its plain panic replaced.
-                    caught.retain(|s| matches!(s, Stmt::Line(_)));
-                    caught.push(Stmt::Throw(Some(panic)));
-                }
                 // Several types: `catch (Exception e) when (e is A || e
                 // is B)`, which leaves the rest unhandled.
                 let filter = match filtered {
@@ -2334,12 +2329,13 @@ impl<'a> Translator<'a> {
                 }
                 return self.sink(value, place, out);
             }
-            Node::Panic {} => {
-                out.extend(self.panic());
+            Node::Panic { cause } => {
+                let cause = cause.map(|c| self.expr(c)).transpose()?;
+                out.extend(self.panic(cause));
                 return Ok(());
             }
             Node::Error { .. } if matches!(place, Sink::Drop) => {
-                out.extend(self.panic());
+                out.extend(self.panic(None));
                 return Ok(());
             }
             // `void`, as an `orelse`'s fallback, does nothing, as does any
@@ -2414,12 +2410,14 @@ impl<'a> Translator<'a> {
 
     /// `panic()`, and code with an error: throws the runtime's `Panic`,
     /// which no handler catches, as it's no error; Kotlin's threw what
-    /// an `orelse` caught.
-    fn panic(&mut self) -> Vec<Stmt> {
-        let message = Expr::Str("panic".into());
-        vec![Stmt::Throw(Some(
-            self.class("Core").method("Panic", vec![message]),
-        ))]
+    /// an `orelse` caught. `orelse panic()`'s has the error it handles as
+    /// its cause, the inner exception.
+    fn panic(&mut self, cause: Option<Expr>) -> Vec<Stmt> {
+        let args = [Expr::Str("panic".into())]
+            .into_iter()
+            .chain(cause)
+            .collect();
+        vec![Stmt::Throw(Some(self.class("Core").method("Panic", args)))]
     }
 
     /// A fresh local's name, for a value hoisted out of an expression.
@@ -2442,7 +2440,7 @@ impl<'a> Translator<'a> {
             Node::OrElse { .. }
             | Node::Catch { .. }
             | Node::BlockValue { .. }
-            | Node::Panic {}
+            | Node::Panic { .. }
             | Node::Throw { .. } => true,
             Node::IfValue { then, els, .. } => {
                 self.needs_statements(then) || self.needs_statements(els)
@@ -2660,7 +2658,7 @@ impl<'a> Translator<'a> {
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => out.push(Stmt::Return(None)),
-                Some((_, Node::Error { .. })) => out.extend(self.panic()),
+                Some((_, Node::Error { .. })) => out.extend(self.panic(None)),
                 Some((v, _)) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Return(Some(e)));
@@ -2668,7 +2666,7 @@ impl<'a> Translator<'a> {
             },
             Node::ExprStatement { expr } => {
                 if let Node::Error { .. } = p.nodes.get(expr) {
-                    out.extend(self.panic());
+                    out.extend(self.panic(None));
                     return Ok(());
                 }
                 let expr = unconverted(p, expr);
@@ -3147,9 +3145,12 @@ impl<'a> Translator<'a> {
                     }
                 }
             }
+            // Core's own errors are the runtime's classes, made as the
+            // program's are.
             Node::New { ctor, args, .. }
-                if is_external(p, ctor) && library_of(p, ctor) == "core"
-                    || by_connection(p, ctor, crate::connected::connects_std) =>
+                if core_error_name(p, p.decls.get(ctor).owner).is_none()
+                    && (is_external(p, ctor) && library_of(p, ctor) == "core"
+                        || by_connection(p, ctor, crate::connected::connects_std)) =>
             {
                 self.call = id;
                 self.connected(ctor, p.nodes.list(args))?
@@ -3271,7 +3272,7 @@ impl<'a> Translator<'a> {
                     }
                 } else if matches!(p.nodes.get(value),
                         Node::Local { local } if !self.captured_vars.contains(&local))
-                    && !declared_errors::is_kept_error(p, value)
+                    && !temper_tmpl::declared_errors::is_guarded_elsewhere(p, value)
                     || matches!(p.nodes.get(value),
                         Node::GetModuleLet { target } if !self.statics.contains(&target))
                 {

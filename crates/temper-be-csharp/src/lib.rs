@@ -89,6 +89,8 @@ pub static CSHARP: Variant = Variant {
     name: "csharp",
     profile: Profile {
         native: Features::SWITCH,
+        // State machines, as C#'s iterators can't `yield return` in a
+        // `try` with a `catch`.
         coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
@@ -239,32 +241,15 @@ pub fn translate_with_lines(
     variant: &Variant,
     lines: Option<&str>,
 ) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // Error parameters as their bounds in code: exceptions are
-    // unchecked (`temper_tmpl::declared_errors::erase_params`).
-    let erased = temper_tmpl::declared_errors::erase_params(p).map_err(|what| NotYet { what })?;
-    let p = erased.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Handlers whose bodies can't fail as their bodies alone
-    // (`temper_tmpl::declared_errors`).
-    let alive = temper_tmpl::declared_errors::drop_dead_handlers(p);
-    let p = alive.as_ref().unwrap_or(p);
-    // Generators as state machines (`temper_tmpl::coroutines`), as C#'s
-    // iterators can't `yield return` in a `try` with a `catch`.
-    let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
-        .map_err(|what| NotYet { what })?;
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
     let p = lowered.as_ref().unwrap_or(p);
     // Operands that run before an `orelse` or a block's value, which C#
     // writes as statements before, held first, and choices with a
     // `panic()`, which is statements too, as statements
     // (`temper_tmpl::spill`).
-    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic {});
+    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic { .. });
     let spilled = temper_tmpl::spill::spill_with(p, &panics);
     let p = spilled.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests' project, and what nothing

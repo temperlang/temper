@@ -79,7 +79,7 @@ class Circle extends type(Shape) {}
 
 it("passes before", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     {
       const actual = at(Object.freeze([1, 2]), 1);
@@ -87,16 +87,16 @@ it("passes before", async function () {
       test.assert(actual === expected, () => `expected at([1, 2], 1) == (${expected}) not (${actual})`);
     }
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("passes when the block panics", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       at(Object.freeze([1, 2]), 5);
@@ -107,16 +107,16 @@ it("passes when the block panics", async function () {
     }
     test.assertPanics(fn2);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("passes when division by zero or a cast panics", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       divide(1, 0);
@@ -137,16 +137,16 @@ it("passes when division by zero or a cast panics", async function () {
       test.assert(actual === expected, () => `expected divide(-7, 2) == (${expected}) not (${actual})`);
     }
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("passes past an orelse", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       /** @type {number} */
@@ -161,69 +161,69 @@ it("passes past an orelse", async function () {
     }
     test.assertPanics(fn);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("passes when the block panics for an error", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       try {
         lucky(Object.freeze([1, 2]), 99);
-      } catch (e$) {
-        if (!(e$ instanceof Unlucky)) throw e$;
-        panic("panic", e$);
+      } catch (failure) {
+        if (!(failure instanceof Unlucky)) throw failure;
+        panic("panic", failure);
       }
     }
     test.assertPanics(fn);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("fails when the block returns", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       at(Object.freeze([1, 2]), 0);
     }
     test.assertPanics(fn);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("fails with its message", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       at(Object.freeze([1, 2]), 1);
     }
     test.assertPanics(fn, "reading index 1 panics");
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("goes on after failing", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       at(Object.freeze([1, 2]), 0);
@@ -231,16 +231,16 @@ it("goes on after failing", async function () {
     test.assertPanics(fn);
     test.assert(false, () => "went on");
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("nests", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       function fn2() {
@@ -255,16 +255,16 @@ it("nests", async function () {
     }
     test.assertPanics(fn);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("keeps what the block changed", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     let n = 0;
     function fn() {
@@ -274,16 +274,16 @@ it("keeps what the block changed", async function () {
     test.assertPanics(fn);
     test.assert(n === 1, () => "lost the change");
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("fails on a panic after the block", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       panic();
@@ -291,16 +291,16 @@ it("fails on a panic after the block", async function () {
     test.assertPanics(fn);
     at(Object.freeze([1, 2]), 7);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("ends on a fail in the block", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     function fn() {
       test.fail("failed inside");
@@ -308,43 +308,43 @@ it("ends on a fail in the block", async function () {
     test.assertPanics(fn);
     test.fail("swallowed");
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("fails when its body throws", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     lucky(Object.freeze([1, 2]), 99);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("fails when its body throws a core error", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     const i = stringToInt32("x", null);
     lucky(Object.freeze([1, 2]), i);
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });
 
 it("passes after", async function () {
   const test = new Test();
-  let failure;
+  let failure_1;
   try {
     {
       const actual = lucky(Object.freeze([1, 2]), 0);
@@ -352,9 +352,9 @@ it("passes after", async function () {
       test.assert(actual === expected, () => `expected lucky([1, 2], 0) == (${expected}) not (${actual})`);
     }
   } catch (e) {
-    failure = e;
+    failure_1 = e;
     throw e;
   } finally {
-    await endTest(test, failure);
+    await endTest(test, failure_1);
   }
 });

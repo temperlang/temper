@@ -43,8 +43,8 @@ def _checked(n: int, /) -> int:
         p = _positive(n)
         if p == 1:
             return 0
-    except _NotPositive as t_0:
-        raise BaseException('panic') from t_0
+    except _NotPositive as failure:
+        raise BaseException('panic') from failure
     return n
 
 

@@ -768,13 +768,13 @@ fn core_extends() -> BTreeSet<(String, String)> {
 }
 
 /// The frontend's table of builtin types' supertypes
-/// (`types::BUILTIN_SUPERTYPES`), which typing reads for subtyping, is
+/// (`types::builtin_supertypes`), which typing reads for subtyping, is
 /// what core's declarations say, so that one can't change without the
 /// other.
 #[test]
 fn builtin_supertypes_are_cores() {
-    let table: BTreeSet<(String, String)> = (temper_frontend::types::BUILTIN_SUPERTYPES.iter())
-        .map(|&(sub, sup)| (sub.to_string(), sup.to_string()))
+    let table: BTreeSet<(String, String)> = temper_frontend::types::builtin_supertypes()
+        .map(|(sub, sup)| (sub.to_string(), sup.to_string()))
         .collect();
     let core = core_extends();
     assert!(core.len() > 10, "{core:?}");

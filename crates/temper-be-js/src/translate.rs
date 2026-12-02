@@ -17,6 +17,7 @@ use crate::tree::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{self, ancestors, home, module_state, nominal_decl, walk};
+use temper_tmpl::declared_errors::{core_error_name, is_guarded_elsewhere, is_own_error_type};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -37,7 +38,7 @@ pub struct Translator<'a> {
     names: &'a NameMap,
     qnames: QNames,
     /// `@temperlang/core` names imported.
-    imports: BTreeSet<&'static str>,
+    imports: BTreeSet<&'a str>,
     /// Module `let`s of an erased type, which aren't declared.
     erased: HashSet<DeclId>,
     /// Locals assigned after they're declared, which are `let`, not
@@ -297,7 +298,7 @@ impl<'a> Translator<'a> {
     }
 
     /// Imports a runtime helper.
-    pub(crate) fn import(&mut self, name: &'static str) {
+    pub(crate) fn import(&mut self, name: &'a str) {
         self.imports.insert(name);
     }
 
@@ -427,6 +428,11 @@ impl<'a> Translator<'a> {
                 if let Some(name) = self.std_type(decl) {
                     return Ok(name.to_string());
                 }
+                // Core's own errors, the runtime's classes.
+                if let Some(name) = core_error_name(self.p, decl) {
+                    self.import(name);
+                    return Ok(name.to_string());
+                }
                 match self.qname(decl).as_str() {
                     "core.type Console" => "Console".to_string(),
                     // Frozen arrays, as Kotlin's, read-only for TypeScript.
@@ -469,17 +475,6 @@ impl<'a> Translator<'a> {
                     // Core's root of declared errors, which each
                     // library's error roots extend.
                     "core.type Error" => "Error".to_string(),
-                    // Core's own errors, the runtime's classes.
-                    "core.type CoreError"
-                    | "core.type MissingKey"
-                    | "core.type ParseError"
-                    | "core.type InvalidCodePoint"
-                    | "core.type BrokenPromise"
-                    | "core.type BrokenGenerator" => {
-                        let name = self.core_error(decl).unwrap_or("Error");
-                        self.import(name);
-                        applied(name.to_string())
-                    }
                     _ if matches!(
                         self.p.decls.get(decl).kind,
                         DeclKind::Class | DeclKind::Interface
@@ -1563,23 +1558,16 @@ impl<'a> Translator<'a> {
     /// `catch`'s binding, narrowed so for TypeScript): the error class
     /// nearest above its errors, or each library root's for errors of
     /// several libraries. Anything else, a panic or a
-    /// host's exception, passes it, even where the fallback only panics,
-    /// whose panic then has what it caught as its `cause`, `panic("panic",
-    /// e$)`.
-    fn try_catch(&mut self, body: Vec<Stmt>, mut catch: Vec<Stmt>, handler: NodeId) -> R<Stmt> {
-        use temper_tmpl::declared_errors::Handled;
+    /// host's exception, passes it, even where the fallback only panics.
+    fn try_catch(&mut self, body: Vec<Stmt>, catch: Vec<Stmt>, handler: NodeId) -> R<Stmt> {
         let p = self.p;
-        let (body_node, fallback, local) = handler_parts(p, handler);
+        let (body_node, _, local) = handler_parts(p, handler);
         let var = match local {
             Some(local) => self.name(local),
             None => "e$".to_string(),
         };
-        let classes = match temper_tmpl::declared_errors::handled(p, body_node) {
-            Handled::Type(ty) => vec![ty],
-            Handled::Roots(roots) => roots,
-        };
         let mut caught = None;
-        for ty in classes {
+        for ty in temper_tmpl::declared_errors::handled(p, body_node) {
             let Some(class) = nominal_decl(p, ty) else {
                 return not_yet("a handler of an error that isn't a class's");
             };
@@ -1594,18 +1582,6 @@ impl<'a> Translator<'a> {
             });
         }
         let caught = caught.unwrap_or(Expr::Bool(false));
-        if matches!(p.nodes.get(fallback), Node::Panic {}) {
-            let caused =
-                Expr::name("panic").call(vec![Expr::Str("panic".into()), Expr::name(var.clone())]);
-            match catch.last_mut() {
-                Some(
-                    Stmt::Assign { value, .. } | Stmt::Return(Some(value)) | Stmt::Expr(value),
-                ) => {
-                    *value = caused;
-                }
-                _ => catch.push(Stmt::Expr(caused)),
-            }
-        }
         Ok(Stmt::Try {
             body,
             var,
@@ -2002,7 +1978,7 @@ impl<'a> Translator<'a> {
             // The error a `catch` whose fallback jumps keeps, read where
             // it's set, which TypeScript can't tell (notes/tmpl/nodes.md,
             // "Declared errors"): cast to its type.
-            Node::NonNull { value } if self.is_kept_error(value) => {
+            Node::NonNull { value } if is_guarded_elsewhere(p, value) => {
                 let ty = self.type_of(id)?;
                 Expr::Cast(ty, Box::new(self.expr(value)?))
             }
@@ -2056,7 +2032,14 @@ impl<'a> Translator<'a> {
                     )),
                 }
             }
-            Node::Panic {} | Node::Error { .. } => {
+            // `orelse panic()`'s with the error it handles as its cause,
+            // `panic("panic", e)`.
+            Node::Panic { cause: Some(cause) } => {
+                self.imports.insert("panic");
+                let args = vec![Expr::Str("panic".into()), self.expr(cause)?];
+                Expr::name("panic").call(args)
+            }
+            Node::Panic { .. } | Node::Error { .. } => {
                 self.imports.insert("panic");
                 Expr::name("panic").call(Vec::new())
             }
@@ -2074,9 +2057,12 @@ impl<'a> Translator<'a> {
                 self.connected(target, &[])?
             }
             Node::GetStatic { target } => self.static_read(target),
+            // Core's own errors are the runtime's classes, made as the
+            // program's are.
             Node::New { ctor, args, .. }
-                if is_external(p, ctor) && library_of(p, ctor) == "core"
-                    || by_connection(p, ctor, crate::connected::connects_std) =>
+                if core_error_name(p, p.decls.get(ctor).owner).is_none()
+                    && (is_external(p, ctor) && library_of(p, ctor) == "core"
+                        || by_connection(p, ctor, crate::connected::connects_std)) =>
             {
                 self.connected(ctor, p.nodes.list(args))?
             }
@@ -2245,24 +2231,6 @@ impl<'a> Translator<'a> {
             }
         }
         Ok(())
-    }
-}
-
-/// Whether an expression is a literal, which may be evaluated at any time.
-/// An array's item type as `T[]` takes it: parenthesized if a union.
-impl Translator<'_> {
-    /// Whether a node reads a compiler-made local holding an error or
-    /// null: a `catch`'s `~caught`, or another local tsc can't narrow
-    /// (`declared_errors::is_guarded_elsewhere`).
-    fn is_kept_error(&self, id: NodeId) -> bool {
-        let p = self.p;
-        let Node::Local { local } = p.nodes.get(id) else {
-            return false;
-        };
-        let d = p.decls.get(local);
-        d.facts.contains(Facts::COMPILER_MADE)
-            && nominal_decl(p, p.types.non_null(d.ty)).is_some_and(|c| self.is_error_type(c))
-            || temper_tmpl::declared_errors::is_guarded_elsewhere(p, id)
     }
 }
 

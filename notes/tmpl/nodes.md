@@ -759,6 +759,7 @@ errors"). Every backend has them (below).
 |---|---|---|---|
 | `Throw` | the error, then its cause if any | `MAY_FAIL`, always | written: as its place wants |
 | `Catch` | the body, then the fallback | `a`: its local, holding the error | written: as `OrElse`'s |
+| `Panic` | its cause, if any | none | written: as its place wants |
 
 - **Error types** are the classes and interfaces below core's
   `Error`, an external interface with connected getters `message` and
@@ -770,8 +771,9 @@ errors"). Every backend has them (below).
   and `reason`; what conversions fail with), and `InvalidCodePoint`
   (`codePoint`; what `String.fromCodePoint(s)` and
   `StringBuilder.appendCodePoint` fail with). Each target's runtime declares them, as its
-  own exception types, and its connection tables name them; `to_tmpl`
-  makes a `catch (e)` whose `e` nothing reads an `OrElse`.
+  own exception types of the same names, so no backend lists them
+  (`declared_errors::core_error_name`); `to_tmpl` makes a `catch (e)`
+  whose `e` nothing reads an `OrElse`.
 - **The library's roots:** the interfaces right under `Error`
   (`declared_errors::is_library_root`), sealed interfaces the library declares
   (decision 17; the frontend checks the rules, notes/typing.md), each
@@ -787,6 +789,13 @@ errors"). Every backend has them (below).
   handler's fallback around it handles, in its own function (a `for …
   of` body inlined there counts). A throw of an error that already
   exists has none, so that error keeps its own cause.
+- **`Panic`'s cause**, for `orelse panic()` (a handler whose whole
+  fallback is `panic()`), is the error it handles. The frontend sets
+  none; where errors are exceptions (no `ERROR_RESULTS` in the profile),
+  `declared_errors::cause_panics` makes the handler a `catch`, binding
+  `~failure` for an `orelse`, and the panic reads it, so each backend
+  writes a panic with a cause as it writes a `throw` with one. Rust and
+  C++ read the error from the result instead.
 - **`Catch`** is `OrElse` with a binding, its local, declared by it and
   in scope only in the fallback: `catch (e)`'s `e`, or a compiler-made
   `~failure` where a fallback only throws. `to_tmpl` makes one only

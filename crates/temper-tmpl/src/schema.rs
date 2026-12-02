@@ -561,8 +561,12 @@ schema! {
         fallback: NodeId = one Expr,
     }
     /// `panic()`: stops the program, which no `orelse` handles; typed as
-    /// its place wants.
-    Panic(Expr, Written) {}
+    /// its place wants. `cause`, where it's a handler's whole fallback
+    /// (`orelse panic()`), is the error being handled, which becomes the
+    /// panic's cause, as a `Throw`'s does; a lowering for targets whose
+    /// errors are exceptions sets it
+    /// ([`cause_panics`](crate::declared_errors::cause_panics)).
+    Panic(Expr, Written) { cause: Option<NodeId> = opt Expr }
     And(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     Or(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     IfValue(Expr, Written) {

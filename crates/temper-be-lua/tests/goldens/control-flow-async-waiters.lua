@@ -1,7 +1,7 @@
 local temper = require("temper-core")
 
 local function fn()
-  local t, t_1 = temper.catch(function()
+  local t, failure = temper.catch(function()
     local b = temper.promisebuilder_constructor()
     local firstDone = temper.promisebuilder_constructor()
     local secondDone = temper.promisebuilder_constructor()
@@ -36,9 +36,9 @@ local function fn()
     temper.log("after complete: first got " .. first .. ", second got " .. second)
   end, temper.BrokenPromise)
   if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
+    error("panic\ncaused by: " .. tostring(failure))
   end
-  local t, t_1 = temper.catch(function()
+  local t, failure2 = temper.catch(function()
     local b2 = temper.promisebuilder_constructor()
     local firstDone2 = temper.promisebuilder_constructor()
     local secondDone2 = temper.promisebuilder_constructor()
@@ -73,7 +73,7 @@ local function fn()
     temper.log("after breakPromise: first got " .. first2 .. ", second got " .. second2)
   end, temper.BrokenPromise)
   if not t then
-    error("panic\ncaused by: " .. tostring(t_1))
+    error("panic\ncaused by: " .. tostring(failure2))
   end
 end
 

@@ -658,15 +658,15 @@ class JsonSyntaxTreeProducer(JsonProducer, JsonParseErrorReceiver):
                     t_0: _Sequence[JsonSyntaxTree]
                     try:
                         t_0 = _mapped_get(m, key)
-                    except _MissingKey as t_1:
-                        raise BaseException('panic') from t_1
+                    except _MissingKey as failure:
+                        raise BaseException('panic') from failure
                     _map_builder_set(mb, key, list(t_0))
-                t_2: _MutableSequence[JsonSyntaxTree]
+                t_1: _MutableSequence[JsonSyntaxTree]
                 try:
-                    t_2 = _mapped_get(mb, key)
-                except _MissingKey as t_3:
-                    raise BaseException('panic') from t_3
-                t_2.append(value)
+                    t_1 = _mapped_get(mb, key)
+                except _MissingKey as failure:
+                    raise BaseException('panic') from failure
+                t_1.append(value)
             else:
                 _map_builder_set(m, key, (value,))
         multis = multis
@@ -844,16 +844,16 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
             if lead_surrogate >= 0:
                 try:
                     sb.append(_string_from_code_point(lead_surrogate))
-                except _InvalidCodePoint as t_1:
-                    raise BaseException('panic') from t_1
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
             if 55296 <= decoded_cp and decoded_cp <= 56319:
                 lead_surrogate = decoded_cp
             else:
                 lead_surrogate = -1
                 try:
                     sb.append(_string_from_code_point(decoded_cp))
-                except _InvalidCodePoint as t_2:
-                    raise BaseException('panic') from t_2
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
             consumed = i_next
         i = i_next
     if not len(source_text) > i or _string_get(source_text, i) != 34:
@@ -863,8 +863,8 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
         if lead_surrogate >= 0:
             try:
                 sb.append(_string_from_code_point(lead_surrogate))
-            except _InvalidCodePoint as t_3:
-                raise BaseException('panic') from t_3
+            except _InvalidCodePoint as failure:
+                raise BaseException('panic') from failure
         else:
             sb.append(source_text[consumed : i])
         i = _string_next(source_text, i)

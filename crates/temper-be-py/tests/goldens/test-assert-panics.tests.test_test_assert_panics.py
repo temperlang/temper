@@ -124,8 +124,8 @@ class TestTestAssertPanics(TestCase):
             def fn() -> None:
                 try:
                     _lucky((1, 2), 99)
-                except _Unlucky as t_0:
-                    raise BaseException('panic') from t_0
+                except _Unlucky as failure:
+                    raise BaseException('panic') from failure
             test.assert_panics(fn)
 
     def test_fails_when_the_block_returns(self, /) -> None:

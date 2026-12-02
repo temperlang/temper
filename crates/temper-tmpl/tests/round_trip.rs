@@ -843,7 +843,7 @@ impl Gen {
                 };
                 self.may_fail = may_fail;
                 let fallback = if self.rng.chance(20) {
-                    self.b.panic(ty)
+                    self.b.panic(ty, None)
                 } else {
                     self.expr(ty, depth - 1)
                 };

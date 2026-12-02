@@ -1641,7 +1641,7 @@ fn members_through_type_parameters_bounds() {
 /// roots for the handler around it.
 #[test]
 fn joined_errors_keep_their_roots() {
-    use temper_tmpl::declared_errors::{Handled, handled};
+    use temper_tmpl::{TypeId, declared_errors::handled};
     with_stack(|| {
         let source = "
     export sealed interface AppError extends Error {}
@@ -1673,8 +1673,8 @@ fn joined_errors_keep_their_roots() {
                 .map(|d| program.decls.get(d).ty)
                 .unwrap()
         };
-        let roots = Handled::Roots(vec![named("AppError"), named("CoreError")]);
-        let handlers: Vec<Handled> = (0..program.nodes.len() as u32)
+        let roots = vec![named("AppError"), named("CoreError")];
+        let handlers: Vec<Vec<TypeId>> = (0..program.nodes.len() as u32)
             .map(NodeId)
             .filter_map(|n| match program.nodes.get(n) {
                 Node::OrElse { body, .. } | Node::Catch { body, .. } => {

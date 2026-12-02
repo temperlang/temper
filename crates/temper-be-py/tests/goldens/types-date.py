@@ -60,6 +60,6 @@ _console.log(f'Second years between: {_second_years}')
 _rdc: _date
 try:
     _rdc = _date_from_iso_string('1596-03-31')
-except _TemporalError as _t_1:
-    raise BaseException('panic') from _t_1
+except _TemporalError as _failure:
+    raise BaseException('panic') from _failure
 _console.log(f'Happy birthday, René: day={_rdc.day}, month={_rdc.month}, year={_rdc.year}')

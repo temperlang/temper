@@ -51,9 +51,9 @@ if (k > 0) {
 } else {
   try {
     positive(-1);
-  } catch (e$) {
-    if (!(e$ instanceof NotPositive)) throw e$;
-    panic("panic", e$);
+  } catch (failure) {
+    if (!(failure instanceof NotPositive)) throw failure;
+    panic("panic", failure);
   }
   panic();
 }

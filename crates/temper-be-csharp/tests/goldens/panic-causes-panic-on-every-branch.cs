@@ -37,9 +37,9 @@ public static class PanicCausesPanicOnEveryBranchGlobal
             {
                 Positive(-1);
             }
-            catch (NotPositive failure1)
+            catch (NotPositive failure)
             {
-                throw Core.Panic("panic", failure1);
+                throw Core.Panic("panic", failure);
             }
             throw Core.Panic("panic");
         }

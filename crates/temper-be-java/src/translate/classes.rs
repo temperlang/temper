@@ -53,7 +53,7 @@
 //!   above it (not `sealed`: a library's modules are packages of their
 //!   own), each `@SuppressWarnings("serial")`. Its `message` getter is
 //!   `getMessage()`, overriding `Throwable`'s, and its cause is
-//!   `Throwable`'s own ([`error_class`]).
+//!   `Throwable`'s own ([`is_own_error_type`]).
 //! - A user's connected class that host code defines (per
 //!   `temper_tmpl::host::uses_host`) isn't generated: the library's own
 //!   `NAME.java` beside the module is copied in its place.
@@ -62,6 +62,7 @@ use super::{R, Translator, not_yet};
 use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, TypeKind, Vis};
 use std::collections::HashSet;
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
+use temper_tmpl::declared_errors::is_own_error_type;
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
 use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, TypeId};
@@ -263,21 +264,6 @@ const THROWABLE_METHODS: &[&str] = &[
     "printStackTrace",
     "setStackTrace",
 ];
-
-/// Whether a declaration is a declared error type of the program's own
-/// (`temper_tmpl::declared_errors`): a class, under `RuntimeException`, or an
-/// interface (a root, or another sealed one), as an abstract class,
-/// since Java's exceptions are classes. Each has one error type above
-/// it (the frontend's rule), which it extends.
-pub(super) fn error_class(p: &Program, decl: DeclId) -> bool {
-    is_type(p, decl)
-        && !is_external(p, decl)
-        && temper_tmpl::declared_errors::is_error_decl(
-            p,
-            temper_tmpl::declared_errors::root(p),
-            decl,
-        )
-}
 
 /// A method's parameters' declarations.
 fn param_decls(p: &Program, params: temper_tmpl::Kids) -> Vec<DeclId> {
@@ -597,8 +583,8 @@ impl Translator<'_> {
     fn type_decl(&mut self, decl: DeclId) -> R<tree::TypeDecl> {
         let p = self.p;
         // A declared error type is a class under `RuntimeException`, a
-        // sealed interface of them an abstract one ([`error_class`]).
-        let failure = error_class(p, decl);
+        // sealed interface of them an abstract one ([`is_own_error_type`]).
+        let failure = is_own_error_type(p, decl);
         let kind = match (p.decls.get(decl).kind, failure) {
             (DeclKind::Interface, false) => TypeKind::Interface,
             (DeclKind::Interface, true) => TypeKind::AbstractClass,
@@ -886,7 +872,7 @@ impl Translator<'_> {
 
     /// The class a type extends, if any, and what else it implements (or
     /// for an interface, extends): a declared error type
-    /// ([`error_class`]) extends the one error type above it, a root
+    /// ([`is_own_error_type`]) extends the one error type above it, a root
     /// `RuntimeException`, core's `Error`.
     fn supers(&mut self, decl: DeclId, failure: bool) -> R<(Option<String>, Vec<String>)> {
         let p = self.p;
@@ -896,7 +882,7 @@ impl Translator<'_> {
         for &s in p.decls.supers(decl) {
             let up = nominal_decl(p, s);
             let parent = failure
-                && up.is_some_and(|u| u == root.unwrap_or(DeclId::NONE) || error_class(p, u));
+                && up.is_some_and(|u| u == root.unwrap_or(DeclId::NONE) || is_own_error_type(p, u));
             if !parent {
                 supers.push(self.ty(s)?);
                 continue;
@@ -1078,7 +1064,7 @@ impl Translator<'_> {
         };
         let (result, result_ty) = self.result(method)?;
         // An error class's, which is a class, its own `super`.
-        let through = match error_class(p, through) {
+        let through = match is_own_error_type(p, through) {
             true => "super".to_string(),
             false => format!("{}.super", self.class_name(through)),
         };

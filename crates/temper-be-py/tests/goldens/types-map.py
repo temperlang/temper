@@ -93,37 +93,37 @@ except _MissingKey:
     pass
 try:
     _was = _map_builder_remove(_builder2, 'El Salvador')
-except _MissingKey as _t_1:
-    raise BaseException('panic') from _t_1
+except _MissingKey as _failure:
+    raise BaseException('panic') from _failure
 _console.log(f"Was there: {_list_join(_was, ', ', lambda it: it)}")
+_t_1: str
+try:
+    _t_1 = _list_get(_map_builder_remove(_builder2, 'El Salvador'), 0)
+except _MissingKey:
+    _t_1 = 'Gone'
+_console.log(_t_1)
 _t_2: str
 try:
-    _t_2 = _list_get(_map_builder_remove(_builder2, 'El Salvador'), 0)
-except _MissingKey:
-    _t_2 = 'Gone'
-_console.log(_t_2)
-_t_3: str
-try:
     _map_builder_remove(_builder2, 'Belize')
-    _t_3 = 'removed'
+    _t_2 = 'removed'
 except _MissingKey as _e:
-    _t_3 = str(_e)
-_console.log(_t_3)
+    _t_2 = str(_e)
+_console.log(_t_2)
 _neighbors: _MappingProxyType[str, _Sequence[str]] = _mapped_to_map(_builder2)
 _console.log(f"From built: {_list_join(_mapped_get(_neighbors, 'Nicaragua'), ', ', lambda it: it)}")
-_t_4: str
+_t_3: str
 try:
-    _t_4 = _look_up(302)
+    _t_3 = _look_up(302)
 except _MissingKey as _e2:
-    _t_4 = str(_e2)
-_console.log(_t_4)
+    _t_3 = str(_e2)
+_console.log(_t_3)
 _from_builder: dict[str, int] = {}
-_t_5: int
+_t_4: int
 try:
-    _t_5 = _mapped_get(_from_builder, 'nope')
+    _t_4 = _mapped_get(_from_builder, 'nope')
 except _MissingKey:
-    _t_5 = -1
-_console.log(str(_t_5))
+    _t_4 = -1
+_console.log(str(_t_4))
 _map_of_none: _MappingProxyType[int, int] = _map_constructor(())
 _map_of_one: _MappingProxyType[str, str] = _map_constructor((_Pair('jack', 'all trades'),))
 _map_of_two: _MappingProxyType[int, str] = _map_constructor((_Pair(1, 'one'), _Pair(2, 'electric boogaloo')))

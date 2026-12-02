@@ -100,10 +100,6 @@ pub struct Translator<'a> {
     /// The `do_await` parameters of the generators being translated,
     /// innermost last, which an `await` yields a call of.
     awaiters: Vec<String>,
-    /// Nullable locals a `catch` keeps its error in, for a fallback that
-    /// jumps (notes/tmpl/nodes.md, "Declared errors"), which checkers
-    /// can't tell are set where they're read as not null.
-    carriers: BTreeSet<DeclId>,
     /// How the function being translated, or the module's init, binds
     /// its locals' names ([`Bindings`]).
     bindings: Bindings,
@@ -186,7 +182,6 @@ impl<'a> Translator<'a> {
             loop_lets: BTreeSet::new(),
             widen: BTreeSet::new(),
             awaiters: Vec::new(),
-            carriers: BTreeSet::new(),
             bindings: Bindings::default(),
             defaulted: BTreeSet::new(),
             annotated_news: BTreeSet::new(),
@@ -482,7 +477,7 @@ impl<'a> Translator<'a> {
                         None => return not_yet("a connected type's annotation"),
                     },
                     q if is_external(self.p, decl) && library_of(self.p, decl) == "core" => {
-                        let Some((from, name)) = core_type(q) else {
+                        let Some((from, name)) = core_type(self.p, decl, q) else {
                             return not_yet(format!("a type annotation for {q}"));
                         };
                         self.import_type(from, name)
@@ -1625,35 +1620,15 @@ impl<'a> Translator<'a> {
     /// or a tuple of several libraries' roots. Panics are
     /// `BaseException`s, which none catches.
     fn handled(&mut self, body: NodeId) -> R<Expr> {
-        use temper_tmpl::declared_errors::Handled;
-        Ok(match temper_tmpl::declared_errors::handled(self.p, body) {
-            Handled::Type(ty) => self.type_ref(ty)?,
-            Handled::Roots(roots) => {
-                let roots = roots.iter().map(|&r| self.type_ref(r));
-                Expr::Tuple(roots.collect::<R<_>>()?)
-            }
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let mut classes: Vec<Expr> = classes
+            .iter()
+            .map(|&c| self.type_ref(c))
+            .collect::<R<_>>()?;
+        Ok(match classes.len() {
+            1 => classes.remove(0),
+            _ => Expr::Tuple(classes),
         })
-    }
-
-    /// Notes the locals a `catch`'s fallback keeps its error, `local`,
-    /// in ([`Translator::carriers`]).
-    fn find_carriers(&mut self, local: DeclId, fallback: NodeId) {
-        let p = self.p;
-        temper_tmpl::analysis::walk(p, fallback, &mut |n| {
-            if let Node::Assign { local: kept, value } = p.nodes.get(n) {
-                let mut value = value;
-                while let Node::AsNullable { value: v } = p.nodes.get(value) {
-                    value = v;
-                }
-                if matches!(p.nodes.get(value), Node::Local { local: l } if l == local) {
-                    self.carriers.insert(kept);
-                }
-            }
-        });
-    }
-
-    fn is_carrier(&self, value: NodeId) -> bool {
-        matches!(self.p.nodes.get(value), Node::Local { local } if self.carriers.contains(&local))
     }
 
     /// `throw value`, as `raise`: with its cause, the error a handler
@@ -1663,6 +1638,15 @@ impl<'a> Translator<'a> {
         Ok(match cause {
             Some(cause) => Stmt::RaiseFrom(raised, self.expr(cause)?),
             None => Stmt::Raise(raised),
+        })
+    }
+
+    /// `panic()`, as `raise`: with its cause, the error a handler
+    /// handles, `from` it, as `orelse panic()` has.
+    fn panic(&mut self, cause: Option<NodeId>) -> R<Stmt> {
+        Ok(match cause {
+            Some(cause) => Stmt::RaiseFrom(panic_value(), self.expr(cause)?),
+            None => panic(),
         })
     }
 
@@ -1683,9 +1667,6 @@ impl<'a> Translator<'a> {
                     Node::Catch { local, .. } => Some(local),
                     _ => None,
                 };
-                if let Some(local) = local {
-                    self.find_carriers(local, fallback);
-                }
                 let sink = match sink {
                     Sink::Assign(target, Some(ann)) => {
                         if let Expr::Name(name) = &target {
@@ -1707,15 +1688,8 @@ impl<'a> Translator<'a> {
                 };
                 self.value_into(body, sink, &mut tried)?;
                 let class = self.handled(body)?;
-                let mut bound = local.map(|l| self.name(l));
-                // `orelse panic()` panics with the error as its cause.
-                match self.p.nodes.get(fallback) {
-                    Node::Panic {} => {
-                        let cause = bound.get_or_insert_with(|| self.temp()).clone();
-                        caught.push(Stmt::RaiseFrom(panic_value(), Expr::name(cause)));
-                    }
-                    _ => self.value_into(fallback, again, &mut caught)?,
-                }
+                let bound = local.map(|l| self.name(l));
+                self.value_into(fallback, again, &mut caught)?;
                 out.push(Stmt::Try {
                     body: tried,
                     except: Some((class, bound, caught)),
@@ -1727,7 +1701,12 @@ impl<'a> Translator<'a> {
                 self.flush(out);
                 out.push(raised);
             }
-            Node::Panic {} | Node::Error { .. } => out.push(panic()),
+            Node::Panic { cause } => {
+                let raised = self.panic(cause)?;
+                self.flush(out);
+                out.push(raised);
+            }
+            Node::Error { .. } => out.push(panic()),
             _ => {
                 let value = self.expr(id)?;
                 self.flush(out);
@@ -2612,8 +2591,9 @@ impl<'a> Translator<'a> {
                 Expr::bin(Bin::Is, self.expr(value)?, Expr::None)
             }
             // An error a `catch` kept, not null where it's read, asserted
-            // so for checkers, as they can't tell.
-            Node::NonNull { value } if self.is_carrier(value) => {
+            // so for checkers, as they can't tell
+            // ([`temper_tmpl::declared_errors::is_kept_error`]).
+            Node::NonNull { value } if temper_tmpl::declared_errors::is_kept_error(p, value) => {
                 let kept = self.expr(value)?;
                 let none = Expr::bin(Bin::IsNot, kept.clone(), Expr::None);
                 self.pre.push(Stmt::Assert(none, None));
@@ -2657,7 +2637,12 @@ impl<'a> Translator<'a> {
                 self.pre.append(&mut stmts);
                 Expr::name(t)
             }
-            Node::Panic {} | Node::Error { .. } => {
+            Node::Panic { cause } => {
+                let raised = self.panic(cause)?;
+                self.pre.push(raised);
+                Expr::None
+            }
+            Node::Error { .. } => {
                 self.pre.push(panic());
                 Expr::None
             }
@@ -3070,9 +3055,18 @@ fn outer_jumps(p: &Program, body: NodeId, label: DeclId) -> (bool, bool) {
     (breaks, continues)
 }
 
-/// Where Python finds a core type, and its name there: a module and a
-/// name, or `builtins` and the annotation itself.
-pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
+/// Where Python finds a core type, by its declaration and qname, and
+/// its name there: a module and a name, or `builtins` and the annotation
+/// itself.
+pub(crate) fn core_type<'a>(
+    p: &'a Program,
+    decl: DeclId,
+    qname: &str,
+) -> Option<(&'static str, &'a str)> {
+    // Core's own errors, the runtime's classes.
+    if let Some(name) = temper_tmpl::declared_errors::core_error_name(p, decl) {
+        return Some(("temper_core", name));
+    }
     Some(match qname {
         "core.type List" | "core.type Listed" => ("collections.abc", "Sequence"),
         "core.type ListBuilder" => ("collections.abc", "MutableSequence"),
@@ -3088,13 +3082,6 @@ pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
         // Core's root of declared errors, which each library's
         // error roots extend.
         "core.type Error" => ("builtins", "Exception"),
-        // Core's own errors, the runtime's classes.
-        "core.type CoreError" => ("temper_core", "CoreError"),
-        "core.type MissingKey" => ("temper_core", "MissingKey"),
-        "core.type ParseError" => ("temper_core", "ParseError"),
-        "core.type InvalidCodePoint" => ("temper_core", "InvalidCodePoint"),
-        "core.type BrokenPromise" => ("temper_core", "BrokenPromise"),
-        "core.type BrokenGenerator" => ("temper_core", "BrokenGenerator"),
         // `()`, its one value. Kotlin's `_empty` is undefined.
         "core.type Empty" => ("builtins", "tuple[()]"),
         // `temper_core`'s `concurrent.futures.Future`, which asyncio can

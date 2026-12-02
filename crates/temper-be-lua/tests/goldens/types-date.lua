@@ -59,11 +59,11 @@ local secondYears = temper.date_yearsbetween(start, temper.date_constructor(2012
 temper.log("Second years between: " .. secondYears)
 ---@type std.temporal.Date
 local rdc
-local t_1, t_2 = temper.catch(function()
+local t_1, failure = temper.catch(function()
   rdc = temper.date_fromisostring("1596-03-31")
 end, TemporalError)
 if not t_1 then
-  error("panic\ncaused by: " .. tostring(t_2))
+  error("panic\ncaused by: " .. tostring(failure))
 end
 temper.log("Happy birthday, René: day=" .. temper.date_day(rdc) .. ", month=" .. temper.date_month(rdc) .. ", year=" .. temper.date_year(rdc))
 

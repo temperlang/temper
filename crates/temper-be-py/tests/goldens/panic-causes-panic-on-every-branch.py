@@ -50,7 +50,7 @@ if _k > 0:
 else:
     try:
         _positive(-1)
-    except _NotPositive as _t_0:
-        raise BaseException('panic') from _t_0
+    except _NotPositive as _failure:
+        raise BaseException('panic') from _failure
     raise BaseException('panic')
 _console.log('after')

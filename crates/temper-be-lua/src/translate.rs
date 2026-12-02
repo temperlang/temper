@@ -102,6 +102,7 @@ use crate::ops::{self, Spelling};
 use crate::tree::{self, Bin, Expr, Signature, Stmt};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{self, Effects, home, module_imports, module_state, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::host::{HostFile, uses_host};
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -622,15 +623,10 @@ impl<'a> Translator<'a> {
                     // (`connected::next_safe`).
                     ("core.type GeneratorResult" | "core.type ValueResult", [_])
                     | ("core.type DoneResult", [_]) => "table".to_string(),
-                    // Core's error types, the runtime's.
                     // Any error, a host's too, which may be a string.
                     ("core.type Error", []) => "any".to_string(),
-                    ("core.type CoreError", []) => "temper.CoreError".to_string(),
-                    ("core.type MissingKey", []) => "temper.MissingKey".to_string(),
-                    ("core.type ParseError", []) => "temper.ParseError".to_string(),
-                    ("core.type InvalidCodePoint", []) => "temper.InvalidCodePoint".to_string(),
-                    ("core.type BrokenPromise", []) => "temper.BrokenPromise".to_string(),
-                    ("core.type BrokenGenerator", []) => "temper.BrokenGenerator".to_string(),
+                    // Core's error types, the runtime's.
+                    _ if core_error_name(self.p, decl).is_some() => self.lua_type(decl),
                     // `{}`, as the runtime's `temper.empty()` makes.
                     ("core.type Empty", []) => "table".to_string(),
                     // The runtime's test, as `temper.test` gives a test's
@@ -2027,7 +2023,7 @@ impl<'a> Translator<'a> {
                 // `error("panic")` alone, which LuaLS knows doesn't return,
                 // where `return error(…)` returns its `nil` to it; a
                 // declared error's `error(x)` likewise.
-                Some((v, Node::Panic {} | Node::Error { .. } | Node::Throw { .. })) => {
+                Some((v, Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. })) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Expr(e));
                 }
@@ -2044,7 +2040,7 @@ impl<'a> Translator<'a> {
             Node::ExprStatement { expr }
                 if matches!(
                     p.nodes.get(expr),
-                    Node::Panic {} | Node::Error { .. } | Node::Throw { .. }
+                    Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. }
                 ) =>
             {
                 out.push(Stmt::Expr(self.expr(expr)?));
@@ -2595,8 +2591,17 @@ impl<'a> Translator<'a> {
             // Kotlin's is `temper.bubble()`; this says what happened, and
             // stops the program, as nothing catches it. Code with an error
             // panics likewise.
-            Node::Panic {} | Node::Error { .. } => {
+            Node::Panic { cause: None } | Node::Error { .. } => {
                 Expr::name("error").call(vec![Expr::Str("panic".into())])
+            }
+            // `orelse panic()`'s says what it replaces, the error it
+            // handles, as Lua's errors have no cause.
+            Node::Panic { cause: Some(cause) } => {
+                let why = Expr::Concat(vec![
+                    Expr::Str("panic\ncaused by: ".into()),
+                    Expr::name("tostring").call(vec![self.expr(cause)?]),
+                ]);
+                Expr::name("error").call(vec![why])
             }
             // A declared error's `throw`, Lua's `error(x)`, with its
             // cause, the error a handler around it handles, where `throw
@@ -2758,7 +2763,7 @@ impl<'a> Translator<'a> {
         }
         if matches!(
             self.p.nodes.get(last),
-            Node::Panic {} | Node::Error { .. } | Node::Throw { .. }
+            Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. }
         ) {
             stmts.push(Stmt::Expr(value));
         } else if &value != target {
@@ -2914,15 +2919,12 @@ impl<'a> Translator<'a> {
         let jumps = self.tries.pop().map(|t| t.jumps).unwrap_or_default();
         self.returns = returns;
         let body = body?;
-        // `orelse panic()` panics saying what it replaces, the error,
-        // `temper.catch`'s second result, as Lua's errors have no cause.
-        let caused = matches!(self.p.nodes.get(fallback), Node::Panic {});
         let fallback = match target {
             Some(target) => self.assigning(target, fallback)?,
             None => self.dropping(fallback)?,
         };
         self.uses_temper = true;
-        if jumps.is_empty() && !caused && local.is_none() {
+        if jumps.is_empty() && local.is_none() {
             return Ok(vec![Stmt::Try {
                 body,
                 fallback,
@@ -2931,7 +2933,7 @@ impl<'a> Translator<'a> {
         }
         let ok = self.temp();
         // A `catch`'s binding, where the second result is only the error.
-        let bound = local.filter(|_| jumps.is_empty() && !caused);
+        let bound = local.filter(|_| jumps.is_empty());
         let names = match (bound, jumps.is_empty()) {
             (Some(local), _) => vec![ok, self.name(local)],
             (None, true) => vec![ok, self.temp()],
@@ -2950,16 +2952,6 @@ impl<'a> Translator<'a> {
                 },
             );
         }
-        let fallback = match caused {
-            true => {
-                let why = Expr::Concat(vec![
-                    Expr::Str("panic\ncaused by: ".into()),
-                    Expr::name("tostring").call(vec![value.clone()]),
-                ]);
-                vec![Stmt::Expr(Expr::name("error").call(vec![why]))]
-            }
-            false => fallback,
-        };
         if jumps.is_empty() {
             return Ok(vec![
                 Stmt::PCall {

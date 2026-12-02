@@ -83,14 +83,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
     ),
-    (
-        "core.type BrokenGenerator.constructor()",
-        Connection::Translate(new_broken_generator),
-    ),
-    (
-        "core.type BrokenPromise.constructor()",
-        Connection::Translate(new_broken_promise),
-    ),
     ("core.type Console.log()", Connection::Method("Log")),
     // Any error's, a host's exception's too: its cause, its
     // `InnerException`, or one it took after it was made (the runtime's
@@ -242,10 +234,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Int64.toString()",
         Connection::Translate(int_to_string),
     ),
-    (
-        "core.type InvalidCodePoint.constructor()",
-        Connection::Translate(new_invalid_code_point),
-    ),
     ("core.type List.get length()", Connection::Translate(count)),
     ("core.type List.get()", Connection::Static("Listed", "Get")),
     ("core.type List.toList()", Connection::Translate(same)),
@@ -377,16 +365,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("Mapped", "Values"),
     ),
     (
-        "core.type MissingKey.constructor()",
-        Connection::Translate(new_missing_key),
-    ),
-    (
         "core.type Pair.constructor()",
         Connection::Translate(new_pair),
-    ),
-    (
-        "core.type ParseError.constructor()",
-        Connection::Translate(new_parse_error),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -706,20 +686,6 @@ pub struct TypeConnection {
 /// Sorted by qname.
 pub const TYPES: &[(&str, TypeConnection)] = &[
     (
-        "core.type BrokenGenerator",
-        TypeConnection {
-            name: "BrokenGenerator",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
-        "core.type BrokenPromise",
-        TypeConnection {
-            name: "BrokenPromise",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
         "core.type Console",
         TypeConnection {
             name: "ILoggingConsole",
@@ -772,13 +738,6 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         },
     ),
     (
-        "core.type InvalidCodePoint",
-        TypeConnection {
-            name: "InvalidCodePoint",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
         "core.type List",
         TypeConnection {
             name: "IReadOnlyList",
@@ -821,13 +780,6 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         },
     ),
     (
-        "core.type MissingKey",
-        TypeConnection {
-            name: "MissingKey",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
         "core.type NoStringIndex",
         TypeConnection {
             name: "int",
@@ -839,13 +791,6 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         TypeConnection {
             name: "KeyValuePair",
             namespace: "System.Collections.Generic",
-        },
-    ),
-    (
-        "core.type ParseError",
-        TypeConnection {
-            name: "ParseError",
-            namespace: "TemperLang.Core",
         },
     ),
     (
@@ -1227,18 +1172,6 @@ fn new_map_builder(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet>
     Ok(Expr::name(format!("new TemperLang.Core.OrderedDictionary<{args}")).call(Vec::new()))
 }
 
-/// `new MissingKey()`, the runtime's class.
-fn new_missing_key(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.connected_args(args)?;
-    Ok(t.construct("MissingKey", args))
-}
-
-/// `new BrokenGenerator()`, the runtime's class.
-fn new_broken_generator(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.connected_args(args)?;
-    Ok(t.construct("BrokenGenerator", args))
-}
-
 /// `Core.AdaptGeneratorFn<T>(step)`: a generator literal's state
 /// machine's step a generator (`temper_tmpl::coroutines`), for
 /// `safeAdaptGeneratorFn` too, as C#'s errors are unchecked.
@@ -1253,24 +1186,6 @@ fn adapt_generator_fn(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, N
 fn done_result(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     let ty = t.call_item_type()?;
     Ok(t.class("Core").method(format!("Done<{ty}>"), Vec::new()))
-}
-
-/// `new BrokenPromise()`, the runtime's class.
-fn new_broken_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.connected_args(args)?;
-    Ok(t.construct("BrokenPromise", args))
-}
-
-/// `new InvalidCodePoint()`, the runtime's class.
-fn new_invalid_code_point(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.connected_args(args)?;
-    Ok(t.construct("InvalidCodePoint", args))
-}
-
-/// `new ParseError(message)`, the runtime's class.
-fn new_parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let args = t.connected_args(args)?;
-    Ok(t.construct("ParseError", args))
 }
 
 /// `Mapped.GetOrDefault(m, k, fallback)`, or where the fallback is null

@@ -32,9 +32,9 @@ public static class PanicCausesPanicPassingOrelsePanicGlobal
         {
             r = Read(Listed.CreateReadOnlyList<int>(1, 2), 5);
         }
-        catch (NotPositive failure1)
+        catch (NotPositive failure)
         {
-            throw Core.Panic("panic", failure1);
+            throw Core.Panic("panic", failure);
         }
         console.Log("after " + r.ToString(CultureInfo.InvariantCulture));
     }
