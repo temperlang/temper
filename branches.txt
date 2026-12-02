@@ -6,3 +6,4 @@
 #     error-custom-kinds error-common-ground
 error-common-ground
 error-custom-kinds
+error-option-zero
