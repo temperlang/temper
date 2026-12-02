@@ -906,7 +906,7 @@ class Box<T> {
   public get size(): Int { 1 }
 }
 let greet(name: String, box: Box<String>): String { name }
-let each(f: fn (Int): Void): Void { f(1) }
+let each(f: Consumer<Int>): Void { f(1) }
 each { (n: Int): Void => console.log(n.toString()) }
 let keyed(m: Map<String, Int>): Boolean { m.isEmpty }
 "#;
@@ -931,9 +931,10 @@ fn hover_on_types_in_signatures() {
     assert_eq!(shown("Int { 1", 0, 0), "builtin Int: Int32");
     let int = a.hover(MAIN, at(TYPED, "Int { 1", 0, 0)).unwrap();
     assert!(int.doc.is_some_and(|d| d.contains("*Int32*")));
-    // A function type's, and a block's parameters and result.
-    assert_eq!(shown("Int): Void):", 0, 0), "builtin Int: Int32");
-    assert_eq!(shown("Void): Void", 0, 7), "builtin Void");
+    // A `@fun` interface's type and its argument, and a block's
+    // parameters and result.
+    assert_eq!(shown("Consumer<Int>", 0, 0), "builtin Consumer<T>");
+    assert_eq!(shown("Int>): Void", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Int): Void =>", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Void =>", 0, 0), "builtin Void");
     // A generic builtin, with core's type parameters.

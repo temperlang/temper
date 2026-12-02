@@ -123,7 +123,7 @@ We also allow trailing blocks after optionals.
 
     let calc<T>(
       n: Int,
-      transform: fn (Int): T,
+      transform: Mapper<Int, T>,
       options: CalcOptions = { class: CalcOptions },
     ): T {
       let { origin, scale } = options;

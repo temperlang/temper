@@ -318,7 +318,7 @@ fn bodiless_generic_functions_across_modules() {
             let std = format!("@connected\nexport let firstOf<T>(xs: List<T>): T{body}");
             let lib = format!(
                 "export interface Animal {{}}\nexport class Dog extends Animal {{}}\n\
-                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: fn (T): O): List<O>{body}\n\
+                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: Mapper<T, O>): List<O>{body}\n\
                  @connected\nexport let pick<T extends Animal>(x: T): T{body}"
             );
             let std = [("gen/gen.temper", std.as_str())];
@@ -571,7 +571,7 @@ fn calls_resolve_to_what_they_call() {
                     class Dog(public name: String) extends Named {}\n\
                     @auto(\"==\") class P(public x: Int) {}\n\
                     let same<T>(a: T, b: T): Boolean { a == b }\n\
-                    let apply(f: fn (Int): Int): Int { f(1) }\n\
+                    let apply(f: Mapper<Int, Int>): Int { f(1) }\n\
                     let a = new Loose(1);\n\
                     let s: String? = \"s\";\n\
                     let ls = [1, 2];\n\

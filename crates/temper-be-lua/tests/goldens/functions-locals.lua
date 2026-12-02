@@ -26,6 +26,12 @@ local function nestBlock(b)
   return b()
 end
 
+---@class locals.BlockBody
+---@field apply fun(self: locals.BlockBody)
+
+---@class locals.BlockBody.type: temper.Type
+local BlockBody = temper.type("locals.BlockBody")
+
 ---@param b fun()
 local function nestBlockVoid(b)
   b()

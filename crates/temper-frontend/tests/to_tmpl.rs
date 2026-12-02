@@ -478,7 +478,7 @@ fn reassigned_loop_captures_fail_clearly() {
     with_stack(|| {
         let source = "
     @fun interface Counter(): Int;
-    let drive(body: fn (): SafeGenerator<Empty>): Void { body().nextSafe(); }
+    let drive(body: Supplier<SafeGenerator<Empty>>): Void { body().nextSafe(); }
     drive { (): GeneratorResult<Empty> extends GeneratorFn =>
       let fs = new ListBuilder<Counter>();
       for (var i = 0; i < 2; i += 1) {

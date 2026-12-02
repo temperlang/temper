@@ -1079,10 +1079,10 @@ log ac
 log ad
 
 === a trailing block goes to the last function parameter
-let calc(n: Int, f: fn (Int): Int, scale: Int = 1): Int { f(n) * scale }
+let calc(n: Int, f: Mapper<Int, Int>, scale: Int = 1): Int { f(n) * scale }
 console.log(calc(2) { (n): Int => n + 1 }.toString());
 console.log(calc(2, 3) { (n): Int => n + 1 }.toString());
-let opt(n: Int, f: fn (Int): Int = fn (m: Int): Int { m }, g: fn (Int): Int = fn (m: Int): Int { m }): Int {
+let opt(n: Int, f: Mapper<Int, Int> = fn (m: Int): Int { m }, g: Mapper<Int, Int> = fn (m: Int): Int { m }): Int {
   g(f(n))
 }
 console.log(opt(1) { (n): Int => n * 10 }.toString());
@@ -1093,7 +1093,7 @@ console.log(opt(1, fn (n: Int): Int { n + 1 }) { (n): Int => n * 10 }.toString()
     ^calc:0
     (Fn
       (Let ^n:2 Int)
-      (Let ^f:3 (Call FnType Int Int))
+      (Let ^f:3 (Call <> Mapper Int Int))
       (Let ^scale:4 Int 1)
       Int
       (Block (Call * (Call f:3 n:2) scale:4))))
@@ -1115,8 +1115,8 @@ console.log(opt(1, fn (n: Int): Int { n + 1 }) { (n): Int => n * 10 }.toString()
     ^opt:1
     (Fn
       (Let ^n:7 Int)
-      (Let ^f:8 (Call FnType Int Int) (Fn (Let ^m:10 Int) Int (Block m:10)))
-      (Let ^g:9 (Call FnType Int Int) (Fn (Let ^m:11 Int) Int (Block m:11)))
+      (Let ^f:8 (Call <> Mapper Int Int) (Fn (Let ^m:10 Int) Int (Block m:10)))
+      (Let ^g:9 (Call <> Mapper Int Int) (Fn (Let ^m:11 Int) Int (Block m:11)))
       Int
       (Block (Call g:9 (Call f:8 n:7)))))
   (Call
@@ -1144,16 +1144,17 @@ log 10
 log 20
 
 === a method's trailing block goes where typing places it
+@fun interface Action(): Void;
 class Runner {
-  public m(f: fn (): Void, n: Int = 0): Void {
+  public m(f: Action, n: Int = 0): Void {
     console.log("m ${n.toString()}");
     f();
   }
-  public h(n: Int, s: String = "d", g: (fn (): Void)? = null): Void {
+  public h(n: Int, s: String = "d", g: Action? = null): Void {
     console.log("h ${n.toString()} ${s}");
     if (g != null) { g(); }
   }
-  public static k<T>(x: T, f: fn (T): String, n: Int = 0): Void {
+  public static k<T>(x: T, f: Mapper<T, String>, n: Int = 0): Void {
     console.log("k ${f(x)} ${n.toString()}");
   }
 }
@@ -1163,95 +1164,96 @@ o.m { console.log("block 2") };
 o.h(3) { console.log("block 3") };
 o.h(4, "e") { console.log("block 4") };
 Runner.k("x", 5) { s => "${s}${s}" };
-let top(n: Int, s: String = "d", g: (fn (): Void)? = null): Void {
+let top(n: Int, s: String = "d", g: Action? = null): Void {
   console.log("top ${n.toString()} ${s}");
   if (g != null) { g(); }
 }
 top(6) { console.log("block 6") };
-class Holder(public f: fn (): Void, public n: Int = 0) {}
+class Holder(public f: Action, public n: Int = 0) {}
 let held = new Holder(7, fn (): Void { console.log("block 7") });
 console.log(held.n.toString());
 let g = held.f;
 g();
 --- settled
 (Block
+  (Interface ^Action:0 (Method ^apply:8 (Signature Void)))
   (Class
-    ^Runner:0
+    ^Runner:1
     (Method
-      ^m:7
+      ^m:10
       (Fn
-        (Let ^f:10 (Call FnType Void))
-        (Let ^n:11 Int 0)
+        (Let ^f:13 Action:0)
+        (Let ^n:14 Int 0)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "m " (Call (Call . n:11 \toString))))
-          (Call f:10)
+            (Call cat "m " (Call (Call . n:14 \toString))))
+          (Call f:13)
           #void)))
     (Method
-      ^h:8
+      ^h:11
       (Fn
-        (Let ^n:12 Int)
-        (Let ^s:13 String "d")
-        (Let ^g:14 (Call ? (Call FnType Void)) null)
+        (Let ^n:15 Int)
+        (Let ^s:16 String "d")
+        (Let ^g:17 (Call ? Action:0) null)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "h " (Call (Call . n:12 \toString)) " " s:13))
-          (If (Call != g:14 null) (Block (Call g:14) #void) (Block)))))
+            (Call cat "h " (Call (Call . n:15 \toString)) " " s:16))
+          (If (Call != g:17 null) (Block (Call g:17) #void) (Block)))))
     (Method static
-      ^k:9
+      ^k:12
       (Fn
-        (TypeParam ^T:15)
-        (Let ^x:16 T:15)
-        (Let ^f:17 (Call FnType T:15 String))
-        (Let ^n:18 Int 0)
+        (TypeParam ^T:18)
+        (Let ^x:19 T:18)
+        (Let ^f:20 (Call <> Mapper T:18 String))
+        (Let ^n:21 Int 0)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "k " (Call f:17 x:16) " " (Call (Call . n:18 \toString))))
+            (Call cat "k " (Call f:20 x:19) " " (Call (Call . n:21 \toString))))
           #void))))
-  (Let ^o:1 (Call new Runner:0))
-  (Call (Call . o:1 \m) 1 (Fn (Block (Call (Call . console \log) "block 1"))))
-  (Call (Call . o:1 \m) (Fn (Block (Call (Call . console \log) "block 2"))))
-  (Call (Call . o:1 \h) 3 (Fn (Block (Call (Call . console \log) "block 3"))))
+  (Let ^o:2 (Call new Runner:1))
+  (Call (Call . o:2 \m) 1 (Fn (Block (Call (Call . console \log) "block 1"))))
+  (Call (Call . o:2 \m) (Fn (Block (Call (Call . console \log) "block 2"))))
+  (Call (Call . o:2 \h) 3 (Fn (Block (Call (Call . console \log) "block 3"))))
   (Call
-    (Call . o:1 \h)
+    (Call . o:2 \h)
     4
     "e"
     (Fn (Block (Call (Call . console \log) "block 4"))))
   (Call
-    (Call . Runner:0 \k)
+    (Call . Runner:1 \k)
     "x"
     5
-    (Fn (Let ^s:19) (Block (Call cat s:19 s:19))))
+    (Fn (Let ^s:22) (Block (Call cat s:22 s:22))))
   (Let
-    ^top:2
+    ^top:3
     (Fn
-      (Let ^n:20 Int)
-      (Let ^s:21 String "d")
-      (Let ^g:22 (Call ? (Call FnType Void)) null)
+      (Let ^n:23 Int)
+      (Let ^s:24 String "d")
+      (Let ^g:25 (Call ? Action:0) null)
       Void
       (Block
         (Call
           (Call . console \log)
-          (Call cat "top " (Call (Call . n:20 \toString)) " " s:21))
-        (If (Call != g:22 null) (Block (Call g:22) #void) (Block)))))
-  (Call top:2 6 (Fn (Block (Call (Call . console \log) "block 6"))))
-  (Class ^Holder:3 (Param ^f:24 (Call FnType Void)) (Param ^n:25 Int 0))
+          (Call cat "top " (Call (Call . n:23 \toString)) " " s:24))
+        (If (Call != g:25 null) (Block (Call g:25) #void) (Block)))))
+  (Call top:3 6 (Fn (Block (Call (Call . console \log) "block 6"))))
+  (Class ^Holder:4 (Param ^f:27 Action:0) (Param ^n:28 Int 0))
   (Let
-    ^held:4
+    ^held:5
     (Call
       new
-      Holder:3
+      Holder:4
       7
       (Fn Void (Block (Call (Call . console \log) "block 7")))))
-  (Call (Call . console \log) (Call (Call . (Call . held:4 \n) \toString)))
-  (Let ^g:5 (Call . held:4 \f))
-  (Call g:5)
+  (Call (Call . console \log) (Call (Call . (Call . held:5 \n) \toString)))
+  (Let ^g:6 (Call . held:5 \f))
+  (Call g:6)
   #void)
 log m 1
 log block 1
@@ -1827,7 +1829,7 @@ error 0..15: Not supported yet: a function without a body
 Failed: Not supported yet: a function without a body
 
 === closures capture variables, each pass of a loop its own
-let fs = new ListBuilder<fn (): Int>();
+let fs = new ListBuilder<Supplier<Int>>();
 var i = 0;
 while (i < 3) {
   let j = i;
@@ -1835,19 +1837,19 @@ while (i < 3) {
   i += 1;
 }
 console.log(fs.toList().map { (f): String => "${f()}" }.join(" ") { it => it });
-let counter(start: Int): fn (): Int {
+let counter(start: Int): Supplier<Int> {
   var n = start;
   fn (): Int { n += 1; n }
 }
 let c = counter(5);
 c();
 console.log("${c()} ${counter(0)()}");
-let adder(x: Int, y: Int = x * 2): fn (): Int { fn (): Int { x + y } }
+let adder(x: Int, y: Int = x * 2): Supplier<Int> { fn (): Int { x + y } }
 console.log("${adder(1)()} ${adder(1, 1)()}");
 let makeBox(v: Int): Int {
   class Box(public w: Int) {
     public get(): Int { w + v }
-    public f: fn (): Int = fn (): Int { this.w * v };
+    public f: Supplier<Int> = fn (): Int { this.w * v };
   }
   let b = new Box(2);
   b.get() * 100 + (b.f)()
@@ -1855,7 +1857,7 @@ let makeBox(v: Int): Int {
 console.log("box ${makeBox(3)}");
 --- settled
 (Block
-  (Let ^fs:0 (Call new (Call <> ListBuilder (Call FnType Int))))
+  (Let ^fs:0 (Call new (Call <> ListBuilder (Call <> Supplier Int))))
   (Var ^i:1 0)
   (Loop
     (If
@@ -1865,7 +1867,7 @@ console.log("box ${makeBox(3)}");
         (Call (Call . fs:0 \add) (Fn Int (Block (Call * j:6 10))))
         (Assign i:1 (Call + i:1 1))
         #void)
-      (Break @51)))
+      (Break @54)))
   (Call
     (Call . console \log)
     (Call
@@ -1881,7 +1883,7 @@ console.log("box ${makeBox(3)}");
     ^counter:2
     (Fn
       (Let ^start:9 Int)
-      (Call FnType Int)
+      (Call <> Supplier Int)
       (Block
         (Var ^n:10 start:9)
         (Fn Int (Block (Assign n:10 (Call + n:10 1)) n:10)))))
@@ -1895,7 +1897,7 @@ console.log("box ${makeBox(3)}");
     (Fn
       (Let ^x:11 Int)
       (Let ^y:12 Int (Call * x:11 2))
-      (Call FnType Int)
+      (Call <> Supplier Int)
       (Block (Fn Int (Block (Call + x:11 y:12))))))
   (Call
     (Call . console \log)
@@ -1912,13 +1914,13 @@ console.log("box ${makeBox(3)}");
           (Method ^get:18 (Fn Int (Block (Call + w:17 v:13))))
           (Let
             ^f:19
-            (Call FnType Int)
+            (Call <> Supplier Int)
             (Fn Int (Block (Call * (Call . this#16 \w) v:13)))))
         (Let ^b:15 (Call new Box:14 2))
         (Call + (Call * (Call (Call . b:15 \get)) 100) (Call (Call . b:15 \f))))))
   (Call (Call . console \log) (Call cat "box " (Call makeBox:5 3)))
   #void)
-error 600..606: Capturing this in a function before f is set
+error 612..618: Capturing this in a function before f is set
 log 0 10 20
 log 7 1
 log 3 2
@@ -2058,7 +2060,7 @@ log q 10
 log fails 1
 
 === a generator pauses at yield in a loop
-let f(body: fn (): SafeGenerator<Empty>): Void {
+let f(body: Supplier<SafeGenerator<Empty>>): Void {
   let generator = body();
   console.log("f0");
   generator.nextSafe();
@@ -2079,7 +2081,7 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
   (Let
     ^f:0
     (Fn
-      (Let ^body:1 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^body:1 (Call <> Supplier (Call <> SafeGenerator Empty)))
       Void
       (Block
         (Let ^generator:2 (Call body:1))
@@ -2102,9 +2104,9 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
             (Block
               (Call (Call . console \log) (Call cat "generated " i:3))
               (Assign i:3 (Call + i:3 1))
-              (Yield @208 #null)
+              (Yield @211 #null)
               #void)
-            (Break @275)))))))
+            (Break @278)))))))
 log f0
 log generated 0
 log f1
@@ -2112,7 +2114,7 @@ log generated 1
 log f2 false
 
 === continue in a yielding loop, then done results
-let make(body: fn (Int): SafeGenerator<Int>): SafeGenerator<Int> { body(3) }
+let make(body: Mapper<Int, SafeGenerator<Int>>): SafeGenerator<Int> { body(3) }
 let show(r: GeneratorResult<Int>): String {
   when (r) {
     is ValueResult<Int> -> "value ${r.value}";
@@ -2137,7 +2139,7 @@ console.log(show(it.nextSafe()));
   (Let
     ^make:0
     (Fn
-      (Let ^body:3 (Call FnType Int (Call <> SafeGenerator Int)))
+      (Let ^body:3 (Call <> Mapper Int (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
       (Block (Call body:3 3))))
   (Let
@@ -2166,10 +2168,10 @@ console.log(show(it.nextSafe()));
               (If
                 (Call < i:6 n:5)
                 (Block
-                  (If (Call == i:6 1) (Block (Continue @279) #void) (Block))
-                  (Yield @221 i:6)
+                  (If (Call == i:6 1) (Block (Continue @282) #void) (Block))
+                  (Yield @224 i:6)
                   #void)
-                (Break @279))
+                (Break @282))
               (Assign i:6 (Call + i:6 1))))))))
   (Call
     (Call . console \log)
@@ -2185,7 +2187,7 @@ console.log(show(it.nextSafe()));
   (Call (Call . console \log) (Call cat (Call . it:2 \done)))
   (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \nextSafe))))
   #void)
-hint 377..401: Unnecessary type check to SafeGenerator<Int32> from expression with type SafeGenerator<Int32> which is a subtype
+hint 380..404: Unnecessary type check to SafeGenerator<Int32> from expression with type SafeGenerator<Int32> which is a subtype
 log true false
 log value 0
 log value 2
@@ -2195,7 +2197,7 @@ log true
 log done
 
 === break after a bare yield
-let make(body: fn (): SafeGenerator<Empty>): SafeGenerator<Empty> { body() }
+let make(body: Supplier<SafeGenerator<Empty>>): SafeGenerator<Empty> { body() }
 let g = make { (): GeneratorResult<Empty> extends GeneratorFn =>
   for (var i = 0; i < 4; i += 1) {
     console.log("i ${i}");
@@ -2212,7 +2214,7 @@ for (var n = 0; n < 4; n += 1) {
   (Let
     ^make:0
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^body:2 (Call <> Supplier (Call <> SafeGenerator Empty)))
       (Call <> SafeGenerator Empty)
       (Block (Call body:2))))
   (Let
@@ -2230,9 +2232,9 @@ for (var n = 0; n < 4; n += 1) {
                 (Call < i:3 4)
                 (Block
                   (Call (Call . console \log) (Call cat "i " i:3))
-                  (Yield @90 #null)
-                  (If (Call == i:3 1) (Block (Break @144) #void) (Block)))
-                (Break @144))
+                  (Yield @93 #null)
+                  (If (Call == i:3 1) (Block (Break @147) #void) (Block)))
+                (Break @147))
               (Assign i:3 (Call + i:3 1))))
           (Call (Call . console \log) "after loop")
           #void))))
@@ -2256,7 +2258,7 @@ for (var n = 0; n < 4; n += 1) {
               " done "
               (Call . g:1 \done)))
           #void)
-        (Break @278))
+        (Break @281))
       (Assign n:4 (Call + n:4 1)))))
 log i 0
 log step 0 true done false
@@ -2267,7 +2269,8 @@ log step 2 false done true
 log step 3 false done true
 
 === yield in nested orelse
-let make(body: fn (Int, Int): Generator<Boolean>): Generator<Boolean> { body(6, 2) }
+@fun interface TwoToGenerator(a: Int, b: Int): Generator<Boolean>;
+let make(body: TwoToGenerator): Generator<Boolean> { body(6, 2) }
 let g = make { (x: Int, y: Int): GeneratorResult<Boolean> throws Bubble extends GeneratorFn =>
   do {
     console.log("x / (y + 1) = ${x / (y + 1)}");
@@ -2291,19 +2294,24 @@ let r2 = g.next();
 console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
 --- settled
 (Block
+  (Interface
+    ^TwoToGenerator:0
+    (Method
+      ^apply:6
+      (Signature (Let ^a:7 Int) (Let ^b:8 Int) (Call <> Generator Boolean))))
   (Let
-    ^make:0
+    ^make:1
     (Fn
-      (Let ^body:4 (Call FnType Int Int (Call <> Generator Boolean)))
+      (Let ^body:9 TwoToGenerator:0)
       (Call <> Generator Boolean)
-      (Block (Call body:4 6 2))))
+      (Block (Call body:9 6 2))))
   (Let
-    ^g:1
+    ^g:2
     (Call
-      make:0
+      make:1
       (Fn
-        (Let ^x:5 Int)
-        (Let ^y:6 Int)
+        (Let ^x:10 Int)
+        (Let ^y:11 Int)
         (Call throws (Call <> GeneratorResult Boolean) Bubble)
         GeneratorFn
         (Block
@@ -2311,43 +2319,43 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
             (Block
               (Call
                 (Call . console \log)
-                (Call cat "x / (y + 1) = " (Call / x:5 (Call + y:6 1))))
+                (Call cat "x / (y + 1) = " (Call / x:10 (Call + y:11 1))))
               (Orelse
                 (Block
                   (Call
                     (Call . console \log)
-                    (Call cat "x / (y - 2) = " (Call / x:5 (Call - y:6 2))))
-                  (Yield @98 true)
+                    (Call cat "x / (y - 2) = " (Call / x:10 (Call - y:11 2))))
+                  (Yield @146 true)
                   #void)
                 (Block
                   (Call
                     (Call . console \log)
-                    (Call cat "cannot divide by " (Call - y:6 2)))
-                  (Yield @98 false)
+                    (Call cat "cannot divide by " (Call - y:11 2)))
+                  (Yield @146 false)
                   #void))
               (Call (Call . console \log) "after")
-              (Call / x:5 (Call - y:6 2))
+              (Call / x:10 (Call - y:11 2))
               #void)
             (Block (Call (Call . console \log) "outer orelse") #void))))))
   (Call (Call . console \log) "made")
-  (Let ^r1:2 (Call (Call . g:1 \next)))
+  (Let ^r1:3 (Call (Call . g:2 \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r1 "
-      (Call is r1:2 (Call <> ValueResult Boolean))
+      (Call is r1:3 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
-  (Let ^r2:3 (Call (Call . g:1 \next)))
+      (Call . g:2 \done)))
+  (Let ^r2:4 (Call (Call . g:2 \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r2 "
-      (Call is r2:3 (Call <> ValueResult Boolean))
+      (Call is r2:4 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
+      (Call . g:2 \done)))
   #void)
 log made
 log x / (y + 1) = 2
@@ -2358,7 +2366,7 @@ log outer orelse
 log r2 false done true
 
 === a failure in a generator comes out of next and ends it
-let make(body: fn (): Generator<Int>): Generator<Int> { body() }
+let make(body: Supplier<Generator<Int>>): Generator<Int> { body() }
 let g = make { (): GeneratorResult<Int> throws Bubble extends GeneratorFn =>
   yield 1;
   bubble();
@@ -2373,7 +2381,7 @@ g.nextSafe();
   (Let
     ^make:0
     (Fn
-      (Let ^body:2 (Call FnType (Call <> Generator Int)))
+      (Let ^body:2 (Call <> Supplier (Call <> Generator Int)))
       (Call <> Generator Int)
       (Block (Call body:2))))
   (Let
@@ -2383,7 +2391,7 @@ g.nextSafe();
       (Fn
         (Call throws (Call <> GeneratorResult Int) Bubble)
         GeneratorFn
-        (Block (Yield @78 1) (Fail) (Yield @78 2) #void))))
+        (Block (Yield @81 1) (Fail) (Yield @81 2) #void))))
   (Call
     (Call . console \log)
     (Call
@@ -2405,12 +2413,12 @@ g.nextSafe();
       (Call is (Call (Call . g:1 \next)) (Call <> DoneResult Int))))
   (Call (Call . g:1 \nextSafe))
   #void)
-error 194..217: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
-error 266..311: Expected subtype of String, but got AnyValue
+error 197..220: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
+error 269..314: Expected subtype of String, but got AnyValue
 Failed: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
 
 === return ends a generator, and closures keep its locals
-let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let g = make { (): GeneratorResult<Int> extends GeneratorFn =>
   var total = 0;
   let add(n: Int): Int { total += n; total }
@@ -2430,7 +2438,7 @@ console.log("done ${g.done}");
   (Let
     ^make:0
     (Fn
-      (Let ^body:3 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body:3 (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
       (Block (Call body:3))))
   (Let
@@ -2448,10 +2456,10 @@ console.log("done ${g.done}");
               (Let ^n:6 Int)
               Int
               (Block (Assign total:4 (Call + total:4 n:6)) total:4)))
-          (Yield @86 (Call add:5 3))
-          (Yield @86 (Call add:5 4))
-          (If (Call > total:4 0) (Block (Return @86 #void) #void) (Block))
-          (Yield @86 (Call add:5 5))
+          (Yield @89 (Call add:5 3))
+          (Yield @89 (Call add:5 4))
+          (If (Call > total:4 0) (Block (Return @89 #void) #void) (Block))
+          (Yield @89 (Call add:5 5))
           #void))))
   (Var ^r:2 (Call (Call . g:1 \nextSafe)))
   (Loop
@@ -2467,7 +2475,7 @@ console.log("done ${g.done}");
               \toString)))
         (Assign r:2 (Call (Call . g:1 \nextSafe)))
         #void)
-      (Break @300)))
+      (Break @303)))
   (Call (Call . console \log) (Call cat "done " (Call . g:1 \done)))
   #void)
 log 3
@@ -2475,7 +2483,7 @@ log 7
 log done true
 
 === a generator's arguments are checked when it's made
-let make(body: fn (Int): SafeGenerator<Int>): fn (): SafeGenerator<Int> {
+let make(body: Mapper<Int, SafeGenerator<Int>>): Supplier<SafeGenerator<Int>> {
   let g = body(1);
   console.log("made");
   console.log("${(g.nextSafe() as ValueResult<Int>).value}");
@@ -2492,8 +2500,8 @@ console.log("not reached");
   (Let
     ^make:0
     (Fn
-      (Let ^body:2 (Call FnType Int (Call <> SafeGenerator Int)))
-      (Call FnType (Call <> SafeGenerator Int))
+      (Let ^body:2 (Call <> Mapper Int (Call <> SafeGenerator Int)))
+      (Call <> Supplier (Call <> SafeGenerator Int))
       (Block
         (Let ^g:3 (Call body:2 1))
         (Call (Call . console \log) "made")
@@ -2515,19 +2523,19 @@ console.log("not reached");
         (Let ^m:5 Int (Call + n:4 1))
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Call (Call . console \log) "body") (Yield @204 m:5) #void))))
+        (Block (Call (Call . console \log) "body") (Yield @210 m:5) #void))))
   (Call again:1)
   (Call (Call . console \log) "not reached")
   #void)
-error 180..184: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
-error 134..166: Cannot bubble from a function without Bubble in its return type
+error 186..190: Cannot assign to Supplier<SafeGenerator<Int32>> from Mapper<Int32, SafeGenerator<Int32>>
+error 140..172: Cannot bubble from a function without Bubble in its return type
 log made
 Failed: Cannot bubble from a function without Bubble in its return type
 
 === next from within a running generator, and close
 // In a function: at top level, the temporary `g?.` holds `g` in moves
 // `let h` after `g = h` (a bug of its own).
-let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let run(): Void {
   var g: SafeGenerator<Int>? = null;
   let h = make { (): GeneratorResult<Int> extends GeneratorFn =>
@@ -2546,7 +2554,7 @@ run();
   (Let
     ^make:0
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body:2 (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
       (Block (Call body:2))))
   (Let
@@ -2577,8 +2585,8 @@ run();
                           #null
                           (Call (Call . subject#5 \nextSafe))))
                       (Call <> DoneResult Int))))
-                (Yield @259 1)
-                (Yield @259 2)
+                (Yield @262 1)
+                (Yield @262 2)
                 #void))))
         (Assign g:3 h:4)
         (Call
@@ -2679,7 +2687,7 @@ log start
 Failed: yield outside generator function body
 
 === yield in a for … of body isn't supported yet
-let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let g = make { (): GeneratorResult<Int> extends GeneratorFn =>
   for (let x of [1, 2]) {
     yield x;
@@ -2691,7 +2699,7 @@ g.nextSafe();
   (Let
     ^make:0
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body:2 (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
       (Block (Call body:2))))
   (Let
@@ -2707,10 +2715,10 @@ g.nextSafe();
               (Call
                 (Call . (Call list 1 2) \forEach)
                 (Fn (Let ^x:3) (Block (Error) #void)))
-              (Break @138)))))))
+              (Break @141)))))))
   (Call (Call . g:1 \nextSafe))
   #void)
-error 166..173: Not supported yet: yield in a for … of body
+error 169..176: Not supported yet: yield in a for … of body
 Failed: Not supported yet: yield in a for … of body
 
 === async blocks run after the top level, in order
@@ -2959,7 +2967,7 @@ let g(): Void {
     for (let x of [1]) { await new PromiseBuilder<Int>().promise; }
   }
 }
-let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let gen = make { (): GeneratorResult<Int> extends GeneratorFn =>
   await new PromiseBuilder<Int>().promise;
 };
@@ -2993,7 +3001,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
   (Let
     ^make:2
     (Fn
-      (Let ^body:6 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body:6 (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
       (Block (Call body:6))))
   (Let
@@ -3004,7 +3012,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
-          (Await @334 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
+          (Await @337 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
           #void))))
   (Call
     async
@@ -3013,7 +3021,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block
         (Orelse
-          (Call (Call . console \log) (Call (Call . (Await @436 1) \toString)))
+          (Call (Call . console \log) (Call (Call . (Await @439 1) \toString)))
           (Call (Call . console \log) "not a promise"))
         (Orelse
           (Call f:0 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
@@ -3027,22 +3035,24 @@ log not a promise
 log f failed
 Panicked: await of an unresolved promise outside an async block
 
-=== a function type's parameter names only document
-let apply(f: fn (x: Int, y: Int): Int): Int { f(1, 2) }
+=== a literal's parameter names needn't be apply's
+@fun interface Combine(x: Int, y: Int): Int;
+let apply(f: Combine): Int { f(1, 2) }
 console.log(apply(fn (a: Int, b: Int): Int { a + b }).toString());
 --- settled
 (Block
-  (Let
-    ^apply:0
-    (Fn (Let ^f:1 (Call FnType Int Int Int)) Int (Block (Call f:1 1 2))))
+  (Interface
+    ^Combine:0
+    (Method ^apply:3 (Signature (Let ^x:4 Int) (Let ^y:5 Int) Int)))
+  (Let ^apply:1 (Fn (Let ^f:6 Combine:0) Int (Block (Call f:6 1 2))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
         (Call
-          apply:0
-          (Fn (Let ^a:2 Int) (Let ^b:3 Int) Int (Block (Call + a:2 b:3))))
+          apply:1
+          (Fn (Let ^a:7 Int) (Let ^b:8 Int) Int (Block (Call + a:7 b:8))))
         \toString)))
   #void)
 log 3
@@ -3123,7 +3133,7 @@ Panicked: index 2 out of bounds for length 2
 
 === closures made in a generator's loop, each pass its own as in a function
 let plain(): String {
-  let fs = new ListBuilder<fn (): Int>();
+  let fs = new ListBuilder<Supplier<Int>>();
   for (var i = 0; i < 3; i += 1) {
     let j = i * 10;
     fs.add(fn (): Int { j });
@@ -3131,12 +3141,12 @@ let plain(): String {
   fs.toList().map { (f): String => "${f()}" }.join(" ") { it => it }
 }
 console.log("plain ${plain()}");
-let drive(steps: Int, body: fn (): SafeGenerator<Empty>): Void {
+let drive(steps: Int, body: Supplier<SafeGenerator<Empty>>): Void {
   let g = body();
   for (var k = 0; k < steps; k += 1) { g.nextSafe(); }
 }
 drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
-  let fs = new ListBuilder<fn (): Int>();
+  let fs = new ListBuilder<Supplier<Int>>();
   for (var i = 0; i < 3; i += 1) {
     let j = i * 10;
     fs.add(fn (): Int { j });
@@ -3146,7 +3156,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
   yield();
 }
 drive(2) { (): GeneratorResult<Empty> extends GeneratorFn =>
-  let fs = new ListBuilder<fn (): Int>();
+  let fs = new ListBuilder<Supplier<Int>>();
   for (var i = 0; i < 3; i += 1) {
     let j = i * 10;
     fs.add(fn (): Int { j });
@@ -3156,7 +3166,7 @@ drive(2) { (): GeneratorResult<Empty> extends GeneratorFn =>
   yield();
 }
 drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
-  let fs = new ListBuilder<fn (): Int>();
+  let fs = new ListBuilder<Supplier<Int>>();
   for (var i = 0; i < 3; i += 1) {
     let j = i * 10;
     fs.add(fn (): Int { j });
@@ -3173,7 +3183,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
     (Fn
       String
       (Block
-        (Let ^fs:2 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs:2 (Call new (Call <> ListBuilder (Call <> Supplier Int))))
         (Block
           (Var ^i:3 0)
           (Loop
@@ -3183,7 +3193,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Let ^j:4 (Call * i:3 10))
                 (Call (Call . fs:2 \add) (Fn Int (Block j:4)))
                 #void)
-              (Break @66))
+              (Break @69))
             (Assign i:3 (Call + i:3 1))))
         (Call
           (Call
@@ -3199,7 +3209,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
     ^drive:1
     (Fn
       (Let ^steps:7 Int)
-      (Let ^body:8 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^body:8 (Call <> Supplier (Call <> SafeGenerator Empty)))
       Void
       (Block
         (Let ^g:9 (Call body:8))
@@ -3209,7 +3219,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
             (If
               (Call < k:10 steps:7)
               (Block (Call (Call . g:9 \nextSafe)) #void)
-              (Break @342))
+              (Break @348))
             (Assign k:10 (Call + k:10 1)))))))
   (Call
     drive:1
@@ -3218,7 +3228,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:11 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs:11 (Call new (Call <> ListBuilder (Call <> Supplier Int))))
         (Block
           (Var ^i:12 0)
           (Loop
@@ -3227,9 +3237,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:13 (Call * i:12 10))
                 (Call (Call . fs:11 \add) (Fn Int (Block j:13)))
-                (Yield @406 #null)
+                (Yield @412 #null)
                 #void)
-              (Break @502))
+              (Break @511))
             (Assign i:12 (Call + i:12 1))))
         (Call
           (Call . console \log)
@@ -3245,7 +3255,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:15) (Block it:15)))))
-        (Yield @406 #null)
+        (Yield @412 #null)
         #void)))
   (Call
     drive:1
@@ -3254,7 +3264,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:16 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs:16 (Call new (Call <> ListBuilder (Call <> Supplier Int))))
         (Block
           (Var ^i:17 0)
           (Loop
@@ -3264,9 +3274,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Let ^j:18 (Call * i:17 10))
                 (Call (Call . fs:16 \add) (Fn Int (Block j:18)))
                 #void)
-              (Break @822))
+              (Break @834))
             (Assign i:17 (Call + i:17 1))))
-        (Yield @726 #null)
+        (Yield @735 #null)
         (Call
           (Call . console \log)
           (Call
@@ -3281,7 +3291,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:20) (Block it:20)))))
-        (Yield @726 #null)
+        (Yield @735 #null)
         #void)))
   (Call
     drive:1
@@ -3290,7 +3300,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:21 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs:21 (Call new (Call <> ListBuilder (Call <> Supplier Int))))
         (Block
           (Var ^i:22 0)
           (Loop
@@ -3299,10 +3309,10 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:23 (Call * i:22 10))
                 (Call (Call . fs:21 \add) (Fn Int (Block j:23)))
-                (Yield @1047 #null)
+                (Yield @1059 #null)
                 (Call (Call . fs:21 \add) (Fn Int (Block (Call + j:23 1))))
                 #void)
-              (Break @1143))
+              (Break @1158))
             (Assign i:22 (Call + i:22 1))))
         (Call
           (Call . console \log)
@@ -3318,7 +3328,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:25) (Block it:25)))))
-        (Yield @1047 #null)
+        (Yield @1059 #null)
         #void))))
 log plain 0 10 20
 log yield in loop 0 10 20

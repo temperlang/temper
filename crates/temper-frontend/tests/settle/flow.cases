@@ -118,7 +118,7 @@ let b4(a: String?): String { return a }
 let b5(a: String?): Void { var b: String = ""; b = a; }
 let b6(a: String?): Void { let b = a; take(b) }
 let b7(a: String?): Void { fallback(a) }
-let b8(a: String?): Void { let g: fn (String): Void = take; g(a) }
+let b8(a: String?): Void { let g: Consumer<String> = take; g(a) }
 let b9(a: Int?): String { a }
 --- settled
 (Block
@@ -150,7 +150,7 @@ let b9(a: Int?): String { a }
     (Fn
       (Let ^a:23 (Call ? String))
       Void
-      (Block (Let ^g:24 (Call FnType String Void) take:0) (Call g:24 a:23))))
+      (Block (Let ^g:24 (Call <> Consumer String) take:0) (Call g:24 a:23))))
   (Let ^b9:10 (Fn (Let ^a:25 (Call ? Int)) String (Block a:25))))
 error 97..98: Cannot assign to String from String?
 error 133..134: Expected subtype of String, but got String?
@@ -159,8 +159,8 @@ error 215..223: Cannot assign to String from String?
 error 273..278: Cannot assign to String from String?
 error 325..326: Expected subtype of String, but got String?
 error 366..367: Expected subtype of String, but got String?
-error 433..434: Expected subtype of String, but got String?
-error 464..465: Cannot assign to String from Int32?
+error 432..433: Expected subtype of String, but got String?
+error 463..464: Cannot assign to String from Int32?
 
 === what isn't narrowed
 let take(s: String): Void {}
@@ -562,7 +562,7 @@ log -1 2 0 true
 
 === functions get the facts at their block's start, closures where they're made
 let take(s: String): Void {}
-let run(f: fn (): String): String { f() }
+let run(f: Supplier<String>): String { f() }
 let f1(a: String?): Void {
   if (a == null) { return; };
   let g(): String { a }
@@ -572,19 +572,21 @@ let f1(a: String?): Void {
 --- settled
 (Block
   (Let ^take:0 (Fn (Let ^s:3 String) Void (Block)))
-  (Let ^run:1 (Fn (Let ^f:4 (Call FnType String)) String (Block (Call f:4))))
+  (Let
+    ^run:1
+    (Fn (Let ^f:4 (Call <> Supplier String)) String (Block (Call f:4))))
   (Let
     ^f1:2
     (Fn
       (Let ^a:5 (Call ? String))
       Void
       (Block
-        (If (Call == a:5 null) (Block (Return @71 #void) #void) (Block))
+        (If (Call == a:5 null) (Block (Return @74 #void) #void) (Block))
         (Let ^g:6 (Fn String (Block a:5)))
         (Call take:0 (Call g:6))
         (Call take:0 (Call run:1 (Fn String (Block a:5))))
         #void))))
-error 148..149: Cannot assign to String from String?
+error 151..152: Cannot assign to String from String?
 
 === is checks narrow to types
 interface I {}

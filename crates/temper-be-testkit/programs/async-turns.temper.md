@@ -22,7 +22,7 @@ fails, the generator is done.
 
     @fun export interface Tick(i: Int): Void;
 
-    let generated<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> { make() }
+    let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
 
     export let ticks(n: Int, each: Tick): SafeGenerator<Empty> {
       generated { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -48,7 +48,7 @@ callers take what they need, and `collatz` gets its start as its
 literal's parameter and yields from a loop that it leaves early. Host
 code loops over both with its own language's loop.
 
-    let startedAt<T>(start: Int, make: fn (Int): SafeGenerator<T>): SafeGenerator<T> {
+    let startedAt<T>(start: Int, make: Mapper<Int, SafeGenerator<T>>): SafeGenerator<T> {
       make(start)
     }
 

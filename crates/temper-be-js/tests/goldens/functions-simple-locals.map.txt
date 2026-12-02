@@ -1,8 +1,8 @@
 # generated line:column -> source:line:column, and the text at each
-1:1 -> ../simple-locals.temper.md:14:5  /** <- let callIt(i: Int, f: fn (In
-6:1 -> ../simple-locals.temper.md:14:5  function callIt(i, f) { <- let callIt(i: Int, f: fn (In
-6:10 -> ../simple-locals.temper.md:14:9 (callIt)  callIt(i, f) { <- callIt(i: Int, f: fn (Int):
-6:16 -> ../simple-locals.temper.md:14:5  (i, f) { <- let callIt(i: Int, f: fn (In
+1:1 -> ../simple-locals.temper.md:14:5  /** <- let callIt(i: Int, f: Mapper
+6:1 -> ../simple-locals.temper.md:14:5  function callIt(i, f) { <- let callIt(i: Int, f: Mapper
+6:10 -> ../simple-locals.temper.md:14:9 (callIt)  callIt(i, f) { <- callIt(i: Int, f: Mapper<Int
+6:16 -> ../simple-locals.temper.md:14:5  (i, f) { <- let callIt(i: Int, f: Mapper
 7:3 -> ../simple-locals.temper.md:15:7  return Math.imul(3, f(i)); <- 3 * f(i)
 10:1 -> ../simple-locals.temper.md:18:5  /** @param {number} i */ <- let enclose(i: Int): Void {
 11:1 -> ../simple-locals.temper.md:18:5  function enclose(i) { <- let enclose(i: Int): Void {

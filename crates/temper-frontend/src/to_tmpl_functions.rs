@@ -36,11 +36,15 @@ impl Translator<'_> {
 
     /// A generator's literal, `{ (x: T): GeneratorResult<Y> extends
     /// GeneratorFn => … }`: a factory, typed `fn (T): SafeGenerator<Y>`
-    /// as typing gives it, marked [`Facts::GENERATOR`], whose body may
-    /// `await` and `yield`.
+    /// as typing gives it, or the `@fun` interface its place wants, as
+    /// `Supplier<SafeGenerator<Y>>`, marked [`Facts::GENERATOR`], whose
+    /// body may `await` and `yield`.
     pub(super) fn generator_literal(&mut self, f: FNode) -> Tx<NodeId> {
         let ty = self.expr_ty(f)?;
-        let made = self.b.program().types.signature(ty).map(|s| s.result);
+        let Some(sig) = self.b.fun_signature(ty) else {
+            return self.not_yet(f, "a generator of unknown type");
+        };
+        let made = self.b.program().types.signature(sig).map(|s| s.result);
         let yields = made.and_then(|m| self.b.program().types.args(m).first().copied());
         if yields.is_none() {
             return self.not_yet(f, "a generator of unknown type");
@@ -61,7 +65,7 @@ impl Translator<'_> {
         }
         let decl = self
             .b
-            .declare_made(DeclKind::Lambda, &["fn"], self.owner, ty);
+            .declare_made(DeclKind::Lambda, &["fn"], self.owner, sig);
         self.b.add_facts(decl, Facts::GENERATOR);
         let span = self.span(f);
         self.b.set_decl_spans(decl, span, span);

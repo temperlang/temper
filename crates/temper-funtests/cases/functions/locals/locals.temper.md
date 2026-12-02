@@ -17,9 +17,10 @@ Some utility functions for later use.
       return s.join("") { v => v };
     }
 
-    let nestBlock<T>(b: fn ():T): T { b() }
+    let nestBlock<T>(b: Supplier<T>): T { b() }
     // TODO need to handle Void as a possible <T>
-    let nestBlockVoid(b: fn ():Void): Void { b() }
+    @fun interface BlockBody(): Void;
+    let nestBlockVoid(b: BlockBody): Void { b() }
 
 The easy case has a free constant.
 

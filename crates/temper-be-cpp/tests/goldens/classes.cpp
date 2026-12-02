@@ -28,6 +28,7 @@ struct Boxed;
 struct Holder;
 struct Version;
 struct Stock;
+struct LooseEq;
 struct Sql;
 struct Limited;
 struct Stepper;
@@ -138,6 +139,10 @@ struct Stock : public std::enable_shared_from_this<Stock> {
   int32_t sizeNow();
   int32_t get_count();
   int32_t get_size() const;
+};
+
+struct LooseEq : public virtual temper::core::AnyValueBase {
+  virtual bool apply(std::shared_ptr<Loose> const & a, std::shared_ptr<Loose> const & b) const = 0;
 };
 
 struct Sql : public std::enable_shared_from_this<Sql> {

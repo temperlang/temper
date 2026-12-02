@@ -1,113 +1,113 @@
 tmpl 1 model 1 library classes 0.0.0
 
-uses `temper-core`#64 0.0.0-alpha.0.0 {
-  class List#65<T#66> extends Listed#67<T#66> {
-    connected get length#146(): Int32;
-    connected method get#167(index: Int32): T#66;
+uses `temper-core`#65 0.0.0-alpha.0.0 {
+  class List#66<T#67> extends Listed#68<T#67> {
+    connected get length#148(): Int32;
+    connected method get#171(index: Int32): T#67;
   }
-  interface Listed#67<T#68> {
-    connected method join#177(separator: String, stringify: Mapper#178<T#68, String>): String;
+  interface Listed#68<T#69> {
+    connected method join#181(separator: String, stringify: Mapper#182<T#69, String>): String;
   }
-  class ListBuilder#75<T#76> extends Listed#67<T#76> {
-    connected constructor constructor#166(): ListBuilder#75<T#76>;
-    connected method add#176(newValue: T#76, at?: Int32): Void;
+  class ListBuilder#77<T#78> extends Listed#68<T#78> {
+    connected constructor constructor#170(): ListBuilder#77<T#78>;
+    connected method add#180(newValue: T#78, at?: Int32): Void;
   }
-  class Int32#119 {
-    connected method toString#120(radix?: Int32): String;
+  class Int32#121 {
+    connected method toString#122(radix?: Int32): String;
   }
-  interface Console#151 {
-    connected method log#152(message: String): Void;
+  interface Console#153 {
+    connected method log#154(message: String): Void;
   }
-  class Boolean#154 {
-    connected method toString#155(): String;
+  class Boolean#156 {
+    connected method toString#157(): String;
   }
-  fun interface Mapper#178<T#179, R#180> {
-    method apply#181(item: T#179): R#180;
+  fun interface Mapper#182<T#183, R#184> {
+    method apply#185(item: T#183): R#184;
   }
-  connected fn getConsole#214(name?: String): Console#151;
+  connected fn getConsole#218(name?: String): Console#153;
 }
 
 module classes#0 {
-  let ~console#153: Console#151;
+  let ~console#155: Console#153;
 
   export interface Shape#1 {
-    abstract get area#20(): Int32;
-    method describe#21(): String {
-      return %String.cat("shape of area ", this.area#20().toString#120(omitted));
+    abstract get area#21(): Int32;
+    method describe#22(): String {
+      return %String.cat("shape of area ", this.area#21().toString#122(omitted));
     }
   }
 
   export class Rect#2 extends Shape#1 {
-    let w#22: Int32;
-    let h#23: Int32;
-    constructor constructor#28(w#122: Int32, h#123: Int32): Rect#2 {
-      this.w#22 = w#122;
-      this.h#23 = h#123;
+    let w#23: Int32;
+    let h#24: Int32;
+    constructor constructor#29(w#124: Int32, h#125: Int32): Rect#2 {
+      this.w#23 = w#124;
+      this.h#24 = h#125;
     }
-    static let unit#24: Rect#2;
-    get area#25(): Int32 {
-      return %Int32.mul(this.w#22, this.h#23);
+    static let unit#25: Rect#2;
+    get area#26(): Int32 {
+      return %Int32.mul(this.w#23, this.h#24);
     }
-    method toString#26(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("Rect(", this.w#22.toString#120(omitted)), ", "), this.h#23.toString#120(omitted)), ")");
+    method toString#27(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("Rect(", this.w#23.toString#122(omitted)), ", "), this.h#24.toString#122(omitted)), ")");
     }
-    method scaled#27(k#121: Int32): Rect#2 {
-      return new constructor#28(%Int32.mul(this.w#22, k#121), %Int32.mul(this.h#23, k#121));
+    method scaled#28(k#123: Int32): Rect#2 {
+      return new constructor#29(%Int32.mul(this.w#23, k#123), %Int32.mul(this.h#24, k#123));
     }
   }
 
   export class Square#3 extends Shape#1 {
-    private let side#29: Int32;
-    constructor constructor#32(side#124: Int32): Square#3 {
-      this.side#29 = side#124;
+    private let side#30: Int32;
+    constructor constructor#33(side#126: Int32): Square#3 {
+      this.side#30 = side#126;
     }
-    get area#30(): Int32 {
-      return %Int32.mul(this.side#29, this.side#29);
+    get area#31(): Int32 {
+      return %Int32.mul(this.side#30, this.side#30);
     }
-    method describe#31(): String {
-      return %String.cat("square of side ", this.side#29.toString#120(omitted));
+    method describe#32(): String {
+      return %String.cat("square of side ", this.side#30.toString#122(omitted));
     }
   }
 
   class Counter#4 {
-    var count#33: Int32;
-    private var hidden#34: Int32;
-    constructor constructor#41(): Counter#4 {
-      this.count#33 = 0;
-      this.hidden#34 = 0;
+    var count#34: Int32;
+    private var hidden#35: Int32;
+    constructor constructor#42(): Counter#4 {
+      this.count#34 = 0;
+      this.hidden#35 = 0;
     }
-    get doubled#35(): Int32 {
-      return %Int32.mul(this.count#33, 2);
+    get doubled#36(): Int32 {
+      return %Int32.mul(this.count#34, 2);
     }
-    set doubled#36(value#125: Int32): Void {
-      this.count#33 = %Int32.sub(value#125, this.count#33);
+    set doubled#37(value#127: Int32): Void {
+      this.count#34 = %Int32.sub(value#127, this.count#34);
     }
-    set added#37(value#126: Int32): Void {
-      this.count#33 = %Int32.add(this.count#33, value#126);
+    set added#38(value#128: Int32): Void {
+      this.count#34 = %Int32.add(this.count#34, value#128);
     }
-    method bump#38(): Counter#4 {
-      this.count#33 = %Int32.add(this.count#33, 1);
-      this.hidden#34 = %Int32.add(this.hidden#34, 1);
+    method bump#39(): Counter#4 {
+      this.count#34 = %Int32.add(this.count#34, 1);
+      this.hidden#35 = %Int32.add(this.hidden#35, 1);
       return this;
     }
-    method same#39(other#127: Counter#4): Boolean {
-      return %Int32.eq(this.hidden#34, other#127.hidden#34);
+    method same#40(other#129: Counter#4): Boolean {
+      return %Int32.eq(this.hidden#35, other#129.hidden#35);
     }
-    static fn zero#40(): Counter#4 {
-      return new constructor#41();
+    static fn zero#41(): Counter#4 {
+      return new constructor#42();
     }
   }
 
   class Point#5 {
-    let x#42: Int32;
-    let y#43: Int32;
-    constructor constructor#45(x#129: Int32, y#130: Int32): Point#5 {
-      this.x#42 = x#129;
-      this.y#43 = y#130;
+    let x#43: Int32;
+    let y#44: Int32;
+    constructor constructor#46(x#131: Int32, y#132: Int32): Point#5 {
+      this.x#43 = x#131;
+      this.y#44 = y#132;
     }
-    auto operator("==") method eq#44(other#128: Point#5): Boolean {
-      if (%Int32.eq(this.x#42, other#128.x#42)) {
-        return %Int32.eq(this.y#43, other#128.y#43);
+    auto operator("==") method eq#45(other#130: Point#5): Boolean {
+      if (%Int32.eq(this.x#43, other#130.x#43)) {
+        return %Int32.eq(this.y#44, other#130.y#44);
       } else {
         return false;
       }
@@ -115,47 +115,47 @@ module classes#0 {
   }
 
   class Loose#6 {
-    let n#46: Int32;
-    constructor constructor#49(n#133: Int32): Loose#6 {
-      this.n#46 = n#133;
+    let n#47: Int32;
+    constructor constructor#50(n#135: Int32): Loose#6 {
+      this.n#47 = n#135;
     }
-    operator("==") method eq#47(other#131: Loose#6): Boolean {
-      if (%Int32.eq(this.n#46, other#131.n#46)) {
+    operator("==") method eq#48(other#133: Loose#6): Boolean {
+      if (%Int32.eq(this.n#47, other#133.n#47)) {
         return true;
       } else {
-        return %Int32.eq(this.n#46, %Int32.neg(other#131.n#46));
+        return %Int32.eq(this.n#47, %Int32.neg(other#133.n#47));
       }
     }
-    method mirrors#48(other#132: Loose#6): Boolean {
-      if (other#132.eq#47(this)) {
-        return this.eq#47(other#132);
+    method mirrors#49(other#134: Loose#6): Boolean {
+      if (other#134.eq#48(this)) {
+        return this.eq#48(other#134);
       } else {
         return false;
       }
     }
   }
 
-  fn maybeLoose#96(n#134: Int32): Loose#6? {
-    if (%Int32.eq(n#134, 0)) {
+  fn maybeLoose#98(n#136: Int32): Loose#6? {
+    if (%Int32.eq(n#136, 0)) {
       return (null): Loose#6?;
     } else {
-      return (asNullable(new constructor#49(n#134))): Loose#6?;
+      return (asNullable(new constructor#50(n#136))): Loose#6?;
     }
   }
 
-  class Boxed#7<T#17> {
-    let value#50: T#17;
-    let tag#51: Int32;
-    constructor constructor#54(value#137: T#17, tag#138: Int32): Boxed#7<T#17> {
-      this.value#50 = value#137;
-      this.tag#51 = tag#138;
+  class Boxed#7<T#18> {
+    let value#51: T#18;
+    let tag#52: Int32;
+    constructor constructor#55(value#139: T#18, tag#140: Int32): Boxed#7<T#18> {
+      this.value#51 = value#139;
+      this.tag#52 = tag#140;
     }
-    operator("==") method eq#52(other#135: Boxed#7<T#17>): Boolean {
-      return %Int32.eq(this.tag#51, other#135.tag#51);
+    operator("==") method eq#53(other#137: Boxed#7<T#18>): Boolean {
+      return %Int32.eq(this.tag#52, other#137.tag#52);
     }
-    method sameAs#53(other#136: Boxed#7<T#17>): Boolean {
-      if (this.eq#52(other#136)) {
-        return other#136.eq#52(this);
+    method sameAs#54(other#138: Boxed#7<T#18>): Boolean {
+      if (this.eq#53(other#138)) {
+        return other#138.eq#53(this);
       } else {
         return false;
       }
@@ -163,15 +163,15 @@ module classes#0 {
   }
 
   class Holder#8 {
-    let loose#55: Loose#6;
-    let tag#56: String;
-    constructor constructor#58(loose#140: Loose#6, tag#141: String): Holder#8 {
-      this.loose#55 = loose#140;
-      this.tag#56 = tag#141;
+    let loose#56: Loose#6;
+    let tag#57: String;
+    constructor constructor#59(loose#142: Loose#6, tag#143: String): Holder#8 {
+      this.loose#56 = loose#142;
+      this.tag#57 = tag#143;
     }
-    auto operator("==") method eq#57(other#139: Holder#8): Boolean {
-      if (this.loose#55.eq#47(other#139.loose#55)) {
-        return %String.eq(this.tag#56, other#139.tag#56);
+    auto operator("==") method eq#58(other#141: Holder#8): Boolean {
+      if (this.loose#56.eq#48(other#141.loose#56)) {
+        return %String.eq(this.tag#57, other#141.tag#57);
       } else {
         return false;
       }
@@ -179,104 +179,108 @@ module classes#0 {
   }
 
   class Version#9 {
-    let major#59: Int32;
-    let minor#60: Int32;
-    constructor constructor#62(major#143: Int32, minor#144: Int32): Version#9 {
-      this.major#59 = major#143;
-      this.minor#60 = minor#144;
+    let major#60: Int32;
+    let minor#61: Int32;
+    constructor constructor#63(major#145: Int32, minor#146: Int32): Version#9 {
+      this.major#60 = major#145;
+      this.minor#61 = minor#146;
     }
-    operator("<=>") method compareTo#61(other#142: Version#9): Int32 {
-      if (%Boolean.not(%Int32.eq(this.major#59, other#142.major#59))) {
-        return %Int32.cmp(this.major#59, other#142.major#59);
+    operator("<=>") method compareTo#62(other#144: Version#9): Int32 {
+      if (%Boolean.not(%Int32.eq(this.major#60, other#144.major#60))) {
+        return %Int32.cmp(this.major#60, other#144.major#60);
       } else {
-        return %Int32.cmp(this.minor#60, other#142.minor#60);
+        return %Int32.cmp(this.minor#61, other#144.minor#61);
       }
     }
   }
 
   class Stock#10 {
-    let count#63: Int32;
-    private var itemsVar#69: List#65<Int32>;
-    get items#70(): List#65<Int32> {
-      return this.itemsVar#69;
+    let count#64: Int32;
+    private var itemsVar#70: List#66<Int32>;
+    get items#71(): List#66<Int32> {
+      return this.itemsVar#70;
     }
-    set items#71(value#145: List#65<Int32>): Void {
-      this.itemsVar#69 = value#145;
+    set items#72(value#147: List#66<Int32>): Void {
+      this.itemsVar#70 = value#147;
     }
-    let size#72: Int32;
-    constructor constructor#74(items#147: List#65<Int32>, count#148?: Int32?): Stock#10 {
-      let count#149: Int32 = (coalesce(count#148, items#147.length#146())): Int32;
-      this.count#63 = count#149;
-      this.itemsVar#69 = items#147;
-      this.size#72 = items#147.length#146();
+    let size#73: Int32;
+    constructor constructor#75(items#149: List#66<Int32>, count#150?: Int32?): Stock#10 {
+      let count#151: Int32 = (coalesce(count#150, items#149.length#148())): Int32;
+      this.count#64 = count#151;
+      this.itemsVar#70 = items#149;
+      this.size#73 = items#149.length#148();
     }
-    method sizeNow#73(): Int32 {
-      return this.items#70().length#146();
+    method sizeNow#74(): Int32 {
+      return this.items#71().length#148();
     }
   }
 
-  fn shape#97(x#150: Shape#1): Shape#1 {
-    return x#150;
+  fn shape#99(x#152: Shape#1): Shape#1 {
+    return x#152;
   }
 
-  let r#98: Rect#2;
+  let r#100: Rect#2;
 
-  let s#99: Shape#1;
+  let s#101: Shape#1;
 
-  let q#100: Shape#1;
+  let q#102: Shape#1;
 
-  let c#101: Counter#4;
+  let c#103: Counter#4;
 
-  let added#102: Int32;
+  let added#104: Int32;
 
-  let loose#103: Loose#6;
+  let loose#105: Loose#6;
 
-  let matched#104: String;
+  let matched#106: String;
 
-  let b1#105: Boxed#7<String>;
+  let b1#107: Boxed#7<String>;
 
-  let b3#106: Boxed#7<String>;
+  let b3#108: Boxed#7<String>;
 
-  let sq#107: Square#3;
+  let sq#109: Square#3;
 
-  let st#108: Stock#10;
+  let st#110: Stock#10;
 
-  fn compared#109(eq#163: fn (Loose#6?, Loose#6?): Boolean): String {
-    let ns#164: List#65<Int32> = (list(0, 1, %Int32.neg(1), 2)): List#65<Int32>;
-    let out#165: ListBuilder#75<String> = new constructor#166<String>();
+  fun interface LooseEq#11 {
+    abstract method apply#76(a#165: Loose#6?, b#166: Loose#6?): Boolean;
+  }
+
+  fn compared#111(eq#167: LooseEq#11): String {
+    let ns#168: List#66<Int32> = (list(0, 1, %Int32.neg(1), 2)): List#66<Int32>;
+    let out#169: ListBuilder#77<String> = new constructor#170<String>();
     {
-      let ~length#168: Int32 = ns#164.length#146();
-      var ~i#169: Int32 = 0;
-      ~loop#170: while (%Int32.lt(~i#169, ~length#168)) {
-        let a#171: Int32 = ns#164.get#167(~i#169);
-        ~i#169 = %Int32.add(~i#169, 1);
+      let ~length#172: Int32 = ns#168.length#148();
+      var ~i#173: Int32 = 0;
+      ~loop#174: while (%Int32.lt(~i#173, ~length#172)) {
+        let a#175: Int32 = ns#168.get#171(~i#173);
+        ~i#173 = %Int32.add(~i#173, 1);
         {
-          let ~length#172: Int32 = ns#164.length#146();
-          var ~i#173: Int32 = 0;
-          ~loop#174: while (%Int32.lt(~i#173, ~length#172)) {
-            let b#175: Int32 = ns#164.get#167(~i#173);
-            ~i#173 = %Int32.add(~i#173, 1);
-            out#165.add#176((if (eq#163(maybeLoose#96(a#171), maybeLoose#96(b#175))) "T" else "f"): String, omitted);
+          let ~length#176: Int32 = ns#168.length#148();
+          var ~i#177: Int32 = 0;
+          ~loop#178: while (%Int32.lt(~i#177, ~length#176)) {
+            let b#179: Int32 = ns#168.get#171(~i#177);
+            ~i#177 = %Int32.add(~i#177, 1);
+            out#169.add#180((if (eq#167(maybeLoose#98(a#175), maybeLoose#98(b#179))) "T" else "f"): String, omitted);
           }
         }
       }
     }
-    return out#165.join#177("", (fn ~fn#182(s#183: String): String {
-      return s#183;
-    }): Mapper#178<String, String>);
+    return out#169.join#181("", (fn ~fn#186(s#187: String): String {
+      return s#187;
+    }): Mapper#182<String, String>);
   }
 
-  fn typeNamed#110(n#196: Int32): Type {
+  fn typeNamed#112(n#200: Int32): Type {
     {
-      if (%Int32.eq(n#196, 0)) {
+      if (%Int32.eq(n#200, 0)) {
         return typeValue(Void);
-      } else if (%Int32.eq(n#196, 1)) {
+      } else if (%Int32.eq(n#200, 1)) {
         return typeValue(Boolean);
-      } else if (%Int32.eq(n#196, 2)) {
+      } else if (%Int32.eq(n#200, 2)) {
         return typeValue(Int32);
-      } else if (%Int32.eq(n#196, 3)) {
+      } else if (%Int32.eq(n#200, 3)) {
         return typeValue(Int64);
-      } else if (%Int32.eq(n#196, 4)) {
+      } else if (%Int32.eq(n#200, 4)) {
         return typeValue(Float64);
       } else {
         return typeValue(String);
@@ -284,176 +288,176 @@ module classes#0 {
     }
   }
 
-  fn same#111(t#197: Type): Type {
-    return t#197;
+  fn same#113(t#201: Type): Type {
+    return t#201;
   }
 
-  let favorite#112: Type;
+  let favorite#114: Type;
 
-  var named#113: Int32;
+  var named#115: Int32;
 
-  class Sql#11 {
-    private let parts#77: ListBuilder#75<String>;
-    constructor constructor#84(): Sql#11 {
-      this.parts#77 = new constructor#166<String>();
+  class Sql#12 {
+    private let parts#79: ListBuilder#77<String>;
+    constructor constructor#86(): Sql#12 {
+      this.parts#79 = new constructor#170<String>();
     }
-    method appendSafe#78(s#200: String): Void {
-      this.parts#77.add#176(s#200, omitted);
+    method appendSafe#80(s#204: String): Void {
+      this.parts#79.add#180(s#204, omitted);
     }
-    method appendString#79(x#201: String?): Void {
-      this.parts#77.add#176((if (isNull(x#201)) "NULL" else %String.cat(%String.cat("'", (nonNull(x#201)): String), "'")): String, omitted);
+    method appendString#81(x#205: String?): Void {
+      this.parts#79.add#180((if (isNull(x#205)) "NULL" else %String.cat(%String.cat("'", (nonNull(x#205)): String), "'")): String, omitted);
     }
-    method appendInt#80(x#202: Int32): Void {
-      this.parts#77.add#176(x#202.toString#120(omitted), omitted);
+    method appendInt#82(x#206: Int32): Void {
+      this.parts#79.add#180(x#206.toString#122(omitted), omitted);
     }
-    method appendShape#81(x#203: Shape#1): Void {
-      this.parts#77.add#176(%String.cat("shape ", x#203.area#20().toString#120(omitted)), omitted);
+    method appendShape#83(x#207: Shape#1): Void {
+      this.parts#79.add#180(%String.cat("shape ", x#207.area#21().toString#122(omitted)), omitted);
     }
-    method appendRect#82(x#204: Rect#2): Void {
-      this.parts#77.add#176(%String.cat("rect ", x#204.toString#26()), omitted);
+    method appendRect#84(x#208: Rect#2): Void {
+      this.parts#79.add#180(%String.cat("rect ", x#208.toString#27()), omitted);
     }
-    get accumulated#83(): String {
-      return this.parts#77.join#177("", (fn ~fn#205(p#206: String): String {
-        return p#206;
-      }): Mapper#178<String, String>);
+    get accumulated#85(): String {
+      return this.parts#79.join#181("", (fn ~fn#209(p#210: String): String {
+        return p#210;
+      }): Mapper#182<String, String>);
     }
   }
 
-  let sql#114: Sql#11;
+  let sql#116: Sql#12;
 
-  let seven#115: Int32;
+  let seven#117: Int32;
 
-  export interface Limited#12 {
-    abstract method next#85(n#208: Int32): Int32;
-    abstract method tooFar#86(): Never<Int32>;
+  export interface Limited#13 {
+    abstract method next#87(n#212: Int32): Int32;
+    abstract method tooFar#88(): Never<Int32>;
   }
 
-  export class Stepper#13 extends Limited#12 {
-    let limit#87: Int32;
-    constructor constructor#90(limit#210: Int32): Stepper#13 {
-      this.limit#87 = limit#210;
+  export class Stepper#14 extends Limited#13 {
+    let limit#89: Int32;
+    constructor constructor#92(limit#214: Int32): Stepper#14 {
+      this.limit#89 = limit#214;
     }
-    method next#88(n#209: Int32): Int32 {
-      if (%Int32.lt(n#209, this.limit#87)) {
-        return %Int32.add(n#209, 1);
+    method next#90(n#213: Int32): Int32 {
+      if (%Int32.lt(n#213, this.limit#89)) {
+        return %Int32.add(n#213, 1);
       } else {
-        return this.tooFar#89();
+        return this.tooFar#91();
       }
     }
-    method tooFar#89(): Never<Int32> {
+    method tooFar#91(): Never<Int32> {
       (panic()): Void;
     }
   }
 
-  interface Failing#14<T#18> {
-    abstract method fail#91(): Never<T#18>;
+  interface Failing#15<T#19> {
+    abstract method fail#93(): Never<T#19>;
   }
 
-  class IntFailing#15 extends Failing#14<Int32> {
-    constructor constructor#93(): IntFailing#15 {}
-    method fail#92(): Never<Int32> {
+  class IntFailing#16 extends Failing#15<Int32> {
+    constructor constructor#95(): IntFailing#16 {}
+    method fail#94(): Never<Int32> {
       (panic()): Void;
     }
   }
 
-  class AnyFailing#16<T#19> extends Failing#14<T#19> {
-    constructor constructor#95(): AnyFailing#16<T#19> {}
-    method fail#94(): Never<T#19> {
+  class AnyFailing#17<T#20> extends Failing#15<T#20> {
+    constructor constructor#97(): AnyFailing#17<T#20> {}
+    method fail#96(): Never<T#20> {
       (panic()): Void;
     }
   }
 
-  fn orFail#116<T#117>(ok#211: Boolean, x#212: T#117, f#213: Failing#14<T#117>): T#117 {
-    if (ok#211) {
-      return x#212;
+  fn orFail#118<T#119>(ok#215: Boolean, x#216: T#119, f#217: Failing#15<T#119>): T#119 {
+    if (ok#215) {
+      return x#216;
     } else {
-      return f#213.fail#91();
+      return f#217.fail#93();
     }
   }
 
-  let stepper#118: Limited#12;
+  let stepper#120: Limited#13;
 
   init {
-    init ~console#153 = getConsole#214(omitted);
-    init unit#24 = new constructor#28(1, 1);
-    init r#98 = new constructor#28(2, 3);
-    ~console#153.log#152(r#98.toString#26());
-    ~console#153.log#152(r#98.area#25().toString#120(omitted));
-    init s#99 = shape#97((upcast(r#98)): Shape#1);
-    ~console#153.log#152(s#99.describe#21());
-    init q#100 = shape#97((upcast(new constructor#32(4))): Shape#1);
-    ~console#153.log#152(q#100.describe#21());
-    ~console#153.log#152(q#100.area#20().toString#120(omitted));
-    ~console#153.log#152(r#98.scaled#27(2).scaled#27(3).area#25().toString#120(omitted));
-    ~console#153.log#152(unit#24.scaled#27(5).toString#26());
-    init c#101 = zero#40();
-    c#101.bump#38().bump#38();
-    ~console#153.log#152(c#101.count#33.toString#120(omitted));
-    c#101.doubled#36(10);
-    ~console#153.log#152(c#101.doubled#35().toString#120(omitted));
-    ~console#153.log#152(c#101.same#39(new constructor#41().bump#38().bump#38()).toString#155());
-    c#101.added#37(5);
-    init added#102 = (value { let ~t#157: Int32 = (value { let ~t#156: Int32 = 2; c#101.added#37(~t#156); ~t#156 }): Int32; c#101.added#37(~t#157); ~t#157 }): Int32;
-    ~console#153.log#152(%String.cat(%String.cat(added#102.toString#120(omitted), " "), c#101.count#33.toString#120(omitted)));
-    ~console#153.log#152(%String.cat(%String.cat(new constructor#45(1, 2).eq#44(new constructor#45(1, 2)).toString#155(), " "), %Boolean.not(new constructor#45(1, 2).eq#44(new constructor#45(2, 1))).toString#155()));
-    ~console#153.log#152(new constructor#58(new constructor#49(3), "a").eq#57(new constructor#58(new constructor#49(%Int32.neg(3)), "a")).toString#155());
-    init loose#103 = new constructor#49(2);
-    ~console#153.log#152(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(loose#103.mirrors#48(new constructor#49(%Int32.neg(2))).toString#155(), " "), ((value { let ~left#158: Loose#6? = maybeLoose#96(%Int32.neg(2)); (if (isNull(~left#158)) false else ((nonNull(~left#158)): Loose#6).eq#47(loose#103)): Boolean }): Boolean).toString#155()), " "), ((value { let ~left#159: Loose#6 = loose#103; let ~right#160: Loose#6? = maybeLoose#96(0); (if (isNull(~right#160)) false else ~left#159.eq#47((nonNull(~right#160)): Loose#6)): Boolean }): Boolean).toString#155()), " "), %Boolean.not((value { let ~left#161: Loose#6? = maybeLoose#96(0); (if (isNull(~left#161)) false else ((nonNull(~left#161)): Loose#6).eq#47(loose#103)): Boolean }): Boolean).toString#155()));
-    init matched#104 = (value { let subject#162: Loose#6? = maybeLoose#96(%Int32.neg(2)); (if ((if (isNull(subject#162)) false else ((nonNull(subject#162)): Loose#6).eq#47(loose#103)): Boolean) "loose" else "other"): String }): String;
-    ~console#153.log#152(matched#104);
-    init b1#105 = new constructor#54<String>("x", 1);
-    init b3#106 = new constructor#54<String>("z", 2);
-    ~console#153.log#152(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b1#105.value#50, " "), b1#105.eq#52(new constructor#54<String>("y", 1)).toString#155()), " "), %Boolean.not(b1#105.eq#52(b3#106)).toString#155()), " "), b1#105.sameAs#53(new constructor#54<String>("y", 1)).toString#155()), " "), b3#106.sameAs#53(b1#105).toString#155()));
-    ~console#153.log#152(%String.cat(%String.cat(%Int32.lt(new constructor#62(1, 2).compareTo#61(new constructor#62(1, 3)), 0).toString#155(), " "), %Int32.ge(new constructor#62(2, 0).compareTo#61(new constructor#62(1, 9)), 0).toString#155()));
-    ~console#153.log#152(%String.cat(%String.cat(is(q#100, Square#3).toString#155(), " "), is(s#99, Square#3).toString#155()));
-    init sq#107 = (as(q#100)^): Square#3;
-    ~console#153.log#152(sq#107.area#30().toString#120(omitted));
-    if (is(s#99, Rect#2)) {
-      ~console#153.log#152(((downcast(s#99)): Rect#2).w#22.toString#120(omitted));
+    init ~console#155 = getConsole#218(omitted);
+    init unit#25 = new constructor#29(1, 1);
+    init r#100 = new constructor#29(2, 3);
+    ~console#155.log#154(r#100.toString#27());
+    ~console#155.log#154(r#100.area#26().toString#122(omitted));
+    init s#101 = shape#99((upcast(r#100)): Shape#1);
+    ~console#155.log#154(s#101.describe#22());
+    init q#102 = shape#99((upcast(new constructor#33(4))): Shape#1);
+    ~console#155.log#154(q#102.describe#22());
+    ~console#155.log#154(q#102.area#21().toString#122(omitted));
+    ~console#155.log#154(r#100.scaled#28(2).scaled#28(3).area#26().toString#122(omitted));
+    ~console#155.log#154(unit#25.scaled#28(5).toString#27());
+    init c#103 = zero#41();
+    c#103.bump#39().bump#39();
+    ~console#155.log#154(c#103.count#34.toString#122(omitted));
+    c#103.doubled#37(10);
+    ~console#155.log#154(c#103.doubled#36().toString#122(omitted));
+    ~console#155.log#154(c#103.same#40(new constructor#42().bump#39().bump#39()).toString#157());
+    c#103.added#38(5);
+    init added#104 = (value { let ~t#159: Int32 = (value { let ~t#158: Int32 = 2; c#103.added#38(~t#158); ~t#158 }): Int32; c#103.added#38(~t#159); ~t#159 }): Int32;
+    ~console#155.log#154(%String.cat(%String.cat(added#104.toString#122(omitted), " "), c#103.count#34.toString#122(omitted)));
+    ~console#155.log#154(%String.cat(%String.cat(new constructor#46(1, 2).eq#45(new constructor#46(1, 2)).toString#157(), " "), %Boolean.not(new constructor#46(1, 2).eq#45(new constructor#46(2, 1))).toString#157()));
+    ~console#155.log#154(new constructor#59(new constructor#50(3), "a").eq#58(new constructor#59(new constructor#50(%Int32.neg(3)), "a")).toString#157());
+    init loose#105 = new constructor#50(2);
+    ~console#155.log#154(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(loose#105.mirrors#49(new constructor#50(%Int32.neg(2))).toString#157(), " "), ((value { let ~left#160: Loose#6? = maybeLoose#98(%Int32.neg(2)); (if (isNull(~left#160)) false else ((nonNull(~left#160)): Loose#6).eq#48(loose#105)): Boolean }): Boolean).toString#157()), " "), ((value { let ~left#161: Loose#6 = loose#105; let ~right#162: Loose#6? = maybeLoose#98(0); (if (isNull(~right#162)) false else ~left#161.eq#48((nonNull(~right#162)): Loose#6)): Boolean }): Boolean).toString#157()), " "), %Boolean.not((value { let ~left#163: Loose#6? = maybeLoose#98(0); (if (isNull(~left#163)) false else ((nonNull(~left#163)): Loose#6).eq#48(loose#105)): Boolean }): Boolean).toString#157()));
+    init matched#106 = (value { let subject#164: Loose#6? = maybeLoose#98(%Int32.neg(2)); (if ((if (isNull(subject#164)) false else ((nonNull(subject#164)): Loose#6).eq#48(loose#105)): Boolean) "loose" else "other"): String }): String;
+    ~console#155.log#154(matched#106);
+    init b1#107 = new constructor#55<String>("x", 1);
+    init b3#108 = new constructor#55<String>("z", 2);
+    ~console#155.log#154(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b1#107.value#51, " "), b1#107.eq#53(new constructor#55<String>("y", 1)).toString#157()), " "), %Boolean.not(b1#107.eq#53(b3#108)).toString#157()), " "), b1#107.sameAs#54(new constructor#55<String>("y", 1)).toString#157()), " "), b3#108.sameAs#54(b1#107).toString#157()));
+    ~console#155.log#154(%String.cat(%String.cat(%Int32.lt(new constructor#63(1, 2).compareTo#62(new constructor#63(1, 3)), 0).toString#157(), " "), %Int32.ge(new constructor#63(2, 0).compareTo#62(new constructor#63(1, 9)), 0).toString#157()));
+    ~console#155.log#154(%String.cat(%String.cat(is(q#102, Square#3).toString#157(), " "), is(s#101, Square#3).toString#157()));
+    init sq#109 = (as(q#102)^): Square#3;
+    ~console#155.log#154(sq#109.area#31().toString#122(omitted));
+    if (is(s#101, Rect#2)) {
+      ~console#155.log#154(((downcast(s#101)): Rect#2).w#23.toString#122(omitted));
     }
-    init st#108 = new constructor#74((list(4, 5)): List#65<Int32>, omitted);
-    st#108.items#71((list(1, 2, 3)): List#65<Int32>);
-    ~console#153.log#152(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(st#108.count#63.toString#120(omitted), " "), st#108.size#72.toString#120(omitted)), " "), st#108.sizeNow#73().toString#120(omitted)), " "), st#108.items#70().length#146().toString#120(omitted)));
-    ~console#153.log#152(compared#109((fn ~fn#184(a#185: Loose#6?, b#186: Loose#6?): Boolean {
-      return (if (isNull(a#185)) isNull(b#186) else (if (isNull(b#186)) false else ((nonNull(a#185)): Loose#6).eq#47((nonNull(b#186)): Loose#6)): Boolean): Boolean;
-    }): fn (Loose#6?, Loose#6?): Boolean));
-    ~console#153.log#152(compared#109((fn ~fn#187(a#188: Loose#6?, b#189: Loose#6?): Boolean {
-      return %Boolean.not((if (isNull(a#188)) isNull(b#189) else (if (isNull(b#189)) false else ((nonNull(a#188)): Loose#6).eq#47((nonNull(b#189)): Loose#6)): Boolean): Boolean);
-    }): fn (Loose#6?, Loose#6?): Boolean));
-    ~console#153.log#152(compared#109((fn ~fn#190(a#191: Loose#6?, b#192: Loose#6?): Boolean {
-      return (if (isNull(b#192)) isNull(a#191) else (if (isNull(a#191)) false else ((nonNull(b#192)): Loose#6).eq#47((nonNull(a#191)): Loose#6)): Boolean): Boolean;
-    }): fn (Loose#6?, Loose#6?): Boolean));
-    ~console#153.log#152(compared#109((fn ~fn#193(a#194: Loose#6?, b#195: Loose#6?): Boolean {
-      if (isNull(a#194)) {
+    init st#110 = new constructor#75((list(4, 5)): List#66<Int32>, omitted);
+    st#110.items#72((list(1, 2, 3)): List#66<Int32>);
+    ~console#155.log#154(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(st#110.count#64.toString#122(omitted), " "), st#110.size#73.toString#122(omitted)), " "), st#110.sizeNow#74().toString#122(omitted)), " "), st#110.items#71().length#148().toString#122(omitted)));
+    ~console#155.log#154(compared#111((fn ~fn#188(a#189: Loose#6?, b#190: Loose#6?): Boolean {
+      return (if (isNull(a#189)) isNull(b#190) else (if (isNull(b#190)) false else ((nonNull(a#189)): Loose#6).eq#48((nonNull(b#190)): Loose#6)): Boolean): Boolean;
+    }): LooseEq#11));
+    ~console#155.log#154(compared#111((fn ~fn#191(a#192: Loose#6?, b#193: Loose#6?): Boolean {
+      return %Boolean.not((if (isNull(a#192)) isNull(b#193) else (if (isNull(b#193)) false else ((nonNull(a#192)): Loose#6).eq#48((nonNull(b#193)): Loose#6)): Boolean): Boolean);
+    }): LooseEq#11));
+    ~console#155.log#154(compared#111((fn ~fn#194(a#195: Loose#6?, b#196: Loose#6?): Boolean {
+      return (if (isNull(b#196)) isNull(a#195) else (if (isNull(a#195)) false else ((nonNull(b#196)): Loose#6).eq#48((nonNull(a#195)): Loose#6)): Boolean): Boolean;
+    }): LooseEq#11));
+    ~console#155.log#154(compared#111((fn ~fn#197(a#198: Loose#6?, b#199: Loose#6?): Boolean {
+      if (isNull(a#198)) {
         return false;
       }
-      if (isNull(b#195)) {
+      if (isNull(b#199)) {
         return false;
       }
-      return ((nonNull(a#194)): Loose#6).mirrors#48((nonNull(b#195)): Loose#6);
-    }): fn (Loose#6?, Loose#6?): Boolean));
-    init favorite#112 = same#111(typeValue(Int64));
-    init named#113 = 0;
+      return ((nonNull(a#198)): Loose#6).mirrors#49((nonNull(b#199)): Loose#6);
+    }): LooseEq#11));
+    init favorite#114 = same#113(typeValue(Int64));
+    init named#115 = 0;
     {
-      var i#198: Int32 = 0;
-      ~loop#199: while (%Int32.lt(i#198, 6)) {
-        typeNamed#110(i#198);
-        named#113 = %Int32.add(named#113, 1);
-        i#198 = %Int32.add(i#198, 1);
+      var i#202: Int32 = 0;
+      ~loop#203: while (%Int32.lt(i#202, 6)) {
+        typeNamed#112(i#202);
+        named#115 = %Int32.add(named#115, 1);
+        i#202 = %Int32.add(i#202, 1);
       }
     }
-    ~console#153.log#152(%String.cat(named#113.toString#120(omitted), " types"));
-    init sql#114 = new constructor#84();
-    sql#114.appendString#79((asNullable("it")): String?);
-    sql#114.appendString#79((null): String?);
-    sql#114.appendInt#80(3);
-    sql#114.appendShape#81((upcast(new constructor#32(2))): Shape#1);
-    sql#114.appendRect#82(new constructor#28(1, 2));
-    ~console#153.log#152(sql#114.accumulated#83());
-    init seven#115 = 7;
-    ~console#153.log#152((value { let accumulator#207: Sql#11 = new constructor#84(); { accumulator#207.appendSafe#78("SELECT "); accumulator#207.appendInt#80(seven#115); accumulator#207.appendSafe#78(", "); accumulator#207.appendString#79((asNullable("x")): String?); accumulator#207.appendSafe#78(" FROM "); accumulator#207.appendRect#82(new constructor#28(2, 2)); } accumulator#207.accumulated#83() }): String);
-    init stepper#118 = (upcast(new constructor#90(3))): Limited#12;
-    ~console#153.log#152(%String.cat("next ", stepper#118.next#85(1).toString#120(omitted)));
-    ~console#153.log#152(%String.cat(%String.cat(orFail#116<Int32>(true, 4, (upcast(new constructor#93())): Failing#14<Int32>).toString#120(omitted), " "), orFail#116<String>(true, "s", (upcast(new constructor#95<String>())): Failing#14<String>)));
+    ~console#155.log#154(%String.cat(named#115.toString#122(omitted), " types"));
+    init sql#116 = new constructor#86();
+    sql#116.appendString#81((asNullable("it")): String?);
+    sql#116.appendString#81((null): String?);
+    sql#116.appendInt#82(3);
+    sql#116.appendShape#83((upcast(new constructor#33(2))): Shape#1);
+    sql#116.appendRect#84(new constructor#29(1, 2));
+    ~console#155.log#154(sql#116.accumulated#85());
+    init seven#117 = 7;
+    ~console#155.log#154((value { let accumulator#211: Sql#12 = new constructor#86(); { accumulator#211.appendSafe#80("SELECT "); accumulator#211.appendInt#82(seven#117); accumulator#211.appendSafe#80(", "); accumulator#211.appendString#81((asNullable("x")): String?); accumulator#211.appendSafe#80(" FROM "); accumulator#211.appendRect#84(new constructor#29(2, 2)); } accumulator#211.accumulated#85() }): String);
+    init stepper#120 = (upcast(new constructor#92(3))): Limited#13;
+    ~console#155.log#154(%String.cat("next ", stepper#120.next#87(1).toString#122(omitted)));
+    ~console#155.log#154(%String.cat(%String.cat(orFail#118<Int32>(true, 4, (upcast(new constructor#95())): Failing#15<Int32>).toString#122(omitted), " "), orFail#118<String>(true, "s", (upcast(new constructor#97<String>())): Failing#15<String>)));
   }
 }

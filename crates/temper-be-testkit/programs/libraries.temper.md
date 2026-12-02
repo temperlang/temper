@@ -135,7 +135,7 @@ the interpreter gives.
       } orelse panic()
     }
 
-    let each(values: List<Float64>, f: fn (Float64): Void): Void {
+    let each(values: List<Float64>, f: Consumer<Float64>): Void {
       for (var i = 0; i < values.length; i += 1) { f(values[i]); }
     }
 

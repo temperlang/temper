@@ -24,6 +24,8 @@ struct AppendParseEffect;
 struct EventParseEffect;
 struct After;
 struct Propagator;
+struct Callout;
+struct SameState;
 struct Escaper;
 struct TextEscaper;
 struct QuoteEscaper;
@@ -76,6 +78,14 @@ struct Propagator : public std::enable_shared_from_this<Propagator> {
   temper::core::Str quote;
   static std::shared_ptr<Propagator> make(temper::core::Str const & quote);
   temper::core::Str get_quote() const;
+};
+
+struct Callout : public virtual temper::core::AnyValueBase {
+  virtual void apply(temper::core::Str const & problem, bool isError) const = 0;
+};
+
+struct SameState : public virtual temper::core::AnyValueBase {
+  virtual bool apply(bool a, bool b) const = 0;
 };
 
 struct Escaper : public virtual temper::core::AnyValueBase {

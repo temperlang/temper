@@ -144,6 +144,18 @@ function Propagator.constructor(this, quote)
   this.quote = quote
 end
 
+---@class content-tags.Callout
+---@field apply fun(self: content-tags.Callout, problem: string, isError: boolean)
+
+---@class content-tags.Callout.type: temper.Type
+local Callout = temper.type("content-tags.Callout")
+
+---@class content-tags.SameState
+---@field apply fun(self: content-tags.SameState, a: boolean, b: boolean): boolean
+
+---@class content-tags.SameState.type: temper.Type
+local SameState = temper.type("content-tags.SameState")
+
 ---@param problem string
 ---@param isError boolean
 local function ignore(problem, isError)
@@ -523,6 +535,8 @@ return {
   EventParseEffect = EventParseEffect,
   After = After,
   Propagator = Propagator,
+  Callout = Callout,
+  SameState = SameState,
   propagateOver = propagateOver,
   Escaper = Escaper,
   TextEscaper = TextEscaper,

@@ -24,7 +24,7 @@ A generic class passes its own type parameter along.
 
     class NamedBox<T>(
       private value: T,
-      private render: fn (T): String,
+      private render: Mapper<T, String>,
     ) extends Box<T> {
       public get item(): T { value }
       public show(x: T): String { "named ${render(x)}" }

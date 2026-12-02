@@ -75,7 +75,7 @@ what the interpreter gives.
       makers.add(fn (): Int { k });
     }
     console.log(makers.join(" ") { (c: Counter): String => "${c()}" });
-    let drive(steps: Int, body: fn (): SafeGenerator<Empty>): Void {
+    let drive(steps: Int, body: Supplier<SafeGenerator<Empty>>): Void {
       let g = body();
       for (var s = 0; s < steps; s += 1) { g.nextSafe(); }
     }
@@ -178,7 +178,7 @@ what the interpreter gives.
     let entries = named.toListWith<String> { (k: String, v: Int): String => "${k}=${v}" };
     console.log("${tags[0]}${tags[4]} ${digits} ${entries.join(",") { (e: String): String => e }}");
     @extension("firstThrough")
-    let listFirstThrough<T, O>(ls: List<T>, f: fn (T): O): O { f(ls[0]) }
+    let listFirstThrough<T, O>(ls: List<T>, f: Mapper<T, O>): O { f(ls[0]) }
     let hashed = [3].firstThrough<String> { (n: Int): String => "#${n}" };
     let bumped = [3].firstThrough<Int, Int> { (n: Int): Int => n + 1 };
     console.log("${hashed} ${bumped} ${[4, 5].firstOr<Int>(0)}");

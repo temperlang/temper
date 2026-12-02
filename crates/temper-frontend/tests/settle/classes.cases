@@ -685,7 +685,7 @@ export let consider(hu: Hidden): Hidden? { hu }
 export let sneak<H extends Hidden>(he: H): H { he }
 export let more = new Map<String, Hidden>([]);
 class Fine {}
-export let callback(f: fn (Fine): Void): Void {}
+export let callback(f: Consumer<Fine>): Void {}
 // A private header property is the implied constructor's parameter.
 export class Holder(private held: Fine) {}
 export class Made {
@@ -721,7 +721,7 @@ console.log("runs");
     ^sneak:3
     (Fn (TypeParam ^H:22 Hidden:0) (Let ^he:23 H:22) H:22 (Block he:23)))
   (Class ^Fine:5)
-  (Let ^callback:6 (Fn (Let ^f:25 (Call FnType Fine:5 Void)) Void (Block)))
+  (Let ^callback:6 (Fn (Let ^f:25 (Call <> Consumer Fine:5)) Void (Block)))
   (Class ^Holder:7 (Param private ^held:27 Fine:5))
   (Class
     ^Made:8
@@ -748,9 +748,9 @@ error 348..354: Export depends publicly on non-exported symbol Hidden
 error 357..363: Export depends publicly on non-exported symbol Hidden
 error 399..405: Export depends publicly on non-exported symbol Hidden
 error 435..439: Export depends publicly on non-exported symbol Hidden
-error 512..516: Export depends publicly on non-exported symbol Fine
-error 637..641: Export depends publicly on non-exported symbol Fine
-error 694..700: Export depends publicly on non-exported symbol Hidden
+error 517..521: Export depends publicly on non-exported symbol Fine
+error 636..640: Export depends publicly on non-exported symbol Fine
+error 693..699: Export depends publicly on non-exported symbol Hidden
 log runs
 
 === static getters and setters are rejected, as Kotlin's static-getters-and-setters-rejected

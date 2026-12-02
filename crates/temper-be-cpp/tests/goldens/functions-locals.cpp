@@ -17,10 +17,15 @@ namespace locals {
 // optional.
 void global_init_init();
 
+struct BlockBody;
 template <class T>
 struct Handler;
 template <class T>
 struct Hub;
+
+struct BlockBody : public virtual temper::core::AnyValueBase {
+  virtual void apply() const = 0;
+};
 
 template <class T>
 struct Handler : public virtual temper::core::AnyValueBase {

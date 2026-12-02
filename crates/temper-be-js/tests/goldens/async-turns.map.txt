@@ -10,11 +10,11 @@
 23:5 -> ../async-turns.temper.md:18:9  pb.complete(Math.imul(n, 2)) <- pb.complete(n * 2);
 25:3 -> ../async-turns.temper.md:17:7  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<
 26:3 -> ../async-turns.temper.md:20:7  return pb.promise; <- pb.promise
-29:1 -> ../async-turns.temper.md:25:5  /** <- let generated<T>(make: fn ()
-34:1 -> ../async-turns.temper.md:25:5  function generated(make) { <- let generated<T>(make: fn ()
-34:10 -> ../async-turns.temper.md:25:9 (generated)  generated(make) { <- generated<T>(make: fn (): Sa
-34:19 -> ../async-turns.temper.md:25:5  (make) { <- let generated<T>(make: fn ()
-35:3 -> ../async-turns.temper.md:25:73  return make(); <- make() }
+29:1 -> ../async-turns.temper.md:25:5  /** <- let generated<T>(make: Suppl
+34:1 -> ../async-turns.temper.md:25:5  function generated(make) { <- let generated<T>(make: Suppl
+34:10 -> ../async-turns.temper.md:25:9 (generated)  generated(make) { <- generated<T>(make: Supplier<
+34:19 -> ../async-turns.temper.md:25:5  (make) { <- let generated<T>(make: Suppl
+35:3 -> ../async-turns.temper.md:25:76  return make(); <- make() }
 38:1 -> ../async-turns.temper.md:27:5  /** <- export let ticks(n: Int, eac
 43:1 -> ../async-turns.temper.md:27:5  export function ticks(n, eac <- export let ticks(n: Int, eac
 43:17 -> ../async-turns.temper.md:27:16 (ticks)  ticks(n, each) { <- ticks(n: Int, each: Tick): S

@@ -2,195 +2,198 @@ tmpl 1 model 1 library `async-turns` 0.0.0
 
 uses `temper-core`#8 0.0.0-alpha.0.0 {
   class Promise#9<R#10> {}
-  interface SafeGenerator#13<YIELD#14> extends Generator#15<YIELD#14> {
-    connected method nextSafe#73(): GeneratorResult#42<YIELD#14>;
+  fun interface Supplier#13<T#14> {
+    method apply#15(): T#14;
   }
-  interface Generator#15<YIELD#16> {}
-  class Empty#18 {}
-  class List#25<T#26> extends Listed#27<T#26> {}
-  interface Listed#27<T#28> {
-    connected method join#99(separator: String, stringify: Mapper#100<T#28, String>): String;
+  interface SafeGenerator#16<YIELD#17> extends Generator#18<YIELD#17> {
+    connected method nextSafe#80(): GeneratorResult#49<YIELD#17>;
   }
-  class PromiseBuilder#32<R#33> {
-    connected constructor constructor#38(): PromiseBuilder#32<R#33>;
-    connected method complete#57(completion: R#33): Void;
-    connected get promise#58(): Promise#9<R#33>;
+  interface Generator#18<YIELD#19> {}
+  class Empty#21 {}
+  fun interface Mapper#25<T#26, R#27> {
+    method apply#28(item: T#26): R#27;
   }
-  connected fn async#39(generatorFactory: fn (): SafeGenerator#13<Empty#18>): Void;
-  class ValueResult#40<YIELD#41> extends GeneratorResult#42<YIELD#41> {
-    connected constructor constructor#44(value: YIELD#41): ValueResult#40<YIELD#41>;
-    let value#96: YIELD#41;
+  class List#32<T#33> extends Listed#34<T#33> {}
+  interface Listed#34<T#35> {
+    connected method join#106(separator: String, stringify: Mapper#25<T#35, String>): String;
   }
-  interface GeneratorResult#42<YIELD#43> {}
-  connected fn doneResult#45<YIELD#46>(): DoneResult#47<YIELD#46>;
-  class DoneResult#47<YIELD#48> extends GeneratorResult#42<YIELD#48> {}
-  connected fn empty#49(): Empty#18;
-  connected fn safeAdaptGeneratorFn#50<YIELD#51>(step: fn (SafeGenerator#13<YIELD#51>): GeneratorResult#42<YIELD#51>): SafeGenerator#13<YIELD#51>;
-  connected fn awakeUpon#52<T#53>(promise: Promise#9<T#53>, generator: SafeGenerator#13<Empty#18>): Void;
-  connected fn getPromiseResultSync#54<T#55>(promise: Promise#9<T#55>): T#55 throws Bubble;
-  interface Console#68 {
-    connected method log#69(message: String): Void;
+  class PromiseBuilder#39<R#40> {
+    connected constructor constructor#45(): PromiseBuilder#39<R#40>;
+    connected method complete#64(completion: R#40): Void;
+    connected get promise#65(): Promise#9<R#40>;
   }
-  class Int32#71 {
-    connected method toString#72(radix?: Int32): String;
+  connected fn async#46(generatorFactory: fn (): SafeGenerator#16<Empty#21>): Void;
+  class ValueResult#47<YIELD#48> extends GeneratorResult#49<YIELD#48> {
+    connected constructor constructor#51(value: YIELD#48): ValueResult#47<YIELD#48>;
+    let value#103: YIELD#48;
   }
-  class ListBuilder#88<T#89> extends Listed#27<T#89> {
-    connected constructor constructor#91(): ListBuilder#88<T#89>;
-    connected get length#93(): Int32;
-    connected method add#95(newValue: T#89, at?: Int32): Void;
-    connected method toList#97(): List#25<T#89>;
+  interface GeneratorResult#49<YIELD#50> {}
+  connected fn doneResult#52<YIELD#53>(): DoneResult#54<YIELD#53>;
+  class DoneResult#54<YIELD#55> extends GeneratorResult#49<YIELD#55> {}
+  connected fn empty#56(): Empty#21;
+  connected fn safeAdaptGeneratorFn#57<YIELD#58>(step: fn (SafeGenerator#16<YIELD#58>): GeneratorResult#49<YIELD#58>): SafeGenerator#16<YIELD#58>;
+  connected fn awakeUpon#59<T#60>(promise: Promise#9<T#60>, generator: SafeGenerator#16<Empty#21>): Void;
+  connected fn getPromiseResultSync#61<T#62>(promise: Promise#9<T#62>): T#62 throws Bubble;
+  interface Console#75 {
+    connected method log#76(message: String): Void;
   }
-  fun interface Mapper#100<T#101, R#102> {
-    method apply#103(item: T#101): R#102;
+  class Int32#78 {
+    connected method toString#79(radix?: Int32): String;
   }
-  connected fn getConsole#116(name?: String): Console#68;
+  class ListBuilder#95<T#96> extends Listed#34<T#96> {
+    connected constructor constructor#98(): ListBuilder#95<T#96>;
+    connected get length#100(): Int32;
+    connected method add#102(newValue: T#96, at?: Int32): Void;
+    connected method toList#104(): List#32<T#96>;
+  }
+  connected fn getConsole#119(name?: String): Console#75;
 }
 
 module `async-turns`#0 {
-  let ~console#70: Console#68;
+  let ~console#77: Console#75;
 
-  export fn later#7(n#36: Int32): Promise#9<Int32> {
-    let pb#37: PromiseBuilder#32<Int32> = new constructor#38<Int32>();
-    async#39((fn generator ~fn#56(): SafeGenerator#13<Empty#18> [n#36, pb#37] {
-      pb#37.complete#57(%Int32.mul(n#36, 2));
-    }): fn (): SafeGenerator#13<Empty#18>);
-    return pb#37.promise#58();
+  export fn later#7(n#43: Int32): Promise#9<Int32> {
+    let pb#44: PromiseBuilder#39<Int32> = new constructor#45<Int32>();
+    async#46((fn generator ~fn#63(): SafeGenerator#16<Empty#21> [n#43, pb#44] {
+      pb#44.complete#64(%Int32.mul(n#43, 2));
+    }): fn (): SafeGenerator#16<Empty#21>);
+    return pb#44.promise#65();
   }
 
   export fun interface Tick#1 {
-    abstract method apply#3(i#59: Int32): Void;
+    abstract method apply#3(i#66: Int32): Void;
   }
 
-  fn generated#11<T#12>(make#60: fn (): SafeGenerator#13<T#12>): SafeGenerator#13<T#12> {
-    return make#60();
+  fn generated#11<T#12>(make#67: Supplier#13<SafeGenerator#16<T#12>>): SafeGenerator#16<T#12> {
+    return make#67();
   }
 
-  export fn ticks#17(n#61: Int32, each#62: Tick#1): SafeGenerator#13<Empty#18> {
-    return generated#11<Empty#18>((fn generator ~fn#63(): SafeGenerator#13<Empty#18> [n#61, each#62] {
+  export fn ticks#20(n#68: Int32, each#69: Tick#1): SafeGenerator#16<Empty#21> {
+    return generated#11<Empty#21>((fn generator ~fn#70(): SafeGenerator#16<Empty#21> [n#68, each#69] {
       {
-        var i#64: Int32 = 0;
-        ~loop#65: while (%Int32.lt(i#64, n#61)) {
-          each#62(i#64);
+        var i#71: Int32 = 0;
+        ~loop#72: while (%Int32.lt(i#71, n#68)) {
+          each#69(i#71);
           yield;
-          i#64 = %Int32.add(i#64, 1);
+          i#71 = %Int32.add(i#71, 1);
         }
       }
-    }): fn (): SafeGenerator#13<Empty#18>);
+    }): Supplier#13<SafeGenerator#16<Empty#21>>);
   }
 
-  let t#19: SafeGenerator#13<Empty#18>;
+  let t#22: SafeGenerator#16<Empty#21>;
 
-  fn startedAt#20<T#21>(start#74: Int32, make#75: fn (Int32): SafeGenerator#13<T#21>): SafeGenerator#13<T#21> {
-    return make#75(start#74);
+  fn startedAt#23<T#24>(start#81: Int32, make#82: Mapper#25<Int32, SafeGenerator#16<T#24>>): SafeGenerator#16<T#24> {
+    return make#82(start#81);
   }
 
-  export fn fibonacci#22(): SafeGenerator#13<Int32> {
-    return generated#11<Int32>((fn generator ~fn#76(): SafeGenerator#13<Int32> {
-      var a#77: Int32 = 0;
-      var b#78: Int32 = 1;
-      ~loop#79: while (true) {
-        yield a#77;
-        let next#80: Int32 = %Int32.add(a#77, b#78);
-        a#77 = b#78;
-        b#78 = next#80;
+  export fn fibonacci#29(): SafeGenerator#16<Int32> {
+    return generated#11<Int32>((fn generator ~fn#83(): SafeGenerator#16<Int32> {
+      var a#84: Int32 = 0;
+      var b#85: Int32 = 1;
+      ~loop#86: while (true) {
+        yield a#84;
+        let next#87: Int32 = %Int32.add(a#84, b#85);
+        a#84 = b#85;
+        b#85 = next#87;
       }
-    }): fn (): SafeGenerator#13<Int32>);
+    }): Supplier#13<SafeGenerator#16<Int32>>);
   }
 
-  export fn collatz#23(start#81: Int32): SafeGenerator#13<Int32> {
-    return startedAt#20<Int32>(start#81, (fn generator ~fn#82(first#83: Int32): SafeGenerator#13<Int32> {
-      var n#84: Int32 = first#83;
-      ~loop#85: while (true) {
-        yield n#84;
-        if (%Int32.eq(n#84, 1)) {
-          break ~loop#85;
+  export fn collatz#30(start#88: Int32): SafeGenerator#16<Int32> {
+    return startedAt#23<Int32>(start#88, (fn generator ~fn#89(first#90: Int32): SafeGenerator#16<Int32> {
+      var n#91: Int32 = first#90;
+      ~loop#92: while (true) {
+        yield n#91;
+        if (%Int32.eq(n#91, 1)) {
+          break ~loop#92;
         }
-        if (%Int32.eq(%Int32.modSafe(n#84, 2), 0)) {
-          n#84 = %Int32.divSafe(n#84, 2);
+        if (%Int32.eq(%Int32.modSafe(n#91, 2), 0)) {
+          n#91 = %Int32.divSafe(n#91, 2);
         } else {
-          n#84 = %Int32.add(%Int32.mul(3, n#84), 1);
+          n#91 = %Int32.add(%Int32.mul(3, n#91), 1);
         }
       }
-    }): fn (Int32): SafeGenerator#13<Int32>);
+    }): Mapper#25<Int32, SafeGenerator#16<Int32>>);
   }
 
-  fn take#24(g#86: SafeGenerator#13<Int32>, n#87: Int32): List#25<Int32> {
-    let taken#90: ListBuilder#88<Int32> = new constructor#91<Int32>();
-    ~loop#92: while (%Int32.lt(taken#90.length#93(), n#87)) {
-      let r#94: GeneratorResult#42<Int32> = g#86.nextSafe#73();
-      if (is(r#94, ValueResult#40<Int32>)) {
-        taken#90.add#95(((downcast(r#94)): ValueResult#40<Int32>).value#96, omitted);
+  fn take#31(g#93: SafeGenerator#16<Int32>, n#94: Int32): List#32<Int32> {
+    let taken#97: ListBuilder#95<Int32> = new constructor#98<Int32>();
+    ~loop#99: while (%Int32.lt(taken#97.length#100(), n#94)) {
+      let r#101: GeneratorResult#49<Int32> = g#93.nextSafe#80();
+      if (is(r#101, ValueResult#47<Int32>)) {
+        taken#97.add#102(((downcast(r#101)): ValueResult#47<Int32>).value#103, omitted);
       } else {
-        break ~loop#92;
+        break ~loop#99;
       }
     }
-    return taken#90.toList#97();
+    return taken#97.toList#104();
   }
 
-  fn shown#29(ints#98: List#25<Int32>): String {
-    return ints#98.join#99(" ", (fn ~fn#104(i#105: Int32): String {
-      return i#105.toString#72(omitted);
-    }): Mapper#100<Int32, String>);
+  fn shown#36(ints#105: List#32<Int32>): String {
+    return ints#105.join#106(" ", (fn ~fn#107(i#108: Int32): String {
+      return i#108.toString#79(omitted);
+    }): Mapper#25<Int32, String>);
   }
 
-  let fib#30: SafeGenerator#13<Int32>;
+  let fib#37: SafeGenerator#16<Int32>;
 
   class Counter#2 {
     var n#4: Int32;
     constructor constructor#6(): Counter#2 {
       this.n#4 = 0;
     }
-    method bump#5(tag#106: String, times#107: Int32): Void {
-      ~console#70.log#69(%String.cat(tag#106, " start"));
+    method bump#5(tag#109: String, times#110: Int32): Void {
+      ~console#77.log#76(%String.cat(tag#109, " start"));
       {
-        var i#108: Int32 = 0;
-        ~loop#109: while (%Int32.lt(i#108, times#107)) {
-          let before#110: Int32 = this.n#4;
-          this.n#4 = %Int32.add(before#110, 1);
-          i#108 = %Int32.add(i#108, 1);
+        var i#111: Int32 = 0;
+        ~loop#112: while (%Int32.lt(i#111, times#110)) {
+          let before#113: Int32 = this.n#4;
+          this.n#4 = %Int32.add(before#113, 1);
+          i#111 = %Int32.add(i#111, 1);
         }
       }
-      ~console#70.log#69(%String.cat(%String.cat(tag#106, " done n="), this.n#4.toString#72(omitted)));
+      ~console#77.log#76(%String.cat(%String.cat(tag#109, " done n="), this.n#4.toString#79(omitted)));
     }
   }
 
-  let c#31: Counter#2;
+  let c#38: Counter#2;
 
-  let gateA#34: PromiseBuilder#32<Int32>;
+  let gateA#41: PromiseBuilder#39<Int32>;
 
-  let gateB#35: PromiseBuilder#32<Int32>;
+  let gateB#42: PromiseBuilder#39<Int32>;
 
   init {
-    init ~console#70 = getConsole#116(omitted);
-    init t#19 = ticks#17(2, (fn ~fn#66(i#67: Int32): Void {
-      ~console#70.log#69(%String.cat("tick ", i#67.toString#72(omitted)));
+    init ~console#77 = getConsole#119(omitted);
+    init t#22 = ticks#20(2, (fn ~fn#73(i#74: Int32): Void {
+      ~console#77.log#76(%String.cat("tick ", i#74.toString#79(omitted)));
     }): Tick#1);
-    t#19.nextSafe#73();
-    t#19.nextSafe#73();
-    t#19.nextSafe#73();
-    ~console#70.log#69(%String.cat("fibonacci ", shown#29(take#24(fibonacci#22(), 10))));
-    ~console#70.log#69(%String.cat("collatz ", shown#29(take#24(collatz#23(6), 100))));
-    init fib#30 = fibonacci#22();
-    take#24(fib#30, 5);
-    ~console#70.log#69(%String.cat("then ", shown#29(take#24(fib#30, 3))));
-    init c#31 = new constructor#6();
-    init gateA#34 = new constructor#38<Int32>();
-    init gateB#35 = new constructor#38<Int32>();
-    async#39((fn generator ~fn#111(): SafeGenerator#13<Empty#18> {
-      c#31.bump#5("A", 10000);
-      let k#112: Int32 = (orelse((await(gateA#34.promise#58())^): Int32, %Int32.neg(1))): Int32;
-      c#31.bump#5(%String.cat("A", k#112.toString#72(omitted)), 10000);
-    }): fn (): SafeGenerator#13<Empty#18>);
-    async#39((fn generator ~fn#113(): SafeGenerator#13<Empty#18> {
-      c#31.bump#5("B", 10000);
-      let k#114: Int32 = (orelse((await(gateB#35.promise#58())^): Int32, %Int32.neg(1))): Int32;
-      c#31.bump#5(%String.cat("B", k#114.toString#72(omitted)), 10000);
-    }): fn (): SafeGenerator#13<Empty#18>);
-    async#39((fn generator ~fn#115(): SafeGenerator#13<Empty#18> {
-      ~console#70.log#69("opener: calling complete");
-      gateA#34.complete#57(1);
-      gateB#35.complete#57(2);
-      ~console#70.log#69("opener: complete returned");
-    }): fn (): SafeGenerator#13<Empty#18>);
+    t#22.nextSafe#80();
+    t#22.nextSafe#80();
+    t#22.nextSafe#80();
+    ~console#77.log#76(%String.cat("fibonacci ", shown#36(take#31(fibonacci#29(), 10))));
+    ~console#77.log#76(%String.cat("collatz ", shown#36(take#31(collatz#30(6), 100))));
+    init fib#37 = fibonacci#29();
+    take#31(fib#37, 5);
+    ~console#77.log#76(%String.cat("then ", shown#36(take#31(fib#37, 3))));
+    init c#38 = new constructor#6();
+    init gateA#41 = new constructor#45<Int32>();
+    init gateB#42 = new constructor#45<Int32>();
+    async#46((fn generator ~fn#114(): SafeGenerator#16<Empty#21> {
+      c#38.bump#5("A", 10000);
+      let k#115: Int32 = (orelse((await(gateA#41.promise#65())^): Int32, %Int32.neg(1))): Int32;
+      c#38.bump#5(%String.cat("A", k#115.toString#79(omitted)), 10000);
+    }): fn (): SafeGenerator#16<Empty#21>);
+    async#46((fn generator ~fn#116(): SafeGenerator#16<Empty#21> {
+      c#38.bump#5("B", 10000);
+      let k#117: Int32 = (orelse((await(gateB#42.promise#65())^): Int32, %Int32.neg(1))): Int32;
+      c#38.bump#5(%String.cat("B", k#117.toString#79(omitted)), 10000);
+    }): fn (): SafeGenerator#16<Empty#21>);
+    async#46((fn generator ~fn#118(): SafeGenerator#16<Empty#21> {
+      ~console#77.log#76("opener: calling complete");
+      gateA#41.complete#64(1);
+      gateB#42.complete#64(2);
+      ~console#77.log#76("opener: complete returned");
+    }): fn (): SafeGenerator#16<Empty#21>);
   }
 }

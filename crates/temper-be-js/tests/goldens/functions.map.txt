@@ -26,7 +26,7 @@
 54:3 -> ../functions.temper.md:42:31  return (x + 1) | 0; <- x + 1 }
 57:1 -> ../functions.temper.md:78:5  /** <- let drive(steps: Int, body:
 61:1 -> ../functions.temper.md:78:5  function drive(steps, body) <- let drive(steps: Int, body:
-61:10 -> ../functions.temper.md:78:9 (drive)  drive(steps, body) { <- drive(steps: Int, body: fn (
+61:10 -> ../functions.temper.md:78:9 (drive)  drive(steps, body) { <- drive(steps: Int, body: Supp
 61:15 -> ../functions.temper.md:78:5  (steps, body) { <- let drive(steps: Int, body:
 62:3 -> ../functions.temper.md:79:7  /** @type {Generator<{}>} */ <- let g = body();
 63:3 -> ../functions.temper.md:79:7  const g = body(); <- let g = body();
@@ -142,7 +142,7 @@
 241:1 -> ../functions.temper.md:180:5  function listFirstThrough(ls <- @extension("firstThrough")
 241:10 -> ../functions.temper.md:181:9 (listFirstThrough)  listFirstThrough(ls, f) { <- listFirstThrough<T, O>(ls: L
 241:26 -> ../functions.temper.md:180:5  (ls, f) { <- @extension("firstThrough")
-242:3 -> ../functions.temper.md:181:64  return f(listedGet(/** @type <- f(ls[0]) }
+242:3 -> ../functions.temper.md:181:67  return f(listedGet(/** @type <- f(ls[0]) }
 245:1 -> ../functions.temper.md:44:5  class Scaler extends type() <- class Scaler {
 245:7 -> ../functions.temper.md:44:11 (Scaler)  Scaler extends type() { <- Scaler {
 245:13 -> ../functions.temper.md:44:5   extends type() { <- class Scaler {

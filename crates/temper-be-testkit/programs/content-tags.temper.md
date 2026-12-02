@@ -24,11 +24,12 @@ gives.
     export class Mark(public label: String) {}
     export class After(public effects: List<Effect>, public stateAfter: Boolean) {}
     export class Propagator(public quote: String) {}
-    export let Callout = fn (String, Boolean): Void;
+    @fun export interface Callout(problem: String, isError: Boolean): Void;
+    @fun export interface SameState(a: Boolean, b: Boolean): Boolean;
     let ignore(problem: String, isError: Boolean): Void { if (isError) { console.log(problem); } }
     export let propagateOver(
       p: Propagator, before: Boolean, known: String?,
-      same: fn (Boolean, Boolean): Boolean, callout: Callout,
+      same: SameState, callout: Callout,
     ): After {
       if (known == null) { return new After([], before); }
       if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
@@ -75,7 +76,7 @@ gives.
       public static initialState(): Boolean { false }
       public static propagator(): Propagator { new Propagator("'") }
       public static picker(): Picker { new Picker(false) }
-      public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+      public static sameStatePredicate(): SameState {
         fn (a: Boolean, b: Boolean): Boolean { a == b }
       }
       public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean {

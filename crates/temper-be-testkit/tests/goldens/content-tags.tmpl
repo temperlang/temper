@@ -1,352 +1,360 @@
 tmpl 1 model 1 library `content-tags` 0.0.0
 
-uses `temper-core`#17 0.0.0-alpha.0.0 {
-  class StringBuilder#18 {
-    connected method append#80(substring: String): Void;
-    connected method toString#82(): String;
-    connected constructor constructor#83(): StringBuilder#18;
+uses `temper-core`#19 0.0.0-alpha.0.0 {
+  class StringBuilder#20 {
+    connected method append#84(substring: String): Void;
+    connected method toString#86(): String;
+    connected constructor constructor#87(): StringBuilder#20;
   }
-  class List#31<T#32> extends Listed#33<T#32> {
-    connected get length#103(): Int32;
-    connected method get#129(index: Int32): T#32;
+  class List#33<T#34> extends Listed#35<T#34> {
+    connected get length#111(): Int32;
+    connected method get#137(index: Int32): T#34;
   }
-  interface Listed#33<T#34> {}
-  interface Console#94 {
-    connected method log#95(message: String): Void;
+  interface Listed#35<T#36> {}
+  interface Console#102 {
+    connected method log#103(message: String): Void;
   }
-  class String#104 {
-    connected method split#105(separator: String): List#31<String>;
+  class String#112 {
+    connected method split#113(separator: String): List#33<String>;
   }
-  connected fn getConsole#163(name?: String): Console#94;
+  connected fn getConsole#171(name?: String): Console#102;
 }
 
 module `content-tags`#0 {
-  let ~console#96: Console#94;
+  let ~console#104: Console#102;
 
   export class Mark#1 {
-    let label#15: String;
-    constructor constructor#16(label#78: String): Mark#1 {
-      this.label#15 = label#78;
+    let label#17: String;
+    constructor constructor#18(label#82: String): Mark#1 {
+      this.label#17 = label#82;
     }
   }
 
   export class Buffer#2 {
-    private let sb#19: StringBuilder#18;
-    constructor constructor#23(): Buffer#2 {
-      this.sb#19 = new constructor#83();
+    private let sb#21: StringBuilder#20;
+    constructor constructor#25(): Buffer#2 {
+      this.sb#21 = new constructor#87();
     }
-    method append#20(x#79: String): Void {
-      this.sb#19.append#80(x#79);
+    method append#22(x#83: String): Void {
+      this.sb#21.append#84(x#83);
     }
-    method mark#21(m#81: Mark#1): Void {
-      this.sb#19.append#80(%String.cat(%String.cat("{", m#81.label#15), "}"));
+    method mark#23(m#85: Mark#1): Void {
+      this.sb#21.append#84(%String.cat(%String.cat("{", m#85.label#17), "}"));
     }
-    method toString#22(): String {
-      return this.sb#19.toString#82();
+    method toString#24(): String {
+      return this.sb#21.toString#86();
     }
   }
 
   export interface Effect#3 {
-    abstract method enactOn#24(c#84: Buffer#2): Void;
+    abstract method enactOn#26(c#88: Buffer#2): Void;
   }
 
   export class AppendParseEffect#4 extends Effect#3 {
-    let text#25: String;
-    constructor constructor#27(text#86: String): AppendParseEffect#4 {
-      this.text#25 = text#86;
+    let text#27: String;
+    constructor constructor#29(text#90: String): AppendParseEffect#4 {
+      this.text#27 = text#90;
     }
-    method enactOn#26(c#85: Buffer#2): Void {
-      c#85.append#20(this.text#25);
+    method enactOn#28(c#89: Buffer#2): Void {
+      c#89.append#22(this.text#27);
     }
   }
 
   export class EventParseEffect#5 extends Effect#3 {
-    let event#28: Mark#1;
-    constructor constructor#30(event#88: Mark#1): EventParseEffect#5 {
-      this.event#28 = event#88;
+    let event#30: Mark#1;
+    constructor constructor#32(event#92: Mark#1): EventParseEffect#5 {
+      this.event#30 = event#92;
     }
-    method enactOn#29(c#87: Buffer#2): Void {
-      c#87.mark#21(this.event#28);
+    method enactOn#31(c#91: Buffer#2): Void {
+      c#91.mark#23(this.event#30);
     }
   }
 
   export class After#6 {
-    let effects#35: List#31<Effect#3>;
-    let stateAfter#36: Boolean;
-    constructor constructor#37(effects#89: List#31<Effect#3>, stateAfter#90: Boolean): After#6 {
-      this.effects#35 = effects#89;
-      this.stateAfter#36 = stateAfter#90;
+    let effects#37: List#33<Effect#3>;
+    let stateAfter#38: Boolean;
+    constructor constructor#39(effects#93: List#33<Effect#3>, stateAfter#94: Boolean): After#6 {
+      this.effects#37 = effects#93;
+      this.stateAfter#38 = stateAfter#94;
     }
   }
 
   export class Propagator#7 {
-    let quote#38: String;
-    constructor constructor#39(quote#91: String): Propagator#7 {
-      this.quote#38 = quote#91;
+    let quote#40: String;
+    constructor constructor#41(quote#95: String): Propagator#7 {
+      this.quote#40 = quote#95;
     }
   }
 
-  fn ignore#70(problem#92: String, isError#93: Boolean): Void {
-    if (isError#93) {
-      ~console#96.log#95(problem#92);
+  export fun interface Callout#8 {
+    abstract method apply#42(problem#96: String, isError#97: Boolean): Void;
+  }
+
+  export fun interface SameState#9 {
+    abstract method apply#43(a#98: Boolean, b#99: Boolean): Boolean;
+  }
+
+  fn ignore#74(problem#100: String, isError#101: Boolean): Void {
+    if (isError#101) {
+      ~console#104.log#103(problem#100);
     }
   }
 
-  export fn propagateOver#71(p#97: Propagator#7, before#98: Boolean, known#99: String?, same#100: fn (Boolean, Boolean): Boolean, callout#101: fn (String, Boolean): Void): After#6 {
-    if (isNull(known#99)) {
-      return new constructor#37((list()): List#31<Effect#3>, before#98);
+  export fn propagateOver#75(p#105: Propagator#7, before#106: Boolean, known#107: String?, same#108: SameState#9, callout#109: Callout#8): After#6 {
+    if (isNull(known#107)) {
+      return new constructor#39((list()): List#33<Effect#3>, before#106);
     }
-    if (%String.eq((nonNull(known#99)): String, "!")) {
-      return new constructor#37((list((upcast(new constructor#30(new constructor#16("bang")))): Effect#3)): List#31<Effect#3>, before#98);
+    if (%String.eq((nonNull(known#107)): String, "!")) {
+      return new constructor#39((list((upcast(new constructor#32(new constructor#18("bang")))): Effect#3)): List#33<Effect#3>, before#106);
     }
-    let angles#102: Int32 = ((nonNull(known#99)): String).split#105("<").length#103();
-    if (%Int32.gt(angles#102, 1)) {
-      callout#101("angle bracket in fixed text", false);
+    let angles#110: Int32 = ((nonNull(known#107)): String).split#113("<").length#111();
+    if (%Int32.gt(angles#110, 1)) {
+      callout#109("angle bracket in fixed text", false);
     }
-    if (%Boolean.not(same#100(before#98, before#98))) {
-      callout#101("states differ from themselves", true);
+    if (%Boolean.not(same#108(before#106, before#106))) {
+      callout#109("states differ from themselves", true);
     }
-    let quotes#106: Int32 = %Int32.sub(((nonNull(known#99)): String).split#105(p#97.quote#38).length#103(), 1);
-    return new constructor#37((list((upcast(new constructor#27((nonNull(known#99)): String))): Effect#3)): List#31<Effect#3>, (if (%Int32.eq(%Int32.modSafe(quotes#106, 2), 1)) %Boolean.not(before#98) else before#98): Boolean);
+    let quotes#114: Int32 = %Int32.sub(((nonNull(known#107)): String).split#113(p#105.quote#40).length#111(), 1);
+    return new constructor#39((list((upcast(new constructor#29((nonNull(known#107)): String))): Effect#3)): List#33<Effect#3>, (if (%Int32.eq(%Int32.modSafe(quotes#114, 2), 1)) %Boolean.not(before#106) else before#106): Boolean);
   }
 
-  export interface Escaper#8 {
-    abstract method applyString#40(x#107: String): String;
+  export interface Escaper#10 {
+    abstract method applyString#44(x#115: String): String;
   }
 
-  export class TextEscaper#9 extends Escaper#8 {
-    constructor constructor#43(): TextEscaper#9 {}
-    static let instance#41: TextEscaper#9;
-    method applyString#42(x#108: String): String {
-      return %String.cat(%String.cat("[", x#108), "]");
-    }
-  }
-
-  export class QuoteEscaper#10 extends Escaper#8 {
-    constructor constructor#46(): QuoteEscaper#10 {}
-    static let instance#44: QuoteEscaper#10;
-    method applyString#45(x#109: String): String {
-      return %String.cat(%String.cat("(", x#109), ")");
+  export class TextEscaper#11 extends Escaper#10 {
+    constructor constructor#47(): TextEscaper#11 {}
+    static let instance#45: TextEscaper#11;
+    method applyString#46(x#116: String): String {
+      return %String.cat(%String.cat("[", x#116), "]");
     }
   }
 
-  export class Both#11 extends Escaper#8 {
-    let first#47: Escaper#8;
-    let second#48: Escaper#8;
-    constructor constructor#50(first#111: Escaper#8, second#112: Escaper#8): Both#11 {
-      this.first#47 = first#111;
-      this.second#48 = second#112;
-    }
-    method applyString#49(x#110: String): String {
-      return this.second#48.applyString#40(this.first#47.applyString#40(x#110));
+  export class QuoteEscaper#12 extends Escaper#10 {
+    constructor constructor#50(): QuoteEscaper#12 {}
+    static let instance#48: QuoteEscaper#12;
+    method applyString#49(x#117: String): String {
+      return %String.cat(%String.cat("(", x#117), ")");
     }
   }
 
-  export class Picker#12 {
-    let strict#51: Boolean;
-    constructor constructor#53(strict#115: Boolean): Picker#12 {
-      this.strict#51 = strict#115;
+  export class Both#13 extends Escaper#10 {
+    let first#51: Escaper#10;
+    let second#52: Escaper#10;
+    constructor constructor#54(first#119: Escaper#10, second#120: Escaper#10): Both#13 {
+      this.first#51 = first#119;
+      this.second#52 = second#120;
     }
-    method escaperFor#52(inQuote#113: Boolean, callout#114: fn (String, Boolean): Void): Escaper#8 {
-      if (this.strict#51 && inQuote#113) {
-        callout#114("a value in quotes", false);
+    method applyString#53(x#118: String): String {
+      return this.second#52.applyString#44(this.first#51.applyString#44(x#118));
+    }
+  }
+
+  export class Picker#14 {
+    let strict#55: Boolean;
+    constructor constructor#57(strict#123: Boolean): Picker#14 {
+      this.strict#55 = strict#123;
+    }
+    method escaperFor#56(inQuote#121: Boolean, callout#122: Callout#8): Escaper#10 {
+      if (this.strict#55 && inQuote#121) {
+        callout#122("a value in quotes", false);
       }
-      if (inQuote#113) {
-        return (upcast(new constructor#50((upcast(instance#41)): Escaper#8, (upcast(instance#44)): Escaper#8))): Escaper#8;
+      if (inQuote#121) {
+        return (upcast(new constructor#54((upcast(instance#45)): Escaper#10, (upcast(instance#48)): Escaper#10))): Escaper#10;
       } else {
-        return (upcast(instance#41)): Escaper#8;
+        return (upcast(instance#45)): Escaper#10;
       }
     }
   }
 
-  export interface ContextualAutoescapingAccumulator#13 {
-    abstract get accumulated#54(): String;
+  export interface ContextualAutoescapingAccumulator#15 {
+    abstract get accumulated#58(): String;
   }
 
-  export class Quoting#14 extends ContextualAutoescapingAccumulator#13 {
-    static fn newCollector#55(): Buffer#2 {
-      return new constructor#23();
+  export class Quoting#16 extends ContextualAutoescapingAccumulator#15 {
+    static fn newCollector#59(): Buffer#2 {
+      return new constructor#25();
     }
-    static fn initialState#56(): Boolean {
+    static fn initialState#60(): Boolean {
       return false;
     }
-    static fn propagator#57(): Propagator#7 {
-      return new constructor#39("'");
+    static fn propagator#61(): Propagator#7 {
+      return new constructor#41("'");
     }
-    static fn picker#58(): Picker#12 {
-      return new constructor#53(false);
+    static fn picker#62(): Picker#14 {
+      return new constructor#57(false);
     }
-    static fn sameStatePredicate#59(): fn (Boolean, Boolean): Boolean {
-      return (fn ~fn#116(a#117: Boolean, b#118: Boolean): Boolean {
-        return %Boolean.eq(a#117, b#118);
-      }): fn (Boolean, Boolean): Boolean;
+    static fn sameStatePredicate#63(): SameState#9 {
+      return (fn ~fn#124(a#125: Boolean, b#126: Boolean): Boolean {
+        return %Boolean.eq(a#125, b#126);
+      }): SameState#9;
     }
-    static fn mergeStates#60(a#119: Boolean, b#120: Boolean, callout#121: fn (String, Boolean): Void): Boolean {
-      if (%Boolean.not(%Boolean.eq(a#119, b#120))) {
-        callout#121("branches end in different contexts", true);
+    static fn mergeStates#64(a#127: Boolean, b#128: Boolean, callout#129: Callout#8): Boolean {
+      if (%Boolean.not(%Boolean.eq(a#127, b#128))) {
+        callout#129("branches end in different contexts", true);
       }
-      return a#119;
+      return a#127;
     }
-    static fn checkEndState#61(inQuote#122: Boolean, callout#123: fn (String, Boolean): Void): Void {
-      if (inQuote#122) {
-        callout#123("ends inside quotes", true);
+    static fn checkEndState#65(inQuote#130: Boolean, callout#131: Callout#8): Void {
+      if (inQuote#130) {
+        callout#131("ends inside quotes", true);
       }
     }
-    static fn fromCollector#62(c#124: Buffer#2): String {
-      return c#124.toString#22();
+    static fn fromCollector#66(c#132: Buffer#2): String {
+      return c#132.toString#24();
     }
-    static fn enact#63(m#125: Mark#1, c#126: Buffer#2): Void {
-      c#126.mark#21(m#125);
+    static fn enact#67(m#133: Mark#1, c#134: Buffer#2): Void {
+      c#134.mark#23(m#133);
     }
-    private var inQuote#64: Boolean;
-    private let collector#65: Buffer#2;
-    constructor constructor#69(): Quoting#14 {
-      this.inQuote#64 = false;
-      this.collector#65 = new constructor#23();
+    private var inQuote#68: Boolean;
+    private let collector#69: Buffer#2;
+    constructor constructor#73(): Quoting#16 {
+      this.inQuote#68 = false;
+      this.collector#69 = new constructor#25();
     }
-    method appendSafe#66(x#127: String): Void {
-      let after#128: After#6 = propagateOver#71(propagator#57(), this.inQuote#64, (asNullable(x#127)): String?, sameStatePredicate#59(), (ref(ignore#70)): fn (String, Boolean): Void);
-      this.inQuote#64 = after#128.stateAfter#36;
+    method appendSafe#70(x#135: String): Void {
+      let after#136: After#6 = propagateOver#75(propagator#61(), this.inQuote#68, (asNullable(x#135)): String?, sameStatePredicate#63(), (ref(ignore#74)): Callout#8);
+      this.inQuote#68 = after#136.stateAfter#38;
       {
-        let ~list#130: List#31<Effect#3> = after#128.effects#35;
-        let ~length#131: Int32 = ~list#130.length#103();
-        var ~i#132: Int32 = 0;
-        ~loop#133: while (%Int32.lt(~i#132, ~length#131)) {
-          let e#134: Effect#3 = ~list#130.get#129(~i#132);
-          ~i#132 = %Int32.add(~i#132, 1);
-          e#134.enactOn#24(this.collector#65);
+        let ~list#138: List#33<Effect#3> = after#136.effects#37;
+        let ~length#139: Int32 = ~list#138.length#111();
+        var ~i#140: Int32 = 0;
+        ~loop#141: while (%Int32.lt(~i#140, ~length#139)) {
+          let e#142: Effect#3 = ~list#138.get#137(~i#140);
+          ~i#140 = %Int32.add(~i#140, 1);
+          e#142.enactOn#26(this.collector#69);
         }
       }
     }
-    method append#67(x#135: String): Void {
-      let escaped#136: String = picker#58().escaperFor#52(this.inQuote#64, (ref(ignore#70)): fn (String, Boolean): Void).applyString#40(x#135);
-      this.collector#65.append#20(escaped#136);
+    method append#71(x#143: String): Void {
+      let escaped#144: String = picker#62().escaperFor#56(this.inQuote#68, (ref(ignore#74)): Callout#8).applyString#44(x#143);
+      this.collector#69.append#22(escaped#144);
     }
-    get accumulated#68(): String {
-      return this.collector#65.toString#22();
+    get accumulated#72(): String {
+      return this.collector#69.toString#24();
     }
   }
 
-  fn greet#72(name#137: String, who#138: String): String {
+  fn greet#76(name#145: String, who#146: String): String {
     {
-      let collector#139: Buffer#2 = newCollector#55();
+      let collector#147: Buffer#2 = newCollector#59();
       {
-        collector#139.append#20("say 'hi ");
-        collector#139.append#20(instance#44.applyString#45(instance#41.applyString#42(name#137)));
-        collector#139.append#20("' to ");
-        collector#139.append#20(instance#41.applyString#42(who#138));
-        enact#63(new constructor#16("bang"), collector#139);
+        collector#147.append#22("say 'hi ");
+        collector#147.append#22(instance#48.applyString#49(instance#45.applyString#46(name#145)));
+        collector#147.append#22("' to ");
+        collector#147.append#22(instance#45.applyString#46(who#146));
+        enact#67(new constructor#18("bang"), collector#147);
       }
-      return fromCollector#62(collector#139);
+      return fromCollector#66(collector#147);
     }
   }
 
-  fn branch#73(c#140: Boolean, x#141: String): String {
+  fn branch#77(c#148: Boolean, x#149: String): String {
     {
-      let collector#142: Buffer#2 = newCollector#55();
+      let collector#150: Buffer#2 = newCollector#59();
       {
-        collector#142.append#20(instance#41.applyString#42(x#141));
-        if (c#140) {
-          collector#142.append#20("''");
+        collector#150.append#22(instance#45.applyString#46(x#149));
+        if (c#148) {
+          collector#150.append#22("''");
         }
-        collector#142.append#20(" '");
-        collector#142.append#20(instance#44.applyString#45(instance#41.applyString#42(x#141)));
-        collector#142.append#20("'");
+        collector#150.append#22(" '");
+        collector#150.append#22(instance#48.applyString#49(instance#45.applyString#46(x#149)));
+        collector#150.append#22("'");
       }
-      return fromCollector#62(collector#142);
+      return fromCollector#66(collector#150);
     }
   }
 
-  fn each#74(xs#143: List#31<String>): String {
+  fn each#78(xs#151: List#33<String>): String {
     {
-      let collector#144: Buffer#2 = newCollector#55();
+      let collector#152: Buffer#2 = newCollector#59();
       {
         {
-          let ~length#145: Int32 = xs#143.length#103();
-          var ~i#146: Int32 = 0;
-          ~loop#147: while (%Int32.lt(~i#146, ~length#145)) {
-            let x#148: String = xs#143.get#129(~i#146);
-            ~i#146 = %Int32.add(~i#146, 1);
-            collector#144.append#20("'");
-            collector#144.append#20(instance#44.applyString#45(instance#41.applyString#42(x#148)));
-            collector#144.append#20("' ");
-            collector#144.append#20(instance#41.applyString#42(x#148));
-            collector#144.append#20(";");
+          let ~length#153: Int32 = xs#151.length#111();
+          var ~i#154: Int32 = 0;
+          ~loop#155: while (%Int32.lt(~i#154, ~length#153)) {
+            let x#156: String = xs#151.get#137(~i#154);
+            ~i#154 = %Int32.add(~i#154, 1);
+            collector#152.append#22("'");
+            collector#152.append#22(instance#48.applyString#49(instance#45.applyString#46(x#156)));
+            collector#152.append#22("' ");
+            collector#152.append#22(instance#45.applyString#46(x#156));
+            collector#152.append#22(";");
           }
         }
       }
-      return fromCollector#62(collector#144);
+      return fromCollector#66(collector#152);
     }
   }
 
-  fn counted#75(n#149: Int32, x#150: String): String {
+  fn counted#79(n#157: Int32, x#158: String): String {
     {
-      let collector#151: Buffer#2 = newCollector#55();
+      let collector#159: Buffer#2 = newCollector#59();
       {
-        var i#152: Int32 = 0;
-        ~loop#153: while (%Int32.lt(i#152, n#149)) {
-          i#152 = %Int32.add(i#152, 1);
-          if (%Int32.eq(i#152, 2)) {
-            continue ~loop#153;
+        var i#160: Int32 = 0;
+        ~loop#161: while (%Int32.lt(i#160, n#157)) {
+          i#160 = %Int32.add(i#160, 1);
+          if (%Int32.eq(i#160, 2)) {
+            continue ~loop#161;
           }
-          collector#151.append#20("'");
-          collector#151.append#20(instance#44.applyString#45(instance#41.applyString#42(x#150)));
-          collector#151.append#20("'");
-          if (%Int32.eq(i#152, 4)) {
-            break ~loop#153;
+          collector#159.append#22("'");
+          collector#159.append#22(instance#48.applyString#49(instance#45.applyString#46(x#158)));
+          collector#159.append#22("'");
+          if (%Int32.eq(i#160, 4)) {
+            break ~loop#161;
           }
-          collector#151.append#20(instance#41.applyString#42(x#150));
-          collector#151.append#20(",");
+          collector#159.append#22(instance#45.applyString#46(x#158));
+          collector#159.append#22(",");
         }
       }
-      return fromCollector#62(collector#151);
+      return fromCollector#66(collector#159);
     }
   }
 
-  fn attribute#76(c#154: Boolean, x#155: String): String {
+  fn attribute#80(c#162: Boolean, x#163: String): String {
     {
-      let collector#156: Buffer#2 = newCollector#55();
+      let collector#164: Buffer#2 = newCollector#59();
       {
-        collector#156.append#20("a='");
-        if (c#154) {
+        collector#164.append#22("a='");
+        if (c#162) {
           return "none";
         }
-        collector#156.append#20(instance#44.applyString#45(instance#41.applyString#42(x#155)));
-        collector#156.append#20("'");
+        collector#164.append#22(instance#48.applyString#49(instance#45.applyString#46(x#163)));
+        collector#164.append#22("'");
       }
-      return fromCollector#62(collector#156);
+      return fromCollector#66(collector#164);
     }
   }
 
-  fn opened#77(xs#157: List#31<String>): String {
+  fn opened#81(xs#165: List#33<String>): String {
     {
-      let accumulator#158: Quoting#14 = new constructor#69();
+      let accumulator#166: Quoting#16 = new constructor#73();
       {
         {
-          let ~length#159: Int32 = xs#157.length#103();
-          var ~i#160: Int32 = 0;
-          ~loop#161: while (%Int32.lt(~i#160, ~length#159)) {
-            let x#162: String = xs#157.get#129(~i#160);
-            ~i#160 = %Int32.add(~i#160, 1);
-            accumulator#158.appendSafe#66("'");
-            accumulator#158.append#67(x#162);
+          let ~length#167: Int32 = xs#165.length#111();
+          var ~i#168: Int32 = 0;
+          ~loop#169: while (%Int32.lt(~i#168, ~length#167)) {
+            let x#170: String = xs#165.get#137(~i#168);
+            ~i#168 = %Int32.add(~i#168, 1);
+            accumulator#166.appendSafe#70("'");
+            accumulator#166.append#71(x#170);
           }
         }
       }
-      return accumulator#158.accumulated#68();
+      return accumulator#166.accumulated#72();
     }
   }
 
   init {
-    init ~console#96 = getConsole#163(omitted);
-    init instance#41 = new constructor#43();
-    init instance#44 = new constructor#46();
-    ~console#96.log#95(greet#72("Ann", "Bob"));
-    ~console#96.log#95(branch#73(true, "a"));
-    ~console#96.log#95(branch#73(false, "b"));
-    ~console#96.log#95(each#74((list("c", "d")): List#31<String>));
-    ~console#96.log#95(counted#75(5, "e"));
-    ~console#96.log#95(%String.cat(%String.cat(attribute#76(false, "f"), " "), attribute#76(true, "f")));
-    ~console#96.log#95(opened#77((list("g", "h", "i")): List#31<String>));
+    init ~console#104 = getConsole#171(omitted);
+    init instance#45 = new constructor#47();
+    init instance#48 = new constructor#50();
+    ~console#104.log#103(greet#76("Ann", "Bob"));
+    ~console#104.log#103(branch#77(true, "a"));
+    ~console#104.log#103(branch#77(false, "b"));
+    ~console#104.log#103(each#78((list("c", "d")): List#33<String>));
+    ~console#104.log#103(counted#79(5, "e"));
+    ~console#104.log#103(%String.cat(%String.cat(attribute#80(false, "f"), " "), attribute#80(true, "f")));
+    ~console#104.log#103(opened#81((list("g", "h", "i")): List#33<String>));
   }
 }
