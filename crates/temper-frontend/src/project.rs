@@ -37,6 +37,13 @@
 //!   as Kotlin takes one, has the last word everywhere
 //!   ([`find_libraries_ignoring`]). Kotlin also builds files outside any
 //!   library as one more, which we leave out.
+//! - Links to directories are followed, so a library linked into the work
+//!   root, from wherever it is, is one of its libraries. Each directory
+//!   is scanned once, however many links lead to it, and a link to the
+//!   work root, or to a directory it's in, such as `..`, `~`, or `/`,
+//!   isn't followed, so a link can't loop or pull in everything around
+//!   the work root. A link to anywhere else is, so a checkout's links
+//!   decide what else on disk a build reads.
 //!
 //! Paths are kept as given, joined with `/`, which every platform reads,
 //! so diagnostics show them relative to where the search started. Files
@@ -46,6 +53,7 @@
 use crate::ignore::{self, IgnoreFile};
 use crate::library::{Library, normalize};
 use crate::sources::{Entry, Sources};
+use std::collections::HashSet;
 use std::path::Path;
 use temper_syntax::lex::SourceKind;
 
@@ -369,11 +377,19 @@ pub fn find_libraries_ignoring(
     let root = normalize(&slashed(root));
     let mut libraries = Vec::new();
     let mut ignores = ignores_above(sources, &root);
+    // A link to a directory the work root is in, as `..`, `~`, or `/`,
+    // would scan everything around the root, so the root's ancestors
+    // count as seen. A link to a library elsewhere is still followed.
+    let seen = (sources.real_dir(&root).iter())
+        .flat_map(|real| std::path::Path::new(real).ancestors().skip(1))
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
     let mut scanning = Scan {
         sources,
         libraries: &mut libraries,
         ignores: &mut ignores,
         extra,
+        seen,
     };
     scanning.scan(&root, None);
     for library in &mut libraries {
@@ -506,6 +522,9 @@ struct Scan<'a> {
     libraries: &'a mut Vec<LibrarySources>,
     ignores: &'a mut Vec<IgnoreFile>,
     extra: Option<&'a IgnoreFile>,
+    /// The directories scanned, with links resolved, so that a link to
+    /// one already scanned, such as an ancestor, isn't followed again.
+    seen: HashSet<String>,
 }
 
 impl Scan<'_> {
@@ -515,6 +534,11 @@ impl Scan<'_> {
     /// list.
     fn scan(&mut self, dir: &str, library: Option<usize>) {
         let sources = self.sources;
+        if let Some(real) = sources.real_dir(dir) {
+            if !self.seen.insert(real) {
+                return;
+            }
+        }
         let mut entries = sources.list(dir).unwrap_or_default();
         let mut own = 0;
         for name in IGNORE_FILES {
@@ -730,6 +754,40 @@ pub fn slashed(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A library linked into a work root is one of its libraries, as a
+    /// directory is, and a link back to the root, or to a directory the
+    /// root is in, isn't followed, so a library beside the root isn't
+    /// found through it.
+    #[test]
+    #[cfg(unix)]
+    fn finds_libraries_through_links() {
+        use std::os::unix::fs::symlink;
+        let dir = std::env::temp_dir().join(format!("tempest-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (app, shared) = (dir.join("app"), dir.join("shared/src"));
+        std::fs::create_dir_all(app.join("src")).unwrap();
+        std::fs::create_dir_all(app.join("lib")).unwrap();
+        std::fs::create_dir_all(&shared).unwrap();
+        let config = |name: &str| format!("    export let name = \"{name}\";\n");
+        std::fs::write(app.join("src/config.temper.md"), config("app")).unwrap();
+        std::fs::write(shared.join("config.temper.md"), config("shared")).unwrap();
+        std::fs::write(shared.join("shared.temper"), "export let x = 1;").unwrap();
+        let beside = dir.join("beside");
+        std::fs::create_dir_all(&beside).unwrap();
+        std::fs::write(beside.join("config.temper.md"), config("beside")).unwrap();
+        symlink(&shared, app.join("lib/shared")).unwrap();
+        symlink(&app, app.join("src/loop")).unwrap();
+        symlink(&dir, app.join("src/up")).unwrap();
+        let root = app.to_string_lossy().into_owned();
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
+        let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
+        assert_eq!(roots, [format!("{root}/lib/shared"), format!("{root}/src")]);
+        let names: Vec<&str> = found.iter().map(|l| l.config.name.as_str()).collect();
+        assert_eq!(names, ["shared", "app"]);
+        assert_eq!(found[0].files, [format!("{root}/lib/shared/shared.temper")]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn drives_upper_case() {
