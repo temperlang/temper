@@ -13,6 +13,7 @@ local CodePoints = require("std/regex").CodePoints
 local entire = require("std/regex").entire
 local Capture = require("std/regex").Capture
 local CodeRange = require("std/regex").CodeRange
+local Replacer = require("std/regex").Replacer
 local Begin = require("std/regex").Begin
 local WordBoundary = require("std/regex").WordBoundary
 local Dot = require("std/regex").Dot

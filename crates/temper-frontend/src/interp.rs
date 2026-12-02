@@ -867,6 +867,13 @@ impl Interp<'_> {
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "PromiseBuilder" => {
                     Ok(Val::PromiseBuilder(Rc::default()))
                 }
+                // A conversion to core's `@fun` interface, as `Mapper(f)`,
+                // gives the same value.
+                Some((Val::BuiltinType(t), [f]))
+                    if crate::types::BUILTIN_FUN_INTERFACES.contains(&TYPES[*t as usize]) =>
+                {
+                    Ok(f.clone())
+                }
                 _ => Err(fail("new needs a class")),
             },
             Val::Builtin(f @ (Function::As | Function::Is)) => {
@@ -1550,8 +1557,8 @@ impl Interp<'_> {
         {
             return Err(compile_time::refused(class_name(s, class.node)));
         }
-        // A `@fun` interface's, `new Check(f)`, converts a function value
-        // to it, which here is the same value.
+        // A `@fun` interface's, `new Check(f)`, as `Check(f)` becomes,
+        // converts a function value to it, which here is the same value.
         if tree.data(class.node) & CLASS_FUN != 0 {
             if let [f] = &args[..] {
                 return Ok(f.clone());

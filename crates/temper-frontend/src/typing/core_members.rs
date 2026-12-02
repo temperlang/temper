@@ -27,8 +27,8 @@ use crate::corelib::code;
 
 /// The builtin types whose members are read: first the final ones, which
 /// no other type extends, then the generic ones, then the rest whose
-/// members are used.
-const READ_TYPES: [&str; 24] = [
+/// members are used, then core's `@fun` interfaces, for their `apply`s.
+const READ_TYPES: [&str; 32] = [
     "Boolean",
     "Int32",
     "Int64",
@@ -53,6 +53,14 @@ const READ_TYPES: [&str; 24] = [
     "StringIndexOption",
     "NoStringIndex",
     "Console",
+    "Accumulator",
+    "Comparator",
+    "Consumer",
+    "EntryConsumer",
+    "EntryMapper",
+    "Mapper",
+    "Predicate",
+    "Supplier",
 ];
 
 /// A type in a member's signature.
@@ -1135,11 +1143,12 @@ mod tests {
         // private constructor.
         let empty = ["GeneratorResult", "Promise", "NoStringIndex", "DoneResult"];
         // The final types come first, the generic ones after, then the
-        // rest.
+        // rest, then the `@fun` interfaces, which are generic.
         for (i, ty) in READ_TYPES.into_iter().enumerate() {
             let class = core_class(ty);
             assert_eq!(class.members.is_empty(), empty.contains(&ty), "{ty}");
-            assert_eq!(class.type_params > 0, (5..19).contains(&i), "{ty}");
+            let generic = (5..19).contains(&i) || i >= 24;
+            assert_eq!(class.type_params > 0, generic, "{ty}");
         }
     }
 
@@ -1184,6 +1193,10 @@ mod tests {
         );
         // A method's own type parameter, which may shadow the type's.
         let o = CoreType::Own(0);
+        let applied = |name: &str, args: Vec<CoreType>| {
+            let i = TYPES.iter().position(|&n| n == name).unwrap() as u8;
+            CoreType::Applied(i, args)
+        };
         let list = |x: &CoreType| match builtin("List") {
             CoreType::Builtin(b) => CoreType::Applied(b, vec![x.clone()]),
             _ => panic!("List"),
@@ -1192,7 +1205,7 @@ mod tests {
             find("Listed", "map").kind,
             CoreMemberKind::Method {
                 type_params: vec!["O".to_string()],
-                params: vec![(CoreType::Fn(vec![t.clone()], Box::new(o.clone())), false)],
+                params: vec![(applied("Mapper", vec![t.clone(), o.clone()]), false)],
                 ret: list(&o),
                 throws: false,
             }
@@ -1209,10 +1222,10 @@ mod tests {
             panic!("a method");
         };
         assert_eq!((&type_params[..], ret), (&["T".to_string()][..], &list(&o)));
-        // `fn (K, V): T`, `K` and `V` the type's, as `Mapped<K, V>` gives
-        // them to `mappedToListWith<K extends MapKey<K>, V, T>`.
-        let kv = vec![t.clone(), CoreType::Param(1)];
-        assert_eq!(params[..], [(CoreType::Fn(kv, Box::new(o.clone())), false)]);
+        // `EntryMapper<K, V, T>`, `K` and `V` the type's, as `Mapped<K,
+        // V>` gives them to `mappedToListWith<K extends MapKey<K>, V, T>`.
+        let kvt = vec![t.clone(), CoreType::Param(1), o.clone()];
+        assert_eq!(params[..], [(applied("EntryMapper", kvt), false)]);
         let CoreMemberKind::Method { params, .. } = &find("Listed", "reduceFromIndex").kind else {
             panic!("a method");
         };

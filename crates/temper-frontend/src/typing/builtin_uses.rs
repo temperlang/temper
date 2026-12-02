@@ -10,7 +10,7 @@
 use super::Settle;
 use crate::core;
 use crate::library::{Level, Message};
-use crate::types::{TypeData, TypeId};
+use crate::types::{BUILTIN_FUN_INTERFACES, TypeData, TypeId};
 use temper_syntax::tree::NodeId;
 
 impl Settle {
@@ -58,7 +58,8 @@ impl Settle {
 
     /// Reports a class's or interface's supertype that's a type
     /// parameter, or a builtin type core declares as a class, which is
-    /// final, or as a sealed interface, which only core extends.
+    /// final, as a sealed interface, which only core extends, or as a
+    /// `@fun` interface, a function type.
     pub(super) fn check_builtin_supertypes(&mut self, class: NodeId) {
         let in_core = self.lib.in_core(self.lib.tree.span(class).start);
         let supers = core::class_parts(&self.lib.tree, class).1.to_vec();
@@ -77,6 +78,13 @@ impl Settle {
                 continue;
             };
             let message = match super::core_shape(name) {
+                // Hosts' function types have no subtypes.
+                _ if BUILTIN_FUN_INTERFACES.contains(&name) => {
+                    let interface = self.lib.tree.data(class) & core::CLASS_INTERFACE != 0;
+                    let kind = if interface { "Interface" } else { "Class" };
+                    let sub = self.member_text(class).to_string();
+                    Message::FunSupertype(kind, sub, name.into())
+                }
                 Some(shape) if !shape.interface => Message::CannotExtendConcrete(shape.name.into()),
                 Some(shape) if shape.sealed => {
                     let sub = self.member_text(class).to_string();

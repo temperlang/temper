@@ -3,64 +3,73 @@ tmpl 1 model 1 library map 0.0.0
 uses `temper-core`#4 0.0.0-alpha.0.0 {
   interface MapKey#5<EQ#6> {}
   interface Mapped#7<K#8 extends MapKey#5<K#8>, V#9> {
-    connected method toList#46(): List#10<Pair#47<K#8, V#9>>;
-    connected method has#58(key: K#8): Boolean;
-    connected method get#59(key: K#8): V#9 throws Bubble;
-    connected method keys#68(): Listed#12<K#8>;
-    connected method values#71(): Listed#12<V#9>;
-    connected method toMap#93(): Map#14<K#8, V#9>;
-    connected get length#96(): Int32;
-    connected method forEach#101(func: fn (K#8, V#9): Void): Void;
-    connected method getOr#106(key: K#8, fallback: V#9): V#9;
-    connected method toMapBuilder#120(): MapBuilder#26<K#8, V#9>;
+    connected method toList#50(): List#10<Pair#51<K#8, V#9>>;
+    connected method has#62(key: K#8): Boolean;
+    connected method get#63(key: K#8): V#9 throws Bubble;
+    connected method keys#72(): Listed#12<K#8>;
+    connected method values#75(): Listed#12<V#9>;
+    connected method toMap#102(): Map#14<K#8, V#9>;
+    connected get length#105(): Int32;
+    connected method forEach#110(func: EntryConsumer#111<K#8, V#9>): Void;
+    connected method getOr#119(key: K#8, fallback: V#9): V#9;
+    connected method toMapBuilder#133(): MapBuilder#26<K#8, V#9>;
   }
   class List#10<T#11> extends Listed#12<T#11> {
-    connected method get#88(index: Int32): T#11;
-    connected get length#107(): Int32;
+    connected method get#97(index: Int32): T#11;
+    connected get length#120(): Int32;
   }
   interface Listed#12<T#13> {
-    connected method join#63(separator: String, stringify: fn (T#13): String): String;
+    connected method join#67(separator: String, stringify: Mapper#46<T#13, String>): String;
   }
   class Map#14<K#15 extends MapKey#5<K#15>, V#16> extends Mapped#7<K#15, V#16> {
-    connected constructor constructor#53(entries: List#10<Pair#47<K#15, V#16>>): Map#14<K#15, V#16>;
+    connected constructor constructor#57(entries: List#10<Pair#51<K#15, V#16>>): Map#14<K#15, V#16>;
   }
   class MapBuilder#26<K#27 extends MapKey#5<K#27>, V#28> extends Mapped#7<K#27, V#28> {
-    connected constructor constructor#84(): MapBuilder#26<K#27, V#28>;
-    connected method set#85(key: K#27, newValue: V#28): Void;
-    connected method remove#89(key: K#27): V#28 throws Bubble;
-    connected method clear#121(): Void;
+    connected constructor constructor#93(): MapBuilder#26<K#27, V#28>;
+    connected method set#94(key: K#27, newValue: V#28): Void;
+    connected method remove#98(key: K#27): V#28 throws Bubble;
+    connected method clear#134(): Void;
   }
-  connected fn listedMap#43<T#44, O#45>(listed: Listed#12<T#44>, transform: fn (T#44): O#45): List#10<O#45>;
-  class Pair#47<K#48, V#49> {
-    let key#52: K#48;
-    connected constructor constructor#54(key: K#48, value: V#49): Pair#47<K#48, V#49>;
+  connected fn listedMap#43<T#44, O#45>(listed: Listed#12<T#44>, transform: Mapper#46<T#44, O#45>): List#10<O#45>;
+  fun interface Mapper#46<T#47, R#48> {
+    method apply#49(item: T#47): R#48;
   }
-  class Boolean#56 {
-    connected method toString#57(): String;
+  class Pair#51<K#52, V#53> {
+    let key#56: K#52;
+    connected constructor constructor#58(key: K#52, value: V#53): Pair#51<K#52, V#53>;
   }
-  interface Console#60 {
-    connected method log#61(message: String): Void;
+  class Boolean#60 {
+    connected method toString#61(): String;
   }
-  class Int32#66 {
-    connected method toString#67(radix?: Int32): String;
+  interface Console#64 {
+    connected method log#65(message: String): Void;
   }
-  connected fn mappedToListWith#74<K#75 extends MapKey#5<K#75>, V#76, T#77>(mapped: Mapped#7<K#75, V#76>, func: fn (K#75, V#76): T#77): List#10<T#77>;
-  connected fn getConsole#122(name?: String): Console#60;
+  class Int32#70 {
+    connected method toString#71(radix?: Int32): String;
+  }
+  connected fn mappedToListWith#78<K#79 extends MapKey#5<K#79>, V#80, T#81>(mapped: Mapped#7<K#79, V#80>, func: EntryMapper#82<K#79, V#80, T#81>): List#10<T#81>;
+  fun interface EntryMapper#82<K#83, V#84, R#85> {
+    method apply#86(key: K#83, value: V#84): R#85;
+  }
+  fun interface EntryConsumer#111<K#112, V#113> {
+    method apply#114(key: K#112, value: V#113): Void;
+  }
+  connected fn getConsole#135(name?: String): Console#64;
 }
 
 module map#0 {
-  let ~console#62: Console#60;
+  let ~console#66: Console#64;
 
   fn listKeys#1<K#2 extends MapKey#5<K#2>, V#3>(mapped#42: Mapped#7<K#2, V#3>): List#10<K#2> {
-    return listedMap#43<Pair#47<K#2, V#3>, K#2>((upcast(mapped#42.toList#46())): Listed#12<Pair#47<K#2, V#3>>, (fn ~fn#50(entry#51: Pair#47<K#2, V#3>): K#2 {
-      return entry#51.key#52;
-    }): fn (Pair#47<K#2, V#3>): K#2);
+    return listedMap#43<Pair#51<K#2, V#3>, K#2>((upcast(mapped#42.toList#50())): Listed#12<Pair#51<K#2, V#3>>, (fn ~fn#54(entry#55: Pair#51<K#2, V#3>): K#2 {
+      return entry#55.key#56;
+    }): Mapper#46<Pair#51<K#2, V#3>, K#2>);
   }
 
   let messages#17: Map#14<Int32, String>;
 
-  fn messageDefined#18(code#55: Int32): String {
-    return messages#17.has#58(code#55).toString#57();
+  fn messageDefined#18(code#59: Int32): String {
+    return messages#17.has#62(code#59).toString#61();
   }
 
   let message#19: String;
@@ -75,31 +84,31 @@ module map#0 {
 
   let mapOfTwo#24: Map#14<Int32, String>;
 
-  fn colorToHex#25(color#97: List#10<Boolean>): String {
-    var c#98: String = color#97.join#63("", (fn ~fn#99(b#100: Boolean): String {
-      if (b#100) {
+  fn colorToHex#25(color#106: List#10<Boolean>): String {
+    var c#107: String = color#106.join#67("", (fn ~fn#108(b#109: Boolean): String {
+      if (b#109) {
         return "FF";
       } else {
         return "00";
       }
-    }): fn (Boolean): String);
-    return %String.cat("#", c#98);
+    }): Mapper#46<Boolean, String>);
+    return %String.cat("#", c#107);
   }
 
   let eightColors#29: MapBuilder#26<String, List#10<Boolean>>;
 
-  fn printMap#30(name#110: String, map#111: Map#14<String, String>): Void {
-    ~console#62.log#61(%String.cat(%String.cat("--- ", name#110), " ---"));
-    map#111.forEach#101((fn ~fn#112(key#113: String, value#114: String): Void {
-      ~console#62.log#61(%String.cat(%String.cat(key#113, " = "), value#114));
-    }): fn (String, String): Void);
+  fn printMap#30(name#123: String, map#124: Map#14<String, String>): Void {
+    ~console#66.log#65(%String.cat(%String.cat("--- ", name#123), " ---"));
+    map#124.forEach#110((fn ~fn#125(key#126: String, value#127: String): Void {
+      ~console#66.log#65(%String.cat(%String.cat(key#126, " = "), value#127));
+    }): EntryConsumer#111<String, String>);
   }
 
-  fn printMapBuilder#31(name#115: String, map#116: MapBuilder#26<String, String>): Void {
-    ~console#62.log#61(%String.cat(%String.cat("--- ", name#115), " ---"));
-    map#116.forEach#101((fn ~fn#117(key#118: String, value#119: String): Void {
-      ~console#62.log#61(%String.cat(%String.cat(key#118, " = "), value#119));
-    }): fn (String, String): Void);
+  fn printMapBuilder#31(name#128: String, map#129: MapBuilder#26<String, String>): Void {
+    ~console#66.log#65(%String.cat(%String.cat("--- ", name#128), " ---"));
+    map#129.forEach#110((fn ~fn#130(key#131: String, value#132: String): Void {
+      ~console#66.log#65(%String.cat(%String.cat(key#131, " = "), value#132));
+    }): EntryConsumer#111<String, String>);
   }
 
   var map#32: Map#14<String, String>;
@@ -123,84 +132,84 @@ module map#0 {
   var madeByAndJokes#41: MapBuilder#26<String, String>;
 
   init {
-    init ~console#62 = getConsole#122(omitted);
-    init messages#17 = new constructor#53<Int32, String>((list(new constructor#54<Int32, String>(200, "OK"), new constructor#54<Int32, String>(404, "Not Found"), new constructor#54<Int32, String>(500, "Internal Server Error"))): List#10<Pair#47<Int32, String>>);
-    init message#19 = messages#17.get#59(200)^;
-    ~console#62.log#61(%String.cat("Message: ", message#19));
-    ~console#62.log#61(%String.cat(%String.cat(%String.cat("Has 200: ", messageDefined#18(200)), ", 302: "), messageDefined#18(302)));
-    ~console#62.log#61(%String.cat("Fallback: ", (orelse(messages#17.get#59(302)^, "Found")): String));
-    ~console#62.log#61(%String.cat("Codes: ", listKeys#1<Int32, String>((upcast(messages#17)): Mapped#7<Int32, String>).join#63(" ", (fn ~fn#64(it#65: Int32): String {
-      return it#65.toString#67(omitted);
-    }): fn (Int32): String)));
-    ~console#62.log#61(%String.cat("Again: ", messages#17.keys#68().join#63(" ", (fn ~fn#69(it#70: Int32): String {
-      return it#70.toString#67(omitted);
-    }): fn (Int32): String)));
-    ~console#62.log#61(%String.cat("Messages: ", messages#17.values#71().join#63(", ", (fn ~fn#72(it#73: String): String {
-      return it#73;
-    }): fn (String): String)));
-    init groups#20 = mappedToListWith#74<Int32, String, Int32>((upcast(messages#17)): Mapped#7<Int32, String>, (fn ~fn#78(key#79: Int32, value#80: String): Int32 {
-      return %Int32.divSafe(key#79, 100);
-    }): fn (Int32, String): Int32);
-    ~console#62.log#61(%String.cat("Groups: ", groups#20.join#63(" ", (fn ~fn#81(it#82: Int32): String {
-      return it#82.toString#67(omitted);
-    }): fn (Int32): String)));
-    init neighbors#21 = (value { let builder#83: MapBuilder#26<String, List#10<String>> = new constructor#84<String, List#10<String>>(); builder#83.set#85("Honduras", (list("El Salvador", "Guatemala", "Nicaragua")): List#10<String>); ~console#62.log#61(%String.cat("From builder: ", builder#83.get#59("Honduras")^.join#63(", ", (fn ~fn#86(it#87: String): String { return it#87; }): fn (String): String))); ~console#62.log#61(%String.cat("Key so far: ", listKeys#1<String, List#10<String>>((upcast(builder#83)): Mapped#7<String, List#10<String>>).get#88(0))); builder#83.set#85("El Salvador", (list("Guatemala", "Honduras")): List#10<String>); builder#83.set#85("Nicaragua", (list("Costa Rica", "Honduras")): List#10<String>); builder#83.set#85("Panama", (list("Colombia", "Costa Rica")): List#10<String>); (orelse(builder#83.remove#89("Honduras")^, void)): Void; let was#90: List#10<String> = builder#83.remove#89("El Salvador")^; ~console#62.log#61(%String.cat("Was there: ", was#90.join#63(", ", (fn ~fn#91(it#92: String): String { return it#92; }): fn (String): String))); ~console#62.log#61((orelse(builder#83.remove#89("El Salvador")^.get#88(0), "Gone")): String); builder#83.toMap#93() }): Map#14<String, List#10<String>>;
-    ~console#62.log#61(%String.cat("From built: ", neighbors#21.get#59("Nicaragua")^.join#63(", ", (fn ~fn#94(it#95: String): String {
-      return it#95;
-    }): fn (String): String)));
-    init mapOfNone#22 = new constructor#53<Int32, Int32>((list()): List#10<Pair#47<Int32, Int32>>);
-    init mapOfOne#23 = new constructor#53<String, String>((list(new constructor#54<String, String>("jack", "all trades"))): List#10<Pair#47<String, String>>);
-    init mapOfTwo#24 = new constructor#53<Int32, String>((list(new constructor#54<Int32, String>(1, "one"), new constructor#54<Int32, String>(2, "electric boogaloo"))): List#10<Pair#47<Int32, String>>);
-    ~console#62.log#61(%String.cat("mapOfNone: ", mapOfNone#22.length#96().toString#67(omitted)));
-    ~console#62.log#61(%String.cat("mapOfOne: ", mapOfOne#23.length#96().toString#67(omitted)));
-    ~console#62.log#61(%String.cat("mapOfTwo: ", mapOfTwo#24.length#96().toString#67(omitted)));
-    init eightColors#29 = new constructor#84<String, List#10<Boolean>>();
-    eightColors#29.set#85("black", (list(false, false, false)): List#10<Boolean>);
-    eightColors#29.set#85("red", (list(true, false, false)): List#10<Boolean>);
-    eightColors#29.set#85("green", (list(false, true, false)): List#10<Boolean>);
-    eightColors#29.set#85("blue", (list(false, false, true)): List#10<Boolean>);
-    eightColors#29.set#85("yellow", (list(true, true, false)): List#10<Boolean>);
-    eightColors#29.set#85("cyan", (list(false, true, true)): List#10<Boolean>);
-    eightColors#29.set#85("purple", (list(true, false, true)): List#10<Boolean>);
-    eightColors#29.set#85("white", (list(true, true, true)): List#10<Boolean>);
-    ~console#62.log#61(%String.cat(%String.cat("with 3 bits you can draw ", eightColors#29.length#96().toString#67(omitted)), " colors."));
-    eightColors#29.forEach#101((fn ~fn#102(color#103: String, bits#104: List#10<Boolean>): Void {
-      var foundByGetOr#105: List#10<Boolean> = eightColors#29.getOr#106(color#103, (list()): List#10<Boolean>);
-      if (%Boolean.not(%Int32.eq(foundByGetOr#105.length#107(), 3))) {
-        ~console#62.log#61(%String.cat(%String.cat("getOr(\"", color#103), "\") failed to find key"));
+    init ~console#66 = getConsole#135(omitted);
+    init messages#17 = new constructor#57<Int32, String>((list(new constructor#58<Int32, String>(200, "OK"), new constructor#58<Int32, String>(404, "Not Found"), new constructor#58<Int32, String>(500, "Internal Server Error"))): List#10<Pair#51<Int32, String>>);
+    init message#19 = messages#17.get#63(200)^;
+    ~console#66.log#65(%String.cat("Message: ", message#19));
+    ~console#66.log#65(%String.cat(%String.cat(%String.cat("Has 200: ", messageDefined#18(200)), ", 302: "), messageDefined#18(302)));
+    ~console#66.log#65(%String.cat("Fallback: ", (orelse(messages#17.get#63(302)^, "Found")): String));
+    ~console#66.log#65(%String.cat("Codes: ", listKeys#1<Int32, String>((upcast(messages#17)): Mapped#7<Int32, String>).join#67(" ", (fn ~fn#68(it#69: Int32): String {
+      return it#69.toString#71(omitted);
+    }): Mapper#46<Int32, String>)));
+    ~console#66.log#65(%String.cat("Again: ", messages#17.keys#72().join#67(" ", (fn ~fn#73(it#74: Int32): String {
+      return it#74.toString#71(omitted);
+    }): Mapper#46<Int32, String>)));
+    ~console#66.log#65(%String.cat("Messages: ", messages#17.values#75().join#67(", ", (fn ~fn#76(it#77: String): String {
+      return it#77;
+    }): Mapper#46<String, String>)));
+    init groups#20 = mappedToListWith#78<Int32, String, Int32>((upcast(messages#17)): Mapped#7<Int32, String>, (fn ~fn#87(key#88: Int32, value#89: String): Int32 {
+      return %Int32.divSafe(key#88, 100);
+    }): EntryMapper#82<Int32, String, Int32>);
+    ~console#66.log#65(%String.cat("Groups: ", groups#20.join#67(" ", (fn ~fn#90(it#91: Int32): String {
+      return it#91.toString#71(omitted);
+    }): Mapper#46<Int32, String>)));
+    init neighbors#21 = (value { let builder#92: MapBuilder#26<String, List#10<String>> = new constructor#93<String, List#10<String>>(); builder#92.set#94("Honduras", (list("El Salvador", "Guatemala", "Nicaragua")): List#10<String>); ~console#66.log#65(%String.cat("From builder: ", builder#92.get#63("Honduras")^.join#67(", ", (fn ~fn#95(it#96: String): String { return it#96; }): Mapper#46<String, String>))); ~console#66.log#65(%String.cat("Key so far: ", listKeys#1<String, List#10<String>>((upcast(builder#92)): Mapped#7<String, List#10<String>>).get#97(0))); builder#92.set#94("El Salvador", (list("Guatemala", "Honduras")): List#10<String>); builder#92.set#94("Nicaragua", (list("Costa Rica", "Honduras")): List#10<String>); builder#92.set#94("Panama", (list("Colombia", "Costa Rica")): List#10<String>); (orelse(builder#92.remove#98("Honduras")^, void)): Void; let was#99: List#10<String> = builder#92.remove#98("El Salvador")^; ~console#66.log#65(%String.cat("Was there: ", was#99.join#67(", ", (fn ~fn#100(it#101: String): String { return it#101; }): Mapper#46<String, String>))); ~console#66.log#65((orelse(builder#92.remove#98("El Salvador")^.get#97(0), "Gone")): String); builder#92.toMap#102() }): Map#14<String, List#10<String>>;
+    ~console#66.log#65(%String.cat("From built: ", neighbors#21.get#63("Nicaragua")^.join#67(", ", (fn ~fn#103(it#104: String): String {
+      return it#104;
+    }): Mapper#46<String, String>)));
+    init mapOfNone#22 = new constructor#57<Int32, Int32>((list()): List#10<Pair#51<Int32, Int32>>);
+    init mapOfOne#23 = new constructor#57<String, String>((list(new constructor#58<String, String>("jack", "all trades"))): List#10<Pair#51<String, String>>);
+    init mapOfTwo#24 = new constructor#57<Int32, String>((list(new constructor#58<Int32, String>(1, "one"), new constructor#58<Int32, String>(2, "electric boogaloo"))): List#10<Pair#51<Int32, String>>);
+    ~console#66.log#65(%String.cat("mapOfNone: ", mapOfNone#22.length#105().toString#71(omitted)));
+    ~console#66.log#65(%String.cat("mapOfOne: ", mapOfOne#23.length#105().toString#71(omitted)));
+    ~console#66.log#65(%String.cat("mapOfTwo: ", mapOfTwo#24.length#105().toString#71(omitted)));
+    init eightColors#29 = new constructor#93<String, List#10<Boolean>>();
+    eightColors#29.set#94("black", (list(false, false, false)): List#10<Boolean>);
+    eightColors#29.set#94("red", (list(true, false, false)): List#10<Boolean>);
+    eightColors#29.set#94("green", (list(false, true, false)): List#10<Boolean>);
+    eightColors#29.set#94("blue", (list(false, false, true)): List#10<Boolean>);
+    eightColors#29.set#94("yellow", (list(true, true, false)): List#10<Boolean>);
+    eightColors#29.set#94("cyan", (list(false, true, true)): List#10<Boolean>);
+    eightColors#29.set#94("purple", (list(true, false, true)): List#10<Boolean>);
+    eightColors#29.set#94("white", (list(true, true, true)): List#10<Boolean>);
+    ~console#66.log#65(%String.cat(%String.cat("with 3 bits you can draw ", eightColors#29.length#105().toString#71(omitted)), " colors."));
+    eightColors#29.forEach#110((fn ~fn#115(color#116: String, bits#117: List#10<Boolean>): Void {
+      var foundByGetOr#118: List#10<Boolean> = eightColors#29.getOr#119(color#116, (list()): List#10<Boolean>);
+      if (%Boolean.not(%Int32.eq(foundByGetOr#118.length#120(), 3))) {
+        ~console#66.log#65(%String.cat(%String.cat("getOr(\"", color#116), "\") failed to find key"));
       }
-      var want#108: String = colorToHex#25(bits#104);
-      var got#109: String = colorToHex#25(foundByGetOr#105);
-      if (%Boolean.not(%String.eq(want#108, got#109))) {
-        ~console#62.log#61(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("getOr(\"", color#103), "\") found "), got#109), " but wanted "), want#108));
+      var want#121: String = colorToHex#25(bits#117);
+      var got#122: String = colorToHex#25(foundByGetOr#118);
+      if (%Boolean.not(%String.eq(want#121, got#122))) {
+        ~console#66.log#65(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("getOr(\"", color#116), "\") found "), got#122), " but wanted "), want#121));
       }
-    }): fn (String, List#10<Boolean>): Void);
-    init map#32 = new constructor#53<String, String>((list(new constructor#54<String, String>("key", "value"), new constructor#54<String, String>("other key", "other value"))): List#10<Pair#47<String, String>>);
+    }): EntryConsumer#111<String, List#10<Boolean>>);
+    init map#32 = new constructor#57<String, String>((list(new constructor#58<String, String>("key", "value"), new constructor#58<String, String>("other key", "other value"))): List#10<Pair#51<String, String>>);
     printMap#30("map", map#32);
-    init builder#33 = map#32.toMapBuilder#120();
-    builder#33.set#85("added key", "added value");
-    builder#33.set#85("key", "replaced value");
+    init builder#33 = map#32.toMapBuilder#133();
+    builder#33.set#94("added key", "added value");
+    builder#33.set#94("key", "replaced value");
     printMapBuilder#31("builder", builder#33);
     printMap#30("map (same as above)", map#32);
-    init newMap#34 = builder#33.toMap#93();
+    init newMap#34 = builder#33.toMap#102();
     printMap#30("builder to map", newMap#34);
     init builderAsMapped#35 = (upcast(builder#33)): Mapped#7<String, String>;
-    init newMapFromMapped#36 = builderAsMapped#35.toMap#93();
-    builder#33.remove#89("other key")^;
-    builder#33.set#85("key", "double replaced value");
+    init newMapFromMapped#36 = builderAsMapped#35.toMap#102();
+    builder#33.remove#98("other key")^;
+    builder#33.set#94("key", "double replaced value");
     printMap#30("builder to map (same as above)", newMap#34);
     printMap#30("builder to map via mapped (same as above)", newMapFromMapped#36);
-    builder#33.clear#121();
-    builder#33.set#85("something", "alone");
+    builder#33.clear#134();
+    builder#33.set#94("something", "alone");
     printMapBuilder#31("recently cleared", builder#33);
-    init mayOrMayNotCopyMap#37 = map#32.toMap#93();
+    init mayOrMayNotCopyMap#37 = map#32.toMap#102();
     init mapped#38 = (upcast(map#32)): Mapped#7<String, String>;
-    init mayOrMayNotCopyMapped#39 = mapped#38.toMap#93();
-    init madeBy#40 = new constructor#84<String, String>();
-    madeBy#40.set#85("temper", "temper systems");
+    init mayOrMayNotCopyMapped#39 = mapped#38.toMap#102();
+    init madeBy#40 = new constructor#93<String, String>();
+    madeBy#40.set#94("temper", "temper systems");
     printMapBuilder#31("made by", madeBy#40);
-    init madeByAndJokes#41 = madeBy#40.toMapBuilder#120();
-    madeByAndJokes#41.set#85("milk", "milking a cow");
+    init madeByAndJokes#41 = madeBy#40.toMapBuilder#133();
+    madeByAndJokes#41.set#94("milk", "milking a cow");
     printMapBuilder#31("made by (and a joke about milk)", madeByAndJokes#41);
     printMapBuilder#31("made by (not changed from a change to a copy)", madeBy#40);
   }

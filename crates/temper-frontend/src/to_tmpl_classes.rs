@@ -1227,14 +1227,16 @@ impl Translator<'_> {
         Ok(self.own(made, at))
     }
 
-    /// `new Check(f)`, a `@fun` interface's: `f` as a `Check`, as [`fit`]
-    /// makes it, which a literal or reference takes as its own type and
-    /// another function value whose signature is the same gets by
-    /// `FromFun` and `ToFun`, which most backends write as nothing. Not
-    /// yet one whose signature only fits, which needs an adapter.
+    /// `Check(f)`, a `@fun` interface's conversion, which settling makes
+    /// `new Check(f)`: `f` as a `Check`, as [`fit`] makes it, which a
+    /// literal or reference takes as its own type and another function
+    /// value whose signature is the same gets by `FromFun` and `ToFun`,
+    /// which most backends write as nothing. Not yet one whose signature
+    /// only fits, as `fn (Int32): Boolean` for a `fn (Int32): AnyValue`,
+    /// which needs an adapter in hosts without variance.
     ///
     /// [`fit`]: Self::fit
-    fn fun_conversion(&mut self, args: &[FNode], at: FNode) -> Tx<NodeId> {
+    pub(super) fn fun_conversion(&mut self, args: &[FNode], at: FNode) -> Tx<NodeId> {
         let &[f] = args else {
             return self.not_yet(at, "a conversion's arguments");
         };
@@ -1242,7 +1244,7 @@ impl Translator<'_> {
         let value = self.expr(f)?;
         let made = self.fit(value, want);
         if self.b.program().nodes.ty(made) != want {
-            return self.not_yet(at, "a conversion between differing signatures");
+            return self.not_yet(at, "a conversion that only fits its type");
         }
         Ok(made)
     }

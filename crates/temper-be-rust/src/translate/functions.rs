@@ -16,7 +16,7 @@
 
 use super::{R, Translator, Want, not_yet};
 use crate::tree::{Block, Expr, Stmt, Unary};
-use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeData, TypeId};
+use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeId};
 
 impl Translator<'_> {
     /// A function type, `Arc<dyn Fn(A, B) -> R + Send + Sync>`, from a
@@ -281,11 +281,12 @@ impl Translator<'_> {
     }
 
     /// Whether core's `decl` takes a function, as `&dyn Fn`, for its
-    /// parameter `i` (after its receiver).
+    /// parameter `i` (after its receiver): a function type, or a `@fun`
+    /// interface, as `Mapper`, which stands for one.
     pub(crate) fn takes_fn(&self, decl: DeclId, i: usize) -> bool {
         let p = self.p;
         (p.signature(decl).and_then(|s| s.params.get(i).copied()))
-            .is_some_and(|t| matches!(p.types.get(t), TypeData::Function { .. }))
+            .is_some_and(|t| temper_tmpl::analysis::fun_signature(p, t).is_some())
     }
 
     /// A call of a function value: `f(a)`, or `(self.0.f)(a)` for a

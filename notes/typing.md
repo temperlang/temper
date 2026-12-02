@@ -705,13 +705,22 @@ Kotlin's words and at its positions, wherever a value's type is checked
   isn't a `fn (Int32): Dog`, nor `fn (Int32): Boolean` a `fn (Int32):
   Void`), judged as anywhere else, so `fn (Int32): List<Int32>` isn't a
   `fn (Int32): List<String>`.
+- **Fits soundly** (decided 2026-12-02, stricter than Kotlin): a part
+  fits only where it's known to be a subtype (`part_fits`), so not where
+  it only may be: `fn (String): Boolean` isn't a `fn (AnyValue):
+  Boolean`, though an `AnyValue` may hold a `String`, nor `fn (String):
+  AnyValue` a `fn (String): String`, nor `fn (List<Animal>): Int32` a
+  `fn (List<Dog>): Int32`, as type parameters are invariant. Kotlin
+  accepts these. Parts that are function types fit as function types;
+  unknown parts aren't reported here.
 
-What only that variance accepts, as `fn (Animal): Dog` for a `fn (Dog):
+What fits only by that variance, as `fn (Animal): Dog` for a `fn (Dog):
 Animal`, or `fn (Int32): Int32` for a `fn (Int32): Int32 throws Bubble`,
-isn't reported, but isn't known to be a subtype either, as for generic
-types ("Type parameters are invariant", above), until it's settled
-whether function types are invariant too; adapters could keep it working
-there (above, "To explore later"). As function types are interned, equal
+isn't reported, but isn't a subtype either: types don't vary ("Type
+parameters are invariant", above), so Rust and C++ needn't. A function
+literal takes the parameters of the type wanted, so tmpl gives it no
+adapter (its body widens what it reads); a reference or a conversion
+that only fits is "not yet in tmpl" until backends make adapters. As function types are interned, equal
 ones are the same type. Function literals are checked as other values
 are, stored, returned (`let f: fn (Int): Boolean = fn (s: String):
 Boolean { … }`), or passed, but not yet as a generic call's arguments
@@ -739,23 +748,44 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   invariantly, so a `Mapper<AnyValue, Boolean>` isn't a `Mapper<String,
   Boolean>`. Where it would fit but for the names or the type arguments,
   the error suggests the conversion, "A Pred isn't a Check; to convert
-  it, write `new Check(p)`", with the value as written, at any site a
+  it, write `Check(p)`", with the value as written, at any site a
   value is checked, a generic call's arguments included. Otherwise it's
   Kotlin's "Cannot assign to IntPred from Pred".
-- **Conversion:** `new Check(f)` makes a `Check` of any function value
-  whose function type fits `Check`'s `apply`: another interface's value,
-  a reference, or a literal, which takes the `apply`'s function type
-  as its type wanted. It's typed as a constructor whose one parameter
-  is that function type (`constructor_type`), so a generic interface's
-  type arguments are solved as a generic class's are, except that where
-  the same interface is wanted, as in `let m: Mapper<String, Boolean> =
-  new Mapper(m1)`, the type wanted gives them all, and the value need
-  only fit (`converted_type_args`). The interpreter gives the value
-  itself; tmpl gives a literal or reference the interface as its type
-  and another value `toFun(fromFun(f))`, which backends write as
-  nothing but Java's method reference; a value whose signature only fits
-  isn't yet translated (it needs an adapter). Kotlin rejects `new` of
-  an interface.
+- **Conversion** (spelled `Check(f)`, decided 2026-12-02, as Go
+  converts with `T(x)`): `Check(f)` makes a `Check` of any function
+  value whose function type fits `Check`'s `apply`: another interface's
+  value, a reference, or a literal, which takes the `apply`'s function
+  type as its type wanted. Settling makes it `new Check(f)`
+  (`fun_conversion_call`), typed as a constructor whose one parameter is
+  that function type (`constructor_type`), so a generic interface's type
+  arguments are given (`Mapper<Int, Boolean>(f)`, which settling makes
+  `new Mapper<Int, Boolean>(f)`) or solved as a generic class's are,
+  except that where the same interface is wanted, as in `let m:
+  Mapper<String, Boolean> = Mapper(m1)`, the type wanted gives them all,
+  and the value need only fit (`converted_type_args`). A mismatch is
+  "Expected subtype of fn (Int32): Boolean, but got Sized", for a generic
+  interface too, not the compiler's signature. `new Check(f)` written out
+  is "Cannot instantiate abstract type Check; to convert a function to
+  it, write `Check(f)`", as Kotlin's for an interface with the fix. The
+  interpreter gives the value itself; tmpl gives a literal or reference
+  the interface as its type and another value `toFun(fromFun(f))`, which
+  backends write as nothing but Java's method reference; a value whose
+  signature only fits isn't yet translated (it needs an adapter). Kotlin
+  rejects calling an interface's name.
+- **Core's names:** core declares `Mapper<T, R>`, `Predicate<T>`,
+  `Comparator<T>`, `Accumulator<A, T>`, `Consumer<T>`, `Supplier<T>`,
+  `EntryMapper<K, V, R>`, and `EntryConsumer<K, V>`
+  (`lib/core/functions.temper.md`), which its members take. As builtin
+  types (`BUILTIN_FUN_INTERFACES`), each stands for its `apply`'s
+  signature, read from core (`builtin_fun_sig`), and is nominal,
+  invariant, and converted (`Predicate(p)`, `builtin_conversion_type`,
+  which binds a type parameter `apply` takes or gives as is from the
+  value's function type, or else to `AnyValue`) as a library's are.
+  Results that may be `Void` have their own names, so `R`, `A`, and
+  `Supplier`'s `T` are bounded by `AnyValue`. Without RFC 164's error
+  parameters none may bubble, so core's bubbling generator step and
+  std's `TestFun` stay function types for now. Kotlin's core has none of
+  these names.
 - **Functions:** a function is a `@fun` interface's value, and such a
   value a function, where the function types fit, compared part by part
   ("Function types", above), as bare function types stay structural
@@ -786,9 +816,12 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   `ls.map<String> { … }`, or of an unknown callee) aren't errors: typing
   doesn't yet say what they want.
 - **Other classes:** a function is no other class's or interface's
-  value, nor theirs a function, even a class's that extends a `@fun`
-  interface: `let f: fn (String): Boolean = new C()`, for `class C
-  extends Pred`, is "Cannot assign to fn (String): Boolean from C". An
+  value, nor theirs a function. No class or interface may extend a
+  `@fun` interface, as hosts' function types have no subtypes (decided
+  2026-12-02): `class C extends Pred` is "Class C may not extend @fun
+  interface Pred, a function type", and `C` is still no function:
+  `let f: fn (String): Boolean = new C()` is "Cannot assign to fn
+  (String): Boolean from C". Kotlin accepts the class. An
   interface written `interface Plain(x: Int): Int;` without `@fun` is an
   interface with an `apply` method, and no function's type.
 - **Calls:** a `@fun` interface's value is called as the function it

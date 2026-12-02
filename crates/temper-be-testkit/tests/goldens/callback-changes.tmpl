@@ -2,57 +2,75 @@ tmpl 1 model 1 library `callback-changes` 0.0.0
 
 uses `temper-core`#2 0.0.0-alpha.0.0 {
   interface Listed#3<T#4> {
-    connected method join#40(separator: String, stringify: fn (T#4): String): String;
-    connected method filter#51(predicate: fn (T#4): Boolean): List#10<T#4>;
-    connected method reduce#81(accumulate: fn (T#4, T#4): T#4): T#4;
+    connected method join#40(separator: String, stringify: Mapper#41<T#4, String>): String;
+    connected method filter#55(predicate: Predicate#56<T#4>): List#10<T#4>;
+    connected method reduce#95(accumulate: Accumulator#78<T#4, T#4>): T#4;
   }
   class ListBuilder#5<T#6> extends Listed#3<T#6> {
-    connected method addAll#46(newValues: Listed#3<T#6>, at?: Int32): Void;
-    connected method splice#47(index?: Int32, removeCount?: Int32, newValues?: Listed#3<T#6>): List#10<T#6>;
-    connected method add#54(newValue: T#6, at?: Int32): Void;
-    connected method sort#55(compare: fn (T#6, T#6): Int32): Void;
-    connected get length#59(): Int32;
-    connected constructor constructor#61(): ListBuilder#5<T#6>;
-    connected method removeLast#78(): T#6;
-    connected method set#122(index: Int32, newValue: T#6): Void;
+    connected method addAll#50(newValues: Listed#3<T#6>, at?: Int32): Void;
+    connected method splice#51(index?: Int32, removeCount?: Int32, newValues?: Listed#3<T#6>): List#10<T#6>;
+    connected method add#61(newValue: T#6, at?: Int32): Void;
+    connected method sort#62(compare: Comparator#63<T#6>): Void;
+    connected get length#69(): Int32;
+    connected constructor constructor#71(): ListBuilder#5<T#6>;
+    connected method removeLast#92(): T#6;
+    connected method set#145(index: Int32, newValue: T#6): Void;
   }
   class List#10<T#11> extends Listed#3<T#11> {
-    connected method toListBuilder#45(): ListBuilder#5<T#11>;
-    connected get length#72(): Int32;
+    connected method toListBuilder#49(): ListBuilder#5<T#11>;
+    connected get length#86(): Int32;
   }
   class MapBuilder#24<K#25 extends MapKey#27<K#25>, V#26> extends Mapped#29<K#25, V#26> {
-    connected constructor constructor#95(): MapBuilder#24<K#25, V#26>;
-    connected method set#96(key: K#25, newValue: V#26): Void;
-    connected method remove#104(key: K#25): V#26 throws Bubble;
+    connected constructor constructor#109(): MapBuilder#24<K#25, V#26>;
+    connected method set#110(key: K#25, newValue: V#26): Void;
+    connected method remove#122(key: K#25): V#26 throws Bubble;
   }
   interface MapKey#27<EQ#28> {}
   interface Mapped#29<K#30 extends MapKey#27<K#30>, V#31> {
-    connected method forEach#99(func: fn (K#30, V#31): Void): Void;
-    connected method has#103(key: K#30): Boolean;
-    connected get length#110(): Int32;
+    connected method forEach#113(func: EntryConsumer#114<K#30, V#31>): Void;
+    connected method has#121(key: K#30): Boolean;
+    connected get length#128(): Int32;
   }
-  class Int32#43 {
-    connected method toString#44(radix?: Int32): String;
+  fun interface Mapper#41<T#42, R#43> {
+    method apply#44(item: T#42): R#43;
   }
-  interface Console#48 {
-    connected method log#49(message: String): Void;
+  class Int32#47 {
+    connected method toString#48(radix?: Int32): String;
   }
-  connected fn listedReduceFrom#65<T#66, O#67>(listed: Listed#3<T#66>, initial: O#67, accumulate: fn (O#67, T#66): O#67): O#67;
-  connected fn listedMap#73<T#74, O#75>(listed: Listed#3<T#74>, transform: fn (T#74): O#75): List#10<O#75>;
-  class String#85 {
-    connected get isEmpty#86(): Boolean;
+  interface Console#52 {
+    connected method log#53(message: String): Void;
   }
-  connected fn mappedToListWith#112<K#113 extends MapKey#27<K#113>, V#114, T#115>(mapped: Mapped#29<K#113, V#114>, func: fn (K#113, V#114): T#115): List#10<T#115>;
-  connected fn getConsole#130(name?: String): Console#48;
+  fun interface Predicate#56<T#57> {
+    method apply#58(item: T#57): Boolean;
+  }
+  fun interface Comparator#63<T#64> {
+    method apply#65(left: T#64, right: T#64): Int32;
+  }
+  connected fn listedReduceFrom#75<T#76, O#77>(listed: Listed#3<T#76>, initial: O#77, accumulate: Accumulator#78<O#77, T#76>): O#77;
+  fun interface Accumulator#78<A#79, T#80> {
+    method apply#81(accumulated: A#79, item: T#80): A#79;
+  }
+  connected fn listedMap#87<T#88, O#89>(listed: Listed#3<T#88>, transform: Mapper#41<T#88, O#89>): List#10<O#89>;
+  class String#99 {
+    connected get isEmpty#100(): Boolean;
+  }
+  fun interface EntryConsumer#114<K#115, V#116> {
+    method apply#117(key: K#115, value: V#116): Void;
+  }
+  connected fn mappedToListWith#130<K#131 extends MapKey#27<K#131>, V#132, T#133>(mapped: Mapped#29<K#131, V#132>, func: EntryMapper#134<K#131, V#132, T#133>): List#10<T#133>;
+  fun interface EntryMapper#134<K#135, V#136, R#137> {
+    method apply#138(key: K#135, value: V#136): R#137;
+  }
+  connected fn getConsole#153(name?: String): Console#52;
 }
 
 module `callback-changes`#0 {
-  let ~console#50: Console#48;
+  let ~console#54: Console#52;
 
   fn show#1(ls#39: Listed#3<Int32>): String {
-    return ls#39.join#40(",", (fn ~fn#41(n#42: Int32): String {
-      return n#42.toString#44(omitted);
-    }): fn (Int32): String);
+    return ls#39.join#40(",", (fn ~fn#45(n#46: Int32): String {
+      return n#46.toString#48(omitted);
+    }): Mapper#41<Int32, String>);
   }
 
   let b#7: ListBuilder#5<Int32>;
@@ -72,46 +90,46 @@ module `callback-changes`#0 {
   var peeks#16: Int32;
 
   fn words#17(): ListBuilder#5<String> {
-    let w#60: ListBuilder#5<String> = new constructor#61<String>();
+    let w#70: ListBuilder#5<String> = new constructor#71<String>();
     {
-      var i#62: Int32 = 0;
-      ~loop#63: while (%Int32.lt(i#62, 3)) {
-        w#60.add#54(%String.cat("w", i#62.toString#44(omitted)), omitted);
-        i#62 = %Int32.add(i#62, 1);
+      var i#72: Int32 = 0;
+      ~loop#73: while (%Int32.lt(i#72, 3)) {
+        w#70.add#61(%String.cat("w", i#72.toString#48(omitted)), omitted);
+        i#72 = %Int32.add(i#72, 1);
       }
     }
-    return w#60;
+    return w#70;
   }
 
   fn reduceFromGrowing#18(): Int32 throws Bubble {
-    let g#64: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    return listedReduceFrom#65<Int32, Int32>((upcast(g#64)): Listed#3<Int32>, 0, (fn ~fn#68(sum#69: Int32, n#70: Int32): Int32 [g#64] {
-      if (%Int32.lt(g#64.length#59(), 4)) {
-        g#64.add#54(9, omitted);
+    let g#74: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    return listedReduceFrom#75<Int32, Int32>((upcast(g#74)): Listed#3<Int32>, 0, (fn ~fn#82(sum#83: Int32, n#84: Int32): Int32 [g#74] {
+      if (%Int32.lt(g#74.length#69(), 4)) {
+        g#74.add#61(9, omitted);
       }
-      return %Int32.add(%Int32.mul(sum#69, 10), n#70);
-    }): fn (Int32, Int32): Int32);
+      return %Int32.add(%Int32.mul(sum#83, 10), n#84);
+    }): Accumulator#78<Int32, Int32>);
   }
 
   fn mapShrinking#19(): Int32 throws Bubble {
-    let w#71: ListBuilder#5<String> = words#17();
-    return listedMap#73<String, String>((upcast(w#71)): Listed#3<String>, (fn ~fn#76(s#77: String): String [w#71] {
-      if (%Int32.gt(w#71.length#59(), 1)) {
-        w#71.removeLast#78();
+    let w#85: ListBuilder#5<String> = words#17();
+    return listedMap#87<String, String>((upcast(w#85)): Listed#3<String>, (fn ~fn#90(s#91: String): String [w#85] {
+      if (%Int32.gt(w#85.length#69(), 1)) {
+        w#85.removeLast#92();
       }
-      return s#77;
-    }): fn (String): String).length#72();
+      return s#91;
+    }): Mapper#41<String, String>).length#86();
   }
 
   fn reduceShrinking#20(): Int32 throws Bubble {
-    let w#79: ListBuilder#5<String> = words#17();
-    let all#80: String = w#79.reduce#81((fn ~fn#82(all#83: String, s#84: String): String [w#79] {
-      if (%Int32.gt(w#79.length#59(), 1)) {
-        w#79.removeLast#78();
+    let w#93: ListBuilder#5<String> = words#17();
+    let all#94: String = w#93.reduce#95((fn ~fn#96(all#97: String, s#98: String): String [w#93] {
+      if (%Int32.gt(w#93.length#69(), 1)) {
+        w#93.removeLast#92();
       }
-      return all#83;
-    }): fn (String, String): String);
-    if (all#80.isEmpty#86()) {
+      return all#97;
+    }): Accumulator#78<String, String>);
+    if (all#94.isEmpty#100()) {
       return 0;
     } else {
       return 1;
@@ -119,24 +137,24 @@ module `callback-changes`#0 {
   }
 
   fn filterGrowing#21(): Int32 throws Bubble {
-    let g#87: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    return g#87.filter#51((fn ~fn#88(n#89: Int32): Boolean [g#87] {
-      if (%Int32.lt(g#87.length#59(), 4)) {
-        g#87.add#54(9, omitted);
+    let g#101: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    return g#101.filter#55((fn ~fn#102(n#103: Int32): Boolean [g#101] {
+      if (%Int32.lt(g#101.length#69(), 4)) {
+        g#101.add#61(9, omitted);
       }
       return true;
-    }): fn (Int32): Boolean).length#72();
+    }): Predicate#56<Int32>).length#86();
   }
 
   fn joinGrowing#22(): Int32 throws Bubble {
-    let g#90: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    let joined#91: String = g#90.join#40(",", (fn ~fn#92(n#93: Int32): String [g#90] {
-      if (%Int32.lt(g#90.length#59(), 4)) {
-        g#90.add#54(9, omitted);
+    let g#104: ListBuilder#5<Int32> = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    let joined#105: String = g#104.join#40(",", (fn ~fn#106(n#107: Int32): String [g#104] {
+      if (%Int32.lt(g#104.length#69(), 4)) {
+        g#104.add#61(9, omitted);
       }
-      return n#93.toString#44(omitted);
-    }): fn (Int32): String);
-    if (joined#91.isEmpty#86()) {
+      return n#107.toString#48(omitted);
+    }): Mapper#41<Int32, String>);
+    if (joined#105.isEmpty#100()) {
       return 0;
     } else {
       return 1;
@@ -144,45 +162,45 @@ module `callback-changes`#0 {
   }
 
   fn letters#23(): MapBuilder#24<String, Int32> {
-    let m#94: MapBuilder#24<String, Int32> = new constructor#95<String, Int32>();
-    m#94.set#96(%String.cat("a", 1.toString#44(omitted)), 1);
-    m#94.set#96(%String.cat("b", 2.toString#44(omitted)), 2);
-    m#94.set#96(%String.cat("c", 3.toString#44(omitted)), 3);
-    return m#94;
+    let m#108: MapBuilder#24<String, Int32> = new constructor#109<String, Int32>();
+    m#108.set#110(%String.cat("a", 1.toString#48(omitted)), 1);
+    m#108.set#110(%String.cat("b", 2.toString#48(omitted)), 2);
+    m#108.set#110(%String.cat("c", 3.toString#48(omitted)), 3);
+    return m#108;
   }
 
   fn forEachRemoving#32(): Int32 throws Bubble {
-    let m#97: MapBuilder#24<String, Int32> = letters#23();
-    var sum#98: Int32 = 0;
-    m#97.forEach#99((fn ~fn#100(k#101: String, v#102: Int32): Void [m#97, sum#98] {
-      if (m#97.has#103("c3")) {
-        (orelse(m#97.remove#104("c3")^, void)): Void;
+    let m#111: MapBuilder#24<String, Int32> = letters#23();
+    var sum#112: Int32 = 0;
+    m#111.forEach#113((fn ~fn#118(k#119: String, v#120: Int32): Void [m#111, sum#112] {
+      if (m#111.has#121("c3")) {
+        (orelse(m#111.remove#122("c3")^, void)): Void;
       }
-      sum#98 = %Int32.add(sum#98, v#102);
-    }): fn (String, Int32): Void);
-    return sum#98;
+      sum#112 = %Int32.add(sum#112, v#120);
+    }): EntryConsumer#114<String, Int32>);
+    return sum#112;
   }
 
   fn forEachAdding#33(): Int32 throws Bubble {
-    let m#105: MapBuilder#24<String, Int32> = letters#23();
-    var count#106: Int32 = 0;
-    m#105.forEach#99((fn ~fn#107(k#108: String, v#109: Int32): Void [m#105, count#106] {
-      count#106 = %Int32.add(count#106, 1);
-      if (%Int32.lt(m#105.length#110(), 30)) {
-        m#105.set#96(%String.cat("k", m#105.length#110().toString#44(omitted)), 1);
+    let m#123: MapBuilder#24<String, Int32> = letters#23();
+    var count#124: Int32 = 0;
+    m#123.forEach#113((fn ~fn#125(k#126: String, v#127: Int32): Void [m#123, count#124] {
+      count#124 = %Int32.add(count#124, 1);
+      if (%Int32.lt(m#123.length#128(), 30)) {
+        m#123.set#110(%String.cat("k", m#123.length#128().toString#48(omitted)), 1);
       }
-    }): fn (String, Int32): Void);
-    return count#106;
+    }): EntryConsumer#114<String, Int32>);
+    return count#124;
   }
 
   fn toListWithRemoving#34(): Int32 throws Bubble {
-    let m#111: MapBuilder#24<String, Int32> = letters#23();
-    return mappedToListWith#112<String, Int32, Int32>((upcast(m#111)): Mapped#29<String, Int32>, (fn ~fn#116(k#117: String, v#118: Int32): Int32 [m#111] {
-      if (m#111.has#103("c3")) {
-        (orelse(m#111.remove#104("c3")^, void)): Void;
+    let m#129: MapBuilder#24<String, Int32> = letters#23();
+    return mappedToListWith#130<String, Int32, Int32>((upcast(m#129)): Mapped#29<String, Int32>, (fn ~fn#139(k#140: String, v#141: Int32): Int32 [m#129] {
+      if (m#129.has#121("c3")) {
+        (orelse(m#129.remove#122("c3")^, void)): Void;
       }
-      return v#118;
-    }): fn (String, Int32): Int32).length#72();
+      return v#141;
+    }): EntryMapper#134<String, Int32, Int32>).length#86();
   }
 
   let walked#35: List#10<Int32>;
@@ -194,48 +212,48 @@ module `callback-changes`#0 {
   let s#38: ListBuilder#5<Int32>;
 
   init {
-    init ~console#50 = getConsole#130(omitted);
-    init b#7 = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    b#7.addAll#46((upcast(b#7)): Listed#3<Int32>, omitted);
-    init c#8 = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    c#8.addAll#46((upcast(c#8)): Listed#3<Int32>, 1);
-    init d#9 = ((list(1, 2, 3)): List#10<Int32>).toListBuilder#45();
-    init removed#12 = d#9.splice#47(1, 1, (upcast(d#9)): Listed#3<Int32>);
-    ~console#50.log#49(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("self ", show#1((upcast(b#7)): Listed#3<Int32>)), " "), show#1((upcast(c#8)): Listed#3<Int32>)), " "), show#1((upcast(d#9)): Listed#3<Int32>)), " "), show#1((upcast(removed#12)): Listed#3<Int32>)));
-    init e#13 = ((list(1, 2)): List#10<Int32>).toListBuilder#45();
-    init kept#14 = e#13.filter#51((fn ~fn#52(n#53: Int32): Boolean {
-      return %Int32.gt(n#53, 0);
-    }): fn (Int32): Boolean);
-    e#13.add#54(3, omitted);
-    ~console#50.log#49(%String.cat(%String.cat(%String.cat("filter ", show#1((upcast(kept#14)): Listed#3<Int32>)), " "), show#1((upcast(e#13)): Listed#3<Int32>)));
-    init f#15 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#45();
+    init ~console#54 = getConsole#153(omitted);
+    init b#7 = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    b#7.addAll#50((upcast(b#7)): Listed#3<Int32>, omitted);
+    init c#8 = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    c#8.addAll#50((upcast(c#8)): Listed#3<Int32>, 1);
+    init d#9 = ((list(1, 2, 3)): List#10<Int32>).toListBuilder#49();
+    init removed#12 = d#9.splice#51(1, 1, (upcast(d#9)): Listed#3<Int32>);
+    ~console#54.log#53(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("self ", show#1((upcast(b#7)): Listed#3<Int32>)), " "), show#1((upcast(c#8)): Listed#3<Int32>)), " "), show#1((upcast(d#9)): Listed#3<Int32>)), " "), show#1((upcast(removed#12)): Listed#3<Int32>)));
+    init e#13 = ((list(1, 2)): List#10<Int32>).toListBuilder#49();
+    init kept#14 = e#13.filter#55((fn ~fn#59(n#60: Int32): Boolean {
+      return %Int32.gt(n#60, 0);
+    }): Predicate#56<Int32>);
+    e#13.add#61(3, omitted);
+    ~console#54.log#53(%String.cat(%String.cat(%String.cat("filter ", show#1((upcast(kept#14)): Listed#3<Int32>)), " "), show#1((upcast(e#13)): Listed#3<Int32>)));
+    init f#15 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#49();
     init peeks#16 = 0;
-    f#15.sort#55((fn ~fn#56(a#57: Int32, z#58: Int32): Int32 {
-      peeks#16 = %Int32.add(peeks#16, f#15.length#59());
-      return %Int32.sub(a#57, z#58);
-    }): fn (Int32, Int32): Int32);
-    ~console#50.log#49(%String.cat("peeking ", show#1((upcast(f#15)): Listed#3<Int32>)));
+    f#15.sort#62((fn ~fn#66(a#67: Int32, z#68: Int32): Int32 {
+      peeks#16 = %Int32.add(peeks#16, f#15.length#69());
+      return %Int32.sub(a#67, z#68);
+    }): Comparator#63<Int32>);
+    ~console#54.log#53(%String.cat("peeking ", show#1((upcast(f#15)): Listed#3<Int32>)));
     init walked#35 = (list((orelse(reduceFromGrowing#18()^, %Int32.neg(1))): Int32, (orelse(mapShrinking#19()^, %Int32.neg(1))): Int32, (orelse(reduceShrinking#20()^, %Int32.neg(1))): Int32, (orelse(filterGrowing#21()^, %Int32.neg(1))): Int32, (orelse(joinGrowing#22()^, %Int32.neg(1))): Int32, (orelse(forEachRemoving#32()^, %Int32.neg(1))): Int32, (orelse(forEachAdding#33()^, %Int32.neg(1))): Int32, (orelse(toListWithRemoving#34()^, %Int32.neg(1))): Int32)): List#10<Int32>;
-    ~console#50.log#49(%String.cat("walks ", show#1((upcast(walked#35)): Listed#3<Int32>)));
-    init t#36 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#45();
-    t#36.sort#55((fn ~fn#119(a#120: Int32, z#121: Int32): Int32 {
-      t#36.set#122(0, 99);
-      return %Int32.sub(a#120, z#121);
-    }): fn (Int32, Int32): Int32);
-    init u#37 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#45();
-    u#37.sort#55((fn ~fn#123(a#124: Int32, z#125: Int32): Int32 {
-      let last#126: Int32 = u#37.removeLast#78();
-      u#37.add#54(%Int32.add(last#126, 10), omitted);
-      return %Int32.sub(a#124, z#125);
-    }): fn (Int32, Int32): Int32);
-    ~console#50.log#49(%String.cat(%String.cat(%String.cat("same length ", show#1((upcast(t#36)): Listed#3<Int32>)), " "), show#1((upcast(u#37)): Listed#3<Int32>)));
-    init s#38 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#45();
-    s#38.sort#55((fn ~fn#127(a#128: Int32, z#129: Int32): Int32 {
-      if (%Int32.lt(s#38.length#59(), 40)) {
-        s#38.add#54(0, omitted);
+    ~console#54.log#53(%String.cat("walks ", show#1((upcast(walked#35)): Listed#3<Int32>)));
+    init t#36 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#49();
+    t#36.sort#62((fn ~fn#142(a#143: Int32, z#144: Int32): Int32 {
+      t#36.set#145(0, 99);
+      return %Int32.sub(a#143, z#144);
+    }): Comparator#63<Int32>);
+    init u#37 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#49();
+    u#37.sort#62((fn ~fn#146(a#147: Int32, z#148: Int32): Int32 {
+      let last#149: Int32 = u#37.removeLast#92();
+      u#37.add#61(%Int32.add(last#149, 10), omitted);
+      return %Int32.sub(a#147, z#148);
+    }): Comparator#63<Int32>);
+    ~console#54.log#53(%String.cat(%String.cat(%String.cat("same length ", show#1((upcast(t#36)): Listed#3<Int32>)), " "), show#1((upcast(u#37)): Listed#3<Int32>)));
+    init s#38 = ((list(3, 1, 2)): List#10<Int32>).toListBuilder#49();
+    s#38.sort#62((fn ~fn#150(a#151: Int32, z#152: Int32): Int32 {
+      if (%Int32.lt(s#38.length#69(), 40)) {
+        s#38.add#61(0, omitted);
       }
-      return %Int32.sub(a#128, z#129);
-    }): fn (Int32, Int32): Int32);
-    ~console#50.log#49(%String.cat("sorted ", s#38.length#59().toString#44(omitted)));
+      return %Int32.sub(a#151, z#152);
+    }): Comparator#63<Int32>);
+    ~console#54.log#53(%String.cat("sorted ", s#38.length#69().toString#48(omitted)));
   }
 }

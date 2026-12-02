@@ -226,12 +226,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let back_to_op = via_step.clone();
             let step_ref = Arc::new(add_one);
             let mapping: Arc<dyn Fn(i32) -> i32 + Send + Sync> = step_ref.clone();
+            let explicit: Arc<dyn Fn(i32) -> i32 + Send + Sync> = via_step.clone();
             println!(
-                "converted {} {} {} {}",
+                "converted {} {} {} {} {}",
                 via_step(1),
                 back_to_op(2),
                 apply_to(step_ref.clone(), 4),
-                mapping(5)
+                mapping(5),
+                explicit(6)
             );
             Ok(())
         })

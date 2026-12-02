@@ -171,10 +171,10 @@ the only way to make one.
 
     class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
     extends SafeGenerator<YIELD> {
-      private let generatorFn: fn (): GeneratorResult<YIELD>;
+      private let generatorFn: Supplier<GeneratorResult<YIELD>>;
       private var _done: Boolean = false;
 
-      public constructor(generatorFn: fn (): GeneratorResult<YIELD>) {
+      public constructor(generatorFn: Supplier<GeneratorResult<YIELD>>) {
         this.generatorFn = generatorFn;
       }
 

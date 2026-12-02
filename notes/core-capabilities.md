@@ -20,7 +20,9 @@ would enable nothing; every one has a declaration, which a test checks
 - **Extending**: only unsealed interfaces. A class is final ("Cannot
   extend concrete type(s) …"), and a sealed interface is extended only
   in its own module ("Cannot extend sealed type … from …"), for users'
-  sealed interfaces too, as in Kotlin Temper.
+  sealed interfaces too, as in Kotlin Temper. Nothing extends a `@fun`
+  interface, core's or a user's ("Class C may not extend @fun interface
+  Mapper, a function type").
 - **Type parameters** can't be made or extended, in core too: `new T()`
   is "Cannot instantiate type parameter T", and `extends T` "Cannot
   extend type parameter T", since `T` may stand for an interface, a
@@ -67,6 +69,7 @@ core, so a type core adds needs a row.
 
 | Type | `new` | Extend | `is`, `as` from `AnyValue` | Map key |
 | --- | --- | --- | --- | --- |
+| `Accumulator<A, T>`, `Comparator<T>`, `Consumer<T>`, `EntryConsumer<K, V>`, `EntryMapper<K, V, R>`, `Mapper<T, R>`, `Predicate<T>`, `Supplier<T>` | no, interface (`Mapper(f)` converts) | no, `@fun` | no, `@fun` | no |
 | `AnyValue` | no, interface | yes | yes | no |
 | `Boolean` | no, private | no, class | no, `@mayDowncastTo(false)` | no |
 | `Bubble` | no, private | no | no, not an `AnyValue` | no |

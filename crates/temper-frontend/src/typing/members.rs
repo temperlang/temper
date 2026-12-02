@@ -20,7 +20,8 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
+    ANY_VALUE, BUILTIN_FUN_INTERFACES, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN,
+    builtin_supertype,
 };
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
@@ -263,8 +264,8 @@ impl Settle {
 
     /// The class a call `new C(…)` makes, if it's one typing knows and
     /// isn't generic, whose calls are solved ([`super::generic_calls`]):
-    /// a class, or a `@fun` interface, which `new` converts a function to
-    /// ([`Settle::constructor_type`]).
+    /// a class, or a `@fun` interface, which `new` converts a function to,
+    /// as `Check(p)` becomes ([`Settle::constructor_type`]).
     pub(super) fn new_class(&self, args: &[NodeId]) -> Option<NodeId> {
         let class = self.type_decl(self.scopes.resolved(*args.first()?)?)?;
         let tree = &self.lib.tree;
@@ -276,9 +277,22 @@ impl Settle {
     /// as `ListBuilder<Int>`. Not yet one solved from its arguments or the
     /// type wanted, as `new Pair(1, "a")` or `new ListBuilder()`.
     pub(super) fn builtin_new_type(&mut self, args: &[NodeId]) -> TypeId {
-        let Some(&made) = args.first() else {
+        let Some((made, i, given)) = self.builtin_new_target(args) else {
             return UNKNOWN;
         };
+        let class = core_class(TYPES[i as usize]);
+        let constructs = (class.members.iter()).any(|m| m.name == "constructor");
+        if !constructs || class.type_params != given {
+            return UNKNOWN;
+        }
+        self.eval_type(made)
+    }
+
+    /// What `new`, with `args`, names: the type, as `ListBuilder<Int>`,
+    /// the builtin type, by its index in [`TYPES`], and how many type
+    /// arguments it's given.
+    fn builtin_new_target(&self, args: &[NodeId]) -> Option<(NodeId, u8, usize)> {
+        let &made = args.first()?;
         let tree = &self.lib.tree;
         let (base, given) = match tree.kind(made) {
             NodeKind::RightName => (made, 0),
@@ -289,19 +303,120 @@ impl Settle {
                 {
                     (*base, type_args.len())
                 }
-                _ => return UNKNOWN,
+                _ => return None,
             },
-            _ => return UNKNOWN,
+            _ => return None,
         };
-        let Some(i) = self.scopes.type_builtin(tree, base) else {
-            return UNKNOWN;
+        Some((made, self.scopes.type_builtin(tree, base)?, given))
+    }
+
+    /// The type a call `new Mapper(f)`, as `Mapper(f)` becomes, converts
+    /// `f` to, for core's `@fun` interface `Mapper`: given its type
+    /// arguments, as `Mapper<Int, String>(f)`; else the type wanted there,
+    /// if it's a `Mapper`, so `f` need only fit it, as for a library's
+    /// ([`Settle::converted_type_args`]); else with each type parameter
+    /// that `apply` takes or gives as is bound to what `f`'s function type
+    /// has in its place, unknown if none does. `None` if `call` isn't one.
+    pub(super) fn builtin_conversion_type(
+        &mut self,
+        call: NodeId,
+        forced: bool,
+    ) -> Result<Option<TypeId>, Fact> {
+        let children = self.lib.tree.children(call).to_vec();
+        let Some((&callee, args)) = children.split_first() else {
+            return Ok(None);
         };
-        let class = core_class(TYPES[i as usize]);
-        let constructs = (class.members.iter()).any(|m| m.name == "constructor");
-        if !constructs || class.type_params != given {
-            return UNKNOWN;
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::New)) {
+            return Ok(None);
         }
-        self.eval_type(made)
+        let Some((made, i, given)) = self.builtin_new_target(args) else {
+            return Ok(None);
+        };
+        if !BUILTIN_FUN_INTERFACES.contains(&TYPES[i as usize]) {
+            return Ok(None);
+        }
+        let class = core_class(TYPES[i as usize]);
+        if given > 0 {
+            return Ok(Some(match given == class.type_params {
+                true => self.eval_type(made),
+                false => UNKNOWN,
+            }));
+        }
+        let base = self.typing.types.builtin(i);
+        if let Some(wanted) = self.wanted_type(call, forced)? {
+            let wanted = self.non_null(wanted);
+            if self.typing.types.base(wanted) == base {
+                return Ok(Some(wanted));
+            }
+        }
+        let value = args.get(1).copied();
+        let Some((value, apply)) = value.zip(class.members.iter().find(|m| m.name == "apply"))
+        else {
+            return Ok(Some(UNKNOWN));
+        };
+        // A literal binds only by what it declares, as for a generic call.
+        let t = match self.lib.tree.kind(value) {
+            NodeKind::Fn => self.fn_type(value),
+            _ => self.expr_type(value, forced)?,
+        };
+        let types = &mut self.typing.types;
+        // As a generic call binds a type parameter nothing binds to its
+        // bound, so `Predicate(1)` wants a `fn (AnyValue): Boolean`.
+        let Some(f) = types.as_fn(t) else {
+            let bound = match types.is_known(t) {
+                true => vec![ANY_VALUE; class.type_params],
+                false => vec![UNKNOWN; class.type_params],
+            };
+            return Ok(Some(types.apply_builtin(base, bound)));
+        };
+        let CoreMemberKind::Method { params, ret, .. } = &apply.kind else {
+            return Ok(Some(UNKNOWN));
+        };
+        let TypeData::Fn {
+            params: given_params,
+            ret: given_ret,
+            ..
+        } = types.get(f).clone()
+        else {
+            return Ok(Some(UNKNOWN));
+        };
+        let mut bound = vec![UNKNOWN; class.type_params];
+        let parts = (params
+            .iter()
+            .map(|(p, _)| p)
+            .zip(given_params.iter().map(|p| p.ty)))
+        .chain([(ret, given_ret)]);
+        for (part, given) in parts {
+            if let CoreType::Param(j) = part {
+                if bound[*j as usize] == UNKNOWN && types.is_known(given) {
+                    bound[*j as usize] = given;
+                }
+            }
+        }
+        if types.is_known(f) {
+            for b in bound.iter_mut().filter(|b| **b == UNKNOWN) {
+                *b = ANY_VALUE;
+            }
+        }
+        Ok(Some(types.apply_builtin(base, bound)))
+    }
+
+    /// The one parameter of a conversion to core's `@fun` interface, as
+    /// `new Mapper(f)` ([`Settle::builtin_conversion_type`]): the function
+    /// type its `apply` has for that type, which `f` must fit.
+    pub(super) fn builtin_conversion_params(
+        &mut self,
+        call: NodeId,
+        forced: bool,
+    ) -> Result<Option<Vec<Param>>, Fact> {
+        let Some(made) = self.builtin_conversion_type(call, forced)? else {
+            return Ok(None);
+        };
+        let sig = self.typing.types.fun_sig(made).unwrap_or(UNKNOWN);
+        Ok(Some(vec![Param {
+            ty: sig,
+            optional: false,
+        }]))
     }
 
     /// The parameters of a builtin type's constructor where `new` gives it
@@ -330,7 +445,7 @@ impl Settle {
     }
 
     /// The parameters of a class's constructor. A `@fun` interface's,
-    /// as `new Check(p)`, takes one function value whose signature fits
+    /// as `Check(p)` becomes `new Check(p)`, takes one function value whose signature fits
     /// its `apply`'s, naming its own type parameters.
     pub(super) fn constructor_type(&mut self, class: NodeId) -> Vec<Param> {
         if self.lib.tree.data(class) & CLASS_FUN != 0 {
@@ -1262,6 +1377,19 @@ pub(super) struct CoreFound {
     args: Vec<TypeId>,
     /// The receiver's type, for an instance's member.
     this: Option<TypeId>,
+}
+
+/// The function type core's `@fun` interface `TYPES[index]`, as `Mapper`,
+/// stands for with type arguments `args`: its `apply`'s signature, as `fn
+/// (Int32): String` for a `Mapper<Int32, String>`
+/// ([`Types::fun_sig`]).
+pub(crate) fn builtin_fun_sig(types: &mut Types, index: u8, args: &[TypeId]) -> Option<TypeId> {
+    let class = core_class(TYPES[index as usize]);
+    if args.len() != class.type_params {
+        return None;
+    }
+    let apply = (class.members.iter()).find(|m| m.name == "apply" && !m.is_static)?;
+    Some(core_signature(types, &apply.kind, args, &[]))
 }
 
 /// A builtin type's method's signature, with `args` put in for the type's

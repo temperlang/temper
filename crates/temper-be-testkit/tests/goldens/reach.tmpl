@@ -7,13 +7,16 @@ uses `temper-core`#24 0.0.0-alpha.0.0 {
   class Int32#28 {
     connected method toString#29(radix?: Int32): String;
   }
-  connected fn getConsole#49(name?: String): Console#25;
+  fun interface Supplier#38<T#39> {
+    method apply#40(): T#39;
+  }
+  connected fn getConsole#52(name?: String): Console#25;
 }
 
 uses std#30 0.0.0-alpha.0.0 {
   module testing#31 {
     class Test#32 {
-      connected method assert#38(success: Boolean, message: fn (): String): Void;
+      connected method assert#41(success: Boolean, message: Supplier#38<String>): Void;
     }
   }
 }
@@ -71,7 +74,7 @@ module reach#0 {
   let unreachedValue#19: Int32;
 
   init {
-    init ~console#27 = getConsole#49(omitted);
+    init ~console#27 = getConsole#52(omitted);
     init shownCount#10 = 0;
     init base#11 = 1;
     init testFactor#12 = %Int32.mul(base#11, 2);
@@ -88,32 +91,32 @@ module reach#0 {
     {
       let actual#36: Int32 = testCount#14;
       let expected#37: Int32 = 32;
-      test#34.assert#38(%Int32.eq(actual#36, expected#37), (fn ~fn#39(): String [actual#36, expected#37] {
+      test#34.assert#41(%Int32.eq(actual#36, expected#37), (fn ~fn#42(): String [actual#36, expected#37] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected testCount == (", expected#37.toString#29(omitted)), ") not ("), actual#36.toString#29(omitted)), ")");
-      }): fn (): String);
+      }): Supplier#38<String>);
     }
     {
-      let actual#40: Int32 = checked#16;
-      let expected#41: Int32 = 3;
-      test#34.assert#38(%Int32.eq(actual#40, expected#41), (fn ~fn#42(): String [actual#40, expected#41] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected checked == (", expected#41.toString#29(omitted)), ") not ("), actual#40.toString#29(omitted)), ")");
-      }): fn (): String);
+      let actual#43: Int32 = checked#16;
+      let expected#44: Int32 = 3;
+      test#34.assert#41(%Int32.eq(actual#43, expected#44), (fn ~fn#45(): String [actual#43, expected#44] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected checked == (", expected#44.toString#29(omitted)), ") not ("), actual#43.toString#29(omitted)), ")");
+      }): Supplier#38<String>);
     }
     {
-      let actual#43: Int32 = shownCount#10;
-      let expected#44: Int32 = 2;
-      test#34.assert#38(%Int32.eq(actual#43, expected#44), (fn ~fn#45(): String [actual#43, expected#44] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected#44.toString#29(omitted)), ") not ("), actual#43.toString#29(omitted)), ")");
-      }): fn (): String);
+      let actual#46: Int32 = shownCount#10;
+      let expected#47: Int32 = 2;
+      test#34.assert#41(%Int32.eq(actual#46, expected#47), (fn ~fn#48(): String [actual#46, expected#47] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected#47.toString#29(omitted)), ") not ("), actual#46.toString#29(omitted)), ")");
+      }): Supplier#38<String>);
     }
     shownCount#10 = 0;
     shown#17(0);
     {
-      let actual#46: Int32 = shownCount#10;
-      let expected#47: Int32 = 1;
-      test#34.assert#38(%Int32.eq(actual#46, expected#47), (fn ~fn#48(): String [actual#46, expected#47] {
-        return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected#47.toString#29(omitted)), ") not ("), actual#46.toString#29(omitted)), ")");
-      }): fn (): String);
+      let actual#49: Int32 = shownCount#10;
+      let expected#50: Int32 = 1;
+      test#34.assert#41(%Int32.eq(actual#49, expected#50), (fn ~fn#51(): String [actual#49, expected#50] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected#50.toString#29(omitted)), ") not ("), actual#49.toString#29(omitted)), ")");
+      }): Supplier#38<String>);
     }
   }
 }

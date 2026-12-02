@@ -88,8 +88,8 @@ impl Settle {
 
     /// Reports a value of `@fun` interface type `s` where another, `t`, is
     /// wanted, or the same with other type arguments, whose function type
-    /// it would fit, at `span`, with the `new` that converts it, as `new
-    /// Check(p)`; returns whether it did. Named function types are nominal
+    /// it would fit, at `span`, with the call that converts it, as
+    /// `Check(p)`; returns whether it did. Named function types are nominal
     /// and invariant, so a `Pred` isn't a `Check` even where their
     /// `apply`s' signatures match; Kotlin Temper accepts it.
     pub(super) fn check_fun_adapter(
@@ -110,7 +110,7 @@ impl Settle {
         let base = self.typing.types.base(t);
         let name = self.show(base);
         let text = self.lib.source_text(self.lib.tree.span(value));
-        let conversion = format!("new {name}({text})");
+        let conversion = format!("{name}({text})");
         let message = Message::FunNotOther(self.show(s), self.show(t), conversion);
         self.lib.report(Level::Error, message, span);
         true

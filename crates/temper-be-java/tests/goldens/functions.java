@@ -323,6 +323,7 @@ public final class FunctionsGlobal {
         IntUnaryOperator backToOp = viaStep;
         IntUnaryOperator stepRef = FunctionsGlobal::addOne;
         IntUnaryOperator mapping = stepRef;
-        console.log("converted " + viaStep.applyAsInt(1) + " " + backToOp.applyAsInt(2) + " " + applyTo(stepRef, 4) + " " + mapping.applyAsInt(5));
+        IntUnaryOperator explicit = viaStep;
+        console.log("converted " + viaStep.applyAsInt(1) + " " + backToOp.applyAsInt(2) + " " + applyTo(stepRef, 4) + " " + mapping.applyAsInt(5) + " " + explicit.applyAsInt(6));
     }
 }

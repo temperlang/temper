@@ -441,10 +441,12 @@ void global_init_init() {
     std::function<int32_t(int32_t)> backToOp = viaStep;
     std::function<int32_t(int32_t)> stepRef = addOne;
     std::function<int32_t(int32_t)> mapping = stepRef;
+    std::function<int32_t(int32_t)> explicit_ = viaStep;
     int32_t value8 = viaStep(1);
     int32_t value9 = backToOp(2);
     int32_t value10 = functions_program::applyTo(stepRef, 4);
-    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value8) + " " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(mapping(5)));
+    int32_t value11 = mapping(5);
+    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value8) + " " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(value11) + " " + std::to_string(explicit_(6)));
   });
 }
 

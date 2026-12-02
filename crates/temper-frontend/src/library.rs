@@ -287,9 +287,17 @@ pub enum Message {
     /// Ours: a `@fun` interface's value where another `@fun` interface,
     /// or the same one with other type arguments, is wanted, whose
     /// function type it would fit, as named function types are nominal
-    /// and invariant: its type, the type wanted, and the `new` that
-    /// converts it.
+    /// and invariant: its type, the type wanted, and the call of the
+    /// wanted interface's name that converts it, as `Check(p)`.
     FunNotOther(String, String, String),
+    /// Ours: `new` of a `@fun` interface, which converts nothing: Kotlin's
+    /// "Cannot instantiate abstract type", with the call of its name that
+    /// converts the arguments instead, as `Check(p)`.
+    FunNew(String, String),
+    /// Ours: a class or interface that extends a `@fun` interface, which
+    /// hosts' function types can't express: `Class` or `Interface`, its
+    /// name, and the `@fun` interface's.
+    FunSupertype(&'static str, String, String),
     /// Ours: a function literal, or a reference to a declared function or
     /// method, that initializes a `let` without a declared type, so
     /// nothing gives it its interface: the `let`'s name, and `literal` or
@@ -627,6 +635,13 @@ impl Message {
                 article(from, true),
                 article(to, false)
             ),
+            Message::FunNew(name, conversion) => format!(
+                "Cannot instantiate abstract type {name}; to convert a function to it, write \
+                 `{conversion}`"
+            ),
+            Message::FunSupertype(kind, name, fun) => {
+                format!("{kind} {name} may not extend @fun interface {fun}, a function type")
+            }
             Message::UntypedFunLiteral(name, what) => format!(
                 "{name} needs a declared type, such as a @fun interface, since a function \
                  {what} takes its type from the type wanted"

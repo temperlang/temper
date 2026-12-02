@@ -375,6 +375,7 @@ local viaStep = addTwo
 local backToOp = viaStep
 local stepRef = addOne
 local mapping = stepRef
-temper.log("converted " .. viaStep(1) .. " " .. backToOp(2) .. " " .. applyTo(stepRef, 4) .. " " .. mapping(5))
+local explicit = viaStep
+temper.log("converted " .. viaStep(1) .. " " .. backToOp(2) .. " " .. applyTo(stepRef, 4) .. " " .. mapping(5) .. " " .. explicit(6))
 
 return {}

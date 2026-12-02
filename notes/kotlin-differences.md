@@ -134,23 +134,33 @@ Language and frontend:
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
-  the conversion: "A Pred isn't a Check; to convert it, write `new
-  Check(p)`". Kotlin accepts it, as it compares them as function types,
-  and rejects `new` of an interface. Function literals and references to
-  declared functions and methods take the interface wanted, so no
-  conversion is needed there; bare function types stay structural. A
-  function literal or reference that initializes a `let` without a type
-  is an error too ("f needs a declared type, such as a @fun interface,
-  …"), which Kotlin accepts. And Kotlin's documented rules for declaring
-  one (only an interface, only `AnyValue` as a supertype, one `apply`,
-  no other members, no `@json`, no `is` or `as`) are checked, where
-  Kotlin checks none but `apply`'s type parameters.
+  the conversion: "A Pred isn't a Check; to convert it, write
+  `Check(p)`". Kotlin accepts it, as it compares them as function types,
+  and rejects calling an interface's name; `new Check(p)` is Kotlin's
+  "Cannot instantiate abstract type Check" with that fix. Function
+  literals and references to declared functions and methods take the
+  interface wanted, so no conversion is needed there; bare function
+  types stay structural. A function fits only soundly (2026-12-02): `fn
+  (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
+  accepts as an `AnyValue` may hold a `String`. A function literal or
+  reference that initializes a `let` without a type is an error too ("f
+  needs a declared type, such as a @fun interface, …"), which Kotlin
+  accepts. Kotlin's documented rules for declaring one (only an
+  interface, only `AnyValue` as a supertype, one `apply`, no other
+  members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
+  none but `apply`'s type parameters, and nothing may extend one
+  (2026-12-02), which Kotlin allows. Core declares `@fun` interfaces
+  for its callbacks' roles (`Mapper`, `Predicate`, and six more), which
+  Kotlin's core doesn't have, so a library naming them builds only with
+  tempest.
   Test: settle/types.cases, "named @fun interfaces are nominal", "@fun
   interfaces keep Kotlin Temper's rules for them", "only an interface
-  may be @fun", "a function literal needs a type wanted", "a function
-  reference needs a type wanted", "new converts a function value to a
-  @fun interface", and "@fun interfaces are invariant, and new converts
-  between their instances".
+  may be @fun", "nothing extends a @fun interface", "a function literal
+  needs a type wanted", "a function reference needs a type wanted", "a
+  @fun interface's name converts a function value to it", "@fun
+  interfaces are invariant, and their names convert between their
+  instances", "a function fits a @fun interface only soundly", and
+  "core's role names are @fun interfaces"; core_capabilities.rs.
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read

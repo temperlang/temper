@@ -1092,7 +1092,7 @@ impl<'a> Translator<'a> {
         };
         let writes = module_writes(p, id);
         // One passed where core's method wants a function that gives back
-        // its receiver's type parameter, as `reduce`'s `fn (T, T): T`, is a
+        // its receiver's type parameter, as `reduce`'s `Accumulator<T, T>`, is a
         // `def`, as Kotlin's always are: a lambda's parameters take the
         // type pyright solves from the receiver, which it may narrow to
         // literals (`Literal[2, 3, 4]`) that the result then doesn't fit,
@@ -2314,7 +2314,10 @@ impl<'a> Translator<'a> {
                 ids.extend_from_slice(p.nodes.list(args));
                 if let Some(sig) = p.types.signature(p.decls.get(method).ty) {
                     for (&arg, &want) in p.nodes.list(args).iter().zip(sig.params) {
-                        let want = p.types.signature(p.types.non_null(want));
+                        // A function type, or a `@fun` interface's, as
+                        // `Accumulator<T, T>`'s.
+                        let want = temper_tmpl::analysis::fun_signature(p, p.types.non_null(want))
+                            .and_then(|f| p.types.signature(f));
                         // The receiver's type parameter, not the method's own.
                         let solved = |t: TypeId| match p.types.get(t) {
                             TypeData::TypeParam { decl } => p.decls.get(decl).owner != method,

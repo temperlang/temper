@@ -1077,7 +1077,11 @@ impl Settle {
                         }
                         self.check_new(node, scope, forced)?;
                     }
-                    _ => {}
+                    _ => {
+                        // `Check(p)` becomes `new Check(p)`, whose
+                        // children are visited below.
+                        self.fun_conversion_call(node, scope, forced)?;
+                    }
                 }
             }
             NodeKind::Value => {
@@ -1099,6 +1103,8 @@ impl Settle {
                 }
                 self.visit(callee, scope);
             }
+            // `Mapper<A, B>(f)`, or `ns.Check(p)`, as `new` (above).
+            NodeKind::Call if self.fun_conversion_call(node, scope, forced)? => {}
             _ => self.visit(callee, scope),
         }
         let children = self.lib.tree.children(node).to_vec();

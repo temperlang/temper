@@ -687,10 +687,11 @@ fn joins_and_sealed_whens() {
     });
 }
 
-/// `new Check(f)` converts a function value to the `@fun` interface
+/// `Check(f)` converts a function value to the `@fun` interface
 /// `Check`: a value of another interface with the same signature through
 /// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
-/// type, and a generic interface's with its type arguments solved. A
+/// type, and a generic interface's with its type arguments solved, core's
+/// too, as `Predicate`. A
 /// value whose signature only fits needs an adapter, not yet made.
 #[test]
 fn fun_interface_conversions() {
@@ -701,37 +702,67 @@ fn fun_interface_conversions() {
     @fun export interface Mapper<A, B>(a: A): B;
     export let isPos(x: Int): Boolean { x > 0 }
     export let p: Pred = isPos;
-    export let c1: Check = new Check(p);
-    export let c2: Check = new Check(isPos);
-    export let c3: Check = new Check(fn (y) { y > 1 });
-    export let m1: Mapper<Int, Boolean> = new Mapper(p);
+    export let c1: Check = Check(p);
+    export let c2: Check = Check(isPos);
+    export let c3: Check = Check(fn (y) { y > 1 });
+    export let m1: Mapper<Int, Boolean> = Mapper(p);
+    export let m2 = Mapper<Int, Boolean>(c1);
+    export let q1: Predicate<Int> = Predicate(p);
+    export let q2 = Predicate(c1);
 ";
         let program = translate_source("conversions", source);
         let written = text::write(&program);
         assert!(written.contains("(toFun((fromFun(p#"), "{written}");
         assert!(!written.contains("new"), "{written}");
-        assert_eq!(written.matches("toFun").count(), 2, "{written}");
+        assert_eq!(written.matches("toFun").count(), 5, "{written}");
+        // A literal whose parameter is wider than `apply`'s takes
+        // `apply`'s, so its body widens what it reads, with no adapter.
         let source = "
+    @fun export interface Str1(x: String): Boolean;
+    export let anyS(a: AnyValue): Boolean { true }
+    export let take(s: Str1): Boolean { s(\"a\") }
+    export let t = take(fn (a: AnyValue): Boolean { anyS(a) });
+";
+        let program = translate_source("wide_literal", source);
+        let written = text::write(&program);
+        assert!(written.contains("fn#"), "{written}");
+        assert!(written.contains("(a#"), "{written}");
+        assert!(written.contains(": String)"), "{written}");
+        // A reference or another value whose signature only fits needs
+        // an adapter, not yet made.
+        for (name, line, gap) in [
+            (
+                "wide",
+                "export let w: Wide = Wide(p);",
+                "a conversion that only fits its type",
+            ),
+            (
+                "wide_ref",
+                "export let w: Wide = isPos;",
+                "a reference that only fits its type",
+            ),
+        ] {
+            let source = format!(
+                "
     @fun export interface Pred(x: Int): Boolean;
     @fun export interface Wide(x: Int): AnyValue;
-    export let isPos(x: Int): Boolean { x > 0 }
+    export let isPos(x: Int): Boolean {{ x > 0 }}
     export let p: Pred = isPos;
-    export let w: Wide = new Wide(p);
-";
-        let mut library = Library::new();
-        library.add_file("wide.temper.md", source, SourceKind::Markdown);
-        load_imports(&Sources::standard(), &mut library);
-        let settled = settle(library);
-        assert!(
-            settled.library.diagnostics.is_empty(),
-            "{:?}",
-            settled.library.diagnostics
-        );
-        let gap = to_tmpl(&settled, "wide").err().map(|e| e.what);
-        assert_eq!(
-            gap.as_deref(),
-            Some("a conversion between differing signatures")
-        );
+    {line}
+"
+            );
+            let mut library = Library::new();
+            library.add_file(&format!("{name}.temper.md"), &source, SourceKind::Markdown);
+            load_imports(&Sources::standard(), &mut library);
+            let settled = settle(library);
+            assert!(
+                settled.library.diagnostics.is_empty(),
+                "{:?}",
+                settled.library.diagnostics
+            );
+            let found = to_tmpl(&settled, name).err().map(|e| e.what);
+            assert_eq!(found.as_deref(), Some(gap));
+        }
     });
 }
 

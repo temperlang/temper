@@ -1867,12 +1867,22 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
   This includes members implicitly added by macros like `@json`.
 - A functional interface may not be used with runtime type operators:
   [builtin/is] or [builtin/as].
+- No class or interface may extend one.
 
 A function literal, or a reference to a declared function or method,
-takes the functional interface its place wants. Two functional
-interfaces are different types even where their methods match, so
-`new Check(p)` converts a `Pred` value `p` to a `Check`, as it does
-any function value that fits `Check`'s *apply*.
+takes the functional interface its place wants, if it fits *apply*:
+each parameter takes at least what *apply*'s does, the result is at
+most what *apply*'s is, and it may fail only if *apply* may. Two
+functional interfaces are different types even where their methods
+match, so `Check(p)` converts a `Pred` value `p` to a `Check`, as it
+does any function value that fits `Check`'s *apply*; `new Check(p)` is
+an error.
+
+Core names the roles its callbacks play, so its members take
+`Mapper<T, R>`, `Predicate<T>`, `Comparator<T>`, `Accumulator<A, T>`,
+`Consumer<T>`, `Supplier<T>`, `EntryMapper<K, V, R>`, and
+`EntryConsumer<K, V>`; `ls.filter { x => x > 0 }` passes a
+`Predicate<Int>`.
 
 > [!NOTE]
 > These restrictions allow translating functional interface types to

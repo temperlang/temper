@@ -908,6 +908,12 @@ impl Translator<'_> {
             self.b.set_connected(d, &backends);
         }
         self.externals.insert(c, d);
+        // A `@fun` interface's `apply`, which its type stands for.
+        if decl.facts.contains(Facts::FUN) {
+            if let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c) {
+                self.external(apply);
+            }
+        }
         d
     }
 
@@ -3243,6 +3249,14 @@ impl Translator<'_> {
         };
         if key == "String.cat" {
             return self.cat(node, &args);
+        }
+        // A conversion to core's `@fun` interface, as `Mapper(f)`, after
+        // the type `new` names.
+        let converts = key
+            .strip_suffix(".constructor")
+            .is_some_and(|name| crate::types::BUILTIN_FUN_INTERFACES.contains(&name));
+        if converts {
+            return self.fun_conversion(args.get(1..).unwrap_or(&[]), node);
         }
         if key == "doPure" {
             return self.do_pure(node, &args);

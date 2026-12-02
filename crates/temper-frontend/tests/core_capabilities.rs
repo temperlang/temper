@@ -37,6 +37,8 @@ enum Ext {
     Concrete,
     /// No: a sealed interface, extended only in core.
     Sealed,
+    /// No: a `@fun` interface, a function type.
+    Fun,
 }
 
 /// Whether `x is T` and `x as T`, for `x: AnyValue`, may check for it.
@@ -51,6 +53,8 @@ enum Cast {
     Unrelated,
     /// No: it has no values.
     Impossible,
+    /// No: a `@fun` interface, which backends may make a function type.
+    Fun,
     /// No: a `@connected` type, which only a sealed supertype may check
     /// for, as in Kotlin Temper, since several types may connect to one
     /// host type.
@@ -70,12 +74,17 @@ enum Key {
 /// what it may do with it (notes/core-capabilities.md).
 #[rustfmt::skip]
 const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
+    ("Accumulator<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("AnyValue", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
     ("Boolean", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("Bubble", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
+    ("Comparator<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Console", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("Consumer<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("Empty", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("EntryConsumer<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
+    ("EntryMapper<Int, Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Equatable<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Float64", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("Generator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
@@ -90,10 +99,12 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Map<String, Int>", New::Args("[]"), Ext::Concrete, Cast::No, Key::No),
     ("MapBuilder<String, Int>", New::Args(""), Ext::Concrete, Cast::No, Key::No),
     ("MapKey<String>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
+    ("Mapper<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Mapped<String, Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Never<Int>", New::Abstract, Ext::Sealed, Cast::Impossible, Key::No),
     ("NoStringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::Connected, Key::No),
+    ("Predicate<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Promise<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("PromiseBuilder<Int>", New::Args(""), Ext::Concrete, Cast::TypeArgs, Key::No),
     ("SafeGenerator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
@@ -101,6 +112,7 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("StringBuilder", New::Args(""), Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndexOption", New::Abstract, Ext::Sealed, Cast::Connected, Key::No),
+    ("Supplier<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Type", New::Private, Ext::Concrete, Cast::Yes, Key::No),
     ("ValueResult<Int>", New::Args("1"), Ext::Concrete, Cast::Connected, Key::No),
     ("Void", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
@@ -346,8 +358,14 @@ fn cases() -> Vec<Case> {
             ),
         };
         push(ty, &format!("let v = new %({args});"), &wanted, None);
+        let fun = |kind: &str| {
+            vec![format!(
+                "{kind} UserType may not extend @fun interface {name}"
+            )]
+        };
         let wanted = match extend {
             Ext::Yes => vec![],
+            Ext::Fun => fun("Interface"),
             Ext::Concrete => vec![format!("Cannot extend concrete type(s) {name}")],
             Ext::Sealed => vec![format!(
                 "Cannot extend sealed type {name} from UserType. UserType is not declared in the \
@@ -357,18 +375,18 @@ fn cases() -> Vec<Case> {
         push(ty, "interface UserType extends % {}", &wanted, None);
         // A class must implement what an interface leaves abstract, which
         // isn't checked here.
-        push(
-            ty,
-            "class UserType extends % {}",
-            &wanted,
-            Some("Cannot extend"),
-        );
+        let (wanted, only) = match extend {
+            Ext::Fun => (fun("Class"), "Class UserType may not"),
+            _ => (wanted, "Cannot extend"),
+        };
+        push(ty, "class UserType extends % {}", &wanted, Some(only));
         let wanted = match cast {
             Cast::Yes => vec![],
             Cast::Connected => vec!["Connected types cannot be targeted".into()],
             Cast::Unrelated => vec!["Unrelated types cannot be targeted".into()],
             Cast::No => vec!["Types marked @mayDowncastTo(false) cannot be targeted".into()],
             Cast::TypeArgs => vec!["Type arguments cannot be introduced".into()],
+            Cast::Fun => vec!["@fun interfaces cannot be targeted".into()],
             Cast::Impossible => vec![format!(
                 "Runtime type check from AnyValue to {} can never succeed",
                 ty.replace("<Int>", "<Int32>")

@@ -191,6 +191,21 @@ const BUILTIN_VARIANT_PARAMS: [(&str, usize); 13] = [
     ("ValueResult", 0),
 ];
 
+/// Core's `@fun` interfaces, the roles its callbacks play
+/// (`lib/core/functions.temper.md`): nominal function types, as a
+/// library's are, each standing for its `apply`'s signature
+/// ([`Types::fun_sig`]).
+pub const BUILTIN_FUN_INTERFACES: [&str; 8] = [
+    "Accumulator",
+    "Comparator",
+    "Consumer",
+    "EntryConsumer",
+    "EntryMapper",
+    "Mapper",
+    "Predicate",
+    "Supplier",
+];
+
 /// How deep [`Types::is_subtype`] looks, through type parameters' bounds
 /// and type arguments, before giving up.
 const MAX_SUBTYPE_DEPTH: u32 = 16;
@@ -889,14 +904,14 @@ impl Types {
     }
 
     /// [`Types::subtype`] for two different function types, compared part
-    /// by part as Kotlin Temper does, with parameters contravariant and
-    /// results covariant: `s` isn't a `t` if it may bubble and `t` doesn't,
-    /// if they take different numbers of parameters (counting `s`'s
-    /// optional ones), or if a parameter of `t` isn't one of `s`'s, or
-    /// `s`'s result isn't `t`'s. Otherwise it may be, under that variance,
-    /// as `fn (Animal): Dog` for a `fn (Dog): Animal`, which tempest leaves
-    /// unreported until it's settled whether function types are invariant
-    /// too (notes/typing.md, "Function types").
+    /// by part, with parameters contravariant and results covariant: `s`
+    /// isn't a `t` if it may bubble and `t` doesn't, if they take different
+    /// numbers of parameters (counting `s`'s optional ones), or if a
+    /// parameter of `t` doesn't fit `s`'s in its place, or `s`'s result
+    /// `t`'s ([`Types::part_fits`]). Otherwise it fits, as `fn (Animal):
+    /// Dog` for a `fn (Dog): Animal`, which a function literal or
+    /// reference may take as its type, but isn't known to be one, as types
+    /// don't vary (notes/typing.md, "Function types").
     fn fn_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
         let (
             TypeData::Fn {
@@ -923,9 +938,30 @@ impl Types {
             return None;
         }
         let parts = (x.iter().zip(&y)).map(|(x, y)| (y.ty, x.ty));
-        let apart =
-            (parts.chain([(r, q)])).any(|(sub, sup)| self.subtype(sub, sup, depth) == Some(false));
+        let apart = (parts.chain([(r, q)]))
+            .any(|(sub, sup)| self.part_fits(sub, sup, depth) == Some(false));
         apart.then_some(false)
+    }
+
+    /// Whether a function type's part `sub`, a parameter of the type
+    /// wanted or the result of the type given, fits `sup`, the other's in
+    /// its place: soundly, so only where it's known to be a subtype, or,
+    /// if both are function types, maybe nullable, where it fits as one
+    /// ([`Types::fn_subtype`]). Unknown if either isn't known, as typing
+    /// reports what's missing elsewhere. So `AnyValue` doesn't fit
+    /// `String`, though an `AnyValue` may hold one, where Kotlin Temper
+    /// accepts it (2026-12-02).
+    fn part_fits(&mut self, sub: TypeId, sup: TypeId, depth: u32) -> Option<bool> {
+        let functional = |types: &Self, t: TypeId| match *types.get(t) {
+            TypeData::Nullable(inner) => types.is_functional(inner),
+            _ => types.is_functional(t),
+        };
+        match self.subtype(sub, sup, depth) {
+            Some(fits) => Some(fits),
+            None if functional(self, sub) && functional(self, sup) => None,
+            None if self.is_known(sub) && self.is_known(sup) => Some(false),
+            None => None,
+        }
     }
 
     /// Whether one of `s` and `t` is a `@fun` interface's type and the
@@ -961,7 +997,7 @@ impl Types {
     /// where another's, `t`, is wanted, or the same interface's with other
     /// type arguments, if it weren't for their names and invariance:
     /// whether the function type it stands for may be the one `t` stands
-    /// for, so `new` converts it.
+    /// for, fitting it soundly, so `Check(p)` converts it.
     pub fn fun_adaptable(&mut self, s: TypeId, t: TypeId) -> bool {
         if !(s != t && self.is_fun_interface(s) && self.is_fun_interface(t)) {
             return false;
@@ -972,13 +1008,14 @@ impl Types {
         }
     }
 
-    /// Whether `t` is a `@fun` interface's type, as `Pred` or
-    /// `Mapper<Int32, String>`.
+    /// Whether `t` is a `@fun` interface's type, a library's or core's,
+    /// as `Pred` or `Mapper<Int32, String>`.
     pub fn is_fun_interface(&self, t: TypeId) -> bool {
         match self.get(self.base(t)) {
             TypeData::Class(symbol) => {
                 (self.classes.get(symbol)).is_some_and(|c| c.fun_sig.is_some())
             }
+            TypeData::Builtin(i) => BUILTIN_FUN_INTERFACES.contains(&TYPES[*i as usize]),
             _ => false,
         }
     }
@@ -993,8 +1030,13 @@ impl Types {
     /// (Int32): String` for a `Mapper<Int32, String>`, for `@fun interface
     /// Mapper<A, B>(a: A): B;`. `None` for other types.
     pub fn fun_sig(&mut self, t: TypeId) -> Option<TypeId> {
-        let TypeData::Class(symbol) = *self.get(self.base(t)) else {
-            return None;
+        let symbol = match *self.get(self.base(t)) {
+            TypeData::Class(symbol) => symbol,
+            TypeData::Builtin(i) if self.is_fun_interface(t) => {
+                let args = self.args(t).to_vec();
+                return crate::typing::builtin_fun_sig(self, i, &args);
+            }
+            _ => return None,
         };
         let info = self.classes.get(&symbol)?;
         let (sig, formals) = (info.fun_sig?, info.formals.clone());

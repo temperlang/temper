@@ -73,6 +73,7 @@ mod generic_calls;
 mod initializers;
 mod instance_extensions;
 mod members;
+pub(crate) use members::builtin_fun_sig;
 mod object_literals;
 mod overloads;
 mod overrides;
@@ -596,6 +597,10 @@ impl Settle {
             let t = self.solved_type(&mut solved, forced)?;
             let actuals = self.settled_type_args(&solved);
             self.typing.type_args.insert(node, actuals);
+            return Ok(t);
+        }
+        // A conversion to core's `@fun` interface, as `Mapper(f)`.
+        if let Some(t) = self.builtin_conversion_type(node, forced)? {
             return Ok(t);
         }
         match self.scopes.resolved_builtin(callee) {
@@ -1587,11 +1592,14 @@ impl Settle {
         let params = match self.scopes.resolved_builtin(callee) {
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => self.constructor_type(class),
-                None => {
-                    self.check_builtin_new(node);
-                    self.check_generic_call(node);
-                    return;
-                }
+                None => match self.builtin_conversion_params(node, false) {
+                    Ok(Some(params)) => params,
+                    _ => {
+                        self.check_builtin_new(node);
+                        self.check_generic_call(node);
+                        return;
+                    }
+                },
             },
             Some(Builtin::Function(f @ (Function::Is | Function::As))) => {
                 return self.check_rtti(node, f, args);

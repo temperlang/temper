@@ -296,4 +296,5 @@ _via_step: _Callable[[int], int] = _add_two
 _back_to_op: _Callable[[int], int] = _via_step
 _step_ref: _Callable[[int], int] = _add_one
 _mapping: _Callable[[int], int] = _step_ref
-_console.log(f'converted {_via_step(1)} {_back_to_op(2)} {_apply_to(_step_ref, 4)} {_mapping(5)}')
+_explicit: _Callable[[int], int] = _via_step
+_console.log(f'converted {_via_step(1)} {_back_to_op(2)} {_apply_to(_step_ref, 4)} {_mapping(5)} {_explicit(6)}')

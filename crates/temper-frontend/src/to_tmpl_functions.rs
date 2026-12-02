@@ -123,7 +123,10 @@ impl Translator<'_> {
     }
 
     /// A declared function or static method as a value, typed as its place
-    /// wants, as typing gives it.
+    /// wants, as typing gives it. Not yet one whose signature only fits
+    /// that type, as `fn (AnyValue): Boolean` for a `fn (String): Boolean`,
+    /// which needs an adapter in hosts without variance; a literal takes
+    /// the type's parameters instead ([`Self::literal`]).
     pub(super) fn function_ref(&mut self, decl: DeclId, node: FNode) -> Tx<NodeId> {
         if !self.b.program().decls.type_params(decl).is_empty() {
             return self.not_yet(node, "a generic function as a value");
@@ -131,7 +134,7 @@ impl Translator<'_> {
         let ty = self.expr_ty(node)?;
         let sig = self.b.program().decls.get(decl).ty;
         if self.b.fun_signature(ty) != Some(sig) {
-            return self.not_yet(node, "a function as a value of another type");
+            return self.not_yet(node, "a reference that only fits its type");
         }
         let made = self.b.function_ref(ty, decl);
         Ok(self.own(made, node))

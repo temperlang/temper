@@ -291,6 +291,7 @@ public static class FunctionsGlobal
         Func<int, int> backToOp = viaStep;
         Func<int, int> stepRef = AddOne;
         Func<int, int> mapping = stepRef;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)}"));
+        Func<int, int> @explicit = viaStep;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)} {@explicit(6)}"));
     }
 }

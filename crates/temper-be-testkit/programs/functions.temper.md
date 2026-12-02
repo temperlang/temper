@@ -17,8 +17,9 @@ parameters fit; and calls with explicit type arguments, of core's
 generic list and map extensions (`map<String>`, `reduceFrom<String>`,
 `toListWith<String>`) and of a library's own, given the type
 parameters its receiver doesn't name, as a method's, or all of them, as
-a function's; and conversions, `new Step(f)`, between `@fun` interfaces
-of the same shape, from a reference, and of a generic one. The log is
+a function's; and conversions, `Step(f)`, between `@fun` interfaces
+of the same shape, from a reference, and of a generic one, its type
+arguments wanted or given. The log is
 what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -183,11 +184,12 @@ what the interpreter gives.
     console.log("${hashed} ${bumped} ${[4, 5].firstOr<Int>(0)}");
     @fun interface Step(n: Int): Int;
     @fun interface Mapping<A, B>(a: A): B;
-    let viaStep = new Step(addTwo);
-    let backToOp = new IntOp(viaStep);
-    let stepRef = new Step(addOne);
-    let mapping: Mapping<Int, Int> = new Mapping(stepRef);
-    console.log("converted ${viaStep(1)} ${backToOp(2)} ${applyTo(new IntOp(stepRef), 4)} ${mapping(5)}");
+    let viaStep = Step(addTwo);
+    let backToOp = IntOp(viaStep);
+    let stepRef = Step(addOne);
+    let mapping: Mapping<Int, Int> = Mapping(stepRef);
+    let explicit = Mapping<Int, Int>(viaStep);
+    console.log("converted ${viaStep(1)} ${backToOp(2)} ${applyTo(IntOp(stepRef), 4)} ${mapping(5)} ${explicit(6)}");
 
 ```log
 count 12
@@ -210,5 +212,5 @@ ab.. ab*
 3 gate false
 <5><4> 52814 a=1,b=2
 #3 4 4
-converted 3 4 5 6
+converted 3 4 5 6 8
 ```

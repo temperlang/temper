@@ -353,7 +353,11 @@ impl Settle {
             // type given its type arguments.
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => Some((self.constructor_type(class), 1)),
-                None => match self.builtin_new_params(args) {
+                // A conversion to core's `@fun` interface, as `Mapper(f)`,
+                // or a builtin type's constructor.
+                None => match (self.builtin_conversion_params(call, forced)?)
+                    .or_else(|| self.builtin_new_params(args))
+                {
                     Some(params) => Some((params, 1)),
                     // A generic class's, solved, for a literal.
                     None if literal => (self.wanted_literal_arg(call, forced)?).map(|p| (p, 1)),

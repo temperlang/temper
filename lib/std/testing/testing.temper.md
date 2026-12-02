@@ -12,7 +12,7 @@ reporting but doesn't immediately end test execution on a false value. This lets
 you check multiple conditions more easily.
 
       @connected
-      public assert(success: Boolean, message: fn (): String): Void {
+      public assert(success: Boolean, message: Supplier<String>): Void {
         if (!success) {
           _passing = false;
           _messages.add(message());
@@ -24,7 +24,7 @@ Typical hard asserts that end the test on false condition also are available.
       @connected
       public assertHard(
         success: Boolean,
-        message: fn (): String,
+        message: Supplier<String>,
       ): Void throws Bubble {
         assert(success, message);
         if (!success) {
@@ -140,7 +140,7 @@ implementation of testing within the interpreter.
     @connected
     export let reportTestResults(
       testResults: List<TestResult>,
-      writeLine: fn (String): Void,
+      writeLine: Consumer<String>,
     ): Void {
       // Write as junit xml for consistency with our other backends.
       // TODO Inject some call to gather this info in structured form?

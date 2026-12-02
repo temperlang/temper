@@ -74,7 +74,7 @@ Replace and split functions are also available. Both apply to all matches in
 the string, replacing all or splitting at all.
 
 ```
-  public replace(text: String, format: fn (Match): String): String {
+  public replace(text: String, format: Replacer): String {
     compiled().replace(text, format)
   }
 
@@ -365,6 +365,12 @@ export class Group(
 ) {}
 ```
 
+A `Replacer` gives the text that replaces each match, for `replace`.
+
+```
+@fun export interface Replacer(match: Match): String;
+```
+
 ## Compiled Regex Objects
 
 The compiled form of a regex is mostly opaque, but it can be cached for more
@@ -426,7 +432,7 @@ are more efficient to use repeatedly.
     compiledFind(compiled, text, begin, regexRefs)
   }
 
-  public replace(text: String, format: fn (Match): String): String {
+  public replace(text: String, format: Replacer): String {
     compiledReplace(compiled, text, format, regexRefs)
   }
 
@@ -456,7 +462,7 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
   private compiledReplace(
     compiled: AnyValue,
     text: String,
-    format: fn (Match): String,
+    format: Replacer,
     regexRefs: RegexRefs,
   ): String;
 

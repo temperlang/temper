@@ -431,4 +431,6 @@ const backToOp = viaStep;
 const stepRef = addOne;
 /** @type {(arg0: number) => number} */
 const mapping = stepRef;
-console.log(`converted ${viaStep(1)} ${backToOp(2)} ${applyTo(stepRef, 4)} ${mapping(5)}`);
+/** @type {(arg0: number) => number} */
+const explicit = viaStep;
+console.log(`converted ${viaStep(1)} ${backToOp(2)} ${applyTo(stepRef, 4)} ${mapping(5)} ${explicit(6)}`);

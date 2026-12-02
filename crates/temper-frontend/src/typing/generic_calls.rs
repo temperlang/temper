@@ -19,6 +19,7 @@ use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{ANY_VALUE, NULL, Param, TypeData, TypeId, UNKNOWN, VOID, show_result};
+use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// A call of a generic function, solved.
@@ -235,6 +236,28 @@ impl Settle {
             this,
             has_type_args: !type_args.is_empty(),
         }))
+    }
+
+    /// Whether `call` converts a function value to a `@fun` interface,
+    /// as `new Check(p)` or `new Mapper<A, B>(f)`, as `Check(p)` becomes.
+    fn is_conversion(&self, call: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let [callee, target, ..] = *tree.children(call) else {
+            return false;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::New)) {
+            return false;
+        }
+        let head = match *tree.children(target) {
+            [angle, head, ..]
+                if self.lib.value(angle) == Some(&Value::Builtin(SyntaxBuiltin::Angle)) =>
+            {
+                head
+            }
+            _ => target,
+        };
+        let decl = self.scopes.resolved(head).and_then(|b| self.type_decl(b));
+        decl.is_some_and(|d| tree.data(d) & CLASS_FUN != 0)
     }
 
     /// The type arguments of the interface `call` converts to, if it's a
@@ -618,6 +641,17 @@ impl Settle {
             if self.check_fun_adapter(arg_types[i], wanted[i], arg, arg_span) {
                 return true;
             }
+        }
+        // A conversion, `Mapper(f)`, as a non-generic one's is: its
+        // signature is the compiler's, not one written.
+        if self.is_conversion(solved.call) {
+            for i in unfit {
+                let (expected, got) = (self.show(wanted[i]), self.show(arg_types[i]));
+                let message = Message::ExpectedSubType(expected, got);
+                let at = self.lib.tree.span(solved.args[i]);
+                self.lib.report(Level::Error, message, at);
+            }
+            return true;
         }
         let span = Span {
             start: self.lib.tree.span(solved.args[first]).start,

@@ -1,7 +1,8 @@
 //! `tests/fixtures/core.tmpl`, a hand-written `uses` section for the core
 //! members that subset A's old key table had (48, plus `getConsole`), the
 //! generic types' (`Listed`, `List`, `ListBuilder`, `Pair`, `Mapped`,
-//! `Map`, and `MapBuilder`), those that take functions, and the string
+//! `Map`, and `MapBuilder`), those that take functions, and the `@fun`
+//! interfaces they take (`Mapper` and the rest), and the string
 //! indices', `StringBuilder`'s, and `Empty`'s, checked against core's
 //! `lib/core/*.temper.md`: each
 //! member's name, kind, parameters (names, types, and which are optional),
@@ -320,8 +321,9 @@ fn the_fixture_matches_core_temper() {
     // (function values), and the core types and members that the
     // functional tests use next (core's fixture gaps), coroutines', and
     // `Int32.signum` and `listedReduceFromIndex`, which core writes in
-    // Temper.
-    assert_eq!(fixture.len(), 125);
+    // Temper, and the `apply`s of core's `@fun` interfaces, which name
+    // callbacks' roles, as `Mapper`.
+    assert_eq!(fixture.len(), 133);
     let core = core_members();
     let mut names: Vec<&String> = fixture.keys().collect();
     names.sort();
