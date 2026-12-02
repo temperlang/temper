@@ -687,6 +687,54 @@ fn joins_and_sealed_whens() {
     });
 }
 
+/// `new Check(f)` converts a function value to the `@fun` interface
+/// `Check`: a value of another interface with the same signature through
+/// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
+/// type, and a generic interface's with its type arguments solved. A
+/// value whose signature only fits needs an adapter, not yet made.
+#[test]
+fn fun_interface_conversions() {
+    with_stack(|| {
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Check(y: Int): Boolean;
+    @fun export interface Mapper<A, B>(a: A): B;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let p: Pred = isPos;
+    export let c1: Check = new Check(p);
+    export let c2: Check = new Check(isPos);
+    export let c3: Check = new Check(fn (y) { y > 1 });
+    export let m1: Mapper<Int, Boolean> = new Mapper(p);
+";
+        let program = translate_source("conversions", source);
+        let written = text::write(&program);
+        assert!(written.contains("(toFun((fromFun(p#"), "{written}");
+        assert!(!written.contains("new"), "{written}");
+        assert_eq!(written.matches("toFun").count(), 2, "{written}");
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Wide(x: Int): AnyValue;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let p: Pred = isPos;
+    export let w: Wide = new Wide(p);
+";
+        let mut library = Library::new();
+        library.add_file("wide.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        assert!(
+            settled.library.diagnostics.is_empty(),
+            "{:?}",
+            settled.library.diagnostics
+        );
+        let gap = to_tmpl(&settled, "wide").err().map(|e| e.what);
+        assert_eq!(
+            gap.as_deref(),
+            Some("a conversion between differing signatures")
+        );
+    });
+}
+
 /// A user's connected class without a Temper implementation, as Kotlin's
 /// `connecteds` test's `Bitset`, gets its bodiless methods from host code
 /// (Kotlin's `TypeDeclChecker`): each is a connected `AbstractMethod`,

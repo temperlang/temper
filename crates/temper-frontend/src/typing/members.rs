@@ -262,12 +262,13 @@ impl Settle {
     }
 
     /// The class a call `new C(…)` makes, if it's one typing knows and
-    /// isn't generic, whose calls are solved ([`super::generic_calls`]).
+    /// isn't generic, whose calls are solved ([`super::generic_calls`]):
+    /// a class, or a `@fun` interface, which `new` converts a function to
+    /// ([`Settle::constructor_type`]).
     pub(super) fn new_class(&self, args: &[NodeId]) -> Option<NodeId> {
         let class = self.type_decl(self.scopes.resolved(*args.first()?)?)?;
         let tree = &self.lib.tree;
-        (tree.data(class) & CLASS_INTERFACE == 0 && core::type_params(tree, class).is_empty())
-            .then_some(class)
+        (is_newable(tree.data(class)) && core::type_params(tree, class).is_empty()).then_some(class)
     }
 
     /// The type `new T(…)` makes for a builtin type `T` core declares a
@@ -328,8 +329,19 @@ impl Settle {
         }
     }
 
-    /// The parameters of a class's constructor.
+    /// The parameters of a class's constructor. A `@fun` interface's,
+    /// as `new Check(p)`, takes one function value whose signature fits
+    /// its `apply`'s, naming its own type parameters.
     pub(super) fn constructor_type(&mut self, class: NodeId) -> Vec<Param> {
+        if self.lib.tree.data(class) & CLASS_FUN != 0 {
+            return match self.fun_interface_sig(class) {
+                Some(ty) => vec![Param {
+                    ty,
+                    optional: false,
+                }],
+                None => Vec::new(),
+            };
+        }
         let params = core::constructor_params(&self.lib.tree, class);
         params.into_iter().map(|p| self.member_param(p)).collect()
     }
@@ -1321,4 +1333,10 @@ fn core_type(types: &mut Types, t: &CoreType, args: &[TypeId], own: &[TypeId]) -
             })
         }
     }
+}
+
+/// Whether `new` may name a class or interface with these flags: a
+/// class, or a `@fun` interface, which it converts a function to.
+pub(super) fn is_newable(data: u32) -> bool {
+    data & CLASS_INTERFACE == 0 || data & CLASS_FUN != 0
 }

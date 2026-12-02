@@ -735,14 +735,27 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **Nominal** (decided 2026-10-29, a deliberate difference from Kotlin,
   which compares them as function types): a value of one `@fun`
   interface is never another's, even where their `apply`s' signatures
-  match. Where it would fit but for the names, the error suggests the
-  adapter, "A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y)
-  }`", with the wanted `apply`'s parameter names, and the value's name
-  if it's a name (else `f`), at any site a value is checked, a generic
-  call's arguments included. Otherwise it's Kotlin's "Cannot assign to
-  IntPred from Pred". Of one declaration, they're compared as generic
-  types are. Backends may later collapse adapters where identity isn't
-  observed.
+  match. Of one declaration, they're compared as generic types are,
+  invariantly, so a `Mapper<AnyValue, Boolean>` isn't a `Mapper<String,
+  Boolean>`. Where it would fit but for the names or the type arguments,
+  the error suggests the conversion, "A Pred isn't a Check; to convert
+  it, write `new Check(p)`", with the value as written, at any site a
+  value is checked, a generic call's arguments included. Otherwise it's
+  Kotlin's "Cannot assign to IntPred from Pred".
+- **Conversion:** `new Check(f)` makes a `Check` of any function value
+  whose function type fits `Check`'s `apply`: another interface's value,
+  a reference, or a literal, which takes the `apply`'s function type
+  as its type wanted. It's typed as a constructor whose one parameter
+  is that function type (`constructor_type`), so a generic interface's
+  type arguments are solved as a generic class's are, except that where
+  the same interface is wanted, as in `let m: Mapper<String, Boolean> =
+  new Mapper(m1)`, the type wanted gives them all, and the value need
+  only fit (`converted_type_args`). The interpreter gives the value
+  itself; tmpl gives a literal or reference the interface as its type
+  and another value `toFun(fromFun(f))`, which backends write as
+  nothing but Java's method reference; a value whose signature only fits
+  isn't yet translated (it needs an adapter). Kotlin rejects `new` of
+  an interface.
 - **Functions:** a function is a `@fun` interface's value, and such a
   value a function, where the function types fit, compared part by part
   ("Function types", above), as bare function types stay structural
@@ -756,16 +769,22 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   parameter), takes the `@fun` interface its place wants as its type,
   where its function type fits, as Java types lambdas and method
   references: `keep(isPos)`, for `keep(p: Pred)`, passes `isPos` as a
-  `Pred`. A value already typed as one interface needs the adapter to
-  become another.
-- **A function literal with no type wanted** is an error for now: one
-  that initializes a `let` or `var` without a declared type, as `let f =
-  fn (x: Int): Boolean { x > 0 };`, is "f needs a declared type, such as
-  a @fun interface, since a function literal takes its type from the
-  type wanted". A declared function, `let f(x: Int): Boolean { … }`,
-  gives the same tree and is told apart by its source text. Only one
-  stage test in Kotlin's repo has one (`syntax-macro/let-of-fn`, twice),
-  none of the functional tests or libraries (2026-10-29).
+  `Pred`. A value already typed as one interface needs `new` to become
+  another.
+- **A function literal or reference with no type wanted** is an error:
+  one that initializes a `let` or `var` without a declared type, as `let
+  f = fn (x: Int): Boolean { x > 0 };` or `let f = isPos;`, is "f needs
+  a declared type, such as a @fun interface, since a function literal
+  (or reference) takes its type from the type wanted". A declared
+  function, `let f(x: Int): Boolean { … }`, gives the same tree and is
+  told apart by its source text; an import's binding, `let { isPos } =
+  import(…)`, whose value is written where its name is, isn't a
+  reference. Only one stage test in Kotlin's repo has such a literal
+  (`syntax-macro/let-of-fn`, twice), none of the functional tests or
+  libraries (2026-10-29), nor such a reference (2026-12-02). Other
+  places with no type wanted (a call with type arguments, as
+  `ls.map<String> { … }`, or of an unknown callee) aren't errors: typing
+  doesn't yet say what they want.
 - **Other classes:** a function is no other class's or interface's
   value, nor theirs a function, even a class's that extends a `@fun`
   interface: `let f: fn (String): Boolean = new C()`, for `class C
@@ -787,7 +806,8 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   there ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
 - **Declaration rules,** as Kotlin documents them (its `FunDecorator.kt`)
   but doesn't check, so backends may make one a named interface or a
-  plain function type: "@fun interface Sup may extend only AnyValue, not
+  plain function type: "@fun may mark only an interface, not class C";
+  "@fun interface Sup may extend only AnyValue, not
   Other"; "@fun interface Two may declare only an apply method, not
   method other" (or `property n`, `getter g`, `setter s`, `static k`);
   "@fun interface NoApply must declare an apply method"; and "@fun

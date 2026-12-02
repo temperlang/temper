@@ -284,14 +284,17 @@ pub enum Message {
     /// Information: `x is T` or `x as T` where `x` is a `T` already: `T`,
     /// and `x`'s type. Kotlin's `UnnecessaryRttiCheck`.
     UnnecessaryRttiCheck(String, String),
-    /// Ours: a `@fun` interface's value where another `@fun` interface is
-    /// wanted, whose function type it would fit, as named function types
-    /// are nominal: its type, the type wanted, and a function literal
-    /// that adapts it.
+    /// Ours: a `@fun` interface's value where another `@fun` interface,
+    /// or the same one with other type arguments, is wanted, whose
+    /// function type it would fit, as named function types are nominal
+    /// and invariant: its type, the type wanted, and the `new` that
+    /// converts it.
     FunNotOther(String, String, String),
-    /// Ours: a function literal that initializes a `let` without a
-    /// declared type, so nothing gives it its interface: the `let`'s name.
-    UntypedFunLiteral(String),
+    /// Ours: a function literal, or a reference to a declared function or
+    /// method, that initializes a `let` without a declared type, so
+    /// nothing gives it its interface: the `let`'s name, and `literal` or
+    /// `reference`.
+    UntypedFunLiteral(String, &'static str),
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
@@ -360,6 +363,8 @@ pub enum FunRule {
     NoApply,
     /// `@json`, which adds members.
     Json,
+    /// `@fun` on a class, not an interface.
+    NotInterface,
 }
 
 impl Message {
@@ -617,14 +622,14 @@ impl Message {
             Message::UnnecessaryRttiCheck(to, from) => format!(
                 "Unnecessary type check to {to} from expression with type {from} which is a subtype"
             ),
-            Message::FunNotOther(from, to, adapter) => format!(
-                "{} {from} isn't {} {to}; to adapt it, wrap it: `{adapter}`",
+            Message::FunNotOther(from, to, conversion) => format!(
+                "{} {from} isn't {} {to}; to convert it, write `{conversion}`",
                 article(from, true),
                 article(to, false)
             ),
-            Message::UntypedFunLiteral(name) => format!(
+            Message::UntypedFunLiteral(name, what) => format!(
                 "{name} needs a declared type, such as a @fun interface, since a function \
-                 literal takes its type from the type wanted"
+                 {what} takes its type from the type wanted"
             ),
             Message::FunInterfaceRule(name, rule) => match rule {
                 FunRule::Supertype(t) => {
@@ -636,6 +641,9 @@ impl Message {
                 FunRule::NoApply => format!("@fun interface {name} must declare an apply method"),
                 FunRule::Json => {
                     format!("@fun interface {name} may not be @json, which adds members")
+                }
+                FunRule::NotInterface => {
+                    format!("@fun may mark only an interface, not class {name}")
                 }
             },
             Message::ConnectedMethodDefaults(name) => format!(

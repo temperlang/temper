@@ -20,6 +20,9 @@ struct IntOp;
 struct Scaler;
 struct Button;
 struct Gate;
+struct Step;
+template <class A, class B>
+struct Mapping;
 
 struct Counter : public virtual temper::core::AnyValueBase {
   virtual int32_t apply() const = 0;
@@ -49,6 +52,15 @@ struct Gate : public std::enable_shared_from_this<Gate> {
   bool allows(int32_t n) const;
   int32_t passed(int32_t n) const;
   temper::core::NullableParam<std::function<int32_t(int32_t)>> get_check();
+};
+
+struct Step : public virtual temper::core::AnyValueBase {
+  virtual int32_t apply(int32_t n) const = 0;
+};
+
+template <class A, class B>
+struct Mapping : public virtual temper::core::AnyValueBase {
+  virtual B apply(A a) const = 0;
 };
 
 }  // namespace functions_program
@@ -425,6 +437,14 @@ void global_init_init() {
     core::Str hashed = functions_program::listFirstThrough<int32_t, core::Str>(core::List::make<int32_t>(3), [](int32_t n) -> core::Str { return "#" + std::to_string(n); });
     int32_t bumped = functions_program::listFirstThrough<int32_t, int32_t>(core::List::make<int32_t>(3), [](int32_t n) -> int32_t { return core::Int::add(n, 1); });
     core::Console::log(temper_globals::console.value, hashed + " " + std::to_string(bumped) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)));
+    std::function<int32_t(int32_t)> viaStep = addTwo;
+    std::function<int32_t(int32_t)> backToOp = viaStep;
+    std::function<int32_t(int32_t)> stepRef = addOne;
+    std::function<int32_t(int32_t)> mapping = stepRef;
+    int32_t value8 = viaStep(1);
+    int32_t value9 = backToOp(2);
+    int32_t value10 = functions_program::applyTo(stepRef, 4);
+    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value8) + " " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(mapping(5)));
   });
 }
 

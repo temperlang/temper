@@ -426,3 +426,9 @@ console.log(`${listedGet(/** @type {string[]} */ (tags), 0)}${listedGet(/** @typ
 const hashed = listFirstThrough(Object.freeze([3]), (n) => `#${n}`);
 const bumped = listFirstThrough(Object.freeze([3]), (n) => (n + 1) | 0);
 console.log(`${hashed} ${bumped} ${listFirstOr(Object.freeze([4, 5]), 0)}`);
+const viaStep = addTwo;
+const backToOp = viaStep;
+const stepRef = addOne;
+/** @type {(arg0: number) => number} */
+const mapping = stepRef;
+console.log(`converted ${viaStep(1)} ${backToOp(2)} ${applyTo(stepRef, 4)} ${mapping(5)}`);

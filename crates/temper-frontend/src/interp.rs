@@ -41,7 +41,7 @@ mod strings;
 
 use crate::builtins::{Builtin, Constant, Function, TYPES};
 use crate::core::{
-    self, CLASS_CONNECTED, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
+    self, CLASS_CONNECTED, CLASS_FUN, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
     MEMBER_OPERATOR_EQ, MEMBER_PRIVATE, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
     ROLE_METHOD, ROLE_PARAM, ROLE_SETTER,
 };
@@ -1549,6 +1549,13 @@ impl Interp<'_> {
                 && (!connected || compile_time::connected_allowed(s, class.node, None)))
         {
             return Err(compile_time::refused(class_name(s, class.node)));
+        }
+        // A `@fun` interface's, `new Check(f)`, converts a function value
+        // to it, which here is the same value.
+        if tree.data(class.node) & CLASS_FUN != 0 {
+            if let [f] = &args[..] {
+                return Ok(f.clone());
+            }
         }
         if tree.data(class.node) & CLASS_INTERFACE != 0 {
             return Err(fail(format!(

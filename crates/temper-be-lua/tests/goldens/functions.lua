@@ -284,6 +284,18 @@ local function listFirstThrough(ls, f)
   return f(temper.list_get(ls, 0))
 end
 
+---@class functions.Step
+---@field apply fun(self: functions.Step, n: integer): integer
+
+---@class functions.Step.type: temper.Type
+local Step = temper.type("functions.Step")
+
+---@class functions.Mapping
+---@field apply fun(self: functions.Mapping, a: any): any
+
+---@class functions.Mapping.type: temper.Type
+local Mapping = temper.type("functions.Mapping")
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -359,5 +371,10 @@ temper.log(temper.list_get(tags, 0) .. temper.list_get(tags, 4) .. " " .. digits
 local hashed = listFirstThrough({ 3 }, function(n) return "#" .. n end)
 local bumped = listFirstThrough({ 3 }, function(n) return temper.int32_add(n, 1) end)
 temper.log(hashed .. " " .. bumped .. " " .. listFirstOr({ 4, 5 }, 0))
+local viaStep = addTwo
+local backToOp = viaStep
+local stepRef = addOne
+local mapping = stepRef
+temper.log("converted " .. viaStep(1) .. " " .. backToOp(2) .. " " .. applyTo(stepRef, 4) .. " " .. mapping(5))
 
 return {}

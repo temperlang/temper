@@ -14,7 +14,7 @@
 //! them, as a call of `<listT>(listT, …) -> List<listT>`.
 
 use crate::builtins::{Builtin, Function};
-use crate::core::{self, CLASS_INTERFACE};
+use crate::core::{self, CLASS_FUN};
 use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
@@ -69,6 +69,8 @@ impl Settle {
             return Ok(None);
         };
         let mut this = None;
+        // A `@fun` interface's `new`, which converts a function to it.
+        let mut converts = None;
         let (sig, formals, type_args, args, foldable) = match self.generic_fn(callee) {
             Some(f) => {
                 let Some((type_args, args)) = self.split_type_args(args) else {
@@ -96,6 +98,7 @@ impl Settle {
             }
             None => match self.generic_new(callee, args) {
                 Some((class, type_args)) => {
+                    converts = (self.lib.tree.data(class) & CLASS_FUN != 0).then_some(class);
                     let formals = self.own_formals(class);
                     let params = self.constructor_type(class);
                     let made = formals.iter().map(|&f| self.type_param_type(f)).collect();
@@ -170,6 +173,10 @@ impl Settle {
                     *actual = if ambiguous[i] { UNKNOWN } else { bound[i] };
                 }
             }
+        } else if let Some(wanted) = self.converted_type_args(call, converts, forced)? {
+            // The function need only fit the interface wanted, so it binds
+            // nothing: the place does.
+            actuals = wanted;
         } else {
             let placed = self.placed_params(&params, &args);
             for (&arg, &i) in args.iter().zip(&placed) {
@@ -228,6 +235,33 @@ impl Settle {
             this,
             has_type_args: !type_args.is_empty(),
         }))
+    }
+
+    /// The type arguments of the interface `call` converts to, if it's a
+    /// `@fun` interface `class`'s `new` without type arguments, as `new
+    /// Mapper(f)`, where the same interface is wanted, as a
+    /// `Mapper<String, Boolean>`: then `f` need only fit that type, as
+    /// interfaces don't vary.
+    fn converted_type_args(
+        &mut self,
+        call: NodeId,
+        class: Option<NodeId>,
+        forced: bool,
+    ) -> Result<Option<Vec<TypeId>>, Fact> {
+        let Some(class) = class else {
+            return Ok(None);
+        };
+        let Some(wanted) = self.wanted_type(call, forced)? else {
+            return Ok(None);
+        };
+        let wanted = self.non_null(wanted);
+        let types = &self.typing.types;
+        let same = match *types.get(types.base(wanted)) {
+            TypeData::Class(symbol) => self.type_decl(symbol) == Some(class),
+            _ => false,
+        };
+        let args = self.typing.types.args(wanted).to_vec();
+        Ok(same.then_some(args))
     }
 
     /// A solved call's type: its function's result with the solution
@@ -743,7 +777,7 @@ impl Settle {
         };
         let generic = !core::type_params(tree, class).is_empty();
         let builtin = self.declares_builtin(class);
-        (generic && !builtin && tree.data(class) & CLASS_INTERFACE == 0)
+        (generic && !builtin && super::members::is_newable(tree.data(class)))
             .then_some((class, type_args))
     }
 

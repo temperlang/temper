@@ -31,6 +31,8 @@ __all__ = ()
 
 _T = _TypeVar('_T')
 _O = _TypeVar('_O')
+_A = _TypeVar('_A')
+_B = _TypeVar('_B')
 
 
 def _make_counter(start: int, /) -> _Callable[[], int]:
@@ -290,3 +292,8 @@ _console.log(f"{_list_get(_tags, 0)}{_list_get(_tags, 4)} {_digits} {_list_join(
 _hashed: str = _list_first_through((3,), lambda n: f'#{n}')
 _bumped: int = _list_first_through((3,), lambda n: _int_add(n, 1))
 _console.log(f'{_hashed} {_bumped} {_list_first_or((4, 5), 0)}')
+_via_step: _Callable[[int], int] = _add_two
+_back_to_op: _Callable[[int], int] = _via_step
+_step_ref: _Callable[[int], int] = _add_one
+_mapping: _Callable[[int], int] = _step_ref
+_console.log(f'converted {_via_step(1)} {_back_to_op(2)} {_apply_to(_step_ref, 4)} {_mapping(5)}')

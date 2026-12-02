@@ -287,5 +287,10 @@ public static class FunctionsGlobal
         string hashed = ListFirstThrough(Listed.CreateReadOnlyList<int>(3), (int n) => "#" + n.ToString(CultureInfo.InvariantCulture));
         int bumped = ListFirstThrough(Listed.CreateReadOnlyList<int>(3), (int n) => n + 1);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{hashed} {bumped} {ListFirstOr(Listed.CreateReadOnlyList<int>(4, 5), 0)}"));
+        Func<int, int> viaStep = addTwo;
+        Func<int, int> backToOp = viaStep;
+        Func<int, int> stepRef = AddOne;
+        Func<int, int> mapping = stepRef;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)}"));
     }
 }

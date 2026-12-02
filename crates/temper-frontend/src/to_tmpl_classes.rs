@@ -1199,6 +1199,9 @@ impl Translator<'_> {
 
     /// `new C(args)`.
     pub(super) fn new_object(&mut self, class: FNode, args: &[FNode], at: FNode) -> Tx<NodeId> {
+        if self.data(class) & crate::core::CLASS_FUN != 0 {
+            return self.fun_conversion(args, at);
+        }
         let decl = match self.classes.get(&class) {
             Some(&decl) => decl,
             None => match self.external_class(class, at)? {
@@ -1222,6 +1225,26 @@ impl Translator<'_> {
         values.extend(rest);
         let made = self.b.new_generic(ctor, &type_args, &values);
         Ok(self.own(made, at))
+    }
+
+    /// `new Check(f)`, a `@fun` interface's: `f` as a `Check`, as [`fit`]
+    /// makes it, which a literal or reference takes as its own type and
+    /// another function value whose signature is the same gets by
+    /// `FromFun` and `ToFun`, which most backends write as nothing. Not
+    /// yet one whose signature only fits, which needs an adapter.
+    ///
+    /// [`fit`]: Self::fit
+    fn fun_conversion(&mut self, args: &[FNode], at: FNode) -> Tx<NodeId> {
+        let &[f] = args else {
+            return self.not_yet(at, "a conversion's arguments");
+        };
+        let want = self.expr_ty(at)?;
+        let value = self.expr(f)?;
+        let made = self.fit(value, want);
+        if self.b.program().nodes.ty(made) != want {
+            return self.not_yet(at, "a conversion between differing signatures");
+        }
+        Ok(made)
     }
 
     /// `a == b` (or `!=`, or a comparison) by a class's `@operator`

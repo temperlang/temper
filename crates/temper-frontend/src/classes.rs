@@ -168,7 +168,15 @@ impl Settle {
                 children.push(eq);
             }
         }
-        let is_fun = self.fun_interfaces.remove(&call) && interface;
+        let is_fun = self.fun_interfaces.remove(&call);
+        if is_fun && !interface {
+            // A function type is a `@fun interface`, not a class.
+            let class = (self.lib.name(*name)).map_or("", |n| self.lib.names.get(n));
+            let message = Message::FunInterfaceRule(class.to_string(), FunRule::NotInterface);
+            self.lib
+                .report(Level::Error, message, self.lib.tree.span(*name));
+        }
+        let is_fun = is_fun && interface;
         let sealed = self.sealed.remove(&call) && interface;
         let json = self.json_decorated.remove(&call);
         let in_std = self.lib.in_std(self.lib.tree.span(call).start);
@@ -1604,7 +1612,8 @@ impl Settle {
     }
 
     /// `new I()` can't make an instance of an interface: its name becomes
-    /// an error.
+    /// an error. A `@fun` interface's, `new Check(p)`, converts a function
+    /// value to it.
     pub(crate) fn check_new(
         &mut self,
         call: NodeId,
@@ -1641,7 +1650,8 @@ impl Settle {
         }
         self.resolve_name(target, scope, forced)?;
         let decl = self.scopes.resolved(target).and_then(|b| self.type_decl(b));
-        if let Some(decl) = decl.filter(|&d| self.lib.tree.data(d) & CLASS_INTERFACE != 0) {
+        let is_abstract = |data: u32| data & CLASS_INTERFACE != 0 && data & CLASS_FUN == 0;
+        if let Some(decl) = decl.filter(|&d| is_abstract(self.lib.tree.data(d))) {
             let name = self.member_text(decl).to_string();
             self.error(target, Message::CannotInstantiateAbstractType(name));
         }

@@ -319,5 +319,10 @@ public final class FunctionsGlobal {
         String hashed = listFirstThrough(List.<Integer>of(3), n -> "#" + n);
         int bumped = listFirstThrough(List.<Integer>of(3), n -> n + 1);
         console.log(hashed + " " + bumped + " " + listFirstOr(List.<Integer>of(4, 5), 0));
+        IntUnaryOperator viaStep = addTwo;
+        IntUnaryOperator backToOp = viaStep;
+        IntUnaryOperator stepRef = FunctionsGlobal::addOne;
+        IntUnaryOperator mapping = stepRef;
+        console.log("converted " + viaStep.applyAsInt(1) + " " + backToOp.applyAsInt(2) + " " + applyTo(stepRef, 4) + " " + mapping.applyAsInt(5));
     }
 }

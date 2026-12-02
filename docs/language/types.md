@@ -1859,6 +1859,7 @@ interface InterfaceName<
 
 Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 
+- Only an interface may be `@fun`, not a class.
 - Their only allowed supertype is [type/AnyValue].
 - They may declare only one method, named *apply*.
 - The interface may declare type parameters but the method may not.
@@ -1866,6 +1867,12 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
   This includes members implicitly added by macros like `@json`.
 - A functional interface may not be used with runtime type operators:
   [builtin/is] or [builtin/as].
+
+A function literal, or a reference to a declared function or method,
+takes the functional interface its place wants. Two functional
+interfaces are different types even where their methods match, so
+`new Check(p)` converts a `Pred` value `p` to a `Check`, as it does
+any function value that fits `Check`'s *apply*.
 
 > [!NOTE]
 > These restrictions allow translating functional interface types to

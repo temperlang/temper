@@ -958,12 +958,12 @@ impl Types {
     }
 
     /// Whether a value of one `@fun` interface's type, `s`, would fit
-    /// where another's, `t`, is wanted, if it weren't for their names:
+    /// where another's, `t`, is wanted, or the same interface's with other
+    /// type arguments, if it weren't for their names and invariance:
     /// whether the function type it stands for may be the one `t` stands
-    /// for, so wrapping it in a function literal adapts it.
+    /// for, so `new` converts it.
     pub fn fun_adaptable(&mut self, s: TypeId, t: TypeId) -> bool {
-        let differ = self.base(s) != self.base(t);
-        if !(differ && self.is_fun_interface(s) && self.is_fun_interface(t)) {
+        if !(s != t && self.is_fun_interface(s) && self.is_fun_interface(t)) {
             return false;
         }
         match (self.as_fn(s), self.as_fn(t)) {

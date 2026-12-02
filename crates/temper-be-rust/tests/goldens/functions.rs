@@ -222,6 +222,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{hashed} {bumped} {}",
                 list_first_or(Arc::new(vec![4, 5]), 0)
             );
+            let via_step = add_two.clone();
+            let back_to_op = via_step.clone();
+            let step_ref = Arc::new(add_one);
+            let mapping: Arc<dyn Fn(i32) -> i32 + Send + Sync> = step_ref.clone();
+            println!(
+                "converted {} {} {} {}",
+                via_step(1),
+                back_to_op(2),
+                apply_to(step_ref.clone(), 4),
+                mapping(5)
+            );
             Ok(())
         })
         .clone()

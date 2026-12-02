@@ -2695,10 +2695,10 @@ error 1674..1675: Expected subtype of Boolean, but got Int32
 error 1694..1723: Cannot assign to Pred from fn (Int32): Boolean
 error 1780..1781: Expected subtype of Boolean, but got Int32
 error 1810..1818: Cannot bubble from a function without Bubble in its return type
-error 1838..1840: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
+error 1838..1840: A Pred isn't a Pred2; to convert it, write `new Pred2(p1)`
 error 1860..1862: Cannot assign to IntPred from Pred
-error 1898..1900: A Pred isn't a Mapper<String, Boolean>; to adapt it, wrap it: `fn (a) { p1(a) }`
-error 1917..1919: A Mapper<String, Boolean> isn't a Pred; to adapt it, wrap it: `fn (x) { q3(x) }`
+error 1898..1900: A Pred isn't a Mapper<String, Boolean>; to convert it, write `new Mapper(p1)`
+error 1917..1919: A Mapper<String, Boolean> isn't a Pred; to convert it, write `new Pred(q3)`
 error 1951..1953: Cannot assign to Mapper<String, Int32> from Pred
 error 2018..2020: Cannot assign to fn (Int32): Boolean from Pred
 error 2053..2060: Cannot assign to fn (String): Boolean from C
@@ -2716,7 +2716,7 @@ error 2547..2552: Expected subtype of Boolean, but got Int32
 error 2637..2649: Expected subtype of Int32, but got String
 error 2694..2701: Cannot assign to Int32 from Boolean
 error 2715..2716: Expected subtype of String, but got Int32
-Failed: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
+Failed: A Pred isn't a Pred2; to convert it, write `new Pred2(p1)`
 
 === named @fun interfaces are nominal
 // A value of one `@fun` interface isn't another's, even where their
@@ -2842,14 +2842,14 @@ console.log("${k.pick()(10)} ${p4(3)} ${p3(1)}");
       " "
       (Call p3:26 1)))
   #void)
-error 1177..1178: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1249..1250: A Pred isn't a Long; to adapt it, wrap it: `fn (x) { p(x) }`
-error 1268..1270: A Check isn't a Pred; to adapt it, wrap it: `fn (x) { c2(x) }`
-error 1312..1313: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1452..1453: A Pred isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { p(a) }`
-error 1509..1510: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1548..1549: A Long isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { l(a) }`
-Failed: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
+error 1177..1178: A Pred isn't a Check; to convert it, write `new Check(p)`
+error 1249..1250: A Pred isn't a Long; to convert it, write `new Long(p)`
+error 1268..1270: A Check isn't a Pred; to convert it, write `new Pred(c2)`
+error 1312..1313: A Pred isn't a Check; to convert it, write `new Check(p)`
+error 1452..1453: A Pred isn't a Mapper<Int32, Boolean>; to convert it, write `new Mapper(p)`
+error 1509..1510: A Pred isn't a Check; to convert it, write `new Check(p)`
+error 1548..1549: A Long isn't a Mapper<Int32, Boolean>; to convert it, write `new Mapper(l)`
+Failed: A Pred isn't a Check; to convert it, write `new Check(p)`
 
 === @fun interfaces keep Kotlin Temper's rules for them
 // Kotlin Temper documents these rules (its `FunDecorator.kt`) but
@@ -2969,6 +2969,300 @@ error 320..350: f needs a declared type, such as a @fun interface, since a funct
 error 431..461: g needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 error 473..503: h needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log true true false
+
+=== only an interface may be @fun
+// A function type is a `@fun interface`; `@fun` on a class is an error,
+// and the class is no function type. Kotlin Temper accepts it.
+@fun class Fc { public apply(x: Int): Boolean { true } }
+@fun interface Pred(x: Int): Boolean;
+let p: Pred = new Fc();
+--- settled
+(Block
+  (Class ^Fc:0 (Method ^apply:4 (Fn (Let ^x:5 Int) Boolean (Block true))))
+  (Interface ^Pred:1 (Method ^apply:7 (Signature (Let ^x:8 Int) Boolean)))
+  (Let ^p:2 Pred:1 (Call new Fc:0))
+  #void)
+error 148..150: @fun may mark only an interface, not class Fc
+error 246..254: Cannot assign to Pred from Fc
+
+=== a function reference needs a type wanted
+// A reference to a declared function or method takes its type from the
+// type wanted, as a function literal does, so one that initializes a
+// `let` or `var` without a declared type is an error (f, g, h, i). An
+// import's binding, `let { isPos } = import(…)`, isn't a reference.
+// Kotlin Temper accepts these.
+@fun interface Pred(x: Int): Boolean;
+let isPos(x: Int): Boolean { x > 0 }
+class K { public isBig(x: Int): Boolean { x > 9 } }
+let k = new K();
+let f = isPos;
+var g = isPos;
+let h = k.isBig;
+let p: Pred = isPos;
+let q: Pred = k.isBig;
+let outer(): Boolean {
+  let i = isPos;
+  let j: Pred = isPos;
+  i(1) || j(2)
+}
+console.log("${p(1)} ${q(10)} ${outer()}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:11 (Signature (Let ^x:12 Int) Boolean)))
+  (Let ^isPos:1 (Fn (Let ^x:13 Int) Boolean (Block (Call > x:13 0))))
+  (Class
+    ^K:2
+    (Method ^isBig:15 (Fn (Let ^x:16 Int) Boolean (Block (Call > x:16 9)))))
+  (Let ^k:3 (Call new K:2))
+  (Let ^f:4 isPos:1)
+  (Var ^g:5 isPos:1)
+  (Let ^h:6 (Call . k:3 \isBig))
+  (Let ^p:7 Pred:0 isPos:1)
+  (Let ^q:8 Pred:0 (Call . k:3 \isBig))
+  (Let
+    ^outer:9
+    (Fn
+      Boolean
+      (Block
+        (Let ^i:17 isPos:1)
+        (Let ^j:18 Pred:0 isPos:1)
+        (If (Call i:17 1) #true (Call j:18 2)))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call p:7 1) " " (Call q:8 10) " " (Call outer:9)))
+  #void)
+error 468..473: f needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 483..488: g needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 498..505: h needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 584..589: i needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+Failed: f needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+
+=== function literals and references take the @fun interface each place wants
+// An argument, a typed `let` (above), a result or `return`, a
+// constructor's argument, a field's initializer, an object literal's
+// property, and an assignment each give a literal or reference its
+// interface; one that doesn't fit is an error there (bad1 to bad4).
+@fun interface Pred(x: Int): Boolean;
+let isPos(x: Int): Boolean { x > 0 }
+let isEmptyS(s: String): Boolean { s.isEmpty }
+class Box(public p: Pred) {}
+class Holder {
+  public var p: Pred = isPos;
+  public q: Pred = fn (x) { x > 5 };
+}
+let mk1(): Pred { fn (x) { x > 1 } }
+let mk2(): Pred { return isPos; }
+let mk3(b: Boolean): Pred { if (b) { isPos } else { fn (x) { x < 0 } } }
+let b1 = new Box(isPos);
+let b2 = new Box(fn (x) { x > 2 });
+let b3: Box = { p: fn (x) { x > 3 } };
+let h = new Holder();
+h.p = fn (x) { x > 4 };
+let r1 = h.p(5);
+h.p = isPos;
+console.log("${r1} ${h.p(1)} ${h.q(6)}");
+let bad1(): Pred { isEmptyS }
+let bad2 = new Box(isEmptyS);
+let bad3: Box = { p: fn (x: String): Boolean { true } };
+h.p = isEmptyS;
+console.log("${mk1()(2)} ${mk2()(1)} ${mk3(false)(-1)} ${b1.p(1)} ${b2.p(3)} ${b3.p(4)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:17 (Signature (Let ^x:18 Int) Boolean)))
+  (Let ^isPos:1 (Fn (Let ^x:19 Int) Boolean (Block (Call > x:19 0))))
+  (Let
+    ^isEmptyS:2
+    (Fn (Let ^s:20 String) Boolean (Block (Call . s:20 \isEmpty))))
+  (Class ^Box:3 (Param ^p:22 Pred:0))
+  (Class
+    ^Holder:4
+    (Var ^p:24 Pred:0 isPos:1)
+    (Let ^q:25 Pred:0 (Fn (Let ^x:26) (Block (Call > x:26 5)))))
+  (Let ^mk1:5 (Fn Pred:0 (Block (Fn (Let ^x:27) (Block (Call > x:27 1))))))
+  (Let ^mk2:6 (Fn Pred:0 (Block (Return @542 isPos:1) #void)))
+  (Let
+    ^mk3:7
+    (Fn
+      (Let ^b:28 Boolean)
+      Pred:0
+      (Block
+        (If
+          b:28
+          (Block isPos:1)
+          (Block (Fn (Let ^x:29) (Block (Call < x:29 0))))))))
+  (Let ^b1:8 (Call new Box:3 isPos:1))
+  (Let ^b2:9 (Call new Box:3 (Fn (Let ^x:30) (Block (Call > x:30 2)))))
+  (Let ^b3:10 Box:3 (Call new Box:3 (Fn (Let ^x:31) (Block (Call > x:31 3)))))
+  (Let ^h:11 (Call new Holder:4))
+  (Assign (Call . h:11 \p) (Fn (Let ^x:32) (Block (Call > x:32 4))))
+  (Let ^r1:12 (Call (Call . h:11 \p) 5))
+  (Assign (Call . h:11 \p) isPos:1)
+  (Call
+    (Call . console \log)
+    (Call cat r1:12 " " (Call (Call . h:11 \p) 1) " " (Call (Call . h:11 \q) 6)))
+  (Let ^bad1:13 (Fn Pred:0 (Block isEmptyS:2)))
+  (Let ^bad2:14 (Call new Box:3 isEmptyS:2))
+  (Let
+    ^bad3:15
+    Box:3
+    (Call new Box:3 (Fn (Let ^x:33 String) Boolean (Block true))))
+  (Assign (Call . h:11 \p) isEmptyS:2)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call mk1:5) 2)
+      " "
+      (Call (Call mk2:6) 1)
+      " "
+      (Call (Call mk3:7 false) (Call - 1))
+      " "
+      (Call (Call . b1:8 \p) 1)
+      " "
+      (Call (Call . b2:9 \p) 3)
+      " "
+      (Call (Call . b3:10 \p) 4)))
+  #void)
+error 886..894: Cannot assign to Pred from fn (String): Boolean
+error 916..924: Expected subtype of Pred, but got fn (String): Boolean
+error 948..980: Expected subtype of Pred, but got fn (String): Boolean
+error 990..998: Expected subtype of Pred, but got fn (String): Boolean
+log true true true
+log true true true true true true
+
+=== new converts a function value to a @fun interface
+// `new Check(p)` makes a `Check` of any function value whose signature
+// fits `Check`'s `apply`: another interface's value, a reference, or a
+// literal (c1 to c5, p2), and a generic interface's type arguments come
+// from the type wanted or from the value (m1 to m3). It's the only way
+// between names (bad5). One that doesn't fit, or isn't a function, is an
+// error (bad1, bad2), as is any other number of arguments (bad3, bad4).
+// Kotlin Temper rejects `new` of an interface.
+@fun interface Pred(x: Int): Boolean;
+@fun interface Check(y: Int): Boolean;
+@fun interface Sized(s: String): Int;
+@fun interface Mapper<A, B>(a: A): B;
+let isPos(x: Int): Boolean { x > 0 }
+let p: Pred = isPos;
+let sized: Sized = fn (s) { 1 };
+let c1: Check = new Check(p);
+let c2 = new Check(p);
+let c3: Check = c2;
+let c4: Check = new Check(isPos);
+let c5: Check = new Check(fn (y) { y > 1 });
+let p2: Pred = new Pred(p);
+let m1: Mapper<Int, Boolean> = new Mapper(p);
+let m2 = new Mapper<Int, Boolean>(c1);
+let m3 = new Mapper(p);
+let m4: Mapper<Int, Boolean> = m3;
+console.log("${c1(1)} ${c2(-1)} ${c4(2)} ${c5(2)} ${p2(3)} ${m1(1)} ${m2(0)} ${m3(5)}");
+let bad1 = new Check(sized);
+let bad2 = new Check(1);
+let bad3 = new Check();
+let bad4 = new Check(p, p);
+let bad5: Pred = new Check(p);
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:23 (Signature (Let ^x:24 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:26 (Signature (Let ^y:27 Int) Boolean)))
+  (Interface ^Sized:2 (Method ^apply:29 (Signature (Let ^s:30 String) Int)))
+  (Interface
+    ^Mapper:3
+    (TypeParam ^A:31)
+    (TypeParam ^B:32)
+    (Method ^apply:34 (Signature (Let ^a:35 A:31) B:32)))
+  (Let ^isPos:4 (Fn (Let ^x:36 Int) Boolean (Block (Call > x:36 0))))
+  (Let ^p:5 Pred:0 isPos:4)
+  (Let ^sized:6 Sized:2 (Fn (Let ^s:37) (Block 1)))
+  (Let ^c1:7 Check:1 (Call new Check:1 p:5))
+  (Let ^c2:8 (Call new Check:1 p:5))
+  (Let ^c3:9 Check:1 c2:8)
+  (Let ^c4:10 Check:1 (Call new Check:1 isPos:4))
+  (Let
+    ^c5:11
+    Check:1
+    (Call new Check:1 (Fn (Let ^y:38) (Block (Call > y:38 1)))))
+  (Let ^p2:12 Pred:0 (Call new Pred:0 p:5))
+  (Let ^m1:13 (Call <> Mapper:3 Int Boolean) (Call new Mapper:3 p:5))
+  (Let ^m2:14 (Call new (Call <> Mapper:3 Int Boolean) c1:7))
+  (Let ^m3:15 (Call new Mapper:3 p:5))
+  (Let ^m4:16 (Call <> Mapper:3 Int Boolean) m3:15)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call c1:7 1)
+      " "
+      (Call c2:8 (Call - 1))
+      " "
+      (Call c4:10 2)
+      " "
+      (Call c5:11 2)
+      " "
+      (Call p2:12 3)
+      " "
+      (Call m1:13 1)
+      " "
+      (Call m2:14 0)
+      " "
+      (Call m3:15 5)))
+  (Let ^bad1:17 (Call new Check:1 sized:6))
+  (Let ^bad2:18 (Call new Check:1 1))
+  (Let ^bad3:19 (Call new Check:1))
+  (Let ^bad4:20 (Call new Check:1 p:5 p:5))
+  (Let ^bad5:21 Pred:0 (Call new Check:1 p:5))
+  #void)
+error 1162..1167: Expected subtype of fn (Int32): Boolean, but got Sized
+error 1191..1192: Expected subtype of fn (Int32): Boolean, but got Int32
+error 1206..1217: Wrong number of arguments.  Expected 1
+error 1230..1245: Wrong number of arguments.  Expected 1
+error 1264..1276: A Check isn't a Pred; to convert it, write `new Pred(new Check(p))`
+log true false true true true true false true
+Failed: Wrong number of arguments.  Expected 1
+
+=== @fun interfaces are invariant, and new converts between their instances
+// A `Mapper<AnyValue, Boolean>` isn't a `Mapper<String, Boolean>`, though
+// its function would fit, as generic types don't vary (m2, t1); `new`
+// converts it (m3, t2), where the function fits (not m5).
+@fun interface Mapper<A, B>(a: A): B;
+let m1: Mapper<AnyValue, Boolean> = fn (a) { true };
+let m3: Mapper<String, Boolean> = new Mapper(m1);
+let m4: Mapper<String, AnyValue> = new Mapper(m3);
+let take(m: Mapper<String, Boolean>): Boolean { m("a") }
+let t2 = take(new Mapper(m1));
+console.log("${m3("x")} ${m4("y")} ${t2}");
+let m2: Mapper<String, Boolean> = m1;
+let m5: Mapper<Int, Boolean> = new Mapper(m3);
+let t1 = take(m1);
+--- settled
+(Block
+  (Interface
+    ^Mapper:0
+    (TypeParam ^A:9)
+    (TypeParam ^B:10)
+    (Method ^apply:12 (Signature (Let ^a:13 A:9) B:10)))
+  (Let ^m1:1 (Call <> Mapper:0 AnyValue Boolean) (Fn (Let ^a:14) (Block true)))
+  (Let ^m3:2 (Call <> Mapper:0 String Boolean) (Call new Mapper:0 m1:1))
+  (Let ^m4:3 (Call <> Mapper:0 String AnyValue) (Call new Mapper:0 m3:2))
+  (Let
+    ^take:4
+    (Fn
+      (Let ^m:15 (Call <> Mapper:0 String Boolean))
+      Boolean
+      (Block (Call m:15 "a"))))
+  (Let ^t2:5 (Call take:4 (Call new Mapper:0 m1:1)))
+  (Call
+    (Call . console \log)
+    (Call cat (Call m3:2 "x") " " (Call m4:3 "y") " " t2:5))
+  (Let ^m2:6 (Call <> Mapper:0 String Boolean) m1:1)
+  (Let ^m5:7 (Call <> Mapper:0 Int Boolean) (Call new Mapper:0 m3:2))
+  (Let ^t1:8 (Call take:4 m1:1))
+  #void)
+error 563..565: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `new Mapper(m1)`
+error 609..611: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(fn (A): B) -> Mapper<A, B> expected [fn (Int32): Boolean], but got [Mapper<String, Boolean>]
+error 628..630: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `new Mapper(m1)`
+log true true true
+Failed: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `new Mapper(m1)`
 
 === object literals take their class from the type wanted
 // Target typing: where a class is wanted, an object literal makes it, if

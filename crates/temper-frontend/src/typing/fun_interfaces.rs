@@ -87,11 +87,11 @@ impl Settle {
     }
 
     /// Reports a value of `@fun` interface type `s` where another, `t`, is
-    /// wanted, whose function type it would fit, at `span`, with the
-    /// function literal that adapts it, as `fn (y) { p(y) }`; returns
-    /// whether it did. Named function types are nominal, so a `Pred` isn't
-    /// a `Check` even where their `apply`s' signatures match; Kotlin Temper
-    /// accepts it.
+    /// wanted, or the same with other type arguments, whose function type
+    /// it would fit, at `span`, with the `new` that converts it, as `new
+    /// Check(p)`; returns whether it did. Named function types are nominal
+    /// and invariant, so a `Pred` isn't a `Check` even where their
+    /// `apply`s' signatures match; Kotlin Temper accepts it.
     pub(super) fn check_fun_adapter(
         &mut self,
         s: TypeId,
@@ -107,57 +107,38 @@ impl Settle {
         if !self.typing.types.fun_adaptable(s, t) {
             return false;
         }
-        let params = self.apply_param_names(t).join(", ");
-        let callee = match self.lib.tree.kind(value) {
-            NodeKind::RightName => self.lib.source_text(self.lib.tree.span(value)).to_string(),
-            _ => "f".to_string(),
-        };
-        let adapter = format!("fn ({params}) {{ {callee}({params}) }}");
-        let message = Message::FunNotOther(self.show(s), self.show(t), adapter);
+        let base = self.typing.types.base(t);
+        let name = self.show(base);
+        let text = self.lib.source_text(self.lib.tree.span(value));
+        let conversion = format!("new {name}({text})");
+        let message = Message::FunNotOther(self.show(s), self.show(t), conversion);
         self.lib.report(Level::Error, message, span);
         true
     }
 
-    /// The names of the parameters of a `@fun` interface's `apply`, as
-    /// declared, for type `t`.
-    fn apply_param_names(&mut self, t: TypeId) -> Vec<String> {
-        let base = self.typing.types.base(t);
-        let TypeData::Class(symbol) = *self.typing.types.get(base) else {
-            return Vec::new();
-        };
-        let Some(class) = self.type_decl(symbol) else {
-            return Vec::new();
-        };
-        let tree = &self.lib.tree;
-        let members = core::class_parts(tree, class).2;
-        let apply = members.iter().copied().find(|&m| {
-            tree.kind(m) == NodeKind::Let
-                && tree.data(m) & ROLE_MASK == ROLE_METHOD
-                && self.member_text(m) == "apply"
-        });
-        let Some(f) = apply.and_then(|m| core::let_parts(tree, m).2) else {
-            return Vec::new();
-        };
-        (core::fn_parts(tree, f).0.iter())
-            .map(|&p| match tree.kind(p) {
-                NodeKind::Let => self.member_text(p).to_string(),
-                _ => "x".to_string(),
-            })
-            .collect()
-    }
-
-    /// Reports a function literal, `fn (…) { … }` or `{ x => … }`, that
-    /// initializes a `let` or `var` without a declared type, `decl`: no
-    /// type is wanted there, so nothing gives it its interface.
+    /// Reports a function literal, `fn (…) { … }` or `{ x => … }`, or a
+    /// reference to a declared function or method, that initializes a
+    /// `let` or `var` without a declared type, `decl`: no type is wanted
+    /// there, so nothing gives it its interface. Not an import's binding,
+    /// `let { f } = import(…)`, whose value is the name it binds.
     pub(super) fn check_untyped_fun_literal(&mut self, decl: NodeId, init: NodeId) {
         let tree = &self.lib.tree;
-        if tree.kind(init) != NodeKind::Fn || !self.is_literal_syntax(init) {
-            return;
-        }
+        let what = if tree.kind(init) == NodeKind::Fn {
+            if !self.is_literal_syntax(init) {
+                return;
+            }
+            "literal"
+        } else {
+            let imported = tree.span(init) == tree.span(tree.children(decl)[0]);
+            if imported || !self.is_fn_reference(init, true).unwrap_or(false) {
+                return;
+            }
+            "reference"
+        };
         let name = self.member_text(decl).to_string();
         let span = self.lib.tree.span(init);
-        self.lib
-            .report(Level::Error, Message::UntypedFunLiteral(name), span);
+        let message = Message::UntypedFunLiteral(name, what);
+        self.lib.report(Level::Error, message, span);
     }
 
     /// Whether a function is written as a literal, `fn (…) { … }` or a
