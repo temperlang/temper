@@ -1970,14 +1970,18 @@ fn co_await_interop() {
 
 /// A static's accessor and an instance method of its name don't clash:
 /// the method takes another name (`unit2()`), as the naming pass gives
-/// it, so the class compiles.
+/// it, so the class compiles. The frontend rejects such a class
+/// (`StaticAndInstanceMember`), but the build goes on past that.
 #[test]
 fn static_accessor_and_method_of_its_name() {
     kit::with_stack(|| {
         let text = "    export class Rect {\n      public static unit = 1;\n      \
                     public unit(): Int { 2 }\n    }\n"
             .to_string();
-        let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+        let case = Case {
+            allowed_errors: vec!["StaticAndInstanceMember".into()],
+            ..Case::inline("clash", "clash.temper.md", text, Vec::new())
+        };
         let files = generate(&case);
         let header = (files.iter())
             .find(|f| f.path.ends_with("init.hpp"))

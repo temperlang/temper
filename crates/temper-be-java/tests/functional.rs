@@ -658,29 +658,36 @@ fn missing_host_code() {
 /// a method `getLimit()` beside a static `limit`, `isStrict()` beside a
 /// `Boolean` static `strict`, and an instance property's getter beside
 /// a static of its name; and the same inherited from an interface,
-/// where `javac` rejects a static method hiding an instance one.
+/// where `javac` rejects a static method hiding an instance one. A
+/// static and an instance property of one name the frontend rejects too
+/// (`StaticAndInstanceMember`), but the build goes on past that.
 #[test]
 fn static_getters_named_as_methods() {
     kit::with_stack(|| {
         let class = |members: &str| format!("export class Policy {{\n  {members}\n}}");
+        // Each with the errors its build may report.
         let cases = [
             (
                 class("public static limit = 3;\n  public getLimit(): Int { 4 }"),
                 "getLimit()",
+                &[][..],
             ),
             (
                 class("public static strict = true;\n  public isStrict(): Boolean { false }"),
                 "isStrict()",
+                &[],
             ),
             (
                 class("public static standard = 1;\n  public get standard(): Int { 2 }"),
                 "getStandard()",
+                &["StaticAndInstanceMember"],
             ),
             (
                 "export interface Limited {\n  public getLimit(): Int { 1 }\n}\n\
                  export class Policy extends Limited {\n  public static limit = 3;\n}"
                     .to_string(),
                 "getLimit()",
+                &[],
             ),
             (
                 "export interface Sized {\n  public get size(): Int { 1 }\n}\n\
@@ -688,11 +695,15 @@ fn static_getters_named_as_methods() {
                  export class Policy extends Measured {\n  public static size = 3;\n}"
                     .to_string(),
                 "getSize()",
+                &["StaticAndInstanceMember"],
             ),
         ];
-        for (text, getter) in cases {
+        for (text, getter, errors) in cases {
             let text = format!("    {}\n", text.replace('\n', "\n    "));
-            let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+            let case = Case {
+                allowed_errors: errors.iter().map(|e| e.to_string()).collect(),
+                ..Case::inline("clash", "clash.temper.md", text, Vec::new())
+            };
             let program = kit::program_for(&case, &JAVA.rules);
             let said = match translate(&program, &JAVA) {
                 Ok(_) => "translated".to_string(),

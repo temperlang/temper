@@ -15,7 +15,9 @@
 //!   review the diff.
 //! - `every_functional_test_translates_or_says_why`: no functional test
 //!   panics the translation or gives tmpl the validator rejects; the rest
-//!   say what isn't covered yet. Each that translates, and std, is
+//!   say what isn't covered yet. None has errors its `allowedErrors`
+//!   don't name ([`unexpected_errors`]), as translation goes on past
+//!   them. Each that translates, and std, is
 //!   partitioned by reach, validly, so each part keeps what it uses
 //!   ([`check_partition`]).
 //! - `reach_as_kotlins_*`: Kotlin Temper's own reachability tests, nearly
@@ -24,7 +26,8 @@
 //!   class of bodiless methods, taken from host code everywhere.
 
 use std::{env, fs, path::PathBuf};
-use temper_frontend::library::Library;
+use temper_frontend::library::{Level, Library};
+use temper_frontend::log::template;
 use temper_frontend::project::load_imports;
 use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
@@ -206,7 +209,29 @@ const SYNCED: [&str; 5] = [
 
 /// A functional test, settled as `check_functional.py` builds it: its
 /// directory's own files, the main one first, and std's that it imports.
+/// Panics if it has errors its `allowedErrors` don't name.
 fn settled(test: &str) -> Settled {
+    let settled = settled_anyway(test);
+    let unexpected = unexpected_errors(test, &settled);
+    assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
+    settled
+}
+
+/// A functional test's errors that its `allowedErrors` don't name, each
+/// on a line with the test's path, its template, and its text.
+fn unexpected_errors(test: &str, settled: &Settled) -> Vec<String> {
+    let allowed = temper_funtests::test(test).unwrap().allowed_errors();
+    let library = &settled.library;
+    let errors = (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (template(&d.message), d.message.text()));
+    (temper_funtests::unexpected_errors(&allowed, errors).into_iter())
+        .map(|e| format!("{test}: {e}"))
+        .collect()
+}
+
+/// [`settled`], errors or not.
+fn settled_anyway(test: &str) -> Settled {
     let test = temper_funtests::test(test).unwrap_or_else(|| panic!("no test {test}"));
     let mut library = Library::new();
     for source in test.sources() {
@@ -331,8 +356,12 @@ fn every_functional_test_translates_or_says_why() {
             .collect();
         assert!(tests.len() >= 69, "{} functional tests", tests.len());
         let mut ok = Vec::new();
+        let mut unexpected = Vec::new();
         for test in &tests {
-            match translate(test) {
+            let settled = settled_anyway(test);
+            unexpected.extend(unexpected_errors(test, &settled));
+            let name = test.rsplit('/').next().unwrap();
+            match to_tmpl(&settled, name) {
                 Ok(program) => {
                     let problems = validate(&program, &Profile::full());
                     assert!(problems.is_empty(), "{test}: {problems:#?}");
@@ -366,6 +395,11 @@ fn every_functional_test_translates_or_says_why() {
         .copied()
         .collect();
         covered.sort();
+        assert!(
+            unexpected.is_empty(),
+            "errors their `allowedErrors` don't name:\n{}",
+            unexpected.join("\n")
+        );
         assert_eq!(ok, covered, "the functional tests that translate");
     });
 }

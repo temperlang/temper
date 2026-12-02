@@ -13,6 +13,10 @@
 //! - **To tmpl:** [`program`] settles a case's library and translates it,
 //!   or reads it as tmpl, and validates it, then gives it the case's host
 //!   files and whether it runs under `--no-connected` ([`CONNECTED`]).
+//!   A case whose build reports errors fails, there and on the
+//!   interpreter ([`interpret`]), unless its `allowedErrors` name them
+//!   ([`Case::allowed_errors`]): tempest translates past errors, so
+//!   output and goldens alone could pass with broken code.
 //! - **Goldens:** [`Goldens`] compares output with the files in a
 //!   backend's `tests/goldens/`, and with `UPDATE_SNAPSHOTS=1` writes new
 //!   output there instead. Goldens show Temper's version as a sentinel,
@@ -45,9 +49,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::{env, fs};
 use temper_frontend::interp;
-use temper_frontend::library::Library;
+use temper_frontend::library::{Level, Library};
+use temper_frontend::log::template;
 use temper_frontend::project::{load_imports, source_kind};
-use temper_frontend::settle::settle;
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::to_tmpl;
 use temper_tmpl::host::{Host, HostFile};
@@ -454,6 +459,10 @@ pub struct Case {
     /// For a run that must end in a panic, the panic's message, as its
     /// ` ```panic ` block gives it ([`check_case`]).
     pub panic: Option<String>,
+    /// The templates of the errors its build may report, as its
+    /// metadata's `allowedErrors = setOf(…)` names them
+    /// ([`temper_funtests::allowed_errors`]); any other error fails it.
+    pub allowed_errors: Vec<String>,
 }
 
 impl Case {
@@ -498,6 +507,7 @@ impl Case {
             tests: None,
             fails: false,
             panic: None,
+            allowed_errors: Vec::new(),
         }
     }
 }
@@ -575,6 +585,7 @@ pub fn functional_cases(backend: &str, tests: &[&str]) -> Vec<Case> {
             tests: (test.runs_as_test()).then(|| test.expected_failures()),
             fails: test.expects_run_failure(),
             panic: test.expected_panic(),
+            allowed_errors: test.allowed_errors(),
         };
         if !case.host_files.is_empty() {
             cases.push(case.clone());
@@ -606,6 +617,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
         let text = fs::read_to_string(&path).unwrap();
         let fails = text.contains("expectRunFailure = true");
         let panic = temper_funtests::expected_panic(&text);
+        let allowed_errors = temper_funtests::allowed_errors(&text);
         let expected = if file.ends_with(".tmpl") {
             (text.lines())
                 .filter_map(|l| l.strip_prefix("// log: "))
@@ -633,6 +645,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
             tests: AS_TESTS.contains(&file).then(Vec::new),
             fails,
             panic,
+            allowed_errors,
         });
     }
     cases
@@ -650,7 +663,7 @@ pub fn program(case: &Case) -> Program {
             return program;
         }
     }
-    let settled = settle(load(case));
+    let settled = settled(case);
     // Shown only if the test fails: what the frontend loaded and said,
     // for failures on a platform you can't run locally.
     if !settled.library.diagnostics.is_empty() {
@@ -747,9 +760,34 @@ pub fn ill_typed(case: &Case) -> bool {
 /// What a case's Temper sources log on tempest's interpreter, as its
 /// failure, if any, and its output.
 pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
-    let library = load(case);
-    let run = interp::run(&settle(library), Some(interp::FUEL));
+    let run = interp::run(&settled(case), Some(interp::FUEL));
     (run.failure, run.output)
+}
+
+/// A case's library, loaded and settled. Panics if its build reports
+/// errors that its `allowedErrors` don't name, as a build of it would
+/// fail, though tempest translates past them.
+fn settled(case: &Case) -> Settled {
+    let settled = settle(load(case));
+    let library = &settled.library;
+    let errors = (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| {
+            let (file, _) = library.locate(d.span.start);
+            let path = &library.files[file.0 as usize].path;
+            (
+                template(&d.message),
+                format!("{path}: {}", d.message.text()),
+            )
+        });
+    let unexpected = temper_funtests::unexpected_errors(&case.allowed_errors, errors);
+    assert!(
+        unexpected.is_empty(),
+        "{}: errors its `allowedErrors` don't name:\n{}",
+        case.key,
+        unexpected.join("\n")
+    );
+    settled
 }
 
 /// A case's library, with the modules it imports, and the other

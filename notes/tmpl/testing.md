@@ -78,6 +78,11 @@ As built with the Python backend (2026-10-30):
 - **Runs:** each generated program runs against its runtime library and
   must log what the functional test expects of that backend
   (`temper-funtests` honors the log blocks' backend selectors).
+- **No unexpected errors:** builds go on past errors, so matching
+  output alone could pass broken code. A case whose build reports an
+  error fails unless its metadata names that error's template
+  (`@meta:arg allowedErrors = setOf("NoMember", …)`, as Kotlin's), in
+  the testkit's `program` and `interpret` and in `to_tmpl.rs`.
 - **Type checkers** (the user's direction, 2026-10-30): every backend's
   generated code is checked by that language's checker in its tests,
   automatically, never as a separate manual step. Compiled languages get
