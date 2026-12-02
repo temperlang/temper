@@ -17,15 +17,15 @@
 15:17 -> ../helpers/helpers.temper:6:12 (intDoubled)  intDoubled(x) { <- intDoubled(x: Int): Int { tw
 15:27 -> ../helpers/helpers.temper:5:1  (x) { <- @extension("doubled")
 16:3 -> ../helpers/helpers.temper:6:38  return twice(x); <- twice(x) }
-19:1 -> ../helpers/helpers.temper:10:1  /** @returns {number} */ <- export let bump(): Int {
-20:1 -> ../helpers/helpers.temper:10:1  export function bump() { <- export let bump(): Int {
-20:17 -> ../helpers/helpers.temper:10:12 (bump)  bump() { <- bump(): Int {
-20:21 -> ../helpers/helpers.temper:10:1  () { <- export let bump(): Int {
-21:3 -> ../helpers/helpers.temper:11:3  calls = (calls + 1) | 0; <- calls = calls + 1;
-22:3 -> ../helpers/helpers.temper:12:3  return calls; <- calls
+19:1 -> ../helpers/helpers.temper:11:1  /** @returns {number} */ <- @ignoredResult
+20:1 -> ../helpers/helpers.temper:11:1  export function bump() { <- @ignoredResult
+20:17 -> ../helpers/helpers.temper:12:12 (bump)  bump() { <- bump(): Int {
+20:21 -> ../helpers/helpers.temper:11:1  () { <- @ignoredResult
+21:3 -> ../helpers/helpers.temper:13:3  calls = (calls + 1) | 0; <- calls = calls + 1;
+22:3 -> ../helpers/helpers.temper:14:3  return calls; <- calls
 25:1 -> ../helpers/helpers.temper:7:1  export const base = 10; <- export let base = 10;
 26:1 -> ../helpers/helpers.temper:8:1  export let calls = 0; <- export var calls = 0;
-27:1 -> ../helpers/helpers.temper:15:1  console.log(greet("helpers") <- console.log(greet("helpers")
+27:1 -> ../helpers/helpers.temper:17:1  console.log(greet("helpers") <- console.log(greet("helpers")
 # modules/core.internal.js
 # generated line:column -> source:line:column, and the text at each
 3:1 -> ../core/core.temper:1:1  /** <- export let share(n: Int, d:

@@ -329,7 +329,7 @@ let f(ls: List<Int>, lb: ListBuilder<String>, ld: Listed<Int>, s: String, n: Int
   let a7: String = ls.isEmpty;
   let a8: String = ls.getOr(0, "z");
   let a9: List<Int> = s.split(",");
-  ls.get("q");
+  ignore(ls.get("q"));
   let c1: ListBuilder<Int> = ls.toListBuilder();
   let c2: Int = ls.getOr(0, n);
   let c3: Int = g[0];
@@ -389,7 +389,7 @@ let h(xs: List<Int>?): Int { xs.length }
         (Let ^a7:25 String (Call . ls:11 \isEmpty))
         (Let ^a8:26 String (Call (Call . ls:11 \getOr) 0 "z"))
         (Let ^a9:27 (Call <> List Int) (Call (Call . s:14 \split) ","))
-        (Call (Call . ls:11 \get) "q")
+        (Call ignore (Call (Call . ls:11 \get) "q"))
         (Let
           ^c1:28
           (Call <> ListBuilder Int)
@@ -454,23 +454,23 @@ error 816..826: Cannot assign to String from Boolean
 error 859..862: Expected subtype of Int32, but got String
 error 847..863: Cannot assign to String from Int32
 error 887..899: Cannot assign to List<Int32> from List<String>
-error 910..913: Expected subtype of Int32, but got String
-error 993..994: Expected subtype of Int32, but got Int32?
-error 1013..1017: Cannot assign to Int32 from String
-error 1035..1040: Cannot assign to Int32 from String
-error 1061..1075: Cannot assign to String from Int32
-error 1106..1142: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 1166..1172: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
-error 1285..1291: Cannot assign to String from Int32
-error 1312..1322: Cannot assign to String from Int32
-error 1342..1343: Expected subtype of String, but got Int32
-error 1358..1361: Expected subtype of Int32, but got String
-error 1382..1391: Cannot assign to String from Int32
-error 1419..1420: Expected subtype of String, but got Int32
-error 1447..1455: Cannot assign to Listed<Int32> from Listed<String>
-error 1476..1490: Cannot assign to String from Int32
-error 1518..1528: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1685..1694: No member length in List<Int32>?
+error 917..920: Expected subtype of Int32, but got String
+error 1001..1002: Expected subtype of Int32, but got Int32?
+error 1021..1025: Cannot assign to Int32 from String
+error 1043..1048: Cannot assign to Int32 from String
+error 1069..1083: Cannot assign to String from Int32
+error 1114..1150: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
+error 1174..1180: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
+error 1293..1299: Cannot assign to String from Int32
+error 1320..1330: Cannot assign to String from Int32
+error 1350..1351: Expected subtype of String, but got Int32
+error 1366..1369: Expected subtype of Int32, but got String
+error 1390..1399: Cannot assign to String from Int32
+error 1427..1428: Expected subtype of String, but got Int32
+error 1455..1463: Cannot assign to Listed<Int32> from Listed<String>
+error 1484..1498: Cannot assign to String from Int32
+error 1526..1536: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
+error 1693..1702: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s
@@ -503,8 +503,8 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
   let c1: List<Int> = m.toListWith(kv);
   let c2: Int = mb.toListBuilderWith(kv);
   let c3: List<Dog> = ls.map(anim);
-  ls.map(1);
-  ls.map(toStr, 2);
+  ignore(ls.map(1));
+  ignore(ls.map(toStr, 2));
   let d1: List<String> = ls.map(addS);
   let d2: String = ls.reduceFrom(0, fn (a: Int, x: Int): Int { a });
   let d3: Int = ls.map(fn (x: Int): String { "" });
@@ -544,8 +544,8 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
         (Let ^c1:33 (Call <> List Int) (Call (Call . m:21 \toListWith) kv:5))
         (Let ^c2:34 Int (Call (Call . mb:22 \toListBuilderWith) kv:5))
         (Let ^c3:35 (Call <> List Dog:1) (Call (Call . ls:18 \map) anim:6))
-        (Call (Call . ls:18 \map) 1)
-        (Call (Call . ls:18 \map) toStr:2 2)
+        (Call ignore (Call (Call . ls:18 \map) 1))
+        (Call ignore (Call (Call . ls:18 \map) toStr:2 2))
         (Let ^d1:36 (Call <> List String) (Call (Call . ls:18 \map) addS:3))
         (Let
           ^d2:37
@@ -574,11 +574,11 @@ error 1219..1242: Cannot assign to Int32 from String
 error 1300..1331: Cannot assign to Int32 from String
 error 1368..1370: Actual arguments do not match signature: <T extends AnyValue>(Mapped<String, Int32>, fn (String, Int32): T) -> List<T> expected [Mapped<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
 error 1389..1413: Cannot assign to Int32 from ListBuilder<String>
-error 1460..1461: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
-error 1466..1482: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
-error 1516..1520: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
-error 1542..1590: Cannot assign to String from Int32
-error 1608..1642: Cannot assign to Int32 from List<String>
+error 1467..1468: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
+error 1481..1497: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
+error 1532..1536: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
+error 1558..1606: Cannot assign to String from Int32
+error 1624..1658: Cannot assign to Int32 from List<String>
 
 === Console, getConsole, and Equatable are core's, named as in Kotlin Temper
 class Quiet extends Console {

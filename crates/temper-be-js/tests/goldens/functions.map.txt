@@ -33,8 +33,8 @@
 64:3 -> ../functions.temper.md:77:7  { <- for (var s = 0; s < steps; s
 65:5 -> ../functions.temper.md:77:12  let s = 0; <- var s = 0; s < steps; s += 1
 66:5 -> ../functions.temper.md:77:7  while (s < steps) { <- for (var s = 0; s < steps; s
-67:7 -> ../functions.temper.md:77:44  g.next(); <- g.nextSafe(); }
-68:7 -> ../functions.temper.md:77:34  s = (s + 1) | 0; <- s += 1) { g.nextSafe(); }
+67:7 -> ../functions.temper.md:77:51  g.next(); <- g.nextSafe()); }
+68:7 -> ../functions.temper.md:77:34  s = (s + 1) | 0; <- s += 1) { ignore(g.nextSafe(
 73:1 -> ../functions.temper.md:90:5  /** <- let sumFrom(xs: List<Int>, l
 78:1 -> ../functions.temper.md:90:5  function sumFrom(xs, least) <- let sumFrom(xs: List<Int>, l
 78:10 -> ../functions.temper.md:90:9 (sumFrom)  sumFrom(xs, least) { <- sumFrom(xs: List<Int>, least
@@ -196,7 +196,7 @@
 334:7 -> ../functions.temper.md:135:26  return c(n); <- c(n) } else { n }
 336:7 -> ../functions.temper.md:135:40  return n; <- n }
 341:1 -> ../functions.temper.md:49:5  const counter = makeCounter( <- let counter = makeCounter(10
-342:1 -> ../functions.temper.md:50:5  counter(); <- counter();
+342:1 -> ../functions.temper.md:50:12  counter(); <- counter());
 343:1 -> ../functions.temper.md:51:5  console.log(`count ${counter <- console.log("count ${counter
 344:1 -> ../functions.temper.md:52:5  const other = makeCounter(0) <- let other = makeCounter(0);
 345:1 -> ../functions.temper.md:53:5  console.log(`other ${other() <- console.log("other ${other()
@@ -223,7 +223,7 @@
 366:5 -> ../functions.temper.md:64:36  total = (total + n) | 0; <- total += n; };
 369:1 -> ../functions.temper.md:65:5  console.log(`total ${total}` <- console.log("total ${total}"
 370:1 -> ../functions.temper.md:66:5  const button = new Button("h <- let button = new Button("hit
-371:1 -> ../functions.temper.md:67:5  button.press(); <- button.press();
+371:1 -> ../functions.temper.md:67:12  button.press(); <- button.press());
 372:1 -> ../functions.temper.md:68:5  console.log(button.press()); <- console.log(button.press());
 373:1 -> ../functions.temper.md:69:5  /** @type {(() => number)[]} <- let makers = new ListBuilder
 374:1 -> ../functions.temper.md:69:5  const makers = []; <- let makers = new ListBuilder

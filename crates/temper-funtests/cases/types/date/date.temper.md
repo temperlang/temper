@@ -123,7 +123,7 @@ story for Python whose datetime.MIN_YEAR == 1.
 Also, just prove we can get today's date. Hard to say much about what it should
 be, though. Could test some bounds, but eh.
 
-    Date.today();
+    ignore(Date.today());
 
 ## Date math
 

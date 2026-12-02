@@ -29,7 +29,7 @@ let x = 1;
 // interactive#1
 let twice(n: Int): Int { n * 2 };
 // interactive#2
-twice(x) + 1;
+twice(x) + 1
 interactive#7: void
 Panicked: describe: there's no input 9; they're 0 to 8
 interactive#8: fail
@@ -67,7 +67,7 @@ let p = new P(x__3);
 // interactive#5
 class P__2(public b: String) {};
 // interactive#6
-new P__2("${p.a}");
+new P__2("${p.a}")
 interactive#7: void
 // interactive#0
 let x = 1;
@@ -78,7 +78,7 @@ let x__3 = x__2 * 10;
 // interactive#3
 class P(public a: Int) {};
 // interactive#4
-let p = new P(x__3);
+let p = new P(x__3)
 interactive#8: void
 
 === help without tools
@@ -215,13 +215,13 @@ interactive#8: void
 // interactive#2
 class Point(public x: Int, public y: Int) {};
 // interactive#8
-let p: Point = { x: 1, y: 2 };
+let p: Point = { x: 1, y: 2 }
 interactive#9: void
 interactive#10: 1
 // interactive#2
 class Point(public x: Int, public y: Int) {};
 // interactive#10
-[{ x: 3, y: 4 }].length;
+[{ x: 3, y: 4 }].length
 interactive#11: void
 
 === the module includes earlier inputs that change what it uses
@@ -255,7 +255,7 @@ lb.add(3);
 // interactive#6
 if (v > 1) { lb.add(v); };
 // interactive#7
-lb.toList();
+lb.toList()
 interactive#8: void
 // interactive#0
 var v = 1;
@@ -293,7 +293,7 @@ let d1 = Date.fromYmd(2020, 1, 2) ?? panic();
 // interactive#3
 let d2(): Date { Date.fromYmd(2021, 3, 4) ?? panic() };
 // interactive#4
-"${d2().toString()} ${d1.toString()}";
+"${d2().toString()} ${d1.toString()}"
 interactive#5: void
 interactive#6: void
 interactive#7: void
@@ -306,7 +306,7 @@ let cp = new CodePoints("a");
 // interactive#8
 let { Capture } = import("std/regex");
 // interactive#9
-"${new Capture("x", new CodePoints("b")).name}${cp.value}";
+"${new Capture("x", new CodePoints("b")).name}${cp.value}"
 interactive#10: void
 interactive#11: Date
 interactive#12: void
@@ -314,7 +314,7 @@ interactive#13: "2022-05-06"
 // interactive#12
 let { Date } = import("std/temporal");
 // interactive#13
-(Date.fromYmd(2022, 5, 6) ?? panic()).toString();
+(Date.fromYmd(2022, 5, 6) ?? panic()).toString()
 interactive#14: void
 
 === runTests runs input 0's tests again, against the newest declarations

@@ -37,7 +37,7 @@
 63:5 -> ../date.temper.md:89:5  i = (i + 1) | 0; <- for (let y of [1700, 1800, 1
 64:5 -> ../date.temper.md:90:7  console.log(`${y}: Jan 1 wee <- console.log(
 67:1 -> ../date.temper.md:110:5  console.log(`${check(2024, 2 <- console.log(
-68:1 -> ../date.temper.md:126:5  dateToday(); <- Date.today();
+68:1 -> ../date.temper.md:126:12  dateToday(); <- Date.today());
 69:1 -> ../date.temper.md:132:5  const start = date(2010, 3, <- let start = date(2010, 3, 21
 70:1 -> ../date.temper.md:133:5  const firstYears = dateYears <- let firstYears = Date.yearsB
 71:1 -> ../date.temper.md:134:5  console.log(`First years bet <- console.log("First years bet

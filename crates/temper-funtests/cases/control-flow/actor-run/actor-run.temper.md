@@ -7,11 +7,11 @@ Tests a yielding function.
     let f(body: fn (): SafeGenerator<Empty>): Void {
       let generator = body();
       console.log("f0");
-      generator.nextSafe();
+      ignore(generator.nextSafe());
       console.log("f1");
-      generator.nextSafe();
+      ignore(generator.nextSafe());
       console.log("f2");
-      generator.nextSafe();
+      ignore(generator.nextSafe());
       console.log("f3");
     };
 

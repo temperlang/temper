@@ -17,7 +17,7 @@ each ends at its panic:
       if (n > 0) { panic() }
       n
     }
-    boom(1);
+    ignore(boom(1));
     console.log("after");
 
 ```log
@@ -73,7 +73,7 @@ the block logged before it:
     let third(ls: List<Int>): Int { ls[2] }
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
       console.log("in async");
-      third([1, 2]);
+      ignore(third([1, 2]));
     }
 
 ```log

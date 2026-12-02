@@ -274,6 +274,10 @@ pub enum Message {
     TypeFormalBound(String, String, String),
     /// `a ?? b` where `a` can't be null: `a`'s type.
     NeverNull(String),
+    /// A call whose result isn't `Void` as a statement, unused: what it
+    /// calls, as `f`, `m` for `c.m()` or `==`, if named, and whether it's
+    /// a declaration its author could mark `@ignoredResult`.
+    UnusedResult(Option<String>, bool),
     /// `m.getOrNull(k)` where `m`'s values may be null: their type.
     NullableMapValues(String),
     /// `x is T` or `x as T` that can never succeed: `x`'s type, not
@@ -590,6 +594,16 @@ impl Message {
             Message::NullableMapValues(ty) => format!(
                 "getOrNull needs values that can't be null, not {ty}; check with has instead"
             ),
+            Message::UnusedResult(f, markable) => {
+                let what = f.as_deref().unwrap_or("the call");
+                let mut text = format!(
+                    "The result of {what} is unused; use it, or write ignore(…) around the call"
+                );
+                if let (Some(f), true) = (f, markable) {
+                    text.push_str(&format!("; {f}'s author can mark it @ignoredResult"));
+                }
+                text
+            }
             Message::NeverNull(ty) => {
                 format!("Needless `??`: the left side's type, {ty}, can't be null")
             }
@@ -727,6 +741,9 @@ pub struct Library {
     pub kept: std::collections::HashSet<NodeId>,
     /// Declarations marked `@keepTest`, which tests' host code may use.
     pub kept_for_tests: std::collections::HashSet<NodeId>,
+    /// Functions and methods marked `@ignoredResult`, by their `Let`,
+    /// whose callers may drop their results ([`crate::typing`]).
+    pub ignored_results: std::collections::HashSet<NodeId>,
     /// Whether every top-level declaration is kept, as if marked
     /// `@keep`: the REPL's, since any later input may use one.
     pub keep_all: bool,

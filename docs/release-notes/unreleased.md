@@ -76,6 +76,14 @@ let n = parsed("12") ?? return null;
   the decoding context too and gives a nullable value.
 - `a ?? b` where `a` can't be null, such as an `Int`, is an error (a
   type parameter's value may still be null).
+- A call whose result is dropped, as a statement, is an error unless the
+  result is `Void` or the call never returns, so a `Boolean` or `T?`
+  that says whether something worked isn't lost: use it, or write
+  `ignore(f(x))`. Functions and methods marked `@ignoredResult` may be
+  called for their effect alone; core's `ListBuilder.removeLast`,
+  `ListBuilder.splice`, and `MapBuilder.remove`, and std's
+  `Queue.removeFirst`, are
+  ([`ignore`](../language/builtins.md#ignore)).
 - std/net's `send()` gives a `Promise<NetResponse?>`, null where no
   response came; promises can't be broken (`breakPromise` is gone).
 - Code with an error panics where it runs, on every backend and the

@@ -71,6 +71,7 @@ dropped once they're at least half of the list.
        * reading a list out of bounds does.
        */
       @connected
+      @ignoredResult
       public removeFirst(): T {
         let first = items[head];
         head += 1;

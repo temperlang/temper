@@ -78,11 +78,11 @@ insert past the end; an insert at the end appends:
 Removing from an empty list or queue:
 
     let removeLast(lb: ListBuilder<Int>, i: Int): Int {
-      at(i);
+      ignore(at(i));
       lb.removeLast()
     }
     let removeFirst(d: Queue<Int>, i: Int): Int {
-      at(i);
+      ignore(at(i));
       d.removeFirst()
     }
 
@@ -100,7 +100,7 @@ Core's `reduce` starts from `this[0]`, so an empty list panics as that
 read does:
 
     let sum(ls: List<Int>, i: Int): Int {
-      at(i);
+      ignore(at(i));
       ls.reduce(fn (a: Int, b: Int): Int { a + b })
     }
 
@@ -113,7 +113,7 @@ A string's end is past its last code point (each backend counts a
 string index in its own units, but ASCII's agree):
 
     let codeAt(s: String, i: Int): Int {
-      at(i);
+      ignore(at(i));
       s[s.end]
     }
 
@@ -125,7 +125,7 @@ string index in its own units, but ASCII's agree):
 A panic in a regex's `replace` callback passes `replace`:
 
     let replaced(i: Int): String {
-      at(i);
+      ignore(at(i));
       /b/.replace("abc") { match => ["x"][i] }
     }
 

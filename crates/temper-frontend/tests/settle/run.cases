@@ -159,11 +159,11 @@ Panicked: Expected a Boolean, not Int
 
 === deep recursion stops
 let f(n: Int): Int { f(n + 1) }
-f(0);
+ignore(f(0));
 --- settled
 (Block
   (Let ^f:0 (Fn (Let ^n:1 Int) Int (Block (Call f:0 (Call + n:1 1)))))
-  (Call f:0 0)
+  (Call ignore (Call f:0 0))
   #void)
 Panicked: calls nested too deeply
 
@@ -412,7 +412,7 @@ let ls: List<Int> = [3, 1, 2];
 let words = "a b".split(" ");
 console.log("${ls[0]} ${ls.length} ${[].isEmpty} ${ls.slice(1, 9).join("+") { n => n.toString() }}");
 console.log("${ls.reduce { a, b => a + b }} ${ls.map { n => n * 2 }.filter { n => n > 2 }.length} ${words.get(1)}");
-ls[3];
+ignore(ls[3]);
 --- settled
 (Block
   (Let ^ls:0 (Call <> List Int) (Call list 3 1 2))
@@ -450,7 +450,7 @@ ls[3];
         \length)
       " "
       (Call (Call . words:1 \get) 1)))
-  (Call [] ls:0 3)
+  (Call ignore (Call [] ls:0 3))
   #void)
 log 3 3 true 1+2
 log 6 2 b
@@ -1929,11 +1929,11 @@ class Date {
   @connected
   public static let today(): Date;
 }
-Date.today();
+ignore(Date.today());
 --- settled
 (Block
   (Class ^Date:0 (Method static connected ^today:2 (Signature Date:0)))
-  (Call (Call . Date:0 \today))
+  (Call ignore (Call (Call . Date:0 \today)))
   #void)
 Panicked: No connected implementation of Date.today
 
@@ -1972,7 +1972,7 @@ let counter(start: Int): fn (): Int {
   fn (): Int { n += 1; n }
 }
 let c = counter(5);
-c();
+ignore(c());
 console.log("${c()} ${counter(0)()}");
 let adder(x: Int, y: Int = x * 2): fn (): Int { fn (): Int { x + y } }
 console.log("${adder(1)()} ${adder(1, 1)()}");
@@ -2018,7 +2018,7 @@ console.log("box ${makeBox(3)}");
         (Var ^n:10 start:9)
         (Fn Int (Block (Assign n:10 (Call + n:10 1)) n:10)))))
   (Let ^c:3 (Call counter:2 5))
-  (Call c:3)
+  (Call ignore (Call c:3))
   (Call
     (Call . console \log)
     (Call cat (Call c:3) " " (Call (Call counter:2 0))))
@@ -2050,7 +2050,7 @@ console.log("box ${makeBox(3)}");
         (Call + (Call * (Call (Call . b:15 \get)) 100) (Call (Call . b:15 \f))))))
   (Call (Call . console \log) (Call cat "box " (Call makeBox:5 3)))
   #void)
-error 600..606: Capturing this in a function before f is set
+error 608..614: Capturing this in a function before f is set
 log 0 10 20
 log 7 1
 log 3 2
@@ -2204,9 +2204,9 @@ log fails 1
 let f(body: fn (): SafeGenerator<Empty>): Void {
   let generator = body();
   console.log("f0");
-  generator.nextSafe();
+  ignore(generator.nextSafe());
   console.log("f1");
-  generator.nextSafe();
+  ignore(generator.nextSafe());
   console.log("f2 ${generator.done}");
 }
 f { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -2227,9 +2227,9 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Block
         (Let ^generator:2 (Call body:1))
         (Call (Call . console \log) "f0")
-        (Call (Call . generator:2 \nextSafe))
+        (Call ignore (Call (Call . generator:2 \nextSafe)))
         (Call (Call . console \log) "f1")
-        (Call (Call . generator:2 \nextSafe))
+        (Call ignore (Call (Call . generator:2 \nextSafe)))
         (Call (Call . console \log) (Call cat "f2 " (Call . generator:2 \done)))
         #void)))
   (Call
@@ -2245,9 +2245,9 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
             (Block
               (Call (Call . console \log) (Call cat "generated " i:3))
               (Assign i:3 (Call + i:3 1))
-              (Yield @208 #null)
+              (Yield @224 #null)
               #void)
-            (Break @275)))))))
+            (Break @291)))))))
 log f0
 log generated 0
 log f1
@@ -2581,7 +2581,7 @@ let again = make { (n: Int, m: Int = n + 1): GeneratorResult<Int> extends Genera
   console.log("body");
   yield m;
 };
-again();
+ignore(again());
 console.log("not reached");
 --- settled
 (Block
@@ -2612,7 +2612,7 @@ console.log("not reached");
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block (Call (Call . console \log) "body") (Yield @204 m:5) #void))))
-  (Call again:1)
+  (Call ignore (Call again:1))
   (Call (Call . console \log) "not reached")
   #void)
 error 180..184: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
@@ -2770,13 +2770,13 @@ log 1 5 6 true
 let f(): Int { yield 1; 2 }
 if (false) { yield 3 }
 console.log("start");
-f();
+ignore(f());
 --- settled
 (Block
   (Let ^f:0 (Fn Int (Block (Yield @0 1) 2)))
   (Block)
   (Call (Call . console \log) "start")
-  (Call f:0)
+  (Call ignore (Call f:0))
   #void)
 error 41..48: yield outside generator function body
 log start
@@ -2789,7 +2789,7 @@ let g = make { (): GeneratorResult<Int> extends GeneratorFn =>
     yield x;
   }
 };
-g.nextSafe();
+ignore(g.nextSafe());
 --- settled
 (Block
   (Let
@@ -2812,7 +2812,7 @@ g.nextSafe();
                 (Call . (Call list 1 2) \forEach)
                 (Fn (Let ^x:3) (Block (Error) #void)))
               (Break @138)))))))
-  (Call (Call . g:1 \nextSafe))
+  (Call ignore (Call (Call . g:1 \nextSafe)))
   #void)
 error 166..173: Not supported yet: yield in a for … of body
 Panicked: Not supported yet: yield in a for … of body
@@ -2979,7 +2979,7 @@ let gen = make { (): GeneratorResult<Int> extends GeneratorFn =>
   await new PromiseBuilder<Int>().promise;
 };
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
-  gen.nextSafe();
+  ignore(gen.nextSafe());
   console.log("not here");
 }
 --- settled
@@ -3025,7 +3025,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Call (Call . gen:3 \nextSafe))
+        (Call ignore (Call (Call . gen:3 \nextSafe)))
         (Call (Call . console \log) "not here")
         #void))))
 error 13..52: await outside generator function body
@@ -3149,7 +3149,7 @@ let plain(): String {
 console.log("plain ${plain()}");
 let drive(steps: Int, body: fn (): SafeGenerator<Empty>): Void {
   let g = body();
-  for (var k = 0; k < steps; k += 1) { g.nextSafe(); }
+  for (var k = 0; k < steps; k += 1) { ignore(g.nextSafe()); }
 }
 drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
   let fs = new ListBuilder<fn (): Int>();
@@ -3224,7 +3224,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
           (Loop
             (If
               (Call < k:10 steps:7)
-              (Block (Call (Call . g:9 \nextSafe)) #void)
+              (Block (Call ignore (Call (Call . g:9 \nextSafe))) #void)
               (Break @342))
             (Assign k:10 (Call + k:10 1)))))))
   (Call
@@ -3243,9 +3243,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:13 (Call * i:12 10))
                 (Call (Call . fs:11 \add) (Fn Int (Block j:13)))
-                (Yield @406 #null)
+                (Yield @414 #null)
                 #void)
-              (Break @502))
+              (Break @510))
             (Assign i:12 (Call + i:12 1))))
         (Call
           (Call . console \log)
@@ -3261,7 +3261,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:15) (Block it:15)))))
-        (Yield @406 #null)
+        (Yield @414 #null)
         #void)))
   (Call
     drive:1
@@ -3280,9 +3280,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Let ^j:18 (Call * i:17 10))
                 (Call (Call . fs:16 \add) (Fn Int (Block j:18)))
                 #void)
-              (Break @822))
+              (Break @830))
             (Assign i:17 (Call + i:17 1))))
-        (Yield @726 #null)
+        (Yield @734 #null)
         (Call
           (Call . console \log)
           (Call
@@ -3297,7 +3297,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:20) (Block it:20)))))
-        (Yield @726 #null)
+        (Yield @734 #null)
         #void)))
   (Call
     drive:1
@@ -3315,10 +3315,10 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:23 (Call * i:22 10))
                 (Call (Call . fs:21 \add) (Fn Int (Block j:23)))
-                (Yield @1047 #null)
+                (Yield @1055 #null)
                 (Call (Call . fs:21 \add) (Fn Int (Block (Call + j:23 1))))
                 #void)
-              (Break @1143))
+              (Break @1151))
             (Assign i:22 (Call + i:22 1))))
         (Call
           (Call . console \log)
@@ -3334,7 +3334,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:25) (Block it:25)))))
-        (Yield @1047 #null)
+        (Yield @1055 #null)
         #void))))
 log plain 0 10 20
 log yield in loop 0 10 20

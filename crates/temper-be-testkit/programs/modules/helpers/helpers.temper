@@ -7,6 +7,8 @@ export let intDoubled(x: Int): Int { twice(x) }
 export let base = 10;
 export var calls = 0;
 
+// Its importers may drop its result.
+@ignoredResult
 export let bump(): Int {
   calls = calls + 1;
   calls

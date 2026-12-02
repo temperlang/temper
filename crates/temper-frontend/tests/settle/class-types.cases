@@ -70,11 +70,11 @@ let a: String = c.x;
 let b: Int = c.s;
 let t: String = c.twice;
 let r: String = c.add(1);
-c.add("q");
-c.add(1, "m");
+ignore(c.add("q"));
+ignore(c.add(1, "m"));
 c.s = 3;
 let mk: String = C.make();
-let wrong(): Void { c.add(); }
+let wrong(): Void { ignore(c.add()); }
 --- settled
 (Block
   (Class
@@ -101,11 +101,11 @@ let wrong(): Void { c.add(); }
   (Let ^b:3 Int (Call . c:1 \s))
   (Let ^t:4 String (Call . c:1 \twice))
   (Let ^r:5 String (Call (Call . c:1 \add) 1))
-  (Call (Call . c:1 \add) "q")
-  (Call (Call . c:1 \add) 1 "m")
+  (Call ignore (Call (Call . c:1 \add) "q"))
+  (Call ignore (Call (Call . c:1 \add) 1 "m"))
   (Assign (Call . c:1 \s) 3)
   (Let ^mk:6 String (Call (Call . C:0 \make)))
-  (Let ^wrong:7 (Fn Void (Block (Call (Call . c:1 \add)) #void))))
+  (Let ^wrong:7 (Fn Void (Block (Call ignore (Call (Call . c:1 \add))) #void))))
 error 207..210: Expected subtype of Int32, but got String
 error 203..211: Cannot assign to String from Int32
 error 239..250: Cannot assign to String from Int32
@@ -116,11 +116,11 @@ error 378..381: Cannot assign to String from Int32
 error 396..399: Cannot assign to Int32 from String
 error 417..424: Cannot assign to String from Int32
 error 442..450: Cannot assign to String from Int32
-error 458..461: Expected subtype of Int32, but got String
-error 473..476: Expected subtype of Int32?, but got String
-error 485..486: Expected subtype of String, but got Int32
-error 505..513: Cannot assign to String from C
-error 535..542: Wrong number of arguments.  Expected 2
+error 465..468: Expected subtype of Int32, but got String
+error 488..491: Expected subtype of Int32?, but got String
+error 501..502: Expected subtype of String, but got Int32
+error 521..529: Cannot assign to String from C
+error 558..565: Wrong number of arguments.  Expected 2
 Panicked: Can't apply + to these arguments
 
 === constructors and field initializers
@@ -136,10 +136,10 @@ class P {
 class Q(public x: Int, public y: String = "y") {}
 let st: String = E.st;
 let make(): Void {
-  new P(1, 2);
-  new P();
-  new Q("1", 2);
-  new Q(1, "y", 3);
+  ignore(new P(1, 2));
+  ignore(new P());
+  ignore(new Q("1", 2));
+  ignore(new Q(1, "y", 3));
 }
 --- settled
 (Block
@@ -160,19 +160,19 @@ let make(): Void {
     (Fn
       Void
       (Block
-        (Call new P:1 1 2)
-        (Call new P:1)
-        (Call new Q:2 "1" 2)
-        (Call new Q:2 1 "y" 3)
+        (Call ignore (Call new P:1 1 2))
+        (Call ignore (Call new P:1))
+        (Call ignore (Call new Q:2 "1" 2))
+        (Call ignore (Call new Q:2 1 "y" 3))
         #void))))
 error 28..31: Expected subtype of Int32, but got String
 error 58..59: Expected subtype of String, but got Int32
 error 262..266: Cannot assign to String from Int32
-error 298..299: Expected subtype of String?, but got Int32
-error 304..311: Wrong number of arguments.  Expected 2
-error 321..324: Expected subtype of Int32, but got String
-error 326..327: Expected subtype of String?, but got Int32
-error 332..348: Wrong number of arguments.  Expected 2
+error 305..306: Expected subtype of String?, but got Int32
+error 319..326: Wrong number of arguments.  Expected 2
+error 344..347: Expected subtype of Int32, but got String
+error 349..350: Expected subtype of String?, but got Int32
+error 363..379: Wrong number of arguments.  Expected 2
 
 === members of interfaces, and methods that bubble
 interface Shape {
@@ -537,9 +537,9 @@ interface I {
 interface D extends I {}
 class H(public n: Int) {}
 let use(i: I, d: D, h: H): Int {
-  i.f("a");
-  i.f(1, 2);
-  i.f();
+  ignore(i.f("a"));
+  ignore(i.f(1, 2));
+  ignore(i.f());
   i.p = "s";
   let s: String = i.f(1);
   let b = d == h;
@@ -566,9 +566,9 @@ let callF(f: F): String { f.apply("x") }
       (Let ^h:26 H:2)
       Int
       (Block
-        (Call (Call . i:24 \f) "a")
-        (Call (Call . i:24 \f) 1 2)
-        (Call (Call . i:24 \f))
+        (Call ignore (Call (Call . i:24 \f) "a"))
+        (Call ignore (Call (Call . i:24 \f) 1 2))
+        (Call ignore (Call (Call . i:24 \f)))
         (Assign (Call . i:24 \p) "s")
         (Let ^s:27 String (Call (Call . i:24 \f) 1))
         (Let ^b:28 (Call == d:25 h:26))
@@ -577,14 +577,14 @@ let callF(f: F): String { f.apply("x") }
   (Let
     ^callF:5
     (Fn (Let ^f:32 F:4) String (Block (Call (Call . f:32 \apply) "x")))))
-error 233..236: Expected subtype of Int32, but got String
-error 248..249: Expected subtype of String?, but got Int32
-error 254..259: Wrong number of arguments.  Expected 2
-error 269..272: Expected subtype of Int32, but got String
-error 292..298: Cannot assign to String from Int32
-error 315..316: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
-error 320..325: Cannot assign to Int32 from Int32?
-error 391..394: Expected subtype of Int32, but got String
+error 240..243: Expected subtype of Int32, but got String
+error 263..264: Expected subtype of String?, but got Int32
+error 277..282: Wrong number of arguments.  Expected 2
+error 293..296: Expected subtype of Int32, but got String
+error 316..322: Cannot assign to String from Int32
+error 339..340: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
+error 344..349: Cannot assign to Int32 from Int32?
+error 415..418: Expected subtype of Int32, but got String
 
 === overrides' signatures
 interface I { f(x: String): Void; get p(): Int; set p(v: Int): Void; }
@@ -1137,12 +1137,12 @@ let a7(x: Int): Int { x as Int }
 let a8(d: D): I { d as I }
 let a9(x: Int): String { x as String }
 let b1(c: C): D { c as D }
-let b2(i: I): Boolean { if (i is D) { i as D; true } else { false } }
+let b2(i: I): Boolean { if (i is D) { ignore(i as D); true } else { false } }
 let b3(i: I): D? { i as D }
 let b4(i: I): D { i as D }
 let b5(i: I): Void { let f(): D { i as D }; }
-let b6<T>(x: AnyValue): Void { x as T; }
-let b7(i: I): Void { i as C; }
+let b6<T>(x: AnyValue): Void { ignore(x as T); }
+let b7(i: I): Void { ignore(i as C); }
 let b8(i: I?): I? { i as I? }
 --- settled
 (Block
@@ -1165,7 +1165,10 @@ let b8(i: I?): I? { i as I? }
       (Let ^i:33 I:0)
       Boolean
       (Block
-        (If (Call is i:33 D:1) (Block (Call as i:33 D:1) true) (Block false)))))
+        (If
+          (Call is i:33 D:1)
+          (Block (Call ignore (Call as i:33 D:1)) true)
+          (Block false)))))
   (Let ^b3:14 (Fn (Let ^i:34 I:0) (Call ? D:1) (Block (Call as i:34 D:1))))
   (Let ^b4:15 (Fn (Let ^i:35 I:0) D:1 (Block (Call as i:35 D:1))))
   (Let
@@ -1180,8 +1183,10 @@ let b8(i: I?): I? { i as I? }
       (TypeParam ^T:38)
       (Let ^x:39 AnyValue)
       Void
-      (Block (Call as x:39 T:38) #void)))
-  (Let ^b7:18 (Fn (Let ^i:40 I:0) Void (Block (Call as i:40 C:2) #void)))
+      (Block (Call ignore (Call as x:39 T:38)) #void)))
+  (Let
+    ^b7:18
+    (Fn (Let ^i:40 I:0) Void (Block (Call ignore (Call as i:40 C:2)) #void)))
   (Let
     ^b8:19
     (Fn
@@ -1192,9 +1197,9 @@ error 225..233: Types marked @mayDowncastTo(false) cannot be targeted with is or
 hint 258..266: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
 error 321..332: Runtime type check from Int32 to String can never succeed
 error 353..359: Runtime type check from C to D can never succeed
-error 564..570: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 595..601: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-hint 625..632: Unnecessary type check to I? from expression with type I? which is a subtype
+error 579..585: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error 618..624: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+hint 649..656: Unnecessary type check to I? from expression with type I? which is a subtype
 
 === is and as checks with nullable targets, which null passes
 interface I {}
@@ -1775,8 +1780,8 @@ class K(public n: Int) {
 interface I {}
 let b = new MapBuilder<I?, Int>();
 let keyed<T extends MapKey<T>>(x: T): MapBuilder<T, Int> { new MapBuilder<T, Int>() }
-keyed(new K(1));
-keyed(1);
+ignore(keyed(new K(1)));
+ignore(keyed(1));
 --- settled
 (Block
   (Class
@@ -1794,11 +1799,11 @@ keyed(1);
       (Let ^x:10 T:9)
       (Call <> MapBuilder T:9 Int)
       (Block (Call new (Call <> MapBuilder T:9 Int)))))
-  (Call keyed:3 (Call new K:0 1))
-  (Call keyed:3 1)
+  (Call ignore (Call keyed:3 (Call new K:0 1)))
+  (Call ignore (Call keyed:3 1))
   #void)
 error 321..346: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
-error 434..449: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
+error 441..456: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
 Panicked: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
 
 === connected types are targeted only through sealed supertypes, as Kotlin's sealed-connected-casts
@@ -1817,18 +1822,18 @@ interface NS extends S {}
 @connected
 class E extends NS {}
 export let f(a: AnyValue, s: S): Void {
-  a as C;
-  s as C;
-  s as E;
+  ignore(a as C);
+  ignore(s as C);
+  ignore(s as E);
 }
 let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void {
-  a is StringIndex;
-  a is StringBuilder;
-  a is Empty;
-  i is StringIndex;
-  i as NoStringIndex;
-  r is DoneResult<Int>;
-  r as ValueResult<Int>;
+  ignore(a is StringIndex);
+  ignore(a is StringBuilder);
+  ignore(a is Empty);
+  ignore(i is StringIndex);
+  ignore(i as NoStringIndex);
+  ignore(r is DoneResult<Int>);
+  ignore(r as ValueResult<Int>);
   when (i) {
     is StringIndex -> void;
     else -> void;
@@ -1851,7 +1856,11 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void {
       (Let ^a:12 AnyValue)
       (Let ^s:13 S:0)
       Void
-      (Block (Call as a:12 C:1) (Call as s:13 C:1) (Call as s:13 E:4) #void)))
+      (Block
+        (Call ignore (Call as a:12 C:1))
+        (Call ignore (Call as s:13 C:1))
+        (Call ignore (Call as s:13 E:4))
+        #void)))
   (Let
     ^g:6
     (Fn
@@ -1860,18 +1869,18 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void {
       (Let ^r:16 (Call <> GeneratorResult Int))
       Void
       (Block
-        (Call is a:14 StringIndex)
-        (Call is a:14 StringBuilder)
-        (Call is a:14 Empty)
-        (Call is i:15 StringIndex)
-        (Call as i:15 NoStringIndex)
-        (Call is r:16 (Call <> DoneResult Int))
-        (Call as r:16 (Call <> ValueResult Int))
+        (Call ignore (Call is a:14 StringIndex))
+        (Call ignore (Call is a:14 StringBuilder))
+        (Call ignore (Call is a:14 Empty))
+        (Call ignore (Call is i:15 StringIndex))
+        (Call ignore (Call as i:15 NoStringIndex))
+        (Call ignore (Call is r:16 (Call <> DoneResult Int)))
+        (Call ignore (Call as r:16 (Call <> ValueResult Int)))
         (Block (If (Call is i:15 StringIndex) void void))
         (Block (If (Call is a:14 (Call <> DoneResult Int)) void void))))))
-error 506..512: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
-error 526..532: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
-error 612..628: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
-error 632..650: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
-error 654..664: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
-error 840..855: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue
+error 513..519: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
+error 549..555: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
+error 643..659: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
+error 671..689: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
+error 701..711: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
+error 920..935: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue

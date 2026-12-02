@@ -284,9 +284,9 @@ the interpreter gives.
 
     export let effectsOf<T>(text: String, event: T, other: T): String {
       let into = new ListBuilder<Effect<T>>();
-      joinEffects(into, []);
-      joinEffects(into, [new Plain<T>(text)]);
-      joinEffects(into, [new Happened<T>(event), new Plain<T>("!"), new Happened<T>(other)]);
+      ignore(joinEffects(into, []));
+      ignore(joinEffects(into, [new Plain<T>(text)]));
+      ignore(joinEffects(into, [new Happened<T>(event), new Plain<T>("!"), new Happened<T>(other)]));
       var shown = "";
       for (let e of into.toList()) {
         if (e is Plain<T>) { shown = "${shown}${e.text}"; } else { shown = "${shown}*"; }
@@ -395,7 +395,7 @@ the interpreter gives.
     console.log("${effectsOf("ab", 1, 2)} ${new Bundle<String>([], "2").first} ${flags.length}");
     let counter = new Ticks();
     let stepper: Counting<String> = counter;
-    stepper.step();
+    ignore(stepper.step());
     console.log("${stepper.step()[0]} ${counter.count} ${new Names().take(new Tag("abc"))} ${new Quoting().escapeFlag(true)}");
     console.log("${problem(0) ?? "none"} ${message(1) ?? "none"} ${message(2) ?? "none"} ${sumParsed(["1", "x", "2"])} ${backwards([1, 2, 3])}");
 

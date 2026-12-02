@@ -312,7 +312,7 @@ fn bodiless_generic_functions_across_modules() {
                         \x20 let b: String = firstOf(xs);\n\
                         \x20 let c: List<String> = mapAll(xs) { (x): String => x.toString() };\n\
                         \x20 let d: Dog = pick(new Dog());\n\
-                        \x20 pick(1);\n\
+                        \x20 ignore(pick(1));\n\
                         }";
             library.add_file("app/main.temper", main, SourceKind::Standalone);
             let std = format!("@connected\nexport let firstOf<T>(xs: List<T>): T{body}");
@@ -1202,22 +1202,22 @@ fn content_tags_reach_nothing_at_compile_time() {
         let cases: Vec<ReachCase> = vec![
             (
                 "a request in the propagation",
-                format!("let {{ send }} = import(\"std/net\");\nlet hook(k: String?): Void {{ send(\"{url}\"); }}"),
+                format!("let {{ send }} = import(\"std/net\");\nlet hook(k: String?): Void {{ let r = send(\"{url}\"); }}"),
                 vec![net_file],
             ),
             (
                 "a request at the top level",
-                format!("let {{ send }} = import(\"std/net\");\nlet hook(k: String?): Void {{}}\nsend(\"{url}\");"),
+                format!("let {{ send }} = import(\"std/net\");\nlet hook(k: String?): Void {{}}\nlet r = send(\"{url}\");"),
                 vec![net_file],
             ),
             (
                 "the clock",
-                "let { Date } = import(\"std/temporal\");\nlet hook(k: String?): Void { Date.today(); }".into(),
+                "let { Date } = import(\"std/temporal\");\nlet hook(k: String?): Void { let r = Date.today(); }".into(),
                 vec![("-std-/temporal/temporal.temper", temporal)],
             ),
             (
                 "a std module not on the allowlist",
-                "let { pure } = import(\"std/other\");\nlet hook(k: String?): Void { pure(\"x\"); }".into(),
+                "let { pure } = import(\"std/other\");\nlet hook(k: String?): Void { let r = pure(\"x\"); }".into(),
                 vec![("-std-/other/other.temper", other)],
             ),
             (

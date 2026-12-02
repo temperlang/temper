@@ -34,9 +34,9 @@ fails, the generator is done.
     }
 
     let t = ticks(2) { (i: Int): Void => console.log("tick ${i.toString()}"); };
-    t.nextSafe();
-    t.nextSafe();
-    t.nextSafe();
+    ignore(t.nextSafe());
+    ignore(t.nextSafe());
+    ignore(t.nextSafe());
 
 ```log
 tick 0
@@ -106,7 +106,7 @@ for later.
     console.log("fibonacci ${shown(take(fibonacci(), 10))}");
     console.log("collatz ${shown(take(collatz(6), 100))}");
     let fib = fibonacci();
-    take(fib, 5);
+    ignore(take(fib, 5));
     console.log("then ${shown(take(fib, 3))}");
 
 ```log

@@ -125,7 +125,7 @@ const HIDING: &str = "# Hiding
 ";
 
 /// A nullable result discarded where tmpl knows it isn't null (Wherewith's
-/// `if (lexer.inLineComment) { lexer.scan("\n"); }`), which is the call
+/// `if (lexer.inLineComment) { ignore(lexer.scan("\n")); }`), which is the call
 /// alone, not its `NullableParam`'s `.value`, which C++ can't take as a
 /// statement.
 const DISCARDED: &str = "# Discarded
@@ -147,7 +147,7 @@ const DISCARDED: &str = "# Discarded
         found = lexer.scan(text);
         if (problem == null) { problem = found; }
       }
-      if (lexer.inComment) { lexer.scan(\"\\n\"); }
+      if (lexer.inComment) { ignore(lexer.scan(\"\\n\")); }
       if (problem == null) { \"ok ${lexer.seen.toString()}\" } else { \"problem\" }
     }
     console.log(finish([\"a\", \"b\"]));

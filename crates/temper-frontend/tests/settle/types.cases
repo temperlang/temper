@@ -299,7 +299,7 @@ error 425..430: Never needs the type it stands for, as Never<Int> or Never<Void>
 let a = null;
 let b: Int = a;
 let two(x: Int, y: Int): Int { 1 }
-two(null, 2);
+ignore(two(null, 2));
 let c: Int = if (b == 1) { null } else { null };
 let d = null + 1;
 let e = null.length;
@@ -313,7 +313,7 @@ let one(): Int { null }
   (Let ^a:0 null)
   (Let ^b:1 Int a:0)
   (Let ^two:2 (Fn (Let ^x:10 Int) (Let ^y:11 Int) Int (Block 1)))
-  (Call two:2 null 2)
+  (Call ignore (Call two:2 null 2))
   (Let ^c:3 Int (If (Call == b:1 1) (Block null) (Block null)))
   (Let ^d:4 (Call + null 1))
   (Let ^e:5 (Call . null \length))
@@ -323,13 +323,13 @@ let one(): Int { null }
   (Let ^h:8 (Call <> List Int) (Call list null))
   (Let ^one:9 (Fn Int (Block null))))
 error 4..5: Declare a nullable type for a: null alone has none
-error 69..73: Expected subtype of Int32, but got Int32?
-error 92..126: Expected subtype of Int32, but got Int32?
-error 136..140: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 229..233: Expected value of type Boolean not null
-error 278..282: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
-error 302..306: Expected subtype of Int32, but got Int32?
-error 154..165: No member length in null
+error 76..80: Expected subtype of Int32, but got Int32?
+error 100..134: Expected subtype of Int32, but got Int32?
+error 144..148: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error 237..241: Expected value of type Boolean not null
+error 286..290: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
+error 310..314: Expected subtype of Int32, but got Int32?
+error 162..173: No member length in null
 Panicked: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
 === a value that's only null has no members and is no condition
@@ -371,7 +371,7 @@ let count(): Void { var n = 0; n += 1 }
 let bump(): Void { var n = 0; n++ }
 let one(): Int { 1 }
 let ignored(): Void { one() }
-let dropped(): Void { one(); }
+let dropped(): Void { ignore(one()); }
 let pick(c: Boolean): Int { if (c) { 1 } else { "x" } }
 let early(c: Boolean): Int { if (c) { return 1 }; return "y" }
 let nothing(): Int { return }
@@ -393,7 +393,7 @@ let fallback(x: Int?): Int { x ?? 1 }
         (Block (Let ^t#16 n:15) (Assign n:15 (Call + t#16 1)) t#16))))
   (Let ^one:2 (Fn Int (Block 1)))
   (Let ^ignored:3 (Fn Void (Block (Call one:2))))
-  (Let ^dropped:4 (Fn Void (Block (Call one:2) #void)))
+  (Let ^dropped:4 (Fn Void (Block (Call ignore (Call one:2)) #void)))
   (Let
     ^pick:5
     (Fn (Let ^c:17 Boolean) Int (Block (If c:17 (Block 1) (Block "x")))))
@@ -402,8 +402,8 @@ let fallback(x: Int?): Int { x ?? 1 }
     (Fn
       (Let ^c:18 Boolean)
       Int
-      (Block (If c:18 (Block (Return @214 1)) (Block)) (Return @214 "y"))))
-  (Let ^nothing:7 (Fn Int (Block (Return @277 #void))))
+      (Block (If c:18 (Block (Return @222 1)) (Block)) (Return @222 "y"))))
+  (Let ^nothing:7 (Fn Int (Block (Return @285 #void))))
   (Let
     ^either:8
     (Fn
@@ -415,7 +415,7 @@ let fallback(x: Int?): Int { x ?? 1 }
     (Fn (Let ^c:20 Boolean) Int (Block (Block (If (Call == c:20 true) 1 "w")))))
   (Let
     ^loops:10
-    (Fn Int (Block (Loop (If true (Block (Return @416 1)) (Break @435))))))
+    (Fn Int (Block (Loop (If true (Block (Return @424 1)) (Break @443))))))
   (Let ^stops:11 (Fn Int (Block (Call panic))))
   (Let
     ^fine:12
@@ -432,11 +432,11 @@ let fallback(x: Int?): Int { x ?? 1 }
 error 31..37: Cannot assign to Void from Int32
 error 70..71: Cannot assign to Void from Int32
 error 119..124: Cannot assign to Void from Int32
-error 206..209: Cannot assign to Int32 from String
-error 264..274: Cannot assign to Int32 from String
-error 298..304: Cannot assign to Int32 from Void
-error 345..346: Cannot assign to String from Int32
-error 408..411: Cannot assign to Int32 from String
+error 214..217: Cannot assign to Int32 from String
+error 272..282: Cannot assign to Int32 from String
+error 306..312: Cannot assign to Int32 from Void
+error 353..354: Cannot assign to String from Int32
+error 416..419: Cannot assign to Int32 from String
 
 === if and ?? values whose branches have no common type
 // Each branch is assigned on its own, as Kotlin Temper does (Kotlin: at
@@ -926,8 +926,8 @@ f();
 f("1", 2);
 f(1, null);
 let apply(g: fn (Int): Int): Int { g("s") }
-apply(fn (x: Int): Int { x + 1 });
-apply { (x: Int): Int => x + 1 };
+ignore(apply(fn (x: Int): Int { x + 1 }));
+ignore(apply { (x: Int): Int => x + 1 });
 let h(x: Int): Int { x }
 let i: Int = h;
 let j: String = h(1);
@@ -942,8 +942,8 @@ let j: String = h(1);
   (Let
     ^apply:1
     (Fn (Let ^g:7 (Call FnType Int Int)) Int (Block (Call g:7 "s"))))
-  (Call apply:1 (Fn (Let ^x:8 Int) Int (Block (Call + x:8 1))))
-  (Call apply:1 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 1))))
+  (Call ignore (Call apply:1 (Fn (Let ^x:8 Int) Int (Block (Call + x:8 1)))))
+  (Call ignore (Call apply:1 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 1)))))
   (Let ^h:2 (Fn (Let ^x:10 Int) Int (Block x:10)))
   (Let ^i:3 Int h:2)
   (Let ^j:4 String (Call h:2 1))
@@ -953,8 +953,8 @@ error 60..63: Wrong number of arguments.  Expected 2
 error 67..70: Expected subtype of Int32, but got String
 error 72..73: Expected subtype of String, but got Int32
 error 125..128: Expected subtype of Int32, but got String
-error 239..240: Cannot assign to Int32 from fn (Int32): Int32
-error 258..262: Cannot assign to String from Int32
+error 255..256: Cannot assign to Int32 from fn (Int32): Int32
+error 274..278: Cannot assign to String from Int32
 Panicked: Wrong number of arguments.  Expected 2
 
 === explicit return types required
@@ -971,8 +971,8 @@ class C {
   public typed(): Int { 3 }
 }
 let apply(g: fn (Int): Int): Int { g(1) }
-apply(fn (x: Int) { x });
-apply { (x: Int) => x };
+ignore(apply(fn (x: Int) { x }));
+ignore(apply { (x: Int) => x });
 for (let x of [1, 2]) { console.log(x.toString()) }
 --- settled
 (Block
@@ -992,8 +992,8 @@ for (let x of [1, 2]) { console.log(x.toString()) }
   (Let
     ^apply:5
     (Fn (Let ^g:15 (Call FnType Int Int)) Int (Block (Call g:15 1))))
-  (Call apply:5 (Fn (Let ^x:16 Int) (Block x:16)))
-  (Call apply:5 (Fn (Let ^x:17 Int) (Block x:17)))
+  (Call ignore (Call apply:5 (Fn (Let ^x:16 Int) (Block x:16))))
+  (Call ignore (Call apply:5 (Fn (Let ^x:17 Int) (Block x:17))))
   (Loop
     (Block
       (Call
@@ -1001,7 +1001,7 @@ for (let x of [1, 2]) { console.log(x.toString()) }
         (Fn
           (Let ^x:18)
           (Block (Call (Call . console \log) (Call (Call . x:18 \toString))))))
-      (Break @343))))
+      (Break @359))))
 error 16..16: Explicit return type required
 error 61..61: Explicit return type required
 error 105..105: Explicit return type required
@@ -1080,7 +1080,7 @@ let f(): Void {
   var y: Int = 1;
   let z = do { y += 1 } while (y < 3);
   let g(n: Int): Int { n }
-  g(b());
+  ignore(g(b()));
 }
 let h(x: Void): Boolean { x is Int }
 let k(): Void { return b(); }
@@ -1124,10 +1124,10 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
             (Block (Assign y:21 (Call + y:21 1)))
             (If (Call < y:21 3) (Block) (Break @166))))
         (Let ^g:23 (Fn (Let ^n:24 Int) Int (Block n:24)))
-        (Call g:23 (Call b:1))
+        (Call ignore (Call g:23 (Call b:1)))
         #void)))
   (Let ^h:5 (Fn (Let ^x:25 Void) Boolean (Block (Call is x:25 Int))))
-  (Let ^k:6 (Fn Void (Block (Return @271 (Call b:1)) #void)))
+  (Let ^k:6 (Fn Void (Block (Return @279 (Call b:1)) #void)))
   (Let ^m:7 (Fn Void (Block (Call b:1))))
   (Let ^n:8 (Fn Int (Block (Let ^q:26 Void (Call b:1)) 1)))
   (Let
@@ -1154,7 +1154,7 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
         (Let ^l:31 (Call list 1 (Call b:1)))
         (Let ^t:32 (Call + (Call i:11) (Call b:1)))
         #void)))
-  (Let ^g2:13 (Fn Int (Block (Return @631 (Call b:1)) #void)))
+  (Let ^g2:13 (Fn Int (Block (Return @639 (Call b:1)) #void)))
   (Let ^k2:14 (Fn Void (Block (Let ^x:33 Void void) #void)))
   (Let ^m2:15 (Fn Void (Block void)))
   (Let ^n2:16 (Fn Void (Block (Let ^u:34 (Call i:11)) u:34 #void)))
@@ -1183,27 +1183,27 @@ error 89..96: Void expressions cannot be used as values
 error 100..104: Void expressions cannot be used as values
 error 133..136: Void expressions cannot be used as values
 error 166..193: Void expressions cannot be used as values
-error 226..229: Expected subtype of Int32, but got Void
-error 243..247: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 260..261: Expected subtype of AnyValue?, but got Void
-error 260..268: Runtime type check from Void to Int32 can never succeed
-error 345..349: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 352..355: Void expressions cannot be used as values
-error 441..471: Void expressions cannot be used as values
-error 521..525: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 528..532: Void expressions cannot be used as values
-error 536..543: Void expressions cannot be used as values
-error 559..562: Expected subtype of String, but got Void
-error 576..579: Void expressions cannot be used as values
-error 583..586: Void expressions cannot be used as values
-error 602..605: Void expressions cannot be used as values
-error 624..627: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
-error 647..657: Cannot assign to Int32 from Void
-error 685..689: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 692..696: Void expressions cannot be used as values
-error 784..794: Needless `??`: the left side's type, Void, can't be null
-error 784..808: Void expressions cannot be used as values
-error 843..877: Void expressions cannot be used as values
+error 233..236: Expected subtype of Int32, but got Void
+error 251..255: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 268..269: Expected subtype of AnyValue?, but got Void
+error 268..276: Runtime type check from Void to Int32 can never succeed
+error 353..357: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 360..363: Void expressions cannot be used as values
+error 449..479: Void expressions cannot be used as values
+error 529..533: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 536..540: Void expressions cannot be used as values
+error 544..551: Void expressions cannot be used as values
+error 567..570: Expected subtype of String, but got Void
+error 584..587: Void expressions cannot be used as values
+error 591..594: Void expressions cannot be used as values
+error 610..613: Void expressions cannot be used as values
+error 632..635: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
+error 655..665: Cannot assign to Int32 from Void
+error 693..697: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 700..704: Void expressions cannot be used as values
+error 792..802: Needless `??`: the left side's type, Void, can't be null
+error 792..816: Void expressions cannot be used as values
+error 851..885: Void expressions cannot be used as values
 Panicked: Void expressions cannot be used as values
 
 === generic types and type parameters, as Kotlin Temper reports them
@@ -1451,12 +1451,12 @@ let d4: String = id<Int>("a");
 let none<T>(): List<T> { [] }
 let d5 = none<Int>();
 let f(n: Int, s: String, xs: List<Int>): Void {
-  g(n, s);
-  g(n);
-  g<String>(n, s);
-  pick(n);
-  pick<Dog>(new Dog());
-  id<Animal>(new Dog());
+  ignore(g(n, s));
+  ignore(g(n));
+  ignore(g<String>(n, s));
+  ignore(pick(n));
+  ignore(pick<Dog>(new Dog()));
+  ignore(id<Animal>(new Dog()));
   let a: String = g(n, 1);
   k(xs, s);
   let b: String = k(xs, n);
@@ -1533,12 +1533,12 @@ console.log(id(1).toString());
       (Let ^xs:52 (Call <> List Int))
       Void
       (Block
-        (Call g:8 n:50 s:51)
-        (Call g:8 n:50)
-        (Call g:8 \typeArg String n:50 s:51)
-        (Call pick:5 n:50)
-        (Call pick:5 \typeArg Dog:1 (Call new Dog:1))
-        (Call id:2 \typeArg Animal:0 (Call new Dog:1))
+        (Call ignore (Call g:8 n:50 s:51))
+        (Call ignore (Call g:8 n:50))
+        (Call ignore (Call g:8 \typeArg String n:50 s:51))
+        (Call ignore (Call pick:5 n:50))
+        (Call ignore (Call pick:5 \typeArg Dog:1 (Call new Dog:1)))
+        (Call ignore (Call id:2 \typeArg Animal:0 (Call new Dog:1)))
         (Let ^a:53 String (Call g:8 n:50 1))
         (Call k:9 xs:52 s:51)
         (Let ^b:54 String (Call k:9 xs:52 n:50))
@@ -1557,14 +1557,14 @@ error 944..954: Cannot assign to String from Int32
 error 973..983: Cannot assign to String from Int32
 error 1068..1071: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
 error 1060..1072: Cannot assign to String from Int32
-error 1181..1182: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
-error 1187..1191: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
-error 1205..1209: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
-error 1214..1221: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
-error 1290..1297: Cannot assign to String from Int32
-error 1329..1337: Cannot assign to String from Int32
-error 1354..1363: Cannot assign to Int32 from String
-error 1383..1393: Cannot assign to String from Int32
+error 1188..1189: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
+error 1202..1206: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
+error 1228..1232: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
+error 1245..1252: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 1338..1345: Cannot assign to String from Int32
+error 1377..1385: Cannot assign to String from Int32
+error 1402..1411: Cannot assign to Int32 from String
+error 1431..1441: Cannot assign to String from Int32
 Panicked: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
 
 === generic functions without bodies declare their type parameters
@@ -1584,7 +1584,7 @@ let use(xs: List<Int>): Void {
   let a: List<String> = mapAll(xs) { (x): String => x.toString() };
   let b: List<Int> = mapAll(xs, fn (x: Int): String { x.toString() });
   let c: Dog = pick(new Dog());
-  pick(1);
+  ignore(pick(1));
   let d: Dog = pair(new Dog(), new Dog());
 }
 console.log("ok");
@@ -1632,13 +1632,13 @@ console.log("ok");
             xs:18
             (Fn (Let ^x:24 Int) String (Block (Call (Call . x:24 \toString))))))
         (Let ^c:21 Dog:1 (Call pick:3 (Call new Dog:1)))
-        (Call pick:3 1)
+        (Call ignore (Call pick:3 1))
         (Let ^d:22 Dog:1 (Call pair:4 (Call new Dog:1) (Call new Dog:1)))
         #void)))
   (Call (Call . console \log) "ok")
   #void)
 error 668..704: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, fn (T): O) -> List<O> expected [List<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 741..748: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 748..755: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 log ok
 
 === generic classes and methods, as Kotlin Temper reports them
@@ -1682,9 +1682,9 @@ let f(bx: Box<Int>, p: Pair2<Int, String>, o: Order, xs: List<Int>, ss: List<Str
   let h = o.pick(1);
   let i: String = Order.make(1);
   let j: String = bx.both(1, 2);
-  bx.both(1, "a");
-  o.two(1, "a");
-  o.two(1);
+  ignore(bx.both(1, "a"));
+  ignore(o.two(1, "a"));
+  ignore(o.two(1));
   let k: Int = o.first<String>(ss);
 }
 console.log(new Pair2(1, "a").swap().a);
@@ -1768,9 +1768,9 @@ console.log(new Pair2(1, "a").swap().a);
         (Let ^h:58 (Call (Call . o:50 \pick) 1))
         (Let ^i:59 String (Call (Call . Order:4 \make) 1))
         (Let ^j:60 String (Call (Call . bx:48 \both) 1 2))
-        (Call (Call . bx:48 \both) 1 "a")
-        (Call (Call . o:50 \two) 1 "a")
-        (Call (Call . o:50 \two) 1)
+        (Call ignore (Call (Call . bx:48 \both) 1 "a"))
+        (Call ignore (Call (Call . o:50 \two) 1 "a"))
+        (Call ignore (Call (Call . o:50 \two) 1))
         (Let ^k:61 Int (Call (Call . o:50 \first) \typeArg String ss:52))
         #void)))
   (Call
@@ -1791,10 +1791,10 @@ error 1295..1306: Cannot assign to String from Int32
 error 1318..1327: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 error 1347..1360: Cannot assign to String from List<Int32>
 error 1380..1393: Cannot assign to String from Int32
-error 1408..1411: Actual arguments do not match signature: <U extends AnyValue>(Box<Int32>, U, Int32) -> U expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, Int32, String]
-error 1425..1428: Actual arguments do not match signature: <T extends AnyValue>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
-error 1433..1441: No callee matches inputs [Order, Int32] among [<T extends AnyValue>(Order, T, Int32) -> T]
-error 1458..1477: Cannot assign to Int32 from String
+error 1415..1418: Actual arguments do not match signature: <U extends AnyValue>(Box<Int32>, U, Int32) -> U expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, Int32, String]
+error 1440..1443: Actual arguments do not match signature: <T extends AnyValue>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
+error 1456..1464: No callee matches inputs [Order, Int32] among [<T extends AnyValue>(Order, T, Int32) -> T]
+error 1482..1501: Cannot assign to Int32 from String
 Panicked: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
 
 === generic calls solved from the type wanted, as Kotlin Temper reports them
@@ -2137,9 +2137,9 @@ let ap<T>(f: fn (T): T): Int { 1 }
 let two<T>(x: Int, f: fn (T): T): Int { 1 }
 let id<T>(x: T): T { x }
 let f(n: Int?): Void {
-  ap(1);
-  two(1, 2);
-  two(n, 2);
+  ignore(ap(1));
+  ignore(two(1, 2));
+  ignore(two(n, 2));
   let a = id(null);
   let b = id(n);
 }
@@ -2163,15 +2163,15 @@ let f(n: Int?): Void {
       (Let ^n:11 (Call ? Int))
       Void
       (Block
-        (Call ap:0 1)
-        (Call two:1 1 2)
-        (Call two:1 n:11 2)
+        (Call ignore (Call ap:0 1))
+        (Call ignore (Call two:1 1 2))
+        (Call ignore (Call two:1 n:11 2))
         (Let ^a:12 (Call id:2 null))
         (Let ^b:13 (Call id:2 n:11))
         #void))))
-error 279..280: Actual arguments do not match signature: <T extends AnyValue>(fn (T): T) -> Int32 expected [fn (AnyValue): AnyValue], but got [Int32]
-error 292..293: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32, Int32]
-error 302..306: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32?, Int32]
+error 286..287: Actual arguments do not match signature: <T extends AnyValue>(fn (T): T) -> Int32 expected [fn (AnyValue): AnyValue], but got [Int32]
+error 307..308: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32, Int32]
+error 325..329: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32?, Int32]
 
 === a bound naming its own type parameter is checked with it put in
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
@@ -2227,7 +2227,7 @@ let nb(d: Dog?, e: Dog): Void {
   let g = new Pen<Dog>(d);
   let h = pick<Dog?>(d);
   let i: Animal? = pick(d);
-  pick(d);
+  ignore(pick(d));
   let j = pick(e);
   let k = same(d);
   let l = new Pen(e);
@@ -2352,7 +2352,7 @@ let nb(d: Dog?, e: Dog): Void {
         (Let ^g:78 (Call new (Call <> Pen:10 Dog:9) d:73))
         (Let ^h:79 (Call pick:11 \typeArg (Call ? Dog:9) d:73))
         (Let ^i:80 (Call ? Animal:8) (Call pick:11 d:73))
-        (Call pick:11 d:73)
+        (Call ignore (Call pick:11 d:73))
         (Let ^j:81 (Call pick:11 e:74))
         (Let ^k:82 (Call same:6 d:73))
         (Let ^l:83 (Call new Pen:10 e:74))
@@ -2379,9 +2379,9 @@ error 2086..2087: Actual arguments do not match signature: <T extends Animal>(T)
 error 2113..2114: Actual arguments do not match signature: <T extends Animal>(T) -> Pen<T> expected [Dog], but got [Dog?]
 error 2127..2140: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
 error 2161..2168: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
-error 2172..2179: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
-error 2385..2395: Cannot assign to Int32 from Dog?
-error 2407..2421: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
+error 2179..2186: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
+error 2393..2403: Cannot assign to Int32 from Dog?
+error 2415..2429: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
 
 === list literals' types, as Kotlin Temper reports them
 // A list literal is a `List` of its elements' common type. The input was
@@ -2587,7 +2587,7 @@ let f(ls: List<Int>, c: C): Void {
   let c3: List<String> = ls.map { x => x * 2 };
   let c4 = ls.reduceFrom(0) { a, b => "a" };
   let c5 = ls.reduceFrom("") { a, b => a + b };
-  ls.forEach { x => x + 1 };
+  ls.forEach { x => ignore(x + 1) };
   let d1 = gen(1) { x => "a" };
   let d2: String = c.conv { x => x };
   let g1: fn (Int): Int = fn (x) { "a" };
@@ -2683,7 +2683,9 @@ let f(ls: List<Int>, c: C): Void {
             (Call . ls:24 \reduceFrom)
             ""
             (Fn (Let ^a:67) (Let ^b:68) (Block (Call + a:67 b:68)))))
-        (Call (Call . ls:24 \forEach) (Fn (Let ^x:69) (Block (Call + x:69 1))))
+        (Call
+          (Call . ls:24 \forEach)
+          (Fn (Let ^x:69) (Block (Call ignore (Call + x:69 1)))))
         (Let ^d1:44 (Call gen:4 1 (Fn (Let ^x:70) (Block "a"))))
         (Let
           ^d2:45
@@ -2710,9 +2712,9 @@ error 1726..1731: Expected subtype of String, but got Int32
 error 1773..1776: Expected subtype of Int32, but got String
 error 1819..1820: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
 error 1819..1824: Expected subtype of String, but got Int32
-error 1882..1885: Expected subtype of Int32, but got String
-error 1922..1923: Expected subtype of String, but got Int32
-error 1962..1965: Expected subtype of Int32, but got String
+error 1890..1893: Expected subtype of Int32, but got String
+error 1930..1931: Expected subtype of String, but got Int32
+error 1970..1973: Expected subtype of Int32, but got String
 
 === a trailing block past the other arguments is typed at its parameter
 // `h(1) { … }` passes the block as `g`, past `s`, which takes its
@@ -2723,9 +2725,9 @@ let h(n: Int, s: String = "d", g: (fn (Int): Int)? = null): Int { n }
 class C {
   public m(n: Int, s: String = "d", g: (fn (Int): Int)? = null): Int { n }
 }
-h(1) { x => x + 1 };
-h(1) { x => "a" };
-new C().m(1) { x => "a" };
+ignore(h(1) { x => x + 1 });
+ignore(h(1) { x => "a" });
+ignore(new C().m(1) { x => "a" });
 --- settled
 (Block
   (Let
@@ -2746,12 +2748,12 @@ new C().m(1) { x => "a" };
         (Let ^g:9 (Call ? (Call FnType Int Int)) null)
         Int
         (Block n:7))))
-  (Call h:0 1 (Fn (Let ^x:10) (Block (Call + x:10 1))))
-  (Call h:0 1 (Fn (Let ^x:11) (Block "a")))
-  (Call (Call . (Call new C:1) \m) 1 (Fn (Let ^x:12) (Block "a")))
+  (Call ignore (Call h:0 1 (Fn (Let ^x:10) (Block (Call + x:10 1)))))
+  (Call ignore (Call h:0 1 (Fn (Let ^x:11) (Block "a"))))
+  (Call ignore (Call (Call . (Call new C:1) \m) 1 (Fn (Let ^x:12) (Block "a"))))
   #void)
-error 481..484: Expected subtype of Int32, but got String
-error 508..511: Expected subtype of Int32, but got String
+error 496..499: Expected subtype of Int32, but got String
+error 531..534: Expected subtype of Int32, but got String
 
 === @fun interfaces as the function types they stand for, as Kotlin Temper reports them
 // A `@fun` interface's type stands for its `apply`'s signature: a
@@ -4331,3 +4333,199 @@ error 168..171: Needless `??`: the left side's type, String, can't be null
 error 227..228: Needless `??`: the left side's type, Int32, can't be null
 error 505..508: Needless `??`: the left side's type, Int32, can't be null
 log 3 4 7 8 6
+
+=== a call's unused non-Void result is an error
+// Unused: a block's statement but the last, the last of a block whose
+// value is unused (a Void function's body, a statement if's branch, a
+// loop's body), and a module's top-level statement.
+let n(): Int { 1 }
+let b(): Boolean { true }
+let o(): Int? { null }
+let v(): Void {}
+let p(): Never<Int> { panic() }
+@ignoredResult let r(): Int { 2 }
+class C {
+  public m(): Int { 3 }
+  @ignoredResult public k(): Int { 4 }
+  public get g(): Int { 5 }
+}
+@fun interface Act(): Void;
+@fun interface Get(): Int;
+let act(a: Act): Void { a() }
+let get(g: Get): Int { g() }
+interface I { @ignoredResult public i(): Int; }
+class D extends I { public i(): Int { 6 } }
+let f(c: C, d: D, x: I, h: fn (): Int, ls: ListBuilder<Int>): Void {
+  n();
+  b();
+  o();
+  v();
+  r();
+  c.m();
+  c.k();
+  c.g;
+  d.i();
+  x.i();
+  h();
+  1 + 2;
+  c.m() == 3;
+  new C();
+  ls.removeLast();
+  if (b()) { n() } else { v() }
+  while (b()) { n() }
+  for (var i = 0; i < 1; i += 1) { n(); }
+  for (let e of ls.toList()) { n(); }
+  act { n() };
+  o()?.toString();
+  n;
+  v()
+}
+n();
+// A declared Void function's last result is reported as before.
+let e(): Void { n() }
+// Used: assigned, passed, returned, compared, a condition, ignored, the
+// result of a block whose value is used; and what can't be used: Void,
+// Never, a bare name or literal, a list literal too.
+let u(c: C): Int {
+  let a = n();
+  var z = 0;
+  z = n();
+  ignore(n());
+  ignore(c.m());
+  console.log(n().toString());
+  if (b()) { v() }
+  if (n() == 1) { return n() }
+  let y = if (b()) { n() } else { o() ?? 7 };
+  v();
+  1;
+  [1, 2];
+  a;
+  do { v(); n() } + y + z
+}
+let q(): Int { p() }
+let s(): Void { p(); }
+let w(c: Boolean): Int {
+  if (c) { 1 } else { n() }
+}
+let l(): Int { get { n() } }
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Let ^b:1 (Fn Boolean (Block true)))
+  (Let ^o:2 (Fn (Call ? Int) (Block null)))
+  (Let ^v:3 (Fn Void (Block)))
+  (Let ^p:4 (Fn (Call <> Never Int) (Block (Call panic))))
+  (Let ^r:5 (Fn Int (Block 2)))
+  (Class
+    ^C:6
+    (Method ^m:21 (Fn Int (Block 3)))
+    (Method ^k:22 (Fn Int (Block 4)))
+    (Get ^g:23 (Fn Int (Block 5))))
+  (Interface ^Act:7 (Method ^apply:25 (Signature Void)))
+  (Interface ^Get:8 (Method ^apply:27 (Signature Int)))
+  (Let ^act:9 (Fn (Let ^a:28 Act:7) Void (Block (Call a:28))))
+  (Let ^get:10 (Fn (Let ^g:29 Get:8) Int (Block (Call g:29))))
+  (Interface ^I:11 (Method ^i:31 (Signature Int)))
+  (Class ^D:12 I:11 (Method ^i:33 (Fn Int (Block 6))))
+  (Let
+    ^f:13
+    (Fn
+      (Let ^c:34 C:6)
+      (Let ^d:35 D:12)
+      (Let ^x:36 I:11)
+      (Let ^h:37 (Call FnType Int))
+      (Let ^ls:38 (Call <> ListBuilder Int))
+      Void
+      (Block
+        (Call n:0)
+        (Call b:1)
+        (Call o:2)
+        (Call v:3)
+        (Call r:5)
+        (Call (Call . c:34 \m))
+        (Call (Call . c:34 \k))
+        (Call . c:34 \g)
+        (Call (Call . d:35 \i))
+        (Call (Call . x:36 \i))
+        (Call h:37)
+        (Call + 1 2)
+        (Call == (Call (Call . c:34 \m)) 3)
+        (Call new C:6)
+        (Call (Call . ls:38 \removeLast))
+        (If (Call b:1) (Block (Call n:0)) (Block (Call v:3)))
+        (Loop (If (Call b:1) (Block (Call n:0)) (Break @896)))
+        (Block
+          (Var ^i:39 0)
+          (Loop
+            (If (Call < i:39 1) (Block (Call n:0) #void) (Break @918))
+            (Assign i:39 (Call + i:39 1))))
+        (Loop
+          (Block
+            (Call
+              (Call . (Call (Call . ls:38 \toList)) \forEach)
+              (Fn (Let ^e:40) (Block (Call n:0) #void)))
+            (Break @960)))
+        (Call act:9 (Fn (Block (Call n:0))))
+        (Block
+          (Let ^subject#41 (Call o:2))
+          (If
+            (Call == subject#41 #null)
+            #null
+            (Call (Call . subject#41 \toString))))
+        n:0
+        (Call v:3))))
+  (Call n:0)
+  (Let ^e:14 (Fn Void (Block (Call n:0))))
+  (Let
+    ^u:15
+    (Fn
+      (Let ^c:42 C:6)
+      Int
+      (Block
+        (Let ^a:43 (Call n:0))
+        (Var ^z:44 0)
+        (Assign z:44 (Call n:0))
+        (Call ignore (Call n:0))
+        (Call ignore (Call (Call . c:42 \m)))
+        (Call (Call . console \log) (Call (Call . (Call n:0) \toString)))
+        (If (Call b:1) (Block (Call v:3)) (Block))
+        (If (Call == (Call n:0) 1) (Block (Return @1334 (Call n:0))) (Block))
+        (Let
+          ^y:45
+          (If
+            (Call b:1)
+            (Block (Call n:0))
+            (Block
+              (Block
+                (Let ^subject#46 (Call o:2))
+                (If (Call == subject#46 #null) 7 subject#46)))))
+        (Call v:3)
+        1
+        (Call list 1 2)
+        a:43
+        (Call + (Call + (Block (Call v:3) (Call n:0)) y:45) z:44))))
+  (Let ^q:16 (Fn Int (Block (Call p:4))))
+  (Let ^s:17 (Fn Void (Block (Call p:4) #void)))
+  (Let
+    ^w:18
+    (Fn (Let ^c:47 Boolean) Int (Block (If c:47 (Block 1) (Block (Call n:0))))))
+  (Let ^l:19 (Fn Int (Block (Call get:10 (Fn (Block (Call n:0))))))))
+error 1129..1132: Cannot assign to Void from Int32
+error 726..729: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 733..736: The result of b is unused; use it, or write ignore(…) around the call; b's author can mark it @ignoredResult
+error 740..743: The result of o is unused; use it, or write ignore(…) around the call; o's author can mark it @ignoredResult
+error 761..766: The result of m is unused; use it, or write ignore(…) around the call; m's author can mark it @ignoredResult
+error 779..782: The result of g is unused; use it, or write ignore(…) around the call; g's author can mark it @ignoredResult
+error 786..791: The result of i is unused; use it, or write ignore(…) around the call; i's author can mark it @ignoredResult
+error 804..807: The result of h is unused; use it, or write ignore(…) around the call
+error 811..816: The result of + is unused; use it, or write ignore(…) around the call
+error 820..830: The result of == is unused; use it, or write ignore(…) around the call
+error 834..841: The result of new is unused; use it, or write ignore(…) around the call
+error 875..878: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 910..913: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 951..954: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 989..992: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 1004..1007: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+error 1013..1028: The result of toString is unused; use it, or write ignore(…) around the call
+error 1043..1046: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult
+Panicked: The result of n is unused; use it, or write ignore(…) around the call; n's author can mark it @ignoredResult

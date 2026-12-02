@@ -167,9 +167,9 @@ parentheses around its argument are optional.
 let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
-  generator.nextSafe();
+  ignore(generator.nextSafe());
   console.log("S: Between calls");
-  generator.nextSafe();
+  ignore(generator.nextSafe());
   console.log("S: After calls");
 }
 
@@ -281,7 +281,32 @@ idiomatic backend library or module name for logging purposes. The default of
 empty string is merely a placeholder.
 
 ### `ignore`
-Ignore any value.
+Ignore any value: `ignore(x)` evaluates `x` and drops it.
+
+A call whose result is dropped, as a statement, is an error unless its
+result is `Void` or it never returns (as [`panic()`](#panic)), so a
+`Boolean` or `T?` saying whether something worked can't be lost
+silently. Use the result, or wrap the call in `ignore`, unless what it
+calls is marked [`@ignoredResult`](#ignoredresult-decorator):
+
+```temper
+let builder = new ListBuilder<Int>();
+builder.add(1);                 // Void: fine
+let text = "1".toInt32();       // used
+ignore("x".toInt32());          // dropped on purpose
+builder.removeLast();           // @ignoredResult: fine
+// ✅
+```
+
+A result is dropped where it's a block's statement but the last, or the
+last of a block whose own value is dropped: an `if` statement's branch,
+a loop's body, or a function literal's body where `Void` is wanted (a
+declared `Void` function's last expression is already an error unless
+it's `Void`). Anything else uses it: initializers, arguments, operands,
+assignments, returns, conditions, and a file's last top-level
+expression, the REPL's value. Only calls are checked, which include
+operators, member reads, and `new`; a bare name or literal, a list
+literal too, does nothing.
 
 ### `is`
 The `is` operator allows runtime type-checking.
@@ -2371,6 +2396,27 @@ For example:
 @fun interface Predicate<T>(x: T): Boolean;
 // ⏸️
 ```
+
+### `@ignoredResult` decorator
+Marks a function or method whose callers may drop its result without
+[`ignore`](#ignore): its result is useful sometimes but not often, as a
+builder method's that returns the builder, or a `remove` that returns
+what it removed.
+
+```temper
+class Counter {
+  public var count: Int = 0;
+  @ignoredResult public bump(): Counter { count += 1; this }
+}
+let c = new Counter();
+c.bump().bump();
+c.count == 2
+// ✅
+```
+
+The declaration a call resolves to decides: an override isn't marked
+unless it says so too. Core marks `ListBuilder`'s `removeLast` and
+`splice`, and `MapBuilder.remove`; std marks `Queue.removeFirst`.
 
 ### `@imu` decorator
 Marker for types that must be deeply immutable.

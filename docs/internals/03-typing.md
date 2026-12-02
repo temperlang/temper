@@ -94,6 +94,7 @@ values in [`Types`](../../crates/temper-frontend/src/types.rs).
 | `bubbles.rs` | What may fail where it can't, and constant folding for divisions |
 | `sealed.rs`, `rtti.rs` | Sealed types and `when`, and run-time type checks |
 | `exprs.rs`, `resolve.rs` | Recording every expression's type and every call's target |
+| `unused.rs` | Calls whose results are dropped, once calls are resolved |
 
 Some of these change which programs compile, on purpose; their status
 is in [language changes typing makes](detail/03-typing.md#language-changes-typing-makes).

@@ -119,11 +119,11 @@
 161:1 -> ../read.temper.md:267:5  const needle = "time"; <- let needle = "time";
 162:1 -> ../read.temper.md:269:5  const after1 = reportFound(" <- let after1 = reportFound("fo
 163:1 -> ../read.temper.md:270:5  const after2 = reportFound(" <- let after2 = reportFound("fo
-164:1 -> ../read.temper.md:271:5  reportFound("found 3", hay, <- reportFound("found 3", hay,
-165:1 -> ../read.temper.md:285:5  reportFound("hay 2", "time c <- reportFound("hay 2", "time c
-166:1 -> ../read.temper.md:286:5  reportFound("hay 3", "in the <- reportFound("hay 3", "in the
-167:1 -> ../read.temper.md:287:5  reportFound("hay 4", "my nam <- reportFound("hay 4", "my nam
-168:1 -> ../read.temper.md:288:5  reportFound("hay 5", "tim", <- reportFound("hay 5", "tim",
+164:1 -> ../read.temper.md:271:12  reportFound("found 3", hay, <- reportFound("found 3", hay,
+165:1 -> ../read.temper.md:285:12  reportFound("hay 2", "time c <- reportFound("hay 2", "time c
+166:1 -> ../read.temper.md:286:12  reportFound("hay 3", "in the <- reportFound("hay 3", "in the
+167:1 -> ../read.temper.md:287:12  reportFound("hay 4", "my nam <- reportFound("hay 4", "my nam
+168:1 -> ../read.temper.md:288:12  reportFound("hay 5", "tim", <- reportFound("hay 5", "tim",
 169:1 -> ../read.temper.md:313:5  const nulHay = "ab\x00#\x00" <- let nulHay = "ab\u{0}#\u{0}"
 170:1 -> ../read.temper.md:314:5  console.log(`nul: ${foundAt( <- console.log("nul: ${foundAt(
 171:1 -> ../read.temper.md:315:5  const afterNul = stringNext( <- let afterNul = nulHay.next(n

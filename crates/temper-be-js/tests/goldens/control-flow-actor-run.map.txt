@@ -6,11 +6,11 @@
 5:3 -> ../actor-run.temper.md:8:7  /** @type {Generator<{}>} */ <- let generator = body();
 6:3 -> ../actor-run.temper.md:8:7  const generator = body(); <- let generator = body();
 7:3 -> ../actor-run.temper.md:9:7  console.log("f0"); <- console.log("f0");
-8:3 -> ../actor-run.temper.md:10:7  generator.next(); <- generator.nextSafe();
+8:3 -> ../actor-run.temper.md:10:14  generator.next(); <- generator.nextSafe());
 9:3 -> ../actor-run.temper.md:11:7  console.log("f1"); <- console.log("f1");
-10:3 -> ../actor-run.temper.md:12:7  generator.next(); <- generator.nextSafe();
+10:3 -> ../actor-run.temper.md:12:14  generator.next(); <- generator.nextSafe());
 11:3 -> ../actor-run.temper.md:13:7  console.log("f2"); <- console.log("f2");
-12:3 -> ../actor-run.temper.md:14:7  generator.next(); <- generator.nextSafe();
+12:3 -> ../actor-run.temper.md:14:14  generator.next(); <- generator.nextSafe());
 13:3 -> ../actor-run.temper.md:15:7  console.log("f3"); <- console.log("f3");
 16:1 -> ../actor-run.temper.md:18:7  /** <- { (): GeneratorResult<Empty>
 20:1 -> ../actor-run.temper.md:18:7  function* fn(doAwait) { <- { (): GeneratorResult<Empty>

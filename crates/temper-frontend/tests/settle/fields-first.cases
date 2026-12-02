@@ -16,7 +16,7 @@ class Bad {
   public constructor(x: Int) { this.a = x; let s = this.sum(); this.b = s + 1; }
   public sum(): Int { a }
 }
-new Ok(1);
+ignore(new Ok(1));
 --- settled
 (Block
   (Class
@@ -49,7 +49,7 @@ new Ok(1);
           (Assign (Call . this#8 \b) (Call + s:14 1))
           #void)))
     (Method ^sum:12 (Fn Int (Block a:9))))
-  (Call new Ok:0 1)
+  (Call ignore (Call new Ok:0 1))
   #void)
 error 266..274: Calling this.sum() before b is set
 log 3
@@ -78,7 +78,7 @@ class Bad {
   }
   public show(): Void { console.log(a.toString()); }
 }
-new Ok(2);
+ignore(new Ok(2));
 --- settled
 (Block
   (Class
@@ -120,7 +120,7 @@ new Ok(2);
       (Fn
         Void
         (Block (Call (Call . console \log) (Call (Call . a:8 \toString))) #void))))
-  (Call new Ok:0 2)
+  (Call ignore (Call new Ok:0 2))
   #void)
 error 307..311: Calling this.show() before a is set
 log 2
@@ -143,7 +143,7 @@ class Bad {
   }
   public twice(): Int { a * 2 }
 }
-new Ok([3]);
+ignore(new Ok([3]));
 --- settled
 (Block
   (Class
@@ -187,7 +187,7 @@ new Ok([3]);
             (Call (Call . (Call (Call . this#8 \twice)) \toString)))
           #void)))
     (Method ^twice:11 (Fn Int (Block (Call * a:9 2)))))
-  (Call new Ok:0 (Call list 3))
+  (Call ignore (Call new Ok:0 (Call list 3)))
   #void)
 error 243..254: Property a not initialized in constructor
 error 326..336: Calling this.twice() before a is set
@@ -250,7 +250,7 @@ class Bad {
   public constructor() { check(); a = 1; }
   public check(): Void {}
 }
-new Ok();
+ignore(new Ok());
 --- settled
 (Block
   (Class
@@ -271,7 +271,7 @@ new Ok();
       ^constructor:8
       (Fn (Block (Call check:9) (Assign a:7 1) #void)))
     (Method ^check:9 (Fn Void (Block))))
-  (Call new Ok:0)
+  (Call ignore (Call new Ok:0))
   #void)
 error 183..188: Calling this.check() before a is set
 log checked 1
@@ -288,7 +288,7 @@ class Bad {
   public constructor() { this.a = 1; this.b = this.twice; }
   public get twice(): Int { a * 2 }
 }
-new Ok();
+ignore(new Ok());
 --- settled
 (Block
   (Class
@@ -316,7 +316,7 @@ new Ok();
           (Assign (Call . this#6 \b) (Call . this#6 \twice))
           #void)))
     (Get ^twice:10 (Fn Int (Block (Call * a:7 2)))))
-  (Call new Ok:0)
+  (Call ignore (Call new Ok:0))
   #void)
 error 233..243: Calling getter this.twice before b is set
 log 2
@@ -332,7 +332,7 @@ class Bad {
   public b: Bad?;
   public constructor() { let me = this; this.b = null; this.a = 1; }
 }
-new Ok();
+ignore(new Ok());
 --- settled
 (Block
   (Class
@@ -361,7 +361,7 @@ new Ok();
           (Assign (Call . this#7 \b) null)
           (Assign (Call . this#7 \a) 1)
           #void))))
-  (Call new Ok:1)
+  (Call ignore (Call new Ok:1))
   #void)
 error 217..221: Using this before a and b are set
 log 4
@@ -452,7 +452,7 @@ class NoConstructor {
   public a: Int;
   public b: Int = 1;
 }
-new Ok(1);
+ignore(new Ok(1));
 --- settled
 (Block
   (Class
@@ -484,7 +484,7 @@ new Ok(1);
             (Block (Assign (Call . this#7 \b) 1) (Return @191 #void) #void)
             (Block))))))
   (Class ^NoConstructor:2 (Let ^a:13 Int) (Let ^b:14 Int 1))
-  (Call new Ok:0 1)
+  (Call ignore (Call new Ok:0 1))
   #void)
 error 191..202: Property b not initialized in constructor
 error 321..322: Property a not initialized in constructor

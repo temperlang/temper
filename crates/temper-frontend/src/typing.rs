@@ -25,7 +25,8 @@
 //! types list literals, in [`targets`], and decides object literals'
 //! classes, in [`object_literals`], and which `@overload` method a call
 //! means, in [`overloads`], or which `@extension` function, in
-//! [`instance_extensions`]. Before
+//! [`instance_extensions`], and calls whose results are dropped, in
+//! [`unused`]. Before
 //! inferring, flow facts ([`crate::flow`]) find the uses of locals that
 //! null checks and `is` checks narrow, so typing a use of `a: String?`
 //! after `if (a != null)` gives `String`, and of `i: I` after `if (i is
@@ -81,6 +82,7 @@ mod rtti;
 mod sealed;
 mod signatures;
 mod targets;
+mod unused;
 
 pub use core_members::{
     BuiltinMember, CoreShape, builtin_members, core_declaration, core_member_declarations,
@@ -968,6 +970,7 @@ impl Settle {
             }
         }
         self.type_all_exprs();
+        self.check_unused_results();
     }
 
     /// Types and checks nodes a pass made once typing was done, those

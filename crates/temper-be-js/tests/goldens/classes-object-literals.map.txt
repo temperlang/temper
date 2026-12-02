@@ -116,14 +116,14 @@
 131:1 -> ../object-literals.temper.md:47:5  const circle2 = new Circle(1 <- let circle2 = { radius: 1 };
 132:1 -> ../object-literals.temper.md:49:5  /** @type {readonly Stringab <- let things: List<Stringable>
 133:1 -> ../object-literals.temper.md:49:5  const things = Object.freeze <- let things: List<Stringable>
-135:1 -> ../object-literals.temper.md:50:16  /** <- { (thing): Int =>
-139:1 -> ../object-literals.temper.md:50:16  function fn(thing) { <- { (thing): Int =>
+135:1 -> ../object-literals.temper.md:50:23  /** <- { (thing): Int =>
+139:1 -> ../object-literals.temper.md:50:23  function fn(thing) { <- { (thing): Int =>
 140:3 -> ../object-literals.temper.md:51:7  console.log(thing.toString() <- console.log("${thing}");
 141:3 -> ../object-literals.temper.md:52:7  return 0; <- 0
-144:1 -> ../object-literals.temper.md:50:5  listedMap(/** @type {Stringa <- things.map { (thing): Int =>
-145:1 -> ../object-literals.temper.md:94:5  new Whatever(456); <- new Whatever(456);
-146:1 -> ../object-literals.temper.md:95:5  new Whatever(321); <- { blech: 321 };
-147:1 -> ../object-literals.temper.md:102:5  new Rectangle(7, 8); <- { width: 7, height: 8 };
+144:1 -> ../object-literals.temper.md:50:12  listedMap(/** @type {Stringa <- things.map { (thing): Int =>
+145:1 -> ../object-literals.temper.md:94:12  new Whatever(456); <- new Whatever(456));
+146:1 -> ../object-literals.temper.md:95:12  new Whatever(321); <- { blech: 321 });
+147:1 -> ../object-literals.temper.md:102:12  new Rectangle(7, 8); <- { width: 7, height: 8 });
 148:1 -> ../object-literals.temper.md:153:5  bother(); <- bother();
 149:1 -> ../object-literals.temper.md:159:5  const whatever = new Whateve <- let whatever = { blech: 6 };
 150:1 -> ../object-literals.temper.md:160:5  console.log(`Whatever again: <- console.log("Whatever again:

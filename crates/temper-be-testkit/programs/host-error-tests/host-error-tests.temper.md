@@ -16,9 +16,9 @@ Temper bodies, which panic:
     export let hostFailsTest(): Void { panic() }
 
     test("host errors are panics") { test =>
-      test.assertPanics("host error 1") { hostFails(1); };
-      test.assertPanics("host error 2") { hostFails(2); };
-      test.assertPanics("host error 3") { hostFails(3); };
+      test.assertPanics("host error 1") { ignore(hostFails(1)); };
+      test.assertPanics("host error 2") { ignore(hostFails(2)); };
+      test.assertPanics("host error 3") { ignore(hostFails(3)); };
     }
 
 A failure of the host's test framework, as a host's own assertion

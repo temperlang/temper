@@ -89,7 +89,7 @@ constructor, and an object literal that leaves a property out.
     console.log({ punct: "?" }.greet(null, 2));
     console.log(Greeter.shout("hey"));
     let counter = new Counter();
-    counter.add();
+    ignore(counter.add());
     console.log("count ${counter.add(5)} ${new Counter(1).add()}");
 
 ```log

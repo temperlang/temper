@@ -233,6 +233,7 @@ values.
        * time. Panics if empty.
        */
       @connected
+      @ignoredResult
       public removeLast(): T;
 
       /**
@@ -259,6 +260,7 @@ values.
        * is clamped to current bounds.
        */
       @connected
+      @ignoredResult
       public splice(
         index: Int = 0,
         removeCount: Int = length,

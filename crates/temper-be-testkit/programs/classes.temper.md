@@ -38,7 +38,8 @@ interpreter gives.
       public get doubled(): Int { count * 2 }
       public set doubled(value: Int) { count = value - count; }
       public set added(value: Int) { count = count + value; }
-      public bump(): Counter {
+      // Callers may drop what it returns, as a builder's caller does.
+      @ignoredResult public bump(): Counter {
         count = count + 1;
         hidden = hidden + 1;
         this
@@ -201,7 +202,7 @@ it, as `Void.class` in Java.
     let favorite: Type = same(Int64);
     var named = 0;
     for (var i = 0; i < 6; ++i) {
-      typeNamed(i);
+      ignore(typeNamed(i));
       named += 1;
     }
     console.log("${named} types");

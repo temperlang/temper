@@ -60,7 +60,7 @@
 73:7 -> ../../reach.temper.md:49:7  const expected = 2; <- assert(shownCount == 2);
 74:7 -> ../../reach.temper.md:49:7  test.assert(actual === expec <- assert(shownCount == 2);
 76:5 -> ../../reach.temper.md:50:7  shownCount$set(0); <- shownCount = 0;
-77:5 -> ../../reach.temper.md:51:7  shown(0); <- shown(0);
+77:5 -> ../../reach.temper.md:51:14  shown(0); <- shown(0));
 78:5 -> ../../reach.temper.md:52:7  { <- assert(shownCount == 1);
 79:7 -> ../../reach.temper.md:52:7  const actual = shownCount; <- assert(shownCount == 1);
 80:7 -> ../../reach.temper.md:52:7  const expected = 1; <- assert(shownCount == 1);

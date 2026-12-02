@@ -33,31 +33,31 @@
 66:1 -> ../../host-errors.temper.md:80:5  function removeLast(lb, i) { <- let removeLast(lb: ListBuild
 66:10 -> ../../host-errors.temper.md:80:9 (removeLast)  removeLast(lb, i) { <- removeLast(lb: ListBuilder<I
 66:20 -> ../../host-errors.temper.md:80:5  (lb, i) { <- let removeLast(lb: ListBuild
-67:3 -> ../../host-errors.temper.md:81:7  at(i); <- at(i);
+67:3 -> ../../host-errors.temper.md:81:14  at(i); <- at(i));
 68:3 -> ../../host-errors.temper.md:82:7  return listBuilderRemoveLast <- lb.removeLast()
 71:1 -> ../../host-errors.temper.md:84:5  /** <- let removeFirst(d: Queue<Int
 76:1 -> ../../host-errors.temper.md:84:5  function removeFirst(d, i) { <- let removeFirst(d: Queue<Int
 76:10 -> ../../host-errors.temper.md:84:9 (removeFirst)  removeFirst(d, i) { <- removeFirst(d: Queue<Int>, i
 76:21 -> ../../host-errors.temper.md:84:5  (d, i) { <- let removeFirst(d: Queue<Int
-77:3 -> ../../host-errors.temper.md:85:7  at(i); <- at(i);
+77:3 -> ../../host-errors.temper.md:85:14  at(i); <- at(i));
 78:3 -> ../../host-errors.temper.md:86:7  return dequeRemoveFirst(d); <- d.removeFirst()
 81:1 -> ../../host-errors.temper.md:102:5  /** <- let sum(ls: List<Int>, i: In
 86:1 -> ../../host-errors.temper.md:102:5  function sum(ls, i) { <- let sum(ls: List<Int>, i: In
 86:10 -> ../../host-errors.temper.md:102:9 (sum)  sum(ls, i) { <- sum(ls: List<Int>, i: Int):
 86:13 -> ../../host-errors.temper.md:102:5  (ls, i) { <- let sum(ls: List<Int>, i: In
-87:3 -> ../../host-errors.temper.md:103:7  at(i); <- at(i);
+87:3 -> ../../host-errors.temper.md:103:14  at(i); <- at(i));
 88:3 -> ../../host-errors.temper.md:104:7  return listedReduce(/** @typ <- ls.reduce(fn (a: Int, b: Int
 91:1 -> ../../host-errors.temper.md:115:5  /** <- let codeAt(s: String, i: Int
 96:1 -> ../../host-errors.temper.md:115:5  function codeAt(s, i) { <- let codeAt(s: String, i: Int
 96:10 -> ../../host-errors.temper.md:115:9 (codeAt)  codeAt(s, i) { <- codeAt(s: String, i: Int): I
 96:16 -> ../../host-errors.temper.md:115:5  (s, i) { <- let codeAt(s: String, i: Int
-97:3 -> ../../host-errors.temper.md:116:7  at(i); <- at(i);
+97:3 -> ../../host-errors.temper.md:116:14  at(i); <- at(i));
 98:3 -> ../../host-errors.temper.md:117:7  return stringGet(s, s.length <- s[s.end]
 101:1 -> ../../host-errors.temper.md:127:5  /** <- let replaced(i: Int): String
 105:1 -> ../../host-errors.temper.md:127:5  function replaced(i) { <- let replaced(i: Int): String
 105:10 -> ../../host-errors.temper.md:127:9 (replaced)  replaced(i) { <- replaced(i: Int): String {
 105:18 -> ../../host-errors.temper.md:127:5  (i) { <- let replaced(i: Int): String
-106:3 -> ../../host-errors.temper.md:128:7  at(i); <- at(i);
+106:3 -> ../../host-errors.temper.md:128:14  at(i); <- at(i));
 107:3 -> ../../host-errors.temper.md:129:7  return /** @type {RegexNode} <- /b/.replace("abc") { match =
 110:1 -> ../../host-errors.temper.md:22:5  it("list read", async functi <- test("list read") {
 114:5 -> ../../host-errors.temper.md:23:7  const r = read(Object.freeze <- let r = read([1, 2], 5);

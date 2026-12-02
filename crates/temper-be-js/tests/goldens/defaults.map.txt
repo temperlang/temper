@@ -144,7 +144,7 @@
 162:1 -> ../defaults.temper.md:89:5  console.log(new Greeter(null <- console.log({ punct: "?" }.g
 163:1 -> ../defaults.temper.md:90:5  console.log(Greeter.shout("h <- console.log(Greeter.shout("h
 164:1 -> ../defaults.temper.md:91:5  const counter = new Counter( <- let counter = new Counter();
-165:1 -> ../defaults.temper.md:92:5  counter.add(); <- counter.add();
+165:1 -> ../defaults.temper.md:92:12  counter.add(); <- counter.add());
 166:1 -> ../defaults.temper.md:93:5  console.log(`count ${counter <- console.log("count ${counter
 167:1 -> ../defaults.temper.md:105:5  console.log(wrap("a")); <- console.log(wrap("a"));
 168:1 -> ../defaults.temper.md:106:5  console.log(wrap("b", "<")); <- console.log(wrap("b", "<"));

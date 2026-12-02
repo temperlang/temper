@@ -17,7 +17,7 @@ form here, and that locals a test assigns may be assigned.
     }
 
     test("names: punctuation, 'quotes', and ünïcode") { t =>
-      twice(runs);
+      ignore(twice(runs));
     }
 
     test("locals a test assigns") {

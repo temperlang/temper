@@ -228,6 +228,7 @@ objects. Preserves insertion order when accessed from Temper code.
 
       /** Removes the given entry, and returns its value; panics if not found. */
       @connected
+      @ignoredResult
       public remove(key: K): V;
 
       @connected

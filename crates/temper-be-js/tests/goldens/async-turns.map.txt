@@ -115,14 +115,14 @@
 195:3 -> ../async-turns.temper.md:36:42  console.log(`tick ${i}`); <- console.log("tick ${i.toStri
 198:1 -> ../async-turns.temper.md:36:5  /** @type {Generator<{}>} */ <- let t = ticks(2) { (i: Int):
 199:1 -> ../async-turns.temper.md:36:5  const t = ticks(2, fn); <- let t = ticks(2) { (i: Int):
-200:1 -> ../async-turns.temper.md:37:5  t.next(); <- t.nextSafe();
-201:1 -> ../async-turns.temper.md:38:5  t.next(); <- t.nextSafe();
-202:1 -> ../async-turns.temper.md:39:5  t.next(); <- t.nextSafe();
+200:1 -> ../async-turns.temper.md:37:12  t.next(); <- t.nextSafe());
+201:1 -> ../async-turns.temper.md:38:12  t.next(); <- t.nextSafe());
+202:1 -> ../async-turns.temper.md:39:12  t.next(); <- t.nextSafe());
 203:1 -> ../async-turns.temper.md:106:5  console.log(`fibonacci ${sho <- console.log("fibonacci ${sho
 204:1 -> ../async-turns.temper.md:107:5  console.log(`collatz ${shown <- console.log("collatz ${shown
 205:1 -> ../async-turns.temper.md:108:5  /** @type {Generator<number> <- let fib = fibonacci();
 206:1 -> ../async-turns.temper.md:108:5  const fib = fibonacci(); <- let fib = fibonacci();
-207:1 -> ../async-turns.temper.md:109:5  take(fib, 5); <- take(fib, 5);
+207:1 -> ../async-turns.temper.md:109:12  take(fib, 5); <- take(fib, 5));
 208:1 -> ../async-turns.temper.md:110:5  console.log(`then ${shown(ta <- console.log("then ${shown(ta
 209:1 -> ../async-turns.temper.md:130:5  const c = new Counter(); <- let c = new Counter();
 210:1 -> ../async-turns.temper.md:131:5  /** @type {import("@temperla <- let gateA = new PromiseBuild

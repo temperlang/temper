@@ -59,7 +59,7 @@ log 2
 let { Test } = import("std/testing");
 let deep(n: Int): Int { deep(n + 1) + 1 }
 let test = new Test();
-test.assertPanics { deep(0); };
+test.assertPanics { ignore(deep(0)); };
 console.log("went on ${test.passing}");
 --- settled
 Panicked: calls nested too deeply

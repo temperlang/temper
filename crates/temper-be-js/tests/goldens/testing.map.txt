@@ -14,7 +14,7 @@
 13:5 -> ../../testing.temper.md:15:7  const x = twice(2); <- let x = twice(2);
 14:5 -> ../../testing.temper.md:16:7  runs = (((runs + x) | 0) + b <- runs = runs + x + base;
 23:1 -> ../../testing.temper.md:19:5  it("names: punctuation, 'quo <- test("names: punctuation, 'q
-27:5 -> ../../testing.temper.md:20:7  twice(runs); <- twice(runs);
+27:5 -> ../../testing.temper.md:20:14  twice(runs); <- twice(runs));
 36:1 -> ../../testing.temper.md:23:5  it("locals a test assigns", <- test("locals a test assigns"
 40:5 -> ../../testing.temper.md:24:7  let n = 0; <- var n = 0;
 41:5 -> ../../testing.temper.md:25:7  { <- for (var i = 0; i < 3; i +=

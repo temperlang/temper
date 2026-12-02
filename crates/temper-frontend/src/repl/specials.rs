@@ -506,9 +506,14 @@ impl Specials {
             for &(start, end, renamed) in edits.iter().rev() {
                 text.replace_range(start..end, renamed);
             }
-            // A `;` after its last token, so the next input starts anew.
+            // A `;` after its last token, so the next input starts anew;
+            // not after input `n`'s, whose value, the REPL's, stays the
+            // module's, so it isn't an unused result.
             let tokens = lex(&text, SourceKind::Standalone);
-            if let Some(last) = tokens.iter().rev().find(|t| !t.kind.is_ignorable()) {
+            let last = (i != n)
+                .then(|| tokens.iter().rev().find(|t| !t.kind.is_ignorable()))
+                .flatten();
+            if let Some(last) = last {
                 if &text[last.range()] != ";" {
                     text.insert(last.end as usize, ';');
                 }

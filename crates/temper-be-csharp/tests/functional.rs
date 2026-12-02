@@ -110,7 +110,7 @@ const DISPATCH: &str = "# Dispatch
 ";
 
 /// Values dropped where C# takes only some expressions as statements, as
-/// Wherewith's `if (…) { lexer.scan("\n"); }`, whose call tmpl wraps in
+/// Wherewith's `if (…) { ignore(lexer.scan("\n")); }`, whose call tmpl wraps in
 /// an unchecked `NonNull`: a call alone, `_ = e;` for a getter or another
 /// value with effects, and nothing for a value without.
 const DROPPED: &str = "# Dropped
@@ -125,17 +125,17 @@ const DROPPED: &str = "# Dropped
       public get count(): Int { n += 10; n }
     }
     let go(lexer: Lexer, b: Boolean, d: Int): Int {
-      if (b) { lexer.scan(\"x\"); }
-      if (b) { lexer.count; }
+      if (b) { ignore(lexer.scan(\"x\")); }
+      if (b) { ignore(lexer.count); }
       if (b) { lexer.scan(\"y\") ?? \"z\"; }
-      if (b) { 7 / d; }
-      if (b) { d + 1; }
-      if (b) { lexer is L; }
-      lexer.scan(\"x\");
+      if (b) { ignore(7 / d); }
+      if (b) { ignore(d + 1); }
+      if (b) { ignore(lexer is L); }
+      ignore(lexer.scan(\"x\"));
       0
     }
     let l = new L();
-    go(l, true, 1);
+    ignore(go(l, true, 1));
     console.log(l.n.toString());
     console.log(go(l, true, 2).toString());
     console.log(l.n.toString());

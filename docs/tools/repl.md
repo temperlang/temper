@@ -227,7 +227,7 @@ let x = 1;
 // interactive#1
 let x__2 = x + 1;
 // interactive#3
-x__2 * 10;
+x__2 * 10
 interactive#5: void
 $ translate(3, "py")
 # interactive/interactive/interactive.py

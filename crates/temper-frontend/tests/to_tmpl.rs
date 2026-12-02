@@ -1007,7 +1007,7 @@ fn reach_as_kotlins_export_some() {
     }
 
     test(\"testCase\") {
-      new TestReachableClass();
+      ignore(new TestReachableClass());
       testKeptAndTestCalled();
     }
 

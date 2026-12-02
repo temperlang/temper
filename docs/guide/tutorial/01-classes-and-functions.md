@@ -30,11 +30,13 @@ The Temper REPL evaluates arbitrary Temper code, including simple math:
 ```console
 $ 1 + 2
 interactive#0: 3
-$ 1 + 2;
+$ let three = 1 + 2;
 interactive#1: void
 ```
 
-Note, above, a trailing semicolon evaluates as `void`.
+Note, above, a declaration with a trailing semicolon evaluates as
+`void`. A bare `1 + 2;` is an error, as its result is unused (see
+[`ignore`](../../language/builtins.md#ignore)).
 
 Now that we've seen how the REPL works, copy and paste the following code into
 it:

@@ -48,7 +48,7 @@ interpreter gives.
       assert(checked == 3);
       assert(shownCount == 2);
       shownCount = 0;
-      shown(0);
+      ignore(shown(0));
       assert(shownCount == 1);
     }
 

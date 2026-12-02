@@ -47,7 +47,7 @@ a function's. The log is what the interpreter gives.
     }
 
     let counter = makeCounter(10);
-    counter();
+    ignore(counter());
     console.log("count ${counter()}");
     let other = makeCounter(0);
     console.log("other ${other()} count ${counter()}");
@@ -64,7 +64,7 @@ a function's. The log is what the interpreter gives.
     ns.forEach { (n: Int): Void => total += n; };
     console.log("total ${total}");
     let button = new Button("hits", makeCounter(0));
-    button.press();
+    ignore(button.press());
     console.log(button.press());
     let makers = new ListBuilder<Counter>();
     for (var i = 0; i < 3; i += 1) {
@@ -74,7 +74,7 @@ a function's. The log is what the interpreter gives.
     console.log(makers.join(" ") { (c: Counter): String => "${c()}" });
     let drive(steps: Int, body: fn (): SafeGenerator<Empty>): Void {
       let g = body();
-      for (var s = 0; s < steps; s += 1) { g.nextSafe(); }
+      for (var s = 0; s < steps; s += 1) { ignore(g.nextSafe()); }
     }
     drive(5) { (): GeneratorResult<Empty> extends GeneratorFn =>
       let fs = new ListBuilder<Counter>();

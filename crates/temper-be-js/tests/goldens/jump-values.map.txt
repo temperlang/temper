@@ -249,15 +249,15 @@
 369:7 -> ../jump-values.temper.md:118:9  /** @type {number} */ <- sum += trio(step(10 + i), ys
 370:7 -> ../jump-values.temper.md:118:9  let t$13; <- sum += trio(step(10 + i), ys
 371:7 -> ../jump-values.temper.md:118:9  { <- sum += trio(step(10 + i), ys
-372:9 -> ../jump-values.temper.md:118:35  /** @type {number} */ <- ys[i] ?? do { step(20 + i);
-373:9 -> ../jump-values.temper.md:118:35  let t; <- ys[i] ?? do { step(20 + i);
-374:9 -> ../jump-values.temper.md:118:35  const subject = listedGet(/* <- ys[i] ?? do { step(20 + i);
-375:9 -> ../jump-values.temper.md:118:35  if (subject == null) { <- ys[i] ?? do { step(20 + i);
-376:11 -> ../jump-values.temper.md:118:49  step((20 + i) | 0); <- step(20 + i); continue }, st
-377:11 -> ../jump-values.temper.md:118:63  { <- continue }, step(30 + i));
+372:9 -> ../jump-values.temper.md:118:35  /** @type {number} */ <- ys[i] ?? do { ignore(step(20
+373:9 -> ../jump-values.temper.md:118:35  let t; <- ys[i] ?? do { ignore(step(20
+374:9 -> ../jump-values.temper.md:118:35  const subject = listedGet(/* <- ys[i] ?? do { ignore(step(20
+375:9 -> ../jump-values.temper.md:118:35  if (subject == null) { <- ys[i] ?? do { ignore(step(20
+376:11 -> ../jump-values.temper.md:118:56  step((20 + i) | 0); <- step(20 + i)); continue }, s
+377:11 -> ../jump-values.temper.md:118:71  { <- continue }, step(30 + i));
 378:13 -> ../jump-values.temper.md:117:38  i = (i + 1) | 0; <- ++i) {
-379:13 -> ../jump-values.temper.md:118:63  continue; <- continue }, step(30 + i));
-382:11 -> ../jump-values.temper.md:118:35  t = subject; <- ys[i] ?? do { step(20 + i);
+379:13 -> ../jump-values.temper.md:118:71  continue; <- continue }, step(30 + i));
+382:11 -> ../jump-values.temper.md:118:35  t = subject; <- ys[i] ?? do { ignore(step(20
 386:7 -> ../jump-values.temper.md:118:9  sum = (t$15 + trio(t$14, t$1 <- sum += trio(step(10 + i), ys
 387:7 -> ../jump-values.temper.md:117:38  i = (i + 1) | 0; <- ++i) {
 390:3 -> ../jump-values.temper.md:120:7  return sum; <- sum

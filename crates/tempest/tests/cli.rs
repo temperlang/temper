@@ -1615,7 +1615,7 @@ fn test_a_library_on_each_backend() {
         ),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
-        ("p.temper", "test(\"p\") { [1][5]; }\n"),
+        ("p.temper", "test(\"p\") { ignore([1][5]); }\n"),
         (
             "q.temper",
             "test(\"q\") {\n  async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
@@ -2553,7 +2553,7 @@ fn js_stack_traces_point_at_temper() {
         (
             "c/c.temper",
             "let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
-             console.log(\"c\");\ng(5);\n",
+             console.log(\"c\");\nignore(g(5));\n",
         ),
     ];
     with_library("js-traces", &files, |dir| {
@@ -2620,7 +2620,7 @@ fn cpp_stack_traces() {
         (
             "c/c.temper",
             "export let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
-             console.log(\"c\");\ng(5);\n",
+             console.log(\"c\");\nignore(g(5));\n",
         ),
         ("d/config.temper.md", "    export let name = \"d\";\n"),
         ("d/d.temper", FALLBACK_PANICS),
@@ -2891,7 +2891,7 @@ fn lua_stack_traces() {
         (
             "c/c.temper",
             "let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
-             console.log(\"c\");\ng(5);\n",
+             console.log(\"c\");\nignore(g(5));\n",
         ),
         ("e/config.temper.md", "    export let name = \"e\";\n"),
         (
@@ -2945,7 +2945,7 @@ fn csharp_stack_traces() {
         (
             "c/c.temper",
             "export let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
-             console.log(\"c\");\ng(5);\n",
+             console.log(\"c\");\nignore(g(5));\n",
         ),
         ("d/config.temper.md", "    export let name = \"d\";\n"),
         ("d/d.temper", FALLBACK_PANICS),

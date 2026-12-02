@@ -35,7 +35,7 @@ here's a simple variation on the form that was causing the problem.
 
 This would cause the error. We don't really care about the outcome.
 
-    whatever(1);
+    ignore(whatever(1));
 
 ## More bonus testing: Generic methods
 

@@ -74,21 +74,21 @@
 132:3 -> ../named-args.temper.md:121:14  /** @returns {number} */ <- origin: Int = 0,
 133:3 -> ../named-args.temper.md:121:14  get origin() { <- origin: Int = 0,
 133:7 -> ../named-args.temper.md:121:14 (origin)  origin() { <- origin: Int = 0,
-138:1 -> ../named-args.temper.md:26:5  new Greet(); <- new Greet();
-139:1 -> ../named-args.temper.md:27:5  new Greet("Bye!"); <- new Greet("Bye!");
-140:1 -> ../named-args.temper.md:36:5  new Greet("Hola!", true); <- { message: "Hola!", repeat:
-141:1 -> ../named-args.temper.md:37:5  new Greet("Salut!"); <- { message: "Salut!" };
-142:1 -> ../named-args.temper.md:49:5  new Greet(null, true); <- new Greet(null, true);
-143:1 -> ../named-args.temper.md:50:5  new Greet(null, true); <- { repeat: true };
-144:1 -> ../named-args.temper.md:51:5  { <- { repeat: true, message: "Ni
-145:3 -> ../named-args.temper.md:51:15  const arg = true; <- true, message: "Ni hao!" };
-146:3 -> ../named-args.temper.md:51:5  new Greet("Ni hao!", arg); <- { repeat: true, message: "Ni
+138:1 -> ../named-args.temper.md:26:12  new Greet(); <- new Greet());
+139:1 -> ../named-args.temper.md:27:12  new Greet("Bye!"); <- new Greet("Bye!"));
+140:1 -> ../named-args.temper.md:36:12  new Greet("Hola!", true); <- { message: "Hola!", repeat:
+141:1 -> ../named-args.temper.md:37:12  new Greet("Salut!"); <- { message: "Salut!" });
+142:1 -> ../named-args.temper.md:49:12  new Greet(null, true); <- new Greet(null, true));
+143:1 -> ../named-args.temper.md:50:12  new Greet(null, true); <- { repeat: true });
+144:1 -> ../named-args.temper.md:51:12  { <- { repeat: true, message: "Ni
+145:3 -> ../named-args.temper.md:51:22  const arg = true; <- true, message: "Ni hao!" });
+146:3 -> ../named-args.temper.md:51:12  new Greet("Ni hao!", arg); <- { repeat: true, message: "Ni
 148:1 -> ../named-args.temper.md:64:5  let message = "Hi!"; <- var message = "Hi!";
 149:1 -> ../named-args.temper.md:65:5  let repeat = false; <- var repeat = false;
-150:1 -> ../named-args.temper.md:74:5  { <- { repeat: changeMessage(), m
-151:3 -> ../named-args.temper.md:74:15  const arg2 = changeMessage() <- changeMessage(), message: ch
-152:3 -> ../named-args.temper.md:74:41  const arg3 = changeRepeat(); <- changeRepeat() };
-153:3 -> ../named-args.temper.md:74:5  new Greet(arg3, arg2); <- { repeat: changeMessage(), m
+150:1 -> ../named-args.temper.md:74:12  { <- { repeat: changeMessage(), m
+151:3 -> ../named-args.temper.md:74:22  const arg2 = changeMessage() <- changeMessage(), message: ch
+152:3 -> ../named-args.temper.md:74:48  const arg3 = changeRepeat(); <- changeRepeat() });
+153:3 -> ../named-args.temper.md:74:12  new Greet(arg3, arg2); <- { repeat: changeMessage(), m
 155:1 -> ../named-args.temper.md:100:5  console.log(new Person().toS <- console.log(new Person().toS
 156:1 -> ../named-args.temper.md:101:5  console.log(new Person("Bob" <- console.log(new Person("Bob"
 157:1 -> ../named-args.temper.md:102:5  console.log(new Person("Carr <- console.log("${{ name: "Carr

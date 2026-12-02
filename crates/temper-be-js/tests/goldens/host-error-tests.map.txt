@@ -10,14 +10,14 @@
 # host-error-tests/test/host_error_tests.test.js
 # generated line:column -> source:line:column, and the text at each
 6:1 -> ../../host-error-tests.temper.md:18:5  it("host errors are panics", <- test("host errors are panics
-10:5 -> ../../host-error-tests.temper.md:19:41  function fn() { <- { hostFails(1); };
-11:7 -> ../../host-error-tests.temper.md:19:43  hostFails(1); <- hostFails(1); };
+10:5 -> ../../host-error-tests.temper.md:19:41  function fn() { <- { ignore(hostFails(1)); };
+11:7 -> ../../host-error-tests.temper.md:19:50  hostFails(1); <- hostFails(1)); };
 13:5 -> ../../host-error-tests.temper.md:19:7  test.assertPanics(fn, "host <- test.assertPanics("host erro
-14:5 -> ../../host-error-tests.temper.md:20:41  function fn2() { <- { hostFails(2); };
-15:7 -> ../../host-error-tests.temper.md:20:43  hostFails(2); <- hostFails(2); };
+14:5 -> ../../host-error-tests.temper.md:20:41  function fn2() { <- { ignore(hostFails(2)); };
+15:7 -> ../../host-error-tests.temper.md:20:50  hostFails(2); <- hostFails(2)); };
 17:5 -> ../../host-error-tests.temper.md:20:7  test.assertPanics(fn2, "host <- test.assertPanics("host erro
-18:5 -> ../../host-error-tests.temper.md:21:41  function fn3() { <- { hostFails(3); };
-19:7 -> ../../host-error-tests.temper.md:21:43  hostFails(3); <- hostFails(3); };
+18:5 -> ../../host-error-tests.temper.md:21:41  function fn3() { <- { ignore(hostFails(3)); };
+19:7 -> ../../host-error-tests.temper.md:21:50  hostFails(3); <- hostFails(3)); };
 21:5 -> ../../host-error-tests.temper.md:21:7  test.assertPanics(fn3, "host <- test.assertPanics("host erro
 30:1 -> ../../host-error-tests.temper.md:28:5  it("host test failure is no <- test("host test failure is n
 34:5 -> ../../host-error-tests.temper.md:29:25  function fn() { <- { hostFailsTest(); };

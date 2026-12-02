@@ -532,6 +532,9 @@ impl Settle {
                             .flatten();
                         let json_name = self.json_name_of(*decorator);
                         let lowered = self.lower_member(*target, flags | more, header);
+                        if let (Some(m), Some("ignoredResult")) = (lowered, text.as_deref()) {
+                            self.lib.ignored_results.insert(m);
+                        }
                         if let (Some(m), Some(name)) = (lowered, overload) {
                             self.overloads.entry(m).or_default().push(name);
                         }

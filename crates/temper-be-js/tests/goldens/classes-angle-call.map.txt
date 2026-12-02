@@ -38,7 +38,7 @@
 61:3 -> ../angle-call.temper.md:78:14  /** <- pick<T>(things: List<T>): T
 66:3 -> ../angle-call.temper.md:78:14 (pick)  pick(things) { <- pick<T>(things: List<T>): T
 67:5 -> ../angle-call.temper.md:78:44  return lastOf(things); <- lastOf(things) }
-71:1 -> ../angle-call.temper.md:38:5  whatever(1); <- whatever(1);
+71:1 -> ../angle-call.temper.md:38:12  whatever(1); <- whatever(1));
 72:1 -> ../angle-call.temper.md:62:5  /** @type {readonly string[] <- let someThings = ["a", "b"];
 73:1 -> ../angle-call.temper.md:62:5  const someThings = Object.fr <- let someThings = ["a", "b"];
 74:1 -> ../angle-call.temper.md:63:5  const first = Classy.first(s <- let first = Classy.first(som

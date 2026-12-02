@@ -166,7 +166,7 @@ const OTHERS: &[(&str, &[&str])] = &[
         &[],
     ),
     (
-        "let f(i: StringIndexOption): Void { i as NoStringIndex; }",
+        "let f(i: StringIndexOption): Void { ignore(i as NoStringIndex); }",
         &[],
     ),
     // `doneResult()` makes the `DoneResult` that `new` can't.
@@ -369,7 +369,7 @@ fn cases() -> Vec<Case> {
             )],
         };
         push(ty, "let f(x: AnyValue): Boolean { x is % }", &wanted, None);
-        let cast = "let f(x: AnyValue): Void { x as %; }";
+        let cast = "let f(x: AnyValue): Void { ignore(x as %); }";
         push(ty, cast, &wanted, None);
         // Any type but `Void` may be a type argument, and only a `MapKey`
         // a map key.

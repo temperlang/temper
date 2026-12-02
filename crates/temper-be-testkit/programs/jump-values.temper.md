@@ -115,7 +115,7 @@ is what the interpreter gives.
     let ordered(ys: List<Int?>): Int {
       var sum = 0;
       for (var i = 0; i < ys.length; ++i) {
-        sum += trio(step(10 + i), ys[i] ?? do { step(20 + i); continue }, step(30 + i));
+        sum += trio(step(10 + i), ys[i] ?? do { ignore(step(20 + i)); continue }, step(30 + i));
       }
       sum
     }

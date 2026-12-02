@@ -235,9 +235,9 @@
 379:26 -> ../libraries.temper.md:285:5  (text, event, other) { <- export let effectsOf<T>(text
 380:3 -> ../libraries.temper.md:286:7  /** @type {Effect<T>[]} */ <- let into = new ListBuilder<E
 381:3 -> ../libraries.temper.md:286:7  const into = []; <- let into = new ListBuilder<E
-382:3 -> ../libraries.temper.md:287:7  joinEffects(into, Object.fre <- joinEffects(into, []);
-383:3 -> ../libraries.temper.md:288:7  joinEffects(into, Object.fre <- joinEffects(into, [new Plain
-384:3 -> ../libraries.temper.md:289:7  joinEffects(into, Object.fre <- joinEffects(into, [new Happe
+382:3 -> ../libraries.temper.md:287:14  joinEffects(into, Object.fre <- joinEffects(into, []));
+383:3 -> ../libraries.temper.md:288:14  joinEffects(into, Object.fre <- joinEffects(into, [new Plain
+384:3 -> ../libraries.temper.md:289:14  joinEffects(into, Object.fre <- joinEffects(into, [new Happe
 385:3 -> ../libraries.temper.md:290:7  let shown = ""; <- var shown = "";
 386:3 -> ../libraries.temper.md:291:7  { <- for (let e of into.toList())
 387:5 -> ../libraries.temper.md:291:21  /** @type {readonly Effect<T <- into.toList()) {
@@ -733,6 +733,6 @@
 1135:1 -> ../libraries.temper.md:396:5  const counter = new Ticks(); <- let counter = new Ticks();
 1136:1 -> ../libraries.temper.md:397:5  /** @type {Counting<string>} <- let stepper: Counting<String
 1137:1 -> ../libraries.temper.md:397:5  const stepper = /** @type {C <- let stepper: Counting<String
-1138:1 -> ../libraries.temper.md:398:5  stepper.step(); <- stepper.step();
+1138:1 -> ../libraries.temper.md:398:12  stepper.step(); <- stepper.step());
 1139:1 -> ../libraries.temper.md:399:5  console.log(`${listedGet(/** <- console.log("${stepper.step(
 1140:1 -> ../libraries.temper.md:400:5  console.log(`${problem(0) ?? <- console.log("${problem(0) ??

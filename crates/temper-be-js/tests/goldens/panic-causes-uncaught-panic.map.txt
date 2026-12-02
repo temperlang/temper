@@ -7,5 +7,5 @@
 9:5 -> ../panic-causes.temper.md:17:20  panic(); <- panic() }
 11:3 -> ../panic-causes.temper.md:18:7  return n; <- n
 14:1 -> ../panic-causes.temper.md:12:5  console.log("before"); <- console.log("before");
-15:1 -> ../panic-causes.temper.md:20:5  boom(1); <- boom(1);
+15:1 -> ../panic-causes.temper.md:20:12  boom(1); <- boom(1));
 16:1 -> ../panic-causes.temper.md:21:5  console.log("after"); <- console.log("after");
