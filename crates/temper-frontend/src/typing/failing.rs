@@ -11,6 +11,9 @@
 //! `/` or `%` of integers by zero panic; floats' give IEEE 754's
 //! infinities and NaN.) Nothing is folded first: a branch that a
 //! constant condition rules out is checked like any other.
+//!
+//! Where a library requires `try` (`requireTry`), what propagates needs
+//! one ([`Settle::check_tried`]).
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
@@ -185,6 +188,7 @@ impl Settle {
         // A test may throw any error, its body's, which fails it.
         if self.test_fns.contains(&f) {
             let fails = self.fails_in(f);
+            self.check_tried(f, &fails);
             if let Some(joined) = self.join_errors(&fails) {
                 // Where it's unknown, as for an undeclared type, any error.
                 let types = &self.typing.types;
@@ -208,12 +212,48 @@ impl Settle {
                 None => self.check_no_errors(f),
             },
             Allowed::Only(allowed) => {
+                let mut fit = Vec::new();
                 for (node, fail) in self.fails_in(f) {
-                    if let Some(message) = self.misfit_error(fail, allowed) {
-                        let span = self.lib.tree.span(node);
-                        self.lib.report(Level::Error, message, span);
+                    match self.misfit_error(fail, allowed) {
+                        Some(message) => {
+                            let span = self.lib.tree.span(node);
+                            self.lib.report(Level::Error, message, span);
+                        }
+                        None => fit.push((node, fail)),
                     }
                 }
+                self.check_tried(f, &fit);
+            }
+        }
+    }
+
+    /// Where its library requires `try` ([`Library::requires_try`]),
+    /// reports each call or `await` in function `f` that may fail, of
+    /// `fails`, what propagates out of it, without a `try` that covers
+    /// it, one before it or before an expression that holds it, in `f`
+    /// itself. `throw` needs none.
+    fn check_tried(&mut self, f: NodeId, fails: &[(NodeId, TypeId)]) {
+        if !self.lib.requires_try(self.lib.tree.span(f).start) {
+            return;
+        }
+        for &(node, fail) in fails {
+            let kind = self.lib.tree.kind(node);
+            if fail == UNKNOWN || kind == NodeKind::Fail {
+                continue;
+            }
+            let mut at = Some(node);
+            let mut tried = false;
+            while let Some(n) = at.filter(|&n| n != f) {
+                tried = self.lib.tried.contains(&n);
+                if tried {
+                    break;
+                }
+                at = self.typing.parent(n);
+            }
+            if !tried {
+                let message = Message::TryRequired(kind != NodeKind::Await, self.show(fail));
+                let span = self.lib.tree.span(node);
+                self.lib.report(Level::Error, message, span);
             }
         }
     }

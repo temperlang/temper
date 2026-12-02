@@ -189,7 +189,9 @@ impl Settle {
         let text = |s: &Self, node: NodeId| s.lib.source_text(s.lib.tree.span(node)).to_string();
         let cat = self.scopes.hidden(Builtin::Function(Function::Cat));
         let cat = self.builtin_name(cat, span, call);
-        let Some([actual, expected]) = self.equality(condition) else {
+        // `try a == b` is `a == b` whose errors propagate, marked so.
+        let tried = self.tried_operand(condition);
+        let Some([actual, expected]) = self.equality(tried.unwrap_or(condition)) else {
             let text = Value::String(format!("expected {}", text(self, condition)));
             let text = self.lib.add_value(text, span, call);
             let message = self.constant_fn(text, span, call);
@@ -199,7 +201,11 @@ impl Settle {
         // Kotlin's message names the left side and shows both values;
         // where one can't be shown, it's the plain one instead
         // ([`Settle::settle_assert_messages`]).
-        let plain = Value::String(format!("expected {}", text(self, condition)));
+        if tried.is_some() {
+            self.lib.tried.extend([actual, expected]);
+        }
+        let shown = tried.unwrap_or(condition);
+        let plain = Value::String(format!("expected {}", text(self, shown)));
         let plain = self.lib.add_value(plain, span, call);
         let before = Value::String(format!("expected {} == (", text(self, actual)));
         let mut statements = Vec::new();
@@ -267,6 +273,30 @@ impl Settle {
     fn constant_fn(&mut self, value: NodeId, span: Span, like: NodeId) -> NodeId {
         let block = self.lib.add(NodeKind::Block, span, 0, &[value], like);
         self.lib.add(NodeKind::Fn, span, 0, &[block], like)
+    }
+
+    /// `try x`'s operand, before it's expanded, as [`Self::equality`]
+    /// finds `==`'s.
+    fn tried_operand(&self, node: NodeId) -> Option<NodeId> {
+        let tree = &self.lib.tree;
+        let (op, x) = match *tree.children(node) {
+            [op, x] => (op, x),
+            [f, op, x]
+                if matches!(
+                    self.lib.value(f),
+                    Some(Value::Builtin(
+                        temper_syntax::ast::Builtin::DesugarOperation
+                    ))
+                ) =>
+            {
+                (op, x)
+            }
+            _ => return None,
+        };
+        let is_try = tree.kind(node) == NodeKind::Call
+            && tree.kind(op) == NodeKind::RightName
+            && (self.lib.name(op)).is_some_and(|n| self.lib.names.get(n) == "try");
+        is_try.then_some(x)
     }
 
     /// `a == b`'s sides, before it's expanded.

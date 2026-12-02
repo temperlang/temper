@@ -604,6 +604,10 @@ pub fn load_library(
     loaded.libraries = (all.iter())
         .map(|l| (l.config.name.clone(), l.root.clone()))
         .collect();
+    loaded.require_try = (all.iter())
+        .filter(|l| l.config.get("requireTry") == Some("true"))
+        .map(|l| l.root.clone())
+        .collect();
     for path in &library.files {
         let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
         loaded.add_file(path, &text, source_kind(path));

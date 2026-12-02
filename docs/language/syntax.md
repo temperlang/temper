@@ -383,7 +383,10 @@ error.
   right, as Swift's does: `let c = try lookup(s).column();`. It binds
   looser than any binary operator but `orelse`, `catch`, and assignment,
   so a comma, `orelse`, or `catch` ends it: `f(try a(), try b())`, and
-  `try f() orelse 0` is `(try f()) orelse 0`.
+  `try f() orelse 0` is `(try f()) orelse 0`. It's optional, unless a
+  library's config says `export let requireTry = true;` (an
+  experiment): then each call or `await` whose error leaves the
+  function needs a `try` before it or before an expression holding it.
 - `catch (e)` handles errors of the expression on its left with a
   block, binding the error as `e`. `do { … } catch (e)` is `catch`
   after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.

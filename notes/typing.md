@@ -1402,8 +1402,15 @@ one place each, as they may change.
   error types as a library's are (`Types::is_error`), and checkable
   with `is` from any error type (`typing/rtti.rs`). The interpreter
   holds their values as `Val::CoreDeclaredError`.
-- **`try x`** is `x` for now (RFC 164's option B): errors propagate
-  with or without it. Requiring it is a later chunk.
+- **`try x`** is `x` (RFC 164's option B): errors propagate with or
+  without it. Its node is kept in `Library::tried`. A library whose
+  config says `export let requireTry = true;` (an experiment) must
+  write it: each call or `await` whose error propagates out of a
+  function or test, not handled by an `orelse` or `catch` around it,
+  needs a `try` before it or before an expression holding it in the
+  same function (`check_tried`), so `try` doesn't reach into a function
+  literal. `throw` needs none. The library's own code only: std, core,
+  and other libraries keep theirs (`Library::requires_try`).
 - **`x catch (e) { b }`** is `Orelse(x, { let e = caught(); b })`
   (`x orelse b` without a binding; a bare `catch { b }` is a syntax
   error pointing to `orelse`), where

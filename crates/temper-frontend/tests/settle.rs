@@ -106,6 +106,54 @@ fn cases_with_std_settle_as_expected() {
     });
 }
 
+/// A source's diagnostics with `try` required everywhere
+/// ([`Library::require_try`]), by place, each as `line N: TEXT:
+/// MESSAGE`, TEXT the source it covers; or, with it off, all of them as
+/// [`settled_with_std`] gives them.
+fn settled_requiring_try(input: &str, kind: SourceKind, on: bool) -> String {
+    let mut library = Library::new();
+    if on {
+        library.require_try = vec![".".into()];
+    }
+    library.add_file("test.temper", input, kind);
+    load_imports(&Sources::standard(), &mut library);
+    let settled = settle(library);
+    if !on {
+        let mut text = String::new();
+        temper_frontend::print::write_diagnostics(&settled, &mut text);
+        return text;
+    }
+    let lib = &settled.library;
+    let mut found: Vec<_> = lib.diagnostics.iter().collect();
+    found.sort_by_key(|d| d.span.start);
+    let mut text = String::new();
+    for d in found {
+        let (_, at) = lib.locate(d.span.start);
+        let line = input[..at as usize].matches('\n').count() + 1;
+        let covered = lib.source_text(d.span);
+        text.push_str(&format!("line {line}: {covered}: {}\n", d.message.text()));
+    }
+    text
+}
+
+/// The cases in `tests/settle-try/*.cases`: each settles cleanly as
+/// `try` is optional, and reports each place it's missing where it's
+/// required.
+#[test]
+fn cases_requiring_try_settle_as_expected() {
+    with_stack(|| {
+        for (_, cases) in case_files("tests/settle-try", "settled") {
+            for case in cases {
+                let off = settled_requiring_try(&case.input, case.kind, false);
+                assert_eq!(off, "", "case {:?} with try optional", case.name);
+            }
+        }
+        check_cases("tests/settle-try", "settled", |case| {
+            settled_requiring_try(&case.input, case.kind, true)
+        })
+    });
+}
+
 /// Core holds to the rules it sets for every library: an interface's
 /// methods, which implementations may override, aren't generic ("Illegal
 /// type parameter"). Kotlin Temper exempts core; tempest doesn't, so

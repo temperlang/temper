@@ -168,11 +168,13 @@ impl Settle {
                 }
                 _ => false,
             },
-            // Optional for now (RFC 164's option B): errors propagate
-            // with it or without it.
+            // Optional unless a library's config requires it (RFC 164's
+            // option B): errors propagate with it or without it. Where
+            // it's required, typing checks what it marks.
             Macro::Try => match *args {
                 [x] => {
                     self.become_node(call, x);
+                    self.lib.tried.insert(call);
                     true
                 }
                 _ => false,

@@ -1,0 +1,109 @@
+# Required `try` (the `requireTry` config value, notes/typing.md,
+# "Declared errors"): with it on, what may fail and propagates out of a
+# function, a call, `new`, or `await`, is under a `try`, unless an
+# `orelse` or `catch` around it handles it. `throw` needs none. Each case
+# settles cleanly with it off; the output is each diagnostic with it on,
+# as `line N: TEXT: MESSAGE`, TEXT the source it covers.
+=== a call that propagates needs try; one try covers all to its right
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let bare(a: String): Int throws NotFound { lookup(a) }
+let marked(a: String): Int throws NotFound { try lookup(a) }
+let both(a: String, b: String): Int throws NotFound { try lookup(a) + lookup(b) }
+let half(a: String, b: String): Int throws NotFound { lookup(a) + (try lookup(b)) }
+let nested(a: String): Int throws NotFound { try lookup(lookup(a).toString()) }
+let add(x: Int, y: Int): Int { x + y }
+let args(a: String, b: String): Int throws NotFound { add(try lookup(a), lookup(b)) }
+let local(a: String): Int throws NotFound {
+  let x = try lookup(a);
+  let y = lookup(a);
+  x + y
+}
+--- settled
+line 7: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 10: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 13: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 16: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+
+=== orelse and catch handle what they cover; their fallbacks need try
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let handled(a: String): Int { lookup(a) orelse 0 }
+let caught(a: String): Int { lookup(a) catch (e) { console.log(e.key); 0 } }
+let redundant(a: String): Int { try lookup(a) orelse 0 }
+let fallback(a: String, b: String): Int throws NotFound { lookup(a) orelse lookup(b) }
+let fallbackTried(a: String, b: String): Int throws NotFound { lookup(a) orelse try lookup(b) }
+let inBlock(a: String, b: String): Int throws NotFound {
+  do { lookup(a) } orelse do { try lookup(b) }
+}
+let rethrown(a: String): Int throws NotFound {
+  lookup(a) catch (e) { throw new NotFound(e.key) }
+}
+--- settled
+line 10: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+
+=== new, await, and callbacks; try doesn't reach into a function literal
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+class Checked {
+  public n: Int;
+  public constructor(n: Int): Void throws NotFound {
+    if (n < 0) { throw new NotFound("n"); }
+    this.n = n;
+  }
+}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let made(n: Int): Checked throws NotFound { new Checked(n) }
+let madeTried(n: Int): Checked throws NotFound { try new Checked(n) }
+let mapped(ks: List<String>): List<Int> throws NotFound { ks.map { k => lookup(k) } }
+let mappedInner(ks: List<String>): List<Int> throws NotFound { ks.map { k => try lookup(k) } }
+let mappedTry(ks: List<String>): List<Int> throws NotFound { try ks.map { k => lookup(k) } }
+let mappedBoth(ks: List<String>): List<Int> throws NotFound { try ks.map { k => try lookup(k) } }
+let looped(ks: List<String>): Int throws NotFound {
+  var n = 0;
+  for (let k of ks) { n += lookup(k); }
+  for (let k of ks) { n += try lookup(k); }
+  n
+}
+let p = new PromiseBuilder<String>();
+async { (): GeneratorResult<Empty> throws BrokenPromise extends GeneratorFn =>
+  console.log(await p.promise);
+  console.log(try await p.promise);
+  console.log(await p.promise orelse "broken");
+}
+--- settled
+line 14: new Checked(n): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 16: ks.map { k => lookup(k) }: This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 16: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 17: ks.map { k => try lookup(k) }: This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 18: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 22: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 28: await p.promise: This await may fail with BrokenPromise; write try before it (or handle it with orelse or catch)
+
+=== a test's body propagates too; throw and functions that can't fail need no try
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let thrown(a: String): Int throws NotFound { throw new NotFound(a) }
+let safe(a: String): Int { if (a == "") { 0 } else { 1 } }
+let plain(a: String): Int throws NotFound { safe(a) }
+test("lookup") {
+  assert(lookup("a") == 1);
+  assert((try lookup("a")) == 1);
+}
+--- settled
+line 11: lookup("a"): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
