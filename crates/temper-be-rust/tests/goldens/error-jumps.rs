@@ -261,6 +261,136 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|s: Arc<String>| s.clone()),
                 )
             );
+            let leaving: temper_core::Generator<i32> = generated(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let v: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                let held: Arc<RwLock<Option<i32>>> = Arc::new(RwLock::new(None));
+                let e: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                temper_core::Generator::from_fn({
+                    let i = i.clone();
+                    let v = v.clone();
+                    let caught = caught.clone();
+                    let held = held.clone();
+                    let e = e.clone();
+                    let case_index = case_index.clone();
+                    Arc::new(move |_generator: temper_core::Generator<i32>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *i.write().unwrap() = 1;
+                                *case_index.write().unwrap() = 1;
+                            }
+                            1 => {
+                                if temper_core::read_locked(&i) < 9 {
+                                    *case_index.write().unwrap() = 2;
+                                } else {
+                                    *case_index.write().unwrap() = 3;
+                                }
+                            }
+                            2 => {
+                                {}
+                                *caught.write().unwrap() = None;
+                                *held.write().unwrap() = None;
+                                if let Err(failure) = (|| {
+                                    *held.write().unwrap() =
+                                        Some(checked(temper_core::read_locked(&i))?);
+                                    Ok::<_, TooBig>(())
+                                })() {
+                                    *caught.write().unwrap() = Some(failure.clone());
+                                }
+                                if temper_core::read_locked(&held).is_none() {
+                                    *case_index.write().unwrap() = 4;
+                                } else {
+                                    *case_index.write().unwrap() = 6;
+                                }
+                            }
+                            3 => {
+                                *case_index.write().unwrap() = -1;
+                                return Ok(Some(100));
+                            }
+                            4 => {
+                                *e.write().unwrap() =
+                                    Some(temper_core::read_locked(&caught).unwrap());
+                                *case_index.write().unwrap() = 7;
+                                return Ok(Some(
+                                    temper_core::read_locked(&e)
+                                        .as_ref()
+                                        .unwrap()
+                                        .0
+                                        .n
+                                        .wrapping_neg(),
+                                ));
+                            }
+                            5 => {
+                                *case_index.write().unwrap() = 8;
+                                return Ok(Some(temper_core::read_locked(&v)));
+                            }
+                            6 => {
+                                {
+                                    *v.write().unwrap() = temper_core::read_locked(&held).unwrap();
+                                }
+                                *case_index.write().unwrap() = 5;
+                            }
+                            7 => {
+                                if temper_core::read_locked(&e).as_ref().unwrap().0.n == 3 {
+                                    {
+                                        *i.write().unwrap() =
+                                            temper_core::read_locked(&i).wrapping_add(1);
+                                        {
+                                            *case_index.write().unwrap() = 1;
+                                            continue;
+                                        }
+                                    }
+                                }
+                                *case_index.write().unwrap() = 3;
+                            }
+                            8 => {
+                                *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
+                                *case_index.write().unwrap() = 1;
+                            }
+                            _ => {
+                                return Ok(None);
+                            }
+                        }
+                    })
+                })
+            }));
+            let left: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
+            loop {
+                let mut failed3 = false;
+                let mut held3: Option<Option<i32>> = None;
+                if (|| {
+                    held3 = Some(leaving.next()?);
+                    Ok::<_, temper_core::BrokenGenerator>(())
+                })()
+                .is_err()
+                {
+                    {
+                        failed3 = true;
+                    };
+                }
+                let r3: Option<i32> = if failed3 {
+                    break;
+                } else {
+                    held3.unwrap()
+                };
+                if let Some(r3) = r3 {
+                    temper_core::listed::add(&left, Arc::new(r3.to_string()), None);
+                } else {
+                    break;
+                }
+            }
+            println!(
+                "{}",
+                temper_core::listed::join(
+                    &left,
+                    Arc::new(" ".to_string()),
+                    &(|s: Arc<String>| s.clone()),
+                )
+            );
             crate::support::run_async(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let a: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
@@ -272,6 +402,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let got: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let n: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let left: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(Arc::new(String::new())));
+                let i2: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let v: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                let held: Arc<RwLock<Option<i32>>> = Arc::new(RwLock::new(None));
+                let big: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                let m: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let e: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
                 let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
@@ -297,6 +434,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new(RwLock::new(None));
                 let awaited9: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
                     Arc::new(RwLock::new(None));
+                let failure: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                let t5: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let awaited10: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                let awaited11: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
                 temper_core::SafeGenerator::from_fn({
                     let a = a.clone();
                     let e = e.clone();
@@ -310,6 +453,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     let got = got.clone();
                     let e3 = e3.clone();
                     let n = n.clone();
+                    let left = left.clone();
+                    let i2 = i2.clone();
+                    let v = v.clone();
+                    let caught = caught.clone();
+                    let failure = failure.clone();
+                    let held = held.clone();
+                    let big = big.clone();
+                    let m = m.clone();
                     let case_index = case_index.clone();
                     let t = t.clone();
                     let awaited = awaited.clone();
@@ -324,6 +475,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     let awaited7 = awaited7.clone();
                     let awaited8 = awaited8.clone();
                     let awaited9 = awaited9.clone();
+                    let t5 = t5.clone();
+                    let awaited10 = awaited10.clone();
+                    let awaited11 = awaited11.clone();
                     Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
                         let case_index_local = temper_core::read_locked(&case_index);
                         *case_index.write().unwrap() = -1;
@@ -360,11 +514,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 *case_index.write().unwrap() = 4;
                             }
                             4 => {
-                                if let Err(failure) = (|| {
+                                if let Err(failure2) = (|| {
                                     *a.write().unwrap() = checked(temper_core::read_locked(&t))?;
                                     Ok::<_, TooBig>(())
                                 })() {
-                                    *e.write().unwrap() = Some(failure.clone());
+                                    *e.write().unwrap() = Some(failure2.clone());
                                     *case_index.write().unwrap() = 1;
                                     continue;
                                 }
@@ -493,14 +647,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 *case_index.write().unwrap() = 17;
                             }
                             17 => {
-                                if let Err(failure) = (|| {
+                                if let Err(failure2) = (|| {
                                     *b.write().unwrap() = checked(
                                         temper_core::read_locked(&inner)
                                             .wrapping_add(temper_core::read_locked(&t3)),
                                     )?;
                                     Ok::<_, TooBig>(())
                                 })() {
-                                    *e2.write().unwrap() = Some(failure.clone());
+                                    *e2.write().unwrap() = Some(failure2.clone());
                                     *case_index.write().unwrap() = 9;
                                     continue;
                                 }
@@ -599,7 +753,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     temper_core::read_locked(&d),
                                     temper_core::read_locked(&c)
                                 );
-                                return None;
+                                *left.write().unwrap() = Arc::new(String::new());
+                                *i2.write().unwrap() = 1;
+                                *case_index.write().unwrap() = 37;
                             }
                             26 => {
                                 *awaited9.write().unwrap() = Some(resolved(
@@ -661,7 +817,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 }
                             }
                             33 => {
-                                if let Err(failure) = (|| {
+                                if let Err(failure2) = (|| {
                                     *c.write().unwrap() = Arc::new(format!(
                                         "{} {}",
                                         temper_core::read_locked(&c),
@@ -669,7 +825,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     ));
                                     Ok::<_, TooBig>(())
                                 })() {
-                                    *e3.write().unwrap() = Some(failure.clone());
+                                    *e3.write().unwrap() = Some(failure2.clone());
                                     *case_index.write().unwrap() = 26;
                                     continue;
                                 }
@@ -703,6 +859,151 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     };
                                 }
                                 *case_index.write().unwrap() = 35;
+                            }
+                            37 => {
+                                if temper_core::read_locked(&i2) < 9 {
+                                    *case_index.write().unwrap() = 38;
+                                } else {
+                                    *case_index.write().unwrap() = 39;
+                                }
+                            }
+                            38 => {
+                                {}
+                                *caught.write().unwrap() = None;
+                                *held.write().unwrap() = None;
+                                *case_index.write().unwrap() = 42;
+                            }
+                            39 => {
+                                println!("left{}", temper_core::read_locked(&left));
+                                return None;
+                            }
+                            40 => {
+                                {
+                                    *caught.write().unwrap() =
+                                        Some(temper_core::read_locked(&failure).unwrap());
+                                };
+                                *case_index.write().unwrap() = 41;
+                            }
+                            41 => {
+                                if temper_core::read_locked(&held).is_none() {
+                                    *case_index.write().unwrap() = 46;
+                                } else {
+                                    *case_index.write().unwrap() = 48;
+                                }
+                            }
+                            42 => {
+                                *awaited10.write().unwrap() =
+                                    Some(resolved(temper_core::read_locked(&i2)));
+                                *case_index.write().unwrap() = 45;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited10).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            43 => {
+                                *t5.write().unwrap() = 0;
+                                *case_index.write().unwrap() = 44;
+                            }
+                            44 => {
+                                if let Err(failure2) = (|| {
+                                    *held.write().unwrap() =
+                                        Some(checked(temper_core::read_locked(&t5))?);
+                                    Ok::<_, TooBig>(())
+                                })() {
+                                    *failure.write().unwrap() = Some(failure2.clone());
+                                    *case_index.write().unwrap() = 40;
+                                    continue;
+                                }
+                                *case_index.write().unwrap() = 41;
+                            }
+                            45 => {
+                                if (|| {
+                                    *t5.write().unwrap() = temper_core::read_locked(&awaited10)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 43;
+                                        continue;
+                                    };
+                                }
+                                *case_index.write().unwrap() = 44;
+                            }
+                            46 => {
+                                *big.write().unwrap() =
+                                    Some(temper_core::read_locked(&caught).unwrap());
+                                *case_index.write().unwrap() = 51;
+                            }
+                            47 => {
+                                *left.write().unwrap() = Arc::new(format!(
+                                    "{} {}",
+                                    temper_core::read_locked(&left),
+                                    temper_core::read_locked(&v)
+                                ));
+                                *i2.write().unwrap() =
+                                    temper_core::read_locked(&i2).wrapping_add(1);
+                                *case_index.write().unwrap() = 37;
+                            }
+                            48 => {
+                                {
+                                    *v.write().unwrap() = temper_core::read_locked(&held).unwrap();
+                                }
+                                *case_index.write().unwrap() = 47;
+                            }
+                            49 => {
+                                *m.write().unwrap() = 0;
+                                *case_index.write().unwrap() = 50;
+                            }
+                            50 => {
+                                *left.write().unwrap() = Arc::new(format!(
+                                    "{} !{}",
+                                    temper_core::read_locked(&left),
+                                    temper_core::read_locked(&m)
+                                ));
+                                if temper_core::read_locked(&m) == 3 {
+                                    {
+                                        *i2.write().unwrap() =
+                                            temper_core::read_locked(&i2).wrapping_add(1);
+                                        {
+                                            *case_index.write().unwrap() = 37;
+                                            continue;
+                                        }
+                                    }
+                                }
+                                *case_index.write().unwrap() = 39;
+                            }
+                            51 => {
+                                *awaited11.write().unwrap() = Some(resolved(
+                                    temper_core::read_locked(&big).as_ref().unwrap().0.n,
+                                ));
+                                *case_index.write().unwrap() = 52;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited11).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            52 => {
+                                if (|| {
+                                    *m.write().unwrap() = temper_core::read_locked(&awaited11)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 49;
+                                        continue;
+                                    };
+                                }
+                                *case_index.write().unwrap() = 50;
                             }
                             _ => {
                                 return None;
@@ -783,8 +1084,8 @@ pub fn scan(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
                         "{out}{}",
                         match lookup(k.clone()) {
                             Ok(v) => v,
-                            Err(failure2) => {
-                                e = Into::into(failure2);
+                            Err(failure3) => {
+                                e = Into::into(failure3);
                                 break 'catch;
                             }
                         }

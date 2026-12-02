@@ -345,30 +345,48 @@ class Range extends DeclaredErrorsError {
 class Wrapped extends DeclaredErrorsError {
   /** @type {NotFound} */
   #inner;
+  /** @type {DeclaredErrorsError} */
+  #any;
+  /** @type {DeclaredErrorsError | null} */
+  #maybe;
   /** @type {readonly number[]} */
   #all;
 
   /**
-   * @param {{ inner: NotFound, all: readonly number[] }} props
+   * @param {{ inner: NotFound, any: DeclaredErrorsError, maybe: DeclaredErrorsError | null, all: readonly number[] }} props
    * @returns {Wrapped}
    */
   static new(props) {
-    return new Wrapped(props.inner, props.all);
+    return new Wrapped(props.inner, props.any, props.maybe, props.all);
   }
 
   /**
    * @param {NotFound} inner
+   * @param {DeclaredErrorsError} any
+   * @param {DeclaredErrorsError | null} maybe
    * @param {readonly number[]} all
    */
-  constructor(inner, all) {
+  constructor(inner, any, maybe, all) {
     super();
     this.#inner = inner;
+    this.#any = any;
+    this.#maybe = maybe;
     this.#all = all;
   }
 
   /** @returns {NotFound} */
   get inner() {
     return this.#inner;
+  }
+
+  /** @returns {DeclaredErrorsError} */
+  get any() {
+    return this.#any;
+  }
+
+  /** @returns {DeclaredErrorsError | null} */
+  get maybe() {
+    return this.#maybe;
   }
 
   /** @returns {readonly number[]} */
@@ -378,7 +396,7 @@ class Wrapped extends DeclaredErrorsError {
 
   /** @returns {string} */
   get message() {
-    return "wrapped (inner: NotFound, all: List)";
+    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError"}, all: List)`;
   }
 }
 
@@ -534,7 +552,7 @@ console.log(total.toString());
 console.log(new Retry(503, true).message);
 const range = new Range(1, 3.0, "s");
 console.log(`${range.message}, secret ${range.hasSecret}`);
-const wrapped = new Wrapped(new NotFound("z"), Object.freeze([1]));
+const wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), Object.freeze([1]));
 console.log(`${wrapped.message}, of ${wrapped.inner.key} ${wrapped.all.length}`);
 try {
   noted("z");

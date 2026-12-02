@@ -288,7 +288,132 @@ public static class ErrorJumpsGlobal
             }
         }
         console.Log(Listed.Join(Listed.AsReadOnly(got), " ", (string s) => s));
-        IEnumerable<Tuple<object?>> fn5()
+        IEnumerable<int> fn5()
+        {
+            int caseIndex = 0;
+            int i = 0;
+            int v = 0;
+            TooBig? caught = null;
+            int? held = null;
+            TooBig? e = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
+            {
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            i = 1;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < 9)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = 3;
+                            }
+                            break;
+                        case 2:
+                            {
+                            }
+                            caught = null;
+                            held = null;
+                            try
+                            {
+                                held = Checked(i);
+                            }
+                            catch (TooBig failure)
+                            {
+                                caught = failure;
+                            }
+                            if (held == null)
+                            {
+                                caseIndex = 4;
+                            }
+                            else
+                            {
+                                caseIndex = 6;
+                            }
+                            break;
+                        case 3:
+                            caseIndex = -1;
+                            return new ValueResult<int>(100);
+                        case 4:
+                            e = caught!;
+                            caseIndex = 7;
+                            return new ValueResult<int>(-e!.N);
+                        case 5:
+                            caseIndex = 8;
+                            return new ValueResult<int>(v);
+                        case 6:
+                            {
+                                v = held!.Value;
+                            }
+                            caseIndex = 5;
+                            break;
+                        case 7:
+                            if (e!.N == 3)
+                            {
+                                {
+                                    i = i + 1;
+                                    {
+                                        caseIndex = 1;
+                                        continue;
+                                    }
+                                }
+                            }
+                            caseIndex = 3;
+                            break;
+                        case 8:
+                            i = i + 1;
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<int>();
+                    }
+                }
+            }
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
+        }
+        IEnumerable<int> leaving = Generated(fn5);
+        IList<string> left = new List<string>();
+        while (true)
+        {
+            IGeneratorResult<int> r3;
+            bool failed3 = false;
+            IGeneratorResult<int>? held3 = null;
+            try
+            {
+                held3 = Core.GeneratorNext(leaving);
+            }
+            catch (BrokenGenerator)
+            {
+                failed3 = true;
+            }
+            if (failed3)
+            {
+                break;
+            }
+            else
+            {
+                r3 = held3!;
+            }
+            if (r3 is ValueResult<int>)
+            {
+                left.Add(((ValueResult<int>)r3).Value.ToString(CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                break;
+            }
+        }
+        console.Log(Listed.Join(Listed.AsReadOnly(left), " ", (string s) => s));
+        IEnumerable<Tuple<object?>> fn7()
         {
             int caseIndex = 0;
             int a = 0;
@@ -300,6 +425,13 @@ public static class ErrorJumpsGlobal
             int i = 0;
             int got = 0;
             int n = 0;
+            string left = "";
+            int i2 = 0;
+            int v = 0;
+            TooBig? caught = null;
+            int? held = null;
+            TooBig? big = null;
+            int m = 0;
             TooBig? e = null;
             int t = 0;
             Task<int>? awaited = null;
@@ -316,6 +448,10 @@ public static class ErrorJumpsGlobal
             TooBig? e3 = null;
             Task<int>? awaited8 = null;
             Task<int>? awaited9 = null;
+            TooBig? failure = null;
+            int t5 = 0;
+            Task<int>? awaited10 = null;
+            Task<int>? awaited11 = null;
             IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
                 while (true)
@@ -348,9 +484,9 @@ public static class ErrorJumpsGlobal
                             {
                                 a = Checked(t);
                             }
-                            catch (TooBig failure)
+                            catch (TooBig failure2)
                             {
-                                e = failure;
+                                e = failure2;
                                 caseIndex = 1;
                                 continue;
                             }
@@ -444,9 +580,9 @@ public static class ErrorJumpsGlobal
                             {
                                 b = Checked(inner + t3);
                             }
-                            catch (TooBig failure)
+                            catch (TooBig failure2)
                             {
-                                e2 = failure;
+                                e2 = failure2;
                                 caseIndex = 9;
                                 continue;
                             }
@@ -517,7 +653,10 @@ public static class ErrorJumpsGlobal
                             return new ValueResult<Tuple<object?>>(Core.Empty());
                         case 25:
                             console.Log(string.Create(CultureInfo.InvariantCulture, $"{a} {b} {d}{c}"));
-                            return Core.Done<Tuple<object?>>();
+                            left = "";
+                            i2 = 1;
+                            caseIndex = 37;
+                            break;
                         case 26:
                             awaited9 = Resolved(-e3!.N);
                             caseIndex = 36;
@@ -572,9 +711,9 @@ public static class ErrorJumpsGlobal
                             {
                                 c = c + " " + Checked(got).ToString(CultureInfo.InvariantCulture);
                             }
-                            catch (TooBig failure)
+                            catch (TooBig failure2)
                             {
-                                e3 = failure;
+                                e3 = failure2;
                                 caseIndex = 26;
                                 continue;
                             }
@@ -600,6 +739,124 @@ public static class ErrorJumpsGlobal
                             }
                             caseIndex = 35;
                             break;
+                        case 37:
+                            if (i2 < 9)
+                            {
+                                caseIndex = 38;
+                            }
+                            else
+                            {
+                                caseIndex = 39;
+                            }
+                            break;
+                        case 38:
+                            {
+                            }
+                            caught = null;
+                            held = null;
+                            caseIndex = 42;
+                            break;
+                        case 39:
+                            console.Log("left" + left);
+                            return Core.Done<Tuple<object?>>();
+                        case 40:
+                            caught = failure!;
+                            caseIndex = 41;
+                            break;
+                        case 41:
+                            if (held == null)
+                            {
+                                caseIndex = 46;
+                            }
+                            else
+                            {
+                                caseIndex = 48;
+                            }
+                            break;
+                        case 42:
+                            awaited10 = Resolved(i2);
+                            caseIndex = 45;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited10!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 43:
+                            t5 = 0;
+                            caseIndex = 44;
+                            break;
+                        case 44:
+                            try
+                            {
+                                held = Checked(t5);
+                            }
+                            catch (TooBig failure2)
+                            {
+                                failure = failure2;
+                                caseIndex = 40;
+                                continue;
+                            }
+                            caseIndex = 41;
+                            break;
+                        case 45:
+                            try
+                            {
+                                t5 = global::TemperLang.Core.Async.GetPromiseResult(awaited10!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 43;
+                                continue;
+                            }
+                            caseIndex = 44;
+                            break;
+                        case 46:
+                            big = caught!;
+                            caseIndex = 51;
+                            break;
+                        case 47:
+                            left = left + " " + v.ToString(CultureInfo.InvariantCulture);
+                            i2 = i2 + 1;
+                            caseIndex = 37;
+                            break;
+                        case 48:
+                            {
+                                v = held!.Value;
+                            }
+                            caseIndex = 47;
+                            break;
+                        case 49:
+                            m = 0;
+                            caseIndex = 50;
+                            break;
+                        case 50:
+                            left = left + " !" + m.ToString(CultureInfo.InvariantCulture);
+                            if (m == 3)
+                            {
+                                {
+                                    i2 = i2 + 1;
+                                    {
+                                        caseIndex = 37;
+                                        continue;
+                                    }
+                                }
+                            }
+                            caseIndex = 39;
+                            break;
+                        case 51:
+                            awaited11 = Resolved(big!.N);
+                            caseIndex = 52;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited11!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 52:
+                            try
+                            {
+                                m = global::TemperLang.Core.Async.GetPromiseResult(awaited11!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 49;
+                                continue;
+                            }
+                            caseIndex = 50;
+                            break;
                         default:
                             return Core.Done<Tuple<object?>>();
                     }
@@ -607,6 +864,6 @@ public static class ErrorJumpsGlobal
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn5);
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn7);
     }
 }

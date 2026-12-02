@@ -60,5 +60,5 @@ return {
   Oops = Oops,
   hostFails = hostFails,
   hostFailsTest = hostFailsTest,
-  ["$test"] = { Oops = Oops, hostFails = hostFails, hostFailsTest = hostFailsTest },
+  ["$test"] = { OopsError = OopsError, Oops = Oops, hostFails = hostFails, hostFailsTest = hostFailsTest },
 }

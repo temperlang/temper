@@ -146,9 +146,6 @@ def string_builder_end(string_builder: list[str]) -> int:
     return len(compacted)
 
 
-_Raised = TypeVar("_Raised", bound=BaseException)
-
-
 class CoreError(Exception, metaclass=ABCMeta):
     """
     The root of core's own declared errors, `MissingKey`, `ParseError`,
@@ -248,17 +245,6 @@ def error_cause(error: BaseException, /) -> Exception | None:
     """
     cause = error.__cause__
     return cause if isinstance(cause, Exception) else None
-
-
-def with_cause(failure: _Raised, cause: BaseException, /) -> _Raised:
-    """
-    `failure`, with `cause` as its `__cause__`, for a Temper `throw` of a
-    failure made before, in a handler, unless it has a cause already: a
-    failure thrown again keeps the cause it was first thrown with.
-    """
-    if failure.__cause__ is None and failure is not cause:
-        failure.__cause__ = cause
-    return failure
 
 
 def panic(message: str = "panic") -> NoReturn:

@@ -260,6 +260,75 @@ console.log(listedJoin(/** @type {string[]} */ (got), " ", (s) => s));
  * @returns {Generator<any>}
  */
 function* fn5(doAwait) {
+  {
+    let i = 1;
+    while (i < 9) {
+      /** @type {number} */
+      let v;
+      /** @type {TooBig | null} */
+      let caught = null;
+      /** @type {number | null} */
+      let held = null;
+      try {
+        held = checked(i);
+      } catch (failure) {
+        if (!(failure instanceof TooBig)) throw failure;
+        caught = failure;
+      }
+      if (held == null) {
+        const e = /** @type {TooBig} */ (caught);
+        yield -e.n | 0;
+        if (e.n === 3) {
+          {
+            i = (i + 1) | 0;
+            continue;
+          }
+        }
+        break;
+      } else {
+        v = held;
+      }
+      yield v;
+      i = (i + 1) | 0;
+    }
+  }
+  yield 100;
+}
+
+/** @type {Generator<number>} */
+const leaving = generated(adaptAwaiter(fn5));
+/** @type {string[]} */
+const left = [];
+while (true) {
+  /** @type {IteratorResult<number, void>} */
+  let r3;
+  let failed3 = false;
+  /** @type {IteratorResult<number, void> | null} */
+  let held3 = null;
+  try {
+    held3 = leaving.next();
+  } catch (e$) {
+    if (!(e$ instanceof BrokenGenerator)) throw e$;
+    failed3 = true;
+  }
+  if (failed3) {
+    break;
+  } else {
+    r3 = /** @type {IteratorResult<number, void>} */ (held3);
+  }
+  if (!r3.done) {
+    left.push(/** @type {IteratorYieldResult<number>} */ (/** @type {unknown} */ (r3)).value.toString());
+  } else {
+    break;
+  }
+}
+console.log(listedJoin(/** @type {string[]} */ (left), " ", (s) => s));
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn7(doAwait) {
   /** @type {number} */
   let a;
   try {
@@ -365,6 +434,56 @@ function* fn5(doAwait) {
     }
   }
   console.log(`${a} ${b} ${d}${c}`);
+  let left = "";
+  {
+    let i = 1;
+    while (i < 9) {
+      /** @type {number} */
+      let v;
+      /** @type {TooBig | null} */
+      let caught = null;
+      /** @type {number | null} */
+      let held = null;
+      try {
+        /** @type {number} */
+        let t$7;
+        try {
+          t$7 = yield doAwait(resolved(i));
+        } catch (e$) {
+          if (!(e$ instanceof BrokenPromise)) throw e$;
+          t$7 = 0;
+        }
+        held = checked(t$7);
+      } catch (failure) {
+        if (!(failure instanceof TooBig)) throw failure;
+        caught = failure;
+      }
+      if (held == null) {
+        const big = /** @type {TooBig} */ (caught);
+        /** @type {number} */
+        let m;
+        try {
+          m = yield doAwait(resolved(big.n));
+        } catch (e$) {
+          if (!(e$ instanceof BrokenPromise)) throw e$;
+          m = 0;
+        }
+        left = `${left} !${m}`;
+        if (m === 3) {
+          {
+            i = (i + 1) | 0;
+            continue;
+          }
+        }
+        break;
+      } else {
+        v = held;
+      }
+      left = `${left} ${v}`;
+      i = (i + 1) | 0;
+    }
+  }
+  console.log(`left${left}`);
 }
 
-runAsync(adaptAwaiter(fn5));
+runAsync(adaptAwaiter(fn7));

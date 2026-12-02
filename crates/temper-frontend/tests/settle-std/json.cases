@@ -118,7 +118,7 @@ let kind(s: String): String {
     is ReqV2 -> "v2 ${r.name}";
     is ReqV1 -> "v1 ${r.name}";
     is ReqV0 -> "v0 ${r.name}";
-    else -> "bubbled";
+    else -> "failed";
   }
 }
 console.log(encode(new ReqV2("a")));
@@ -135,7 +135,7 @@ log {"name":"c","v":null}
 log v2 a
 log v1 b
 log v0 c
-log bubbled
+log failed
 
 === sealed interfaces nest, and the decision tree looks through them
 let { JsonTextProducer, NullInterchangeContext, parseJson, listJsonAdapter } = import("std/json");

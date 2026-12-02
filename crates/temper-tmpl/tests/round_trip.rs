@@ -429,8 +429,10 @@ impl Gen {
         }
     }
 
-    /// A test: a compiler-made function of std's `Test`, which may throw
-    /// any error, core's `Error`.
+    /// A test: a compiler-made function of std's `Test`. The frontend's
+    /// tests throw their bodies' join (RFC 164); this fuzzer's say core's
+    /// `Error`, which tmpl accepts for any error, as it needs no bodies
+    /// whose errors it would join.
     fn test(&mut self, module: DeclId, lets: &[Value]) {
         let test_type = match self.test_type {
             Some(t) => t,

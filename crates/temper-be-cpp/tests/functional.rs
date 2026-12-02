@@ -19,6 +19,8 @@
 //! of declared errors (`declared-errors`, `host-declared-errors`, whose host code
 //! returns its failures in `Expected`s, and `errors-interop`).
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `init.cpp` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.cpp`), and its header and
@@ -593,6 +595,24 @@ fn light_includes(key: &str, files: &[OutFile], host_files: &[(String, String)])
 
 fn runtime_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("runtime")
+}
+
+/// Code that can't fail has no forms for failing (C++'s `tryX` forms and `core::Never`; `generics` and `big-lists` handle core's errors, which costs no try form here), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(
+        &dir,
+        &["functions", "generics", "classes", "big-lists"],
+        "cpp",
+        |line| {
+            let try_x = line
+                .match_indices("try")
+                .any(|(at, _)| line[at + 3..].starts_with(|c: char| c.is_ascii_uppercase()));
+            try_x || line.contains("core::Never")
+        },
+    );
 }
 
 #[test]
@@ -2348,7 +2368,7 @@ fn errors_interop() {
                     "sign EmptyText: no text",
                     "LookupFailed lookup failed (name: port), caused by not found (key: port), \
                      a NotFound cause 1, what lookup failed (name: port)",
-                    "made before lookup failed (name: early), caused by not found (key: early)",
+                    "made before lookup failed (name: early)",
                     "thrown again lookup failed (name: first), caused by not found (key: first)",
                     "panic passes panic",
                     "known subtype bad sign",

@@ -285,7 +285,7 @@ module types#0 {{
 
 /// An init statement that sets a module `let` is a root only if its
 /// value may do something: a literal, a list of them, an operator that
-/// can't bubble, a function, or core's pure `getConsole()` isn't, but any
+/// can't fail, a function, or core's pure `getConsole()` isn't, but any
 /// other call or a constructor is. A statement that sets nothing is one
 /// (a second assignment to a `var`, as Kotlin's
 /// `init-assignment-reachability` tests). What only tests read is set

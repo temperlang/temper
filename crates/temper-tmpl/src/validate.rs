@@ -48,7 +48,9 @@
 //!   `Switch`'s scrutinee an `Int32` or `Int64`, its labels literals of
 //!   that type, all different, and its default, if any, one and last;
 //!   **F8** (declared errors) a `Throw`'s value and cause are error
-//!   types, and a `Catch` binds one.
+//!   types, a `Throw` with a cause makes its value (a `New`, maybe
+//!   upcast), and a
+//!   `Catch` binds one.
 //! - **D1** compiler-made declarations have a hint; **D2** owners form a
 //!   tree rooted at modules, or for external declarations at their `uses`
 //!   section's library; **D6** (declared errors) the program's error
@@ -2159,6 +2161,14 @@ impl Validator {
                         let message = format!("{what} is {}, not an error type", p.show_type(have));
                         self.node_problem(Rule::F8, part, message);
                     }
+                }
+                let mut made = value;
+                while let Node::Upcast { value } = p.nodes.get(made) {
+                    made = value;
+                }
+                if cause.is_some() && p.nodes.kind(made) != Kind::New {
+                    let message = "a throw with a cause throws an error it doesn't make".into();
+                    self.node_problem(Rule::F8, value, message);
                 }
                 if !may_fail {
                     let message = "throw fails, but isn't marked".into();

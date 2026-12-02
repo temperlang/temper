@@ -710,9 +710,9 @@ they're exception classes under the roots, as `WherewithException :
 Exception` (`…Error` names say `…Exception`, as
 in Java), sealed error interfaces abstract classes between and the
 rest `sealed`; `Message` is the message, `InnerException` the cause,
-set where an error is made by a `throw` in a handler (one made before
-keeps its cause for Temper's `cause` alone, as C# can't set
-`InnerException` later), and doc comments say what a function may
+set where a `throw new` in a handler makes an error (another library's
+error, whose constructor that takes it is internal, has it for
+Temper's `cause` alone), and doc comments say what a function may
 throw with `<exception cref="…">`. In Lua, they're the runtime's types
 under the roots, as `temper.error_type("wherewith.WherewithError")`,
 raised with `error(x)`, so host code catches them with
@@ -720,8 +720,9 @@ raised with `error(x)`, so host code catches them with
 and `message` are the message, `cause` the cause (an error's own member
 named `cause` is `cause_` in Lua), and `temper run` reports one nothing
 handles with its causes. An error's `message` is its type's own getter's, or else its
-type's name and public fields, as `not found (key: y)`; an error thrown
-while handling another has that one as its `cause`; and one nothing
+type's name and public fields, as `not found (key: y)`; an error a
+`throw new` makes while handling another has that one as its `cause`,
+and throwing an error that already exists never changes its cause; and one nothing
 handles ends the run saying its message, where it was thrown, and its
 causes.
 
@@ -1008,10 +1009,10 @@ which each library's roots extend: Python `Exception` (a root gets a
 Panics have no marker either: where the host can't tell them from
 errors, as JavaScript's plain `Error` and Lua's string, nothing needs
 to, as no handler of declared types catches one, and
-`test.assertPanics`' block can't throw an error. One exception remains:
-a handler of a generic call whose error parameter is solved to core's
-`Error`, callbacks failing with several libraries' errors, catches any
-error, and on JavaScript and Lua a panic too.
+`test.assertPanics`' block can't throw an error. That includes a
+handler of a generic call whose callbacks fail with several libraries'
+errors: it checks each library's root, so it catches no other error
+and no panic.
 
 A handler's binding of core's `Error`, as for errors of several
 libraries, has only `message` and `cause`: reading another member, as

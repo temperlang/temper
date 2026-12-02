@@ -120,7 +120,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{}", Retry::new(503, true).message());
             let range = Range::new(1, 3.0, "s");
             println!("{}, secret {}", range.message(), range.has_secret());
-            let wrapped = Wrapped::new(NotFound::new("z"), Arc::new(vec![1]));
+            let wrapped = Wrapped::new(
+                NotFound::new("z"),
+                DeclaredErrorsError::new(Retry::new(1, false)),
+                Some(DeclaredErrorsError::new(NotFound::new("y"))),
+                Arc::new(vec![1]),
+            );
             println!(
                 "{}, of {} {}",
                 wrapped.message(),
@@ -651,6 +656,8 @@ temper_core::impl_any_value_trait!(Range, [DeclaredErrorsError]);
 
 struct WrappedStruct {
     inner: NotFound,
+    any: DeclaredErrorsError,
+    maybe: Option<DeclaredErrorsError>,
     all: temper_core::List<i32>,
     cause: temper_core::Cause,
 }
@@ -659,17 +666,54 @@ struct WrappedStruct {
 pub(crate) struct Wrapped(Arc<WrappedStruct>);
 
 impl Wrapped {
-    pub fn new(inner: NotFound, all: impl temper_core::ToList<i32>) -> Wrapped {
+    pub fn new(
+        inner: NotFound,
+        any: DeclaredErrorsError,
+        maybe: Option<DeclaredErrorsError>,
+        all: impl temper_core::ToList<i32>,
+    ) -> Wrapped {
         let all = all.to_list();
         Wrapped(Arc::new(WrappedStruct {
             inner,
+            any,
+            maybe,
             all,
             cause: temper_core::Cause::new(),
         }))
     }
 
     pub fn message(&self) -> Arc<String> {
-        Arc::new("wrapped (inner: NotFound, all: List)".to_string())
+        Arc::new(format!(
+            "wrapped (inner: NotFound, any: {}, maybe: {}, all: List)",
+            if temper_core::is::<NotFound>(self.0.any.clone()) {
+                Arc::new("NotFound".to_string())
+            } else if temper_core::is::<ConfigError>(self.0.any.clone()) {
+                Arc::new("ConfigError".to_string())
+            } else if temper_core::is::<Retry>(self.0.any.clone()) {
+                Arc::new("Retry".to_string())
+            } else if temper_core::is::<Range>(self.0.any.clone()) {
+                Arc::new("Range".to_string())
+            } else if temper_core::is::<Wrapped>(self.0.any.clone()) {
+                Arc::new("Wrapped".to_string())
+            } else {
+                Arc::new("DeclaredErrorsError".to_string())
+            },
+            if self.0.maybe.is_none() {
+                Arc::new("null".to_string())
+            } else if temper_core::is::<NotFound>(self.0.maybe.clone().unwrap()) {
+                Arc::new("NotFound".to_string())
+            } else if temper_core::is::<ConfigError>(self.0.maybe.clone().unwrap()) {
+                Arc::new("ConfigError".to_string())
+            } else if temper_core::is::<Retry>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Retry".to_string())
+            } else if temper_core::is::<Range>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Range".to_string())
+            } else if temper_core::is::<Wrapped>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Wrapped".to_string())
+            } else {
+                Arc::new("DeclaredErrorsError".to_string())
+            }
+        ))
     }
 }
 

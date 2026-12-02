@@ -144,6 +144,74 @@ A panic in a regex's `replace` callback passes `replace` and the
       assert(r != "") { "caught" };
     }
 
+Other panics pass every handler too: integer division and remainder by
+zero, which each runtime checks itself, never through a host's
+exception, also past a generic call's handler of several libraries'
+errors (core's and this one's), which checks their roots; a failed
+cast, past a handler of several libraries' errors; and an index error
+in a generator's step, which passes its `next()` as it is, and a
+handler around a `yield` there:
+
+    let divided(n: Int): Int throws Oops {
+      at(n);
+      10 / n
+    }
+
+    test("division by zero") {
+      let r = divided(0) orelse -1;
+      assert(r != -1) { "caught" };
+    }
+
+    test("division by zero in a generic call") {
+      let d = ["0"].map { t => divided(t.toInt32()) } orelse [-1];
+      assert(d[0] != -1) { "caught" };
+    }
+
+    let remainder(n: Int): Int throws Oops {
+      at(n);
+      10 % n
+    }
+
+    test("remainder by zero") {
+      let r = remainder(0) catch (e) { console.log("caught ${e.message}"); -1 };
+      assert(r != -1) { "caught" };
+    }
+
+    interface Shape {}
+    class Square(public side: Int) extends Shape {}
+    class Circle extends Shape {}
+
+    test("failed cast") {
+      let shapes: List<Shape> = [new Square(2), new Circle()];
+      let total = do {
+        let side = (shapes[1] as Square).side;
+        "2".toInt32() + at(side)
+      } catch (e) {
+        console.log("caught ${e.message}");
+        -1
+      };
+      assert(total != -1) { "caught" };
+    }
+
+    let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
+
+    test("generator step") {
+      let outOfBounds = generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
+        let ls = [1];
+        do {
+          yield ls[0];
+          yield ls[5];
+          throw new Oops();
+        } orelse do {
+          yield -1;
+        }
+        throw new Oops();
+      };
+      outOfBounds.next() orelse null;
+      let r = outOfBounds.next() catch (e) { console.log("caught ${e.message}"); null };
+      assert(r != null) { "caught" };
+    }
+
 Each failing test, with what its failure says, never "caught":
 
 ```failures
@@ -159,4 +227,29 @@ remove first: index 0 out of bounds for length 0
 reduce: index 0 out of bounds for length 0
 string read: index 2 out of bounds for length 2
 replace callback: index 3 out of bounds for length 1
+generator step: index 5 out of bounds for length 1
+```
+
+Division by zero says so, on Rust in its own words:
+
+```failures ~rust
+division by zero: division by zero
+division by zero in a generic call: division by zero
+remainder by zero: division by zero
+```
+
+```failures rust
+division by zero: attempt to divide by zero
+division by zero in a generic call: attempt to divide by zero
+remainder by zero: attempt to calculate the remainder with a divisor of zero
+```
+
+A failed cast says so, but on Rust, whose cast unwraps a downcast:
+
+```failures ~rust
+failed cast: failed cast
+```
+
+```failures rust
+failed cast: called `Option::unwrap()` on a `None` value
 ```

@@ -209,7 +209,7 @@ Anything else returns to the caller.
 
 An error, always a declared one (RFC 164), is an `Abrupt::Throw` with
 its object: one of an error type, or a core error from a builtin. A handler whose fallback needs the error, for
-a `catch (e)` binding or as the cause of a `throw` there, keeps it in a
+a `catch (e)` binding or as the cause of a `throw new` there, keeps it in a
 slot of its own; a `for … of` body made there captures it after its
 variables. An error keeps where it was first thrown and its cause, for
 reports ([`declared_errors.rs`](../../../crates/temper-frontend/src/interp/declared_errors.rs)).

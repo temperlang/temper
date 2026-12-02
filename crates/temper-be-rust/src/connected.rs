@@ -718,35 +718,32 @@ fn to_string(t: &mut Translator<'_>, args: &[NodeId], want: Want) -> Result<Expr
 }
 
 /// A declared error's receiver, as its own type, not upcast to core's
-/// `Error`, which it implements as `temper_core::Failure`, and whether
-/// it's core's `Error` itself, an `Arc<dyn Failure>`.
-fn error_receiver(t: &mut Translator<'_>, args: &[NodeId]) -> Result<(Expr, bool), NotYet> {
+/// `Error`, which it implements as `temper_core::Failure`, as core's
+/// `Error` itself, an `Arc<dyn Failure>`, does too.
+fn error_receiver(args: &[NodeId], t: &Translator<'_>) -> Result<NodeId, NotYet> {
     let &[mut receiver] = args else {
         return Err(NotYet::new("an error's getter without its receiver"));
     };
     while let Node::Upcast { value } = t.node(receiver) {
         receiver = value;
     }
-    let ty = t.p_ty(receiver);
-    let core = t.is_error_root(ty);
-    Ok((t.expr(receiver, Want::Borrowed)?, core))
+    Ok(receiver)
 }
 
 /// `e.message()`: an error class's own getter, an error enum's, or the
 /// trait's on core's `Error`.
 fn error_message(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
-    let (receiver, _) = error_receiver(t, args)?;
-    Ok(receiver.method("message", Vec::new()))
+    let receiver = error_receiver(args, t)?;
+    Ok(t.expr(receiver, Want::Borrowed)?
+        .method("message", Vec::new()))
 }
 
 /// `temper_core::Failure::cause(&e)`, by the trait, as `std::error::Error`
-/// has a `cause` of its own, deprecated: `&*c` for core's `Error`.
+/// has a `cause` of its own, deprecated, its receiver borrowed once,
+/// where it's a narrowed one's `x.as_ref().unwrap()` too.
 fn failure_cause(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
-    let (receiver, core) = error_receiver(t, args)?;
-    let receiver = match core {
-        true => Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, receiver)),
-        false => Expr::unary(Unary::Ref, receiver),
-    };
+    let receiver = error_receiver(args, t)?;
+    let receiver = t.handle_ref(receiver)?;
     Ok(Expr::path("temper_core::Failure::cause").call(vec![receiver]))
 }
 

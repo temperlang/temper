@@ -2790,7 +2790,7 @@ let g = make { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
   yield 2;
 };
 console.log("${g.next() is ValueResult<Int>}");
-console.log(g.next() is ValueResult<Int> orelse "bubbled");
+console.log(g.next() is ValueResult<Int> orelse "failed");
 console.log("${g.done} ${g.next() is DoneResult<Int>}");
 g.nextSafe();
 --- settled
@@ -2818,7 +2818,7 @@ g.nextSafe();
     (Call . console \log)
     (Orelse
       (Call is (Call (Call . g:3 \next)) (Call <> ValueResult Int))
-      "bubbled"))
+      "failed"))
   (Call
     (Call . console \log)
     (Call
@@ -2828,9 +2828,9 @@ g.nextSafe();
       (Call is (Call (Call . g:3 \next)) (Call <> DoneResult Int))))
   (Call (Call . g:3 \nextSafe))
   #void)
-error 319..364: Expected subtype of String, but got AnyValue
+error 319..363: Expected subtype of String, but got AnyValue
 log true
-log bubbled
+log failed
 log true true
 Panicked: No method nextSafe for Generator
 

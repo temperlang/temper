@@ -1,13 +1,13 @@
 # generated line:column -> source:line:column, and the text at each
-15:1 -> ../declared-errors.temper.md:30:5  /** <- let lookup(key: String): Int
-20:1 -> ../declared-errors.temper.md:30:5  function lookup(key) { <- let lookup(key: String): Int
-20:10 -> ../declared-errors.temper.md:30:9 (lookup)  lookup(key) { <- lookup(key: String): Int thr
-20:16 -> ../declared-errors.temper.md:30:5  (key) { <- let lookup(key: String): Int
-21:3 -> ../declared-errors.temper.md:31:7  if (key === "a") { <- if (key == "a") { return 1;
-22:5 -> ../declared-errors.temper.md:31:25  return 1; <- return 1; }
-24:3 -> ../declared-errors.temper.md:32:7  if (key === "b") { <- if (key == "b") { return 2;
-25:5 -> ../declared-errors.temper.md:32:25  return 2; <- return 2; }
-27:3 -> ../declared-errors.temper.md:33:7  throw new NotFound(key); <- throw new NotFound(key);
+15:1 -> ../declared-errors.temper.md:29:5  /** <- let lookup(key: String): Int
+20:1 -> ../declared-errors.temper.md:29:5  function lookup(key) { <- let lookup(key: String): Int
+20:10 -> ../declared-errors.temper.md:29:9 (lookup)  lookup(key) { <- lookup(key: String): Int thr
+20:16 -> ../declared-errors.temper.md:29:5  (key) { <- let lookup(key: String): Int
+21:3 -> ../declared-errors.temper.md:30:7  if (key === "a") { <- if (key == "a") { return 1;
+22:5 -> ../declared-errors.temper.md:30:25  return 1; <- return 1; }
+24:3 -> ../declared-errors.temper.md:31:7  if (key === "b") { <- if (key == "b") { return 2;
+25:5 -> ../declared-errors.temper.md:31:25  return 2; <- return 2; }
+27:3 -> ../declared-errors.temper.md:32:7  throw new NotFound(key); <- throw new NotFound(key);
 30:1 -> ../declared-errors.temper.md:66:5  /** <- let sum(a: String, b: String
 36:1 -> ../declared-errors.temper.md:66:5  function sum(a, b) { <- let sum(a: String, b: String
 36:10 -> ../declared-errors.temper.md:66:9 (sum)  sum(a, b) { <- sum(a: String, b: String): I
@@ -79,29 +79,29 @@
 145:5 -> ../declared-errors.temper.md:177:9  /** @type {number} */ <- let y = lookup(b) orelse 0;
 146:5 -> ../declared-errors.temper.md:177:9  let y; <- let y = lookup(b) orelse 0;
 147:5 -> ../declared-errors.temper.md:177:9  try { <- let y = lookup(b) orelse 0;
-160:1 -> ../declared-errors.temper.md:228:5  /** <- let noted(key: String): Int
-165:1 -> ../declared-errors.temper.md:228:5  function noted(key) { <- let noted(key: String): Int
-165:10 -> ../declared-errors.temper.md:228:9 (noted)  noted(key) { <- noted(key: String): Int thro
-165:15 -> ../declared-errors.temper.md:228:5  (key) { <- let noted(key: String): Int
-166:3 -> ../declared-errors.temper.md:229:7  console.log(`looking up ${ke <- console.log("looking up ${ke
-167:3 -> ../declared-errors.temper.md:230:7  return lookup(key); <- lookup(key)
-170:1 -> ../declared-errors.temper.md:27:5  class DeclaredErrorsError ex <- sealed interface DeclaredErr
-170:7 -> ../declared-errors.temper.md:27:22 (DeclaredErrorsError)  DeclaredErrorsError extends <- DeclaredErrorsError extends
-170:26 -> ../declared-errors.temper.md:27:5   extends Error {} <- sealed interface DeclaredErr
-174:1 -> ../declared-errors.temper.md:28:5  class NotFound extends Decla <- class NotFound(public key: S
-174:7 -> ../declared-errors.temper.md:28:11 (NotFound)  NotFound extends DeclaredErr <- NotFound(public key: String)
-174:15 -> ../declared-errors.temper.md:28:5   extends DeclaredErrorsError <- class NotFound(public key: S
-175:3 -> ../declared-errors.temper.md:28:27  /** @type {string} */ <- key: String) extends Declare
-176:3 -> ../declared-errors.temper.md:28:27  #key; <- key: String) extends Declare
-178:3 -> ../declared-errors.temper.md:28:5  /** @param {string} key */ <- class NotFound(public key: S
-179:3 -> ../declared-errors.temper.md:28:5  constructor(key) { <- class NotFound(public key: S
-181:5 -> ../declared-errors.temper.md:28:27  this.#key = key; <- key: String) extends Declare
-184:3 -> ../declared-errors.temper.md:28:27  /** @returns {string} */ <- key: String) extends Declare
-185:3 -> ../declared-errors.temper.md:28:27  get key() { <- key: String) extends Declare
-185:7 -> ../declared-errors.temper.md:28:27 (key)  key() { <- key: String) extends Declare
-189:3 -> ../declared-errors.temper.md:28:5  /** @returns {string} */ <- class NotFound(public key: S
-190:3 -> ../declared-errors.temper.md:28:5  get message() { <- class NotFound(public key: S
-191:5 -> ../declared-errors.temper.md:28:5  return `not found (key: ${th <- class NotFound(public key: S
+160:1 -> ../declared-errors.temper.md:234:5  /** <- let noted(key: String): Int
+165:1 -> ../declared-errors.temper.md:234:5  function noted(key) { <- let noted(key: String): Int
+165:10 -> ../declared-errors.temper.md:234:9 (noted)  noted(key) { <- noted(key: String): Int thro
+165:15 -> ../declared-errors.temper.md:234:5  (key) { <- let noted(key: String): Int
+166:3 -> ../declared-errors.temper.md:235:7  console.log(`looking up ${ke <- console.log("looking up ${ke
+167:3 -> ../declared-errors.temper.md:236:7  return lookup(key); <- lookup(key)
+170:1 -> ../declared-errors.temper.md:26:5  class DeclaredErrorsError ex <- sealed interface DeclaredErr
+170:7 -> ../declared-errors.temper.md:26:22 (DeclaredErrorsError)  DeclaredErrorsError extends <- DeclaredErrorsError extends
+170:26 -> ../declared-errors.temper.md:26:5   extends Error {} <- sealed interface DeclaredErr
+174:1 -> ../declared-errors.temper.md:27:5  class NotFound extends Decla <- class NotFound(public key: S
+174:7 -> ../declared-errors.temper.md:27:11 (NotFound)  NotFound extends DeclaredErr <- NotFound(public key: String)
+174:15 -> ../declared-errors.temper.md:27:5   extends DeclaredErrorsError <- class NotFound(public key: S
+175:3 -> ../declared-errors.temper.md:27:27  /** @type {string} */ <- key: String) extends Declare
+176:3 -> ../declared-errors.temper.md:27:27  #key; <- key: String) extends Declare
+178:3 -> ../declared-errors.temper.md:27:5  /** @param {string} key */ <- class NotFound(public key: S
+179:3 -> ../declared-errors.temper.md:27:5  constructor(key) { <- class NotFound(public key: S
+181:5 -> ../declared-errors.temper.md:27:27  this.#key = key; <- key: String) extends Declare
+184:3 -> ../declared-errors.temper.md:27:27  /** @returns {string} */ <- key: String) extends Declare
+185:3 -> ../declared-errors.temper.md:27:27  get key() { <- key: String) extends Declare
+185:7 -> ../declared-errors.temper.md:27:27 (key)  key() { <- key: String) extends Declare
+189:3 -> ../declared-errors.temper.md:27:5  /** @returns {string} */ <- class NotFound(public key: S
+190:3 -> ../declared-errors.temper.md:27:5  get message() { <- class NotFound(public key: S
+191:5 -> ../declared-errors.temper.md:27:5  return `not found (key: ${th <- class NotFound(public key: S
 195:1 -> ../declared-errors.temper.md:91:5  class SignError extends Erro <- sealed interface SignError e
 195:7 -> ../declared-errors.temper.md:91:22 (SignError)  SignError extends Error {} <- SignError extends Error {}
 195:16 -> ../declared-errors.temper.md:91:5   extends Error {} <- sealed interface SignError e
@@ -139,214 +139,226 @@
 242:3 -> ../declared-errors.temper.md:153:5  /** @returns {string} */ <- class ConfigError(public set
 243:3 -> ../declared-errors.temper.md:153:5  get message() { <- class ConfigError(public set
 244:5 -> ../declared-errors.temper.md:153:5  return `config error (settin <- class ConfigError(public set
-248:1 -> ../declared-errors.temper.md:202:5  class Retry extends Declared <- class Retry(public status: I
-248:7 -> ../declared-errors.temper.md:202:11 (Retry)  Retry extends DeclaredErrors <- Retry(public status: Int, pu
-248:12 -> ../declared-errors.temper.md:202:5   extends DeclaredErrorsError <- class Retry(public status: I
-249:3 -> ../declared-errors.temper.md:202:24  /** @type {number} */ <- status: Int, public again: B
-250:3 -> ../declared-errors.temper.md:202:24  #status; <- status: Int, public again: B
-251:3 -> ../declared-errors.temper.md:202:44  /** @type {boolean} */ <- again: Boolean) extends Decl
-252:3 -> ../declared-errors.temper.md:202:44  #again; <- again: Boolean) extends Decl
-262:3 -> ../declared-errors.temper.md:202:5  /** <- class Retry(public status: I
-266:3 -> ../declared-errors.temper.md:202:5  constructor(status, again) { <- class Retry(public status: I
-268:5 -> ../declared-errors.temper.md:202:24  this.#status = status; <- status: Int, public again: B
-269:5 -> ../declared-errors.temper.md:202:44  this.#again = again; <- again: Boolean) extends Decl
-272:3 -> ../declared-errors.temper.md:202:24  /** @returns {number} */ <- status: Int, public again: B
-273:3 -> ../declared-errors.temper.md:202:24  get status() { <- status: Int, public again: B
-273:7 -> ../declared-errors.temper.md:202:24 (status)  status() { <- status: Int, public again: B
-277:3 -> ../declared-errors.temper.md:202:44  /** @returns {boolean} */ <- again: Boolean) extends Decl
-278:3 -> ../declared-errors.temper.md:202:44  get again() { <- again: Boolean) extends Decl
-278:7 -> ../declared-errors.temper.md:202:44 (again)  again() { <- again: Boolean) extends Decl
-282:3 -> ../declared-errors.temper.md:202:5  /** @returns {string} */ <- class Retry(public status: I
-283:3 -> ../declared-errors.temper.md:202:5  get message() { <- class Retry(public status: I
-284:5 -> ../declared-errors.temper.md:202:5  return `retry (status: ${thi <- class Retry(public status: I
-288:1 -> ../declared-errors.temper.md:203:5  class Range extends Declared <- class Range(public low: Int,
-288:7 -> ../declared-errors.temper.md:203:11 (Range)  Range extends DeclaredErrors <- Range(public low: Int, publi
-288:12 -> ../declared-errors.temper.md:203:5   extends DeclaredErrorsError <- class Range(public low: Int,
-289:3 -> ../declared-errors.temper.md:203:24  /** @type {number} */ <- low: Int, public high: Float
-290:3 -> ../declared-errors.temper.md:203:24  #low; <- low: Int, public high: Float
-291:3 -> ../declared-errors.temper.md:203:41  /** @type {number} */ <- high: Float64, private secre
-292:3 -> ../declared-errors.temper.md:203:41  #high; <- high: Float64, private secre
-293:3 -> ../declared-errors.temper.md:203:64  /** @type {string} */ <- secret: String) extends Decl
-294:3 -> ../declared-errors.temper.md:203:64  #secret; <- secret: String) extends Decl
-295:3 -> ../declared-errors.temper.md:204:14  /** @type {string | null} */ <- note: String? = null;
-296:3 -> ../declared-errors.temper.md:204:14  #note; <- note: String? = null;
-306:3 -> ../declared-errors.temper.md:203:5  /** <- class Range(public low: Int,
-311:3 -> ../declared-errors.temper.md:203:5  constructor(low, high, secre <- class Range(public low: Int,
-313:5 -> ../declared-errors.temper.md:203:24  this.#low = low; <- low: Int, public high: Float
-314:5 -> ../declared-errors.temper.md:203:41  this.#high = high; <- high: Float64, private secre
-315:5 -> ../declared-errors.temper.md:203:64  this.#secret = secret; <- secret: String) extends Decl
-316:5 -> ../declared-errors.temper.md:204:14  this.#note = null; <- note: String? = null;
-319:3 -> ../declared-errors.temper.md:203:24  /** @returns {number} */ <- low: Int, public high: Float
-320:3 -> ../declared-errors.temper.md:203:24  get low() { <- low: Int, public high: Float
-320:7 -> ../declared-errors.temper.md:203:24 (low)  low() { <- low: Int, public high: Float
-324:3 -> ../declared-errors.temper.md:203:41  /** @returns {number} */ <- high: Float64, private secre
-325:3 -> ../declared-errors.temper.md:203:41  get high() { <- high: Float64, private secre
-325:7 -> ../declared-errors.temper.md:203:41 (high)  high() { <- high: Float64, private secre
-329:3 -> ../declared-errors.temper.md:204:14  /** @returns {string | null} <- note: String? = null;
-330:3 -> ../declared-errors.temper.md:204:14  get note() { <- note: String? = null;
-330:7 -> ../declared-errors.temper.md:204:14 (note)  note() { <- note: String? = null;
-334:3 -> ../declared-errors.temper.md:205:14  /** @returns {boolean} */ <- get hasSecret(): Boolean { !
-335:3 -> ../declared-errors.temper.md:205:14  get hasSecret() { <- get hasSecret(): Boolean { !
-335:7 -> ../declared-errors.temper.md:205:18 (hasSecret)  hasSecret() { <- hasSecret(): Boolean { !secr
-336:5 -> ../declared-errors.temper.md:205:41  return !!this.#secret; <- !secret.isEmpty }
-339:3 -> ../declared-errors.temper.md:203:5  /** @returns {string} */ <- class Range(public low: Int,
-340:3 -> ../declared-errors.temper.md:203:5  get message() { <- class Range(public low: Int,
-341:5 -> ../declared-errors.temper.md:203:5  return `range (low: ${this.# <- class Range(public low: Int,
-345:1 -> ../declared-errors.temper.md:207:5  class Wrapped extends Declar <- class Wrapped(public inner:
-345:7 -> ../declared-errors.temper.md:207:11 (Wrapped)  Wrapped extends DeclaredErro <- Wrapped(public inner: NotFou
-345:14 -> ../declared-errors.temper.md:207:5   extends DeclaredErrorsError <- class Wrapped(public inner:
-346:3 -> ../declared-errors.temper.md:207:26  /** @type {NotFound} */ <- inner: NotFound, public all:
-347:3 -> ../declared-errors.temper.md:207:26  #inner; <- inner: NotFound, public all:
-348:3 -> ../declared-errors.temper.md:207:50  /** @type {readonly number[] <- all: List<Int>) extends Decl
-349:3 -> ../declared-errors.temper.md:207:50  #all; <- all: List<Int>) extends Decl
-359:3 -> ../declared-errors.temper.md:207:5  /** <- class Wrapped(public inner:
-363:3 -> ../declared-errors.temper.md:207:5  constructor(inner, all) { <- class Wrapped(public inner:
-365:5 -> ../declared-errors.temper.md:207:26  this.#inner = inner; <- inner: NotFound, public all:
-366:5 -> ../declared-errors.temper.md:207:50  this.#all = all; <- all: List<Int>) extends Decl
-369:3 -> ../declared-errors.temper.md:207:26  /** @returns {NotFound} */ <- inner: NotFound, public all:
-370:3 -> ../declared-errors.temper.md:207:26  get inner() { <- inner: NotFound, public all:
-370:7 -> ../declared-errors.temper.md:207:26 (inner)  inner() { <- inner: NotFound, public all:
-374:3 -> ../declared-errors.temper.md:207:50  /** @returns {readonly numbe <- all: List<Int>) extends Decl
-375:3 -> ../declared-errors.temper.md:207:50  get all() { <- all: List<Int>) extends Decl
-375:7 -> ../declared-errors.temper.md:207:50 (all)  all() { <- all: List<Int>) extends Decl
-379:3 -> ../declared-errors.temper.md:207:5  /** @returns {string} */ <- class Wrapped(public inner:
-380:3 -> ../declared-errors.temper.md:207:5  get message() { <- class Wrapped(public inner:
-381:5 -> ../declared-errors.temper.md:207:5  return "wrapped (inner: NotF <- class Wrapped(public inner:
-385:1 -> ../declared-errors.temper.md:36:5  /** @type {number} */ <- let found = lookup("a") orel
-386:1 -> ../declared-errors.temper.md:36:5  let found; <- let found = lookup("a") orel
-387:1 -> ../declared-errors.temper.md:36:5  try { <- let found = lookup("a") orel
-393:1 -> ../declared-errors.temper.md:37:5  /** @type {number} */ <- let missing = lookup("z") or
-394:1 -> ../declared-errors.temper.md:37:5  let missing; <- let missing = lookup("z") or
-395:1 -> ../declared-errors.temper.md:37:5  try { <- let missing = lookup("z") or
-401:1 -> ../declared-errors.temper.md:38:5  console.log(`${found} ${miss <- console.log("${found} ${miss
-402:1 -> ../declared-errors.temper.md:49:5  /** @type {number} */ <- let n = lookup("q") catch (e
-403:1 -> ../declared-errors.temper.md:49:5  let n; <- let n = lookup("q") catch (e
-404:1 -> ../declared-errors.temper.md:49:5  try { <- let n = lookup("q") catch (e
-408:3 -> ../declared-errors.temper.md:50:7  console.log(`not found: ${e. <- console.log("not found: ${e.
-411:1 -> ../declared-errors.temper.md:53:5  /** @type {number} */ <- let m = lookup("b") orelse -
-412:1 -> ../declared-errors.temper.md:53:5  let m; <- let m = lookup("b") orelse -
-413:1 -> ../declared-errors.temper.md:53:5  try { <- let m = lookup("b") orelse -
-419:1 -> ../declared-errors.temper.md:54:5  console.log(`${n} ${m}`); <- console.log("${n} ${m}");
-420:1 -> ../declared-errors.temper.md:77:5  console.log(`${shown("a", "b <- console.log("${shown("a", "b
-421:1 -> ../declared-errors.temper.md:115:5  { <- for (let t of ["+", "-", "",
-422:3 -> ../declared-errors.temper.md:115:19  /** @type {readonly string[] <- ["+", "-", "", "x"]) {
-423:3 -> ../declared-errors.temper.md:115:19  const list = Object.freeze([ <- ["+", "-", "", "x"]) {
-424:3 -> ../declared-errors.temper.md:115:5  const length = list.length; <- for (let t of ["+", "-", "",
-425:3 -> ../declared-errors.temper.md:115:5  let i = 0; <- for (let t of ["+", "-", "",
-426:3 -> ../declared-errors.temper.md:115:5  while (i < length) { <- for (let t of ["+", "-", "",
-427:5 -> ../declared-errors.temper.md:115:5  const t = listedGet(/** @typ <- for (let t of ["+", "-", "",
-428:5 -> ../declared-errors.temper.md:115:5  i = (i + 1) | 0; <- for (let t of ["+", "-", "",
-429:5 -> ../declared-errors.temper.md:116:7  /** @type {number} */ <- let s = parseSign(t) catch (
-430:5 -> ../declared-errors.temper.md:116:7  let s; <- let s = parseSign(t) catch (
-431:5 -> ../declared-errors.temper.md:116:15  /** @type {SignError | null} <- parseSign(t) catch (e) { con
-432:5 -> ../declared-errors.temper.md:116:15  let caught = null; <- parseSign(t) catch (e) { con
-433:5 -> ../declared-errors.temper.md:116:15  /** @type {number | null} */ <- parseSign(t) catch (e) { con
-434:5 -> ../declared-errors.temper.md:116:15  let held = null; <- parseSign(t) catch (e) { con
-435:5 -> ../declared-errors.temper.md:116:15  try { <- parseSign(t) catch (e) { con
-436:7 -> ../declared-errors.temper.md:116:15  held = parseSign(t); <- parseSign(t) catch (e) { con
-439:7 -> ../declared-errors.temper.md:116:15  caught = failure; <- parseSign(t) catch (e) { con
-441:5 -> ../declared-errors.temper.md:116:15  if (held == null) { <- parseSign(t) catch (e) { con
-442:7 -> ../declared-errors.temper.md:116:35  const e2 = /** @type {SignEr <- e) { console.log(describe(e)
-443:7 -> ../declared-errors.temper.md:116:40  console.log(describe(e2)); <- console.log(describe(e)); co
-444:7 -> ../declared-errors.temper.md:116:66  continue; <- continue; };
-446:7 -> ../declared-errors.temper.md:116:15  s = held; <- parseSign(t) catch (e) { con
-448:5 -> ../declared-errors.temper.md:117:7  console.log(s.toString()); <- console.log(s.toString());
-451:1 -> ../declared-errors.temper.md:119:5  /** @type {number} */ <- let code = parseSign("?") ca
-452:1 -> ../declared-errors.temper.md:119:5  let code; <- let code = parseSign("?") ca
-453:1 -> ../declared-errors.temper.md:119:5  try { <- let code = parseSign("?") ca
-459:1 -> ../declared-errors.temper.md:120:5  console.log(code.toString()) <- console.log(code.toString())
-460:1 -> ../declared-errors.temper.md:135:5  let kept = new NotFound("non <- var kept = new NotFound("non
-461:1 -> ../declared-errors.temper.md:136:5  /** @type {number} */ <- let v = lookup("k") catch (e
-462:1 -> ../declared-errors.temper.md:136:5  let v; <- let v = lookup("k") catch (e
-463:1 -> ../declared-errors.temper.md:136:5  try { <- let v = lookup("k") catch (e
-467:3 -> ../declared-errors.temper.md:136:37  kept = e4; <- kept = e; -1 };
-470:1 -> ../declared-errors.temper.md:137:5  /** @type {readonly NotFound <- let problems = [new NotFound
-471:1 -> ../declared-errors.temper.md:137:5  const problems = Object.free <- let problems = [new NotFound
-472:1 -> ../declared-errors.temper.md:138:5  console.log(`${v} ${listedJo <- console.log("${v} ${problems
-473:1 -> ../declared-errors.temper.md:141:5  /** @type {number} */ <- let w = rethrown(kept) catch
-474:1 -> ../declared-errors.temper.md:141:5  let w; <- let w = rethrown(kept) catch
-475:1 -> ../declared-errors.temper.md:141:5  try { <- let w = rethrown(kept) catch
-479:3 -> ../declared-errors.temper.md:141:40  console.log(`again ${e5.key} <- console.log("again ${e.key}"
-482:1 -> ../declared-errors.temper.md:159:5  /** @type {number} */ <- let port = setting("port") c
-483:1 -> ../declared-errors.temper.md:159:5  let port; <- let port = setting("port") c
-484:1 -> ../declared-errors.temper.md:159:5  try { <- let port = setting("port") c
-488:3 -> ../declared-errors.temper.md:159:44  console.log(e6.setting); <- console.log(e.setting); -1 }
-491:1 -> ../declared-errors.temper.md:160:5  /** @type {number} */ <- let first = setting("a") ore
-492:1 -> ../declared-errors.temper.md:160:5  let first; <- let first = setting("a") ore
-493:1 -> ../declared-errors.temper.md:160:5  try { <- let first = setting("a") ore
-499:1 -> ../declared-errors.temper.md:161:5  console.log(`${port} ${first <- console.log("${port} ${first
-500:1 -> ../declared-errors.temper.md:183:5  console.log(`${pair("a", "z" <- console.log("${pair("a", "z"
-501:1 -> ../declared-errors.temper.md:185:5  let total = 0; <- var total = 0;
-502:1 -> ../declared-errors.temper.md:186:5  { <- for (let k of ["a", "b", "c"
-503:3 -> ../declared-errors.temper.md:186:19  /** @type {readonly string[] <- ["a", "b", "c", "a"]) {
-504:3 -> ../declared-errors.temper.md:186:19  const list2 = Object.freeze( <- ["a", "b", "c", "a"]) {
-505:3 -> ../declared-errors.temper.md:186:5  const length2 = list2.length <- for (let k of ["a", "b", "c"
-506:3 -> ../declared-errors.temper.md:186:5  let i2 = 0; <- for (let k of ["a", "b", "c"
-507:3 -> ../declared-errors.temper.md:186:5  while (i2 < length2) { <- for (let k of ["a", "b", "c"
-508:5 -> ../declared-errors.temper.md:186:5  const k = listedGet(/** @typ <- for (let k of ["a", "b", "c"
-509:5 -> ../declared-errors.temper.md:186:5  i2 = (i2 + 1) | 0; <- for (let k of ["a", "b", "c"
-510:5 -> ../declared-errors.temper.md:187:7  const t$1 = total; <- total += lookup(k) orelse br
-511:5 -> ../declared-errors.temper.md:187:7  /** @type {number} */ <- total += lookup(k) orelse br
-512:5 -> ../declared-errors.temper.md:187:7  let t$0; <- total += lookup(k) orelse br
-513:5 -> ../declared-errors.temper.md:187:7  { <- total += lookup(k) orelse br
-514:7 -> ../declared-errors.temper.md:187:16  /** @type {number} */ <- lookup(k) orelse break;
-515:7 -> ../declared-errors.temper.md:187:16  let t2; <- lookup(k) orelse break;
-516:7 -> ../declared-errors.temper.md:187:16  /** @type {number | null} */ <- lookup(k) orelse break;
-517:7 -> ../declared-errors.temper.md:187:16  let held2 = null; <- lookup(k) orelse break;
-518:7 -> ../declared-errors.temper.md:187:16  try { <- lookup(k) orelse break;
-519:9 -> ../declared-errors.temper.md:187:16  held2 = lookup(k); <- lookup(k) orelse break;
-523:7 -> ../declared-errors.temper.md:187:16  if (held2 == null) { <- lookup(k) orelse break;
-524:9 -> ../declared-errors.temper.md:187:33  break; <- break;
-526:9 -> ../declared-errors.temper.md:187:16  t2 = held2; <- lookup(k) orelse break;
-530:5 -> ../declared-errors.temper.md:187:7  total = (t$1 + t$0) | 0; <- total += lookup(k) orelse br
-533:1 -> ../declared-errors.temper.md:189:5  console.log(total.toString() <- console.log(total.toString()
-534:1 -> ../declared-errors.temper.md:209:5  console.log(new Retry(503, t <- console.log(new Retry(503, t
-535:1 -> ../declared-errors.temper.md:210:5  const range = new Range(1, 3 <- let range = new Range(1, 3.0
-536:1 -> ../declared-errors.temper.md:211:5  console.log(`${range.message <- console.log("${range.message
-537:1 -> ../declared-errors.temper.md:212:5  const wrapped = new Wrapped( <- let wrapped = new Wrapped(ne
-538:1 -> ../declared-errors.temper.md:213:5  console.log(`${wrapped.messa <- console.log("${wrapped.messa
-539:1 -> ../declared-errors.temper.md:232:5  try { <- noted("z") orelse -2;
-544:1 -> ../declared-errors.temper.md:233:5  try { <- noted("a") catch (e) { conso
-548:3 -> ../declared-errors.temper.md:233:28  console.log(`missing ${e7.ke <- console.log("missing ${e.key
-550:1 -> ../declared-errors.temper.md:234:5  try { <- noted("y") catch (e) { conso
-554:3 -> ../declared-errors.temper.md:234:28  console.log(`missing ${e8.ke <- console.log("missing ${e.key
-556:1 -> ../declared-errors.temper.md:236:5  /** @type {import("@temperla <- let ready = new PromiseBuild
-557:1 -> ../declared-errors.temper.md:236:5  const ready = new PromiseBui <- let ready = new PromiseBuild
-558:1 -> ../declared-errors.temper.md:237:5  /** @type {import("@temperla <- let later = new PromiseBuild
-559:1 -> ../declared-errors.temper.md:237:5  const later = new PromiseBui <- let later = new PromiseBuild
-561:1 -> ../declared-errors.temper.md:238:11  /** <- { (): GeneratorResult<Empty>
-565:1 -> ../declared-errors.temper.md:238:11  function* fn2(doAwait) { <- { (): GeneratorResult<Empty>
-566:3 -> ../declared-errors.temper.md:239:7  /** @type {number} */ <- let before = lookup("x") ore
-567:3 -> ../declared-errors.temper.md:239:7  let before; <- let before = lookup("x") ore
-568:3 -> ../declared-errors.temper.md:239:7  try { <- let before = lookup("x") ore
-574:3 -> ../declared-errors.temper.md:240:7  try { <- noted("w") orelse -2;
-579:3 -> ../declared-errors.temper.md:241:7  /** @type {number} */ <- let r = await ready.promise
-580:3 -> ../declared-errors.temper.md:241:7  let r; <- let r = await ready.promise
-581:3 -> ../declared-errors.temper.md:241:7  try { <- let r = await ready.promise
-587:3 -> ../declared-errors.temper.md:242:7  /** @type {number} */ <- let m = lookup("v") orelse -
-588:3 -> ../declared-errors.temper.md:242:7  let m; <- let m = lookup("v") orelse -
-589:3 -> ../declared-errors.temper.md:242:7  try { <- let m = lookup("v") orelse -
-595:3 -> ../declared-errors.temper.md:243:7  /** @type {number} */ <- let c = lookup("u") catch (e
-596:3 -> ../declared-errors.temper.md:243:7  let c; <- let c = lookup("u") catch (e
-597:3 -> ../declared-errors.temper.md:243:7  try { <- let c = lookup("u") catch (e
-601:5 -> ../declared-errors.temper.md:243:39  console.log(`async missing $ <- console.log("async missing $
-604:3 -> ../declared-errors.temper.md:244:7  try { <- noted("t") orelse -2;
-609:3 -> ../declared-errors.temper.md:245:7  try { <- noted("s") catch (e) { conso
-613:5 -> ../declared-errors.temper.md:245:30  console.log(`async missing $ <- console.log("async missing $
-615:3 -> ../declared-errors.temper.md:246:7  console.log(`async ${before} <- console.log("async ${before}
-616:3 -> ../declared-errors.temper.md:247:7  /** @type {number} */ <- let around = do { let a = aw
-617:3 -> ../declared-errors.temper.md:247:7  let around; <- let around = do { let a = aw
-618:3 -> ../declared-errors.temper.md:247:7  try { <- let around = do { let a = aw
-619:5 -> ../declared-errors.temper.md:247:25  const a = yield doAwait(read <- let a = await ready.promise;
-623:5 -> ../declared-errors.temper.md:248:9  { <- when (e) {
-624:7 -> ../declared-errors.temper.md:249:26  if (e3 instanceof NotFound) <- console.log("around missing
-625:9 -> ../declared-errors.temper.md:249:26  console.log(`around missing <- console.log("around missing
-627:9 -> ../declared-errors.temper.md:250:19  console.log("around other"); <- console.log("around other");
-632:3 -> ../declared-errors.temper.md:254:7  /** @type {number} */ <- let waited = lookup("q") cat
-633:3 -> ../declared-errors.temper.md:254:7  let waited; <- let waited = lookup("q") cat
-634:3 -> ../declared-errors.temper.md:254:7  try { <- let waited = lookup("q") cat
-638:5 -> ../declared-errors.temper.md:255:9  console.log(`waiting, missin <- console.log("waiting, missin
-649:3 -> ../declared-errors.temper.md:258:7  console.log(`async ${around} <- console.log("async ${around}
-652:1 -> ../declared-errors.temper.md:238:5  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
-653:1 -> ../declared-errors.temper.md:260:5  ready.complete(5); <- ready.complete(5);
-654:1 -> ../declared-errors.temper.md:261:5  later.complete(7); <- later.complete(7);
+248:1 -> ../declared-errors.temper.md:203:5  class Retry extends Declared <- class Retry(public status: I
+248:7 -> ../declared-errors.temper.md:203:11 (Retry)  Retry extends DeclaredErrors <- Retry(public status: Int, pu
+248:12 -> ../declared-errors.temper.md:203:5   extends DeclaredErrorsError <- class Retry(public status: I
+249:3 -> ../declared-errors.temper.md:203:24  /** @type {number} */ <- status: Int, public again: B
+250:3 -> ../declared-errors.temper.md:203:24  #status; <- status: Int, public again: B
+251:3 -> ../declared-errors.temper.md:203:44  /** @type {boolean} */ <- again: Boolean) extends Decl
+252:3 -> ../declared-errors.temper.md:203:44  #again; <- again: Boolean) extends Decl
+262:3 -> ../declared-errors.temper.md:203:5  /** <- class Retry(public status: I
+266:3 -> ../declared-errors.temper.md:203:5  constructor(status, again) { <- class Retry(public status: I
+268:5 -> ../declared-errors.temper.md:203:24  this.#status = status; <- status: Int, public again: B
+269:5 -> ../declared-errors.temper.md:203:44  this.#again = again; <- again: Boolean) extends Decl
+272:3 -> ../declared-errors.temper.md:203:24  /** @returns {number} */ <- status: Int, public again: B
+273:3 -> ../declared-errors.temper.md:203:24  get status() { <- status: Int, public again: B
+273:7 -> ../declared-errors.temper.md:203:24 (status)  status() { <- status: Int, public again: B
+277:3 -> ../declared-errors.temper.md:203:44  /** @returns {boolean} */ <- again: Boolean) extends Decl
+278:3 -> ../declared-errors.temper.md:203:44  get again() { <- again: Boolean) extends Decl
+278:7 -> ../declared-errors.temper.md:203:44 (again)  again() { <- again: Boolean) extends Decl
+282:3 -> ../declared-errors.temper.md:203:5  /** @returns {string} */ <- class Retry(public status: I
+283:3 -> ../declared-errors.temper.md:203:5  get message() { <- class Retry(public status: I
+284:5 -> ../declared-errors.temper.md:203:5  return `retry (status: ${thi <- class Retry(public status: I
+288:1 -> ../declared-errors.temper.md:204:5  class Range extends Declared <- class Range(public low: Int,
+288:7 -> ../declared-errors.temper.md:204:11 (Range)  Range extends DeclaredErrors <- Range(public low: Int, publi
+288:12 -> ../declared-errors.temper.md:204:5   extends DeclaredErrorsError <- class Range(public low: Int,
+289:3 -> ../declared-errors.temper.md:204:24  /** @type {number} */ <- low: Int, public high: Float
+290:3 -> ../declared-errors.temper.md:204:24  #low; <- low: Int, public high: Float
+291:3 -> ../declared-errors.temper.md:204:41  /** @type {number} */ <- high: Float64, private secre
+292:3 -> ../declared-errors.temper.md:204:41  #high; <- high: Float64, private secre
+293:3 -> ../declared-errors.temper.md:204:64  /** @type {string} */ <- secret: String) extends Decl
+294:3 -> ../declared-errors.temper.md:204:64  #secret; <- secret: String) extends Decl
+295:3 -> ../declared-errors.temper.md:205:14  /** @type {string | null} */ <- note: String? = null;
+296:3 -> ../declared-errors.temper.md:205:14  #note; <- note: String? = null;
+306:3 -> ../declared-errors.temper.md:204:5  /** <- class Range(public low: Int,
+311:3 -> ../declared-errors.temper.md:204:5  constructor(low, high, secre <- class Range(public low: Int,
+313:5 -> ../declared-errors.temper.md:204:24  this.#low = low; <- low: Int, public high: Float
+314:5 -> ../declared-errors.temper.md:204:41  this.#high = high; <- high: Float64, private secre
+315:5 -> ../declared-errors.temper.md:204:64  this.#secret = secret; <- secret: String) extends Decl
+316:5 -> ../declared-errors.temper.md:205:14  this.#note = null; <- note: String? = null;
+319:3 -> ../declared-errors.temper.md:204:24  /** @returns {number} */ <- low: Int, public high: Float
+320:3 -> ../declared-errors.temper.md:204:24  get low() { <- low: Int, public high: Float
+320:7 -> ../declared-errors.temper.md:204:24 (low)  low() { <- low: Int, public high: Float
+324:3 -> ../declared-errors.temper.md:204:41  /** @returns {number} */ <- high: Float64, private secre
+325:3 -> ../declared-errors.temper.md:204:41  get high() { <- high: Float64, private secre
+325:7 -> ../declared-errors.temper.md:204:41 (high)  high() { <- high: Float64, private secre
+329:3 -> ../declared-errors.temper.md:205:14  /** @returns {string | null} <- note: String? = null;
+330:3 -> ../declared-errors.temper.md:205:14  get note() { <- note: String? = null;
+330:7 -> ../declared-errors.temper.md:205:14 (note)  note() { <- note: String? = null;
+334:3 -> ../declared-errors.temper.md:206:14  /** @returns {boolean} */ <- get hasSecret(): Boolean { !
+335:3 -> ../declared-errors.temper.md:206:14  get hasSecret() { <- get hasSecret(): Boolean { !
+335:7 -> ../declared-errors.temper.md:206:18 (hasSecret)  hasSecret() { <- hasSecret(): Boolean { !secr
+336:5 -> ../declared-errors.temper.md:206:41  return !!this.#secret; <- !secret.isEmpty }
+339:3 -> ../declared-errors.temper.md:204:5  /** @returns {string} */ <- class Range(public low: Int,
+340:3 -> ../declared-errors.temper.md:204:5  get message() { <- class Range(public low: Int,
+341:5 -> ../declared-errors.temper.md:204:5  return `range (low: ${this.# <- class Range(public low: Int,
+345:1 -> ../declared-errors.temper.md:208:5  class Wrapped extends Declar <- class Wrapped(
+345:7 -> ../declared-errors.temper.md:208:11 (Wrapped)  Wrapped extends DeclaredErro <- Wrapped(
+345:14 -> ../declared-errors.temper.md:208:5   extends DeclaredErrorsError <- class Wrapped(
+346:3 -> ../declared-errors.temper.md:209:14  /** @type {NotFound} */ <- inner: NotFound,
+347:3 -> ../declared-errors.temper.md:209:14  #inner; <- inner: NotFound,
+348:3 -> ../declared-errors.temper.md:210:14  /** @type {DeclaredErrorsErr <- any: DeclaredErrorsError,
+349:3 -> ../declared-errors.temper.md:210:14  #any; <- any: DeclaredErrorsError,
+350:3 -> ../declared-errors.temper.md:211:14  /** @type {DeclaredErrorsErr <- maybe: DeclaredErrorsError?,
+351:3 -> ../declared-errors.temper.md:211:14  #maybe; <- maybe: DeclaredErrorsError?,
+352:3 -> ../declared-errors.temper.md:212:14  /** @type {readonly number[] <- all: List<Int>,
+353:3 -> ../declared-errors.temper.md:212:14  #all; <- all: List<Int>,
+363:3 -> ../declared-errors.temper.md:208:5  /** <- class Wrapped(
+369:3 -> ../declared-errors.temper.md:208:5  constructor(inner, any, mayb <- class Wrapped(
+371:5 -> ../declared-errors.temper.md:209:14  this.#inner = inner; <- inner: NotFound,
+372:5 -> ../declared-errors.temper.md:210:14  this.#any = any; <- any: DeclaredErrorsError,
+373:5 -> ../declared-errors.temper.md:211:14  this.#maybe = maybe; <- maybe: DeclaredErrorsError?,
+374:5 -> ../declared-errors.temper.md:212:14  this.#all = all; <- all: List<Int>,
+377:3 -> ../declared-errors.temper.md:209:14  /** @returns {NotFound} */ <- inner: NotFound,
+378:3 -> ../declared-errors.temper.md:209:14  get inner() { <- inner: NotFound,
+378:7 -> ../declared-errors.temper.md:209:14 (inner)  inner() { <- inner: NotFound,
+382:3 -> ../declared-errors.temper.md:210:14  /** @returns {DeclaredErrors <- any: DeclaredErrorsError,
+383:3 -> ../declared-errors.temper.md:210:14  get any() { <- any: DeclaredErrorsError,
+383:7 -> ../declared-errors.temper.md:210:14 (any)  any() { <- any: DeclaredErrorsError,
+387:3 -> ../declared-errors.temper.md:211:14  /** @returns {DeclaredErrors <- maybe: DeclaredErrorsError?,
+388:3 -> ../declared-errors.temper.md:211:14  get maybe() { <- maybe: DeclaredErrorsError?,
+388:7 -> ../declared-errors.temper.md:211:14 (maybe)  maybe() { <- maybe: DeclaredErrorsError?,
+392:3 -> ../declared-errors.temper.md:212:14  /** @returns {readonly numbe <- all: List<Int>,
+393:3 -> ../declared-errors.temper.md:212:14  get all() { <- all: List<Int>,
+393:7 -> ../declared-errors.temper.md:212:14 (all)  all() { <- all: List<Int>,
+397:3 -> ../declared-errors.temper.md:208:5  /** @returns {string} */ <- class Wrapped(
+398:3 -> ../declared-errors.temper.md:208:5  get message() { <- class Wrapped(
+399:5 -> ../declared-errors.temper.md:208:5  return `wrapped (inner: NotF <- class Wrapped(
+403:1 -> ../declared-errors.temper.md:35:5  /** @type {number} */ <- let found = lookup("a") orel
+404:1 -> ../declared-errors.temper.md:35:5  let found; <- let found = lookup("a") orel
+405:1 -> ../declared-errors.temper.md:35:5  try { <- let found = lookup("a") orel
+411:1 -> ../declared-errors.temper.md:36:5  /** @type {number} */ <- let missing = lookup("z") or
+412:1 -> ../declared-errors.temper.md:36:5  let missing; <- let missing = lookup("z") or
+413:1 -> ../declared-errors.temper.md:36:5  try { <- let missing = lookup("z") or
+419:1 -> ../declared-errors.temper.md:37:5  console.log(`${found} ${miss <- console.log("${found} ${miss
+420:1 -> ../declared-errors.temper.md:49:5  /** @type {number} */ <- let n = lookup("q") catch (e
+421:1 -> ../declared-errors.temper.md:49:5  let n; <- let n = lookup("q") catch (e
+422:1 -> ../declared-errors.temper.md:49:5  try { <- let n = lookup("q") catch (e
+426:3 -> ../declared-errors.temper.md:50:7  console.log(`not found: ${e. <- console.log("not found: ${e.
+429:1 -> ../declared-errors.temper.md:53:5  /** @type {number} */ <- let m = lookup("b") orelse -
+430:1 -> ../declared-errors.temper.md:53:5  let m; <- let m = lookup("b") orelse -
+431:1 -> ../declared-errors.temper.md:53:5  try { <- let m = lookup("b") orelse -
+437:1 -> ../declared-errors.temper.md:54:5  console.log(`${n} ${m}`); <- console.log("${n} ${m}");
+438:1 -> ../declared-errors.temper.md:77:5  console.log(`${shown("a", "b <- console.log("${shown("a", "b
+439:1 -> ../declared-errors.temper.md:115:5  { <- for (let t of ["+", "-", "",
+440:3 -> ../declared-errors.temper.md:115:19  /** @type {readonly string[] <- ["+", "-", "", "x"]) {
+441:3 -> ../declared-errors.temper.md:115:19  const list = Object.freeze([ <- ["+", "-", "", "x"]) {
+442:3 -> ../declared-errors.temper.md:115:5  const length = list.length; <- for (let t of ["+", "-", "",
+443:3 -> ../declared-errors.temper.md:115:5  let i = 0; <- for (let t of ["+", "-", "",
+444:3 -> ../declared-errors.temper.md:115:5  while (i < length) { <- for (let t of ["+", "-", "",
+445:5 -> ../declared-errors.temper.md:115:5  const t = listedGet(/** @typ <- for (let t of ["+", "-", "",
+446:5 -> ../declared-errors.temper.md:115:5  i = (i + 1) | 0; <- for (let t of ["+", "-", "",
+447:5 -> ../declared-errors.temper.md:116:7  /** @type {number} */ <- let s = parseSign(t) catch (
+448:5 -> ../declared-errors.temper.md:116:7  let s; <- let s = parseSign(t) catch (
+449:5 -> ../declared-errors.temper.md:116:15  /** @type {SignError | null} <- parseSign(t) catch (e) { con
+450:5 -> ../declared-errors.temper.md:116:15  let caught = null; <- parseSign(t) catch (e) { con
+451:5 -> ../declared-errors.temper.md:116:15  /** @type {number | null} */ <- parseSign(t) catch (e) { con
+452:5 -> ../declared-errors.temper.md:116:15  let held = null; <- parseSign(t) catch (e) { con
+453:5 -> ../declared-errors.temper.md:116:15  try { <- parseSign(t) catch (e) { con
+454:7 -> ../declared-errors.temper.md:116:15  held = parseSign(t); <- parseSign(t) catch (e) { con
+457:7 -> ../declared-errors.temper.md:116:15  caught = failure; <- parseSign(t) catch (e) { con
+459:5 -> ../declared-errors.temper.md:116:15  if (held == null) { <- parseSign(t) catch (e) { con
+460:7 -> ../declared-errors.temper.md:116:35  const e2 = /** @type {SignEr <- e) { console.log(describe(e)
+461:7 -> ../declared-errors.temper.md:116:40  console.log(describe(e2)); <- console.log(describe(e)); co
+462:7 -> ../declared-errors.temper.md:116:66  continue; <- continue; };
+464:7 -> ../declared-errors.temper.md:116:15  s = held; <- parseSign(t) catch (e) { con
+466:5 -> ../declared-errors.temper.md:117:7  console.log(s.toString()); <- console.log(s.toString());
+469:1 -> ../declared-errors.temper.md:119:5  /** @type {number} */ <- let code = parseSign("?") ca
+470:1 -> ../declared-errors.temper.md:119:5  let code; <- let code = parseSign("?") ca
+471:1 -> ../declared-errors.temper.md:119:5  try { <- let code = parseSign("?") ca
+477:1 -> ../declared-errors.temper.md:120:5  console.log(code.toString()) <- console.log(code.toString())
+478:1 -> ../declared-errors.temper.md:135:5  let kept = new NotFound("non <- var kept = new NotFound("non
+479:1 -> ../declared-errors.temper.md:136:5  /** @type {number} */ <- let v = lookup("k") catch (e
+480:1 -> ../declared-errors.temper.md:136:5  let v; <- let v = lookup("k") catch (e
+481:1 -> ../declared-errors.temper.md:136:5  try { <- let v = lookup("k") catch (e
+485:3 -> ../declared-errors.temper.md:136:37  kept = e4; <- kept = e; -1 };
+488:1 -> ../declared-errors.temper.md:137:5  /** @type {readonly NotFound <- let problems = [new NotFound
+489:1 -> ../declared-errors.temper.md:137:5  const problems = Object.free <- let problems = [new NotFound
+490:1 -> ../declared-errors.temper.md:138:5  console.log(`${v} ${listedJo <- console.log("${v} ${problems
+491:1 -> ../declared-errors.temper.md:141:5  /** @type {number} */ <- let w = rethrown(kept) catch
+492:1 -> ../declared-errors.temper.md:141:5  let w; <- let w = rethrown(kept) catch
+493:1 -> ../declared-errors.temper.md:141:5  try { <- let w = rethrown(kept) catch
+497:3 -> ../declared-errors.temper.md:141:40  console.log(`again ${e5.key} <- console.log("again ${e.key}"
+500:1 -> ../declared-errors.temper.md:159:5  /** @type {number} */ <- let port = setting("port") c
+501:1 -> ../declared-errors.temper.md:159:5  let port; <- let port = setting("port") c
+502:1 -> ../declared-errors.temper.md:159:5  try { <- let port = setting("port") c
+506:3 -> ../declared-errors.temper.md:159:44  console.log(e6.setting); <- console.log(e.setting); -1 }
+509:1 -> ../declared-errors.temper.md:160:5  /** @type {number} */ <- let first = setting("a") ore
+510:1 -> ../declared-errors.temper.md:160:5  let first; <- let first = setting("a") ore
+511:1 -> ../declared-errors.temper.md:160:5  try { <- let first = setting("a") ore
+517:1 -> ../declared-errors.temper.md:161:5  console.log(`${port} ${first <- console.log("${port} ${first
+518:1 -> ../declared-errors.temper.md:183:5  console.log(`${pair("a", "z" <- console.log("${pair("a", "z"
+519:1 -> ../declared-errors.temper.md:185:5  let total = 0; <- var total = 0;
+520:1 -> ../declared-errors.temper.md:186:5  { <- for (let k of ["a", "b", "c"
+521:3 -> ../declared-errors.temper.md:186:19  /** @type {readonly string[] <- ["a", "b", "c", "a"]) {
+522:3 -> ../declared-errors.temper.md:186:19  const list2 = Object.freeze( <- ["a", "b", "c", "a"]) {
+523:3 -> ../declared-errors.temper.md:186:5  const length2 = list2.length <- for (let k of ["a", "b", "c"
+524:3 -> ../declared-errors.temper.md:186:5  let i2 = 0; <- for (let k of ["a", "b", "c"
+525:3 -> ../declared-errors.temper.md:186:5  while (i2 < length2) { <- for (let k of ["a", "b", "c"
+526:5 -> ../declared-errors.temper.md:186:5  const k = listedGet(/** @typ <- for (let k of ["a", "b", "c"
+527:5 -> ../declared-errors.temper.md:186:5  i2 = (i2 + 1) | 0; <- for (let k of ["a", "b", "c"
+528:5 -> ../declared-errors.temper.md:187:7  const t$1 = total; <- total += lookup(k) orelse br
+529:5 -> ../declared-errors.temper.md:187:7  /** @type {number} */ <- total += lookup(k) orelse br
+530:5 -> ../declared-errors.temper.md:187:7  let t$0; <- total += lookup(k) orelse br
+531:5 -> ../declared-errors.temper.md:187:7  { <- total += lookup(k) orelse br
+532:7 -> ../declared-errors.temper.md:187:16  /** @type {number} */ <- lookup(k) orelse break;
+533:7 -> ../declared-errors.temper.md:187:16  let t2; <- lookup(k) orelse break;
+534:7 -> ../declared-errors.temper.md:187:16  /** @type {number | null} */ <- lookup(k) orelse break;
+535:7 -> ../declared-errors.temper.md:187:16  let held2 = null; <- lookup(k) orelse break;
+536:7 -> ../declared-errors.temper.md:187:16  try { <- lookup(k) orelse break;
+537:9 -> ../declared-errors.temper.md:187:16  held2 = lookup(k); <- lookup(k) orelse break;
+541:7 -> ../declared-errors.temper.md:187:16  if (held2 == null) { <- lookup(k) orelse break;
+542:9 -> ../declared-errors.temper.md:187:33  break; <- break;
+544:9 -> ../declared-errors.temper.md:187:16  t2 = held2; <- lookup(k) orelse break;
+548:5 -> ../declared-errors.temper.md:187:7  total = (t$1 + t$0) | 0; <- total += lookup(k) orelse br
+551:1 -> ../declared-errors.temper.md:189:5  console.log(total.toString() <- console.log(total.toString()
+552:1 -> ../declared-errors.temper.md:215:5  console.log(new Retry(503, t <- console.log(new Retry(503, t
+553:1 -> ../declared-errors.temper.md:216:5  const range = new Range(1, 3 <- let range = new Range(1, 3.0
+554:1 -> ../declared-errors.temper.md:217:5  console.log(`${range.message <- console.log("${range.message
+555:1 -> ../declared-errors.temper.md:218:5  const wrapped = new Wrapped( <- let wrapped = new Wrapped(ne
+556:1 -> ../declared-errors.temper.md:219:5  console.log(`${wrapped.messa <- console.log("${wrapped.messa
+557:1 -> ../declared-errors.temper.md:238:5  try { <- noted("z") orelse -2;
+562:1 -> ../declared-errors.temper.md:239:5  try { <- noted("a") catch (e) { conso
+566:3 -> ../declared-errors.temper.md:239:28  console.log(`missing ${e7.ke <- console.log("missing ${e.key
+568:1 -> ../declared-errors.temper.md:240:5  try { <- noted("y") catch (e) { conso
+572:3 -> ../declared-errors.temper.md:240:28  console.log(`missing ${e8.ke <- console.log("missing ${e.key
+574:1 -> ../declared-errors.temper.md:242:5  /** @type {import("@temperla <- let ready = new PromiseBuild
+575:1 -> ../declared-errors.temper.md:242:5  const ready = new PromiseBui <- let ready = new PromiseBuild
+576:1 -> ../declared-errors.temper.md:243:5  /** @type {import("@temperla <- let later = new PromiseBuild
+577:1 -> ../declared-errors.temper.md:243:5  const later = new PromiseBui <- let later = new PromiseBuild
+579:1 -> ../declared-errors.temper.md:244:11  /** <- { (): GeneratorResult<Empty>
+583:1 -> ../declared-errors.temper.md:244:11  function* fn2(doAwait) { <- { (): GeneratorResult<Empty>
+584:3 -> ../declared-errors.temper.md:245:7  /** @type {number} */ <- let before = lookup("x") ore
+585:3 -> ../declared-errors.temper.md:245:7  let before; <- let before = lookup("x") ore
+586:3 -> ../declared-errors.temper.md:245:7  try { <- let before = lookup("x") ore
+592:3 -> ../declared-errors.temper.md:246:7  try { <- noted("w") orelse -2;
+597:3 -> ../declared-errors.temper.md:247:7  /** @type {number} */ <- let r = await ready.promise
+598:3 -> ../declared-errors.temper.md:247:7  let r; <- let r = await ready.promise
+599:3 -> ../declared-errors.temper.md:247:7  try { <- let r = await ready.promise
+605:3 -> ../declared-errors.temper.md:248:7  /** @type {number} */ <- let m = lookup("v") orelse -
+606:3 -> ../declared-errors.temper.md:248:7  let m; <- let m = lookup("v") orelse -
+607:3 -> ../declared-errors.temper.md:248:7  try { <- let m = lookup("v") orelse -
+613:3 -> ../declared-errors.temper.md:249:7  /** @type {number} */ <- let c = lookup("u") catch (e
+614:3 -> ../declared-errors.temper.md:249:7  let c; <- let c = lookup("u") catch (e
+615:3 -> ../declared-errors.temper.md:249:7  try { <- let c = lookup("u") catch (e
+619:5 -> ../declared-errors.temper.md:249:39  console.log(`async missing $ <- console.log("async missing $
+622:3 -> ../declared-errors.temper.md:250:7  try { <- noted("t") orelse -2;
+627:3 -> ../declared-errors.temper.md:251:7  try { <- noted("s") catch (e) { conso
+631:5 -> ../declared-errors.temper.md:251:30  console.log(`async missing $ <- console.log("async missing $
+633:3 -> ../declared-errors.temper.md:252:7  console.log(`async ${before} <- console.log("async ${before}
+634:3 -> ../declared-errors.temper.md:253:7  /** @type {number} */ <- let around = do { let a = aw
+635:3 -> ../declared-errors.temper.md:253:7  let around; <- let around = do { let a = aw
+636:3 -> ../declared-errors.temper.md:253:7  try { <- let around = do { let a = aw
+637:5 -> ../declared-errors.temper.md:253:25  const a = yield doAwait(read <- let a = await ready.promise;
+641:5 -> ../declared-errors.temper.md:254:9  { <- when (e) {
+642:7 -> ../declared-errors.temper.md:255:26  if (e3 instanceof NotFound) <- console.log("around missing
+643:9 -> ../declared-errors.temper.md:255:26  console.log(`around missing <- console.log("around missing
+645:9 -> ../declared-errors.temper.md:256:19  console.log("around other"); <- console.log("around other");
+650:3 -> ../declared-errors.temper.md:260:7  /** @type {number} */ <- let waited = lookup("q") cat
+651:3 -> ../declared-errors.temper.md:260:7  let waited; <- let waited = lookup("q") cat
+652:3 -> ../declared-errors.temper.md:260:7  try { <- let waited = lookup("q") cat
+656:5 -> ../declared-errors.temper.md:261:9  console.log(`waiting, missin <- console.log("waiting, missin
+667:3 -> ../declared-errors.temper.md:264:7  console.log(`async ${around} <- console.log("async ${around}
+670:1 -> ../declared-errors.temper.md:244:5  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
+671:1 -> ../declared-errors.temper.md:266:5  ready.complete(5); <- ready.complete(5);
+672:1 -> ../declared-errors.temper.md:267:5  later.complete(7); <- later.complete(7);

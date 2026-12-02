@@ -96,7 +96,7 @@ pub(crate) fn why(e: Arc<dyn temper_core::Failure>) -> Arc<String> {
     } else {
         e.message()
     };
-    let cause = temper_core::Failure::cause(&*e);
+    let cause = temper_core::Failure::cause(&e);
     if let Some(cause) = &cause {
         Arc::new(format!("{mine}: {}", why(cause.clone())))
     } else {

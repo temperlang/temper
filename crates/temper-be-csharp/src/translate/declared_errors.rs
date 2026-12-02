@@ -18,12 +18,11 @@
 //!   each error class's public constructor calls an internal one that
 //!   takes the cause too, `: this(key, null)`, and `throw new X(…)` in a
 //!   handler calls that one, `throw new X(…, e)`, so only the error
-//!   thrown takes it, never one made among its arguments. An error made
-//!   before and thrown in a handler, or another library's, whose internal
-//!   constructor is out of reach, keeps the `InnerException` it was made
-//!   with; `Core.WithCause(x, e)` keeps the handled one beside it, for
-//!   Temper's `cause` (`Core.Cause`) alone, as an error thrown
-//!   again keeps its first.
+//!   thrown takes it, never one made among its arguments. Another
+//!   library's error, whose internal constructor is out of reach, is
+//!   made without one: `Core.WithCause(x, e)` keeps the handled one
+//!   beside it, for Temper's `cause` (`Core.Cause`) alone. A `throw` of
+//!   an error that already exists takes no cause (RFC 164).
 //! - **Handlers:** an `orelse` or `catch` catches exactly what its body
 //!   may fail with, the error class nearest above its errors, `catch
 //!   (NotFound e)`, or for several libraries' errors, `catch (Exception
@@ -317,12 +316,10 @@ impl Translator<'_> {
     }
 
     /// `throw value`'s value, with its cause, the error a handler
-    /// handles, where it's thrown there: an error of this library's made
-    /// there, `new X(…)`, by the internal constructor that takes the cause
-    /// too (`new X(…, e)`, every argument given); any other,
-    /// `Core.WithCause(x, e)`, which keeps a cause it has. Another
-    /// library's error class's internal constructor is out of reach, so
-    /// one made there takes the cause as one made before does.
+    /// handles, where `throw new X(…)` makes it there: an error of this
+    /// library's by the internal constructor that takes the cause too
+    /// (`new X(…, e)`, every argument given); another library's, whose
+    /// internal constructor is out of reach, by `Core.WithCause(x, e)`.
     pub(super) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
         let p = self.p;
         let Some(cause) = cause else {

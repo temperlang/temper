@@ -95,8 +95,34 @@ every handler breaks the generator:
 1 -5 600 broken by too big (n: 7)
 ```
 
+A `catch` whose block yields and then leaves its loop, by `continue`
+or `break`:
+
+    let leaving = generated { (): GeneratorResult<Int> extends GeneratorFn =>
+      for (var i = 1; i < 9; i += 1) {
+        let v = checked(i) catch (e) {
+          yield -e.n;
+          if (e.n == 3) { continue; }
+          break;
+        };
+        yield v;
+      }
+      yield 100;
+    };
+    let left = new ListBuilder<String>();
+    while (true) {
+      let r = leaving.next() orelse break;
+      if (r is ValueResult<Int>) { left.add(r.value.toString()); } else { break; }
+    }
+    console.log(left.join(" ") { s => s });
+
+```log
+1 2 -3 -4 100
+```
+
 Handlers in an `async` block whose operands and blocks await, nested
-across awaits, and in a loop whose handler's body jumps out:
+across awaits, in a loop whose handler's body jumps out, and in one whose `catch`
+block awaits and then leaves it:
 
     let resolved(n: Int): Promise<Int> {
       let b = new PromiseBuilder<Int>();
@@ -136,8 +162,21 @@ across awaits, and in a loop whose handler's body jumps out:
         }
       }
       console.log("${a} ${b} ${d}${c}");
+      var left = "";
+      for (var i = 1; i < 9; i += 1) {
+        let v = checked(await resolved(i) orelse 0) catch (big) {
+          let m = await resolved(big.n) orelse 0;
+          left = "${left} !${m}";
+          if (m == 3) { continue; }
+          break;
+        };
+        left = "${left} ${v}";
+      }
+      console.log("left${left}");
     }
 
 ```log
 103 -8 -1 1 -3
+left 1 2 !3 !4
 ```
+

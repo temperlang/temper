@@ -61,9 +61,9 @@ public static class ErrorsInteropGlobal
         {
             return Lookup(name);
         }
-        catch (NotFound failure2)
+        catch (NotFound)
         {
-            throw Core.WithCause(failure, failure2);
+            throw failure;
         }
     }
 
@@ -80,9 +80,9 @@ public static class ErrorsInteropGlobal
             {
                 return Lookup("q");
             }
-            catch (NotFound failure)
+            catch (NotFound)
             {
-                throw Core.WithCause(e, failure);
+                throw e;
             }
         }
     }

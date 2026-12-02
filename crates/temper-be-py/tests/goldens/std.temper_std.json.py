@@ -40,7 +40,6 @@ from temper_core import (
     string_to_float64 as _string_to_float64,
     string_to_int32 as _string_to_int32,
     string_to_int64 as _string_to_int64,
-    with_cause as _with_cause,
 )
 from types import MappingProxyType as _MappingProxyType
 from typing import (
@@ -1158,7 +1157,7 @@ class _Float64JsonAdapter(JsonAdapter[float]):
             try:
                 return t.as_float64()
             except _ParseError as failure:
-                raise _with_cause(_shape_error('Float64'), failure)
+                raise JsonShapeError('expected Float64') from failure
         else:
             raise _shape_error('Float64')
 
@@ -1178,7 +1177,7 @@ class _Int32JsonAdapter(JsonAdapter[int]):
             try:
                 return t.as_int32()
             except _ParseError as failure:
-                raise _with_cause(_shape_error('Int'), failure)
+                raise JsonShapeError('expected Int') from failure
         else:
             raise _shape_error('Int')
 
@@ -1198,7 +1197,7 @@ class _Int64JsonAdapter(JsonAdapter[int]):
             try:
                 return t.as_int64()
             except _ParseError as failure:
-                raise _with_cause(_shape_error('Int64'), failure)
+                raise JsonShapeError('expected Int64') from failure
         else:
             raise _shape_error('Int64')
 

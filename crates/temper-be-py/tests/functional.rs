@@ -24,6 +24,8 @@
 //! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
 //! `errors-interop`, `error-params`, `error-generators`, and `error-jumps`.
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each test's generated Python, laid out as Kotlin's, with
 //!   its root module matching the golden in `tests/goldens/`, named for
 //!   the test's path (`algos-fibonacci.py`), and its other files, if
@@ -63,7 +65,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far.
-const PROGRAMS: [&str; 39] = [
+const PROGRAMS: [&str; 40] = [
     "classes",
     "nullables",
     "generics",
@@ -98,6 +100,7 @@ const PROGRAMS: [&str; 39] = [
     "error-params",
     "error-generators",
     "error-jumps",
+    "error-causes",
     "nullable-generics",
     "generic-null-checks",
     "core-numbers",
@@ -176,6 +179,14 @@ fn log_blocks(text: &str) -> Vec<String> {
 fn generate(case: &Case) -> Vec<OutFile> {
     translate(&kit::program_for(case, &PY.rules), &PY)
         .unwrap_or_else(|e| panic!("{}: {e}", case.key))
+}
+
+/// Code that can't fail has no forms for failing (Python's `try:`), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(&dir, &kit::CANT_FAIL, "py", |line| line.trim() == "try:");
 }
 
 #[test]
@@ -1077,7 +1088,7 @@ fn host_interop(
                 "sign BadSign: bad sign (text: x)",
                 "sign EmptyText: no text",
                 "LookupFailed lookup failed (name: port), caused by NotFound not found (key: port)",
-                "made before lookup failed (name: early), caused by not found (key: early)",
+                "made before lookup failed (name: early)",
                 "thrown again lookup failed (name: first), caused by not found (key: first)",
                 "panic passes",
                 "known subtype bad sign",

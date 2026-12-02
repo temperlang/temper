@@ -234,7 +234,7 @@ pub fn host_broken() -> temper_core::Promise<i32> {
 
 pub(crate) fn caused(e: Arc<dyn temper_core::Failure>) -> Arc<String> {
     let subject = {
-        let subject = temper_core::Failure::cause(&*e);
+        let subject = temper_core::Failure::cause(&e);
         subject.as_ref().map(|subject| subject.message())
     };
     subject

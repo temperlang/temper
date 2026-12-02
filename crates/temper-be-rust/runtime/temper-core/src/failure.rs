@@ -25,8 +25,8 @@ pub trait Failure: std::error::Error + AnyValueTrait + AsAnyValue + Send + Sync 
     /// Its message, which `Display` shows.
     fn message(&self) -> Arc<String>;
 
-    /// The failure that was being handled where it was first thrown, if
-    /// it was thrown in a handler.
+    /// The failure that was being handled where a `throw new` in a
+    /// handler made it, if one did.
     fn cause(&self) -> Option<Arc<dyn Failure>>;
 
     /// Sets its cause, unless it has one already, or `cause` is itself,

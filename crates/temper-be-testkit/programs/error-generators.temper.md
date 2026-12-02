@@ -1,8 +1,7 @@
 # Error generators
 
-A specification (`SPECS` in the testkit): generators whose bodies may
-throw, as RFC 164 proposes for now, without an error type argument.
-It assumes what `declared-errors` does, and, of what's still open:
+Generators whose bodies may throw, as RFC 164 has them for now, without
+an error type argument (`Generator<Y, E>` is open):
 
 - A generator body that declares `throws E` makes a `Generator<Y>`,
   whose `next()` throws core's `BrokenGenerator`, whose `cause` is the

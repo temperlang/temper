@@ -2255,10 +2255,11 @@ extends LookupError {}`.
 
 `:` [*Error*](#interface-error)?
 
-The error that was being handled where this one was thrown, by a
-`throw` in a `catch` block or an [*orelse*](builtins.md#orelse) fallback,
-or [*null*](builtins.md#null). An error thrown again keeps the cause it was first
-thrown with.
+The error that was being handled where this one was made and
+thrown, by a `throw new` in a `catch` block or an
+[*orelse*](builtins.md#orelse) fallback, or [*null*](builtins.md#null):
+none. Throwing an error that already exists never changes its
+cause.
 
 ### *Top*
 *Top* is a super-type of every type, including [*AnyValue*](#interface-anyvalue) and

@@ -210,14 +210,21 @@ pub fn setting(name: impl ToArcString) -> Result<i32, LookupFailed> {
 pub fn made_before(name: impl ToArcString) -> Result<i32, LookupFailed> {
     let name = name.to_arc_string();
     let failure = LookupFailed::new(name.clone());
-    lookup(name.clone())
-        .map_err(|failure2| temper_core::with_cause(failure.clone(), failure2.clone()))
+    Ok(if let Ok(v) = lookup(name.clone()) {
+        v
+    } else {
+        return Err(failure.clone());
+    })
 }
 
 pub fn thrown_again(name: impl ToArcString) -> Result<i32, LookupFailed> {
     let name = name.to_arc_string();
     setting(name.clone()).or_else(|e| {
-        lookup("q").map_err(|failure| temper_core::with_cause(e.clone(), failure.clone()))
+        Ok::<_, LookupFailed>(if let Ok(v) = lookup("q") {
+            v
+        } else {
+            return Err(e.clone());
+        })
     })
 }
 

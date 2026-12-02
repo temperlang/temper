@@ -1747,8 +1747,8 @@ impl<'a> Translator<'a> {
     }
 
     /// The error a `throw` throws: `value`, with `cause`, the error
-    /// being handled, where it's thrown in a handler, as its cause unless
-    /// it has one (`temper_core::with_cause`).
+    /// being handled, where `throw new` makes it in a handler, as its
+    /// cause (`temper_core::with_cause`).
     pub(crate) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
         let v = self.expr(value, Want::Owned)?;
         let Some(cause) = cause else {

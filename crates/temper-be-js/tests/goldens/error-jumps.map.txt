@@ -35,22 +35,22 @@
 68:10 -> ../error-jumps.temper.md:43:9 (generated)  generated(make) { <- generated(make: fn (): Gener
 68:19 -> ../error-jumps.temper.md:43:5  (make) { <- let generated(make: fn (): G
 69:3 -> ../error-jumps.temper.md:43:66  return make(); <- make() }
-72:1 -> ../error-jumps.temper.md:101:5  /** <- let resolved(n: Int): Promis
-76:1 -> ../error-jumps.temper.md:101:5  function resolved(n) { <- let resolved(n: Int): Promis
-76:10 -> ../error-jumps.temper.md:101:9 (resolved)  resolved(n) { <- resolved(n: Int): Promise<In
-76:18 -> ../error-jumps.temper.md:101:5  (n) { <- let resolved(n: Int): Promis
-77:3 -> ../error-jumps.temper.md:102:7  /** @type {import("@temperla <- let b = new PromiseBuilder<I
-78:3 -> ../error-jumps.temper.md:102:7  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
-79:3 -> ../error-jumps.temper.md:103:7  b.complete(n); <- b.complete(n);
-80:3 -> ../error-jumps.temper.md:104:7  return b.promise; <- b.promise
-83:1 -> ../error-jumps.temper.md:106:5  /** @returns {Promise<number <- let broken(): Promise<Int> {
-84:1 -> ../error-jumps.temper.md:106:5  function broken() { <- let broken(): Promise<Int> {
-84:10 -> ../error-jumps.temper.md:106:9 (broken)  broken() { <- broken(): Promise<Int> {
-84:16 -> ../error-jumps.temper.md:106:5  () { <- let broken(): Promise<Int> {
-85:3 -> ../error-jumps.temper.md:107:7  /** @type {import("@temperla <- let b = new PromiseBuilder<I
-86:3 -> ../error-jumps.temper.md:107:7  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
-87:3 -> ../error-jumps.temper.md:108:7  b.breakPromise(); <- b.breakPromise();
-88:3 -> ../error-jumps.temper.md:109:7  return b.promise; <- b.promise
+72:1 -> ../error-jumps.temper.md:127:5  /** <- let resolved(n: Int): Promis
+76:1 -> ../error-jumps.temper.md:127:5  function resolved(n) { <- let resolved(n: Int): Promis
+76:10 -> ../error-jumps.temper.md:127:9 (resolved)  resolved(n) { <- resolved(n: Int): Promise<In
+76:18 -> ../error-jumps.temper.md:127:5  (n) { <- let resolved(n: Int): Promis
+77:3 -> ../error-jumps.temper.md:128:7  /** @type {import("@temperla <- let b = new PromiseBuilder<I
+78:3 -> ../error-jumps.temper.md:128:7  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
+79:3 -> ../error-jumps.temper.md:129:7  b.complete(n); <- b.complete(n);
+80:3 -> ../error-jumps.temper.md:130:7  return b.promise; <- b.promise
+83:1 -> ../error-jumps.temper.md:132:5  /** @returns {Promise<number <- let broken(): Promise<Int> {
+84:1 -> ../error-jumps.temper.md:132:5  function broken() { <- let broken(): Promise<Int> {
+84:10 -> ../error-jumps.temper.md:132:9 (broken)  broken() { <- broken(): Promise<Int> {
+84:16 -> ../error-jumps.temper.md:132:5  () { <- let broken(): Promise<Int> {
+85:3 -> ../error-jumps.temper.md:133:7  /** @type {import("@temperla <- let b = new PromiseBuilder<I
+86:3 -> ../error-jumps.temper.md:133:7  const b = new PromiseBuilder <- let b = new PromiseBuilder<I
+87:3 -> ../error-jumps.temper.md:134:7  b.breakPromise(); <- b.breakPromise();
+88:3 -> ../error-jumps.temper.md:135:7  return b.promise; <- b.promise
 91:1 -> ../error-jumps.temper.md:8:5  export class ErrorJumpsError <- export sealed interface Erro
 91:14 -> ../error-jumps.temper.md:8:29 (ErrorJumpsError)  ErrorJumpsError extends Erro <- ErrorJumpsError extends Erro
 91:29 -> ../error-jumps.temper.md:8:5   extends Error {} <- export sealed interface Erro
@@ -156,40 +156,117 @@
 251:5 -> ../error-jumps.temper.md:90:36  got.push(/** @type {Iterator <- got.add(r.value.toString());
 253:5 -> ../error-jumps.temper.md:90:74  break; <- break; }
 256:1 -> ../error-jumps.temper.md:92:5  console.log(listedJoin(/** @ <- console.log(got.join(" ") {
-258:1 -> ../error-jumps.temper.md:112:11  /** <- { (): GeneratorResult<Empty>
-262:1 -> ../error-jumps.temper.md:112:11  function* fn5(doAwait) { <- { (): GeneratorResult<Empty>
-263:3 -> ../error-jumps.temper.md:113:7  /** @type {number} */ <- let a = do { checked(await r
-264:3 -> ../error-jumps.temper.md:113:7  let a; <- let a = do { checked(await r
-265:3 -> ../error-jumps.temper.md:113:7  try { <- let a = do { checked(await r
-287:3 -> ../error-jumps.temper.md:116:7  /** @type {number} */ <- let b = do {
-288:3 -> ../error-jumps.temper.md:116:7  let b; <- let b = do {
-289:3 -> ../error-jumps.temper.md:116:7  try { <- let b = do {
-290:5 -> ../error-jumps.temper.md:117:9  /** @type {number} */ <- let inner = await broken() o
-291:5 -> ../error-jumps.temper.md:117:9  let inner; <- let inner = await broken() o
-292:5 -> ../error-jumps.temper.md:117:9  try { <- let inner = await broken() o
-320:3 -> ../error-jumps.temper.md:122:7  /** @type {number} */ <- let d = do {
-321:3 -> ../error-jumps.temper.md:122:7  let d; <- let d = do {
-322:3 -> ../error-jumps.temper.md:122:7  try { <- let d = do {
-323:5 -> ../error-jumps.temper.md:123:9  const x = yield doAwait(reso <- let x = await resolved(1);
-329:3 -> ../error-jumps.temper.md:126:7  let c = ""; <- var c = "";
-330:3 -> ../error-jumps.temper.md:127:7  { <- for (var i = 1; i < 5; i +=
-331:5 -> ../error-jumps.temper.md:127:12  let i = 1; <- var i = 1; i < 5; i += 1) {
-332:5 -> ../error-jumps.temper.md:127:7  while (i < 5) { <- for (var i = 1; i < 5; i +=
-333:7 -> ../error-jumps.temper.md:128:9  try { <- do {
-334:9 -> ../error-jumps.temper.md:129:11  /** @type {number} */ <- let got = await resolved(i)
-335:9 -> ../error-jumps.temper.md:129:11  let got; <- let got = await resolved(i)
-336:9 -> ../error-jumps.temper.md:129:11  try { <- let got = await resolved(i)
-342:9 -> ../error-jumps.temper.md:130:11  if (got === 2) { <- if (got == 2) { continue; }
-343:11 -> ../error-jumps.temper.md:130:27  { <- continue; }
-344:13 -> ../error-jumps.temper.md:127:30  i = (i + 1) | 0; <- i += 1) {
-345:13 -> ../error-jumps.temper.md:130:27  continue; <- continue; }
-348:9 -> ../error-jumps.temper.md:131:11  if (got === 4) { <- if (got == 4) { break; }
-349:11 -> ../error-jumps.temper.md:131:27  break; <- break; }
-351:9 -> ../error-jumps.temper.md:132:11  c = `${c} ${checked(got)}`; <- c = "${c} ${checked(got)}";
-354:9 -> ../error-jumps.temper.md:134:11  /** @type {number} */ <- let n = await resolved(-e.n)
-355:9 -> ../error-jumps.temper.md:134:11  let n; <- let n = await resolved(-e.n)
-356:9 -> ../error-jumps.temper.md:134:11  try { <- let n = await resolved(-e.n)
-362:9 -> ../error-jumps.temper.md:135:11  c = `${c} ${n}`; <- c = "${c} ${n}";
-364:7 -> ../error-jumps.temper.md:127:30  i = (i + 1) | 0; <- i += 1) {
-367:3 -> ../error-jumps.temper.md:138:7  console.log(`${a} ${b} ${d}$ <- console.log("${a} ${b} ${d}$
-370:1 -> ../error-jumps.temper.md:112:5  runAsync(adaptAwaiter(fn5)); <- async { (): GeneratorResult<
+258:1 -> ../error-jumps.temper.md:101:29  /** <- { (): GeneratorResult<Int> e
+262:1 -> ../error-jumps.temper.md:101:29  function* fn5(doAwait) { <- { (): GeneratorResult<Int> e
+263:3 -> ../error-jumps.temper.md:102:7  { <- for (var i = 1; i < 9; i +=
+264:5 -> ../error-jumps.temper.md:102:12  let i = 1; <- var i = 1; i < 9; i += 1) {
+265:5 -> ../error-jumps.temper.md:102:7  while (i < 9) { <- for (var i = 1; i < 9; i +=
+266:7 -> ../error-jumps.temper.md:103:9  /** @type {number} */ <- let v = checked(i) catch (e)
+267:7 -> ../error-jumps.temper.md:103:9  let v; <- let v = checked(i) catch (e)
+268:7 -> ../error-jumps.temper.md:103:17  /** @type {TooBig | null} */ <- checked(i) catch (e) {
+269:7 -> ../error-jumps.temper.md:103:17  let caught = null; <- checked(i) catch (e) {
+270:7 -> ../error-jumps.temper.md:103:17  /** @type {number | null} */ <- checked(i) catch (e) {
+271:7 -> ../error-jumps.temper.md:103:17  let held = null; <- checked(i) catch (e) {
+272:7 -> ../error-jumps.temper.md:103:17  try { <- checked(i) catch (e) {
+273:9 -> ../error-jumps.temper.md:103:17  held = checked(i); <- checked(i) catch (e) {
+276:9 -> ../error-jumps.temper.md:103:17  caught = failure; <- checked(i) catch (e) {
+278:7 -> ../error-jumps.temper.md:103:17  if (held == null) { <- checked(i) catch (e) {
+279:9 -> ../error-jumps.temper.md:103:35  const e = /** @type {TooBig} <- e) {
+280:9 -> ../error-jumps.temper.md:104:11  yield -e.n | 0; <- yield -e.n;
+281:9 -> ../error-jumps.temper.md:105:11  if (e.n === 3) { <- if (e.n == 3) { continue; }
+282:11 -> ../error-jumps.temper.md:105:27  { <- continue; }
+283:13 -> ../error-jumps.temper.md:102:30  i = (i + 1) | 0; <- i += 1) {
+284:13 -> ../error-jumps.temper.md:105:27  continue; <- continue; }
+287:9 -> ../error-jumps.temper.md:106:11  break; <- break;
+289:9 -> ../error-jumps.temper.md:103:17  v = held; <- checked(i) catch (e) {
+291:7 -> ../error-jumps.temper.md:108:9  yield v; <- yield v;
+292:7 -> ../error-jumps.temper.md:102:30  i = (i + 1) | 0; <- i += 1) {
+295:3 -> ../error-jumps.temper.md:110:7  yield 100; <- yield 100;
+298:1 -> ../error-jumps.temper.md:101:5  /** @type {Generator<number> <- let leaving = generated { ()
+299:1 -> ../error-jumps.temper.md:101:5  const leaving = generated(ad <- let leaving = generated { ()
+300:1 -> ../error-jumps.temper.md:112:5  /** @type {string[]} */ <- let left = new ListBuilder<S
+301:1 -> ../error-jumps.temper.md:112:5  const left = []; <- let left = new ListBuilder<S
+302:1 -> ../error-jumps.temper.md:113:5  while (true) { <- while (true) {
+303:3 -> ../error-jumps.temper.md:114:7  /** @type {IteratorResult<nu <- let r = leaving.next() orels
+304:3 -> ../error-jumps.temper.md:114:7  let r3; <- let r = leaving.next() orels
+305:3 -> ../error-jumps.temper.md:114:15  let failed3 = false; <- leaving.next() orelse break;
+306:3 -> ../error-jumps.temper.md:114:15  /** @type {IteratorResult<nu <- leaving.next() orelse break;
+307:3 -> ../error-jumps.temper.md:114:15  let held3 = null; <- leaving.next() orelse break;
+308:3 -> ../error-jumps.temper.md:114:15  try { <- leaving.next() orelse break;
+309:5 -> ../error-jumps.temper.md:114:15  held3 = leaving.next(); <- leaving.next() orelse break;
+312:5 -> ../error-jumps.temper.md:114:15  failed3 = true; <- leaving.next() orelse break;
+314:3 -> ../error-jumps.temper.md:114:15  if (failed3) { <- leaving.next() orelse break;
+315:5 -> ../error-jumps.temper.md:114:37  break; <- break;
+317:5 -> ../error-jumps.temper.md:114:15  r3 = /** @type {IteratorResu <- leaving.next() orelse break;
+319:3 -> ../error-jumps.temper.md:115:7  if (!r3.done) { <- if (r is ValueResult<Int>) {
+320:5 -> ../error-jumps.temper.md:115:36  left.push(/** @type {Iterato <- left.add(r.value.toString())
+322:5 -> ../error-jumps.temper.md:115:75  break; <- break; }
+325:1 -> ../error-jumps.temper.md:117:5  console.log(listedJoin(/** @ <- console.log(left.join(" ") {
+327:1 -> ../error-jumps.temper.md:138:11  /** <- { (): GeneratorResult<Empty>
+331:1 -> ../error-jumps.temper.md:138:11  function* fn7(doAwait) { <- { (): GeneratorResult<Empty>
+332:3 -> ../error-jumps.temper.md:139:7  /** @type {number} */ <- let a = do { checked(await r
+333:3 -> ../error-jumps.temper.md:139:7  let a; <- let a = do { checked(await r
+334:3 -> ../error-jumps.temper.md:139:7  try { <- let a = do { checked(await r
+356:3 -> ../error-jumps.temper.md:142:7  /** @type {number} */ <- let b = do {
+357:3 -> ../error-jumps.temper.md:142:7  let b; <- let b = do {
+358:3 -> ../error-jumps.temper.md:142:7  try { <- let b = do {
+359:5 -> ../error-jumps.temper.md:143:9  /** @type {number} */ <- let inner = await broken() o
+360:5 -> ../error-jumps.temper.md:143:9  let inner; <- let inner = await broken() o
+361:5 -> ../error-jumps.temper.md:143:9  try { <- let inner = await broken() o
+389:3 -> ../error-jumps.temper.md:148:7  /** @type {number} */ <- let d = do {
+390:3 -> ../error-jumps.temper.md:148:7  let d; <- let d = do {
+391:3 -> ../error-jumps.temper.md:148:7  try { <- let d = do {
+392:5 -> ../error-jumps.temper.md:149:9  const x = yield doAwait(reso <- let x = await resolved(1);
+398:3 -> ../error-jumps.temper.md:152:7  let c = ""; <- var c = "";
+399:3 -> ../error-jumps.temper.md:153:7  { <- for (var i = 1; i < 5; i +=
+400:5 -> ../error-jumps.temper.md:153:12  let i = 1; <- var i = 1; i < 5; i += 1) {
+401:5 -> ../error-jumps.temper.md:153:7  while (i < 5) { <- for (var i = 1; i < 5; i +=
+402:7 -> ../error-jumps.temper.md:154:9  try { <- do {
+403:9 -> ../error-jumps.temper.md:155:11  /** @type {number} */ <- let got = await resolved(i)
+404:9 -> ../error-jumps.temper.md:155:11  let got; <- let got = await resolved(i)
+405:9 -> ../error-jumps.temper.md:155:11  try { <- let got = await resolved(i)
+411:9 -> ../error-jumps.temper.md:156:11  if (got === 2) { <- if (got == 2) { continue; }
+412:11 -> ../error-jumps.temper.md:156:27  { <- continue; }
+413:13 -> ../error-jumps.temper.md:153:30  i = (i + 1) | 0; <- i += 1) {
+414:13 -> ../error-jumps.temper.md:156:27  continue; <- continue; }
+417:9 -> ../error-jumps.temper.md:157:11  if (got === 4) { <- if (got == 4) { break; }
+418:11 -> ../error-jumps.temper.md:157:27  break; <- break; }
+420:9 -> ../error-jumps.temper.md:158:11  c = `${c} ${checked(got)}`; <- c = "${c} ${checked(got)}";
+423:9 -> ../error-jumps.temper.md:160:11  /** @type {number} */ <- let n = await resolved(-e.n)
+424:9 -> ../error-jumps.temper.md:160:11  let n; <- let n = await resolved(-e.n)
+425:9 -> ../error-jumps.temper.md:160:11  try { <- let n = await resolved(-e.n)
+431:9 -> ../error-jumps.temper.md:161:11  c = `${c} ${n}`; <- c = "${c} ${n}";
+433:7 -> ../error-jumps.temper.md:153:30  i = (i + 1) | 0; <- i += 1) {
+436:3 -> ../error-jumps.temper.md:164:7  console.log(`${a} ${b} ${d}$ <- console.log("${a} ${b} ${d}$
+437:3 -> ../error-jumps.temper.md:165:7  let left = ""; <- var left = "";
+438:3 -> ../error-jumps.temper.md:166:7  { <- for (var i = 1; i < 9; i +=
+439:5 -> ../error-jumps.temper.md:166:12  let i = 1; <- var i = 1; i < 9; i += 1) {
+440:5 -> ../error-jumps.temper.md:166:7  while (i < 9) { <- for (var i = 1; i < 9; i +=
+441:7 -> ../error-jumps.temper.md:167:9  /** @type {number} */ <- let v = checked(await resolv
+442:7 -> ../error-jumps.temper.md:167:9  let v; <- let v = checked(await resolv
+443:7 -> ../error-jumps.temper.md:167:17  /** @type {TooBig | null} */ <- checked(await resolved(i) or
+444:7 -> ../error-jumps.temper.md:167:17  let caught = null; <- checked(await resolved(i) or
+445:7 -> ../error-jumps.temper.md:167:17  /** @type {number | null} */ <- checked(await resolved(i) or
+446:7 -> ../error-jumps.temper.md:167:17  let held = null; <- checked(await resolved(i) or
+447:7 -> ../error-jumps.temper.md:167:17  try { <- checked(await resolved(i) or
+448:9 -> ../error-jumps.temper.md:167:17  /** @type {number} */ <- checked(await resolved(i) or
+449:9 -> ../error-jumps.temper.md:167:17  let t$7; <- checked(await resolved(i) or
+450:9 -> ../error-jumps.temper.md:167:17  try { <- checked(await resolved(i) or
+456:9 -> ../error-jumps.temper.md:167:17  held = checked(t$7); <- checked(await resolved(i) or
+459:9 -> ../error-jumps.temper.md:167:17  caught = failure; <- checked(await resolved(i) or
+461:7 -> ../error-jumps.temper.md:167:17  if (held == null) { <- checked(await resolved(i) or
+462:9 -> ../error-jumps.temper.md:167:60  const big = /** @type {TooBi <- big) {
+463:9 -> ../error-jumps.temper.md:168:11  /** @type {number} */ <- let m = await resolved(big.n
+464:9 -> ../error-jumps.temper.md:168:11  let m; <- let m = await resolved(big.n
+465:9 -> ../error-jumps.temper.md:168:11  try { <- let m = await resolved(big.n
+471:9 -> ../error-jumps.temper.md:169:11  left = `${left} !${m}`; <- left = "${left} !${m}";
+472:9 -> ../error-jumps.temper.md:170:11  if (m === 3) { <- if (m == 3) { continue; }
+473:11 -> ../error-jumps.temper.md:170:25  { <- continue; }
+474:13 -> ../error-jumps.temper.md:166:30  i = (i + 1) | 0; <- i += 1) {
+475:13 -> ../error-jumps.temper.md:170:25  continue; <- continue; }
+478:9 -> ../error-jumps.temper.md:171:11  break; <- break;
+480:9 -> ../error-jumps.temper.md:167:17  v = held; <- checked(await resolved(i) or
+482:7 -> ../error-jumps.temper.md:173:9  left = `${left} ${v}`; <- left = "${left} ${v}";
+483:7 -> ../error-jumps.temper.md:166:30  i = (i + 1) | 0; <- i += 1) {
+486:3 -> ../error-jumps.temper.md:175:7  console.log(`left${left}`); <- console.log("left${left}");
+489:1 -> ../error-jumps.temper.md:138:5  runAsync(adaptAwaiter(fn7)); <- async { (): GeneratorResult<

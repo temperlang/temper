@@ -8,11 +8,9 @@ its language's base for errors; reads their fields, messages, and
 causes (the error being handled where one was thrown); and sees a
 panic pass, as none of them. What's particular to one language is here
 too, valid on every backend: a member named as one of JS `Error`'s
-(`name`), and a `catch` whose handler jumps (Rust, C++, and Lua). What
-not every backend has yet is in specifications beside it (`SPECS` in
-the testkit): `error-causes`, errors made among a thrown one's
-arguments and a constructor's parameter named `cause`, which C#'s host
-code reads too, and `error-jumps`.
+(`name`), and a `catch` whose handler jumps (Rust, C++, and Lua).
+`error-causes` has errors made among a thrown one's arguments and a
+constructor's parameter named `cause`, which C#'s host code reads too.
 
     export sealed interface ErrorsInteropError extends Error {}
 
@@ -44,10 +42,9 @@ code reads too, and `error-jumps`.
       lookup(name) orelse throw new LookupFailed(name)
     }
 
-An error made before it's thrown in a handler takes the handled one as
-its cause too, unless it has one already, as one thrown again keeps its
-first; C# can't set an exception's `InnerException` once it's made, so
-the first is Temper's `cause` alone there:
+Only an error made by a `throw new` in a handler takes the handled one
+as its cause: one made before keeps none, and one thrown again keeps
+its own:
 
     export let madeBefore(name: String): Int throws LookupFailed {
       let failure = new LookupFailed(name);
@@ -136,6 +133,6 @@ yet):
 1 -1 1
 -1 -1 -9
 lookup failed (name: port) for port, from not found (key: port); 1; bad sign (text: x)
-not found (key: soon); b none
+nothing; b none
 1 bad ? none
 ```

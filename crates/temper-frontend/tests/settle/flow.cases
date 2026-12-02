@@ -1269,7 +1269,7 @@ let branches(b: Boolean): Int {
   if (b) { u = 1; } else { panic(); }
   x + y + z + u
 }
-let bubbles(b: Boolean): Int throws Oops {
+let throwing(b: Boolean): Int throws Oops {
   let v;
   if (b) { v = 1; } else { throw new Oops(); }
   v
@@ -1303,7 +1303,7 @@ let later(): Int {
 }
 let x;
 if (branches(true) > 0) { x = 1; } else { x = 2; }
-console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bubbles(true) orelse 0}");
+console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${throwing(true) orelse 0}");
 --- settled
 (Block
   (Interface ^Problem:0 Error)
@@ -1335,7 +1335,7 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (If b:13 (Block (Assign u:17 1) #void) (Block (Call panic) #void))
         (Call + (Call + (Call + x:14 y:15) z:16) u:17))))
   (Let
-    ^bubbles:4
+    ^throwing:4
     (Fn
       (Let ^b:18 Boolean)
       (Call throws Int Oops:1)
@@ -1355,13 +1355,13 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (Let ^x:21)
         (Loop
           (Block (Assign x:21 3) #void)
-          (If (Call < x:21 2) (Block) (Break @564)))
+          (If (Call < x:21 2) (Block) (Break @565)))
         (Var ^w:22)
-        (Loop (If true (Block (Assign w:22 1) (Break @604) #void) (Break @604)))
+        (Loop (If true (Block (Assign w:22 1) (Break @605) #void) (Break @605)))
         (Var ^n:23)
         (Block
           (Loop
-            (Block (If b:20 (Block (Assign n:23 1) (Break @646) #void) (Block)))))
+            (Block (If b:20 (Block (Assign n:23 1) (Break @647) #void) (Block)))))
         (Let ^k:24)
         (Block
           (Var ^i:25 0)
@@ -1369,8 +1369,8 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
             (If
               (Call < i:25 3)
               (Block
-                (If (Call == i:25 1) (Block (Continue @695) #void) (Block)))
-              (Break @695))
+                (If (Call == i:25 1) (Block (Continue @696) #void) (Block)))
+              (Break @696))
             (Assign i:25 (Call + i:25 1))))
         (Assign k:24 4)
         (Call + (Call + (Call + x:21 w:22) n:23) k:24))))
@@ -1415,7 +1415,7 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
       " "
       (Call later:7)
       " "
-      (Orelse (Call bubbles:4 true) 0)))
+      (Orelse (Call throwing:4 true) 0)))
   #void)
 log 1 4 9 4 1 1
 

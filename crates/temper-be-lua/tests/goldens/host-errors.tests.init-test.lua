@@ -109,6 +109,54 @@ local function replaced(i)
   return CodePoints("b"):compiled():replace("abc", function(match) return temper.list_get({ "x" }, i) end)
 end
 
+---@param n integer
+---@return integer
+local function divided(n)
+  at(n)
+  return temper.int32_div(10, n)
+end
+
+---@param n integer
+---@return integer
+local function remainder(n)
+  at(n)
+  return temper.int32_mod(10, n)
+end
+
+---@class host-errors.Shape
+
+---@class host-errors.Shape.type: temper.Type
+local Shape = temper.type("host-errors.Shape")
+
+---@class host-errors.Square: host-errors.Shape
+---@field side integer
+
+---@class host-errors.Square.type: temper.Type
+---@operator call: host-errors.Square
+local Square = temper.type("host-errors.Square", Shape)
+
+---@param this host-errors.Square
+---@param side integer
+function Square.constructor(this, side)
+  this.side = side
+end
+
+---@class host-errors.Circle: host-errors.Shape
+
+---@class host-errors.Circle.type: temper.Type
+---@operator call: host-errors.Circle
+local Circle = temper.type("host-errors.Circle", Shape)
+
+---@param this host-errors.Circle
+function Circle.constructor(this)
+end
+
+---@param make fun(): temper.Generator
+---@return temper.Generator
+local function generated(make)
+  return make()
+end
+
 Test_ = {}
 
 function Test_.test_list_read()
@@ -281,6 +329,102 @@ function Test_.test_replace_callback()
       r = ""
     end
     temper.test_assert(test, r ~= "", function() return "caught" end)
+  end)
+end
+
+function Test_.test_division_by_zero()
+  temper.test("division by zero", function(test)
+    ---@type integer
+    local r
+    if not temper.catch(function()
+      r = divided(0)
+    end, Oops) then
+      r = -1
+    end
+    temper.test_assert(test, r ~= -1, function() return "caught" end)
+  end)
+end
+
+function Test_.test_division_by_zero_in_a_generic_call()
+  temper.test("division by zero in a generic call", function(test)
+    ---@type integer[]
+    local d
+    if not temper.catch(function()
+      d = temper.listed_map({ "0" }, function(t) return divided(temper.string_toint32(t)) end)
+    end, Problem, temper.CoreError) then
+      d = { -1 }
+    end
+    temper.test_assert(test, temper.list_get(d, 0) ~= -1, function() return "caught" end)
+  end)
+end
+
+function Test_.test_remainder_by_zero()
+  temper.test("remainder by zero", function(test)
+    ---@type integer
+    local r
+    local t_1, e = temper.catch(function()
+      r = remainder(0)
+    end, Oops)
+    if not t_1 then
+      temper.log("caught " .. temper.error_message(e))
+      r = -1
+    end
+    temper.test_assert(test, r ~= -1, function() return "caught" end)
+  end)
+end
+
+function Test_.test_failed_cast()
+  temper.test("failed cast", function(test)
+    local shapes = { Square(2), Circle() }
+    ---@type integer
+    local total
+    local t_1, e = temper.catch(function()
+      local side = temper.cast_to(temper.list_get(shapes, 1), Square).side
+      total = temper.int32_add(temper.string_toint32("2"), at(side))
+    end, temper.CoreError, Problem)
+    if not t_1 then
+      temper.log("caught " .. temper.error_message(e))
+      total = -1
+    end
+    temper.test_assert(test, total ~= -1, function() return "caught" end)
+  end)
+end
+
+function Test_.test_generator_step()
+  temper.test("generator step", function(test)
+    local function fn()
+      local t_1, caught = temper.catch(function()
+        do
+          local ls = { 1 }
+          if not temper.catch(function()
+            temper.yield(temper.list_get(ls, 0))
+            temper.yield(temper.list_get(ls, 5))
+            error(Oops())
+          end, Oops) then
+            temper.yield(-1)
+          end
+          error(Oops())
+        end
+      end, Oops)
+      if not t_1 then
+        error(temper.with_cause(temper.brokengenerator_constructor(), caught))
+      end
+    end
+    local outOfBounds = generated(temper.adapt_generator_fn(fn))
+    if not temper.catch(function()
+      local _ = { temper.generator_next(outOfBounds) }
+    end, temper.BrokenGenerator) then
+    end
+    ---@type table|temper.Null
+    local r
+    local t_2, e = temper.catch(function()
+      r = { temper.generator_next(outOfBounds) }
+    end, temper.BrokenGenerator)
+    if not t_2 then
+      temper.log("caught " .. temper.error_message(e))
+      r = temper.null
+    end
+    temper.test_assert(test, not temper.is_null(r), function() return "caught" end)
   end)
 end
 

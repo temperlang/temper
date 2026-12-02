@@ -79,10 +79,14 @@ struct Range : public virtual DeclaredErrorsError {
 
 struct Wrapped : public virtual DeclaredErrorsError {
   std::shared_ptr<NotFound> inner;
+  std::shared_ptr<DeclaredErrorsError> any;
+  std::shared_ptr<DeclaredErrorsError> maybe;
   std::shared_ptr<std::vector<int32_t>> all;
-  static std::shared_ptr<Wrapped> make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<std::vector<int32_t>> const & all);
+  static std::shared_ptr<Wrapped> make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<DeclaredErrorsError> const & any, std::shared_ptr<DeclaredErrorsError> const & maybe, std::shared_ptr<std::vector<int32_t>> const & all);
   temper::core::Str get_message() const override;
   std::shared_ptr<NotFound> get_inner() const;
+  std::shared_ptr<DeclaredErrorsError> get_any() const;
+  std::shared_ptr<DeclaredErrorsError> get_maybe() const;
   std::shared_ptr<std::vector<int32_t>> get_all() const;
 };
 
@@ -326,19 +330,29 @@ core::NullableParam<core::Str> Range::get_note() const {
   return this->note;
 }
 
-std::shared_ptr<Wrapped> Wrapped::make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<std::vector<int32_t>> const & all) {
+std::shared_ptr<Wrapped> Wrapped::make(std::shared_ptr<NotFound> const & inner, std::shared_ptr<DeclaredErrorsError> const & any, std::shared_ptr<DeclaredErrorsError> const & maybe, std::shared_ptr<std::vector<int32_t>> const & all) {
   std::shared_ptr<Wrapped> self = std::make_shared<Wrapped>();
   self->inner = inner;
+  self->any = any;
+  self->maybe = maybe;
   self->all = all;
   return self;
 }
 
 core::Str Wrapped::get_message() const {
-  return TEMPER_STR("wrapped (inner: NotFound, all: List)");
+  return "wrapped (inner: NotFound, any: " + (dynamic_cast<NotFound const *>(this->any.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->any.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->any.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->any.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->any.get()) != nullptr ? TEMPER_STR("Wrapped") : TEMPER_STR("DeclaredErrorsError")) + ", maybe: " + (this->maybe == nullptr ? TEMPER_STR("null") : dynamic_cast<NotFound const *>(this->maybe.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->maybe.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Wrapped") : TEMPER_STR("DeclaredErrorsError")) + ", all: List)";
 }
 
 std::shared_ptr<NotFound> Wrapped::get_inner() const {
   return this->inner;
+}
+
+std::shared_ptr<DeclaredErrorsError> Wrapped::get_any() const {
+  return this->any;
+}
+
+std::shared_ptr<DeclaredErrorsError> Wrapped::get_maybe() const {
+  return this->maybe;
 }
 
 std::shared_ptr<std::vector<int32_t>> Wrapped::get_all() const {
@@ -492,7 +506,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, Retry::make(503, true)->get_message());
     std::shared_ptr<Range> range = Range::make(1, 3.0, TEMPER_STR("s"));
     core::Console::log(temper_globals::console.value, range->get_message() + ", secret " + core::Boolean::toString(range->get_hasSecret()));
-    std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::List::make<int32_t>(1));
+    std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::to_base<DeclaredErrorsError>(Retry::make(1, false)), core::to_base<DeclaredErrorsError>(NotFound::make(TEMPER_STR("y"))), core::List::make<int32_t>(1));
     core::Str string = wrapped->get_message();
     core::Console::log(temper_globals::console.value, string + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));

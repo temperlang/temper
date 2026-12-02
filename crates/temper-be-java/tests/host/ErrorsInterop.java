@@ -80,7 +80,8 @@ public final class ErrorsInterop {
         try {
             ErrorsInteropGlobal.madeBefore("early");
         } catch (LookupFailed e) {
-            System.out.println("made before " + e.getMessage() + ", caused by " + e.getCause().getMessage());
+            if (e.getCause() != null) throw e;
+            System.out.println("made before " + e.getMessage());
         }
 
         try {

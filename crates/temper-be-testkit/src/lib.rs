@@ -311,14 +311,18 @@ pub fn without_net(cases: &mut [Case]) {
 /// `test-async`, whose tests fail for what fails in the async work they
 /// start, and `host-errors`, builtins whose docs say they panic (index
 /// errors) and a builtin's callback panicking on every backend, past
-/// `orelse`, a test each, failing saying why;
+/// `orelse`, and division by zero, a failed cast, and a panic in a
+/// generator's step passing every handler, a test each, failing saying
+/// why;
 /// `panics` `orelse` handling errors from everywhere but never a
 /// panic, whose run fails ([`FAILING`]); `jump-values`
 /// `return`, `break`, and `continue` as values of type `Never`;
 /// `panic-causes` a panic keeping the error it replaces as its cause,
 /// and what an uncaught error or panic says, a run per section; and
 /// `host-error-tests`, with host code ([`HOST_CODE`]), whose host
-/// error passes `assertPanics` too, run as tests; and `sealed-whens`
+/// error passes `assertPanics` too, and handlers of the types they
+/// declare, a generic call's and a generator's `next()` too, run as
+/// tests; and `sealed-whens`
 /// `when`s that cover a sealed interface without `else`, as values
 /// wherever one is wanted; and `count-errors` a library with an error
 /// root of its own, which `host-declared-errors` imports. Declared errors,
@@ -334,14 +338,14 @@ pub fn without_net(cases: &mut [Case]) {
 /// (its crate's `tests/host/`), what's particular to one language
 /// included; and `dead-handlers`, tmpl of a `catch` and an `orelse`
 /// whose bodies can't fail, which run their bodies alone; and
-/// `host-exceptions` a host's own exception passing handlers of the
-/// types they declare, `orelse panic()`, a generator's `next()`, which
-/// wraps only what its body declares, and an `await`, and that a panic,
-/// a failed cast's and division by zero's too, passes every handler, a
-/// run per section, with host code ([`HOST_CODE`]); `error-params`
+/// `host-exceptions` a host's own exception passing a handler of the
+/// type it declares, which a report says with its host cause, and an
+/// `await` of a broken promise, a run per section, with host code
+/// ([`HOST_CODE`]); `error-params`
 /// functions generic over their callbacks' error types, core's
-/// callback methods among them; and `error-generators` generators whose
-/// bodies throw; `big-lists`
+/// callback methods among them; `error-generators` generators whose
+/// bodies throw; `error-causes` the causes errors take, or keep, where a
+/// handler throws them; `big-lists`
 /// list builders and functions given 200,000 values at once, more than
 /// JS's arguments or Lua's unpacked values can hold; `nullable-generics`
 /// type parameters bound to nullable types, whose `T?` is no more
@@ -359,7 +363,7 @@ pub fn without_net(cases: &mut [Case]) {
 /// builder or map they walk, a test each, run as tests ([`AS_TESTS`]),
 /// as some hosts' collections throw their own exceptions there, which no
 /// handler catches.
-pub const PROGRAMS: [&str; 45] = [
+pub const PROGRAMS: [&str; 46] = [
     "classes",
     "nullables",
     "generics",
@@ -399,6 +403,7 @@ pub const PROGRAMS: [&str; 45] = [
     "error-params",
     "error-generators",
     "error-jumps",
+    "error-causes",
     "big-lists",
     "nullable-generics",
     "generic-null-checks",
@@ -434,28 +439,24 @@ pub const HOST_CODE: [&str; 3] = [
 /// built yet everywhere, written ahead with the logs they should give,
 /// which only backends that have it run: `error-async` promises
 /// broken with errors, as the open `Promise<T, E>` design would have
-/// them; and `error-causes` errors made among a thrown one's arguments, and a
-/// constructor's parameter named `cause`, which C# runs (its
-/// `errors-interop` host code reads them too), while Rust's output
-/// doesn't build yet. Each
-/// says what it assumes of what's still open. Once the interpreter
+/// them. Each says what it assumes of what's still open. Once the interpreter
 /// runs one, it joins [`INTERP_SPECS`]; once tmpl does, [`TMPL_SPECS`];
 /// a backend that runs one lists it with its shared programs ([`cases`]
 /// takes either); and once every backend does, it joins [`PROGRAMS`], as
-/// `declared-errors`, `error-params`, `error-generators`, and
-/// `error-jumps` have. One with host code is laid out
+/// `declared-errors`, `error-params`, `error-generators`,
+/// `error-jumps`, and `error-causes` have. One with host code is laid out
 /// as [`HOST_CODE`]'s.
-pub const SPECS: [&str; 2] = ["error-async", "error-causes"];
+pub const SPECS: [&str; 1] = ["error-async"];
 
 /// The specifications ([`SPECS`]) the interpreter runs already, whose
 /// logs are checked there, as [`PROGRAMS`]' are, while tmpl doesn't
 /// translate them yet ([`spec_cases`]).
-pub const INTERP_SPECS: [&str; 1] = ["error-causes"];
+pub const INTERP_SPECS: [&str; 0] = [];
 
 /// The specifications ([`INTERP_SPECS`]) that translate to tmpl already,
 /// whose tmpl is checked against goldens, as [`PROGRAMS`]' is, while
 /// not every backend runs them yet.
-pub const TMPL_SPECS: [&str; 1] = ["error-causes"];
+pub const TMPL_SPECS: [&str; 0] = [];
 
 /// A specification's path and text: `NAME.temper.md`, or in a directory
 /// of its own beside its host code.
@@ -595,16 +596,15 @@ pub fn check_test_parts_apart<'a>(
 
 /// The shared programs that are libraries of several modules, or that
 /// import such libraries or are imported, in directories of their own:
-/// what [`Case::libraries`] lists. `host-declared-errors` and
-/// `host-exceptions` import `count-errors`.
-pub const LIBRARIES: [&str; 7] = [
+/// what [`Case::libraries`] lists. `host-declared-errors` imports
+/// `count-errors`.
+pub const LIBRARIES: [&str; 6] = [
     "modules",
     "imports-library",
     "defaults",
     "renamed",
     "count-errors",
     "host-declared-errors",
-    "host-exceptions",
 ];
 
 /// The shared programs' directory.
@@ -1431,6 +1431,38 @@ impl Goldens {
             self.differ.join("\n")
         );
     }
+}
+
+/// The shared programs with no call that may fail and no handler, whose
+/// code a backend makes with none of its forms for failing (Rust's
+/// `try_map`, C++'s `tryMap`, Lua's `temper.catch`, Python's `try:`), so
+/// callbacks that can't fail cost nothing ([`assert_no_try_forms`]).
+pub const CANT_FAIL: [&str; 2] = ["functions", "classes"];
+
+/// Checks that none of a backend's goldens (`dir`, as `NAME.EXT`) for
+/// `programs` has a line `is_try` says is one of its forms for failing,
+/// a performance guard: code that can't fail pays nothing for handlers.
+pub fn assert_no_try_forms(
+    dir: &Path,
+    programs: &[&str],
+    ext: &str,
+    is_try: impl Fn(&str) -> bool,
+) {
+    let mut found = Vec::new();
+    for name in programs {
+        let path = dir.join(format!("{name}.{ext}"));
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        for (i, line) in text.lines().enumerate() {
+            if is_try(line) {
+                found.push(format!("{name}.{ext}:{}: {}", i + 1, line.trim()));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "try forms where nothing fails:\n{}",
+        found.join("\n")
+    );
 }
 
 /// Whether checkers are required (`TEMPER_REQUIRE_CHECKERS`, as in CI),

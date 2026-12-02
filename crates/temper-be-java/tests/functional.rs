@@ -630,7 +630,7 @@ fn runs() {
                         "sign BadSign: bad sign (text: x)",
                         "sign EmptyText: no text",
                         "LookupFailed lookup failed (name: port), caused by NotFound not found (key: port)",
-                        "made before lookup failed (name: early), caused by not found (key: early)",
+                        "made before lookup failed (name: early)",
                         "thrown again lookup failed (name: first), caused by not found (key: first)",
                         "trace errors_interop.ErrorsInteropGlobal.lookup",
                         "panic passes",

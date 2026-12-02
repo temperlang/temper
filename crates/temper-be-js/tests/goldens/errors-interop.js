@@ -61,9 +61,9 @@ export function madeBefore(name) {
   const failure = new LookupFailed(name);
   try {
     return lookup(name);
-  } catch (failure2) {
-    if (!(failure2 instanceof NotFound)) throw failure2;
-    throw withCause(failure, failure2);
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+    throw failure;
   }
 }
 
@@ -81,9 +81,9 @@ export function thrownAgain(name) {
     let t$0;
     try {
       t$0 = lookup("q");
-    } catch (failure) {
-      if (!(failure instanceof NotFound)) throw failure;
-      throw withCause(e, failure);
+    } catch (e$) {
+      if (!(e$ instanceof NotFound)) throw e$;
+      throw e;
     }
     return t$0;
   }

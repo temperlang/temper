@@ -58,14 +58,17 @@ print(
 )
 assert(cause.cause == nil)
 
-for _, check in ipairs({ { "made before", lf.madeBefore, "early" }, { "thrown again", lf.thrownAgain, "first" } }) do
-  local e = raised(check[2], check[3])
-  ---@cast e errors-interop.LookupFailed
-  local first = e.cause
-  assert(temper.instance_of(first, lf.NotFound))
-  ---@cast first errors-interop.NotFound
-  print(check[1] .. " " .. e.message .. ", caused by " .. first.message)
-end
+local before = raised(lf.madeBefore, "early")
+---@cast before errors-interop.LookupFailed
+assert(before.cause == nil)
+print("made before " .. before.message)
+
+local again = raised(lf.thrownAgain, "first")
+---@cast again errors-interop.LookupFailed
+local first = again.cause
+assert(temper.instance_of(first, lf.NotFound))
+---@cast first errors-interop.NotFound
+print("thrown again " .. again.message .. ", caused by " .. first.message)
 
 -- Host code makes and raises errors too, as generated code does.
 local made = raised(error, lf.NotFound("host"))

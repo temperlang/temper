@@ -541,10 +541,11 @@ schema! {
     /// `throw value`: fails with `value`, an object of an error type (a
     /// class below core's `Error`), to the nearest handler or the
     /// function's caller, which must take its type; typed as its place
-    /// wants, since it never completes. `cause`, in a handler's fallback,
-    /// is the error being handled, which becomes the thrown one's cause
-    /// unless it has one already (notes/tmpl/nodes.md, "Declared
-    /// errors").
+    /// wants, since it never completes. `cause`, where a handler's
+    /// fallback makes the error it throws (`throw new E(…)`, so `value`
+    /// is a `New`), is the error being handled, which becomes the thrown
+    /// one's cause; an error that already exists keeps its own
+    /// (notes/tmpl/nodes.md, "Declared errors").
     Throw(Expr, Written) {
         may_fail: bool = flag,
         value: NodeId = one Expr,

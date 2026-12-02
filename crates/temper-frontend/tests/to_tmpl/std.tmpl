@@ -1667,7 +1667,7 @@ module json#2 in "json" {
     }
     method decodeFromJson#362(t#904: JsonSyntaxTree#38, ic#905: InterchangeContext#34): Float64 throws JsonError#31 {
       if (is(t#904, JsonNumeric#44)) {
-        return (catch(((downcast(t#904)): JsonNumeric#44).asFloat64#280()^, ~failure#906: ParseError#276, (throw(shapeError#629("Float64"), ~failure#906)^): Float64)): Float64;
+        return (catch(((downcast(t#904)): JsonNumeric#44).asFloat64#280()^, ~failure#906: ParseError#276, (throw(new constructor#238("expected Float64"), ~failure#906)^): Float64)): Float64;
       } else {
         (throw(shapeError#629("Float64"))^): Void;
       }
@@ -1685,7 +1685,7 @@ module json#2 in "json" {
     }
     method decodeFromJson#365(t#909: JsonSyntaxTree#38, ic#910: InterchangeContext#34): Int32 throws JsonError#31 {
       if (is(t#909, JsonNumeric#44)) {
-        return (catch(((downcast(t#909)): JsonNumeric#44).asInt32#278()^, ~failure#911: ParseError#276, (throw(shapeError#629("Int"), ~failure#911)^): Int32)): Int32;
+        return (catch(((downcast(t#909)): JsonNumeric#44).asInt32#278()^, ~failure#911: ParseError#276, (throw(new constructor#238("expected Int"), ~failure#911)^): Int32)): Int32;
       } else {
         (throw(shapeError#629("Int"))^): Void;
       }
@@ -1703,7 +1703,7 @@ module json#2 in "json" {
     }
     method decodeFromJson#368(t#914: JsonSyntaxTree#38, ic#915: InterchangeContext#34): Int64 throws JsonError#31 {
       if (is(t#914, JsonNumeric#44)) {
-        return (catch(((downcast(t#914)): JsonNumeric#44).asInt64#279()^, ~failure#916: ParseError#276, (throw(shapeError#629("Int64"), ~failure#916)^): Int64)): Int64;
+        return (catch(((downcast(t#914)): JsonNumeric#44).asInt64#279()^, ~failure#916: ParseError#276, (throw(new constructor#238("expected Int64"), ~failure#916)^): Int64)): Int64;
       } else {
         (throw(shapeError#629("Int64"))^): Void;
       }

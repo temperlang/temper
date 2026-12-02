@@ -1,5 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using TemperLang.Core;
 using TemperLang.Std.Regex;
 using TemperLang.Std.Testing;
@@ -9,6 +12,8 @@ namespace HostErrors;
 [TestClass]
 public class HostErrorsTests
 {
+    internal static readonly ILoggingConsole console;
+
     /// <exception cref="Oops">Where it fails with Oops.</exception>
     internal static int At(int i)
     {
@@ -79,6 +84,31 @@ public class HostErrorsTests
     {
         At(i);
         return ((IRegexNode)new CodePoints("b")).Compiled().Replace("abc", (Match match) => Listed.Get(Listed.CreateReadOnlyList<string>("x"), i));
+    }
+
+    /// <exception cref="Oops">Where it fails with Oops.</exception>
+    internal static int Divided(int n)
+    {
+        At(n);
+        return Core.Div(10, n);
+    }
+
+    /// <exception cref="Oops">Where it fails with Oops.</exception>
+    internal static int Remainder(int n)
+    {
+        At(n);
+        return Core.Mod(10, n);
+    }
+
+    internal static IEnumerable<int> Generated(Func<IEnumerable<int>> make)
+    {
+        return make();
+    }
+
+    static HostErrorsTests()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(HostErrorsGlobal).TypeHandle);
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("HostErrors");
     }
 
     [TestMethod]
@@ -459,6 +489,220 @@ public class HostErrorsTests
         finally
         {
             global::TemperLang.Core.Async.EndTest(failure13, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void DivisionByZero()
+    {
+        Test test = new Test();
+        global::System.Exception? failure14 = null;
+        try
+        {
+            int r;
+            try
+            {
+                r = Divided(0);
+            }
+            catch (Oops)
+            {
+                r = -1;
+            }
+            test.Assert(r != -1, () => "caught");
+        }
+        catch (global::System.Exception e14)
+        {
+            failure14 = e14;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure14, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void DivisionByZeroInAGenericCall()
+    {
+        Test test = new Test();
+        global::System.Exception? failure16 = null;
+        try
+        {
+            IReadOnlyList<int> d;
+            try
+            {
+                d = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("0"), (string t) => Divided(Core.ToInt(t))));
+            }
+            catch (Exception failure15) when (failure15 is Problem || failure15 is CoreException)
+            {
+                d = Listed.CreateReadOnlyList<int>(-1);
+            }
+            test.Assert(Listed.Get(d, 0) != -1, () => "caught");
+        }
+        catch (global::System.Exception e15)
+        {
+            failure16 = e15;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure16, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void RemainderByZero()
+    {
+        Test test = new Test();
+        global::System.Exception? failure17 = null;
+        try
+        {
+            int r;
+            try
+            {
+                r = Remainder(0);
+            }
+            catch (Oops e)
+            {
+                console.Log("caught " + e.Message);
+                r = -1;
+            }
+            test.Assert(r != -1, () => "caught");
+        }
+        catch (global::System.Exception e16)
+        {
+            failure17 = e16;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure17, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void FailedCast()
+    {
+        Test test = new Test();
+        global::System.Exception? failure18 = null;
+        try
+        {
+            IReadOnlyList<IShape> shapes = Listed.CreateReadOnlyList<IShape>(new Square(2), new Circle());
+            int total;
+            try
+            {
+                int side = Core.Cast<Square>(Listed.Get(shapes, 1)).Side;
+                total = Core.ToInt("2") + At(side);
+            }
+            catch (Exception e) when (e is CoreException || e is Problem)
+            {
+                console.Log("caught " + e.Message);
+                total = -1;
+            }
+            test.Assert(total != -1, () => "caught");
+        }
+        catch (global::System.Exception e17)
+        {
+            failure18 = e17;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure18, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void GeneratorStep()
+    {
+        Test test = new Test();
+        global::System.Exception? failure19 = null;
+        try
+        {
+            IEnumerable<int> fn()
+            {
+                int caseIndex = 0;
+                IReadOnlyList<int>? ls = null;
+                Oops? caught = null;
+                IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
+                {
+                    while (true)
+                    {
+                        int caseIndexLocal = caseIndex;
+                        caseIndex = -1;
+                        switch (caseIndexLocal)
+                        {
+                            case 0:
+                                ls = Listed.CreateReadOnlyList<int>(1);
+                                caseIndex = 4;
+                                break;
+                            case 1:
+                                throw Core.WithCause(new BrokenGenerator(), caught!);
+                            case 2:
+                                caseIndex = 3;
+                                return new ValueResult<int>(-1);
+                            case 3:
+                                try
+                                {
+                                    throw new Oops();
+                                }
+                                catch (Oops failure)
+                                {
+                                    caught = failure;
+                                    caseIndex = 1;
+                                    continue;
+                                }
+                            case 4:
+                                caseIndex = 5;
+                                return new ValueResult<int>(Listed.Get(ls!, 0));
+                            case 5:
+                                caseIndex = 6;
+                                return new ValueResult<int>(Listed.Get(ls!, 5));
+                            case 6:
+                                try
+                                {
+                                    throw new Oops();
+                                }
+                                catch (Oops)
+                                {
+                                    caseIndex = 2;
+                                    continue;
+                                }
+                            default:
+                                return Core.Done<int>();
+                        }
+                    }
+                }
+                return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
+            }
+            IEnumerable<int> outOfBounds = Generated(fn);
+            try
+            {
+                Core.GeneratorNext(outOfBounds);
+            }
+            catch (BrokenGenerator)
+            {
+            }
+            IGeneratorResult<int>? r;
+            try
+            {
+                r = Core.GeneratorNext(outOfBounds);
+            }
+            catch (BrokenGenerator e)
+            {
+                console.Log("caught " + e.Message);
+                r = null;
+            }
+            test.Assert(r != null, () => "caught");
+        }
+        catch (global::System.Exception e18)
+        {
+            failure19 = e18;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure19, test.SoftFailToHard);
         }
     }
 }

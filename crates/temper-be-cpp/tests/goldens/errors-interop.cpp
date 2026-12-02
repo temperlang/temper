@@ -180,8 +180,7 @@ core::Expected<int32_t, std::shared_ptr<LookupFailed>> madeBefore(core::Str cons
   if (lookupResult.has_value()) {
     return *lookupResult;
   } else {
-    std::shared_ptr<NotFound> failure2 = lookupResult.error();
-    return core::unexpected(core::with_cause(failure, failure2));
+    return core::unexpected(failure);
   }
 }
 
@@ -196,8 +195,7 @@ core::Expected<int32_t, std::shared_ptr<LookupFailed>> thrownAgain(core::Str con
     if (lookupResult.has_value()) {
       return *lookupResult;
     } else {
-      std::shared_ptr<NotFound> failure = lookupResult.error();
-      return core::unexpected(core::with_cause(e, failure));
+      return core::unexpected(e);
     }
   }
 }

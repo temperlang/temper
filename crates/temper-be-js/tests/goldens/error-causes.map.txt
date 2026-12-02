@@ -1,0 +1,193 @@
+# generated line:column -> source:line:column, and the text at each
+3:1 -> ../error-causes.temper.md:15:5  /** <- export let lookup(key: Strin
+8:1 -> ../error-causes.temper.md:15:5  export function lookup(key) <- export let lookup(key: Strin
+8:17 -> ../error-causes.temper.md:15:16 (lookup)  lookup(key) { <- lookup(key: String): Int thr
+8:23 -> ../error-causes.temper.md:15:5  (key) { <- export let lookup(key: Strin
+9:3 -> ../error-causes.temper.md:16:7  if (key === "a") { <- if (key == "a") { return 1;
+10:5 -> ../error-causes.temper.md:16:25  return 1; <- return 1; }
+12:3 -> ../error-causes.temper.md:17:7  throw new NotFound(key); <- throw new NotFound(key);
+15:1 -> ../error-causes.temper.md:22:5  /** <- export let wrapLookup(name:
+20:1 -> ../error-causes.temper.md:22:5  export function wrapLookup(n <- export let wrapLookup(name:
+20:17 -> ../error-causes.temper.md:22:16 (wrapLookup)  wrapLookup(name) { <- wrapLookup(name: String): In
+20:27 -> ../error-causes.temper.md:22:5  (name) { <- export let wrapLookup(name:
+21:3 -> ../error-causes.temper.md:23:7  try { <- lookup(name) orelse throw ne
+29:1 -> ../error-causes.temper.md:35:5  /** <- export let retried(name: Str
+35:1 -> ../error-causes.temper.md:35:5  export function retried(name <- export let retried(name: Str
+35:17 -> ../error-causes.temper.md:35:16 (retried)  retried(name, n) { <- retried(name: String, n: Int
+35:24 -> ../error-causes.temper.md:35:5  (name, n) { <- export let retried(name: Str
+36:3 -> ../error-causes.temper.md:36:7  try { <- lookup(name) orelse do {
+40:5 -> ../error-causes.temper.md:37:9  if (n > 1) { <- if (n > 1) { throw new Retry
+41:7 -> ../error-causes.temper.md:37:22  throw withCause(new Retry(na <- throw new Retry(name, n); }
+47:1 -> ../error-causes.temper.md:44:5  /** <- let firstCause(name: String)
+51:1 -> ../error-causes.temper.md:44:5  function firstCause(name) { <- let firstCause(name: String)
+51:10 -> ../error-causes.temper.md:44:9 (firstCause)  firstCause(name) { <- firstCause(name: String): St
+51:20 -> ../error-causes.temper.md:44:5  (name) { <- let firstCause(name: String)
+52:3 -> ../error-causes.temper.md:45:7  try { <- wrapLookup(name).toString()
+56:5 -> ../error-causes.temper.md:46:9  const first = e.first; <- let first = e.first;
+57:5 -> ../error-causes.temper.md:47:9  const inner = first != null <- let inner = if (first != nul
+61:7 -> ../error-causes.temper.md:48:23  const subject2 = errorCause( <- e.cause?.message ?? "none"},
+68:1 -> ../error-causes.temper.md:52:5  /** <- let retryCause(name: String,
+73:1 -> ../error-causes.temper.md:52:5  function retryCause(name, n) <- let retryCause(name: String,
+73:10 -> ../error-causes.temper.md:52:9 (retryCause)  retryCause(name, n) { <- retryCause(name: String, n:
+73:20 -> ../error-causes.temper.md:52:5  (name, n) { <- let retryCause(name: String,
+74:3 -> ../error-causes.temper.md:53:7  try { <- retried(name, n).toString()
+81:7 -> ../error-causes.temper.md:54:46  const subject2 = errorCause( <- e.cause?.message ?? "none"}"
+88:1 -> ../error-causes.temper.md:76:5  /** <- let first(n: Int): Int throw
+93:1 -> ../error-causes.temper.md:76:5  function first(n) { <- let first(n: Int): Int throw
+93:10 -> ../error-causes.temper.md:76:9 (first)  first(n) { <- first(n: Int): Int throws Fi
+93:15 -> ../error-causes.temper.md:76:5  (n) { <- let first(n: Int): Int throw
+94:3 -> ../error-causes.temper.md:76:43  throw new First(n); <- throw new First(n) }
+97:1 -> ../error-causes.temper.md:77:5  /** <- let second(): Int throws Sec
+101:1 -> ../error-causes.temper.md:77:5  function second() { <- let second(): Int throws Sec
+101:10 -> ../error-causes.temper.md:77:9 (second)  second() { <- second(): Int throws Second
+101:16 -> ../error-causes.temper.md:77:5  () { <- let second(): Int throws Sec
+102:3 -> ../error-causes.temper.md:77:39  throw new Second(); <- throw new Second() }
+105:1 -> ../error-causes.temper.md:78:5  /** <- let again(): Int throws Firs
+109:1 -> ../error-causes.temper.md:78:5  function again() { <- let again(): Int throws Firs
+109:10 -> ../error-causes.temper.md:78:9 (again)  again() { <- again(): Int throws First {
+109:15 -> ../error-causes.temper.md:78:5  () { <- let again(): Int throws Firs
+110:3 -> ../error-causes.temper.md:78:37  try { <- first(1) catch (e) { throw e
+118:1 -> ../error-causes.temper.md:79:5  /** <- let wrapped(): Int throws Er
+122:1 -> ../error-causes.temper.md:79:5  function wrapped() { <- let wrapped(): Int throws Er
+122:10 -> ../error-causes.temper.md:79:9 (wrapped)  wrapped() { <- wrapped(): Int throws ErrorC
+122:17 -> ../error-causes.temper.md:79:5  () { <- let wrapped(): Int throws Er
+123:3 -> ../error-causes.temper.md:79:50  try { <- first(2) catch (e) { throw n
+131:1 -> ../error-causes.temper.md:80:5  /** <- let called(): Int throws Sec
+135:1 -> ../error-causes.temper.md:80:5  function called() { <- let called(): Int throws Sec
+135:10 -> ../error-causes.temper.md:80:9 (called)  called() { <- called(): Int throws Second
+135:16 -> ../error-causes.temper.md:80:5  () { <- let called(): Int throws Sec
+136:3 -> ../error-causes.temper.md:80:39  try { <- first(3) catch (e) { second(
+144:1 -> ../error-causes.temper.md:81:5  /** <- let twice(): Int throws Erro
+148:1 -> ../error-causes.temper.md:81:5  function twice() { <- let twice(): Int throws Erro
+148:10 -> ../error-causes.temper.md:81:9 (twice)  twice() { <- twice(): Int throws ErrorCau
+148:15 -> ../error-causes.temper.md:81:5  () { <- let twice(): Int throws Erro
+149:3 -> ../error-causes.temper.md:81:48  try { <- wrapped() catch (e) { throw
+157:1 -> ../error-causes.temper.md:82:5  /** <- let rewrapped(): Int throws
+161:1 -> ../error-causes.temper.md:82:5  function rewrapped() { <- let rewrapped(): Int throws
+161:10 -> ../error-causes.temper.md:82:9 (rewrapped)  rewrapped() { <- rewrapped(): Int throws Erro
+161:19 -> ../error-causes.temper.md:82:5  () { <- let rewrapped(): Int throws
+162:3 -> ../error-causes.temper.md:82:52  try { <- wrapped() catch (e) { throw
+170:1 -> ../error-causes.temper.md:85:5  /** <- let thrownBefore(): Int thro
+174:1 -> ../error-causes.temper.md:85:5  function thrownBefore() { <- let thrownBefore(): Int thro
+174:10 -> ../error-causes.temper.md:85:9 (thrownBefore)  thrownBefore() { <- thrownBefore(): Int throws F
+174:22 -> ../error-causes.temper.md:85:5  () { <- let thrownBefore(): Int thro
+175:3 -> ../error-causes.temper.md:85:44  try { <- first(6) catch (e) { throw k
+183:1 -> ../error-causes.temper.md:87:5  /** <- let madeBefore(n: Int): Int
+188:1 -> ../error-causes.temper.md:87:5  function madeBefore(n) { <- let madeBefore(n: Int): Int
+188:10 -> ../error-causes.temper.md:87:9 (madeBefore)  madeBefore(n) { <- madeBefore(n: Int): Int thro
+188:20 -> ../error-causes.temper.md:87:5  (n) { <- let madeBefore(n: Int): Int
+189:3 -> ../error-causes.temper.md:87:48  try { <- first(n) catch (e) { throw f
+197:1 -> ../error-causes.temper.md:89:5  /** <- let chain(e: Error): String
+201:1 -> ../error-causes.temper.md:89:5  function chain(e) { <- let chain(e: Error): String
+201:10 -> ../error-causes.temper.md:89:9 (chain)  chain(e) { <- chain(e: Error): String {
+201:15 -> ../error-causes.temper.md:89:5  (e) { <- let chain(e: Error): String
+202:3 -> ../error-causes.temper.md:90:7  const c = errorCause(e); <- let c = e.cause;
+203:3 -> ../error-causes.temper.md:91:7  if (c == null) { <- if (c == null) { e.message }
+204:5 -> ../error-causes.temper.md:91:24  return e.message; <- e.message } else { "${e.mess
+206:5 -> ../error-causes.temper.md:91:43  return `${e.message} <- ${ch <- "${e.message} <- ${chain(c)}
+210:1 -> ../error-causes.temper.md:93:5  /** <- let report(name: String, e:
+215:1 -> ../error-causes.temper.md:93:5  function report(name, e) { <- let report(name: String, e:
+215:10 -> ../error-causes.temper.md:93:9 (report)  report(name, e) { <- report(name: String, e: Erro
+215:16 -> ../error-causes.temper.md:93:5  (name, e) { <- let report(name: String, e:
+216:3 -> ../error-causes.temper.md:94:7  console.log(`${name}: ${chai <- console.log("${name}: ${chai
+217:3 -> ../error-causes.temper.md:95:7  return 0; <- 0
+220:1 -> ../error-causes.temper.md:11:5  export class ErrorCausesErro <- export sealed interface Erro
+220:14 -> ../error-causes.temper.md:11:29 (ErrorCausesError)  ErrorCausesError extends Err <- ErrorCausesError extends Err
+220:30 -> ../error-causes.temper.md:11:5   extends Error {} <- export sealed interface Erro
+224:1 -> ../error-causes.temper.md:13:5  export class NotFound extend <- export class NotFound(public
+224:14 -> ../error-causes.temper.md:13:18 (NotFound)  NotFound extends ErrorCauses <- NotFound(public key: String)
+224:22 -> ../error-causes.temper.md:13:5   extends ErrorCausesError { <- export class NotFound(public
+225:3 -> ../error-causes.temper.md:13:34  /** @type {string} */ <- key: String) extends ErrorCa
+226:3 -> ../error-causes.temper.md:13:34  #key; <- key: String) extends ErrorCa
+228:3 -> ../error-causes.temper.md:13:5  /** @param {string} key */ <- export class NotFound(public
+229:3 -> ../error-causes.temper.md:13:5  constructor(key) { <- export class NotFound(public
+231:5 -> ../error-causes.temper.md:13:34  this.#key = key; <- key: String) extends ErrorCa
+234:3 -> ../error-causes.temper.md:13:34  /** @returns {string} */ <- key: String) extends ErrorCa
+235:3 -> ../error-causes.temper.md:13:34  get key() { <- key: String) extends ErrorCa
+235:7 -> ../error-causes.temper.md:13:34 (key)  key() { <- key: String) extends ErrorCa
+239:3 -> ../error-causes.temper.md:13:5  /** @returns {string} */ <- export class NotFound(public
+240:3 -> ../error-causes.temper.md:13:5  get message() { <- export class NotFound(public
+241:5 -> ../error-causes.temper.md:13:5  return `not found (key: ${th <- export class NotFound(public
+245:1 -> ../error-causes.temper.md:20:5  export class Wrapped extends <- export class Wrapped(public
+245:14 -> ../error-causes.temper.md:20:18 (Wrapped)  Wrapped extends ErrorCausesE <- Wrapped(public label: String
+245:21 -> ../error-causes.temper.md:20:5   extends ErrorCausesError { <- export class Wrapped(public
+246:3 -> ../error-causes.temper.md:20:33  /** @type {string} */ <- label: String, public first:
+247:3 -> ../error-causes.temper.md:20:33  #label; <- label: String, public first:
+248:3 -> ../error-causes.temper.md:20:55  /** @type {Wrapped | null} * <- first: Wrapped?) extends Err
+249:3 -> ../error-causes.temper.md:20:55  #first; <- first: Wrapped?) extends Err
+259:3 -> ../error-causes.temper.md:20:5  /** <- export class Wrapped(public
+263:3 -> ../error-causes.temper.md:20:5  constructor(label, first) { <- export class Wrapped(public
+265:5 -> ../error-causes.temper.md:20:33  this.#label = label; <- label: String, public first:
+266:5 -> ../error-causes.temper.md:20:55  this.#first = first; <- first: Wrapped?) extends Err
+269:3 -> ../error-causes.temper.md:20:33  /** @returns {string} */ <- label: String, public first:
+270:3 -> ../error-causes.temper.md:20:33  get label() { <- label: String, public first:
+270:7 -> ../error-causes.temper.md:20:33 (label)  label() { <- label: String, public first:
+274:3 -> ../error-causes.temper.md:20:55  /** @returns {Wrapped | null <- first: Wrapped?) extends Err
+275:3 -> ../error-causes.temper.md:20:55  get first() { <- first: Wrapped?) extends Err
+275:7 -> ../error-causes.temper.md:20:55 (first)  first() { <- first: Wrapped?) extends Err
+279:3 -> ../error-causes.temper.md:20:5  /** @returns {string} */ <- export class Wrapped(public
+280:3 -> ../error-causes.temper.md:20:5  get message() { <- export class Wrapped(public
+281:5 -> ../error-causes.temper.md:20:5  return `wrapped (label: ${th <- export class Wrapped(public
+285:1 -> ../error-causes.temper.md:26:5  export class Retry extends E <- export class Retry extends E
+285:14 -> ../error-causes.temper.md:26:18 (Retry)  Retry extends ErrorCausesErr <- Retry extends ErrorCausesErr
+285:19 -> ../error-causes.temper.md:26:5   extends ErrorCausesError { <- export class Retry extends E
+286:3 -> ../error-causes.temper.md:27:14  /** @type {string} */ <- reason: String;
+287:3 -> ../error-causes.temper.md:27:14  #reason; <- reason: String;
+288:3 -> ../error-causes.temper.md:28:14  /** @type {number} */ <- tries: Int;
+289:3 -> ../error-causes.temper.md:28:14  #tries; <- tries: Int;
+299:3 -> ../error-causes.temper.md:29:14  /** <- constructor(cause: String, t
+303:3 -> ../error-causes.temper.md:29:14  constructor(cause, tries) { <- constructor(cause: String, t
+305:5 -> ../error-causes.temper.md:29:41  tries ??= 1; <- tries: Int = 1) {
+306:5 -> ../error-causes.temper.md:30:9  this.#reason = `retry ${caus <- reason = "retry ${cause}";
+307:5 -> ../error-causes.temper.md:31:9  this.#tries = tries; <- this.tries = tries;
+310:3 -> ../error-causes.temper.md:27:14  /** @returns {string} */ <- reason: String;
+311:3 -> ../error-causes.temper.md:27:14  get reason() { <- reason: String;
+311:7 -> ../error-causes.temper.md:27:14 (reason)  reason() { <- reason: String;
+315:3 -> ../error-causes.temper.md:28:14  /** @returns {number} */ <- tries: Int;
+316:3 -> ../error-causes.temper.md:28:14  get tries() { <- tries: Int;
+316:7 -> ../error-causes.temper.md:28:14 (tries)  tries() { <- tries: Int;
+320:3 -> ../error-causes.temper.md:26:5  /** @returns {string} */ <- export class Retry extends E
+321:3 -> ../error-causes.temper.md:26:5  get message() { <- export class Retry extends E
+322:5 -> ../error-causes.temper.md:26:5  return `retry (reason: ${thi <- export class Retry extends E
+326:1 -> ../error-causes.temper.md:74:5  class First extends ErrorCau <- class First(public n: Int) e
+326:7 -> ../error-causes.temper.md:74:11 (First)  First extends ErrorCausesErr <- First(public n: Int) extends
+326:12 -> ../error-causes.temper.md:74:5   extends ErrorCausesError { <- class First(public n: Int) e
+327:3 -> ../error-causes.temper.md:74:24  /** @type {number} */ <- n: Int) extends ErrorCausesE
+328:3 -> ../error-causes.temper.md:74:24  #n; <- n: Int) extends ErrorCausesE
+330:3 -> ../error-causes.temper.md:74:5  /** @param {number} n */ <- class First(public n: Int) e
+331:3 -> ../error-causes.temper.md:74:5  constructor(n) { <- class First(public n: Int) e
+333:5 -> ../error-causes.temper.md:74:24  this.#n = n; <- n: Int) extends ErrorCausesE
+336:3 -> ../error-causes.temper.md:74:24  /** @returns {number} */ <- n: Int) extends ErrorCausesE
+337:3 -> ../error-causes.temper.md:74:24  get n() { <- n: Int) extends ErrorCausesE
+337:7 -> ../error-causes.temper.md:74:24 (n)  n() { <- n: Int) extends ErrorCausesE
+341:3 -> ../error-causes.temper.md:74:5  /** @returns {string} */ <- class First(public n: Int) e
+342:3 -> ../error-causes.temper.md:74:5  get message() { <- class First(public n: Int) e
+343:5 -> ../error-causes.temper.md:74:5  return `first (n: ${this.#n} <- class First(public n: Int) e
+347:1 -> ../error-causes.temper.md:75:5  class Second extends ErrorCa <- class Second extends ErrorCa
+347:7 -> ../error-causes.temper.md:75:11 (Second)  Second extends ErrorCausesEr <- Second extends ErrorCausesEr
+347:13 -> ../error-causes.temper.md:75:5   extends ErrorCausesError { <- class Second extends ErrorCa
+348:3 -> ../error-causes.temper.md:75:5  /** @returns {string} */ <- class Second extends ErrorCa
+349:3 -> ../error-causes.temper.md:75:5  get message() { <- class Second extends ErrorCa
+350:5 -> ../error-causes.temper.md:75:5  return "second"; <- class Second extends ErrorCa
+354:1 -> ../error-causes.temper.md:58:5  console.log(firstCause("x")) <- console.log(firstCause("x"))
+355:1 -> ../error-causes.temper.md:59:5  console.log(`${retryCause("y <- console.log("${retryCause("y
+356:1 -> ../error-causes.temper.md:83:5  let kept = new First(0); <- var kept = new First(0);
+357:1 -> ../error-causes.temper.md:84:5  try { <- first(5) catch (e) { kept =
+361:3 -> ../error-causes.temper.md:84:26  kept = e; <- kept = e; 0 };
+363:1 -> ../error-causes.temper.md:86:5  const fresh = new First(7); <- let fresh = new First(7);
+364:1 -> ../error-causes.temper.md:97:5  try { <- again() catch (e) { report("
+368:3 -> ../error-causes.temper.md:97:25  report("again", e2); <- report("again", e) };
+370:1 -> ../error-causes.temper.md:98:5  try { <- wrapped() catch (e) { report
+374:3 -> ../error-causes.temper.md:98:27  report("wrapped", e3); <- report("wrapped", e) };
+376:1 -> ../error-causes.temper.md:99:5  try { <- called() catch (e) { report(
+380:3 -> ../error-causes.temper.md:99:26  report("called", e4); <- report("called", e) };
+382:1 -> ../error-causes.temper.md:100:5  try { <- twice() catch (e) { report("
+386:3 -> ../error-causes.temper.md:100:25  report("twice", e5); <- report("twice", e) };
+388:1 -> ../error-causes.temper.md:101:5  try { <- rewrapped() catch (e) { repo
+392:3 -> ../error-causes.temper.md:101:29  report("rewrapped", e6); <- report("rewrapped", e) };
+394:1 -> ../error-causes.temper.md:102:5  try { <- thrownBefore() catch (e) { r
+398:3 -> ../error-causes.temper.md:102:32  report("thrown before", e7); <- report("thrown before", e) }
+400:1 -> ../error-causes.temper.md:103:5  try { <- madeBefore(8) catch (e) { re
+404:3 -> ../error-causes.temper.md:103:31  report("made before", e8); <- report("made before", e) };
+406:1 -> ../error-causes.temper.md:104:5  try { <- madeBefore(9) catch (e) { re
+410:3 -> ../error-causes.temper.md:104:31  report("made before", e9); <- report("made before", e) };

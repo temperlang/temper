@@ -125,6 +125,10 @@ module errors#0 {
     return (throw(new constructor#10(), 1)^): Int32;
   }
 
+  fn rethrown#22(): Int32 throws NotFound#3 {
+    return (catch(lookup#8()^, e#23: NotFound#3, (throw(e#23, e#23)^): Int32)): Int32;
+  }
+
   init {}
 }
 --- problems
@@ -141,6 +145,7 @@ F4 @40: the call of lookup#8 may fail with NotFound#3, but quiet#19 can't
 F4 @44: the call of lookup#8 may fail with NotFound#3, but other#20 takes only OtherError#2
 F4 @46: throw fails with NotFound#3, but other#20 takes only OtherError#2
 F8 @48: throw's cause is Int32, not an error type
+F8 @55: a throw with a cause throws an error it doesn't make
 
 === error parameters (RFC 164)
 tmpl 1 model 1 library errors 0.1.0
@@ -168,7 +173,7 @@ module errors#0 {
   }
 
   export fn again#5<E#15 extends Error#41>(f#16: fn (): Int32 throws E#15): Int32 throws E#15 {
-    return (catch(f#16()^, e#17: E#15, (throw(e#17, e#17)^): Int32)): Int32;
+    return (catch(f#16()^, e#17: E#15, (throw(e#17)^): Int32)): Int32;
   }
 
   export fn count#6<E#18 extends Error#41>(f#19: fn (): Int32 throws E#18): Int32 {

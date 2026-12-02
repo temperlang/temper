@@ -1299,6 +1299,9 @@ A tree of another shape than the one wanted is a *JsonShapeError*:
       new JsonShapeError("expected ${wanted}")
     }
 
+Where a conversion fails, its handler makes the shape error with `throw
+new`, so it takes the conversion's error as its cause.
+
 Our intrinsic types, like *Boolean* need json adapters.  Static extensions
 let us make *Boolean.jsonAdapter()* work as if it were built in.
 
@@ -1321,7 +1324,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         p.float64Value(x);
       }
       public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Float64 throws JsonError {
-        if (t is JsonNumeric) { t.asFloat64() orelse throw shapeError("Float64") } else { throw shapeError("Float64") }
+        if (t is JsonNumeric) { t.asFloat64() orelse throw new JsonShapeError("expected Float64") } else { throw shapeError("Float64") }
       }
     }
 
@@ -1335,7 +1338,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         p.int32Value(x);
       }
       public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int throws JsonError {
-        if (t is JsonNumeric) { t.asInt32() orelse throw shapeError("Int") } else { throw shapeError("Int") }
+        if (t is JsonNumeric) { t.asInt32() orelse throw new JsonShapeError("expected Int") } else { throw shapeError("Int") }
       }
     }
 
@@ -1349,7 +1352,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         p.int64Value(x);
       }
       public decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): Int64 throws JsonError {
-        if (t is JsonNumeric) { t.asInt64() orelse throw shapeError("Int64") } else { throw shapeError("Int64") }
+        if (t is JsonNumeric) { t.asInt64() orelse throw new JsonShapeError("expected Int64") } else { throw shapeError("Int64") }
       }
     }
 

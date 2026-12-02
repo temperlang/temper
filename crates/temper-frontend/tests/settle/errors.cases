@@ -347,7 +347,7 @@ error 795..801: No member text in Error
 log a
 Panicked: No member text in Error
 
-=== core's error types: MissingKey under CoreError, joined with others' as Error
+=== core's error types: MissingKey under CoreError, joined with others' by their roots
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 let m = new Map([new Pair("a", 1)]);
@@ -761,7 +761,7 @@ log expired 3 days ago
 log wrapped (inner: NotFound, all: List)
 log bad sign (text: ?); expired 1 days ago
 
-=== a throw in a handler takes the error it handles as its cause
+=== throw new in a handler takes the error it handles as its cause; a thrown error keeps its own
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 class LookupFailed(public name: String) extends AppError {}
@@ -783,46 +783,55 @@ let called(): Int throws LookupFailed {
   lookup("c") orelse thrower()
 }
 let again(): Int throws NotFound { lookup("k") catch (e) { throw e } }
+var kept = new NotFound("kept");
+lookup("p") catch (e) { kept = e; 0 };
+let thrownBefore(): Int throws NotFound { lookup("q") catch (e) { throw kept } }
+let fresh = new NotFound("fresh");
+let madeBefore(): Int throws NotFound { lookup("r") catch (e) { throw fresh } }
+let got(): Int throws MissingKey { lookup("s") orelse new Map<String, Int>([]).get("t") }
 let show(e: Error): String { "${e.message} <- ${e.cause?.message ?? "nothing"}" }
 setting("port") catch (e) { console.log(show(e)); 0 };
 parsed("x") catch (e) { console.log(show(e)); 0 };
 looped(["a"]) catch (e) { console.log(show(e)); 0 };
 called() catch (e) { console.log(show(e)); 0 };
 again() catch (e) { console.log(show(e)); 0 };
+thrownBefore() catch (e) { console.log(show(e)); 0 };
+madeBefore() catch (e) { console.log(show(e)); 0 };
+got() catch (e) { console.log(show(e)); 0 };
 console.log(show(new NotFound("new")));
 --- settled
 (Block
   (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:12 String))
-  (Class ^LookupFailed:2 AppError:0 (Param ^name:14 String))
+  (Class ^NotFound:1 AppError:0 (Param ^key:17 String))
+  (Class ^LookupFailed:2 AppError:0 (Param ^name:19 String))
   (Let
     ^lookup:3
     (Fn
-      (Let ^key:15 String)
+      (Let ^key:20 String)
       (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:15)))))
+      (Block (Fail (Call new NotFound:1 key:20)))))
   (Let
     ^setting:4
     (Fn
-      (Let ^name:16 String)
+      (Let ^name:21 String)
       (Call throws Int LookupFailed:2)
       (Block
         (Orelse
-          (Call lookup:3 name:16)
-          (Fail (Call new LookupFailed:2 name:16))))))
+          (Call lookup:3 name:21)
+          (Fail (Call new LookupFailed:2 name:21))))))
   (Let
     ^parsed:5
     (Fn
-      (Let ^text:17 String)
+      (Let ^text:22 String)
       (Call throws Int LookupFailed:2)
       (Block
         (Orelse
-          (Call (Call . text:17 \toInt32))
-          (Fail (Call new LookupFailed:2 text:17))))))
+          (Call (Call . text:22 \toInt32))
+          (Fail (Call new LookupFailed:2 text:22))))))
   (Let
     ^looped:6
     (Fn
-      (Let ^names:18 (Call <> List String))
+      (Let ^names:23 (Call <> List String))
       (Call throws Int LookupFailed:2)
       (Block
         (Orelse
@@ -831,10 +840,10 @@ console.log(show(new NotFound("new")));
             (Loop
               (Block
                 (Call
-                  (Call . names:18 \forEach)
+                  (Call . names:23 \forEach)
                   (Fn
-                    (Let ^n:19)
-                    (Block (Fail (Call new LookupFailed:2 n:19)) #void)))
+                    (Let ^n:24)
+                    (Block (Fail (Call new LookupFailed:2 n:24)) #void)))
                 (Break @533)))
             (Call - 1))))))
   (Let
@@ -843,11 +852,11 @@ console.log(show(new NotFound("new")));
       (Call throws Int LookupFailed:2)
       (Block
         (Let
-          ^thrower:20
+          ^thrower:25
           (Fn
             (Call throws Int LookupFailed:2)
             (Block (Fail (Call new LookupFailed:2 "f")))))
-        (Orelse (Call lookup:3 "c") (Call thrower:20)))))
+        (Orelse (Call lookup:3 "c") (Call thrower:25)))))
   (Let
     ^again:8
     (Fn
@@ -855,71 +864,125 @@ console.log(show(new NotFound("new")));
       (Block
         (Orelse
           (Call lookup:3 "k")
-          (Block (Let ^e:21 (Call caught)) (Fail e:21))))))
+          (Block (Let ^e:26 (Call caught)) (Fail e:26))))))
+  (Var ^kept:9 (Call new NotFound:1 "kept"))
+  (Orelse
+    (Call lookup:3 "p")
+    (Block (Let ^e:27 (Call caught)) (Assign kept:9 e:27) 0))
   (Let
-    ^show:9
+    ^thrownBefore:10
     (Fn
-      (Let ^e:22 Error)
+      (Call throws Int NotFound:1)
+      (Block
+        (Orelse
+          (Call lookup:3 "q")
+          (Block (Let ^e:28 (Call caught)) (Fail kept:9))))))
+  (Let ^fresh:11 (Call new NotFound:1 "fresh"))
+  (Let
+    ^madeBefore:12
+    (Fn
+      (Call throws Int NotFound:1)
+      (Block
+        (Orelse
+          (Call lookup:3 "r")
+          (Block (Let ^e:29 (Call caught)) (Fail fresh:11))))))
+  (Let
+    ^got:13
+    (Fn
+      (Call throws Int MissingKey)
+      (Block
+        (Orelse
+          (Call lookup:3 "s")
+          (Call
+            (Call . (Call new (Call <> Map String Int) (Call list)) \get)
+            "t")))))
+  (Let
+    ^show:14
+    (Fn
+      (Let ^e:30 Error)
       String
       (Block
         (Call
           cat
-          (Call . e:22 \message)
+          (Call . e:30 \message)
           " <- "
           (Block
             (Let
-              ^subject#23
+              ^subject#31
               (Block
-                (Let ^subject#24 (Call . e:22 \cause))
+                (Let ^subject#32 (Call . e:30 \cause))
                 (If
-                  (Call == subject#24 #null)
+                  (Call == subject#32 #null)
                   #null
-                  (Call . subject#24 \message))))
-            (If (Call == subject#23 #null) "nothing" subject#23))))))
+                  (Call . subject#32 \message))))
+            (If (Call == subject#31 #null) "nothing" subject#31))))))
   (Orelse
     (Call setting:4 "port")
     (Block
-      (Let ^e:25 (Call caught))
-      (Call (Call . console \log) (Call show:9 e:25))
+      (Let ^e:33 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:33))
       0))
   (Orelse
     (Call parsed:5 "x")
     (Block
-      (Let ^e:26 (Call caught))
-      (Call (Call . console \log) (Call show:9 e:26))
+      (Let ^e:34 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:34))
       0))
   (Orelse
     (Call looped:6 (Call list "a"))
     (Block
-      (Let ^e:27 (Call caught))
-      (Call (Call . console \log) (Call show:9 e:27))
+      (Let ^e:35 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:35))
       0))
   (Orelse
     (Call called:7)
     (Block
-      (Let ^e:28 (Call caught))
-      (Call (Call . console \log) (Call show:9 e:28))
+      (Let ^e:36 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:36))
       0))
   (Orelse
     (Call again:8)
     (Block
-      (Let ^e:29 (Call caught))
-      (Call (Call . console \log) (Call show:9 e:29))
+      (Let ^e:37 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:37))
       0))
-  (Call (Call . console \log) (Call show:9 (Call new NotFound:1 "new")))
+  (Orelse
+    (Call thrownBefore:10)
+    (Block
+      (Let ^e:38 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:38))
+      0))
+  (Orelse
+    (Call madeBefore:12)
+    (Block
+      (Let ^e:39 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:39))
+      0))
+  (Orelse
+    (Call got:13)
+    (Block
+      (Let ^e:40 (Call caught))
+      (Call (Call . console \log) (Call show:14 e:40))
+      0))
+  (Call (Call . console \log) (Call show:14 (Call new NotFound:1 "new")))
   #void)
 log lookup failed (name: port) <- not found (key: port)
 log lookup failed (name: x) <- invalid Int32
 log lookup failed (name: a) <- not found (key: x)
 log lookup failed (name: f) <- nothing
 log not found (key: k) <- nothing
+log not found (key: p) <- nothing
+log not found (key: fresh) <- nothing
+log missing key <- nothing
 log not found (key: new) <- nothing
 
 === an uncaught error says its message, where it was thrown, and its causes
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 class LookupFailed(public name: String) extends AppError {}
-let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
+let lookup(key: String): Int throws NotFound {
+  key.toInt32() orelse throw new NotFound(key)
+}
 let setting(name: String): Int throws LookupFailed {
   lookup(name) orelse throw new LookupFailed(name)
 }
@@ -936,7 +999,10 @@ console.log("after");
     (Fn
       (Let ^key:10 String)
       (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:10)))))
+      (Block
+        (Orelse
+          (Call (Call . key:10 \toInt32))
+          (Fail (Call new NotFound:1 key:10))))))
   (Let
     ^setting:4
     (Fn
@@ -951,33 +1017,9 @@ console.log("after");
   (Call (Call . console \log) "after")
   #void)
 log before
-Failed with LookupFailed: lookup failed (name: port), at test.temper:6:23
-caused by NotFound: not found (key: port), at test.temper:4:48
-
-=== an uncaught error says what caused it
-sealed interface AppError extends Error {}
-class ParseFailed(public text: String) extends AppError {}
-let parsed(text: String): Int throws ParseFailed {
-  text.toInt32() orelse throw new ParseFailed(text)
-}
-parsed("x");
---- settled
-(Block
-  (Interface ^AppError:0 Error)
-  (Class ^ParseFailed:1 AppError:0 (Param ^text:5 String))
-  (Let
-    ^parsed:2
-    (Fn
-      (Let ^text:6 String)
-      (Call throws Int ParseFailed:1)
-      (Block
-        (Orelse
-          (Call (Call . text:6 \toInt32))
-          (Fail (Call new ParseFailed:1 text:6))))))
-  (Call parsed:2 "x")
-  #void)
-Failed with ParseFailed: parse failed (text: x), at test.temper:4:25
-caused by ParseError: invalid Int32, at test.temper:4:3
+Failed with LookupFailed: lookup failed (name: port), at test.temper:8:23
+caused by NotFound: not found (key: port), at test.temper:5:24
+caused by ParseError: invalid Int32, at test.temper:5:3
 
 === a panic passes catch
 sealed interface AppError extends Error {}

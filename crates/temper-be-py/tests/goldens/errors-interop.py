@@ -6,7 +6,6 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     list_get as _list_get,
-    with_cause as _with_cause,
 )
 
 __all__ = (
@@ -132,8 +131,8 @@ def made_before(name: str, /) -> int:
     failure = LookupFailed(name)
     try:
         return lookup(name)
-    except NotFound as failure2:
-        raise _with_cause(failure, failure2)
+    except NotFound:
+        raise failure
 
 
 def thrown_again(name: str, /) -> int:
@@ -142,8 +141,8 @@ def thrown_again(name: str, /) -> int:
     except LookupFailed as e:
         try:
             return lookup('q')
-        except NotFound as failure:
-            raise _with_cause(e, failure)
+        except NotFound:
+            raise e
 
 
 def risky(n: int, /) -> int:

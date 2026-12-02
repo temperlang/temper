@@ -10,4 +10,6 @@ public final class HostErrorTestsGlobal {
     public static void hostFailsTest() {
         HostErrorTestsConnected.hostFailsTest();
     }
+
+    static void initStatics() {}
 }

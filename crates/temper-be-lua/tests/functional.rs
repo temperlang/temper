@@ -30,6 +30,8 @@
 //! programs of Lua's own ([`HIDING`], [`HOISTING`], [`MEMBERS`],
 //! [`REPEATS`], [`locals`], and [`ERROR_IMPORTS`]).
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `init.lua` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.lua`), and its rockspec as
@@ -550,6 +552,16 @@ source = {{
 ",
         core = temper_tmpl::version::current().spell(temper_tmpl::version::Spelling::LuaRocks),
     )
+}
+
+/// Code that can't fail has no forms for failing (Lua's `temper.catch` and `pcall`), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(&dir, &kit::CANT_FAIL, "lua", |line| {
+        line.contains("temper.catch") || line.contains("pcall")
+    });
 }
 
 #[test]
@@ -1379,7 +1391,7 @@ fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<S
                 "sign BadSign: bad sign (text: x)",
                 "sign EmptyText: no text",
                 "LookupFailed port lookup failed (name: port), caused by not found (key: port)",
-                "made before lookup failed (name: early), caused by not found (key: early)",
+                "made before lookup failed (name: early)",
                 "thrown again lookup failed (name: first), caused by not found (key: first)",
                 "made by host not found (key: host) nil",
                 "panic passes, false, string",

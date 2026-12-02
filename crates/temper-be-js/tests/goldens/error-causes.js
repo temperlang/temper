@@ -1,0 +1,411 @@
+import { errorCause, namedErrors, withCause } from "@temperlang/core";
+
+/**
+ * @param {string} key
+ * @returns {number}
+ * @throws {NotFound}
+ */
+export function lookup(key) {
+  if (key === "a") {
+    return 1;
+  }
+  throw new NotFound(key);
+}
+
+/**
+ * @param {string} name
+ * @returns {number}
+ * @throws {Wrapped}
+ */
+export function wrapLookup(name) {
+  try {
+    return lookup(name);
+  } catch (failure) {
+    if (!(failure instanceof NotFound)) throw failure;
+    throw withCause(new Wrapped("outer", new Wrapped("inner", null)), failure);
+  }
+}
+
+/**
+ * @param {string} name
+ * @param {number} n
+ * @returns {number}
+ * @throws {Retry}
+ */
+export function retried(name, n) {
+  try {
+    return lookup(name);
+  } catch (failure) {
+    if (!(failure instanceof NotFound)) throw failure;
+    if (n > 1) {
+      throw withCause(new Retry(name, n), failure);
+    }
+    throw withCause(new Retry(name), failure);
+  }
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+function firstCause(name) {
+  try {
+    return wrapLookup(name).toString();
+  } catch (e) {
+    if (!(e instanceof Wrapped)) throw e;
+    const first = e.first;
+    const inner = first != null && errorCause(first) == null ? "none" : "some";
+    /** @type {string | null} */
+    let t$0;
+    {
+      const subject2 = errorCause(e);
+      t$0 = subject2 == null ? null : subject2.message;
+    }
+    return `${e.label} ${t$0 ?? "none"}, ${(first == null ? null : first.label) ?? "-"} ${inner}`;
+  }
+}
+
+/**
+ * @param {string} name
+ * @param {number} n
+ * @returns {string}
+ */
+function retryCause(name, n) {
+  try {
+    return retried(name, n).toString();
+  } catch (e) {
+    if (!(e instanceof Retry)) throw e;
+    /** @type {string | null} */
+    let t$1;
+    {
+      const subject2 = errorCause(e);
+      t$1 = subject2 == null ? null : subject2.message;
+    }
+    return `${e.reason} ${e.tries} ${t$1 ?? "none"}`;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ * @throws {First}
+ */
+function first(n) {
+  throw new First(n);
+}
+
+/**
+ * @returns {number}
+ * @throws {Second}
+ */
+function second() {
+  throw new Second();
+}
+
+/**
+ * @returns {number}
+ * @throws {First}
+ */
+function again() {
+  try {
+    return first(1);
+  } catch (e) {
+    if (!(e instanceof First)) throw e;
+    throw e;
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function wrapped() {
+  try {
+    return first(2);
+  } catch (e) {
+    if (!(e instanceof First)) throw e;
+    throw withCause(new Second(), e);
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {Second}
+ */
+function called() {
+  try {
+    return first(3);
+  } catch (e$) {
+    if (!(e$ instanceof First)) throw e$;
+    return second();
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function twice() {
+  try {
+    return wrapped();
+  } catch (e) {
+    if (!(e instanceof ErrorCausesError)) throw e;
+    throw e;
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function rewrapped() {
+  try {
+    return wrapped();
+  } catch (e) {
+    if (!(e instanceof ErrorCausesError)) throw e;
+    throw withCause(new First(4), e);
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {First}
+ */
+function thrownBefore() {
+  try {
+    return first(6);
+  } catch (e$) {
+    if (!(e$ instanceof First)) throw e$;
+    throw kept;
+  }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ * @throws {First}
+ */
+function madeBefore(n) {
+  try {
+    return first(n);
+  } catch (e$) {
+    if (!(e$ instanceof First)) throw e$;
+    throw fresh;
+  }
+}
+
+/**
+ * @param {Error} e
+ * @returns {string}
+ */
+function chain(e) {
+  const c = errorCause(e);
+  if (c == null) {
+    return e.message;
+  } else {
+    return `${e.message} <- ${chain(c)}`;
+  }
+}
+
+/**
+ * @param {string} name
+ * @param {Error} e
+ * @returns {number}
+ */
+function report(name, e) {
+  console.log(`${name}: ${chain(e)}`);
+  return 0;
+}
+
+export class ErrorCausesError extends Error {}
+
+namedErrors(ErrorCausesError);
+
+export class NotFound extends ErrorCausesError {
+  /** @type {string} */
+  #key;
+
+  /** @param {string} key */
+  constructor(key) {
+    super();
+    this.#key = key;
+  }
+
+  /** @returns {string} */
+  get key() {
+    return this.#key;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `not found (key: ${this.#key})`;
+  }
+}
+
+export class Wrapped extends ErrorCausesError {
+  /** @type {string} */
+  #label;
+  /** @type {Wrapped | null} */
+  #first;
+
+  /**
+   * @param {{ label: string, first: Wrapped | null }} props
+   * @returns {Wrapped}
+   */
+  static new(props) {
+    return new Wrapped(props.label, props.first);
+  }
+
+  /**
+   * @param {string} label
+   * @param {Wrapped | null} first
+   */
+  constructor(label, first) {
+    super();
+    this.#label = label;
+    this.#first = first;
+  }
+
+  /** @returns {string} */
+  get label() {
+    return this.#label;
+  }
+
+  /** @returns {Wrapped | null} */
+  get first() {
+    return this.#first;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `wrapped (label: ${this.#label}, first: ${this.#first == null ? "null" : "Wrapped"})`;
+  }
+}
+
+export class Retry extends ErrorCausesError {
+  /** @type {string} */
+  #reason;
+  /** @type {number} */
+  #tries;
+
+  /**
+   * @param {{ cause: string, tries?: number | null }} props
+   * @returns {Retry}
+   */
+  static new(props) {
+    return new Retry(props.cause, props.tries);
+  }
+
+  /**
+   * @param {string} cause
+   * @param {number | null} [tries]
+   */
+  constructor(cause, tries) {
+    super();
+    tries ??= 1;
+    this.#reason = `retry ${cause}`;
+    this.#tries = tries;
+  }
+
+  /** @returns {string} */
+  get reason() {
+    return this.#reason;
+  }
+
+  /** @returns {number} */
+  get tries() {
+    return this.#tries;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `retry (reason: ${this.#reason}, tries: ${this.#tries})`;
+  }
+}
+
+class First extends ErrorCausesError {
+  /** @type {number} */
+  #n;
+
+  /** @param {number} n */
+  constructor(n) {
+    super();
+    this.#n = n;
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `first (n: ${this.#n})`;
+  }
+}
+
+class Second extends ErrorCausesError {
+  /** @returns {string} */
+  get message() {
+    return "second";
+  }
+}
+
+console.log(firstCause("x"));
+console.log(`${retryCause("y", 1)}; ${retryCause("z", 3)}`);
+let kept = new First(0);
+try {
+  first(5);
+} catch (e) {
+  if (!(e instanceof First)) throw e;
+  kept = e;
+}
+const fresh = new First(7);
+try {
+  again();
+} catch (e2) {
+  if (!(e2 instanceof First)) throw e2;
+  report("again", e2);
+}
+try {
+  wrapped();
+} catch (e3) {
+  if (!(e3 instanceof ErrorCausesError)) throw e3;
+  report("wrapped", e3);
+}
+try {
+  called();
+} catch (e4) {
+  if (!(e4 instanceof Second)) throw e4;
+  report("called", e4);
+}
+try {
+  twice();
+} catch (e5) {
+  if (!(e5 instanceof ErrorCausesError)) throw e5;
+  report("twice", e5);
+}
+try {
+  rewrapped();
+} catch (e6) {
+  if (!(e6 instanceof ErrorCausesError)) throw e6;
+  report("rewrapped", e6);
+}
+try {
+  thrownBefore();
+} catch (e7) {
+  if (!(e7 instanceof First)) throw e7;
+  report("thrown before", e7);
+}
+try {
+  madeBefore(8);
+} catch (e8) {
+  if (!(e8 instanceof First)) throw e8;
+  report("made before", e8);
+}
+try {
+  madeBefore(9);
+} catch (e9) {
+  if (!(e9 instanceof First)) throw e9;
+  report("made before", e9);
+}

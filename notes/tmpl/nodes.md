@@ -784,10 +784,11 @@ program that uses them (`temper_tmpl::declared_errors::not_yet`).
   `message` getter giving the interpreter's default message, `not found
   (key: y)` (`interp::declared_errors`). `cause` stays core's, which targets
   map to their own (`getCause()`, `__cause__`, `{ cause }`).
-- **`Throw`'s cause** is the error the innermost handler's fallback
-  around it handles, in its own function (a `for … of` body inlined
-  there counts), where that handler binds it; the thrown error takes
-  it unless it already has a cause, so a rethrow keeps its first.
+- **`Throw`'s cause**, where the throw makes its error (`throw new
+  E(…)`, so its value is a `New`, F8), is the error the innermost
+  handler's fallback around it handles, in its own function (a `for …
+  of` body inlined there counts). A throw of an error that already
+  exists has none, so that error keeps its own cause.
 - **`Catch`** is `OrElse` with a binding, its local, declared by it and
   in scope only in the fallback: `catch (e)`'s `e`, or a compiler-made
   `~failure` where a fallback only throws. `to_tmpl` makes one only
@@ -805,16 +806,15 @@ program that uses them (`temper_tmpl::declared_errors::not_yet`).
 - **Naming:** Java's and C#'s rules say `Exception` for `Error` at the
   end of an error type's name (`NamingRules::error_suffix`), so
   `ConfigError` is `ConfigException` there, the roots too.
-- **Text:** `(throw(new NotFound#1(k#2))^): Void`, `(throw(x#3,
-  e#4)^): Int32`, `(catch(f#5()^, e#6: NotFound#1, 0)): Int32`, and
+- **Text:** `(throw(new NotFound#1(k#2))^): Void`, `(throw(new
+  NotFound#1(k#2), e#4)^): Int32`, `(catch(f#5()^, e#6: NotFound#1, 0)): Int32`, and
   `interface DeclaredErrorsError#7 extends Error#8 {}`.
 
 **In Python** (chunk 7; t1169; t1244): core's `Error` is `Exception`;
 a root is `class DeclaredErrorsError(Exception, metaclass=ABCMeta)`,
 with an abstract `message` property and `__str__` giving it, the error
-types classes under it. `Throw` is `raise`, `raise X(…) from cause` where it makes
-the error, else `raise with_cause(x, cause)`, which keeps a cause it
-has. `OrElse` and `Catch` are `try`/`except` of what
+types classes under it. `Throw` is `raise`, or `raise X(…) from cause`
+with a cause. `OrElse` and `Catch` are `try`/`except` of what
 `declared_errors::handled` gives (below): `except NotFound`, `except
 (AError, BError)`, or `except AssertionError: raise` then `except
 Exception as e:`. `message` is `str(e)`; `cause` is `error_cause(e)`,
@@ -852,7 +852,7 @@ in `lib.rs`, where the library has one, exported, and no `Error` of its
 own; `is` and `as`
 see through it (`AnyValueTrait` by the variant). `Throw` is `return
 Err(x)`, `.into()` where the code fails with a type above, through
-`temper_core::with_cause(x, cause)` in a handler. `OrElse` and `Catch`
+`temper_core::with_cause(x, cause)` with a cause. `OrElse` and `Catch`
 run the body as a `Result` of exactly what it may fail with, the join;
 a join that's core's `Error` is `Arc<dyn Failure>` (`temper_core::Error`), which each error
 type and enum converts into by `From` (in `impl_failure!` and
@@ -883,7 +883,7 @@ first, `auto lookupResult = lookup(key); if
 then `*lookupResult` where it was; one whose value and error types
 are the function's is returned as it is; `spill` makes choices' parts
 and loops' conditions holding one statements. `Throw` is `return
-core::unexpected(x)`, `core::with_cause(x, cause)` in a handler; in a
+core::unexpected(x)`, `core::with_cause(x, cause)` with a cause; in a
 module's init, an unhandled error is `core::uncaught_failure(x)`,
 which throws `core::UncaughtFailure` out of the init. `OrElse` and
 `Catch` branch on the result: where the body's one failing call runs
@@ -961,8 +961,7 @@ where there's none; its LuaCATS class has `message` and `cause` fields;
 an error type's member named `cause` is `cause_`. `message` is
 `temper.error_message(e)` and `cause` `temper.error_cause(e)`, which
 take a host's error too, a string's message itself. `Throw` is `error(x)`,
-`error(temper.with_cause(x, cause))` in a handler (keeps a cause it
-has). `OrElse` and `Catch` are `temper.catch(function() … end,
+`error(temper.with_cause(x, cause))` with a cause. `OrElse` and `Catch` are `temper.catch(function() … end,
 NotFound)`, catching what `handled` gives, by `temper.instance_of`
 (each root, `…, AError, BError)`), or with no types anything but a
 test's failure, a panic too (only handlers of an error parameter

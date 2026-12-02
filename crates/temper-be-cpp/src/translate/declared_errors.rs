@@ -18,7 +18,7 @@
 //!   `return sign(text);`. `temper_tmpl::spill` makes a choice's part or a
 //!   loop's condition that holds one statements first.
 //! - **`throw x`** is `return core::unexpected(x);`, with
-//!   `core::with_cause(x, e)` in a handler, which keeps a cause `x` has.
+//!   `core::with_cause(x, e)` where `throw new` makes `x` in a handler.
 //! - **`catch` and `orelse`** branch on the result: where the body's one
 //!   failing call runs before anything else in it, `auto r = f(…); if
 //!   (r.has_value()) { …the body, *r for the call… } else { …the

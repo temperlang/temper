@@ -1,8 +1,7 @@
 # Error parameters
 
-Functions generic over their callbacks' error types, as RFC 164
-proposes, written ahead as a specification. It assumes what `declared-errors` does,
-and, of what's still open:
+Functions generic over their callbacks' error types, as RFC 164 has
+them:
 
 - The error type is an ordinary type parameter, written here with its
   bound, `E extends Error`, which may be left out where `E` follows

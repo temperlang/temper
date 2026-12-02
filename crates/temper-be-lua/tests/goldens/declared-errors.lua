@@ -278,6 +278,8 @@ end
 
 ---@class declared-errors.Wrapped: declared-errors.DeclaredErrorsError
 ---@field inner declared-errors.NotFound
+---@field any declared-errors.DeclaredErrorsError
+---@field maybe declared-errors.DeclaredErrorsError|temper.Null
 ---@field all integer[]
 ---@field message string
 
@@ -287,16 +289,20 @@ local Wrapped = temper.type("declared-errors.Wrapped", DeclaredErrorsError)
 
 ---@param this declared-errors.Wrapped
 ---@param inner declared-errors.NotFound
+---@param any declared-errors.DeclaredErrorsError
+---@param maybe declared-errors.DeclaredErrorsError|temper.Null
 ---@param all integer[]
-function Wrapped.constructor(this, inner, all)
+function Wrapped.constructor(this, inner, any, maybe, all)
   this.inner = inner
+  this.any = any
+  this.maybe = maybe
   this.all = all
 end
 
 ---@param this declared-errors.Wrapped
 ---@return string
 function Wrapped.get.message(this)
-  return "wrapped (inner: NotFound, all: List)"
+  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or "DeclaredErrorsError"))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or "DeclaredErrorsError")))))) .. ", all: List)"
 end
 
 ---@param key string
@@ -447,7 +453,7 @@ temper.log(tostring(total))
 temper.log(temper.error_message(Retry(503, true)))
 local range = Range(1, 3.0, "s")
 temper.log(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))
-local wrapped = Wrapped(NotFound("z"), { 1 })
+local wrapped = Wrapped(NotFound("z"), Retry(1, false), NotFound("y"), { 1 })
 temper.log(temper.error_message(wrapped) .. ", of " .. wrapped.inner.key .. " " .. temper.list_length(wrapped.all))
 if not temper.catch(function()
   noted("z")

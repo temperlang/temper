@@ -353,7 +353,7 @@ public static class DeclaredErrorsGlobal
         console.Log(new Retry(503, true).Message);
         Range range = new Range(1, 3.0, "s");
         console.Log(range.Message + ", secret " + (range.HasSecret ? "true" : "false"));
-        Wrapped wrapped = new Wrapped(new NotFound("z"), Listed.CreateReadOnlyList<int>(1));
+        Wrapped wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), Listed.CreateReadOnlyList<int>(1));
         console.Log(wrapped.Message + ", of " + wrapped.Inner.Key + " " + wrapped.All.Count.ToString(CultureInfo.InvariantCulture));
         try
         {

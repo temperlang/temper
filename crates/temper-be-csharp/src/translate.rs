@@ -3242,12 +3242,18 @@ impl<'a> Translator<'a> {
             }
             Node::IsNull { value } => Expr::bin(Bin::Eq, self.expr(value)?, Expr::name("null")),
             // C# narrows a local or parameter of a reference type after a
-            // null check, as Temper does; a value type's is `x.Value`, and
+            // null check, as Temper does; a value type's is `x.Value`, or
+            // `x!.Value` where C# can't narrow it (`captured_vars`), and
             // anything else `x!`.
             Node::NonNull { value } => {
                 let e = self.expr(value)?;
+                let unnarrowed = matches!(p.nodes.get(value),
+                    Node::Local { local } if self.captured_vars.contains(&local));
                 if self.is_value_type(p.nodes.ty(id)) || self.is_optional(p.nodes.ty(value)) {
-                    e.member("Value")
+                    match unnarrowed {
+                        true => Expr::NotNull(Box::new(e)).member("Value"),
+                        false => e.member("Value"),
+                    }
                 } else if matches!(p.nodes.get(value),
                         Node::Local { local } if !self.captured_vars.contains(&local))
                     && !declared_errors::is_kept_error(p, value)

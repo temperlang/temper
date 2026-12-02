@@ -284,7 +284,124 @@ public final class ErrorJumpsGlobal {
             }
         }
         console.log(Core.listJoinObj(got, " ", s -> s));
-        Supplier<Generator<Optional<? super Object>>> fn5 = () -> {
+        Supplier<Generator<Integer>> fn5 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class ICell {
+                int value;
+            }
+            final ICell i = new ICell();
+            i.value = 0;
+            class VCell {
+                int value;
+            }
+            final VCell v = new VCell();
+            v.value = 0;
+            class Caught2Cell {
+                @Nullable TooBig value;
+            }
+            final Caught2Cell caught2 = new Caught2Cell();
+            caught2.value = null;
+            class HeldCell {
+                @Nullable Integer value;
+            }
+            final HeldCell held = new HeldCell();
+            held.value = null;
+            class ECell {
+                @Nullable TooBig value;
+            }
+            final ECell e = new ECell();
+            e.value = null;
+            Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            i.value = 1;
+                            caseIndex.value = 1;
+                            break;
+                        case 1:
+                            if (i.value < 9) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = 3;
+                            }
+                            break;
+                        case 2:
+                            caught2.value = null;
+                            held.value = null;
+                            try {
+                                held.value = checked(i.value);
+                            } catch (TooBig failure) {
+                                caught2.value = failure;
+                            }
+                            if (held.value == null) {
+                                caseIndex.value = 4;
+                            } else {
+                                caseIndex.value = 6;
+                            }
+                            break;
+                        case 3:
+                            caseIndex.value = -1;
+                            return new ValueResult<>(100);
+                        case 4:
+                            e.value = caught2.value;
+                            caseIndex.value = 7;
+                            return new ValueResult<>(-e.value.n);
+                        case 5:
+                            caseIndex.value = 8;
+                            return new ValueResult<>(v.value);
+                        case 6:
+                            v.value = held.value;
+                            caseIndex.value = 5;
+                            break;
+                        case 7:
+                            if (e.value.n == 3) {
+                                i.value = i.value + 1;
+                                caseIndex.value = 1;
+                                continue;
+                            }
+                            caseIndex.value = 3;
+                            break;
+                        case 8:
+                            i.value = i.value + 1;
+                            caseIndex.value = 1;
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        Generator<Integer> leaving = generated(fn5);
+        List<String> left = new ArrayList<>();
+        while (true) {
+            Result<Integer> r3;
+            boolean failed3 = false;
+            @Nullable Result<Integer> held3 = null;
+            try {
+                held3 = leaving.get();
+            } catch (BrokenGenerator ignored2) {
+                failed3 = true;
+            }
+            if (failed3) {
+                break;
+            } else {
+                r3 = held3;
+            }
+            if (r3 instanceof ValueResult) {
+                left.add(Integer.toString(((ValueResult<Integer>) r3).value));
+            } else {
+                break;
+            }
+        }
+        console.log(Core.listJoinObj(left, " ", s -> s));
+        Supplier<Generator<Optional<? super Object>>> fn7 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -335,6 +452,41 @@ public final class ErrorJumpsGlobal {
             }
             final NCell n = new NCell();
             n.value = 0;
+            class Left2Cell {
+                String value;
+            }
+            final Left2Cell left2 = new Left2Cell();
+            left2.value = "";
+            class I2Cell {
+                int value;
+            }
+            final I2Cell i2 = new I2Cell();
+            i2.value = 0;
+            class VCell {
+                int value;
+            }
+            final VCell v = new VCell();
+            v.value = 0;
+            class Caught2Cell {
+                @Nullable TooBig value;
+            }
+            final Caught2Cell caught2 = new Caught2Cell();
+            caught2.value = null;
+            class HeldCell {
+                @Nullable Integer value;
+            }
+            final HeldCell held = new HeldCell();
+            held.value = null;
+            class BigCell {
+                @Nullable TooBig value;
+            }
+            final BigCell big = new BigCell();
+            big.value = null;
+            class MCell {
+                int value;
+            }
+            final MCell m = new MCell();
+            m.value = 0;
             class ECell {
                 @Nullable TooBig value;
             }
@@ -415,6 +567,26 @@ public final class ErrorJumpsGlobal {
             }
             final Awaited9Cell awaited9 = new Awaited9Cell();
             awaited9.value = null;
+            class FailureCell {
+                @Nullable TooBig value;
+            }
+            final FailureCell failure = new FailureCell();
+            failure.value = null;
+            class T5Cell {
+                int value;
+            }
+            final T5Cell t5 = new T5Cell();
+            t5.value = 0;
+            class Awaited10Cell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final Awaited10Cell awaited10 = new Awaited10Cell();
+            awaited10.value = null;
+            class Awaited11Cell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final Awaited11Cell awaited11 = new Awaited11Cell();
+            awaited11.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -442,8 +614,8 @@ public final class ErrorJumpsGlobal {
                         case 4:
                             try {
                                 a.value = checked(t.value);
-                            } catch (TooBig failure) {
-                                e.value = failure;
+                            } catch (TooBig failure2) {
+                                e.value = failure2;
                                 caseIndex.value = 1;
                                 continue;
                             }
@@ -452,7 +624,7 @@ public final class ErrorJumpsGlobal {
                         case 5:
                             try {
                                 t.value = Core.getPromiseResult(awaited.value);
-                            } catch (BrokenPromise ignored2) {
+                            } catch (BrokenPromise ignored3) {
                                 caseIndex.value = 3;
                                 continue;
                             }
@@ -469,7 +641,7 @@ public final class ErrorJumpsGlobal {
                         case 8:
                             try {
                                 t2.value = Core.getPromiseResult(awaited2.value);
-                            } catch (BrokenPromise ignored3) {
+                            } catch (BrokenPromise ignored4) {
                                 caseIndex.value = 6;
                                 continue;
                             }
@@ -497,7 +669,7 @@ public final class ErrorJumpsGlobal {
                         case 13:
                             try {
                                 inner.value = Core.getPromiseResult(awaited3.value);
-                            } catch (BrokenPromise ignored4) {
+                            } catch (BrokenPromise ignored5) {
                                 caseIndex.value = 11;
                                 continue;
                             }
@@ -510,7 +682,7 @@ public final class ErrorJumpsGlobal {
                         case 15:
                             try {
                                 inner.value = Core.getPromiseResult(awaited4.value);
-                            } catch (BrokenPromise ignored5) {
+                            } catch (BrokenPromise ignored6) {
                                 caseIndex.value = 14;
                                 continue;
                             }
@@ -523,8 +695,8 @@ public final class ErrorJumpsGlobal {
                         case 17:
                             try {
                                 b.value = checked(inner.value + t3.value);
-                            } catch (TooBig failure) {
-                                e2.value = failure;
+                            } catch (TooBig failure2) {
+                                e2.value = failure2;
                                 caseIndex.value = 9;
                                 continue;
                             }
@@ -533,7 +705,7 @@ public final class ErrorJumpsGlobal {
                         case 18:
                             try {
                                 t3.value = Core.getPromiseResult(awaited5.value);
-                            } catch (BrokenPromise ignored6) {
+                            } catch (BrokenPromise ignored7) {
                                 caseIndex.value = 16;
                                 continue;
                             }
@@ -552,7 +724,7 @@ public final class ErrorJumpsGlobal {
                             try {
                                 x.value = Core.getPromiseResult(awaited6.value);
                                 awaited7.value = broken();
-                            } catch (BrokenPromise ignored7) {
+                            } catch (BrokenPromise ignored8) {
                                 caseIndex.value = 19;
                                 continue;
                             }
@@ -563,7 +735,7 @@ public final class ErrorJumpsGlobal {
                             try {
                                 t4.value = Core.getPromiseResult(awaited7.value);
                                 d.value = x.value + t4.value;
-                            } catch (BrokenPromise ignored8) {
+                            } catch (BrokenPromise ignored9) {
                                 caseIndex.value = 19;
                                 continue;
                             }
@@ -583,7 +755,10 @@ public final class ErrorJumpsGlobal {
                             return new ValueResult<>(Optional.empty());
                         case 25:
                             console.log(a.value + " " + b.value + " " + d.value + c.value);
-                            return DoneResult.get();
+                            left2.value = "";
+                            i2.value = 1;
+                            caseIndex.value = 37;
+                            break;
                         case 26:
                             awaited9.value = resolved(-e3.value.n);
                             caseIndex.value = 36;
@@ -607,7 +782,7 @@ public final class ErrorJumpsGlobal {
                         case 30:
                             try {
                                 got2.value = Core.getPromiseResult(awaited8.value);
-                            } catch (BrokenPromise ignored9) {
+                            } catch (BrokenPromise ignored10) {
                                 caseIndex.value = 28;
                                 continue;
                             }
@@ -627,8 +802,8 @@ public final class ErrorJumpsGlobal {
                         case 33:
                             try {
                                 c.value = c.value + " " + checked(got2.value);
-                            } catch (TooBig failure) {
-                                e3.value = failure;
+                            } catch (TooBig failure2) {
+                                e3.value = failure2;
                                 caseIndex.value = 26;
                                 continue;
                             }
@@ -645,11 +820,105 @@ public final class ErrorJumpsGlobal {
                         case 36:
                             try {
                                 n.value = Core.getPromiseResult(awaited9.value);
-                            } catch (BrokenPromise ignored10) {
+                            } catch (BrokenPromise ignored11) {
                                 caseIndex.value = 34;
                                 continue;
                             }
                             caseIndex.value = 35;
+                            break;
+                        case 37:
+                            if (i2.value < 9) {
+                                caseIndex.value = 38;
+                            } else {
+                                caseIndex.value = 39;
+                            }
+                            break;
+                        case 38:
+                            caught2.value = null;
+                            held.value = null;
+                            caseIndex.value = 42;
+                            break;
+                        case 39:
+                            console.log("left" + left2.value);
+                            return DoneResult.get();
+                        case 40:
+                            caught2.value = failure.value;
+                            caseIndex.value = 41;
+                            break;
+                        case 41:
+                            if (held.value == null) {
+                                caseIndex.value = 46;
+                            } else {
+                                caseIndex.value = 48;
+                            }
+                            break;
+                        case 42:
+                            awaited10.value = resolved(i2.value);
+                            caseIndex.value = 45;
+                            Core.awakeUpon(awaited10.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 43:
+                            t5.value = 0;
+                            caseIndex.value = 44;
+                            break;
+                        case 44:
+                            try {
+                                held.value = checked(t5.value);
+                            } catch (TooBig failure2) {
+                                failure.value = failure2;
+                                caseIndex.value = 40;
+                                continue;
+                            }
+                            caseIndex.value = 41;
+                            break;
+                        case 45:
+                            try {
+                                t5.value = Core.getPromiseResult(awaited10.value);
+                            } catch (BrokenPromise ignored12) {
+                                caseIndex.value = 43;
+                                continue;
+                            }
+                            caseIndex.value = 44;
+                            break;
+                        case 46:
+                            big.value = caught2.value;
+                            caseIndex.value = 51;
+                            break;
+                        case 47:
+                            left2.value = left2.value + " " + v.value;
+                            i2.value = i2.value + 1;
+                            caseIndex.value = 37;
+                            break;
+                        case 48:
+                            v.value = held.value;
+                            caseIndex.value = 47;
+                            break;
+                        case 49:
+                            m.value = 0;
+                            caseIndex.value = 50;
+                            break;
+                        case 50:
+                            left2.value = left2.value + " !" + m.value;
+                            if (m.value == 3) {
+                                i2.value = i2.value + 1;
+                                caseIndex.value = 37;
+                                continue;
+                            }
+                            caseIndex.value = 39;
+                            break;
+                        case 51:
+                            awaited11.value = resolved(big.value.n);
+                            caseIndex.value = 52;
+                            Core.awakeUpon(awaited11.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 52:
+                            try {
+                                m.value = Core.getPromiseResult(awaited11.value);
+                            } catch (BrokenPromise ignored13) {
+                                caseIndex.value = 49;
+                                continue;
+                            }
+                            caseIndex.value = 50;
                             break;
                         default:
                             return DoneResult.get();
@@ -658,6 +927,6 @@ public final class ErrorJumpsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn5);
+        Core.runAsync(fn7);
     }
 }

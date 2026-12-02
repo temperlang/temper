@@ -14,8 +14,8 @@
 //! (`crates/temper-be-testkit/programs/`), which cover operators,
 //! jumps, module state, string order, several modules, imports, tests,
 //! classes, and nullables beyond those tests; and declared errors, the
-//! testkit's `declared-errors`, `host-declared-errors`, and `errors-interop`, and `error-jumps`, and its
-//! specification `error-causes` ([`SPECS`]).
+//! testkit's `declared-errors`, `host-declared-errors`, `errors-interop`,
+//! `error-jumps`, and `error-causes`.
 //!
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `ROOTGlobal.cs` matching the golden in `tests/goldens/`,
@@ -203,8 +203,7 @@ fn cases() -> Vec<Case> {
         &kit::NET[..],
     ]
     .concat();
-    let programs = [&kit::PROGRAMS[..], &SPECS[..]].concat();
-    let mut cases = kit::cases_with("csharp", &programs, &tests);
+    let mut cases = kit::cases_with("csharp", &kit::PROGRAMS, &tests);
     for case in &mut cases {
         rename_host_code(case);
     }
@@ -228,11 +227,6 @@ fn cases() -> Vec<Case> {
     ));
     cases
 }
-
-/// The testkit's specifications (`kit::SPECS`) C# runs, which other
-/// backends don't all yet: `error-causes`, whose errors
-/// `tests/host/ErrorsHost.cs` reads too.
-const SPECS: [&str; 1] = ["error-causes"];
 
 /// A run of a program in sections (`host-declared-errors-cause`, of
 /// `host-declared-errors`), a library of its own, with the program's host code
@@ -1072,7 +1066,7 @@ fn runs() {
                         "LookupFailed lookup failed (name: port), inner NotFound not found (key: port)",
                         "wrapped outer, inner NotFound; inner, inner none",
                         "retry r 2, inner not found (key: r); made by host 1 none",
-                        "made before lookup failed (name: early), inner none",
+                        "made before lookup failed (name: early)",
                         "thrown again lookup failed (name: first), inner not found (key: first)",
                         "trace at ErrorsInterop.ErrorsInteropGlobal.Lookup",
                         "panic passes, an error False, Panic",

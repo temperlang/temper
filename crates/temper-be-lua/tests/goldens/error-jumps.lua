@@ -215,6 +215,73 @@ end
 temper.log(temper.listed_join(got, " ", function(s) return s end))
 
 local function fn5()
+  do
+    local i = 1
+    while i < 9 do
+      local jump
+      repeat
+        ---@type integer
+        local v
+        ---@type error-jumps.TooBig|temper.Null
+        local caught = temper.null
+        ---@type integer|temper.Null
+        local held = temper.null
+        local t, failure = temper.catch(function()
+          held = checked(i)
+        end, TooBig)
+        if not t then
+          caught = failure
+        end
+        if temper.is_null(held) then
+          local e = caught --[[@as error-jumps.TooBig]]
+          temper.yield(temper.int32_unm(e.n))
+          if e.n == 3 then
+            i = temper.int32_add(i, 1)
+            break
+          end
+          jump = "break"
+          break
+        else
+          v = held --[[@as integer]]
+        end
+        temper.yield(v)
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
+        break
+      end
+    end
+  end
+  temper.yield(100)
+end
+
+local leaving = generated(temper.adapt_generator_fn(fn5))
+local left = temper.listbuilder_constructor()
+while true do
+  ---@type table
+  local r3
+  local failed3 = false
+  ---@type table|temper.Null
+  local held3 = temper.null
+  if not temper.catch(function()
+    held3 = { temper.generator_next(leaving) }
+  end, temper.BrokenGenerator) then
+    failed3 = true
+  end
+  if failed3 then
+    break
+  else
+    r3 = held3 --[[@as table]]
+  end
+  if r3[1] ~= nil then
+    temper.listbuilder_add(left, tostring((r3 --[[@as table]])[2]))
+  else
+    break
+  end
+end
+temper.log(temper.listed_join(left, " ", function(s) return s end))
+
+local function fn7()
   ---@type integer
   local a
   local t_2, e = temper.catch(function()
@@ -321,9 +388,62 @@ local function fn5()
     end
   end
   temper.log(a .. " " .. b .. " " .. d .. c)
+  local left = ""
+  do
+    local i = 1
+    while i < 9 do
+      local jump2
+      repeat
+        ---@type integer
+        local v
+        ---@type error-jumps.TooBig|temper.Null
+        local caught = temper.null
+        ---@type integer|temper.Null
+        local held = temper.null
+        local t_10, failure = temper.catch(function()
+          ---@type integer
+          local t_9
+          if not temper.catch(function()
+            t_9 = resolved(i):await()
+          end, temper.BrokenPromise) then
+            t_9 = 0
+          end
+          held = checked(t_9)
+        end, TooBig)
+        if not t_10 then
+          caught = failure
+        end
+        if temper.is_null(held) then
+          local big = caught --[[@as error-jumps.TooBig]]
+          ---@type integer
+          local m
+          if not temper.catch(function()
+            m = resolved(big.n):await()
+          end, temper.BrokenPromise) then
+            m = 0
+          end
+          left = left .. " !" .. m
+          if m == 3 then
+            i = temper.int32_add(i, 1)
+            break
+          end
+          jump2 = "break"
+          break
+        else
+          v = held --[[@as integer]]
+        end
+        left = left .. " " .. v
+        i = temper.int32_add(i, 1)
+      until true
+      if jump2 == "break" then
+        break
+      end
+    end
+  end
+  temper.log("left" .. left)
 end
 
-temper.async(temper.adapt_generator_fn(fn5))
+temper.async(temper.adapt_generator_fn(fn7))
 
 return {
   ErrorJumpsError = ErrorJumpsError,

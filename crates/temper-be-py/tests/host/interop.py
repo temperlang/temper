@@ -159,7 +159,8 @@ except LookupFailed as e:
 try:
     made_before("early")
 except LookupFailed as e:
-    print(f"made before {e}, caused by {e.__cause__}")
+    assert e.__cause__ is None
+    print(f"made before {e}")
 
 try:
     thrown_again("first")

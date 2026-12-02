@@ -1,30 +1,77 @@
 tmpl 1 model 1 library `host-error-tests` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {}
+  interface Error#4 {
+    connected get message#81(): String;
+    connected get cause#82(): Error#4?;
+  }
+  class ParseError#9 extends CoreError#10 {}
+  interface CoreError#10 extends Error#4 {}
+  class List#13<T#14> extends Listed#15<T#14> {
+    connected method get#124(index: Int32): T#14;
+  }
+  interface Listed#15<T#16> {}
+  interface Generator#18<YIELD#19> {
+    connected method next#76(): GeneratorResult#49<YIELD#19> throws BrokenGenerator#71;
+  }
+  class String#26 {
+    connected method toInt32#27(radix?: Int32): Int32 throws ParseError#9;
+  }
+  connected fn listedMap#32<T#33, O#34, E#35 extends Error#4>(listed: Listed#15<T#33>, transform: fn (T#33): O#34 throws E#35): List#13<O#34> throws E#35;
+  connected fn listedJoin#38<T#39, E#40 extends Error#4>(listed: Listed#15<T#39>, separator: String, stringify: fn (T#39): String throws E#40): String throws E#40;
+  class Int32#43 {
+    connected method toString#44(radix?: Int32): String;
+  }
+  class ValueResult#47<YIELD#48> extends GeneratorResult#49<YIELD#48> {
+    connected constructor constructor#51(value: YIELD#48): ValueResult#47<YIELD#48>;
+  }
+  interface GeneratorResult#49<YIELD#50> {}
+  connected fn doneResult#52<YIELD#53>(): DoneResult#54<YIELD#53>;
+  class DoneResult#54<YIELD#55> extends GeneratorResult#49<YIELD#55> {}
+  connected fn empty#56(): Empty#57;
+  class Empty#57 {}
+  connected fn safeAdaptGeneratorFn#58<YIELD#59>(step: fn (SafeGenerator#60<YIELD#59>): GeneratorResult#49<YIELD#59>): SafeGenerator#60<YIELD#59>;
+  interface SafeGenerator#60<YIELD#61> extends Generator#18<YIELD#61> {}
+  connected fn awakeUpon#62<T#63>(promise: Promise#64<T#63>, generator: SafeGenerator#60<Empty#57>): Void;
+  class Promise#64<R#65> {}
+  connected fn getPromiseResultSync#66<T#67>(promise: Promise#64<T#67>): T#67 throws BrokenPromise#68;
+  class BrokenPromise#68 extends CoreError#10 {}
+  connected fn adaptGeneratorFn#69<YIELD#70>(step: fn (Generator#18<YIELD#70>): GeneratorResult#49<YIELD#70> throws BrokenGenerator#71): Generator#18<YIELD#70>;
+  class BrokenGenerator#71 extends CoreError#10 {
+    connected constructor constructor#72(): BrokenGenerator#71;
+  }
+  class Boolean#84 {
+    connected method toString#85(): String;
+  }
+  interface Console#113 {
+    connected method log#114(message: String): Void;
+  }
+  connected fn getConsole#133(name?: String): Console#113;
 }
 
-uses std#10 0.0.0-alpha.0.0 {
-  module testing#11 {
-    class Test#12 {
-      connected method assertPanics#15(block: fn (): Void, message?: String?): Void;
-      connected method assert#18(success: Boolean, message: fn (): String): Void;
+uses std#86 0.0.0-alpha.0.0 {
+  module testing#87 {
+    class Test#88 {
+      connected method assertPanics#91(block: fn (): Void, message?: String?): Void;
+      connected method assert#94(success: Boolean, message: fn (): String): Void;
     }
   }
 }
 
 module `host-error-tests`#0 {
+  let ~console#115: Console#113;
+
   export interface OopsError#1 extends Error#4 {}
 
   export class Oops#2 extends OopsError#1 {
     constructor constructor#5(): Oops#2 {}
-    get message#8(): String {
+    get message#22(): String {
       return "oops";
     }
   }
 
-  connected export fn hostFails#6(n#9: Int32): Int32 throws Oops#2 {
-    if (%Int32.gt(n#9, 0)) {
+  connected export fn hostFails#6(n#23: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#23, 0)) {
       (panic()): Void;
     }
     (throw(new constructor#5())^): Void;
@@ -34,32 +81,119 @@ module `host-error-tests`#0 {
     (panic()): Void;
   }
 
-  init {}
+  fn parsed#8(text#24: String): Int32 throws ParseError#9 {
+    let n#25: Int32 = text#24.toInt32#27(omitted)^;
+    let h#28: Int32 = (orelse(hostFails#6(1)^, (panic()): Int32)): Int32;
+    return %Int32.add(n#25, h#28);
+  }
 
-  test "host errors are panics" ~test#13(test#14: Test#12): Void {
-    test#14.assertPanics#15((fn ~fn#16(): Void [test#14] {
-      let r#17: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(1))): Int32;
-      test#14.assert#18(%Boolean.not(%Int32.eq(r#17, %Int32.neg(1))), (fn ~fn#19(): String {
+  fn checked#11(n#29: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#29, 1)) {
+      (throw(new constructor#5())^): Void;
+    }
+    return n#29;
+  }
+
+  fn counted#12(texts#30: List#13<String>): String {
+    let counts#31: List#13<Int32> = (orelse(listedMap#32<String, Int32, Join<OopsError#1, CoreError#10>>((upcast(texts#30)): Listed#15<String>, (fn ~fn#36(t#37: String): Int32 throws Join<OopsError#1, CoreError#10> {
+      return checked#11(t#37.toInt32#27(omitted)^)^;
+    }): fn (String): Int32 throws Join<OopsError#1, CoreError#10>)^, (list()): List#13<Int32>)): List#13<Int32>;
+    return %String.cat(%String.cat("[", listedJoin#38<Int32, Never<Error#4>>((upcast(counts#31)): Listed#15<Int32>, ",", (fn ~fn#41(n#42: Int32): String {
+      return n#42.toString#44(omitted);
+    }): fn (Int32): String)), "]");
+  }
+
+  fn generated#17(make#45: fn (): Generator#18<Int32>): Generator#18<Int32> {
+    return make#45();
+  }
+
+  fn steps#20(host#46: Boolean): Generator#18<Int32> {
+    return generated#17((fn generator ~fn#73(): Generator#18<Int32> [host#46] {
+      (catch((value { { (orelse((value { yield 0; if (host#46) { hostFails#6(1)^; } void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor#5())^): Void; } void }): Void, ~caught#74: Oops#2, (throw(new constructor#72(), ~caught#74)^): Void)): Void;
+    }): fn (): Generator#18<Int32>);
+  }
+
+  fn stepped#21(g#75: Generator#18<Int32>): String {
+    (orelse(g#75.next#76()^, void)): Void;
+    var ~failed#77: Boolean = false;
+    var ~caught#78: BrokenGenerator#71? = (null): BrokenGenerator#71?;
+    (catch((value { g#75.next#76()^; void }): Void, ~failure#79: BrokenGenerator#71, (value { ~caught#78 = (asNullable(~failure#79)): BrokenGenerator#71?; ~failed#77 = true; void }): Void)): Void;
+    if (~failed#77) {
+      {
+        let e#80: BrokenGenerator#71 = (nonNull(~caught#78)): BrokenGenerator#71;
+        return %String.cat(%String.cat(((upcast(e#80)): Error#4).message#81(), ", caused by an Oops: "), ((value { let ~it#83: Error#4? = ((upcast(e#80)): Error#4).cause#82(); %Boolean.not(isNull(~it#83)) && is((nonNull(~it#83)): Error#4, Oops#2) }): Boolean).toString#85());
+      }
+    }
+    return "no error";
+  }
+
+  init {
+    init ~console#115 = getConsole#133(omitted);
+  }
+
+  test "host errors are panics" ~test#89(test#90: Test#88): Void {
+    test#90.assertPanics#91((fn ~fn#92(): Void [test#90] {
+      let r#93: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(1))): Int32;
+      test#90.assert#94(%Boolean.not(%Int32.eq(r#93, %Int32.neg(1))), (fn ~fn#95(): String {
         return "expected r != -1";
       }): fn (): String);
     }): fn (): Void, (asNullable("host error 1")): String?);
-    test#14.assertPanics#15((fn ~fn#20(): Void [test#14] {
-      let r#21: Int32 = (orelse(hostFails#6(2)^, %Int32.neg(1))): Int32;
-      test#14.assert#18(%Boolean.not(%Int32.eq(r#21, %Int32.neg(1))), (fn ~fn#22(): String {
+    test#90.assertPanics#91((fn ~fn#96(): Void [test#90] {
+      let r#97: Int32 = (orelse(hostFails#6(2)^, %Int32.neg(1))): Int32;
+      test#90.assert#94(%Boolean.not(%Int32.eq(r#97, %Int32.neg(1))), (fn ~fn#98(): String {
         return "expected r != -1";
       }): fn (): String);
     }): fn (): Void, (asNullable("host error 2")): String?);
-    test#14.assertPanics#15((fn ~fn#23(): Void [test#14] {
-      let r#24: Int32 = (orelse(hostFails#6(3)^, %Int32.neg(1))): Int32;
-      test#14.assert#18(%Boolean.not(%Int32.eq(r#24, %Int32.neg(1))), (fn ~fn#25(): String {
+    test#90.assertPanics#91((fn ~fn#99(): Void [test#90] {
+      let r#100: Int32 = (orelse(hostFails#6(3)^, %Int32.neg(1))): Int32;
+      test#90.assert#94(%Boolean.not(%Int32.eq(r#100, %Int32.neg(1))), (fn ~fn#101(): String {
         return "expected r != -1";
       }): fn (): String);
     }): fn (): Void, (asNullable("host error 3")): String?);
   }
 
-  test "host test failure is no panic" ~test#26(test#27: Test#12): Void {
-    test#27.assertPanics#15((fn ~fn#28(): Void {
+  test "host test failure is no panic" ~test#102(test#103: Test#88): Void {
+    test#103.assertPanics#91((fn ~fn#104(): Void {
       hostFailsTest#7();
     }): fn (): Void, omitted);
+  }
+
+  test "parse error handler" ~test#105(test#106: Test#88): Void {
+    let v#107: Int32 = (orelse(parsed#8("1")^, %Int32.neg(1))): Int32;
+    test#106.assert#94(%Boolean.not(%Int32.eq(v#107, %Int32.neg(1))), (fn ~fn#108(): String {
+      return "caught";
+    }): fn (): String);
+  }
+
+  test "several libraries handler" ~test#109(test#110: Test#88): Void {
+    let j#111: Int32 = (catch(%Int32.add("2".toInt32#27(omitted)^, hostFails#6(1)^), e#112: Join<OopsError#1, CoreError#10>, (value { ~console#115.log#114(%String.cat("caught ", ((upcast(e#112)): Error#4).message#81())); %Int32.neg(1) }): Int32)): Int32;
+    test#110.assert#94(%Boolean.not(%Int32.eq(j#111, %Int32.neg(1))), (fn ~fn#116(): String {
+      return "caught";
+    }): fn (): String);
+  }
+
+  test "generic call handler" ~test#117(test#118: Test#88): Void {
+    let all#119: String = %String.cat(%String.cat(%String.cat(%String.cat(counted#12((list("0", "1")): List#13<String>), " "), counted#12((list("0", "x")): List#13<String>)), " "), counted#12((list("0", "9")): List#13<String>));
+    test#118.assert#94(%String.eq(all#119, "[0,1] [] []"), (fn ~fn#120(): String [all#119] {
+      return all#119;
+    }): fn (): String);
+    let h#121: List#13<Int32> = (orelse(listedMap#32<String, Int32, Join<OopsError#1, CoreError#10>>((upcast((list("0")): List#13<String>)): Listed#15<String>, (fn ~fn#122(t#123: String): Int32 throws Join<OopsError#1, CoreError#10> {
+      return %Int32.add(t#123.toInt32#27(omitted)^, hostFails#6(1)^);
+    }): fn (String): Int32 throws Join<OopsError#1, CoreError#10>)^, (list(%Int32.neg(1))): List#13<Int32>)): List#13<Int32>;
+    test#118.assert#94(%Boolean.not(%Int32.eq(h#121.get#124(0), %Int32.neg(1))), (fn ~fn#125(): String {
+      return "caught";
+    }): fn (): String);
+  }
+
+  test "generator step" ~test#126(test#127: Test#88): Void {
+    let ours#128: String = stepped#21(steps#20(false));
+    let want#129: String = "broken generator, caused by an Oops: true";
+    test#127.assert#94(%String.eq(ours#128, want#129), (fn ~fn#130(): String [ours#128] {
+      return ours#128;
+    }): fn (): String);
+    let theirs#131: String = stepped#21(steps#20(true));
+    test#127.assert#94(%String.eq(theirs#131, ""), (fn ~fn#132(): String [theirs#131] {
+      return %String.cat("caught: ", theirs#131);
+    }): fn (): String);
   }
 }

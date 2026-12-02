@@ -282,9 +282,9 @@ impl Interp<'_> {
                 Op::Exit(Exit::Break(target)) => Err(Abrupt::Break(*target)),
                 Op::Exit(Exit::Continue(target)) => Err(Abrupt::Continue(*target)),
                 Op::Exit(Exit::Return(target)) => Err(Abrupt::Return(*target, frame.pop())),
-                Op::Throw => match frame.pop() {
+                Op::Throw { made } => match frame.pop() {
                     failure @ (Val::Object(_) | Val::CoreDeclaredError(_)) => {
-                        mark_thrown(s, frame, at, &failure);
+                        mark_thrown(s, frame, at, &failure, *made);
                         Err(Abrupt::Throw(failure))
                     }
                     other => Err(fail(format!(
@@ -358,17 +358,14 @@ fn capture(frame: &Frame, sources: &[Source]) -> Rc<[Cell]> {
     sources.iter().map(source).collect()
 }
 
-/// The error being handled where the op at `at` runs, if the code
-/// there needs it ([`super::lower::Handler`]): the innermost handler's
-/// whose fallback it's in, or, in a `for … of` body made in one, the
-/// one it captured after its variables.
 /// Notes where an error is first thrown, by `throw` or by a builtin the
-/// op at `at` calls, as core's `Mapped.get`, and what's handled there.
-fn mark_thrown(s: &Settled, frame: &Frame, at: u32, failure: &Val) {
+/// op at `at` calls, as core's `Mapped.get`, and, for `throw new E(…)`
+/// (`made`), the error handled there as its cause.
+fn mark_thrown(s: &Settled, frame: &Frame, at: u32, failure: &Val, made: bool) {
     let Some(cell) = thrown_cell(failure).filter(|c| c.get().is_none()) else {
         return;
     };
-    let cause = match handled(frame, at) {
+    let cause = match handled(frame, at).filter(|_| made) {
         Some(handled @ (Val::Object(_) | Val::CoreDeclaredError(_))) => Some(Cause(handled)),
         _ => None,
     };
@@ -376,6 +373,10 @@ fn mark_thrown(s: &Settled, frame: &Frame, at: u32, failure: &Val) {
     _ = cell.set(Box::new(Thrown { at, cause }));
 }
 
+/// The error being handled where the op at `at` runs, if the code
+/// there needs it ([`super::lower::Handler`]): the innermost handler's
+/// whose fallback it's in, or, in a `for … of` body made in one, the
+/// one it captured after its variables.
 fn handled(frame: &Frame, at: u32) -> Option<Val> {
     let code = &frame.code;
     match (code.handlers.iter()).find(|h| h.to <= at && at < h.fallback_end) {
@@ -403,7 +404,7 @@ impl Interp<'_> {
         let code = frame.code.clone();
         let within = |start: u32, end: u32| start <= at && at < end;
         if let Abrupt::Throw(failure @ Val::CoreDeclaredError(_)) = &abrupt {
-            mark_thrown(s, frame, at, failure);
+            mark_thrown(s, frame, at, failure, false);
         }
         match abrupt {
             Abrupt::Throw(failure) => {

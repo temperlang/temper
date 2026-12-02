@@ -237,7 +237,7 @@ public final class DeclaredErrorsGlobal {
         console.log(new Retry(503, true).getMessage());
         Range range = new Range(1, 3.0, "s");
         console.log(range.getMessage() + ", secret " + range.isHasSecret());
-        Wrapped wrapped = new Wrapped(new NotFound("z"), List.<Integer>of(1));
+        Wrapped wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), List.<Integer>of(1));
         console.log(wrapped.getMessage() + ", of " + wrapped.inner.key + " " + wrapped.all.size());
         try {
             noted("z");

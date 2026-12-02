@@ -24,6 +24,8 @@
 //! to Rust ([`OWN`]), and the testkit's programs of declared errors
 //! (`declared-errors`, `host-declared-errors`, whose host code returns its failures in
 //! `Err`s, and `errors-interop`).
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated crate, laid out as Kotlin's,
 //!   with its `src/mod.rs` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.rs`), its other modules'
@@ -140,11 +142,12 @@ const UNUSED_KEYS: [&str; 5] = [
 /// of a call whose lone argument is a generic call, which rustfmt breaks
 /// after the `=`, and `Some(f::<E>(…)?)`, whose comma after the `?`
 /// rustfmt leaves out here, though it keeps it elsewhere, as
-/// `error-generators`' `Ok(Some(f(…)?))` too; and `host-errors`'
+/// `error-generators`' `Ok(Some(f(…)?))` too, and `error-causes`'
+/// `Ok(f(…).map_err(…)?)`, which fits on one line; and `host-errors`'
 /// `Ok(into_ok(…))` of a chain broken before its `.replace::<…>(`,
 /// whose arguments rustfmt indents a level less than the call; and
 /// `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 13] = [
+const LAYOUT_GAPS: [&str; 14] = [
     "functions",
     "host-errors",
     "regex-match",
@@ -157,6 +160,7 @@ const LAYOUT_GAPS: [&str; 13] = [
     "test-async",
     "error-params",
     "error-generators",
+    "error-causes",
     "callback-changes",
 ];
 
@@ -281,6 +285,23 @@ fn rustfmt(text: &str) -> String {
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).unwrap()
+}
+
+/// Code that can't fail has no forms for failing (Rust's `try_` forms, `into_ok`, and `Infallible`; `generics` and `big-lists` handle core's errors, which costs no try form here), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(
+        &dir,
+        &["functions", "generics", "classes", "big-lists"],
+        "rs",
+        |line| {
+            ["try_", "into_ok", "Infallible"]
+                .iter()
+                .any(|f| line.contains(f))
+        },
+    );
 }
 
 #[test]
@@ -786,7 +807,7 @@ fn runs_and_lints() {
                         "sign BadSign x: bad sign (text: x)",
                         "sign EmptyText: no text",
                         "LookupFailed lookup failed (name: port), caused by not found (key: port), a NotFound cause true",
-                        "made before lookup failed (name: early), caused by not found (key: early)",
+                        "made before lookup failed (name: early)",
                         "thrown again lookup failed (name: first), caused by not found (key: first)",
                         "debug NotFound { message: \"not found (key: d)\" }",
                         "panic passes true",

@@ -219,6 +219,25 @@ fn backends_left_out() {
     }
 }
 
+/// A test that panics and one that fails in the async work it starts,
+/// each failing alone, saying why ([`fails_p_and_q`]).
+const P_TEMPER: (&str, &str) = ("p.temper", "test(\"p\") { [1][5]; }\n");
+const Q_TEMPER: (&str, &str) = (
+    "q.temper",
+    "test(\"q\") {\n  async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
+     \x20   assert(1 + 1 == 3) { \"q failed\" };\n  }\n}\n",
+);
+
+/// Whether a `temper test` run's output says that [`P_TEMPER`]'s and
+/// [`Q_TEMPER`]'s tests failed, saying why.
+fn fails_p_and_q(out: &str) -> bool {
+    let lower = out.to_lowercase();
+    let says = |test: &str, why: &str| {
+        (lower.lines()).any(|l| l.starts_with(&format!("  failed  {test} - ")) && l.contains(why))
+    };
+    says("p", "index 5 out of bounds for length 1") && says("q", "q failed")
+}
+
 /// Tests of a class's `==`, its method marked `@operator("==")`, in
 /// `assert`: with a nullable side, either way round, and a failing one,
 /// whose message can't show the class's values, which have no
@@ -1495,6 +1514,8 @@ fn test_a_library_in_cpp() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1530,7 +1551,8 @@ fn test_a_library_in_cpp() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         let cpp = Path::new(dir).join("temper.out/cpp");
         assert!(cpp.join("a/test-results.xml").is_file());
@@ -1597,8 +1619,9 @@ fn test_a_library_in_cpp() {
 
 /// `temper test -b BACKEND` on a small library, three tests passing and
 /// four failing, one of them [`CLASS_ASSERTS`]'s, one panicking, and one
-/// failing in the async work it starts, on every backend whose tools run
-/// here: it builds, runs
+/// failing in the async work it starts, on JavaScript, Lua, and Python
+/// (the other backends' own tests, as [`test_a_library_in_rust`], have
+/// those tests too), where their tools run: it builds, runs
 /// the language's own test tools, and reads their results, so each
 /// backend's runner (its crate's `tools` module) is tested on every push without the
 /// real libraries, which run nightly. A backend whose tools are missing is
@@ -1615,16 +1638,12 @@ fn test_a_library_on_each_backend() {
         ),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
-        ("p.temper", "test(\"p\") { [1][5]; }\n"),
-        (
-            "q.temper",
-            "test(\"q\") {\n  async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
-             \x20   assert(1 + 1 == 3) { \"q failed\" };\n  }\n}\n",
-        ),
+        P_TEMPER,
+        Q_TEMPER,
     ];
-    // Every backend, for the panic and the async error, which their own
-    // tests (`test_a_library_in_rust` and the like) don't have.
-    for backend in ["cpp", "csharp", "java", "js", "lua", "py", "rust"] {
+    // The backends without tests of their own (`test_a_library_in_rust`
+    // and the like).
+    for backend in ["js", "lua", "py"] {
         if !built_in(backend) {
             continue;
         }
@@ -1643,18 +1662,7 @@ fn test_a_library_on_each_backend() {
             assert!(failed, "{backend}:\n{out}{err}");
             let failed = out.to_lowercase().contains(CLASS_ASSERT_FAILED);
             assert!(failed, "{backend}:\n{out}{err}");
-            // The panic and the async error, each failing its test alone,
-            // saying why.
-            let lower = out.to_lowercase();
-            let says = |test: &str, why: &str| {
-                (lower.lines())
-                    .any(|l| l.starts_with(&format!("  failed  {test} - ")) && l.contains(why))
-            };
-            assert!(
-                says("p", "index 5 out of bounds for length 1"),
-                "{backend}:\n{out}{err}"
-            );
-            assert!(says("q", "q failed"), "{backend}:\n{out}{err}");
+            assert!(fails_p_and_q(&out), "{backend}:\n{out}{err}");
             assert!(
                 out.ends_with("Tests passed: 3 of 7\n"),
                 "{backend}:\n{out}{err}"
@@ -1812,6 +1820,8 @@ fn test_a_library_in_rust() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1826,7 +1836,8 @@ fn test_a_library_in_rust() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // One library file for each crate: a crate built again for
         // another library has another hash.
@@ -1894,6 +1905,8 @@ fn test_a_library_in_java() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1908,7 +1921,8 @@ fn test_a_library_in_java() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // Each class file once: `a`'s, std's, and temper-core's.
         fn count(dir: &Path, path: &str) -> usize {
@@ -1945,14 +1959,14 @@ fn test_a_library_in_java() {
             let broken = java.join(library).join("src/main/java/Broken.java");
             fs::write(&broken, "class Broken { nope }\n").unwrap();
             let (code, out, err) = tempest(&["test", "-b", "java", dir]);
-            let summary = format!("Tests passed: {passed} of 5 (");
+            let summary = format!("Tests passed: {passed} of 7 (");
             assert!(out.contains(&summary), "{library}: {out}{err}");
             assert!(format!("{out}{err}").contains("Broken.java"), "{out}{err}");
             assert_eq!(code, 1);
             fs::remove_file(&broken).unwrap();
         }
         let (_, out, err) = tempest(&["test", "-b", "java", dir]);
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
     });
 }
 
@@ -1969,6 +1983,8 @@ fn test_a_library_in_csharp() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1985,7 +2001,8 @@ fn test_a_library_in_csharp() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // The one build's log names each assembly it built once.
         let log = Path::new(dir).join("temper.out/csharp/.build/build.log");
@@ -2001,12 +2018,12 @@ fn test_a_library_in_csharp() {
         let broken = Path::new(dir).join("Broken.cs");
         fs::write(&broken, "class Broken {\n").unwrap();
         let (code, out, err) = tempest(&["test", "-b", "csharp", dir]);
-        assert!(!out.contains("Tests passed: 3 of 5"), "{out}{err}");
+        assert!(!out.contains("Tests passed: 3 of 7"), "{out}{err}");
         assert!(out.contains("error CS"), "{out}{err}");
         assert_eq!(code, 1);
         fs::remove_file(&broken).unwrap();
         let (_, out, err) = tempest(&["test", "-b", "csharp", dir]);
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         // Each project's own assembly, not the packages' copied beside it.
         let dll = |project: &str, name: &str| format!("{project}/src/bin/Debug/net6.0/{name}.dll");
         let (a, std) = (dll("a", "A"), dll("std", "TemperLang.Std"));
@@ -3293,14 +3310,14 @@ fn tools_missing(backend: &str, err: &str) -> bool {
 }
 
 /// After a first `temper test -b BACKEND` of the two-library project
-/// the backends' tests share (3 of 5 passing), a second run reuses its
+/// the backends' tests share (3 of 7 passing), a second run reuses its
 /// build: the build's files ending with `suffix` keep their times. Then
 /// `b.temper`'s failing test is fixed, with a function of `a`'s, and a
-/// run sees it pass (4 of 5),
+/// run sees it pass (4 of 7),
 /// rebuilding `a`'s files (those whose paths hold `a_part`), and, where
 /// `std_kept`, not std's (`std_part`). Then a constant of `a`'s that
 /// `b`'s test checks changes, keeping its file's size, which `b`'s
-/// result must see (3 of 5), as a build going by sizes, or one that
+/// result must see (3 of 7), as a build going by sizes, or one that
 /// copied the constant into `b` (as javac does), might not. Where
 /// `clean`, `--clean` builds std again: that's a full build, so one
 /// backend's test checks it.
@@ -3344,7 +3361,7 @@ fn reuses_its_build(
     };
     let before = stamps(&out_dir, suffix);
     let out = test(&[]);
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     assert_eq!(
         stamps(&out_dir, suffix),
         before,
@@ -3354,7 +3371,7 @@ fn reuses_its_build(
     let fixed = "export let three(): Int { 3 }\ntest(\"b\") { assert(1 + 2 == three()) }\n";
     fs::write(&source, fixed).unwrap();
     let out = test(&[]);
-    assert!(out.ends_with("Tests passed: 4 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 4 of 7\n"), "{backend}: {out}");
     let after = stamps(&out_dir, suffix);
     assert_ne!(
         pick(&after, a_part),
@@ -3374,12 +3391,12 @@ fn reuses_its_build(
     // C#'s method is `T`.
     let failed = out.to_lowercase().contains("  failed  t - ");
     assert!(failed, "{backend}: {out}");
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     if !clean {
         return;
     }
     let out = test(&["--clean"]);
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     let cleaned = pick(&stamps(&out_dir, suffix), std_part);
     assert!(
         cleaned.iter().all(|f| !std_before.contains(f)),

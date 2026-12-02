@@ -875,7 +875,10 @@ impl<'a> Translator<'a> {
         self.taken.clear();
         self.spilled.clear();
         walk(p, scope, &mut |n| {
-            if let Node::Let { local: d, .. } | Node::Param { decl: d } = p.nodes.get(n) {
+            if let Node::Let { local: d, .. }
+            | Node::Param { decl: d }
+            | Node::Catch { local: d, .. } = p.nodes.get(n)
+            {
                 *self.taken.entry(self.names.get(d).to_string()).or_default() += 1;
             }
         });
@@ -1527,7 +1530,9 @@ impl<'a> Translator<'a> {
             self.begin(test);
             let stmts = self.stmts(body)?;
             // The body's error, kept for `Core.endTest`, which then
-            // finishes its async work and `softFailToHard`.
+            // finishes its async work and `softFailToHard`, named apart
+            // from the body's locals, a lambda's and a `catch`'s too, as
+            // Java doesn't let them shadow it (`begin`).
             let failure = self.fresh("failure");
             let e = self.fresh("e");
             self.import("temper.core.Core");

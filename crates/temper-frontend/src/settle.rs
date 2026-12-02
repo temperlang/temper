@@ -122,6 +122,25 @@ pub struct SettledModule {
     pub test_cases: Vec<NodeId>,
 }
 
+impl Settled {
+    /// Whether a `throw` makes the error it throws, as `throw new E(…)`:
+    /// written in a handler, only such a `throw` gives its error the
+    /// handled one as its cause, as an error that already exists keeps
+    /// its own (RFC 164). Every target decides it from this alone.
+    pub fn throws_new(&self, fail: NodeId) -> bool {
+        let tree = &self.library.tree;
+        let made = match tree.children(fail) {
+            &[made] if tree.kind(fail) == NodeKind::Fail => made,
+            _ => return false,
+        };
+        tree.kind(made) == NodeKind::Call
+            && (tree.children(made).first()).is_some_and(|&c| {
+                self.scopes.resolved_builtin(c)
+                    == Some(Builtin::Function(crate::builtins::Function::New))
+            })
+    }
+}
+
 /// Settles a library's files.
 pub fn settle(library: Library) -> Settled {
     let mut s = Settle::new(library);

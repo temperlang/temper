@@ -125,8 +125,12 @@ pub(super) enum Op {
     /// Ends the call with a `break`, `continue` or `return` (popping its
     /// value) for a frame further out.
     Exit(Exit),
-    /// `throw x`: pops the error, `x`, and fails with it.
-    Throw,
+    /// `throw x`: pops the error, `x`, and fails with it, taking the
+    /// error being handled as its cause if it's `throw new E(…)`
+    /// (`made`), which a `throw` of an error that exists doesn't.
+    Throw {
+        made: bool,
+    },
     Panic(Rc<str>),
     /// A parameter without a default, whose argument must be there.
     Required(u32),
@@ -452,7 +456,7 @@ fn is_method(s: &Settled, member: NodeId) -> bool {
 
 /// Whether an `orelse`'s or `catch`'s fallback needs the error it
 /// handles: for a `catch (e)` binding, `caught()`, or as the cause of a
-/// `throw` in it, or in a `for … of` body in it, but not in another
+/// `throw new` in it, or in a `for … of` body in it, but not in another
 /// function, which may be called anywhere.
 fn needs_error(s: &Settled, fallback: NodeId) -> bool {
     let tree = &s.library.tree;
@@ -460,7 +464,7 @@ fn needs_error(s: &Settled, fallback: NodeId) -> bool {
     while let Some(node) = stack.pop() {
         let children = tree.children(node);
         match tree.kind(node) {
-            NodeKind::Fail => return true,
+            NodeKind::Fail if s.throws_new(node) => return true,
             NodeKind::Call
                 if (children.first()).is_some_and(|&c| {
                     s.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::Caught))
@@ -775,7 +779,7 @@ impl Lowering {
             | Op::SetProp(_)
             | Op::Return
             | Op::Yield
-            | Op::Throw => b.depth -= 1,
+            | Op::Throw { .. } => b.depth -= 1,
             Op::Exit(Exit::Return(_)) => b.depth -= 1,
             Op::Call { args, .. } | Op::CallMethod { args, .. } => b.depth -= args,
             Op::Truncate(depth) => b.depth = *depth,
@@ -1030,7 +1034,9 @@ impl Lowering {
             // `throw x`, a declared error.
             NodeKind::Fail => {
                 self.expr(s, children[0], true);
-                self.emit(Op::Throw);
+                self.emit(Op::Throw {
+                    made: s.throws_new(node),
+                });
                 return self.dead(base, keep);
             }
             NodeKind::Fn => self.make_fn(s, node),

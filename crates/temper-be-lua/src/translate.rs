@@ -2599,9 +2599,8 @@ impl<'a> Translator<'a> {
                 Expr::name("error").call(vec![Expr::Str("panic".into())])
             }
             // A declared error's `throw`, Lua's `error(x)`, with its
-            // cause, the error a handler around it handles, where it's
-            // thrown there: through the runtime's `with_cause`, which
-            // keeps a cause it has.
+            // cause, the error a handler around it handles, where `throw
+            // new` makes it there: through the runtime's `with_cause`.
             Node::Throw { value, cause, .. } => {
                 let mut thrown = self.expr(value)?;
                 if let Some(cause) = cause {
@@ -2751,9 +2750,14 @@ impl<'a> Translator<'a> {
     /// An expression as statements assigning `target`.
     fn assigning(&mut self, target: &Expr, id: NodeId) -> R<Vec<Stmt>> {
         let (mut stmts, value) = self.parts(id)?;
-        // `panic()`, an error, and `throw` give nothing to assign.
+        // `panic()`, an error, and `throw` give nothing to assign, as a
+        // block's value either.
+        let mut last = id;
+        while let Node::BlockValue { value, .. } = self.p.nodes.get(last) {
+            last = value;
+        }
         if matches!(
-            self.p.nodes.get(id),
+            self.p.nodes.get(last),
             Node::Panic {} | Node::Error { .. } | Node::Throw { .. }
         ) {
             stmts.push(Stmt::Expr(value));

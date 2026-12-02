@@ -1,8 +1,10 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/failure.hpp>
+#include <cstdint>
 #include <memory>
 #ifdef TEMPER_TESTS
 #include <std/collections.hpp>
@@ -21,12 +23,27 @@ void global_init_init();
 #ifdef TEMPER_TESTS
 struct Problem;
 struct Oops;
+struct Shape;
+struct Square;
+struct Circle;
 
 struct Problem : public virtual temper::core::Failure {};
 
 struct Oops : public virtual Problem {
   static std::shared_ptr<Oops> make();
   temper::core::Str get_message() const override;
+};
+
+struct Shape : public virtual temper::core::AnyValueBase {};
+
+struct Square : public virtual Shape {
+  int32_t side;
+  static std::shared_ptr<Square> make(int32_t side);
+  int32_t get_side() const;
+};
+
+struct Circle : public virtual Shape {
+  static std::shared_ptr<Circle> make();
 };
 
 // Tests, which `test.cpp` runs.
@@ -43,6 +60,11 @@ void removeFirst2(std::shared_ptr<temper_std::Test> const & test);
 void reduce(std::shared_ptr<temper_std::Test> const & test);
 void stringRead(std::shared_ptr<temper_std::Test> const & test);
 void replaceCallback(std::shared_ptr<temper_std::Test> const & test);
+void divisionByZero(std::shared_ptr<temper_std::Test> const & test);
+void divisionByZeroInAGenericCall(std::shared_ptr<temper_std::Test> const & test);
+void remainderByZero(std::shared_ptr<temper_std::Test> const & test);
+void failedCast(std::shared_ptr<temper_std::Test> const & test);
+void generatorStep(std::shared_ptr<temper_std::Test> const & test);
 #endif
 
 }  // namespace host_errors
@@ -52,13 +74,17 @@ void replaceCallback(std::shared_ptr<temper_std::Test> const & test);
 
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
 #include <temper-core/list_builder.hpp>
 #include <temper-core/deque.hpp>
+#include <temper-core/generator.hpp>
 #include <temper-core/expected.hpp>
-#include <cstdint>
 #include <deque>
+#include <functional>
 #include <vector>
 
 namespace host_errors {
@@ -66,6 +92,12 @@ namespace host_errors {
 namespace core = temper::core;
 
 #ifdef TEMPER_TESTS
+namespace temper_globals {
+
+static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+
+}  // namespace temper_globals
+
 std::shared_ptr<Oops> Oops::make() {
   std::shared_ptr<Oops> self = std::make_shared<Oops>();
   return self;
@@ -153,9 +185,51 @@ static core::Expected<core::Str, std::shared_ptr<Oops>> replaced(int32_t i) {
   }
   return *temper_std::CodePoints::make(TEMPER_STR("b"))->compiled()->replace<core::Never>(TEMPER_STR("abc"), [=](std::shared_ptr<temper_std::Match>) -> core::Str { return core::List::get<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), i); });
 }
+
+static core::Expected<int32_t, std::shared_ptr<Oops>> divided(int32_t n) {
+  auto atResult = at(n);
+  if (!atResult.has_value()) {
+    return core::unexpected(atResult.error());
+  }
+  return core::Int::div_wrap(10, n);
+}
+
+static core::Expected<int32_t, std::shared_ptr<Oops>> remainder(int32_t n) {
+  auto atResult = at(n);
+  if (!atResult.has_value()) {
+    return core::unexpected(atResult.error());
+  }
+  return core::Int::mod_wrap(10, n);
+}
+
+std::shared_ptr<Square> Square::make(int32_t side) {
+  std::shared_ptr<Square> self = std::make_shared<Square>();
+  self->side = side;
+  return self;
+}
+
+int32_t Square::get_side() const {
+  return this->side;
+}
+
+std::shared_ptr<Circle> Circle::make() {
+  std::shared_ptr<Circle> self = std::make_shared<Circle>();
+  return self;
+}
+
+static std::shared_ptr<core::Generator<int32_t>> generated(std::function<std::shared_ptr<core::Generator<int32_t>>()> const & make_) {
+  return make_();
+}
 #endif  // TEMPER_TESTS
 
-void global_init_init() {}
+void global_init_init() {
+  core::init_once([] {
+#ifdef TEMPER_TESTS
+    temper_globals::console.construct();
+    temper_globals::console.value = core::Console::get_console();
+#endif  // TEMPER_TESTS
+  });
+}
 
 }  // namespace host_errors
 
@@ -310,6 +384,150 @@ void replaceCallback(std::shared_ptr<temper_std::Test> const & test) {
   test->assert_(r != core::Str(), []() -> core::Str { return TEMPER_STR("caught"); });
 }
 
+void divisionByZero(std::shared_ptr<temper_std::Test> const & test) {
+  int32_t r;
+  auto dividedResult = divided(0);
+  if (dividedResult.has_value()) {
+    r = *dividedResult;
+  } else {
+    r = -1;
+  }
+  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
+void divisionByZeroInAGenericCall(std::shared_ptr<temper_std::Test> const & test) {
+  std::shared_ptr<std::vector<int32_t>> d;
+  auto fn = [](core::Str t) -> core::Expected<int32_t, std::shared_ptr<core::Failure>> {
+    auto Result = core::String::toInt32(t);
+    if (!Result.has_value()) {
+      return core::unexpected(Result.error());
+    }
+    auto dividedResult = divided(*Result);
+    if (!dividedResult.has_value()) {
+      return core::unexpected(dividedResult.error());
+    }
+    return *dividedResult;
+  };
+  auto Result2 = core::List::tryMap(core::List::make<core::Str>(TEMPER_STR("0")), fn);
+  if (Result2.has_value()) {
+    d = *Result2;
+  } else {
+    d = core::List::make<int32_t>(-1);
+  }
+  test->assert_(core::List::get<int32_t>(d, 0) != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
+void remainderByZero(std::shared_ptr<temper_std::Test> const & test) {
+  int32_t r;
+  auto remainderResult = remainder(0);
+  if (remainderResult.has_value()) {
+    r = *remainderResult;
+  } else {
+    std::shared_ptr<Oops> e = remainderResult.error();
+    core::Console::log(temper_globals::console.value, "caught " + e->get_message());
+    r = -1;
+  }
+  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
+void failedCast(std::shared_ptr<temper_std::Test> const & test) {
+  std::shared_ptr<std::vector<std::shared_ptr<Shape>>> shapes = core::List::make<std::shared_ptr<Shape>>(core::to_base<Shape>(Square::make(2)), core::to_base<Shape>(Circle::make()));
+  int32_t total;
+  auto result = [&]() -> core::Expected<int32_t, std::shared_ptr<core::Failure>> {
+    int32_t side = core::checked_cast<Square>(core::List::get<std::shared_ptr<Shape>>(shapes, 1))->side;
+    auto Result = core::String::toInt32(TEMPER_STR("2"));
+    if (!Result.has_value()) {
+      return core::unexpected(Result.error());
+    }
+    int32_t int32 = *Result;
+    auto atResult = at(side);
+    if (!atResult.has_value()) {
+      return core::unexpected(atResult.error());
+    }
+    return core::Int::add(int32, *atResult);
+  }();
+  if (result.has_value()) {
+    total = *result;
+  } else {
+    std::shared_ptr<core::Failure> e = result.error();
+    core::Console::log(temper_globals::console.value, "caught " + e->get_message());
+    total = -1;
+  }
+  test->assert_(total != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
+void generatorStep(std::shared_ptr<temper_std::Test> const & test) {
+  auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
+    std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+    std::shared_ptr<std::shared_ptr<std::vector<int32_t>>> ls = std::make_shared<std::shared_ptr<std::vector<int32_t>>>(nullptr);
+    std::shared_ptr<std::shared_ptr<Oops>> caught = std::make_shared<std::shared_ptr<Oops>>(nullptr);
+    auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
+      while (true) {
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            *ls = core::List::make<int32_t>(1);
+            *caseIndex = 4;
+            break;
+          case 1: {
+            std::shared_ptr<core::BrokenGenerator> brokenGenerator = core::BrokenGenerator::make();
+            return core::unexpected(core::with_cause(brokenGenerator, (*caught)));
+          }
+          case 2:
+            *caseIndex = 3;
+            return core::ValueResult<int32_t>::make(-1);
+          case 3: {
+            auto result = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+              return core::unexpected(Oops::make());
+            }();
+            if (!result.has_value()) {
+              std::shared_ptr<Oops> failure = result.error();
+              *caught = failure;
+              *caseIndex = 1;
+              continue;
+            }
+            break;
+          }
+          case 4:
+            *caseIndex = 5;
+            return core::ValueResult<int32_t>::make(core::List::get<int32_t>((*ls), 0));
+          case 5:
+            *caseIndex = 6;
+            return core::ValueResult<int32_t>::make(core::List::get<int32_t>((*ls), 5));
+          case 6: {
+            auto result2 = [&]() -> core::Expected<void, std::shared_ptr<Oops>> {
+              return core::unexpected(Oops::make());
+            }();
+            if (!result2.has_value()) {
+              *caseIndex = 2;
+              continue;
+            }
+            break;
+          }
+          default:
+            return core::doneResult();
+        }
+      }
+    };
+    return core::adapt_generator_fn<int32_t>(convertedCoroutine);
+  };
+  std::shared_ptr<core::Generator<int32_t>> outOfBounds = host_errors::generated(fn);
+  auto Result = core::next(outOfBounds);
+  if (!Result.has_value()) {
+  }
+  std::shared_ptr<core::GeneratorResult<int32_t>> r;
+  auto Result2 = core::next(outOfBounds);
+  if (Result2.has_value()) {
+    r = *Result2;
+  } else {
+    std::shared_ptr<core::BrokenGenerator> e = Result2.error();
+    core::Console::log(temper_globals::console.value, "caught " + e->get_message());
+    r = nullptr;
+  }
+  test->assert_(r != nullptr, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
 }  // namespace host_errors
 
 #endif  // TEMPER_TESTS
@@ -436,6 +654,46 @@ int main() {
       {"replace callback", [] {
         auto test = temper_std::Test::make();
         host_errors::replaceCallback(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"division by zero", [] {
+        auto test = temper_std::Test::make();
+        host_errors::divisionByZero(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"division by zero in a generic call", [] {
+        auto test = temper_std::Test::make();
+        host_errors::divisionByZeroInAGenericCall(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"remainder by zero", [] {
+        auto test = temper_std::Test::make();
+        host_errors::remainderByZero(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"failed cast", [] {
+        auto test = temper_std::Test::make();
+        host_errors::failedCast(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"generator step", [] {
+        auto test = temper_std::Test::make();
+        host_errors::generatorStep(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),

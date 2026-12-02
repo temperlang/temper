@@ -33,10 +33,11 @@ no caller should handle, is a [snippet/builtin/panic] instead.
       @connected
       public get message(): String;
       /**
-       * The error that was being handled where this one was thrown, by a
-       * `throw` in a `catch` block or an [snippet/builtin/orelse] fallback,
-       * or [snippet/builtin/null]: none. An error thrown again keeps the cause it was first
-       * thrown with.
+       * The error that was being handled where this one was made and
+       * thrown, by a `throw new` in a `catch` block or an
+       * [snippet/builtin/orelse] fallback, or [snippet/builtin/null]:
+       * none. Throwing an error that already exists never changes its
+       * cause.
        */
       @connected
       public get cause(): Error?;

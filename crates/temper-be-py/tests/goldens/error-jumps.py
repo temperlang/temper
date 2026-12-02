@@ -198,6 +198,53 @@ _console.log(_list_join(_got, ' ', lambda s: s))
 
 @_adapt_generator_factory
 def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    i = 1
+    while i < 9:
+        v: int
+        caught: _TooBig | None = None
+        held: int | None = None
+        try:
+            held = _checked(i)
+        except _TooBig as failure:
+            caught = failure
+        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+            assert caught is not None
+            e = caught
+            yield _int_negate(e.n)
+            if e.n == 3:
+                i = _int_add(i, 1)
+                continue
+            break
+        else:
+            v = held
+        yield v
+        i = _int_add(i, 1)
+    yield 100
+
+
+_leaving: _Generator[_Any, _Any, None] = _generated(_fn5)
+_left: _MutableSequence[str] = []
+while True:
+    _r3: tuple[int] | None
+    _failed3 = False
+    _held3: tuple[int] | None | None = None
+    try:
+        _held3 = next(map(lambda v: (v,), _leaving), None)
+    except _BrokenGenerator:
+        _failed3 = True
+    if _failed3:
+        break
+    else:
+        _r3 = _held3
+    if isinstance(_r3, tuple):
+        _left.append(str(_r3[0]))
+    else:
+        break
+_console.log(_list_join(_left, ' ', lambda s: s))
+
+
+@_adapt_generator_factory
+def _fn7(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     try:
         t_0: int
         try:
@@ -255,6 +302,38 @@ def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
             c = f'{c} {n}'
         i = _int_add(i, 1)
     _console.log(f'{a} {b} {d}{c}')
+    left = ''
+    i = 1
+    while i < 9:
+        v: int
+        caught: _TooBig | None = None
+        held: int | None = None
+        try:
+            t_3: int
+            try:
+                t_3 = yield do_await(_resolved(i))
+            except _BrokenPromise:
+                t_3 = 0
+            held = _checked(t_3)
+        except _TooBig as failure:
+            caught = failure
+        if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+            assert caught is not None
+            big = caught
+            try:
+                m = yield do_await(_resolved(big.n))
+            except _BrokenPromise:
+                m = 0
+            left = f'{left} !{m}'
+            if m == 3:
+                i = _int_add(i, 1)
+                continue
+            break
+        else:
+            v = held
+        left = f'{left} {v}'
+        i = _int_add(i, 1)
+    _console.log(f'left{left}')
 
 
-_async_launch(_fn5)
+_async_launch(_fn7)

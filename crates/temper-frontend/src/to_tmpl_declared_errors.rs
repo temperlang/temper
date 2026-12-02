@@ -119,15 +119,43 @@ impl Translator<'_> {
                 TypeId::STRING | TypeId::BOOLEAN | TypeId::INT32 | TypeId::INT64 | TypeId::FLOAT64
             )
         };
-        // Anything else, as its type's name.
+        // Anything else, as its type's name; one of this library's error
+        // interfaces as its value's class's, as the interpreter shows it,
+        // which an `is` of each of its classes finds.
         let named = |t: &mut Self, ty: TypeId| {
             let p = t.b.program();
-            let name = match temper_tmpl::analysis::nominal_decl(p, ty) {
+            let decl = temper_tmpl::analysis::nominal_decl(p, ty);
+            let name = match decl {
                 Some(d) => p.name(d).to_string(),
                 None => p.show_type(ty),
             };
+            let classes = decl.map_or_else(Vec::new, |d| own_error_classes(p, d));
             let made = t.b.string(&name);
-            t.made(made, m)
+            let mut shown = t.made(made, m);
+            for class in classes.into_iter().rev() {
+                let value = read(t);
+                let value = match t
+                    .b
+                    .program()
+                    .types
+                    .is_nullable(t.b.program().nodes.ty(value))
+                {
+                    true => {
+                        let value = t.b.non_null(value);
+                        t.made(value, m)
+                    }
+                    false => value,
+                };
+                let class_ty = t.b.program().decls.get(class).ty;
+                let is = t.b.is(class_ty, value);
+                let is = t.made(is, m);
+                let name = t.b.program().name(class).to_string();
+                let name = t.b.string(&name);
+                let name = t.made(name, m);
+                let made = t.b.if_value(TypeId::STRING, is, name, shown);
+                shown = t.made(made, m);
+            }
+            shown
         };
         if !p.types.is_nullable(ty) {
             if shows(ty) {
@@ -155,13 +183,17 @@ impl Translator<'_> {
     }
 
     /// `throw x`, typed as its place wants, with the error being
-    /// handled, if any, as its cause.
+    /// handled, if any, as its cause where it makes `x`, as `throw new
+    /// E(…)` does ([`crate::settle::Settled::throws_new`]).
     pub(super) fn throw(&mut self, node: FNode) -> Tx<NodeId> {
         let [value] = self.children(node).to_vec()[..] else {
             return self.not_yet(node, "a throw's form");
         };
         let value = self.expr(value)?;
-        let cause = self.handled_error(node);
+        let cause = match self.s.throws_new(node) {
+            true => self.handled_error(node),
+            false => None,
+        };
         let made = self.b.throw(TypeId::NONE, value, cause);
         Ok(self.own(made, node))
     }
@@ -196,8 +228,8 @@ impl Translator<'_> {
     }
 
     /// Whether a handler's fallback needs the error it handles: it binds
-    /// it (`catch (e)`), or throws, in it or a `for … of` body in it, not
-    /// in another function.
+    /// it (`catch (e)`), or makes an error it throws, in it or a `for …
+    /// of` body in it, not in another function.
     pub(super) fn needs_error(&self, fallback: FNode) -> bool {
         // A `catch (e)` whose `e` nothing reads binds nothing.
         let unread = self
@@ -209,7 +241,7 @@ impl Translator<'_> {
                 continue;
             }
             match self.kind(node) {
-                NodeKind::Fail if !self.children(node).is_empty() => return true,
+                NodeKind::Fail if self.s.throws_new(node) => return true,
                 NodeKind::Call
                     if self
                         .children(node)
@@ -273,4 +305,21 @@ impl Translator<'_> {
             self.kind(init) == NodeKind::Call && self.function_of(callee) == Some(Function::Caught);
         binds.then_some(first)
     }
+}
+
+/// The classes of this library's below `decl`, if it's one of its error
+/// interfaces, a root or a sealed one under it, whose classes are all
+/// this library's (RFC 164), in the order they're declared.
+fn own_error_classes(p: &temper_tmpl::Program, decl: DeclId) -> Vec<DeclId> {
+    let is_own_error_interface = p.decls.get(decl).kind == DeclKind::Interface
+        && !temper_tmpl::qname::is_external(p, decl)
+        && temper_tmpl::declared_errors::is_below_root(p, decl);
+    if !is_own_error_interface {
+        return Vec::new();
+    }
+    (p.decls.ids())
+        .filter(|&c| p.decls.contains(c) && p.decls.get(c).kind == DeclKind::Class)
+        .filter(|&c| !temper_tmpl::qname::is_external(p, c))
+        .filter(|&c| temper_tmpl::analysis::ancestors(p, c).contains(&decl))
+        .collect()
 }

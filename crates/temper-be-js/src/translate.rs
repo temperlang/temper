@@ -1987,8 +1987,8 @@ impl<'a> Translator<'a> {
                 Expr::name(t)
             }
             // A declared error's `throw`, with its cause, the error a
-            // handler around it handles, where it's thrown there: through
-            // the runtime's `withCause`, which keeps a cause it has.
+            // handler around it handles, where `throw new` makes it there:
+            // through the runtime's `withCause`.
             Node::Throw { value, cause, .. } => {
                 let mut thrown = self.expr(value)?;
                 if let Some(cause) = cause {

@@ -849,7 +849,7 @@ fn errors_interop(
                 "sign BadSign: bad sign (text: x)",
                 "sign EmptyText: no text",
                 "LookupFailed port lookup failed (name: port), caused by NotFound not found (key: port)",
-                "made before lookup failed (name: early), caused by not found (key: early)",
+                "made before lookup failed (name: early)",
                 "thrown again lookup failed (name: first), caused by not found (key: first)",
                 "stack NotFound: not found (key: w), at lookup",
                 "panic passes, false",

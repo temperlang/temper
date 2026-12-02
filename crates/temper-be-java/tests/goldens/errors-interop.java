@@ -40,8 +40,8 @@ public final class ErrorsInteropGlobal {
         LookupFailed failure = new LookupFailed(name);
         try {
             return lookup(name);
-        } catch (NotFound failure2) {
-            throw Core.withCause(failure, failure2);
+        } catch (NotFound ignored) {
+            throw failure;
         }
     }
 
@@ -51,8 +51,8 @@ public final class ErrorsInteropGlobal {
         } catch (LookupFailed e) {
             try {
                 return lookup("q");
-            } catch (NotFound failure) {
-                throw Core.withCause(e, failure);
+            } catch (NotFound ignored) {
+                throw e;
             }
         }
     }

@@ -86,22 +86,20 @@ namespace TemperLang.Core
     // Declared failures' causes. C# sets an exception's `InnerException`
     // only through its constructor, so a Temper `throw new X(…)` in a
     // handler calls an internal constructor of X's that takes the cause
-    // too, which passes it down to `Exception`'s. A failure made before
-    // and thrown in a handler, or another library's, can't take one
-    // then: `WithCause` keeps its cause beside it, for Temper's `cause`
-    // alone.
+    // too, which passes it down to `Exception`'s. Another library's
+    // failure can't take one then: `WithCause` keeps its cause beside
+    // it, for Temper's `cause` alone.
     public static partial class Core
     {
-        // Causes of failures thrown in a handler after they were made.
+        // Causes of other libraries' failures made by a throw in a handler.
         static readonly ConditionalWeakTable<Exception, Exception> lateCauses =
             new ConditionalWeakTable<Exception, Exception>();
 
         /// <summary>
         /// <paramref name="failure"/>, with <paramref name="cause"/> as its
-        /// cause, for a Temper <c>throw</c> in a handler of a failure made
-        /// before, or made by another library, whose constructor that
-        /// takes a cause is internal, unless it has a cause already: a failure thrown again
-        /// keeps the cause it was first thrown with, and never becomes its
+        /// cause, for a Temper <c>throw new</c> in a handler of a failure
+        /// of another library, whose constructor that takes a cause is
+        /// internal, unless it has a cause already; it never becomes its
         /// own, nor its cause's. Its <see cref="Exception.InnerException"/>
         /// stays as it was; Temper's <c>cause</c> sees this one
         /// (<see cref="Cause"/>).

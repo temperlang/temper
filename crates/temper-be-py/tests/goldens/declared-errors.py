@@ -236,12 +236,16 @@ class _Range(_DeclaredErrorsError):
 
 
 class _Wrapped(_DeclaredErrorsError):
-    __slots__ = ('_inner', '_all')
+    __slots__ = ('_inner', '_any', '_maybe', '_all')
     _inner: _NotFound
+    _any: _DeclaredErrorsError
+    _maybe: _DeclaredErrorsError | None
     _all: _Sequence[int]
 
-    def __init__(self, /, inner: _NotFound, all: _Sequence[int]) -> None:
+    def __init__(self, /, inner: _NotFound, any: _DeclaredErrorsError, maybe: _DeclaredErrorsError | None, all: _Sequence[int]) -> None:
         self._inner = inner
+        self._any = any
+        self._maybe = maybe
         self._all = all
 
     @property
@@ -249,12 +253,20 @@ class _Wrapped(_DeclaredErrorsError):
         return self._inner
 
     @property
+    def any(self, /) -> _DeclaredErrorsError:
+        return self._any
+
+    @property
+    def maybe(self, /) -> _DeclaredErrorsError | None:
+        return self._maybe
+
+    @property
     def all(self, /) -> _Sequence[int]:
         return self._all
 
     @property
     def message(self, /) -> str:
-        return 'wrapped (inner: NotFound, all: List)'
+        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'DeclaredErrorsError'}, all: List)"
 
 
 def _noted(key: str, /) -> int:
@@ -374,7 +386,7 @@ _console.log(str(_total))
 _console.log(str(_Retry(503, True)))
 _range: _Range = _Range(1, 3.0, 's')
 _console.log(f'{str(_range)}, secret {_boolean_to_string(_range.has_secret)}')
-_wrapped: _Wrapped = _Wrapped(_NotFound('z'), (1,))
+_wrapped: _Wrapped = _Wrapped(_NotFound('z'), _Retry(1, False), _NotFound('y'), (1,))
 _console.log(f'{str(_wrapped)}, of {_wrapped.inner.key} {len(_wrapped.all)}')
 try:
     _noted('z')

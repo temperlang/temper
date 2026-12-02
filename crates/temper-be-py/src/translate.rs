@@ -1659,21 +1659,12 @@ impl<'a> Translator<'a> {
     }
 
     /// `throw value`, as `raise`: with its cause, the error a handler
-    /// handles, `from` it, where it's made there; else through the
-    /// runtime's `with_cause`, which keeps a cause it has already.
+    /// handles, `from` it, where `throw new` makes it there.
     fn throw(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Stmt> {
-        let fresh = matches!(self.p.nodes.get(value), Node::New { .. });
         let raised = self.expr(value)?;
-        let Some(cause) = cause else {
-            return Ok(Stmt::Raise(raised));
-        };
-        let cause = self.expr(cause)?;
-        Ok(match fresh {
-            true => Stmt::RaiseFrom(raised, cause),
-            false => {
-                let with_cause = self.import("temper_core", "with_cause");
-                Stmt::Raise(Expr::name(with_cause).call(vec![raised, cause]))
-            }
+        Ok(match cause {
+            Some(cause) => Stmt::RaiseFrom(raised, self.expr(cause)?),
+            None => Stmt::Raise(raised),
         })
     }
 

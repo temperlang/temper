@@ -4,11 +4,24 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.logging.Logger;
+import temper.core.BrokenGenerator;
 import temper.core.Core;
+import temper.core.Core.Console;
+import temper.core.CoreException;
+import temper.core.Generator;
+import temper.core.Generator.DoneResult;
+import temper.core.Generator.Result;
+import temper.core.Generator.ValueResult;
+import temper.core.Nullable;
 import temper.std.regex.CodePoints;
 import temper.std.testing.Test;
 
 public final class HostErrorsTest {
+    static final Console console;
+
     static int at(int i) throws Oops {
         if (i == 99) {
             throw new Oops();
@@ -59,6 +72,25 @@ public final class HostErrorsTest {
     static String replaced(int i) throws Oops {
         at(i);
         return new CodePoints("b").compiled().replace("abc", match -> Core.listGet(List.<String>of("x"), i));
+    }
+
+    static int divided(int n) throws Oops {
+        at(n);
+        return Core.div(10, n);
+    }
+
+    static int remainder(int n) throws Oops {
+        at(n);
+        return Core.mod(10, n);
+    }
+
+    static Generator<Integer> generated(Supplier<Generator<Integer>> make) {
+        return make.get();
+    }
+
+    static {
+        HostErrorsGlobal.initStatics();
+        console = Core.getConsole(Logger.getLogger("host_errors"));
     }
 
     @org.junit.jupiter.api.Test
@@ -322,6 +354,174 @@ public final class HostErrorsTest {
             throw e;
         } finally {
             Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void divisionByZero() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            int r;
+            try {
+                r = divided(0);
+            } catch (Oops ignored) {
+                r = -1;
+            }
+            test.assert_(r != -1, () -> "caught");
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void divisionByZeroInAGenericCall() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            List<Integer> d;
+            try {
+                d = Core.listMapObjToInt(List.<String>of("0"), t -> divided(Core.stringToInt(t)));
+            } catch (Problem | CoreException ignored) {
+                d = List.<Integer>of(-1);
+            }
+            test.assert_(Core.listGet(d, 0) != -1, () -> "caught");
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void remainderByZero() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            int r;
+            try {
+                r = remainder(0);
+            } catch (Oops e) {
+                console.log("caught " + e.getMessage());
+                r = -1;
+            }
+            test.assert_(r != -1, () -> "caught");
+        } catch (Throwable e2) {
+            failure = e2;
+            throw e2;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void failedCast() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            List<Shape> shapes = List.<Shape>of(new Square(2), new Circle());
+            int total;
+            try {
+                int side = Core.cast(Square.class, Core.listGet(shapes, 1)).side;
+                total = Core.stringToInt("2") + at(side);
+            } catch (CoreException | Problem e) {
+                console.log("caught " + e.getMessage());
+                total = -1;
+            }
+            test.assert_(total != -1, () -> "caught");
+        } catch (Throwable e2) {
+            failure = e2;
+            throw e2;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void generatorStep() {
+        Test test = new Test();
+        Throwable failure2 = null;
+        try {
+            Supplier<Generator<Integer>> fn = () -> {
+                class CaseIndexCell {
+                    int value;
+                }
+                final CaseIndexCell caseIndex = new CaseIndexCell();
+                caseIndex.value = 0;
+                class LsCell {
+                    @Nullable List<Integer> value;
+                }
+                final LsCell ls = new LsCell();
+                ls.value = null;
+                class CaughtCell {
+                    @Nullable Oops value;
+                }
+                final CaughtCell caught = new CaughtCell();
+                caught.value = null;
+                Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
+                    while (true) {
+                        int caseIndexLocal = caseIndex.value;
+                        caseIndex.value = -1;
+                        switch (caseIndexLocal) {
+                            case 0:
+                                ls.value = List.<Integer>of(1);
+                                caseIndex.value = 4;
+                                break;
+                            case 1:
+                                throw Core.withCause(new BrokenGenerator(), caught.value);
+                            case 2:
+                                caseIndex.value = 3;
+                                return new ValueResult<>(-1);
+                            case 3:
+                                try {
+                                    throw new Oops();
+                                } catch (Oops failure) {
+                                    caught.value = failure;
+                                    caseIndex.value = 1;
+                                    continue;
+                                }
+                            case 4:
+                                caseIndex.value = 5;
+                                return new ValueResult<>(Core.listGet(ls.value, 0));
+                            case 5:
+                                caseIndex.value = 6;
+                                return new ValueResult<>(Core.listGet(ls.value, 5));
+                            case 6:
+                                try {
+                                    throw new Oops();
+                                } catch (Oops ignored) {
+                                    caseIndex.value = 2;
+                                    continue;
+                                }
+                            default:
+                                return DoneResult.get();
+                        }
+                    }
+                };
+                return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+            };
+            Generator<Integer> outOfBounds = generated(fn);
+            try {
+                outOfBounds.get();
+            } catch (BrokenGenerator ignored2) {
+            }
+            @Nullable Result<Integer> r;
+            try {
+                r = outOfBounds.get();
+            } catch (BrokenGenerator e) {
+                console.log("caught " + e.getMessage());
+                r = null;
+            }
+            test.assert_(r != null, () -> "caught");
+        } catch (Throwable e2) {
+            failure2 = e2;
+            throw e2;
+        } finally {
+            Core.endTest(failure2, test::softFailToHard);
         }
     }
 }

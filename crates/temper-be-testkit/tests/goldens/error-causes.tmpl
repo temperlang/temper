@@ -1,85 +1,167 @@
 tmpl 1 model 1 library `error-causes` 0.0.0
 
-uses `temper-core`#5 0.0.0-alpha.0.0 {
-  interface Error#6 {
-    connected get cause#41(): Error#6?;
-    connected get message#44(): String;
+uses `temper-core`#7 0.0.0-alpha.0.0 {
+  interface Error#8 {
+    connected get cause#59(): Error#8?;
+    connected get message#62(): String;
   }
-  class Int32#32 {
-    connected method toString#33(radix?: Int32): String;
+  class Int32#50 {
+    connected method toString#51(radix?: Int32): String;
   }
-  interface Console#51 {
-    connected method log#52(message: String): Void;
+  interface Console#69 {
+    connected method log#70(message: String): Void;
   }
-  connected fn getConsole#54(name?: String): Console#51;
+  connected fn getConsole#94(name?: String): Console#69;
 }
 
 module `error-causes`#0 {
-  let ~console#53: Console#51;
+  let ~console#71: Console#69;
 
-  export interface ErrorCausesError#1 extends Error#6 {}
+  export interface ErrorCausesError#1 extends Error#8 {}
 
   export class NotFound#2 extends ErrorCausesError#1 {
-    let key#7: String;
-    constructor constructor#8(key#20: String): NotFound#2 {
-      this.key#7 = key#20;
+    let key#9: String;
+    constructor constructor#10(key#38: String): NotFound#2 {
+      this.key#9 = key#38;
     }
-    get message#21(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#7), ")");
+    get message#39(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key#9), ")");
     }
   }
 
-  export fn lookup#15(key#22: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#22, "a")) {
+  export fn lookup#20(key#40: String): Int32 throws NotFound#2 {
+    if (%String.eq(key#40, "a")) {
       return 1;
     }
-    (throw(new constructor#8(key#22))^): Void;
+    (throw(new constructor#10(key#40))^): Void;
   }
 
   export class Wrapped#3 extends ErrorCausesError#1 {
-    let label#9: String;
-    let first#10: Wrapped#3?;
-    constructor constructor#11(label#23: String, first#24: Wrapped#3?): Wrapped#3 {
-      this.label#9 = label#23;
-      this.first#10 = first#24;
+    let label#11: String;
+    let first#12: Wrapped#3?;
+    constructor constructor#13(label#41: String, first#42: Wrapped#3?): Wrapped#3 {
+      this.label#11 = label#41;
+      this.first#12 = first#42;
     }
-    get message#25(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("wrapped (label: ", this.label#9), ", first: "), (if (isNull(this.first#10)) "null" else "Wrapped"): String), ")");
+    get message#43(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("wrapped (label: ", this.label#11), ", first: "), (if (isNull(this.first#12)) "null" else "Wrapped"): String), ")");
     }
   }
 
-  export fn wrapLookup#16(name#26: String): Int32 throws Wrapped#3 {
-    return (catch(lookup#15(name#26)^, ~failure#27: NotFound#2, (throw(new constructor#11("outer", (asNullable(new constructor#11("inner", (null): Wrapped#3?))): Wrapped#3?), ~failure#27)^): Int32)): Int32;
+  export fn wrapLookup#21(name#44: String): Int32 throws Wrapped#3 {
+    return (catch(lookup#20(name#44)^, ~failure#45: NotFound#2, (throw(new constructor#13("outer", (asNullable(new constructor#13("inner", (null): Wrapped#3?))): Wrapped#3?), ~failure#45)^): Int32)): Int32;
   }
 
   export class Retry#4 extends ErrorCausesError#1 {
-    let reason#12: String;
-    let tries#13: Int32;
-    constructor constructor#14(cause#28: String, tries#29?: Int32?): Retry#4 {
-      let tries#30: Int32 = (coalesce(tries#29, 1)): Int32;
-      this.reason#12 = %String.cat("retry ", cause#28);
-      this.tries#13 = tries#30;
+    let reason#14: String;
+    let tries#15: Int32;
+    constructor constructor#16(cause#46: String, tries#47?: Int32?): Retry#4 {
+      let tries#48: Int32 = (coalesce(tries#47, 1)): Int32;
+      this.reason#14 = %String.cat("retry ", cause#46);
+      this.tries#15 = tries#48;
     }
-    get message#31(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("retry (reason: ", this.reason#12), ", tries: "), this.tries#13.toString#33(omitted)), ")");
+    get message#49(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("retry (reason: ", this.reason#14), ", tries: "), this.tries#15.toString#51(omitted)), ")");
     }
   }
 
-  export fn retried#17(name#34: String, n#35: Int32): Int32 throws Retry#4 {
-    return (catch(lookup#15(name#34)^, ~failure#36: NotFound#2, (value { if (%Int32.gt(n#35, 1)) { (throw(new constructor#14(name#34, (asNullable(n#35)): Int32?), ~failure#36)^): Void; } (throw(new constructor#14(name#34, omitted), ~failure#36)^): Int32 }): Int32)): Int32;
+  export fn retried#22(name#52: String, n#53: Int32): Int32 throws Retry#4 {
+    return (catch(lookup#20(name#52)^, ~failure#54: NotFound#2, (value { if (%Int32.gt(n#53, 1)) { (throw(new constructor#16(name#52, (asNullable(n#53)): Int32?), ~failure#54)^): Void; } (throw(new constructor#16(name#52, omitted), ~failure#54)^): Int32 }): Int32)): Int32;
   }
 
-  fn firstCause#18(name#37: String): String {
-    return (catch(wrapLookup#16(name#37)^.toString#33(omitted), e#38: Wrapped#3, (value { let first#39: Wrapped#3? = e#38.first#10; let inner#40: String = (if (%Boolean.not(isNull(first#39)) && isNull(((upcast((nonNull(first#39)): Wrapped#3)): Error#6).cause#41())) "none" else "some"): String; %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(e#38.label#9, " "), (value { let subject#42: String? = (value { let subject#43: Error#6? = ((upcast(e#38)): Error#6).cause#41(); (if (isNull(subject#43)) (null): String? else (asNullable(((nonNull(subject#43)): Error#6).message#44())): String?): String? }): String?; (if (isNull(subject#42)) "none" else (nonNull(subject#42)): String): String }): String), ", "), (value { let subject#45: String? = (if (isNull(first#39)) (null): String? else (asNullable(((nonNull(first#39)): Wrapped#3).label#9)): String?): String?; (if (isNull(subject#45)) "-" else (nonNull(subject#45)): String): String }): String), " "), inner#40) }): String)): String;
+  fn firstCause#23(name#55: String): String {
+    return (catch(wrapLookup#21(name#55)^.toString#51(omitted), e#56: Wrapped#3, (value { let first#57: Wrapped#3? = e#56.first#12; let inner#58: String = (if (%Boolean.not(isNull(first#57)) && isNull(((upcast((nonNull(first#57)): Wrapped#3)): Error#8).cause#59())) "none" else "some"): String; %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(e#56.label#11, " "), (value { let subject#60: String? = (value { let subject#61: Error#8? = ((upcast(e#56)): Error#8).cause#59(); (if (isNull(subject#61)) (null): String? else (asNullable(((nonNull(subject#61)): Error#8).message#62())): String?): String? }): String?; (if (isNull(subject#60)) "none" else (nonNull(subject#60)): String): String }): String), ", "), (value { let subject#63: String? = (if (isNull(first#57)) (null): String? else (asNullable(((nonNull(first#57)): Wrapped#3).label#11)): String?): String?; (if (isNull(subject#63)) "-" else (nonNull(subject#63)): String): String }): String), " "), inner#58) }): String)): String;
   }
 
-  fn retryCause#19(name#46: String, n#47: Int32): String {
-    return (catch(retried#17(name#46, n#47)^.toString#33(omitted), e#48: Retry#4, %String.cat(%String.cat(%String.cat(%String.cat(e#48.reason#12, " "), e#48.tries#13.toString#33(omitted)), " "), (value { let subject#49: String? = (value { let subject#50: Error#6? = ((upcast(e#48)): Error#6).cause#41(); (if (isNull(subject#50)) (null): String? else (asNullable(((nonNull(subject#50)): Error#6).message#44())): String?): String? }): String?; (if (isNull(subject#49)) "none" else (nonNull(subject#49)): String): String }): String))): String;
+  fn retryCause#24(name#64: String, n#65: Int32): String {
+    return (catch(retried#22(name#64, n#65)^.toString#51(omitted), e#66: Retry#4, %String.cat(%String.cat(%String.cat(%String.cat(e#66.reason#14, " "), e#66.tries#15.toString#51(omitted)), " "), (value { let subject#67: String? = (value { let subject#68: Error#8? = ((upcast(e#66)): Error#8).cause#59(); (if (isNull(subject#68)) (null): String? else (asNullable(((nonNull(subject#68)): Error#8).message#62())): String?): String? }): String?; (if (isNull(subject#67)) "none" else (nonNull(subject#67)): String): String }): String))): String;
+  }
+
+  class First#5 extends ErrorCausesError#1 {
+    let n#17: Int32;
+    constructor constructor#18(n#72: Int32): First#5 {
+      this.n#17 = n#72;
+    }
+    get message#73(): String {
+      return %String.cat(%String.cat("first (n: ", this.n#17.toString#51(omitted)), ")");
+    }
+  }
+
+  class Second#6 extends ErrorCausesError#1 {
+    constructor constructor#19(): Second#6 {}
+    get message#74(): String {
+      return "second";
+    }
+  }
+
+  fn first#25(n#75: Int32): Int32 throws First#5 {
+    (throw(new constructor#18(n#75))^): Void;
+  }
+
+  fn second#26(): Int32 throws Second#6 {
+    (throw(new constructor#19())^): Void;
+  }
+
+  fn again#27(): Int32 throws First#5 {
+    return (catch(first#25(1)^, e#76: First#5, (throw(e#76)^): Int32)): Int32;
+  }
+
+  fn wrapped#28(): Int32 throws ErrorCausesError#1 {
+    return (catch(first#25(2)^, e#77: First#5, (throw(new constructor#19(), e#77)^): Int32)): Int32;
+  }
+
+  fn called#29(): Int32 throws Second#6 {
+    return (orelse(first#25(3)^, second#26()^)): Int32;
+  }
+
+  fn twice#30(): Int32 throws ErrorCausesError#1 {
+    return (catch(wrapped#28()^, e#78: ErrorCausesError#1, (throw(e#78)^): Int32)): Int32;
+  }
+
+  fn rewrapped#31(): Int32 throws ErrorCausesError#1 {
+    return (catch(wrapped#28()^, e#79: ErrorCausesError#1, (throw(new constructor#18(4), e#79)^): Int32)): Int32;
+  }
+
+  var kept#32: First#5;
+
+  fn thrownBefore#33(): Int32 throws First#5 {
+    return (orelse(first#25(6)^, (throw(kept#32)^): Int32)): Int32;
+  }
+
+  let fresh#34: First#5;
+
+  fn madeBefore#35(n#81: Int32): Int32 throws First#5 {
+    return (orelse(first#25(n#81)^, (throw(fresh#34)^): Int32)): Int32;
+  }
+
+  fn chain#36(e#82: Error#8): String {
+    let c#83: Error#8? = e#82.cause#59();
+    if (isNull(c#83)) {
+      return e#82.message#62();
+    } else {
+      return %String.cat(%String.cat(e#82.message#62(), " <- "), chain#36((nonNull(c#83)): Error#8));
+    }
+  }
+
+  fn report#37(name#84: String, e#85: Error#8): Int32 {
+    ~console#71.log#70(%String.cat(%String.cat(name#84, ": "), chain#36(e#85)));
+    return 0;
   }
 
   init {
-    init ~console#53 = getConsole#54(omitted);
-    ~console#53.log#52(firstCause#18("x"));
-    ~console#53.log#52(%String.cat(%String.cat(retryCause#19("y", 1), "; "), retryCause#19("z", 3)));
+    init ~console#71 = getConsole#94(omitted);
+    ~console#71.log#70(firstCause#23("x"));
+    ~console#71.log#70(%String.cat(%String.cat(retryCause#24("y", 1), "; "), retryCause#24("z", 3)));
+    init kept#32 = new constructor#18(0);
+    (catch(first#25(5)^, e#80: First#5, (value { kept#32 = e#80; void }): Void)): Void;
+    init fresh#34 = new constructor#18(7);
+    (catch(again#27()^, e#86: First#5, (value { report#37("again", (upcast(e#86)): Error#8); void }): Void)): Void;
+    (catch(wrapped#28()^, e#87: ErrorCausesError#1, (value { report#37("wrapped", (upcast(e#87)): Error#8); void }): Void)): Void;
+    (catch(called#29()^, e#88: Second#6, (value { report#37("called", (upcast(e#88)): Error#8); void }): Void)): Void;
+    (catch(twice#30()^, e#89: ErrorCausesError#1, (value { report#37("twice", (upcast(e#89)): Error#8); void }): Void)): Void;
+    (catch(rewrapped#31()^, e#90: ErrorCausesError#1, (value { report#37("rewrapped", (upcast(e#90)): Error#8); void }): Void)): Void;
+    (catch(thrownBefore#33()^, e#91: First#5, (value { report#37("thrown before", (upcast(e#91)): Error#8); void }): Void)): Void;
+    (catch(madeBefore#35(8)^, e#92: First#5, (value { report#37("made before", (upcast(e#92)): Error#8); void }): Void)): Void;
+    (catch(madeBefore#35(9)^, e#93: First#5, (value { report#37("made before", (upcast(e#93)): Error#8); void }): Void)): Void;
   }
 }

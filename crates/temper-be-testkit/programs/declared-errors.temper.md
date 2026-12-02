@@ -1,15 +1,14 @@
 # Errors
 
-Declared errors as RFC 164 proposes them, written ahead as a
-specification (`SPECS` in the testkit) before later changes built them
-on every backend. The log is what the interpreter gives. It assumed:
+Declared errors as RFC 164 has them, on every backend. The log is what
+the interpreter gives. It was written ahead of them, assuming:
 
 - Each error type is under one root, a sealed interface of the
   library's own that extends core's `Error`; a library may have several
   roots. Another name for `Error` changes only the roots' lines.
-- `try` is written wherever an error propagates, which is right
-  whether `try` ends up optional or required. Nothing leaves it out, and
-  nothing checks what leaving it out does.
+- `try` is optional: `try x` is `x`. Some calls that propagate an
+  error write it, and some don't (`noted` here, and `error-params`'
+  calls of `find`).
 - `throw x`, `f() catch (e) { … }`, `do { … } catch (e) { … }`, and
   `orelse`, with parentheses wherever precedence might matter.
 - Nothing reads an error's cause (`host-declared-errors` shows that),
@@ -43,8 +42,9 @@ a root the library declares. `throw` ends the function with it, and
 
 ## Catching
 
-`catch (e)` binds the error, whose fields are readable; `catch` alone
-doesn't. The block's value is the expression's when it fails:
+`catch (e)` binds the error, whose fields are readable (a `catch`
+without a binding is a compile error, which points to `orelse`). The
+block's value is the expression's when it fails:
 
     let n = lookup("q") catch (e) {
       console.log("not found: ${e.key}");
@@ -197,25 +197,31 @@ a loop, a handler's block may `break` or `continue`:
 
 An error's message, unless its type gives its own, is its type's name in
 lowercase words, then its public fields, not getters, each as Temper
-shows it: a nested error by its type's name, and a list as `List`:
+shows it: a nested error by its run-time type's name, even where a
+field's type is a root, and a list as `List`:
 
     class Retry(public status: Int, public again: Boolean) extends DeclaredErrorsError {}
     class Range(public low: Int, public high: Float64, private secret: String) extends DeclaredErrorsError {
       public note: String? = null;
       public get hasSecret(): Boolean { !secret.isEmpty }
     }
-    class Wrapped(public inner: NotFound, public all: List<Int>) extends DeclaredErrorsError {}
+    class Wrapped(
+      public inner: NotFound,
+      public any: DeclaredErrorsError,
+      public maybe: DeclaredErrorsError?,
+      public all: List<Int>,
+    ) extends DeclaredErrorsError {}
 
     console.log(new Retry(503, true).message);
     let range = new Range(1, 3.0, "s");
     console.log("${range.message}, secret ${range.hasSecret}");
-    let wrapped = new Wrapped(new NotFound("z"), [1]);
+    let wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), [1]);
     console.log("${wrapped.message}, of ${wrapped.inner.key} ${wrapped.all.length}");
 
 ```log
 retry (status: 503, again: true)
 range (low: 1, high: 3.0, note: null), secret true
-wrapped (inner: NotFound, all: List), of z 1
+wrapped (inner: NotFound, any: Retry, maybe: NotFound, all: List), of z 1
 ```
 
 ## Handlers as statements, and in async blocks

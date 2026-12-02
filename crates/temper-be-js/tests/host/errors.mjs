@@ -68,8 +68,8 @@ try {
 try {
   madeBefore("early");
 } catch (e) {
-  if (!(e instanceof LookupFailed) || !(e.cause instanceof Error)) throw e;
-  console.log(`made before ${e.message}, caused by ${e.cause.message}`);
+  if (!(e instanceof LookupFailed) || e.cause != null) throw e;
+  console.log(`made before ${e.message}`);
 }
 
 try {

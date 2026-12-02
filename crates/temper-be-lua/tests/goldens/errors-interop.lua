@@ -132,11 +132,10 @@ local function madeBefore(name)
   local failure = LookupFailed(name)
   ---@type integer
   local t_1
-  local t_2, failure2 = temper.catch(function()
+  if not temper.catch(function()
     t_1 = lookup(name)
-  end, NotFound)
-  if not t_2 then
-    error(temper.with_cause(failure, failure2))
+  end, NotFound) then
+    error(failure)
   end
   return t_1
 end
@@ -146,17 +145,16 @@ end
 local function thrownAgain(name)
   ---@type integer
   local t_1
-  local t_4, e = temper.catch(function()
+  local t_3, e = temper.catch(function()
     t_1 = setting(name)
   end, LookupFailed)
-  if not t_4 then
+  if not t_3 then
     ---@type integer
     local t_2
-    local t_3, failure = temper.catch(function()
+    if not temper.catch(function()
       t_2 = lookup("q")
-    end, NotFound)
-    if not t_3 then
-      error(temper.with_cause(e, failure))
+    end, NotFound) then
+      error(e)
     end
     t_1 = t_2
   end

@@ -108,15 +108,15 @@ static class ErrorsHost
             Console.WriteLine($"{e.Reason} {e.Tries}, inner {e.InnerException?.Message}; made by host {new Retry("h").Tries} {new Retry("h", 4).InnerException?.Message ?? "none"}");
         }
 
-        // Made before it was thrown in a handler, it has no inner
-        // exception: C# sets one only where an exception is made.
+        // Made before it was thrown in a handler, it has no cause.
         try
         {
             ErrorsInteropGlobal.MadeBefore("early");
         }
         catch (LookupFailed e)
         {
-            Console.WriteLine($"made before {e.Message}, inner {e.InnerException?.Message ?? "none"}");
+            if (e.InnerException != null) throw;
+            Console.WriteLine($"made before {e.Message}");
         }
 
         try
