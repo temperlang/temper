@@ -107,3 +107,46 @@ test("lookup") {
 }
 --- settled
 line 11: lookup("a"): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+
+=== try do { ... } covers the whole block but not functions in it; a redundant try is fine
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let block(a: String, b: String): Int throws NotFound {
+  try do {
+    let x = lookup(a);
+    if (x > 0) { console.log(b); }
+    x + lookup(b)
+  }
+}
+let nestedTry(a: String, b: String): Int throws NotFound {
+  try do { (try lookup(a)) + lookup(b) }
+}
+let innerBlocks(ks: List<String>): Int throws NotFound {
+  try do {
+    var n = 0;
+    for (let k of ks) { n += lookup(k); }
+    do { n += lookup("a"); }
+    n
+  }
+}
+let closures(ks: List<String>): List<Int> throws NotFound {
+  try do {
+    let f(k: String): Int throws NotFound { lookup(k) }
+    console.log(f("a").toString());
+    ks.map { k => lookup(k) }
+  }
+}
+let caught(a: String, b: String): Int {
+  do { lookup(a) + lookup(b) } catch (e) { 0 }
+}
+let caughtTry(a: String, b: String): Int {
+  try do { lookup(a) + lookup(b) } catch (e) { 0 }
+}
+let safeTry(a: String): Int { try do { if (a == "") { 0 } else { 1 } } }
+--- settled
+line 27: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 29: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)

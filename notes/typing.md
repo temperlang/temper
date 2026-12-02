@@ -1408,8 +1408,10 @@ one place each, as they may change.
   write it: each call or `await` whose error propagates out of a
   function or test, not handled by an `orelse` or `catch` around it,
   needs a `try` before it or before an expression holding it in the
-  same function (`check_tried`), so `try` doesn't reach into a function
-  literal. `throw` needs none. The library's own code only: std, core,
+  same function (`check_tried`): `try do { … }` covers a whole block,
+  but `try` doesn't reach into a function literal or a nested function,
+  which fail on their own calls. A `try` over nothing that propagates
+  is accepted silently. `throw` needs none. The library's own code only: std, core,
   and other libraries keep theirs (`Library::requires_try`).
 - **`x catch (e) { b }`** is `Orelse(x, { let e = caught(); b })`
   (`x orelse b` without a binding; a bare `catch { b }` is a syntax
