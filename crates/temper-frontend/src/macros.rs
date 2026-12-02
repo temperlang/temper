@@ -155,6 +155,7 @@ impl Settle {
             Macro::Assert => self.expand_assert(call, scope, &args),
             Macro::Orelse => match *args {
                 [a, b] => {
+                    self.check_useless_try(a, false);
                     self.rewrite(call, NodeKind::Orelse, 0, &[a, b]);
                     true
                 }
@@ -189,6 +190,19 @@ impl Settle {
         }
     }
 
+    /// Reports `try` written right before `orelse` (`caught` false) or
+    /// `catch`, as `try f() orelse 0`, where `x` is their left operand,
+    /// before it's expanded: it binds tighter, so it marks only what they
+    /// handle. Decided from syntax, so it holds however `f`'s errors
+    /// change; assert's `try a == b` marks its sides apart from this.
+    fn check_useless_try(&mut self, x: NodeId, caught: bool) {
+        if self.tried_operand(x).is_some() {
+            let span = self.lib.tree.span(x);
+            let message = Message::UselessTry(caught);
+            self.lib.report(Level::Error, message, span);
+        }
+    }
+
     /// `x catch (e) { … }` is `Orelse(x, { let e = caught(); … })`,
     /// where the hidden `caught()` is the error the `Orelse` handles.
     /// The block is the handler's, not a function's, so `return`,
@@ -211,6 +225,7 @@ impl Settle {
         let Some(block) = self.block_of(fun) else {
             return false;
         };
+        self.check_useless_try(x, true);
         let span = self.lib.tree.span(e);
         // Empty, after the name, so editors find the name there.
         let after = Span {

@@ -382,8 +382,10 @@ error.
 - `try` marks errors propagating from all of the expression to its
   right, as Swift's does: `let c = try lookup(s).column();`. It binds
   looser than any binary operator but `orelse`, `catch`, and assignment,
-  so a comma, `orelse`, or `catch` ends it: `f(try a(), try b())`, and
-  `try f() orelse 0` is `(try f()) orelse 0`. It's optional, unless a
+  so a comma, `orelse`, or `catch` ends it: `f(try a(), try b())`.
+  `try` right before `orelse` or `catch`, as `try f() orelse 0`, is an
+  error, as they handle all it marks: write `f() orelse 0`, or `try
+  (f() orelse g())` to cover the fallback too. It's optional, unless a
   library's config says `export let requireTry = true;` (an
   experiment): then each call or `await` whose error leaves the
   function needs a `try` before it or before an expression holding it,

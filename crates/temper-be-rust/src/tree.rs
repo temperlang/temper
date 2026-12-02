@@ -1348,29 +1348,16 @@ fn bracketed(
 ) -> String {
     let open = format!("{head}{open_ch}");
     let after = end_col(col, &open);
-    // A lone argument that's a call with `?`, as `f(g(…)?)`, too long for
-    // a line of its own: rustfmt overflows the call, and keeps a comma
-    // after the `?`, `f(g(\n…\n)?,)`.
-    if let [Expr::Try(x)] = args {
-        let own_line = flat(&args[0]).is_some_and(|t| indent + 4 + width(&t) < MAX);
-        if matches!(**x, Expr::Call(..)) && !own_line {
-            let inner = broken(x, indent, after);
-            if inner.contains('\n') && after + width(first_line(&inner)) <= MAX {
-                return format!("{open}{inner}?,{close_ch}");
-            }
-        }
-    }
     if let Some((last, init)) = args.split_last() {
         let overflows = matches!(
             last,
             Expr::Closure(..) | Expr::Move(_) | Expr::Struct(..) | Expr::Block(_)
-        ) || (init.is_empty() && matches!(last, Expr::Call(..) | Expr::Macro(..)))
+        ) || (init.is_empty() && (nested_call(last) || matches!(last, Expr::Call(..))))
             // `Some(if b {`, as rustfmt overflows a lone `if`, and an `if
             // let` whose condition stays on the line.
             || (init.is_empty()
                 && matches!(last, Expr::If(c, ..) if !matches!(**c, Expr::Let(..))
                     || flat(c).is_some_and(|c| after + width(&c) + 5 <= MAX)))
-            || (init.is_empty() && unary_call(last))
             || unary_block(last);
         if overflows {
             let prefix = if init.is_empty() {
@@ -1390,7 +1377,14 @@ fn bracketed(
                         && at + width(t) < MAX
                         && (init.is_empty() || width(&prefix) + width(t) <= CALL_WIDTH)
                 });
-                let last = flat_closure.unwrap_or_else(|| broken(last, indent, at));
+                // A lone call gets no more than rustfmt's `fn_call_width`
+                // for its own line, as if it started further right.
+                let start = if init.is_empty() && nested_call(last) {
+                    at.max(MAX - CALL_WIDTH)
+                } else {
+                    at
+                };
+                let last = flat_closure.unwrap_or_else(|| broken(last, indent, start));
                 // A closure on one line, as rustfmt lets the last argument
                 // overflow where the line fits.
                 let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
@@ -1448,18 +1442,15 @@ fn bracketed(
     out
 }
 
-/// Whether an expression is a call under `&` and maybe more unary
-/// operators, as `&*f(…)`, which rustfmt lets overflow as a lone
-/// argument.
-fn unary_call(e: &Expr) -> bool {
+/// Whether an expression is what rustfmt calls a nested call: a call or
+/// a macro, maybe under `?`, unary operators, and `as`, as `&*f(…)` or
+/// `f(…)?`, which overflows as a lone argument within rustfmt's
+/// `fn_call_width`; not a tuple, which overflows, but isn't one.
+fn nested_call(e: &Expr) -> bool {
     match e {
-        Expr::Unary(Unary::Ref, x) => {
-            let mut x = &**x;
-            while let Expr::Unary(_, inner) = x {
-                x = inner;
-            }
-            matches!(x, Expr::Call(..) | Expr::Macro(..))
-        }
+        Expr::Call(f, _) => !matches!(&**f, Expr::Path(p) if p.is_empty()),
+        Expr::Macro(..) => true,
+        Expr::Try(x) | Expr::Unary(_, x) | Expr::Cast(x, _) => nested_call(x),
         _ => false,
     }
 }
@@ -2218,5 +2209,54 @@ mod tests {
         assert_eq!(quote("\u{2066}x\u{2069}"), "\"\\u{2066}x\\u{2069}\"");
         assert_eq!(quote("a\u{200b}"), "\"a\\u{200b}\"");
         assert_eq!(quote("é"), "\"é\"");
+    }
+}
+
+#[cfg(test)]
+mod explore_tmp {
+    use super::*;
+
+    fn p(s: &str) -> Expr {
+        Expr::path(s)
+    }
+    fn chain() -> Expr {
+        p("x").method("wrapping_add", vec![Expr::Lit("1".into())])
+            .method("wrapping_add", vec![Expr::Lit("2".into())])
+            .method("wrapping_add", vec![Expr::Lit("3".into())])
+    }
+    fn clo(param: &str, body: Expr) -> Expr {
+        Expr::Move(Box::new(Expr::Closure(vec![param.into()], Block::of(body))))
+    }
+    fn arc(e: Expr) -> Expr {
+        p("Arc::new").call(vec![e])
+    }
+    fn let_(v: Expr) -> Stmt {
+        Stmt::Let { name: "x".into(), mutable: false, ty: None, value: Some(v) }
+    }
+
+    #[test]
+    #[ignore]
+    fn explore() {
+        let mut items = Vec::new();
+        for n in 1..80 {
+            let name = "c".repeat(n);
+            let mut stmts = vec![
+                let_(p(&name).call(vec![arc(clo("x: i32", chain()))])),
+                Stmt::Expr(p(&name).call(vec![arc(clo("x: i32", chain()))])),
+                let_(p(&name).call(vec![clo("x: i32", chain())])),
+                let_(p(&name).call(vec![p("Some").call(vec![arc(clo("x: i32", chain()))])])),
+                let_(p("s").method("unwrap_or_else", vec![Expr::Closure(vec!["_".into()], Block::of(p(&format!("A{name}"))))]).call(vec![arc(clo("x: i32", chain()))])),
+                let_(p("g").call(vec![p(&name)]).call(vec![arc(clo("x: i32", chain()))])),
+                let_(p(&name).call(vec![arc(clo("x: i32", p("f").call(vec![Expr::Lit("10".into())])))])),
+                let_(p(&name).call(vec![arc(clo("x: i32", p("x")))])),
+                let_(p(&name).call(vec![p("f").call(vec![p("g").call(vec![]).try_(), p("None")]).try_()])),
+                let_(p(&name).call(vec![p("f").call(vec![p("ggggggggggggggggggggggggggggg").call(vec![]).try_(), p("None")]).try_()])),
+            ];
+            let tail = p("Ok").call(vec![arc(clo(&format!("f: {name}"), p("f").call(vec![Expr::Lit("10".into())])))]);
+            stmts.push(Stmt::Expr(p("Ok").call(vec![p(&format!("f{name}")).call(vec![p("g").call(vec![]).try_(), p("None")]).try_()])));
+            stmts.push(Stmt::Expr(p("Ok").call(vec![p(&format!("f{name}")).call(vec![p("gggggggggggggggggggggggggggggggggggg").call(vec![]).try_(), p("None")]).try_()])));
+            items.push(Item::Fn { vis: "", name: format!("f{n}"), params: vec![], result: None, body: Block::new(stmts, Some(tail)) });
+        }
+        std::fs::write(std::env::var("EXPLORE_OUT").unwrap(), file(&items)).unwrap();
     }
 }

@@ -2416,3 +2416,92 @@ console.log("${a} ${b} ${c} ${d} ${f} ${g} ${h} ${i} ${r { x => x * 5 }} ${s { x
       (Call s:20 (Fn (Let ^x:44) (Block (Call * x:44 6))))))
   #void)
 log 2 2 6 4 true 3 5 <t> 5 6
+
+=== a try right before orelse or catch covers nothing that propagates
+// `try` binds tighter than `orelse` and `catch`, so a try that is
+// their left operand marks only what they handle: an error in every
+// library, decided from syntax alone. A try over the whole handled
+// expression, or in a fallback or handler, is fine.
+sealed interface AppError extends Error {}
+class Oops extends AppError {}
+let num(n: Int): Int throws Oops {
+  if (n < 0) { throw new Oops(); }
+  n
+}
+let a(): Int { try num(-1) orelse 1 }
+let b(): Int { (try num(-1)) orelse 2 }
+let c(): Int { try num(-1) catch (e) { 3 } }
+let d(): Int { try do { num(-1) } catch (e) { 4 } }
+let e(): Int throws Oops { try (num(-1) orelse num(5)) }
+let f(): Int throws Oops { num(-1) orelse try num(6) }
+let g(): Int throws Oops { num(-1) catch (x) { try num(7) } }
+console.log("${a()} ${b()} ${c()} ${d()} ${e() orelse 0} ${f() orelse 0} ${g() orelse 0}");
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Oops:1 AppError:0)
+  (Let
+    ^num:2
+    (Fn
+      (Let ^n:12 Int)
+      (Call throws Int Oops:1)
+      (Block
+        (If (Call < n:12 0) (Block (Fail (Call new Oops:1)) #void) (Block))
+        n:12)))
+  (Let ^a:3 (Fn Int (Block (Orelse (Call num:2 (Call - 1)) 1))))
+  (Let ^b:4 (Fn Int (Block (Orelse (Call num:2 (Call - 1)) 2))))
+  (Let
+    ^c:5
+    (Fn
+      Int
+      (Block
+        (Orelse (Call num:2 (Call - 1)) (Block (Let ^e:13 (Call caught)) 3)))))
+  (Let
+    ^d:6
+    (Fn
+      Int
+      (Block
+        (Orelse
+          (Block (Call num:2 (Call - 1)))
+          (Block (Let ^e:14 (Call caught)) 4)))))
+  (Let
+    ^e:7
+    (Fn
+      (Call throws Int Oops:1)
+      (Block (Orelse (Call num:2 (Call - 1)) (Call num:2 5)))))
+  (Let
+    ^f:8
+    (Fn
+      (Call throws Int Oops:1)
+      (Block (Orelse (Call num:2 (Call - 1)) (Call num:2 6)))))
+  (Let
+    ^g:9
+    (Fn
+      (Call throws Int Oops:1)
+      (Block
+        (Orelse
+          (Call num:2 (Call - 1))
+          (Block (Let ^x:15 (Call caught)) (Call num:2 7))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call a:3)
+      " "
+      (Call b:4)
+      " "
+      (Call c:5)
+      " "
+      (Call d:6)
+      " "
+      (Orelse (Call e:7) 0)
+      " "
+      (Orelse (Call f:8) 0)
+      " "
+      (Orelse (Call g:9) 0)))
+  #void)
+error 422..433: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error 461..472: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error 500..511: This try covers nothing that propagates, as the catch handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+error 545..563: This try covers nothing that propagates, as the catch handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+Panicked: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback

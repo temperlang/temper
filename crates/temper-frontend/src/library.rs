@@ -300,6 +300,9 @@ pub enum Message {
     /// error type named, propagating without `try` where it's required
     /// ([`Library::require_try`]).
     TryRequired(bool, String),
+    /// A user-written `try` that is the left operand of `orelse`
+    /// (`false`) or `catch` (`true`), which handles all it marks.
+    UselessTry(bool),
     /// A handler whose body may fail with core's `Error` itself, which it
     /// can't check (`true` for a generator's body, whose `next()` wraps
     /// what it throws).
@@ -674,6 +677,16 @@ impl Message {
                  catch)",
                 if *call { "call" } else { "await" }
             ),
+            Message::UselessTry(caught) => {
+                let (handler, whole, part) = match caught {
+                    false => ("orelse", "x orelse y", "fallback"),
+                    true => ("catch", "x catch (e) { … }", "handler"),
+                };
+                format!(
+                    "This try covers nothing that propagates, as the {handler} handles its \
+                     errors; remove try, or write try ({whole}) to cover the {part}"
+                )
+            }
             Message::JoinPassed(roots) => format!(
                 "Cannot throw errors of several libraries, {roots}, from a function, which \
                  throws one type; handle them with orelse or catch, and throw one of its own \

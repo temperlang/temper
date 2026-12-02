@@ -676,7 +676,9 @@ one per CPU, four at most, by default.
 `try` and `catch` are now operators, as `throw` already was, for the
 declared errors RFC 164 proposes, so they can't name a variable,
 function, parameter, or member, though a name after a `.`, as in
-`promise.catch`, still reads as one. The syntax parses, is type
+`promise.catch`, still reads as one. `try` binds tighter than `orelse`
+and `catch`, so `try f() orelse 0`, whose `try` covers nothing, is an
+error; write `try (f() orelse g())` to cover the fallback. The syntax parses, is type
 checked, and runs on the interpreter (`temper run -b interp`) and on
 every backend, and `error case` is reported as not supported yet. An
 error type is under one of its library's roots, sealed interfaces

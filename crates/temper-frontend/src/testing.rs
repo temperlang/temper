@@ -277,7 +277,7 @@ impl Settle {
 
     /// `try x`'s operand, before it's expanded, as [`Self::equality`]
     /// finds `==`'s.
-    fn tried_operand(&self, node: NodeId) -> Option<NodeId> {
+    pub(crate) fn tried_operand(&self, node: NodeId) -> Option<NodeId> {
         let tree = &self.lib.tree;
         let (op, x) = match *tree.children(node) {
             [op, x] => (op, x),

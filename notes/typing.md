@@ -1414,8 +1414,11 @@ one place each, as they may change.
   needs a `try` before it or before an expression holding it in the
   same function (`check_tried`): `try do { … }` covers a whole block,
   but `try` doesn't reach into a function literal or a nested function,
-  which fail on their own calls. A `try` over nothing that propagates
-  is accepted silently. `throw` needs none. The library's own code only: std, core,
+  which fail on their own calls. A `try` that is the left operand of
+  `orelse` or `catch`, as `try f() orelse 0`, is an error in every
+  library (`check_useless_try`, from syntax as they expand); a `try`
+  over nothing else that propagates is accepted silently. `throw` needs
+  none. The library's own code only: std, core,
   and other libraries keep theirs (`Library::requires_try`).
 - **`x catch (e) { b }`** is `Orelse(x, { let e = caught(); b })`
   (`x orelse b` without a binding; a bare `catch { b }` is a syntax
