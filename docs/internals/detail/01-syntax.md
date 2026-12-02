@@ -400,6 +400,9 @@ what documents each declaration, as Kotlin Temper does.
   `extends A, B`), takes the top as its left operand, starts a node, or
   joins a run of value tokens, by precedence and the special cases in
   [`can_nest`](../../../crates/temper-syntax/src/parse.rs).
+- Scans down the stack skip runs of elements that look the same to
+  `can_nest`, so long chains that nest to the right, like `&&` or
+  `else if`, parse in linear time.
 - [`check_arity`](../../../crates/temper-syntax/src/parse.rs) records a
   [`ParseError`](../../../crates/temper-syntax/src/parse.rs) for a node
   with the wrong number of operands, and keeps it.
@@ -456,6 +459,7 @@ what documents each declaration, as Kotlin Temper does.
 | Module cases | `tests/module/*.cases` (21) | Call joins, metadata, documentation genre |
 | Property fuzzers | [`lex.rs`](../../../crates/temper-syntax/tests/lex.rs), [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs), [`ast.rs`](../../../crates/temper-syntax/tests/ast.rs) | Random edits of every case: spans in bounds and covering children, every token in the tree once and in order, origins valid, no node reached twice, parsing twice gives the same tree |
 | Deep input | `deep_and_nested_inputs_parse` in [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs) | 400 nested calls, a 1000-term sum, and Kotlin's exponential cases, on a normal stack |
+| Linear time | `parsing_time_grows_linearly` in [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs), `long_lists_parse_in_linear_work` in [`parse.rs`](../../../crates/temper-syntax/src/parse.rs) | Right-nesting chains, many literate code blocks, and long lists, at two sizes |
 | NFKC | `matches_the_jdk` in [`nfkc.rs`](../../../crates/temper-syntax/tests/nfkc.rs) | The tables against the JDK's answers |
 | Missing operators | "missing operator" cases in `tests/ast/edge-cases.cases`; `missing_operator_keeps_the_statement` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs); `compiles_with_a_missing_operator` in [`temper-wasm`](../../../crates/temper-wasm/src/lib.rs) | One error at the stray operand; the declaration kept and typed, its later uses no errors |
 | Bracket recovery | `balance` unit tests; `bracket_recovery_stays_local` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs); `compiles_with_narrow_syntax_errors` in [`temper-wasm`](../../../crates/temper-wasm/src/lib.rs) | Each fix's error and place; later declarations still typed and run |
