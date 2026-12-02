@@ -2027,15 +2027,14 @@ pub fn if_ok(e: &Expr, els: Block) -> Option<Expr> {
 /// What an error in a handler's body run in place does: break out of
 /// the labeled block `label` to the fallback, for a `catch` after
 /// setting its local, or, where the fallback is `panic()`, panic at
-/// once, the error its cause, in place of that block's `break`s
-/// ([`retarget_tries`]).
+/// once, the error its cause ([`retarget_tries`]).
 #[derive(Clone, Copy)]
 pub enum Fail<'a> {
     Break(&'a str),
     /// The label, the `catch`'s local, and a name for the error until
     /// it's set, which no declaration has.
     Catch(&'a str, &'a str, &'a str),
-    Panic(&'a str),
+    Panic,
 }
 
 /// `panic!("panic\ncaused by: …")`, `orelse panic()`'s panic, `cause`
@@ -2051,8 +2050,8 @@ pub fn panic_caused_by(cause: &str) -> Expr {
 /// Each `?` in `stmts`, outside their closures, as an error `fail`
 /// says: a break out of the labeled block where it fails, `if let Ok(v)
 /// = e { v } else { break 'orelse; }`, for an `orelse`'s body run in
-/// place (a `catch`'s keeps the error first), or a panic, `e.unwrap_or_else(|e| panic!(…))`, which a
-/// `break` to the block becomes too. False if an `e` doesn't fit on a
+/// place (a `catch`'s keeps the error first), or a panic,
+/// `e.unwrap_or_else(|e| panic!(…))`. False if an `e` doesn't fit on a
 /// line, which the `let` needs.
 pub fn retarget_tries(stmts: &mut [Stmt], fail: Fail) -> bool {
     stmts.iter_mut().all(|s| retarget_stmt(s, fail))
@@ -2078,15 +2077,7 @@ fn retarget_stmt(s: &mut Stmt, fail: Fail) -> bool {
         | Stmt::Block(body)
         | Stmt::TestsOnly(body) => retarget_block(body, fail),
         Stmt::Static { value, .. } => retarget_expr(value, fail),
-        Stmt::Break(Some(l)) => {
-            if let Fail::Panic(label) = fail {
-                if l == label {
-                    *s = Stmt::Expr(panic_caused_by("failure"));
-                }
-            }
-            true
-        }
-        Stmt::Break(None) | Stmt::Continue(_) | Stmt::Item(_) => true,
+        Stmt::Break(_) | Stmt::Continue(_) | Stmt::Item(_) => true,
     }
 }
 
@@ -2127,21 +2118,12 @@ fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
                         ],
                     )
                 }
-                Fail::Panic(_) => {
+                Fail::Panic => {
                     let panic = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));
                     (**x).clone().method("unwrap_or_else", vec![panic])
                 }
             };
             *e = made;
-            true
-        }
-        // `break 'orelse` as a value, where a `throw` is one.
-        Expr::Path(p) => {
-            if let Fail::Panic(label) = fail {
-                if p.strip_prefix("break ") == Some(label) {
-                    *e = panic_caused_by("failure");
-                }
-            }
             true
         }
         Expr::Call(f, args) => {
@@ -2167,7 +2149,7 @@ fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
         }
         // A closure's `?`s are its own.
         Expr::Closure(..) | Expr::Move(_) => true,
-        Expr::Lit(_) | Expr::Str(_) => true,
+        Expr::Path(_) | Expr::Lit(_) | Expr::Str(_) => true,
     }
 }
 

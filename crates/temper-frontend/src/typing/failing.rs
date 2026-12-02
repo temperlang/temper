@@ -9,16 +9,15 @@
 //! error parameters as the call solves them), and `await` of a broken
 //! promise, which throws core's `BrokenPromise`. (`x as T` that fails and
 //! `/` or `%` of integers by zero panic; floats' give IEEE 754's
-//! infinities and NaN.) As Kotlin Temper drops a branch of an `if` whose
-//! condition is `true` or `false`, that branch's errors aren't
-//! reported.
+//! infinities and NaN.) Nothing is folded first: a branch that a
+//! constant condition rules out is checked like any other.
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
 use crate::library::{Level, Library, Message};
 use crate::scope::{Scopes, SymbolKind};
 use crate::settle::{Fact, Settle};
-use crate::types::{ERROR, TypeData, TypeId, UNKNOWN};
+use crate::types::{ERROR, STRING, TypeData, TypeId, UNKNOWN};
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind};
 
@@ -478,6 +477,41 @@ impl Settle {
         for message in problems {
             self.lib.report(Level::Error, message, span);
         }
+        self.check_error_members(class);
+    }
+
+    /// Checks an error type's own `message` and `cause`, which every error
+    /// has: its own message is a `String`, as a field or getter, and its
+    /// cause is the runtime's, set only where it's thrown in a handler.
+    fn check_error_members(&mut self, class: NodeId) {
+        let text = self.member_text(class).to_string();
+        let members = core::class_parts(&self.lib.tree, class).2.to_vec();
+        for member in members {
+            let tree = &self.lib.tree;
+            let data = tree.data(member);
+            if data & core::MEMBER_STATIC != 0 {
+                continue;
+            }
+            let (_, ty, init) = core::let_parts(tree, member);
+            let message = match (self.member_text(member), data & core::ROLE_MASK) {
+                ("cause", _) => Message::ErrorCauseDeclared(text.clone()),
+                ("message", 0 | core::ROLE_PARAM) => match ty.map(|t| self.eval_type(t)) {
+                    Some(STRING) | None => continue,
+                    Some(_) => Message::ErrorMessageNotString(text.clone()),
+                },
+                ("message", core::ROLE_GETTER) => {
+                    let out_type = init.and_then(|f| core::fn_parts(&self.lib.tree, f).1);
+                    match out_type.map(|t| self.eval_result(t)) {
+                        Some(STRING) | None => continue,
+                        Some(_) => Message::ErrorMessageNotString(text.clone()),
+                    }
+                }
+                ("message", _) => Message::ErrorMessageNotString(text.clone()),
+                _ => continue,
+            };
+            let span = self.lib.tree.span(member);
+            self.lib.report(Level::Error, message, span);
+        }
     }
 
     /// Whether a type expression is `T throws E`.
@@ -500,18 +534,6 @@ impl Settle {
             (NodeKind::Fn, _) => {}
             // What fails in the body goes to the fallback.
             (NodeKind::Orelse, [_, fallback]) => self.find_errors(*fallback, found),
-            // Kotlin drops a branch that a constant condition rules out.
-            (NodeKind::If, [condition, then, otherwise]) => {
-                self.find_errors(*condition, found);
-                match self.constant_bool(*condition) {
-                    Some(true) => self.find_errors(*then, found),
-                    Some(false) => self.find_errors(*otherwise, found),
-                    None => {
-                        self.find_errors(*then, found);
-                        self.find_errors(*otherwise, found);
-                    }
-                }
-            }
             // `throw x` fails with `x`, if it's an error.
             (NodeKind::Fail, [value]) => {
                 self.find_errors(*value, found);

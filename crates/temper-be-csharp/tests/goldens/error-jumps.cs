@@ -47,6 +47,60 @@ public static class ErrorJumpsGlobal
         return @out;
     }
 
+    internal static string Noisy(string k)
+    {
+        console.Log("made " + k);
+        return k;
+    }
+
+    internal static string Skim(IReadOnlyList<string> keys)
+    {
+        string @out = "";
+        {
+            int i = 0;
+            while (i < keys.Count)
+            {
+                string k = Listed.Get(keys, i);
+                try
+                {
+                    if (k == "z")
+                    {
+                        throw new NotFound(Noisy(k));
+                    }
+                    if (k == "stop")
+                    {
+                        break;
+                    }
+                    try
+                    {
+                        if (k == "y")
+                        {
+                            throw new NotFound(Noisy(k));
+                        }
+                        if (k == "skip")
+                        {
+                            {
+                                i = i + 1;
+                                continue;
+                            }
+                        }
+                    }
+                    catch (NotFound)
+                    {
+                        @out = @out + "!";
+                    }
+                    @out = @out + k;
+                }
+                catch (NotFound)
+                {
+                    console.Log("fallback");
+                }
+                i = i + 1;
+            }
+        }
+        return @out;
+    }
+
     /// <exception cref="TooBig">Where it fails with TooBig.</exception>
     internal static int Checked(int n)
     {
@@ -80,6 +134,7 @@ public static class ErrorJumpsGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("ErrorJumps");
         console.Log(Scan(Listed.CreateReadOnlyList<string>("a", "x", "stop", "a")));
+        console.Log(Skim(Listed.CreateReadOnlyList<string>("a", "z", "y", "skip", "b", "stop", "c")));
         IEnumerable<int> fn()
         {
             int caseIndex = 0;

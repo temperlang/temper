@@ -1632,8 +1632,6 @@ impl<'a> Translator<'a> {
                 let roots = roots.iter().map(|&r| self.type_ref(r));
                 Expr::Tuple(roots.collect::<R<_>>()?)
             }
-            // A body that can't fail, which backends drop first: nothing.
-            Handled::Nothing => Expr::Tuple(Vec::new()),
         })
     }
 

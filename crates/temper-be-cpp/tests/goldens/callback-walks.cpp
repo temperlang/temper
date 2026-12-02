@@ -146,8 +146,6 @@ static int32_t forEachRemoving() {
   auto fn = [=](core::Str, int32_t v) -> void {
     if (core::Mapped::has<core::Str, int32_t>(m, TEMPER_STR("c3"))) {
       auto Result = core::MapBuilder::remove<core::Str, int32_t>(m, TEMPER_STR("c3"));
-      if (!Result.has_value()) {
-      }
     }
     *sum = core::Int::add((*sum), v);
   };
@@ -173,8 +171,6 @@ static int32_t toListWithRemoving() {
   auto fn = [=](core::Str, int32_t v) -> int32_t {
     if (core::Mapped::has<core::Str, int32_t>(m, TEMPER_STR("c3"))) {
       auto Result = core::MapBuilder::remove<core::Str, int32_t>(m, TEMPER_STR("c3"));
-      if (!Result.has_value()) {
-      }
     }
     return v;
   };

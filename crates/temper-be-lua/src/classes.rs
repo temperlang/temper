@@ -847,7 +847,6 @@ pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
     let types = match temper_tmpl::declared_errors::handled(p, body) {
         Handled::Type(ty) => vec![ty],
         Handled::Roots(roots) => roots,
-        Handled::Nothing => Vec::new(),
     };
     types
         .into_iter()

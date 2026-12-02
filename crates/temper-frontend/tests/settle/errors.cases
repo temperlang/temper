@@ -1074,6 +1074,76 @@ lookup("q") orelse panic();
   #void)
 Panicked: panic(), caused by NotFound: not found (key: q), at test.temper:3:48
 
+=== a branch a constant condition rules out still has its errors checked
+// Nothing is folded first (RFC 164): what may fail in a dead branch
+// needs handling like anything else, so backends never see it unhandled.
+sealed interface AppError extends Error {}
+class Bad extends AppError {}
+let g(): Int throws Bad { throw new Bad() }
+let f(): Int { if (false) { return g(); } 1 }
+let h(): Int { if (true) { 1 } else { g() } }
+let k(): Int { if (false) { return g() orelse 2; } 1 }
+console.log(k().toString());
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Bad:1 AppError:0)
+  (Let ^g:2 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
+  (Let
+    ^f:3
+    (Fn Int (Block (If false (Block (Return @260 (Call g:2)) #void) (Block)) 1)))
+  (Let ^h:4 (Fn Int (Block (If true (Block 1) (Block (Call g:2))))))
+  (Let
+    ^k:5
+    (Fn
+      Int
+      (Block
+        (If false (Block (Return @352 (Orelse (Call g:2) 2)) #void) (Block))
+        1)))
+  (Call (Call . console \log) (Call (Call . (Call k:5) \toString)))
+  #void)
+error 295..298: Cannot throw Bad from a function without Bad in its return type
+error 344..347: Cannot throw Bad from a function without Bad in its return type
+log 1
+
+=== an error's message is a String, and its cause is the runtime's
+// Every error has `message` and `cause`. A type may give its own
+// message, as a String field or getter; its cause is set only where it's
+// thrown in a handler, so no error type declares one.
+sealed interface AppError extends Error {}
+class Caused(public cause: String) extends AppError {}
+class Numbered(public message: Int) extends AppError {}
+class Maybe extends AppError { public get message(): String? { null } }
+class Own extends AppError { public get cause(): Error? { null } }
+class Hidden(private cause: Int) extends AppError {}
+class Said(public message: String) extends AppError {}
+class Told extends AppError { public get message(): String { "told" } }
+console.log(new Said("said").message);
+console.log(new Told().message);
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Caused:1 AppError:0 (Param ^cause:10 String))
+  (Class ^Numbered:2 AppError:0 (Param ^message:12 Int))
+  (Class
+    ^Maybe:3
+    AppError:0
+    (Get ^message:14 (Fn (Call ? String) (Block null))))
+  (Class ^Own:4 AppError:0 (Get ^cause:16 (Fn (Call ? Error) (Block null))))
+  (Class ^Hidden:5 AppError:0 (Param private ^cause:18 Int))
+  (Class ^Said:6 AppError:0 (Param ^message:20 String))
+  (Class ^Told:7 AppError:0 (Get ^message:22 (Fn String (Block "told"))))
+  (Call (Call . console \log) (Call . (Call new Said:6 "said") \message))
+  (Call (Call . console \log) (Call . (Call new Told:7) \message))
+  #void)
+error 258..271: Caused can't declare cause; an error's cause is set only where it's thrown in a handler
+error 315..327: Numbered's message must be a String, as a field or a getter
+error 387..418: Maybe's message must be a String, as a field or a getter
+error 457..485: Own can't declare cause; an error's cause is set only where it's thrown in a handler
+error 509..519: Hidden can't declare cause; an error's cause is set only where it's thrown in a handler
+log said
+log told
+
 === an error parameter is bound by Error where it follows throws
 // RFC 164: a type parameter used after `throws` in its declaration, as
 // `E` in `fn (): Int throws E`, is an error parameter, bound by

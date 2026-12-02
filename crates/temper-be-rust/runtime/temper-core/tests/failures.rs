@@ -130,18 +130,12 @@ fn question_marks_convert_into_core_error() {
     let outer = with_cause(NotFound::new("outer"), caught.clone());
     assert_eq!(outer.source().unwrap().to_string(), "not found (key: j)");
     assert!(outer.source().unwrap().downcast_ref::<NotFound>().is_some());
-    // Not its own cause through it either.
-    let again = with_cause(caught.clone(), caught.clone());
-    assert!(Failure::cause(&again).is_none());
 }
 
 #[test]
-fn causes_are_set_once_and_never_loop() {
+fn causes_are_kept() {
     let first = NotFound::new("first");
-    let second = NotFound::new("second");
     let outer = with_cause(NotFound::new("outer"), first.clone());
-    // Thrown again in another handler, it keeps its first cause.
-    let outer = with_cause(outer, second.clone());
     let cause = outer.source().unwrap();
     assert_eq!(cause.to_string(), "not found (key: first)");
     assert!(cause.downcast_ref::<NotFound>().is_some());
@@ -149,11 +143,6 @@ fn causes_are_set_once_and_never_loop() {
         Failure::cause(&outer).unwrap().message().as_str(),
         "not found (key: first)"
     );
-    // Not its own cause, nor its cause's.
-    let again = with_cause(second.clone(), second.clone());
-    assert!(again.source().is_none());
-    let looped = with_cause(first.clone(), outer.clone());
-    assert!(looped.source().is_none());
     // Through an enum, the variant's.
     let e = Error::NotFound(NotFound::new("e"));
     let e = with_cause(e, first);

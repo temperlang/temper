@@ -16,7 +16,7 @@
 //! function literals' types, just goes unchecked. Builtin operators' and
 //! `console.log`'s signatures are in [`signatures`], builtin types'
 //! members', read from core, in
-//! [`core_members`], what may fail where it can't, in [`bubbles`],
+//! [`core_members`], what may fail where it can't, in [`failing`],
 //! classes' and their members' types, in [`members`], named `@fun`
 //! interfaces' rules, nominal, in [`fun_interfaces`], what other
 //! libraries may do with builtin types, in [`builtin_uses`], run-time

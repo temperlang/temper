@@ -154,13 +154,6 @@ namespace {
         std::cout << "what " << as_std.what() << "\n";
         std::shared_ptr<Missing> made = core::with_cause(second, first);
         std::cout << "cause " << (made == second) << " " << second->get_cause()->what() << "\n";
-        // Set once: an error thrown again keeps its first cause.
-        core::with_cause(second, third);
-        std::cout << "kept " << second->get_cause()->what() << "\n";
-        // Never itself, nor a loop.
-        core::with_cause(first, first);
-        core::with_cause(first, second);
-        std::cout << "no loop " << (first->get_cause() == nullptr) << "\n";
         core::with_cause(third, second);
         std::cout << "report " << core::failure_report(*third) << "\n";
         try {

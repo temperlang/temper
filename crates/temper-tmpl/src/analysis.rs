@@ -674,7 +674,7 @@ pub struct Effect {
     /// Reads a module `var` that a function writes, itself or through a
     /// call.
     pub reads: bool,
-    /// May bubble.
+    /// May fail.
     pub fails: bool,
 }
 
@@ -689,7 +689,7 @@ impl Effect {
     }
 
     /// Whether two operands' order shows: one writes, and the other writes
-    /// too, reads what may be written, or bubbles, which would skip the
+    /// too, reads what may be written, or fails, which would skip the
     /// write or not.
     pub fn conflicts(self, other: Effect) -> bool {
         (self.writes && (other.writes || other.reads || other.fails))

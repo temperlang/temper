@@ -75,6 +75,7 @@ impl Translator<'_> {
             std::mem::take(&mut self.labels),
             self.result.clone(),
             self.in_function,
+            self.catch_local.take(),
         );
         let result = (|| -> R<Expr> {
             if let ([ret], None) = (stmts.as_slice(), &name) {
@@ -115,7 +116,8 @@ impl Translator<'_> {
             });
             Ok(Expr::name(local))
         })();
-        let (loops, labels, result_ty, in_function) = saved;
+        let (loops, labels, result_ty, in_function, catch_local) = saved;
+        self.catch_local = catch_local;
         self.loops = loops;
         self.labels = labels;
         self.result = result_ty;

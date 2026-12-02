@@ -50,6 +50,45 @@ public final class ErrorJumpsGlobal {
         return out;
     }
 
+    static String noisy(String k) {
+        console.log("made " + k);
+        return k;
+    }
+
+    static String skim(List<String> keys) {
+        String out = "";
+        {
+            int i = 0;
+            while (i < keys.size()) {
+                String k = Core.listGet(keys, i);
+                try {
+                    if (k.equals("z")) {
+                        throw new NotFound(noisy(k));
+                    }
+                    if (k.equals("stop")) {
+                        break;
+                    }
+                    try {
+                        if (k.equals("y")) {
+                            throw new NotFound(noisy(k));
+                        }
+                        if (k.equals("skip")) {
+                            i = i + 1;
+                            continue;
+                        }
+                    } catch (NotFound ignored) {
+                        out = out + "!";
+                    }
+                    out = out + k;
+                } catch (NotFound ignored2) {
+                    console.log("fallback");
+                }
+                i = i + 1;
+            }
+        }
+        return out;
+    }
+
     static int checked(int n) throws TooBig {
         if (n > 2) {
             throw new TooBig(n);
@@ -76,6 +115,7 @@ public final class ErrorJumpsGlobal {
     static {
         console = Core.getConsole(Logger.getLogger("error_jumps"));
         console.log(scan(List.<String>of("a", "x", "stop", "a")));
+        console.log(skim(List.<String>of("a", "z", "y", "skip", "b", "stop", "c")));
         Supplier<Generator<Integer>> fn = () -> {
             class CaseIndexCell {
                 int value;

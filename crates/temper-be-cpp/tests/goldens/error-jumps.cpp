@@ -120,6 +120,59 @@ core::Str scan(std::shared_ptr<std::vector<core::Str>> const & keys) {
   return out;
 }
 
+static core::Str noisy(core::Str const & k) {
+  core::Console::log(temper_globals::console.value, "made " + k);
+  return k;
+}
+
+static core::Str skim(std::shared_ptr<std::vector<core::Str>> const & keys) {
+  core::Str out = core::Str();
+  {
+    int32_t i = 0;
+    while (i < core::List::length<core::Str>(keys)) {
+      core::Str k = core::List::get<core::Str>(keys, i);
+      std::shared_ptr<NotFound> failure3;
+      {
+        if (k == TEMPER_STR("z")) {
+          failure3 = NotFound::make(error_jumps::noisy(k));
+          goto caught3;
+        }
+        if (k == TEMPER_STR("stop")) {
+          break;
+        }
+        std::shared_ptr<NotFound> failure4;
+        {
+          if (k == TEMPER_STR("y")) {
+            failure4 = NotFound::make(error_jumps::noisy(k));
+            goto caught4;
+          }
+          if (k == TEMPER_STR("skip")) {
+            {
+              i = core::Int::add(i, 1);
+              continue;
+            }
+          }
+        }
+        goto handled2;
+        caught4:;
+        {
+          out = out + "!";
+        }
+        handled2:;
+        out = out + k;
+      }
+      goto handled;
+      caught3:;
+      {
+        core::Console::log(temper_globals::console.value, TEMPER_STR("fallback"));
+      }
+      handled:;
+      i = core::Int::add(i, 1);
+    }
+  }
+  return out;
+}
+
 std::shared_ptr<TooBig> TooBig::make(int32_t n) {
   std::shared_ptr<TooBig> self = std::make_shared<TooBig>();
   self->n = n;
@@ -162,6 +215,7 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::console.value = core::Console::get_console();
     core::Console::log(temper_globals::console.value, error_jumps::scan(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("x"), TEMPER_STR("stop"), TEMPER_STR("a"))));
+    core::Console::log(temper_globals::console.value, error_jumps::skim(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("z"), TEMPER_STR("y"), TEMPER_STR("skip"), TEMPER_STR("b"), TEMPER_STR("stop"), TEMPER_STR("c"))));
     auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);

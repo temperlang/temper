@@ -510,8 +510,6 @@ void global_init_init() {
     core::Str string = wrapped->get_message();
     core::Console::log(temper_globals::console.value, string + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));
-    if (!notedResult.has_value()) {
-    }
     auto notedResult2 = declared_errors::noted(TEMPER_STR("a"));
     if (!notedResult2.has_value()) {
       std::shared_ptr<NotFound> e7 = notedResult2.error();
@@ -551,8 +549,6 @@ void global_init_init() {
                 *before = -2;
               }
               auto notedResult4 = declared_errors::noted(TEMPER_STR("w"));
-              if (!notedResult4.has_value()) {
-              }
               *caseIndex = 3;
               break;
             }
@@ -576,8 +572,6 @@ void global_init_init() {
                 *c = -1;
               }
               auto notedResult5 = declared_errors::noted(TEMPER_STR("t"));
-              if (!notedResult5.has_value()) {
-              }
               auto notedResult6 = declared_errors::noted(TEMPER_STR("s"));
               if (!notedResult6.has_value()) {
                 std::shared_ptr<NotFound> e9 = notedResult6.error();

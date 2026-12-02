@@ -1,0 +1,54 @@
+tmpl 1 model 1 library `panic-causes-uncaught-error-rethrown` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {}
+  class Int32#13 {
+    connected method toString#14(radix?: Int32): String;
+  }
+  interface Console#16 {
+    connected method log#17(message: String): Void;
+  }
+  connected fn getConsole#23(name?: String): Console#16;
+}
+
+module `panic-causes-uncaught-error-rethrown`#0 {
+  let ~console#18: Console#16;
+
+  interface Problem#1 extends Error#4 {}
+
+  class NotPositive#2 extends Problem#1 {
+    let n#5: Int32;
+    constructor constructor#6(n#11: Int32): NotPositive#2 {
+      this.n#5 = n#11;
+    }
+    get message#12(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n#5.toString#14(omitted)), ")");
+    }
+  }
+
+  fn positive#7(n#15: Int32): Int32 throws NotPositive#2 {
+    if (%Int32.le(n#15, 0)) {
+      (throw(new constructor#6(n#15))^): Void;
+    }
+    return n#15;
+  }
+
+  fn zero#8(): Int32 throws NotPositive#2 {
+    (throw(new constructor#6(0))^): Void;
+  }
+
+  fn again#9(n#19: Int32): Int32 throws NotPositive#2 {
+    return (catch(positive#7(n#19)^, e#20: NotPositive#2, (orelse(zero#8()^, (throw(e#20)^): Int32)): Int32)): Int32;
+  }
+
+  fn twice#10(n#21: Int32): Int32 throws NotPositive#2 {
+    return (catch(again#9(n#21)^, e#22: NotPositive#2, (throw(e#22)^): Int32)): Int32;
+  }
+
+  init {
+    init ~console#18 = getConsole#23(omitted);
+    ~console#18.log#17("before");
+    twice#10(%Int32.neg(1))^;
+    ~console#18.log#17("after");
+  }
+}

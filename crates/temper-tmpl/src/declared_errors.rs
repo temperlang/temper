@@ -335,8 +335,6 @@ pub fn join(p: &Program, root: Option<DeclId>, fails: &[TypeId]) -> Option<TypeI
 /// which check what's thrown by its class ([`handled`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Handled {
-    /// Nothing: its body can't fail.
-    Nothing,
     /// One error type's class, the join below core's `Error`.
     Type(TypeId),
     /// Each library root's class, for errors of several libraries, as a
@@ -355,12 +353,18 @@ pub fn handled(p: &Program, body: NodeId) -> Handled {
     handled_of(p, &fails)
 }
 
-/// What a handler catches of `fails` ([`handled`]).
+/// The one type a handler around `body` handles, the join of what it
+/// may fail with ([`join`]); `None` where it can't fail, which a
+/// backend never sees, as [`drop_dead_handlers`] drops such handlers.
+pub fn handled_type(p: &Program, body: NodeId) -> Option<TypeId> {
+    let fails: Vec<TypeId> = errors_under(p, body).iter().map(|&(_, f)| f).collect();
+    join(p, root(p), &fails)
+}
+
+/// What a handler catches of `fails` ([`handled`]), which aren't none.
 fn handled_of(p: &Program, fails: &[TypeId]) -> Handled {
     let root = root(p);
-    let Some(joined) = join(p, root, fails) else {
-        return Handled::Nothing;
-    };
+    let joined = join(p, root, fails).expect("a handler whose body may fail (drop_dead_handlers)");
     if nominal_decl(p, joined).is_some_and(|d| Some(d) != root) {
         return Handled::Type(joined);
     }
@@ -387,6 +391,27 @@ fn handled_of(p: &Program, fails: &[TypeId]) -> Handled {
         }
     }
     Handled::Roots(roots)
+}
+
+/// Whether a handler's body jumps out of itself, as a closure or lambda
+/// around it can't: a `return`, or a `break` or `continue` of a loop
+/// around it; a function literal's are its own.
+pub fn jumps_out(p: &Program, body: NodeId) -> bool {
+    fn visit(p: &Program, id: NodeId, inner: &mut Vec<DeclId>) -> bool {
+        match p.nodes.get(id) {
+            Node::FunctionLiteral { .. } => false,
+            Node::Return { .. } => true,
+            Node::Break { label } | Node::Continue { label } => !inner.contains(&label),
+            Node::While { label, .. } | Node::DoWhile { label, .. } => {
+                inner.push(label);
+                let found = p.nodes.kids(id).iter().any(|&k| visit(p, k, inner));
+                inner.pop();
+                found
+            }
+            _ => p.nodes.kids(id).iter().any(|&k| visit(p, k, inner)),
+        }
+    }
+    visit(p, body, &mut Vec::new())
 }
 
 /// The program with error parameters (RFC 164) erased to their bounds
@@ -521,55 +546,6 @@ pub fn call_generic(p: &Program, id: NodeId) -> Option<(DeclId, TypeArgs)> {
     }
 }
 
-/// For a target without declared errors yet, what it says of a program
-/// that uses them ([`first_use`]), as "declared errors: a throw".
-pub fn not_yet(p: &Program) -> Result<(), String> {
-    match first_use(p) {
-        Some(what) => Err(format!("declared errors: {what}")),
-        None => Ok(()),
-    }
-}
-
-/// Where a program first uses declared errors, for a target that
-/// doesn't have them yet to say so: an error type, a signature that
-/// fails with one, a `throw`, or a `catch`; `None` for a program that
-/// uses none.
-pub fn first_use(p: &Program) -> Option<String> {
-    // Every error type is below core's `Error`.
-    let root = Some(root(p)?);
-    for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
-        let decl = p.decls.get(d);
-        let own = !is_external(p, d);
-        let is_type = matches!(decl.kind, DeclKind::Class | DeclKind::Interface);
-        if own && is_type && is_error_decl(p, root, d) {
-            return Some(format!("the error type {}", p.name(d)));
-        }
-        let fail = p.types.signature(decl.ty).and_then(|s| s.fail);
-        if let Some(fail) = fail {
-            return Some(format!(
-                "{} {}, which fails with {}",
-                decl.kind.name(),
-                p.name(d),
-                p.show_type(fail)
-            ));
-        }
-    }
-    for module in &p.modules {
-        for item in module.roots() {
-            let mut found = None;
-            walk(p, item, &mut |n| match p.nodes.get(n) {
-                Node::Throw { .. } if found.is_none() => found = Some("a throw"),
-                Node::Catch { .. } if found.is_none() => found = Some("a catch binding an error"),
-                _ => {}
-            });
-            if let Some(found) = found {
-                return Some(found.into());
-            }
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -627,7 +603,6 @@ module t#0 {
         let under = errors_under(&p, module.items[5]);
         let failed: Vec<TypeId> = under.iter().map(|&(_, f)| f).collect();
         assert_eq!(failed, [ty(3)]);
-        assert_eq!(first_use(&p).as_deref(), Some("the error type TError"));
     }
 
     /// A handler of errors from below two roots catches each root's
@@ -661,7 +636,6 @@ module t#0 {
         let join = p.types.join(&[ten, one]);
         assert_eq!(handled_of(&p, &[join]), roots);
         assert_eq!(handled_of(&p, &[five, join]), roots);
-        assert_eq!(handled_of(&p, &[]), Handled::Nothing);
     }
 
     const GENERIC: &str = "tmpl 1 model 1 library t 0.1.0

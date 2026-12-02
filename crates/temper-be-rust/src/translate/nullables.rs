@@ -30,11 +30,11 @@
 //! what it may fail with ([`Translator::handled`]), then handles its
 //! `Err` ([`Translator::catch`]), never a panic: no `catch_unwind`.
 
-use super::{Frame, R, Translator, Want, not_yet};
+use super::{Frame, InPlace, R, Translator, Want, not_yet};
 use crate::ops::{self, Spelling};
 use crate::tree::{Bin, Block, Expr, Fail, Stmt, Unary, panic_caused_by};
 use temper_tmpl::analysis::{binds_nullable, checks_type_param, walk};
-use temper_tmpl::declared_errors::{errors_under, join};
+use temper_tmpl::declared_errors::{handled_type, jumps_out};
 use temper_tmpl::{DeclId, Flags, Node, NodeId, TypeId};
 
 impl Translator<'_> {
@@ -256,20 +256,6 @@ impl Translator<'_> {
         })
     }
 
-    /// Whether an `orelse`'s body may fail to its fallback: something in
-    /// it fails, outside an `orelse` of its own and function literals.
-    fn may_fail(&self, id: NodeId) -> bool {
-        let p = self.p;
-        if p.nodes.flags(id).contains(Flags::MAY_FAIL) {
-            return true;
-        }
-        match p.nodes.get(id) {
-            Node::OrElse { fallback, .. } | Node::Catch { fallback, .. } => self.may_fail(fallback),
-            Node::FunctionLiteral { .. } => false,
-            _ => p.nodes.kids(id).iter().any(|&k| self.may_fail(k)),
-        }
-    }
-
     /// Whether code may fail, return, or jump anywhere in it, so it
     /// can't run in a closure.
     fn escapes(&self, id: NodeId) -> bool {
@@ -287,14 +273,10 @@ impl Translator<'_> {
 
     /// What a handler around `body` handles, its body's `Result`'s
     /// error: the error type nearest above all its errors
-    /// (`temper_tmpl::declared_errors::join`), so a handler catches exactly
+    /// ([`handled_type`]), so a handler catches exactly
     /// those, never a panic.
     pub(crate) fn handled(&self, body: NodeId) -> R<TypeId> {
-        let p = self.p;
-        let fails: Vec<TypeId> = (errors_under(p, body).into_iter())
-            .map(|(_, f)| f)
-            .collect();
-        match join(p, self.error_root, &fails) {
+        match handled_type(self.p, body) {
             Some(fail) => Ok(fail),
             // Backends drop handlers whose bodies can't fail first.
             None => not_yet("a handler whose body can't fail"),
@@ -310,12 +292,6 @@ impl Translator<'_> {
         self.fails = outer;
         self.orelse = orelse;
         result
-    }
-
-    /// Whether `body` returns, breaks, or continues, which a closure
-    /// around it can't.
-    fn jumps(&self, body: NodeId) -> bool {
-        jumps_out(self.p, body)
     }
 
     /// A Void body's statements: a block's, its value too unless it's
@@ -369,20 +345,18 @@ impl Translator<'_> {
             None => format!("'orelse{suffix}"),
         };
         let ok = format!("'ok{suffix}");
-        if !self.may_fail(body) {
-            // Its fallback never runs: std's `parseJsonNumber`'s `do { … }
-            // orelse panic()`, whose one error has an `orelse` of its own.
-            return self.body_stmts(body, out);
-        }
         let caught = match local {
             Some(local) if self.is_cell(local) => return not_yet("a cell caught in place"),
             Some(local) => Some((self.name(local), self.ty(self.p.decls.get(local).ty)?)),
             None => None,
         };
         let fail = self.handled(body)?;
-        let caught_name = caught.as_ref().map(|(name, _)| name.clone());
-        self.orelse
-            .push((label.clone(), caught_name.clone().map(|n| (n, fail))));
+        let panics = matches!(self.p.nodes.get(fallback), Node::Panic {});
+        self.orelse.push(match &caught {
+            _ if panics => InPlace::Panic,
+            Some((name, _)) => InPlace::Catch(label.clone(), name.clone(), fail),
+            None => InPlace::Break(label.clone()),
+        });
         // A frame of no loop, so jumps out of it name their loops, as
         // Rust's labeled blocks need ([`Translator::plan_labels`]).
         self.loops.push(Frame {
@@ -397,14 +371,14 @@ impl Translator<'_> {
         result?;
         // `orelse panic()` panics where the body fails, its error the
         // cause, so the body needs no block to break out of.
-        if matches!(self.p.nodes.get(fallback), Node::Panic {}) {
-            crate::tree::retarget_tries(&mut stmts, Fail::Panic(&label));
+        if panics {
+            crate::tree::retarget_tries(&mut stmts, Fail::Panic);
             out.append(&mut stmts);
             return Ok(());
         }
         let bound = self.free_name("failure");
-        let retarget = match &caught_name {
-            Some(name) => Fail::Catch(&label, name, &bound),
+        let retarget = match &caught {
+            Some((name, _)) => Fail::Catch(&label, name, &bound),
             None => Fail::Break(&label),
         };
         if !crate::tree::retarget_tries(&mut stmts, retarget) {
@@ -458,7 +432,7 @@ impl Translator<'_> {
                 return Ok(*inner);
             }
         }
-        if self.jumps(body) {
+        if jumps_out(self.p, body) {
             return not_yet("a jump out of an orelse's body, as a value");
         }
         let ty = p.nodes.ty(body);
@@ -547,10 +521,6 @@ impl Translator<'_> {
         if ty == TypeId::VOID {
             return not_yet("an orelse of type Void as a value");
         }
-        // A fallback that never runs, as `(a orelse 2) orelse 3`'s `3`.
-        if !self.may_fail(body) {
-            return self.expr(body, Want::Owned);
-        }
         let attempt = self.attempt(body)?;
         let f = self.expr(fallback, Want::Owned)?;
         if self.escapes(fallback) {
@@ -603,7 +573,7 @@ impl Translator<'_> {
         fallback: NodeId,
         out: &mut Vec<Stmt>,
     ) -> R<()> {
-        if self.jumps(body) {
+        if jumps_out(self.p, body) {
             return self.in_place(body, None, fallback, out);
         }
         let attempt = self.attempt(body)?;
@@ -672,15 +642,19 @@ impl Translator<'_> {
         if ty == TypeId::VOID {
             return not_yet("a catch of type Void as a value");
         }
-        if self.jumps(fallback) {
+        if jumps_out(self.p, fallback) {
             return not_yet("a catch's fallback that jumps, as a value");
         }
-        if self.jumps(body) {
+        if jumps_out(self.p, body) {
             return not_yet("a catch whose body jumps, as a value");
         }
         let attempt = self.attempt(body)?;
         let e = vec![self.name(local)];
         if let Node::Throw { value, cause, .. } = self.p.nodes.get(fallback) {
+            // Its own error, thrown again as it is: what `?` passes on.
+            if matches!(self.p.nodes.get(value), Node::Local { local: l } if l == local) {
+                return Ok(attempt.try_());
+            }
             let thrown = self.thrown(value, cause)?;
             let f = Expr::Closure(e, Block::of(thrown));
             return Ok(attempt.method("map_err", vec![f]).try_());
@@ -732,7 +706,7 @@ impl Translator<'_> {
         fallback: NodeId,
         out: &mut Vec<Stmt>,
     ) -> R<()> {
-        if self.jumps(body) {
+        if jumps_out(self.p, body) {
             return self.in_place(body, Some(local), fallback, out);
         }
         let attempt = self.attempt(body)?;
@@ -940,21 +914,4 @@ fn simple(e: &Expr) -> bool {
         }
         _ => false,
     }
-}
-
-/// Whether `body` returns, breaks, or continues out of itself.
-pub(crate) fn jumps_out(p: &temper_tmpl::Program, body: NodeId) -> bool {
-    fn visit(p: &temper_tmpl::Program, id: NodeId, inner: &mut Vec<DeclId>) -> bool {
-        match p.nodes.get(id) {
-            // A function literal's jumps are its own.
-            Node::FunctionLiteral { .. } => return false,
-            Node::Return { .. } => return true,
-            Node::Break { label } | Node::Continue { label } => return !inner.contains(&label),
-            // Loops in it, whose own jumps stay in it.
-            Node::While { label, .. } | Node::DoWhile { label, .. } => inner.push(label),
-            _ => {}
-        }
-        p.nodes.kids(id).iter().any(|&k| visit(p, k, inner))
-    }
-    visit(p, body, &mut Vec::new())
 }

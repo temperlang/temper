@@ -33,9 +33,9 @@
 //!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
 
 use super::{R, Translator, not_yet};
-use crate::tree::{Access, Expr, Member};
+use crate::tree::{Access, Expr, Member, Stmt};
 use std::collections::HashSet;
-use temper_tmpl::analysis::nominal_decl;
+use temper_tmpl::analysis::{nominal_decl, walk};
 use temper_tmpl::qname::is_external;
 use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program};
 
@@ -310,9 +310,23 @@ impl Translator<'_> {
                 let roots = roots.collect::<R<Vec<_>>>()?;
                 Ok((self.class("Exception"), Some(roots)))
             }
-            // Backends drop handlers whose bodies can't fail first.
-            Handled::Nothing => not_yet("a handler whose body can't fail"),
         }
+    }
+
+    /// `throw value;` for an error made there; `throw;` for the error
+    /// of the `catch` whose block it's in; else `throw
+    /// Core.Rethrow(value);`, as an error thrown before keeps its stack
+    /// trace, which `throw e;` would reset (CA2200).
+    pub(super) fn throw(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Stmt> {
+        let p = self.p;
+        let thrown = match p.nodes.get(value) {
+            Node::Local { local } if Some(local) == self.catch_local => {
+                return Ok(Stmt::Throw(None));
+            }
+            Node::New { .. } => self.thrown(value, cause)?,
+            _ => (self.class("Core")).method("Rethrow", vec![self.expr(value)?]),
+        };
+        Ok(Stmt::Throw(Some(thrown)))
     }
 
     /// `throw value`'s value, with its cause, the error a handler
@@ -341,4 +355,28 @@ impl Translator<'_> {
             }
         }
     }
+}
+
+/// Whether a `catch`'s block, `id`, reads its local other than to throw
+/// it again directly in that block, as `throw;` ([`Translator::throw`]).
+pub(super) fn reads_besides_rethrow(p: &Program, id: NodeId, local: DeclId) -> bool {
+    let is_local = |n: NodeId| matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
+    match p.nodes.get(id) {
+        Node::Throw { value, .. } if is_local(value) => false,
+        // In a function or another handler's block, a read is one.
+        Node::FunctionLiteral { .. } => reads(p, id, local),
+        Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. } => {
+            reads_besides_rethrow(p, body, local) || reads(p, fallback, local)
+        }
+        _ => is_local(id) || (p.nodes.kids(id).iter()).any(|&k| reads_besides_rethrow(p, k, local)),
+    }
+}
+
+/// Whether anything under `id` reads `local`.
+fn reads(p: &Program, id: NodeId, local: DeclId) -> bool {
+    let mut found = false;
+    walk(p, id, &mut |n| {
+        found |= matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
+    });
+    found
 }

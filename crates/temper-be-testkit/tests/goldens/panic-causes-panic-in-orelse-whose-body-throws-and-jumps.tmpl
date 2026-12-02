@@ -1,0 +1,64 @@
+tmpl 1 model 1 library `panic-causes-panic-in-orelse-whose-body-throws-and-jumps` 0.0.0
+
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  interface Error#4 {}
+  class List#10<T#11> extends Listed#12<T#11> {
+    connected get length#27(): Int32;
+    connected method get#29(index: Int32): T#11;
+  }
+  interface Listed#12<T#13> {}
+  class Int32#16 {
+    connected method toString#17(radix?: Int32): String;
+  }
+  interface Console#19 {
+    connected method log#20(message: String): Void;
+  }
+  connected fn getConsole#30(name?: String): Console#19;
+}
+
+module `panic-causes-panic-in-orelse-whose-body-throws-and-jumps`#0 {
+  let ~console#21: Console#19;
+
+  interface Problem#1 extends Error#4 {}
+
+  class NotPositive#2 extends Problem#1 {
+    let n#5: Int32;
+    constructor constructor#6(n#14: Int32): NotPositive#2 {
+      this.n#5 = n#14;
+    }
+    get message#15(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n#5.toString#17(omitted)), ")");
+    }
+  }
+
+  fn positive#7(n#18: Int32): Int32 throws NotPositive#2 {
+    if (%Int32.le(n#18, 0)) {
+      (throw(new constructor#6(n#18))^): Void;
+    }
+    return n#18;
+  }
+
+  fn noisy#8(n#22: Int32): Int32 {
+    ~console#21.log#20(%String.cat("made ", n#22.toString#17(omitted)));
+    return n#22;
+  }
+
+  fn first#9(ns#23: List#10<Int32>): Int32 {
+    var found#24: Int32 = 0;
+    {
+      var i#25: Int32 = 0;
+      ~loop#26: while (%Int32.lt(i#25, ns#23.length#27())) {
+        let n#28: Int32 = ns#23.get#29(i#25);
+        (orelse((value { if (%Int32.le(n#28, 0)) { (throw(new constructor#6(noisy#8(n#28)))^): Void; } if (%Int32.gt(found#24, 0)) { break ~loop#26; } found#24 = n#28; void }): Void, (panic()): Void)): Void;
+        i#25 = %Int32.add(i#25, 1);
+      }
+    }
+    return found#24;
+  }
+
+  init {
+    init ~console#21 = getConsole#30(omitted);
+    ~console#21.log#20("before");
+    ~console#21.log#20(%String.cat("after ", first#9((list(1, %Int32.neg(2))): List#10<Int32>).toString#17(omitted)));
+  }
+}

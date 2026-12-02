@@ -270,22 +270,15 @@ public final class Core {
 
     /**
      * {@code failure}, with {@code cause} as its cause, for a Temper
-     * {@code throw} in a handler, unless it has a cause already: a failure
-     * thrown again keeps the cause it was first thrown with, and never
-     * becomes its own.
+     * {@code throw new} in a handler, which makes {@code failure} there,
+     * so it has none yet.
      * @param <T> the failure's type
      * @param failure the failure thrown
      * @param cause the failure being handled
      * @return {@code failure}
      */
     public static <T extends Throwable> T withCause(T failure, Throwable cause) {
-        if (failure.getCause() == null && failure != cause) {
-            try {
-                failure.initCause(cause);
-            } catch (IllegalStateException e) {
-                // Its cause was set to null on purpose: it stays so.
-            }
-        }
+        failure.initCause(cause);
         return failure;
     }
 

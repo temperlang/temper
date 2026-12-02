@@ -109,7 +109,7 @@ public static class DeclaredErrorsGlobal
     /// <exception cref="NotFound">Where it fails with NotFound.</exception>
     internal static int Rethrown(NotFound p)
     {
-        throw p;
+        throw Core.Rethrow(p);
     }
 
     /// <exception cref="ConfigException">Where it fails with ConfigException.</exception>

@@ -724,9 +724,11 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   that `throws Bubble` when its arguments are constants, as `g(1)`,
   and reports "Cannot bubble …" only if the folded call bubbles; one
   that doesn't becomes its value. Tempest reports a call that may fail
-  where it can't wherever it is (since 2026-11-27, when Bubble went).
+  where it can't wherever it is (since 2026-11-27, when Bubble went),
+  even in a branch a constant condition rules out (2026-12-02).
   Test: settle/builtins.cases, "what may fail where it can't" and
-  "what may fail: constructors that say so".
+  "what may fail: constructors that say so"; settle/errors.cases, "a
+  branch a constant condition rules out still has its errors checked".
 - **Overrides with the wrong signature** ("Type B has method f with
   signature …, but it should be …"), like Kotlin's other
   `TypeDeclChecker` errors, are reported only while generating code,

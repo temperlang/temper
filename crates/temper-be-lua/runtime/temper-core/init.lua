@@ -985,22 +985,9 @@ end
 -- The integer module's own failed conversions too.
 temper_int.parse_error = temper.parse_error
 
--- `failure`, with `cause` as its cause, for a `throw` in a handler, unless
--- it has one already: an error thrown again keeps the cause it was first
--- thrown with. Never itself, nor a loop of causes.
+-- `failure`, with `cause` as its cause, for a `throw new` in a handler,
+-- which makes `failure` there, so it has none yet.
 function temper.with_cause(failure, cause)
-    if rawget(failure, "cause") ~= nil then
-        return failure
-    end
-    local seen = {}
-    local c = cause
-    while type(c) == "table" and not seen[c] do
-        if rawequal(c, failure) then
-            return failure
-        end
-        seen[c] = true
-        c = rawget(c, "cause")
-    end
     rawset(failure, "cause", cause)
     return failure
 end

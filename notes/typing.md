@@ -1431,12 +1431,15 @@ one place each, as they may change.
   error type may have unexported classes under it.
 - **No folding first:** a call that may fail is always a failing
   place, where Kotlin folds a bubbling call of constants and reports it
-  only if the folded call bubbles.
+  only if the folded call bubbles; so is one in a branch a constant
+  condition rules out, which Kotlin drops.
 - **Messages and causes:** core's `Error` has two getters, which an
   error type's values have unless it declares its own
   (`core_member_found` looks there for an error class's): `message:
   String`, by default its type's name in lowercase words, then its
-  public fields, `not found (key: y)`; and `cause: Error?`, the error
+  public fields, `not found (key: y)`, or its own `String` field or
+  getter, nothing else; and `cause: Error?`, which no error type
+  declares (`check_error_members`), the error
   being handled where it was first thrown, by a `throw` in a `catch`
   block or `orelse` fallback (or a `for … of` body in one, but not
   another function), or null. An error thrown again keeps its first cause and place, so causes
@@ -1471,8 +1474,7 @@ one place each, as they may change.
   Error` exception (only tests and std, `Settle::may_throw_root`). No
   `Generator<Y, E>`: that needs default type arguments, a language
   change of its own. An error ends the generator.
-- **Not yet:** `error case`, promises with `E`, and checks that an
-  error type's own `message` or `cause` fits the root's.
+- **Not yet:** `error case` and promises with `E`.
 
 ## Joins of errors
 

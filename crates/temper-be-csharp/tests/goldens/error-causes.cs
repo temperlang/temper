@@ -104,9 +104,9 @@ public static class ErrorCausesGlobal
         {
             return First(1);
         }
-        catch (global::ErrorCauses.First e)
+        catch (global::ErrorCauses.First)
         {
-            throw e;
+            throw;
         }
     }
 
@@ -143,9 +143,9 @@ public static class ErrorCausesGlobal
         {
             return Wrapped();
         }
-        catch (ErrorCausesException e)
+        catch (ErrorCausesException)
         {
-            throw e;
+            throw;
         }
     }
 
@@ -171,7 +171,7 @@ public static class ErrorCausesGlobal
         }
         catch (global::ErrorCauses.First)
         {
-            throw kept;
+            throw Core.Rethrow(kept);
         }
     }
 
@@ -184,7 +184,7 @@ public static class ErrorCausesGlobal
         }
         catch (global::ErrorCauses.First)
         {
-            throw fresh;
+            throw Core.Rethrow(fresh);
         }
     }
 

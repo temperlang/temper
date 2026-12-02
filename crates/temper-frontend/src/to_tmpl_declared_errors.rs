@@ -260,14 +260,11 @@ impl Translator<'_> {
 
     /// What a translated handler's body passes to its handler, as one
     /// type, if that's an error type a `catch` binds
-    /// ([`temper_tmpl::declared_errors::join`]).
+    /// ([`temper_tmpl::declared_errors::handled_type`]).
     pub(super) fn handled_type(&self, body: NodeId) -> Option<TypeId> {
         let p = self.b.program();
-        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body).iter())
-            .map(|&(_, f)| f)
-            .collect();
+        let joined = temper_tmpl::declared_errors::handled_type(p, body)?;
         let root = temper_tmpl::declared_errors::root(p);
-        let joined = temper_tmpl::declared_errors::join(p, root, &fails)?;
         let fits = temper_tmpl::declared_errors::is_error_type(p, root, joined)
             || matches!(p.types.get(joined), TypeData::TypeParam { .. });
         fits.then_some(joined)

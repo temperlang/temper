@@ -198,8 +198,6 @@ static std::shared_ptr<core::Generator<int32_t>> steps(bool host) {
 
 static core::Str stepped(std::shared_ptr<core::Generator<int32_t>> const & g) {
   auto Result = core::next(g);
-  if (!Result.has_value()) {
-  }
   bool failed = false;
   std::shared_ptr<core::BrokenGenerator> caught = nullptr;
   auto Result2 = core::next(g);

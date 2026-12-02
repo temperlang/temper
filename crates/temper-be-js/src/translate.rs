@@ -1574,12 +1574,11 @@ impl<'a> Translator<'a> {
             Some(local) => self.name(local),
             None => "e$".to_string(),
         };
-        let (classes, mut caught) = match temper_tmpl::declared_errors::handled(p, body_node) {
-            Handled::Type(ty) => (vec![ty], None),
-            Handled::Roots(roots) => (roots, None),
-            // A body that can't fail, which backends drop first: nothing.
-            Handled::Nothing => (Vec::new(), Some(Expr::Bool(false))),
+        let classes = match temper_tmpl::declared_errors::handled(p, body_node) {
+            Handled::Type(ty) => vec![ty],
+            Handled::Roots(roots) => roots,
         };
+        let mut caught = None;
         for ty in classes {
             let Some(class) = nominal_decl(p, ty) else {
                 return not_yet("a handler of an error that isn't a class's");

@@ -363,12 +363,11 @@ export const errorCause = (error) => {
 };
 
 /**
- * `failure`, with `cause` as its standard `cause`, for a Temper `throw`
- * in a handler, unless it has a cause already: a failure thrown again
- * keeps the cause it was first thrown with. Never itself, nor a loop of
- * causes. The property is as `new Error(message, { cause })` makes it,
- * which a generated constructor, taking its type's own parameters,
- * can't be given.
+ * `failure`, with `cause` as its standard `cause`, for a Temper `throw
+ * new` in a handler, which makes `failure` there, so it has none yet.
+ * The property is as `new Error(message, { cause })` makes it, which a
+ * generated constructor, taking its type's own parameters, can't be
+ * given.
  *
  * @template {Error} T
  * @param {T} failure
@@ -376,16 +375,6 @@ export const errorCause = (error) => {
  * @returns {T}
  */
 export const withCause = (failure, cause) => {
-  if (Object.hasOwn(failure, "cause")) {
-    return failure;
-  }
-  const seen = new Set();
-  for (let c = cause; c instanceof Error && !seen.has(c); c = c.cause) {
-    if (c === failure) {
-      return failure;
-    }
-    seen.add(c);
-  }
   Object.defineProperty(failure, "cause", {
     configurable: true,
     writable: true,

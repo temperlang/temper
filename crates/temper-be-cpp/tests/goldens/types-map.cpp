@@ -111,8 +111,6 @@ void global_init_init() {
     core::MapBuilder::set<core::Str, std::shared_ptr<std::vector<core::Str>>>(builder2, TEMPER_STR("Nicaragua"), core::List::make<core::Str>(TEMPER_STR("Costa Rica"), TEMPER_STR("Honduras")));
     core::MapBuilder::set<core::Str, std::shared_ptr<std::vector<core::Str>>>(builder2, TEMPER_STR("Panama"), core::List::make<core::Str>(TEMPER_STR("Colombia"), TEMPER_STR("Costa Rica")));
     auto Result4 = core::MapBuilder::remove<core::Str, std::shared_ptr<std::vector<core::Str>>>(builder2, TEMPER_STR("Honduras"));
-    if (!Result4.has_value()) {
-    }
     std::shared_ptr<std::vector<core::Str>> was;
     auto Result5 = core::MapBuilder::remove<core::Str, std::shared_ptr<std::vector<core::Str>>>(builder2, TEMPER_STR("El Salvador"));
     if (Result5.has_value()) {

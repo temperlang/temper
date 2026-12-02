@@ -319,8 +319,9 @@ pub enum Stmt {
         keep: Option<(String, String)>,
         finally: Vec<Stmt>,
     },
-    /// `throw e;`.
-    Throw(Expr),
+    /// `throw e;`, or `throw;`, which rethrows a `catch` clause's
+    /// exception as it is.
+    Throw(Option<Expr>),
     /// Lines of code as written, each indented in place: a helper's body.
     Raw(String),
     /// `try { … } catch (NotFound) { … }`: Temper's `orelse` or `catch`,
@@ -809,9 +810,10 @@ fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
                 out.push('\n');
             }
         }
-        Stmt::Throw(e) => {
+        Stmt::Throw(Some(e)) => {
             let _ = writeln!(out, "throw {};", expr(e, TOP));
         }
+        Stmt::Throw(None) => out.push_str("throw;\n"),
         Stmt::TryCatch {
             body,
             class,

@@ -193,6 +193,10 @@ pub struct Translator<'a> {
     /// The enclosing loops, innermost last, and `DeclId::NONE` for each
     /// enclosing `switch`, which a `break` in it leaves.
     loops: Vec<DeclId>,
+    /// The local of the `catch` whose block is being translated, the
+    /// innermost handler's, which `throw;` rethrows as it is; none in an
+    /// `orelse`'s or outside any.
+    catch_local: Option<DeclId>,
     /// The module's class, `NAMEGlobal`, which the module's classes and
     /// interfaces reach its functions and statics through.
     global: String,
@@ -319,6 +323,7 @@ impl<'a> Translator<'a> {
             in_function: false,
             result: None,
             loops: Vec::new(),
+            catch_local: None,
             labels: HashMap::new(),
             global: class.to_string(),
             in_type: None,
@@ -2269,16 +2274,27 @@ impl<'a> Translator<'a> {
                     Node::Catch { local, .. } => Some(local),
                     _ => None,
                 };
-                let local = local.map(|l| self.name(l));
+                // Named where its block reads it, other than to throw it
+                // again as it is, `throw;`.
+                let named =
+                    local.filter(|&l| declared_errors::reads_besides_rethrow(p, fallback, l));
+                let named = named.map(|l| self.name(l));
                 let mut tried = Vec::new();
                 self.mark(body, &mut tried);
                 self.sink(body, place, &mut tried)?;
                 let mut caught = Vec::new();
                 self.mark(fallback, &mut caught);
-                self.sink(fallback, place, &mut caught)?;
+                let catch_local = match p.nodes.get(id) {
+                    Node::Catch { local, .. } => Some(local),
+                    _ => None,
+                };
+                let outer = std::mem::replace(&mut self.catch_local, catch_local);
+                let sunk = self.sink(fallback, place, &mut caught);
+                self.catch_local = outer;
+                sunk?;
                 // `orelse panic()` panics with the error as its inner
                 // exception.
-                let mut var = local;
+                let mut var = named;
                 if matches!(p.nodes.get(fallback), Node::Panic {}) {
                     let failure = var.get_or_insert_with(|| self.temporary("failure")).clone();
                     let message = Expr::Str("panic".into());
@@ -2287,7 +2303,7 @@ impl<'a> Translator<'a> {
                         .method("Panic", vec![message, Expr::name(failure)]);
                     // Its mark kept, its plain panic replaced.
                     caught.retain(|s| matches!(s, Stmt::Line(_)));
-                    caught.push(Stmt::Throw(panic));
+                    caught.push(Stmt::Throw(Some(panic)));
                 }
                 // Several types: `catch (Exception e) when (e is A || e
                 // is B)`, which leaves the rest unhandled.
@@ -2309,8 +2325,7 @@ impl<'a> Translator<'a> {
             }
             // `throw`, wherever its value would go.
             Node::Throw { value, cause, .. } => {
-                let thrown = self.thrown(value, cause)?;
-                out.push(Stmt::Throw(thrown));
+                out.push(self.throw(value, cause)?);
                 return Ok(());
             }
             Node::BlockValue { stmts, value } => {
@@ -2402,9 +2417,9 @@ impl<'a> Translator<'a> {
     /// an `orelse` caught.
     fn panic(&mut self) -> Vec<Stmt> {
         let message = Expr::Str("panic".into());
-        vec![Stmt::Throw(
+        vec![Stmt::Throw(Some(
             self.class("Core").method("Panic", vec![message]),
-        )]
+        ))]
     }
 
     /// A fresh local's name, for a value hoisted out of an expression.

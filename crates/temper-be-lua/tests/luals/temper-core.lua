@@ -443,7 +443,7 @@ function temper.brokengenerator_constructor() end
 ---@return any
 function temper.parse_error(message) end
 
----The error, with the cause given unless it has one already.
+---The error, made by a `throw new` in a handler, with the cause given.
 ---@generic F: table
 ---@param failure F
 ---@param cause any

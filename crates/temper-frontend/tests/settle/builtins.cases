@@ -471,6 +471,7 @@ console.log("${d(1, (n - 2))}") orelse console.log("top level");
     (Call (Call . console \log) (Call cat (Call d:2 1 (Call - n:4 2))))
     (Call (Call . console \log) "top level"))
   #void)
+error 540..556: Cannot throw Oops from a function without Oops in its return type
 error 741..741: Explicit return type required
 error 738..761: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log top level

@@ -14,6 +14,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("a".to_string()),
                 ]))
             );
+            println!(
+                "{}",
+                skim(Arc::new(vec![
+                    Arc::new("a".to_string()),
+                    Arc::new("z".to_string()),
+                    Arc::new("y".to_string()),
+                    Arc::new("skip".to_string()),
+                    Arc::new("b".to_string()),
+                    Arc::new("stop".to_string()),
+                    Arc::new("c".to_string()),
+                ]))
+            );
             let caught: temper_core::Generator<i32> = generated(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
@@ -1094,6 +1106,57 @@ pub fn scan(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
                 }
                 out = Arc::new(format!("{out}!{}", e.0.key));
             }
+        }
+    }
+    out.clone()
+}
+
+pub(crate) fn noisy(k: impl ToArcString) -> Arc<String> {
+    let k = k.to_arc_string();
+    println!("made {k}");
+    k.clone()
+}
+
+pub(crate) fn skim(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
+    let keys = keys.to_list();
+    let mut out = Arc::new(String::new());
+    {
+        let mut i: i32 = 0;
+        'outer: while i < temper_core::ListedTrait::len(&keys) {
+            let k = temper_core::ListedTrait::get(&keys, i);
+            'ok: {
+                'orelse: {
+                    if k.as_str() == "z" {
+                        let _ = NotFound::new(noisy(k.clone()));
+                        break 'orelse;
+                    }
+                    if k.as_str() == "stop" {
+                        break 'outer;
+                    }
+                    'ok2: {
+                        'orelse2: {
+                            if k.as_str() == "y" {
+                                let _ = NotFound::new(noisy(k.clone()));
+                                break 'orelse2;
+                            }
+                            if k.as_str() == "skip" {
+                                {
+                                    i = i.wrapping_add(1);
+                                    continue 'outer;
+                                }
+                            }
+                            break 'ok2;
+                        }
+                        {
+                            out = Arc::new(format!("{out}!"));
+                        };
+                    }
+                    out = Arc::new(format!("{out}{k}"));
+                    break 'ok;
+                }
+                println!("fallback");
+            }
+            i = i.wrapping_add(1);
         }
     }
     out.clone()

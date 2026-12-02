@@ -2244,8 +2244,6 @@ const EXPECTED_LINES: &[&str] = &[
     "all gone 0",
     "what missing (key: first)",
     "cause 1 missing (key: first)",
-    "kept missing (key: first)",
-    "no loop 1",
     "report missing (key: third)",
     "caused by: missing (key: second)",
     "caused by: missing (key: first)",

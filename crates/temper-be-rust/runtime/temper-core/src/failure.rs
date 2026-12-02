@@ -29,8 +29,8 @@ pub trait Failure: std::error::Error + AnyValueTrait + AsAnyValue + Send + Sync 
     /// handler made it, if one did.
     fn cause(&self) -> Option<Arc<dyn Failure>>;
 
-    /// Sets its cause, unless it has one already, or `cause` is itself,
-    /// or has it as a cause, so causes never loop ([`Cause::set`]).
+    /// Sets its cause, where a `throw new` in a handler makes it, so it
+    /// has none yet ([`Cause::set`]).
     fn set_cause(&self, cause: Arc<dyn Failure>);
 
     /// Itself as a standard error, as `source()` gives a cause, since a
@@ -133,8 +133,8 @@ pub fn into_ok<T>(result: Result<T, Infallible>) -> T {
     }
 }
 
-/// A failure's cause, set once, where it's first thrown in a handler:
-/// a failure thrown again keeps its first.
+/// A failure's cause, set once, where a `throw new` in a handler makes
+/// it.
 #[derive(Default)]
 pub struct Cause(OnceLock<Arc<dyn Failure>>);
 
@@ -147,16 +147,8 @@ impl Cause {
         self.0.get().cloned()
     }
 
-    /// Sets it to `cause`, as the cause of `owner`, unless it's set, or
-    /// `cause` is `owner` or has it as a cause.
-    pub fn set(&self, owner: &dyn AnyValueTrait, cause: Arc<dyn Failure>) {
-        let mut at = Some(cause.clone());
-        while let Some(c) = at {
-            if c.ptr_id() == owner.ptr_id() {
-                return;
-            }
-            at = Failure::cause(&*c);
-        }
+    /// Sets it to `cause`.
+    pub fn set(&self, cause: Arc<dyn Failure>) {
         let _ = self.0.set(cause);
     }
 
@@ -167,7 +159,7 @@ impl Cause {
 }
 
 /// `failure`, with `cause`, the failure being handled, as its cause
-/// unless it has one ([`Failure::set_cause`]): a `throw` in a handler.
+/// ([`Failure::set_cause`]): a `throw new` in a handler.
 pub fn with_cause<F: Failure>(failure: F, cause: impl Failure) -> F {
     failure.set_cause(Arc::new(cause));
     failure
@@ -230,7 +222,7 @@ macro_rules! impl_failure {
             }
 
             fn set_cause(&self, cause: std::sync::Arc<dyn temper_core::Failure>) {
-                self.0.$cause.set(self, cause)
+                self.0.$cause.set(cause)
             }
 
             fn as_error(

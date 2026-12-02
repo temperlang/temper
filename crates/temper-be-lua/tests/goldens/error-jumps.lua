@@ -63,6 +63,64 @@ local function scan(keys)
   return out
 end
 
+---@param k string
+---@return string
+local function noisy(k)
+  temper.log("made " .. k)
+  return k
+end
+
+---@param keys string[]
+---@return string
+local function skim(keys)
+  local out = ""
+  do
+    local i = 0
+    while i < temper.list_length(keys) do
+      local jump
+      repeat
+        local k = temper.list_get(keys, i)
+        local t_3, t_4, t_5 = temper.catch(function()
+          if k == "z" then
+            error(NotFound(noisy(k)))
+          end
+          if k == "stop" then
+            return "break", "flow"
+          end
+          local t, t_1, t_2 = temper.catch(function()
+            if k == "y" then
+              error(NotFound(noisy(k)))
+            end
+            if k == "skip" then
+              i = temper.int32_add(i, 1)
+              return "continue", "flow"
+            end
+          end, NotFound)
+          if not t then
+            out = out .. "!"
+          elseif t_1 == "continue" then
+            return "continue", "flow"
+          end
+          out = out .. k
+        end, NotFound)
+        if not t_3 then
+          temper.log("fallback")
+        elseif t_4 == "break" then
+          jump = "break"
+          break
+        elseif t_4 == "continue" then
+          break
+        end
+        i = temper.int32_add(i, 1)
+      until true
+      if jump == "break" then
+        break
+      end
+    end
+  end
+  return out
+end
+
 ---@class error-jumps.TooBig: error-jumps.ErrorJumpsError
 ---@field n integer
 ---@field message string
@@ -114,6 +172,7 @@ local function broken()
 end
 
 temper.log(scan({ "a", "x", "stop", "a" }))
+temper.log(skim({ "a", "z", "y", "skip", "b", "stop", "c" }))
 
 local function fn()
   do

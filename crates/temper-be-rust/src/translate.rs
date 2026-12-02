@@ -96,6 +96,19 @@ pub(crate) enum Params {
     Trait,
 }
 
+/// Where a `throw` goes in a handler's body run in place
+/// ([`Translator::in_place`]).
+#[derive(Clone)]
+enum InPlace {
+    /// Out of an `orelse`'s labeled block, by its label.
+    Break(String),
+    /// Out of a `catch`'s, by its label, after setting its local, of the
+    /// type it catches.
+    Catch(String, String, TypeId),
+    /// A panic, the error its cause: `orelse panic()`'s.
+    Panic,
+}
+
 /// An enclosing loop.
 pub(crate) struct Frame {
     label: DeclId,
@@ -142,10 +155,9 @@ pub struct Translator<'a> {
     /// or a module's init, `temper_core::Result`); `None` where it
     /// returns no `Result`.
     fails: Option<TypeId>,
-    /// The labels of the handlers whose bodies run in place, in labeled
-    /// blocks, innermost last, which an error breaks out of, with a
-    /// `catch`'s local and the type it catches (`in_place`).
-    orelse: Vec<(String, Option<(String, TypeId)>)>,
+    /// Where a `throw` goes in each handler's body run in place,
+    /// innermost last (`in_place`).
+    orelse: Vec<InPlace>,
     /// The enclosing loops, innermost last.
     loops: Vec<Frame>,
     /// Labels printed, by loop: each loop's, and a labeled body's.
@@ -1335,7 +1347,7 @@ impl<'a> Translator<'a> {
     }
 
     /// A body's statements as a function's block, ending in its value
-    /// where it can, and its result type, a `Result` if it bubbles.
+    /// where it can, and its result type, a `Result` if it may fail.
     pub(crate) fn finish_body(
         &mut self,
         mut stmts: Vec<Stmt>,
@@ -1470,7 +1482,7 @@ impl<'a> Translator<'a> {
                 // A handler's body run in place, a labeled block, which a
                 // jump out of names its loop: a frame of no loop.
                 Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. }
-                    if nullables::jumps_out(p, body) =>
+                    if temper_tmpl::declared_errors::jumps_out(p, body) =>
                 {
                     loops.push(Frame {
                         label: DeclId::NONE,
@@ -1758,22 +1770,35 @@ impl<'a> Translator<'a> {
         Ok(Expr::path("temper_core::with_cause").call(vec![v, c]))
     }
 
-    /// `throw x` in a handler's body run in place: `break 'orelse;`, or
-    /// in a `catch`'s, `e = x; break 'catch;`.
+    /// `throw x` in a handler's body run in place, `x` made first, as
+    /// anywhere ([`InPlace`]): `let _ = x; break 'orelse;`, in a
+    /// `catch`'s, `e = x; break 'catch;`, or `let failure = x;
+    /// panic!(…)`.
     fn thrown_in_place(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Vec<Stmt>> {
-        let Some((label, caught)) = self.orelse.last().cloned() else {
+        let Some(target) = self.orelse.last().cloned() else {
             return not_yet("a throw in place outside a handler");
         };
-        let mut stmts = Vec::new();
-        if let Some((name, fail)) = caught {
-            let mut v = self.thrown(value, cause)?;
-            if self.p.nodes.ty(value) != fail {
-                v = v.method("into", Vec::new());
+        let mut v = self.thrown(value, cause)?;
+        let made = |name: &str, v| Stmt::Let {
+            name: name.into(),
+            mutable: false,
+            ty: None,
+            value: Some(v),
+        };
+        Ok(match target {
+            InPlace::Break(label) => vec![made("_", v), Stmt::Break(Some(label))],
+            InPlace::Catch(label, name, fail) => {
+                if self.p.nodes.ty(value) != fail {
+                    v = v.method("into", Vec::new());
+                }
+                vec![Stmt::Assign(Expr::path(name), v), Stmt::Break(Some(label))]
             }
-            stmts.push(Stmt::Assign(Expr::path(name), v));
-        }
-        stmts.push(Stmt::Break(Some(label)));
-        Ok(stmts)
+            InPlace::Panic => {
+                let name = self.free_name("failure");
+                let panic = crate::tree::panic_caused_by(&format!("{{{name}}}"));
+                vec![made(&name, v), Stmt::Expr(panic)]
+            }
+        })
     }
 
     /// `throw value` as what the code returns: `Err(value)`, converted
@@ -2627,11 +2652,7 @@ impl<'a> Translator<'a> {
                 Expr::Block(Block::new(out, tail))
             }
             Node::Throw { value, cause, .. } if !self.orelse.is_empty() => {
-                let stmts = self.thrown_in_place(value, cause)?;
-                match &stmts[..] {
-                    [Stmt::Break(Some(label))] => Expr::path(format!("break {label}")),
-                    _ => Expr::Block(Block::new(stmts, None)),
-                }
+                Expr::Block(Block::new(self.thrown_in_place(value, cause)?, None))
             }
             Node::Throw { value, cause, .. } => {
                 Expr::Return(Some(Box::new(self.throw(value, cause)?)))

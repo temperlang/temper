@@ -320,6 +320,12 @@ pub enum Message {
     TwoErrorParents(String, String, String),
     /// An error class, named, that extends the error root itself.
     ErrorClassExtendsRoot(String),
+    /// An error type, named, whose own `message` isn't a `String` field
+    /// or getter.
+    ErrorMessageNotString(String),
+    /// An error type, named, that declares `cause`, which the runtime
+    /// owns.
+    ErrorCauseDeclared(String),
     /// `x is T` or `x as T` that can never succeed: `x`'s type, not
     /// null, and `T`. Kotlin's `ImpossibleRttiCheck`.
     ImpossibleRttiCheck(String, String),
@@ -696,6 +702,13 @@ impl Message {
             Message::ErrorClassExtendsRoot(name) => format!(
                 "Class {name} can't extend {ERROR_ROOT} itself; declare a root to extend, a \
                  sealed interface that does, as `sealed interface MyError extends {ERROR_ROOT} {{}}`"
+            ),
+            Message::ErrorMessageNotString(name) => {
+                format!("{name}'s message must be a String, as a field or a getter")
+            }
+            Message::ErrorCauseDeclared(name) => format!(
+                "{name} can't declare cause; an error's cause is set only where it's thrown in \
+                 a handler"
             ),
             Message::ImpossibleRttiCheck(from, to) => {
                 format!("Runtime type check from {from} to {to} can never succeed")

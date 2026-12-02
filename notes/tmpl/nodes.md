@@ -753,9 +753,7 @@ then).
 
 RFC 164's error types, tmpl's one kind of error since `Bubble` went
 (2026-11-27; [types.md](types.md#results); typing.md, "Declared
-errors"). Every backend has them (below); a backend without them
-would say "not yet in the … backend: declared errors: …" for a
-program that uses them (`temper_tmpl::declared_errors::not_yet`).
+errors"). Every backend has them (below).
 
 | Kind | Children | Payload and flags | Type |
 |---|---|---|---|

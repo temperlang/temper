@@ -77,6 +77,36 @@ def scan(keys: _Sequence[str], /) -> str:
     return out
 
 
+def _noisy(k: str, /) -> str:
+    _console.log(f'made {k}')
+    return k
+
+
+def _skim(keys: _Sequence[str], /) -> str:
+    out = ''
+    i = 0
+    while i < len(keys):
+        k = _list_get(keys, i)
+        try:
+            if k == 'z':
+                raise NotFound(_noisy(k))
+            if k == 'stop':
+                break
+            try:
+                if k == 'y':
+                    raise NotFound(_noisy(k))
+                if k == 'skip':
+                    i = _int_add(i, 1)
+                    continue
+            except NotFound:
+                out = f'{out}!'
+            out = out + k
+        except NotFound:
+            _console.log('fallback')
+        i = _int_add(i, 1)
+    return out
+
+
 class _TooBig(ErrorJumpsError):
     __slots__ = ('_n',)
     _n: int
@@ -117,6 +147,7 @@ def _broken() -> _TemperFuture[int]:
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(scan(('a', 'x', 'stop', 'a')))
+_console.log(_skim(('a', 'z', 'y', 'skip', 'b', 'stop', 'c')))
 
 
 @_adapt_generator_factory

@@ -28,26 +28,16 @@ namespace temper {
             // compiler gives it, `not found (key: y)`.
             virtual Str get_message() const = 0;
 
-            // The failure that was being handled where it was first thrown
-            // in a handler, if it was.
+            // The failure that was being handled where a `throw new` in a
+            // handler made it, if one did.
             std::shared_ptr<Failure> get_cause() const {
-                std::lock_guard<std::mutex> hold(lock_);
                 return cause_;
             }
 
-            // Sets its cause, unless it has one, or `cause` is itself or has
-            // it as a cause, so causes never loop: a failure thrown again
-            // keeps its first.
+            // Sets its cause, where a `throw new` in a handler makes it,
+            // before anything else can see it.
             void set_cause(std::shared_ptr<Failure> cause) {
-                for (std::shared_ptr<Failure> at = cause; at; at = at->get_cause()) {
-                    if (at.get() == this) {
-                        return;
-                    }
-                }
-                std::lock_guard<std::mutex> hold(lock_);
-                if (!cause_) {
-                    cause_ = std::move(cause);
-                }
+                cause_ = std::move(cause);
             }
 
             // Its message, found when first asked, as a `std::exception`'s.
@@ -57,14 +47,13 @@ namespace temper {
             }
 
         private:
-            mutable std::mutex lock_;
             std::shared_ptr<Failure> cause_;
             mutable std::once_flag what_once_;
             mutable Str what_;
         };
 
         // `failure`, with `cause`, the failure being handled, as its cause
-        // unless it has one (`Failure::set_cause`): a `throw` in a handler.
+        // (`Failure::set_cause`): a `throw new` in a handler.
         template<class F, class C>
         F with_cause(F failure, const C& cause) {
             failure->set_cause(cause);

@@ -313,7 +313,7 @@ pub(crate) fn second() -> Result<i32, Second> {
 }
 
 pub(crate) fn again() -> Result<i32, First> {
-    first(1).map_err(|e| e.clone())
+    first(1)
 }
 
 pub(crate) fn wrapped() -> Result<i32, ErrorCausesError> {
@@ -327,7 +327,7 @@ pub(crate) fn called() -> Result<i32, Second> {
 }
 
 pub(crate) fn twice() -> Result<i32, ErrorCausesError> {
-    wrapped().map_err(|e| e.clone())
+    wrapped()
 }
 
 pub(crate) fn rewrapped() -> Result<i32, ErrorCausesError> {

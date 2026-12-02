@@ -32,6 +32,38 @@ jumps of too.
 1!x
 ```
 
+A `throw` in such a body makes its error first, as anywhere, whether
+the handler reads the error or not:
+
+    let noisy(k: String): String { console.log("made ${k}"); k }
+    let skim(keys: List<String>): String {
+      var out = "";
+      for (var i = 0; i < keys.length; i += 1) {
+        let k = keys[i];
+        do {
+          if (k == "z") { throw new NotFound(noisy(k)); }
+          if (k == "stop") { break; }
+          do {
+            if (k == "y") { throw new NotFound(noisy(k)); }
+            if (k == "skip") { continue; }
+          } catch (e) {
+            out = "${out}!";
+          }
+          out = "${out}${k}";
+        } orelse console.log("fallback");
+      }
+      out
+    }
+
+    console.log(skim(["a", "z", "y", "skip", "b", "stop", "c"]));
+
+```log
+made z
+fallback
+made y
+a!yb
+```
+
 A body that handles every error it may throw can't fail:
 
     class TooBig(public n: Int) extends ErrorJumpsError {}

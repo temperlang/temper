@@ -321,9 +321,9 @@ pub struct Translator<'a> {
     /// ([`declared_errors`]).
     fail_to: FailTo,
     /// The handlers whose bodies run in place, innermost last, by
-    /// [`FailTo::Jump`]: each one's label for its fallback, and its
-    /// `catch`'s local, where the fallback reads it.
-    in_place: Vec<(String, Option<String>)>,
+    /// [`FailTo::Jump`]: each one's label for its fallback, and the
+    /// local its error is kept in, a `catch`'s own or a hidden one.
+    in_place: Vec<(String, String)>,
     /// A failing call already computed, and its value, `*lookupResult`,
     /// which a handler's body reads in its place ([`declared_errors`]).
     substitute: Option<(NodeId, Expr)>,

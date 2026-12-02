@@ -50,6 +50,57 @@ export function scan(keys) {
 }
 
 /**
+ * @param {string} k
+ * @returns {string}
+ */
+function noisy(k) {
+  console.log(`made ${k}`);
+  return k;
+}
+
+/**
+ * @param {readonly string[]} keys
+ * @returns {string}
+ */
+function skim(keys) {
+  let out = "";
+  {
+    let i = 0;
+    while (i < keys.length) {
+      const k = listedGet(/** @type {string[]} */ (keys), i);
+      try {
+        if (k === "z") {
+          throw new NotFound(noisy(k));
+        }
+        if (k === "stop") {
+          break;
+        }
+        try {
+          if (k === "y") {
+            throw new NotFound(noisy(k));
+          }
+          if (k === "skip") {
+            {
+              i = (i + 1) | 0;
+              continue;
+            }
+          }
+        } catch (e$) {
+          if (!(e$ instanceof NotFound)) throw e$;
+          out = `${out}!`;
+        }
+        out = out + k;
+      } catch (e$) {
+        if (!(e$ instanceof NotFound)) throw e$;
+        console.log("fallback");
+      }
+      i = (i + 1) | 0;
+    }
+  }
+  return out;
+}
+
+/**
  * @param {number} n
  * @returns {number}
  * @throws {TooBig}
@@ -135,6 +186,7 @@ class TooBig extends ErrorJumpsError {
 }
 
 console.log(scan(Object.freeze(["a", "x", "stop", "a"])));
+console.log(skim(Object.freeze(["a", "z", "y", "skip", "b", "stop", "c"])));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait

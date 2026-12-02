@@ -752,8 +752,6 @@ impl<'a> Translator<'a> {
                 let roots = roots.iter().map(|&r| self.ty(r));
                 Ok(roots.collect::<R<Vec<_>>>()?.join(" | "))
             }
-            // Backends drop handlers whose bodies can't fail first.
-            Handled::Nothing => not_yet("a handler whose body can't fail"),
         }
     }
 

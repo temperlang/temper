@@ -2,6 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace TemperLang.Core
 {
@@ -99,31 +100,15 @@ namespace TemperLang.Core
         /// <paramref name="failure"/>, with <paramref name="cause"/> as its
         /// cause, for a Temper <c>throw new</c> in a handler of a failure
         /// of another library, whose constructor that takes a cause is
-        /// internal, unless it has a cause already; it never becomes its
-        /// own, nor its cause's. Its <see cref="Exception.InnerException"/>
-        /// stays as it was; Temper's <c>cause</c> sees this one
-        /// (<see cref="Cause"/>).
+        /// internal; made there, it has none yet. Its
+        /// <see cref="Exception.InnerException"/> stays null; Temper's
+        /// <c>cause</c> sees this one (<see cref="Cause"/>).
         /// </summary>
         public static T WithCause<T>(T failure, Exception cause)
             where T : Exception
         {
-            if (failure.InnerException != null)
-            {
-                return failure;
-            }
             lock (lateCauses)
             {
-                if (lateCauses.TryGetValue(failure, out _))
-                {
-                    return failure;
-                }
-                for (Exception? c = cause; c != null; c = Cause(c))
-                {
-                    if (ReferenceEquals(c, failure))
-                    {
-                        return failure;
-                    }
-                }
                 lateCauses.Add(failure, cause);
             }
             return failure;
@@ -149,8 +134,21 @@ namespace TemperLang.Core
 
         /// <summary>
         /// Throws an error, as an expression: Temper's <c>throw</c> where
-        /// C# needs a value.
+        /// C# needs a value, keeping the stack trace of one thrown before
+        /// (<see cref="Rethrow"/>).
         /// </summary>
-        public static T ThrowError<T>(Exception error) => throw error;
+        public static T ThrowError<T>(Exception error) => throw Rethrow(error);
+
+        /// <summary>
+        /// Throws an error thrown before again, keeping its stack trace,
+        /// which <c>throw e;</c> would reset (CA2200). Written
+        /// <c>throw Core.Rethrow(e);</c>, as C# needs a <c>throw</c> to see
+        /// the code stop there; it never returns.
+        /// </summary>
+        public static Exception Rethrow(Exception error)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+            return error;
+        }
     }
 }

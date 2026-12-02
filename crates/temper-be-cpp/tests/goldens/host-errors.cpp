@@ -514,8 +514,6 @@ void generatorStep(std::shared_ptr<temper_std::Test> const & test) {
   };
   std::shared_ptr<core::Generator<int32_t>> outOfBounds = host_errors::generated(fn);
   auto Result = core::next(outOfBounds);
-  if (!Result.has_value()) {
-  }
   std::shared_ptr<core::GeneratorResult<int32_t>> r;
   auto Result2 = core::next(outOfBounds);
   if (Result2.has_value()) {

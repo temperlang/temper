@@ -186,6 +186,76 @@ panic
 caused by: not positive (n: -1)
 ```
 
+## Panic in orelse whose body throws and jumps
+
+A `throw` in a body that jumps out of itself makes its error, which is
+the panic's cause:
+
+    let noisy(n: Int): Int { console.log("made ${n}"); n }
+    let first(ns: List<Int>): Int {
+      var found = 0;
+      for (var i = 0; i < ns.length; i += 1) {
+        let n = ns[i];
+        do {
+          if (n <= 0) { throw new NotPositive(noisy(n)); }
+          if (found > 0) { break; }
+          found = n;
+        } orelse panic();
+      }
+      found
+    }
+    console.log("after ${first([1, -2])}");
+
+```log
+before
+made -2
+```
+
+```stderr interp
+Panicked: panic(), caused by NotPositive: not positive (n: -2)
+```
+
+```stderr cpp
+panic
+caused by: not positive (n: -2)
+```
+
+```stderr-absent cpp
+uncaught
+```
+
+```stderr csharp
+TemperLang.Core.Panic: panic
+.NotPositive: not positive (n: -2)
+```
+
+```stderr java
+java.lang.AssertionError: panic
+Caused by:
+.NotPositive: not positive (n: -2)
+```
+
+```stderr js
+Error: panic
+[cause]: NotPositive
+```
+
+```stderr lua
+panic
+caused by: not positive (n: -2)
+```
+
+```stderr py
+not positive (n: -2)
+The above exception was the direct cause of the following exception:
+BaseException: panic
+```
+
+```stderr rust
+panic
+caused by: not positive (n: -2)
+```
+
 ## Uncaught error
 
 An error that top-level code passes on with `try` ends the run, saying
@@ -237,6 +307,47 @@ NotPositive
 
 ```stderr rust
 uncaught failure: not positive (n: -1)
+```
+
+## Uncaught error rethrown
+
+An error caught and thrown again, from its own `catch` or from another
+handler's inside it, keeps where it was first thrown:
+
+    let zero(): Int throws NotPositive { throw new NotPositive(0) }
+    let again(n: Int): Int throws NotPositive {
+      positive(n) catch (e) {
+        zero() catch (f) { throw e }
+      }
+    }
+    let twice(n: Int): Int throws NotPositive {
+      again(n) catch (e) { throw e }
+    }
+    try twice(-1);
+    console.log("after");
+
+```log
+before
+```
+
+```stderr
+not positive (n: -1)
+```
+
+```stderr csharp
+Global.Positive(Int32 n)
+```
+
+```stderr java
+Global.positive(
+```
+
+```stderr js
+at positive (
+```
+
+```stderr py
+in _positive
 ```
 
 ## Uncaught panic

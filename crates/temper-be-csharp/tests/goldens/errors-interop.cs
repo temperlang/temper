@@ -63,7 +63,7 @@ public static class ErrorsInteropGlobal
         }
         catch (NotFound)
         {
-            throw failure;
+            throw Core.Rethrow(failure);
         }
     }
 
@@ -82,7 +82,7 @@ public static class ErrorsInteropGlobal
             }
             catch (NotFound)
             {
-                throw e;
+                throw Core.Rethrow(e);
             }
         }
     }
