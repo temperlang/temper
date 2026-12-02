@@ -206,6 +206,7 @@ x?.y;
 x?.y?;
 (x?).y;
 x? + 1;
+x? / 2;
 x? == y;
 -x?;
 x?.f()?;
@@ -225,6 +226,8 @@ let n: Int? = s.toInt32()?;
   (Dot (ParenGroup "(" (PostQuest x ?) ")") . y)
   ;
   (Plus (PostQuest x ?) + 1)
+  ;
+  (Slash (PostQuest x ?) / 2)
   ;
   (EqEq (PostQuest x ?) == y)
   ;

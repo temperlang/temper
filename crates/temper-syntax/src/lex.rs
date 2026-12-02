@@ -520,8 +520,11 @@ impl Lexer {
         self.pre_div = match kind {
             TokenKind::Comment | TokenKind::Space | TokenKind::Margin => self.pre_div,
             TokenKind::Word => !VALUE_PRECEDING_WORDS.contains(&text),
+            // After a postfix `?` (`x? / 2`), as `?` never comes before
+            // a value.
             TokenKind::Punctuation => {
-                text.starts_with("--")
+                text == "?"
+                    || text.starts_with("--")
                     || text.starts_with("++")
                     || text.ends_with(')')
                     || text.ends_with(']')
@@ -1494,6 +1497,14 @@ mod tests {
                 "Punctuation:/",
                 "Word:a",
             ]
+        );
+    }
+
+    #[test]
+    fn division_after_a_trailing_quest() {
+        assert_eq!(
+            tokens("x? / 2", SourceKind::Standalone),
+            ["Word:x", "Punctuation:?", "Punctuation:/", "Number:2"]
         );
     }
 
