@@ -40,6 +40,7 @@ the same wherever they're taken:
 | `--library NAME` | `test`, `run` | A library, by its dashed name (`foo-bar`) |
 | `--std DIR` | `build`, `test`, `run`, `repl`, `serve` | Read Temper's std library from DIR instead of the copy built in |
 | `--timeout S\|none` | `test`, `run` | Seconds each command a backend's tools start may take ([below](#what-tools-start)) |
+| `--timings` | `build`, `test`, `run` | At the end, print [how long each phase took](#timings) |
 
 Backends of Temper's earlier releases that aren't available yet
 (`cppv`, `data`, `java8`, and `mypyc`) [say so](#not-available-yet).
@@ -80,7 +81,7 @@ holding a copy of a library.
 ## `build`
 
     temper build [-w DIR] [-ign FILE] [-b BACKEND]... [--no-connected] [-v] [--logformat text|json]
-    temper build [same] [-o DIR] [--std DIR]
+    temper build [same] [-o DIR] [--std DIR] [--timings]
 
 Writes `temper.out/BACKEND/LIBRARY/` for each library and backend,
 with each backend's runtime beside them as `temper-core`. Without `-b`,
@@ -109,7 +110,7 @@ written, failing where it runs, and the exit status is 1.
 ## `test`
 
     temper test -b BACKEND... [-w DIR] [-ign FILE] [--library NAME] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR]
+    temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the libraries and runs their tests with each backend's own tools
 (Mocha, JUnit, `dotnet test`, `cargo test`, and so on), or on the
@@ -165,7 +166,7 @@ interpreter with `-b interp`. It prints the tests that failed, or with
 ## `run`
 
     temper run --library NAME -b BACKEND [-w DIR] [--no-connected] [--clean] [-v] [--logformat text|json]
-    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR]
+    temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR] [--timings]
 
 Builds the work root for the backend, then runs the library's top
 level with that language: Python imports its package, Node imports its
@@ -318,6 +319,43 @@ would have printed, and diagnostics' `values` are empty, as only their
 text is kept; their `template` names are new (`UndeclaredName` where
 earlier releases say `BecauseNameUndeclared`). The tests' records are
 unchanged.
+
+## Timings
+
+With `--timings`, `build`, `test`, and `run` end by printing, to
+standard error, how long each phase of the compiler took, per library,
+in milliseconds. A library's phases are listed together, in the order
+they first ran, then its total; a phase that ran more than once is
+summed, saying how many runs. The settle loop's rounds, `expand` and
+`type`, also give their steps and the items they forced (a forced item
+waited on something that never came, as in a cycle). For a small
+library that imports std, its rows, among `configs` and `std`'s:
+
+```text
+timings, in milliseconds:
+  a        load                  21.1
+  a        set up                 0.1
+  a        expand                 4.8  5302 steps, 0 forced
+  a        between rounds         1.4
+  a        type                  17.7  127 steps, 0 forced
+  a        check                 26.0
+  a        later checks           2.2
+  a        record types           1.6
+  a        assert messages        0.0
+  a        order                  0.3
+  a        autoescape             0.0
+  a        tmpl                   0.2
+  a        validate               0.1
+  a        interface js           0.1
+  a        translate js           0.4
+  a        total                 76.0
+```
+
+`configs` are the libraries' config files, settled and run together;
+`std` is std's own build, which libraries that import it share. Each
+library also settles what it imports. The phases are the frontend's
+([internals](../internals/02-settle-loop.md)). It's for finding what's
+slow; the table's shape may change.
 
 ## Exit codes
 

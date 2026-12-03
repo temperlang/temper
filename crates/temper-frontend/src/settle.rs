@@ -37,6 +37,7 @@ use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
 use crate::library::{Level, Library, Message, ModuleId};
 use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, SymbolId, SymbolKind};
+use crate::timings::Timer;
 use crate::typing::Typing;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
@@ -124,16 +125,22 @@ pub struct SettledModule {
 
 /// Settles a library's files.
 pub fn settle(library: Library) -> Settled {
+    let timer = Timer::start();
     let mut s = Settle::new(library);
     for m in 0..s.lib.modules.len() {
         s.queue_module(ModuleId(m as u32));
     }
+    timer.stop("set up");
     let typed = s.settle_round();
+    let timer = Timer::start();
     let mut modules = s.settled_modules();
+    timer.stop("order");
     // Tagged strings' contexts worked out at compile time, once the tree
     // is typed and ordered so it can run.
     if typed {
+        let timer = Timer::start();
         s.optimize_autoescaping(&mut modules);
+        timer.stop("autoescape");
     }
     Settled {
         steps: s.engine.steps(),
@@ -229,12 +236,16 @@ impl Settle {
     /// the step budget ran out.
     fn settle_round(&mut self) -> bool {
         let mut typed = false;
-        if self.run() {
+        if self.timed_run("expand") {
+            let timer = Timer::start();
             self.drop_dead_branches();
             self.queue_typing();
-            if self.run() {
+            timer.stop("between rounds");
+            if self.timed_run("type") {
                 self.check_types();
+                let timer = Timer::start();
                 self.settle_assert_messages();
+                timer.stop("assert messages");
                 typed = true;
             }
         }
@@ -243,6 +254,21 @@ impl Settle {
         #[cfg(debug_assertions)]
         self.check_reads();
         typed
+    }
+
+    /// [`Settle::run`], timed as a phase with its steps and the items it
+    /// forced.
+    fn timed_run(&mut self, phase: &str) -> bool {
+        let timer = Timer::start();
+        let (steps, forced) = (self.engine.steps(), self.engine.forced());
+        let settled = self.run();
+        timer.stop_counting(phase, || {
+            vec![
+                ("steps", self.engine.steps() - steps),
+                ("forced", self.engine.forced() - forced),
+            ]
+        });
+        settled
     }
 
     /// The roots of the files this round settles: all of them, but for

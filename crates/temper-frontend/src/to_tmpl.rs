@@ -202,7 +202,7 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
 /// modules, with what it uses of core, std, and other libraries, its
 /// errors as tmpl's `Error`s. Fails with what isn't covered yet.
 pub fn to_tmpl(settled: &Settled, library: &str) -> Result<Program, NotYet> {
-    translate(settled, library, None)
+    crate::timings::time("tmpl", || translate(settled, library, None))
 }
 
 /// Every gap in a library's translation, not only the first: each

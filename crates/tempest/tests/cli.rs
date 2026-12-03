@@ -325,6 +325,119 @@ fn test_a_library() {
     });
 }
 
+/// The rows `--timings` printed to stderr, after its heading, as each
+/// row's library, phase, and what follows the milliseconds; columns are
+/// two or more spaces apart.
+fn timings_rows(err: &str) -> Vec<(String, String, String)> {
+    let Some((_, table)) = err.split_once("timings, in milliseconds:\n") else {
+        return Vec::new();
+    };
+    (table.lines())
+        .take_while(|line| line.starts_with("  "))
+        .map(|line| {
+            let cells: Vec<&str> = (line.trim().split("  "))
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+                .collect();
+            assert!(cells.len() >= 3, "{line}");
+            assert!(cells[2].parse::<f64>().is_ok(), "{line}");
+            let rest = cells[3..].join(" ");
+            (cells[0].to_string(), cells[1].to_string(), rest)
+        })
+        .collect()
+}
+
+/// `--timings` prints, to stderr, the time each phase took, per library,
+/// with the settle loop's steps; without it, nothing. The shape, not the
+/// times, is tested.
+#[test]
+fn timings() {
+    let files = [(
+        "a.temper",
+        "let { Date } = import(\"std/temporal\");\n\
+         export let f(): Int { (new Date(2024, 3, 5) orelse panic()).year }\n\
+         test(\"a\") { assert(f() == 2024) }\n",
+    )];
+    with_library("timings", &files, |dir| {
+        let out = format!("{dir}/out");
+        let (code, _, err) = tempest(&["build", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let (code, _, err) = tempest(&["build", "--timings", "-b", "js", "-o", &out, "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let rows = timings_rows(&err);
+        let phases = |library: &str| -> Vec<&str> {
+            (rows.iter())
+                .filter(|(l, _, _)| l == library)
+                .map(|(_, p, _)| p.as_str())
+                .collect()
+        };
+        let settling = [
+            "load",
+            "expand",
+            "between rounds",
+            "type",
+            "check",
+            "later checks",
+            "record types",
+            "order",
+        ];
+        for phase in settling
+            .iter()
+            .chain(&["tmpl", "validate", "translate js", "total"])
+        {
+            assert!(phases("a").contains(phase), "a {phase}: {err}");
+        }
+        // std, which the library imports, built for js too; configs only
+        // settle.
+        for phase in ["load", "expand", "tmpl", "translate js", "total"] {
+            assert!(phases("std").contains(&phase), "std {phase}: {err}");
+        }
+        assert!(phases("configs").contains(&"expand"), "{err}");
+        assert_eq!(phases("a").last(), Some(&"total"), "{err}");
+        // Each settle round's steps and items forced.
+        for (library, phase, rest) in &rows {
+            if ["expand", "type"].contains(&phase.as_str()) {
+                // With `(N runs)` after, where it settled more than once.
+                let words: Vec<&str> = rest.split(' ').collect();
+                assert!(
+                    matches!(words[..], [s, "steps,", f, "forced", ..]
+                        if s.parse::<u64>().is_ok() && f.parse::<u64>().is_ok()),
+                    "{library} {phase}: {rest}"
+                );
+            }
+        }
+        // `test` on the interpreter, and `run`, take it too.
+        let (code, _, err) = tempest(&["test", "--timings", dir]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "check"),
+            "{err}"
+        );
+        let (code, _, err) = tempest(&[
+            "run",
+            "--timings",
+            "--library",
+            "a",
+            "-b",
+            "interp",
+            "-w",
+            dir,
+        ]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            timings_rows(&err)
+                .iter()
+                .any(|(l, p, _)| l == "a" && p == "type"),
+            "{err}"
+        );
+        // `help` lists it.
+        let (_, help, _) = tempest(&["help", "build"]);
+        assert!(help.contains("--timings"), "{help}");
+    });
+}
+
 /// Hints, advice about correct code, are said only with `-v`; editors
 /// show them anyway. A warning is always said.
 #[test]

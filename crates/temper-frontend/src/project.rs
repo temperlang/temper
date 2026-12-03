@@ -581,6 +581,15 @@ pub fn load_library(
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
+    crate::timings::time("load", || load(sources, library, all))
+}
+
+/// [`load_library`], untimed.
+fn load(
+    sources: &Sources,
+    library: &LibrarySources,
+    all: &[LibrarySources],
+) -> Result<Library, String> {
     let mut loaded = Library::new();
     let root = &library.root;
     let reserved =

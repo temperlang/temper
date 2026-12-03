@@ -278,6 +278,7 @@ pub fn test_library(
     all: &[LibrarySources],
     fuel: Option<u64>,
 ) -> Result<(LibraryTests, Settled), String> {
+    let _name = crate::timings::library(&library.config.name);
     let mut settled = settle(load_library(sources, library, all)?);
     // Only the library's own tests, not those of libraries it imports.
     for module in &mut settled.modules {

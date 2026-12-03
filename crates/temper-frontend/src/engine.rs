@@ -58,6 +58,8 @@ pub struct Engine<F> {
     producers: HashMap<F, ItemId>,
     published: HashSet<F>,
     steps: u64,
+    /// Steps that forced an item.
+    forced: u64,
     budget: u64,
 }
 
@@ -70,6 +72,7 @@ impl<F: Copy + Eq + Hash> Engine<F> {
             producers: HashMap::new(),
             published: HashSet::new(),
             steps: 0,
+            forced: 0,
             budget,
         }
     }
@@ -120,6 +123,11 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         self.steps
     }
 
+    /// Items forced so far.
+    pub fn forced(&self) -> u64 {
+        self.forced
+    }
+
     /// The next item to run, if any.
     pub fn next_step(&mut self) -> Next<F> {
         if let Some(Reverse((_, _, id))) = self.ready.pop() {
@@ -136,6 +144,7 @@ impl<F: Copy + Eq + Hash> Engine<F> {
                     return Next::OutOfBudget(id);
                 }
                 self.steps += 1;
+                self.forced += 1;
                 self.unwait(id);
                 Next::Force(id, fact)
             }

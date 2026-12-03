@@ -120,7 +120,9 @@ pub fn program_of(
     sources: &crate::sources::Sources,
     modules: &[&str],
 ) -> Result<temper_tmpl::Program, crate::to_tmpl::NotYet> {
-    let settled = crate::settle::settle(library(sources, modules));
+    let _std = crate::timings::library("std");
+    let library = crate::timings::time("load", || library(sources, modules));
+    let settled = crate::settle::settle(library);
     let mut program = crate::to_tmpl::to_tmpl(&settled, "std")?;
     program.library.version = crate::to_tmpl::std_version();
     // Its config's metadata, for its package files, as Kotlin's.

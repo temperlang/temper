@@ -56,6 +56,7 @@ use temper_frontend::log::{LogFormat, record};
 use temper_frontend::project::{LibrarySources, library_of, load_library};
 use temper_frontend::settle::settle;
 use temper_frontend::sources::Sources;
+use temper_frontend::timings;
 use temper_frontend::to_tmpl::gaps;
 use temper_tmpl::Tested;
 use temper_tmpl::host::HostFile;
@@ -218,6 +219,8 @@ pub fn build(
         }
         let mut writer = Writer::open(&dir);
         let mut interfaces: Vec<Interface> = Vec::new();
+        // Timed as std's, but for each library's below ([`timings`]).
+        let _std = timings::library("std");
         if let Some(std) = &std {
             interfaces.push(interface(std, backend));
         }
@@ -241,6 +244,7 @@ pub fn build(
         for &i in &order {
             let (library, program) = &mut programs[i];
             let name = &library.config.name;
+            let _name = timings::library(name);
             program.interfaces = interfaces.clone();
             interfaces.push(interface(program, backend));
             // Source maps lead back to the sources' directory.
@@ -363,6 +367,7 @@ fn program(
     reported: &mut Reported,
     err: &mut dyn Write,
 ) -> Result<Program, (String, usize)> {
+    let _name = timings::library(&library.config.name);
     let settled = settle(load_library(sources, library, all).map_err(|e| (e, 0))?);
     // Its tests, which count where it fails, as not run.
     let count = settled.modules.iter().map(|m| m.test_cases.len()).sum();

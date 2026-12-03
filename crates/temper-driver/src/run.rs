@@ -16,6 +16,7 @@ use temper_frontend::log::LogFormat;
 use temper_frontend::project::load_library;
 use temper_frontend::settle::settle;
 use temper_frontend::sources::Sources;
+use temper_frontend::timings;
 use temper_tmpl::{Backend, Tested};
 
 /// Runs the library named `library` under the work root `root` on
@@ -116,6 +117,7 @@ fn run_interp(
     let Some(found) = libraries.iter().find(|l| l.config.name == library) else {
         return false;
     };
+    let _name = timings::library(library);
     let settled = match load_library(sources, found, &libraries) {
         Ok(library) => settle(library),
         Err(why) => {
