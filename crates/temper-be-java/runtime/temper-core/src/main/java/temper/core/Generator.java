@@ -82,12 +82,13 @@ public abstract class Generator<T> implements AutoCloseable, Iterable<T>, Suppli
 
             @Override
             public T next() {
-                if (!hasNext()) {
+                hasNext();
+                Result<T> result = pending;
+                if (!(result instanceof ValueResult)) {
                     throw new NoSuchElementException();
                 }
-                T value = ((ValueResult<T>) pending).value;
                 pending = null;
-                return value;
+                return ((ValueResult<T>) result).value;
             }
         };
     }

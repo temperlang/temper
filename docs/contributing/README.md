@@ -116,6 +116,26 @@ list (`.github/nightly-libraries.json`;
 [CI and supply chain](ci.md) says what CI pins (actions, crates, and
 the checkers of generated code), why, and how to bump a pin.
 
+### Java nullness (opt-in)
+
+With `TEMPER_NULLAWAY=1`, every `javac` that the Java backend's tests
+(`cargo test -p temper-be-java`) and `temper test -b java` run also
+runs [NullAway](https://github.com/uber/NullAway), Error Prone's null
+checker, on our packages (the runtime, std, and the libraries): a null
+where a type isn't `@Nullable` (the runtime's `temper.core.Nullable`)
+fails the build. It needs JDK 21 or later and these jars in Maven's
+local repository:
+
+    mvn dependency:get -Dartifact=com.google.errorprone:error_prone_core:2.53.0:jar:with-dependencies
+    mvn dependency:get -Dartifact=com.uber.nullaway:nullaway:0.14.4
+
+It isn't in CI yet, as NullAway's default mode can't follow some of
+our output: values a state machine keeps across steps, statics a
+module's init sets from another class, and type arguments that are
+nullable (`List<@Nullable String>`), which only its JSpecify mode
+(JDK 21.0.8 or later) reads. javac takes about half as long again,
+and 50 to 100 MB more.
+
 ### Unsafe code
 
 The workspace's lints forbid unsafe code; every crate takes them

@@ -1,5 +1,7 @@
 package classes;
 
+import temper.core.Nullable;
+
 final class Boxed<T> {
     public final T value;
     public final int tag;
@@ -30,7 +32,7 @@ final class Boxed<T> {
     }
 
     public static final class Builder<T> {
-        T value;
+        @Nullable T value;
 
         public Builder<T> value(T value) {
             this.value = value;

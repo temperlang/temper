@@ -1,6 +1,7 @@
 package libraries;
 
 import java.util.List;
+import temper.core.Nullable;
 
 public final class Bundle<T> {
     public final List<Effect<T>> effects;
@@ -20,14 +21,14 @@ public final class Bundle<T> {
     }
 
     public static final class Builder<T> {
-        List<Effect<T>> effects;
+        @Nullable List<Effect<T>> effects;
 
         public Builder<T> effects(List<Effect<T>> effects) {
             this.effects = effects;
             return this;
         }
 
-        T first;
+        @Nullable T first;
 
         public Builder<T> first(T first) {
             this.first = first;

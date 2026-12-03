@@ -22,14 +22,14 @@ public final class Util {
      */
     public abstract static class NextIterator<E> implements Iterator<E> {
 
-        private E elem = null;
+        private @Nullable E elem = null;
         private State state = State.Clear;
 
         /**
          * Sets a stop flag.
          * @return returns a null that's ignored
          */
-        protected final E stop() {
+        protected final @Nullable E stop() {
             state = State.Stop;
             return null;
         }
@@ -37,7 +37,7 @@ public final class Util {
         /**
          * @return the next element, or {@link #stop} when done.
          */
-        protected abstract E advance();
+        protected abstract @Nullable E advance();
 
         private State checkAndAdvance() {
             State state = this.state;
@@ -65,6 +65,9 @@ public final class Util {
         }
 
         @Override
+        // `elem` is `advance()`'s value, null only where `E` allows;
+        // NullAway doesn't follow type arguments' nullness.
+        @SuppressWarnings("NullAway")
         public final E next() {
             if (checkAndAdvance() == State.Stop) {
                 throw new NoSuchElementException();

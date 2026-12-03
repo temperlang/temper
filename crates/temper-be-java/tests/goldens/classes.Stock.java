@@ -40,7 +40,7 @@ final class Stock {
     }
 
     public static final class Builder {
-        List<Integer> items;
+        @Nullable List<Integer> items;
 
         public Builder items(List<Integer> items) {
             this.items = items;

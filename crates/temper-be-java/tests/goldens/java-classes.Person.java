@@ -1,5 +1,7 @@
 package java_classes;
 
+import temper.core.Nullable;
+
 public final class Person implements Polite, Named {
     public final String name;
     public final boolean loud;
@@ -59,7 +61,7 @@ public final class Person implements Polite, Named {
     }
 
     public static final class Builder {
-        String name;
+        @Nullable String name;
 
         public Builder name(String name) {
             this.name = name;

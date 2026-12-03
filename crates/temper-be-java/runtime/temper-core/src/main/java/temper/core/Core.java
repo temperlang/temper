@@ -299,7 +299,7 @@ public final class Core {
     }
 
     /** Convenience for throwing assertion errors as an expression.  */
-    public static <T> T throwAssertionError(String message) { throw new AssertionError(message); }
+    public static <T> T throwAssertionError(@Nullable String message) { throw new AssertionError(message); }
 
     private static final Pattern floatExponent = Pattern.compile("E([+-]?)");
 
@@ -318,7 +318,7 @@ public final class Core {
      * @param relTol the tolerance relative to the max of x and y
      * @return whether the values are within tolerances
      */
-    public static boolean float64Near(double x, double y, Double relTol) {
+    public static boolean float64Near(double x, double y, @Nullable Double relTol) {
         return float64Near(x, y, relTol, null);
     }
 
@@ -329,7 +329,12 @@ public final class Core {
      * @param absTol the absolute tolerance allowed if outside relTol
      * @return whether the values are within tolerances
      */
-    public static boolean float64Near(double x, double y, Double relTol, Double absTol) {
+    public static boolean float64Near(
+        double x,
+        double y,
+        @Nullable Double relTol,
+        @Nullable Double absTol
+    ) {
         double rel = relTol == null ? 1e-9 : relTol;
         double abs = absTol == null ? 0.0 : absTol;
         // Equal by Temper's `==`, so NaN is near NaN, or finite and within
@@ -918,7 +923,7 @@ public final class Core {
      * @return the removed list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index) {
+    public static <E> List<E> listSplice(List<E> target, @Nullable Integer index) {
         return listSplice(target, index, null, null);
     }
 
@@ -929,7 +934,11 @@ public final class Core {
      * @return the removed list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index, Integer removeCount) {
+    public static <E> List<E> listSplice(
+        List<E> target,
+        @Nullable Integer index,
+        @Nullable Integer removeCount
+    ) {
         return listSplice(target, index, removeCount, null);
     }
 
@@ -941,7 +950,12 @@ public final class Core {
      * @return the removed elements as an immutable list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index, Integer removeCount, List<E> newElems) {
+    public static <E> List<E> listSplice(
+        List<E> target,
+        @Nullable Integer index,
+        @Nullable Integer removeCount,
+        @Nullable List<E> newElems
+    ) {
         int size = target.size();
         int sliceStart = index != null ? clamp(index, 0, size) : 0;
         int removeClamped = removeCount != null ? clamp(removeCount, 0, size) : size;
@@ -1715,6 +1729,9 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
+    // Null only where the map holds null, which `V` allows; NullAway
+    // doesn't follow type arguments' nullness.
+    @SuppressWarnings("NullAway")
     public static <K, V> V mappedGet(Map<K, V> map, K key) {
         V value = map.get(key);
         if (value == null && !map.containsKey(key)) {

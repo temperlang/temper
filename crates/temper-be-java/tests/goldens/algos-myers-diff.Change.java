@@ -1,6 +1,7 @@
 package myers_diff;
 
 import java.util.List;
+import temper.core.Nullable;
 
 public final class Change<T> {
     public final String type;
@@ -32,7 +33,7 @@ public final class Change<T> {
     }
 
     public static final class Builder<T> {
-        String type;
+        @Nullable String type;
 
         public Builder<T> type(String type) {
             this.type = type;
@@ -57,7 +58,7 @@ public final class Change<T> {
             return this;
         }
 
-        List<T> items;
+        @Nullable List<T> items;
 
         public Builder<T> items(List<T> items) {
             this.items = items;

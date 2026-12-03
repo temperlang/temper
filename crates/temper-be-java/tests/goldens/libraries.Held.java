@@ -24,7 +24,7 @@ public final class Held<T extends Shown> {
     }
 
     public static final class Builder<T extends Shown> {
-        T item;
+        @Nullable T item;
 
         public Builder<T> item(T item) {
             this.item = item;

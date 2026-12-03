@@ -657,7 +657,12 @@ impl Translator<'_> {
                             _ => format!("<{}>", uses.join(", ")),
                         };
                         let optional = self.optional(params);
-                        builder = Some(builder_class(&name, (&generics, &uses), &ps, &optional));
+                        let (class, nullable) =
+                            builder_class(&name, (&generics, &uses), &ps, &optional);
+                        if nullable {
+                            self.import("temper.core.Nullable");
+                        }
+                        builder = Some(class);
                     }
                     let k = self.trailing_optional(params);
                     let (mut ps, mut result_ty, mut body) = (ps, result_ty, body);
@@ -984,28 +989,34 @@ impl Translator<'_> {
 }
 
 /// A constructor's `Builder`, as Kotlin's: a field and setter per
-/// parameter, a flag for each primitive or nullable one, and `build()`.
+/// parameter, a flag for each primitive or nullable one, and `build()`;
+/// and whether it uses `@Nullable`, which a field that's null until set
+/// has, as `build()` checks it.
 fn builder_class(
     class: &str,
     (generics, uses): (&str, &str),
     params: &[(String, String)],
     optional: &[bool],
-) -> String {
+) -> (String, bool) {
     let mut out = format!("    public static final class Builder{generics} {{\n");
     let diamond = if uses.is_empty() { "" } else { "<>" };
     let mut missing = Vec::new();
+    let mut nullable = false;
     for (i, (ty, name)) in params.iter().enumerate() {
-        out.push_str(&format!("        {ty} {name};\n"));
         // A nullable one may be set to null, so it has a flag too, as
         // Kotlin's; an optional one may be left out.
         let optional = optional.get(i).copied().unwrap_or(false);
         let flagged =
             !optional && (PRIMITIVES.contains(&ty.as_str()) || ty.starts_with("@Nullable "));
         if optional {
+            out.push_str(&format!("        {ty} {name};\n"));
         } else if flagged {
+            out.push_str(&format!("        {ty} {name};\n"));
             out.push_str(&format!("        boolean {name}__set;\n"));
             missing.push((format!("!{name}__set"), name));
         } else {
+            out.push_str(&format!("        @Nullable {ty} {name};\n"));
+            nullable = true;
             missing.push((format!("{name} == null"), name));
         }
         out.push_str(&format!(
@@ -1024,7 +1035,7 @@ fn builder_class(
             "        public {class}{uses} build() {{\n            return new {class}{diamond}({});\n        }}\n    }}\n",
             names.join(", ")
         ));
-        return out;
+        return (out, false);
     }
     let any: Vec<&str> = missing.iter().map(|(c, _)| c.as_str()).collect();
     out.push_str(&format!(
@@ -1040,7 +1051,7 @@ fn builder_class(
         "                throw new IllegalStateException(_message.toString());\n            }}\n            return new {class}{diamond}({});\n        }}\n    }}\n",
         names.join(", ")
     ));
-    out
+    (out, nullable)
 }
 
 /// Overloads of a method or constructor whose last `k` parameters are

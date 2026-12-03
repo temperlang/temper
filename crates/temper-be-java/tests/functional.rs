@@ -47,7 +47,9 @@
 //!   ([`tools::RUN_TESTS`]), its failures compared with its
 //!   `expectedFailures`. Skipped, with a message, without
 //!   `javac` or `java`; with `TEMPER_REQUIRE_CHECKERS` set, as in CI,
-//!   either missing fails it instead.
+//!   either missing fails it instead. With `TEMPER_NULLAWAY` set, each
+//!   javac, the runtime's too, also runs NullAway
+//!   ([`tools::nullaway_options`]).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -283,6 +285,11 @@ fn javac(
     if let Some(cp) = classpath {
         command.arg("-cp").arg(cp);
     }
+    // NullAway too, as `temper test -b java` runs it, where asked.
+    if tools::nullaway() {
+        let cp = classpath.map_or(Default::default(), |cp| cp.as_os_str());
+        command.args(tools::nullaway_options(cp, files).unwrap_or_else(|e| panic!("{e}")));
+    }
     // The files in an argument file beside `out`, as `temper test -b
     // java` names them, since a command line naming them all can be
     // more than Windows takes.
@@ -304,7 +311,7 @@ fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     kit::files_with(&runtime(), "java", &mut sources);
     kit::cached(
         &root,
-        (version, RUNTIME_OPTIONS),
+        (version, RUNTIME_OPTIONS, tools::nullaway()),
         &sources,
         &classes,
         || {
@@ -615,6 +622,40 @@ fn runs() {
         }
         kit::assert_none(&failures);
     });
+}
+
+/// With `TEMPER_NULLAWAY` set, javac fails on a null where the type
+/// isn't the runtime's `@Nullable`, and takes it where it is; a check
+/// that NullAway runs, and reads the runtime's annotation.
+#[test]
+fn nullaway_reads_our_nullable() {
+    let Some(javac_tool) = kit::tool("JAVAC", "javac").filter(|_| tools::nullaway()) else {
+        return;
+    };
+    // The runtime's annotation compiled beside it, as `runs` may be
+    // compiling the runtime.
+    let nullable = runtime().join("temper/core/Nullable.java");
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-nullaway");
+    let compile = |field: &str| {
+        let source = root.join("src/checked/Field.java");
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        let text = format!(
+            "package checked;\n\nimport temper.core.Nullable;\n\n\
+             public final class Field {{\n    {field} name = null;\n}}\n"
+        );
+        fs::write(&source, text).unwrap();
+        let files = [source, nullable.clone()];
+        javac(&javac_tool, LINTS, None, &root.join("classes"), &files)
+    };
+    let unmarked = compile("public String");
+    let stderr = String::from_utf8_lossy(&unmarked.stderr);
+    assert!(
+        !unmarked.status.success() && stderr.contains("[NullAway]"),
+        "{stderr}"
+    );
+    let marked = compile("public @Nullable String");
+    let stderr = String::from_utf8_lossy(&marked.stderr);
+    assert!(marked.status.success(), "{stderr}");
 }
 
 /// What only the `reach` program's tests reach is only under

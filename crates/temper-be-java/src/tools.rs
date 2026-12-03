@@ -20,7 +20,8 @@
 //! `TEMPER_STRICT_WARNINGS` is set ([`strict_warnings`]): then the
 //! tests compile std, the libraries, and their tests with every lint as
 //! an error, as this crate's own tests do, and the runtime, Kotlin's, on
-//! its own, quietly.
+//! its own, quietly. With `TEMPER_NULLAWAY` set ([`nullaway`]), each
+//! javac also runs NullAway, the runtime's too.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -110,11 +111,12 @@ fn build(dir: &Path, all: &[Tested]) -> Result<(), String> {
 
 /// What a javac build depends on, as a digest ([`fnv64`], in hex): javac
 /// and `JAVA_HOME`, which shims such as macOS's `/usr/bin/javac` follow,
-/// the class path, the lints, each source's path and text, and the keys
-/// of what it uses. Hashing the sources is quick beside javac, and sees
-/// an edit that keeps a file's size and time. A javac that changes
-/// behind a shim without `JAVA_HOME` changing isn't seen, as asking it
-/// its version would take a second each run; `--clean` builds afresh.
+/// the class path, the lints, whether NullAway runs, each source's path
+/// and text, and the keys of what it uses. Hashing the sources is quick
+/// beside javac, and sees an edit that keeps a file's size and time. A
+/// javac that changes behind a shim without `JAVA_HOME` changing isn't
+/// seen, as asking it its version would take a second each run;
+/// `--clean` builds afresh.
 fn compile_key(
     classpath: &std::ffi::OsStr,
     files: &[PathBuf],
@@ -122,10 +124,11 @@ fn compile_key(
     uses: &[&str],
 ) -> String {
     let mut key = format!(
-        "javac {}\nJAVA_HOME {}\nclasspath {}\nstrict {strict}\nuses {}\n",
+        "javac {}\nJAVA_HOME {}\nclasspath {}\nstrict {strict}\nnullaway {}\nuses {}\n",
         tool_identity(&tool("JAVAC", "javac")),
         std::env::var("JAVA_HOME").unwrap_or_default(),
         classpath.to_string_lossy(),
+        nullaway(),
         uses.join(" "),
     );
     for file in files {
@@ -305,7 +308,8 @@ fn lints(strict: bool) -> &'static [&'static str] {
 }
 
 /// `javac` on `files` into a directory, against a class path; the files
-/// are named in an argument file beside the directory ([`argfile`]).
+/// are named in an argument file beside the directory ([`argfile`]),
+/// with NullAway where [`nullaway`] says.
 fn javac(
     into: &Path,
     classpath: &std::ffi::OsStr,
@@ -317,11 +321,16 @@ fn javac(
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|()| argfile(&list, files))
         .map_err(|e| format!("{}: {e}", list.display()))?;
+    let checks = match nullaway() {
+        true => nullaway_options(classpath, files)?,
+        false => Vec::new(),
+    };
     let built = output(
         Command::new(tool("JAVAC", "javac"))
             .arg(ARGFILE_ENCODING)
             .args(["-encoding", "UTF-8"])
             .args(lints(strict))
+            .args(checks)
             .arg("-d")
             .arg(into)
             .arg("-cp")
@@ -470,16 +479,128 @@ fn run(dir: &Path, library: &Tested, all: &[Tested]) -> Result<bool, String> {
 /// [`JUNIT`]'s jars in Maven's local repository (`~/.m2/repository`),
 /// or the first that's missing.
 pub fn junit_jars() -> Result<Vec<PathBuf>, PathBuf> {
+    m2_jars(&JUNIT)
+}
+
+/// Jars in Maven's local repository (`~/.m2/repository`), or the first
+/// that's missing.
+fn m2_jars(paths: &[&str]) -> Result<Vec<PathBuf>, PathBuf> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
-    let jars: Vec<PathBuf> = (JUNIT.iter())
+    let jars: Vec<PathBuf> = (paths.iter())
         .map(|j| home.join(".m2/repository").join(j))
         .collect();
     match jars.iter().find(|j| !j.exists()) {
         Some(missing) => Err(missing.clone()),
         None => Ok(jars),
     }
+}
+
+/// Whether javac also runs NullAway, Error Prone's null checker, on what
+/// it compiles (`TEMPER_NULLAWAY` set), here and in this crate's tests,
+/// so a type that's null where it isn't `@Nullable` fails the build
+/// ([`nullaway_options`]). It's opt-in, not yet in CI.
+pub fn nullaway() -> bool {
+    std::env::var_os("TEMPER_NULLAWAY").is_some()
+}
+
+/// Error Prone's and NullAway's jars, with what they need on javac's
+/// processor path, by their paths in Maven's local repository: Error
+/// Prone with its dependencies, the dataflow library its pom names, and
+/// NullAway's own.
+pub const NULLAWAY_JARS: [&str; 5] = [
+    "com/google/errorprone/error_prone_core/2.53.0/error_prone_core-2.53.0-with-dependencies.jar",
+    "io/github/eisop/dataflow-errorprone/3.41.0-eisop1/dataflow-errorprone-3.41.0-eisop1.jar",
+    "com/uber/nullaway/nullaway/0.14.4/nullaway-0.14.4.jar",
+    "org/checkerframework/dataflow-nullaway/4.3.1/dataflow-nullaway-4.3.1.jar",
+    "org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar",
+];
+
+/// javac's options that run NullAway, alone of Error Prone's checks, as
+/// errors, on the packages of `files`, those of the class path's
+/// directories, and the runtime's ([`checked_packages`]); code in other
+/// packages, as the JDK's and JUnit's, is trusted. NullAway reads
+/// `temper.core.Nullable` as any annotation named `Nullable`; the rest
+/// is non-null. Error Prone needs JDK 21 or later, and javac's internals
+/// opened to it.
+pub fn nullaway_options(
+    classpath: &std::ffi::OsStr,
+    files: &[PathBuf],
+) -> Result<Vec<std::ffi::OsString>, String> {
+    let jars = m2_jars(&NULLAWAY_JARS).map_err(|missing| {
+        format!(
+            "no {} (TEMPER_NULLAWAY's jars: mvn dependency:get -Dartifact=\
+             com.google.errorprone:error_prone_core:2.53.0:jar:with-dependencies, \
+             and com.uber.nullaway:nullaway:0.14.4)",
+            missing.display()
+        )
+    })?;
+    let mut options: Vec<std::ffi::OsString> = ["api", "code", "comp", "file", "main"]
+        .into_iter()
+        .chain(["model", "parser", "processing", "tree", "util"])
+        .map(|p| format!("-J--add-opens=jdk.compiler/com.sun.tools.javac.{p}=ALL-UNNAMED").into())
+        .collect();
+    options.extend(
+        [
+            "-XDcompilePolicy=simple",
+            "--should-stop=ifError=FLOW",
+            // Error Prone asks for it on JDK 21, where 21.0.8 and later
+            // have it; earlier ones take it and ignore it.
+            "-XDaddTypeAnnotationsToSymbol=true",
+            "-processorpath",
+        ]
+        .map(Into::into),
+    );
+    options.push(std::env::join_paths(jars).map_err(|e| e.to_string())?);
+    options.push(
+        format!(
+            "-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR \
+             -XepOpt:NullAway:AnnotatedPackages={}",
+            checked_packages(classpath, files).join(",")
+        )
+        .into(),
+    );
+    Ok(options)
+}
+
+/// The packages NullAway checks: those `files` declare, those with
+/// classes in the class path's directories, and the runtime's
+/// (`temper`), each only under its outermost one, which covers those in
+/// it.
+fn checked_packages(classpath: &std::ffi::OsStr, files: &[PathBuf]) -> Vec<String> {
+    let mut packages = vec!["temper".to_string()];
+    for file in files {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        let declared = (text.lines())
+            .find_map(|line| line.trim().strip_prefix("package "))
+            .and_then(|rest| rest.split(';').next());
+        packages.extend(declared.map(|p| p.trim().to_string()));
+    }
+    for root in std::env::split_paths(classpath).filter(|p| p.is_dir()) {
+        let mut classes = Vec::new();
+        files_with(&root, "class", &mut classes);
+        packages.extend(
+            (classes.iter())
+                .filter_map(|c| c.parent()?.strip_prefix(&root).ok())
+                .filter(|p| !p.as_os_str().is_empty())
+                .map(|p| p.to_string_lossy().replace(['/', '\\'], ".")),
+        );
+    }
+    packages.sort();
+    packages.dedup();
+    let mut outermost: Vec<String> = Vec::new();
+    for package in packages {
+        let covered = outermost.last().is_some_and(|o| {
+            package
+                .strip_prefix(o.as_str())
+                .is_some_and(|rest| rest.starts_with('.'))
+        });
+        if !covered {
+            outermost.push(package);
+        }
+    }
+    outermost
 }
 
 /// JUnit 5's jars, as Kotlin's `pom.xml` names them (`junit-jupiter`
@@ -664,6 +785,39 @@ mod tests {
             .set_modified(time)
             .unwrap();
         assert_ne!(compile_key(OsStr::new("x.jar"), files, false, &[]), key);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// NullAway checks the packages that are compiled, those whose
+    /// classes are in the class path's directories, and the runtime's,
+    /// each named once, under its outermost package; not a jar's.
+    #[test]
+    fn nullaway_checks_our_packages() {
+        let dir = std::env::temp_dir().join(format!("temper-java-null-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let source = |path: &str, text: &str| {
+            let path = dir.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, text).unwrap();
+            path
+        };
+        let files = [
+            source(
+                "src/a/b/C.java",
+                "// Generated.\npackage a.b;\n\nclass C {}\n",
+            ),
+            source("src/a/D.java", "package a;\nclass D {}\n"),
+            source("src/E.java", "class E {}\n"),
+        ];
+        source("classes/lib/x/Y.class", "");
+        source("classes/lib/x/z/W.class", "");
+        source("classes/lib/empty/README", "");
+        let classpath =
+            std::env::join_paths([dir.join("classes/lib"), dir.join("junit.jar")]).unwrap();
+        assert_eq!(
+            super::checked_packages(&classpath, &files),
+            ["a", "temper", "x"]
+        );
         let _ = fs::remove_dir_all(dir);
     }
 
