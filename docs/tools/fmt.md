@@ -8,16 +8,16 @@ line breaks.
 
 ## Spacing
 
-One space goes around operators, after commas, semicolons, and colons,
-inside `{ }`, and between a `}` and a word (`} else`); none goes inside
-`( )` and `[ ]`, between a `)` or `]` and a `(` or `[` after it
-(`f(a)(b)`, `xs[0][1]`, which call and index with space too), or
-between a called name and `(`, except after `if`, `while`, `for`,
-`when`, `catch`, and `fn`, which take one (`if (ok)`, but `f(ok)`),
-whatever they name. Words such as `return` and `is` keep
-their space as written, as do `;;;`, a marker's `:`, and empty braces
-(`{}`); wherever space stays as written, a run of spaces and tabs
-becomes one.
+One space goes around operators, words such as `is` and `orelse` too,
+after commas, semicolons, and colons, inside `{ }`, and between a
+closing bracket or postfix operator and a word (`} else`, `@D(1) let`);
+none goes inside `( )` and `[ ]`, or before a call's `(` or an index's
+`[` (`f(a)(b)`, `x[0]`, which call and index with space too), except
+after `if`, `while`, `for`, `when`, `catch`, and `fn`, which take one
+(`if (ok)`, but `f(ok)`), whatever they name, and after a `}`, where it
+stays as written. Prefix words such as `return` keep their space as
+written, as do `;;;`, a marker's `:`, and empty braces (`{}`); wherever
+space stays as written, a run of spaces and tabs becomes one.
 
 ```diff
 -let x:Int=f( a ,b )+1;
@@ -26,6 +26,8 @@ becomes one.
 +if (ok) { go() }
 -let p = {x:1, y :2};
 +let p = { x: 1, y: 2 };
+-let b = xs [i]is T;
++let b = xs[i] is T;
 ```
 
 Each operator's spacing is declared in the parser's operator table:
@@ -36,10 +38,10 @@ decides whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
-| One space around, or inside | `=>`, `->`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `{ }`, `\{ }` |
+| One space around, or inside | `=>`, `->`, `given` (infix), `of`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is` (infix), `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `{ }`, `\{ }` |
 | None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
 | None before, one after | `;`, `,`, `:` (label), `:` (type) |
-| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker), `given`, `return`, `throw`, `yield`, `of`, `case`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `in`, `instanceof`, `is`, `as`, `await`, `new` |
+| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker), `given` (prefix), `return`, `throw`, `yield`, `case`, `is` (prefix), `await`, `new` |
 
 No space goes just inside a string's `${ }`, as in Kotlin, Python's
 f-strings, and JavaScript's template literals; one over several lines

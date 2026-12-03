@@ -40,8 +40,8 @@ pub enum Spacing {
     Tight,
     /// None before, one after: `a, b`, `x: Int`.
     After,
-    /// As written, but a run of spaces and tabs becomes one: words like
-    /// `is`, which need their space, `;;;` and a marker's `:`.
+    /// As written, but a run of spaces and tabs becomes one: prefix words
+    /// like `return`, `;;;` and a marker's `:`.
     AsWritten,
 }
 
@@ -63,9 +63,10 @@ pub struct Info {
     /// Whether a longer punctuation token may act as this operator, like
     /// `+=` as `=`, or a custom `<+>` as `<`.
     pub customizable: bool,
-    /// How `temper fmt` spaces it: by default one space around infix
-    /// punctuation, none next to prefix and postfix punctuation, or inside
-    /// brackets; words and the rest as written.
+    /// How `temper fmt` spaces it: by default one space around an infix
+    /// operator, word or punctuation, none next to prefix and postfix
+    /// punctuation, or inside brackets; prefix and postfix words and the
+    /// rest as written.
     pub spacing: Spacing,
 }
 
@@ -95,7 +96,7 @@ const fn op(precedence: i32, text: &'static str, op_type: OpType) -> Info {
         max_arity,
         customizable: punctuation,
         spacing: match op_type {
-            OpType::Infix if punctuation => Spaced,
+            OpType::Infix => Spaced,
             OpType::Prefix | OpType::Postfix if punctuation => Tight,
             _ => AsWritten,
         },
@@ -585,6 +586,11 @@ mod tests {
         use crate::parse::parse;
         use crate::tree::NodeId;
         use Operator as O;
+        let is_word = |op: Operator| {
+            op.info()
+                .text
+                .starts_with(|c: char| c.is_ascii_alphabetic())
+        };
         let template = |op: Operator| match op {
             O::SemiSemiSemi | O::SemiSemi => "x«OP»{ a: 1 }\nf();\n",
             O::Arrow => "f { x«OP»x };\n",
@@ -596,20 +602,21 @@ mod tests {
             O::LowColon => "outer«OP»for (;;) { f() }\n",
             O::PreCase => "when (x) {\n  OP»1 -> f();\n}\n",
             O::At => "@»D let x = 1;\n",
+            // Words between brackets, which lex alone without space too.
             O::ExtendsComma | O::ImplementsComma | O::ForbidsComma | O::SupportsComma => {
-                "class C«OP»D {}\n"
+                "class C<T>«OP»(D) {}\n"
             }
             // In a list, whose commas aren't the operator's.
             O::ExtendsNoComma | O::ImplementsNoComma | O::ForbidsNoComma | O::SupportsNoComma => {
-                "class C<T«OP»D, U> {}\n"
+                "class C<(T)«OP»(D), U> {}\n"
             }
             // The space before `<` is as written, as it decides whether
             // `<` may be an angle bracket.
             O::Lt => "a <»b;\n",
             O::HighColon => "let x«OP»Int;\n",
-            O::Throws => "let f(): Int«OP»E { 1 }\n",
+            O::Throws => "let f(): Int?«OP»(E) { 1 }\n",
             O::Angle => "let x: List<«Int»>;\n",
-            O::In => "for (x«OP»xs) {}\n",
+            O::In => "for ((x)«OP»(xs)) {}\n",
             O::PreIs => "when (x) {\n  OP»T -> f();\n}\n",
             O::PostQuest => "let x: Int«OP;\n",
             O::Ellipsis | O::PreStar => "f(OP»a);\n",
@@ -627,6 +634,7 @@ mod tests {
             _ => match op.op_type() {
                 Prefix => "let y = OP»a;\n",
                 Postfix => "a«OP;\n",
+                _ if is_word(op) => "(a)«OP»(b);\n",
                 _ => "a«OP»b;\n",
             },
         };

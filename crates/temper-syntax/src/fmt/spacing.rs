@@ -10,8 +10,8 @@ use crate::operator::{Operator, Spacing};
 /// and parser read these as names, and the frontend's builtins make them
 /// control flow, which this crate can't see, so the list is here. A
 /// function of the user's with one of these names is spaced the same.
-/// (Words the grammar reads as operators, as `return` and `new`, keep
-/// the space before their `(` as written.)
+/// (Prefix words the grammar reads as operators, as `return`, keep the
+/// space before their operand's `(` as written.)
 const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "fn"];
 
 /// Whether `a`, `space` and `b` lex as just the tokens `a` and `b`. Space
@@ -21,15 +21,25 @@ const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "f
 /// a value and after an operator both, as `/` divides after a value and
 /// starts a regex after an operator (`x /  .y` mustn't become `x /.y`),
 /// or only after a value if `a` is `after_value`, as an infix operator
-/// is (`a/b` as `a / b`); the check after formatting catches the rest.
-fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool) -> bool {
-    let contexts: &[&str] = if after_value { &["x "] } else { &["", "x "] };
+/// is (`a/b` as `a / b`), or a string's closing quote, lexed after its
+/// opening one (`"a"is` as `"a" is`); the check after formatting catches
+/// the rest.
+fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: bool) -> bool {
+    let quoted = format!("{a}x");
+    let contexts: &[&str] = match (closes_string, after_value) {
+        (true, _) => &[&quoted],
+        (_, true) => &["x "],
+        _ => &["", "x "],
+    };
     contexts.iter().all(|before| {
         let text = format!("{before}{a}{space}{b}");
         let mut tokens = crate::lex::lex(&text, SourceKind::Standalone)
             .into_iter()
-            .filter(|t| t.kind != TokenKind::Space && t.synthetic.is_none())
-            .skip(usize::from(!before.is_empty()));
+            .filter(|t| {
+                t.kind != TokenKind::Space
+                    && t.synthetic.is_none()
+                    && t.start as usize >= before.len()
+            });
         let (Some(x), Some(y), None) = (tokens.next(), tokens.next(), tokens.next()) else {
             return false;
         };
@@ -77,28 +87,27 @@ impl Formatter<'_> {
             (is(sa, Separator, After) || is(sa, Infix, After), Some(" ")),
             (is(sa, Infix, Tight) || is(sb, Infix, Tight), Some("")),
             (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
-            // `f(a)(b)` and `xs[0][1]`, which call and index with space too.
+            // A call's `(` and an index's `[` hug what they call or index,
+            // as they call and index with space too: `f(a)(b)`, `x[0][1]`,
+            // `List<T>()`; but `if (` and `fn (`, and after a `}` as written.
             (
-                matches!(ta, ")" | "]")
-                    && matches!(rb, Some((Open, Operator::Paren | Operator::Square))),
-                Some(""),
+                matches!(rb, Some((Open, Operator::Paren | Operator::Square))),
+                (ta != "}").then_some(
+                    if tb == "(" && a.kind == Word && SPACED_BEFORE_PAREN.contains(&ta) {
+                        " "
+                    } else {
+                        ""
+                    },
+                ),
             ),
-            // `if (` and `fn (`, but `f(`.
+            // `{ a }`, `f {`, but `{}` as written.
             (
-                rb == Some((Open, Operator::Paren)),
-                (a.kind == Word).then_some(if SPACED_BEFORE_PAREN.contains(&ta) {
-                    " "
-                } else {
-                    ""
-                }),
+                !empty && (is(sa, Open, Spaced) || is(sb, Open, Spaced) || is(sb, Close, Spaced)),
+                Some(" "),
             ),
-            // `{ a }`, `f {`, `} else`, but `{}` as written.
+            // A word after a bracket or postfix operator: `} else`, `) let`.
             (
-                !empty
-                    && (is(sa, Open, Spaced)
-                        || is(sb, Open, Spaced)
-                        || is(sb, Close, Spaced)
-                        || (is(sa, Close, Spaced) && b.kind == Word)),
+                b.kind == Word && matches!(sa, Some((Close, Spaced | Tight) | (Postfix, Tight))),
                 Some(" "),
             ),
             // `-a`, `x!`.
@@ -113,7 +122,8 @@ impl Formatter<'_> {
         };
         // Never respace tokens so they'd lex differently, as `- -x`.
         let after_value = matches!(ra, Some((Infix, _)));
-        if want != gap && !lexes_alone(ta, want, tb, after_value) {
+        let closes_string = a.kind == RightDelimiter;
+        if want != gap && !lexes_alone(ta, want, tb, after_value, closes_string) {
             return keep;
         }
         Some(want)

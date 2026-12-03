@@ -9,14 +9,29 @@ let y = g (1, 2);
 f(a);
 let y = g(1, 2);
 
-=== no space between a `)` or `]` and the `(` or `[` after it, as both call or index either way
+=== no space before a call's `(` or an index's `[`, as both call or index either way
 xs[0] (1);
 f(a) (b) [0] { x };
 let y = (a) [1]  [2];
+let z = x [0] + a.b [i];
+let w = f<Int> (1) + List<Int> [0];
+let v = "ab" [0] + s.end ();
 --- formatted
 xs[0](1);
 f(a)(b)[0] { x };
 let y = (a)[1][2];
+let z = x[0] + a.b[i];
+let w = f<Int>(1) + List<Int>[0];
+let v = "ab"[0] + s.end();
+
+=== the space between a `}` and a call's `(` or an index's `[` is as written
+f { x } (y);
+f { x }(y);
+f { x } [0];
+--- formatted
+f { x } (y);
+f { x }(y);
+f { x } [0];
 
 === space goes inside `{ }`, and after `if` and `)`
 if(ok){go()}
@@ -48,10 +63,16 @@ let n = { };
 let m = {};
 let k = { a: 1 };
 
-=== a word after a `}` gets one space
+=== a word after a `}`, `)`, `]`, `>`, or postfix operator gets one space
 if(a){b()}else{c()}
+@D(1)let x = 1;
+if (a)return  b;
+let y = xs[0]is T;
 --- formatted
 if (a) { b() } else { c() }
+@D(1) let x = 1;
+if (a) return b;
+let y = xs[0] is T;
 
 === `while`, `when` and `catch` get a space before `(`
 while(a){f()}
@@ -77,24 +98,49 @@ let u = x!;
 let v: String? = null;
 i++;
 
-=== words keep their space as written, a run becoming one
+=== a prefix word keeps its space as written, a run becoming one
 let f(): Int { return  x }
-let g(): Boolean { x  is  T }
+let g(): Int { return(x) }
+let h(): Int { return-1 }
+when (x) {
+  is(T) -> 1;
+}
 --- formatted
 let f(): Int { return x }
+let g(): Int { return(x) }
+let h(): Int { return-1 }
+when (x) {
+  is(T) -> 1;
+}
+
+=== an infix word gets one space around, where its neighbors would lex alone too
+let g(): Boolean { x  is  T }
+let y = f()orelse-1;
+let z = (x)as T;
+let w = x in[1, 2];
+let v = "a"is String;
+class C<T>extends D {}
+let f(): Int?throws E { 1 }
+--- formatted
 let g(): Boolean { x is T }
+let y = f() orelse -1;
+let z = (x) as T;
+let w = x in [1, 2];
+let v = "a" is String;
+class C<T> extends D {}
+let f(): Int? throws E { 1 }
 
 === space kept as written keeps only its presence, a run becoming one
 let d = a  <  bb;
 let e: List<Int> = [];
 let i = -  -x;
-let j = x  [0];
+let j(): Int { return  [0] }
 let k = "a"  +  b;
 --- formatted
 let d = a < bb;
 let e: List<Int> = [];
 let i = - -x;
-let j = x [0];
+let j(): Int { return [0] }
 let k = "a" + b;
 
 === `;;;` and a marker's `:` keep their space as written, a run becoming one
@@ -618,9 +664,9 @@ let y =
     c) {
 }
 
-=== the space before an index's `[` is as written
+=== no space before an index's `[`
 let a = x [0];
 let b = x[0];
 --- formatted
-let a = x [0];
+let a = x[0];
 let b = x[0];
