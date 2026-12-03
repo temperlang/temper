@@ -1,7 +1,9 @@
 //! The formatter's state and its main pass, which writes each token
 //! after the space it wants.
 
-use super::comments::{blank, comment_move, doc_frame, fmt_marker, push_trimmed, starts_comment};
+use super::comments::{
+    comment_move, doc_frame, fmt_marker, moved_lines, push_trimmed, starts_comment,
+};
 use super::facts::{Role, closes, first_tokens, headers, juxtaposed, opens, roles};
 use super::indent::{Indent, Open};
 use super::lists::{Layout, List, Place};
@@ -480,13 +482,7 @@ impl<'a> Formatter<'a> {
             }
             // Its lines without trailing space, unless prose.
             let trim = starts_comment(text);
-            let put = |out: &mut String, line: &str| match trim {
-                true => push_trimmed(out, line),
-                false => out.push_str(line),
-            };
-            let doc = doc_frame(text).filter(|_| trim);
-            let mut lines = text.split('\n');
-            if let Some(doc) = doc {
+            if let Some(doc) = doc_frame(text).filter(|_| trim) {
                 // Its gutter one column past its `/`, as written before it,
                 // tabs before it on its line kept for their width.
                 let before = &self.out[self.out.rfind('\n').map_or(0, |i| i + 1)..];
@@ -494,7 +490,7 @@ impl<'a> Formatter<'a> {
                     .map(|c| if c == '\t' { '\t' } else { ' ' })
                     .chain([' '])
                     .collect();
-                put(&mut self.out, lines.next().unwrap());
+                push_trimmed(&mut self.out, text.split('\n').next().unwrap());
                 for line in doc {
                     self.out.push('\n');
                     self.out.push_str(&pad);
@@ -513,20 +509,10 @@ impl<'a> Formatter<'a> {
                 .map(|c| if c == '\t' { '\t' } else { ' ' })
                 .collect();
             let shift = before.chars().count() as i32 - from.chars().count() as i32;
-            put(&mut self.out, lines.next().unwrap());
             let margin = self.range_of(token.start).map_or(0, |r| r.margin);
-            let shared = comment_move(text, &from, shift, margin, !self.standalone);
-            for line in lines {
-                self.out.push('\n');
-                match shared {
-                    Some(shared) if shift != 0 && !blank(line) => {
-                        let width = (shared as i32 + shift) as usize;
-                        self.out.extend(std::iter::repeat_n(' ', width));
-                        put(&mut self.out, &line[shared..]);
-                    }
-                    _ => put(&mut self.out, line),
-                }
-            }
+            let (shared, shift) = comment_move(text, &from, shift, margin, !self.standalone)
+                .map_or((0, 0), |shared| (shared, shift));
+            self.out.push_str(&moved_lines(text, shared, shift, trim));
             return;
         }
         if token.kind == TokenKind::Comment && self.is_code(token) && starts_comment(text) && !kept

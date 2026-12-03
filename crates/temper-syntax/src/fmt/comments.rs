@@ -29,12 +29,13 @@ pub(super) fn is_doc(comment: &str) -> bool {
 /// follow the same indentation on each: ` * ` and the line's text as the
 /// compiler reads it ([`block_comment_lines`]: a `*` is a gutter only if
 /// every line has it in the same place), a bare `*` on a blank line, and
-/// `*/` (after the last line's text, if any). Each keeps its `\r`. None
+/// `*/` (after the last line's text, if any; a last line of only stars,
+/// a box's bottom edge, as written). Each keeps its `\r`. None
 /// if the comment isn't a doc comment over several lines or the frame
 /// would change what the compiler reads, as it may for one with text on
 /// its last line and no lines between. Linear in the comment.
 pub(super) fn doc_frame(comment: &str) -> Option<Vec<String>> {
-    if !is_doc(comment) || comment.replace("\r\n", "").contains('\r') {
+    if !is_doc(comment) {
         return None;
     }
     let text = block_comment_lines(comment);
@@ -46,7 +47,10 @@ pub(super) fn doc_frame(comment: &str) -> Option<Vec<String>> {
             let cr = if line.ends_with('\r') { "\r" } else { "" };
             match (text.as_str(), i == last) {
                 ("", false) => format!("*{cr}"),
-                ("", true) => "*/".to_string(),
+                ("", true) => match line.trim().trim_start_matches('*') {
+                    "/" => line.trim().to_string(),
+                    _ => "*/".to_string(),
+                },
                 (text, false) => format!("* {text}{cr}"),
                 (text, true) => format!("* {text} */"),
             }
@@ -110,7 +114,7 @@ pub(super) fn comment_move(
     let moves = from[shared.len()..].bytes().all(|b| b == b' ') && shared.len() as i32 + shift >= 0;
     let shared = shared.len();
     if moves && is_doc(comment) {
-        let moved = moved_lines(comment, shared, shift);
+        let moved = moved_lines(comment, shared, shift, true);
         return (block_comment_content(&moved) == block_comment_content(comment)).then_some(shared);
     }
     moves.then_some(shared)
@@ -118,19 +122,23 @@ pub(super) fn comment_move(
 
 /// A comment's text with its later lines moved as [`comment_move`] says,
 /// `shared` swapped for that many spaces plus `shift`, without trailing
-/// space.
-pub(super) fn moved_lines(comment: &str, shared: usize, shift: i32) -> String {
+/// space if `trim`.
+pub(super) fn moved_lines(comment: &str, shared: usize, shift: i32, trim: bool) -> String {
+    let put = |out: &mut String, line: &str| match trim {
+        true => push_trimmed(out, line),
+        false => out.push_str(line),
+    };
     let mut out = String::new();
     let mut lines = comment.split('\n');
-    push_trimmed(&mut out, lines.next().unwrap_or(""));
+    put(&mut out, lines.next().unwrap_or(""));
     for line in lines {
         out.push('\n');
         if !blank(line) {
             let width = (shared as i32 + shift) as usize;
             out.extend(std::iter::repeat_n(' ', width));
-            push_trimmed(&mut out, &line[shared..]);
+            put(&mut out, &line[shared..]);
         } else {
-            push_trimmed(&mut out, line);
+            put(&mut out, line);
         }
     }
     out

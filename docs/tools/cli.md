@@ -238,8 +238,9 @@ already has a `src` directory or a `config.temper.md`.
 
 Lays out each `.temper` and `.temper.md` file named, or under each
 directory named (the current one by default, skipping `temper.out`,
-`temper.keep`, hidden directories, symbolic links, and what
-[ignore files](#ignore-files) list), in the standard style, rewriting
+`temper.keep`, hidden directories, symbolic links and other entries
+that aren't regular files, and what [ignore files](#ignore-files)
+list), in the standard style, rewriting
 only the files that change, each whole or not at all. In `.temper.md`
 files, only Temper code blocks change; prose is left exactly as
 written. With `--check`, it changes nothing, lists the files that need

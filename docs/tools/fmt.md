@@ -18,9 +18,9 @@ tagged string and its tag (`raw"a"`), or before a call's `(` or an
 index's `[` (`f(a)(b)`, `x[0]`, `f { x }(y)`, which call and index with
 space too), except after `if`, `while`, `for`, `when`, `catch`, and
 `fn`, which take one (`if (ok)`, but `f(ok)`), whatever they name. After
-a `.`, a word is a member's name, so its call hugs as any call does
-(`x.if(y)`). `;;;`, a marker's `:`, and empty braces (`{}`) keep their
-space as written, a run of spaces and tabs becoming one.
+a `.` or `?.`, a word is a member's name, so its call hugs as any call
+does (`x.if(y)`). `;;;`, `;;`, a marker's `:`, and empty braces (`{}`)
+keep their space as written, a run of spaces and tabs becoming one.
 
 Space next to a comment stays as written, but at least one space goes
 before a `//` comment after code (`a(); // c`). Extra space before a
@@ -290,7 +290,8 @@ let g(): Int { do {
 A doc comment over several lines, `/** ... */`, is the one exception:
 its text, as the compiler reads it, stays, but its framing is `fmt`'s.
 Its star gutter lines up one column past the `/`, and lines without one
-gain it (` * `, or a bare ` *` on a blank line). The compiler reads a
+gain it (` * `, or a bare ` *` on a blank line); a last line of only
+stars, a box's bottom edge, stays. The compiler reads a
 `*` as a gutter only where every line between the first and last has
 one, lined up; any other `*` is part of the text, as a Markdown bullet
 is, and stays there, after the new gutter:

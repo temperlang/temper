@@ -221,10 +221,10 @@ pub fn command(name: &str) -> Option<String> {
              Lays out Temper source in the standard style, rewriting each .temper\n\
              and .temper.md file that needs it; in .temper.md files, only Temper\n\
              code blocks. A directory means the files under it, skipping\n\
-             temper.out, temper.keep, hidden directories, symbolic links, and\n\
-             what .gitignore and .temperignore files (those above it too, up to\n\
-             its git repository's root), and --ignorefile's, list; no PATH means\n\
-             the current directory. Files and links named are formatted all the\n\
+             temper.out, temper.keep, hidden directories, symbolic links and\n\
+             other entries that aren't regular files, and what .gitignore and\n\
+             .temperignore files (those above it too, up to its git repository's\n\
+             root), and --ignorefile's, list; no PATH means the current directory. Files and links named are formatted all the\n\
              same. Each file is written whole or not at all.\n\
              \n\
              It sets spacing, indentation, and blank lines, and keeps line breaks\n\

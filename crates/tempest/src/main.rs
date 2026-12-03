@@ -840,9 +840,8 @@ fn file_kind(path: &Path) -> Option<temper_syntax::lex::SourceKind> {
 /// directory where no file can be added, is written in place, as a new
 /// file would split the links, take the file over, or can't be made. On
 /// Windows, the file's own access control lists aren't kept (best
-/// effort). On Windows, `rename` replaces the
-/// file too, but fails if another program has it open without sharing
-/// deletes.
+/// effort), and `rename` fails if another program has it open without
+/// sharing deletes.
 fn replace_file(path: &Path, text: &str) -> io::Result<()> {
     use std::fs;
     let target = if fs::symlink_metadata(path)?.file_type().is_symlink() {
@@ -923,8 +922,9 @@ impl Walk<'_> {
     /// ignore files list, as finding libraries does, symbolic links, to
     /// files and directories alike, so it never writes outside the
     /// directory named, and other entries that aren't regular files (a
-    /// named pipe would block its read); false if a directory couldn't be read. `scanned`
-    /// names `dir` as the ignore files see it ([`project::scan_start`]).
+    /// named pipe would block its read); false if a directory couldn't be
+    /// read. `scanned` names `dir` as the ignore files see it
+    /// ([`project::scan_start`]).
     fn temper_files(&mut self, dir: &Path, scanned: &str) -> bool {
         let read = match std::fs::read_dir(dir) {
             Ok(entries) => entries,

@@ -18,6 +18,19 @@ let sum(a: Int, b: Int): Int { a + b }
  */
 let sum(a: Int, b: Int): Int { a + b }
 
+=== a box of stars keeps its bottom edge
+/*********
+ * box   *
+ * two   *
+ *********/
+let x = 1;
+--- formatted
+/*********
+ * box   *
+ * two   *
+ *********/
+let x = 1;
+
 === doc comments' stars line up one column past the slash
   /**
      *   Adds,

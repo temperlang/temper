@@ -174,7 +174,6 @@ operators! {
     PrefixGiven = op(-1, "given", Prefix),
     Return = op(-1, "return", Prefix).min(0),
     Throw = op(-1, "throw", Prefix),
-    // Written as a call, `yield(x)`, which hugs its `(` (fmt/spacing.rs).
     Yield = op(-1, "yield", Prefix).min(0),
     Of = op(-1, "of", Infix).right(),
     Comma = op(0, ",", Separator).right().spacing(After),

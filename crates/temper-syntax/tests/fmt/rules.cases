@@ -236,11 +236,17 @@ g();
 === at least one space goes before a line comment, more staying; space by a block comment stays as written
 a();// c
 b();    // aligned
+let s = "s"// c
+let t = `x`// c
+/* c */// d
 f(x,/* c */y);
 g( /* c */ x);
 --- formatted
 a(); // c
 b();    // aligned
+let s = "s" // c
+let t = `x` // c
+/* c */ // d
 f(x,/* c */y);
 g( /* c */ x);
 

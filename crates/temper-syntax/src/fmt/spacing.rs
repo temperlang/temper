@@ -61,18 +61,11 @@ impl Formatter<'_> {
         if gap.contains(['\n', '\r']) {
             return None;
         }
-        // At least one space before a line comment, more kept for
-        // alignment.
-        if gap.is_empty()
-            && b.kind == Comment
-            && self.text(b).starts_with("//")
-            && !matches!(a.kind, LeftDelimiter | QuotedString | Margin)
-            && lexes_alone(self.text(a), " ", self.text(b), false, false)
-        {
-            return Some(" ");
-        }
-        if matches!(a.kind, Comment | LeftDelimiter | QuotedString | Margin)
-            || matches!(b.kind, Comment | QuotedString | Margin | RightDelimiter)
+        // Space by a comment stays, but a line comment gets at least one.
+        let line_comment = gap.is_empty() && b.kind == Comment && self.text(b).starts_with("//");
+        if matches!(a.kind, LeftDelimiter | QuotedString | Margin)
+            || matches!(b.kind, QuotedString | Margin | RightDelimiter)
+            || (!line_comment && (a.kind == Comment || b.kind == Comment))
         {
             return None;
         }
@@ -99,19 +92,14 @@ impl Formatter<'_> {
             .is_some_and(|i| matches!(self.text(self.tokens[i]), "." | "?."));
         // The first rule that applies decides; `None` keeps the space.
         let rules = [
-            // `;;;`, `;;` and a marker's `:`: as written, before `{` too.
+            // `a(); // c`, more space kept for alignment.
+            (line_comment, Some(" ")),
+            // Operators the table declares as written, as `;;;`, `;;` and
+            // a marker's `:`, before `{` too.
             (
-                [ra, rb].iter().any(|r| {
-                    matches!(
-                        r,
-                        Some((
-                            _,
-                            Operator::SemiSemiSemi
-                                | Operator::SemiSemi
-                                | Operator::SelectivePostColon
-                        ))
-                    )
-                }),
+                [ra, rb]
+                    .iter()
+                    .any(|r| r.is_some_and(|(_, op)| op.info().spacing == AsWritten)),
                 None,
             ),
             // A tagged string hugs its tag, a word that's no operator:
