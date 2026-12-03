@@ -1729,16 +1729,12 @@ in std: see [`std/collections`](../std/collections.md).
 
 ## Function Types
 
-The keyword `fn` is used to denote function values and types.
-
-| Example | Means |
-| ------- | ----- |
-| `fn (): Void` | Type for a function that takes no arguments and returns no value |
-| `fn (Int): Int` | Type for a function that takes one integer and returns an integer |
-| `fn<T> (T): List<T>` | Type for a generic function with a type parameter `<T>` |
-| `fn (...Int): Boolean` | Type for a function that takes any number of integers |
-
-Source: [*Types.kt*](https://github.com/temperlang/temper/blob/kotlin-final/fundamentals/src/commonMain/kotlin/lang/temper/type/Types.kt), in Temper's previous compiler.
+The keyword `fn` denotes function values, as `fn (x: Int): Int { x + 1 }`.
+Function types are named: each is a
+[functional interface](#functional-interface), as core's `Mapper<Int,
+Int>` for a function that takes an *Int* and returns an *Int*. A bare
+function type, as `fn (Int): Int`, is an error that suggests core's
+name for its shape, where one fits, or a `@fun` interface of your own.
 
 ## *interface Function*
 
@@ -2221,7 +2217,7 @@ and parameters.  *NominalTypes* include all these:
 Boolean         // A builtin type
 List<T?>        // A parameterized type
 C               // A nominal type, assuming a definition like `class C` is in scope.
-fn (Int): Int   // A type for functions that take an Int and return an Int
+Mapper<Int, Int> // A @fun interface's type, for functions that take an Int and return an Int
 // ⏸️
 ```
 
@@ -2235,7 +2231,7 @@ Static types have more nuance than type tags.
 | `C`          | `C`          |
 | `Boolean`    | `Boolean`    |
 | `List<Int>`  | `List`       |
-| `fn(): Void` | `Function`   |
+| `Mapper<Int, Int>` | `Function` |
 
 As you can see, all function values have the same type tag, *Function*, and a generic class's
 corresponding type tag has the type parameters erased.

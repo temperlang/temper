@@ -20,8 +20,7 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, BUILTIN_FUN_INTERFACES, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN,
-    builtin_supertype,
+    ANY_VALUE, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
 };
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
@@ -332,7 +331,7 @@ impl Settle {
         let Some((made, i, given)) = self.builtin_new_target(args) else {
             return Ok(None);
         };
-        if !BUILTIN_FUN_INTERFACES.contains(&TYPES[i as usize]) {
+        if !super::is_core_fun_interface(i) {
             return Ok(None);
         }
         let class = core_class(TYPES[i as usize]);
@@ -1390,6 +1389,15 @@ pub(crate) fn builtin_fun_sig(types: &mut Types, index: u8, args: &[TypeId]) -> 
     }
     let apply = (class.members.iter()).find(|m| m.name == "apply" && !m.is_static)?;
     Some(core_signature(types, &apply.kind, args, &[]))
+}
+
+/// The names of the parameters of core's `@fun` interface's `apply`, by
+/// its index in [`TYPES`].
+pub(crate) fn builtin_fun_param_names(index: u8) -> Vec<String> {
+    let class = core_class(TYPES[index as usize]);
+    (class.members.iter())
+        .find(|m| m.name == "apply" && !m.is_static)
+        .map_or_else(Vec::new, |m| m.param_names.clone())
 }
 
 /// A builtin type's method's signature, with `args` put in for the type's

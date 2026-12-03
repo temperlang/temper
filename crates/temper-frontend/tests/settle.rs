@@ -411,10 +411,11 @@ fn tests_and_asserts() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/testing"]);
         let testing = "export class Test {\n\
-                         public assert(ok: Boolean, message: fn (): String): Void { if (!ok) { messages.add(message()) } }\n\
+                         public assert(ok: Boolean, message: Supplier<String>): Void { if (!ok) { messages.add(message()) } }\n\
                          public messages: ListBuilder<String> = new ListBuilder<String>();\n}\n\
-                       export let runTestCases(cases: List<Pair<String, fn (Test): Void>>): String {\n\
-                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t); \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
+                       @fun export interface TestFun(test: Test): Void throws Bubble;\n\
+                       export let runTestCases(cases: List<Pair<String, TestFun>>): String {\n\
+                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t) orelse void; \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
                            .join(\"\\n\") { it => it }\n}";
         library.add_file(
             "-std-/testing/testing.temper",
@@ -488,9 +489,8 @@ fn regex_literals() {
 
 /// A function literal, and a reference to a declared function or method,
 /// takes the `@fun` interface its place wants as its type, where it fits,
-/// as tmpl will need; a value of a bare function type, or with no
-/// interface wanted, keeps its function type (notes/typing.md, "Fun
-/// interfaces").
+/// as tmpl will need; a declared function keeps its function type
+/// (notes/typing.md, "Fun interfaces").
 #[test]
 fn fun_values_take_their_interface() {
     with_stack(|| {
@@ -502,10 +502,7 @@ fn fun_values_take_their_interface() {
                     let p: Pred = isPos;\n\
                     let q: Pred? = fn (x) { x > 1 };\n\
                     let r = keep(isPos) && keep { x => x > 2 };\n\
-                    let s: Pred = new K().big;\n\
-                    let f: fn (Int): Boolean = isPos;\n\
-                    let g: Pred = f;\n\
-                    let h: fn (String): Boolean = fn (x) { x == \"\" };";
+                    let s: Pred = new K().big;";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
         let messages: Vec<String> = (settled.library.diagnostics.iter())
@@ -520,7 +517,7 @@ fn fun_values_take_their_interface() {
             let kind = lib.tree.kind(node);
             let is_fn_value = kind == NodeKind::Fn
                 || (kind == NodeKind::RightName
-                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big" | "f"));
+                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big"));
             if let Some(t) = typing.expr(node).filter(|_| is_fn_value) {
                 let text = lib.source_text(lib.tree.span(node));
                 let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -535,12 +532,9 @@ fn fun_values_take_their_interface() {
                 "@fun interface Pred(x: Int): Boolean: fn (Int32): Boolean",
                 "big(x: Int): Boolean { x > 9 }: fn (Int32): Boolean",
                 "big: Pred",
-                "f: fn (Int32): Boolean",
-                "fn (x) { x == \"\" }: fn (String): Boolean",
                 "fn (x) { x > 1 }: Pred",
                 "isPos: Pred",
                 "isPos: Pred",
-                "isPos: fn (Int32): Boolean",
                 "let isPos(x: Int): Boolean { x > 0 }: fn (Int32): Boolean",
                 "let keep(p: Pred): Boolean { p(1) }: fn (Pred): Boolean",
                 "pick(): Pred { big }: fn: Pred",

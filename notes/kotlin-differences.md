@@ -139,8 +139,11 @@ Language and frontend:
   and rejects calling an interface's name; `new Check(p)` is Kotlin's
   "Cannot instantiate abstract type Check" with that fix. Function
   literals and references to declared functions and methods take the
-  interface wanted, so no conversion is needed there; bare function
-  types stay structural. A function fits only soundly (2026-12-02): `fn
+  interface wanted, so no conversion is needed there. Bare function
+  types, `fn (Int): Boolean` as a type, are gone (F1, 2026-12-02): each
+  is an error naming core's role name that fits, as `Predicate<Int>`,
+  where Kotlin accepts them; messages show the compiler's function types
+  in words. A function fits only soundly (2026-12-02): `fn
   (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
   accepts as an `AnyValue` may hold a `String`. A function literal or
   reference that initializes a `let` without a type is an error too ("f

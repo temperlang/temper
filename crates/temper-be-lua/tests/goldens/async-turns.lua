@@ -18,11 +18,7 @@ local function later(n)
   return temper.promisebuilder_promise(pb)
 end
 
----@class async-turns.Tick
----@field apply fun(self: async-turns.Tick, i: integer)
-
----@class async-turns.Tick.type: temper.Type
-local Tick = temper.type("async-turns.Tick")
+---@alias async-turns.Tick fun(i: integer)
 
 ---@generic T
 ---@param make fun(): temper.Generator
@@ -32,7 +28,7 @@ local function generated(make)
 end
 
 ---@param n integer
----@param each fun(arg0: integer)
+---@param each async-turns.Tick
 ---@return temper.Generator
 local function ticks(n, each)
   local function fn()
@@ -195,7 +191,6 @@ temper.async(temper.adapt_generator_fn(fn4))
 
 return {
   later = later,
-  Tick = Tick,
   ticks = ticks,
   fibonacci = fibonacci,
   collatz = collatz,

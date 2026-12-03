@@ -26,13 +26,9 @@ local function nestBlock(b)
   return b()
 end
 
----@class locals.BlockBody
----@field apply fun(self: locals.BlockBody)
+---@alias locals.BlockBody fun()
 
----@class locals.BlockBody.type: temper.Type
-local BlockBody = temper.type("locals.BlockBody")
-
----@param b fun()
+---@param b locals.BlockBody
 local function nestBlockVoid(b)
   b()
 end
@@ -155,11 +151,7 @@ local function mutualRecursion(x)
   temper.log("mutualRecursion = " .. show(out3))
 end
 
----@class locals.Handler
----@field apply fun(self: locals.Handler, item: any)
-
----@class locals.Handler.type: temper.Type
-local Handler = temper.type("locals.Handler")
+---@alias locals.Handler fun(item: any)
 
 ---@class locals.Hub
 ---@field handlers fun(arg0: any)[]

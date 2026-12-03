@@ -303,6 +303,11 @@ pub enum Message {
     /// nothing gives it its interface: the `let`'s name, and `literal` or
     /// `reference`.
     UntypedFunLiteral(String, &'static str),
+    /// Ours: a bare function type, as `fn (Int): Boolean`, which Temper
+    /// no longer has, as function types are named (`@fun` interfaces):
+    /// the type as written, and core's role name that fits its shape, as
+    /// `Predicate<Int>`, if one does.
+    BareFnType(String, Option<String>),
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
@@ -392,6 +397,7 @@ impl Message {
             Message::CannotAssign(..)
                 | Message::BareNever
                 | Message::VoidTypeNotValue
+                | Message::BareFnType(..)
                 | Message::ExportNeedsNonExported(..)
                 | Message::ExpectedSubType(..)
                 | Message::ExpectedValueOfType(..)
@@ -569,7 +575,7 @@ impl Message {
             }
             Message::VoidAsValue => "Void expressions cannot be used as values".into(),
             Message::VoidTypeNotValue => "Void is only what a function returns, \
-                 as f(): Void or fn (): Void; it is never a value's type"
+                 as f(): Void; it is never a value's type"
                 .into(),
             Message::BareNever => {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
@@ -645,6 +651,14 @@ impl Message {
             Message::UntypedFunLiteral(name, what) => format!(
                 "{name} needs a declared type, such as a @fun interface, since a function \
                  {what} takes its type from the type wanted"
+            ),
+            Message::BareFnType(written, Some(role)) => format!(
+                "`{written}` isn't a type, as function types are named: use core's `{role}`, \
+                 or declare a @fun interface"
+            ),
+            Message::BareFnType(written, None) => format!(
+                "`{written}` isn't a type, as function types are named: declare a @fun \
+                 interface for it"
             ),
             Message::FunInterfaceRule(name, rule) => match rule {
                 FunRule::Supertype(t) => {

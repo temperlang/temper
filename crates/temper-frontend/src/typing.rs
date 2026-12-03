@@ -86,7 +86,7 @@ mod targets;
 pub(crate) use bubbles::{fold_float, fold_int};
 pub use core_members::{
     BuiltinMember, CoreShape, builtin_members, core_declaration, core_member_declarations,
-    core_shape,
+    core_shape, is_core_fun_interface, is_core_fun_name,
 };
 pub use exprs::{FileCoverage, coverage};
 pub use resolve::Resolved;
@@ -1336,6 +1336,7 @@ impl Settle {
             }
             (NodeKind::Call, ..) => {
                 self.check_call(node);
+                self.check_bare_fn_type(node);
                 self.check_type_args(node);
                 self.record_trailing_block(node);
                 let args = self
@@ -1503,7 +1504,8 @@ impl Settle {
         if t == VOID || matches!(s, NULL | VOID | NEVER) || !self.misfits(s, t, result) {
             return;
         }
-        let message = Message::ExpectedSubType(self.show(t), self.show(s));
+        let (to, from) = self.show_mismatch(t, s);
+        let message = Message::ExpectedSubType(to, from);
         let span = self.lib.tree.span(result);
         self.lib.report(Level::Error, message, span);
     }
@@ -1531,7 +1533,8 @@ impl Settle {
             NULL => self.typing.types.nullable(t),
             _ => s,
         };
-        let message = Message::ExpectedSubType(self.show(t), self.show(got));
+        let (to, from) = self.show_mismatch(t, got);
+        let message = Message::ExpectedSubType(to, from);
         let span = self.lib.tree.span(value);
         self.lib.report(Level::Error, message, span);
     }
@@ -1982,7 +1985,7 @@ impl Settle {
                 }
             } else if !self.leaves_fit(&leaves, t) {
                 let joined = self.unjoined_type(&leaves);
-                let (to, from) = (self.show(t), self.show(joined));
+                let (to, from) = self.show_mismatch(t, joined);
                 let span = self.lib.tree.span(value);
                 self.lib
                     .report(Level::Error, Message::ExpectedSubType(to, from), span);
@@ -2034,7 +2037,7 @@ impl Settle {
         } else {
             s
         };
-        let (to, from) = (self.show(t), self.show(s));
+        let (to, from) = self.show_mismatch(t, s);
         let (message, span) = match site {
             Site::Init | Site::Result => (Message::CannotAssign(to, from), value_span),
             Site::Assign(n) | Site::Return(n) => {
@@ -2174,13 +2177,93 @@ impl Settle {
         self.decl_type(decl, false).unwrap_or(UNKNOWN)
     }
 
-    /// A type as messages show it.
+    /// A type as messages show it, a function type in words
+    /// ([`Types::display_in_words`]), as Temper has no syntax for one.
     fn show(&self, t: TypeId) -> String {
         let class_name = |b| {
             let name = self.scopes.symbol(b).name;
             self.lib.names.get(name).to_string()
         };
-        self.typing.types.display(t, &class_name)
+        self.typing.types.display_in_words(t, &class_name)
+    }
+
+    /// A callee's signature as messages list it, as Kotlin Temper's do:
+    /// `(Int32, String) -> Boolean`.
+    fn show_signature(&self, t: TypeId) -> String {
+        let TypeData::Fn {
+            params,
+            ret,
+            throws,
+        } = self.typing.types.get(t)
+        else {
+            return self.show(t);
+        };
+        let params: Vec<String> = params.iter().map(|p| self.show(p.ty)).collect();
+        let ret = crate::types::show_result(self.show(*ret), *throws);
+        format!("({}) -> {ret}", params.join(", "))
+    }
+
+    /// The type wanted, `t`, and the one given, `s`, as a mismatch shows
+    /// them: where both are functions or `@fun` interfaces, each `@fun`
+    /// interface with its `apply`'s shape, as `Predicate<Int32>
+    /// (apply(item: Int32): Boolean)`, so they can be compared.
+    fn show_mismatch(&mut self, t: TypeId, s: TypeId) -> (String, String) {
+        let functional = |x: TypeId| self.typing.types.is_functional(self.non_null(x));
+        if !(functional(t) && functional(s)) {
+            return (self.show(t), self.show(s));
+        }
+        (self.show_fun(t), self.show_fun(s))
+    }
+
+    /// A type, with its `apply`'s shape if it's a `@fun` interface's,
+    /// maybe nullable ([`Settle::show_mismatch`]).
+    fn show_fun(&mut self, t: TypeId) -> String {
+        let shown = self.show(t);
+        let inner = self.non_null(t);
+        let Some(sig) = self.typing.types.fun_sig(inner) else {
+            return shown;
+        };
+        let TypeData::Fn {
+            params,
+            ret,
+            throws,
+        } = self.typing.types.get(sig).clone()
+        else {
+            return shown;
+        };
+        let names = self.fun_param_names(inner);
+        let params: Vec<String> = (params.iter().enumerate())
+            .map(|(i, p)| {
+                let name = names.get(i).map_or("_", String::as_str);
+                format!("{name}: {}", self.show(p.ty))
+            })
+            .collect();
+        let ret = crate::types::show_result(self.show(ret), throws);
+        format!("{shown} (apply({}): {ret})", params.join(", "))
+    }
+
+    /// The names of a `@fun` interface's `apply`'s parameters, by its
+    /// type, a library's or core's.
+    fn fun_param_names(&self, t: TypeId) -> Vec<String> {
+        let types = &self.typing.types;
+        let symbol = match *types.get(types.base(t)) {
+            TypeData::Builtin(i) => return members::builtin_fun_param_names(i),
+            TypeData::Class(symbol) => symbol,
+            _ => return Vec::new(),
+        };
+        let tree = &self.lib.tree;
+        let Some(class) = self.scopes.symbol(symbol).decl else {
+            return Vec::new();
+        };
+        let apply = (core::class_parts(tree, class).2.iter())
+            .find(|&&m| tree.kind(m) == NodeKind::Let && self.member_text(m) == "apply");
+        let f = apply.and_then(|&m| core::let_parts(tree, m).2);
+        let Some(f) = f.filter(|&f| tree.kind(f) == NodeKind::Fn) else {
+            return Vec::new();
+        };
+        (core::fn_parts(tree, f).0.iter())
+            .map(|&p| self.member_text(p).to_string())
+            .collect()
     }
 }
 

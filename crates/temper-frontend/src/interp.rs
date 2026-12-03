@@ -869,9 +869,7 @@ impl Interp<'_> {
                 }
                 // A conversion to core's `@fun` interface, as `Mapper(f)`,
                 // gives the same value.
-                Some((Val::BuiltinType(t), [f]))
-                    if crate::types::BUILTIN_FUN_INTERFACES.contains(&TYPES[*t as usize]) =>
-                {
+                Some((Val::BuiltinType(t), [f])) if crate::typing::is_core_fun_interface(*t) => {
                     Ok(f.clone())
                 }
                 _ => Err(fail("new needs a class")),

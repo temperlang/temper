@@ -2527,7 +2527,7 @@ console.log("not reached");
   (Call again:1)
   (Call (Call . console \log) "not reached")
   #void)
-error 186..190: Cannot assign to Supplier<SafeGenerator<Int32>> from Mapper<Int32, SafeGenerator<Int32>>
+error 186..190: Cannot assign to Supplier<SafeGenerator<Int32>> (apply(): SafeGenerator<Int32>) from Mapper<Int32, SafeGenerator<Int32>> (apply(item: Int32): SafeGenerator<Int32>)
 error 140..172: Cannot bubble from a function without Bubble in its return type
 log made
 Failed: Cannot bubble from a function without Bubble in its return type

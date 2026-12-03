@@ -72,11 +72,7 @@ local function formatPatch(patch)
   return formatted
 end
 
----@class myers-diff.Equivalence
----@field apply fun(self: myers-diff.Equivalence, a: any, b: any): boolean
-
----@class myers-diff.Equivalence.type: temper.Type
-local Equivalence = temper.type("myers-diff.Equivalence")
+---@alias myers-diff.Equivalence fun(a: any, b: any): boolean
 
 ---@class myers-diff.DiffPath
 ---@field leftIndex integer
@@ -204,7 +200,6 @@ return {
   ChangeTypeAddition = ChangeTypeAddition,
   ChangeTypeDeletion = ChangeTypeDeletion,
   formatPatch = formatPatch,
-  Equivalence = Equivalence,
   ChangeTypeUnchanged = ChangeTypeUnchanged,
   diff = diff,
 }

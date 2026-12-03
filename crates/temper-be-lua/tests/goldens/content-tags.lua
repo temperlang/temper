@@ -144,17 +144,9 @@ function Propagator.constructor(this, quote)
   this.quote = quote
 end
 
----@class content-tags.Callout
----@field apply fun(self: content-tags.Callout, problem: string, isError: boolean)
+---@alias content-tags.Callout fun(problem: string, isError: boolean)
 
----@class content-tags.Callout.type: temper.Type
-local Callout = temper.type("content-tags.Callout")
-
----@class content-tags.SameState
----@field apply fun(self: content-tags.SameState, a: boolean, b: boolean): boolean
-
----@class content-tags.SameState.type: temper.Type
-local SameState = temper.type("content-tags.SameState")
+---@alias content-tags.SameState fun(a: boolean, b: boolean): boolean
 
 ---@param problem string
 ---@param isError boolean
@@ -167,8 +159,8 @@ end
 ---@param p content-tags.Propagator
 ---@param before boolean
 ---@param known string|temper.Null
----@param same fun(arg0: boolean, arg1: boolean): boolean
----@param callout fun(arg0: string, arg1: boolean)
+---@param same content-tags.SameState
+---@param callout content-tags.Callout
 ---@return content-tags.After
 local function propagateOver(p, before, known, same, callout)
   if temper.is_null(known) then
@@ -258,7 +250,7 @@ end
 
 ---@class content-tags.Picker
 ---@field strict boolean
----@field escaperFor fun(self: content-tags.Picker, inQuote: boolean, callout: fun(arg0: string, arg1: boolean)): content-tags.Escaper
+---@field escaperFor fun(self: content-tags.Picker, inQuote: boolean, callout: content-tags.Callout): content-tags.Escaper
 
 ---@class content-tags.Picker.type: temper.Type
 ---@operator call: content-tags.Picker
@@ -272,7 +264,7 @@ end
 
 ---@param this content-tags.Picker
 ---@param inQuote boolean
----@param callout fun(arg0: string, arg1: boolean)
+---@param callout content-tags.Callout
 ---@return content-tags.Escaper
 function Picker.methods.escaperFor(this, inQuote, callout)
   if this.strict and inQuote then
@@ -322,14 +314,14 @@ function Quoting.picker()
   return Picker(false)
 end
 
----@return fun(arg0: boolean, arg1: boolean): boolean
+---@return content-tags.SameState
 function Quoting.sameStatePredicate()
   return function(a, b) return a == b end
 end
 
 ---@param a boolean
 ---@param b boolean
----@param callout fun(arg0: string, arg1: boolean)
+---@param callout content-tags.Callout
 ---@return boolean
 function Quoting.mergeStates(a, b, callout)
   if a ~= b then
@@ -339,7 +331,7 @@ function Quoting.mergeStates(a, b, callout)
 end
 
 ---@param inQuote boolean
----@param callout fun(arg0: string, arg1: boolean)
+---@param callout content-tags.Callout
 function Quoting.checkEndState(inQuote, callout)
   if inQuote then
     callout("ends inside quotes", true)
@@ -535,8 +527,6 @@ return {
   EventParseEffect = EventParseEffect,
   After = After,
   Propagator = Propagator,
-  Callout = Callout,
-  SameState = SameState,
   propagateOver = propagateOver,
   Escaper = Escaper,
   TextEscaper = TextEscaper,

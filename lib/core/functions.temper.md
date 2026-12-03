@@ -19,77 +19,53 @@ names' results are values.
 *Mapper* makes a value from an item, as [snippet/type/Listed]'s *map*
 does from each element.
 
-    @fun
-    export interface Mapper<T, R extends AnyValue> {
-      public apply(item: T): R;
-    }
+    @fun export interface Mapper<T, R extends AnyValue>(item: T): R;
 
 ## Predicate
 
 *Predicate* says whether an item passes a test, as [snippet/type/Listed]'s
 *filter* keeps the elements that pass.
 
-    @fun
-    export interface Predicate<T> {
-      public apply(item: T): Boolean;
-    }
+    @fun export interface Predicate<T>(item: T): Boolean;
 
 ## Comparator
 
 *Comparator* orders two items: less than zero if *left* comes first,
 zero if they're equal, and greater than zero if *right* comes first.
 
-    @fun
-    export interface Comparator<T> {
-      public apply(left: T, right: T): Int;
-    }
+    @fun export interface Comparator<T>(left: T, right: T): Int;
 
 ## Accumulator
 
 *Accumulator* combines what's accumulated so far with an item, as
 [snippet/type/Listed]'s *reduceFrom* does with each element.
 
-    @fun
-    export interface Accumulator<A extends AnyValue, T> {
-      public apply(accumulated: A, item: T): A;
-    }
+    @fun export interface Accumulator<A extends AnyValue, T>(accumulated: A, item: T): A;
 
 ## Consumer
 
 *Consumer* does something with an item, as [snippet/type/Listed]'s
 *forEach* does with each element.
 
-    @fun
-    export interface Consumer<T> {
-      public apply(item: T): Void;
-    }
+    @fun export interface Consumer<T>(item: T): Void;
 
 ## Supplier
 
 *Supplier* makes a value when asked, as a message that's built only when
 needed.
 
-    @fun
-    export interface Supplier<T extends AnyValue> {
-      public apply(): T;
-    }
+    @fun export interface Supplier<T extends AnyValue>(): T;
 
 ## EntryMapper
 
 *EntryMapper* makes a value from a map's key and value, as
 [snippet/type/Mapped]'s *toListWith* does from each entry.
 
-    @fun
-    export interface EntryMapper<K, V, R extends AnyValue> {
-      public apply(key: K, value: V): R;
-    }
+    @fun export interface EntryMapper<K, V, R extends AnyValue>(key: K, value: V): R;
 
 ## EntryConsumer
 
 *EntryConsumer* does something with a map's key and value, as
 [snippet/type/Mapped]'s *forEach* does with each entry.
 
-    @fun
-    export interface EntryConsumer<K, V> {
-      public apply(key: K, value: V): Void;
-    }
+    @fun export interface EntryConsumer<K, V>(key: K, value: V): Void;

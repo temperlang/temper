@@ -561,9 +561,16 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "string",
             }
             .to_string(),
-            // A `@fun` interface is its function type, as Kotlin's.
-            TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                self.function_type(ty)?
+            // A `@fun` interface of this module's, not generic, is the
+            // alias it declares; another is its function type, as
+            // Kotlin's.
+            TypeData::Nominal { decl, args }
+                if self.p.decls.get(decl).facts.contains(Facts::FUN) =>
+            {
+                match self.is_program_type(decl) && self.p.types.list(args).is_empty() {
+                    true => self.lua_type(decl),
+                    false => self.function_type(ty)?,
+                }
             }
             // A generic class's own, without its type arguments, which
             // LuaLS's classes don't take.
@@ -658,8 +665,11 @@ impl<'a> Translator<'a> {
         out
     }
 
+    /// Whether a declaration is exported as a value: not a `@fun`
+    /// interface, which is only a LuaCATS alias.
     fn exported(&self, decl: DeclId) -> bool {
-        self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+        let facts = self.p.decls.get(decl).facts;
+        facts.contains(Facts::EXPORTED) && !facts.contains(Facts::FUN)
     }
 
     /// Translates the module into a chunk; `access` is what its tests use
@@ -1050,6 +1060,8 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        // A `@fun` interface is only an alias, with no value to declare.
+        forward.retain(|&d| !p.decls.get(d).facts.contains(Facts::FUN));
         let mut defs = Vec::new();
         for &(item, decl) in &defined {
             let local = !forward.contains(&decl) && !self.fields.contains_key(&decl);

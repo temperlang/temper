@@ -30,7 +30,6 @@ use crate::core::{
 use crate::library::{FunRule, Level, Message};
 use crate::scope::{ScopeId, ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
-use crate::types::BUILTIN_FUN_INTERFACES;
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
@@ -1693,11 +1692,12 @@ impl Settle {
     }
 
     /// The name of core's `@fun` interface that `name`, a resolved name,
-    /// names, as `Mapper`, if it names one ([`BUILTIN_FUN_INTERFACES`]).
+    /// names, as `Mapper`, if it names one
+    /// ([`crate::typing::is_core_fun_interface`]).
     pub(crate) fn builtin_fun_interface(&self, name: NodeId) -> Option<&'static str> {
         let i = self.scopes.type_builtin(&self.lib.tree, name)?;
         let name = crate::builtins::TYPES[i as usize];
-        BUILTIN_FUN_INTERFACES.contains(&name).then_some(name)
+        crate::typing::is_core_fun_interface(i).then_some(name)
     }
 
     /// `Check(p)`, a call of a `@fun` interface's name, maybe given type

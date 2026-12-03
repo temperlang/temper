@@ -678,6 +678,12 @@ the names together (language.md, "Object literals, not named arguments"):
 
 ## Function types
 
+Since bare function types are gone from the language ("Fun interfaces",
+below), function types are the compiler's: declared functions' and
+literals' signatures, and what a `@fun` interface stands for. The
+examples here and above still write them as `fn (A): R`, and quote
+messages from before 2026-12-02, which now show them in words.
+
 What tempest does today (`fn_subtype` in `types.rs`); status in
 [milestone-4.md](history/milestone-4.md). Kotlin Temper compares function types
 part by part, its parameters contravariant and its result covariant, as
@@ -731,6 +737,18 @@ interfaces", below).
 
 ## Fun interfaces
 
+Function types are named (F1, decided 2026-12-02): a bare function
+type, `fn (Int): Boolean`, written where a type goes, is an error,
+"`fn (Int): Boolean` isn't a type, as function types are named: use
+core's `Predicate<Int>`, or declare a @fun interface", naming core's
+role name that fits its shape, if one does (`check_bare_fn_type`); it's
+still typed as the function type it would be, so checking goes on.
+Function types stay inside the compiler, as declared functions' and
+literals' signatures; messages show one in words, "a function of
+Int32 returning Boolean", and where a mismatch is between functions
+and `@fun` interfaces, each interface with its `apply`'s shape,
+"Predicate<Int32> (apply(item: Int32): Boolean)" (`show_mismatch`).
+
 What tempest does today (`fun_subtype` in `types.rs`,
 `typing/fun_interfaces.rs`, and `typing/targets.rs`); status in
 [milestone-4.md](history/milestone-4.md). An interface marked `@fun`, as `@fun
@@ -763,7 +781,8 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   except that where the same interface is wanted, as in `let m:
   Mapper<String, Boolean> = Mapper(m1)`, the type wanted gives them all,
   and the value need only fit (`converted_type_args`). A mismatch is
-  "Expected subtype of fn (Int32): Boolean, but got Sized", for a generic
+  "Expected subtype of a function of Int32 returning Boolean, but
+  got Sized (apply(s: String): Int32)", for a generic
   interface too, not the compiler's signature. `new Check(f)` written out
   is "Cannot instantiate abstract type Check; to convert a function to
   it, write `Check(f)`", as Kotlin's for an interface with the fix. The
@@ -775,8 +794,9 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **Core's names:** core declares `Mapper<T, R>`, `Predicate<T>`,
   `Comparator<T>`, `Accumulator<A, T>`, `Consumer<T>`, `Supplier<T>`,
   `EntryMapper<K, V, R>`, and `EntryConsumer<K, V>`
-  (`lib/core/functions.temper.md`), which its members take. As builtin
-  types (`BUILTIN_FUN_INTERFACES`), each stands for its `apply`'s
+  (`lib/core/functions.temper.md`, in the short form), which its members
+  take. As builtin types marked `@fun` in core
+  (`is_core_fun_interface`, read from core's text), each stands for its `apply`'s
   signature, read from core (`builtin_fun_sig`), and is nominal,
   invariant, and converted (`Predicate(p)`, `builtin_conversion_type`,
   which binds a type parameter `apply` takes or gives as is from the
@@ -784,15 +804,15 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   Results that may be `Void` have their own names, so `R`, `A`, and
   `Supplier`'s `T` are bounded by `AnyValue`. Without RFC 164's error
   parameters none may bubble, so core's bubbling generator step and
-  std's `TestFun` stay function types for now. Kotlin's core has none of
-  these names.
-- **Functions:** a function is a `@fun` interface's value, and such a
-  value a function, where the function types fit, compared part by part
-  ("Function types", above), as bare function types stay structural
-  until they're removed: `let p: Pred = isPos`, for `@fun interface
-  Pred(x: String): Boolean` and `isPos(n: Int): Boolean`, is "Cannot
-  assign to Pred from fn (Int32): Boolean", and `let f: fn (Int):
-  Boolean = p` "Cannot assign to fn (Int32): Boolean from Pred".
+  std's test function have their own, `throws Bubble`: core's private
+  `GeneratorStep<YIELD>` and std's `TestFun`. A test's literal keeps its
+  function type, as the runner's call isn't typed. Kotlin's core has
+  none of these names.
+- **Functions:** a function is a `@fun` interface's value where its
+  function type fits, compared part by part ("Function types", above):
+  `let p: Pred = isPos`, for `@fun interface Pred(x: String): Boolean`
+  and `isPos(n: Int): Boolean`, is "Cannot assign to Pred (apply(x:
+  String): Boolean) from a function of Int32 returning Boolean".
 - **Target typed:** a function literal, `fn (…) { … }` or a trailing
   block, and a reference to a declared function or method (`isPos`,
   `k.isBig`, or a bare `isBig` in its class, but not a `var` or a
@@ -819,9 +839,8 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   value, nor theirs a function. No class or interface may extend a
   `@fun` interface, as hosts' function types have no subtypes (decided
   2026-12-02): `class C extends Pred` is "Class C may not extend @fun
-  interface Pred, a function type", and `C` is still no function:
-  `let f: fn (String): Boolean = new C()` is "Cannot assign to fn
-  (String): Boolean from C". Kotlin accepts the class. An
+  interface Pred, a function type", and `C` is still no `Pred`. Kotlin
+  accepts the class. An
   interface written `interface Plain(x: Int): Int;` without `@fun` is an
   interface with an `apply` method, and no function's type.
 - **Calls:** a `@fun` interface's value is called as the function it

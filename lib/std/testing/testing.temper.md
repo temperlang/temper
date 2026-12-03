@@ -107,7 +107,7 @@ implementation of testing within the interpreter.
 
     export let TestCase = Pair<TestName, TestFun>;
     export let TestFailureMessage = String;
-    export let TestFun = fn (Test): Void throws Bubble;
+    @fun export interface TestFun(test: Test): Void throws Bubble;
     export let TestName = String;
     export let TestResult = Pair<TestName, List<TestFailureMessage>>;
 

@@ -105,11 +105,34 @@ fn top_level_commas(text: &str) -> Vec<&str> {
 }
 
 /// Core's lines, with a declaration whose parameters span several lines
-/// joined into one.
+/// joined into one, and a `@fun` interface's short form, `@fun export
+/// interface Name<T>(item: T): R;`, as the long form it means, with an
+/// `apply` method.
 fn logical_lines() -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut open = 0i32;
     for line in core_text().lines() {
+        if let Some(rest) = line.trim().strip_prefix("@fun export interface ") {
+            let name_end = rest.find(['<', '(']).unwrap_or(rest.len());
+            let mut depth = 0;
+            let params_start = rest[name_end..]
+                .char_indices()
+                .find(|&(_, c)| {
+                    match c {
+                        '<' => depth += 1,
+                        '>' => depth -= 1,
+                        _ => {}
+                    }
+                    c == '(' && depth == 0
+                })
+                .map_or(rest.len(), |(i, _)| name_end + i);
+            let signature = rest[params_start..].trim_end_matches(';');
+            out.push("@fun".into());
+            out.push(format!("export interface {} {{", &rest[..params_start]));
+            out.push(format!("  public apply{signature};"));
+            out.push("}".into());
+            continue;
+        }
         let depth = |s: &str| s.matches('(').count() as i32 - s.matches(')').count() as i32;
         if open > 0 {
             let last = out.last_mut().unwrap();

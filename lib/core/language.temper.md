@@ -120,7 +120,8 @@ later, from the run queue.
     @connected
     export let let;
 
-`fn` defines function values, `fn (x: Int): Int { x }`, and function types, `fn (Int): Int`.
+`fn` defines function values, `fn (x: Int): Int { x }`. Function types are named:
+[snippet/type/Mapper] and core's other `@fun` interfaces, or a library's own.
 
     @connected
     export let fn;

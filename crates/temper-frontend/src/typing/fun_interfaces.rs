@@ -8,12 +8,13 @@
 //! declaration keeps to the rules Kotlin Temper documents for one (its
 //! `FunDecorator.kt`), as is and as checks do.
 
+use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, LET_VAR, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
 use crate::core::{ROLE_CONSTRUCTOR, ROLE_SETTER};
 use crate::library::{FunRule, Level, Message};
 use crate::scope::SymbolKind;
 use crate::settle::{Fact, Settle};
-use crate::types::{ANY_VALUE, TypeData, TypeId};
+use crate::types::{ANY_VALUE, BOOLEAN, INT32, TypeData, TypeId, VOID};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 impl Settle {
@@ -149,6 +150,62 @@ impl Settle {
         text.starts_with('{')
             || (text.strip_prefix("fn"))
                 .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+    }
+
+    /// Reports a bare function type, as `fn (Int): Boolean`, which isn't
+    /// a type now that function types are named (F1), suggesting the
+    /// role name of core's that fits its shape, if one does
+    /// ([`Settle::role_for_shape`]). It's still typed as the function type
+    /// it would be, so checking goes on.
+    pub(super) fn check_bare_fn_type(&mut self, call: NodeId) {
+        let tree = &self.lib.tree;
+        let Some((&callee, parts)) = tree.children(call).split_first() else {
+            return;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::FnType)) {
+            return;
+        }
+        let parts = parts.to_vec();
+        let role = self.role_for_shape(&parts);
+        let span = self.lib.tree.span(call);
+        let written = self.lib.source_text(span).to_string();
+        self.lib
+            .report(Level::Error, Message::BareFnType(written, role), span);
+    }
+
+    /// Core's role name, as written for a function type's `parts`, its
+    /// parameters' types and then its result's, that fits its shape: a
+    /// `Supplier<R>` for `fn (): R`; a `Predicate<T>`, `Consumer<T>`, or
+    /// `Mapper<T, R>` for one parameter, by its result (`Boolean`, `Void`,
+    /// or else); and for two, an `EntryConsumer<K, V>` for a `Void`
+    /// result, a `Comparator<T>` for an `Int` from two of a type, an
+    /// `Accumulator<A, T>` for an `A` from an `A` first, and else an
+    /// `EntryMapper<K, V, R>`. None for more parameters, for `fn (): Void`,
+    /// or for one that may bubble, as no role name can yet.
+    fn role_for_shape(&mut self, parts: &[NodeId]) -> Option<String> {
+        let (&ret, params) = parts.split_last()?;
+        if self.is_throws(ret) {
+            return None;
+        }
+        let text = |s: &Self, n: NodeId| s.lib.source_text(s.lib.tree.span(n)).to_string();
+        let r = self.eval_type(ret);
+        let ts: Vec<TypeId> = params.iter().map(|&p| self.eval_type(p)).collect();
+        let (rt, ps): (String, Vec<String>) = (
+            text(self, ret),
+            params.iter().map(|&p| text(self, p)).collect(),
+        );
+        Some(match ps.as_slice() {
+            [] if r == VOID => return None,
+            [] => format!("Supplier<{rt}>"),
+            [t] if r == BOOLEAN => format!("Predicate<{t}>"),
+            [t] if r == VOID => format!("Consumer<{t}>"),
+            [t] => format!("Mapper<{t}, {rt}>"),
+            [k, v] if r == VOID => format!("EntryConsumer<{k}, {v}>"),
+            [t, _] if r == INT32 && ts[0] == ts[1] => format!("Comparator<{t}>"),
+            [a, t] if r == ts[0] => format!("Accumulator<{a}, {t}>"),
+            [k, v] => format!("EntryMapper<{k}, {v}, {rt}>"),
+            _ => return None,
+        })
     }
 
     /// Reports how a `@fun` interface's declaration breaks the rules

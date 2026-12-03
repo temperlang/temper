@@ -646,7 +646,7 @@ impl Settle {
         // signature is the compiler's, not one written.
         if self.is_conversion(solved.call) {
             for i in unfit {
-                let (expected, got) = (self.show(wanted[i]), self.show(arg_types[i]));
+                let (expected, got) = self.show_mismatch(wanted[i], arg_types[i]);
                 let message = Message::ExpectedSubType(expected, got);
                 let at = self.lib.tree.span(solved.args[i]);
                 self.lib.report(Level::Error, message, at);

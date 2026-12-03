@@ -1,19 +1,11 @@
 local temper = require("temper-core")
 
----@class functions.Counter
----@field apply fun(self: functions.Counter): integer
+---@alias functions.Counter fun(): integer
 
----@class functions.Counter.type: temper.Type
-local Counter = temper.type("functions.Counter")
-
----@class functions.IntOp
----@field apply fun(self: functions.IntOp, x: integer): integer
-
----@class functions.IntOp.type: temper.Type
-local IntOp = temper.type("functions.IntOp")
+---@alias functions.IntOp fun(x: integer): integer
 
 ---@param start integer
----@return fun(): integer
+---@return functions.Counter
 local function makeCounter(start)
   local count = start
   ---@return integer
@@ -24,13 +16,13 @@ local function makeCounter(start)
   return fn
 end
 
----@param f fun(arg0: integer): integer
----@return fun(arg0: integer): integer
+---@param f functions.IntOp
+---@return functions.IntOp
 local function twice(f)
   return function(x) return f(f(x)) end
 end
 
----@param f fun(arg0: integer): integer
+---@param f functions.IntOp
 ---@param x integer
 ---@return integer
 local function applyTo(f, x)
@@ -61,7 +53,7 @@ end
 
 ---@class functions.Button
 ---@field label string
----@field onPress fun(): integer
+---@field onPress functions.Counter
 ---@field press fun(self: functions.Button): string
 
 ---@class functions.Button.type: temper.Type
@@ -70,7 +62,7 @@ local Button = temper.type("functions.Button")
 
 ---@param this functions.Button
 ---@param label string
----@param onPress fun(): integer
+---@param onPress functions.Counter
 function Button.constructor(this, label, onPress)
   this.label = label
   this.onPress = onPress
@@ -174,7 +166,7 @@ local function climb(x)
 end
 
 ---@class functions.Gate
----@field check (fun(arg0: integer): integer)|temper.Null
+---@field check (functions.IntOp)|temper.Null
 ---@field allows fun(self: functions.Gate, n: integer): boolean
 ---@field passed fun(self: functions.Gate, n: integer): integer
 
@@ -195,7 +187,7 @@ function Gate.methods.allows(this, n)
   if temper.is_null(c) then
     return true
   else
-    return (c --[[@as fun(arg0: integer): integer]])(n) > 0
+    return (c --[[@as functions.IntOp]])(n) > 0
   end
 end
 
@@ -205,7 +197,7 @@ end
 function Gate.methods.passed(this, n)
   local c = this.check
   if not temper.is_null(c) then
-    return (c --[[@as fun(arg0: integer): integer]])(n)
+    return (c --[[@as functions.IntOp]])(n)
   else
     return n
   end
@@ -284,17 +276,9 @@ local function listFirstThrough(ls, f)
   return f(temper.list_get(ls, 0))
 end
 
----@class functions.Step
----@field apply fun(self: functions.Step, n: integer): integer
+---@alias functions.Step fun(n: integer): integer
 
----@class functions.Step.type: temper.Type
-local Step = temper.type("functions.Step")
-
----@class functions.Mapping
----@field apply fun(self: functions.Mapping, a: any): any
-
----@class functions.Mapping.type: temper.Type
-local Mapping = temper.type("functions.Mapping")
+---@alias functions.Mapping fun(a: any): any
 
 local counter = makeCounter(10)
 counter()

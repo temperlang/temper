@@ -373,13 +373,9 @@ local function shape(x)
   return x
 end
 
----@class classes.LooseEq
----@field apply fun(self: classes.LooseEq, a: classes.Loose|temper.Null, b: classes.Loose|temper.Null): boolean
+---@alias classes.LooseEq fun(a: classes.Loose|temper.Null, b: classes.Loose|temper.Null): boolean
 
----@class classes.LooseEq.type: temper.Type
-local LooseEq = temper.type("classes.LooseEq")
-
----@param eq fun(arg0: classes.Loose|temper.Null, arg1: classes.Loose|temper.Null): boolean
+---@param eq classes.LooseEq
 ---@return string
 local function compared(eq)
   local ns = { 0, 1, -1, 2 }

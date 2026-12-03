@@ -10,7 +10,7 @@
 use super::Settle;
 use crate::core;
 use crate::library::{Level, Message};
-use crate::types::{BUILTIN_FUN_INTERFACES, TypeData, TypeId};
+use crate::types::{TypeData, TypeId};
 use temper_syntax::tree::NodeId;
 
 impl Settle {
@@ -79,7 +79,7 @@ impl Settle {
             };
             let message = match super::core_shape(name) {
                 // Hosts' function types have no subtypes.
-                _ if BUILTIN_FUN_INTERFACES.contains(&name) => {
+                _ if super::is_core_fun_name(name) => {
                     let interface = self.lib.tree.data(class) & core::CLASS_INTERFACE != 0;
                     let kind = if interface { "Interface" } else { "Class" };
                     let sub = self.member_text(class).to_string();

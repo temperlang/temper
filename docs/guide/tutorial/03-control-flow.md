@@ -93,7 +93,7 @@ You can also call back to function parameters in your own functions:
 ```temper
 let mapAreas(
   shapes: List<Shape>,
-  transform: fn (Float64): Float64,
+  transform: Mapper<Float64, Float64>,
 ): List<Float64> {
   // Note the call to parameter `transform` in here.
   shapes.map { (shape): Float64 => transform(shape.area()) }
@@ -109,7 +109,8 @@ interactive#8: [1.5,25.132741228718345]
 ```
 
 Or in other words, `fn` is very versatile in Temper, even though the `fn`
-keyword is often unseen outside of function types.
+keyword is often unseen outside of function literals. Function types are
+named, as core's `Mapper` is ([function types](05-builtin-types.md#function-types)).
 
 In fact, anonymous implied `fn` blocks are so pervasive in Temper that the
 internal handling of most common control structures is through such function

@@ -37,6 +37,11 @@
 //!   (`---@class lib.Rect: lib.Shape`), with its fields, properties, and
 //!   methods as `---@field`s, and its table another (`lib.Rect.type`),
 //!   with its static fields and its call's result.
+//! - **A `@fun` interface** has no table: its values are plain functions,
+//!   so it's a LuaCATS alias of its `apply`'s function type
+//!   (`---@alias lib.Pred fun(x: integer): boolean`), not exported, which
+//!   the module's own parameters and fields name where it isn't generic.
+//!   Kotlin's declares it as a class and a `temper.type`.
 
 use crate::NotYet;
 use crate::ops;
@@ -259,10 +264,12 @@ impl Translator<'_> {
         self.types.nodes.contains_key(&ty)
     }
 
-    /// A method's LuaCATS type, as a field of its type's class.
-    fn fun_type(&self, decl: DeclId, params: &[NodeId], this: &str) -> R<String> {
+    /// A method's LuaCATS type, as a field of its type's class, or
+    /// without `self` if `this` is `None`, as a `@fun` interface's
+    /// `apply` is its alias.
+    fn fun_type(&self, decl: DeclId, params: &[NodeId], this: Option<&str>) -> R<String> {
         let p = self.p;
-        let mut ps = vec![format!("self: {this}")];
+        let mut ps: Vec<String> = this.map(|t| format!("self: {t}")).into_iter().collect();
         for &param in params {
             if let Node::Param { decl } = p.nodes.get(param) {
                 let optional = if p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
@@ -301,6 +308,16 @@ impl Translator<'_> {
             }
         };
         let q = self.lua_type(decl);
+        // A `@fun` interface's values are plain functions, so it's an
+        // alias of its `apply`'s function type, with no table.
+        if p.decls.get(decl).facts.contains(Facts::FUN) {
+            for m in member_nodes(p, item) {
+                if let Node::AbstractMethod { decl: d, params } = p.nodes.get(m) {
+                    let f = self.fun_type(d, p.nodes.list(params), None)?;
+                    return Ok(vec![Stmt::Doc(vec![format!("@alias {q} {f}")])]);
+                }
+            }
+        }
         let table = crate::tree::expr(&self.type_ref(decl), 0);
         // A std member this backend connects, as all of std's on Lua,
         // isn't declared, as Kotlin's.
@@ -359,7 +376,7 @@ impl Translator<'_> {
                             }
                         }
                         DeclKind::Method => {
-                            let f = self.fun_type(d, params, &q)?;
+                            let f = self.fun_type(d, params, Some(&q))?;
                             doc.push(format!("@field {} {f}", self.name(d)));
                         }
                         _ => {}

@@ -191,21 +191,6 @@ const BUILTIN_VARIANT_PARAMS: [(&str, usize); 13] = [
     ("ValueResult", 0),
 ];
 
-/// Core's `@fun` interfaces, the roles its callbacks play
-/// (`lib/core/functions.temper.md`): nominal function types, as a
-/// library's are, each standing for its `apply`'s signature
-/// ([`Types::fun_sig`]).
-pub const BUILTIN_FUN_INTERFACES: [&str; 8] = [
-    "Accumulator",
-    "Comparator",
-    "Consumer",
-    "EntryConsumer",
-    "EntryMapper",
-    "Mapper",
-    "Predicate",
-    "Supplier",
-];
-
 /// How deep [`Types::is_subtype`] looks, through type parameters' bounds
 /// and type arguments, before giving up.
 const MAX_SUBTYPE_DEPTH: u32 = 16;
@@ -1015,7 +1000,7 @@ impl Types {
             TypeData::Class(symbol) => {
                 (self.classes.get(symbol)).is_some_and(|c| c.fun_sig.is_some())
             }
-            TypeData::Builtin(i) => BUILTIN_FUN_INTERFACES.contains(&TYPES[*i as usize]),
+            TypeData::Builtin(i) => crate::typing::is_core_fun_interface(*i),
             _ => false,
         }
     }
@@ -1149,25 +1134,59 @@ impl Types {
         BUILTIN_SUPERTYPES.contains(&(sub, sup))
     }
 
-    /// A type as Kotlin Temper writes it in messages: `Int32`, `String?`,
+    /// A type as Kotlin Temper writes it: `Int32`, `String?`,
     /// `fn (Int32): Boolean`, and `fn: Int32` with no parameters, but one
     /// that throws as Temper's syntax does, `fn (Int32): Int32 throws
-    /// Bubble` ([`show_result`]). Classes are named by `class_name`.
+    /// Bubble` ([`show_result`]), as editors show a function's signature.
+    /// Classes are named by `class_name`.
     pub fn display(&self, t: TypeId, class_name: &dyn Fn(SymbolId) -> String) -> String {
+        self.render(t, class_name, false)
+    }
+
+    /// A type as messages show it: as [`Types::display`], but a function
+    /// type, which Temper has no syntax for now that function types are
+    /// named, in words, as `a function of Int32 returning Boolean`.
+    pub fn display_in_words(&self, t: TypeId, class_name: &dyn Fn(SymbolId) -> String) -> String {
+        self.render(t, class_name, true)
+    }
+
+    fn render(&self, t: TypeId, class_name: &dyn Fn(SymbolId) -> String, words: bool) -> String {
+        let show = |t: TypeId| self.render(t, class_name, words);
         match self.get(t) {
             TypeData::Unknown => "?".into(),
             TypeData::Never => "Never".into(),
-            TypeData::NeverOf(t) => format!("Never<{}>", self.display(*t, class_name)),
+            TypeData::NeverOf(t) => format!("Never<{}>", show(*t)),
             TypeData::Builtin(i) => TYPES[*i as usize].into(),
             TypeData::Class(symbol) | TypeData::Param(symbol) => class_name(*symbol),
             TypeData::Applied { base, args } => {
-                let args: Vec<String> = args.iter().map(|&a| self.display(a, class_name)).collect();
-                format!("{}<{}>", self.display(*base, class_name), args.join(", "))
+                let args: Vec<String> = args.iter().map(|&a| show(a)).collect();
+                format!("{}<{}>", show(*base), args.join(", "))
             }
             TypeData::Nullable(inner) => match self.get(*inner) {
-                TypeData::Fn { .. } => format!("({})?", self.display(*inner, class_name)),
-                _ => format!("{}?", self.display(*inner, class_name)),
+                TypeData::Fn { .. } if words => format!("{}, or null", show(*inner)),
+                TypeData::Fn { .. } => format!("({})?", show(*inner)),
+                _ => format!("{}?", show(*inner)),
             },
+            TypeData::Fn {
+                params,
+                ret,
+                throws,
+            } if words => {
+                let params: Vec<String> = (params.iter())
+                    .map(|p| match p.optional {
+                        true => format!("an optional {}", show(p.ty)),
+                        false => show(p.ty),
+                    })
+                    .collect();
+                let taking = match params.as_slice() {
+                    [] => "nothing".to_string(),
+                    [one] => one.clone(),
+                    [first, second] => format!("{first} and {second}"),
+                    [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+                };
+                let bubbles = if *throws { " or bubbling" } else { "" };
+                format!("a function of {taking} returning {}{bubbles}", show(*ret))
+            }
             TypeData::Fn {
                 params,
                 ret,
@@ -1175,11 +1194,11 @@ impl Types {
             } => {
                 let params: Vec<String> = (params.iter())
                     .map(|p| match p.optional {
-                        true => format!("_?: {}", self.display(p.ty, class_name)),
-                        false => self.display(p.ty, class_name),
+                        true => format!("_?: {}", show(p.ty)),
+                        false => show(p.ty),
                     })
                     .collect();
-                let ret = show_result(self.display(*ret, class_name), *throws);
+                let ret = show_result(show(*ret), *throws);
                 if params.is_empty() {
                     format!("fn: {ret}")
                 } else {

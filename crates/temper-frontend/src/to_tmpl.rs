@@ -3254,7 +3254,7 @@ impl Translator<'_> {
         // the type `new` names.
         let converts = key
             .strip_suffix(".constructor")
-            .is_some_and(|name| crate::types::BUILTIN_FUN_INTERFACES.contains(&name));
+            .is_some_and(crate::typing::is_core_fun_name);
         if converts {
             return self.fun_conversion(args.get(1..).unwrap_or(&[]), node);
         }

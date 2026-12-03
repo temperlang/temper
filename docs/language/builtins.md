@@ -165,7 +165,7 @@ parentheses around its argument are optional.
 //!outputs "S: After calls"
 
 // scheduleTwice manually schedules execution of the generator/coroutine.
-let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
+let scheduleTwice(generatorFactory: Supplier<SafeGenerator<Empty>>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
   generator.nextSafe();
@@ -188,7 +188,7 @@ scheduleTwice { (): GeneratorResult<Empty> extends GeneratorFn =>
 Above, the generator function has type `(): Empty extends GeneratorFn`
 which specifies what the block lambda does.  But generator functions
 are received by their receiver function as a factory for generator instances:
-For example, `scheduleTwice` receives a `(fn (): Generator<Empty, Nothing>) & GeneratorFn`.
+For example, `scheduleTwice` receives a `Supplier<SafeGenerator<Empty>>`.
 
 ### assignment (`=`) builtin
 The assignment operator allows assigning to local variables, and properties of objects.

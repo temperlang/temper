@@ -174,7 +174,7 @@ Framework][CsDotNetFramework] 4.8 might be supported in the future.
 
 ### Translation notes
 
-[Temper function types][CsFn], such as `fn (Int): Int`, translate to
+[Temper function types][CsFn], `@fun` interfaces such as `Mapper<Int, Int>`, translate to
 [`Func` delegates][CsFunc], or [`Action` delegates][CsAction] for a
 `Void` result. These have an upper limit of 16 parameters, which isn't
 accounted for yet. If demand arises, Temper will likely generate new
