@@ -246,6 +246,13 @@ fn reaching(t: &Translator<'_>, ty: DeclId, method: DeclId, key: Key<'_>) -> Opt
 
 const PRIMITIVES: &[&str] = &["boolean", "int", "long", "double"];
 
+/// Whether a field of a type, as Java writes it, is null until set though
+/// the type says it isn't: neither primitive nor `@Nullable`. One the
+/// compiler sets after construction is `@LateInit`.
+pub(crate) fn unset_is_null(ty: &str) -> bool {
+    !PRIMITIVES.contains(&ty) && !ty.starts_with("@Nullable ")
+}
+
 /// A method's parameters' declarations.
 fn param_decls(p: &Program, params: temper_tmpl::Kids) -> Vec<DeclId> {
     (p.nodes.list(params).iter())
@@ -613,6 +620,7 @@ impl Translator<'_> {
                         vis,
                         is_static: false,
                         is_final: !var && !set_twice,
+                        late: false,
                         ty: ty.clone(),
                         name: fname.clone(),
                         value: None,
@@ -626,19 +634,29 @@ impl Translator<'_> {
                 Node::StaticField { .. } if interface => {
                     return not_yet("an interface's static field that must wait for the module");
                 }
-                // Set by the module's class, in the package; host code
-                // reads a public one through its getter.
-                Node::StaticField { .. } => fields.push(MemberField {
-                    vis: match private || self.static_getter(m).is_some() {
-                        true => Vis::Package,
-                        false => Vis::Public,
-                    },
-                    is_static: true,
-                    is_final: false,
-                    ty: self.ty(d.ty)?,
-                    name: self.name(m),
-                    value: None,
-                }),
+                // Set by the module's class, in the package, as its
+                // initializer runs, which this class's starts: so set
+                // before it's read (`@LateInit`). Host code reads a
+                // public one through its getter.
+                Node::StaticField { .. } => {
+                    let ty = self.ty(d.ty)?;
+                    let late = unset_is_null(&ty);
+                    if late {
+                        self.import("temper.core.LateInit");
+                    }
+                    fields.push(MemberField {
+                        vis: match private || self.static_getter(m).is_some() {
+                            true => Vis::Package,
+                            false => Vis::Public,
+                        },
+                        is_static: true,
+                        is_final: false,
+                        late,
+                        ty,
+                        name: self.name(m),
+                        value: None,
+                    })
+                }
                 Node::Method { params, body, .. } => {
                     let ps = self.params(params)?;
                     let (result, result_ty) = self.result(m)?;
@@ -730,7 +748,9 @@ impl Translator<'_> {
                         body,
                     });
                     let made = members.last().unwrap().clone();
-                    members.extend(member_overloads(&made, k));
+                    let type_args = self.type_args(m);
+                    let class = self.name(decl);
+                    members.extend(member_overloads(&made, k, &class, &type_args));
                 }
                 Node::AbstractMethod { params, .. } => {
                     let ps = self.params(params)?;
@@ -746,7 +766,9 @@ impl Translator<'_> {
                     });
                     let k = self.trailing_optional(params);
                     let made = members.last().unwrap().clone();
-                    members.extend(member_overloads(&made, k));
+                    let type_args = self.type_args(m);
+                    let class = self.name(decl);
+                    members.extend(member_overloads(&made, k, &class, &type_args));
                 }
                 Node::Function { params, body, .. } => {
                     let ps = self.params(params)?;
@@ -769,7 +791,9 @@ impl Translator<'_> {
                     });
                     let k = self.trailing_optional(params);
                     let made = members.last().unwrap().clone();
-                    members.extend(member_overloads(&made, k));
+                    let type_args = self.type_args(m);
+                    let class = self.name(decl);
+                    members.extend(member_overloads(&made, k, &class, &type_args));
                 }
                 _ => {}
             }
@@ -787,6 +811,7 @@ impl Translator<'_> {
                 },
                 is_static: true,
                 is_final: true,
+                late: false,
                 ty: self.ty(d.ty)?,
                 name: self.name(field),
                 value: Some(self.expr(value)?),
@@ -989,8 +1014,10 @@ impl Translator<'_> {
 }
 
 /// A constructor's `Builder`, as Kotlin's: a field and setter per
-/// parameter, a flag for each primitive or nullable one, and `build()`;
-/// and whether it uses `@Nullable`, which a field that's null until set
+/// parameter, a flag for each primitive or nullable one, and `build()`,
+/// which names the class's type arguments (`new Value<T>(…)`), where a
+/// diamond had NullAway infer `T` nullable from a nullable field; and
+/// whether it uses `@Nullable`, which a field that's null until set
 /// has, as `build()` checks it.
 fn builder_class(
     class: &str,
@@ -999,7 +1026,6 @@ fn builder_class(
     optional: &[bool],
 ) -> (String, bool) {
     let mut out = format!("    public static final class Builder{generics} {{\n");
-    let diamond = if uses.is_empty() { "" } else { "<>" };
     let mut missing = Vec::new();
     let mut nullable = false;
     for (i, (ty, name)) in params.iter().enumerate() {
@@ -1032,7 +1058,7 @@ fn builder_class(
     let names: Vec<&str> = params.iter().map(|(_, n)| n.as_str()).collect();
     if missing.is_empty() {
         out.push_str(&format!(
-            "        public {class}{uses} build() {{\n            return new {class}{diamond}({});\n        }}\n    }}\n",
+            "        public {class}{uses} build() {{\n            return new {class}{uses}({});\n        }}\n    }}\n",
             names.join(", ")
         ));
         return (out, false);
@@ -1048,7 +1074,7 @@ fn builder_class(
         ));
     }
     out.push_str(&format!(
-        "                throw new IllegalStateException(_message.toString());\n            }}\n            return new {class}{diamond}({});\n        }}\n    }}\n",
+        "                throw new IllegalStateException(_message.toString());\n            }}\n            return new {class}{uses}({});\n        }}\n    }}\n",
         names.join(", ")
     ));
     (out, nullable)
@@ -1056,8 +1082,16 @@ fn builder_class(
 
 /// Overloads of a method or constructor whose last `k` parameters are
 /// optional, as Kotlin's: each leaves out one more, passing null for it,
-/// which gives its default; a constructor's call `this(…)`.
-fn member_overloads(m: &Member, k: usize) -> Vec<Member> {
+/// which gives its default; a constructor's call `this(…)`, a generic
+/// method's names its type arguments, `this.<T>get(…)` or
+/// `Class.<T>make(…)` (`type_args`, [`Translator::type_args`]).
+fn member_overloads(m: &Member, k: usize, class: &str, type_args: &str) -> Vec<Member> {
+    let callee = match m.kind {
+        MemberKind::Constructor => Expr::name("this"),
+        _ if type_args.is_empty() => Expr::name(m.name.clone()),
+        MemberKind::Static => Expr::name(class).member(format!("{type_args}{}", m.name)),
+        _ => Expr::name("this").member(format!("{type_args}{}", m.name)),
+    };
     (1..=k)
         .map(|j| {
             let n = m.params.len() - j;
@@ -1065,11 +1099,7 @@ fn member_overloads(m: &Member, k: usize) -> Vec<Member> {
                 .map(|(_, name)| Expr::name(name.clone()))
                 .collect();
             args.extend((0..j).map(|_| Expr::name("null")));
-            let callee = match m.kind {
-                MemberKind::Constructor => "this".to_string(),
-                _ => m.name.clone(),
-            };
-            let call = Expr::name(callee).call(args);
+            let call = callee.clone().call(args);
             Member {
                 vis: m.vis,
                 // An interface's overloads have bodies.

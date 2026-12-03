@@ -15,7 +15,7 @@ public final class JsonAdaptersGlobal {
 
     static final Console console;
 
-    static <T> String encode(JsonAdapter<T> adapter, T value) {
+    static <T extends @Nullable Object> String encode(JsonAdapter<T> adapter, T value) {
         JsonTextProducer p = new JsonTextProducer();
         adapter.encodeToJson(value, p);
         try {
@@ -25,11 +25,11 @@ public final class JsonAdaptersGlobal {
         }
     }
 
-    static <T> T decode(JsonAdapter<T> adapter, String text) {
+    static <T extends @Nullable Object> T decode(JsonAdapter<T> adapter, String text) {
         return adapter.decodeFromJson(JsonGlobal.parseJson(text), NullInterchangeContext.getInstance());
     }
 
-    static <T> void roundTrip(JsonAdapter<T> adapter, T value) {
+    static <T extends @Nullable Object> void roundTrip(JsonAdapter<T> adapter, T value) {
         String text = encode(adapter, value);
         T back;
         try {

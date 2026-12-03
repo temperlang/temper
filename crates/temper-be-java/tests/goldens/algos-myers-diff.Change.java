@@ -3,7 +3,7 @@ package myers_diff;
 import java.util.List;
 import temper.core.Nullable;
 
-public final class Change<T> {
+public final class Change<T extends @Nullable Object> {
     public final String type;
     public final int leftIndex;
     public final int rightIndex;
@@ -32,7 +32,7 @@ public final class Change<T> {
         return this.items;
     }
 
-    public static final class Builder<T> {
+    public static final class Builder<T extends @Nullable Object> {
         @Nullable String type;
 
         public Builder<T> type(String type) {
@@ -82,7 +82,7 @@ public final class Change<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Change<>(type, leftIndex, rightIndex, items);
+            return new Change<T>(type, leftIndex, rightIndex, items);
         }
     }
 }

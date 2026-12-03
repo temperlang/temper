@@ -47,9 +47,12 @@
 //!   ([`tools::RUN_TESTS`]), its failures compared with its
 //!   `expectedFailures`. Skipped, with a message, without
 //!   `javac` or `java`; with `TEMPER_REQUIRE_CHECKERS` set, as in CI,
-//!   either missing fails it instead. With `TEMPER_NULLAWAY` set, each
-//!   javac, the runtime's too, also runs NullAway
-//!   ([`tools::nullaway_options`]).
+//!   either missing fails it instead. Each javac, the runtime's too,
+//!   also runs NullAway ([`tools::nullaway_options`]) where its jars are
+//!   in Maven's cache and javac is 21.0.8 or later
+//!   ([`tools::nullaway`]); without them, it's skipped, saying so, or
+//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_NULLAWAY=0` turns it
+//!   off.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -285,10 +288,12 @@ fn javac(
     if let Some(cp) = classpath {
         command.arg("-cp").arg(cp);
     }
-    // NullAway too, as `temper test -b java` runs it, where asked.
-    if tools::nullaway() {
+    // NullAway too, as `temper test -b java` runs it with
+    // `TEMPER_NULLAWAY=1`.
+    if let Some(jars) = nullaway() {
         let cp = classpath.map_or(Default::default(), |cp| cp.as_os_str());
-        command.args(tools::nullaway_options(cp, files).unwrap_or_else(|e| panic!("{e}")));
+        let options = tools::nullaway_options(jars, cp, files);
+        command.args(options.unwrap_or_else(|e| panic!("{e}")));
     }
     // The files in an argument file beside `out`, as `temper test -b
     // java` names them, since a command line naming them all can be
@@ -302,6 +307,24 @@ fn javac(
         .unwrap_or_else(|e| panic!("javac, {} files in {}: {e}", files.len(), list.display()))
 }
 
+/// NullAway's jars where it runs ([`tools::nullaway`]); else none,
+/// saying why where it can't, once, which fails the test with
+/// `TEMPER_REQUIRE_CHECKERS` set ([`kit::missing`]).
+fn nullaway() -> Option<&'static [PathBuf]> {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    match tools::nullaway() {
+        tools::NullAway::On(jars) => Some(jars),
+        tools::NullAway::Off => None,
+        tools::NullAway::Unavailable(why) => {
+            match kit::required() {
+                true => kit::missing(why),
+                false => SAID.call_once(|| kit::missing(why)),
+            }
+            None
+        }
+    }
+}
+
 /// The runtime's classes, compiled once and kept under
 /// `CARGO_TARGET_TMPDIR` until its sources or the JDK change.
 fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
@@ -311,7 +334,7 @@ fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     kit::files_with(&runtime(), "java", &mut sources);
     kit::cached(
         &root,
-        (version, RUNTIME_OPTIONS, tools::nullaway()),
+        (version, RUNTIME_OPTIONS, nullaway().is_some()),
         &sources,
         &classes,
         || {
@@ -624,38 +647,55 @@ fn runs() {
     });
 }
 
-/// With `TEMPER_NULLAWAY` set, javac fails on a null where the type
-/// isn't the runtime's `@Nullable`, and takes it where it is; a check
-/// that NullAway runs, and reads the runtime's annotation.
+/// Where NullAway runs, javac fails on a null where the type isn't the
+/// runtime's `@Nullable`, and takes it where it is; on a field left
+/// unset, unless it's `@LateInit`; and on a nullable type argument,
+/// in JSpecify mode, unless the type parameter's bound is nullable, as
+/// the translator writes them. A check that NullAway runs, in JSpecify
+/// mode, and reads the runtime's annotations.
 #[test]
-fn nullaway_reads_our_nullable() {
-    let Some(javac_tool) = kit::tool("JAVAC", "javac").filter(|_| tools::nullaway()) else {
+fn nullaway_reads_our_annotations() {
+    let (Some(javac_tool), Some(_)) = (kit::tool("JAVAC", "javac"), nullaway()) else {
         return;
     };
-    // The runtime's annotation compiled beside it, as `runs` may be
+    // The runtime's annotations compiled beside it, as `runs` may be
     // compiling the runtime.
-    let nullable = runtime().join("temper/core/Nullable.java");
+    let annotations =
+        ["Nullable", "LateInit"].map(|a| runtime().join(format!("temper/core/{a}.java")));
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-nullaway");
-    let compile = |field: &str| {
-        let source = root.join("src/checked/Field.java");
+    let compile = |members: &str| {
+        let source = root.join("src/checked/Checked.java");
         fs::create_dir_all(source.parent().unwrap()).unwrap();
         let text = format!(
-            "package checked;\n\nimport temper.core.Nullable;\n\n\
-             public final class Field {{\n    {field} name = null;\n}}\n"
+            "package checked;\n\nimport temper.core.LateInit;\nimport temper.core.Nullable;\n\n\
+             public final class Checked {{\n{members}\n}}\n"
         );
         fs::write(&source, text).unwrap();
-        let files = [source, nullable.clone()];
-        javac(&javac_tool, LINTS, None, &root.join("classes"), &files)
+        let files = [&[source][..], &annotations].concat();
+        let built = javac(&javac_tool, LINTS, None, &root.join("classes"), &files);
+        let stderr = String::from_utf8_lossy(&built.stderr).into_owned();
+        (built.status.success(), stderr)
     };
-    let unmarked = compile("public String");
-    let stderr = String::from_utf8_lossy(&unmarked.stderr);
-    assert!(
-        !unmarked.status.success() && stderr.contains("[NullAway]"),
-        "{stderr}"
-    );
-    let marked = compile("public @Nullable String");
-    let stderr = String::from_utf8_lossy(&marked.stderr);
-    assert!(marked.status.success(), "{stderr}");
+    let slot = "    static final class Slot<T> {}\n";
+    let nullable_slot = "    static final class Slot<T extends @Nullable Object> {}\n";
+    for (members, ok) in [
+        ("    public String name = null;", false),
+        ("    public @Nullable String name = null;", true),
+        ("    public String name;", false),
+        ("    @LateInit public String name;", true),
+        (
+            &format!("{slot}    public @Nullable Slot<@Nullable String> slot;"),
+            false,
+        ),
+        (
+            &format!("{nullable_slot}    public @Nullable Slot<@Nullable String> slot;"),
+            true,
+        ),
+    ] {
+        let (built, stderr) = compile(members);
+        assert_eq!(built, ok, "{members}\n{stderr}");
+        assert!(ok || stderr.contains("[NullAway]"), "{members}\n{stderr}");
+    }
 }
 
 /// What only the `reach` program's tests reach is only under

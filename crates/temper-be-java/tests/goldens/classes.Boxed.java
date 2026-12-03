@@ -2,7 +2,7 @@ package classes;
 
 import temper.core.Nullable;
 
-final class Boxed<T> {
+final class Boxed<T extends @Nullable Object> {
     public final T value;
     public final int tag;
 
@@ -31,7 +31,7 @@ final class Boxed<T> {
         return this.tag;
     }
 
-    public static final class Builder<T> {
+    public static final class Builder<T extends @Nullable Object> {
         @Nullable T value;
 
         public Builder<T> value(T value) {
@@ -59,7 +59,7 @@ final class Boxed<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Boxed<>(value, tag);
+            return new Boxed<T>(value, tag);
         }
     }
 }

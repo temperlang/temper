@@ -17,16 +17,16 @@ public final class GenericsGlobal {
     static final Console console;
     static final Map<String, Integer> tally;
 
-    static <S, T> T tagged(T x) {
+    static <S extends @Nullable Object, T extends @Nullable Object> T tagged(T x) {
         return x;
     }
 
-    static <T> int countOf(int n) {
+    static <T extends @Nullable Object> int countOf(int n) {
         List<T> b = new ArrayList<>();
         return b.size() + n;
     }
 
-    static <S extends Scene, T> T relayed(T x) {
+    static <S extends Scene, T extends @Nullable Object> T relayed(T x) {
         return tagged(x);
     }
 
@@ -34,7 +34,7 @@ public final class GenericsGlobal {
         return length == 0;
     }
 
-    public static <T> T first(List<T> items, T fallback) {
+    public static <T extends @Nullable Object> T first(List<T> items, T fallback) {
         if (noneIn(items.size())) {
             return fallback;
         } else {
@@ -42,7 +42,7 @@ public final class GenericsGlobal {
         }
     }
 
-    static <T> T held(Holder<T> h) {
+    static <T extends @Nullable Object> T held(Holder<T> h) {
         return h.getHeld();
     }
 

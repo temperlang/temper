@@ -308,6 +308,8 @@ pub struct Field {
     pub public: bool,
     pub is_final: bool,
     pub volatile: bool,
+    /// Set from another class, before it's read: `@LateInit`.
+    pub late: bool,
     pub ty: String,
     pub name: String,
 }
@@ -367,6 +369,8 @@ pub struct MemberField {
     pub vis: Vis,
     pub is_static: bool,
     pub is_final: bool,
+    /// Set from another class, before it's read: `@LateInit`.
+    pub late: bool,
     pub ty: String,
     pub name: String,
     pub value: Option<Expr>,
@@ -454,6 +458,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
     }
     for f in &t.fields {
         out.push_str("    ");
+        if f.late {
+            out.push_str("@LateInit ");
+        }
         if !t.interface {
             out.push_str(f.vis.text());
             if f.is_static {
@@ -934,6 +941,9 @@ fn statics(out: &mut String, c: &Class, mut first: bool) -> bool {
     }
     for f in &c.fields {
         out.push_str("    ");
+        if f.late {
+            out.push_str("@LateInit ");
+        }
         if f.public {
             out.push_str("public ");
         }

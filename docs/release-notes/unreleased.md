@@ -30,6 +30,7 @@
 - [Classes' `==`](#classes-)
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
+- [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 
@@ -596,6 +597,18 @@ C++ writes a `Float64` as the interpreter and Java do: plain from 1e-3 up
 to 1e7 (`-1500.0`, not `-1.5e+03`), and otherwise with one digit before
 the point and an `e+N` or `e-N` exponent (`1.0e+7`), in the fewest
 digits that read back as the same number.
+
+## Java: nullness that null checkers read
+
+Generated Java says where null goes in a way JSpecify's checkers, such
+as NullAway, read: a type parameter without bounds takes nullable
+types (`<T extends @Nullable Object>`), as the runtime's do, so
+`List<@Nullable String>` is a list of maybe-null strings, not an error;
+and a field the compiler sets after construction, before it's read, is
+`@LateInit` (`temper.core.LateInit`). Temper's own tests check its
+Java output with NullAway; `TEMPER_NULLAWAY=1` has `temper test -b
+java` check a library's too, given NullAway's jars and javac 21.0.8 or
+later ([contributing](../contributing/README.md#java-nullness)).
 
 ## `temper` and its `TEMPER_*` settings
 

@@ -154,7 +154,7 @@ interpreter with `-b interp`. It prints the tests that failed, or with
   change of compiler or its settings (`CXX`, `CXXFLAGS`,
   `CMAKE_GENERATOR` and other CMake
   variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache,
-  `TEMPER_STRICT_WARNINGS`) builds afresh. **`--clean`** builds everything afresh: it removes the
+  `TEMPER_STRICT_WARNINGS`, `TEMPER_NULLAWAY`) builds afresh. **`--clean`** builds everything afresh: it removes the
   backend's build directories before writing any code (C++'s `.build` and
   `LIBRARY/build`, Rust's `target`, Java's `.build` and
   `LIBRARY/target/temper`, C#'s `bin` and `obj`), not generated files

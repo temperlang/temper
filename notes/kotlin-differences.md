@@ -2695,6 +2695,16 @@ copied Kotlin's:
     by writing `if`s; `==` with a side that may be null is
     `Objects.equals`.
     Test: programs/nullables.temper.md (`sameInt`) on Java.
+  - **Java's nullness for checkers** (2026-12-03): Kotlin's Java never
+    ran a null checker. Tempest's passes NullAway's JSpecify mode:
+    unbounded type parameters are `<T extends @Nullable Object>` (the
+    runtime's too, map keys aside); fields the compiler sets after
+    construction are `@LateInit` (a new runtime annotation), a state
+    machine's of the type without null where Kotlin's was `@Nullable`
+    and set to null first; builders' `build()` and optional parameters'
+    overloads name type arguments, where Kotlin's left them to javac.
+    Test: temper-be-java functional `runs` and
+    `nullaway_reads_our_annotations`, with NullAway's jars.
   - **Narrowing after an early return** (above, "Null and `is`
     narrowing") is used by the shared `nullables` program, so Kotlin
     rejects that program as written; an intended difference.

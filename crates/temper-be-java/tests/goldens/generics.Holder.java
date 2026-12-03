@@ -1,5 +1,7 @@
 package generics;
 
-public interface Holder<T> {
+import temper.core.Nullable;
+
+public interface Holder<T extends @Nullable Object> {
     T getHeld();
 }

@@ -1,12 +1,13 @@
 package java_classes;
 
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class Person implements Polite, Named {
     public final String name;
     public final boolean loud;
     public int level;
-    static String banner;
+    @LateInit static String banner;
     private static final int count = 3;
     private static final int twice = Person.count * 2;
 

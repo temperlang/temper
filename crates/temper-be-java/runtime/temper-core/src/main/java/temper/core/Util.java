@@ -20,7 +20,7 @@ public final class Util {
      * @param <E> the element type
      * @see #stop() the stop method will halt iteration.
      */
-    public abstract static class NextIterator<E> implements Iterator<E> {
+    public abstract static class NextIterator<E extends @Nullable Object> implements Iterator<E> {
 
         private @Nullable E elem = null;
         private State state = State.Clear;

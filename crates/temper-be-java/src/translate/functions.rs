@@ -417,6 +417,12 @@ impl Translator<'_> {
         self.cells.contains(&decl)
     }
 
+    /// Whether a cell is late ([`super::late_cells`]): of its type
+    /// without null, and not set to null first.
+    pub(crate) fn is_late(&self, decl: DeclId) -> bool {
+        self.late.contains(&decl)
+    }
+
     /// A cell's local class's name: `CountCell` for `count`.
     pub(crate) fn cell_class(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
@@ -430,9 +436,19 @@ impl Translator<'_> {
     }
 
     /// A cell's declaration: `class CountCell { int value; }` and `final
-    /// CountCell count = new CountCell();`, then its value if given.
+    /// CountCell count = new CountCell();`, then its value if given. Its
+    /// value is `@LateInit` where it's of a type that isn't primitive or
+    /// nullable: it's set right after this, or later, as the local is,
+    /// before it's read.
     pub(crate) fn declare_cell(&mut self, decl: DeclId, ty: String, out: &mut Vec<Stmt>) {
         let class = self.cell_class(decl);
+        let ty = match super::classes::unset_is_null(&ty) {
+            false => ty,
+            true => {
+                self.import("temper.core.LateInit");
+                format!("@LateInit {ty}")
+            }
+        };
         out.push(Stmt::LocalClass {
             name: class.clone(),
             fields: vec![(ty, "value".into())],

@@ -51,7 +51,7 @@ public final class Held<T extends Shown> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Held<>(item, next);
+            return new Held<T>(item, next);
         }
     }
 }

@@ -22,13 +22,14 @@
 #   checked by TypeScript, strict; generated Lua run by Lua 5.4.6, Lua
 #   5.1.5, and LuaJIT, parsed by luac, and type checked by LuaLS; and
 #   generated Rust built, run, and linted by clippy; then generated
-#   Java compiled by javac with every lint an error, and run; generated
-#   C# compiled by csc with nullable reference types and every warning
-#   and .NET analyzer an error, and run; and generated C++ compiled by
-#   g++ with every warning an error, and run, also under AddressSanitizer,
-#   UndefinedBehaviorSanitizer, and ThreadSanitizer, and compiled at -O2
-#   by clang++, every warning an error (nightly.yml adds g++ 12 and 14
-#   at -O2, and 14 at -O3); and the version's spellings, sorted by
+#   Java compiled by javac with every lint an error and NullAway's null
+#   checks, and run; generated C# compiled by csc with nullable
+#   reference types and every warning and .NET analyzer an error, and
+#   run; and generated C++ compiled by g++ with every warning an error,
+#   and run, also under AddressSanitizer, UndefinedBehaviorSanitizer,
+#   and ThreadSanitizer, and compiled at -O2 by clang++, every warning
+#   an error (nightly.yml adds g++ 12 and 14 at -O2, and 14 at -O3);
+#   and the version's spellings, sorted by
 #   each ecosystem's own comparator (npm's, PEP 440's, Maven's,
 #   NuGet's, and LuaRocks');
 # - `release`: `temper`'s release build, the VS Code extension (type
