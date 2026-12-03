@@ -54,8 +54,9 @@ Language and frontend:
   trailing blocks placed while typing ([typing.md](typing.md),
   "Function literals and target typing"); a literal's result should
   also bind a generic callee's type parameter, which Kotlin binds to its
-  bound, so `ls.map { x => x * 2 }` is a `List<AnyValue>` there. Not yet
-  in tempest either, which leaves it unknown. Object literals take their
+  bound, so `ls.map { x => x * 2 }` is a `List<AnyValue>` there.
+  Tempest binds it by the literal's body's result (2026-12-03), a
+  `List<Int32>`. Object literals take their
   class from the type wanted (2026-10-29; [typing.md](typing.md),
   "Object literals and target typing"): `let a: A = { x: 1 }` makes an
   `A` where Kotlin says "Multiple types have matching constructors: A,
@@ -87,16 +88,20 @@ Language and frontend:
   "T is bound to both Int32 and String, which can't be told apart once
   joined; give T explicitly". Joins of other types (`Dog` and `Cat` to
   `Animal`), nullability (`Int32` and null), type arguments, and a type
-  wanted that binds `T` are unaffected. Recommended: Kotlin Temper
-  reports it too. A list literal's elements, as `[1, "s"]` with no
+  wanted that binds `T` are unaffected, and so is a join that's one of
+  the two types, as `AnyValue` for `Int32` and `AnyValue`, or
+  `Listed<Int32>` for `List<Int32>` and `Listed<Int32>` (2026-12-03).
+  Recommended: Kotlin Temper reports it too. A list literal's elements, as `[1, "s"]` with no
   element type wanted, are the same, as Kotlin's `listT` (2026-11-27).
   And as type parameters are invariant, tempest joins only where a
   parameter's whole type is `T` or `T?`: inside `List<T>` or `fn (): T`
-  the first binding stays, so `lst(dogs, cats)` for `lst<T>(a: List<T>,
-  b: List<T>)` misfits, where Kotlin, whose `List` is covariant, binds
-  `Animal`.
+  the first binding pins `T`, against whole bindings before it too, so
+  `lst(dogs, cats)` for `lst<T>(a: List<T>, b: List<T>)` misfits, where
+  Kotlin, whose `List` is covariant, binds `Animal`, and `k(new Dog(),
+  animals)` for `k<T>(x: T, xs: List<T>)` passes, as in Kotlin.
   Test: settle/types.cases, "a type parameter bound two ways is the
   arguments' common supertype", "… inside another type isn't joined",
+  "a call joins its arguments as a list literal joins its elements",
   and "list literals' types, as Kotlin Temper reports them".
 - **The type wanted binds only what a call's arguments leave**
   ([typing.md](typing.md), "From the type wanted"): `let b: Box<Animal>
@@ -106,6 +111,13 @@ Language and frontend:
   fit it is possible later work.
   Test: settle/types.cases, "leading type arguments with the rest
   inferred" (`pn`).
+- **A list literal takes a wanted `Listed`'s element type**
+  ([typing.md](typing.md), "List literals and target typing"):
+  `f([new Dog()])` for `f(xs: Listed<Animal>)` passes a `List<Animal>`,
+  where Kotlin types the literal `List<Dog>`, which isn't a
+  `Listed<Animal>` (2026-12-03). Recommended for Kotlin Temper too.
+  Test: settle/types.cases, "a list literal is typed from a wanted List
+  or Listed".
 - **`Deque` and `DenseBitVector` are std's `Queue` and `BitVector`**
   (2026-11-23, RFC #671): both moved from core to a new std module,
   `std/collections`, renamed, still `@connected` to the host types
@@ -703,7 +715,9 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   fit, as `id<String>(n)` for `n: Int` in a function, is also "Expected
   function type, but got Invalid" at the callee, which tempest doesn't
   say; at top level, a call of constants is folded first, so
-  `id<Int>("a")` passes as a `String`, which tempest matches. `let xs:
+  `id<Int>("a")` passes as a `String`, where tempest binds the type
+  argument as written and reports the `"a"` (2026-12-03; before, it
+  matched Kotlin, so `pick<Int>(1, "s")` was a silent `AnyValue`). `let xs:
   List<String> = wrap(1)` reports the argument ("Actual arguments do
   not match signature: … expected [String], but got [Int32]"), solving
   from the type wanted first, where `let c: String = id(1)` reports the

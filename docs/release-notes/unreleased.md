@@ -580,23 +580,27 @@ Code that relied on these going unchecked is now an error:
   `let names<T extends Animal>(xs: List<T>)` in place of `let names(xs:
   List<Animal>)`, or build the list you need in the first place: a list
   literal takes its element type from the type wanted, so `let xs:
-  List<Animal> = [new Dog()]` works, and `[new A(1)]`, a `List<A>`, isn't
-  a `Listed<P>` for `class A extends P` either. A `Never<Dog>` is still a
+  List<Animal> = [new Dog()]` works, as does `f([new Dog()])` for `f(xs:
+  Listed<Animal>)`, which Temper 0.6.0 rejected. A `Never<Dog>` is still a
   `Never<Animal>`, as `Never` has no values. The type wanted binds only
   what a call's arguments leave, so `let b: Box<Animal> = new Box(new
   Dog())` is an error, a `Box<Dog>`; write `new Box<Animal>(new Dog())`,
   or keep the `Box<Dog>`. A generic call whose arguments bind a type
   parameter two ways binds it to their common supertype, as before,
-  where the parameter's whole type is `T` or `T?`; inside another type,
-  as `List<T>`, the first binding stays, so `k(dogs, cat)` for
-  `k<T>(xs: List<T>, x: T)` and `dogs: List<Dog>` reports the `cat`.
+  where the parameter's whole type is `T` or `T?`; a binding inside
+  another type, as `List<T>`, pins it, whatever the arguments' order,
+  so `k(dogs, cat)` for `k<T>(xs: List<T>, x: T)` and `dogs: List<Dog>`
+  reports the `cat`, and `k(animals, new Dog())` passes.
 - A generic call whose arguments bind a type parameter two ways whose
   common supertype is above a type marked `@mayDowncastTo(false)`
   (`String`, `Boolean`, the number types, `List`, `ListBuilder`, `Map`,
   and `MapBuilder`), as `new Two(1, "s")` for `class Two<T>(a: T, b:
   T)`, or `List<Int>` and `List<String>`, is an error: "T is bound to
   both Int32 and String, which can't be told apart once joined; give T
-  explicitly". Temper 0.6.0 bound `T` to `AnyValue`. To migrate, give
+  explicitly". Temper 0.6.0 bound `T` to `AnyValue`. A common supertype
+  that's one of the two types is fine, as `AnyValue` for `Int` and
+  `AnyValue`, or `Listed<Int>` for `List<Int>` and `Listed<Int>`, for
+  calls and list literals alike. To migrate, give
   the type arguments, `new Two<AnyValue>(1, "s")`, or declare the type
   wanted, `let t: Two<AnyValue> = new Two(1, "s")`. A value and null
   still bind `T?`. List literals are the same: `[1, "s"]`, with no
@@ -624,7 +628,21 @@ Code that relied on these going unchecked is now an error:
   declares.
 - So is a generic type written without any where no value gives them,
   as `x is Box`, `f(xs: List)`, or `class C extends Sup`, which Temper
-  0.6.0 failed on in other ways. To migrate, write the arguments.
+  0.6.0 failed on in other ways, or a call's type argument that neither
+  its arguments nor the type wanted complete, as `new
+  ListBuilder<List>()`; `id<List>(xs)` for `xs: List<Int>` is fine. To
+  migrate, write the arguments.
+- Type arguments bind as written, even where Temper 0.6.0 folded a call
+  of constants and ignored them: `pick<Int>(1, "s")` reports the `"s"`,
+  and `let s: String = id<Int>("a")` the `"a"`. To migrate, fix the
+  type argument.
+- A function literal that doesn't declare its result binds a type
+  parameter nothing else binds by the result its body gives, so `let a
+  = ls.map { x => x.toString() }` is a `List<String>`, and `a[0]` a
+  `String`, where Temper 0.6.0 made it a `List<AnyValue>`. As type
+  parameters are invariant, `let ys: List<AnyValue> = a` is then an
+  error; to migrate, give the type wanted at the call, `let ys:
+  List<AnyValue> = ls.map { x => x.toString() }`.
 - Leading type arguments may be given with the rest inferred, as
   before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0
   failed to translate), and `let p: P<Int> = new P(1, "s")`, a `P<Int,

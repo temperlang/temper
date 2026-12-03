@@ -9,8 +9,8 @@ the frontend binds to its bound unless the call says, and which Rust,
 C#, and C++ then spell out, as it binds one that only a result's type
 mentions and nothing at the call solves, and Rust where only a `null`
 argument would tell it; and an exported generic
-function that calls a private one. The log is what the interpreter
-gives.
+function that calls a private one; and a function literal's result
+binding a type parameter. The log is what the interpreter gives.
 
     export interface Holder<T> {
       public get held(): T;
@@ -97,6 +97,15 @@ gives.
     let three = joined<Int>(3, "s") { a, b => "${a}${b}" };
     let four = box.applied<String> { s => "${s}!" };
     console.log("${one} ${two} ${three} ${four}");
+    // A function literal's result binds a type parameter that nothing
+    // else does: `shown` is a `List<String>`, and `applied`'s `TOut` a
+    // `String`. A list literal takes a wanted `Listed<Scene>`'s element
+    // type.
+    let shown = ns.map { x => "<${x}>" };
+    let firstShown: String = shown[0];
+    let five: String = box.applied { s => "${s}?" };
+    let scenes(xs: Listed<Scene>): Int { xs.length }
+    console.log("${firstShown} ${shown.join(",") { s => s }} ${five} ${scenes([new Stage()])}");
     let builder = new ListBuilder<String>();
     builder.add("x");
     builder.add("y");
@@ -173,6 +182,7 @@ none
 8 0 h
 true 6 -
 3 40 3s boxed!
+<1> <1>,<2>,<3> boxed? 1
 3 w y
 2 ? x
 2 -1 true 2

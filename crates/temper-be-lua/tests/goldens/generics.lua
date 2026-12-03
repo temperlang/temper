@@ -219,6 +219,12 @@ local function total(ns)
   return sum
 end
 
+---@param xs generics.Scene[]
+---@return integer
+local function scenes(xs)
+  return temper.listed_length(xs)
+end
+
 local function indexed()
   local counts = temper.listbuilder_constructor()
   temper.listbuilder_add(counts, 1)
@@ -333,6 +339,10 @@ local two = scaled(2, function(y) return temper.int32_mul(y, 2) end, 10)
 local three = joined(3, "s", function(a, b) return a .. b end)
 local four = box:applied(function(s) return s .. "!" end)
 temper.log(one .. " " .. two .. " " .. three .. " " .. four)
+local shown = temper.listed_map(ns, function(x) return "<" .. x .. ">" end)
+local firstShown = temper.list_get(shown, 0)
+local five = box:applied(function(s) return s .. "?" end)
+temper.log(firstShown .. " " .. temper.listed_join(shown, ",", function(s) return s end) .. " " .. five .. " " .. scenes({ Stage() }))
 local builder = temper.listbuilder_constructor()
 temper.listbuilder_add(builder, "x")
 temper.listbuilder_add(builder, "y")

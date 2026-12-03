@@ -1700,7 +1700,6 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       " "
       (Call is m:0 MapBuilder)))
   #void)
-error 291..293: Expected subtype of String, but got AnyValue
 error 326..329: Expected subtype of Int32, but got String
 error 548..552: Wrong number of type arguments.  Expected 2
 error 561..567: Wrong number of type arguments.  Expected 2

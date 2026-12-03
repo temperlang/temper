@@ -376,9 +376,14 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   on it). But a join may not go above a type core marks
   `@mayDowncastTo(false)` (`Types::no_downcast`, as for `is`; "Run-time
   type checks", below), whose values may not be told apart once joined:
-  `Int32` and `String` (or `Float64`), `List<Int32>` and
-  `List<String>`, and even `List<Int32>` and `Listed<Int32>` are an
-  error at the call ("Errors", below), as is `c3 = pair(1, "a")`. Being
+  `Int32` and `String` (or `Float64`, `Boolean` and `Int32`, `Int32`
+  and `Int64`), and `List<Int32>` and `List<String>` are an error at
+  the call ("Errors", below), as is `c3 = pair(1, "a")`. A join that's
+  one of the two types loses nothing, so `pick(i, a)` for an `a:
+  AnyValue` is an `AnyValue`, and `pick(xs, ld)` for a `List<Int32>`
+  and a `Listed<Int32>` a `Listed<Int32>`, as list literals join their
+  elements (`[i, a]`, `[xs, ld]`; 2026-12-03; before, these were an
+  error too). Being
   nullable isn't a step up (`Int32` and `Int32?`). Kotlin accepts them
   all, as `AnyValue` (or the join). Type arguments are never limited
   (`new Two<AnyValue>(1, "s")`, and `pick<AnyValue>(1, "s")` where
@@ -392,7 +397,10 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   List<T>)` is "… expected [List<Dog>, List<Dog>], but got [List<Dog>,
   List<Cat>]", and `k(xs, s)` for `k<T>(xs: List<T>, x: T)` and `xs:
   List<Int>` reports the `s` (2026-11-27; before, `T` bound `Animal`,
-  and tmpl rejected the call). A list literal argument's element type
+  and tmpl rejected the call). It pins `T` against whole bindings
+  before it too, so the order of the arguments doesn't matter: `k(new
+  Dog(), animals)` for `k<T>(x: T, xs: List<T>)` passes, as `k2(animals,
+  new Dog())` does (2026-12-03). A list literal argument's element type
   is as a whole `T`, as the literal takes the type it's wanted as
   (`lst([new Dog()], [new Cat()])` binds `Animal`); its elements that
   can't be told apart once joined (`["a", 3]`) are a clash of what each
@@ -412,16 +420,23 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   Animal>` is "Type formal <T extends Animal> cannot bind to Dog?",
   while it fits an `AnyValue` bound. What doesn't bind is solved as
   "Unsolved", below, says.
-- **Folding:** Kotlin folds a call of constants (`may_fold`) to its
-  value before checking it, so such a call with type arguments is solved
-  from its arguments instead, as its value's type would be: `let s:
-  String = id<Int>("a")` passes, and `let n: Int = id<Int>("a")` is
-  "Cannot assign to Int32 from String". The type arguments still bind
-  what the arguments leave, so `make<Int, String>(1)` for `make<A,
-  B>(a: A): P<A, B?>` is a `P<Int32, String?>`, as in Kotlin, `mk<Int>()` for `mk<T>(): List<T>`
-  is a `List<Int32>`, and
-  `relayed<Stage, Int>(5)` passes `Stage` on (2026-11-26; before, tmpl
-  got `S`'s bound). A constructor's or method's call isn't folded.
+- **Type arguments bind as written,** even where Kotlin folds a call of
+  constants (`may_fold`) to its value before checking it and so ignores
+  them: `pick<Int>(1, "s")` is an `Int32`, and its `"s"` is "Actual
+  arguments do not match signature: … expected [Int32, Int32], but got
+  [Int32, String]", and `let s: String = id<Int>("a")` reports the `"a"`
+  (2026-12-03; before, tempest folded as Kotlin does, and
+  `pick<Int>(1, "s")` was a silent `AnyValue`). So `make<Int,
+  String>(1)` for `make<A, B>(a: A): P<A, B?>` is a `P<Int32, String?>`,
+  `mk<Int>()` for `mk<T>(): List<T>` is a `List<Int32>`, and
+  `relayed<Stage, Int>(5)` passes `Stage` on. A generic type named
+  bare as a type argument, as `List` in `id<List>(xs)`, binds as the
+  arguments or the type wanted solve it, if they solve it as that type
+  (`id<Listed>(xs)` is a `Listed<Int32>`); otherwise it's "Wrong number
+  of type arguments.  Expected 1", at it (`id<List>(1)`, `new
+  ListBuilder<List>()`; 2026-12-03; before, it was unknown, and the
+  call silently solved from its arguments or reported "Could not
+  infer").
 - **Unsolved:** a type parameter that nothing above binds takes its
   bound, as Kotlin's solver binds it: the bound as declared, or
   `AnyValue`, with what the others bind put in. So `make(1)` and
@@ -585,10 +600,10 @@ listT, …) -> List<listT>`, solved per call.
   known to be an `X`, `E` is `X`: so `[]` is a
   `List<Int32>` in `let xs: List<Int> = []`, and `[d]`, for a `d: Dog`,
   a `List<Animal>` in `let xs: List<Animal> = [d]`, as backends need
-  where lists aren't covariant. A `Listed<X>` wanted gives `E` only for
-  `[]`: as in Kotlin, by design, `[new A(1)]` where a `Listed<P>` is
-  wanted is a `List<A>`, which isn't a `Listed<P>` ("Generic types",
-  above): "Expected subtype of Listed<P>, but got List<A>" (2026-11-26).
+  where lists aren't covariant. A `Listed<X>` wanted gives `E` the same
+  way, so `f([new A(1)])` for `f(ps: Listed<P>)` passes a `List<P>`
+  (2026-12-03; Kotlin types it `List<A>`, which isn't a `Listed<P>`, as
+  tempest did from 2026-11-26).
   Otherwise `E` is the elements' common
   type: their type, if they're all of one; made nullable if any is null
   or nullable (`[n, 1]`, for `n: Int?`, is a `List<Int32?>`); the type
@@ -686,15 +701,26 @@ milestone 4's target typing slice; status in
   (Int32): Int32` is wanted is "Actual arguments do not match signature:
   (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32,
   String]", as for any `+`.
-- **A literal's result never binds** a generic callee's type parameter:
-  as Kotlin, one that nothing else binds (other arguments, type
-  arguments, or the type the call's place wants) binds to its bound, so
-  `let m = ls.map { x => x * 2 }` is a `List<AnyValue>`, the literal a
-  `fn (Int32): AnyValue`, and `.filter { n => n > 2 }` after it an
-  error (2026-11-06; before, tempest left it unknown). Binding it from
-  the literal's result, as Kotlin's comments plan, would reject
-  programs Kotlin accepts, as type parameters are invariant (`let ys:
-  List<AnyValue> = m`), so it waits for Kotlin.
+- **A literal's result binds** a generic callee's type parameter that
+  nothing else binds (other arguments, type arguments, or the type the
+  call's place wants), once the types the literal's parameters take are
+  solved: its body's result, its last expression, joined with the
+  values its `return`s give. So `let a = ls.map { x => x.toString() }`
+  is a `List<String>`, and `let s: String = a[0]` passes, and `{ x =>
+  if (x > 1) { return 1; }; null }` gives an `Int32?`
+  (`Settle::bind_literal_results`; 2026-12-03). Kotlin binds such a
+  parameter to its bound, `AnyValue`, as tempest did from 2026-11-06,
+  which the stricter `AnyValue` rule then rejected wherever the
+  result was used as its real type. Where the result is `Void`, only
+  null, or unknown, or the literal's parameters name the type
+  parameter, it still binds to its bound. Only function literals at a
+  generic call: a function's declared result is never inferred so. A
+  call whose literals' bodies are being typed isn't solved again
+  through them (`Typing::typing_literal_results`); there the parameter
+  is its bound. As type parameters are invariant, `let m = ls.map { x
+  => x }; let ys: List<AnyValue> = m` is an error, as `m` is a
+  `List<Int32>`; give the type wanted at the call, `let ys:
+  List<AnyValue> = ls.map { x => x }`.
 - **Errors,** in Kotlin's words and at its positions: a literal without
   a declared return type whose result isn't the one wanted is "Expected
   subtype of Int32, but got String", at the result, where Kotlin's
@@ -1409,7 +1435,12 @@ Decided 2026-11-06, as Kotlin Temper does (`Typer.kt`,
   `List<String>` a `List<String?>` one. A class whose supertypes are
   all known isn't a builtin generic type it doesn't extend, so a `Name`
   doesn't fit a `List<Boolean>` parameter either (`types.rs`,
-  `generic_subtype`).
+  `generic_subtype`). Where no overload takes the arguments as typed
+  alone, a list literal fits a list parameter whose element type its
+  elements fit, as its place then types it: `s.put([null])` goes to
+  `putOpt(xs: List<String?>)` (2026-12-03; before, it was "No member
+  put"). An argument's type wanted is the chosen overload's parameter,
+  whichever is checked first.
 - **Rewriting:** the call's key then names the method, `c.appendInt(x)`,
   as Kotlin's `SimplifyDotHelper` rewrites it, so the interpreter, tmpl,
   and every backend call it by its own name, matching Kotlin's

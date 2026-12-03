@@ -16,6 +16,8 @@ from temper_core import (
     list_builder_set as _list_builder_set,
     list_get as _list_get,
     list_get_or as _list_get_or,
+    list_join as _list_join,
+    list_map as _list_map,
     list_slice as _list_slice,
     map_builder_set as _map_builder_set,
     map_constructor as _map_constructor,
@@ -187,6 +189,10 @@ def _total(ns: _Sequence[int], /) -> int:
     return sum
 
 
+def _scenes(xs: _Sequence[Scene], /) -> int:
+    return len(xs)
+
+
 def _indexed() -> None:
     counts: _MutableSequence[int] = []
     counts.append(1)
@@ -291,6 +297,10 @@ _two: int = _scaled(2, lambda y: _int_mul(y, 2), 10)
 _three: str = _joined(3, 's', lambda a, b: str(a) + b)
 _four: str = _box.applied(lambda s: f'{s}!')
 _console.log(f'{_one} {_two} {_three} {_four}')
+_shown: _Sequence[str] = _list_map(_ns, lambda x: f'<{x}>')
+_first_shown: str = _list_get(_shown, 0)
+_five: str = _box.applied(lambda s: f'{s}?')
+_console.log(f"{_first_shown} {_list_join(_shown, ',', lambda s: s)} {_five} {_scenes((Stage(),))}")
 _builder: _MutableSequence[str] = []
 _builder.append('x')
 _builder.append('y')

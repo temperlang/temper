@@ -19,7 +19,7 @@ use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, NULL, Param, Solution, TypeData, TypeId, UNKNOWN, VOID, show_result,
+    ANY_VALUE, NEVER, NULL, Param, Solution, TypeData, TypeId, UNKNOWN, VOID, show_result,
 };
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
@@ -58,13 +58,19 @@ pub(super) struct Solved {
     /// Whether a type argument gives each type parameter: the leading
     /// ones, or an instance extension's own ([`Settle::solve_call`]).
     by_type_arg: Vec<bool>,
+    /// Each type parameter whose type argument names a generic type
+    /// without its type arguments, as `List` in `id<List>(xs)`: the type
+    /// argument, the type's base, and how many it takes. Such a type
+    /// parameter is solved as if no type argument gave it, and must be
+    /// solved as that type ([`Settle::check_bare_type_args`]).
+    bare: Vec<Option<(NodeId, TypeId, usize)>>,
 }
 
 impl Solved {
     /// Whether the call's type arguments give each of its type
     /// parameters, as `id<Int>(x)`, or there are too many.
     fn has_type_args(&self) -> bool {
-        self.type_args >= self.formals.len() && self.type_args > 0
+        self.wrong_type_arity() || (self.type_args > 0 && self.by_type_arg.iter().all(|&b| b))
     }
 
     /// Whether the call has more type arguments than type parameters.
@@ -76,15 +82,17 @@ impl Solved {
 impl Settle {
     /// Solves a call of a generic function declared by `let`, as `id(1)`
     /// or `id<Int>(x)`: from its type arguments, if there are no more than
-    /// the function has type parameters (else not at all), unless Kotlin
-    /// Temper would fold the call; those they leave, the trailing ones, as
-    /// `B` in `pair<Int>(1, "s")`, from its arguments' types
+    /// the function has type parameters (else not at all), as written,
+    /// but for a generic type named bare (`id<List>(xs)`); those they
+    /// leave, the trailing ones, as `B` in `pair<Int>(1, "s")`, from its
+    /// arguments' types
     /// ([`crate::types::Types::unify`]), one solved two different ways
     /// bound to their common supertype, as Kotlin's solver binds it, so
     /// `new Two(1, "s")` for `class Two<T>(a: T, b: T)` is a
     /// `Two<AnyValue>`. A function literal argument binds by the types it
     /// declares, if it declares its result's, as `ls.map { (x): Int => -x
-    /// }` binds `O` to `Int32` (one that doesn't isn't used yet); the
+    /// }` binds `O` to `Int32` (one that doesn't binds later, by its
+    /// body, [`Settle::bind_literal_results`]); the
     /// arguments are matched against the parameters they're placed at, as a
     /// trailing block moves them ([`Settle::placed_params`]). `None` if
     /// the call isn't of such a function, nor of a generic class's
@@ -99,18 +107,12 @@ impl Settle {
             return Ok(None);
         };
         let mut this = None;
-        let (sig, formals, type_args, args, foldable) = match self.generic_fn(callee) {
+        let (sig, formals, type_args, args) = match self.generic_fn(callee) {
             Some(f) => {
                 let Some((type_args, args)) = self.split_type_args(args) else {
                     return Ok(None);
                 };
-                (
-                    self.fn_signature(f),
-                    self.own_formals(f),
-                    type_args,
-                    args,
-                    true,
-                )
+                (self.fn_signature(f), self.own_formals(f), type_args, args)
             }
             None if self.scopes.resolved_builtin(callee).is_none() => {
                 let method = match self.generic_method(callee, forced)? {
@@ -122,7 +124,7 @@ impl Settle {
                     return Ok(None);
                 };
                 this = method.this;
-                (method.sig, method.formals, type_args, args, false)
+                (method.sig, method.formals, type_args, args)
             }
             None => match self.generic_new(callee, args) {
                 Some((class, type_args)) => {
@@ -135,7 +137,7 @@ impl Settle {
                         ret,
                         throws: false,
                     });
-                    (sig, formals, type_args, args[1..].to_vec(), false)
+                    (sig, formals, type_args, args[1..].to_vec())
                 }
                 None if self.scopes.resolved_builtin(callee)
                     != Some(Builtin::Function(Function::New)) =>
@@ -148,7 +150,7 @@ impl Settle {
                         let Some(values) = values else {
                             return Ok(None);
                         };
-                        (method.sig, method.formals, type_args, values, false)
+                        (method.sig, method.formals, type_args, values)
                     }
                     None => return Ok(None),
                 },
@@ -160,13 +162,6 @@ impl Settle {
         let mut solution = Solution::new(formals.len());
         let mut blocked = vec![false; formals.len()];
         let mut nulled = vec![false; formals.len()];
-        // Kotlin Temper folds a call of constants to its value before
-        // checking it, so its type arguments go unchecked: `let s: String
-        // = id<Int>("a")` passes, as the value is a `String`; they give
-        // only what the arguments leave unknown, as `B` in `make<Int,
-        // String>(1)` for `make<A, B>(a: A): P<A, B?>`. It doesn't fold
-        // a constructor's call.
-        let folds = foldable && self.may_fold(call, 0);
         // An instance extension's call, `x.name<A>(…)`, may give only the
         // type parameters its receiver's type doesn't name, as a method's
         // own; the arguments, the receiver among them, bind the rest.
@@ -184,8 +179,15 @@ impl Settle {
             true => own,
             false => (0..type_args.len()).collect(),
         };
-        let given = if folds { &[][..] } else { &type_args[..] };
-        if given.len() < formals.len() {
+        let given = &type_args[..];
+        let mut bare = vec![None; formals.len()];
+        if given.len() <= formals.len() {
+            for (&k, &t) in given_at.iter().zip(given) {
+                bare[k] = self.bare_generic(t).map(|(base, n)| (t, base, n));
+            }
+        }
+        let bare_count = bare.iter().flatten().count();
+        if given.len() - bare_count.min(given.len()) < formals.len() {
             let placed = self.placed_params(&params, &args);
             for (&arg, &i) in args.iter().zip(&placed) {
                 let Some(param) = params.get(i) else {
@@ -265,24 +267,28 @@ impl Settle {
         } = solution;
         if given.len() <= formals.len() {
             for (&k, &t) in given_at.iter().zip(given) {
-                actuals[k] = self.eval_type(t);
+                match bare[k] {
+                    // As the arguments see the type named.
+                    Some((_, base, _)) => {
+                        let types = &mut self.typing.types;
+                        actuals[k] = types.supertype_as(actuals[k], base).unwrap_or(UNKNOWN);
+                    }
+                    None => actuals[k] = self.eval_type(t),
+                }
             }
         }
-        // Type arguments are never limited, even where Kotlin would fold
-        // the call and ignore them.
+        // Type arguments bind as written, and are never limited, even
+        // where Kotlin Temper would fold a call of constants to its value
+        // and ignore them, as in `id<Int>("a")`.
         let mut by_type_arg = vec![false; formals.len()];
-        for &k in given_at.iter().filter(|&&k| k < formals.len()) {
+        for &k in given_at
+            .iter()
+            .filter(|&&k| k < formals.len() && bare[k].is_none())
+        {
             by_type_arg[k] = true;
             nulled[k] = false;
         }
         clash = clash.filter(|&(k, ..)| !by_type_arg[k]);
-        if folds && type_args.len() <= formals.len() {
-            for (&k, &t) in given_at.iter().zip(&type_args) {
-                if actuals[k] == UNKNOWN {
-                    actuals[k] = self.eval_type(t);
-                }
-            }
-        }
         Ok(Some(Solved {
             sig,
             formals,
@@ -295,6 +301,7 @@ impl Settle {
             this,
             type_args: type_args.len(),
             by_type_arg,
+            bare,
         }))
     }
 
@@ -327,8 +334,7 @@ impl Settle {
             return Ok(());
         }
         let Some(wanted) = self.wanted_type(solved.call, forced)? else {
-            self.literal_results_as_bounds(solved);
-            return Ok(());
+            return self.bind_literal_results(solved, forced);
         };
         let TypeData::Fn { ret, .. } = *self.typing.types.get(solved.sig) else {
             return Ok(());
@@ -347,36 +353,54 @@ impl Settle {
                 *actual = b;
             }
         }
-        self.literal_results_as_bounds(solved);
-        Ok(())
+        self.bind_literal_results(solved, forced)
     }
 
     /// Binds each type parameter still unknown that a function literal
     /// argument without a declared result would give, its parameter's
-    /// result, to its bound, as Kotlin Temper does: `ls.map { x => x * x
-    /// }`, with nothing wanted, is a `List<AnyValue>`, and the literal a
-    /// `fn (Int32): AnyValue` (notes/typing.md, "Function literals and
-    /// target typing").
-    fn literal_results_as_bounds(&mut self, solved: &mut Solved) {
+    /// result: by the literal's result ([`Settle::literal_result`]), once
+    /// the types its parameters take are solved, so `ls.map { x =>
+    /// x.toString() }`, with nothing wanted, is a `List<String>`, and the
+    /// literal a `fn (Int32): String`; else to its bound, as Kotlin Temper
+    /// does, so `ls.map { x => console.log("") }` is a `List<AnyValue>`
+    /// (notes/typing.md, "Function literals and target typing"). Not
+    /// while typing those literals' bodies for this call, which ask for
+    /// their parameters' types, which the call gives: there, still the
+    /// bound.
+    fn bind_literal_results(&mut self, solved: &mut Solved, forced: bool) -> Result<(), Fact> {
         if solved.has_type_args() {
-            return;
+            return Ok(());
         }
         let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig).clone() else {
-            return;
+            return Ok(());
         };
         let placed = self.placed_params(&params, &solved.args);
         let mut open = vec![false; solved.formals.len()];
+        let mut literals = Vec::new();
         for (&arg, &i) in solved.args.iter().zip(&placed) {
             let literal = self.lib.tree.kind(arg) == NodeKind::Fn && !self.declares_result(arg);
             let Some(param) = params.get(i).filter(|_| literal) else {
                 continue;
             };
             let ty = self.non_null(param.ty);
-            let TypeData::Fn { ret, .. } = *self.typing.types.get(ty) else {
+            let TypeData::Fn { params, ret, .. } = self.typing.types.get(ty).clone() else {
                 continue;
             };
             for (k, &formal) in solved.formals.iter().enumerate() {
-                open[k] |= self.typing.types.mentions(ret, &[formal]);
+                open[k] |=
+                    solved.actuals[k] == UNKNOWN && self.typing.types.mentions(ret, &[formal]);
+            }
+            literals.push((arg, params, ret));
+        }
+        let call = solved.call;
+        if open.contains(&true) && !self.typing.typing_literal_results.contains(&call) {
+            self.typing.typing_literal_results.push(call);
+            let results = self.literal_results(solved, &literals, &open, forced);
+            self.typing.typing_literal_results.pop();
+            for (k, t) in results?.into_iter().enumerate() {
+                if open[k] && t != UNKNOWN {
+                    solved.actuals[k] = t;
+                }
             }
         }
         let bounds = self.unsolved_as_bounds(solved);
@@ -385,6 +409,68 @@ impl Settle {
                 solved.actuals[k] = bound;
             }
         }
+        Ok(())
+    }
+
+    /// What function literal arguments' results bind a solved call's
+    /// `open` type parameters, those only such a result gives, to, unknown
+    /// where none: each literal's place's function type's result, `ret`,
+    /// matched against the literal's result. Only literals whose place's
+    /// parameters, `params`, name no open type parameter, so the
+    /// literal's parameters' types are known.
+    fn literal_results(
+        &mut self,
+        solved: &Solved,
+        literals: &[(NodeId, Vec<Param>, TypeId)],
+        open: &[bool],
+        forced: bool,
+    ) -> Result<Vec<TypeId>, Fact> {
+        let open_formals: Vec<SymbolId> = (solved.formals.iter().zip(open))
+            .filter(|&(_, &o)| o)
+            .map(|(&f, _)| f)
+            .collect();
+        let mut solution = Solution::new(solved.formals.len());
+        for (f, params, ret) in literals {
+            let types = &self.typing.types;
+            if params.iter().any(|p| types.mentions(p.ty, &open_formals)) {
+                continue;
+            }
+            if let Some(result) = self.literal_result(*f, forced)? {
+                let types = &mut self.typing.types;
+                types.unify(*ret, result, &solved.formals, &mut solution);
+            }
+        }
+        Ok(solution.actuals)
+    }
+
+    /// A function literal's result without a declared type, as its body
+    /// gives it: the body's result, its last expression, joined with the
+    /// values its `return`s give ([`crate::types::Types::join`]), as
+    /// `String` for `{ x => if (x > 1) { return "big"; } x.toString() }`.
+    /// `None` where that's not a known type, or is `Void` or only null.
+    fn literal_result(&mut self, f: NodeId, forced: bool) -> Result<Option<TypeId>, Fact> {
+        let Some(body) = core::fn_parts(&self.lib.tree, f).2 else {
+            return Ok(None);
+        };
+        let mut result = self.expr_type(body, forced)?;
+        let mut stack = self.lib.tree.children(body).to_vec();
+        while let Some(node) = stack.pop() {
+            let tree = &self.lib.tree;
+            match tree.kind(node) {
+                NodeKind::Fn => continue,
+                NodeKind::Return if NodeId(tree.data(node)) == f => {
+                    let t = match tree.children(node).first() {
+                        Some(&value) => self.expr_type(value, forced)?,
+                        None => VOID,
+                    };
+                    result = self.typing.types.join(result, t);
+                }
+                _ => stack.extend_from_slice(tree.children(node)),
+            }
+        }
+        let types = &self.typing.types;
+        let usable = types.is_known(result) && !matches!(result, VOID | NULL | NEVER);
+        Ok(usable.then_some(result))
     }
 
     /// Checks a call of a generic function, as Kotlin Temper's solver
@@ -420,6 +506,9 @@ impl Settle {
             self.lib.report(Level::Error, message, span);
             return true;
         }
+        if self.check_bare_type_args(&solved) {
+            return true;
+        }
         if let Some((k, a, b)) = solved.clash {
             let formal = self.formal_type(solved.formals[k]);
             let message = Message::JoinedApart(self.show(formal), self.show(a), self.show(b));
@@ -453,6 +542,31 @@ impl Settle {
         }
         self.check_generic_args(&solved);
         true
+    }
+
+    /// Reports a type argument that names a generic type without its type
+    /// arguments, as `List` in `id<List>(1)`, where neither the call's
+    /// arguments nor the type wanted solve its type parameter as that
+    /// type: "Wrong number of type arguments.  Expected 1", at it, as for
+    /// such a type written elsewhere ([`Settle::check_bare_generics`]).
+    /// Returns whether it reported one.
+    fn check_bare_type_args(&mut self, solved: &Solved) -> bool {
+        let mut reported = false;
+        for (k, bare) in solved.bare.iter().enumerate() {
+            let Some((arg, base, n)) = *bare else {
+                continue;
+            };
+            let actual = solved.actuals[k];
+            let types = &self.typing.types;
+            if types.is_known(actual) && types.base(actual) == base {
+                continue;
+            }
+            let span = self.lib.tree.span(arg);
+            self.lib
+                .report(Level::Error, Message::TypeArityMismatch(n), span);
+            reported = true;
+        }
+        reported
     }
 
     /// Reports a solved call with a type parameter that nothing binds and
@@ -570,7 +684,7 @@ impl Settle {
                 }
             }
         }
-        self.literal_results_as_bounds(&mut solved);
+        self.bind_literal_results(&mut solved, forced)?;
         let types = &mut self.typing.types;
         Ok(Some(
             (params.iter())
@@ -634,6 +748,7 @@ impl Settle {
             // does, as Kotlin reports it.
             type_args: 1,
             by_type_arg: vec![true],
+            bare: vec![None],
         })
     }
 
@@ -790,9 +905,8 @@ impl Settle {
     fn unsolved_as_bounds(&mut self, solved: &Solved) -> Vec<TypeId> {
         (solved.formals.iter().zip(&solved.actuals))
             .map(|(&formal, &actual)| {
-                let param = self.formal_type(formal);
+                let bound = self.formal_bound(formal);
                 let types = &mut self.typing.types;
-                let bound = types.upper(param);
                 let usable = types.is_known(bound) && !types.mentions(bound, &solved.formals);
                 match (actual, usable) {
                     (UNKNOWN, true) => bound,
@@ -821,7 +935,13 @@ impl Settle {
             if solved.actuals[k] != UNKNOWN || solved.blocked[k] {
                 continue;
             }
-            let bound = self.declared_bound(solved.formals[k]);
+            // Core leaves a bound it doesn't write unknown, as `T` in
+            // `ListBuilder<T>` may be nullable; a call binds it to
+            // `AnyValue`, which a nullable type fits as a bound.
+            let bound = match self.declared_bound(solved.formals[k]) {
+                UNKNOWN => ANY_VALUE,
+                bound => bound,
+            };
             let types = &mut self.typing.types;
             let bound = types.substitute(bound, &solved.formals, &solved.actuals);
             if types.is_known(bound) {
@@ -951,11 +1071,23 @@ impl Settle {
     }
 
     /// A type parameter with its bound, as Kotlin Temper writes it: `T
-    /// extends AnyValue`.
+    /// extends AnyValue`, as for one of core's whose bound isn't written.
     pub(super) fn show_formal(&mut self, formal: SymbolId) -> String {
         let param = self.formal_type(formal);
-        let bound = self.typing.types.upper(param);
+        let bound = self.formal_bound(formal);
         format!("{} extends {}", self.show(param), self.show(bound))
+    }
+
+    /// A generic function's type parameter's upper bound
+    /// ([`crate::types::Types::upper`]), `AnyValue` for one of core's
+    /// whose bound isn't written, which core leaves unknown
+    /// ([`Settle::declared_bound`]).
+    fn formal_bound(&mut self, formal: SymbolId) -> TypeId {
+        let param = self.formal_type(formal);
+        match self.typing.types.upper(param) {
+            UNKNOWN => ANY_VALUE,
+            bound => bound,
+        }
     }
 
     /// A generic function's signature, as Kotlin Temper writes it: `<T

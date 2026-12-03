@@ -373,8 +373,9 @@ impl Types {
     /// does, whose values may not be told apart once joined, goes into
     /// the clash as the formal's index and the two types joined. Inside
     /// another type, as `List<T>` or `fn (): T`, where type parameters are
-    /// invariant, a solution isn't joined: the first stays, and so does it
-    /// against a later whole one, so the other arguments don't fit it.
+    /// invariant, a solution isn't joined: the first stays, against whole
+    /// ones before or after it too, so the other arguments don't fit it,
+    /// whatever their order.
     /// Only fully known types are solutions, and not `Never` or `Void`;
     /// null alone solves as null, which callers drop; a nullable type is
     /// one for a bare `T`, as for Kotlin Temper, whose bound check takes
@@ -432,8 +433,14 @@ impl Types {
                 if solved == UNKNOWN {
                     solution.actuals[i] = actual;
                     solution.nested[i] = !whole;
-                } else if solved == actual || !whole || solution.nested[i] {
+                } else if solved == actual || solution.nested[i] {
                     solution.nested[i] |= !whole;
+                } else if !whole {
+                    // The first binding inside another type pins it, and
+                    // whole ones before it are checked against it.
+                    solution.actuals[i] = actual;
+                    solution.nested[i] = true;
+                    solution.clash = solution.clash.filter(|&(k, ..)| k != i);
                 } else {
                     let (joined, widens) = self.join_apart(solved, actual);
                     if widens {
@@ -717,23 +724,22 @@ impl Types {
         }
     }
 
-    /// Two types joined ([`Types::join_or_any`]), and whether that goes
-    /// above one that core marks `@mayDowncastTo(false)`, other than as
-    /// its nullable type, as `AnyValue` for `Int32` and `String` does,
-    /// whose values can't be told apart once joined.
+    /// Two types joined ([`Types::join_or_any`]), and whether their
+    /// values can't be told apart once joined: the join is neither of
+    /// them, other than as its nullable type, and core marks one of them
+    /// `@mayDowncastTo(false)`, as `AnyValue` for `Int32` and `String`.
+    /// A join that's one of them loses nothing, as `AnyValue` for `Int32`
+    /// and `AnyValue`, or `Listed<Int32>` for a `List<Int32>` and a
+    /// `Listed<Int32>`.
     pub fn join_apart(&mut self, a: TypeId, b: TypeId) -> (TypeId, bool) {
         let joined = self.join_or_any(a, b);
-        (joined, self.widens(a, joined) || self.widens(b, joined))
-    }
-
-    /// Whether `joined` is above `t`, other than as `t?`, and core marks
-    /// `t` `@mayDowncastTo(false)`.
-    fn widens(&self, t: TypeId, joined: TypeId) -> bool {
         let inner = |t| match *self.get(t) {
             TypeData::Nullable(inner) => inner,
             _ => t,
         };
-        inner(t) != inner(joined) && self.no_downcast(inner(t))
+        let (a, b, j) = (inner(a), inner(b), inner(joined));
+        let apart = j != a && j != b && (self.no_downcast(a) || self.no_downcast(b));
+        (joined, apart)
     }
 
     /// The least common supertype of two class, interface, or builtin

@@ -261,6 +261,10 @@ static int32_t total(std::shared_ptr<std::vector<int32_t>> const & ns) {
   return sum;
 }
 
+static int32_t scenes(std::shared_ptr<std::vector<std::shared_ptr<Scene>>> const & xs) {
+  return core::List::length<std::shared_ptr<Scene>>(xs);
+}
+
 static void indexed() {
   std::shared_ptr<std::vector<int32_t>> counts = core::ListBuilder::make<int32_t>();
   core::ListBuilder::add<int32_t>(counts, 1);
@@ -382,6 +386,11 @@ void global_init_init() {
     core::Str three = generics::joined<int32_t, core::Str>(3, TEMPER_STR("s"), [](int32_t a, core::Str b) -> core::Str { return std::to_string(a) + b; });
     core::Str four = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "!"; });
     core::Console::log(temper_globals::console.value, std::to_string(one) + " " + std::to_string(two) + " " + three + " " + four);
+    std::shared_ptr<std::vector<core::Str>> shown = core::List::map(ns, [](int32_t x) -> core::Str { return "<" + std::to_string(x) + ">"; });
+    core::Str firstShown = core::List::get<core::Str>(shown, 0);
+    core::Str five = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "?"; });
+    core::Str join = core::List::join(shown, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
+    core::Console::log(temper_globals::console.value, firstShown + " " + join + " " + five + " " + std::to_string(generics::scenes(core::List::make<std::shared_ptr<Scene>>(core::to_base<Scene>(Stage::make())))));
     std::shared_ptr<std::vector<core::Str>> builder = core::ListBuilder::make<core::Str>();
     core::ListBuilder::add<core::Str>(builder, TEMPER_STR("x"));
     core::ListBuilder::add<core::Str>(builder, TEMPER_STR("y"));

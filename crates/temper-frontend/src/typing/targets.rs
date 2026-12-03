@@ -79,7 +79,9 @@ impl Settle {
         }
     }
 
-    /// A list literal's type, of these elements.
+    /// A list literal's type, of these elements: the element type of the
+    /// `List` or `Listed` its place wants, if they're all of it, so `[new
+    /// Dog()]` where a `Listed<Animal>` is wanted is a `List<Animal>`.
     fn list_type_of(
         &mut self,
         list: NodeId,
@@ -91,11 +93,6 @@ impl Settle {
             types.push(self.expr_type(element, forced)?);
         }
         let wanted = self.wanted_type(list, forced)?;
-        // Where a `Listed<P>` is wanted, `[a]` is a `List<A>`, no `Listed<P>`.
-        let wanted = wanted.filter(|&t| {
-            let types = &self.typing.types;
-            elements.is_empty() || types.builtin_name(types.base(self.non_null(t))) == Some("List")
-        });
         let element = match wanted.and_then(|t| self.wanted_element(t)) {
             Some(x)
                 if (types.iter()).all(|&t| self.typing.types.is_subtype(t, x) == Some(true)) =>
@@ -148,12 +145,8 @@ impl Settle {
     /// which reports its own ([`Settle::solve_call`]).
     pub(super) fn check_list(&mut self, list: NodeId) {
         let elements = self.lib.tree.children(list)[1..].to_vec();
-        let wanted = match self.wanted_type(list, false) {
-            Ok(wanted) => wanted.filter(|&t| {
-                let types = &self.typing.types;
-                types.builtin_name(types.base(self.non_null(t))) == Some("List")
-            }),
-            Err(_) => return,
+        let Ok(wanted) = self.wanted_type(list, false) else {
+            return;
         };
         if elements.is_empty() || wanted.and_then(|t| self.wanted_element(t)).is_some() {
             return;
@@ -184,7 +177,7 @@ impl Settle {
 
     /// A list literal's elements' types, as typed, but for `[]`s, which
     /// take the others' type ([`Settle::common_element`]).
-    fn element_types(&mut self, list: NodeId) -> Vec<TypeId> {
+    pub(super) fn element_types(&mut self, list: NodeId) -> Vec<TypeId> {
         let elements = self.lib.tree.children(list)[1..].to_vec();
         let full: Vec<NodeId> = (elements.into_iter())
             .filter(|&e| !self.is_empty_list(e))
@@ -257,30 +250,11 @@ impl Settle {
             if t == VOID || !self.typing.types.is_known(t) {
                 return (UNKNOWN, None);
             }
-            let joined = self.typing.types.join(common, t);
-            common = match joined {
-                UNKNOWN => {
-                    let (a, b) = (self.non_null(common), self.non_null(t));
-                    let types = &mut self.typing.types;
-                    let wider = if types.is_subtype(a, b) == Some(true) {
-                        b
-                    } else if types.is_subtype(b, a) == Some(true) {
-                        a
-                    } else {
-                        let (joined, widens) = types.join_apart(common, t);
-                        if widens {
-                            apart.get_or_insert((common, t));
-                        }
-                        common = joined;
-                        continue;
-                    };
-                    match a != common || b != t {
-                        true => types.nullable(wider),
-                        false => wider,
-                    }
-                }
-                _ => joined,
-            };
+            let (joined, widens) = self.typing.types.join_apart(common, t);
+            if widens {
+                apart.get_or_insert((common, t));
+            }
+            common = joined;
         }
         let common = match common {
             NEVER => ANY_VALUE,
@@ -408,6 +382,8 @@ impl Settle {
             let wanted = self.wanted_type(call, forced)?;
             return Ok(wanted.and_then(|t| self.wanted_element(t)));
         }
+        // Of the `@overload` method the call names, once it's chosen.
+        self.resolve_overload(call, forced)?;
         // Among the values passed, past any type arguments.
         let arg = args[index];
         let Some((_, values)) = self.split_type_args(args) else {

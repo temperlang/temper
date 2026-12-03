@@ -81,6 +81,10 @@ public final class GenericsGlobal {
         return sum;
     }
 
+    static int scenes(List<Scene> xs) {
+        return xs.size();
+    }
+
     static void indexed() {
         List<Integer> counts = new ArrayList<>();
         counts.add(1);
@@ -196,6 +200,10 @@ public final class GenericsGlobal {
         String three = joined(3, "s", (a, b) -> a + b);
         String four = box.applied(s -> s + "!");
         console.log(one + " " + two + " " + three + " " + four);
+        List<String> shown = Core.listMapIntToObj(ns, x -> "<" + x + ">");
+        String firstShown = Core.listGet(shown, 0);
+        String five = box.applied(s -> s + "?");
+        console.log(firstShown + " " + Core.listJoinObj(shown, ",", s -> s) + " " + five + " " + scenes(List.<Scene>of(new Stage())));
         List<String> builder = new ArrayList<>();
         builder.add("x");
         builder.add("y");

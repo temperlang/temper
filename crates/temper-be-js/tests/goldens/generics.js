@@ -5,6 +5,8 @@ import {
   listBuilderToList,
   listedGet,
   listedGetOr,
+  listedJoin,
+  listedMap,
   listedSlice,
   mapBuilderRemove,
   mapConstructor,
@@ -132,6 +134,14 @@ function total(ns) {
     }
   }
   return sum;
+}
+
+/**
+ * @param {readonly Scene[]} xs
+ * @returns {number}
+ */
+function scenes(xs) {
+  return xs.length;
 }
 
 function indexed() {
@@ -464,6 +474,11 @@ const two = scaled(2, (y) => Math.imul(y, 2), 10);
 const three = joined(3, "s", (a, b) => `${a}${b}`);
 const four = box.applied((s) => `${s}!`);
 console.log(`${one} ${two} ${three} ${four}`);
+/** @type {readonly string[]} */
+const shown = listedMap(/** @type {number[]} */ (ns), (x) => `<${x}>`);
+const firstShown = listedGet(/** @type {string[]} */ (shown), 0);
+const five = box.applied((s) => `${s}?`);
+console.log(`${firstShown} ${listedJoin(/** @type {string[]} */ (shown), ",", (s) => s)} ${five} ${scenes(Object.freeze([new Stage()]))}`);
 /** @type {string[]} */
 const builder = [];
 builder.push("x");

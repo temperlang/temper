@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using TemperLang.Core;
 
 namespace Generics;
@@ -83,6 +84,11 @@ public static class GenericsGlobal
             }
         }
         return sum;
+    }
+
+    internal static int Scenes(IReadOnlyList<IScene> xs)
+    {
+        return xs.Count;
     }
 
     internal static void Indexed()
@@ -212,6 +218,10 @@ public static class GenericsGlobal
         string three = Joined(3, "s", (int a, string b) => a.ToString(CultureInfo.InvariantCulture) + b);
         string four = box.Applied((string s) => s + "!");
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{one} {two} {three} {four}"));
+        IReadOnlyList<string> shown = Listed.ToReadOnlyList(Enumerable.Select(ns, (int x) => "<" + x.ToString(CultureInfo.InvariantCulture) + ">"));
+        string firstShown = Listed.Get(shown, 0);
+        string five = box.Applied((string s) => s + "?");
+        console.Log(firstShown + " " + Listed.Join(shown, ",", (string s) => s) + " " + five + " " + Scenes(Listed.CreateReadOnlyList<IScene>(new Stage())).ToString(CultureInfo.InvariantCulture));
         IList<string> builder = new List<string>();
         builder.Add("x");
         builder.Add("y");

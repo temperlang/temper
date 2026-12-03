@@ -109,6 +109,15 @@ pub struct Typing {
     /// Calls being solved for a list literal argument's wanted type,
     /// against cycles, as `g([f([])])` ([`targets`]).
     pub(crate) solving_for_lists: Vec<NodeId>,
+    /// Calls whose function literal arguments' bodies are being typed for
+    /// their results, against cycles, as typing a body asks for the
+    /// literal's parameters' types, which the call gives
+    /// ([`generic_calls`]).
+    pub(crate) typing_literal_results: Vec<NodeId>,
+    /// Calls whose `@overload` method is being chosen, against cycles, as
+    /// typing their arguments asks for the types they want
+    /// ([`overloads`]).
+    pub(crate) resolving_overloads: Vec<NodeId>,
     /// Declarations that are assigned after they're declared.
     pub(crate) assigned: HashSet<NodeId>,
     /// Builtin types' generic methods' own type parameters, as `O` in
@@ -1988,6 +1997,16 @@ impl Settle {
             }
             _ => {}
         }
+    }
+
+    /// The base a generic type named without its type arguments has, as
+    /// `List` in `id<List>(xs)`, and how many it takes; `None` for any
+    /// other type.
+    fn bare_generic(&mut self, name: NodeId) -> Option<(TypeId, usize)> {
+        let n = self.bare_arity(name).filter(|&n| n > 0)?;
+        let b = self.scopes.resolved(name)?;
+        let b = self.scopes.type_symbol(&self.lib.tree, b);
+        Some((self.named_base(b)?, n))
     }
 
     /// How many type parameters a type's name declares, as

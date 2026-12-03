@@ -86,6 +86,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let four = r#box.applied(Arc::new(move |s: Arc<String>| Arc::new(format!("{s}!"))));
             println!("{one} {two} {three} {four}");
+            let shown: temper_core::List<Arc<String>> =
+                temper_core::listed::map(&ns, &(|x: i32| Arc::new(format!("<{x}>"))));
+            let first_shown = temper_core::ListedTrait::get(&shown, 0);
+            let five = r#box.applied(Arc::new(move |s: Arc<String>| Arc::new(format!("{s}?"))));
+            println!(
+                "{first_shown} {} {five} {}",
+                temper_core::listed::join(
+                    &shown,
+                    Arc::new(",".to_string()),
+                    &(|s: Arc<String>| s.clone()),
+                ),
+                scenes(Arc::new(vec![Scene::new(Stage::new())]))
+            );
             let builder: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
             temper_core::listed::add(&builder, Arc::new("x".to_string()), None);
             temper_core::listed::add(&builder, Arc::new("y".to_string()), None);
@@ -463,6 +476,11 @@ pub(crate) fn total(ns: impl temper_core::ToList<i32>) -> i32 {
         }
     }
     sum
+}
+
+pub(crate) fn scenes(xs: impl temper_core::ToListed<Scene>) -> i32 {
+    let xs = xs.to_listed();
+    temper_core::ListedTrait::len(&*xs)
 }
 
 pub(crate) fn indexed() {

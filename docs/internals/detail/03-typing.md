@@ -210,8 +210,9 @@ types are known, so it fits the loop.
 **Cons:** a parameter bound two ways is joined (`AnyValue` where nothing
 closer fits) and the type wanted binds it only where that join would go
 above a `@mayDowncastTo(false)` type, an error otherwise; a function
-literal binds a type parameter only if it declares its result type;
-what Kotlin's solver infers from later uses isn't.
+literal that doesn't declare its result type binds one by its body's
+result only once its parameters' types are solved; what Kotlin's solver
+infers from later uses isn't.
 
 ### Invariant type parameters
 
