@@ -1393,3 +1393,31 @@ fn hover_shows_fun_interface_shapes() {
     let (_, s) = shape("twice", 0);
     assert_eq!(s, None);
 }
+
+/// Every client shows a hover from one place: the LSP its Markdown, a
+/// code block with the headline and the shape, then the doc; the
+/// playground its JSON, every field, with the span the client counts.
+#[test]
+fn hover_renders_markdown_and_json() {
+    const DOCUMENTED: &str =
+        "/** Ops on \"ints\". */\n@fun interface IntOp(x: Int): Int;\nlet n: Int = 1;\n";
+    let a = analyze(DOCUMENTED);
+    let h = a.hover(MAIN, at(DOCUMENTED, "IntOp", 0, 1)).unwrap();
+    assert_eq!(
+        h.markdown(),
+        "```temper\ninterface IntOp\nIntOp = (x: Int32): Int32\n```\n\nOps on \"ints\"."
+    );
+    assert_eq!(
+        h.json(3, 8),
+        "{\"from\":3,\"to\":8,\"name\":\"IntOp\",\"kind\":\"interface\",\"type\":\"IntOp\",\
+         \"doc\":\"Ops on \\\"ints\\\".\",\"shape\":\"IntOp = (x: Int32): Int32\"}"
+    );
+    // Without a shape or a doc, just the headline, and nulls.
+    let h = a.hover(MAIN, at(DOCUMENTED, "n:", 0, 0)).unwrap();
+    assert_eq!(h.markdown(), "```temper\nlet n: Int32\n```");
+    assert_eq!(
+        h.json(0, 1),
+        "{\"from\":0,\"to\":1,\"name\":\"n\",\"kind\":\"let\",\"type\":\"Int32\",\
+         \"doc\":null,\"shape\":null}"
+    );
+}

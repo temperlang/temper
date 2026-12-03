@@ -193,7 +193,8 @@ impl Analysis<'_> {
             kind: Some(self.decl_kind(decl, None)),
             ty: self.decl_type_in(decl, name, decl, &subst),
             doc: self.doc(decl),
-            shape: None,
+            shape: (self.settled.typing.decls.get(&decl).copied())
+                .and_then(|t| self.value_shape(t)),
         };
         let builtin = |m: temper_frontend::typing::BuiltinMember| Hover {
             span: Span { start: 0, end: 0 },
@@ -246,13 +247,14 @@ impl Analysis<'_> {
             Some(d) => self.local(d),
             None => Span { start: 0, end: 0 },
         };
+        let shape = self.symbol_shape(symbol, decl, ty.as_deref());
         Hover {
             span,
             name: Some(name),
             kind: Some(kind),
             ty,
             doc,
-            shape: None,
+            shape,
         }
     }
 

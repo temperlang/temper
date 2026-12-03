@@ -18,7 +18,7 @@
 // `translate`, completion in the cell offering a name an earlier input
 // declared and `runTests` (Enter accepting the first), `console.`'s
 // `log` (by Tab), and Enter running a name typed in full, hover over it
-// by pointer and by Ctrl+I,
+// by pointer and by Ctrl+I, a `@fun` interface's hover with its shape,
 // signature help, an `interactive#N` link putting that input in the
 // cell, and `runTests()` after a redefinition failing the editor's test.
 // Then the site's header (site/shared): its sections, with Playground
@@ -377,6 +377,16 @@ try {
     await page.waitForSelector("#repl-cell .cm-tooltip-hover .cm-hover");
     const keyed = await page.$eval("#repl-cell .cm-tooltip-hover .cm-hover", (t) => t.textContent ?? "");
     await page.keyboard.press("Escape");
+    // A `@fun` interface's shows its `apply`'s shape on a line of its own.
+    await clearCell();
+    await page.keyboard.type("Predicate");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+i");
+    const shape = await page
+      .waitForSelector("#repl-cell .cm-tooltip-hover .cm-hover-shape", { timeout: 10_000 })
+      .then((e) => e.textContent())
+      .catch(() => "");
+    await page.keyboard.press("Escape");
     await clearCell();
     await page.keyboard.type("sq(");
     await page.waitForSelector("#repl-cell .cm-signature");
@@ -385,6 +395,7 @@ try {
     return [
       ...expect("hover", pointer, /sq\(n: Int32\): Int32/),
       ...expect("Ctrl+I", keyed, /sq\(n: Int32\): Int32/),
+      ...expect("shape", shape, /^Predicate<T> = \(item: T\): Boolean$/),
       ...expect("signature", signature, /^sq\(n: Int32\): Int32$/),
     ];
   });

@@ -902,9 +902,9 @@ fn error_response(id: Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }
 
-/// Hover's answer: a Markdown code block with what the name is and its
-/// type, and for a `@fun` interface or a value of one, its `apply`'s
-/// shape on a line of its own, then its doc comment.
+/// Hover's answer: [`Hover::markdown`](temper_analysis::Hover::markdown),
+/// a code block with what the name is and its type, and for a `@fun`
+/// interface or a value of one, its `apply`'s shape, then its doc comment.
 fn hover(a: &Analysis, file: FileId, offset: u32) -> Option<lsp::Hover> {
     let h = a.hover(file, offset)?;
     let source = a
@@ -914,15 +914,7 @@ fn hover(a: &Analysis, file: FileId, offset: u32) -> Option<lsp::Hover> {
         .get(file.0 as usize)?
         .parsed
         .source();
-    let shape = h
-        .shape
-        .as_deref()
-        .map_or(String::new(), |s| format!("\n{s}"));
-    let mut value = format!("```temper\n{}{shape}\n```", h.headline());
-    if let Some(doc) = &h.doc {
-        value.push_str("\n\n");
-        value.push_str(doc);
-    }
+    let value = h.markdown();
     Some(lsp::Hover {
         contents: lsp::HoverContents::Markup(lsp::MarkupContent {
             kind: lsp::MarkupKind::Markdown,

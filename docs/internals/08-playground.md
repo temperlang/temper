@@ -107,7 +107,10 @@ settled again:
   its declaration's kind (`let`, `var`, `function`, `parameter`,
   `method`, `field`, `class`, and so on), its type, or a function's
   signature with its parameters' names, and its doc comment; for other
-  code, the smallest typed expression's type.
+  code, the smallest typed expression's type. A `@fun` interface, or a
+  value of one, also shows its `apply`'s shape, as `IntOp = (x: Int32):
+  Int32`. `Hover::markdown` (the LSP's) and `Hover::json` (both wasm
+  hovers') render it in one place, so new fields reach every client.
 - [`definition`](../../crates/temper-analysis/src/lib.rs): where a
   name, or a member after `.`, is declared, through imports to what
   they import. In the playground, F12, or Ctrl or Cmd and click; a

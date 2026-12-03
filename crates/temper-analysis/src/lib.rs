@@ -33,8 +33,8 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use temper_frontend::builtins::Builtin;
 use temper_frontend::core::{
-    self, CLASS_INTERFACE, LET_VAR, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD,
-    ROLE_PARAM, ROLE_SETTER, ROLE_TYPE_PARAM,
+    self, CLASS_FUN, CLASS_INTERFACE, LET_VAR, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
+    ROLE_METHOD, ROLE_PARAM, ROLE_SETTER, ROLE_TYPE_PARAM,
 };
 use temper_frontend::library::{FileId, Level};
 use temper_frontend::scope::{BUILTINS, ScopeId, Scopes, SymbolId, SymbolKind};
@@ -44,6 +44,7 @@ use temper_frontend::typing::Resolved;
 use temper_syntax::adapt::CommentKind;
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
+use temper_tmpl::json_string;
 
 /// What a declaration is, as hover shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +144,35 @@ impl Hover {
             (Some(name), Some(kind)) => format!("{} {name}: {ty}", kind.label()),
             _ => ty.to_string(),
         }
+    }
+
+    /// As Markdown, as the LSP shows it: a code block with the
+    /// [headline](Hover::headline) and, on a line of its own, the
+    /// [shape](Hover::shape), then the doc comment.
+    pub fn markdown(&self) -> String {
+        let shape = (self.shape.as_deref()).map_or(String::new(), |s| format!("\n{s}"));
+        let mut out = format!("```temper\n{}{shape}\n```", self.headline());
+        if let Some(doc) = &self.doc {
+            out.push_str("\n\n");
+            out.push_str(doc);
+        }
+        out
+    }
+
+    /// As JSON, as the playground takes it: every field, null if
+    /// missing, with the span as the client counts it, `from` and `to`.
+    /// `{"from": 4, "to": 9, "name": "x", "kind": "let", "type": "Int32",
+    /// "doc": null, "shape": null}`.
+    pub fn json(&self, from: usize, to: usize) -> String {
+        let opt = |s: Option<&str>| s.map_or("null".into(), json_string);
+        format!(
+            "{{\"from\":{from},\"to\":{to},\"name\":{},\"kind\":{},\"type\":{},\"doc\":{},\"shape\":{}}}",
+            opt(self.name.as_deref()),
+            opt(self.kind.map(DeclKind::label)),
+            opt(self.ty.as_deref()),
+            opt(self.doc.as_deref()),
+            opt(self.shape.as_deref()),
+        )
     }
 }
 
@@ -453,10 +483,12 @@ impl Analysis<'_> {
         decl: Option<NodeId>,
         ty: Option<&str>,
     ) -> Option<String> {
-        let types = &self.settled.typing.types;
         let s = self.settled.scopes.symbol(symbol);
         let name = self.settled.library.names.get(s.name);
-        let class = (types.class_info(symbol)).is_some_and(|c| c.fun_sig.is_some());
+        // By its declaration, as typing knows only the classes it met.
+        let tree = &self.settled.library.tree;
+        let class =
+            decl.is_some_and(|d| tree.kind(d) == NodeKind::Class && tree.data(d) & CLASS_FUN != 0);
         let core = (temper_frontend::builtins::TYPES.iter())
             .position(|&t| t == name)
             .is_some_and(|i| temper_frontend::typing::is_core_fun_interface(i as u8));
