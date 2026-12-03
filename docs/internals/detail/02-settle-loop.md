@@ -167,8 +167,15 @@ cycles and report the rest.
 same order, every run, which the fuzzer checks. Forcing one item at a
 time keeps follow-on errors down, since forcing it may let others go on.
 
-**Cons:** a long chain of stuck items is forced one by one, and finding
-each costs a scan ([below](#known-weaknesses-and-planned-changes)).
+Since a step always ends done, ready, or waiting, when nothing is ready
+every waiting item's chain of waits ends at a done item, a fact nobody
+produces, or a loop, so the earliest waiting item is stuck. The engine
+keeps waiting items in an ordered set, so finding it is taking the
+set's first, and an item forced leaves its fact's waiters as it is,
+which publishing skips: forcing costs the same however many items
+wait.
+
+**Cons:** a long chain of stuck items is forced one by one.
 
 ### A step budget
 
@@ -479,6 +486,7 @@ behavior, copied.
 | What | Where | Covers |
 |---|---|---|
 | Scheduler | unit tests in [`engine.rs`](../../../crates/temper-frontend/src/engine.rs) | Phase and position order, waking exactly the waiters, cycles broken at the earliest item, chains, the budget |
+| Linear time | `settling_time_grows_linearly` in [`linear_time.rs`](../../../crates/temper-frontend/tests/linear_time.rs) | Settling grows linearly with type cycles, and the engine with many items forced on one fact |
 | Settle cases | [`names.cases`](../../../crates/temper-frontend/tests/settle/names.cases) (12), [`macros.cases`](../../../crates/temper-frontend/tests/settle/macros.cases) (23), [`builtins.cases`](../../../crates/temper-frontend/tests/settle/builtins.cases) (11), [`classes.cases`](../../../crates/temper-frontend/tests/settle/classes.cases) (18), [`run.cases`](../../../crates/temper-frontend/tests/settle/run.cases) (63) | The settled tree, diagnostics, and what running it logs, as snapshots |
 | Integration | [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs): `imports_across_modules`, `std_imports_and_spread`, `tests_and_asserts`, `regex_literals`, `bracket_recovery_stays_local` | Multi-module libraries, std, tests, and recovery |
 | Property fuzzer | `mutated_inputs_settle` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs) | Random edits of every settle and grammar case: no panic, the debug read check holds, within the step budget, the same output twice, and running it doesn't panic. `SETTLE_FUZZ_DIR` adds a directory of sources |
@@ -492,8 +500,8 @@ behavior, copied.
   meaning.
 - Nothing pins how forcing orders errors on a long chain, beyond the
   engine's unit tests and whatever cases happen to force.
-- Nothing measures how the loop scales with error-heavy input, which is
-  what an editor feeds it.
+- Only a few error-heavy shapes are timed for linear growth, and only
+  type cycles through the whole loop.
 - No test runs a library that imports another and checks how often its
   diagnostics are reported.
 
@@ -504,14 +512,6 @@ behavior, copied.
   Near term, report each diagnostic once, under its own library; later,
   settle each library once and import its interface
   ([notes/library-cache.md](../../../notes/library-cache.md)).
-- **The stuck search scans every item.** [`stuck`](../../../crates/temper-frontend/src/engine.rs)
-  looks at every item ever added, done ones too, and walks each wait
-  chain with a fresh set ([`can_end`](../../../crates/temper-frontend/src/engine.rs)),
-  so error-heavy code, which forces often, costs forces × items × chain
-  length. The fix keeps the waiting items in an ordered set. In fact,
-  when nothing is ready, every unfinished item is waiting, so every
-  chain ends at a done item, a fact nobody produces, or a loop: the
-  stuck item is just the earliest waiting one, and the chain walk can go.
 - **Waits aren't explained.** [`Engine::chain`](../../../crates/temper-frontend/src/engine.rs)
   answers "why is this waiting?", but only its unit test calls it: a
   forced item's error and `OutOfSteps` don't name the chain or cycle, as
@@ -525,8 +525,14 @@ behavior, copied.
 - **Linear scans in hot paths:** the builtins scope in
   [`lookup`](../../../crates/temper-frontend/src/scope.rs); the lookups
   that passed an incomplete scope, scanned on every
-  [`declare`](../../../crates/temper-frontend/src/settle.rs); and
-  `unwait`'s `retain` over a fact's waiters.
+  [`declare`](../../../crates/temper-frontend/src/settle.rs), likely
+  why round 1 grows faster than linearly in a module's top-level
+  declarations (four times as many, at 8,000 and 32,000, take six to
+  twelve times as long); and
+  [`type_symbol`](../../../crates/temper-frontend/src/scope.rs), which
+  follows a chain of `let a = b` aliases checking a list of those
+  passed, for every use of every name, so a long chain is checked in
+  cubic time (a cycle of 200 such lets takes a second).
 - **Panics on broken invariants:** steps `unwrap` what earlier steps
   promise (a name node's name, a let's first child). The fuzzer has
   found none lately, but one panic ends a language server session, and
