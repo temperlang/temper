@@ -118,11 +118,11 @@ flowchart TD
   Each is reported once, under the library it's in, even when other
   libraries import that one.
 
-Each command step by step, the tools each backend runs, and why
-imported libraries are settled again in each importer:
+Each command step by step, the tools each backend runs, and how
+`build` and `test` settle each library once:
 [the commands, in detail](detail/07-cli.md#the-commands-step-by-step),
 [each language's own tools](detail/07-cli.md#each-languages-own-tools-without-package-managers-where-possible),
-and [libraries settled on their own](detail/07-cli.md#each-library-settled-on-its-own-with-what-it-imports).
+and [libraries settled once](detail/07-cli.md#each-library-settled-once-shared-with-what-imports-it).
 
 ## Worked example
 
@@ -190,7 +190,7 @@ Tests passed: 1 of 2
 - [`run`](../../crates/temper-driver/src/run.rs) in `run`: `temper run`, through each backend's `Tools::run`, or on the interpreter; [`init`](../../crates/temper-driver/src/init.rs): `temper init`.
 - Tests: `crates/temper-driver/tests/` (dependencies between libraries, and the built-in runtimes).
 - [`test_libraries`](../../crates/temper-frontend/src/library_tests.rs), [`test_library`](../../crates/temper-frontend/src/library_tests.rs), and [`Tally`](../../crates/temper-frontend/src/library_tests.rs): tests on the interpreter, and the summary; [`log`](../../crates/temper-frontend/src/log.rs): JSON records.
-- [`work_root`](../../crates/temper-frontend/src/project.rs), [`find_libraries_ignoring`](../../crates/temper-frontend/src/project.rs), [`ignore_file`](../../crates/temper-frontend/src/project.rs), and [`load_library`](../../crates/temper-frontend/src/project.rs): finding and loading libraries.
+- [`work_root`](../../crates/temper-frontend/src/project.rs), [`find_libraries_ignoring`](../../crates/temper-frontend/src/project.rs), [`ignore_file`](../../crates/temper-frontend/src/project.rs), and [`load_library`](../../crates/temper-frontend/src/project.rs): finding and loading libraries; [`LibraryCache`](../../crates/temper-frontend/src/library_cache.rs): each settled once for `build` and `test`.
 - [`program`](../../crates/temper-frontend/src/stdlib.rs) in `stdlib`: std, built in, as its own library.
 - Tests: `crates/tempest/tests/` (the CLI, the layout of `temper.out`, and `licenses`' currency); [all the tests](detail/07-cli.md#tests).
 

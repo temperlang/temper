@@ -114,6 +114,19 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         self.budget = self.budget.saturating_add(extra);
     }
 
+    /// Frees the items once every one is done, as after a round of a
+    /// session that grows, keeping only the facts published; later
+    /// items' ids start again at 0. False, keeping them, if any isn't.
+    pub fn forget_done(&mut self) -> bool {
+        if self.is_busy() {
+            return false;
+        }
+        self.items = Vec::new();
+        self.waiters = HashMap::new();
+        self.producers = HashMap::new();
+        true
+    }
+
     /// Drops every item not done, as if done, after a round that
     /// stopped partway; facts they'd have produced are left unpublished.
     pub fn abandon(&mut self) {

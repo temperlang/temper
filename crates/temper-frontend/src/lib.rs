@@ -51,6 +51,7 @@ mod imports;
 pub mod interp;
 mod json;
 pub mod library;
+pub mod library_cache;
 pub mod library_tests;
 pub mod log;
 mod macros;

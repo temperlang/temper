@@ -146,8 +146,9 @@ enum Home {
 /// Each module's home, by [`ModuleId`]: std's under its root
 /// ([`Library::std_root`](crate::library::Library::std_root)), other
 /// libraries' under their roots, and the rest the library's own, whose
-/// root is the directory of its first file's module (or the library root
-/// holding it).
+/// root is its root of [`Library::libraries`](crate::library::Library::libraries)
+/// by its name, else the directory of its first file's module (or the
+/// library root holding it).
 fn homes(s: &Settled, library: &str) -> Vec<Home> {
     let lib = &s.library;
     let main = lib
@@ -162,12 +163,19 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
         let rest = dir.strip_prefix(root)?.strip_prefix('/')?;
         Some(rest.trim_end_matches('/').to_string())
     };
-    let own_root = (lib.libraries.iter())
-        .map(|(_, root)| root.as_str())
-        .filter(|root| under(main, root).is_some())
-        .max_by_key(|root| root.len())
-        .unwrap_or(main)
-        .to_string();
+    // The library's root, by its name, as an arena shared by several
+    // libraries holds others' files first ([`crate::library_cache`]);
+    // else the deepest library root holding its first file.
+    let named = (lib.libraries.iter()).find(|(name, _)| name == library);
+    let own_root = match named {
+        Some((_, root)) => root.clone(),
+        None => (lib.libraries.iter())
+            .map(|(_, root)| root.as_str())
+            .filter(|root| under(main, root).is_some())
+            .max_by_key(|root| root.len())
+            .unwrap_or(main)
+            .to_string(),
+    };
     (lib.modules.iter())
         .map(|m| {
             if let Some(path) = lib.std_path(&m.dir) {

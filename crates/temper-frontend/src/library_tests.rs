@@ -15,14 +15,14 @@
 use crate::config::Classes;
 use crate::ignore::IgnoreFile;
 use crate::interp::{TEST_FUEL, run_tests};
-use crate::library::Diagnostic;
-use crate::library::Level;
+use crate::library::{Diagnostic, Level, Library};
+use crate::library_cache::LibraryCache;
 use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic, write_json_diagnostics};
 use crate::project::{
     CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of,
     load_library, work_root,
 };
-use crate::settle::{Settled, settle};
+use crate::settle::{Settled, SettledModule, settle};
 use crate::sources::Sources;
 use std::collections::HashSet;
 use std::io::Write;
@@ -98,6 +98,7 @@ pub fn test_libraries(
     )?;
     let mut ok = true;
     let mut reported = Reported::new(options.verbose);
+    let mut cache = LibraryCache::new();
     for library in &libraries {
         if options
             .library
@@ -105,7 +106,13 @@ pub fn test_libraries(
         {
             continue;
         }
-        let (tests, settled) = match test_library(sources, library, &libraries, options.fuel) {
+        let _name = crate::timings::library(&library.config.name);
+        let tested = cache.with_settled(sources, library, &libraries, |settled| {
+            let tests = run_settled_tests(settled, options.fuel);
+            let diagnostics = reported.new_diagnostics(settled, library, &libraries, options.log);
+            (tests, diagnostics)
+        });
+        let (tests, diagnostics) = match tested {
             Ok(tested) => tested,
             Err(message) => {
                 problem(options.log, err, "LibraryUnreadable", &message, &[]);
@@ -113,7 +120,6 @@ pub fn test_libraries(
                 continue;
             }
         };
-        let diagnostics = reported.new_diagnostics(&settled, library, &libraries, options.log);
         let _ = err.write_all(diagnostics.as_bytes());
         let failed = tests.failure.is_some() || tests.results.iter().any(|(_, f)| f.is_some());
         if json {
@@ -280,14 +286,24 @@ pub fn test_library(
 ) -> Result<(LibraryTests, Settled), String> {
     let _name = crate::timings::library(&library.config.name);
     let mut settled = settle(load_library(sources, library, all)?);
-    // Only the library's own tests, not those of libraries it imports.
-    for module in &mut settled.modules {
-        let dir = &settled.library.modules[module.id.0 as usize].dir;
+    own_tests_only(&mut settled.modules, &settled.library, library, all);
+    Ok((run_settled_tests(&settled, fuel), settled))
+}
+
+/// Leaves a library's settled modules only its own tests, not those of
+/// libraries it imports, for running them.
+pub fn own_tests_only(
+    modules: &mut [SettledModule],
+    settled: &Library,
+    library: &LibrarySources,
+    all: &[LibrarySources],
+) {
+    for module in modules {
+        let dir = &settled.modules[module.id.0 as usize].dir;
         if library_of(all, dir).is_some_and(|l| l.root != library.root) {
             module.tests = None;
         }
     }
-    Ok((run_settled_tests(&settled, fuel), settled))
 }
 
 /// Runs a settled library's tests, those of its modules that still have

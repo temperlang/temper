@@ -1016,12 +1016,24 @@ impl Library {
 
     /// The directories that `import("…")` calls name ([`Library::import_dir`])
     /// and that aren't loaded yet, for a driver to load before settling.
-    /// A file with a `test(name, body)` call imports `std/testing`, one
-    /// with a regex literal, `std/regex`, and one with `@json`,
-    /// `std/json`, as Kotlin's.
     pub fn missing_imports(&self) -> Vec<String> {
         let mut missing = Vec::new();
-        for i in 0..self.tree.len() as u32 {
+        for (_, dir) in self.import_dirs(0..self.tree.len() as u32) {
+            if self.module_at(&dir).is_none() && !missing.contains(&dir) {
+                missing.push(dir);
+            }
+        }
+        missing
+    }
+
+    /// The directories that the `import("…")` calls among `nodes` name,
+    /// each with the file it's in, in the order of the nodes, before
+    /// they settle. A file with a `test(name, body)` call imports
+    /// `std/testing`, one with a regex literal, `std/regex`, and one with
+    /// `@json`, `std/json`, as Kotlin's.
+    pub fn import_dirs(&self, nodes: std::ops::Range<u32>) -> Vec<(FileId, String)> {
+        let mut dirs = Vec::new();
+        for i in nodes {
             let node = NodeId(i);
             if self.tree.kind(node) != NodeKind::Call {
                 continue;
@@ -1061,14 +1073,13 @@ impl Library {
                 }
                 _ => continue,
             };
-            let module = self.files[self.locate(self.tree.span(node).start).0.0 as usize].module;
+            let file = self.locate(self.tree.span(node).start).0;
+            let module = self.files[file.0 as usize].module;
             if let Some(dir) = self.import_dir(module, path) {
-                if self.module_at(&dir).is_none() && !missing.contains(&dir) {
-                    missing.push(dir);
-                }
+                dirs.push((file, dir));
             }
         }
-        missing
+        dirs
     }
 
     /// The source text a span covers.

@@ -51,10 +51,11 @@ use crate::{checked, interface, sources_prefix, translate, uses_std};
 use std::io::Write;
 use std::path::Path;
 use temper_frontend::ignore::IgnoreFile;
+use temper_frontend::library_cache::LibraryCache;
 use temper_frontend::library_tests::{Reported, libraries_to_test, problem};
 use temper_frontend::log::{LogFormat, record};
-use temper_frontend::project::{LibrarySources, library_of, load_library};
-use temper_frontend::settle::settle;
+use temper_frontend::project::{LibrarySources, library_of};
+use temper_frontend::settle::Settled;
 use temper_frontend::sources::Sources;
 use temper_frontend::timings;
 use temper_frontend::to_tmpl::gaps;
@@ -171,9 +172,22 @@ pub fn build(
     let mut programs = Vec::new();
     let mut tests = Vec::new();
     let mut reported = Reported::new(options.hints);
+    let mut cache = LibraryCache::new();
     for library in &libraries {
         let name = &library.config.name;
-        match program(sources, library, &libraries, options, &mut reported, err) {
+        let _name = timings::library(name);
+        let built = cache.with_settled(sources, library, &libraries, |settled| {
+            program(
+                sources,
+                settled,
+                library,
+                &libraries,
+                options,
+                &mut reported,
+                err,
+            )
+        });
+        match built.map_err(|e| (e, 0)).and_then(|built| built) {
             Ok(program) => {
                 let count = program.modules.iter().map(|m| m.tests.len()).sum();
                 tests.push((name.clone(), count));
@@ -354,35 +368,34 @@ fn dependency_order(programs: &[(&LibrarySources, Program)]) -> Vec<usize> {
     order
 }
 
-/// A library's program in tmpl, with its config's version, or why there
-/// isn't one: what tmpl doesn't cover yet. Its diagnostics go to `err`,
-/// those not yet reported, as those of a library it imports may have
-/// been, counted in `reported` under the library they're in; its errors
-/// become tmpl's `Error`s, which fail where they run.
+/// A settled library's program in tmpl, with its config's version, or
+/// why there isn't one: what tmpl doesn't cover yet. Its diagnostics go
+/// to `err`, those not yet reported, as those of a library it imports
+/// may have been, counted in `reported` under the library they're in;
+/// its errors become tmpl's `Error`s, which fail where they run.
 fn program(
     sources: &Sources,
+    settled: &Settled,
     library: &LibrarySources,
     all: &[LibrarySources],
     options: Options,
     reported: &mut Reported,
     err: &mut dyn Write,
 ) -> Result<Program, (String, usize)> {
-    let _name = timings::library(&library.config.name);
-    let settled = settle(load_library(sources, library, all).map_err(|e| (e, 0))?);
     // Its tests, which count where it fails, as not run.
     let count = settled.modules.iter().map(|m| m.test_cases.len()).sum();
-    let diagnostics = reported.new_diagnostics(&settled, library, all, options.log);
+    let diagnostics = reported.new_diagnostics(settled, library, all, options.log);
     let _ = err.write_all(diagnostics.as_bytes());
     // The libraries it imports, named when it fails, which may be why.
-    let used: Vec<&str> = (settled.library.modules.iter())
-        .filter_map(|m| library_of(all, &m.dir))
+    let used: Vec<&str> = (settled.modules.iter())
+        .filter_map(|m| library_of(all, &settled.library.modules[m.id.0 as usize].dir))
         .filter(|l| l.root != library.root)
         .map(|l| l.config.name.as_str())
         .collect();
-    let translated = checked(&settled, &library.config.name);
+    let translated = checked(settled, &library.config.name);
     // With `--verbose`, every gap, not only the first.
     if translated.is_err() && options.verbose {
-        for gap in gaps(&settled, &library.config.name) {
+        for gap in gaps(settled, &library.config.name) {
             let text = format!("{}: {gap}", library.config.name);
             let values = [library.config.name.as_str().into(), gap.to_string().into()];
             problem(options.log, err, "NotYetInTmpl", &text, &values);

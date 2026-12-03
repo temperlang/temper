@@ -273,6 +273,14 @@ impl Settle {
         settled
     }
 
+    /// Frees a finished round's items, keeping what they settled, so a
+    /// session that grows holds no more than one round's.
+    pub(crate) fn forget_done(&mut self) {
+        if self.engine.forget_done() {
+            self.work = Vec::new();
+        }
+    }
+
     /// The roots of the files this round settles: all of them, but for
     /// a session that grows ([`Incremental`]), only those added since
     /// the last round.
@@ -764,11 +772,20 @@ impl Settle {
     /// and otherwise in the order they were loaded. A cycle breaks where it's
     /// entered, as for top-level statements.
     fn run_order(&self) -> Vec<ModuleId> {
+        self.run_order_from((0..self.modules.len() as u32).map(ModuleId))
+    }
+
+    /// [`Settle::run_order`] for the modules `starts` gives, in that
+    /// order, with those they import.
+    pub(crate) fn run_order_from(
+        &self,
+        starts: impl IntoIterator<Item = ModuleId>,
+    ) -> Vec<ModuleId> {
         let count = self.modules.len();
         let mut entered = vec![false; count];
         let mut order = Vec::with_capacity(count);
         let mut walk: Vec<(ModuleId, usize)> = Vec::new();
-        for start in 0..count as u32 {
+        for ModuleId(start) in starts {
             if entered[start as usize] {
                 continue;
             }

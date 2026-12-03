@@ -87,7 +87,11 @@ a dependency. That's cheap once the interface is in the cache.
 
 ## Implications now
 
-Not to build yet. tmpl, the cache's likely body
+Within one process, `build` and `test` already settle each library once
+and share it with its importers, in one growing arena
+([`LibraryCache`](../crates/temper-frontend/src/library_cache.rs),
+2026-12-03); this file format is for sharing across processes. Not to
+build yet. tmpl, the cache's likely body
 ([tmpl/overview.md](tmpl/overview.md)), keeps it easy to write out: ids
 rather than pointers, interned strings, no closures or host objects in
 the tree, and deterministic order.

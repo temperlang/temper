@@ -26,7 +26,7 @@ them, and what's weak or planned.
   - [A registry built at startup, from cargo features](#a-registry-built-at-startup-from-cargo-features)
   - [A backend is a struct of function pointers](#a-backend-is-a-struct-of-function-pointers)
   - [One compile path](#one-compile-path)
-  - [Each library settled on its own, with what it imports](#each-library-settled-on-its-own-with-what-it-imports)
+  - [Each library settled once, shared with what imports it](#each-library-settled-once-shared-with-what-imports-it)
   - [Kotlin's output layout](#kotlins-output-layout)
   - [Errors never stop a command](#errors-never-stop-a-command)
   - [Tests on the interpreter by default](#tests-on-the-interpreter-by-default)
@@ -331,9 +331,8 @@ from [`MODULES`](../../../crates/temper-frontend/src/stdlib.rs) once per
 
 **Pros:** one file to install; the wasm gets std the same way.
 
-**Cons:** a library's own imports of std's modules settle again inside
-it, every time, as any import does
-([below](#each-library-settled-on-its-own-with-what-it-imports)).
+**Cons:** std's modules settle again for its own program, apart from
+the libraries' shared arena ([below](#each-library-settled-once-shared-with-what-imports-it)).
 
 **Kotlin:** keeps std as resources inside its jar
 (`frontend/src/commonMain/resources/std/`), so it's built in there too.
@@ -421,40 +420,46 @@ effect is the same, but it's a second spelling of the step. A single
 Validation runs on every library, every time, but not on std's program,
 which `build` takes from `stdlib::program` directly.
 
-### Each library settled on its own, with what it imports
+### Each library settled once, shared with what imports it
 
-**Chosen:** each library is loaded
-([`load_library`](../../../crates/temper-frontend/src/project.rs)) with
-the files of every module it imports, from std or from other libraries
-of its work root ([`load_imports`](../../../crates/temper-frontend/src/project.rs)),
-and settled as one. Its tmpl's `uses` sections then say what it uses of
-each other library, with that library's version from its config, and
-`build` orders the libraries by them (`dependency_order`), so each
-backend names a library with its dependencies' interfaces.
+**Chosen:** `build` and `test` settle a work root's libraries in the
+order found through one
+[`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs):
+each library's files, and those of every module it imports, from std
+or from other libraries of its work root, are added to one growing
+arena unless already there, and only what's new settles. Each library
+then reads a view of its own modules and what they import, which gives
+the output that settling it alone
+([`load_library`](../../../crates/temper-frontend/src/project.rs)) would.
+Its tmpl's `uses` sections then say what it uses of each other library,
+with that library's version from its config, and `build` orders the
+libraries by them (`dependency_order`), so each backend names a library
+with its dependencies' interfaces.
 
-**Alternatives:** settle each library once and hand importers its
-exported interface; this is the plan
+**Alternatives:** settle each library apart, with the modules it
+imports, as before 2026-12-03 (and as `run` and the language server
+still do); or hand importers an exported interface
 ([notes/library-cache.md](../../../notes/library-cache.md)).
 
-**Pros:** simple, and correct for every library we test with; nothing
-is cached, so nothing can be stale.
+**Pros:** each module is parsed and settled once per command, std's
+included: Kelpto's ten libraries settled 962,530 steps before and
+327,044 after, and the frontend took about a quarter of the time, at
+the same peak memory (about 100 MiB). Its diagnostics are found once.
 
-**Cons:** the audit's top architecture finding. A library is settled
-again inside each library that imports it, so cost grows with import
-depth, and its diagnostics are found again in each. A command reports
-each once, under the library whose file it's in
-([`Reported`](../../../crates/temper-frontend/src/library_tests.rs),
-by file, span, and message), and a library's `N errors` line counts
-only its own; before 2026-11-09 each importer printed and counted them
-again under its own name. The interpreter's tests drop imported libraries' tests
-by matching module directories to library roots
-([`library_of`](../../../crates/temper-frontend/src/project.rs)), and
-`to_tmpl` works out which declarations belong to which library from
-paths too. Std's imported modules settle again in each library, the same
-way.
+**Cons:** a command still reports each diagnostic once by file, span,
+and message
+([`Reported`](../../../crates/temper-frontend/src/library_tests.rs)),
+and counts it under the library whose file it's in. The interpreter's
+tests drop imported libraries' tests by matching module directories to
+library roots ([`library_of`](../../../crates/temper-frontend/src/project.rs)),
+and `to_tmpl` works out which declarations belong to which library from
+paths too. std's own program (`stdlib::program`) still settles apart.
 
-**Planned:** settle each library once (the library cache), which also
-lets the language server re-analyze less.
+**For `watch`:** a library's result depends on its name, root, config,
+files' text, and its dependencies' results, so those make its key. The
+arena only grows, so on a change `watch` would start a new cache, or,
+with rounds in dependency order, rewind to before the first changed
+library's round and settle the rest again.
 
 ### Kotlin's output layout
 
@@ -848,10 +853,9 @@ and a panic's exit code (no input is known to panic).
 
 ## Known weaknesses and planned changes
 
-- **Imported libraries settle again in each importer.** Their
-  diagnostics are reported once, but found again in each; a diagnostic
-  that reads differently in an importer's settle would print twice. The
-  library cache fixes both.
+- **`run` and the language server** still settle a library with its
+  dependencies each time; only `build` and `test` share them
+  ([`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs)).
 - **Steps, not time:** `--fuel` bounds ops, not seconds, and backends'
   tests have no budget at all (see the next item).
 - **No timeouts** on test tools.

@@ -24,7 +24,7 @@ and names mean, see the [language reference](../../language/README.md).
   - [Builtin macros in Rust, rewriting in place](#builtin-macros-in-rust-rewriting-in-place)
   - [Decorators matched by name](#decorators-matched-by-name)
   - [`@json`'s members generated as Temper text](#jsons-members-generated-as-temper-text)
-  - [Imported modules settled with the importer](#imported-modules-settled-with-the-importer)
+  - [Imported modules settled with the importer, once per process](#imported-modules-settled-with-the-importer-once-per-process)
   - [Top levels in dependency order](#top-levels-in-dependency-order)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
@@ -371,34 +371,51 @@ trees of resolved names, between the define and type stages.
 **Cons:** text is parsed again for each type, and an error in generated
 code points only at the `@json`.
 
-### Imported modules settled with the importer
+### Imported modules settled with the importer, once per process
 
 **Chosen:** a library is one [`Library`](../../../crates/temper-frontend/src/library.rs).
 [`load_imports`](../../../crates/temper-frontend/src/project.rs) adds the
-files of every module an import names, std's included, into the
-importer's library, and the loop settles them all together. An import
+files of every module an import names, std's included (but not a
+library's config, a module of its own), into the importer's library,
+and the loop settles them all together. An import
 ([`import`](../../../crates/temper-frontend/src/imports.rs)) waits on the
 imported module's scope, then becomes `let c = b`, with `b` resolved to
 the exported symbol. Modules then run in import order
 ([`run_order`](../../../crates/temper-frontend/src/settle.rs)).
 
+`build` and `test` share one arena across a work root's libraries
+([`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs)):
+each library is a round of an
+[`Incremental`](../../../crates/temper-frontend/src/settle/incremental.rs)
+session, as a REPL input is, which settles only the modules not loaded
+yet, against those settled before. Its view is its own modules and
+what they import, in the order settling it alone gives. So each module
+is parsed and settled once per process. Autoescaping plans only the
+round's own tagged strings, and a finished round's items and parse
+trees are freed, so peak memory stays about as before.
+
 **Alternatives:** settle each library once and give importers only its
 exported interface, as the design describes ("Imports across
 libraries"), and as [notes/library-cache.md](../../../notes/library-cache.md)
-sketches.
+sketches. That needs library-qualified ids in scopes, typing, tmpl, and
+the interpreter, which all follow `NodeId`s into imported bodies.
 
 **Pros:** one arena, one loop, and the same code path for one file or
-fifty; cross-module forward references wait like any other.
+fifty; cross-module forward references wait like any other. The shared
+arena reuses the REPL's rounds, with nothing new to keep in step.
 
-**Cons:** each importer settles its dependencies again, so cost grows
-with import depth, and a dependency's errors are reported once per
-importer, counted against the importer. Which library a file belongs to
-is worked out afterwards from directory prefixes. No separate
-compilation, and so no reuse across libraries in the language server.
+**Cons:** the arena only grows, so a work root of big unrelated
+libraries holds them all until the command ends. A library is settled
+alone, as before, when sharing could change it: core or std as the
+library itself, or a module missing some of its directory's files (as
+an ignore file can make it). Which library a file belongs to is still
+worked out from directory prefixes. The language server and `run`
+still settle a library with its dependencies each time.
 
-**Status:** the biggest architectural gap in this stage, with the
-library cache as the planned fix; reporting each diagnostic once, under
-its own library, is the near-term one.
+**Status:** the cache landed 2026-12-03 (RFC 675's "beside" chunk); a
+future `watch` would start a new cache, or rewind to before the first
+changed library's round, when sources change
+([library cache](../../../crates/temper-frontend/src/library_cache.rs)).
 
 ### Top levels in dependency order
 
@@ -522,11 +539,11 @@ behavior, copied.
 
 ## Known weaknesses and planned changes
 
-- **Re-settling imports** ([above](#imported-modules-settled-with-the-importer)):
-  each importer settles its dependencies again and repeats their errors.
-  Near term, report each diagnostic once, under its own library; later,
-  settle each library once and import its interface
-  ([notes/library-cache.md](../../../notes/library-cache.md)).
+- **One arena per command** ([above](#imported-modules-settled-with-the-importer-once-per-process)): `build` and `test` settle
+  each module once, but the arena only grows, and `run`, the language
+  server, and the playground still settle dependencies per library.
+  Separate compilation (importing an interface,
+  [notes/library-cache.md](../../../notes/library-cache.md)) is later.
 - **Waits aren't explained.** [`Engine::chain`](../../../crates/temper-frontend/src/engine.rs)
   answers "why is this waiting?", but only its unit test calls it: a
   forced item's error and `OutOfSteps` don't name the chain or cycle, as

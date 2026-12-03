@@ -14,6 +14,7 @@
 use super::{Fact, Settle, Settled, SettledModule};
 use crate::library::{FileId, Library, ModuleId};
 use crate::scope::{BUILTINS, ScopeId, ScopeKind, Scopes};
+use crate::timings::Timer;
 use crate::typing::Typing;
 use temper_syntax::tree::{NodeId, NodeKind};
 
@@ -187,6 +188,70 @@ impl Incremental {
         }
     }
 
+    /// Settles the modules added since the last round, as [`settle`]
+    /// settles a library's, against those settled before; then gives a
+    /// library's view: the modules `starts` names, in that order, with
+    /// those they import, in the order they run, as [`settle`] orders a
+    /// library that loaded them in that order
+    /// ([`crate::library_cache`]).
+    ///
+    /// [`settle`]: super::settle
+    pub fn settle_modules(&mut self, starts: &[ModuleId]) -> Vec<SettledModule> {
+        let timer = Timer::start();
+        let s = &mut self.s;
+        s.round_files = self.files_settled;
+        s.round_nodes = self.nodes_settled;
+        let new_nodes = s.lib.tree.len() as u64 - self.nodes_settled as u64;
+        let added = s
+            .lib
+            .namespace_names(self.nodes_settled..s.lib.tree.len() as u32);
+        s.namespace_names.extend(added);
+        s.engine.grow_budget(1000 + 100 * new_nodes);
+        let first_new = s.modules.len();
+        for m in first_new..s.lib.modules.len() {
+            s.queue_module(ModuleId(m as u32));
+        }
+        timer.stop("set up");
+        let typed = s.settle_round();
+        let timer = Timer::start();
+        let mut view = Vec::new();
+        for id in s.run_order_from(starts.iter().copied()) {
+            let module = match id.0 as usize >= first_new {
+                true => s.settled_module(id, s.modules[id.0 as usize]),
+                false => (self.modules.iter().find(|m| m.id == id))
+                    .expect("settled in an earlier round")
+                    .clone(),
+            };
+            view.push(module);
+        }
+        timer.stop("order");
+        // Only the new modules' tagged strings: earlier ones' were
+        // planned in their rounds, the same way, as a module's plans
+        // depend only on the modules that run before it.
+        if typed {
+            let timer = Timer::start();
+            s.optimize_autoescaping(&mut view);
+            timer.stop("autoescape");
+        }
+        self.modules.extend(
+            view.iter()
+                .filter(|m| m.id.0 as usize >= first_new)
+                .cloned(),
+        );
+        // Any new module the view doesn't reach, kept for later views.
+        for m in first_new..s.modules.len() {
+            let id = ModuleId(m as u32);
+            if !view.iter().any(|v| v.id == id) {
+                let module = s.settled_module(id, s.modules[m]);
+                self.modules.push(module);
+            }
+        }
+        s.forget_done();
+        self.files_settled = s.lib.files.len();
+        self.nodes_settled = s.lib.tree.len() as u32;
+        view
+    }
+
     /// Ends a round that stopped partway, as when settling panicked: what
     /// it left waiting is dropped, and its scopes count as complete, so
     /// the next round goes on without them. Its input's scope is dropped
@@ -222,9 +287,29 @@ impl Incremental {
     /// Lends what's settled so far as a [`Settled`], for the
     /// interpreter, giving it back after, even if `f` panics.
     pub fn view<R>(&mut self, f: impl FnOnce(&Settled) -> R) -> R {
+        let modules = std::mem::take(&mut self.modules);
+        self.lend(modules, true, f)
+    }
+
+    /// Lends what's settled so far as a [`Settled`] whose modules are
+    /// `modules`, as [`Incremental::settle_modules`] gives a library's.
+    pub fn view_of<R>(&mut self, modules: Vec<SettledModule>, f: impl FnOnce(&Settled) -> R) -> R {
+        self.lend(modules, false, f)
+    }
+
+    /// Lends the state as a [`Settled`] with `modules`, giving it back
+    /// after, even if `f` panics, and with `own`, `modules` too, as the
+    /// session's.
+    fn lend<R>(
+        &mut self,
+        modules: Vec<SettledModule>,
+        own: bool,
+        f: impl FnOnce(&Settled) -> R,
+    ) -> R {
         struct Lent<'a> {
             home: &'a mut Incremental,
             settled: Settled,
+            own: bool,
         }
         impl Drop for Lent<'_> {
             fn drop(&mut self) {
@@ -232,19 +317,22 @@ impl Incremental {
                 std::mem::swap(&mut home.s.lib, &mut settled.library);
                 std::mem::swap(&mut home.s.scopes, &mut settled.scopes);
                 std::mem::swap(&mut home.s.typing, &mut settled.typing);
-                std::mem::swap(&mut home.modules, &mut settled.modules);
+                if self.own {
+                    std::mem::swap(&mut home.modules, &mut settled.modules);
+                }
             }
         }
         let settled = Settled {
             library: std::mem::take(&mut self.s.lib),
             scopes: std::mem::take(&mut self.s.scopes),
-            modules: std::mem::take(&mut self.modules),
+            modules,
             steps: self.s.engine.steps(),
             typing: std::mem::take(&mut self.s.typing),
         };
         let lent = Lent {
             home: self,
             settled,
+            own,
         };
         f(&lent.settled)
     }

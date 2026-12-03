@@ -508,9 +508,10 @@ fn another_librarys_fun_interface() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// The audit's probe (scratch/deps): `b` imports `a`, which has an
+/// The audit's probe (scratch/deps): `b` and `c` import `a`, which has an
 /// error. Each command reports it once, under `a`, the library it's in,
-/// though settling `b` finds it again; and still fails.
+/// which is settled once and shared (temper-frontend's `library_cache`);
+/// and still fails.
 #[test]
 fn imported_errors_are_reported_once() {
     let dir = std::env::temp_dir().join(format!("tempest-cli-{}-deps", std::process::id()));
@@ -525,6 +526,11 @@ fn imported_errors_are_reported_once() {
         (
             "b/b.temper",
             "let { one } = import(\"a\");\nexport let two(): Int { one() + 1 }\n",
+        ),
+        ("c/config.temper.md", "    export let name = \"c\";\n"),
+        (
+            "c/c.temper",
+            "let { one } = import(\"a\");\nexport let three(): Int { one() + 2 }\n",
         ),
     ];
     for (name, text) in files {

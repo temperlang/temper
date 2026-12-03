@@ -3,10 +3,16 @@
 //! or from a directory.
 
 use std::fs;
-use temper_frontend::library_tests::{TestOptions, parse_junit, test_dir, test_libraries};
+use temper_frontend::library::FileId;
+use temper_frontend::library_cache::LibraryCache;
+use temper_frontend::library_tests::{
+    TestOptions, own_tests_only, parse_junit, run_settled_tests, test_dir, test_libraries,
+};
 use temper_frontend::project::{Config, LibrarySources, find_libraries, load_library, work_root};
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::stdlib;
+use temper_frontend::to_tmpl::to_tmpl;
 use temper_syntax::lex::SourceKind;
 
 /// A temporary directory, removed when dropped.
@@ -462,6 +468,131 @@ fn libraries_import_each_other() {
     assert!(out.contains("/util\n  ok      util's own\n"), "{out}");
     assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}");
     assert!(passed);
+}
+
+/// A library's config is a module of its own, not part of its root
+/// module, so an import of the library doesn't see what the config
+/// declares, as its own modules don't, and as in Kotlin Temper.
+#[test]
+fn configs_are_not_imported() {
+    let tree = write_tree(
+        "configs",
+        &[
+            ("a/config.temper.md", "    export let name = \"a\";\n"),
+            ("a/a.temper", "export let one = 1;\n"),
+            ("b/config.temper.md", "    export let name = \"b\";\n"),
+            (
+                "b/b.temper",
+                "let { one, name } = import(\"../a\");\n\
+                 test(\"one\") { assert(one == 1) }\n",
+            ),
+        ],
+    );
+    let (passed, _, err) = test(&tree.root);
+    assert!(!passed);
+    let error = "/b/b.temper:1:12: error: ../a does not export symbol name\n";
+    assert!(err.ends_with(error), "{err}");
+    assert!(!err.contains("config.temper.md"), "{err}");
+}
+
+/// The library cache: `a` and `b` import `shared`, which has an error, a
+/// test, and a module of its own, and `b` imports `a`; `alone` imports
+/// nothing. Settled through one cache, in the order found, each file is
+/// parsed (and so settled) once, and each library's view gives the tmpl,
+/// modules, diagnostics, and test results it gets settled alone.
+#[test]
+fn shared_libraries_settle_once() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "cache",
+        &[
+            ("a/config.temper.md", &library("a")),
+            (
+                "a/a.temper",
+                "let { one } = import(\"shared\");\n\
+                 let { JsonNull } = import(\"std/json\");\n\
+                 export let two(): Int { one() + 1 }\n",
+            ),
+            ("alone/config.temper.md", &library("alone")),
+            ("alone/alone.temper", "export let four = 4;\n"),
+            ("b/config.temper.md", &library("b")),
+            (
+                "b/b.temper",
+                "let { one } = import(\"shared\");\n\
+                 let { two } = import(\"a\");\n\
+                 export let three(): Int { one() + two() }\n\
+                 test(\"three\") { assert(three() == 3) }\n",
+            ),
+            ("shared/config.temper.md", &library("shared")),
+            (
+                "shared/shared.temper",
+                "let { half } = import(\"./more\");\n\
+                 export let one(): Int { half(2) }\n\
+                 let bad: String = 5;\n\
+                 test(\"one\") { assert(one() == 1) }\n",
+            ),
+            (
+                "shared/more/more.temper",
+                "export let half(x: Int): Int { x / 2 }\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let names: Vec<&str> = all.iter().map(|l| l.config.name.as_str()).collect();
+    assert_eq!(names, ["a", "alone", "b", "shared"]);
+    let mut cache = LibraryCache::new();
+    for library in &all {
+        let name = &library.config.name;
+        let mut alone = settle(load_library(&sources, library, &all).unwrap());
+        own_tests_only(&mut alone.modules, &alone.library, library, &all);
+        let shared = cache
+            .with_settled(&sources, library, &all, |s| summary(s, name))
+            .unwrap();
+        assert_eq!(shared, summary(&alone, name), "{name}");
+    }
+    let lib = cache.library().unwrap();
+    let mut paths: Vec<&str> = lib.files.iter().map(|f| f.path.as_str()).collect();
+    let count = paths.len();
+    paths.sort();
+    paths.dedup();
+    assert_eq!(paths.len(), count, "{paths:?}");
+    // a's round loaded shared's two modules, so shared's had none left.
+    assert!(
+        paths
+            .iter()
+            .any(|p| p.ends_with("/shared/more/more.temper"))
+    );
+}
+
+/// What a library's settled view gives: its tmpl, its modules in the
+/// order they run, the diagnostics in its modules' files, sorted, and
+/// its tests' results on the interpreter.
+fn summary(s: &Settled, name: &str) -> (String, Vec<String>, Vec<String>, String) {
+    let lib = &s.library;
+    let program = match to_tmpl(s, name) {
+        Ok(program) => temper_tmpl::text::write(&program),
+        Err(e) => e.to_string(),
+    };
+    let dirs = (s.modules.iter())
+        .map(|m| lib.modules[m.id.0 as usize].dir.clone())
+        .collect();
+    let files: Vec<FileId> = (s.modules.iter())
+        .flat_map(|m| lib.modules[m.id.0 as usize].files.clone())
+        .collect();
+    let mut diagnostics: Vec<String> = (lib.diagnostics.iter())
+        .filter_map(|d| {
+            let (file, start) = lib.locate(d.span.start);
+            files.contains(&file).then(|| {
+                let path = &lib.files[file.0 as usize].path;
+                format!("{path}:{start}: {}", d.message.text())
+            })
+        })
+        .collect();
+    diagnostics.sort();
+    let tests = run_settled_tests(s, None);
+    let results = format!("{:?} {:?}", tests.results, tests.failure);
+    (program, dirs, diagnostics, results)
 }
 
 /// `import("..")` and `import(".")` are relative, as `../` and `./`

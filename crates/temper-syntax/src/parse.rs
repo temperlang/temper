@@ -56,6 +56,29 @@ impl Parsed {
         &self.adapted.text[..self.adapted.source_len as usize]
     }
 
+    /// Frees all but the source, for a file whose tree is built and
+    /// whose tokens, comments, and parse tree no one will read again:
+    /// every other accessor then gives nothing.
+    pub fn keep_only_source(&mut self) {
+        let source_len = self.adapted.source_len;
+        let mut text = std::mem::take(&mut self.adapted.text);
+        text.truncate(source_len as usize);
+        text.shrink_to_fit();
+        *self = Parsed {
+            tree: Tree::default(),
+            root: NodeId(0),
+            lexed: Vec::new(),
+            adapted: Adapted {
+                text,
+                source_len,
+                ..Adapted::default()
+            },
+            names_of_tokens: Vec::new(),
+            names: Names::default(),
+            errors: Vec::new(),
+        };
+    }
+
     /// All the lexer's tokens, including comments and space.
     pub fn lexed(&self) -> &[Token] {
         &self.lexed
