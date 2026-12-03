@@ -51,7 +51,7 @@
 
 use super::{R, Translator, not_yet};
 use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, Vis};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
@@ -110,8 +110,9 @@ fn keys(p: &Program, decl: DeclId) -> Vec<Key<'_>> {
 }
 
 /// A type's members' declarations and nodes.
-pub(super) fn members(p: &Program, decl: DeclId) -> Vec<(DeclId, NodeId)> {
-    let Some(node) = type_node(p, decl) else {
+pub(super) fn members(t: &Translator<'_>, decl: DeclId) -> Vec<(DeclId, NodeId)> {
+    let p = t.p;
+    let Some(&node) = t.type_nodes.get(&decl) else {
         return Vec::new();
     };
     let (Node::Class { members, .. } | Node::Interface { members, .. }) = p.nodes.get(node) else {
@@ -129,12 +130,16 @@ pub(super) fn members(p: &Program, decl: DeclId) -> Vec<(DeclId, NodeId)> {
         .collect()
 }
 
-/// A class's or interface's node, from its module's items, its test
-/// items' too.
-fn type_node(p: &Program, decl: DeclId) -> Option<NodeId> {
-    p.modules.iter().flat_map(|m| m.all_items()).find(|&i| {
-        matches!(p.nodes.get(i), Node::Class { decl: d, .. } | Node::Interface { decl: d, .. } if d == decl)
-    })
+/// Each class's or interface's node, from its module's items, its test
+/// items' too, found once rather than each time [`members`] asks.
+pub(super) fn type_nodes(p: &Program) -> HashMap<DeclId, NodeId> {
+    let mut nodes = HashMap::new();
+    for i in p.modules.iter().flat_map(|m| m.all_items()) {
+        if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(i) {
+            nodes.entry(decl).or_insert(i);
+        }
+    }
+    nodes
 }
 
 /// Whether a member has a body: a method, not an abstract one or a
@@ -145,8 +150,9 @@ fn has_body(p: &Program, node: NodeId) -> bool {
 
 /// Whether a type's own members (with bodies, or any) include one by
 /// `key`.
-fn defines(p: &Program, ty: DeclId, key: Key<'_>, with_body: bool) -> bool {
-    members(p, ty)
+fn defines(t: &Translator<'_>, ty: DeclId, key: Key<'_>, with_body: bool) -> bool {
+    let p = t.p;
+    members(t, ty)
         .into_iter()
         .any(|(d, n)| keys(p, d).contains(&key) && (!with_body || has_body(p, n)))
 }
@@ -165,15 +171,16 @@ fn supers(p: &Program, ty: DeclId) -> Vec<DeclId> {
 /// before overrides; for an interface, each, so its own subtypes see it
 /// declared there; for a class, those that more than one of its direct
 /// supertypes reaches, which Java would reject as ambiguous.
-fn forwards(p: &Program, ty: DeclId) -> Vec<(DeclId, DeclId)> {
-    let own: Vec<Key<'_>> = (members(p, ty).into_iter())
+fn forwards(t: &Translator<'_>, ty: DeclId) -> Vec<(DeclId, DeclId)> {
+    let p = t.p;
+    let own: Vec<Key<'_>> = (members(t, ty).into_iter())
         .flat_map(|(d, _)| keys(p, d))
         .collect();
     let ups = ancestors(p, ty);
     let mut seen: HashSet<DeclId> = HashSet::new();
     let overridden = |key: Key<'_>, from: &[DeclId], seen: &mut HashSet<DeclId>| {
         for &a in from {
-            for (d, _) in members(p, a) {
+            for (d, _) in members(t, a) {
                 if keys(p, d).contains(&key) {
                     seen.insert(d);
                 }
@@ -185,7 +192,7 @@ fn forwards(p: &Program, ty: DeclId) -> Vec<(DeclId, DeclId)> {
     }
     let mut inherited: Vec<(Key<'_>, DeclId, NodeId)> = Vec::new();
     for &up in &ups {
-        for (m, node) in members(p, up) {
+        for (m, node) in members(t, up) {
             let d = p.decls.get(m);
             if !matches!(
                 d.kind,
@@ -207,34 +214,34 @@ fn forwards(p: &Program, ty: DeclId) -> Vec<(DeclId, DeclId)> {
     let interface = p.decls.get(ty).kind == DeclKind::Interface;
     let direct = supers(p, ty);
     let reaches = |s: DeclId, key: Key<'_>| {
-        defines(p, s, key, true)
+        defines(t, s, key, true)
             || ancestors(p, s)
                 .into_iter()
-                .any(|a| defines(p, a, key, true))
+                .any(|a| defines(t, a, key, true))
     };
     (inherited.into_iter())
         .filter(|&(key, _, node)| {
             has_body(p, node)
                 && (interface || direct.iter().filter(|&&s| reaches(s, key)).count() > 1)
         })
-        .filter_map(|(key, m, _)| Some((m, reaching(p, ty, m, key)?)))
+        .filter_map(|(key, m, _)| Some((m, reaching(t, ty, m, key)?)))
         .collect()
 }
 
 /// The direct supertype of `ty` through which it inherits `method`: one
 /// that is its owner, or reaches it with no type between them defining
 /// it, as Kotlin's `findImmediateSuperReaching`.
-fn reaching(p: &Program, ty: DeclId, method: DeclId, key: Key<'_>) -> Option<DeclId> {
-    let owner = p.decls.get(method).owner;
-    fn dig(p: &Program, ty: DeclId, owner: DeclId, key: Key<'_>, depth: usize) -> bool {
+fn reaching(t: &Translator<'_>, ty: DeclId, method: DeclId, key: Key<'_>) -> Option<DeclId> {
+    let owner = t.p.decls.get(method).owner;
+    fn dig(t: &Translator<'_>, ty: DeclId, owner: DeclId, key: Key<'_>, depth: usize) -> bool {
         depth < 64
-            && supers(p, ty).into_iter().any(|s| {
-                s == owner || (!defines(p, s, key, false) && dig(p, s, owner, key, depth + 1))
+            && supers(t.p, ty).into_iter().any(|s| {
+                s == owner || (!defines(t, s, key, false) && dig(t, s, owner, key, depth + 1))
             })
     }
-    supers(p, ty)
+    supers(t.p, ty)
         .into_iter()
-        .find(|&s| s == owner || (!defines(p, s, key, false) && dig(p, s, owner, key, 0)))
+        .find(|&s| s == owner || (!defines(t, s, key, false) && dig(t, s, owner, key, 0)))
 }
 
 const PRIMITIVES: &[&str] = &["boolean", "int", "long", "double"];
@@ -255,16 +262,17 @@ fn param_decls(p: &Program, params: temper_tmpl::Kids) -> Vec<DeclId> {
 /// decodeFromJson(…)` where `JsonAdapter<Boolean>`'s returns a `T`, which
 /// javac rejects as `boolean`. An optional parameter is nullable, so
 /// boxed already.
-fn box_adjustments(p: &Program, ty: DeclId, method: DeclId, n: usize) -> (Vec<bool>, bool) {
+fn box_adjustments(t: &Translator<'_>, ty: DeclId, method: DeclId, n: usize) -> (Vec<bool>, bool) {
+    let p = t.p;
     let mut params = vec![false; n];
     let mut result = false;
     let Some(own) = p.signature(method) else {
         return (params, result);
     };
-    let primitive = |t: TypeId| super::boxed(p, t).is_some();
+    let primitive = |ty: TypeId| super::boxed(p, ty).is_some();
     let key = Key(p.name(method), DeclKind::Method);
     for up in ancestors(p, ty) {
-        for (d, _) in members(p, up) {
+        for (d, _) in members(t, up) {
             if !keys(p, d).contains(&key) {
                 continue;
             }
@@ -348,7 +356,7 @@ impl Translator<'_> {
         let p = self.p;
         for item in module.all_items() {
             if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                for (d, n) in members(p, decl) {
+                for (d, n) in members(self, decl) {
                     self.member_nodes.insert(d, n);
                 }
             }
@@ -563,7 +571,7 @@ impl Translator<'_> {
         self.imports.clear();
         self.class = name.clone();
         self.compares_strings = false;
-        let own = members(p, decl);
+        let own = members(self, decl);
         let taken: HashSet<String> = own.iter().map(|&(d, _)| self.name(d)).collect();
         self.compare_helper = (1..)
             .map(|n| match n {
@@ -655,7 +663,7 @@ impl Translator<'_> {
                     let (mut ps, mut result_ty, mut body) = (ps, result_ty, body);
                     let name_in_java = self.method_name(m);
                     if !constructor {
-                        let (boxed_params, boxed_result) = box_adjustments(p, decl, m, ps.len());
+                        let (boxed_params, boxed_result) = box_adjustments(self, decl, m, ps.len());
                         if boxed_result {
                             let (class, _) = super::boxed(p, result).unwrap();
                             let generics = self.type_params(m)?;
@@ -781,7 +789,7 @@ impl Translator<'_> {
         }
         members.extend(accessors);
         let mut forwarded = Vec::new();
-        for (method, through) in forwards(p, decl) {
+        for (method, through) in forwards(self, decl) {
             forwarded.push(self.forward(interface, method, through)?);
         }
         let getters = self.static_getters(decl, &own, &members, &forwarded)?;
@@ -844,7 +852,7 @@ impl Translator<'_> {
             .map(|m| m.name.clone())
             .collect();
         for up in ancestors(p, class) {
-            for (d, node) in self::members(p, up) {
+            for (d, node) in self::members(self, up) {
                 let nullary = match p.nodes.get(node) {
                     Node::Method { params, .. } | Node::AbstractMethod { params, .. } => {
                         param_decls(p, params).is_empty()
@@ -902,7 +910,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         let this_field = Expr::This.member(name);
         let defined = |kind| {
-            members(p, class)
+            members(self, class)
                 .iter()
                 .any(|&(d, _)| p.decls.get(d).kind == kind && p.name(d) == source)
         };

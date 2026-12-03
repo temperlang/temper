@@ -134,9 +134,13 @@ pub struct Translator<'a> {
     /// [`Self::spill_before`] asks at every level of a deep tree.
     needs: Subtrees<'a, bool>,
     /// The names of the function's (or init block's) locals and
-    /// parameters, and the module's statics, with how many locals have
-    /// each, which temporaries' names avoid.
+    /// parameters, with how many locals have each, which temporaries'
+    /// names avoid, as they do [`Self::static_names`].
     taken: HashMap<String, usize>,
+    /// The names of module `let`s, found once rather than per function.
+    static_names: HashSet<String>,
+    /// Each class's or interface's node ([`classes::type_nodes`]).
+    type_nodes: HashMap<DeclId, NodeId>,
     /// Locals that are their parameters, as a null default makes them,
     /// read by the parameters' names.
     same: HashMap<DeclId, DeclId>,
@@ -210,6 +214,11 @@ impl<'a> Translator<'a> {
                 |_| false,
             ),
             taken: HashMap::new(),
+            static_names: (p.decls.ids())
+                .filter(|&d| p.decls.contains(d) && p.decls.get(d).kind == DeclKind::ModuleLet)
+                .map(|d| names.get(d).to_string())
+                .collect(),
+            type_nodes: classes::type_nodes(p),
             same: HashMap::new(),
             sams: Vec::new(),
             cells: temper_tmpl::analysis::assigned_captures(p),
@@ -513,7 +522,7 @@ impl<'a> Translator<'a> {
         // static blocks call `initStatics()`; and a test class's
         // initializer, which calls its module class's first.
         self.init_statics = (items.iter()).any(|&item| match p.nodes.get(item) {
-            Node::Class { decl, .. } => (classes::members(p, decl).into_iter()).any(|(f, n)| {
+            Node::Class { decl, .. } => (classes::members(self, decl).into_iter()).any(|(f, n)| {
                 matches!(p.nodes.get(n), Node::StaticField { .. }) && !self.in_class(f)
             }),
             _ => false,
@@ -799,11 +808,6 @@ impl<'a> Translator<'a> {
                 *self.taken.entry(self.names.get(d).to_string()).or_default() += 1;
             }
         });
-        for d in p.decls.ids() {
-            if p.decls.contains(d) && p.decls.get(d).kind == DeclKind::ModuleLet {
-                self.taken.entry(self.names.get(d).to_string()).or_insert(2);
-            }
-        }
         let mut labeled = Vec::new();
         visit(p, scope, &mut Vec::new(), &mut labeled);
         self.loops.clear();
@@ -1309,7 +1313,7 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains_key(n))
+            .find(|n| !self.taken.contains_key(n) && !self.static_names.contains(n))
             .unwrap_or_default();
         self.taken.insert(name.clone(), 1);
         name

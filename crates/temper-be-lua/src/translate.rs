@@ -991,26 +991,31 @@ impl<'a> Translator<'a> {
         // Functions and types, in source order, but a type's supertypes
         // before it, since making it copies theirs.
         let mut defined: Vec<(NodeId, DeclId)> = Vec::new();
+        // Those in `defined`, to look up without a scan.
+        let mut placed: HashSet<DeclId> = HashSet::new();
         fn place(
             p: &Program,
             item: (NodeId, DeclId),
-            declared: &[(NodeId, DeclId)],
+            declared: &HashMap<DeclId, NodeId>,
             defined: &mut Vec<(NodeId, DeclId)>,
+            placed: &mut HashSet<DeclId>,
         ) {
-            if defined.contains(&item) {
+            if placed.contains(&item.1) {
                 return;
             }
             for &s in p.decls.supers(item.1) {
                 let up = temper_tmpl::analysis::nominal_decl(p, s);
-                if let Some(&found) = declared.iter().find(|&&(_, d)| Some(d) == up) {
-                    place(p, found, declared, defined);
+                if let Some((up, &found)) = up.and_then(|d| declared.get_key_value(&d)) {
+                    place(p, (found, *up), declared, defined, placed);
                 }
             }
+            placed.insert(item.1);
             defined.push(item);
         }
+        let by_decl: HashMap<DeclId, NodeId> = declared.iter().map(|&(i, d)| (d, i)).collect();
         for &(item, decl) in &declared {
             if !matches!(p.nodes.get(item), Node::ModuleLet { .. }) {
-                place(p, (item, decl), &declared, &mut defined);
+                place(p, (item, decl), &by_decl, &mut defined, &mut placed);
             }
         }
         // Those referred to by one before them.
@@ -1021,7 +1026,7 @@ impl<'a> Translator<'a> {
             for d in classes::refs(p, item) {
                 if !seen.contains(&d)
                     && !self.fields.contains_key(&d)
-                    && defined.iter().any(|&(_, f)| f == d)
+                    && placed.contains(&d)
                     && !forward.contains(&d)
                 {
                     forward.push(d);
@@ -1687,16 +1692,18 @@ impl<'a> Translator<'a> {
                     .collect()
             }
         };
-        let fresh = |base: String, taken: &HashSet<String>| {
+        let fresh = |base: String, taken: &dyn Fn(&str) -> bool| {
             (1..)
                 .map(|n| match n {
                     1 => base.clone(),
                     n => format!("{base}{n}"),
                 })
-                .find(|n| !taken.contains(n))
+                .find(|n| !taken(n))
                 .unwrap_or_default()
         };
-        let mut flags: HashSet<String> = self.taken.clone();
+        // Flags avoid the program's names, without copying them all for
+        // each function.
+        let mut flags: HashSet<String> = HashSet::new();
         for (l, brk, inner, _) in &jumps {
             if hops(&self.labels, inner, *l, *brk) == 1 {
                 continue;
@@ -1714,7 +1721,7 @@ impl<'a> Translator<'a> {
                     "outer" => "jump".to_string(),
                     b => format!("jump_{b}"),
                 };
-                let name = fresh(name, &flags);
+                let name = fresh(name, &|n| self.taken.contains(n) || flags.contains(n));
                 flags.insert(name.clone());
                 labels.flag = Some(name);
             }
@@ -1734,7 +1741,7 @@ impl<'a> Translator<'a> {
                 false => "continue".to_string(),
                 true => {
                     let kind = if *brk { "break" } else { "continue" };
-                    fresh(format!("{kind}_{}", base(*l)), &signals)
+                    fresh(format!("{kind}_{}", base(*l)), &|n| signals.contains(n))
                 }
             };
             signals.insert(name.clone());
