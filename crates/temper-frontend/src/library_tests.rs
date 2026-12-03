@@ -19,10 +19,9 @@ use crate::library::{Diagnostic, Level, Library};
 use crate::library_cache::LibraryCache;
 use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic, write_json_diagnostics};
 use crate::project::{
-    CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of,
-    load_library, work_root,
+    CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of, work_root,
 };
-use crate::settle::{Settled, SettledModule, settle};
+use crate::settle::{Settled, SettledModule};
 use crate::sources::Sources;
 use std::collections::HashSet;
 use std::io::Write;
@@ -274,22 +273,6 @@ pub struct LibraryTests {
     pub errors: usize,
 }
 
-/// Settles a library, with the modules it imports from the libraries in
-/// `all`, and runs its tests, each with `fuel` steps if given, giving
-/// them and the settled library. The error names a file that can't be
-/// read.
-pub fn test_library(
-    sources: &Sources,
-    library: &LibrarySources,
-    all: &[LibrarySources],
-    fuel: Option<u64>,
-) -> Result<(LibraryTests, Settled), String> {
-    let _name = crate::timings::library(&library.config.name);
-    let mut settled = settle(load_library(sources, library, all)?);
-    own_tests_only(&mut settled.modules, &settled.library, library, all);
-    Ok((run_settled_tests(&settled, fuel), settled))
-}
-
 /// Leaves a library's settled modules only its own tests, not those of
 /// libraries it imports, for running them.
 pub fn own_tests_only(
@@ -307,7 +290,7 @@ pub fn own_tests_only(
 }
 
 /// Runs a settled library's tests, those of its modules that still have
-/// them, as [`test_library`] and the web playground do. With `fuel`, the
+/// them, as [`test_libraries`] and the web playground do. With `fuel`, the
 /// top-level code and each test may take that many evaluation steps; a
 /// test that runs out fails alone.
 pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {

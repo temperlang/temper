@@ -13,11 +13,14 @@
 //! other libraries' modules and diagnostics are in the arena, but no
 //! node of the view's refers to them.
 //!
-//! A library is settled alone instead, as [`load_library`] and
-//! [`settle`] do, when sharing could change it: core or std as the
-//! library itself, which resolve std's paths differently, and a library
-//! with a module whose files aren't all of its directory's (an ignore
-//! file can leave one out of the library, but not out of an import).
+//! Core or std as the library built, and a library with a module whose
+//! files aren't all of its directory's, take a session of their own,
+//! through the same rounds: core and std set where core's and std's
+//! files are, which changes how every std import resolves, and an
+//! ignore file can leave a file out of a library but not out of an
+//! import of its directory, so the module differs. std's own program is
+//! a round of the shared session ([`LibraryCache::with_std`]), whose
+//! modules other libraries' rounds have mostly settled already.
 //!
 //! The arena only grows, so nothing is dropped before the cache is. A
 //! long-lived `watch` would key each library by its name, root, config,
@@ -27,8 +30,10 @@
 
 use crate::library::{FileId, Library, ModuleId, normalize};
 use crate::library_tests::own_tests_only;
-use crate::project::{LibrarySources, load_imports_from, load_library, module_files, source_kind};
-use crate::settle::{Incremental, Settled, settle};
+use crate::project::{
+    LibrarySources, arena_for, arena_naming, load_imports_from, module_files, source_kind,
+};
+use crate::settle::{Incremental, Settled, SettledModule};
 use crate::sources::Sources;
 use std::collections::HashMap;
 
@@ -36,10 +41,33 @@ use std::collections::HashMap;
 /// ([module docs](self)).
 #[derive(Default)]
 pub struct LibraryCache {
-    session: Option<Incremental>,
+    /// Each session, by the root of the library it's its own for, or
+    /// `None` for the one the rest share.
+    sessions: HashMap<Option<String>, Session>,
+}
+
+/// A growing arena and what's settled in it.
+struct Session {
+    settle: Incremental,
     /// The directory each `import` names, by the file it's in, in order,
     /// as loaded, before settling rewrites them.
     imports: HashMap<FileId, Vec<String>>,
+}
+
+impl Session {
+    fn new(arena: Library) -> Session {
+        Session {
+            settle: Incremental::new(arena),
+            imports: HashMap::new(),
+        }
+    }
+
+    /// Adds `files` and what they import, and settles them, as a round,
+    /// giving the view's modules ([`load`]).
+    fn round(&mut self, sources: &Sources, files: &[String]) -> Result<Vec<SettledModule>, String> {
+        let starts = crate::timings::time("load", || load(sources, files, self))?;
+        Ok(self.settle.settle_modules(&starts))
+    }
 }
 
 impl LibraryCache {
@@ -47,9 +75,9 @@ impl LibraryCache {
         LibraryCache::default()
     }
 
-    /// The arena shared so far, if any library was.
+    /// The shared session's arena, if any library was settled in it.
     pub fn library(&self) -> Option<&Library> {
-        self.session.as_ref().map(|s| s.library())
+        self.sessions.get(&None).map(|s| s.settle.library())
     }
 
     /// Settles `library`, with the modules it imports from std and from
@@ -57,7 +85,8 @@ impl LibraryCache {
     /// settled already, and lends `f` its view. Every call of one cache
     /// passes the same `all`. Only the library's own modules keep their
     /// tests to run ([`own_tests_only`]). The error names a file that
-    /// can't be read, as [`load_library`]'s.
+    /// can't be read, as [`load_library`](crate::project::load_library)'s,
+    /// or a library that takes core's or std's name but isn't it.
     pub fn with_settled<R>(
         &mut self,
         sources: &Sources,
@@ -65,29 +94,38 @@ impl LibraryCache {
         all: &[LibrarySources],
         f: impl FnOnce(&Settled) -> R,
     ) -> Result<R, String> {
-        if !shareable(sources, library) {
-            let mut settled = settle(load_library(sources, library, all)?);
-            own_tests_only(&mut settled.modules, &settled.library, library, all);
-            return Ok(f(&settled));
-        }
-        let session = self.session.get_or_insert_with(|| {
-            let mut arena = Library::new();
-            arena.libraries = (all.iter())
-                .map(|l| (l.config.name.clone(), l.root.clone()))
-                .collect();
-            Incremental::new(arena)
-        });
-        let imports = &mut self.imports;
-        let starts = crate::timings::time("load", || load(sources, library, session, imports))?;
-        let mut modules = session.settle_modules(&starts);
-        own_tests_only(&mut modules, session.library(), library, all);
-        Ok(session.view_of(modules, f))
+        let arena = arena_for(sources, library, all)?;
+        let key = (!shareable(sources, library)).then(|| library.root.clone());
+        let session = (self.sessions.entry(key)).or_insert_with(|| Session::new(arena));
+        let mut modules = session.round(sources, &library.files)?;
+        own_tests_only(&mut modules, session.settle.library(), library, all);
+        Ok(session.settle.view_of(modules, f))
+    }
+
+    /// Settles std's modules that build as a library of its own, `std`
+    /// ([`crate::stdlib::MODULES`]), those `sources` has, in the shared
+    /// session, and lends `f` their view, as
+    /// [`with_settled`](LibraryCache::with_settled) does a library's.
+    pub fn with_std<R>(
+        &mut self,
+        sources: &Sources,
+        all: &[LibrarySources],
+        f: impl FnOnce(&Settled) -> R,
+    ) -> R {
+        let files: Vec<String> = (crate::stdlib::MODULES.iter())
+            .map(|m| format!("{}/{m}/{m}.temper.md", crate::stdlib::DIR))
+            .filter(|path| sources.read(path).is_ok())
+            .collect();
+        let session =
+            (self.sessions.entry(None)).or_insert_with(|| Session::new(arena_naming(all)));
+        let modules = (session.round(sources, &files)).expect("only files read already");
+        session.settle.view_of(modules, f)
     }
 }
 
-/// Whether a library may share the arena ([module docs](self)): it's
-/// neither core nor std, and each of its modules has all its directory's
-/// source files, as an import would load them.
+/// Whether a library may share the shared session ([module docs](self)):
+/// it's neither core nor std, and each of its modules has all its
+/// directory's source files, as an import would load them.
 fn shareable(sources: &Sources, library: &LibrarySources) -> bool {
     let name = library.config.name.as_str();
     if name == crate::corelib::NAME || name == "std" {
@@ -121,11 +159,10 @@ fn shareable(sources: &Sources, library: &LibrarySources) -> bool {
 /// the modules their imports name, in the order they name them.
 fn load(
     sources: &Sources,
-    library: &LibrarySources,
-    session: &mut Incremental,
-    imports: &mut HashMap<FileId, Vec<String>>,
+    files: &[String],
+    session: &mut Session,
 ) -> Result<Vec<ModuleId>, String> {
-    let arena = session.library_mut();
+    let (arena, imports) = (session.settle.library_mut(), &mut session.imports);
     let file_at = |arena: &Library, path: &str| {
         (arena.files.iter())
             .position(|f| f.path == path)
@@ -133,7 +170,7 @@ fn load(
     };
     // Read first, so a file that can't be read leaves nothing half added.
     let mut texts = Vec::new();
-    for path in &library.files {
+    for path in files {
         if file_at(arena, path).is_none() {
             let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
             texts.push((path, text));
@@ -151,7 +188,7 @@ fn load(
     for file in &mut arena.files[first_file..] {
         file.parsed.keep_only_source();
     }
-    let mut files: Vec<FileId> = (library.files.iter())
+    let mut files: Vec<FileId> = (files.iter())
         .filter_map(|path| file_at(arena, path))
         .collect();
     let mut modules: Vec<ModuleId> = Vec::new();

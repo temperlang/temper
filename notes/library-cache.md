@@ -87,8 +87,8 @@ a dependency. That's cheap once the interface is in the cache.
 
 ## Implications now
 
-Within one process, `build` and `test` already settle each library once
-and share it with its importers, in one growing arena
+Within one process, `build`, `test`, and `run` already settle each
+library once and share it with its importers, in one growing arena
 ([`LibraryCache`](../crates/temper-frontend/src/library_cache.rs),
 2026-12-03); this file format is for sharing across processes. Not to
 build yet. tmpl, the cache's likely body

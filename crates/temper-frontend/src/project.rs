@@ -581,16 +581,26 @@ pub fn load_library(
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
-    crate::timings::time("load", || load(sources, library, all))
+    let mut loaded = arena_for(sources, library, all)?;
+    for path in &library.files {
+        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
+        loaded.add_file(path, &text, source_kind(path));
+    }
+    load_imports(sources, &mut loaded);
+    Ok(loaded)
 }
 
-/// [`load_library`], untimed.
-fn load(
+/// An empty arena for loading a library, as [`load_library`] makes:
+/// naming the libraries in `all`, and core's or std's root when it's
+/// that library, which changes how core's and std's files are read. The
+/// error is [`load_library`]'s for a library that takes core's or std's
+/// name.
+pub fn arena_for(
     sources: &Sources,
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
-    let mut loaded = Library::new();
+    let mut loaded = arena_naming(all);
     let root = &library.root;
     let reserved =
         |name: &str, what: &str| format!("{root}: {name} is reserved for Temper's {what}");
@@ -610,15 +620,16 @@ fn load(
         }
         loaded.std_dir = Some(root.clone());
     }
-    loaded.libraries = (all.iter())
+    Ok(loaded)
+}
+
+/// An empty arena naming the libraries in `all`, which imports can name.
+pub fn arena_naming(all: &[LibrarySources]) -> Library {
+    let mut arena = Library::new();
+    arena.libraries = (all.iter())
         .map(|l| (l.config.name.clone(), l.root.clone()))
         .collect();
-    for path in &library.files {
-        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
-        loaded.add_file(path, &text, source_kind(path));
-    }
-    load_imports(sources, &mut loaded);
-    Ok(loaded)
+    arena
 }
 
 /// std's name, which only std may take ([`load_library`]).

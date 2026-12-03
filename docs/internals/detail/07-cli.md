@@ -418,12 +418,12 @@ std's first and then each dependency's, in dependency order. The
 effect is the same, but it's a second spelling of the step. A single
 `compile(program, backend, dependencies)` would serve all three.
 Validation runs on every library, every time, but not on std's program,
-which `build` takes from `stdlib::program` directly.
+which `build` takes from `stdlib::program_in` directly.
 
 ### Each library settled once, shared with what imports it
 
 **Chosen:** `build` and `test` settle a work root's libraries in the
-order found through one
+order found, then std's own program, through one
 [`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs):
 each library's files, and those of every module it imports, from std
 or from other libraries of its work root, are added to one growing
@@ -437,8 +437,8 @@ libraries by them (`dependency_order`), so each backend names a library
 with its dependencies' interfaces.
 
 **Alternatives:** settle each library apart, with the modules it
-imports, as before 2026-12-03 (and as `run` and the language server
-still do); or hand importers an exported interface
+imports, as before 2026-12-03 (and as the language server still
+does); or hand importers an exported interface
 ([notes/library-cache.md](../../../notes/library-cache.md)).
 
 **Pros:** each module is parsed and settled once per command, std's
@@ -453,7 +453,11 @@ and counts it under the library whose file it's in. The interpreter's
 tests drop imported libraries' tests by matching module directories to
 library roots ([`library_of`](../../../crates/temper-frontend/src/project.rs)),
 and `to_tmpl` works out which declarations belong to which library from
-paths too. std's own program (`stdlib::program`) still settles apart.
+paths too. Core or std as the library built, and a library with a
+module missing some of its directory's files (as an ignore file can
+make it), each take a session of their own, as sharing would change
+how their files read; it's the same code, so `run`, which settles one
+library, uses it too.
 
 **For `watch`:** a library's result depends on its name, root, config,
 files' text, and its dependencies' results, so those make its key. The
@@ -853,9 +857,11 @@ and a panic's exit code (no input is known to panic).
 
 ## Known weaknesses and planned changes
 
-- **`run` and the language server** still settle a library with its
-  dependencies each time; only `build` and `test` share them
-  ([`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs)).
+- **The language server** still settles a library with its
+  dependencies on each change, outside the
+  [`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs):
+  it reads files' comments, which the cache drops, and sharing across
+  changes needs the invalidation a `watch` would.
 - **Steps, not time:** `--fuel` bounds ops, not seconds, and backends'
   tests have no budget at all (see the next item).
 - **No timeouts** on test tools.

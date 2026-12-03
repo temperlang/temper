@@ -11,10 +11,9 @@
 use crate::build;
 use std::io::Write;
 use temper_frontend::interp;
+use temper_frontend::library_cache::LibraryCache;
 use temper_frontend::library_tests::{Reported, libraries_to_test, problem};
 use temper_frontend::log::LogFormat;
-use temper_frontend::project::load_library;
-use temper_frontend::settle::settle;
 use temper_frontend::sources::Sources;
 use temper_frontend::timings;
 use temper_tmpl::{Backend, Tested};
@@ -118,21 +117,23 @@ fn run_interp(
         return false;
     };
     let _name = timings::library(library);
-    let settled = match load_library(sources, found, &libraries) {
-        Ok(library) => settle(library),
+    // Each counted under the library it's in, as `build` counts them.
+    let mut reported = Reported::new(options.hints);
+    let ran = LibraryCache::new().with_settled(sources, found, &libraries, |settled| {
+        let diagnostics = reported.new_diagnostics(settled, found, &libraries, log);
+        let _ = err.write_all(diagnostics.as_bytes());
+        // Each line as it's logged, so a long run's output isn't kept.
+        interp::run_streaming(settled, None, &mut |line| {
+            let _ = writeln!(out, "{line}");
+        })
+    });
+    let ran = match ran {
+        Ok(ran) => ran,
         Err(why) => {
             problem(log, err, "LibraryUnreadable", &why, &[]);
             return false;
         }
     };
-    // Each counted under the library it's in, as `build` counts them.
-    let mut reported = Reported::new(options.hints);
-    let diagnostics = reported.new_diagnostics(&settled, found, &libraries, log);
-    let _ = err.write_all(diagnostics.as_bytes());
-    // Each line as it's logged, so a long run's output isn't kept.
-    let ran = interp::run_streaming(&settled, None, &mut |line| {
-        let _ = writeln!(out, "{line}");
-    });
     let _ = out.flush();
     if let Some(failure) = &ran.failure {
         let text = format!("{library}: {failure}");

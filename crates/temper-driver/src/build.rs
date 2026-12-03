@@ -207,7 +207,7 @@ pub fn build(
     // std, as a library of its own, named by each backend before the
     // libraries that use it.
     let std = match programs.iter().any(|(_, p)| uses_std(p)) {
-        true => match temper_frontend::stdlib::program(sources) {
+        true => match temper_frontend::stdlib::program_in(&mut cache, sources, &libraries) {
             Ok(std) => Some(std),
             Err(why) => {
                 let text = format!("std: {why}");
@@ -223,6 +223,8 @@ pub fn build(
         },
         false => None,
     };
+    // Translating needs only the programs.
+    drop(cache);
     for &backend in backends {
         let dir = temper_out.join(backend.name);
         // Before any code's written, so no generated file goes with them.

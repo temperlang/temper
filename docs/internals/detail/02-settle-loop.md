@@ -405,12 +405,12 @@ fifty; cross-module forward references wait like any other. The shared
 arena reuses the REPL's rounds, with nothing new to keep in step.
 
 **Cons:** the arena only grows, so a work root of big unrelated
-libraries holds them all until the command ends. A library is settled
-alone, as before, when sharing could change it: core or std as the
+libraries holds them all until the command ends. A library takes a
+session of its own when sharing could change it: core or std as the
 library itself, or a module missing some of its directory's files (as
 an ignore file can make it). Which library a file belongs to is still
-worked out from directory prefixes. The language server and `run`
-still settle a library with its dependencies each time.
+worked out from directory prefixes. The language server still settles
+a library with its dependencies on each change.
 
 **Status:** the cache landed 2026-12-03 (RFC 675's "beside" chunk); a
 future `watch` would start a new cache, or rewind to before the first
