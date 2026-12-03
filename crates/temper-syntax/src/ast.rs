@@ -203,6 +203,8 @@ pub enum Message {
     MissingOperator(String, &'static str),
     /// Ours: statements side by side with no `;` between them.
     MissingSemicolon,
+    /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
+    NewWithoutArguments,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -230,6 +232,7 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::MissingSemicolon => "MissingSemicolon",
+            Message::NewWithoutArguments => "NewWithoutArguments",
         }
     }
 
@@ -279,6 +282,9 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::MissingSemicolon => "Expected `;` between statements".into(),
+            Message::NewWithoutArguments => {
+                "`new` takes a class then arguments, as `new C(x)`".into()
+            }
         }
     }
 }

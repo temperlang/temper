@@ -13,7 +13,7 @@ public final class IndicesGlobal {
     static int indexOfChar(String s, int c) {
         int i = 0;
         while (Core.stringHasIndex(s, i)) {
-            if (s.codePointAt(i) == c) {
+            if (Core.stringGet(s, i) == c) {
                 return i;
             }
             i = Core.stringNext(s, i);
@@ -84,7 +84,7 @@ public final class IndicesGlobal {
         comparePositions("cookie", 120, 121);
         String s = "cookie";
         {
-            List<Integer> list = List.of(111, 105, 122);
+            List<Integer> list = List.<Integer>of(111, 105, 122);
             int length = list.size();
             int i = 0;
             while (i < length) {
