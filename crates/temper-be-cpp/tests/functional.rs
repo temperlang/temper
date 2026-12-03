@@ -174,6 +174,22 @@ const FLOAT_FORMAT: &str = "# Float format
     show([1.7976931348623157e308, -0.0, NaN, 1e999, -1e999]);
 ";
 
+/// A type parameter's `B?` in a generic call's result, `B` unconstrained,
+/// a class's `shared_ptr` (its bound, `AnyValue`, or given) or a value:
+/// the runtime's `core::Nullable<B>`, the type the caller's local names
+/// (`Pair<int32_t, std::shared_ptr<Named>>`, not a `NullableParam` of
+/// it). Not yet in C# (t1321), so not in the shared `nullable-generics`
+/// program, which has a class's bound and `x as T`.
+const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
+
+    class Named(public name: String) {}
+    let halfPair<A, B>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
+    let half = halfPair<Int>(8);
+    let halfMade = halfPair<Int, Named>(9);
+    let halfInt = halfPair<Int, Int>(1);
+    console.log(\"${half.key} ${half.value == null} ${halfMade.value == null} ${halfInt.value ?? -1}\");
+";
+
 /// Objects that a call frees while it runs, which C++ must keep alive:
 /// a method's object that only a field held, which the method replaces;
 /// arguments read from a field the callee replaces, which Kotlin's C++
@@ -411,6 +427,12 @@ fn cases() -> Vec<Case> {
         "bit-growth.temper.md",
         BIT_VECTOR,
         vec!["false true false false".into()],
+    ));
+    cases.push(Case::inline(
+        "nullable-type-args",
+        "nullable-type-args.temper.md",
+        NULLABLE_TYPE_ARGS,
+        vec!["8 true true -1".into()],
     ));
     cases.push(Case::inline(
         "lifetimes",

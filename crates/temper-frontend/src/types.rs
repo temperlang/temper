@@ -98,9 +98,6 @@ pub struct ClassInfo {
     /// naming its type parameters, as `fn (A): B` for `@fun interface
     /// Mapper<A, B>(a: A): B;`.
     pub fun_sig: Option<TypeId>,
-    /// Which of its type parameters are marked `@out` or `@in`
-    /// ([`Types::is_variant`]).
-    pub variant: Vec<bool>,
 }
 
 /// The interner.
@@ -172,24 +169,30 @@ const BUILTIN_GENERIC_CLASSES: [&str; 9] = [
     "ValueResult",
 ];
 
-/// The builtin generic types' type parameters, by index, that core marks
-/// `@out` or `@in`, which Kotlin Temper honors and tempest doesn't
-/// (notes/typing.md, "Type parameters are invariant").
-const BUILTIN_VARIANT_PARAMS: [(&str, usize); 13] = [
-    ("DoneResult", 0),
-    ("Generator", 0),
-    ("GeneratorResult", 0),
-    ("List", 0),
-    ("Map", 0),
-    ("Map", 1),
-    ("Mapped", 0),
-    ("Never", 0),
-    ("Pair", 0),
-    ("Pair", 1),
-    ("Promise", 0),
-    ("SafeGenerator", 0),
-    ("ValueResult", 0),
-];
+/// What a call's arguments bind its type parameters to, so far
+/// ([`Types::unify`]).
+#[derive(Clone, Debug)]
+pub struct Solution {
+    /// Each type parameter's solution, unknown where none.
+    pub actuals: Vec<TypeId>,
+    /// A type parameter bound two ways whose join goes above a type core
+    /// marks `@mayDowncastTo(false)`, with those two types.
+    pub clash: Option<(usize, TypeId, TypeId)>,
+    /// Whether each was bound inside another type, as in `List<T>`, so a
+    /// solution that differs isn't joined with it.
+    nested: Vec<bool>,
+}
+
+impl Solution {
+    /// No type parameter of `n` solved.
+    pub fn new(n: usize) -> Self {
+        Solution {
+            actuals: vec![UNKNOWN; n],
+            clash: None,
+            nested: vec![false; n],
+        }
+    }
+}
 
 /// How deep [`Types::is_subtype`] looks, through type parameters' bounds
 /// and type arguments, before giving up.
@@ -254,15 +257,10 @@ impl Types {
     }
 
     /// A type parameter's type. Its bound is set by
-    /// [`Types::set_bound`], unknown until then.
+    /// [`Types::set_bound`], unknown until then, however early the type is
+    /// made.
     pub fn param(&mut self, symbol: SymbolId) -> TypeId {
-        self.bounds.entry(symbol).or_insert(UNKNOWN);
         self.intern(TypeData::Param(symbol))
-    }
-
-    /// Whether [`Types::param`] has been asked for a type parameter.
-    pub fn knows_param(&self, symbol: SymbolId) -> bool {
-        self.bounds.contains_key(&symbol)
     }
 
     /// Sets a type parameter's bound: `AnyValue` if it has none. A bound
@@ -365,11 +363,23 @@ impl Types {
     /// wanted, `T?` from `Int32?` or `Int32`, and function types'
     /// parameters and results, with a `@fun` interface's type as the
     /// function type it stands for, unless both are of one interface.
-    /// Each solution goes into `actuals` at the formal's index, `Dog` and
-    /// `Dog?` joined; one solved two different ways goes into `conflicts`
-    /// too. Only fully known types are solutions, and not null, `Never`,
-    /// or `Void`; a nullable type is one for a bare `T`, as for Kotlin
-    /// Temper, whose bound check takes it as fitting only `AnyValue`. A
+    /// Each solution goes into `solution`'s actuals at the formal's index.
+    /// Where the pattern's whole type is the formal (`T` or `T?`), it's
+    /// joined with what's there as Kotlin Temper's solver joins them
+    /// ([`Types::join_or_any`]): `Dog?` for `Dog` and `Dog?` or null,
+    /// `Animal` for `Dog` and `Cat`, `AnyValue` for `Int32` and `String`.
+    /// The first join that goes above a type core marks
+    /// `@mayDowncastTo(false)` ([`Types::no_downcast`]), as that `AnyValue`
+    /// does, whose values may not be told apart once joined, goes into
+    /// the clash as the formal's index and the two types joined. Inside
+    /// another type, as `List<T>` or `fn (): T`, where type parameters are
+    /// invariant, a solution isn't joined: the first stays, against whole
+    /// ones before or after it too, so the other arguments don't fit it,
+    /// whatever their order.
+    /// Only fully known types are solutions, and not `Never` or `Void`;
+    /// null alone solves as null, which callers drop; a nullable type is
+    /// one for a bare `T`, as for Kotlin Temper, whose bound check takes
+    /// it as fitting only `AnyValue`. A
     /// `Never<A>` passed where no `Never` is wanted solves as its `A`, as
     /// Kotlin's reconciliation unpacks it.
     pub fn unify(
@@ -377,38 +387,73 @@ impl Types {
         pattern: TypeId,
         actual: TypeId,
         formals: &[SymbolId],
-        actuals: &mut [TypeId],
-        conflicts: &mut [bool],
+        solution: &mut Solution,
+    ) {
+        self.unify_at(pattern, actual, formals, solution, true, false);
+    }
+
+    /// [`Types::unify`] for a list literal's type, `actual`, whose element
+    /// type is as a whole type, as the literal is typed as it's wanted:
+    /// `[new Dog()]` and `[new Cat()]` where `List<T>`s are wanted bind
+    /// `T` to `Animal`.
+    pub fn unify_list_literal(
+        &mut self,
+        pattern: TypeId,
+        actual: TypeId,
+        formals: &[SymbolId],
+        solution: &mut Solution,
+    ) {
+        self.unify_at(pattern, actual, formals, solution, true, true);
+    }
+
+    /// [`Types::unify`] at a part of the pattern that's the whole of it,
+    /// or of a list literal's elements (`whole`), or one inside another
+    /// type; `literal` while `actual` is a list literal's type.
+    fn unify_at(
+        &mut self,
+        pattern: TypeId,
+        actual: TypeId,
+        formals: &[SymbolId],
+        solution: &mut Solution,
+        whole: bool,
+        literal: bool,
     ) {
         use TypeData::*;
         match (self.get(pattern).clone(), self.get(actual).clone()) {
-            (NeverOf(p), NeverOf(a)) => self.unify(p, a, formals, actuals, conflicts),
-            (_, NeverOf(a)) => self.unify(pattern, a, formals, actuals, conflicts),
+            (NeverOf(p), NeverOf(a)) => self.unify_at(p, a, formals, solution, whole, literal),
+            (_, NeverOf(a)) => self.unify_at(pattern, a, formals, solution, whole, literal),
             (Param(symbol), _) => {
                 let Some(i) = formals.iter().position(|&f| f == symbol) else {
                     return;
                 };
-                if matches!(self.get(actual), Never)
-                    || actual == NULL
-                    || actual == VOID
-                    || !self.is_known(actual)
-                {
+                if matches!(self.get(actual), Never) || actual == VOID || !self.is_known(actual) {
                     return;
                 }
-                match actuals[i] {
-                    UNKNOWN => actuals[i] = actual,
-                    // `Dog` and `Dog?` solve it as `Dog?`, as in Kotlin.
-                    solved if self.nullable(solved) == self.nullable(actual) => {
-                        actuals[i] = self.join(solved, actual);
+                let solved = solution.actuals[i];
+                if solved == UNKNOWN {
+                    solution.actuals[i] = actual;
+                    solution.nested[i] = !whole;
+                } else if solved == actual || solution.nested[i] {
+                    solution.nested[i] |= !whole;
+                } else if !whole {
+                    // The first binding inside another type pins it, and
+                    // whole ones before it are checked against it.
+                    solution.actuals[i] = actual;
+                    solution.nested[i] = true;
+                    solution.clash = solution.clash.filter(|&(k, ..)| k != i);
+                } else {
+                    let (joined, widens) = self.join_apart(solved, actual);
+                    if widens {
+                        solution.clash.get_or_insert((i, solved, actual));
                     }
-                    _ => conflicts[i] = true,
+                    solution.actuals[i] = joined;
                 }
             }
-            (Nullable(p), Nullable(a)) => self.unify(p, a, formals, actuals, conflicts),
-            (Nullable(p), _) => self.unify(p, actual, formals, actuals, conflicts),
+            (Nullable(p), Nullable(a)) => self.unify_at(p, a, formals, solution, whole, literal),
+            (Nullable(p), _) => self.unify_at(p, actual, formals, solution, whole, literal),
             _ if self.base(pattern) != self.base(actual) && self.is_fun_pair(pattern, actual) => {
                 if let (Some(p), Some(a)) = (self.as_fn(pattern), self.as_fn(actual)) {
-                    self.unify(p, a, formals, actuals, conflicts);
+                    self.unify_at(p, a, formals, solution, false, false);
                 }
             }
             (Applied { base, args: x }, _) => {
@@ -418,7 +463,7 @@ impl Types {
                 let y = self.args(seen).to_vec();
                 if x.len() == y.len() {
                     for (&x, &y) in x.iter().zip(&y) {
-                        self.unify(x, y, formals, actuals, conflicts);
+                        self.unify_at(x, y, formals, solution, literal, false);
                     }
                 }
             }
@@ -431,9 +476,9 @@ impl Types {
                 },
             ) if x.len() == y.len() => {
                 for (x, y) in x.iter().zip(&y) {
-                    self.unify(x.ty, y.ty, formals, actuals, conflicts);
+                    self.unify_at(x.ty, y.ty, formals, solution, false, false);
                 }
-                self.unify(p, a, formals, actuals, conflicts);
+                self.unify_at(p, a, formals, solution, false, false);
             }
             _ => {}
         }
@@ -554,46 +599,6 @@ impl Types {
         self.builtin_name(t) == Some("Bubble")
     }
 
-    /// Whether core marks a builtin generic type's `index`th type
-    /// parameter `@out` or `@in`.
-    pub fn is_builtin_variant(&self, base: TypeId, index: usize) -> bool {
-        (self.builtin_name(base)).is_some_and(|n| BUILTIN_VARIANT_PARAMS.contains(&(n, index)))
-    }
-
-    /// Whether a generic type's `index`th type parameter is marked `@out`
-    /// or `@in`, by core for a builtin type, or where that isn't known.
-    /// Kotlin Temper honors those; one without is invariant there, as
-    /// all are in tempest.
-    fn is_variant(&self, base: TypeId, index: usize) -> bool {
-        match self.get(base) {
-            TypeData::Builtin(_) => self.is_builtin_variant(base, index),
-            TypeData::Class(symbol) => (self.classes.get(symbol))
-                .and_then(|c| c.variant.get(index).copied())
-                .unwrap_or(true),
-            _ => true,
-        }
-    }
-
-    /// Whether a type argument `x` sets one generic type apart from
-    /// another whose argument there is `y`: for a parameter marked `@out`
-    /// or `@in` ([`Types::is_variant`]), where neither is a subtype of the
-    /// other, which no variance accepts; for another, which is invariant,
-    /// where they aren't the same type, as far as that's known, so
-    /// `MapKey<String>` isn't a `MapKey<MapKey<String>>`.
-    fn args_apart(&mut self, base: TypeId, index: usize, x: TypeId, y: TypeId, depth: u32) -> bool {
-        if x == y {
-            return false;
-        }
-        if self.is_variant(base, index) {
-            return self.subtype(x, y, depth) == Some(false)
-                && self.subtype(y, x, depth) == Some(false);
-        }
-        let (down, up) = (self.subtype(x, y, depth), self.subtype(y, x, depth));
-        down == Some(false)
-            || up == Some(false)
-            || (self.is_known(x) && self.is_known(y) && (down, up) != (Some(true), Some(true)))
-    }
-
     /// A generic type's base, as `List` for `List<Int>`, or `t` itself.
     pub fn base(&self, t: TypeId) -> TypeId {
         match self.get(t) {
@@ -702,6 +707,41 @@ impl Types {
         }
     }
 
+    /// [`Types::join`], or where that finds no common type, `AnyValue`,
+    /// nullable if either is, as Kotlin Temper's least upper bound gives
+    /// for `Int32` and `String`.
+    pub fn join_or_any(&mut self, a: TypeId, b: TypeId) -> TypeId {
+        match self.join(a, b) {
+            UNKNOWN
+                if [a, b]
+                    .iter()
+                    .any(|&t| matches!(self.get(t), TypeData::Nullable(_))) =>
+            {
+                self.nullable(ANY_VALUE)
+            }
+            UNKNOWN => ANY_VALUE,
+            t => t,
+        }
+    }
+
+    /// Two types joined ([`Types::join_or_any`]), and whether their
+    /// values can't be told apart once joined: the join is neither of
+    /// them, other than as its nullable type, and core marks one of them
+    /// `@mayDowncastTo(false)`, as `AnyValue` for `Int32` and `String`.
+    /// A join that's one of them loses nothing, as `AnyValue` for `Int32`
+    /// and `AnyValue`, or `Listed<Int32>` for a `List<Int32>` and a
+    /// `Listed<Int32>`.
+    pub fn join_apart(&mut self, a: TypeId, b: TypeId) -> (TypeId, bool) {
+        let joined = self.join_or_any(a, b);
+        let inner = |t| match *self.get(t) {
+            TypeData::Nullable(inner) => inner,
+            _ => t,
+        };
+        let (a, b, j) = (inner(a), inner(b), inner(joined));
+        let apart = j != a && j != b && (self.no_downcast(a) || self.no_downcast(b));
+        (joined, apart)
+    }
+
     /// The least common supertype of two class, interface, or builtin
     /// types, if there's exactly one ([`Types::join`]).
     fn common_supertype(&mut self, a: TypeId, b: TypeId) -> Option<TypeId> {
@@ -791,19 +831,20 @@ impl Types {
 
     /// Whether a value of type `s` may be used as a `t`, if that's known.
     /// One generic type given arguments is another's only if, as its
-    /// supertype with the other's base sees it, they're the same, but
-    /// reported as not only where an argument sets them apart under any
-    /// variance (notes/typing.md, "Generic types"); likewise one function
-    /// type is another only if they're the same, but is reported as not
-    /// only where Kotlin Temper's variance rejects it too
-    /// ([`Types::fn_subtype`]). A type parameter is a subtype of its
+    /// supertype with the other's base sees it, they're the same, as type
+    /// parameters are invariant (notes/typing.md, "Generic types"); one
+    /// function type is another only if they're the same, but is reported
+    /// as not only where Kotlin Temper's variance rejects it too
+    /// ([`Types::fn_subtype`]). A `Never<A>` is a `Never<B>` where an `A`
+    /// is a `B`, by its own rule. A type parameter is a subtype of its
     /// bound. A class or interface is a subtype of what it extends, and
     /// nothing else, even if a value of an interface may be of a class that
     /// extends another type too: an `is` check narrows it to that. A
     /// function is a `@fun` interface's value, and such a value a function,
     /// where the function types they are fit, but no other `@fun`
     /// interface's value ([`Types::fun_subtype`]); a function is no other
-    /// class's or interface's value, nor theirs a function.
+    /// class's or interface's value, nor theirs a function. An `AnyValue`
+    /// is no narrower type, though it may hold one.
     pub fn is_subtype(&mut self, s: TypeId, t: TypeId) -> Option<bool> {
         self.subtype(s, t, 0)
     }
@@ -837,8 +878,10 @@ impl Types {
             (Nullable(a), Nullable(b)) => self.subtype(a, b, depth),
             (_, Nullable(b)) => self.subtype(s, b, depth),
             // `Never<A>` is what an `A` is, and is a `Never<B>` if `A` is a
-            // `B`, `@out` as core declares it; nothing else is a `Never<B>`
-            // but what never completes.
+            // `B`: it has no values, so nothing can go wrong, and a backend
+            // without a bottom type upcasts its `A` to its `B`. This is
+            // `Never`'s own rule, not variance. Nothing else is a
+            // `Never<B>` but what never completes.
             (NeverOf(a), NeverOf(b)) => self.subtype(a, b, depth),
             (NeverOf(a), _) => self.subtype(a, t, depth),
             (_, NeverOf(_)) => Some(false),
@@ -859,6 +902,12 @@ impl Types {
             _ if t == ANY_VALUE && self.is_bubble(s) => Some(false),
             _ if t == ANY_VALUE => {
                 (s != VOID && (self.is_definite(s) || self.is_class_like(s))).then_some(true)
+            }
+            // Nor is an `AnyValue` a narrower type, as for Kotlin Temper:
+            // "Cannot assign to Int32 from AnyValue".
+            _ if s == ANY_VALUE => {
+                (self.is_definite(t) || self.is_class_like(t) || self.is_core_nominal(t))
+                    .then_some(false)
             }
             _ if self.is_fun_pair(s, t) => self.fun_subtype(s, t, depth),
             // Core's non-generic classes, as `StringBuilder`, are only what
@@ -1016,12 +1065,12 @@ impl Types {
     /// arguments, neither of them null, nullable, a type parameter, or
     /// `AnyValue` for `t`. `s` is compared as its supertype with `t`'s base
     /// sees it ([`Types::supertype_as`]): with the same arguments, it's a
-    /// `t`; with a pair of arguments neither of which is a subtype of the
-    /// other, it isn't, whatever the parameters' variance; otherwise it
-    /// may be, under some variance. Without such a supertype, it isn't one
-    /// where its declaration says what it extends: a builtin type, which
-    /// extends only builtin types core says it does, or a user's class or
-    /// interface that doesn't extend `t`'s.
+    /// `t`, and with others it isn't, as type parameters are invariant,
+    /// unless some argument isn't worked out, which may yet make them the
+    /// same. Without such a supertype, it isn't one where its declaration
+    /// says what it extends: a builtin type, which extends only builtin
+    /// types core says it does, or a user's class or interface that
+    /// doesn't extend `t`'s.
     fn generic_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
         let (s_base, t_base) = (self.base(s), self.base(t));
         if let Some(seen) = self.supertype_as(s, t_base) {
@@ -1029,9 +1078,17 @@ impl Types {
                 return Some(true);
             }
             let (x, y) = (self.args(seen).to_vec(), self.args(t).to_vec());
-            let apart = x.len() == y.len()
-                && (x.iter().zip(&y).enumerate())
-                    .any(|(i, (&x, &y))| self.args_apart(t_base, i, x, y, depth));
+            if x.len() != y.len() {
+                return None;
+            }
+            // Type parameters are invariant, so it's a `t` only with the
+            // same arguments; where some aren't worked out, only one that
+            // can't be the other tells.
+            let apart = (self.is_known(seen) && self.is_known(t))
+                || (x.iter().zip(&y)).any(|(&x, &y)| {
+                    self.subtype(x, y, depth) == Some(false)
+                        || self.subtype(y, x, depth) == Some(false)
+                });
             return apart.then_some(false);
         }
         let is_applied = |x: TypeId| matches!(self.get(x), TypeData::Applied { .. });
@@ -1183,8 +1240,8 @@ mod tests {
         assert_eq!(types.is_subtype(NEVER, STRING), Some(true));
         assert_eq!(types.is_subtype(STRING, ANY_VALUE), Some(true));
         assert_eq!(types.is_subtype(NULL, ANY_VALUE), Some(false));
-        // AnyValue may hold an Int32.
-        assert_eq!(types.is_subtype(ANY_VALUE, INT32), None);
+        // AnyValue may hold an Int32, but isn't one without a cast.
+        assert_eq!(types.is_subtype(ANY_VALUE, INT32), Some(false));
         assert_eq!(types.is_subtype(UNKNOWN, STRING), None);
         // A class or interface is only what it extends.
         let interface = class(&mut types, 2, Vec::new());
@@ -1302,7 +1359,6 @@ mod tests {
     fn builtin_generics_are_cores() {
         let core = crate::corelib::code();
         let mut classes = Vec::new();
-        let mut variant = Vec::new();
         for line in core.lines().map(str::trim_start) {
             let decl = line.trim_start_matches("export ");
             let decl = decl.trim_start_matches("sealed ");
@@ -1312,29 +1368,11 @@ mod tests {
                     (_, Some(rest)) => (false, rest),
                     _ => continue,
                 };
-            let Some((name, params)) = rest.split_once('<') else {
+            let Some((name, _)) = rest.split_once('<') else {
                 continue;
             };
             if !line.starts_with("export") || !name.chars().all(char::is_alphanumeric) {
                 continue;
-            }
-            // The parameters, split at commas outside nested `<…>`.
-            let (mut depth, mut pieces) = (0, vec![String::new()]);
-            for c in params.chars() {
-                match c {
-                    '>' if depth == 0 => break,
-                    ',' if depth == 0 => pieces.push(String::new()),
-                    _ => {
-                        depth += i32::from(c == '<') - i32::from(c == '>');
-                        pieces.last_mut().unwrap().push(c);
-                    }
-                }
-            }
-            for (index, piece) in pieces.iter().enumerate() {
-                let piece = piece.trim_start();
-                if piece.starts_with("@out ") || piece.starts_with("@in ") {
-                    variant.push((name, index));
-                }
             }
             if is_class {
                 classes.push(name);
@@ -1345,8 +1383,6 @@ mod tests {
             v
         };
         assert_eq!(sorted(classes), sorted(BUILTIN_GENERIC_CLASSES.to_vec()));
-        variant.sort();
-        assert_eq!(variant, BUILTIN_VARIANT_PARAMS.to_vec());
     }
 
     #[test]
@@ -1364,9 +1400,8 @@ mod tests {
         let strings = applied(&mut types, STRING);
         let values = applied(&mut types, ANY_VALUE);
         assert_eq!(types.is_subtype(ints, strings), Some(false));
-        // `List<Int32>` may be a `List<AnyValue>`, as `List` is `@out`
-        // in Kotlin Temper.
-        assert_eq!(types.is_subtype(ints, values), None);
+        // Type parameters are invariant, `List`'s too.
+        assert_eq!(types.is_subtype(ints, values), Some(false));
         assert_eq!(types.is_subtype(ints, ANY_VALUE), Some(true));
         assert_eq!(types.is_subtype(ints, STRING), Some(false));
         assert_eq!(types.display(ints, &|_| String::new()), "List<Int32>");
@@ -1406,6 +1441,17 @@ mod tests {
         assert_eq!(types.is_subtype(ints, listed_strings), Some(false));
         assert_eq!(types.is_subtype(built_ints, ints), Some(false));
         assert_eq!(types.is_subtype(listed_ints, ints), Some(false));
+        // Nor is a `List<Int32>` a `Listed<Int32?>` or a `List<Int32?>`.
+        let int_or_null = types.nullable(INT32);
+        let (listed_maybe, maybe) = (
+            types.intern(TypeData::Applied {
+                base: listed,
+                args: vec![int_or_null],
+            }),
+            applied(&mut types, int_or_null),
+        );
+        assert_eq!(types.is_subtype(ints, listed_maybe), Some(false));
+        assert_eq!(types.is_subtype(ints, maybe), Some(false));
         let string_key = types.intern(TypeData::Applied {
             base: map_key,
             args: vec![STRING],
@@ -1460,8 +1506,7 @@ mod tests {
                 ancestors,
                 formals,
                 supers,
-                fun_sig: None,
-                variant: Vec::new(),
+                ..ClassInfo::default()
             };
             types.set_class(SymbolId(symbol), info);
         };
@@ -1495,14 +1540,8 @@ mod tests {
         assert_eq!(types.supertype_as(sub2_t, sup_base), Some(sup_string));
         assert_eq!(types.supertype_as(sup_string, sub_base), None);
         // `T` is solved from a `Sub4` where a `Sup<T>` is wanted.
-        let (mut actuals, mut conflicts) = (vec![UNKNOWN], vec![false]);
-        types.unify(
-            sup_t,
-            sub4_type,
-            &[SymbolId(t)],
-            &mut actuals,
-            &mut conflicts,
-        );
-        assert_eq!(actuals, [STRING]);
+        let mut solution = Solution::new(1);
+        types.unify(sup_t, sub4_type, &[SymbolId(t)], &mut solution);
+        assert_eq!(solution.actuals, [STRING]);
     }
 }

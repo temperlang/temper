@@ -996,17 +996,28 @@ pub fn infers_type_args(p: &Program, callee: DeclId) -> bool {
 /// where a `null` is given for a parameter whose type mentions a type
 /// parameter, which tells nothing of it, as `isNull<String?>(null)`, or
 /// worse, where another argument does, as `orElse<Int?>(null, 2)`, which
-/// C# would take for an `int`.
+/// C# would take for an `int`; nor where a type parameter appears only in
+/// parameters whose arguments are left out, as `T` in `opt()` for
+/// `opt<T>(x: T? = null): T?`, which say nothing of it either.
 pub fn infers_type_args_at(p: &Program, callee: DeclId, args: &[NodeId]) -> bool {
-    if !infers_type_args(p, callee) {
-        return false;
-    }
     let formals = type_param_types(p, callee);
+    if formals.is_empty() {
+        return true;
+    }
     let params = p.signature(callee).map_or(&[][..], |s| s.params);
     let skip = params.len().saturating_sub(args.len());
-    !(params.iter().skip(skip).zip(args)).any(|(&t, &a)| {
-        matches!(p.nodes.get(a), Node::Null {}) && formals.iter().any(|&f| p.types.mentions(t, f))
-    })
+    let arg = |i: usize| {
+        i.checked_sub(skip)
+            .and_then(|i| args.get(i))
+            .map(|&a| p.nodes.get(a))
+    };
+    let mentions = |t: TypeId| formals.iter().any(|&f| p.types.mentions(t, f));
+    let nulled = (params.iter().enumerate())
+        .any(|(i, &t)| matches!(arg(i), Some(Node::Null {})) && mentions(t));
+    let told = |i: usize| !matches!(arg(i), Some(Node::Omitted {}));
+    !nulled
+        && (formals.iter())
+            .all(|&f| (params.iter().enumerate()).any(|(i, &t)| p.types.mentions(t, f) && told(i)))
 }
 
 /// The class or interface a type names, if it's one.

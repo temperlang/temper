@@ -275,11 +275,7 @@ pub fn core_member_declarations(type_name: &str, member: &str) -> Vec<usize> {
     let mut out = Vec::new();
     let mut name = Some(type_name);
     while let Some(ty) = name {
-        let class = match READ_TYPES.contains(&ty) {
-            true => Some(core_class(ty)),
-            false => other_class(ty),
-        };
-        let Some(class) = class else {
+        let Some(class) = declared_class(ty) else {
             break;
         };
         out.extend(
@@ -290,6 +286,21 @@ pub fn core_member_declarations(type_name: &str, member: &str) -> Vec<usize> {
         name = crate::types::builtin_supertype(ty);
     }
     out
+}
+
+/// How many type parameters core declares a builtin type with, as 2 for
+/// `Map<K extends MapKey<K>, V>`, if core declares it.
+pub(super) fn core_type_arity(type_name: &str) -> Option<usize> {
+    declared_class(type_name).map(|class| class.type_params)
+}
+
+/// A type's declaration in core, if core declares it, read the first time
+/// it's wanted.
+fn declared_class(type_name: &str) -> Option<&'static CoreClass> {
+    match READ_TYPES.contains(&type_name) {
+        true => Some(core_class(type_name)),
+        false => other_class(type_name),
+    }
 }
 
 /// What core's declaration of a builtin type lets other libraries do with
@@ -461,16 +472,15 @@ fn is_symbol(ast: &Ast, value: &Value, name: &str) -> bool {
 /// its name in [`TYPES`], as `fromCodePoint` of `String`.
 pub(super) fn has_static(type_name: &str, name: &str) -> bool {
     let declared = core_shape(type_name).map_or(type_name, |shape| shape.name);
-    let class = match READ_TYPES.contains(&declared) {
-        true => Some(core_class(declared)),
-        false => other_class(declared),
-    };
-    class.is_some_and(|c| (c.members.iter()).any(|m| m.is_static && m.name == name))
+    declared_class(declared)
+        .is_some_and(|c| (c.members.iter()).any(|m| m.is_static && m.name == name))
 }
 
-/// A type core declares that typing doesn't read, as `Console`, read the
-/// first time an editor wants one. A name core doesn't declare is kept
-/// too, so it's looked for once.
+/// A type core declares that typing doesn't read, as `Console` for an
+/// editor or `MapKey` for its type parameters, read the first time it's
+/// wanted. A name core doesn't declare, as a type parameter's, is kept too, so it's
+/// looked for once: typing asks for every type name it evaluates
+/// ([`core_type_arity`]), and looking for a declaration reads all of core.
 fn other_class(name: &str) -> Option<&'static CoreClass> {
     type Others = Vec<(String, Option<&'static CoreClass>)>;
     static OTHERS: std::sync::Mutex<Others> = std::sync::Mutex::new(Vec::new());
@@ -478,7 +488,7 @@ fn other_class(name: &str) -> Option<&'static CoreClass> {
     if let Some(&(_, class)) = others.iter().find(|(n, _)| n == name) {
         return class;
     }
-    // A handful at most, core's and builtins' names, kept for the
+    // A few dozen at most, core's and builtins' names, kept for the
     // process's life.
     let class = declaration(name, false).map(|_| &*Box::leak(Box::new(read_class(name))));
     others.push((name.to_string(), class));
@@ -665,7 +675,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// A type parameter's name: `T`, `@out T`, or `K extends MapKey<K>`
+    /// A type parameter's name: `T`, a decorated `T`, or `K extends MapKey<K>`
     /// (`(Block \typeArg K \super …)`).
     fn type_param_name(&self, node: NodeId) -> Option<&'a str> {
         let tree = self.ast.tree();
@@ -1282,6 +1292,22 @@ mod tests {
         assert_eq!(core_declaration("+"), None);
         assert_eq!(core_declaration("return"), None);
         assert_eq!(core_declaration("Str"), None);
+    }
+
+    /// Typing asks for the arity of every type name it evaluates, so a
+    /// name core doesn't declare, as a type parameter's `T`, mustn't read
+    /// all of core each time: that cost a fifth of a library's build time.
+    #[test]
+    fn type_arity_is_cheap_for_undeclared_names() {
+        assert_eq!(core_type_arity("Map"), Some(2));
+        assert_eq!(core_type_arity("T"), None);
+        let start = std::time::Instant::now();
+        for _ in 0..20_000 {
+            assert_eq!(core_type_arity("T"), None);
+            assert_eq!(core_type_arity("Nope"), None);
+        }
+        let took = start.elapsed();
+        assert!(took.as_secs() < 1, "took {took:?}");
     }
 
     /// Every builtin type has core's declaration, read from its

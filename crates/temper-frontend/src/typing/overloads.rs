@@ -52,11 +52,18 @@ impl Settle {
         if !self.members_named(receiver.class, name, statics).is_empty() {
             return Ok(());
         }
-        let mut arg_types = Vec::with_capacity(args.len());
-        for &arg in &args {
-            arg_types.push(self.expr_type(arg, forced)?);
+        if self.typing.resolving_overloads.contains(&call) {
+            return Ok(());
         }
-        let mut fitting: Vec<(NodeId, Vec<Param>)> = Vec::new();
+        let mut arg_types = Vec::with_capacity(args.len());
+        self.typing.resolving_overloads.push(call);
+        let typed = args.iter().try_for_each(|&arg| {
+            arg_types.push(self.expr_type(arg, forced)?);
+            Ok(())
+        });
+        self.typing.resolving_overloads.pop();
+        typed?;
+        let mut candidates: Vec<(NodeId, Vec<Param>)> = Vec::new();
         for m in self.overloads_named(receiver.class, name, statics) {
             let t = self.member_type_in(m, &receiver);
             let t = self.typing.types.as_fn(t).unwrap_or(t);
@@ -65,12 +72,25 @@ impl Settle {
             };
             let params = params.clone();
             let required = params.iter().filter(|p| !p.optional).count();
-            if arg_types.len() < required || arg_types.len() > params.len() {
-                continue;
+            if (required..=params.len()).contains(&arg_types.len()) {
+                candidates.push((m, params));
             }
-            let fits = (arg_types.iter().zip(&params)).all(|(&a, p)| self.may_fit(a, p.ty));
-            if fits {
-                fitting.push((m, params));
+        }
+        // By the arguments' types as typed alone; where none fits so, a
+        // list literal fits a list whose element type its elements fit,
+        // as its place types it, as `[null]` a `List<String?>`.
+        let mut fitting = Vec::new();
+        for literals in [false, true] {
+            for (m, params) in &candidates {
+                let fits = (args.iter().zip(&arg_types).zip(params)).all(|((&arg, &a), p)| {
+                    self.may_fit(a, p.ty) || literals && self.list_fits(arg, p.ty)
+                });
+                if fits {
+                    fitting.push((*m, params.clone()));
+                }
+            }
+            if !fitting.is_empty() {
+                break;
             }
         }
         let n = arg_types.len();
@@ -88,9 +108,28 @@ impl Settle {
         let span = self.lib.tree.span(key);
         let new_key = self.lib.add_value(Value::Symbol(method_name), span, key);
         self.set_children(callee, &[dot, object, new_key]);
-        // Anything typed through the old name is typed again.
+        // Anything typed through the old name is typed again, and list
+        // literals, as the parameter they go to wants.
         self.typing.unset_expr(callee);
+        for arg in args {
+            if self.is_list_literal(arg) {
+                self.typing.unset_expr(arg);
+            }
+        }
         Ok(())
+    }
+
+    /// Whether a list literal's elements fit the element type of a list
+    /// of type `p`, as the literal would be typed where it's wanted.
+    fn list_fits(&mut self, arg: NodeId, p: TypeId) -> bool {
+        if !self.is_list_literal(arg) {
+            return false;
+        }
+        let Some(element) = self.wanted_element(p) else {
+            return false;
+        };
+        let types = self.element_types(arg);
+        (types.into_iter()).all(|t| self.typing.types.is_subtype(t, element) == Some(true))
     }
 
     /// The class whose members `object.name` reads, as
@@ -149,24 +188,6 @@ impl Settle {
         found
     }
 
-    /// Whether an argument of type `a` may go to a parameter of type `p`:
-    /// unless typing says it can't, or they're one generic type and an
-    /// argument of `a`'s can't be `p`'s, as a `List<String?>` can't be a
-    /// `List<String>`, where Kotlin Temper's `@out` on `List` decides
-    /// ([`Settle::narrower`]).
-    pub(super) fn may_fit(&mut self, a: TypeId, p: TypeId) -> bool {
-        let types = &mut self.typing.types;
-        if types.is_subtype(a, p) == Some(false) {
-            return false;
-        }
-        let (TypeData::Applied { base: x, args: xs }, TypeData::Applied { base: y, args: ys }) =
-            (types.get(a).clone(), types.get(p).clone())
-        else {
-            return true;
-        };
-        x != y || xs.len() != ys.len() || (xs.iter().zip(&ys)).all(|(&x, &y)| self.may_fit(x, y))
-    }
-
     /// Whether parameters `a` are at least as specific as `b` for `n`
     /// arguments: each of the first `n` a subtype of the other's
     /// ([`Settle::narrower`]).
@@ -174,22 +195,15 @@ impl Settle {
         (a.iter().zip(b).take(n)).all(|(x, y)| self.narrower(x.ty, y.ty))
     }
 
+    /// Whether an argument of type `a` may go to a parameter of type `p`:
+    /// unless typing says it can't.
+    pub(super) fn may_fit(&mut self, a: TypeId, p: TypeId) -> bool {
+        self.typing.types.is_subtype(a, p) != Some(false)
+    }
+
     /// Whether type `x` is `y`, or a subtype of it, for choosing an
-    /// overload: also where they're one generic type and each of `x`'s
-    /// arguments is narrower than `y`'s, as `List<String>` than
-    /// `List<String?>`, which Kotlin Temper's `@out` on `List` makes a
-    /// subtype, though tempest leaves it unknown ("Type parameters are
-    /// invariant").
+    /// overload.
     fn narrower(&mut self, x: TypeId, y: TypeId) -> bool {
-        let types = &mut self.typing.types;
-        if x == y || types.is_subtype(x, y) == Some(true) {
-            return true;
-        }
-        let (TypeData::Applied { base: a, args: xs }, TypeData::Applied { base: b, args: ys }) =
-            (types.get(x).clone(), types.get(y).clone())
-        else {
-            return false;
-        };
-        a == b && xs.len() == ys.len() && (xs.iter().zip(&ys)).all(|(&x, &y)| self.narrower(x, y))
+        x == y || self.typing.types.is_subtype(x, y) == Some(true)
     }
 }

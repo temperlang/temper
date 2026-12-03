@@ -9,7 +9,7 @@ for values that may not be known yet, as `async` and `await` use them.
 
     @partialImu
     @connected
-    export sealed interface GeneratorResult<@out YIELD extends AnyValue> {}
+    export sealed interface GeneratorResult<YIELD extends AnyValue> {}
 
 ## Generator
 
@@ -29,7 +29,7 @@ We avoid the term "coroutine" because many programmers associate it
 narrowly with a kind of parallelism.
 
     @connected
-    export interface Generator<@out YIELD extends AnyValue> {
+    export interface Generator<YIELD extends AnyValue> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -76,7 +76,7 @@ narrowly with a kind of parallelism.
 when computing the next result.
 
     @connected
-    export interface SafeGenerator<@out YIELD extends AnyValue> extends Generator<YIELD> {
+    export interface SafeGenerator<YIELD extends AnyValue> extends Generator<YIELD> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -106,7 +106,7 @@ when computing the next result.
 
     @partialImu
     @connected
-    export class ValueResult<@out YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class ValueResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
       public value: YIELD;
       @connected
       public constructor(value: YIELD): Void {
@@ -121,7 +121,7 @@ when computing the next result.
 
     @imu
     @connected
-    export class DoneResult<@out YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class DoneResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
       private constructor();
     }
 
@@ -135,7 +135,7 @@ the only way to make one.
 
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
-    class GeneratorFnWrapper<@out YIELD extends AnyValue>
+    class GeneratorFnWrapper<YIELD extends AnyValue>
     extends Generator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD> throws Bubble;
       private var _done: Boolean = false;
@@ -169,7 +169,7 @@ the only way to make one.
 
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
-    class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
+    class SafeGeneratorFnWrapper<YIELD extends AnyValue>
     extends SafeGenerator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD>;
       private var _done: Boolean = false;
@@ -208,7 +208,7 @@ value is available or what it is.
 Use [builtin/await] to get at the value asynchronously.
 
     @connected
-    export class Promise<@out R extends AnyValue> {
+    export class Promise<R extends AnyValue> {
       private constructor();
     }
 

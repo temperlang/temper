@@ -886,6 +886,10 @@ impl Interp<'_> {
                     }
                     (_, Val::Class(_)) => false,
                     (_, Val::BuiltinType(t)) => is_builtin_type(&value, TYPES[*t as usize]),
+                    // A type parameter or a function type, not made
+                    // nullable, as `x as T` for an `x: T?`, which bubbles
+                    // for null as backends' checks do.
+                    (Val::Null, Val::Type) => false,
                     _ => true,
                 };
                 match f {

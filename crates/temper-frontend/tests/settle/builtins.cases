@@ -716,13 +716,14 @@ error 1707..1716: No member length in List<Int32>?
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s
 // `toListWith<T>`, from their arguments and the type wanted, with the
-// receiver shown as the declaring type sees it (`Listed<Int32>`). Kotlin
-// also binds `O` to `String` where `0` and `addS` bind it two ways (b3),
-// solves from the type wanted where only variance tells `Animal` and `Dog`
-// apart (c3), and first (d1, `fn (Int32): String`, not `AnyValue`). A
-// function literal argument binds by its declared result, as in Kotlin
-// (d3). Explicit type arguments bind as written (d4), where Kotlin fails,
-// as for users' methods.
+// receiver shown as the declaring type sees it (`Listed<Int32>`). Where
+// `0` and `addS` bind `O` two ways (b3), `addS`'s binding, inside a
+// function type, pins it to `String`, as Kotlin binds it, and the `0` is
+// reported. The type wanted binds `O` to `Dog`, as type parameters are
+// invariant, so `anim` is reported (c3), and first (d1, `fn (Int32):
+// String`, not `AnyValue`), as in Kotlin. A function literal argument binds by its declared result,
+// as in Kotlin (d3). Explicit type arguments bind as written (d4), where
+// Kotlin fails, as for users' methods.
 class Animal {}
 class Dog extends Animal {}
 let toStr(x: Int): String { x.toString() }
@@ -804,22 +805,25 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
           (Call <> List String)
           (Call (Call . ls:18 \map) \typeArg String toStr:2))
         #void))))
-error 639..645: Cannot extend concrete type(s) Animal
-error 999..1004: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 1023..1036: Cannot assign to Int32 from List<String>
-error 1086..1088: Cannot assign to List<Int32> from List<String>
-error 1106..1119: Cannot assign to Int32 from List<String>
-error 1152..1157: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [Listed<Int32>, fn (Int32): String]
-error 1179..1201: Cannot assign to String from Int32
-error 1219..1242: Cannot assign to Int32 from String
-error 1300..1331: Cannot assign to Int32 from String
-error 1368..1370: Actual arguments do not match signature: <T extends AnyValue>(Mapped<String, Int32>, fn (String, Int32): T) -> List<T> expected [Mapped<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
-error 1389..1413: Cannot assign to Int32 from ListBuilder<String>
-error 1460..1461: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
-error 1466..1482: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
-error 1516..1520: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
-error 1542..1590: Cannot assign to String from Int32
-error 1608..1642: Cannot assign to Int32 from List<String>
+error 744..750: Cannot extend concrete type(s) Animal
+error 1104..1109: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
+error 1128..1141: Cannot assign to Int32 from List<String>
+error 1191..1193: Cannot assign to List<Int32> from List<String>
+error 1211..1224: Cannot assign to Int32 from List<String>
+error 1257..1262: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Int32], but got [Listed<Int32>, fn (Int32): String]
+error 1284..1306: Cannot assign to String from Int32
+error 1324..1347: Cannot assign to Int32 from String
+error 1379..1380: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, O, fn (O, Int32): O) -> O expected [Listed<Int32>, String, fn (String, Int32): String], but got [List<Int32>, Int32, fn (String, Int32): String]
+error 1365..1387: Cannot assign to Int32 from String
+error 1405..1436: Cannot assign to Int32 from String
+error 1473..1475: Actual arguments do not match signature: <T extends AnyValue>(Mapped<String, Int32>, fn (String, Int32): T) -> List<T> expected [Mapped<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
+error 1494..1518: Cannot assign to Int32 from ListBuilder<String>
+error 1549..1553: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): Dog], but got [List<Int32>, fn (Int32): Animal]
+error 1565..1566: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
+error 1571..1587: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
+error 1621..1625: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): String], but got [List<Int32>, fn (String, Int32): String]
+error 1647..1695: Cannot assign to String from Int32
+error 1713..1747: Cannot assign to Int32 from List<String>
 
 === what may bubble: methods of builtin types, arity, misfits and operators
 // Kotlin also says "Cannot bubble" for c9, whose constant argument fails

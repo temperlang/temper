@@ -77,16 +77,11 @@ impl Settle {
         let formals = self.own_formals(class);
         let supers = class_parts(&self.lib.tree, class).1.to_vec();
         let supers = supers.into_iter().map(|s| self.eval_type(s)).collect();
-        let tree = &self.lib.tree;
-        let variant = (core::type_params(tree, class).iter())
-            .map(|&p| tree.data(p) & core::TYPE_PARAM_VARIANT != 0)
-            .collect();
         let info = ClassInfo {
             ancestors,
             formals,
             supers,
             fun_sig: None,
-            variant,
         };
         self.typing.types.set_class(symbol, info.clone());
         // Once the rest is known, as `apply`'s signature may name the
