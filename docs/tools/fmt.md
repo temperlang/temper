@@ -10,9 +10,11 @@ line breaks.
 
 One space goes around operators, after commas, semicolons, and colons,
 inside `{ }`, and between a `}` and a word (`} else`); none goes inside
-`( )` and `[ ]`, or between a called name and `(`, except after `if`,
-`while`, `for`, `when`, `catch`, and `fn`, which take one (`if (ok)`,
-but `f(ok)`), whatever they name. Words such as `return` and `is` keep
+`( )` and `[ ]`, between a `)` or `]` and a `(` or `[` after it
+(`f(a)(b)`, `xs[0][1]`, which call and index with space too), or
+between a called name and `(`, except after `if`, `while`, `for`,
+`when`, `catch`, and `fn`, which take one (`if (ok)`, but `f(ok)`),
+whatever they name. Words such as `return` and `is` keep
 their space as written, as do `;;;`, a marker's `:`, and empty braces
 (`{}`); wherever space stays as written, a run of spaces and tabs
 becomes one.

@@ -77,6 +77,12 @@ impl Formatter<'_> {
             (is(sa, Separator, After) || is(sa, Infix, After), Some(" ")),
             (is(sa, Infix, Tight) || is(sb, Infix, Tight), Some("")),
             (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
+            // `f(a)(b)` and `xs[0][1]`, which call and index with space too.
+            (
+                matches!(ta, ")" | "]")
+                    && matches!(rb, Some((Open, Operator::Paren | Operator::Square))),
+                Some(""),
+            ),
             // `if (` and `fn (`, but `f(`.
             (
                 rb == Some((Open, Operator::Paren)),

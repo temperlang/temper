@@ -9,6 +9,15 @@ let y = g (1, 2);
 f(a);
 let y = g(1, 2);
 
+=== no space between a `)` or `]` and the `(` or `[` after it, as both call or index either way
+xs[0] (1);
+f(a) (b) [0] { x };
+let y = (a) [1]  [2];
+--- formatted
+xs[0](1);
+f(a)(b)[0] { x };
+let y = (a)[1][2];
+
 === space goes inside `{ }`, and after `if` and `)`
 if(ok){go()}
 --- formatted
@@ -78,16 +87,12 @@ let g(): Boolean { x is T }
 === space kept as written keeps only its presence, a run becoming one
 let d = a  <  bb;
 let e: List<Int> = [];
-let f = xs[0]  (1);
-let g = (h)  (1);
 let i = -  -x;
 let j = x  [0];
 let k = "a"  +  b;
 --- formatted
 let d = a < bb;
 let e: List<Int> = [];
-let f = xs[0] (1);
-let g = (h) (1);
 let i = - -x;
 let j = x [0];
 let k = "a" + b;
