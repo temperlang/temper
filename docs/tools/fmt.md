@@ -27,7 +27,7 @@ before a `//` comment after code (`a(); // c`). Extra space before a
 comment is kept, to help line up comments, but `fmt` doesn't keep them
 lined up when it respaces the code before them. Space is never added or
 removed where the tokens would then lex differently: `- -x` keeps its
-space, as does `` nym `a` `` (`` nym`a` `` is one quoted name).
+space. A quoted name hugs its `nym`: `` nym `a` `` becomes `` nym`a` ``.
 
 ```diff
 -let x:Int=f( a ,b )+1;

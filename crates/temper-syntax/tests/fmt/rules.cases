@@ -149,12 +149,14 @@ x.while(y);
 x?.fn(1);
 if (a) { b }
 
-=== a word before a backtick string keeps its space, as hugging would make one quoted name
+=== a quoted name hugs its `nym`, which quotes a name with space before the backtick too
 let x = nym `foo`;
 let y = raw `a`;
+let z = nym	`a b`.nym  `c`;
 --- formatted
-let x = nym `foo`;
+let x = nym`foo`;
 let y = raw`a`;
+let z = nym`a b`.nym`c`;
 
 === a tagged string hugs its tag, but a string after an operator word doesn't
 let a = raw "a";

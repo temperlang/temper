@@ -42,7 +42,7 @@
 78:5 -> ../async-turns.temper.md:57:9  let a = 0; <- var a = 0;
 79:5 -> ../async-turns.temper.md:58:9  let b = 1; <- var b = 1;
 80:5 -> ../async-turns.temper.md:59:9  while (true) { <- while (true) {
-81:7 -> ../async-turns.temper.md:60:11  yield a; <- yield (a);
+81:7 -> ../async-turns.temper.md:60:11  yield a; <- yield a;
 82:7 -> ../async-turns.temper.md:61:11  const next = (a + b) | 0; <- let next = a + b;
 83:7 -> ../async-turns.temper.md:62:11  a = b; <- a = b;
 84:7 -> ../async-turns.temper.md:63:11  b = next; <- b = next;
@@ -55,7 +55,7 @@
 100:3 -> ../async-turns.temper.md:69:24  function* fn(doAwait, first) <- { (first: Int): GeneratorRes
 101:5 -> ../async-turns.temper.md:70:9  let n = first; <- var n = first;
 102:5 -> ../async-turns.temper.md:71:9  while (true) { <- while (true) {
-103:7 -> ../async-turns.temper.md:72:11  yield n; <- yield (n);
+103:7 -> ../async-turns.temper.md:72:11  yield n; <- yield n;
 104:7 -> ../async-turns.temper.md:73:11  if (n === 1) { <- if (n == 1) {
 105:9 -> ../async-turns.temper.md:74:13  break; <- break;
 107:7 -> ../async-turns.temper.md:76:11  if (modIntInt(n, 2) === 0) { <- if (n % 2 == 0) {

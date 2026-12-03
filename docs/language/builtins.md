@@ -3156,6 +3156,8 @@ parses to the name with the unescaped text between the quotes so
     nym`nym`
 
 can be used to get the name with text "nym" through the parser.
+Spaces or tabs may come before the backtick (`` nym `a b` `` is
+`` nym`a b` ``), which `temper fmt` removes.
 
 This is meant to allow names in Temper thar directly correspond to names in other systems,
 including dash-case names that are widely used in databases and the web platform.

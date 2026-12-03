@@ -6,7 +6,7 @@ use super::facts::{Role, closes, first_tokens, headers, juxtaposed, opens, roles
 use super::indent::{Indent, Open};
 use super::lists::{Layout, List, Place};
 use super::{CodeRange, FmtError, UNIT, columns};
-use crate::lex::{SourceKind, Token, TokenKind};
+use crate::lex::{SourceKind, Token, TokenKind, compact_name};
 use crate::operator::Operator;
 use crate::parse::Parsed;
 use std::collections::{HashMap, HashSet};
@@ -534,7 +534,10 @@ impl<'a> Formatter<'a> {
             push_trimmed(&mut self.out, text);
             return;
         }
-        self.out.push_str(text);
+        match token.kind {
+            TokenKind::Word if !kept => self.out.push_str(&compact_name(text)),
+            _ => self.out.push_str(text),
+        }
         if !self.is_code(token) || token.kind == TokenKind::Comment {
             return;
         }

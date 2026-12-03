@@ -23,9 +23,7 @@ const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "f
 /// starts a regex after an operator (`x /  .y` mustn't become `x /.y`),
 /// or only after a value if `a` is `after_value`, as an infix operator
 /// is (`a/b` as `a / b`), or a string's closing quote, lexed after its
-/// opening one (`"a"is` as `"a" is`). An opening quote is lexed with
-/// content and its closer after it, as a word may join them (`nym`
-/// before a backtick quotes a name). The check after formatting catches
+/// opening one (`"a"is` as `"a" is`). The check after formatting catches
 /// the rest.
 fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: bool) -> bool {
     let quoted = format!("{a}x");
@@ -34,13 +32,8 @@ fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: 
         (_, true) => &["x "],
         _ => &["", "x "],
     };
-    // After an opening quote, content and its closer.
-    let after = match b {
-        "\"" | "'" | "`" => format!("x{b}"),
-        _ => String::new(),
-    };
     contexts.iter().all(|before| {
-        let text = format!("{before}{a}{space}{b}{after}");
+        let text = format!("{before}{a}{space}{b}");
         let mut tokens = crate::lex::lex(&text, SourceKind::Standalone)
             .into_iter()
             .filter(|t| {
@@ -51,11 +44,11 @@ fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: 
         let (Some(x), Some(y)) = (tokens.next(), tokens.next()) else {
             return false;
         };
-        if after.is_empty() && tokens.next().is_some() {
+        if tokens.next().is_some() {
             return false;
         }
         // Alone, brackets don't match, so inserted closers don't count.
-        x.text(&text) == a && y.text(&text) == b
+        &text[x.range()] == a && &text[y.range()] == b
     })
 }
 

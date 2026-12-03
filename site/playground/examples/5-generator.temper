@@ -15,7 +15,7 @@ export let fibonacci(): SafeGenerator<Int> {
     var a = 0;
     var b = 1;
     while (true) {
-      yield (a);
+      yield a;
       let next = a + b;
       a = b;
       b = next;
