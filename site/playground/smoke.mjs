@@ -395,7 +395,7 @@ try {
     return [
       ...expect("hover", pointer, /sq\(n: Int32\): Int32/),
       ...expect("Ctrl+I", keyed, /sq\(n: Int32\): Int32/),
-      ...expect("shape", shape, /^Predicate<T> = \(item: T\): Boolean$/),
+      ...expect("shape", shape, /^Predicate<T> = fn \(item: T\): Boolean$/),
       ...expect("signature", signature, /^sq\(n: Int32\): Int32$/),
     ];
   });

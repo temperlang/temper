@@ -457,7 +457,7 @@ fn hover_shows_fun_interface_shape() {
     let hover = client.request("textDocument/hover", at(&file, 0, 9));
     let value = str_at(&hover, &["contents", "value"]);
     assert!(
-        value.contains("\nPredicate<Int32> = (item: Int32): Boolean\n```"),
+        value.contains("\nPredicate<Int32> = fn (item: Int32): Boolean\n```"),
         "{value}"
     );
     assert_eq!(client.finish(), 0);

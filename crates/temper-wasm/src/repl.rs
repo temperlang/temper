@@ -706,13 +706,13 @@ mod tests {
         assert_eq!(
             out[15],
             "{\"from\":7,\"to\":12,\"name\":\"IntOp\",\"kind\":\"interface\",\
-             \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = (x: Int32): Int32\"}"
+             \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
         );
-        assert!(
-            out[16].starts_with("{\"from\":0,\"to\":3,\"name\":\"inc\"")
-                && out[16].ends_with(",\"shape\":\"IntOp = (x: Int32): Int32\"}"),
-            "{}",
-            out[16]
+        // A value of one is a `let`, not a function.
+        assert_eq!(
+            out[16],
+            "{\"from\":0,\"to\":3,\"name\":\"inc\",\"kind\":\"let\",\
+             \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
         );
     }
 

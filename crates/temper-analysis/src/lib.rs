@@ -116,8 +116,8 @@ pub struct Hover {
     /// The declaration's doc comment, `/** … */`, without its markers.
     pub doc: Option<String>,
     /// For a `@fun` interface, or a value of one, its `apply`'s shape
-    /// with its parameters' names: `Predicate<Int32> = (item: Int32):
-    /// Boolean`.
+    /// with its parameters' names, as a function literal writes them:
+    /// `Predicate<Int32> = fn (item: Int32): Boolean`.
     pub shape: Option<String>,
 }
 
@@ -518,7 +518,7 @@ impl Analysis<'_> {
     }
 
     /// The shape of a value of type `t`, if it's a `@fun` interface's,
-    /// as `IntOp = (x: Int32): Int32` ([`Hover::shape`]).
+    /// as `IntOp = fn (x: Int32): Int32` ([`Hover::shape`]).
     fn value_shape(&self, t: TypeId) -> Option<String> {
         let types = &self.settled.typing.types;
         let t = match types.get(t) {
@@ -537,7 +537,7 @@ impl Analysis<'_> {
     }
 
     /// A `@fun` interface's `apply`'s parameters and result, as
-    /// `(x: Int32): Int32`, with its type parameters as `receiver` has
+    /// `fn (x: Int32): Int32`, with its type parameters as `receiver` has
     /// them.
     fn apply_shape(&self, receiver: &members::Receiver) -> Option<String> {
         let shown = match receiver {
@@ -551,7 +551,8 @@ impl Analysis<'_> {
                     .detail
             }
         };
-        shown.strip_prefix("apply").map(String::from)
+        // As a function literal's written, now that a type isn't.
+        shown.strip_prefix("apply").map(|s| format!("fn {s}"))
     }
 
     /// An expression's type as hover shows it, if typing knows it.
@@ -1009,8 +1010,11 @@ impl Analysis<'_> {
         if kind == Some(SymbolKind::Parameter) {
             return DeclKind::Parameter;
         }
-        let init = core::let_parts(tree, decl).2;
-        if data & LET_VAR == 0 && init.is_some_and(|i| tree.kind(i) == NodeKind::Fn) {
+        // A function, `let f(x: Int): Int { … }`; with a type of its own,
+        // as `let inc: IntOp = fn …`, it's a value of that type.
+        let (_, ty, init) = core::let_parts(tree, decl);
+        if data & LET_VAR == 0 && ty.is_none() && init.is_some_and(|i| tree.kind(i) == NodeKind::Fn)
+        {
             return DeclKind::Function;
         }
         match data & LET_VAR {
@@ -1048,7 +1052,7 @@ impl Analysis<'_> {
             });
         }
         if tree.kind(decl) == NodeKind::Let {
-            let init = core::let_parts(tree, decl).2;
+            let (_, ty, init) = core::let_parts(tree, decl);
             let role = tree.data(decl) & ROLE_MASK;
             if let Some(f) = init.filter(|&i| tree.kind(i) == NodeKind::Fn) {
                 if role == ROLE_GETTER {
@@ -1060,18 +1064,34 @@ impl Analysis<'_> {
                         None => typing.expr(use_site).map(|t| self.show(t)),
                     };
                 }
-                if tree.data(decl) & LET_VAR == 0 {
+                if tree.data(decl) & LET_VAR == 0 && ty.is_none() {
                     let t = typing.decls.get(&decl).copied();
                     return Some(self.signature(f, name, t, subst));
                 }
             }
         }
-        let t = typing
-            .decls
-            .get(&decl)
-            .copied()
+        let t = (typing.decls.get(&decl).copied())
+            .or_else(|| self.param_type(decl))
             .or_else(|| typing.expr(use_site))?;
         Some(self.show_in(t, subst))
+    }
+
+    /// A parameter's type as its function's type has it, for one typing
+    /// never met, as a method's without a body, in an interface nothing
+    /// uses.
+    fn param_type(&self, decl: NodeId) -> Option<TypeId> {
+        let tree = &self.settled.library.tree;
+        let typing = &self.settled.typing;
+        let f = self
+            .parent(decl)
+            .filter(|&f| tree.kind(f) == NodeKind::Fn)?;
+        let i = core::fn_parts(tree, f).0.iter().position(|&p| p == decl)?;
+        let t = (self.parent(f).and_then(|d| typing.decls.get(&d).copied()))
+            .or_else(|| typing.expr(f))?;
+        match typing.types.get(t) {
+            TypeData::Fn { params, .. } => params.get(i).map(|p| p.ty),
+            _ => None,
+        }
     }
 
     /// A function's signature, `name(a: Int32, b?: String): Boolean`.

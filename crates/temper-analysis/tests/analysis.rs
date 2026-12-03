@@ -1350,7 +1350,7 @@ let twice(f: IntOp, keep: Predicate<Int>): Int { if (keep(1)) { f(f(1)) } else {
 
 /// Hovering a `@fun` interface's name, a library's or core's, or a value
 /// of one shows its `apply`'s shape too, with its parameters' names:
-/// `IntOp = (x: Int32): Int32`, `Predicate<Int32> = (item: Int32):
+/// `IntOp = fn (x: Int32): Int32`, `Predicate<Int32> = fn (item: Int32):
 /// Boolean`.
 #[test]
 fn hover_shows_fun_interface_shapes() {
@@ -1362,36 +1362,65 @@ fn hover_shows_fun_interface_shapes() {
     let (headline, s) = shape("IntOp", 0);
     assert_eq!(
         s.as_deref(),
-        Some("IntOp = (x: Int32): Int32"),
+        Some("IntOp = fn (x: Int32): Int32"),
         "{headline}"
     );
     let (headline, s) = shape("IntOp", 1);
     assert_eq!(
         s.as_deref(),
-        Some("IntOp = (x: Int32): Int32"),
+        Some("IntOp = fn (x: Int32): Int32"),
         "{headline}"
     );
     let (headline, s) = shape("(f: IntOp", 0);
     assert_eq!(
         s.as_deref(),
-        Some("IntOp = (x: Int32): Int32"),
+        Some("IntOp = fn (x: Int32): Int32"),
         "{headline}"
     );
     let (headline, s) = shape("keep:", 0);
     assert_eq!(
         s.as_deref(),
-        Some("Predicate<Int32> = (item: Int32): Boolean"),
+        Some("Predicate<Int32> = fn (item: Int32): Boolean"),
         "{headline}"
     );
     let (headline, s) = shape("Predicate", 0);
     assert_eq!(
         s.as_deref(),
-        Some("Predicate<T> = (item: T): Boolean"),
+        Some("Predicate<T> = fn (item: T): Boolean"),
         "{headline}"
     );
     // Another type has none.
     let (_, s) = shape("twice", 0);
     assert_eq!(s, None);
+}
+
+/// A `let` whose value is a function literal, with a `@fun` interface's
+/// type, is a value of that type, not a function: `let inc: IntOp`.
+#[test]
+fn hover_on_a_fun_interface_valued_let() {
+    const INC: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let inc: IntOp = fn (x: Int): Int { x + 1 };
+let two = inc(1);
+"#;
+    let a = analyze(INC);
+    for nth in [0, 1] {
+        let h = a.hover(MAIN, at(INC, "inc", nth, 1)).unwrap();
+        assert_eq!(h.headline(), "let inc: IntOp", "{nth}");
+        assert_eq!(h.shape.as_deref(), Some("IntOp = fn (x: Int32): Int32"));
+    }
+}
+
+/// A method's parameter has its declared type, even in an interface
+/// that nothing uses.
+#[test]
+fn hover_on_a_parameter_of_an_unused_interface() {
+    const UNUSED: &str = r#"
+interface Shape { area(z: Int): Int; }
+"#;
+    let a = analyze(UNUSED);
+    let h = a.hover(MAIN, at(UNUSED, "z:", 0, 0)).unwrap();
+    assert_eq!(h.headline(), "parameter z: Int32");
 }
 
 /// Every client shows a hover from one place: the LSP its Markdown, a
@@ -1405,12 +1434,12 @@ fn hover_renders_markdown_and_json() {
     let h = a.hover(MAIN, at(DOCUMENTED, "IntOp", 0, 1)).unwrap();
     assert_eq!(
         h.markdown(),
-        "```temper\ninterface IntOp\nIntOp = (x: Int32): Int32\n```\n\nOps on \"ints\"."
+        "```temper\ninterface IntOp\nIntOp = fn (x: Int32): Int32\n```\n\nOps on \"ints\"."
     );
     assert_eq!(
         h.json(3, 8),
         "{\"from\":3,\"to\":8,\"name\":\"IntOp\",\"kind\":\"interface\",\"type\":\"IntOp\",\
-         \"doc\":\"Ops on \\\"ints\\\".\",\"shape\":\"IntOp = (x: Int32): Int32\"}"
+         \"doc\":\"Ops on \\\"ints\\\".\",\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
     );
     // Without a shape or a doc, just the headline, and nulls.
     let h = a.hover(MAIN, at(DOCUMENTED, "n:", 0, 0)).unwrap();

@@ -5,7 +5,7 @@
 // as many values as it needs.
 
 /** A generator, from a block that extends `GeneratorFn`. */
-let generated<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> {
+let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> {
   make()
 }
 

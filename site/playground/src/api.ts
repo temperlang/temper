@@ -166,7 +166,7 @@ export interface HoverInfo {
   kind: string | null;
   type: string | null;
   doc: string | null;
-  /** A `@fun` interface's, or a value of one's: its `apply`'s shape, as `IntOp = (x: Int32): Int32`. */
+  /** A `@fun` interface's, or a value of one's: its `apply`'s shape, as `IntOp = fn (x: Int32): Int32`. */
   shape: string | null;
 }
 

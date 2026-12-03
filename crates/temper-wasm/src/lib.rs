@@ -1008,7 +1008,7 @@ mod tests {
             answers[5],
             format!(
                 "{{\"from\":{op},\"to\":{},\"name\":\"IntOp\",\"kind\":\"interface\",\
-                 \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = (x: Int32): Int32\"}}",
+                 \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}}",
                 op + 5
             )
         );
