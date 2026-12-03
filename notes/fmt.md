@@ -404,7 +404,8 @@ census shows authors already agree on almost everything else.
   fence-like line, a leading `<`, a line that would join a list item,
   a block comment that can't move). A kept line still starts or
   continues statements, as its indentation as written.
-  Space next to comments, inside strings (and `\u{...}` escapes), and
+  Space next to comments (but at least one before a `//` comment after
+  code), inside strings (and `\u{...}` escapes), and
   before `<` (whether `<` follows space decides whether it may be an
   angle bracket) is copied, and any change is checked by lexing the two
   tokens with the new space, after a value and after an operator (`/`
@@ -475,13 +476,20 @@ census shows authors already agree on almost everything else.
     frame: its star gutter one column past the `/` (as formatted, tabs
     before it on its line kept for their width), the closing `*/` under
     the stars, and lines without a star gain ` * ` (a bare ` *` when
-    blank), keeping their text after the indentation they share
-    exactly, but no further than two columns past the leftmost gutter
-    star, where its text starts. So relative indentation inside the
-    doc (an example, nested bullets) survives, and the extracted text
-    is unchanged. A line's leading `*` is in the gutter unless a line
-    without one is indented less: then it's a bullet, and text. What
-    follows a gutter star stays as written; one-line `/** x */` stays.
+    blank). Each line's text is what the compiler reads
+    (`unpack::block_comment_lines`, as `block_comment_content` reads
+    it): the prefix of space and stars all middle lines share goes, so
+    a `*` is a gutter only if every line has one, lined up; any other
+    `*` (a Markdown bullet, a misaligned star) stays in the text, after
+    the new gutter (`  * fast` becomes ` * * fast`). Relative
+    indentation inside the doc survives, and the extracted text is
+    unchanged: fmt frames a doc only if the frame reads the same
+    (`doc_frame`), else it moves as other block comments do, and only if
+    that reads the same too, else it stays (a doc with text on its last
+    line and no middle lines, whose indentation there is text). Until
+    2026-12-03 fmt had a reading of its own (`doc_lines`, a star at the
+    least indentation counting as gutter), which could turn bullets into
+    gutter (review-temper-fmt-code-2 S1). One-line `/** x */` stays.
     Before, `fmt` added no stars, and a doc without a full gutter moved
     as a block; inserting them gives one canonical frame with no
     exception to explain, and the safety check compares the doc text
@@ -569,13 +577,11 @@ census shows authors already agree on almost everything else.
   code; otherwise `fmt` refuses, as a bug. Comments compare line by
   line without trailing space and the indentation all their later lines
   share exactly (they may move together, not apart); a doc comment
-  over several lines compares as its text: each line after its gutter
-  star and one space, or after the common indentation, by the same
-  reading that frames it (`doc_lines`), so a gutter added or lined up
-  passes and any other change fails. That's stricter than the language
-  server's `doc_text` (crates/temper-analysis), which trims every line
-  and so drops intended indentation (to-do t1150, separate); fmt's
-  reading keeps it. The tests don't rest on that
+  over several lines compares as the compiler reads it
+  (`block_comment_content`), so a gutter added or lined up passes and
+  any change to the doc fails. The language server's hover `doc_text`
+  (crates/temper-analysis) is a third reading, stripping a `*` from
+  every line (to-do t1150, separate). The tests don't rest on that
   check alone: the repository and fuzzing tests check with their own
   code that only space changed (the text without space and `*` is the
   same, the tokens lexed again are, with comments' relative indentation

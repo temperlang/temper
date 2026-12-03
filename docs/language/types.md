@@ -1905,7 +1905,7 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 ### *interface GeneratorFn*
 
 A marker interface for functions that may yield control to their caller even
-if they do not lexically mention the [# `yield()` builtin](builtins.md#yield)
+if they do not lexically mention the [# `yield` builtin](builtins.md#yield)
 pseudo-control-flow instruction.
 
 *GeneratorFn* `extends` [*AnyValue*](#interface-anyvalue), [*Function*](#interface-function)
@@ -1966,7 +1966,7 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield()` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
+[# `yield` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
 next propagates it.
 
 ##### `Generator.close`
@@ -2009,7 +2009,7 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield()` builtin](builtins.md#yield).
+[# `yield` builtin](builtins.md#yield).
 
 ##### `SafeGenerator.nextSafe`
 

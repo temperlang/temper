@@ -249,7 +249,7 @@ let j: Map<
   String, Int
 > = m;
 
-=== spacing leaves words, unary minus and empty braces
+=== a run of spaces becomes one, unary minus hugs, and empty braces stay
 let  x = - 1;
 let y = -x - -z;
 let z = {};

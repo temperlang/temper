@@ -27,6 +27,10 @@ pub(super) struct Open {
     pub(super) line: Indent,
     /// Whether it's `(`.
     pub(super) paren: bool,
+    /// Whether it isn't a curly bracket (`{`, `${`, `\{`), as `(`, `[`,
+    /// and a type's `<` are: it holds items, which a `,` ends, not
+    /// statements, so a `;` ends one only where its contents start on a
+    /// line of their own (a `for (` header written over lines).
     pub(super) round: bool,
     /// Whether its contents start on a line of their own.
     pub(super) contents_own_line: bool,

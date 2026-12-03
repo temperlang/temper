@@ -3,6 +3,7 @@
 
 use temper_syntax::lex::{SourceKind, TokenKind, lex};
 use temper_syntax::literate::find_blocks;
+use temper_syntax::unpack::block_comment_content;
 
 /// Checks that formatting `input` as `output` changed only space, by
 /// checks of the test's own, apart from the formatter's: the text without
@@ -10,7 +11,7 @@ use temper_syntax::literate::find_blocks;
 /// some) is the same; the tokens are, lexed again, with comments' lines
 /// compared without their trailing space and the indentation they share,
 /// so that lines inside a comment keep their indentation relative to each
-/// other, and doc comments' as their text after the gutter
+/// other, and doc comments' as the compiler reads them
 /// ([`comment_lines`]); and lines in `// fmt: off` regions are as written.
 pub fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result<(), String> {
     let squeeze = |s: &str| s.replace([' ', '\t', '\r', '\n', '*'], "");
@@ -48,12 +49,12 @@ pub fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result
 }
 
 /// A comment's lines without trailing space or the indentation (spaces
-/// and tabs) they all share exactly. A doc comment's over several lines
-/// (`/** ... */`) as its text: each line after a star in its gutter (and
-/// one space), or, if it has none, after the indentation such lines share
-/// (at most two columns past the gutter); a `*` is a bullet, not in the
-/// gutter, if a line without one is indented less.
+/// and tabs) they all share exactly; a doc comment's over several lines
+/// (`/** ... */`) as the compiler reads it.
 fn comment_lines(comment: &str) -> String {
+    if comment.starts_with("/**") && comment.ends_with("*/") && comment.contains('\n') {
+        return block_comment_content(comment);
+    }
     let trim = |l: &str| l.trim_end_matches(['\r', ' ', '\t']).to_string();
     let indent = |l: &str| l.len() - l.trim_start_matches([' ', '\t']).len();
     let common = |a: &str, b: &str| {
@@ -64,36 +65,6 @@ fn comment_lines(comment: &str) -> String {
     };
     let mut lines: Vec<String> = comment.split('\n').map(trim).collect();
     let first = lines.remove(0);
-    if comment.starts_with("/**") && comment.ends_with("*/") && !lines.is_empty() {
-        let last = lines.pop().unwrap();
-        lines.push(trim(last.strip_suffix("*/").unwrap()));
-        let star = |l: &str| l[indent(l)..].starts_with('*');
-        let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
-        let plain = (words.iter()).filter(|l| !star(l)).map(|l| indent(l)).min();
-        let gutter = |l: &str| star(l) && plain.is_none_or(|p| indent(l) <= p);
-        let stars = (words.iter())
-            .filter(|l| gutter(l))
-            .map(|l| indent(l))
-            .min();
-        let rest: Vec<&String> = words.iter().copied().filter(|l| !gutter(l)).collect();
-        let shared = (rest.iter().skip(1)).fold(rest.first().map_or(0, |l| indent(l)), |n, l| {
-            n.min(common(rest[0], l))
-        });
-        let base = shared.min(stars.map_or(usize::MAX, |s| s + 2));
-        let text = lines.iter().map(|l| match () {
-            _ if l.is_empty() => String::new(),
-            _ if gutter(l) => {
-                let after = &l[indent(l) + 1..];
-                after.strip_prefix(' ').unwrap_or(after).to_string()
-            }
-            _ => l[base..].to_string(),
-        });
-        return [first]
-            .into_iter()
-            .chain(text)
-            .collect::<Vec<_>>()
-            .join("\n");
-    }
     let words: Vec<&String> = lines.iter().filter(|l| !l.is_empty()).collect();
     let shared = (words.iter().skip(1)).fold(words.first().map_or(0, |l| indent(l)), |n, l| {
         n.min(common(words[0], l))

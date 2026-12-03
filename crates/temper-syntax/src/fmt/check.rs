@@ -1,37 +1,26 @@
 //! The safety check: the formatted text must parse to the same tokens,
 //! comments, tree and prose.
 
-use super::comments::{common_prefix, doc_lines, indentation};
+use super::comments::{common_prefix, indentation, is_doc};
 use super::{FmtError, code_ranges, first_error};
 use crate::lex::{SourceKind, Synthetic, TokenKind};
 use crate::parse::{Parsed, parse};
 use crate::tree::NodeId;
+use crate::unpack::block_comment_content;
 
 /// A comment's text as formatting must keep it: its lines without
 /// trailing space, and without the indentation (spaces and tabs) they
 /// all share exactly, so they may move together but not apart; but a doc
-/// comment's text, after its gutter (a star and one space) or the common
-/// indentation ([`doc_lines`]), as fmt frames it anew.
+/// comment over several lines as the compiler reads it
+/// ([`block_comment_content`]), as fmt frames it anew.
 fn comment_shape(comment: &str) -> String {
+    if is_doc(comment) {
+        return block_comment_content(comment);
+    }
     let mut lines = comment
         .split('\n')
         .map(|l| l.trim_end_matches(['\r', ' ', '\t']));
     let first = lines.next().unwrap_or("");
-    if let Some(doc) = doc_lines(comment) {
-        let text = doc.iter().map(|l| {
-            let text = if l.starred {
-                l.text.strip_prefix(' ').unwrap_or(l.text)
-            } else {
-                l.text
-            };
-            text.trim_end_matches([' ', '\t'])
-        });
-        return [first]
-            .into_iter()
-            .chain(text)
-            .collect::<Vec<_>>()
-            .join("\n");
-    }
     let lines: Vec<&str> = lines.collect();
     let shared = (lines.iter().filter(|l| !l.is_empty()))
         .map(|l| indentation(l))

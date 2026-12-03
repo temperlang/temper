@@ -135,28 +135,30 @@ Int>([])` work, but strings, numbers, booleans and lists come from
 literals and methods, so `new String()` and `new List<Int>()` are
 errors.
 
-### `yield()`
-Called from the body of a generator function, to pause the body
-and cause [`Generator.next`](types.md#generatornext) to return.
+### `yield`
+The `yield` operator, used in the body of a generator function, pauses
+the body and causes [`Generator.next`](types.md#generatornext) to
+return.
 
 The [block lambda](syntax.md#syntax-for-blocklambda) below has an
 `extends GeneratorFn`.
 
-A generator function may use the no-argument version of `yield`
-in which case its wrapper generator's [`Generator.next`](types.md#generatornext)
-returns the [*Empty*](types.md#class-empty) value.
+A bare `yield;` makes its wrapper generator's
+[`Generator.next`](types.md#generatornext) return the
+[*Empty*](types.md#class-empty) value.
 
-If the generator function wishes to convey a value to its scheduler,
-it may use `yield(x)` where `x` is the value returned by
+To convey a value to its scheduler, a generator function uses
+`yield x;`, where `x` is the value returned by
 [`Generator.next`](types.md#generatornext).
 
-Note: `yield` is syntactically like `return` and `throw` in that
-parentheses around its argument are optional.
+`yield` is a prefix operator, like `return` and `throw`, so
+parentheses around its operand are optional: `yield (x);` is
+`yield x;`.
 
 ```temper
 // Two co-operating functions each have print
 // calls which interleave because the generator
-// function uses yield() to return control to
+// function uses yield to return control to
 // its caller temporarily.
 
 //!outputs "S: Before first call"

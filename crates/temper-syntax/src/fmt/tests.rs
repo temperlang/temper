@@ -49,21 +49,32 @@ fn check_keeps_comments_lines_relative_indentation() {
     let ok = |text: &str| check_same(&tabs, text, SourceKind::Standalone);
     assert_eq!(ok("  /*\n  \t a\n    b\n  */\nx;\n"), Ok(()));
     assert!(ok("/*\n a\n  b\n*/\nx;\n").is_err());
-    // A doc comment's text after its gutter and common indentation:
+    // A doc comment as the compiler reads it (`block_comment_content`):
     // its gutter lines up anew, and is added where missing.
     let doc = parse(
-        "/**\n   * a\n  *\n    *  c\n */\nx;\n",
+        "/**\n   * a\n   *\n   *  c\n */\nx;\n",
         SourceKind::Standalone,
     );
     let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
     assert_eq!(ok("/**\n * a\n *\n *  c\n */\nx;\n"), Ok(()));
     assert!(ok("/**\n * a\n *\n * c\n */\nx;\n").is_err());
+    // Stars not lined up, or not on every line, are text.
+    let doc = parse("/**\n   * a\n  * b\n */\nx;\n", SourceKind::Standalone);
+    let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
+    assert!(ok("/**\n * a\n * b\n */\nx;\n").is_err());
+    let doc = parse(
+        "/**\n  Options:\n  * fast\n*/\nx;\n",
+        SourceKind::Standalone,
+    );
+    let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
+    assert_eq!(ok("/**\n * Options:\n * * fast\n */\nx;\n"), Ok(()));
+    assert!(ok("/**\n * Options:\n * fast\n */\nx;\n").is_err());
     let doc = parse("/**\n  a\n\n    b\n*/\nx;\n", SourceKind::Standalone);
     let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
     assert_eq!(ok("/**\n * a\n *\n *   b\n */\nx;\n"), Ok(()));
     assert!(ok("/**\n * a\n *\n * b\n */\nx;\n").is_err());
     assert!(ok("/**\n * a\n *   b\n */\nx;\n").is_err());
-    // Stars indented more than a line without one are bullets.
+    // Stars indented more than a line without one are text too.
     let doc = parse("/**\n a\n   * b\n */\nx;\n", SourceKind::Standalone);
     let ok = |text: &str| check_same(&doc, text, SourceKind::Standalone);
     assert_eq!(ok("/**\n * a\n *   * b\n */\nx;\n"), Ok(()));

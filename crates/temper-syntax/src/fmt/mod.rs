@@ -18,7 +18,7 @@
 //! - `Formatter::run` writes each token after the space it wants (`gap`),
 //!   tracking open brackets, statements and multi-quoted strings for
 //!   indentation. Multi-line block comments move as units
-//!   (`comment_move`); doc comments get their gutter (`doc_lines`).
+//!   (`comment_move`); doc comments get their gutter (`doc_frame`).
 //! - [`check_same`] parses the result again, and it must have the same
 //!   tokens, comments (`comment_shape`), parse tree and markdown prose;
 //!   if not, the formatter refuses rather than change meaning.
@@ -31,10 +31,12 @@
 //! **Refusals** leave the source as written: code that doesn't parse, a
 //! lone `\r`, or a byte-order mark starting a `.temper` file.
 //!
-//! **Speed:** linear in its input. Indentation stops growing past
-//! `MAX_LEVEL` bracket levels, so the output is at most the input plus a
-//! constant per line (tested by `formatting_time_grows_linearly` and
-//! `indentation_stops_at_the_cap`).
+//! **Speed:** linear in its output. Indentation stops growing past
+//! `MAX_LEVEL` bracket levels, so each line gains at most a constant;
+//! but lines fmt adds (a tall list's items, a block's statements) get
+//! indentation too, so deeply nested hostile input can grow by up to
+//! that constant per token (tested by `formatting_time_grows_linearly`
+//! and `indentation_stops_at_the_cap`).
 
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};

@@ -9,18 +9,25 @@ line breaks.
 ## Spacing
 
 One space goes around operators, words such as `is` and `orelse` too,
-after prefix words such as `return`, before punctuation too
-(`return (x)`, `is (T) ->`), after commas, semicolons, and colons,
-inside `{ }`, between decorators (`@a @b`), and between a closing
-bracket or postfix operator and a word (`} else`, `@D(1) let`);
-none goes inside `( )` and `[ ]`, between a tagged string and its tag
-(`raw"a"`), between `yield` and its `(`, as it's written as a call
-(`yield(x)`, `yield()`), or before a call's `(` or an index's `[`
-(`f(a)(b)`, `x[0]`, `f { x }(y)`, which call and index with space too),
-except after `if`, `while`, `for`, `when`, `catch`, and `fn`, which take
-one (`if (ok)`, but `f(ok)`), whatever they name. `;;;`, a marker's
-`:`, empty braces (`{}`), and `yield`'s other space keep their space as
-written, a run of spaces and tabs becoming one.
+after prefix words such as `return` and `yield`, before punctuation too
+(`return (x)`, `yield ()`, `is (T) ->`), after commas, semicolons, and
+colons, inside `{ }` and before it (`foo {}`), between decorators
+(`@a @b`), and between a closing bracket or postfix operator and a word
+(`} else`, `@D(1) let`); none goes inside `( )` and `[ ]`, between a
+tagged string and its tag (`raw"a"`), or before a call's `(` or an
+index's `[` (`f(a)(b)`, `x[0]`, `f { x }(y)`, which call and index with
+space too), except after `if`, `while`, `for`, `when`, `catch`, and
+`fn`, which take one (`if (ok)`, but `f(ok)`), whatever they name. After
+a `.`, a word is a member's name, so its call hugs as any call does
+(`x.if(y)`). `;;;`, a marker's `:`, and empty braces (`{}`) keep their
+space as written, a run of spaces and tabs becoming one.
+
+Space next to a comment stays as written, but at least one space goes
+before a `//` comment after code (`a(); // c`). Extra space before a
+comment is kept, to help line up comments, but `fmt` doesn't keep them
+lined up when it respaces the code before them. Space is never added or
+removed where the tokens would then lex differently: `- -x` keeps its
+space, as does `` nym `a` `` (`` nym`a` `` is one quoted name).
 
 ```diff
 -let x:Int=f( a ,b )+1;
@@ -43,10 +50,10 @@ decides whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
-| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `{ }`, `\{ }`, `new` |
+| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `{ }`, `\{ }`, `new` |
 | None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
 | None before, one after | `;`, `,`, `:` (label), `:` (type) |
-| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker), `yield` |
+| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker) |
 
 No space goes just inside a string's `${ }`, as in Kotlin, Python's
 f-strings, and JavaScript's template literals; one over several lines
@@ -61,7 +68,9 @@ their plain brackets do (`\(a + b)`, `\{ f(x) }`).
 ## Indentation and continuations
 
 Each bracket level indents two spaces, up to 256 levels (far past real
-code); lines nested deeper indent no further.
+code); lines nested deeper indent no further. Lines `fmt` adds, as in a
+list laid out one item per line, get that indentation too, so very
+deeply nested code can still grow.
 
 ```diff
  if (ok) {
@@ -134,8 +143,9 @@ if (
 ## Blank lines
 
 Blank lines stay as you wrote them, but never more than one in a row
-(at a `.temper.md` code block's start and end too), and none at the
-start of a file. Trailing spaces go, after comments too, and a file
+(at a `.temper.md` code block's start and end too), none at the
+start of a file, and none between the items of a list that's on one
+line ([below](#lists)). Trailing spaces go, after comments too, and a file
 ends with one line break, unless it has nothing but space: then it's
 empty. A file's line breaks stay its own: in a file
 with CRLF line breaks, the ones `fmt` adds are CRLF too.
@@ -183,6 +193,10 @@ item, as is an index in brackets, as in `items[i]`. Your line breaks and trailin
    0x44,
  ];
 ```
+
+Blank lines between items go when the items join onto one line; those
+before the first item and after the last stay. An empty list keeps its
+line break, if it has one.
 
 `fmt` never adds or removes a comma, so to put a list back on one line,
 delete its trailing comma. To tidy a list with a trailing comma that's
@@ -269,15 +283,32 @@ let g(): Int { do {
   after a `:` margin, as what follows is code. Comments on lines of
   their own between its lines line up with its margins. The `,`, `;` or `)`
   after the string starts its own line, lined up with what it ends.
-- Prose in `.temper.md` files: only Temper code blocks change.
+- Prose in `.temper.md` files: only Temper code blocks change, the
+  ones the compiler reads as code (indented, untagged, or tagged
+  `temper` but not `inert`).
 
 A doc comment over several lines, `/** ... */`, is the one exception:
-its text stays, but its framing is `fmt`'s. Its star gutter lines up
-one column past the `/`, and lines without one gain it (` * `, or a
-bare ` *` on a blank line), keeping their text after the indentation
-they share, so what the doc says, and its indentation inside, doesn't
-change. A `*` indented more than a line without one is a bullet, part
-of the text. A doc comment on one line stays as it is.
+its text, as the compiler reads it, stays, but its framing is `fmt`'s.
+Its star gutter lines up one column past the `/`, and lines without one
+gain it (` * `, or a bare ` *` on a blank line). The compiler reads a
+`*` as a gutter only where every line between the first and last has
+one, lined up; any other `*` is part of the text, as a Markdown bullet
+is, and stays there, after the new gutter:
+
+```diff
+ /**
+-  Options:
+-  * fast
+-*/
++ * Options:
++ * * fast
++ */
+```
+
+A doc comment that a gutter would change, as one with text on its last
+line and no lines between, moves as other block comments do, or stays
+where it is if moving would change it too. A doc
+comment on one line stays as it is.
 
 ```diff
  /**
@@ -327,8 +358,10 @@ goes on.
 Each file is written whole or not at all: the formatted text goes to a
 new file beside it, with its permissions, which then replaces it. A
 file with other hard links is written in place instead, so they all
-see the change, as is one another user owns (so it stays theirs) or
-one in a directory where no file can be added. A read-only file is an
+see the change, as is one with another owner or group than a new file
+would get (so it keeps them) or one in a directory where no file can be
+added. On Windows, a file's own access control lists aren't kept by the
+replacement (best effort). A read-only file is an
 error, as is a name that isn't UTF-8 under a directory named. A file
 named twice is formatted once.
 
@@ -336,7 +369,8 @@ named twice is formatted once.
 
 Under a directory, `fmt` skips `temper.out`, `temper.keep`, hidden
 directories, and what `.gitignore` and `.temperignore` files list, as
-`build` does ([ignore files](cli.md#ignore-files)). It skips symbolic
+`build` does ([ignore files](cli.md#ignore-files)), and anything that
+isn't a regular file, as a named pipe. It skips symbolic
 links too, to files as to directories, so a link in a checkout can't
 make it write outside; a link named on the command line formats the
 file it links to.

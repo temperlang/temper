@@ -175,7 +175,7 @@ operators! {
     Return = op(-1, "return", Prefix).min(0),
     Throw = op(-1, "throw", Prefix),
     // Written as a call, `yield(x)`, which hugs its `(` (fmt/spacing.rs).
-    Yield = op(-1, "yield", Prefix).min(0).spacing(AsWritten),
+    Yield = op(-1, "yield", Prefix).min(0),
     Of = op(-1, "of", Infix).right(),
     Comma = op(0, ",", Separator).right().spacing(After),
     // `label: stmt`, below comma so `{ a: b, c: d }` works as a bag.
@@ -633,8 +633,7 @@ mod tests {
             O::DollarCurly => "let s = \"${«a»}\";\n",
             // A prefix word before punctuation, which lexes alone without
             // space too.
-            O::Return | O::Throw | O::Await | O::New => "f { OP»(a) };\n",
-            O::Yield => "f { OP»a };\n",
+            O::Return | O::Throw | O::Await | O::New | O::Yield => "f { OP»(a) };\n",
             _ => match op.op_type() {
                 Prefix => "let y = OP»a;\n",
                 Postfix => "a«OP;\n",
@@ -650,13 +649,17 @@ mod tests {
             }
             let template = template(op).replace("OP", info.text);
             // Space written before and after, and expected.
-            let cases = match info.spacing {
-                Spaced => [["", "", " ", " "], ["  ", "\t ", " ", " "]],
-                Tight => [["", "", "", ""], ["  ", "\t ", "", ""]],
-                After => [["", "", "", " "], ["  ", "\t ", "", " "]],
-                AsWritten => [[" ", " ", " ", " "], ["  ", "\t ", " ", " "]],
+            let cases: &[[&str; 4]] = match info.spacing {
+                Spaced => &[["", "", " ", " "], ["  ", "\t ", " ", " "]],
+                Tight => &[["", "", "", ""], ["  ", "\t ", "", ""]],
+                After => &[["", "", "", " "], ["  ", "\t ", "", " "]],
+                AsWritten => &[
+                    ["", "", "", ""],
+                    [" ", " ", " ", " "],
+                    ["  ", "\t ", " ", " "],
+                ],
             };
-            for [before, after, before_wanted, after_wanted] in cases {
+            for &[before, after, before_wanted, after_wanted] in cases {
                 let fill = |b: &str, a: &str| template.replace('«', b).replace('»', a);
                 let (input, wanted) = (fill(before, after), fill(before_wanted, after_wanted));
                 let parsed = parse(&input, SourceKind::Standalone);

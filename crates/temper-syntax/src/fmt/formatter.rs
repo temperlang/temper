@@ -1,7 +1,7 @@
 //! The formatter's state and its main pass, which writes each token
 //! after the space it wants.
 
-use super::comments::{blank, comment_move, doc_lines, fmt_marker, push_trimmed, starts_comment};
+use super::comments::{blank, comment_move, doc_frame, fmt_marker, push_trimmed, starts_comment};
 use super::facts::{Role, closes, first_tokens, headers, juxtaposed, opens, roles};
 use super::indent::{Indent, Open};
 use super::lists::{Layout, List, Place};
@@ -484,7 +484,7 @@ impl<'a> Formatter<'a> {
                 true => push_trimmed(out, line),
                 false => out.push_str(line),
             };
-            let doc = doc_lines(text).filter(|_| trim);
+            let doc = doc_frame(text).filter(|_| trim);
             let mut lines = text.split('\n');
             if let Some(doc) = doc {
                 // Its gutter one column past its `/`, as written before it,
@@ -495,19 +495,10 @@ impl<'a> Formatter<'a> {
                     .chain([' '])
                     .collect();
                 put(&mut self.out, lines.next().unwrap());
-                let last = doc.len() - 1;
-                for (i, line) in doc.into_iter().enumerate() {
+                for line in doc {
                     self.out.push('\n');
                     self.out.push_str(&pad);
-                    match line.text {
-                        "" if !line.starred && i == last => {}
-                        "" => self.out.push('*'),
-                        text => {
-                            self.out.push_str(if line.starred { "*" } else { "* " });
-                            self.out.push_str(text);
-                        }
-                    }
-                    self.out.push_str(if i == last { "*/" } else { line.cr });
+                    self.out.push_str(&line);
                 }
                 return;
             }

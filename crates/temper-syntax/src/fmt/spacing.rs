@@ -9,7 +9,8 @@ use crate::operator::{Operator, Spacing};
 /// `if (x)` and `fn (x)`, but `f(x)`. Temper has no keywords: the lexer
 /// and parser read these as names, and the frontend's builtins make them
 /// control flow, which this crate can't see, so the list is here. A
-/// function of the user's with one of these names is spaced the same.
+/// function of the user's with one of these names is spaced the same,
+/// but not a method: after a `.`, a word is a member name (`x.if(y)`).
 /// (Prefix words the grammar reads as operators, as `return`, are spaced
 /// as the operator table says: `return (x)`.)
 const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "fn"];
@@ -22,7 +23,9 @@ const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "f
 /// starts a regex after an operator (`x /  .y` mustn't become `x /.y`),
 /// or only after a value if `a` is `after_value`, as an infix operator
 /// is (`a/b` as `a / b`), or a string's closing quote, lexed after its
-/// opening one (`"a"is` as `"a" is`); the check after formatting catches
+/// opening one (`"a"is` as `"a" is`). An opening quote is lexed with
+/// content and its closer after it, as a word may join them (`nym`
+/// before a backtick quotes a name). The check after formatting catches
 /// the rest.
 fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: bool) -> bool {
     let quoted = format!("{a}x");
@@ -31,8 +34,13 @@ fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: 
         (_, true) => &["x "],
         _ => &["", "x "],
     };
+    // After an opening quote, content and its closer.
+    let after = match b {
+        "\"" | "'" | "`" => format!("x{b}"),
+        _ => String::new(),
+    };
     contexts.iter().all(|before| {
-        let text = format!("{before}{a}{space}{b}");
+        let text = format!("{before}{a}{space}{b}{after}");
         let mut tokens = crate::lex::lex(&text, SourceKind::Standalone)
             .into_iter()
             .filter(|t| {
@@ -40,9 +48,12 @@ fn lexes_alone(a: &str, space: &str, b: &str, after_value: bool, closes_string: 
                     && t.synthetic.is_none()
                     && t.start as usize >= before.len()
             });
-        let (Some(x), Some(y), None) = (tokens.next(), tokens.next(), tokens.next()) else {
+        let (Some(x), Some(y)) = (tokens.next(), tokens.next()) else {
             return false;
         };
+        if after.is_empty() && tokens.next().is_some() {
+            return false;
+        }
         // Alone, brackets don't match, so inserted closers don't count.
         x.text(&text) == a && y.text(&text) == b
     })
@@ -54,8 +65,20 @@ impl Formatter<'_> {
         use Role::*;
         use Spacing::*;
         use TokenKind::*;
-        if gap.contains(['\n', '\r'])
-            || matches!(a.kind, Comment | LeftDelimiter | QuotedString | Margin)
+        if gap.contains(['\n', '\r']) {
+            return None;
+        }
+        // At least one space before a line comment, more kept for
+        // alignment.
+        if gap.is_empty()
+            && b.kind == Comment
+            && self.text(b).starts_with("//")
+            && !matches!(a.kind, LeftDelimiter | QuotedString | Margin)
+            && lexes_alone(self.text(a), " ", self.text(b), false, false)
+        {
+            return Some(" ");
+        }
+        if matches!(a.kind, Comment | LeftDelimiter | QuotedString | Margin)
             || matches!(b.kind, Comment | QuotedString | Margin | RightDelimiter)
         {
             return None;
@@ -78,8 +101,26 @@ impl Formatter<'_> {
         let (sa, sb) = (spacing(a, ra), spacing(b, rb));
         let is = |s: Option<(Role, Spacing)>, role: Role, spacing| s == Some((role, spacing));
         let empty = opens(ta) && closes(tb);
+        // Whether `a` is a member's name, after a `.` or `?.`.
+        let member = (self.index.checked_sub(2))
+            .is_some_and(|i| matches!(self.text(self.tokens[i]), "." | "?."));
         // The first rule that applies decides; `None` keeps the space.
         let rules = [
+            // `;;;`, `;;` and a marker's `:`: as written, before `{` too.
+            (
+                [ra, rb].iter().any(|r| {
+                    matches!(
+                        r,
+                        Some((
+                            _,
+                            Operator::SemiSemiSemi
+                                | Operator::SemiSemi
+                                | Operator::SelectivePostColon
+                        ))
+                    )
+                }),
+                None,
+            ),
             // A tagged string hugs its tag, a word that's no operator:
             // `raw"a"` (but `return "a"`), calling it either way.
             (
@@ -95,11 +136,6 @@ impl Formatter<'_> {
             (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
             // A prefix word, before punctuation too: `return (x)`, `is (T)`.
             (is(sa, Prefix, Spaced), Some(" ")),
-            // `yield` hugs its `(`, written as a call: `yield(x)`, `yield()`.
-            (
-                matches!(ra, Some((Prefix, Operator::Yield))) && tb == "(",
-                Some(""),
-            ),
             // Between decorators: `@a @b`, `@D(1) @E`.
             (matches!(rb, Some((Prefix, Operator::At))), Some(" ")),
             // A call's `(` and an index's `[` hug what they call or index,
@@ -108,7 +144,7 @@ impl Formatter<'_> {
             (
                 matches!(rb, Some((Open, Operator::Paren | Operator::Square))),
                 Some(
-                    if tb == "(" && a.kind == Word && SPACED_BEFORE_PAREN.contains(&ta) {
+                    if tb == "(" && a.kind == Word && SPACED_BEFORE_PAREN.contains(&ta) && !member {
                         " "
                     } else {
                         ""

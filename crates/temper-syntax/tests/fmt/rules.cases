@@ -2,14 +2,9 @@
 # inputs already follow: each input here breaks the rule it names.
 # Format and updating: see tests/fmt.rs.
 
-=== no space between a called name and `(`
+=== no space before a call's `(` or an index's `[`, as both call or index either way
 f (a);
 let y = g (1, 2);
---- formatted
-f(a);
-let y = g(1, 2);
-
-=== no space before a call's `(` or an index's `[`, as both call or index either way
 xs[0] (1);
 f(a) (b) [0] { x };
 let y = (a) [1]  [2];
@@ -17,6 +12,8 @@ let z = x [0] + a.b [i];
 let w = f<Int> (1) + List<Int> [0];
 let v = "ab" [0] + s.end ();
 --- formatted
+f(a);
+let y = g(1, 2);
 xs[0](1);
 f(a)(b)[0] { x };
 let y = (a)[1][2];
@@ -35,11 +32,6 @@ f { x }(y);
 f { x }[0];
 f { x }.y;
 
-=== space goes inside `{ }`, and after `if` and `)`
-if(ok){go()}
---- formatted
-if (ok) { go() }
-
 === an object literal's colons get none before and one after, as type colons do
 let o = {a:1, b :2};
 let p: {key:Int} = { key:  1 };
@@ -56,25 +48,33 @@ let a = f({ a: 1 });
 let b = [{ a: 1 }];
 let c = g(a, b);
 
-=== one space inside `{ }`, a run of them too; empty braces stay as written
+=== one space inside `{ }`, a run of them too; empty braces stay as written, with one space before
 let n = {   };
 let m = {};
 let k = {a: 1};
+foo{};
+bar{ };
 --- formatted
 let n = { };
 let m = {};
 let k = { a: 1 };
+foo {};
+bar { };
 
 === a word after a `}`, `)`, `]`, `>`, or postfix operator gets one space
 if(a){b()}else{c()}
 @D(1)let x = 1;
 if (a)return  b;
 let y = xs[0]is T;
+let v = x as List<Int>is Bool;
+let w = x!is T;
 --- formatted
 if (a) { b() } else { c() }
 @D(1) let x = 1;
 if (a) return b;
 let y = xs[0] is T;
+let v = x as List<Int> is Bool;
+let w = x! is T;
 
 === `while`, `when` and `catch` get a space before `(`
 while(a){f()}
@@ -131,12 +131,30 @@ when (x) {
   is (T) -> 1;
 }
 
-=== `yield` hugs its parentheses, as a call does, its other space as written
-let m(): Void { yield (x); yield (); yield(x) }
-let n(): Void { yield  x; yield  -1; yield[0] }
+=== `yield` spaces as `return` does, before punctuation too
+let m(): Void { yield (x); yield (); yield(x); yield(a) + 1 }
+let n(): Void { yield  x; yield  -1; yield[0]; yield; }
 --- formatted
-let m(): Void { yield(x); yield(); yield(x) }
-let n(): Void { yield x; yield -1; yield[0] }
+let m(): Void { yield (x); yield (); yield (x); yield (a) + 1 }
+let n(): Void { yield x; yield -1; yield [0]; yield; }
+
+=== after a `.`, a word is a member name, so a control word's call hugs as any call does
+x.if(y);
+x.while (y);
+x?.fn (1);
+if (a) { b }
+--- formatted
+x.if(y);
+x.while(y);
+x?.fn(1);
+if (a) { b }
+
+=== a word before a backtick string keeps its space, as hugging would make one quoted name
+let x = nym `foo`;
+let y = raw `a`;
+--- formatted
+let x = nym `foo`;
+let y = raw`a`;
 
 === a tagged string hugs its tag, but a string after an operator word doesn't
 let a = raw "a";
@@ -201,13 +219,28 @@ let k = "a" + b;
 === `;;;` and a marker's `:` keep their space as written, a run becoming one
 x  ;;;  { a: 1 }
 f();
+y;;;{ b: 2 }
+g();
 mixin("a")  :
 g();
 --- formatted
 x ;;; { a: 1 }
 f();
+y;;;{ b: 2 }
+g();
 mixin("a") :
 g();
+
+=== at least one space goes before a line comment, more staying; space by a block comment stays as written
+a();// c
+b();    // aligned
+f(x,/* c */y);
+g( /* c */ x);
+--- formatted
+a(); // c
+b();    // aligned
+f(x,/* c */y);
+g( /* c */ x);
 
 === a label's `:` gets none before and one after, as a type colon does
 outer :
@@ -718,10 +751,3 @@ let y =
     b;
     c) {
 }
-
-=== no space before an index's `[`
-let a = x [0];
-let b = x[0];
---- formatted
-let a = x[0];
-let b = x[0];

@@ -1,6 +1,8 @@
 //! Comments: multi-line block comments moving as units, doc comments'
 //! gutters, and `// fmt: off` markers.
 
+use crate::unpack::{block_comment_content, block_comment_lines};
+
 /// Whether a comment token is a comment in code, `//` or `/*`, not
 /// markdown prose (in an indented code block's lines, as a list item's
 /// marker).
@@ -16,80 +18,46 @@ pub(super) fn push_trimmed(out: &mut String, line: &str) {
     out.push_str(cr);
 }
 
-/// A doc comment's line after its first, as [`doc_lines`] reads it.
-pub(super) struct DocLine<'a> {
-    /// Whether it starts with its own gutter star, and `text` is what
-    /// follows the star.
-    pub(super) starred: bool,
-    /// Its text after its gutter star, or else after the comment's common
-    /// indentation; without trailing space but on its last line (before
-    /// `*/`); empty if blank.
-    pub(super) text: &'a str,
-    /// Its `\r`, if any.
-    pub(super) cr: &'a str,
+/// Whether a comment is a doc comment over several lines, `/** ... */`,
+/// whose content the compiler reads ([`block_comment_content`]) and fmt
+/// keeps.
+pub(super) fn is_doc(comment: &str) -> bool {
+    comment.starts_with("/**") && comment.ends_with("*/") && comment.contains('\n')
 }
 
-/// A doc comment over several lines' (`/** ... */`) lines after its first,
-/// as fmt frames them: a line starting with `*` (after its indentation)
-/// has it in the gutter, unless a line without one is indented less (so
-/// the stars are bullets); others are read after the indentation they
-/// share exactly, but no further than two columns past the gutter's
-/// leftmost star, where its text starts. Linear in the comment.
-pub(super) fn doc_lines(comment: &str) -> Option<Vec<DocLine<'_>>> {
-    let body = comment.strip_prefix("/**")?.strip_suffix("*/")?;
-    let mut lines: Vec<&str> = body.split('\n').skip(1).collect();
-    if lines.is_empty() {
+/// A doc comment's lines after its first, framed with a star gutter, to
+/// follow the same indentation on each: ` * ` and the line's text as the
+/// compiler reads it ([`block_comment_lines`]: a `*` is a gutter only if
+/// every line has it in the same place), a bare `*` on a blank line, and
+/// `*/` (after the last line's text, if any). Each keeps its `\r`. None
+/// if the comment isn't a doc comment over several lines or the frame
+/// would change what the compiler reads, as it may for one with text on
+/// its last line and no lines between. Linear in the comment.
+pub(super) fn doc_frame(comment: &str) -> Option<Vec<String>> {
+    if !is_doc(comment) || comment.replace("\r\n", "").contains('\r') {
         return None;
     }
-    // The last line's text runs up to the `*/`, not trimmed.
-    let last = lines.len() - 1;
-    for line in &mut lines[..last] {
-        *line = line.trim_end_matches(['\r', ' ', '\t']);
+    let text = block_comment_lines(comment);
+    let mut written = comment.split('\n');
+    let first = written.next()?;
+    let last = text.len() - 1;
+    let framed: Vec<String> = (text.iter().enumerate().skip(1).zip(written))
+        .map(|((i, text), line)| {
+            let cr = if line.ends_with('\r') { "\r" } else { "" };
+            match (text.as_str(), i == last) {
+                ("", false) => format!("*{cr}"),
+                ("", true) => "*/".to_string(),
+                (text, false) => format!("* {text}{cr}"),
+                (text, true) => format!("* {text} */"),
+            }
+        })
+        .collect();
+    let mut whole = first.trim_end_matches(['\r', ' ', '\t']).to_string();
+    for line in &framed {
+        whole.push_str("\n ");
+        whole.push_str(line);
     }
-    let star = |l: &str| l[indentation(l).len()..].starts_with('*');
-    let plain_min = (lines.iter())
-        .filter(|l| !blank(l) && !star(l))
-        .map(|l| indentation(l).len())
-        .min()
-        .unwrap_or(usize::MAX);
-    let starred = |l: &str| !blank(l) && star(l) && indentation(l).len() <= plain_min;
-    let gutter = (lines.iter())
-        .filter(|l| starred(l))
-        .map(|l| indentation(l).len())
-        .min();
-    let mut shared: Option<&str> = None;
-    for &line in lines.iter().filter(|l| !blank(l) && !starred(l)) {
-        let indent = indentation(line);
-        shared = Some(shared.map_or(indent, |s| common_prefix(s, indent)));
-    }
-    let base = shared
-        .map_or(0, str::len)
-        .min(gutter.map_or(usize::MAX, |g| g + 2));
-    let crs = body
-        .split('\n')
-        .skip(1)
-        .map(|l| if l.ends_with('\r') { "\r" } else { "" });
-    Some(
-        (lines.iter().zip(crs))
-            .map(|(&line, cr)| match () {
-                _ if blank(line) => DocLine {
-                    starred: false,
-                    text: "",
-                    cr,
-                },
-                _ if starred(line) => DocLine {
-                    starred: true,
-                    text: &line[indentation(line).len() + 1..],
-                    cr,
-                },
-                _ => DocLine {
-                    starred: false,
-                    text: &line[base..],
-                    cr,
-                },
-            })
-            .collect(),
-    )
+    (block_comment_content(&whole) == block_comment_content(comment)).then_some(framed)
 }
 
 /// The longest prefix two strings share, as whole characters.
@@ -109,8 +77,9 @@ pub(super) fn common_prefix<'a>(a: &'a str, b: &str) -> &'a str {
 /// part isn't all spaces or is narrower than the move (a line would lose
 /// more than its share, or lines start with different space); in
 /// markdown, a line indented with tabs, one left of `margin`, or one
-/// starting like a fence, which could close its block. A doc comment
-/// moves freely, as its gutter is fmt's ([`doc_lines`]).
+/// starting like a fence, which could close its block; a doc comment
+/// whose move would change what the compiler reads. A doc comment fmt can
+/// frame moves freely, as its gutter is fmt's ([`doc_frame`]).
 pub(super) fn comment_move(
     comment: &str,
     from: &str,
@@ -118,7 +87,7 @@ pub(super) fn comment_move(
     margin: i32,
     markdown: bool,
 ) -> Option<usize> {
-    if shift == 0 || doc_lines(comment).is_some() {
+    if shift == 0 || doc_frame(comment).is_some() {
         return Some(0);
     }
     let mut shared = from;
@@ -139,7 +108,32 @@ pub(super) fn comment_move(
         shared = common_prefix(shared, indent);
     }
     let moves = from[shared.len()..].bytes().all(|b| b == b' ') && shared.len() as i32 + shift >= 0;
-    moves.then_some(shared.len())
+    let shared = shared.len();
+    if moves && is_doc(comment) {
+        let moved = moved_lines(comment, shared, shift);
+        return (block_comment_content(&moved) == block_comment_content(comment)).then_some(shared);
+    }
+    moves.then_some(shared)
+}
+
+/// A comment's text with its later lines moved as [`comment_move`] says,
+/// `shared` swapped for that many spaces plus `shift`, without trailing
+/// space.
+pub(super) fn moved_lines(comment: &str, shared: usize, shift: i32) -> String {
+    let mut out = String::new();
+    let mut lines = comment.split('\n');
+    push_trimmed(&mut out, lines.next().unwrap_or(""));
+    for line in lines {
+        out.push('\n');
+        if !blank(line) {
+            let width = (shared as i32 + shift) as usize;
+            out.extend(std::iter::repeat_n(' ', width));
+            push_trimmed(&mut out, &line[shared..]);
+        } else {
+            push_trimmed(&mut out, line);
+        }
+    }
+    out
 }
 
 /// Whether a line is only spaces and tabs (and its `\r`): other space is

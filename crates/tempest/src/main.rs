@@ -836,9 +836,11 @@ fn file_kind(path: &Path) -> Option<temper_syntax::lex::SourceKind> {
 /// process is killed (which may leave the new file behind). A read-only
 /// file is an error, as writing it would be. A link names the file it
 /// links to, which is replaced, the link kept. A file with other hard
-/// links or another owner (Unix), or in a directory where no file can be
-/// added, is written in place, as a new file would split the links, take
-/// the file over, or can't be made. On Windows, `rename` replaces the
+/// links, or another owner or group than a new file gets (Unix), or in a
+/// directory where no file can be added, is written in place, as a new
+/// file would split the links, take the file over, or can't be made. On
+/// Windows, the file's own access control lists aren't kept (best
+/// effort). On Windows, `rename` replaces the
 /// file too, but fails if another program has it open without sharing
 /// deletes.
 fn replace_file(path: &Path, text: &str) -> io::Result<()> {
@@ -882,7 +884,7 @@ fn replace_file(path: &Path, text: &str) -> io::Result<()> {
         Err(why) => return Err(why),
     };
     #[cfg(unix)]
-    if !(file.metadata()).is_ok_and(|m| m.uid() == metadata.uid()) {
+    if !(file.metadata()).is_ok_and(|m| (m.uid(), m.gid()) == (metadata.uid(), metadata.gid())) {
         drop(file);
         let _ = fs::remove_file(&temp);
         return fs::write(&target, text);
@@ -918,9 +920,10 @@ struct Walk<'a> {
 impl Walk<'_> {
     /// Adds the Temper source files under `dir`, in order, skipping
     /// `temper.out`, `temper.keep`, hidden directories, and what the
-    /// ignore files list, as finding libraries does, and symbolic links,
-    /// to files and directories alike, so it never writes outside the
-    /// directory named; false if a directory couldn't be read. `scanned`
+    /// ignore files list, as finding libraries does, symbolic links, to
+    /// files and directories alike, so it never writes outside the
+    /// directory named, and other entries that aren't regular files (a
+    /// named pipe would block its read); false if a directory couldn't be read. `scanned`
     /// names `dir` as the ignore files see it ([`project::scan_start`]).
     fn temper_files(&mut self, dir: &Path, scanned: &str) -> bool {
         let read = match std::fs::read_dir(dir) {
@@ -930,12 +933,13 @@ impl Walk<'_> {
                 return false;
             }
         };
-        // Its entries but links, with whether each is a directory; a
-        // source or directory whose name isn't UTF-8 is an error.
+        // Its regular files and directories (not links, pipes or
+        // devices), with whether each is a directory; a source or
+        // directory whose name isn't UTF-8 is an error.
         let mut ok = true;
         let mut entries: Vec<Entry> = (read.filter_map(Result::ok))
             .filter_map(|e| {
-                let kind = e.file_type().ok().filter(|t| !t.is_symlink())?;
+                let kind = (e.file_type().ok()).filter(|t| t.is_file() || t.is_dir())?;
                 let is_dir = kind.is_dir();
                 match e.file_name().into_string() {
                     Ok(name) => Some(Entry { name, is_dir }),

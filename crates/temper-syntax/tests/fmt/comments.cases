@@ -21,13 +21,26 @@ let sum(a: Int, b: Int): Int { a + b }
 === doc comments' stars line up one column past the slash
   /**
      *   Adds,
-  *  with three spaces kept after the star.
+     *  with two spaces kept after the star.
        */
 let sum(a: Int, b: Int): Int { a + b }
 --- formatted
 /**
  *   Adds,
- *  with three spaces kept after the star.
+ *  with two spaces kept after the star.
+ */
+let sum(a: Int, b: Int): Int { a + b }
+
+=== stars not lined up are text, as the compiler reads them, and gain a gutter
+  /**
+     * Adds,
+  *  with one star further left.
+       */
+let sum(a: Int, b: Int): Int { a + b }
+--- formatted
+/**
+ *    * Adds,
+ * *  with one star further left.
  */
 let sum(a: Int, b: Int): Int { a + b }
 
@@ -48,7 +61,7 @@ let sum(a: Int, b: Int): Int { a + b }
  */
 let sum(a: Int, b: Int): Int { a + b }
 
-=== a partial gutter is completed, lines without a star lining up with the text after one
+=== a star that not every line has is text, so a partial gutter is text too
   /**
    * Adds two
      numbers,
@@ -58,14 +71,14 @@ let sum(a: Int, b: Int): Int { a + b }
 let x = 1;
 --- formatted
 /**
- * Adds two
- * numbers,
- *   indented more.
- * Stars kept.
+ * * Adds two
+ *   numbers,
+ *     indented more.
+ * * Stars kept.
  */
 let x = 1;
 
-=== a star is in the gutter unless a line without one is indented less
+=== a star left of lines without one is text too
     /**
        Two lines
          without stars,
@@ -74,9 +87,24 @@ let x = 1;
 let x = 1;
 --- formatted
 /**
- * Two lines
- *   without stars,
- * and one with.
+ *   Two lines
+ *     without stars,
+ * * and one with.
+ */
+let x = 1;
+
+=== bullets at the text's indentation in a doc comment without a gutter stay bullets
+/**
+  Options:
+  * fast
+  * slow
+*/
+let x = 1;
+--- formatted
+/**
+ * Options:
+ * * fast
+ * * slow
  */
 let x = 1;
 
@@ -110,11 +138,24 @@ let x = 1;
  *   numbers. */
 let x = 1;
 
+=== a doc comment that a gutter or a move would change stays where it is
+class C {
+/** Adds
+   two. */
+let x = 1;
+}
+--- formatted
+class C {
+/** Adds
+   two. */
+  let x = 1;
+}
+
 === a doc comment's star gutter lines up across blank lines
   /**
      * a
 
-  * b
+     * b
      */
 let x = 1;
 --- formatted
@@ -183,7 +224,7 @@ Code:
 	let a = 1;
 	/**
 	   * Doc.
-	     more
+	   * more
 	 */
 	let w = 2;
 

@@ -3393,6 +3393,78 @@ fn fmt_writes_atomically() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A file whose group isn't the one a new file beside it would get is
+/// written in place, so it keeps its group (as one with another owner
+/// does). Needs a second group to give the file; skipped without one.
+#[cfg(unix)]
+#[test]
+fn fmt_keeps_the_group() {
+    use std::os::unix::fs::{MetadataExt, chown};
+    let groups = Command::new("id").arg("-G").output().unwrap();
+    let groups = String::from_utf8(groups.stdout).unwrap();
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-group", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("shared.temper");
+    fs::write(&path, "let x=1;\n").unwrap();
+    let own = fs::metadata(&path).unwrap().gid();
+    let Some(other) = (groups.split_whitespace())
+        .filter_map(|g| g.parse::<u32>().ok())
+        .find(|&g| g != own)
+    else {
+        eprintln!("skipped: no second group to give the file");
+        let _ = fs::remove_dir_all(&dir);
+        return;
+    };
+    chown(&path, None, Some(other)).unwrap();
+    let inode = fs::metadata(&path).unwrap().ino();
+    let (code, out, err) = tempest(&["fmt", path.to_str().unwrap()]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert_eq!(fs::read_to_string(&path).unwrap(), "let x = 1;\n");
+    let metadata = fs::metadata(&path).unwrap();
+    assert_eq!((metadata.gid(), metadata.ino()), (other, inode));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// The walk takes only regular files: a named pipe named like a source
+/// would block `--check` forever in its read.
+#[cfg(unix)]
+#[test]
+fn fmt_walk_skips_pipes() {
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-pipe", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("own.temper"), "let x=1;\n").unwrap();
+    let made = Command::new("mkfifo")
+        .arg(dir.join("pipe.temper"))
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let mut child = Command::new(env!("CARGO_BIN_EXE_temper"))
+        .args(["fmt", "--check"])
+        .current_dir(&dir)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let start = std::time::Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if start.elapsed() > std::time::Duration::from_secs(20) {
+            let _ = child.kill();
+            panic!("temper fmt --check hung on a named pipe");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let output = child.wait_with_output().unwrap();
+    let out = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        out.contains("own.temper") && !out.contains("pipe.temper"),
+        "{out}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// The walk skips symbolic links, to files as to directories, so a link
 /// in a checkout can't make `temper fmt` write outside it; a link named on
 /// the command line is formatted (`fmt_writes_atomically`).
