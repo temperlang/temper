@@ -10,8 +10,8 @@ use crate::operator::{Operator, Spacing};
 /// and parser read these as names, and the frontend's builtins make them
 /// control flow, which this crate can't see, so the list is here. A
 /// function of the user's with one of these names is spaced the same.
-/// (Prefix words the grammar reads as operators, as `return`, keep the
-/// space before their operand's `(` as written.)
+/// (Prefix words the grammar reads as operators, as `return`, are spaced
+/// as the operator table says: `return (x)`.)
 const SPACED_BEFORE_PAREN: &[&str] = &["if", "while", "for", "when", "catch", "fn"];
 
 /// Whether `a`, `space` and `b` lex as just the tokens `a` and `b`. Space
@@ -80,6 +80,12 @@ impl Formatter<'_> {
         let empty = opens(ta) && closes(tb);
         // The first rule that applies decides; `None` keeps the space.
         let rules = [
+            // A tagged string hugs its tag, a word that's no operator:
+            // `raw"a"` (but `return "a"`), calling it either way.
+            (
+                a.kind == Word && ra.is_none() && b.kind == LeftDelimiter,
+                Some(""),
+            ),
             // `(a)`, `a[i]`, `List<T>`, `${a}`: none inside.
             (is(sa, Open, Tight) || is(sb, Close, Tight), Some("")),
             // `,`, `;` and colons: none before, one after.
@@ -87,12 +93,21 @@ impl Formatter<'_> {
             (is(sa, Separator, After) || is(sa, Infix, After), Some(" ")),
             (is(sa, Infix, Tight) || is(sb, Infix, Tight), Some("")),
             (is(sa, Infix, Spaced) || is(sb, Infix, Spaced), Some(" ")),
+            // A prefix word, before punctuation too: `return (x)`, `is (T)`.
+            (is(sa, Prefix, Spaced), Some(" ")),
+            // `yield` hugs its `(`, written as a call: `yield(x)`, `yield()`.
+            (
+                matches!(ra, Some((Prefix, Operator::Yield))) && tb == "(",
+                Some(""),
+            ),
+            // Between decorators: `@a @b`, `@D(1) @E`.
+            (matches!(rb, Some((Prefix, Operator::At))), Some(" ")),
             // A call's `(` and an index's `[` hug what they call or index,
             // as they call and index with space too: `f(a)(b)`, `x[0][1]`,
-            // `List<T>()`; but `if (` and `fn (`, and after a `}` as written.
+            // `List<T>()`, `f { x }(y)`; but `if (` and `fn (`.
             (
                 matches!(rb, Some((Open, Operator::Paren | Operator::Square))),
-                (ta != "}").then_some(
+                Some(
                     if tb == "(" && a.kind == Word && SPACED_BEFORE_PAREN.contains(&ta) {
                         " "
                     } else {

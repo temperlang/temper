@@ -24,14 +24,16 @@ let z = x[0] + a.b[i];
 let w = f<Int>(1) + List<Int>[0];
 let v = "ab"[0] + s.end();
 
-=== the space between a `}` and a call's `(` or an index's `[` is as written
+=== a `}` before a call's `(` or an index's `[` hugs it, as before a `.`
 f { x } (y);
 f { x }(y);
-f { x } [0];
+f { x }  [0];
+f { x } .y;
 --- formatted
-f { x } (y);
 f { x }(y);
-f { x } [0];
+f { x }(y);
+f { x }[0];
+f { x }.y;
 
 === space goes inside `{ }`, and after `if` and `)`
 if(ok){go()}
@@ -98,20 +100,73 @@ let u = x!;
 let v: String? = null;
 i++;
 
-=== a prefix word keeps its space as written, a run becoming one
+=== a prefix word gets one space after, before punctuation too, as `if` does
 let f(): Int { return  x }
 let g(): Int { return(x) }
 let h(): Int { return-1 }
+let i(): Boolean { return!x }
+let j(): Int { return[0][0] }
+let k(): Void { return; }
+let l(): Void { (return) }
+let m(): Void { return() }
+let n = await(p);
+let o = new(C);
+let p(): Void { throw(e) }
 when (x) {
   is(T) -> 1;
 }
 --- formatted
 let f(): Int { return x }
-let g(): Int { return(x) }
-let h(): Int { return-1 }
+let g(): Int { return (x) }
+let h(): Int { return -1 }
+let i(): Boolean { return !x }
+let j(): Int { return [0][0] }
+let k(): Void { return; }
+let l(): Void { (return) }
+let m(): Void { return () }
+let n = await (p);
+let o = new (C);
+let p(): Void { throw (e) }
 when (x) {
-  is(T) -> 1;
+  is (T) -> 1;
 }
+
+=== `yield` hugs its parentheses, as a call does, its other space as written
+let m(): Void { yield (x); yield (); yield(x) }
+let n(): Void { yield  x; yield  -1; yield[0] }
+--- formatted
+let m(): Void { yield(x); yield(); yield(x) }
+let n(): Void { yield x; yield -1; yield[0] }
+
+=== a tagged string hugs its tag, but a string after an operator word doesn't
+let a = raw "a";
+let b = x.raw  "a${b}";
+let c = raw"c";
+let d(): String { return "d" }
+let e = x is "e";
+let f = raw """
+  "f
+;
+--- formatted
+let a = raw"a";
+let b = x.raw"a${b}";
+let c = raw"c";
+let d(): String { return "d" }
+let e = x is "e";
+let f = raw"""
+  "f
+;
+
+=== one space between decorators
+@a@b let x = 1;
+@a(1)@b  @c let y = 1;
+@a<T>@b let z = 1;
+f(@a x, @b y);
+--- formatted
+@a @b let x = 1;
+@a(1) @b @c let y = 1;
+@a<T> @b let z = 1;
+f(@a x, @b y);
 
 === an infix word gets one space around, where its neighbors would lex alone too
 let g(): Boolean { x  is  T }

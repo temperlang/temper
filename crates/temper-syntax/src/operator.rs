@@ -34,14 +34,14 @@ pub enum OpType {
 /// operator spacing is checked against these.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spacing {
-    /// One space: `a + b`, `{ a }`.
+    /// One space: `a + b`, `return x`, `{ a }`.
     Spaced,
     /// None: `a.b`, `-a`, `f(a)`.
     Tight,
     /// None before, one after: `a, b`, `x: Int`.
     After,
-    /// As written, but a run of spaces and tabs becomes one: prefix words
-    /// like `return`, `;;;` and a marker's `:`.
+    /// As written, but a run of spaces and tabs becomes one: `;;;` and a
+    /// marker's `:`.
     AsWritten,
 }
 
@@ -64,9 +64,8 @@ pub struct Info {
     /// `+=` as `=`, or a custom `<+>` as `<`.
     pub customizable: bool,
     /// How `temper fmt` spaces it: by default one space around an infix
-    /// operator, word or punctuation, none next to prefix and postfix
-    /// punctuation, or inside brackets; prefix and postfix words and the
-    /// rest as written.
+    /// operator and after a prefix word (`return (x)`), none next to prefix
+    /// and postfix punctuation, or inside brackets; the rest as written.
     pub spacing: Spacing,
 }
 
@@ -98,6 +97,7 @@ const fn op(precedence: i32, text: &'static str, op_type: OpType) -> Info {
         spacing: match op_type {
             OpType::Infix => Spaced,
             OpType::Prefix | OpType::Postfix if punctuation => Tight,
+            OpType::Prefix => Spaced,
             _ => AsWritten,
         },
     }
@@ -174,7 +174,8 @@ operators! {
     PrefixGiven = op(-1, "given", Prefix),
     Return = op(-1, "return", Prefix).min(0),
     Throw = op(-1, "throw", Prefix),
-    Yield = op(-1, "yield", Prefix).min(0),
+    // Written as a call, `yield(x)`, which hugs its `(` (fmt/spacing.rs).
+    Yield = op(-1, "yield", Prefix).min(0).spacing(AsWritten),
     Of = op(-1, "of", Infix).right(),
     Comma = op(0, ",", Separator).right().spacing(After),
     // `label: stmt`, below comma so `{ a: b, c: d }` works as a bag.
@@ -528,7 +529,7 @@ mod tests {
             },
         };
         let rows = [
-            (Spaced, "One space around, or inside"),
+            (Spaced, "One space around, after, or inside"),
             (Tight, "None around, after, or inside"),
             (After, "None before, one after"),
             (
@@ -597,10 +598,10 @@ mod tests {
             O::Semi => "a«OP»b;\n",
             O::SelectivePostColon => "mixin(\"a\")«OP\ng();\n",
             O::ThinArrow => "when (s) {\n  1«OP»f();\n}\n",
-            O::PrefixGiven => "x(OP»y);\n",
+            O::PrefixGiven => "x(OP»(y));\n",
             O::Comma => "f(a«OP»b);\n",
             O::LowColon => "outer«OP»for (;;) { f() }\n",
-            O::PreCase => "when (x) {\n  OP»1 -> f();\n}\n",
+            O::PreCase => "when (x) {\n  OP»(1) -> f();\n}\n",
             O::At => "@»D let x = 1;\n",
             // Words between brackets, which lex alone without space too.
             O::ExtendsComma | O::ImplementsComma | O::ForbidsComma | O::SupportsComma => {
@@ -617,7 +618,7 @@ mod tests {
             O::Throws => "let f(): Int?«OP»(E) { 1 }\n",
             O::Angle => "let x: List<«Int»>;\n",
             O::In => "for ((x)«OP»(xs)) {}\n",
-            O::PreIs => "when (x) {\n  OP»T -> f();\n}\n",
+            O::PreIs => "when (x) {\n  OP»(T) -> f();\n}\n",
             O::PostQuest => "let x: Int«OP;\n",
             O::Ellipsis | O::PreStar => "f(OP»a);\n",
             O::CurlyGroup => "{«a()»}\n",
@@ -630,7 +631,10 @@ mod tests {
             O::EscParen => "let q = \\(«a»);\n",
             O::EscCurly => "let q = \\{«a»};\n",
             O::DollarCurly => "let s = \"${«a»}\";\n",
-            O::Return | O::Throw | O::Yield | O::Await | O::New => "f { OP»a };\n",
+            // A prefix word before punctuation, which lexes alone without
+            // space too.
+            O::Return | O::Throw | O::Await | O::New => "f { OP»(a) };\n",
+            O::Yield => "f { OP»a };\n",
             _ => match op.op_type() {
                 Prefix => "let y = OP»a;\n",
                 Postfix => "a«OP;\n",
