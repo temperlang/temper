@@ -672,11 +672,8 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             return;
         }
         for dir in missing {
-            // The module's files, sorted, leaving out those that can't
-            // be read.
-            let entries = sources.list(&dir).unwrap_or_default();
-            for entry in entries.iter().filter(|e| !e.is_dir && is_source(&e.name)) {
-                let path = format!("{dir}/{}", entry.name);
+            // Leaving out files that can't be read.
+            for path in module_files(sources, &dir) {
                 if let Ok(text) = sources.read(&path) {
                     library.add_file(&path, &text, source_kind(&path));
                 }
@@ -684,6 +681,18 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             tried.push(dir);
         }
     }
+}
+
+/// The source files of a module's directory, as an import loads them:
+/// sorted, as listed, without a config, which is a module of its own, as
+/// a library's own files leave it out ([`find_libraries`]); none if it
+/// can't be listed.
+fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
+    let entries = sources.list(dir).unwrap_or_default();
+    (entries.iter())
+        .filter(|e| !e.is_dir && is_source(&e.name) && e.name != CONFIG_FILE)
+        .map(|e| format!("{dir}/{}", e.name))
+        .collect()
 }
 
 /// Whether a file name is a Temper source's.

@@ -32,6 +32,7 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+- [A library's config isn't part of what it exports](#a-librarys-config-isnt-part-of-what-it-exports)
 
 ## 🚨Breaking change: backend settings are typed config values
 
@@ -620,3 +621,9 @@ one per CPU, four at most, by default.
   code page.
 - `temper build`'s JavaScript source maps name sources on another drive
   than `temper.out` by `file:` URL.
+
+## A library's config isn't part of what it exports
+
+`config.temper.md` is a module of its own, as in Temper 0.6.0, so
+`import("../geometry")` no longer sees the names geometry's config
+declares, such as `name`; development builds before this exported them.
