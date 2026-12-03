@@ -485,8 +485,10 @@ impl Settle {
             None => {
                 let t = self.expr_type(object, forced)?;
                 let types = &self.typing.types;
-                match types.get(types.base(t)) {
-                    &TypeData::Builtin(i) => (i, types.args(t).to_vec(), Some(t)),
+                // A type parameter's value has its bound's members.
+                let judged = types.upper(t);
+                match types.get(types.base(judged)) {
+                    &TypeData::Builtin(i) => (i, types.args(judged).to_vec(), Some(t)),
                     _ => return Ok(None),
                 }
             }

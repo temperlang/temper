@@ -1872,10 +1872,12 @@ Other differences we won't copy:
     before (tmpl then stopped at it), and fails where it runs. Only for
     a class's value or a builtin type whose members core's table has in
     full (`Boolean`, `Float64`, `Int`, `Int32`, `Int64`, `List`,
-    `ListBuilder`, `Map`, `MapBuilder`, and `String`), and not where an
-    error is reported already (Kotlin reports only the tie for a method
-    inherited twice); not yet for an interface's value or a type
-    parameter's. A nullable value's member is an error of its own ("A
+    `ListBuilder`, `Listed`, `Map`, `MapBuilder`, `Mapped`, and
+    `String`), or a type parameter's bounded by one ("No member frob in
+    M"), and not where an error is reported already (Kotlin reports only
+    the tie for a method inherited twice); not yet for an interface's
+    value. Test: settle/types.cases, "a member a type parameter's bound
+    doesn't have is an error". A nullable value's member is an error of its own ("A
     member of a nullable value").
   - **A condition with an error** is a `Boolean` `Error`.
   - **The interpreter** fails at an error reported at a value, name, or

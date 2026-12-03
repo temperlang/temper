@@ -18,6 +18,18 @@ local j
 local k
 ---@type integer[]
 local r
+---@type string[]
+local x
+---@type string[]
+local y
+---@type string[]
+local z
+---@type string[]
+local jw
+---@type integer[]
+local nest
+---@type temper.Generator
+local current
 ---@type integer[]
 local t
 ---@type integer[]
@@ -31,17 +43,74 @@ local function show(ls)
   return temper.listed_join(ls, ",", function(n) return tostring(n) end)
 end
 
+---@param n integer
 ---@return string[]
-local function words()
+local function words(n)
   local w = temper.listbuilder_constructor()
   do
     local i = 0
-    while i < 3 do
+    while i < n do
       temper.listbuilder_add(w, "w" .. i)
       i = temper.int32_add(i, 1)
     end
   end
   return w
+end
+
+---@param ls string[]
+---@return string
+local function showWords(ls)
+  return temper.listed_join(ls, ",", function(s) return s end)
+end
+
+---@generic L: integer[]
+---@param ls L
+---@return integer
+local function total(ls)
+  return temper.listed_reducefrom(ls, 0, function(sum, n) return temper.int32_add(sum, n) end)
+end
+
+---@generic M: table<string, integer>
+---@param m M
+---@return integer
+local function totalValues(m)
+  return temper.listed_reducefrom(temper.mapped_tolist(m), 0, function(sum, e) return temper.int32_add(sum, e.value) end)
+end
+
+---@generic T
+---@param make fun(): temper.Generator
+---@return temper.Generator
+local function generated(make)
+  return make()
+end
+
+---@return temper.Generator
+local function fresh()
+  local function fn()
+    do
+      local i = 0
+      while i < 1 do
+        temper.yield(showWords(words(1)))
+        i = temper.int32_add(i, 1)
+      end
+    end
+  end
+  return generated(temper.adapt_generator_fn(fn))
+end
+
+---@param g temper.Generator
+---@return string
+local function stepped(g)
+  local got = temper.listbuilder_constructor()
+  local r = { temper.generator_next(g) }
+  if r[1] ~= nil then
+    temper.listbuilder_add(got, (r --[[@as table]])[2])
+  end
+  if temper.listed_isempty(got) then
+    return "done"
+  else
+    return temper.listed_get(got, 0)
+  end
 end
 
 local b = temper.list_tolistbuilder({ 1, 2 })
@@ -82,7 +151,7 @@ end
 
 local grown = temper.listed_reducefrom(g, 0, fn3)
 temper.log("reduceFrom growing " .. grown)
-w = words()
+w = words(3)
 
 ---@param s string
 ---@return string
@@ -94,109 +163,199 @@ local function fn4(s)
 end
 
 local shrunk = temper.listed_map(w, fn4)
-temper.log("map shrinking " .. temper.listed_join(shrunk, ",", function(s) return s end))
-v = words()
+temper.log("map shrinking " .. showWords(shrunk))
+v = words(3)
 
 ---@param acc string
 ---@param s string
 ---@return string
-local function fn6(acc, s)
+local function fn5(acc, s)
   if temper.listbuilder_length(v) > 1 then
     temper.listbuilder_removelast(v)
   end
   return acc .. s
 end
 
-local all = temper.listed_reduce(v, fn6)
+local all = temper.listed_reduce(v, fn5)
 temper.log("reduce shrinking " .. all)
 h = temper.list_tolistbuilder({ 1, 2 })
 
 ---@param n integer
 ---@return boolean
-local function fn7(n)
+local function fn6(n)
   if temper.listbuilder_length(h) < 4 then
     temper.listbuilder_add(h, 9)
   end
   return true
 end
 
-local filtered = temper.listed_filter(h, fn7)
+local filtered = temper.listed_filter(h, fn6)
 temper.log("filter growing " .. show(filtered))
 j = temper.list_tolistbuilder({ 1, 2 })
 
 ---@param n integer
 ---@return string
-local function fn8(n)
+local function fn7(n)
   if temper.listbuilder_length(j) < 4 then
     temper.listbuilder_add(j, 9)
   end
   return tostring(n)
 end
 
-local joined = temper.listed_join(j, ",", fn8)
+local joined = temper.listed_join(j, ",", fn7)
 temper.log("join growing " .. joined)
 k = temper.list_tolistbuilder({ 1, 2, 3 })
 
 ---@param n integer
 ---@return integer
-local function fn9(n)
+local function fn8(n)
   if n == 1 then
     temper.listbuilder_set(k, 1, 7)
   end
   return n
 end
 
-local seen = temper.listed_map(k, fn9)
+local seen = temper.listed_map(k, fn8)
 temper.log("map setting " .. show(seen))
 r = temper.list_tolistbuilder({ 1, 2, 3, 4 })
 
 ---@param sum integer
 ---@param n integer
 ---@return integer
-local function fn10(sum, n)
+local function fn9(sum, n)
   temper.listbuilder_removelast(r)
   return temper.int32_add(temper.int32_mul(sum, 10), n)
 end
 
-local fromIndex = temper.listed_reducefromindex(r, 0, 1, fn10)
+local fromIndex = temper.listed_reducefromindex(r, 0, 1, fn9)
 temper.log("reduceFromIndex shrinking " .. fromIndex)
+x = words(4)
+
+---@param s string
+---@return string
+local function fn10(s)
+  if s == "w1" then
+    temper.listbuilder_splice(x, 0, 1)
+  end
+  return s
+end
+
+local skipping = temper.listed_map(x, fn10)
+temper.log("map removing before " .. showWords(skipping) .. " " .. showWords(x))
+y = words(3)
+
+---@param s string
+---@return string
+local function fn11(s)
+  temper.listbuilder_clear(y)
+  return s
+end
+
+local cleared = temper.listed_map(y, fn11)
+temper.log("map clearing " .. showWords(cleared) .. " " .. temper.listbuilder_length(y))
+z = words(3)
+
+---@param s string
+---@return boolean
+local function fn12(s)
+  if temper.listbuilder_length(z) > 1 then
+    temper.listbuilder_removelast(z)
+  end
+  return true
+end
+
+local fewer = temper.listed_filter(z, fn12)
+temper.log("filter shrinking " .. showWords(fewer))
+jw = words(2)
+
+---@param s string
+---@return string
+local function fn13(s)
+  if temper.listbuilder_length(jw) < 4 then
+    temper.listbuilder_add(jw, "x" .. temper.listbuilder_length(jw))
+  end
+  return s
+end
+
+local joinedWords = temper.listed_join(jw, ",", fn13)
+temper.log("join growing words " .. joinedWords)
+nest = temper.list_tolistbuilder({ 1, 2 })
+
+---@param n integer
+---@return string
+local function fn14(n)
+  ---@param m integer
+  ---@return string
+  local function fn15(m)
+    if temper.listbuilder_length(nest) < 5 then
+      temper.listbuilder_add(nest, temper.int32_mul(m, 10))
+    end
+    return tostring(m)
+  end
+  return temper.listed_join(nest, "", fn15)
+end
+
+local outer = temper.listed_map(nest, fn14)
+temper.log("nested " .. showWords(outer) .. " " .. show(nest))
+local counts = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_constructor("b", 2) })
+temper.log("type parameters " .. total({ 1, 2, 3 }) .. " " .. totalValues(counts))
+current = fresh()
+
+local function fn15()
+  do
+    local i = 0
+    while i < 2 do
+      if i == 1 then
+        current = fresh()
+      else
+        temper.yield("first")
+      end
+      i = temper.int32_add(i, 1)
+    end
+  end
+end
+
+current = generated(temper.adapt_generator_fn(fn15))
+local firstStep = stepped(current)
+local lastStep = stepped(current)
+temper.log("generator reassigning " .. firstStep .. " " .. lastStep .. " " .. stepped(current))
 t = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn11(a, z)
+local function fn16(a, z)
   temper.listbuilder_set(t, 0, 99)
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(t, fn11)
+temper.listbuilder_sort(t, fn16)
 u = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn12(a, z)
+local function fn17(a, z)
   local last = temper.listbuilder_removelast(u)
   temper.listbuilder_add(u, temper.int32_add(last, 10))
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(u, fn12)
+temper.listbuilder_sort(u, fn17)
 temper.log("same length " .. show(t) .. " " .. show(u))
 s = temper.list_tolistbuilder({ 3, 1, 2 })
 
 ---@param a integer
 ---@param z integer
 ---@return integer
-local function fn13(a, z)
+local function fn18(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
   return temper.int32_sub(a, z)
 end
 
-temper.listbuilder_sort(s, fn13)
+temper.listbuilder_sort(s, fn18)
 temper.log("sorted " .. temper.listbuilder_length(s))
 
 return {}

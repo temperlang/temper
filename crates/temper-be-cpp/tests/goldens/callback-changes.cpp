@@ -13,13 +13,18 @@ void global_init_init();
 // init.cpp
 #include <callback-changes/init.hpp>
 
+#include <temper-core/pair.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
+#include <temper-core/generator.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,6 +44,12 @@ static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> h;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> j;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> k;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> r;
+static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> x;
+static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> y;
+static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> z;
+static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> jw;
+static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> nest;
+static core::GlobalSlot<std::shared_ptr<core::SafeGenerator<core::Str>>> current;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> t;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> u;
 static core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> s;
@@ -49,16 +60,85 @@ static core::Str show(std::shared_ptr<std::vector<int32_t>> const & ls) {
   return core::List::join(ls, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
 }
 
-static std::shared_ptr<std::vector<core::Str>> words() {
+static std::shared_ptr<std::vector<core::Str>> words(int32_t n) {
   std::shared_ptr<std::vector<core::Str>> w = core::ListBuilder::make<core::Str>();
   {
     int32_t i = 0;
-    while (i < 3) {
+    while (i < n) {
       core::ListBuilder::add<core::Str>(w, "w" + std::to_string(i));
       i = core::Int::add(i, 1);
     }
   }
   return w;
+}
+
+static core::Str showWords(std::shared_ptr<std::vector<core::Str>> const & ls) {
+  return core::List::join(ls, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
+}
+
+template <class L>
+static int32_t total(L ls) {
+  return core::List::reduceFrom(ls, 0, [](int32_t sum, int32_t n) -> int32_t { return core::Int::add(sum, n); });
+}
+
+template <class M>
+static int32_t totalValues(M m) {
+  return core::List::reduceFrom(core::Mapped::toList<core::Str, int32_t>(m), 0, [](int32_t sum, std::shared_ptr<core::Pair<core::Str, int32_t>> e) -> int32_t { return core::Int::add(sum, e->value); });
+}
+
+template <class T>
+static std::shared_ptr<core::SafeGenerator<T>> generated(std::function<std::shared_ptr<core::SafeGenerator<T>>()> const & make_) {
+  return make_();
+}
+
+static std::shared_ptr<core::SafeGenerator<core::Str>> fresh() {
+  auto fn = []() -> std::shared_ptr<core::SafeGenerator<core::Str>> {
+    std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+    std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
+    auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<core::Str>>) -> std::shared_ptr<core::GeneratorResult<core::Str>> {
+      while (true) {
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            *i = 0;
+            *caseIndex = 1;
+            break;
+          case 1:
+            if ((*i) < 1) {
+              *caseIndex = 2;
+            } else {
+              *caseIndex = -1;
+            }
+            break;
+          case 2:
+            *caseIndex = 3;
+            return core::ValueResult<core::Str>::make(callback_changes::showWords(words(1)));
+          case 3:
+            *i = core::Int::add((*i), 1);
+            *caseIndex = 1;
+            break;
+          default:
+            return core::doneResult();
+        }
+      }
+    };
+    return core::safe_adapt_generator_fn<core::Str>(convertedCoroutine);
+  };
+  return callback_changes::generated<core::Str>(fn);
+}
+
+static core::Str stepped(std::shared_ptr<core::SafeGenerator<core::Str>> const & g) {
+  std::shared_ptr<std::vector<core::Str>> got = core::ListBuilder::make<core::Str>();
+  std::shared_ptr<core::GeneratorResult<core::Str>> r = core::next(g);
+  if (!r->is_done()) {
+    core::ListBuilder::add<core::Str>(got, r->value());
+  }
+  if (core::List::isEmpty<core::Str>(got)) {
+    return TEMPER_STR("done");
+  } else {
+    return core::List::get<core::Str>(got, 0);
+  }
 }
 
 void global_init_init() {
@@ -72,6 +152,12 @@ void global_init_init() {
     temper_globals::j.construct();
     temper_globals::k.construct();
     temper_globals::r.construct();
+    temper_globals::x.construct();
+    temper_globals::y.construct();
+    temper_globals::z.construct();
+    temper_globals::jw.construct();
+    temper_globals::nest.construct();
+    temper_globals::current.construct();
     temper_globals::t.construct();
     temper_globals::u.construct();
     temper_globals::s.construct();
@@ -93,9 +179,9 @@ void global_init_init() {
     core::Console::log(console, "filter " + value3 + " " + callback_changes::show(e));
     temper_globals::f.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
     temper_globals::peeks.value = 0;
-    auto fn2 = [](int32_t a, int32_t z) -> int32_t {
+    auto fn2 = [](int32_t a, int32_t z2) -> int32_t {
       temper_globals::peeks.value = core::Int::add(temper_globals::peeks.value, core::List::length<int32_t>(temper_globals::f.value));
-      return core::Int::sub(a, z);
+      return core::Int::sub(a, z2);
     };
     core::ListBuilder::sort(temper_globals::f.value, fn2);
     core::Console::log(console, "peeking " + callback_changes::show(temper_globals::f.value));
@@ -108,7 +194,7 @@ void global_init_init() {
     };
     int32_t grown = core::List::reduceFrom(temper_globals::g.value, 0, fn3);
     core::Console::log(console, "reduceFrom growing " + std::to_string(grown));
-    temper_globals::w.value = words();
+    temper_globals::w.value = words(3);
     auto fn4 = [](core::Str s2) -> core::Str {
       if (core::List::length<core::Str>(temper_globals::w.value) > 1) {
         core::ListBuilder::removeLast<core::Str>(temper_globals::w.value);
@@ -116,73 +202,176 @@ void global_init_init() {
       return s2;
     };
     std::shared_ptr<std::vector<core::Str>> shrunk = core::List::map(temper_globals::w.value, fn4);
-    core::Console::log(console, "map shrinking " + core::List::join(shrunk, TEMPER_STR(","), [](core::Str s2) -> core::Str { return s2; }));
-    temper_globals::v.value = words();
-    auto fn6 = [](core::Str acc, core::Str s2) -> core::Str {
+    core::Console::log(console, "map shrinking " + callback_changes::showWords(shrunk));
+    temper_globals::v.value = words(3);
+    auto fn5 = [](core::Str acc, core::Str s2) -> core::Str {
       if (core::List::length<core::Str>(temper_globals::v.value) > 1) {
         core::ListBuilder::removeLast<core::Str>(temper_globals::v.value);
       }
       return acc + s2;
     };
-    core::Str all = core::List::reduce(temper_globals::v.value, fn6);
+    core::Str all = core::List::reduce(temper_globals::v.value, fn5);
     core::Console::log(console, "reduce shrinking " + all);
     temper_globals::h.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2));
-    auto fn7 = [](int32_t) -> bool {
+    auto fn6 = [](int32_t) -> bool {
       if (core::List::length<int32_t>(temper_globals::h.value) < 4) {
         core::ListBuilder::add<int32_t>(temper_globals::h.value, 9);
       }
       return true;
     };
-    std::shared_ptr<std::vector<int32_t>> filtered = core::List::filter(temper_globals::h.value, fn7);
+    std::shared_ptr<std::vector<int32_t>> filtered = core::List::filter(temper_globals::h.value, fn6);
     core::Console::log(console, "filter growing " + callback_changes::show(filtered));
     temper_globals::j.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2));
-    auto fn8 = [](int32_t n) -> core::Str {
+    auto fn7 = [](int32_t n) -> core::Str {
       if (core::List::length<int32_t>(temper_globals::j.value) < 4) {
         core::ListBuilder::add<int32_t>(temper_globals::j.value, 9);
       }
       return std::to_string(n);
     };
-    core::Str joined = core::List::join(temper_globals::j.value, TEMPER_STR(","), fn8);
+    core::Str joined = core::List::join(temper_globals::j.value, TEMPER_STR(","), fn7);
     core::Console::log(console, "join growing " + joined);
     temper_globals::k.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2, 3));
-    auto fn9 = [](int32_t n) -> int32_t {
+    auto fn8 = [](int32_t n) -> int32_t {
       if (n == 1) {
         core::ListBuilder::set<int32_t>(temper_globals::k.value, 1, 7);
       }
       return n;
     };
-    std::shared_ptr<std::vector<int32_t>> seen = core::List::map(temper_globals::k.value, fn9);
+    std::shared_ptr<std::vector<int32_t>> seen = core::List::map(temper_globals::k.value, fn8);
     core::Console::log(console, "map setting " + callback_changes::show(seen));
     temper_globals::r.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2, 3, 4));
-    auto fn10 = [](int32_t sum, int32_t n) -> int32_t {
+    auto fn9 = [](int32_t sum, int32_t n) -> int32_t {
       core::ListBuilder::removeLast<int32_t>(temper_globals::r.value);
       return core::Int::add(core::Int::mul(sum, 10), n);
     };
-    int32_t fromIndex = core::List::reduceFromIndex(temper_globals::r.value, 0, 1, fn10);
+    int32_t fromIndex = core::List::reduceFromIndex(temper_globals::r.value, 0, 1, fn9);
     core::Console::log(console, "reduceFromIndex shrinking " + std::to_string(fromIndex));
-    temper_globals::t.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn11 = [](int32_t a, int32_t z) -> int32_t {
-      core::ListBuilder::set<int32_t>(temper_globals::t.value, 0, 99);
-      return core::Int::sub(a, z);
+    temper_globals::x.value = words(4);
+    auto fn10 = [](core::Str s2) -> core::Str {
+      if (s2 == TEMPER_STR("w1")) {
+        core::ListBuilder::splice<core::Str>(temper_globals::x.value, 0, 1);
+      }
+      return s2;
     };
-    core::ListBuilder::sort(temper_globals::t.value, fn11);
+    std::shared_ptr<std::vector<core::Str>> skipping = core::List::map(temper_globals::x.value, fn10);
+    core::Str value4 = callback_changes::showWords(skipping);
+    core::Console::log(console, "map removing before " + value4 + " " + callback_changes::showWords(temper_globals::x.value));
+    temper_globals::y.value = words(3);
+    auto fn11 = [](core::Str s2) -> core::Str {
+      core::ListBuilder::clear<core::Str>(temper_globals::y.value);
+      return s2;
+    };
+    std::shared_ptr<std::vector<core::Str>> cleared = core::List::map(temper_globals::y.value, fn11);
+    core::Str value5 = callback_changes::showWords(cleared);
+    core::Console::log(console, "map clearing " + value5 + " " + std::to_string(core::List::length<core::Str>(temper_globals::y.value)));
+    temper_globals::z.value = words(3);
+    auto fn12 = [](core::Str) -> bool {
+      if (core::List::length<core::Str>(temper_globals::z.value) > 1) {
+        core::ListBuilder::removeLast<core::Str>(temper_globals::z.value);
+      }
+      return true;
+    };
+    std::shared_ptr<std::vector<core::Str>> fewer = core::List::filter(temper_globals::z.value, fn12);
+    core::Console::log(console, "filter shrinking " + callback_changes::showWords(fewer));
+    temper_globals::jw.value = words(2);
+    auto fn13 = [](core::Str s2) -> core::Str {
+      if (core::List::length<core::Str>(temper_globals::jw.value) < 4) {
+        core::ListBuilder::add<core::Str>(temper_globals::jw.value, "x" + std::to_string(core::List::length<core::Str>(temper_globals::jw.value)));
+      }
+      return s2;
+    };
+    core::Str joinedWords = core::List::join(temper_globals::jw.value, TEMPER_STR(","), fn13);
+    core::Console::log(console, "join growing words " + joinedWords);
+    temper_globals::nest.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(1, 2));
+    auto fn14 = [](int32_t) -> core::Str {
+      auto fn15 = [](int32_t m) -> core::Str {
+        if (core::List::length<int32_t>(temper_globals::nest.value) < 5) {
+          core::ListBuilder::add<int32_t>(temper_globals::nest.value, core::Int::mul(m, 10));
+        }
+        return std::to_string(m);
+      };
+      return core::List::join(temper_globals::nest.value, core::Str(), fn15);
+    };
+    std::shared_ptr<std::vector<core::Str>> outer = core::List::map(temper_globals::nest.value, fn14);
+    core::Str value6 = callback_changes::showWords(outer);
+    core::Console::log(console, "nested " + value6 + " " + callback_changes::show(temper_globals::nest.value));
+    std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> counts = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
+    int32_t int32 = callback_changes::total<std::shared_ptr<std::vector<int32_t>>>(core::List::make<int32_t>(1, 2, 3));
+    core::Console::log(console, "type parameters " + std::to_string(int32) + " " + std::to_string(callback_changes::totalValues<std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>>>(counts)));
+    temper_globals::current.value = fresh();
+    auto fn15 = []() -> std::shared_ptr<core::SafeGenerator<core::Str>> {
+      std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+      std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
+      auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<core::Str>>) -> std::shared_ptr<core::GeneratorResult<core::Str>> {
+        while (true) {
+          int32_t caseIndexLocal = (*caseIndex);
+          *caseIndex = -1;
+          switch (caseIndexLocal) {
+            case 0:
+              *i = 0;
+              *caseIndex = 1;
+              break;
+            case 1:
+              if ((*i) < 2) {
+                *caseIndex = 2;
+              } else {
+                *caseIndex = -1;
+              }
+              break;
+            case 2:
+              if ((*i) == 1) {
+                *caseIndex = 3;
+              } else {
+                *caseIndex = 5;
+              }
+              break;
+            case 3:
+              {
+                temper_globals::current.value = fresh();
+              }
+              *caseIndex = 4;
+              break;
+            case 4:
+              *i = core::Int::add((*i), 1);
+              *caseIndex = 1;
+              break;
+            case 5:
+              *caseIndex = 4;
+              return core::ValueResult<core::Str>::make(TEMPER_STR("first"));
+            default:
+              return core::doneResult();
+          }
+        }
+      };
+      return core::safe_adapt_generator_fn<core::Str>(convertedCoroutine);
+    };
+    temper_globals::current.value = callback_changes::generated<core::Str>(fn15);
+    core::Str firstStep = callback_changes::stepped(temper_globals::current.value);
+    core::Str lastStep = callback_changes::stepped(temper_globals::current.value);
+    core::Console::log(console, "generator reassigning " + firstStep + " " + lastStep + " " + callback_changes::stepped(temper_globals::current.value));
+    temper_globals::t.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
+    auto fn16 = [](int32_t a, int32_t z2) -> int32_t {
+      core::ListBuilder::set<int32_t>(temper_globals::t.value, 0, 99);
+      return core::Int::sub(a, z2);
+    };
+    core::ListBuilder::sort(temper_globals::t.value, fn16);
     temper_globals::u.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn12 = [](int32_t a, int32_t z) -> int32_t {
+    auto fn17 = [](int32_t a, int32_t z2) -> int32_t {
       int32_t last = core::ListBuilder::removeLast<int32_t>(temper_globals::u.value);
       core::ListBuilder::add<int32_t>(temper_globals::u.value, core::Int::add(last, 10));
-      return core::Int::sub(a, z);
+      return core::Int::sub(a, z2);
     };
-    core::ListBuilder::sort(temper_globals::u.value, fn12);
-    core::Str value4 = callback_changes::show(temper_globals::t.value);
-    core::Console::log(console, "same length " + value4 + " " + callback_changes::show(temper_globals::u.value));
+    core::ListBuilder::sort(temper_globals::u.value, fn17);
+    core::Str value7 = callback_changes::show(temper_globals::t.value);
+    core::Console::log(console, "same length " + value7 + " " + callback_changes::show(temper_globals::u.value));
     temper_globals::s.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
-    auto fn13 = [](int32_t a, int32_t z) -> int32_t {
+    auto fn18 = [](int32_t a, int32_t z2) -> int32_t {
       if (core::List::length<int32_t>(temper_globals::s.value) < 40) {
         core::ListBuilder::add<int32_t>(temper_globals::s.value, 0);
       }
-      return core::Int::sub(a, z);
+      return core::Int::sub(a, z2);
     };
-    core::ListBuilder::sort(temper_globals::s.value, fn13);
+    core::ListBuilder::sort(temper_globals::s.value, fn18);
     core::Console::log(console, "sorted " + std::to_string(core::List::length<int32_t>(temper_globals::s.value)));
   });
 }

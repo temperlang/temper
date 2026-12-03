@@ -43,17 +43,22 @@ forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()`
 instead"): walk `builder.toList()`, which needs no hashing and gives
 `Pair`s, or `builder.toMap()`.
 
-A list walk (`map`, `filter`, `join`, `reduce`, `reduceFrom`,
-`reduceFromIndex`, and `List.forEach`, so `for … of`) reads item 0, 1,
-2, … while the index is less than the list's length at that moment, on
-every backend
+A list walk (`map`, `filter`, `join`, `reduce`, `reduceFrom`, and
+`reduceFromIndex`) reads item 0, 1, 2, … while the index is less than
+the list's length at that moment, on every backend
 ([#671](https://github.com/temperlang/temper/issues/671)): a callback
 that changes the `ListBuilder` it walks sees its changes as they
-happen, an item it adds walked and one it removes not, and nothing
-throws, where C#'s and Java's collections threw their own exceptions
+happen, an item it adds walked and one it removes not (so a callback
+that always adds walks forever), and nothing throws, where C#'s and Java's collections threw their own exceptions
 and other backends walked a copy or stopped at the first length. Java
 walks a list host code passes that isn't `RandomAccess`, as a
 `LinkedList`, with that list's own iterator.
+
+A type parameter's value has its bound's members, builtin types' too:
+`m.toList()` for `m: M` and `M extends Mapped<String, Int>` now works
+on every backend (it couldn't be translated before), and a member the
+bound lacks is an error, "No member frob in M", as for a `Mapped`'s or
+`Listed`'s own value, so a map walk of such an `M` is the error above.
 
 ## 🚨Breaking change: backend settings are typed config values
 

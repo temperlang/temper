@@ -886,6 +886,50 @@ error 357..367: No member forEach in Mapped<String, Int32>; walk `toList()` or `
 error 428..441: No member toListWith in MapBuilder<String, Int32>; walk `toList()` or `toMap()` instead
 error 490..510: No member toListBuilderWith in Mapped<String, Int32>; walk `toList()` or `toMap()` instead
 
+=== map walks of a type parameter's value are its bound's
+// A type parameter's value has its bound's members, so one bounded by a
+// `Mapped` or a `MapBuilder` has no walks either, but one by a `Map` has.
+let t<M extends Mapped<String, Int>, B extends MapBuilder<String, Int>, A extends Map<String, Int>>(m: M, b: B, a: A): Void {
+  m.forEach { (k: String, v: Int): Void => console.log(k); };
+  let c = b.toListWith { (k: String, v: Int): String => k };
+  a.forEach { (k: String, v: Int): Void => console.log(k); };
+}
+--- settled
+(Block
+  (Let
+    ^t:0
+    (Fn
+      (TypeParam ^M:1 (Call <> Mapped String Int))
+      (TypeParam ^B:2 (Call <> MapBuilder String Int))
+      (TypeParam ^A:3 (Call <> Map String Int))
+      (Let ^m:4 M:1)
+      (Let ^b:5 B:2)
+      (Let ^a:6 A:3)
+      Void
+      (Block
+        (Call
+          (Call . m:4 \forEach)
+          (Fn
+            (Let ^k:8 String)
+            (Let ^v:9 Int)
+            Void
+            (Block (Call (Call . console \log) k:8) #void)))
+        (Let
+          ^c:7
+          (Call
+            (Call . b:5 \toListWith)
+            (Fn (Let ^k:10 String) (Let ^v:11 Int) String (Block k:10))))
+        (Call
+          (Call . a:6 \forEach)
+          (Fn
+            (Let ^k:12 String)
+            (Let ^v:13 Int)
+            Void
+            (Block (Call (Call . console \log) k:12) #void)))
+        #void))))
+error 276..285: No member forEach in M; walk `toList()` or `toMap()` instead
+error 346..358: No member toListWith in B; walk `toList()` or `toMap()` instead
+
 === what may bubble: methods of builtin types, arity, misfits and operators
 // Kotlin also says "Cannot bubble" for c9, whose constant argument fails
 // when it folds the call, and counts `this` in d2's arity.

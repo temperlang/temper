@@ -1135,11 +1135,14 @@ arity doesn't count `this`. `Int.m` is `Int32.m`, as core's `Int` is
 A walk calls back on each item of a collection (decided 2026-12-01,
 [#671](https://github.com/temperlang/temper/issues/671)):
 
-- **Lists:** every walk of a `Listed` (`map`, `filter`, `join`, the
-  `reduce`s, and `List.forEach`, so `for … of`) reads item 0, 1, 2, …
-  while the index is less than the length at that moment, so a
-  callback that changes the `ListBuilder` it walks sees its changes as
-  they happen: no copy, no tracking, nothing thrown. The interpreter
+- **Lists:** every walk of a `Listed` (`map`, `filter`, `join`, and
+  the `reduce`s) reads item 0, 1, 2, … while the index is less than
+  the length at that moment, so a callback that changes the
+  `ListBuilder` it walks sees its changes as they happen: no copy, no
+  tracking, nothing thrown. A removal before the index passes the next
+  item by, and a callback that always adds walks forever, as a `for`
+  loop over an index would. `List.forEach`, so `for … of`, walks only a
+  `List`, which nothing changes, so its body reads the length once. The interpreter
   and every runtime do so, holding no lock, iterator, or reference
   into the storage while a callback runs (Rust reads each item with
   one lock, `get_or_null`; C++ copies each out first); Java walks a

@@ -1099,15 +1099,21 @@ end
 -- Walks (`map`, `filter`, `join`, `forEach`, and the `reduce`s) read
 -- item 1, 2, 3, ... while the index is at most the list's length at that
 -- moment, so a callback that changes the builder it walks sees its
--- changes as they happen.
+-- changes as they happen. A list never holds nil (Temper's null is
+-- `temper.null`), so each reads the next item ahead and ends at the
+-- first nil, past the end, rather than reading `#list` for each item,
+-- which LuaJIT doesn't hoist and finds by binary search where the
+-- table's array part isn't full.
 
 do
     local function temper_reduce_from_index(list, initial, index, accumulate)
         local result = initial
         local i = index
-        while i <= #list do
-            result = accumulate(result, list[i])
+        local item = list[i]
+        while item ~= nil do
+            result = accumulate(result, item)
             i = i + 1
+            item = list[i]
         end
         return result
     end
@@ -1199,9 +1205,11 @@ end
 do
     local function temper_foreach(l, f)
         local i = 1
-        while i <= #l do
-            f(l[i])
+        local item = l[1]
+        while item ~= nil do
+            f(item)
             i = i + 1
+            item = l[i]
         end
     end
 
@@ -1213,9 +1221,11 @@ end
 function temper.listed_map(l, f)
     local r = {}
     local i = 1
-    while i <= #l do
-        r[i] = f(l[i])
+    local item = l[1]
+    while item ~= nil do
+        r[i] = f(item)
         i = i + 1
+        item = l[i]
     end
     return r
 end
@@ -1224,13 +1234,14 @@ function temper.listed_filter(l, f)
     local ret = {}
     local head = 1
     local i = 1
-    while i <= #l do
-        local cur = l[i]
+    local cur = l[1]
+    while cur ~= nil do
         if f(cur) then
             ret[head] = cur
             head = head + 1
         end
         i = i + 1
+        cur = l[i]
     end
     return ret
 end
@@ -1238,9 +1249,11 @@ end
 function temper.listed_join(list, join, cb)
     local newlist = {}
     local i = 1
-    while i <= #list do
-        newlist[i] = tostring(cb(list[i]))
+    local item = list[1]
+    while item ~= nil do
+        newlist[i] = tostring(cb(item))
         i = i + 1
+        item = list[i]
     end
     return table_concat(newlist, join)
 end

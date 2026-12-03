@@ -1374,11 +1374,14 @@ call `toList` on it and retain that value instead.
 Usually, don't return type `Listed`. It's usually best to return type `List`.
 
 Walks, which call back on each item (`map`, `filter`, `reduce`,
-`reduceFrom`, `reduceFromIndex`, `join`, and `List.forEach`, so `for …
-of`), read item 0, 1, 2, … while the index is less than the length at
-that moment: a callback that changes the `ListBuilder` it walks sees
-its changes as they happen, so an item it adds is walked, one it
-removes isn't, and none throws.
+`reduceFrom`, `reduceFromIndex`, and `join`), read item 0, 1, 2, …
+while the index is less than the length at that moment: a callback
+that changes the `ListBuilder` it walks sees its changes as they
+happen, so an item it adds is walked, one it removes isn't, and none
+throws. One it removes before the index moves the rest down, so the
+next item is passed by, and a callback that always adds walks forever.
+`List.forEach`, so `for … of`, walks only a `List`, which nothing
+changes.
 
 *Listed* `<`[*T*](#listedt)`>` `extends` [*AnyValue*](#interface-anyvalue)
 

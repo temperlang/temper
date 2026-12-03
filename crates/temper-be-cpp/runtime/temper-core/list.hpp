@@ -143,9 +143,9 @@ namespace temper {
             // while the index is less than the list's size at that moment,
             // so a callback that changes the builder it walks sees its
             // changes as they happen. Each copies the item before the
-            // callback runs, and holds the vector itself, never a
-            // reference or iterator into its storage, which a change may
-            // free.
+            // callback runs, and holds the vector itself (and `join` its
+            // separator), never a reference or iterator into its storage,
+            // which a change may free, nor to what a callback may reassign.
 
             template<class Elem, class F>
             auto map(
@@ -195,10 +195,11 @@ namespace temper {
                 std::ostringstream oss;
                 bool first = true;
                 const std::shared_ptr<std::vector<Elem>> held = list;
+                const Str between = separator;
                 for (std::size_t i = 0; i < held->size(); ++i) {
                     const Elem elem = (*held)[i];
                     if (!first) {
-                        oss << separator;
+                        oss << between;
                     }
                     oss << fn(elem);
                     first = false;

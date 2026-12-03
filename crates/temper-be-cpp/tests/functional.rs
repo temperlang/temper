@@ -86,6 +86,9 @@
 //! - `list_builder_self`: `host/list_builder.cpp` adds a list to itself
 //!   with the runtime's `addAll` and `splice`, under libstdc++'s checked
 //!   debug mode.
+//! - `host_walks`: `host/walks.cpp` walks a map builder that its
+//!   callback grows, and a string whose variable its callback
+//!   reassigns, under the sanitizers.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -174,15 +177,6 @@ const FLOAT_FORMAT: &str = "# Float format
     show([1.7976931348623157e308, -0.0, NaN, 1e999, -1e999]);
 ";
 
-/// Objects that a call frees while it runs, which C++ must keep alive:
-/// a method's object that only a field held, which the method replaces;
-/// arguments read from a field the callee replaces, which Kotlin's C++
-/// passes as references to the field (`this_->replace(this_->box)` logs
-/// `new`, not `old`); calls chained on objects nothing else holds; and
-/// the same for nullables: a nullable field passed to a method that
-/// replaces it, a nullable string field read then replaced, and a
-/// nullable object a call returns, used after `??` and a null check.
-/// ASan checks it with the rest.
 /// std's `BitVector` past its end, as its Temper body has it: `get`
 /// gives false, and `set` grows it for a true bit (the runtime bubbled,
 /// as Kotlin's does, failing the regex engine's `ctype`).
@@ -196,6 +190,17 @@ const BIT_VECTOR: &str = "# Bit vector
     console.log(\"${before} ${v.get(9)} ${v.get(8)} ${v.get(100)}\");
 ";
 
+/// Objects that a call frees while it runs, which C++ must keep alive:
+/// a method's object that only a field held, which the method replaces;
+/// arguments read from a field the callee replaces, which Kotlin's C++
+/// passes as references to the field (`this_->replace(this_->box)` logs
+/// `new`, not `old`); calls chained on objects nothing else holds; the
+/// same for nullables: a nullable field passed to a method that
+/// replaces it, a nullable string field read then replaced, and a
+/// nullable object a call returns, used after `??` and a null check;
+/// and a regex's replacement of a module's `var` that its callback
+/// reassigns (the runtime once read the new string at the old one's
+/// offsets, past its end). ASan checks it with the rest.
 const LIFETIMES: &str = "# Lifetimes
 
     class Item(public name: String) {
@@ -278,6 +283,17 @@ const LIFETIMES: &str = "# Lifetimes
     let second = made()[1];
     console.log(second);
     console.log(made().length.toString());
+    let joined(n: Int): String {
+      let b = new ListBuilder<String>();
+      for (var i = 0; i < n; i += 1) { b.add(\"w${i}\"); }
+      b.join(\",\") { (s: String): String => s }
+    }
+    var text = joined(20);
+    let replaced = /w/.replace(text) { (m): String =>
+      text = joined(1);
+      \"W\"
+    };
+    console.log(\"${replaced} ${text}\");
 ";
 
 /// Building tests: plain, with the tests defined.
@@ -417,8 +433,25 @@ fn cases() -> Vec<Case> {
         "lifetimes.temper.md",
         LIFETIMES,
         [
-            "old", "new", "newer", "newer", "other", "chained", "slotted", "none", "first",
-            "after", "temp", "fallback", "temp", "kept", "fresh", "replaced", "list", "2",
+            "old",
+            "new",
+            "newer",
+            "newer",
+            "other",
+            "chained",
+            "slotted",
+            "none",
+            "first",
+            "after",
+            "temp",
+            "fallback",
+            "temp",
+            "kept",
+            "fresh",
+            "replaced",
+            "list",
+            "2",
+            "W0,W1,W2,W3,W4,W5,W6,W7,W8,W9,W10,W11,W12,W13,W14,W15,W16,W17,W18,W19 w0",
         ]
         .map(String::from)
         .to_vec(),
@@ -2051,6 +2084,43 @@ fn list_builder_self() {
     // its items 1 and 2 replaced by the whole list as it was.
     let expected = vec!["1 1 1 2 1 2 2 1 2 1 2 2 1 2 ".to_string()];
     run(&mut failures, "list builder (debug)", &exe, &[], &expected);
+    kit::assert_none(&failures);
+}
+
+/// `tests/host/walks.cpp`: the runtime's map walks given a builder whose
+/// callback adds keys, and its string walk given a variable that the
+/// callback reassigns, which Temper code can't do but host code can,
+/// under AddressSanitizer and UndefinedBehaviorSanitizer.
+#[test]
+fn host_walks() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-walks");
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("walks");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .args(ASAN.flags())
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/walks.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, host/walks.cpp", command);
+    let mut failures = Vec::new();
+    // Keys 0 to 39 walked as added, their values' sum and the keys'
+    // lengths', then 80 keys; and all 100 of the string's code points.
+    let expected = vec!["map 1290 80 80".to_string(), "string 100 bb".to_string()];
+    run(
+        &mut failures,
+        "host walks (asan, ubsan)",
+        &exe,
+        &[],
+        &expected,
+    );
     kit::assert_none(&failures);
 }
 

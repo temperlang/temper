@@ -160,6 +160,13 @@ namespace TemperLang.Core
         // ... while the index is less than the list's count at that
         // moment, so a callback that changes the builder it walks sees
         // its changes as they happen, where an enumerator would throw.
+        //
+        // A builder reaches them as it reaches every other: those that are
+        // Listed's members (Filter, Reduce, and Join, as Get, GetOr, Slice,
+        // and Sorted) have an IList overload, since a builder they're
+        // called on is passed as it is, and those that are core's functions
+        // of a Listed (Map and the ReduceFroms) get it as tmpl upcasts it
+        // to their parameter's type, AsReadOnly, a cast for a List<T>.
 
         /// <summary>
         /// Temper's map, a walk.

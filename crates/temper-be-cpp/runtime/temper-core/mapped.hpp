@@ -81,15 +81,26 @@ namespace temper {
                 return result;
             }
 
-            // Those that call back (`forEach` and `toListWith`) walk only a
-            // `Map`, which nothing changes, so its entries as they are,
-            // holding the map, which the callback might otherwise free by
-            // reassigning what `m` refers to.
+            // Those that call back (`forEach` and `toListWith`) are a
+            // `Map`'s, which nothing changes, but a `MapBuilder` is the same
+            // C++ type, which host code may pass and its callback change.
+            // So each holds the map, which the callback might otherwise free
+            // by reassigning what `m` refers to, and walks its keys by
+            // index while there are more, copying each key and its value
+            // before the callback runs, never keeping an iterator or a
+            // reference into storage that a change may free, as list walks
+            // do (list.hpp).
             template<class Key, class Value, class F>
             void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
                 const std::shared_ptr<Ordered<Key, Value>> held = m;
-                for (const Key& k : held->order) {
-                    fn(k, held->data.at(k));
+                for (std::size_t i = 0; i < held->order.size(); ++i) {
+                    const Key k = held->order[i];
+                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
+                    if (found == held->data.end()) {
+                        continue;
+                    }
+                    const Value v = found->second;
+                    fn(k, v);
                 }
             }
 
@@ -116,8 +127,14 @@ namespace temper {
                 std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
                 const std::shared_ptr<Ordered<Key, Value>> held = m;
                 result->reserve(held->order.size());
-                for (const Key& k : held->order) {
-                    result->push_back(fn(k, held->data.at(k)));
+                for (std::size_t i = 0; i < held->order.size(); ++i) {
+                    const Key k = held->order[i];
+                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
+                    if (found == held->data.end()) {
+                        continue;
+                    }
+                    const Value v = found->second;
+                    result->push_back(fn(k, v));
                 }
                 return result;
             }

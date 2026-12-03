@@ -50,10 +50,13 @@ None copies the builder or throws
 time, so that reading a removed one is a use after free that
 AddressSanitizer reports:
 
-    let words(): ListBuilder<String> {
+    let words(n: Int): ListBuilder<String> {
       let w = new ListBuilder<String>();
-      for (var i = 0; i < 3; i += 1) { w.add("w${i}"); }
+      for (var i = 0; i < n; i += 1) { w.add("w${i}"); }
       w
+    }
+    let showWords(ls: Listed<String>): String {
+      ls.join(",") { (s: String): String => s }
     }
     let g = [1, 2].toListBuilder();
     let grown = g.reduceFrom(0) { (sum: Int, n: Int): Int =>
@@ -61,13 +64,13 @@ AddressSanitizer reports:
       sum * 10 + n
     };
     console.log("reduceFrom growing ${grown}");
-    let w = words();
+    let w = words(3);
     let shrunk = w.map { (s: String): String =>
       if (w.length > 1) { w.removeLast(); }
       s
     };
-    console.log("map shrinking ${shrunk.join(",") { (s: String): String => s }}");
-    let v = words();
+    console.log("map shrinking ${showWords(shrunk)}");
+    let v = words(3);
     let all = v.reduce { (acc: String, s: String): String =>
       if (v.length > 1) { v.removeLast(); }
       "${acc}${s}"
@@ -97,6 +100,94 @@ AddressSanitizer reports:
       sum * 10 + n
     };
     console.log("reduceFromIndex shrinking ${fromIndex}");
+
+An item removed before the index moves the rest down one, so the next
+item is passed by, as a `for` loop over an index would pass it by: here
+`w2`. A `clear()` ends the walk after the item it was called for.
+Strings made at run time are walked as they grow and shrink in
+`filter` and `join` too:
+
+    let x = words(4);
+    let skipping = x.map { (s: String): String =>
+      if (s == "w1") { x.splice(0, 1); }
+      s
+    };
+    console.log("map removing before ${showWords(skipping)} ${showWords(x)}");
+    let y = words(3);
+    let cleared = y.map { (s: String): String => y.clear(); s };
+    console.log("map clearing ${showWords(cleared)} ${y.length}");
+    let z = words(3);
+    let fewer = z.filter { (s: String): Boolean =>
+      if (z.length > 1) { z.removeLast(); }
+      true
+    };
+    console.log("filter shrinking ${showWords(fewer)}");
+    let jw = words(2);
+    let joinedWords = jw.join(",") { (s: String): String =>
+      if (jw.length < 4) { jw.add("x${jw.length}"); }
+      s
+    };
+    console.log("join growing words ${joinedWords}");
+
+Walks of one builder nest, each with its own index, and each sees what
+the other's callbacks change: the first inner `join` grows the builder
+to five items, which it and every later one walk:
+
+    let nest = [1, 2].toListBuilder();
+    let outer = nest.map { (n: Int): String =>
+      nest.join("") { (m: Int): String =>
+        if (nest.length < 5) { nest.add(m * 10); }
+        m.toString()
+      }
+    };
+    console.log("nested ${showWords(outer)} ${show(nest)}");
+
+A type parameter's value has its bound's members, so one bounded by a
+`Listed` walks as a list does, and one bounded by a `Mapped` walks its
+`toList()`:
+
+    let total<L extends Listed<Int>>(ls: L): Int {
+      ls.reduceFrom(0) { (sum: Int, n: Int): Int => sum + n }
+    }
+    let totalValues<M extends Mapped<String, Int>>(m: M): Int {
+      m.toList().reduceFrom(0) { (sum: Int, e: Pair<String, Int>): Int => sum + e.value }
+    }
+    let counts = new Map<String, Int>([new Pair("a", 1), new Pair("b", 2)]);
+    console.log("type parameters ${total([1, 2, 3])} ${totalValues(counts)}");
+
+A generator's step that reassigns the variable holding it ends the
+generator it belongs to, not the variable's new one (C++ once marked
+the new one done):
+
+    let generated<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> { make() }
+    let fresh(): SafeGenerator<String> {
+      generated { (): GeneratorResult<String> extends GeneratorFn =>
+        for (var i = 0; i < 1; i += 1) {
+          yield(showWords(words(1)));
+        }
+      }
+    }
+    let stepped(g: SafeGenerator<String>): String {
+      let got = new ListBuilder<String>();
+      let r = g.nextSafe();
+      if (r is ValueResult<String>) {
+        got.add(r.value);
+      }
+      if (got.isEmpty) { "done" } else { got[0] }
+    }
+    var current = fresh();
+    current = generated { (): GeneratorResult<String> extends GeneratorFn =>
+      for (var i = 0; i < 2; i += 1) {
+        if (i == 1) {
+          current = fresh();
+        } else {
+          yield("first");
+        }
+      }
+    };
+    let firstStep = stepped(current);
+    let lastStep = stepped(current);
+    console.log("generator reassigning ${firstStep} ${lastStep} ${stepped(current)}");
 
 A map has no walks while it's built: `forEach` and `toListWith` are a
 `Map`'s, which nothing changes, so a `MapBuilder` is walked as its
@@ -148,6 +239,13 @@ filter growing 1,2,9,9
 join growing 1,2,9,9
 map setting 1,7,3
 reduceFromIndex shrinking 23
+map removing before w0,w1,w3 w1,w2,w3
+map clearing w0 0
+filter shrinking w0,w1
+join growing words w0,w1,x2,x3
+nested 121020100,121020100,121020100,121020100,121020100 1,2,10,20,100
+type parameters 6 3
+generator reassigning first done w0
 ```
 
 ```log
