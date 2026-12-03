@@ -261,11 +261,12 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let mut tests = Vec::new();
     let mut mains = Vec::new();
     let mut root_main = String::new();
+    let whole = translate::Whole::of(p, &names);
     for module in &p.modules {
         let (package, base) = translate::module_names(p, module.decl);
         let global = format!("{base}Global");
         let main = format!("{base}Main");
-        let mut translator = translate::Translator::new(p, &names, &package, &global);
+        let mut translator = translate::Translator::new(p, &names, &whole, &package, &global);
         let mut class = translator.module(module)?;
         split::class(&mut class, &variant.limits);
         let dir = package.replace('.', "/");

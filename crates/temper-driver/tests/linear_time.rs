@@ -22,14 +22,32 @@ fn items(n: usize, item: impl Fn(usize) -> String) -> String {
     (0..n).map(item).collect()
 }
 
-/// A shape's source at size `n`, and whether it's Markdown.
-fn make(what: &str, n: usize) -> (String, bool) {
+/// A shape's source files at size `n`, by their paths, which say which
+/// module each is in and whether it's Markdown.
+fn make(what: &str, n: usize) -> Vec<(String, String)> {
     let text = match what {
         // Once quadratic: each same-named declaration's numbered name
         // tried every number taken before it.
         "the same top-level name" => "let x = 1;\n".repeat(n),
         "the same top-level name in markdown blocks" => {
-            return ("Prose.\n\n```temper\nlet x = 1;\n```\n".repeat(n), true);
+            let text = "Prose.\n\n```temper\nlet x = 1;\n```\n".repeat(n);
+            return vec![("a.temper.md".into(), text)];
+        }
+        // Once quadratic in Java, Lua, C#, and C++: each module's
+        // translator derived the whole program's names again. Modules
+        // are named by letters, as C++ names their init functions without
+        // digits.
+        "many modules" => {
+            let module = |i: usize| -> String {
+                let (a, b) = (b'a' + (i / 26) as u8, b'a' + (i % 26) as u8);
+                String::from_utf8(vec![b'm', a, b]).unwrap()
+            };
+            return (0..n)
+                .map(|i| {
+                    let text = format!("export let f{i}(a: Int): Int {{ a + {i} }}\n");
+                    (format!("{}/a.temper", module(i)), text)
+                })
+                .collect();
         }
         // Baselines.
         "distinct top-level names" => items(n, |i| format!("let x{i} = {i};\n")),
@@ -57,17 +75,19 @@ fn make(what: &str, n: usize) -> (String, bool) {
         ),
         _ => unreachable!("{what}"),
     };
-    (text, false)
+    vec![("a.temper".into(), text)]
 }
 
-/// Builds a library from one file's text for every backend.
-fn build(text: &str, markdown: bool) {
+/// Builds a library from its files for every backend.
+fn build(files: &[(String, String)]) {
     let mut library = Library::new();
-    let (path, kind) = match markdown {
-        true => ("a.temper.md", SourceKind::Markdown),
-        false => ("a.temper", SourceKind::Standalone),
-    };
-    library.add_file(path, text, kind);
+    for (path, text) in files {
+        let kind = match path.ends_with(".md") {
+            true => SourceKind::Markdown,
+            false => SourceKind::Standalone,
+        };
+        library.add_file(path, text, kind);
+    }
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
     let errors: Vec<_> = (settled.library.diagnostics.iter())
@@ -98,6 +118,7 @@ fn building_time_grows_linearly() {
         ("many classes with members", 50),
         ("many imports of the same module", 250),
         ("a long string template", 250),
+        ("many modules", 40),
     ];
     let (step, bound) = (4, 8.0);
     // Room for the settle loop's recursion over long statement lists in
@@ -107,11 +128,11 @@ fn building_time_grows_linearly() {
         .spawn(move || {
             let mut slow = Vec::new();
             for (what, n) in shapes {
-                let (small, markdown) = make(what, n);
-                let (large, _) = make(what, step * n);
-                let time = |text: &str| {
+                let small = make(what, n);
+                let large = make(what, step * n);
+                let time = |files: &[(String, String)]| {
                     let start = std::time::Instant::now();
-                    build(text, markdown);
+                    build(files);
                     start.elapsed().as_secs_f64()
                 };
                 let (mut once, mut more) = (f64::INFINITY, f64::INFINITY);

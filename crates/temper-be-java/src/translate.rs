@@ -82,7 +82,7 @@ fn not_yet<T>(what: impl Into<String>) -> R<T> {
 pub struct Translator<'a> {
     p: &'a Program,
     names: &'a NameMap,
-    qnames: QNames,
+    whole: &'a Whole,
     /// The module's package and class.
     package: String,
     class: String,
@@ -145,18 +145,25 @@ pub struct Translator<'a> {
     needs: Subtrees<'a, bool>,
     /// The names of the function's (or init block's) locals and
     /// parameters, with how many locals have each, which temporaries'
-    /// names avoid, as they do [`Self::static_names`].
+    /// names avoid, as they do [`Whole::static_names`].
     taken: HashMap<String, usize>,
-    /// The names of module `let`s, found once rather than per function.
-    static_names: HashSet<String>,
-    /// Each class's or interface's node ([`classes::type_nodes`]).
-    type_nodes: HashMap<DeclId, NodeId>,
     /// Locals that are their parameters, as a null default makes them,
     /// read by the parameters' names.
     same: HashMap<DeclId, DeclId>,
     /// The functional interfaces the module synthesizes: each by its
     /// signature, with its name and its file's text ([`functions`]).
     sams: Vec<(TypeId, String, String)>,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once per program: found again per module, translating many modules
+/// took time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// The names of module `let`s, which temporaries' names avoid.
+    static_names: HashSet<String>,
+    /// Each class's or interface's node ([`classes::type_nodes`]).
+    type_nodes: HashMap<DeclId, NodeId>,
     /// Locals that lambdas capture and that are assigned, which are
     /// cells.
     cells: HashSet<DeclId>,
@@ -165,6 +172,28 @@ pub struct Translator<'a> {
     late: HashSet<DeclId>,
     /// Locals that lambdas capture, which Java needs final.
     captured: HashSet<DeclId>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap) -> Whole {
+        let cells = temper_tmpl::analysis::assigned_captures(p);
+        let late = late_cells(p, &cells);
+        let decls = || p.decls.ids().filter(|&d| p.decls.contains(d));
+        Whole {
+            qnames: QNames::derive(p),
+            static_names: (decls())
+                .filter(|&d| p.decls.get(d).kind == DeclKind::ModuleLet)
+                .map(|d| names.get(d).to_string())
+                .collect(),
+            type_nodes: classes::type_nodes(p),
+            cells,
+            late,
+            captured: (decls())
+                .filter(|&d| p.decls.get(d).kind == DeclKind::Lambda)
+                .flat_map(|d| p.decls.captures(d).to_vec())
+                .collect(),
+        }
+    }
 }
 
 /// Where a value goes: into a target, out of the function, into a new
@@ -188,13 +217,17 @@ enum Part {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, package: &str, class: &str) -> Translator<'a> {
-        let cells = temper_tmpl::analysis::assigned_captures(p);
-        let late = late_cells(p, &cells);
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        package: &str,
+        class: &str,
+    ) -> Translator<'a> {
         Translator {
             p,
             names,
-            qnames: QNames::derive(p),
+            whole,
             package: package.to_string(),
             class: class.to_string(),
             imports: BTreeSet::new(),
@@ -229,19 +262,8 @@ impl<'a> Translator<'a> {
                 |_| false,
             ),
             taken: HashMap::new(),
-            static_names: (p.decls.ids())
-                .filter(|&d| p.decls.contains(d) && p.decls.get(d).kind == DeclKind::ModuleLet)
-                .map(|d| names.get(d).to_string())
-                .collect(),
-            type_nodes: classes::type_nodes(p),
             same: HashMap::new(),
             sams: Vec::new(),
-            cells,
-            late,
-            captured: (p.decls.ids())
-                .filter(|&d| p.decls.contains(d) && p.decls.get(d).kind == DeclKind::Lambda)
-                .flat_map(|d| p.decls.captures(d).to_vec())
-                .collect(),
         }
     }
 
@@ -290,7 +312,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -1012,7 +1035,7 @@ impl<'a> Translator<'a> {
             Node::Let {
                 local,
                 init: Some(init),
-            } if self.captured.contains(&local)
+            } if self.whole.captured.contains(&local)
                 && matches!(p.nodes.get(init), Node::OrElse { .. }) =>
             {
                 let ty = self.ty(p.decls.get(local).ty)?;
@@ -1368,7 +1391,7 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains_key(n) && !self.static_names.contains(n))
+            .find(|n| !self.taken.contains_key(n) && !self.whole.static_names.contains(n))
             .unwrap_or_default();
         self.taken.insert(name.clone(), 1);
         name

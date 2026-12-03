@@ -112,7 +112,7 @@ fn keys(p: &Program, decl: DeclId) -> Vec<Key<'_>> {
 /// A type's members' declarations and nodes.
 pub(super) fn members(t: &Translator<'_>, decl: DeclId) -> Vec<(DeclId, NodeId)> {
     let p = t.p;
-    let Some(&node) = t.type_nodes.get(&decl) else {
+    let Some(&node) = t.whole.type_nodes.get(&decl) else {
         return Vec::new();
     };
     let (Node::Class { members, .. } | Node::Interface { members, .. }) = p.nodes.get(node) else {

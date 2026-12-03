@@ -644,7 +644,7 @@ pub const PURE_CORE: &[&str] = &[
 ];
 
 /// The declarations of core's that [`PURE_CORE`] names.
-pub(crate) fn pure_core(p: &Program) -> HashSet<DeclId> {
+pub fn pure_core(p: &Program) -> HashSet<DeclId> {
     let qnames = QNames::derive(p);
     (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && is_external(p, d))
@@ -709,10 +709,11 @@ pub struct Effects {
 }
 
 impl Effects {
-    /// The effects of `module`'s functions, its test items' included.
-    pub fn of(p: &Program, module: &Module) -> Effects {
+    /// The effects of `module`'s functions, its test items' included,
+    /// given the program's [`pure_core`], found once for every module.
+    pub fn of(p: &Program, module: &Module, pure: &HashSet<DeclId>) -> Effects {
         let mut effects = Effects {
-            pure: pure_core(p),
+            pure: pure.clone(),
             ..Effects::default()
         };
         let mut functions = Vec::new();

@@ -414,13 +414,13 @@ impl Translator<'_> {
 
     /// Whether a local is a cell: captured by a lambda and assigned.
     pub(crate) fn is_cell(&self, decl: DeclId) -> bool {
-        self.cells.contains(&decl)
+        self.whole.cells.contains(&decl)
     }
 
     /// Whether a cell is late ([`super::late_cells`]): of its type
     /// without null, and not set to null first.
     pub(crate) fn is_late(&self, decl: DeclId) -> bool {
-        self.late.contains(&decl)
+        self.whole.late.contains(&decl)
     }
 
     /// A cell's local class's name: `CountCell` for `count`.

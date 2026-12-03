@@ -234,8 +234,7 @@ pub struct Translator<'a> {
     /// `EVENT` may be an `int32_t`), not by `const &`.
     pub(crate) by_value: Vec<bool>,
     names: &'a NameMap,
-    qnames: QNames,
-    effects: Effects,
+    whole: &'a Whole,
     /// Module `let`s and `var`s kept at namespace scope.
     statics: HashSet<DeclId>,
     /// Those that functions write, which functions use under the lock.
@@ -246,7 +245,7 @@ pub struct Translator<'a> {
     pub(crate) slots: Vec<(String, bool)>,
     /// Whether translating what only tests reach.
     pub(crate) tests_only: bool,
-    /// Every name the module's declarations take, and the reserved ones.
+    /// Names the module's helpers take, beside [`Whole::taken`].
     taken: HashSet<String>,
     /// The module's mutex and its helpers, if used, by name.
     mutex: Option<String>,
@@ -275,19 +274,12 @@ pub struct Translator<'a> {
     /// The names in the function or init block being translated, beside
     /// those `taken`, which it can't take either ([`Self::free_local`]).
     locals: HashSet<String>,
-    /// Each test's function's name, by its declaration.
-    pub test_names: HashMap<DeclId, String>,
     /// What code splits under ([`tree::Limits`]): the variant's.
     pub limits: tree::Limits,
-    /// The names of members that may change their object, which aren't
-    /// `const` ([`mutating_members`]).
-    pub mutating: HashSet<String>,
     /// The library's namespace.
     namespace: String,
     /// The module translated.
     here: DeclId,
-    /// Each class's and interface's node, by its declaration.
-    class_nodes: HashMap<DeclId, NodeId>,
     /// The class or interface whose member is being translated.
     class: Option<classes::ClassCx>,
     /// What `this` is in the member being translated: `this`, or the
@@ -310,9 +302,54 @@ pub struct Translator<'a> {
     in_hoist: bool,
     /// The connected call being translated, whose type `Making` reads.
     call: NodeId,
-    /// Locals that lambdas capture and that are assigned, which are
-    /// cells ([`functions`]).
-    cells: HashSet<DeclId>,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once for them all, as finding it again for each module would take
+/// time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// Calls reach other modules' functions, so effects are the
+    /// library's.
+    effects: Effects,
+    /// Every name the program's declarations take, and the reserved ones.
+    taken: HashSet<String>,
+    /// Each class's and interface's node, by its declaration.
+    class_nodes: HashMap<DeclId, NodeId>,
+    /// Each test's function's name, by its declaration.
+    pub(crate) test_names: HashMap<DeclId, String>,
+    /// The names of members that may change their object, which aren't
+    /// `const` ([`mutating_members`]).
+    mutating: HashSet<String>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap, test_names: HashMap<DeclId, String>) -> Whole {
+        let mut taken: HashSet<String> = (p.decls.ids())
+            .filter(|&d| p.decls.contains(d))
+            .map(|d| names.get(d).to_string())
+            .filter(|n| !n.is_empty())
+            .collect();
+        for list in names::RULES.reserved {
+            taken.extend(list.iter().map(|s| s.to_string()));
+        }
+        let mut class_nodes = HashMap::new();
+        for m in &p.modules {
+            for item in m.all_items() {
+                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
+                    class_nodes.insert(decl, item);
+                }
+            }
+        }
+        Whole {
+            qnames: QNames::derive(p),
+            effects: Effects::of(p, names),
+            taken,
+            class_nodes,
+            test_names,
+            mutating: mutating_members(p, names),
+        }
+    }
 }
 
 /// Where an `orelse`'s value, or any value given to
@@ -341,36 +378,22 @@ enum Part {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, _module: &Module) -> Translator<'a> {
-        let mut taken: HashSet<String> = (p.decls.ids())
-            .filter(|&d| p.decls.contains(d))
-            .map(|d| names.get(d).to_string())
-            .filter(|n| !n.is_empty())
-            .collect();
-        for list in names::RULES.reserved {
-            taken.extend(list.iter().map(|s| s.to_string()));
-        }
-        let mut class_nodes = HashMap::new();
-        for m in &p.modules {
-            for item in m.all_items() {
-                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                    class_nodes.insert(decl, item);
-                }
-            }
-        }
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        _module: &Module,
+    ) -> Translator<'a> {
         Translator {
             p,
             names,
-            qnames: QNames::derive(p),
-            // Calls reach other modules' functions, so effects are the
-            // library's.
-            effects: Effects::of(p, names),
+            whole,
             by_value: Vec::new(),
             statics: HashSet::new(),
             shared: HashSet::new(),
             slots: Vec::new(),
             tests_only: false,
-            taken,
+            taken: HashSet::new(),
             mutex: None,
             load: None,
             store: None,
@@ -383,12 +406,9 @@ impl<'a> Translator<'a> {
             group: None,
             deferred: 0,
             locals: HashSet::new(),
-            test_names: HashMap::new(),
             limits: tree::LIMITS,
-            mutating: HashSet::new(),
             namespace: names::namespace(&p.library.name),
             here: DeclId::NONE,
-            class_nodes,
             class: None,
             this_expr: None,
             in_ctor: false,
@@ -398,7 +418,6 @@ impl<'a> Translator<'a> {
             let_names: HashMap::new(),
             in_hoist: false,
             call: NodeId(0),
-            cells: temper_tmpl::analysis::assigned_captures(p),
         }
     }
 
@@ -452,7 +471,7 @@ impl<'a> Translator<'a> {
 
     /// What evaluating an expression may do that its order would show.
     fn effect(&self, id: NodeId) -> Effect {
-        self.effects.node_with(self.p, id, self.names)
+        self.whole.effects.node_with(self.p, id, self.names)
     }
 
     /// Whether code here may read a static field's storage, private to
@@ -555,7 +574,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -674,7 +694,7 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains(n))
+            .find(|n| !self.whole.taken.contains(n) && !self.taken.contains(n))
             .unwrap_or_default();
         self.taken.insert(name.clone());
         name
@@ -691,12 +711,6 @@ impl<'a> Translator<'a> {
     pub fn module(&mut self, module: &Module) -> R<Translated> {
         let p = self.p;
         self.here = module.decl;
-        for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
-            let name = self.names.get(d);
-            if !is_external(p, d) && names::reserved_for_implementation(name) {
-                return not_yet(format!("a name C++ reserves, {name}"));
-            }
-        }
         let mut state = module_state(p, module);
         let mut written = HashSet::new();
         // Functions, and classes' members, which use module state as
@@ -1414,7 +1428,7 @@ impl<'a> Translator<'a> {
         let mut prelude = Vec::new();
         self.in_ctor = ctor;
         self.this_expr = None;
-        let constant = method && !self.mutating.contains(&self.name(decl));
+        let constant = method && !self.whole.mutating.contains(&self.name(decl));
         if let Some(class) = self.class.as_ref().map(|c| c.decl) {
             let class_name = self.class_ref(class);
             let generic = !p.decls.type_params(class).is_empty();
@@ -1472,7 +1486,7 @@ impl<'a> Translator<'a> {
         self.this_expr = None;
         let generic_class =
             (self.class.as_ref()).is_some_and(|c| !p.decls.type_params(c.decl).is_empty());
-        let name = match self.test_names.get(&decl) {
+        let name = match self.whole.test_names.get(&decl) {
             Some(name) if test => name.clone(),
             _ if generic_class => {
                 let c = self.class.as_ref().map(|c| c.decl).unwrap_or(DeclId::NONE);
@@ -1910,7 +1924,9 @@ impl<'a> Translator<'a> {
     /// Whether a local the translator adds may take `name`: neither the
     /// module's names nor its function's take it.
     fn free_local(&self, name: &str) -> bool {
-        !self.taken.contains(name) && !self.locals.contains(name)
+        !self.whole.taken.contains(name)
+            && !self.taken.contains(name)
+            && !self.locals.contains(name)
     }
 
     /// A local's name where it's declared: a `BlockValue`'s, moved into

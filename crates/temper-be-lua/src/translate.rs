@@ -172,7 +172,8 @@ struct Int64s {
     table: Option<String>,
     /// Their names, by value, in order of first use.
     names: Vec<(i64, String)>,
-    /// Names they mustn't take: the program's and host code's.
+    /// Names they mustn't take beside the program's
+    /// ([`Whole::taken`]): host code's and their own.
     taken: HashSet<String>,
 }
 
@@ -229,7 +230,7 @@ struct Part {
 pub struct Translator<'a> {
     pub(crate) p: &'a Program,
     pub(crate) names: &'a NameMap,
-    pub(crate) qnames: QNames,
+    pub(crate) whole: &'a Whole,
     pub(crate) effects: Effects,
     /// Whether [`ty`](Self::ty) writes a local's `---@type`.
     local_types: std::cell::Cell<bool>,
@@ -259,8 +260,6 @@ pub struct Translator<'a> {
     /// In a tests file, what its module's test parts define, which are
     /// the file's own.
     test_own: HashSet<DeclId>,
-    /// The program's classes and interfaces.
-    pub(crate) types: Types,
     /// Module `var`s that a function or a member writes.
     pub(crate) mutable: HashSet<DeclId>,
     /// The module's functions that may do what [`Effects`] doesn't see
@@ -277,10 +276,33 @@ pub struct Translator<'a> {
     forward: HashSet<DeclId>,
     /// Temporaries made in the function being translated, for names.
     temps: usize,
-    /// Every name the naming pass gave, which temporaries avoid.
-    taken: HashSet<String>,
     /// The chunk's `Int64` constants.
     int64s: Int64s,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once for them all, as finding it again for each module would take
+/// time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// Core's declarations without side effects
+    /// ([`temper_tmpl::analysis::pure_core`]).
+    pure: HashSet<DeclId>,
+    /// The program's classes and interfaces.
+    pub(crate) types: Types,
+    /// Every name the naming pass gave, which temporaries avoid.
+    taken: HashSet<String>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap) -> Whole {
+        Whole {
+            qnames: QNames::derive(p),
+            pure: temper_tmpl::analysis::pure_core(p),
+            types: Types::of(p, &|d| names.get(d).to_string()),
+            taken: p.decls.ids().map(|d| names.get(d).to_string()).collect(),
+        }
+    }
 }
 
 /// An `orelse` body, which `temper.pcall` runs as a function of its own,
@@ -419,14 +441,19 @@ pub fn require_path(p: &Program, module: DeclId) -> String {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, module: &Module) -> Translator<'a> {
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        module: &Module,
+    ) -> Translator<'a> {
         Translator {
             local_types: std::cell::Cell::new(false),
             limits: LIMITS,
             p,
             names,
-            qnames: QNames::derive(p),
-            effects: Effects::of(p, module),
+            whole,
+            effects: Effects::of(p, module, &whole.pure),
             erased: HashSet::new(),
             fields: HashMap::new(),
             uses_temper: false,
@@ -437,14 +464,12 @@ impl<'a> Translator<'a> {
             here: module.decl,
             tested: DeclId::NONE,
             test_own: HashSet::new(),
-            types: Types::of(p, &|d| names.get(d).to_string()),
             mutable: HashSet::new(),
             classy: HashSet::new(),
             pre: Vec::new(),
             defaulted: HashMap::new(),
             forward: HashSet::new(),
             temps: 0,
-            taken: p.decls.ids().map(|d| names.get(d).to_string()).collect(),
             int64s: Int64s::default(),
         }
     }
@@ -516,7 +541,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -1721,7 +1747,7 @@ impl<'a> Translator<'a> {
                     "outer" => "jump".to_string(),
                     b => format!("jump_{b}"),
                 };
-                let name = fresh(name, &|n| self.taken.contains(n) || flags.contains(n));
+                let name = fresh(name, &|n| self.whole.taken.contains(n) || flags.contains(n));
                 flags.insert(name.clone());
                 labels.flag = Some(name);
             }
@@ -2287,6 +2313,7 @@ impl<'a> Translator<'a> {
     /// An `Int64` literal: the chunk's constant for it ([`Int64s`]).
     fn int64(&mut self, value: i64) -> Expr {
         self.uses_temper = true;
+        let whole = self.whole;
         let consts = &mut self.int64s;
         let name = match consts.names.iter().find(|(v, _)| *v == value) {
             Some((_, name)) => name.clone(),
@@ -2295,7 +2322,8 @@ impl<'a> Translator<'a> {
                     v if v < 0 => format!("int64_neg{}", v.unsigned_abs()),
                     v => format!("int64_{v}"),
                 };
-                let name = fresh(&base, &consts.taken);
+                let taken = &consts.taken;
+                let name = fresh(&base, &|n| !whole.taken.contains(n) && !taken.contains(n));
                 consts.taken.insert(name.clone());
                 consts.names.push((value, name.clone()));
                 name
@@ -2332,9 +2360,10 @@ impl<'a> Translator<'a> {
                 _ => {}
             });
         }
-        let mut taken = self.taken.clone();
-        taken.extend(host.iter().map(|w| w.to_string()));
-        let table = (values.len() > INT64_LOCALS).then(|| fresh(INT64S, &taken));
+        let taken: HashSet<String> = host.iter().map(|w| w.to_string()).collect();
+        let whole = self.whole;
+        let free = |n: &str| !whole.taken.contains(n) && !taken.contains(n);
+        let table = (values.len() > INT64_LOCALS).then(|| fresh(INT64S, &free));
         let locals = if table.is_some() { 1 } else { values.len() };
         self.int64s = Int64s {
             table,
@@ -2714,7 +2743,7 @@ impl<'a> Translator<'a> {
                 n => format!("t_{n}"),
             };
             self.temps += 1;
-            if !self.taken.contains(&name) {
+            if !self.whole.taken.contains(&name) {
                 return name;
             }
         }
@@ -3140,15 +3169,15 @@ fn host_file<'p>(p: &'p Program, module: &Module) -> Option<&'p HostFile> {
     p.host.files.iter().find(|f| f.path == path)
 }
 
-/// `base`, or if `taken` has it, `base` with the first number after it
-/// (`base_1`) that `taken` hasn't.
-fn fresh(base: &str, taken: &HashSet<String>) -> String {
-    if !taken.contains(base) {
+/// `base`, or if it isn't `free`, `base` with the first number after it
+/// (`base_1`) that is.
+fn fresh(base: &str, free: &dyn Fn(&str) -> bool) -> String {
+    if free(base) {
         return base.to_string();
     }
     (1..)
         .map(|n| format!("{base}_{n}"))
-        .find(|name| !taken.contains(name))
+        .find(|name| free(name))
         .expect("a free name")
 }
 
