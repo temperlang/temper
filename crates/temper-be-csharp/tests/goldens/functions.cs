@@ -9,6 +9,8 @@ namespace Functions;
 public static class FunctionsGlobal
 {
     internal static readonly ILoggingConsole console;
+    internal static string seen;
+    private static readonly object moduleLock = new();
 
     internal static Func<int> MakeCounter(int start)
     {
@@ -21,11 +23,13 @@ public static class FunctionsGlobal
         return fn;
     }
 
+    /// <param name="f"><c>IntOp</c>: called with x; returns Int.</param>
     internal static Func<int, int> Twice(Func<int, int> f)
     {
         return (int x) => f(f(x));
     }
 
+    /// <param name="f"><c>IntOp</c>: called with x; returns Int.</param>
     internal static int ApplyTo(Func<int, int> f, int x)
     {
         return f(x);
@@ -36,6 +40,7 @@ public static class FunctionsGlobal
         return x + 1;
     }
 
+    /// <param name="body"><c>Supplier&lt;SafeGenerator&lt;Empty&gt;&gt;</c>: called with nothing; returns SafeGenerator&lt;Empty&gt;.</param>
     internal static void Drive(int steps, Func<IEnumerable<Tuple<object?>>> body)
     {
         IEnumerable<Tuple<object?>> g = body();
@@ -198,9 +203,45 @@ public static class FunctionsGlobal
         return s + " " + (g.Allows(1) ? "true" : "false");
     }
 
+    /// <param name="f"><c>Mapper&lt;T, O&gt;</c>: called with item; returns O.</param>
     internal static O ListFirstThrough<T, O>(IReadOnlyList<T> ls, Func<T, O> f)
     {
         return f(Listed.Get(ls, 0));
+    }
+
+    /// <param name="keep"><c>Predicate&lt;Int&gt;</c>: called with item; returns Boolean.</param>
+    internal static IReadOnlyList<int> Kept(IReadOnlyList<int> xs, Func<int, bool> keep)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Where(xs, keep));
+    }
+
+    /// <param name="order"><c>Comparator&lt;Int&gt;</c>: called with left and right; returns Int.</param>
+    internal static IReadOnlyList<int> Ordered(IReadOnlyList<int> xs, Comparison<int> order)
+    {
+        return Listed.Sorted(xs, order);
+    }
+
+    /// <param name="add"><c>Accumulator&lt;Int, Int&gt;</c>: called with accumulated and item; returns Int.</param>
+    internal static int Summed(IReadOnlyList<int> xs, Func<int, int, int> add)
+    {
+        return Enumerable.Aggregate(xs, 0, add);
+    }
+
+    /// <param name="show"><c>EntryMapper&lt;String, Int, String&gt;</c>: called with key and value; returns String.</param>
+    internal static IReadOnlyList<string> Shown(IReadOnlyDictionary<string, int> m, Func<string, int, string> show)
+    {
+        return Mapped.ToListWith(m, show);
+    }
+
+    /// <param name="see"><c>EntryConsumer&lt;String, Int&gt;</c>: called with key and value; returns nothing.</param>
+    internal static void Visited(IReadOnlyDictionary<string, int> m, Action<string, int> see)
+    {
+        Mapped.ForEach(m, see);
+    }
+
+    internal static int Backwards(int a, int b)
+    {
+        return b - a;
     }
 
     static FunctionsGlobal()
@@ -293,5 +334,22 @@ public static class FunctionsGlobal
         Func<int, int> mapping = stepRef;
         Func<int, int> @explicit = viaStep;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)} {@explicit(6)}"));
+        IReadOnlyList<int> odd = Kept(ns, (int n) => Core.ModSafe(n, 2) == 1);
+        IReadOnlyList<int> down = Ordered(ns, (int a, int b) => b - a);
+        int sum = Summed(ns, (int a, int n) => a + n);
+        IReadOnlyList<string> pairs = Shown(named, (string k, int v) => k + v.ToString(CultureInfo.InvariantCulture));
+        Comparison<int> reversed = Backwards;
+        Func<int, int, int> viaOrder = new Func<int, int, int>(reversed);
+        IReadOnlyList<int> back = Ordered(ns, new Comparison<int>(viaOrder));
+        seen = "";
+        void fn20(string k, int v)
+        {
+            lock (moduleLock)
+            {
+                seen = seen + k;
+            }
+        }
+        Visited(named, fn20);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"roles {Listed.Join(odd, ",", (int n) => n.ToString(CultureInfo.InvariantCulture))} {Listed.Get(down, 0)} {sum} {Listed.Join(pairs, ",", (string e) => e)} {seen} {viaOrder(1, 2)} {Listed.Get(back, 0)}"));
     }
 }

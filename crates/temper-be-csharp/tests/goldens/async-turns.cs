@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using TemperLang.Core;
 
@@ -29,11 +30,13 @@ public static class AsyncTurnsGlobal
         return pb.Task;
     }
 
+    /// <param name="make"><c>Supplier&lt;SafeGenerator&lt;T&gt;&gt;</c>: called with nothing; returns SafeGenerator&lt;T&gt;.</param>
     internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
     {
         return make();
     }
 
+    /// <param name="each"><c>Tick</c>: called with i; returns nothing.</param>
     public static IEnumerable<Tuple<object?>> Ticks(int n, Action<int> each)
     {
         IEnumerable<Tuple<object?>> fnSteps2()
@@ -55,6 +58,13 @@ public static class AsyncTurnsGlobal
         return Generated((Func<IEnumerable<Tuple<object?>>>)fn);
     }
 
+    /// <param name="test"><c>Predicate&lt;Int&gt;</c>: called with item; returns Boolean.</param>
+    public static IReadOnlyList<int> Passing(IReadOnlyList<int> items, Func<int, bool> test)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Where(items, test));
+    }
+
+    /// <param name="make"><c>Mapper&lt;Int, SafeGenerator&lt;T&gt;&gt;</c>: called with item; returns SafeGenerator&lt;T&gt;.</param>
     internal static IEnumerable<T> StartedAt<T>(int start, Func<int, IEnumerable<T>> make)
     {
         return make(start);
@@ -140,6 +150,8 @@ public static class AsyncTurnsGlobal
         Core.GeneratorNext(t);
         Core.GeneratorNext(t);
         Core.GeneratorNext(t);
+        IReadOnlyList<int> passed = Passing(Listed.CreateReadOnlyList<int>(1, 2, 3), (int i) => i != 2);
+        console.Log("passing " + passed.Count.ToString(CultureInfo.InvariantCulture));
         console.Log("fibonacci " + Shown(Take(Fibonacci(), 10)));
         console.Log("collatz " + Shown(Take(Collatz(6), 100)));
         IEnumerable<int> fib = Fibonacci();
@@ -148,7 +160,7 @@ public static class AsyncTurnsGlobal
         c = new Counter();
         gateA = new TaskCompletionSource<int>();
         gateB = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fn2Steps1()
+        IEnumerable<Tuple<object?>> fn3Steps1()
         {
             c.Bump("A", 10000);
             int k;
@@ -180,12 +192,12 @@ public static class AsyncTurnsGlobal
             }
             c.Bump("A" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
-        IGenerator<Tuple<object?>> fn2()
+        IGenerator<Tuple<object?>> fn3()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn2Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn3Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn2);
-        IEnumerable<Tuple<object?>> fn3Steps1()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn3);
+        IEnumerable<Tuple<object?>> fn4Steps1()
         {
             c.Bump("B", 10000);
             int k;
@@ -217,12 +229,12 @@ public static class AsyncTurnsGlobal
             }
             c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
-        IGenerator<Tuple<object?>> fn3()
+        IGenerator<Tuple<object?>> fn4()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn3Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn4Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn3);
-        IEnumerable<Tuple<object?>> fn4Steps1()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn4);
+        IEnumerable<Tuple<object?>> fn5Steps1()
         {
             console.Log("opener: calling complete");
             global::TemperLang.Core.Async.CompletePromise(gateA, 1);
@@ -230,10 +242,10 @@ public static class AsyncTurnsGlobal
             console.Log("opener: complete returned");
             yield break;
         }
-        IGenerator<Tuple<object?>> fn4()
+        IGenerator<Tuple<object?>> fn5()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn4Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn5Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn4);
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn5);
     }
 }

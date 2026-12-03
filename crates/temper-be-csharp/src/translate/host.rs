@@ -78,6 +78,7 @@ impl Translator<'_> {
             params: ps,
             constraints: Vec::new(),
             body: stmts,
+            doc: Vec::new(),
         })
     }
 

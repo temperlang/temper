@@ -1,10 +1,16 @@
-//! Function values in C#, as Kotlin's C# backend writes them: a function
-//! type, or a `@fun` interface, is a delegate, `Func<int, int>`, or
-//! `Action<string>` for one that returns `Void`; a literal is a lambda,
+//! Function values in C#, as .NET's design guidelines have them: a
+//! `@fun` interface, a library's or core's, is the `Func` or `Action`
+//! delegate of its signature, `Func<int, int>`, or `Action<string>` for
+//! one that returns `Void`, so two interfaces of one shape are one C#
+//! type; but core's `Comparator` is `Comparison<T>`, which .NET's sorts
+//! take ([`ROLES`]). Their names live on in the parameters that take
+//! them. `Func` and `Action` take at most 16 parameters, so a signature
+//! with more isn't translated yet. A literal is a lambda,
 //! `(int x) => f(f(x))`, or with statements, a local function declared
 //! before the statement it's in; a reference to a function is its method
-//! group; and a call of a value invokes it. C#'s lambdas capture locals
-//! themselves, so an assigned capture needs nothing more.
+//! group; a call of a value invokes it; and a value of one delegate where
+//! another is wanted is wrapped, `new Comparison<T>(f)`. C#'s lambdas
+//! capture locals themselves, so an assigned capture needs nothing more.
 //!
 //! Prettier and safer than Kotlin's: a lambda's parameters are typed,
 //! so C# infers a generic callee's type arguments from it (Kotlin's
@@ -16,10 +22,153 @@ use super::{R, Translator, not_yet, yield_breaks, yields};
 use crate::tree::{Expr, Stmt};
 use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, TypeData, TypeId};
 
+/// Core's role names whose meaning .NET names apart from `Func` and
+/// `Action`: each by its qname, and the delegate, of the role's type
+/// arguments. The rest are their signatures' `Func` or `Action`.
+const ROLES: &[(&str, &str)] = &[("core.type Comparator", "Comparison")];
+
+/// How many parameters .NET's `Func` and `Action` take at most.
+const MOST_PARAMS: usize = 16;
+
 impl Translator<'_> {
+    /// A function value's delegate type: its signature's `Func` or
+    /// `Action` ([`Self::shape_delegate`]), but a core role name in
+    /// [`ROLES`] that delegate.
+    pub(crate) fn delegate(&mut self, ty: TypeId) -> R<String> {
+        let p = self.p;
+        if let TypeData::Nominal { decl, args } = p.types.get(ty) {
+            let qname = self.qname(decl);
+            if let Some(&(_, name)) = ROLES.iter().find(|r| r.0 == qname) {
+                let name = match self.class(name) {
+                    Expr::Name(n) => n,
+                    _ => name.to_string(),
+                };
+                let mut texts = Vec::new();
+                for &t in p.types.list(args) {
+                    texts.push(self.ty(t)?);
+                }
+                return Ok(format!("{name}<{}>", texts.join(", ")));
+            }
+        }
+        self.shape_delegate(ty)
+    }
+
+    /// The XML doc comment of a function, method, or constructor `decl`
+    /// whose parameters are `params`, written as `written` names them:
+    /// its Temper doc comment as its summary, where it has one, and for
+    /// each parameter of a `@fun` interface's type, whose name and
+    /// parameters' names its `Func` or `Action` drops, a `<param>` with
+    /// them ([`Self::fun_shape`]).
+    pub(crate) fn fun_docs(
+        &self,
+        decl: DeclId,
+        params: Kids,
+        written: &[(String, String)],
+    ) -> Vec<String> {
+        let p = self.p;
+        let mut out = self.summary(decl);
+        for (&param, (_, name)) in p.nodes.list(params).iter().zip(written) {
+            let Node::Param { decl: d } = p.nodes.get(param) else {
+                continue;
+            };
+            if let Some(shape) = self.fun_shape(p.decls.get(d).ty) {
+                // As C# names it, without `@` or a default.
+                let name = name.split(" = ").next().unwrap_or(name);
+                let name = name.trim_start_matches('@');
+                out.push(format!("<param name=\"{name}\">{shape}</param>"));
+            }
+        }
+        out
+    }
+
+    /// The XML doc comment of a property of type `ty` whose declaration
+    /// is `decl`: [`Self::fun_docs`]'s, its value's for a `@fun`
+    /// interface.
+    pub(crate) fn property_docs(&self, decl: DeclId, ty: TypeId) -> Vec<String> {
+        let mut out = self.summary(decl);
+        if let Some(shape) = self.fun_shape(ty) {
+            out.push(format!("<value>{shape}</value>"));
+        }
+        out
+    }
+
+    /// A declaration's Temper doc comment, or nothing.
+    fn doc(&self, decl: DeclId) -> &str {
+        let doc = self.p.decls.get(decl).doc;
+        match doc == temper_tmpl::StrId::NONE {
+            true => "",
+            false => self.p.strings.get(doc).trim(),
+        }
+    }
+
+    /// A declaration's Temper doc comment as a `<summary>`, if it has one.
+    fn summary(&self, decl: DeclId) -> Vec<String> {
+        let text = self.doc(decl);
+        if text.is_empty() {
+            return Vec::new();
+        }
+        let mut out = vec!["<summary>".to_string()];
+        out.extend(text.lines().map(|l| xml_escaped(l.trim_end())));
+        out.push("</summary>".to_string());
+        out
+    }
+
+    /// What a `@fun` interface type's value is, in Temper's words, for a
+    /// doc comment: `<c>IntOp</c>: called with x; returns Int.`, after
+    /// the interface's own doc comment where it has one; `None` for
+    /// another type.
+    fn fun_shape(&self, ty: TypeId) -> Option<String> {
+        let p = self.p;
+        let ty = p.types.non_null(ty);
+        let TypeData::Nominal { decl, .. } = p.types.get(ty) else {
+            return None;
+        };
+        let apply = temper_tmpl::analysis::fun_apply(p, decl)?;
+        let sig = temper_tmpl::analysis::fun_signature(p, ty)?;
+        let s = p.types.signature(sig)?;
+        // Its parameters' names: its own, or an external one's.
+        let mut names: Vec<&str> = (p.decls.ids())
+            .filter(|&d| {
+                p.decls.contains(d)
+                    && p.decls.get(d).owner == apply
+                    && p.decls.get(d).kind == temper_tmpl::DeclKind::Param
+            })
+            .map(|d| p.name(d))
+            .collect();
+        if names.len() != s.params.len() {
+            names = (p.decls.param_names(apply).iter())
+                .map(|&n| p.strings.get(n))
+                .collect();
+        }
+        let with = match names.as_slice() {
+            [] => "nothing".to_string(),
+            [one] => one.to_string(),
+            [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        };
+        let returns = match s.result == TypeId::VOID {
+            true => "returns nothing".to_string(),
+            false => format!("returns {}", temper_type(p, s.result)),
+        };
+        let own = self.doc(decl);
+        let own = match own.is_empty() {
+            true => String::new(),
+            false => format!("{} ", own.split_whitespace().collect::<Vec<_>>().join(" ")),
+        };
+        let text = format!(
+            "{own}<c>{}</c>: called with {with}; {returns}.",
+            temper_type(p, ty)
+        );
+        // Escaped but for the `<c>` it adds.
+        Some(
+            xml_escaped(&text)
+                .replace("&lt;c&gt;", "<c>")
+                .replace("&lt;/c&gt;", "</c>"),
+        )
+    }
+
     /// A delegate type from a signature: `Func<A, R>`, or `Action<A>`
     /// (`Action` alone) for one that returns `Void`.
-    pub(crate) fn delegate(&mut self, ty: TypeId) -> R<String> {
+    pub(crate) fn shape_delegate(&mut self, ty: TypeId) -> R<String> {
         let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
             return not_yet("a delegate for another type");
         };
@@ -28,6 +177,11 @@ impl Translator<'_> {
         };
         if s.optional.contains(&true) {
             return not_yet("a function type with optional parameters");
+        }
+        if s.params.len() > MOST_PARAMS {
+            return not_yet(format!(
+                "a function type of more than {MOST_PARAMS} parameters, which Func and Action can't take"
+            ));
         }
         let (params, result) = (s.params.to_vec(), s.result);
         let mut texts = Vec::new();
@@ -221,6 +375,25 @@ impl Translator<'_> {
         })
     }
 
+    /// A function value as the delegate `want` is: as it is where it's a
+    /// lambda or method group, which C# types by where it goes, or its
+    /// delegate is the same; else wrapped, `new Comparison<T>(f)`.
+    pub(crate) fn as_delegate(&mut self, value: NodeId, e: Expr, want: TypeId) -> R<Expr> {
+        let p = self.p;
+        let group = matches!(
+            p.nodes.get(value),
+            Node::FunctionRef { .. } | Node::FunctionLiteral { .. }
+        );
+        if group || matches!(e, Expr::Lambda(..)) {
+            return Ok(e);
+        }
+        let (have, want) = (self.delegate(p.nodes.ty(value))?, self.delegate(want)?);
+        Ok(match have == want {
+            true => e,
+            false => Expr::name(format!("new {want}")).call(vec![e]),
+        })
+    }
+
     /// Arguments for a generic method, which C# can't infer type
     /// arguments from a method group for: each method group (a reference,
     /// or a literal declared as a local function) cast to its delegate.
@@ -253,4 +426,39 @@ fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }
+}
+
+/// A type as Temper writes it, `Mapper<Int, String>`, for doc comments.
+fn temper_type(p: &temper_tmpl::Program, ty: TypeId) -> String {
+    match p.types.get(ty) {
+        TypeData::Never(t) => temper_type(p, t),
+        TypeData::Scalar(s) => match s {
+            temper_tmpl::Scalar::Int32 => "Int".to_string(),
+            s => s.name().to_string(),
+        },
+        TypeData::Nullable(t) => format!("{}?", temper_type(p, t)),
+        TypeData::TypeParam { decl } => p.name(decl).to_string(),
+        TypeData::Nominal { decl, args } => {
+            let args: Vec<String> = (p.types.list(args).iter())
+                .map(|&a| temper_type(p, a))
+                .collect();
+            match args.is_empty() {
+                true => p.name(decl).to_string(),
+                false => format!("{}<{}>", p.name(decl), args.join(", ")),
+            }
+        }
+        TypeData::Function { params, result, .. } => {
+            let params: Vec<String> = (p.types.list(params).iter())
+                .map(|&a| temper_type(p, a))
+                .collect();
+            format!("fn ({}): {}", params.join(", "), temper_type(p, result))
+        }
+    }
+}
+
+/// Text escaped for an XML doc comment.
+fn xml_escaped(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }

@@ -1,6 +1,7 @@
 package object_literals;
 
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import object_literals.extra_class.Circle;
@@ -33,11 +34,11 @@ public final class ObjectLiteralsGlobal {
         Circle circle1 = new Circle(2);
         Circle circle2 = new Circle(1);
         List<Stringable> things = List.<Stringable>of(person1, person2, circle1, circle2);
-        ToIntFunction<Stringable> fn = thing -> {
+        Function<Stringable, Integer> fn = thing -> {
             console.log(thing.toString());
             return 0;
         };
-        Core.listMapObjToInt(things, fn);
+        Core.listMapObjToInt(things, fn::apply);
         new Whatever(456);
         new Whatever(321);
         new Rectangle(7, 8);

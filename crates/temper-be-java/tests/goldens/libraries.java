@@ -2,8 +2,9 @@ package libraries;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.DoubleConsumer;
+import java.util.function.Consumer;
 import java.util.function.DoubleUnaryOperator;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -74,7 +75,7 @@ public final class LibrariesGlobal {
         }
     }
 
-    static void each(List<Double> values, DoubleConsumer f) {
+    static void each(List<Double> values, Consumer<Double> f) {
         {
             int i = 0;
             while (i < values.size()) {
@@ -90,7 +91,7 @@ public final class LibrariesGlobal {
         }
         final SumCell sum = new SumCell();
         sum.value = 0.0;
-        DoubleConsumer fn = x -> {
+        Consumer<Double> fn = x -> {
             try {
                 double part = x / 2.0;
                 sum.value = sum.value + part;
@@ -137,14 +138,14 @@ public final class LibrariesGlobal {
         } catch (RuntimeException ignored) {
             throw new AssertionError("panic");
         }
-        DoubleUnaryOperator fn = x -> {
+        Function<Double, Double> fn = x -> {
             if (Double.compare(x, 1.5) > 0) {
                 return x * 2.0;
             } else {
                 return x;
             }
         };
-        return Core.listMapDoubleToDouble(t.values, fn);
+        return Core.listMapDoubleToDouble(t.values, fn::apply);
     }
 
     static int byteAt(List<Integer> digits, boolean short_, int c) {

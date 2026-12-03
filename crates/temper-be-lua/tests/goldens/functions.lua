@@ -1,5 +1,8 @@
 local temper = require("temper-core")
 
+---@type string
+local seen
+
 ---@alias functions.Counter fun(): integer
 
 ---@alias functions.IntOp fun(x: integer): integer
@@ -280,6 +283,49 @@ end
 
 ---@alias functions.Mapping fun(a: any): any
 
+---@param xs integer[]
+---@param keep fun(arg0: integer): boolean
+---@return integer[]
+local function kept(xs, keep)
+  return temper.listed_filter(xs, keep)
+end
+
+---@param xs integer[]
+---@param order fun(arg0: integer, arg1: integer): integer
+---@return integer[]
+local function ordered(xs, order)
+  return temper.listed_sorted(xs, order)
+end
+
+---@param xs integer[]
+---@param add fun(arg0: integer, arg1: integer): integer
+---@return integer
+local function summed(xs, add)
+  return temper.listed_reducefrom(xs, 0, add)
+end
+
+---@param m table<string, integer>
+---@param show fun(arg0: string, arg1: integer): string
+---@return string[]
+local function shown(m, show)
+  return temper.mapped_tolistwith(m, show)
+end
+
+---@param m table<string, integer>
+---@param see fun(arg0: string, arg1: integer)
+local function visited(m, see)
+  temper.mapped_foreach(m, see)
+end
+
+---@alias functions.IntOrder fun(a: integer, b: integer): integer
+
+---@param a integer
+---@param b integer
+---@return integer
+local function backwards(a, b)
+  return temper.int32_sub(b, a)
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -361,5 +407,22 @@ local stepRef = addOne
 local mapping = stepRef
 local explicit = viaStep
 temper.log("converted " .. viaStep(1) .. " " .. backToOp(2) .. " " .. applyTo(stepRef, 4) .. " " .. mapping(5) .. " " .. explicit(6))
+local odd = kept(ns, function(n) return temper.int32_mod(n, 2) == 1 end)
+local down = ordered(ns, function(a, b) return temper.int32_sub(b, a) end)
+local sum = summed(ns, function(a, n) return temper.int32_add(a, n) end)
+local pairs_ = shown(named, function(k, v) return k .. v end)
+local reversed = backwards
+local viaOrder = reversed
+local back = ordered(ns, viaOrder)
+seen = ""
+
+---@param k string
+---@param v integer
+local function fn20(k, v)
+  seen = seen .. k
+end
+
+visited(named, fn20)
+temper.log("roles " .. temper.listed_join(odd, ",", function(n) return tostring(n) end) .. " " .. temper.list_get(down, 0) .. " " .. sum .. " " .. temper.listed_join(pairs_, ",", function(e) return e end) .. " " .. seen .. " " .. viaOrder(1, 2) .. " " .. temper.list_get(back, 0))
 
 return {}

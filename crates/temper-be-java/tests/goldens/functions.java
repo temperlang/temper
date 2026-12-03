@@ -2,13 +2,18 @@ package functions;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
+import java.util.function.IntBinaryOperator;
+import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -23,26 +28,27 @@ public final class FunctionsGlobal {
     private FunctionsGlobal() {}
 
     static final Console console;
+    static String seen;
 
-    static IntSupplier makeCounter(int start) {
+    static Counter makeCounter(int start) {
         class CountCell {
             int value;
         }
         final CountCell count = new CountCell();
         count.value = start;
-        IntSupplier fn = () -> {
+        Counter fn = () -> {
             count.value = count.value + 1;
             return count.value;
         };
         return fn;
     }
 
-    static IntUnaryOperator twice(IntUnaryOperator f) {
-        return x -> f.applyAsInt(f.applyAsInt(x));
+    static IntOp twice(IntOp f) {
+        return x -> f.apply(f.apply(x));
     }
 
-    static int applyTo(IntUnaryOperator f, int x) {
-        return f.applyAsInt(x);
+    static int applyTo(IntOp f, int x) {
+        return f.apply(x);
     }
 
     static int addOne(int x) {
@@ -186,16 +192,40 @@ public final class FunctionsGlobal {
         return f.apply(Core.listGet(ls, 0));
     }
 
+    static List<Integer> kept(List<Integer> xs, Predicate<Integer> keep) {
+        return Core.listFilterInt(xs, keep::test);
+    }
+
+    static List<Integer> ordered(List<Integer> xs, Comparator<Integer> order) {
+        return Core.listSortedInt(xs, order::compare);
+    }
+
+    static int summed(List<Integer> xs, BiFunction<Integer, Integer, Integer> add) {
+        return Core.listedReduceIntToInt(xs, 0, add::apply);
+    }
+
+    static List<String> shown(Map<String, Integer> m, BiFunction<String, Integer, String> show) {
+        return Core.mappedToListWith(m, show);
+    }
+
+    static void visited(Map<String, Integer> m, BiConsumer<String, Integer> see) {
+        Core.mappedForEach(m, see);
+    }
+
+    static int backwards(int a, int b) {
+        return b - a;
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
-        IntSupplier counter = makeCounter(10);
-        counter.getAsInt();
-        console.log("count " + counter.getAsInt());
-        IntSupplier other = makeCounter(0);
-        console.log("other " + other.getAsInt() + " count " + counter.getAsInt());
-        IntUnaryOperator addTwo = twice(FunctionsGlobal::addOne);
-        console.log("twice " + addTwo.applyAsInt(5) + " " + applyTo(FunctionsGlobal::addOne, 1));
-        console.log("triple " + applyTo(Scaler::triple, 4) + " " + twice(Scaler::triple).applyAsInt(2));
+        Counter counter = makeCounter(10);
+        counter.apply();
+        console.log("count " + counter.apply());
+        Counter other = makeCounter(0);
+        console.log("other " + other.apply() + " count " + counter.apply());
+        IntOp addTwo = twice(FunctionsGlobal::addOne);
+        console.log("twice " + addTwo.apply(5) + " " + applyTo(FunctionsGlobal::addOne, 1));
+        console.log("triple " + applyTo(Scaler::triple, 4) + " " + twice(Scaler::triple).apply(2));
         List<Integer> ns = List.<Integer>of(5, 2, 8, 1, 4);
         List<Integer> doubled = Core.listMapIntToInt(ns, n -> n * 2);
         List<Integer> big = Core.listFilterInt(doubled, n -> n > 4);
@@ -216,7 +246,7 @@ public final class FunctionsGlobal {
         Button button = new Button("hits", makeCounter(0));
         button.press();
         console.log(button.press());
-        List<IntSupplier> makers = new ArrayList<>();
+        List<Counter> makers = new ArrayList<>();
         {
             int i = 0;
             while (i < 3) {
@@ -225,7 +255,7 @@ public final class FunctionsGlobal {
                 i = i + 1;
             }
         }
-        console.log(Core.listJoinObj(makers, " ", c -> Integer.toString(c.getAsInt())));
+        console.log(Core.listJoinObj(makers, " ", c -> Integer.toString(c.apply())));
         Supplier<Generator<Optional<? super Object>>> fn8 = () -> {
             class CaseIndexCell {
                 int value;
@@ -233,7 +263,7 @@ public final class FunctionsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class FsCell {
-                @Nullable List<IntSupplier> value;
+                @Nullable List<Counter> value;
             }
             final FsCell fs = new FsCell();
             fs.value = null;
@@ -266,8 +296,8 @@ public final class FunctionsGlobal {
                             break;
                         case 2: {
                             j.value = i.value * 10;
-                            List<IntSupplier> t = fs.value;
-                            IntSupplier t2;
+                            List<Counter> t = fs.value;
+                            Counter t2;
                             {
                                 int j2 = j.value;
                                 t2 = () -> j2;
@@ -277,12 +307,12 @@ public final class FunctionsGlobal {
                             return new ValueResult<>(Optional.empty());
                         }
                         case 3:
-                            console.log(Core.listJoinObj(fs.value, " ", c -> Integer.toString(c.getAsInt())));
+                            console.log(Core.listJoinObj(fs.value, " ", c -> Integer.toString(c.apply())));
                             caseIndex.value = -1;
                             return new ValueResult<>(Optional.empty());
                         case 4: {
-                            List<IntSupplier> t3 = fs.value;
-                            IntSupplier t4;
+                            List<Counter> t3 = fs.value;
+                            Counter t4;
                             {
                                 int j2 = j.value;
                                 t4 = () -> j2 + 1;
@@ -319,11 +349,24 @@ public final class FunctionsGlobal {
         String hashed = listFirstThrough(List.<Integer>of(3), n -> "#" + n);
         int bumped = listFirstThrough(List.<Integer>of(3), n -> n + 1);
         console.log(hashed + " " + bumped + " " + listFirstOr(List.<Integer>of(4, 5), 0));
-        IntUnaryOperator viaStep = addTwo;
-        IntUnaryOperator backToOp = viaStep;
-        IntUnaryOperator stepRef = FunctionsGlobal::addOne;
-        IntUnaryOperator mapping = stepRef;
-        IntUnaryOperator explicit = viaStep;
-        console.log("converted " + viaStep.applyAsInt(1) + " " + backToOp.applyAsInt(2) + " " + applyTo(stepRef, 4) + " " + mapping.applyAsInt(5) + " " + explicit.applyAsInt(6));
+        Step viaStep = addTwo::apply;
+        IntOp backToOp = viaStep::apply;
+        Step stepRef = FunctionsGlobal::addOne;
+        Mapping<Integer, Integer> mapping = stepRef::apply;
+        Mapping<Integer, Integer> explicit = viaStep::apply;
+        console.log("converted " + viaStep.apply(1) + " " + backToOp.apply(2) + " " + applyTo(stepRef::apply, 4) + " " + mapping.apply(5) + " " + explicit.apply(6));
+        List<Integer> odd = kept(ns, n -> n % 2 == 1);
+        List<Integer> down = ordered(ns, (a, b) -> b - a);
+        int sum = summed(ns, (a, n) -> a + n);
+        List<String> pairs = shown(named, (k, v) -> k + v);
+        Comparator<Integer> reversed = FunctionsGlobal::backwards;
+        IntOrder viaOrder = reversed::compare;
+        List<Integer> back = ordered(ns, viaOrder::apply);
+        seen = "";
+        BiConsumer<String, Integer> fn20 = (k, v) -> {
+            seen = seen + k;
+        };
+        visited(named, fn20);
+        console.log("roles " + Core.listJoinInt(odd, ",", n -> Integer.toString(n)) + " " + Core.listGet(down, 0) + " " + sum + " " + Core.listJoinObj(pairs, ",", e -> e) + " " + seen + " " + viaOrder.apply(1, 2) + " " + Core.listGet(back, 0));
     }
 }

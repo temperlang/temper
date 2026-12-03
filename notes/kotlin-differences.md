@@ -164,6 +164,24 @@ Language and frontend:
   interfaces are invariant, and their names convert between their
   instances", "a function fits a @fun interface only soundly", and
   "core's role names are @fun interfaces"; core_capabilities.rs.
+- **`@fun` interfaces' names reach Java, and C#'s docs** (F9,
+  2026-12-03): a `@fun` interface is a `@FunctionalInterface` Java
+  interface of its name, its method `apply` with the parameters' names;
+  core's role names are the JDK's of the same meaning (`Function`,
+  `Predicate`, `java.util.Comparator`, …). Kotlin's Java picks a
+  `java.util.function` interface by its signature's kinds or synthesizes
+  one (`StringStringStringProcedure`), so host code sees no names. Java
+  adapts a value passed to core's helpers, which take interfaces by
+  kind, by a method reference (`keep::test`). C# keeps Kotlin's `Func`
+  and `Action`, as .NET's design guidelines advise, but core's
+  `Comparator` is `Comparison<T>`, which .NET's sorts take, and what
+  takes a `@fun` interface has an XML doc `<param>` (or a property's
+  `<value>`) naming it and its shape, where Kotlin's C# writes no docs.
+  Test: programs/functions.temper.md ("core's role names as
+  parameters' types", a `Comparator` converted both ways) and
+  async-turns.temper.md (`Tick`, `passing`); tests/host/Interop.java
+  and Interop.cs pass a library's interface and a core role name from
+  host code.
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read

@@ -207,7 +207,7 @@ public static class CallbackChangesGlobal
             peeks = peeks + f.Count;
             return a - z;
         }
-        Listed.Sort(f, (Func<int, int, int>)fn2);
+        Listed.Sort(f, (Comparison<int>)fn2);
         console.Log("peeking " + Show(Listed.AsReadOnly(f)));
         int t1;
         try
@@ -289,7 +289,7 @@ public static class CallbackChangesGlobal
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Func<int, int, int>)fn3);
+        Listed.Sort(t, (Comparison<int>)fn3);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
         int fn4(int a, int z)
         {
@@ -297,7 +297,7 @@ public static class CallbackChangesGlobal
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Func<int, int, int>)fn4);
+        Listed.Sort(u, (Comparison<int>)fn4);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
         int fn5(int a, int z)
@@ -308,7 +308,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Func<int, int, int>)fn5);
+        Listed.Sort(s, (Comparison<int>)fn5);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

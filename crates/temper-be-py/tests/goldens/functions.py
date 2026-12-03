@@ -8,6 +8,7 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     adapt_generator_factory as _adapt_generator_factory,
+    arith_int_mod as _arith_int_mod,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_mul as _int_mul,
@@ -19,6 +20,7 @@ from temper_core import (
     listed_reduce_from as _listed_reduce_from,
     listed_sorted as _listed_sorted,
     map_constructor as _map_constructor,
+    mapped_for_each as _mapped_for_each,
     mapped_to_list_with as _mapped_to_list_with,
     string_get as _string_get,
     string_next as _string_next,
@@ -217,6 +219,30 @@ def _list_first_through(ls: _Sequence[_T], f: _Callable[[_T], _O], /) -> _O:
     return f(_list_get(ls, 0))
 
 
+def _kept(xs: _Sequence[int], keep: _Callable[[int], bool], /) -> _Sequence[int]:
+    return _list_filter(xs, keep)
+
+
+def _ordered(xs: _Sequence[int], order: _Callable[[int, int], int], /) -> _Sequence[int]:
+    return _listed_sorted(xs, order)
+
+
+def _summed(xs: _Sequence[int], add: _Callable[[int, int], int], /) -> int:
+    return _listed_reduce_from(xs, 0, add)
+
+
+def _shown(m: _MappingProxyType[str, int], show: _Callable[[str, int], str], /) -> _Sequence[str]:
+    return _mapped_to_list_with(m, show)
+
+
+def _visited(m: _MappingProxyType[str, int], see: _Callable[[str, int], None], /) -> None:
+    _mapped_for_each(m, see)
+
+
+def _backwards(a: int, b: int, /) -> int:
+    return _int_sub(b, a)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Callable[[], int] = _make_counter(10)
 _counter()
@@ -298,3 +324,20 @@ _step_ref: _Callable[[int], int] = _add_one
 _mapping: _Callable[[int], int] = _step_ref
 _explicit: _Callable[[int], int] = _via_step
 _console.log(f'converted {_via_step(1)} {_back_to_op(2)} {_apply_to(_step_ref, 4)} {_mapping(5)} {_explicit(6)}')
+_odd: _Sequence[int] = _kept(_ns, lambda n: _arith_int_mod(n, 2) == 1)
+_down: _Sequence[int] = _ordered(_ns, lambda a, b: _int_sub(b, a))
+_sum: int = _summed(_ns, lambda a, n: _int_add(a, n))
+_pairs: _Sequence[str] = _shown(_named, lambda k, v: k + str(v))
+_reversed: _Callable[[int, int], int] = _backwards
+_via_order: _Callable[[int, int], int] = _reversed
+_back: _Sequence[int] = _ordered(_ns, _via_order)
+_seen: str = ''
+
+
+def _fn20(k: str, v: int, /) -> None:
+    global _seen
+    _seen = _seen + k
+
+
+_visited(_named, _fn20)
+_console.log(f"roles {_list_join(_odd, ',', lambda n: str(n))} {_list_get(_down, 0)} {_sum} {_list_join(_pairs, ',', lambda e: e)} {_seen} {_via_order(1, 2)} {_list_get(_back, 0)}")

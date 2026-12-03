@@ -197,9 +197,11 @@ patches that made them (other docs cite these numbers):
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0029 | A list builder's `splice` of its own values copies them first, where it put back what was left after removing |
+| C# | 0035 | Sorts take `Comparison<T>`, core's `Comparator` as .NET names it, where they took `Func<T, T, int>` |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0030 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |
+| Java | 0036 | std regex's `regexCompiledReplace` takes std's `Replacer` interface, where it took `Function<Match, String>` |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |

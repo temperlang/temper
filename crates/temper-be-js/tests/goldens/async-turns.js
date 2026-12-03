@@ -2,6 +2,7 @@ import {
   PromiseBuilder,
   adaptAwaiter,
   listBuilderToList,
+  listedFilter,
   listedJoin,
   modIntInt,
   runAsync,
@@ -56,6 +57,15 @@ export function ticks(n, each) {
     }
   }
   return generated(adaptAwaiter(fn));
+}
+
+/**
+ * @param {readonly number[]} items
+ * @param {(arg0: number) => boolean} test
+ * @returns {readonly number[]}
+ */
+export function passing(items, test) {
+  return listedFilter(/** @type {number[]} */ (items), test);
 }
 
 /**
@@ -189,6 +199,9 @@ const t = ticks(2, fn);
 t.next();
 t.next();
 t.next();
+/** @type {readonly number[]} */
+const passed = passing(Object.freeze([1, 2, 3]), (i) => i !== 2);
+console.log(`passing ${passed.length}`);
 console.log(`fibonacci ${shown(take(fibonacci(), 10))}`);
 console.log(`collatz ${shown(take(collatz(6), 100))}`);
 /** @type {Generator<number>} */
@@ -205,7 +218,7 @@ const gateB = new PromiseBuilder();
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn2(doAwait) {
+function* fn3(doAwait) {
   c.bump("A", 10000);
   /** @type {number} */
   let k;
@@ -217,13 +230,13 @@ function* fn2(doAwait) {
   c.bump(`A${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn2));
+runAsync(adaptAwaiter(fn3));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn3(doAwait) {
+function* fn4(doAwait) {
   c.bump("B", 10000);
   /** @type {number} */
   let k;
@@ -235,17 +248,17 @@ function* fn3(doAwait) {
   c.bump(`B${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn3));
+runAsync(adaptAwaiter(fn4));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn4(doAwait) {
+function* fn5(doAwait) {
   console.log("opener: calling complete");
   gateA.complete(1);
   gateB.complete(2);
   console.log("opener: complete returned");
 }
 
-runAsync(adaptAwaiter(fn4));
+runAsync(adaptAwaiter(fn5));

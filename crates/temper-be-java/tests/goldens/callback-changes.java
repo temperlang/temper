@@ -1,16 +1,17 @@
 package callback_changes;
 
-import callback_changes.function.StringInt32Int32;
-import callback_changes.function.StringInt32Procedure;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -42,13 +43,13 @@ public final class CallbackChangesGlobal {
 
     static int reduceFromGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntBinaryOperator fn = (sum, n) -> {
+        BiFunction<Integer, Integer, Integer> fn = (sum, n) -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return sum * 10 + n;
         };
-        return Core.listedReduceIntToInt(g, 0, fn);
+        return Core.listedReduceIntToInt(g, 0, fn::apply);
     }
 
     static int mapShrinking() {
@@ -80,24 +81,24 @@ public final class CallbackChangesGlobal {
 
     static int filterGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntPredicate fn = n -> {
+        Predicate<Integer> fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return true;
         };
-        return Core.listFilterInt(g, fn).size();
+        return Core.listFilterInt(g, fn::test).size();
     }
 
     static int joinGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntFunction<String> fn = n -> {
+        Function<Integer, String> fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return Integer.toString(n);
         };
-        String joined = Core.listJoinInt(g, ",", fn);
+        String joined = Core.listJoinInt(g, ",", fn::apply);
         if (joined.isEmpty()) {
             return 0;
         } else {
@@ -120,7 +121,7 @@ public final class CallbackChangesGlobal {
         }
         final SumCell sum = new SumCell();
         sum.value = 0;
-        StringInt32Procedure fn = (k, v) -> {
+        BiConsumer<String, Integer> fn = (k, v) -> {
             if (m.containsKey("c3")) {
                 try {
                     Core.mapBuilderRemove(m, "c3");
@@ -129,7 +130,7 @@ public final class CallbackChangesGlobal {
             }
             sum.value = sum.value + v;
         };
-        Core.mappedForEach(m, fn::accept);
+        Core.mappedForEach(m, fn);
         return sum.value;
     }
 
@@ -140,19 +141,19 @@ public final class CallbackChangesGlobal {
         }
         final CountCell count = new CountCell();
         count.value = 0;
-        StringInt32Procedure fn = (k, v) -> {
+        BiConsumer<String, Integer> fn = (k, v) -> {
             count.value = count.value + 1;
             if (m.size() < 30) {
                 m.put("k" + m.size(), 1);
             }
         };
-        Core.mappedForEach(m, fn::accept);
+        Core.mappedForEach(m, fn);
         return count.value;
     }
 
     static int toListWithRemoving() {
         Map<String, Integer> m = letters();
-        StringInt32Int32 fn = (k, v) -> {
+        BiFunction<String, Integer, Integer> fn = (k, v) -> {
             if (m.containsKey("c3")) {
                 try {
                     Core.mapBuilderRemove(m, "c3");
@@ -161,7 +162,7 @@ public final class CallbackChangesGlobal {
             }
             return v;
         };
-        return Core.mappedToListWith(m, fn::applyAsInt).size();
+        return Core.mappedToListWith(m, fn).size();
     }
 
     static {
@@ -179,11 +180,11 @@ public final class CallbackChangesGlobal {
         console.log("filter " + show(kept) + " " + show(e));
         f = new ArrayList<>(List.<Integer>of(3, 1, 2));
         peeks = 0;
-        IntBinaryOperator fn2 = (a, z) -> {
+        Comparator<Integer> fn2 = (a, z) -> {
             peeks = peeks + f.size();
             return a - z;
         };
-        Core.listSortInt(f, fn2);
+        Core.listSortInt(f, fn2::compare);
         console.log("peeking " + show(f));
         int t2;
         try {
@@ -243,27 +244,27 @@ public final class CallbackChangesGlobal {
         List<Integer> walked = List.<Integer>of(t3, t5, t7, t9, t11, t13, t15, t16);
         console.log("walks " + show(walked));
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn3 = (a, z) -> {
+        Comparator<Integer> fn3 = (a, z) -> {
             Core.listSet(t, 0, 99);
             return a - z;
         };
-        Core.listSortInt(t, fn3);
+        Core.listSortInt(t, fn3::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn4 = (a, z) -> {
+        Comparator<Integer> fn4 = (a, z) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z;
         };
-        Core.listSortInt(u, fn4);
+        Core.listSortInt(u, fn4::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn5 = (a, z) -> {
+        Comparator<Integer> fn5 = (a, z) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z;
         };
-        Core.listSortInt(s, fn5);
+        Core.listSortInt(s, fn5::compare);
         console.log("sorted " + s.size());
     }
 }

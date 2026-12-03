@@ -1,7 +1,7 @@
 package reduce;
 
 import java.util.List;
-import java.util.function.BiPredicate;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -11,14 +11,14 @@ public final class ReduceGlobal {
     private ReduceGlobal() {}
 
     static <T> boolean all(List<T> items, Predicate<T> check) {
-        BiPredicate<Boolean, T> fn = (result, it) -> {
+        BiFunction<Boolean, T, Boolean> fn = (result, it) -> {
             if (result) {
                 return check.test(it);
             } else {
                 return false;
             }
         };
-        return Core.listedReduceObjToBool(items, true, fn::test);
+        return Core.listedReduceObjToBool(items, true, fn::apply);
     }
 
     static {

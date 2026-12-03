@@ -1,7 +1,7 @@
 package named_args;
 
 import java.util.Optional;
-import java.util.function.IntFunction;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -24,14 +24,14 @@ public final class NamedArgsGlobal {
         return repeat;
     }
 
-    static <T> T calc(int n, IntFunction<T> transform, @Nullable CalcOptions options) {
+    static <T> T calc(int n, Function<Integer, T> transform, @Nullable CalcOptions options) {
         CalcOptions options2 = options != null ? options : new CalcOptions();
         int origin = options2.origin;
         int scale = options2.scale;
         return transform.apply((n - origin) * scale);
     }
 
-    static <T> T calc(int n, IntFunction<T> transform) {
+    static <T> T calc(int n, Function<Integer, T> transform) {
         return calc(n, transform, null);
     }
 
@@ -62,7 +62,7 @@ public final class NamedArgsGlobal {
         console.log(calc(2, n -> Integer.toString(n), new CalcOptions(3, 4)));
         console.log(calc(2, n -> Integer.toString(n), new CalcOptions(3)));
         console.log(calc(2, n -> Integer.toString(n), new CalcOptions(null, 4)));
-        IntFunction<Optional<?>> fn5 = n -> {
+        Function<Integer, Optional<?>> fn5 = n -> {
             console.log(Integer.toString(n));
             return Optional.empty();
         };

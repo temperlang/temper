@@ -1,10 +1,12 @@
 package interop;
 
 import async_turns.AsyncTurnsGlobal;
+import async_turns.Tick;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import temper.core.Core;
 import temper.core.Generator;
 
@@ -50,12 +52,19 @@ public final class Interop {
             Core.endTopLevel();
         }
 
-        // A for-each loop steps a generator.
+        // A for-each loop steps a generator. Its callback's type, a
+        // library's fun interface, is a Java interface of its name.
         List<Integer> seen = new ArrayList<>();
-        for (Optional<? super Object> ignored : AsyncTurnsGlobal.ticks(3, seen::add)) {
+        Tick each = seen::add;
+        for (Optional<? super Object> ignored : AsyncTurnsGlobal.ticks(3, each)) {
             // Each step reports through the callback.
         }
         System.out.println("for-each " + seen);
+
+        // A core role name is the JDK's interface of that meaning.
+        Predicate<Integer> big = i -> i > 1;
+        System.out.println("passing " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), big)
+            + " " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), i -> i == 2));
 
         // A generator stepped again after a failed step is done.
         Generator<Optional<? super Object>> g = AsyncTurnsGlobal.ticks(3, i -> {

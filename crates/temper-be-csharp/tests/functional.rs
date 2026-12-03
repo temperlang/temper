@@ -963,8 +963,10 @@ fn runs() {
         // standard way: it `await`s generated promises, resuming outside
         // any turn, also with a runner of its own, blocks on one inside a
         // turn, which fails clearly, and
-        // loops over a generated generator with `foreach`, which a failed
-        // step leaves done.
+        // loops over a generated generator with `foreach`, passing an
+        // `Action<int>` for the library's fun interface, passes a
+        // `Func<int, bool>` for core's `Predicate`, and a failed step
+        // leaves a generator done.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
@@ -989,6 +991,7 @@ fn runs() {
                         "runner 6 True",
                         "in a turn: True",
                         "foreach 0,1,2",
+                        "passing 2,3 2",
                         "failed step",
                         "then done True",
                         "fibonacci 0,1,1,2,3,5,8,13",

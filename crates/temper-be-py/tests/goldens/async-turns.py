@@ -14,12 +14,13 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    list_filter as _list_filter,
     list_join as _list_join,
     new_unbound_promise as _new_unbound_promise,
 )
 from typing import Any as _Any, Generator as _Generator, TypeVar as _TypeVar
 
-__all__ = ('later', 'ticks', 'fibonacci', 'collatz')
+__all__ = ('later', 'ticks', 'passing', 'fibonacci', 'collatz')
 
 _T = _TypeVar('_T')
 
@@ -48,6 +49,10 @@ def ticks(n: int, each: _Callable[[int], None], /) -> _Generator[_Any, _Any, Non
             yield
             i = _int_add(i, 1)
     return _generated(fn)
+
+
+def passing(items: _Sequence[int], test: _Callable[[int], bool], /) -> _Sequence[int]:
+    return _list_filter(items, test)
 
 
 def _started_at(start: int, make: _Callable[[int], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
@@ -133,6 +138,8 @@ _t: _Generator[_Any, _Any, None] = ticks(2, _fn)
 next(_t, None)
 next(_t, None)
 next(_t, None)
+_passed: _Sequence[int] = passing((1, 2, 3), lambda i: i != 2)
+_console.log(f'passing {len(_passed)}')
 _console.log(f'fibonacci {_shown(_take(fibonacci(), 10))}')
 _console.log(f'collatz {_shown(_take(collatz(6), 100))}')
 _fib: _Generator[_Any, _Any, None] = fibonacci()
@@ -144,7 +151,7 @@ _gate_b: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
-def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('A', 10000)
     try:
         k = yield do_await(_gate_a)
@@ -153,11 +160,11 @@ def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'A{k}', 10000)
 
 
-_async_launch(_fn2)
+_async_launch(_fn3)
 
 
 @_adapt_generator_factory
-def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('B', 10000)
     try:
         k = yield do_await(_gate_b)
@@ -166,11 +173,11 @@ def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'B{k}', 10000)
 
 
-_async_launch(_fn3)
+_async_launch(_fn4)
 
 
 @_adapt_generator_factory
-def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     if False:
         yield
     _console.log('opener: calling complete')
@@ -179,4 +186,4 @@ def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _console.log('opener: complete returned')
 
 
-_async_launch(_fn4)
+_async_launch(_fn5)

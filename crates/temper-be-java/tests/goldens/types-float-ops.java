@@ -2,6 +2,7 @@ package ops;
 
 import java.util.List;
 import java.util.function.DoubleFunction;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -48,14 +49,14 @@ public final class OpsGlobal {
         double ten = two * five;
         near("ten.log10()", Math.log10(ten), one);
         near("(e - one).log1p()", Math.log1p(e - one), one);
-        DoubleFunction<String> fn = x -> {
-            DoubleFunction<String> fn2 = y -> {
+        Function<Double, String> fn = x -> {
+            Function<Double, String> fn2 = y -> {
                 String pair = Core.listJoinDouble(List.<Double>of(Math.max(x, y), Math.min(x, y)), ", ", z -> Core.float64ToString(z));
                 return "(" + pair + ")";
             };
-            return Core.listJoinDouble(List.<Double>of(Double.NaN, two), ", ", fn2);
+            return Core.listJoinDouble(List.<Double>of(Double.NaN, two), ", ", fn2::apply);
         };
-        String maxMinCombos = Core.listJoinDouble(List.<Double>of(Double.NaN, one), ", ", fn);
+        String maxMinCombos = Core.listJoinDouble(List.<Double>of(Double.NaN, one), ", ", fn::apply);
         console.log("maxMinCombos: " + maxMinCombos);
         double quarter = half / two;
         near("2.25 % 2.0", (two + quarter) % two, 0.25);

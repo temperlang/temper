@@ -406,6 +406,8 @@ pub struct TypeDecl {
     pub imports: Vec<String>,
     pub public: bool,
     pub interface: bool,
+    /// A `@fun` interface's, `@FunctionalInterface`.
+    pub functional: bool,
     pub name: String,
     /// Its type parameters, as `<T extends Named>`, or empty.
     pub generics: String,
@@ -429,6 +431,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
         }
     }
     out.push('\n');
+    if t.functional {
+        out.push_str("@FunctionalInterface\n");
+    }
     if t.public {
         out.push_str("public ");
     }

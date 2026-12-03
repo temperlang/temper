@@ -44,6 +44,13 @@ local function ticks(n, each)
   return generated(temper.adapt_generator_fn(fn))
 end
 
+---@param items integer[]
+---@param test fun(arg0: integer): boolean
+---@return integer[]
+local function passing(items, test)
+  return temper.listed_filter(items, test)
+end
+
 ---@generic T
 ---@param start integer
 ---@param make fun(arg0: integer): temper.Generator
@@ -143,6 +150,8 @@ local t = ticks(2, function(i) temper.log("tick " .. i) end)
 temper.generator_next(t)
 temper.generator_next(t)
 temper.generator_next(t)
+local passed = passing({ 1, 2, 3 }, function(i) return i ~= 2 end)
+temper.log("passing " .. temper.list_length(passed))
 temper.log("fibonacci " .. shown(take(fibonacci(), 10)))
 temper.log("collatz " .. shown(take(collatz(6), 100)))
 local fib = fibonacci()
@@ -152,7 +161,7 @@ c = Counter()
 gateA = temper.promisebuilder_constructor()
 gateB = temper.promisebuilder_constructor()
 
-local function fn2()
+local function fn3()
   c:bump("A", 10000)
   ---@type integer
   local k
@@ -164,9 +173,9 @@ local function fn2()
   c:bump("A" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn2))
+temper.async(temper.adapt_generator_fn(fn3))
 
-local function fn3()
+local function fn4()
   c:bump("B", 10000)
   ---@type integer
   local k
@@ -178,20 +187,21 @@ local function fn3()
   c:bump("B" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn3))
+temper.async(temper.adapt_generator_fn(fn4))
 
-local function fn4()
+local function fn5()
   temper.log("opener: calling complete")
   temper.promisebuilder_complete(gateA, 1)
   temper.promisebuilder_complete(gateB, 2)
   temper.log("opener: complete returned")
 end
 
-temper.async(temper.adapt_generator_fn(fn4))
+temper.async(temper.adapt_generator_fn(fn5))
 
 return {
   later = later,
   ticks = ticks,
+  passing = passing,
   fibonacci = fibonacci,
   collatz = collatz,
 }

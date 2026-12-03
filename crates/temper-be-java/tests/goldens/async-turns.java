@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -54,7 +54,7 @@ public final class AsyncTurnsGlobal {
         return make.get();
     }
 
-    public static Generator<Optional<? super Object>> ticks(int n, IntConsumer each) {
+    public static Generator<Optional<? super Object>> ticks(int n, Tick each) {
         Supplier<Generator<Optional<? super Object>>> fn = () -> {
             class CaseIndexCell {
                 int value;
@@ -83,7 +83,7 @@ public final class AsyncTurnsGlobal {
                             }
                             break;
                         case 2:
-                            each.accept(i.value);
+                            each.apply(i.value);
                             caseIndex.value = 3;
                             return new ValueResult<>(Optional.empty());
                         case 3:
@@ -100,7 +100,11 @@ public final class AsyncTurnsGlobal {
         return generated(fn);
     }
 
-    static <T> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
+    public static List<Integer> passing(List<Integer> items, Predicate<Integer> test) {
+        return Core.listFilterInt(items, test::test);
+    }
+
+    static <T> Generator<T> startedAt(int start, Function<Integer, Generator<T>> make) {
         return make.apply(start);
     }
 
@@ -156,7 +160,7 @@ public final class AsyncTurnsGlobal {
     }
 
     public static Generator<Integer> collatz(int start) {
-        IntFunction<Generator<Integer>> fn = first -> {
+        Function<Integer, Generator<Integer>> fn = first -> {
             class CaseIndexCell {
                 int value;
             }
@@ -224,6 +228,8 @@ public final class AsyncTurnsGlobal {
         t.get();
         t.get();
         t.get();
+        List<Integer> passed = passing(List.<Integer>of(1, 2, 3), i -> i != 2);
+        console.log("passing " + passed.size());
         console.log("fibonacci " + shown(take(fibonacci(), 10)));
         console.log("collatz " + shown(take(collatz(6), 100)));
         Generator<Integer> fib = fibonacci();
@@ -232,7 +238,7 @@ public final class AsyncTurnsGlobal {
         c = new Counter();
         gateA = new CompletableFuture<>();
         gateB = new CompletableFuture<>();
-        Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
+        Supplier<Generator<Optional<? super Object>>> fn3 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -289,8 +295,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn2);
-        Supplier<Generator<Optional<? super Object>>> fn3 = () -> {
+        Core.runAsync(fn3);
+        Supplier<Generator<Optional<? super Object>>> fn4 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -347,8 +353,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn3);
-        Supplier<Generator<Optional<? super Object>>> fn4 = () -> {
+        Core.runAsync(fn4);
+        Supplier<Generator<Optional<? super Object>>> fn5 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -370,6 +376,6 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn4);
+        Core.runAsync(fn5);
     }
 }

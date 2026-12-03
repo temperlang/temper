@@ -4,6 +4,7 @@ namespace ConstructorCallbacks;
 
 public static class ConstructorCallbacksGlobal
 {
+    /// <param name="ha"><c>Mapper&lt;T, T&gt;</c>: called with item; returns T.</param>
     public static Hi<T> MakeHi<T>(Func<T, T> ha)
     {
         return new Hi<T>(ha);

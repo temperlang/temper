@@ -560,8 +560,9 @@ fn runs() {
         // `tests/host/Interop.java`, host code that uses `async-turns` the
         // standard way: it joins generated promises, also after
         // `thenApply`, blocks on one inside a turn, which fails clearly,
-        // and loops over a generated generator with for-each, which a
-        // failed step leaves done.
+        // loops over a generated generator with for-each, passing a value
+        // of the library's fun interface, passes a JDK `Predicate`, and a
+        // failed step leaves a generator done.
         if let Some((case, at)) = interop {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -570,6 +571,7 @@ fn runs() {
                         "thenApply 5",
                         "in a turn: true",
                         "for-each [0, 1, 2]",
+                        "passing [2, 3] [2]",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",

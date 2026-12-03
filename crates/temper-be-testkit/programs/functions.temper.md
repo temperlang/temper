@@ -19,8 +19,12 @@ generic list and map extensions (`map<String>`, `reduceFrom<String>`,
 parameters its receiver doesn't name, as a method's, or all of them, as
 a function's; and conversions, `Step(f)`, between `@fun` interfaces
 of the same shape, from a reference, and of a generic one, its type
-arguments wanted or given. The log is
-what the interpreter gives.
+arguments wanted or given; and core's role names as parameters' types,
+each value passed on to core's member that takes it, which hosts with
+their own functional types (Java, C#) adapt where a helper's differs,
+and one converted from and back to a `Comparator`, which C# names apart
+from its other function types.
+The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
     @fun interface IntOp(x: Int): Int;
@@ -190,6 +194,25 @@ what the interpreter gives.
     let mapping: Mapping<Int, Int> = Mapping(stepRef);
     let explicit = Mapping<Int, Int>(viaStep);
     console.log("converted ${viaStep(1)} ${backToOp(2)} ${applyTo(IntOp(stepRef), 4)} ${mapping(5)} ${explicit(6)}");
+    let kept(xs: List<Int>, keep: Predicate<Int>): List<Int> { xs.filter(keep) }
+    let ordered(xs: List<Int>, order: Comparator<Int>): List<Int> { xs.sorted(order) }
+    let summed(xs: List<Int>, add: Accumulator<Int, Int>): Int { xs.reduceFrom(0, add) }
+    let shown(m: Map<String, Int>, show: EntryMapper<String, Int, String>): List<String> {
+      m.toListWith(show)
+    }
+    let visited(m: Map<String, Int>, see: EntryConsumer<String, Int>): Void { m.forEach(see) }
+    let odd = kept(ns) { (n: Int): Boolean => n % 2 == 1 };
+    let down = ordered(ns) { (a: Int, b: Int): Int => b - a };
+    let sum = summed(ns) { (a: Int, n: Int): Int => a + n };
+    let pairs = shown(named) { (k: String, v: Int): String => "${k}${v}" };
+    @fun interface IntOrder(a: Int, b: Int): Int;
+    let backwards(a: Int, b: Int): Int { b - a }
+    let reversed: Comparator<Int> = backwards;
+    let viaOrder = IntOrder(reversed);
+    let back = ordered(ns, Comparator<Int>(viaOrder));
+    var seen = "";
+    visited(named) { (k: String, v: Int): Void => seen = "${seen}${k}"; };
+    console.log("roles ${odd.join(",") { (n: Int): String => n.toString() }} ${down[0]} ${sum} ${pairs.join(",") { (e: String): String => e }} ${seen} ${viaOrder(1, 2)} ${back[0]}");
 
 ```log
 count 12
@@ -213,4 +236,5 @@ ab.. ab*
 <5><4> 52814 a=1,b=2
 #3 4 4
 converted 3 4 5 6 8
+roles 5,1 8 20 a1,b2 ab 1 8
 ```

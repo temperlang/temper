@@ -109,6 +109,7 @@ public static class LibrariesGlobal
         }
     }
 
+    /// <param name="f"><c>Consumer&lt;Float64&gt;</c>: called with item; returns nothing.</param>
     internal static void Each(IReadOnlyList<double> values, Action<double> f)
     {
         {

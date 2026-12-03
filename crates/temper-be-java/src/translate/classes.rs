@@ -522,10 +522,6 @@ impl Translator<'_> {
         };
         for &item in items {
             if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                // A `@fun` interface is only its function type's interface.
-                if p.decls.get(decl).facts.contains(Facts::FUN) {
-                    continue;
-                }
                 // A std class connected to a JDK type (`Date`, as
                 // `LocalDate`) isn't declared, as Kotlin's.
                 if temper_tmpl::qname::connected_type(p, decl, crate::connected::connects_std) {
@@ -814,6 +810,7 @@ impl Translator<'_> {
             imports: self.imports.iter().cloned().collect(),
             public: self.exported(decl),
             interface,
+            functional: p.decls.get(decl).facts.contains(Facts::FUN),
             name,
             generics,
             supers,

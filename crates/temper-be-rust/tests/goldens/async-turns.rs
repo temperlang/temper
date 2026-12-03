@@ -14,6 +14,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             t.next_safe();
             t.next_safe();
             t.next_safe();
+            let passed: temper_core::List<i32> =
+                passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| i != 2));
+            println!("passing {}", temper_core::ListedTrait::len(&passed));
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
             let fib: temper_core::SafeGenerator<i32> = fibonacci();
@@ -243,6 +246,14 @@ pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeG
             })
         })
     })
+}
+
+pub fn passing(
+    items: impl temper_core::ToList<i32>,
+    test: Arc<dyn Fn(i32) -> bool + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::listed::filter(&items, &*test)
 }
 
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(

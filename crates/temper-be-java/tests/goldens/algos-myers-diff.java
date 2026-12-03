@@ -8,7 +8,6 @@ import java.util.Deque;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BiPredicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -47,7 +46,7 @@ public final class MyersDiffGlobal {
         return formatted;
     }
 
-    public static <T> Patch<T> diff(List<T> left, List<T> right, BiPredicate<T, T> eq) {
+    public static <T> Patch<T> diff(List<T> left, List<T> right, Equivalence<T> eq) {
         int leftLength = left.size();
         int rightLength = right.size();
         int reachedRowLength = leftLength + 1;
@@ -111,7 +110,7 @@ public final class MyersDiffGlobal {
             if (leftIndex < leftLength) {
                 if (rightIndex < rightLength) {
                     int sameReachedIndex = leftIndex + 1 + (rightIndex + 1) * reachedRowLength;
-                    if (!Core.bitVectorGet(reached, sameReachedIndex) && eq.test(Core.listGet(left, leftIndex), Core.listGet(right, rightIndex))) {
+                    if (!Core.bitVectorGet(reached, sameReachedIndex) && eq.apply(Core.listGet(left, leftIndex), Core.listGet(right, rightIndex))) {
                         Core.bitVectorSet(reached, sameReachedIndex, true);
                         costZeroEdges.addLast(new DiffPath(leftIndex + 1, rightIndex + 1, ChangeTypeUnchanged, diffPath));
                     }

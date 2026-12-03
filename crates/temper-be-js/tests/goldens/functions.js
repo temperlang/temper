@@ -7,7 +7,9 @@ import {
   listedReduceFrom,
   listedSorted,
   mapConstructor,
+  mappedForEach,
   mappedToListWith,
+  modIntInt,
   pairConstructor,
   stringGet,
   stringNext,
@@ -242,6 +244,59 @@ function listFirstThrough(ls, f) {
   return f(listedGet(/** @type {T[]} */ (ls), 0));
 }
 
+/**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number) => boolean} keep
+ * @returns {readonly number[]}
+ */
+function kept(xs, keep) {
+  return listedFilter(/** @type {number[]} */ (xs), keep);
+}
+
+/**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number, arg1: number) => number} order
+ * @returns {readonly number[]}
+ */
+function ordered(xs, order) {
+  return listedSorted(/** @type {number[]} */ (xs), order);
+}
+
+/**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number, arg1: number) => number} add
+ * @returns {number}
+ */
+function summed(xs, add) {
+  return listedReduceFrom(/** @type {number[]} */ (xs), 0, add);
+}
+
+/**
+ * @param {Map<string, number>} m
+ * @param {(arg0: string, arg1: number) => string} show
+ * @returns {readonly string[]}
+ */
+function shown(m, show) {
+  return mappedToListWith(m, show);
+}
+
+/**
+ * @param {Map<string, number>} m
+ * @param {(arg0: string, arg1: number) => void} see
+ */
+function visited(m, see) {
+  mappedForEach(m, see);
+}
+
+/**
+ * @param {number} a
+ * @param {number} b
+ * @returns {number}
+ */
+function backwards(a, b) {
+  return (b - a) | 0;
+}
+
 class Scaler extends type() {
   /**
    * @param {number} x
@@ -434,3 +489,27 @@ const mapping = stepRef;
 /** @type {(arg0: number) => number} */
 const explicit = viaStep;
 console.log(`converted ${viaStep(1)} ${backToOp(2)} ${applyTo(stepRef, 4)} ${mapping(5)} ${explicit(6)}`);
+/** @type {readonly number[]} */
+const odd = kept(ns, (n) => modIntInt(n, 2) === 1);
+/** @type {readonly number[]} */
+const down = ordered(ns, (a, b) => (b - a) | 0);
+const sum = summed(ns, (a, n) => (a + n) | 0);
+/** @type {readonly string[]} */
+const pairs = shown(named, (k, v) => `${k}${v}`);
+/** @type {(arg0: number, arg1: number) => number} */
+const reversed = backwards;
+const viaOrder = reversed;
+/** @type {readonly number[]} */
+const back = ordered(ns, viaOrder);
+let seen = "";
+
+/**
+ * @param {string} k
+ * @param {number} v
+ */
+function fn20(k, v) {
+  seen = seen + k;
+}
+
+visited(named, fn20);
+console.log(`roles ${listedJoin(/** @type {number[]} */ (odd), ",", (n) => n.toString())} ${listedGet(/** @type {number[]} */ (down), 0)} ${sum} ${listedJoin(/** @type {string[]} */ (pairs), ",", (e) => e)} ${seen} ${viaOrder(1, 2)} ${listedGet(/** @type {number[]} */ (back), 0)}`);

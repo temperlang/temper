@@ -382,6 +382,8 @@ pub struct Method {
     /// of its own after the parameters.
     pub constraints: Vec<String>,
     pub body: Vec<Stmt>,
+    /// Its XML doc comment's lines, without `/// `.
+    pub doc: Vec<String>,
 }
 
 /// One `.cs` file: its `using`s, its namespace, and one static class.
@@ -798,6 +800,9 @@ pub struct TypeDecl {
 /// A member of a class or interface.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Member {
+    /// The XML doc comment of the member after it: its lines, without
+    /// `/// `.
+    Doc(Vec<String>),
     /// An instance field, private, as Kotlin's are: a property gives it
     /// to others.
     Field {
@@ -840,6 +845,13 @@ pub struct Accessor {
     pub body: Option<Vec<Stmt>>,
 }
 
+/// An XML doc comment's lines, each `/// `, indented as a member.
+fn doc_lines(out: &mut String, lines: &[String]) {
+    for line in lines {
+        let _ = writeln!(out, "    /// {line}");
+    }
+}
+
 fn params_text(params: &[(String, String)]) -> String {
     let params: Vec<String> = params.iter().map(|(t, n)| format!("{t} {n}")).collect();
     params.join(", ")
@@ -865,15 +877,22 @@ pub fn type_decl(t: &TypeDecl) -> String {
     }
     out.push_str("\n{\n");
     let mut prev_field = false;
+    let mut prev_doc = false;
     for (i, m) in t.members.iter().enumerate() {
         let field = matches!(m, Member::Field { .. });
-        // Fields together, other members apart.
-        if i > 0 && !(field && prev_field) {
+        // Fields together, other members apart, each after its doc.
+        if i > 0 && !(field && prev_field) && !prev_doc {
             out.push('\n');
         }
         prev_field = field;
+        prev_doc = matches!(m, Member::Doc(_));
+        if let Member::Doc(lines) = m {
+            doc_lines(&mut out, lines);
+            continue;
+        }
         out.push_str("    ");
         match m {
+            Member::Doc(_) => {}
             Member::Field { readonly, ty, name } => {
                 out.push_str("private ");
                 if *readonly {
@@ -1014,6 +1033,7 @@ fn statics(out: &mut String, c: &Class) -> bool {
     }
     for m in &c.methods {
         gap(out);
+        doc_lines(out, &m.doc);
         out.push_str("    ");
         out.push_str(if m.public { "public " } else { "internal " });
         let params: Vec<String> = m.params.iter().map(|(t, n)| format!("{t} {n}")).collect();

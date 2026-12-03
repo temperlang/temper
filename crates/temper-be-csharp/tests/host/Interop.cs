@@ -68,13 +68,21 @@ static class Interop
             TemperAsync.EndTopLevel();
         }
 
-        // `foreach` steps a generator.
+        // `foreach` steps a generator. Its callback's type, a library's
+        // fun interface, is its signature's `Action`.
         var seen = new List<int>();
-        foreach (var _ in AsyncTurnsGlobal.Ticks(3, seen.Add))
+        Action<int> each = seen.Add;
+        foreach (var _ in AsyncTurnsGlobal.Ticks(3, each))
         {
             // Each step reports through the callback.
         }
         Console.WriteLine($"foreach {string.Join(",", seen)}");
+
+        // A core role name, `Predicate`, is a `Func` too.
+        Func<int, bool> big = i => i > 1;
+        var bigOnes = AsyncTurnsGlobal.Passing(new List<int> { 1, 2, 3 }, big);
+        var twos = AsyncTurnsGlobal.Passing(new List<int> { 1, 2, 3 }, i => i == 2);
+        Console.WriteLine($"passing {string.Join(",", bigOnes)} {string.Join(",", twos)}");
 
         // A generator stepped again after a failed step is done.
         using IEnumerator<Tuple<object?>> g = AsyncTurnsGlobal.Ticks(3, i =>

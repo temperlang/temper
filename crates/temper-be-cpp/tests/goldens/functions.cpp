@@ -23,6 +23,7 @@ struct Gate;
 struct Step;
 template <class A, class B>
 struct Mapping;
+struct IntOrder;
 
 struct Counter : public virtual temper::core::AnyValueBase {
   virtual int32_t apply() const = 0;
@@ -63,6 +64,10 @@ struct Mapping : public virtual temper::core::AnyValueBase {
   virtual B apply(A a) const = 0;
 };
 
+struct IntOrder : public virtual temper::core::AnyValueBase {
+  virtual int32_t apply(int32_t a, int32_t b) const = 0;
+};
+
 }  // namespace functions_program
 
 // init.cpp
@@ -91,6 +96,7 @@ namespace core = temper::core;
 namespace temper_globals {
 
 static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+static core::GlobalSlot<core::Str> seen;
 
 }  // namespace temper_globals
 
@@ -316,9 +322,34 @@ static O listFirstThrough(std::shared_ptr<std::vector<T>> const & ls, std::funct
   return f(core::List::get<T>(ls, 0));
 }
 
+static std::shared_ptr<std::vector<int32_t>> kept(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<bool(int32_t)> const & keep) {
+  return core::List::filter(xs, keep);
+}
+
+static std::shared_ptr<std::vector<int32_t>> ordered(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<int32_t(int32_t, int32_t)> const & order) {
+  return core::List::sorted(xs, order);
+}
+
+static int32_t summed(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<int32_t(int32_t, int32_t)> const & add) {
+  return core::List::reduceFrom(xs, 0, add);
+}
+
+static std::shared_ptr<std::vector<core::Str>> shown(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<core::Str(core::Str, int32_t)> const & show) {
+  return core::Mapped::toListWith(m, show);
+}
+
+static void visited(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<void(core::Str, int32_t)> const & see) {
+  core::Mapped::forEach(m, see);
+}
+
+static int32_t backwards(int32_t a, int32_t b) {
+  return core::Int::sub(b, a);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
+    temper_globals::seen.construct();
     temper_globals::console.value = core::Console::get_console();
     std::function<int32_t()> counter = makeCounter(10);
     counter();
@@ -447,6 +478,21 @@ void global_init_init() {
     int32_t value10 = functions_program::applyTo(stepRef, 4);
     int32_t value11 = mapping(5);
     core::Console::log(temper_globals::console.value, "converted " + std::to_string(value8) + " " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(value11) + " " + std::to_string(explicit_(6)));
+    std::shared_ptr<std::vector<int32_t>> odd = functions_program::kept(ns, [](int32_t n) -> bool { return n % 2 == 1; });
+    std::shared_ptr<std::vector<int32_t>> down = functions_program::ordered(ns, [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(b, a); });
+    int32_t sum = functions_program::summed(ns, [](int32_t a, int32_t n) -> int32_t { return core::Int::add(a, n); });
+    std::shared_ptr<std::vector<core::Str>> pairs = functions_program::shown(named, [](core::Str k, int32_t v) -> core::Str { return k + std::to_string(v); });
+    std::function<int32_t(int32_t, int32_t)> reversed = backwards;
+    std::function<int32_t(int32_t, int32_t)> viaOrder = reversed;
+    std::shared_ptr<std::vector<int32_t>> back = functions_program::ordered(ns, viaOrder);
+    temper_globals::seen.value = core::Str();
+    functions_program::visited(named, [](core::Str k, int32_t) -> void { temper_globals::seen.value = temper_globals::seen.value + k; });
+    core::Str join = core::List::join(odd, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    int32_t value12 = core::List::get<int32_t>(down, 0);
+    core::Str value13 = core::List::join(pairs, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; });
+    core::Str value14 = temper_globals::seen.value;
+    int32_t value15 = viaOrder(1, 2);
+    core::Console::log(temper_globals::console.value, "roles " + join + " " + std::to_string(value12) + " " + std::to_string(sum) + " " + value13 + " " + value14 + " " + std::to_string(value15) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
   });
 }
 

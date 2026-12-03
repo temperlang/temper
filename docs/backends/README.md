@@ -174,11 +174,16 @@ Framework][CsDotNetFramework] 4.8 might be supported in the future.
 
 ### Translation notes
 
-[Temper function types][CsFn], `@fun` interfaces such as `Mapper<Int, Int>`, translate to
+[Temper function types][CsFn], `@fun` interfaces, translate to
 [`Func` delegates][CsFunc], or [`Action` delegates][CsAction] for a
-`Void` result. These have an upper limit of 16 parameters, which isn't
-accounted for yet. If demand arises, Temper will likely generate new
-delegate types for more parameters.
+`Void` result, as .NET's design guidelines advise, so two interfaces of
+one shape are one C# type and host code passes a lambda or method group.
+Core's `Comparator<T>` is `Comparison<T>`, which .NET's sorts take; its
+other role names, `Predicate<T>` included, are `Func` or `Action`. The
+interface's name and its parameters' names live on in an XML doc
+comment on what takes one: `/// <param name="f"><c>IntOp</c>: called
+with x; returns Int.</param>`. `Func` and `Action` take at most 16
+parameters, so a function type with more is an error ("not yet").
 
 [Temper nullable types][CsOrNull], such as `A?`, translate to nullable
 value types or nullable reference types. Nullable reference types need
@@ -262,13 +267,26 @@ static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
 code can't reassign them.
 
-Still to write up: how function types translate to single-method
-interfaces, how nullable types translate, primitive and boxed types,
+[Temper function types][JavaFn], `@fun` interfaces, translate to
+`@FunctionalInterface` interfaces of their own names, whose one method,
+`apply`, keeps their parameters' names: `@fun export interface Tick(i:
+Int): Void;` is `public interface Tick { void apply(int i); }`, so host
+code passes a lambda or a method reference. Core's role names are the
+JDK's interfaces of the same meaning: `Mapper<T, R>` is `Function<T,
+R>`, `Predicate<T>` `Predicate<T>`, `Comparator<T>`
+`java.util.Comparator<T>`, `Consumer<T>` `Consumer<T>`, `Supplier<T>`
+`Supplier<T>`, `Accumulator<A, T>` `BiFunction<A, T, A>`,
+`EntryMapper<K, V, R>` `BiFunction<K, V, R>`, and `EntryConsumer<K, V>`
+`BiConsumer<K, V>`. Converting between names, `Step(f)`, is a method
+reference, `f::apply`.
+
+Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven
 identifiers (`JavaConfig`, [Configuration](#configuration)), and the
 generated POM.
 
 [Java 17]: https://docs.oracle.com/javase/specs/jls/se17/html/index.html
+[JavaFn]: ../language/types.md#function-types
 
 ## JavaScript (`js`)
 

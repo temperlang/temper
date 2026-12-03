@@ -1,25 +1,23 @@
 package functions;
 
-import java.util.function.IntSupplier;
-
 final class Button {
     public final String label;
-    public final IntSupplier onPress;
+    public final Counter onPress;
 
-    public Button(String label, IntSupplier onPress) {
+    public Button(String label, Counter onPress) {
         this.label = label;
         this.onPress = onPress;
     }
 
     public String press() {
-        return this.label + " " + this.onPress.getAsInt();
+        return this.label + " " + this.onPress.apply();
     }
 
     public String getLabel() {
         return this.label;
     }
 
-    public IntSupplier getOnPress() {
+    public Counter getOnPress() {
         return this.onPress;
     }
 
@@ -31,9 +29,9 @@ final class Button {
             return this;
         }
 
-        IntSupplier onPress;
+        Counter onPress;
 
-        public Builder onPress(IntSupplier onPress) {
+        public Builder onPress(Counter onPress) {
             this.onPress = onPress;
             return this;
         }

@@ -22,6 +22,7 @@ public static class NamedArgsGlobal
         return repeat;
     }
 
+    /// <param name="transform"><c>Mapper&lt;Int, T&gt;</c>: called with item; returns T.</param>
     internal static T Calc<T>(int n, Func<int, T> transform, CalcOptions? options = null)
     {
         CalcOptions options2 = options ?? new CalcOptions();

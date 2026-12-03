@@ -610,6 +610,7 @@ impl<'a> Translator<'a> {
                     .collect(),
                 constraints: Vec::new(),
                 body: vec![Stmt::Raw(h.body.to_string())],
+                doc: Vec::new(),
             });
         }
         methods
@@ -967,7 +968,8 @@ impl<'a> Translator<'a> {
         }
         for &item in items {
             if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                // A `@fun` interface is only its function type's delegate.
+                // A `@fun` interface is only its signature's `Func` or
+                // `Action`.
                 if p.decls.get(decl).facts.contains(Facts::FUN) {
                     continue;
                 }
@@ -1086,6 +1088,7 @@ impl<'a> Translator<'a> {
         let Node::Function { decl, params, body } = p.nodes.get(item) else {
             return not_yet("a function that isn't one");
         };
+        let kids = params;
         let (result, params, body) = self.callable(item, decl, params, Some(body))?;
         // A module function's constraints, `where T : I`.
         let (generics, constraints) = self.type_params(decl)?;
@@ -1094,10 +1097,18 @@ impl<'a> Translator<'a> {
             public: self.exported(decl),
             result,
             name,
+            doc: self.fun_docs(decl, kids, &params),
             params,
             constraints,
             body: body.unwrap_or_default(),
         })
+    }
+
+    /// A member's doc comment, before it, if it has one.
+    fn push_doc(&self, out: &mut Vec<tree::Member>, doc: Vec<String>) {
+        if !doc.is_empty() {
+            out.push(tree::Member::Doc(doc));
+        }
     }
 
     /// A function's, method's, getter's, setter's, or constructor's
@@ -1307,6 +1318,10 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let this_field = Expr::name("this").member(self.name(f));
+            let doc = self.property_docs(f, d.ty);
+            if !doc.is_empty() {
+                properties.push(Member::Doc(doc));
+            }
             properties.push(Member::Property {
                 access: self.member_access(f, false),
                 modifiers: "",
@@ -1356,7 +1371,9 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } if p.decls.get(ctor).kind == DeclKind::Constructor => {
+                    let kids = params;
                     let (_, params, body) = self.callable(m, ctor, params, Some(body))?;
+                    self.push_doc(&mut out, self.fun_docs(ctor, kids, &params));
                     out.push(Member::Constructor {
                         name: self.simple_type_name(decl),
                         params,
@@ -1381,7 +1398,9 @@ impl<'a> Translator<'a> {
                 } if interface && !p.decls.get(md).facts.contains(Facts::PRIVATE) => {
                     // The body in a static helper, which a class calls
                     // where it's the one Temper calls ([`Self::forwards`]).
+                    let kids = params;
                     let (result, params, body) = self.helper_body(m, md, params, body)?;
+                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let helper = self.default_helper(md);
                     let mut args = vec![Expr::name("this")];
                     args.extend(params.iter().map(|(_, n)| Expr::name(n.clone())));
@@ -1410,7 +1429,9 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } => {
+                    let kids = params;
                     let (result, params, body) = self.callable(m, md, params, Some(body))?;
+                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let (name, modifiers) = if is_plain_to_string(p, md) {
                         ("ToString".to_string(), "override ")
                     } else if interface && self.hides(decl, md) {
@@ -1429,7 +1450,9 @@ impl<'a> Translator<'a> {
                     });
                 }
                 Node::AbstractMethod { decl: md, params } => {
+                    let kids = params;
                     let (result, params, _) = self.callable(m, md, params, None)?;
+                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let name = self.generic_name(md, self.member_name(md))?;
                     out.push(Member::Method {
                         access: self.member_access(md, interface),
@@ -1445,7 +1468,9 @@ impl<'a> Translator<'a> {
                     params,
                     body,
                 } => {
+                    let kids = params;
                     let (result, params, body) = self.callable(m, f, params, Some(body))?;
+                    self.push_doc(&mut out, self.fun_docs(f, kids, &params));
                     let name = self.generic_name(f, self.member_name(f))?;
                     // A private one is `internal`, as the module's class,
                     // whose static constructor sets static fields, may
@@ -3264,7 +3289,17 @@ impl<'a> Translator<'a> {
                 let f = self.expr(callee)?;
                 f.call(self.args(p.nodes.list(args))?)
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value)?,
+            // The same delegate, as most `@fun` interfaces of one shape
+            // are; else a value of another, wrapped as this one, once:
+            // `ToFun(FromFun(f))` is `new Comparison<string>(f)`.
+            Node::ToFun { value } | Node::FromFun { value } => {
+                let value = match p.nodes.get(value) {
+                    Node::ToFun { value: inner } | Node::FromFun { value: inner } => inner,
+                    _ => value,
+                };
+                let e = self.expr(value)?;
+                self.as_delegate(value, e, p.nodes.ty(id))?
+            }
             other => return not_yet(format!("a {} expression", other.kind().name())),
         })
     }

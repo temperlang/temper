@@ -155,14 +155,14 @@ public final class OperationsGlobal {
         }
         {
             List<Double> sizes = List.<Double>of(0.25, 3.0);
-            DoubleFunction<String> fn12 = f -> {
+            Function<Double, String> fn12 = f -> {
                 if (Double.compare(f, 1.0) < 0) {
                     return "small";
                 } else {
                     return "big";
                 }
             };
-            List<String> labels = Core.listMapDoubleToObj(sizes, fn12);
+            List<String> labels = Core.listMapDoubleToObj(sizes, fn12::apply);
             console.log("sizes = [" + Core.listJoinObj(labels, ", ", s -> s) + "]");
         }
         runSomething();

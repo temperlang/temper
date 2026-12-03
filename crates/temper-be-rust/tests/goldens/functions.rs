@@ -235,6 +235,51 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 mapping(5),
                 explicit(6)
             );
+            let odd: temper_core::List<i32> =
+                kept(ns.clone(), Arc::new(move |n: i32| n.wrapping_rem(2) == 1));
+            let down: temper_core::List<i32> = ordered(
+                ns.clone(),
+                Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)),
+            );
+            let sum = summed(
+                ns.clone(),
+                Arc::new(move |a: i32, n: i32| a.wrapping_add(n)),
+            );
+            let pairs: temper_core::List<Arc<String>> = shown(
+                named.clone(),
+                Arc::new(move |k: Arc<String>, v: i32| Arc::new(format!("{k}{v}"))),
+            );
+            let reversed: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync> = Arc::new(backwards);
+            let via_order = reversed.clone();
+            let back: temper_core::List<i32> = ordered(ns.clone(), via_order.clone());
+            *SEEN.write().unwrap() = Some(Arc::new(String::new()));
+            visited(
+                named.clone(),
+                Arc::new(move |k: Arc<String>, _v: i32| {
+                    crate::support::initialized(|| {
+                        let mut seen = SEEN.write().unwrap();
+                        *seen = Some(Arc::new(format!("{}{k}", seen.clone()?)));
+                        Some(())
+                    });
+                }),
+            );
+            println!(
+                "roles {} {} {sum} {} {} {} {}",
+                temper_core::listed::join(
+                    &odd,
+                    Arc::new(",".to_string()),
+                    &(|n: i32| Arc::new(n.to_string())),
+                ),
+                temper_core::ListedTrait::get(&down, 0),
+                temper_core::listed::join(
+                    &pairs,
+                    Arc::new(",".to_string()),
+                    &(|e: Arc<String>| e.clone()),
+                ),
+                seen(),
+                via_order(1, 2),
+                temper_core::ListedTrait::get(&back, 0)
+            );
             Ok(())
         })
         .clone()
@@ -507,4 +552,52 @@ pub(crate) fn list_first_through<
 ) -> O {
     let ls = ls.to_list();
     f(temper_core::ListedTrait::get(&ls, 0))
+}
+
+pub(crate) fn kept(
+    xs: impl temper_core::ToList<i32>,
+    keep: Arc<dyn Fn(i32) -> bool + Send + Sync>,
+) -> temper_core::List<i32> {
+    let xs = xs.to_list();
+    temper_core::listed::filter(&xs, &*keep)
+}
+
+pub(crate) fn ordered(
+    xs: impl temper_core::ToList<i32>,
+    order: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>,
+) -> temper_core::List<i32> {
+    let xs = xs.to_list();
+    temper_core::listed::sorted(&xs, &*order)
+}
+
+pub(crate) fn summed(
+    xs: impl temper_core::ToList<i32>,
+    add: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>,
+) -> i32 {
+    let xs = xs.to_list();
+    temper_core::listed::reduce_from(&xs, 0, &*add)
+}
+
+pub(crate) fn shown(
+    m: temper_core::Map<Arc<String>, i32>,
+    show: Arc<dyn Fn(Arc<String>, i32) -> Arc<String> + Send + Sync>,
+) -> temper_core::List<Arc<String>> {
+    temper_core::mapped_to_list_with(&m, &*show)
+}
+
+pub(crate) fn visited(
+    m: temper_core::Map<Arc<String>, i32>,
+    see: Arc<dyn Fn(Arc<String>, i32) + Send + Sync>,
+) {
+    temper_core::MappedTrait::for_each(&m, &*see);
+}
+
+pub(crate) fn backwards(a: i32, b: i32) -> i32 {
+    b.wrapping_sub(a)
+}
+
+static SEEN: RwLock<Option<Arc<String>>> = RwLock::new(None);
+
+pub(crate) fn seen() -> Arc<String> {
+    crate::support::initialized(|| SEEN.read().unwrap().clone())
 }

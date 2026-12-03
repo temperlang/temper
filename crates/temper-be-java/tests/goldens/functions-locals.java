@@ -2,6 +2,7 @@ package locals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -35,8 +36,8 @@ public final class LocalsGlobal {
         return b.get();
     }
 
-    static void nestBlockVoid(Runnable b) {
-        b.run();
+    static void nestBlockVoid(BlockBody b) {
+        b.apply();
     }
 
     static void constantCapture(List<Integer> x, int a) {
@@ -57,11 +58,11 @@ public final class LocalsGlobal {
         }
         final SumCell sum = new SumCell();
         sum.value = 0;
-        IntUnaryOperator fn = n -> {
+        Function<Integer, Integer> fn = n -> {
             sum.value = sum.value + n;
             return sum.value;
         };
-        List<Integer> out = Core.listMapIntToInt(x, fn);
+        List<Integer> out = Core.listMapIntToInt(x, fn::apply);
         console.log("mutableCapture = " + show(out) + "; sum=" + sum.value);
     }
 
@@ -72,11 +73,11 @@ public final class LocalsGlobal {
         final SumCell sum = new SumCell();
         sum.value = 0;
         Supplier<List<Integer>> fn = () -> {
-            IntUnaryOperator fn2 = n -> {
+            Function<Integer, Integer> fn2 = n -> {
                 sum.value = sum.value + n;
                 return sum.value;
             };
-            return Core.listMapIntToInt(x, fn2);
+            return Core.listMapIntToInt(x, fn2::apply);
         };
         List<Integer> out = nestBlock(fn);
         console.log("mutableCaptureNested = " + show(out) + "; sum=" + sum.value);
@@ -123,7 +124,7 @@ public final class LocalsGlobal {
     static void selfRecursionNested(List<Integer> x) {
         class MapperGroup {
             void mapper(int i, List<Integer> out) {
-                Runnable fn2 = () -> {
+                BlockBody fn2 = () -> {
                     if (i < x.size()) {
                         out.add(Core.listGet(x, i) * 2);
                         mapper(i + 1, out);

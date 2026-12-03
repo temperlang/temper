@@ -43,6 +43,21 @@ tick 0
 tick 1
 ```
 
+`passing` takes a core role name, a *Predicate*, which host code gives as
+its own language's function: a lambda, or a value of the type the name
+reaches its language as.
+
+    export let passing(items: List<Int>, test: Predicate<Int>): List<Int> {
+      items.filter(test)
+    }
+
+    let passed = passing([1, 2, 3]) { (i: Int): Boolean => i != 2 };
+    console.log("passing ${passed.length.toString()}");
+
+```log
+passing 2
+```
+
 Generators also yield values, lazily: `fibonacci` never ends, so its
 callers take what they need, and `collatz` gets its start as its
 literal's parameter and yields from a loop that it leaves early. Host

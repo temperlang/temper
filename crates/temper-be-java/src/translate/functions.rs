@@ -1,16 +1,22 @@
-//! Function values in Java, as Kotlin's Java backend writes them: a
-//! function type, or a `@fun` interface, is the functional interface of
-//! `java.util.function` whose method's signature fits it, by its
-//! parameters' and result's kinds (`int`, `double`, `boolean` as a result,
-//! or an object), as `IntUnaryOperator` for `fn (Int): Int`, or where none
-//! fits, one of the module's own, synthesized in its package's `function`
-//! package and named for its types (`Float64Float64Int32`). A literal is a
-//! lambda, `x -> f(f(x))`, or with statements, a local of its interface's
-//! type declared before what uses it; a reference to a function is a
-//! method reference, `WorkGlobal::addOne`; and a call of a value calls its
-//! interface's method. A function value where a parameter's declared
-//! interface differs is adapted by a method reference to its own method
-//! (`f::applyAsInt`), as Kotlin's.
+//! Function values in Java. A `@fun` interface is a Java interface of its
+//! own name, `@FunctionalInterface`, its one method `apply` with the
+//! parameters' names, as `interface IntOp { int apply(int x); }`; core's
+//! role names are the JDK's interfaces of the same meaning (`Mapper` is
+//! `Function`, `Predicate` `Predicate`, `Comparator` `java.util.Comparator`,
+//! [`ROLES`]). A function type, which only core's internals and
+//! conversions have, is as Kotlin's Java backend writes it: the
+//! functional interface of `java.util.function` whose method's signature
+//! fits it, by its parameters' and result's kinds (`int`, `double`,
+//! `boolean` as a result, or an object), as `IntUnaryOperator` for
+//! `fn (Int): Int`, or where none fits, one of the module's own,
+//! synthesized in its package's `function` package and named for its
+//! types (`Float64Float64Int32`); core's helpers take those. A literal is
+//! a lambda, `x -> f(f(x))`, or with statements, a local of its
+//! interface's type declared before what uses it; a reference to a
+//! function is a method reference, `WorkGlobal::addOne`; and a call of a
+//! value calls its interface's method. A function value where another
+//! interface is wanted is adapted by a method reference to its own
+//! method (`f::apply`), as Kotlin's.
 //!
 //! A local that a lambda captures and that's assigned is a cell, since
 //! Java's lambdas capture only effectively final locals: an instance of
@@ -19,7 +25,7 @@
 
 use super::{R, Translator, not_yet};
 use crate::tree::{Expr, Stmt};
-use temper_tmpl::{DeclId, Kids, Node, NodeId, Scalar, TypeData, TypeId};
+use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, Scalar, TypeData, TypeId};
 
 /// `java.util.function`'s interfaces (and `Runnable`), as Kotlin's
 /// `JavaTypes.kt` lists them: each by its signature's kinds, its
@@ -57,6 +63,62 @@ const STANDARD: &[(&str, &str, &str)] = &[
     ("Runnable", "v", "run"),
 ];
 
+/// Core's role names as the JDK's interfaces of the same meaning: each by
+/// its qname, the interface, its method, and the role's type arguments
+/// that are the interface's, in order (an `Accumulator<A, T>` is a
+/// `BiFunction<A, T, A>`). Core's other `@fun` interfaces, internal ones,
+/// are their function types' interfaces.
+const ROLES: &[(&str, &str, &str, &[usize])] = &[
+    (
+        "core.type Accumulator",
+        "java.util.function.BiFunction",
+        "apply",
+        &[0, 1, 0],
+    ),
+    (
+        "core.type Comparator",
+        "java.util.Comparator",
+        "compare",
+        &[0],
+    ),
+    (
+        "core.type Consumer",
+        "java.util.function.Consumer",
+        "accept",
+        &[0],
+    ),
+    (
+        "core.type EntryConsumer",
+        "java.util.function.BiConsumer",
+        "accept",
+        &[0, 1],
+    ),
+    (
+        "core.type EntryMapper",
+        "java.util.function.BiFunction",
+        "apply",
+        &[0, 1, 2],
+    ),
+    (
+        "core.type Mapper",
+        "java.util.function.Function",
+        "apply",
+        &[0, 1],
+    ),
+    (
+        "core.type Predicate",
+        "java.util.function.Predicate",
+        "test",
+        &[0],
+    ),
+    (
+        "core.type Supplier",
+        "java.util.function.Supplier",
+        "get",
+        &[0],
+    ),
+];
+
 /// A functional interface: its type as written, its simple name, and its
 /// method.
 #[derive(Clone, Debug, PartialEq)]
@@ -79,9 +141,57 @@ impl Translator<'_> {
         }
     }
 
-    /// The functional interface for a function value's type: a function
-    /// type, or a `@fun` interface.
+    /// The functional interface for a function value's type: a `@fun`
+    /// interface's own, or for a core role name, the JDK's; a function
+    /// type's, or a core internal one's, by its kinds ([`Self::shape_sam`]).
     pub(crate) fn sam(&mut self, ty: TypeId) -> R<Sam> {
+        let p = self.p;
+        if let TypeData::Nominal { decl, args } = p.types.get(ty) {
+            if p.decls.get(decl).facts.contains(Facts::FUN) {
+                let args = p.types.list(args).to_vec();
+                let qname = self.qname(decl);
+                if let Some(&(_, class, method, picks)) = ROLES.iter().find(|r| r.0 == qname) {
+                    let mut texts = Vec::new();
+                    for &i in picks {
+                        let Some(&t) = args.get(i) else {
+                            return not_yet(format!("{qname} without its type arguments"));
+                        };
+                        texts.push(self.type_arg(t)?);
+                    }
+                    let name = self.class_ref(class);
+                    return Ok(Sam {
+                        ty: format!("{name}<{}>", texts.join(", ")),
+                        class: class.rsplit('.').next().unwrap_or(class).to_string(),
+                        method,
+                    });
+                }
+                if !temper_tmpl::qname::is_external(p, decl)
+                    || temper_tmpl::qname::library_of(p, decl) != "core"
+                {
+                    let name = self.class_name(decl);
+                    let mut texts = Vec::new();
+                    for t in args {
+                        texts.push(self.type_arg(t)?);
+                    }
+                    let ty = match texts.is_empty() {
+                        true => name,
+                        false => format!("{name}<{}>", texts.join(", ")),
+                    };
+                    return Ok(Sam {
+                        ty,
+                        class: p.name(decl).to_string(),
+                        method: "apply",
+                    });
+                }
+            }
+        }
+        self.shape_sam(ty)
+    }
+
+    /// The functional interface of `java.util.function` that fits a
+    /// function value's signature by its kinds, as Kotlin's, which core's
+    /// helpers take, or one the module synthesizes.
+    pub(crate) fn shape_sam(&mut self, ty: TypeId) -> R<Sam> {
         let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
             return not_yet("a functional interface for another type");
         };

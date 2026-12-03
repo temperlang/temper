@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <vector>
 
 namespace async_turns {
 
@@ -33,6 +34,7 @@ struct Counter : public std::enable_shared_from_this<Counter> {
 
 std::shared_ptr<temper::core::Promise<int32_t>> later(int32_t n);
 std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, std::function<void(int32_t)> const & each);
+std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test);
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> fibonacci();
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
 
@@ -48,7 +50,6 @@ std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
 #include <string>
-#include <vector>
 
 namespace async_turns {
 
@@ -127,6 +128,11 @@ std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> ticks(int32_t
     return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
   };
   return async_turns::generated<std::shared_ptr<core::Empty>>(fn);
+}
+
+std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test) {
+  global_init_init();
+  return core::List::filter(items, test);
 }
 
 template <class T>
@@ -262,6 +268,8 @@ void global_init_init() {
     core::next(t);
     core::next(t);
     core::next(t);
+    std::shared_ptr<std::vector<int32_t>> passed = async_turns::passing(core::List::make<int32_t>(1, 2, 3), [](int32_t i) -> bool { return i != 2; });
+    core::Console::log(temper_globals::console.value, "passing " + std::to_string(core::List::length<int32_t>(passed)));
     core::Console::log(temper_globals::console.value, "fibonacci " + async_turns::shown(async_turns::take(fibonacci(), 10)));
     core::Console::log(temper_globals::console.value, "collatz " + async_turns::shown(async_turns::take(collatz(6), 100)));
     std::shared_ptr<core::SafeGenerator<int32_t>> fib = fibonacci();
@@ -270,7 +278,7 @@ void global_init_init() {
     temper_globals::c.value = Counter::make();
     temper_globals::gateA.value = core::PromiseBuilderNs::make<int32_t>();
     temper_globals::gateB.value = core::PromiseBuilderNs::make<int32_t>();
-    auto fn2 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    auto fn3 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -315,8 +323,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn2);
-    auto fn3 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn3);
+    auto fn4 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -361,8 +369,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn3);
-    auto fn4 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn4);
+    auto fn5 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
         int32_t caseIndexLocal = (*caseIndex);
@@ -380,7 +388,7 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn4);
+    core::async_run(fn5);
   });
 }
 

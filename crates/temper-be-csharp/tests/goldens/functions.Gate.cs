@@ -11,6 +11,7 @@ internal class Gate
         this.check = null;
     }
 
+    /// <value><c>IntOp</c>: called with x; returns Int.</value>
     public Func<int, int>? Check
     {
         get
