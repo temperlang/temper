@@ -692,12 +692,16 @@ impl<'a> Translator<'a> {
                                 body.push(made.spanned(span));
                                 continue;
                             }
+                            // A literal's parameters have no types but
+                            // its `let`'s, which TypeScript needs.
+                            let literal =
+                                matches!(p.nodes.get(value), Node::FunctionLiteral { .. });
                             let saved = std::mem::take(&mut self.pre);
                             let value = self.expr(value)?;
                             let pre = std::mem::replace(&mut self.pre, saved);
                             body.extend(pre.into_iter().map(|s| s.spanned(span)));
                             let ty = p.decls.get(target).ty;
-                            let ty = if self.has_args(ty) {
+                            let ty = if self.has_args(ty) || literal {
                                 Some(self.ty(ty)?)
                             } else {
                                 None

@@ -298,6 +298,36 @@ function backwards(a, b) {
 }
 
 /**
+ * @param {number | null} n
+ * @returns {number}
+ */
+function orZero(n) {
+  {
+    if (n == null) {
+      return 0;
+    } else {
+      return n;
+    }
+  }
+}
+
+/**
+ * @param {MaybeInt} m
+ * @param {number} n
+ * @returns {number}
+ */
+function orLess(m, n) {
+  {
+    const subject = m(n);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
  * @callback Counter
  * @returns {number}
  */
@@ -425,6 +455,12 @@ class Gate extends type() {
  * @returns {number}
  */
 
+/**
+ * @callback MaybeInt
+ * @param {number} n
+ * @returns {number | null}
+ */
+
 const counter = makeCounter(10);
 counter();
 console.log(`count ${counter()}`);
@@ -533,15 +569,27 @@ const reversed = backwards;
 const viaOrder = reversed;
 /** @type {readonly number[]} */
 const back = ordered(ns, viaOrder);
+/** @type {IntOp} */
+const widened = (x) => orZero(x);
+/** @type {MaybeInt} */
+const maybeRef = (n) => addOne(n);
+/** @type {MaybeInt} */
+let t$0;
+{
+  const f = widened;
+  t$0 = (n) => f(n);
+}
+const maybeVal = t$0;
 let seen = "";
 
 /**
  * @param {string} k
  * @param {number} v
  */
-function fn20(k, v) {
+function fn23(k, v) {
   seen = seen + k;
 }
 
-visited(named, fn20);
+visited(named, fn23);
 console.log(`roles ${listedJoin(/** @type {number[]} */ (odd), ",", (n) => n.toString())} ${listedGet(/** @type {number[]} */ (down), 0)} ${sum} ${listedJoin(/** @type {string[]} */ (pairs), ",", (e) => e)} ${seen} ${viaOrder(1, 2)} ${listedGet(/** @type {number[]} */ (back), 0)}`);
+console.log(`adapted ${orZero(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}`);

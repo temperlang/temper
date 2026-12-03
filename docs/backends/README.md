@@ -335,6 +335,12 @@ LuaCATS type annotations, checked with LuaLS. Generated code runs on
 Lua 5.1 and later, and on LuaJIT; it's tested on Lua 5.1, 5.4, and
 LuaJIT 2.1.
 
+A `@fun` interface is a LuaCATS `@alias` of its function type, generic
+too (`---@alias lib.Mapping<A, B> fun(a: A): B`), which annotations in
+other modules and libraries name by its qualified name, so Lua code
+passes any function that fits; core's role names are written as
+function types.
+
 > **Note:** a few features need Lua 5.3 or later: std `regex` (Lua's
 > `utf8`), and on 5.1 and LuaJIT, `String.toInt32()` takes `"2.0"`, and
 > `Float64.max` and `min` miss a NaN first argument

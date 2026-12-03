@@ -790,6 +790,12 @@ impl Translator<'_> {
             self.b.set_span(made, span, true);
             return made;
         }
+        // A function value whose signature only fits: an adapter.
+        if have_sig.is_some() && want_sig.is_some() {
+            let made = self.adapter(super::functions::Callee::Value(value), want, span);
+            self.b.set_span(made, span, true);
+            return made;
+        }
         let made = if is_subtype(self.b.program(), have, want) {
             self.b.upcast(want, value)
         } else if is_subtype(self.b.program(), want, have) {
@@ -1229,11 +1235,11 @@ impl Translator<'_> {
 
     /// `Check(f)`, a `@fun` interface's conversion, which settling makes
     /// `new Check(f)`: `f` as a `Check`, as [`fit`] makes it, which a
-    /// literal or reference takes as its own type and another function
+    /// literal or reference takes as its own type, another function
     /// value whose signature is the same gets by `FromFun` and `ToFun`,
-    /// which most backends write as nothing. Not yet one whose signature
+    /// which most backends write as nothing, and one whose signature
     /// only fits, as `fn (Int32): Boolean` for a `fn (Int32): AnyValue`,
-    /// which needs an adapter in hosts without variance.
+    /// through an adapter, as hosts without variance need.
     ///
     /// [`fit`]: Self::fit
     pub(super) fn fun_conversion(&mut self, args: &[FNode], at: FNode) -> Tx<NodeId> {
@@ -1244,7 +1250,7 @@ impl Translator<'_> {
         let value = self.expr(f)?;
         let made = self.fit(value, want);
         if self.b.program().nodes.ty(made) != want {
-            return self.not_yet(at, "a conversion that only fits its type");
+            return self.not_yet(at, "a conversion of another type");
         }
         Ok(made)
     }

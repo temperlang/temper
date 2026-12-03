@@ -1342,3 +1342,54 @@ fn signature_help_shows_prose_docs() {
         Some("`area` is the area of a square.\n\nIt's side times side.")
     );
 }
+
+const FUNS: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let twice(f: IntOp, keep: Predicate<Int>): Int { if (keep(1)) { f(f(1)) } else { 0 } }
+"#;
+
+/// Hovering a `@fun` interface's name, a library's or core's, or a value
+/// of one shows its `apply`'s shape too, with its parameters' names:
+/// `IntOp = (x: Int32): Int32`, `Predicate<Int32> = (item: Int32):
+/// Boolean`.
+#[test]
+fn hover_shows_fun_interface_shapes() {
+    let a = analyze(FUNS);
+    let shape = |needle: &str, nth: usize| {
+        let h = a.hover(MAIN, at(FUNS, needle, nth, 1)).unwrap();
+        (h.headline(), h.shape)
+    };
+    let (headline, s) = shape("IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("IntOp", 1);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("(f: IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("keep:", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<Int32> = (item: Int32): Boolean"),
+        "{headline}"
+    );
+    let (headline, s) = shape("Predicate", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<T> = (item: T): Boolean"),
+        "{headline}"
+    );
+    // Another type has none.
+    let (_, s) = shape("twice", 0);
+    assert_eq!(s, None);
+}

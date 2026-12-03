@@ -5,10 +5,18 @@
 //! (notes/tmpl/nodes.md, "Function values").
 
 use super::{Translator, Tx};
+
+/// What an adapter ([`Translator::adapter`]) calls: a declared function,
+/// or a function value.
+#[derive(Clone, Copy)]
+pub(super) enum Callee {
+    Function(DeclId),
+    Value(NodeId),
+}
 use crate::core::{self, LET_VAR};
 use crate::typing::Resolved;
 use temper_syntax::tree::{NodeId as FNode, NodeKind};
-use temper_tmpl::{DeclId, DeclKind, Facts, NodeId, TypeData, TypeId};
+use temper_tmpl::{DeclId, DeclKind, Facts, NodeId, Span, TypeData, TypeId};
 
 impl Translator<'_> {
     /// A function literal, `fn (x) { … }` or a trailing block, typed as
@@ -127,10 +135,9 @@ impl Translator<'_> {
     }
 
     /// A declared function or static method as a value, typed as its place
-    /// wants, as typing gives it. Not yet one whose signature only fits
-    /// that type, as `fn (AnyValue): Boolean` for a `fn (String): Boolean`,
-    /// which needs an adapter in hosts without variance; a literal takes
-    /// the type's parameters instead ([`Self::literal`]).
+    /// wants, as typing gives it; one whose signature only fits that type,
+    /// as `fn (Int?): Int` for an `IntOp(x: Int): Int`, through an adapter
+    /// that calls it ([`Self::adapter`]), as hosts without variance need.
     pub(super) fn function_ref(&mut self, decl: DeclId, node: FNode) -> Tx<NodeId> {
         if !self.b.program().decls.type_params(decl).is_empty() {
             return self.not_yet(node, "a generic function as a value");
@@ -138,10 +145,115 @@ impl Translator<'_> {
         let ty = self.expr_ty(node)?;
         let sig = self.b.program().decls.get(decl).ty;
         if self.b.fun_signature(ty) != Some(sig) {
-            return self.not_yet(node, "a reference that only fits its type");
+            let span = self.span(node);
+            let made = self.adapter(Callee::Function(decl), ty, span);
+            return Ok(self.made(made, node));
         }
         let made = self.b.function_ref(ty, decl);
         Ok(self.own(made, node))
+    }
+
+    /// An adapter: a function literal of `want`'s signature that calls
+    /// `callee` with its parameters and gives back what it does, each
+    /// widened as the callee's signature wants (an `Int32` as an
+    /// `Int32?`, a class as an interface it implements), for a function
+    /// whose signature only fits `want`'s. A value other than a
+    /// reference is kept in a local first, so it's computed once, where
+    /// the conversion is: `do { let f = g; fn (x) { f(x) } }`.
+    pub(super) fn adapter(&mut self, callee: Callee, want: TypeId, span: Span) -> NodeId {
+        let Some(sig) = self.b.fun_signature(want) else {
+            return match callee {
+                Callee::Value(value) => value,
+                Callee::Function(decl) => self.b.function_ref(want, decl),
+            };
+        };
+        let p = self.b.program();
+        let (params, result) = (p.types.signature(sig)).map_or_else(
+            || (Vec::new(), TypeId::VOID),
+            |s| (s.params.to_vec(), s.result),
+        );
+        // Its parameters' names, as the interface's `apply` has them.
+        let names = (temper_tmpl::analysis::nominal_decl(p, want))
+            .and_then(|d| temper_tmpl::analysis::fun_apply(p, d))
+            .map(|apply| temper_tmpl::analysis::param_names(p, apply))
+            .unwrap_or_default();
+        let mut stmts = Vec::new();
+        let kept = match callee {
+            Callee::Value(value) => {
+                let ty = self.b.program().nodes.ty(value);
+                let local = self.b.declare_made(DeclKind::Local, &["f"], self.owner, ty);
+                self.b.set_decl_spans(local, span, span);
+                stmts.push(self.b.let_stmt(local, Some(value)));
+                Some(local)
+            }
+            Callee::Function(_) => None,
+        };
+        let decl = self
+            .b
+            .declare_made(DeclKind::Lambda, &["fn"], self.owner, sig);
+        self.b.set_decl_spans(decl, span, span);
+        let mut param_nodes = Vec::new();
+        let mut args = Vec::new();
+        for (i, &t) in params.iter().enumerate() {
+            let name = names.get(i).cloned().unwrap_or_else(|| format!("arg{i}"));
+            let d = self.b.declare_made(DeclKind::Param, &[&name], decl, t);
+            self.b.set_decl_spans(d, span, span);
+            param_nodes.push(self.b.param(d));
+            args.push(self.b.local(d));
+        }
+        let call = match (callee, kept) {
+            (Callee::Function(target), _) => {
+                let args = self.fit_args(target, args);
+                self.b.call(target, &args)
+            }
+            (Callee::Value(_), Some(local)) => {
+                let f = self.b.local(local);
+                let fty = self.b.program().nodes.ty(f);
+                let wants = (self.b.fun_signature(fty))
+                    .and_then(|s| {
+                        self.b
+                            .program()
+                            .types
+                            .signature(s)
+                            .map(|s| s.params.to_vec())
+                    })
+                    .unwrap_or_default();
+                let args: Vec<NodeId> = (args.into_iter().enumerate())
+                    .map(|(i, a)| match wants.get(i) {
+                        Some(&t) => self.fit(a, t),
+                        None => a,
+                    })
+                    .collect();
+                self.b.call_value(f, &args)
+            }
+            (Callee::Value(value), None) => value,
+        };
+        let body = match result == TypeId::VOID {
+            true => self.b.expr_statement(call),
+            false => {
+                let value = self.fit(call, result);
+                self.b.return_stmt(Some(value))
+            }
+        };
+        let body = self.b.block(&[body]);
+        let made = self.b.function_literal(want, decl, &param_nodes, body);
+        let captures = temper_tmpl::analysis::captures(self.b.program(), made);
+        self.b.set_captures(decl, &captures);
+        let made = match stmts.is_empty() {
+            true => made,
+            false => self.b.block_value(want, &stmts, made),
+        };
+        // Its nodes point at the reference or conversion they stand for.
+        let mut unspanned = Vec::new();
+        temper_tmpl::analysis::walk(self.b.program(), made, &mut |id| {
+            unspanned.push(id);
+        });
+        for id in unspanned {
+            if !self.b.program().nodes.span(id).is_known() {
+                self.b.set_span(id, span, true);
+            }
+        }
+        made
     }
 
     /// A call of a function value: a local, parameter, field, or call

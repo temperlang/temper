@@ -244,6 +244,36 @@ public static class FunctionsGlobal
         return b - a;
     }
 
+    internal static int OrZero(int? n)
+    {
+        {
+            if (n == null)
+            {
+                return 0;
+            }
+            else
+            {
+                return n.Value;
+            }
+        }
+    }
+
+    /// <param name="m"><c>MaybeInt</c>: called with n.</param>
+    internal static int OrLess(Func<int, int?> m, int n)
+    {
+        {
+            int? subject = m(n);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
     static FunctionsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Functions");
@@ -341,15 +371,21 @@ public static class FunctionsGlobal
         Comparison<int> reversed = Backwards;
         Func<int, int, int> viaOrder = new Func<int, int, int>(reversed);
         IReadOnlyList<int> back = Ordered(ns, new Comparison<int>(viaOrder));
+        Func<int, int> widened = (int x) => OrZero(x);
+        Func<int, int?> maybeRef = (int n) => AddOne(n);
+        Func<int, int?> maybeVal;
+        Func<int, int> f = widened;
+        maybeVal = (int n) => f(n);
         seen = "";
-        void fn20(string k, int v)
+        void fn23(string k, int v)
         {
             lock (moduleLock)
             {
                 seen = seen + k;
             }
         }
-        Visited(named, fn20);
+        Visited(named, fn23);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"roles {Listed.Join(odd, ",", (int n) => n.ToString(CultureInfo.InvariantCulture))} {Listed.Get(down, 0)} {sum} {Listed.Join(pairs, ",", (string e) => e)} {seen} {viaOrder(1, 2)} {Listed.Get(back, 0)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"adapted {OrZero(4)} {OrLess(maybeRef, 1)} {OrLess(maybeVal, 2)}"));
     }
 }

@@ -349,7 +349,9 @@ fn importable(p: &Program, decl: DeclId) -> bool {
         DeclKind::Function => true,
         DeclKind::ModuleLet => !is_var(p, decl),
         // std's `Test`, which the runtime gives a test as a table, isn't;
-        // std's other classes, as regex's `Sequence`, are.
+        // std's other classes, as regex's `Sequence`, are; a `@fun`
+        // interface, only a LuaCATS alias, isn't.
+        DeclKind::Interface if p.decls.get(decl).facts.contains(Facts::FUN) => false,
         DeclKind::Class | DeclKind::Interface => {
             !temper_tmpl::qname::std_key(p, decl).is_some_and(|k| k.starts_with("std/testing."))
         }
@@ -561,15 +563,23 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "string",
             }
             .to_string(),
-            // A `@fun` interface of this module's, not generic, is the
-            // alias it declares; another is its function type, as
-            // Kotlin's.
+            // A `@fun` interface is the alias its module declares, by its
+            // qualified name, which LuaLS knows across modules and
+            // libraries, with its type arguments; core's is its function
+            // type, as Kotlin's.
             TypeData::Nominal { decl, args }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) =>
             {
-                match self.is_program_type(decl) && self.p.types.list(args).is_empty() {
+                if is_external(self.p, decl) && library_of(self.p, decl) == "core" {
+                    return self.function_type(ty);
+                }
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                match texts.is_empty() {
                     true => self.lua_type(decl),
-                    false => self.function_type(ty)?,
+                    false => format!("{}<{}>", self.lua_type(decl), texts.join(", ")),
                 }
             }
             // A generic class's own, without its type arguments, which
@@ -648,6 +658,10 @@ impl<'a> Translator<'a> {
                 let owner = self.p.decls.get(decl).owner;
                 match self.p.decls.get(owner).kind {
                     DeclKind::Function if !self.local_types.get() => self.p.name(decl).to_string(),
+                    // A generic `@fun` interface's, in its alias.
+                    DeclKind::Interface if self.p.decls.get(owner).facts.contains(Facts::FUN) => {
+                        self.p.name(decl).to_string()
+                    }
                     _ => "any".to_string(),
                 }
             }

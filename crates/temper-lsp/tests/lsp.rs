@@ -442,6 +442,28 @@ fn utf16_positions_and_a_lone_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Hover on a value of a `@fun` interface shows its `apply`'s shape on a
+/// line of its own in the code block.
+#[test]
+fn hover_shows_fun_interface_shape() {
+    let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-fun", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = uri(&dir, "fun.temper");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    let text = "let keep(p: Predicate<Int>): Boolean { p(1) }\n";
+    open(&mut client, &file, text);
+    let hover = client.request("textDocument/hover", at(&file, 0, 9));
+    let value = str_at(&hover, &["contents", "value"]);
+    assert!(
+        value.contains("\nPredicate<Int32> = (item: Int32): Boolean\n```"),
+        "{value}"
+    );
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A `.temper.md` file's prose documents what it declares: hover in
 /// another file shows the paragraphs, from the one starting with the
 /// name, as Kotlin Temper's convention has it.

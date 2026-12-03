@@ -2,7 +2,6 @@ local temper = require("temper-core")
 require("modules/state")
 require("modules/parts/regex")
 local greet = require("modules/helpers/deep").greet
-local Rule = require("modules/helpers").Rule
 local twice = require("modules/helpers").twice
 local intDoubled = require("modules/helpers").intDoubled
 local base = require("modules/helpers").base

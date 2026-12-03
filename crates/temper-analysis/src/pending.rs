@@ -193,6 +193,7 @@ impl Analysis<'_> {
             kind: Some(self.decl_kind(decl, None)),
             ty: self.decl_type_in(decl, name, decl, &subst),
             doc: self.doc(decl),
+            shape: None,
         };
         let builtin = |m: temper_frontend::typing::BuiltinMember| Hover {
             span: Span { start: 0, end: 0 },
@@ -203,6 +204,7 @@ impl Analysis<'_> {
             }),
             ty: Some(m.detail),
             doc: None,
+            shape: None,
         };
         match before {
             Before::Value(receiver) => match self.find_member(receiver, name) {
@@ -250,6 +252,7 @@ impl Analysis<'_> {
             kind: Some(kind),
             ty,
             doc,
+            shape: None,
         }
     }
 

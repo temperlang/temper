@@ -281,7 +281,7 @@ end
 
 ---@alias functions.Step fun(n: integer): integer
 
----@alias functions.Mapping fun(a: any): any
+---@alias functions.Mapping<A, B> fun(a: A): B
 
 ---@param xs integer[]
 ---@param keep fun(arg0: integer): boolean
@@ -324,6 +324,32 @@ end
 ---@return integer
 local function backwards(a, b)
   return temper.int32_sub(b, a)
+end
+
+---@alias functions.MaybeInt fun(n: integer): integer|temper.Null
+
+---@param n integer|temper.Null
+---@return integer
+local function orZero(n)
+  if temper.is_null(n) then
+    return 0
+  else
+    return n --[[@as integer]]
+  end
+end
+
+---@param m functions.MaybeInt
+---@param n integer
+---@return integer
+local function orLess(m, n)
+  do
+    local subject = m(n)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
 end
 
 local counter = makeCounter(10)
@@ -414,15 +440,20 @@ local pairs_ = shown(named, function(k, v) return k .. v end)
 local reversed = backwards
 local viaOrder = reversed
 local back = ordered(ns, viaOrder)
+local widened = function(x) return orZero(x) end
+local maybeRef = function(n) return addOne(n) end
+local f = widened
+local maybeVal = function(n) return f(n) end
 seen = ""
 
 ---@param k string
 ---@param v integer
-local function fn20(k, v)
+local function fn23(k, v)
   seen = seen .. k
 end
 
-visited(named, fn20)
+visited(named, fn23)
 temper.log("roles " .. temper.listed_join(odd, ",", function(n) return tostring(n) end) .. " " .. temper.list_get(down, 0) .. " " .. sum .. " " .. temper.listed_join(pairs_, ",", function(e) return e end) .. " " .. seen .. " " .. viaOrder(1, 2) .. " " .. temper.list_get(back, 0))
+temper.log("adapted " .. orZero(4) .. " " .. orLess(maybeRef, 1) .. " " .. orLess(maybeVal, 2))
 
 return {}

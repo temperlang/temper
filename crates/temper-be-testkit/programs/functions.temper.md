@@ -23,7 +23,9 @@ arguments wanted or given; and core's role names as parameters' types,
 each value passed on to core's member that takes it, which hosts with
 their own functional types (Java, C#) adapt where a helper's differs,
 and one converted from and back to a `Comparator`, which C# names apart
-from its other function types.
+from its other function types; and adapters, where a reference or a
+value only fits a `@fun` interface, taking a wider parameter
+(`Int?` for `Int`) or giving a narrower result (`Int` for `Int?`).
 The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -210,9 +212,16 @@ The log is what the interpreter gives.
     let reversed: Comparator<Int> = backwards;
     let viaOrder = IntOrder(reversed);
     let back = ordered(ns, Comparator<Int>(viaOrder));
+    @fun interface MaybeInt(n: Int): Int?;
+    let orZero(n: Int?): Int { n ?? 0 }
+    let widened: IntOp = orZero;
+    let maybeRef: MaybeInt = addOne;
+    let maybeVal = MaybeInt(widened);
     var seen = "";
     visited(named) { (k: String, v: Int): Void => seen = "${seen}${k}"; };
     console.log("roles ${odd.join(",") { (n: Int): String => n.toString() }} ${down[0]} ${sum} ${pairs.join(",") { (e: String): String => e }} ${seen} ${viaOrder(1, 2)} ${back[0]}");
+    let orLess(m: MaybeInt, n: Int): Int { m(n) ?? -1 }
+    console.log("adapted ${widened(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}");
 
 ```log
 count 12
@@ -237,4 +246,5 @@ ab.. ab*
 #3 4 4
 converted 3 4 5 6 8
 roles 5,1 8 20 a1,b2 ab 1 8
+adapted 4 2 2
 ```

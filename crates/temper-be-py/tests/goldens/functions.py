@@ -257,6 +257,24 @@ def _backwards(a: int, b: int, /) -> int:
     return _int_sub(b, a)
 
 
+_MaybeInt: _TypeAlias = _Callable[[int], int | None]
+
+
+def _or_zero(n: int | None, /) -> int:
+    if n is None:
+        return 0
+    else:
+        return n
+
+
+def _or_less(m: _MaybeInt, n: int, /) -> int:
+    subject: int | None = m(n)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -345,13 +363,18 @@ _pairs: _Sequence[str] = _shown(_named, lambda k, v: k + str(v))
 _reversed: _Callable[[int, int], int] = _backwards
 _via_order: _IntOrder = _reversed
 _back: _Sequence[int] = _ordered(_ns, _via_order)
+_widened: _IntOp = lambda x: _or_zero(x)
+_maybe_ref: _MaybeInt = lambda n: _add_one(n)
+_f = _widened
+_maybe_val: _MaybeInt = lambda n: _f(n)
 _seen: str = ''
 
 
-def _fn20(k: str, v: int, /) -> None:
+def _fn23(k: str, v: int, /) -> None:
     global _seen
     _seen = _seen + k
 
 
-_visited(_named, _fn20)
+_visited(_named, _fn23)
 _console.log(f"roles {_list_join(_odd, ',', lambda n: str(n))} {_list_get(_down, 0)} {_sum} {_list_join(_pairs, ',', lambda e: e)} {_seen} {_via_order(1, 2)} {_list_get(_back, 0)}")
+_console.log(f'adapted {_or_zero(4)} {_or_less(_maybe_ref, 1)} {_or_less(_maybe_val, 2)}')

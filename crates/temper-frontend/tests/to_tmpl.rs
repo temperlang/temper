@@ -687,6 +687,44 @@ fn joins_and_sealed_whens() {
     });
 }
 
+/// `@fun export interface` and `export @fun interface` mean the same, in
+/// the short form and the long, as Kotlin Temper takes decorators and
+/// `export` in either order: each an exported `@fun` interface whose
+/// `apply` takes an `Int32` named `x`.
+#[test]
+fn fun_interface_export_either_order() {
+    with_stack(|| {
+        let source = "
+    @fun export interface A(x: Int): Int;
+    export @fun interface B(x: Int): Int;
+    @fun export interface C {
+      apply(x: Int): Int;
+    }
+    export @fun interface D {
+      apply(x: Int): Int;
+    }
+";
+        let program = translate_source("order", source);
+        let written = text::write(&program);
+        for name in ["A", "B", "C", "D"] {
+            let head = format!("  export fun interface {name}#");
+            let at = written
+                .find(&head)
+                .unwrap_or_else(|| panic!("{name}: {written}"));
+            let body = &written[at..];
+            let line = body.lines().nth(1).unwrap_or_default();
+            assert!(
+                line.starts_with("    abstract method apply#"),
+                "{name}: {line}"
+            );
+            assert!(
+                line.contains("(x#") && line.ends_with(": Int32): Int32;"),
+                "{name}: {line}"
+            );
+        }
+    });
+}
+
 /// `Check(f)` converts a function value to the `@fun` interface
 /// `Check`: a value of another interface with the same signature through
 /// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
@@ -728,41 +766,44 @@ fn fun_interface_conversions() {
         assert!(written.contains("fn#"), "{written}");
         assert!(written.contains("(a#"), "{written}");
         assert!(written.contains(": String)"), "{written}");
-        // A reference or another value whose signature only fits needs
-        // an adapter, not yet made.
-        for (name, line, gap) in [
-            (
-                "wide",
-                "export let w: Wide = Wide(p);",
-                "a conversion that only fits its type",
-            ),
-            (
-                "wide_ref",
-                "export let w: Wide = isPos;",
-                "a reference that only fits its type",
-            ),
-        ] {
-            let source = format!(
-                "
+        // A reference or another value whose signature only fits gets an
+        // adapter: a literal of the wanted signature that calls the
+        // function, or the value, kept in a local first, widening what it
+        // passes (`Int32` to `Int32?`) and what it gives back.
+        let source = "
     @fun export interface Pred(x: Int): Boolean;
     @fun export interface Wide(x: Int): AnyValue;
-    export let isPos(x: Int): Boolean {{ x > 0 }}
+    @fun export interface Loose(x: Int?): Int;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let orZero(x: Int?): Int { x ?? 0 }
     export let p: Pred = isPos;
-    {line}
-"
-            );
-            let mut library = Library::new();
-            library.add_file(&format!("{name}.temper.md"), &source, SourceKind::Markdown);
-            load_imports(&Sources::standard(), &mut library);
-            let settled = settle(library);
-            assert!(
-                settled.library.diagnostics.is_empty(),
-                "{:?}",
-                settled.library.diagnostics
-            );
-            let found = to_tmpl(&settled, name).err().map(|e| e.what);
-            assert_eq!(found.as_deref(), Some(gap));
-        }
+    export let w: Wide = Wide(p);
+    export let r: Wide = isPos;
+    export let o: Pred = isPos;
+    export let l: Mapper<Int, Int> = orZero;
+";
+        let program = translate_source("adapters", source);
+        let written = text::write(&program);
+        // `w`: the value in a local, then a literal calling it.
+        assert!(written.contains("init w#"), "{written}");
+        let w = &written[written.find("init w#").unwrap()..];
+        let w = &w[..w.find("init r#").unwrap()];
+        assert!(
+            w.contains("let ~f#") && w.contains("fn ~fn#") && w.contains("(~f#"),
+            "{w}"
+        );
+        assert!(w.contains("upcast"), "{w}");
+        // `r`: a literal calling `isPos` itself, no local.
+        let r = &written[written.find("init r#").unwrap()..];
+        let r = &r[..r.find("init o#").unwrap()];
+        assert!(
+            r.contains("fn ~fn#") && r.contains("isPos#") && !r.contains("let ~f#"),
+            "{r}"
+        );
+        // `l`: its argument as an `Int32?`.
+        let l = &written[written.find("init l#").unwrap()..];
+        assert!(l.contains("orZero#") && l.contains("asNullable"), "{l}");
+        assert!(!written.contains("toFun"), "{written}");
     });
 }
 

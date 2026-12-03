@@ -114,6 +114,10 @@ pub struct Hover {
     pub ty: Option<String>,
     /// The declaration's doc comment, `/** … */`, without its markers.
     pub doc: Option<String>,
+    /// For a `@fun` interface, or a value of one, its `apply`'s shape
+    /// with its parameters' names: `Predicate<Int32> = (item: Int32):
+    /// Boolean`.
+    pub shape: Option<String>,
 }
 
 impl Hover {
@@ -321,6 +325,7 @@ impl Analysis<'_> {
                 name: Some(syntax.name),
                 kind: Some(DeclKind::Builtin),
                 doc: builtins::core_doc(syntax.at),
+                shape: None,
             });
         }
         let (node, target) = self.target(file, offset)?;
@@ -336,6 +341,7 @@ impl Analysis<'_> {
                 kind: None,
                 ty: Some(self.show(t)),
                 doc: None,
+                shape: self.value_shape(t),
             });
         };
         if let Target::Symbol(symbol) = target {
@@ -421,13 +427,99 @@ impl Analysis<'_> {
             None => (self.core_target(target))
                 .and_then(|(ats, _)| ats.into_iter().find_map(builtins::core_doc)),
         };
+        let shape = match target {
+            Target::Symbol(symbol) => self.symbol_shape(symbol, decl, ty.as_deref()),
+            Target::Member { .. } => decl
+                .and_then(|d| self.settled.typing.decls.get(&d).copied())
+                .and_then(|t| self.value_shape(t)),
+        };
         Some(Hover {
             span,
             name: Some(name),
             kind: Some(kind),
             ty,
             doc,
+            shape,
         })
+    }
+
+    /// The shape hover shows for a symbol ([`Hover::shape`]): a `@fun`
+    /// interface's own, by its type as hover shows it (`Predicate<T>`),
+    /// a library's or core's; or its value's, if that's a `@fun`
+    /// interface's.
+    fn symbol_shape(
+        &self,
+        symbol: SymbolId,
+        decl: Option<NodeId>,
+        ty: Option<&str>,
+    ) -> Option<String> {
+        let types = &self.settled.typing.types;
+        let s = self.settled.scopes.symbol(symbol);
+        let name = self.settled.library.names.get(s.name);
+        let class = (types.class_info(symbol)).is_some_and(|c| c.fun_sig.is_some());
+        let core = (temper_frontend::builtins::TYPES.iter())
+            .position(|&t| t == name)
+            .is_some_and(|i| temper_frontend::typing::is_core_fun_interface(i as u8));
+        let receiver = match (class, decl) {
+            (true, Some(d)) => members::Receiver::Class {
+                decl: d,
+                subst: Subst::new(),
+            },
+            _ if core && s.decl.is_none() => {
+                // Its type parameters, as its type shows them.
+                let args = (ty?.strip_prefix(name)?.strip_prefix('<')?.strip_suffix('>'))
+                    .map(|a| a.split(", ").map(String::from).collect())
+                    .unwrap_or_default();
+                members::Receiver::Builtin {
+                    name: temper_frontend::builtins::TYPES
+                        .iter()
+                        .find(|&&t| t == name)?,
+                    args,
+                }
+            }
+            _ => {
+                let t = self.settled.typing.decls.get(&decl?).copied()?;
+                return self.value_shape(t);
+            }
+        };
+        Some(format!("{} = {}", ty?, self.apply_shape(&receiver)?))
+    }
+
+    /// The shape of a value of type `t`, if it's a `@fun` interface's,
+    /// as `IntOp = (x: Int32): Int32` ([`Hover::shape`]).
+    fn value_shape(&self, t: TypeId) -> Option<String> {
+        let types = &self.settled.typing.types;
+        let t = match types.get(t) {
+            TypeData::Nullable(inner) => *inner,
+            _ => t,
+        };
+        if !types.is_fun_interface(t) {
+            return None;
+        }
+        let receiver = self.receiver(t)?;
+        Some(format!(
+            "{} = {}",
+            self.show(t),
+            self.apply_shape(&receiver)?
+        ))
+    }
+
+    /// A `@fun` interface's `apply`'s parameters and result, as
+    /// `(x: Int32): Int32`, with its type parameters as `receiver` has
+    /// them.
+    fn apply_shape(&self, receiver: &members::Receiver) -> Option<String> {
+        let shown = match receiver {
+            members::Receiver::Class { .. } => {
+                let (m, subst) = self.find_member(receiver, "apply")?;
+                self.decl_type_in(m, "apply", m, &subst)?
+            }
+            members::Receiver::Builtin { name, args } => {
+                (temper_frontend::typing::builtin_members(name, args).into_iter())
+                    .find(|m| m.name == "apply")?
+                    .detail
+            }
+        };
+        shown.strip_prefix("apply").map(String::from)
     }
 
     /// An expression's type as hover shows it, if typing knows it.
@@ -775,6 +867,7 @@ impl Analysis<'_> {
             kind: Some(DeclKind::Namespace),
             ty: Some(format!("import({:?})", ns.path)),
             doc: None,
+            shape: None,
         })
     }
 

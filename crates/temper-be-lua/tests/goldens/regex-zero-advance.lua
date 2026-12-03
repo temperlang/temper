@@ -7,7 +7,6 @@ local Begin = require("std/regex").Begin
 local CodePoints = require("std/regex").CodePoints
 local Repeat = require("std/regex").Repeat
 local Space = require("std/regex").Space
-local Replacer = require("std/regex").Replacer
 local Match = require("std/regex").Match
 
 ---@type std.regex.Regex

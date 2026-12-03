@@ -193,11 +193,21 @@ Language and frontend:
   struct with a pure virtual `apply`. Kotlin's write the function type
   inline everywhere, so host code sees no names. Core's role names stay
   inline, as their hosts have no declarations of them. Lua's
-  `@alias` (chunk 3) is the same.
+  `@alias` (chunk 3) is the same, now generic too and named across
+  modules and libraries, and no longer `require`d, as it has no value.
   Test: programs/functions.temper.md, modules.temper.md and
   imports-library.temper.md (`Rule` from another module and library);
   each backend's host interop names `Tick` (Python's checked by mypy
   and pyright, Rust's compiled).
+- **References and conversions that only fit get adapters**
+  (2026-12-03): `let widened: IntOp = orZero` for `orZero(n: Int?)`, or
+  `MaybeInt(op)` for an `IntOp`, becomes a literal of the wanted
+  signature that calls the function (or the value, kept in a local
+  first), widening what it passes and gives back, so hosts without
+  variance (C#, Rust, C++) compile it. Kotlin passes the function as it
+  is, leaving each host's own conversion rules to decide.
+  Test: to_tmpl.rs, `fun_interface_conversions`; programs/functions.temper.md
+  ("adapted") on every backend.
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read

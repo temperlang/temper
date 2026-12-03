@@ -726,7 +726,10 @@ isn't reported, but isn't a subtype either: types don't vary ("Type
 parameters are invariant", above), so Rust and C++ needn't. A function
 literal takes the parameters of the type wanted, so tmpl gives it no
 adapter (its body widens what it reads); a reference or a conversion
-that only fits is "not yet in tmpl" until backends make adapters. As function types are interned, equal
+that only fits gets one in tmpl: a literal of the wanted signature that
+calls the function, or the value kept in a local first, widening what
+it passes and gives back (`to_tmpl_functions.rs`, `adapter`), which
+every backend writes as its own lambda. As function types are interned, equal
 ones are the same type. Function literals are checked as other values
 are, stored, returned (`let f: fn (Int): Boolean = fn (s: String):
 Boolean { … }`), or passed, but not yet as a generic call's arguments
@@ -788,8 +791,9 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   it, write `Check(f)`", as Kotlin's for an interface with the fix. The
   interpreter gives the value itself; tmpl gives a literal or reference
   the interface as its type and another value `toFun(fromFun(f))`, which
-  backends write as nothing but Java's method reference; a value whose
-  signature only fits isn't yet translated (it needs an adapter). Kotlin
+  backends write as nothing but Java's method reference and C#'s
+  wrapping; a value whose signature only fits gets an adapter (above,
+  "Function types"). Kotlin
   rejects calling an interface's name.
 - **Core's names:** core declares `Mapper<T, R>`, `Predicate<T>`,
   `Comparator<T>`, `Accumulator<A, T>`, `Consumer<T>`, `Supplier<T>`,

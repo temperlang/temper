@@ -248,6 +248,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let reversed: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync> = Arc::new(backwards);
             let via_order = reversed.clone();
             let back: temper_core::List<i32> = ordered(ns.clone(), via_order.clone());
+            let widened = Arc::new(move |x: i32| or_zero(Some(x)));
+            let maybe_ref = Arc::new(move |n: i32| Some(add_one(n)));
+            let maybe_val = {
+                let f = widened.clone();
+                {
+                    let f = f.clone();
+                    Arc::new(move |n: i32| Some(f(n)))
+                }
+            };
             *SEEN.write().unwrap() = Some(Arc::new(String::new()));
             visited(
                 named.clone(),
@@ -275,6 +284,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 seen(),
                 via_order(1, 2),
                 temper_core::ListedTrait::get(&back, 0)
+            );
+            println!(
+                "adapted {} {} {}",
+                or_zero(Some(4)),
+                or_less(maybe_ref.clone(), 1),
+                or_less(maybe_val.clone(), 2)
             );
             Ok(())
         })
@@ -605,8 +620,20 @@ pub(crate) fn backwards(a: i32, b: i32) -> i32 {
     b.wrapping_sub(a)
 }
 
+#[allow(dead_code)]
+pub(crate) type MaybeInt = Arc<dyn Fn(i32) -> Option<i32> + Send + Sync>;
+
+pub(crate) fn or_zero(n: Option<i32>) -> i32 {
+    n.unwrap_or(0)
+}
+
 static SEEN: RwLock<Option<Arc<String>>> = RwLock::new(None);
 
 pub(crate) fn seen() -> Arc<String> {
     crate::support::initialized(|| SEEN.read().unwrap().clone())
+}
+
+pub(crate) fn or_less(m: MaybeInt, n: i32) -> i32 {
+    let subject = m(n);
+    subject.unwrap_or(-1)
 }

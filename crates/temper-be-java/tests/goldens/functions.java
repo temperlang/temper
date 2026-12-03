@@ -216,6 +216,25 @@ public final class FunctionsGlobal {
         return b - a;
     }
 
+    static int orZero(@Nullable Integer n) {
+        if (n == null) {
+            return 0;
+        } else {
+            return n;
+        }
+    }
+
+    static int orLess(MaybeInt m, int n) {
+        {
+            @Nullable Integer subject = m.apply(n);
+            if (subject == null) {
+                return -1;
+            } else {
+                return subject;
+            }
+        }
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -362,11 +381,16 @@ public final class FunctionsGlobal {
         Comparator<Integer> reversed = FunctionsGlobal::backwards;
         IntOrder viaOrder = reversed::compare;
         List<Integer> back = ordered(ns, viaOrder::apply);
+        IntOp widened = x -> orZero(x);
+        MaybeInt maybeRef = n -> addOne(n);
+        IntOp f = widened;
+        MaybeInt maybeVal = n -> f.apply(n);
         seen = "";
-        BiConsumer<String, Integer> fn20 = (k, v) -> {
+        BiConsumer<String, Integer> fn23 = (k, v) -> {
             seen = seen + k;
         };
-        visited(named, fn20);
+        visited(named, fn23);
         console.log("roles " + Core.listJoinInt(odd, ",", n -> Integer.toString(n)) + " " + Core.listGet(down, 0) + " " + sum + " " + Core.listJoinObj(pairs, ",", e -> e) + " " + seen + " " + viaOrder.apply(1, 2) + " " + Core.listGet(back, 0));
+        console.log("adapted " + orZero(4) + " " + orLess(maybeRef, 1) + " " + orLess(maybeVal, 2));
     }
 }

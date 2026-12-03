@@ -87,7 +87,7 @@ itself, as Kotlin's do, from `analysis::assigned_captures` for cells:
 | Java | a `@fun` interface's own `@FunctionalInterface` interface, core's role names the JDK's (`Function`, `Predicate`, `Comparator`, …); a function type `java.util.function`'s by signature, else one synthesized in `PKG.function` | lambda, or a typed local for statements | a local class's `value` |
 | C# | `Func<A, R>`, `Action<A>` for a `@fun` interface or function type alike (core's `Comparator` is `Comparison<T>`), the interface's name in an XML doc `<param>` | lambda with typed parameters, else a local function | native |
 | C++ | `std::function<R(A)>`; a `@fun` interface its `using` alias of one (inline for core's), passed by `const &` too | `[=]` lambda, or an `auto` local for statements | `std::shared_ptr<T>` |
-| Lua | LuaCATS `fun(arg0: A): R`; a `@fun` interface its `@alias` (inline for core's, a generic one's, or another library's) | `function(x) return … end` for one expression, else a `local function` | native |
+| Lua | LuaCATS `fun(arg0: A): R`; a `@fun` interface its `@alias`, generic too, named by its qualified name across modules and libraries (inline for core's) | `function(x) return … end` for one expression, else a `local function` | native |
 
 **As built, parameters' defaults (2026-11-01, Proposed):** no profile
 feature or lowering pass; each backend presents an optional parameter

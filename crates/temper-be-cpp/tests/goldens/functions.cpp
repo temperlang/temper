@@ -24,6 +24,7 @@ using Step = std::function<int32_t(int32_t)>;
 template <class A, class B>
 using Mapping = std::function<B(A)>;
 using IntOrder = std::function<int32_t(int32_t, int32_t)>;
+using MaybeInt = std::function<temper::core::NullableParam<int32_t>(int32_t)>;
 
 struct Scaler : public std::enable_shared_from_this<Scaler> {
   static std::shared_ptr<Scaler> make();
@@ -325,6 +326,27 @@ static int32_t backwards(int32_t a, int32_t b) {
   return core::Int::sub(b, a);
 }
 
+static int32_t orZero(core::NullableParam<int32_t> n) {
+  {
+    if (n == nullptr) {
+      return 0;
+    } else {
+      return n.value;
+    }
+  }
+}
+
+static int32_t orLess(MaybeInt const & m, int32_t n) {
+  {
+    core::NullableParam<int32_t> subject = m(n);
+    if (subject == nullptr) {
+      return -1;
+    } else {
+      return subject.value;
+    }
+  }
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -464,6 +486,10 @@ void global_init_init() {
     std::function<int32_t(int32_t, int32_t)> reversed = backwards;
     IntOrder viaOrder = reversed;
     std::shared_ptr<std::vector<int32_t>> back = functions_program::ordered(ns, viaOrder);
+    IntOp widened = [](int32_t x) -> int32_t { return functions_program::orZero(x); };
+    MaybeInt maybeRef = [](int32_t n) -> core::NullableParam<int32_t> { return addOne(n); };
+    IntOp f = widened;
+    MaybeInt maybeVal = [=](int32_t n) -> core::NullableParam<int32_t> { return f(n); };
     temper_globals::seen.value = core::Str();
     functions_program::visited(named, [](core::Str k, int32_t) -> void { temper_globals::seen.value = temper_globals::seen.value + k; });
     core::Str join = core::List::join(odd, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
@@ -472,6 +498,8 @@ void global_init_init() {
     core::Str value14 = temper_globals::seen.value;
     int32_t value15 = viaOrder(1, 2);
     core::Console::log(temper_globals::console.value, "roles " + join + " " + std::to_string(value12) + " " + std::to_string(sum) + " " + value13 + " " + value14 + " " + std::to_string(value15) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
+    int32_t value16 = functions_program::orLess(maybeRef, 1);
+    core::Console::log(temper_globals::console.value, "adapted " + std::to_string(functions_program::orZero(4)) + " " + std::to_string(value16) + " " + std::to_string(functions_program::orLess(maybeVal, 2)));
   });
 }
 

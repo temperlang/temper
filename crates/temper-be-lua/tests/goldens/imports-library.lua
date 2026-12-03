@@ -1,7 +1,6 @@
 local temper = require("temper-core")
 local Ratio = require("modules/core").Ratio
 local ratioOf = require("modules/core").ratioOf
-local Rule = require("modules/helpers").Rule
 local twice = require("modules/helpers").twice
 local base = require("modules/helpers").base
 local applied = require("modules/helpers").applied
@@ -17,7 +16,7 @@ local function both(n)
   return temper.int32_add(temper.int32_add(sum(n), twice(n)), base)
 end
 
----@param rule fun(arg0: integer): integer
+---@param rule modules.helpers.Rule
 ---@return integer
 local function viaRule(rule)
   return applied(rule, 1)

@@ -314,6 +314,13 @@ impl Translator<'_> {
             for m in member_nodes(p, item) {
                 if let Node::AbstractMethod { decl: d, params } = p.nodes.get(m) {
                     let f = self.fun_type(d, p.nodes.list(params), None)?;
+                    let names: Vec<&str> = (p.decls.type_params(decl).iter())
+                        .map(|&t| p.name(t))
+                        .collect();
+                    let q = match names.is_empty() {
+                        true => q,
+                        false => format!("{q}<{}>", names.join(", ")),
+                    };
                     return Ok(vec![Stmt::Doc(vec![format!("@alias {q} {f}")])]);
                 }
             }

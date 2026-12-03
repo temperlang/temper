@@ -151,11 +151,11 @@ local function mutualRecursion(x)
   temper.log("mutualRecursion = " .. show(out3))
 end
 
----@alias locals.Handler fun(item: any)
+---@alias locals.Handler<T> fun(item: T)
 
 ---@class locals.Hub
----@field handlers fun(arg0: any)[]
----@field onAction fun(self: locals.Hub, handler: fun(arg0: any))
+---@field handlers locals.Handler<any>[]
+---@field onAction fun(self: locals.Hub, handler: locals.Handler<any>)
 ---@field actionPerformed fun(self: locals.Hub, item: any)
 
 ---@class locals.Hub.type: temper.Type
@@ -168,7 +168,7 @@ function Hub.constructor(this)
 end
 
 ---@param this locals.Hub
----@param handler fun(arg0: any)
+---@param handler locals.Handler<any>
 function Hub.methods.onAction(this, handler)
   temper.listbuilder_add(this.handlers, handler)
 end
