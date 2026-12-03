@@ -2,7 +2,7 @@
 # but should format.
 # Format and updating: see tests/fmt.rs.
 
-=== a slash before a spaced dot keeps its space when joining would lex differently
+=== a slash before a spaced dot keeps one space when joining would lex differently
 x
 x = {}
 
@@ -11,7 +11,7 @@ x = {}
 x
   x = {}
 
-extends /  .foo;
+extends / .foo;
 
 === a slash at the very end lexes as it would before a line break
 <</

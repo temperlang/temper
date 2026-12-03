@@ -515,13 +515,13 @@ JSON source text.
 
         let cp = x[i];
         let replacement = when (cp) {
-          char'\b'     -> "\\b";
-          char'\t'     -> "\\t";
-          char'\n'     -> "\\n";
-          char'\f'     -> "\\f";
-          char'\r'     -> "\\r";
-          char'"'      -> "\\\"";
-          char'\\'     -> "\\\\";
+          char'\b' -> "\\b";
+          char'\t' -> "\\t";
+          char'\n' -> "\\n";
+          char'\f' -> "\\f";
+          char'\r' -> "\\r";
+          char'"' -> "\\\"";
+          char'\\' -> "\\\\";
           else ->
             // Control characters and non-USV code-points.
             if (cp < 0x20 || 0xD800 <= cp && cp <= 0xDFFF) {

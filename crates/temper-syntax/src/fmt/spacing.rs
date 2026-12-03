@@ -51,10 +51,14 @@ impl Formatter<'_> {
             return None;
         }
         let (ta, tb) = (self.text(a), self.text(b));
+        // Where space stays as written, whether there is any may matter,
+        // but never how much, so a run of spaces and tabs becomes one.
+        let keep = (gap != " " && !gap.is_empty() && gap.bytes().all(|c| c == b' ' || c == b'\t'))
+            .then_some(" ");
         // Whether space comes before `<` decides whether it may be an
         // angle bracket (`List<T>` against `a < b`), so it stays.
         if tb == "<" {
-            return None;
+            return keep;
         }
         // Each token's role and spacing.
         let (ra, rb) = (self.role(a), self.role(b));
@@ -93,17 +97,18 @@ impl Formatter<'_> {
             ),
             // `-a`, `x!`.
             (is(sa, Prefix, Tight) || is(sb, Postfix, Tight), Some("")),
-            // Runs of spaces and tabs.
-            (
-                gap != " " && !gap.is_empty() && gap.bytes().all(|c| c == b' ' || c == b'\t'),
-                Some(" "),
-            ),
         ];
-        let want = rules.into_iter().find(|rule| rule.0)?.1?;
+        let Some(want) = rules
+            .into_iter()
+            .find(|rule| rule.0)
+            .and_then(|rule| rule.1)
+        else {
+            return keep;
+        };
         // Never respace tokens so they'd lex differently, as `- -x`.
         let after_value = matches!(ra, Some((Infix, _)));
         if want != gap && !lexes_alone(ta, want, tb, after_value) {
-            return None;
+            return keep;
         }
         Some(want)
     }

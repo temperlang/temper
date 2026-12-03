@@ -12,7 +12,8 @@ compat/check_doc_examples.py checks (in docs/, without docs/internals/ and
 docs/release-notes/, by default) is formatted on its own, as a .temper
 file, and put back as it was indented (by its fence, and as a whole, as
 an example of a .temper.md file's code may be). ```temper inert blocks,
-such as docs/tools/fmt.md's before-and-after examples, aren't touched.
+and other languages' blocks, such as docs/tools/fmt.md's ```diff
+before-and-after examples, aren't touched.
 
 A block laid out by hand on purpose, as a table aligned in columns, or
 an example of where spaces matter, is kept as written by a
@@ -199,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
 # A page with a block of each kind, for --self-test: one to format, one
 # kept by `<!-- fmt: off -->` above a `<!-- known: -->`, one starting with
 # `// fmt: off`, one in a list item (its fence indented), one that doesn't
-# parse, and an inert one.
+# parse, an inert one, and a ```diff one.
 PAGE = """# Examples
 
 ```temper
@@ -231,6 +232,11 @@ let f(x: Int {
 
 ```temper inert
 let  d = 4;
+```
+
+```diff
+-let  e=5;
++let e = 5;
 ```
 """
 

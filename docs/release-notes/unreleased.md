@@ -633,7 +633,7 @@ changes what code means. `temper fmt --check` lists the files that need
 formatting, for CI, and the language server formats too, on save by
 default in VS Code. See [the formatting rules](../tools/fmt.md).
 
-```temper inert
-let p = {x:1, y :2};    // before
-let p = { x: 1, y: 2 }; // after
+```diff
+-let p = {x:1, y :2};
++let p = { x: 1, y: 2 };
 ```

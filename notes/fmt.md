@@ -17,11 +17,12 @@ change.
 
 ## Census: how Temper is laid out today
 
-`compat/fmt_census.py` measures the candidate rules over the compiler's
-`lib/` (core and std), every Temper file under `crates/` (mostly
-tests), the docs' ```` ```temper ```` examples, and six libraries
-(Argmas, Chromarite, Hrefine, Kelpto, Ordable, Wherewith): 59,522 code
-lines, using temper-syntax's own lexer and parser. Each rule below is
+A one-off census script (since removed) measured the candidate rules
+over the compiler's `lib/` (core and std), every Temper file under
+`crates/` (mostly tests), the docs' ```` ```temper ```` examples, and
+six libraries (Argmas, Chromarite, Hrefine, Kelpto, Ordable,
+Wherewith): 59,522 code lines, using temper-syntax's own lexer and
+parser. Each rule below is
 the dominant style; "lines changed" is what applying it changes.
 
 | Rule | Today | Proposed | Lines changed |

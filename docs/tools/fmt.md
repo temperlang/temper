@@ -2,7 +2,9 @@
 
 `temper fmt` ([command line](cli.md#fmt)) lays out Temper code in one
 standard style. It has no options and no line width: it sets the
-spaces, and keeps your line breaks, except in lists and blocks.
+spaces, and keeps your line breaks, except in lists and blocks. One
+style saves teams time, ending debates in review over whitespace and
+line breaks.
 
 ## Spacing
 
@@ -12,22 +14,23 @@ inside `{ }`, and between a `}` and a word (`} else`); none goes inside
 `while`, `for`, `when`, `catch`, and `fn`, which take one (`if (ok)`,
 but `f(ok)`), whatever they name. Words such as `return` and `is` keep
 their space as written, as do `;;;`, a marker's `:`, and empty braces
-(`{}`), but runs of spaces and tabs become one.
+(`{}`); wherever space stays as written, a run of spaces and tabs
+becomes one.
 
-```temper inert
-let x:Int=f( a ,b )+1;          // before
-let x: Int = f(a, b) + 1;       // after
-if(ok){go()}                    // before
-if (ok) { go() }                // after
-let p = {x:1, y :2};            // before
-let p = { x: 1, y: 2 };         // after
+```diff
+-let x:Int=f( a ,b )+1;
++let x: Int = f(a, b) + 1;
+-if(ok){go()}
++if (ok) { go() }
+-let p = {x:1, y :2};
++let p = { x: 1, y: 2 };
 ```
 
 Each operator's spacing is declared in the parser's operator table:
 around an infix operator, after a prefix one, before a postfix one,
 inside brackets. Followers space as themselves (the `,` in `extends A,
-B`). Space before `<` always stays as written, as it decides
-whether `<` may be an angle bracket.
+B`). Whether space comes before `<` always stays as written, as it
+decides whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
@@ -41,9 +44,9 @@ f-strings, and JavaScript's template literals; one over several lines
 keeps its line breaks. Quasi-quotes space, indent, and lay out lists as
 their plain brackets do (`\(a + b)`, `\{ f(x) }`).
 
-```temper inert
-"hi, ${ name }, ${ f({ a: 1 }) }"   // before
-"hi, ${name}, ${f({ a: 1 })}"       // after
+```diff
+-"hi, ${ name }, ${ f({ a: 1 }) }"
++"hi, ${name}, ${f({ a: 1 })}"
 ```
 
 ## Indentation and continuations
@@ -51,13 +54,11 @@ their plain brackets do (`\(a + b)`, `\{ f(x) }`).
 Each bracket level indents two spaces, up to 256 levels (far past real
 code); lines nested deeper indent no further.
 
-```temper inert
-if (ok) {
-go();       // before
-}
-if (ok) {
-  go();     // after
-}
+```diff
+ if (ok) {
+-go();
++  go();
+ }
 ```
 
 A line that continues a statement indents two spaces from the
@@ -68,15 +69,13 @@ line after a label (`outer:`). A line starting with `;` or `,`, as
 after a multi-quoted string, lines up with the statement or item it
 ends, as a close bracket lines up with its open bracket's line.
 
-```temper inert
-let ready = loaded &&
-            checked;     // before
-let ready = loaded &&
-  checked;               // after
-outer:
-  for (;;) { f() }       // before
-outer:
-for (;;) { f() }         // after
+```diff
+ let ready = loaded &&
+-            checked;
++  checked;
+ outer:
+-  for (;;) { f() }
++for (;;) { f() }
 ```
 
 Two kinds of continuation line indent four spaces instead, to stand
@@ -94,30 +93,30 @@ apart from what follows:
 Brackets opened on such a line indent their contents from it, but a
 header's body indents from the header's first line.
 
+```diff
+ let parse(text: String): Int
+-throws Bubble {
++    throws Bubble {
+   0
+ }
+ if (ready &&
+-  checked) {
++    checked) {
+   go();
+ }
+```
+
+A header in brackets indents the same, and a line break right after
+`(` gives the usual two:
+
 ```temper inert
-let parse(text: String): Int
-throws Bubble {          // before
-  0
-}
-let parse(text: String): Int
-    throws Bubble {      // after
-  0
-}
 run(fn (x: Int): Int
-    throws Bubble {      // after, in brackets too
+    throws Bubble {
   x
 });
-if (ready &&
-  checked) {             // before
-  go();
-}
-if (ready &&
-    checked) {           // after
-  go();
-}
 if (
   ready &&
-    checked              // after, with a break after `(`
+    checked
 ) {
   go();
 }
@@ -132,15 +131,11 @@ ends with one line break, unless it has nothing but space: then it's
 empty. A file's line breaks stay its own: in a file
 with CRLF line breaks, the ones `fmt` adds are CRLF too.
 
-```temper inert
-let a = 1;
+```diff
+ let a = 1;
 
-
-let b = 2;   // before: two blank lines
-
-let a = 1;
-
-let b = 2;   // after: one
+-
+ let b = 2;
 ```
 
 ## Lists
@@ -156,33 +151,28 @@ item, as is an index in brackets, as in `items[i]`. Your line breaks and trailin
   line. With the items written over several lines, as in a table, the
   list keeps its line breaks, with spacing and indentation tidied.
 
-```temper inert
-f(a,
-  b);        // before
-f(a, b);     // after
+```diff
+-f(a,
+-  b);
++f(a, b);
 
-f(
-  a,
-  b
-);           // before
-f(
-  a, b
-);           // after
+ f(
+-  a,
+-  b
++  a, b
+ );
 
-f(a, b,);    // before
-f(
-  a,
-  b,
-);           // after
+-f(a, b,);
++f(
++  a,
++  b,
++);
 
-let codes = [
-    0x41, 0x42, 0x43,
-  0x44,
-];           // before
-let codes = [
-  0x41, 0x42, 0x43,
-  0x44,
-];           // after
+ let codes = [
+-    0x41, 0x42, 0x43,
++  0x41, 0x42, 0x43,
+   0x44,
+ ];
 ```
 
 `fmt` never adds or removes a comma, so to put a list back on one line,
@@ -191,14 +181,12 @@ written over several lines into one item per line, format it twice:
 without the trailing comma (its items join onto one line), then with it
 again. An item may span lines; the next item starts on the line it ends.
 
-```temper inert
-foo(fn {
-  body();
-},
-  b);        // before
-foo(fn {
-  body();
-}, b);       // after
+```diff
+ foo(fn {
+   body();
+-},
+-  b);
++}, b);
 ```
 
 A list keeps its line breaks where moving one could change meaning, or
@@ -230,24 +218,27 @@ and the `;`s in a `for` header don't end statements. The top level of a
 file or code block over several lines puts each statement on a line of
 its own too.
 
+```diff
+-let f(): Void { a();
+-  b(); }
++let f(): Void {
++  a();
++  b();
++}
+
+-run { x => a(); b()
++run { x =>
++  a();
++  b()
+ }
+```
+
+This one stays as it is, as its only statement hugs its braces:
+
 ```temper inert
-let f(): Void { a();
-  b(); }               // before
-let f(): Void {
-  a();
-  b();
-}                      // after
-
-run { x => a(); b()
-}                      // before
-run { x =>
-  a();
-  b()
-}                      // after
-
 let g(): Int { do {
   a()
-} orelse 0 }           // stays: its only statement hugs
+} orelse 0 }
 ```
 
 ## What it never changes
@@ -279,19 +270,18 @@ they share, so what the doc says, and its indentation inside, doesn't
 change. A `*` indented more than a line without one is a bullet, part
 of the text. A doc comment on one line stays as it is.
 
-```temper inert
-/**
-  Adds two numbers.
-
-  For example:
-      sum(1, 2)
-*/                     // before
-/**
- * Adds two numbers.
- *
- * For example:
- *     sum(1, 2)
- */                    // after
+```diff
+ /**
+-  Adds two numbers.
+-
+-  For example:
+-      sum(1, 2)
+-*/
++ * Adds two numbers.
++ *
++ * For example:
++ *     sum(1, 2)
++ */
 ```
 
 ## Turning it off

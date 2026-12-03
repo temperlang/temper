@@ -242,9 +242,9 @@ directory named (the current one by default, skipping `temper.out`,
 [ignore files](#ignore-files) list), in the standard style, rewriting
 only the files that change, each whole or not at all. In `.temper.md`
 files, only Temper code blocks change; prose is left exactly as
-written. With `--check`, it
-changes nothing, lists the files that need formatting, says how many
-files it checked, and exits with 1 if any need formatting, for CI.
+written. With `--check`, it changes nothing, lists the files that need
+formatting, says how many files it checked, and exits with 1 if any
+need formatting, for CI.
 
 It has no style options and no line width: it sets spacing,
 indentation, and blank lines, keeps line breaks as written except in

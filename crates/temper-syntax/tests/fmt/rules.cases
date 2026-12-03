@@ -75,6 +75,23 @@ let g(): Boolean { x  is  T }
 let f(): Int { return x }
 let g(): Boolean { x is T }
 
+=== space kept as written keeps only its presence, a run becoming one
+let d = a  <  bb;
+let e: List<Int> = [];
+let f = xs[0]  (1);
+let g = (h)  (1);
+let i = -  -x;
+let j = x  [0];
+let k = "a"  +  b;
+--- formatted
+let d = a < bb;
+let e: List<Int> = [];
+let f = xs[0] (1);
+let g = (h) (1);
+let i = - -x;
+let j = x [0];
+let k = "a" + b;
+
 === `;;;` and a marker's `:` keep their space as written, a run becoming one
 x  ;;;  { a: 1 }
 f();
