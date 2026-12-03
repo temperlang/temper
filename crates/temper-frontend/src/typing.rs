@@ -824,11 +824,16 @@ impl Settle {
 
     /// The type a type alias names, as `TestCase` in `export let TestCase
     /// = Pair<TestName, TestFun>` ([`Settle::alias_init`]). Not one that
-    /// names itself, even through others.
+    /// names itself, even through others: `symbol` is where a chain of
+    /// aliases ends ([`crate::scope::Scopes::type_symbol`]), so an alias
+    /// of a name here is in a cycle.
     fn alias_type(&mut self, symbol: SymbolId) -> TypeId {
         let Some(init) = self.alias_init(symbol) else {
             return UNKNOWN;
         };
+        if self.lib.tree.kind(init) == NodeKind::RightName {
+            return UNKNOWN;
+        }
         let decl = self.scopes.symbol(symbol).decl.unwrap();
         if self.typing.aliases.contains(&decl) {
             return UNKNOWN;

@@ -182,7 +182,7 @@ impl Settle {
             tests: Vec::new(),
             test_runners: Vec::new(),
             assert_messages: Vec::new(),
-            passed: Vec::new(),
+            passed: HashMap::new(),
             removed: HashSet::new(),
             object_literals: BTreeMap::new(),
             typing: Typing::default(),
@@ -239,6 +239,7 @@ impl Settle {
         if self.timed_run("expand") {
             let timer = Timer::start();
             self.drop_dead_branches();
+            self.scopes.end_aliases(&self.lib.tree);
             self.queue_typing();
             timer.stop("between rounds");
             if self.timed_run("type") {
@@ -253,6 +254,7 @@ impl Settle {
         self.decide_object_literals_left();
         #[cfg(debug_assertions)]
         self.check_reads();
+        debug_assert!(self.scopes.alias_ends_hold(&self.lib.tree));
         typed
     }
 
@@ -379,8 +381,8 @@ pub(crate) struct Settle {
     /// shown ([`Settle::settle_assert_messages`]).
     pub(crate) assert_messages: Vec<(NodeId, NodeId)>,
     /// Lookups that resolved past a scope that wasn't complete yet, as a
-    /// statement's macro name or when forced: the scope, name and use.
-    passed: Vec<(ScopeId, NameId, Span)>,
+    /// statement's macro name or when forced: the uses, by scope and name.
+    passed: HashMap<(ScopeId, NameId), Vec<Span>>,
     /// Statements to drop from their blocks, like comments.
     removed: HashSet<NodeId>,
     /// Object literals without `class: C` whose class isn't decided yet,
@@ -748,12 +750,7 @@ impl Settle {
         if self.exports.remove(&let_node) && kind == SymbolKind::TopLevel {
             self.scopes.export(b);
         }
-        let uses: Vec<Span> = self
-            .passed
-            .iter()
-            .filter(|(s, n, _)| *s == scope && *n == name)
-            .map(|&(_, _, span)| span)
-            .collect();
+        let uses = self.passed.get(&(scope, name)).cloned().unwrap_or_default();
         let visible_from = self.scopes.symbol(b).visible_from;
         let uses = uses.into_iter().filter(|span| span.start >= visible_from);
         for span in uses {
@@ -847,7 +844,7 @@ impl Settle {
         let span = self.lib.tree.span(node);
         for s in skipped {
             if found_in != Some(s) {
-                self.passed.push((s, name, span));
+                self.passed.entry((s, name)).or_default().push(span);
             }
         }
         if let Lookup::Found(b) = result {

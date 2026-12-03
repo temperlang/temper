@@ -136,6 +136,7 @@ that true:
   still being read. Each such lookup is kept, and if the name is
   declared there later, that's an error, `DeclaredAfterUse`, rather than
   a changed resolution ([`declare`](../../../crates/temper-frontend/src/settle.rs)).
+  They're kept by scope and name, so a declaration finds its own at once.
 
 Debug builds check the rest: every read of a declaration and every
 rewrite is logged with its step, and
@@ -272,11 +273,23 @@ one to another as stages go.
 separate resolved-name type; a symbol's slot is its place in the
 interpreter's frame.
 
-**Cons:** scopes keep their symbols in a `Vec`, scanned from the end on
-each lookup. That's fine for blocks, but the builtins scope has about a
-hundred names, and every global lookup that reaches it scans them,
-although [`Scopes`](../../../crates/temper-frontend/src/scope.rs) has a
-map from name to builtin beside it.
+Scopes keep their symbols in declaration order, for frames and exports,
+and a lookup finds a name's latest symbol in a scope from one map keyed
+by scope and name, the earlier ones of that name following from each
+symbol's `shadows` ([`named`](../../../crates/temper-frontend/src/scope.rs)),
+so a lookup costs the same however many names a module or the builtins
+have.
+
+A type's name is read through aliases, `let A = B` and imports, by
+[`type_symbol`](../../../crates/temper-frontend/src/scope.rs). Where
+each chain of aliases ends is found once, when round 1 is done and
+names are final ([`end_aliases`](../../../crates/temper-frontend/src/scope.rs)),
+marking each alias passed as in a cycle until its end is found, so each
+use reads it from a map; debug builds check it still holds after round
+2. Before then, each call follows the chain itself.
+
+**Cons:** a map entry for each name in each scope beside the list, and
+round 1's few alias reads still follow each chain.
 
 ### Builtin macros in Rust, rewriting in place
 
@@ -486,7 +499,7 @@ behavior, copied.
 | What | Where | Covers |
 |---|---|---|
 | Scheduler | unit tests in [`engine.rs`](../../../crates/temper-frontend/src/engine.rs) | Phase and position order, waking exactly the waiters, cycles broken at the earliest item, chains, the budget |
-| Linear time | `settling_time_grows_linearly` in [`linear_time.rs`](../../../crates/temper-frontend/tests/linear_time.rs) | Settling grows linearly with type cycles, and the engine with many items forced on one fact |
+| Linear time | `settling_time_grows_linearly` in [`linear_time.rs`](../../../crates/temper-frontend/tests/linear_time.rs) | Settling grows linearly with type cycles, cycles and chains of aliases, top-level names looked up past, and functions; and the engine with many items forced on one fact |
 | Settle cases | [`names.cases`](../../../crates/temper-frontend/tests/settle/names.cases) (12), [`macros.cases`](../../../crates/temper-frontend/tests/settle/macros.cases) (23), [`builtins.cases`](../../../crates/temper-frontend/tests/settle/builtins.cases) (11), [`classes.cases`](../../../crates/temper-frontend/tests/settle/classes.cases) (18), [`run.cases`](../../../crates/temper-frontend/tests/settle/run.cases) (63) | The settled tree, diagnostics, and what running it logs, as snapshots |
 | Integration | [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs): `imports_across_modules`, `std_imports_and_spread`, `tests_and_asserts`, `regex_literals`, `bracket_recovery_stays_local` | Multi-module libraries, std, tests, and recovery |
 | Property fuzzer | `mutated_inputs_settle` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs) | Random edits of every settle and grammar case: no panic, the debug read check holds, within the step budget, the same output twice, and running it doesn't panic. `SETTLE_FUZZ_DIR` adds a directory of sources |
@@ -500,8 +513,10 @@ behavior, copied.
   meaning.
 - Nothing pins how forcing orders errors on a long chain, beyond the
   engine's unit tests and whatever cases happen to force.
-- Only a few error-heavy shapes are timed for linear growth, and only
-  type cycles through the whole loop.
+- Only a few shapes are timed for linear growth, at sizes small enough
+  for debug builds; the functions shape's old quadratic cost showed only
+  about six times the time for four times the code there, so it guards
+  loosely.
 - No test runs a library that imports another and checks how often its
   diagnostics are reported.
 
@@ -522,17 +537,6 @@ behavior, copied.
 - **Decorators matched by name** ([above](#decorators-matched-by-name)):
   resolve them as builtins, and keep a declaration's modifiers in one
   record.
-- **Linear scans in hot paths:** the builtins scope in
-  [`lookup`](../../../crates/temper-frontend/src/scope.rs); the lookups
-  that passed an incomplete scope, scanned on every
-  [`declare`](../../../crates/temper-frontend/src/settle.rs), likely
-  why round 1 grows faster than linearly in a module's top-level
-  declarations (four times as many, at 8,000 and 32,000, take six to
-  twelve times as long); and
-  [`type_symbol`](../../../crates/temper-frontend/src/scope.rs), which
-  follows a chain of `let a = b` aliases checking a list of those
-  passed, for every use of every name, so a long chain is checked in
-  cubic time (a cycle of 200 such lets takes a second).
 - **Panics on broken invariants:** steps `unwrap` what earlier steps
   promise (a name node's name, a let's first child). The fuzzer has
   found none lately, but one panic ends a language server session, and

@@ -117,6 +117,9 @@ pub struct Symbol {
     /// initializers read by name, ahead of a member of the same name, and
     /// its methods don't see ([`Scopes::lookup`]).
     pub input: bool,
+    /// The symbol of the same name declared before it in its scope, if
+    /// any ([`Scopes::named`]).
+    shadows: Option<SymbolId>,
 }
 
 /// The result of a lookup.
@@ -132,6 +135,14 @@ pub enum Lookup {
 pub struct Scopes {
     pub scopes: Vec<Scope>,
     pub symbols: Vec<Symbol>,
+    /// The latest symbol of each name in each scope, so a lookup needn't
+    /// scan a module's names; the rest follow from its
+    /// [`Symbol::shadows`].
+    latest: HashMap<(ScopeId, NameId), SymbolId>,
+    /// Where each alias of a name ends ([`Scopes::type_symbol`]), found
+    /// once its names are resolved ([`Scopes::end_aliases`]): none for
+    /// one that leads into a cycle.
+    alias_ends: HashMap<SymbolId, Option<SymbolId>>,
     /// The symbol each name node resolved to.
     resolved: HashMap<NodeId, SymbolId>,
     /// The scope each block, function and loop made.
@@ -195,6 +206,7 @@ impl Scopes {
                 exported,
                 visible_from: 0,
                 input: false,
+                shadows: None,
             });
             scopes.hidden.insert(builtin, id);
         }
@@ -254,6 +266,7 @@ impl Scopes {
         let slot = s.names.len() as u32;
         s.names.push((name, id));
         let exported = false;
+        let shadows = self.latest.insert((scope, name), id);
         self.symbols.push(Symbol {
             name,
             kind,
@@ -264,6 +277,7 @@ impl Scopes {
             exported,
             visible_from: 0,
             input: false,
+            shadows,
         });
         id
     }
@@ -282,6 +296,7 @@ impl Scopes {
             exported: false,
             visible_from: 0,
             input: false,
+            shadows: None,
         });
         id
     }
@@ -299,13 +314,41 @@ impl Scopes {
     /// temporary holds does.
     pub fn rename(&mut self, id: SymbolId, name: NameId) {
         let symbol = &mut self.symbols[id.0 as usize];
-        symbol.name = name;
+        let old = std::mem::replace(&mut symbol.name, name);
         let owner = symbol.owner;
         for entry in &mut self.scopes[owner.0 as usize].names {
             if entry.1 == id {
                 entry.0 = name;
             }
         }
+        // Out of the old name's symbols and into the new name's, which
+        // stay latest first, as declared.
+        let mut old_all: Vec<SymbolId> = self.named(owner, old).collect();
+        let Some(i) = old_all.iter().position(|&b| b == id) else {
+            return;
+        };
+        old_all.remove(i);
+        let mut new_all: Vec<SymbolId> = self.named(owner, name).collect();
+        new_all.insert(new_all.partition_point(|&b| b > id), id);
+        self.link(owner, old, &old_all);
+        self.link(owner, name, &new_all);
+    }
+
+    /// Makes `list`, latest first, the symbols of a name in a scope.
+    fn link(&mut self, scope: ScopeId, name: NameId, list: &[SymbolId]) {
+        match list.first() {
+            Some(&b) => self.latest.insert((scope, name), b),
+            None => self.latest.remove(&(scope, name)),
+        };
+        for (i, &b) in list.iter().enumerate() {
+            self.symbols[b.0 as usize].shadows = list.get(i + 1).copied();
+        }
+    }
+
+    /// The symbols of a name declared in a scope, latest first.
+    pub fn named(&self, scope: ScopeId, name: NameId) -> impl Iterator<Item = SymbolId> + '_ {
+        let latest = self.latest.get(&(scope, name)).copied();
+        std::iter::successors(latest, |&b| self.symbol(b).shadows)
     }
 
     pub fn export(&mut self, id: SymbolId) {
@@ -340,9 +383,8 @@ impl Scopes {
         while let Some(id) = at {
             let scope = self.get(id);
             // Later declarations shadow earlier ones in the same scope.
-            let visible =
-                |&&(n, b): &&(NameId, SymbolId)| n == name && self.symbol(b).visible_from <= pos;
-            let mut named = scope.names.iter().rev().filter(visible).map(|&(_, b)| b);
+            let visible = |&b: &SymbolId| self.symbol(b).visible_from <= pos;
+            let mut named = self.named(id, name).filter(visible);
             let mut found = named.next();
             // A `@noProperty` input is what initializers read, ahead of a
             // getter of the same name, and methods don't see it.
@@ -491,24 +533,63 @@ impl Scopes {
     /// are checked alike. An alias that names itself, even through
     /// others, ends at itself.
     pub fn type_symbol(&self, tree: &Tree, symbol: SymbolId) -> SymbolId {
-        // Those passed, few, as chains of aliases are short: one seen
-        // again is a cycle.
-        let mut seen = vec![symbol];
+        let end = match self.alias_ends.get(&symbol) {
+            Some(&end) => end,
+            // Not one found already, as before names are all resolved.
+            None => self.alias_end(tree, symbol, &mut HashMap::new()),
+        };
+        end.unwrap_or(symbol)
+    }
+
+    /// Finds where each alias of a name ends, once, as each use of a name
+    /// would follow its chain again, and some chains are long.
+    pub fn end_aliases(&mut self, tree: &Tree) {
+        let mut ends = std::mem::take(&mut self.alias_ends);
+        for b in 0..self.symbols.len() as u32 {
+            self.alias_end(tree, SymbolId(b), &mut ends);
+        }
+        self.alias_ends = ends;
+    }
+
+    /// Whether where each alias ends is as [`Scopes::end_aliases`] found,
+    /// for debug builds to check that settling didn't change it after.
+    pub fn alias_ends_hold(&self, tree: &Tree) -> bool {
+        let mut fresh = HashMap::new();
+        (self.alias_ends.iter()).all(|(&b, &end)| self.alias_end(tree, b, &mut fresh) == end)
+    }
+
+    /// Where an alias of a name ends, as [`Scopes::type_symbol`] has it,
+    /// or none in a cycle, noting in `ends` where each alias it passes
+    /// ends and reading it there for those already noted.
+    fn alias_end(
+        &self,
+        tree: &Tree,
+        symbol: SymbolId,
+        ends: &mut HashMap<SymbolId, Option<SymbolId>>,
+    ) -> Option<SymbolId> {
+        let mut passed = Vec::new();
         let mut at = symbol;
-        loop {
+        let end = loop {
+            if let Some(&end) = ends.get(&at) {
+                break end;
+            }
             let next = self
                 .alias_init(tree, at)
                 .filter(|&init| tree.kind(init) == NodeKind::RightName)
                 .and_then(|init| self.resolved(init));
-            match next {
-                Some(next) if seen.contains(&next) => return symbol,
-                Some(next) => {
-                    seen.push(next);
-                    at = next;
-                }
-                None => return at,
-            }
+            let Some(next) = next else {
+                break Some(at);
+            };
+            // Noted as in a cycle until the end is found, so one met
+            // again is.
+            ends.insert(at, None);
+            passed.push(at);
+            at = next;
+        };
+        for b in passed {
+            ends.insert(b, end);
         }
+        end
     }
 
     /// The builtin type a name names, directly or through aliases and

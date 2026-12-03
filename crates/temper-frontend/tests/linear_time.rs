@@ -29,6 +29,21 @@ fn make(what: &str, n: usize) -> String {
         // Once quadratic: each forced item searched every item for the
         // earliest stuck one.
         "type cycles" => items(n, |i| format!("let a{i} = b{i};\nlet b{i} = a{i};\n")),
+        // Once quartic: each use of a name in a cycle of plain lets
+        // followed the cycle, keeping a list of the aliases passed, once
+        // per alias in it.
+        "alias cycle" => items(n, |i| format!("let a{i} = a{};\n", (i + 1) % n)),
+        // Once cubic, the same way, along the chain.
+        "alias chain" => items(n, |i| match i {
+            0 => "let a0 = 0;\n".into(),
+            _ => format!("let a{i} = a{};\n", i - 1),
+        }),
+        // Once quadratic: each lookup that reached the module scanned
+        // its names.
+        "typed top-level names" => items(n, |i| format!("let x{i}: Int = {i};\n")),
+        // Once quadratic: each declaration scanned the lookups that
+        // passed its scope incomplete, here each function's own `let`.
+        "functions" => items(n, |i| format!("let f{i}() {{}}\n")),
         // A baseline.
         "distinct top-level names" => items(n, |i| format!("let x{i} = {i};\n")),
         // The scheduler alone ([`force_many`]).
@@ -74,6 +89,10 @@ fn settling_time_grows_linearly() {
     let shapes = [
         ("many items forced waiting on one fact", 5000),
         ("type cycles", 250),
+        ("alias cycle", 250),
+        ("alias chain", 250),
+        ("typed top-level names", 1000),
+        ("functions", 1000),
         ("distinct top-level names", 1000),
     ];
     let (step, bound) = (4, 8.0);
