@@ -1060,6 +1060,19 @@ pub fn members(p: &Program, class: NodeId) -> Vec<DeclId> {
     }
 }
 
+/// Each class's or interface's node, by its declaration, from every
+/// module's items and test items, the first where one appears twice:
+/// one map for a backend to build once, not a scan per question.
+pub fn type_nodes(p: &Program) -> HashMap<DeclId, NodeId> {
+    let mut nodes = HashMap::new();
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
+            nodes.entry(decl).or_insert(item);
+        }
+    }
+    nodes
+}
+
 /// A class's or interface's supertypes, theirs, and so on, breadth-first,
 /// each once, not itself.
 pub fn ancestors(p: &Program, class: DeclId) -> Vec<DeclId> {

@@ -783,7 +783,7 @@ fn settled(case: &Case) -> Settled {
     let unexpected = temper_funtests::unexpected_errors(&case.allowed_errors, errors);
     assert!(
         unexpected.is_empty(),
-        "{}: errors its `allowedErrors` don't name:\n{}",
+        "{}: errors its `allowedErrors` don't name, or names it doesn't need:\n{}",
         case.key,
         unexpected.join("\n")
     );

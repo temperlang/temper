@@ -333,19 +333,11 @@ impl Whole {
         for list in names::RULES.reserved {
             taken.extend(list.iter().map(|s| s.to_string()));
         }
-        let mut class_nodes = HashMap::new();
-        for m in &p.modules {
-            for item in m.all_items() {
-                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                    class_nodes.insert(decl, item);
-                }
-            }
-        }
         Whole {
             qnames: QNames::derive(p),
             effects: Effects::of(p, names),
             taken,
-            class_nodes,
+            class_nodes: temper_tmpl::analysis::type_nodes(p),
             test_names,
             mutating: mutating_members(p, names),
         }

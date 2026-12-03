@@ -1718,13 +1718,15 @@ impl<'a> Translator<'a> {
                     .collect()
             }
         };
-        let fresh = |base: String, taken: &dyn Fn(&str) -> bool| {
+        // `base`, or `base2`, `base3`, and on, the first that's `free`
+        // (as the module's [`fresh`], but numbered without `_`).
+        let numbered = |base: String, free: &dyn Fn(&str) -> bool| {
             (1..)
                 .map(|n| match n {
                     1 => base.clone(),
                     n => format!("{base}{n}"),
                 })
-                .find(|n| !taken(n))
+                .find(|n| free(n))
                 .unwrap_or_default()
         };
         // Flags avoid the program's names, without copying them all for
@@ -1747,7 +1749,9 @@ impl<'a> Translator<'a> {
                     "outer" => "jump".to_string(),
                     b => format!("jump_{b}"),
                 };
-                let name = fresh(name, &|n| self.whole.taken.contains(n) || flags.contains(n));
+                let name = numbered(name, &|n| {
+                    !self.whole.taken.contains(n) && !flags.contains(n)
+                });
                 flags.insert(name.clone());
                 labels.flag = Some(name);
             }
@@ -1767,7 +1771,7 @@ impl<'a> Translator<'a> {
                 false => "continue".to_string(),
                 true => {
                     let kind = if *brk { "break" } else { "continue" };
-                    fresh(format!("{kind}_{}", base(*l)), &|n| signals.contains(n))
+                    numbered(format!("{kind}_{}", base(*l)), &|n| !signals.contains(n))
                 }
             };
             signals.insert(name.clone());

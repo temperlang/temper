@@ -131,7 +131,7 @@ these jars in Maven's local repository:
 
 Without them, or with an older javac, the tests skip it, saying why;
 with `TEMPER_REQUIRE_CHECKERS` set, as in CI, that's an error.
-`TEMPER_NULLAWAY=0` turns it off. `temper test -b java` and `temper
+`TEMPER_NULLAWAY=0`, or empty, turns it off. `temper test -b java` and `temper
 run -b java` run it only when asked, with `TEMPER_NULLAWAY=1`, and then
 fail without the jars or a new enough javac.
 

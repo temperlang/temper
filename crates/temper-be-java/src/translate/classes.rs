@@ -51,7 +51,7 @@
 
 use super::{R, Translator, not_yet};
 use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, Vis};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
@@ -128,18 +128,6 @@ pub(super) fn members(t: &Translator<'_>, decl: DeclId) -> Vec<(DeclId, NodeId)>
             _ => None,
         })
         .collect()
-}
-
-/// Each class's or interface's node, from its module's items, its test
-/// items' too, found once rather than each time [`members`] asks.
-pub(super) fn type_nodes(p: &Program) -> HashMap<DeclId, NodeId> {
-    let mut nodes = HashMap::new();
-    for i in p.modules.iter().flat_map(|m| m.all_items()) {
-        if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(i) {
-            nodes.entry(decl).or_insert(i);
-        }
-    }
-    nodes
 }
 
 /// Whether a member has a body: a method, not an abstract one or a

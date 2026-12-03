@@ -274,15 +274,10 @@ impl Whole {
             .map(|d| names.get(d).trim_start_matches('@').to_string())
             .filter(|n| !n.is_empty())
             .collect();
-        let mut type_nodes = HashMap::new();
-        for module in &p.modules {
-            for item in module.all_items() {
-                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                    type_nodes.insert(decl, item);
-                    if p.decls.get(decl).kind == DeclKind::Interface {
-                        taken.insert(format!("I{}", names.get(decl)));
-                    }
-                }
+        let type_nodes = temper_tmpl::analysis::type_nodes(p);
+        for &decl in type_nodes.keys() {
+            if p.decls.get(decl).kind == DeclKind::Interface {
+                taken.insert(format!("I{}", names.get(decl)));
             }
         }
         let unclashed = unclashed(p, names);

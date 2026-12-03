@@ -111,7 +111,8 @@ fn build(dir: &Path, all: &[Tested]) -> Result<(), String> {
 
 /// What a javac build depends on, as a digest ([`fnv64`], in hex): javac
 /// and `JAVA_HOME`, which shims such as macOS's `/usr/bin/javac` follow,
-/// the class path, the lints, whether NullAway runs, each source's path
+/// the class path, the lints, NullAway's jars if it runs (their paths
+/// name their versions, so an upgrade checks again), each source's path
 /// and text, and the keys of what it uses. Hashing the sources is quick
 /// beside javac, and sees an edit that keeps a file's size and time. A
 /// javac that changes behind a shim without `JAVA_HOME` changing isn't
@@ -124,11 +125,11 @@ fn compile_key(
     uses: &[&str],
 ) -> String {
     let mut key = format!(
-        "javac {}\nJAVA_HOME {}\nclasspath {}\nstrict {strict}\nnullaway {}\nuses {}\n",
+        "javac {}\nJAVA_HOME {}\nclasspath {}\nstrict {strict}\nnullaway {:?}\nuses {}\n",
         tool_identity(&tool("JAVAC", "javac")),
         std::env::var("JAVA_HOME").unwrap_or_default(),
         classpath.to_string_lossy(),
-        nullaway_jars().is_ok_and(|j| j.is_some()),
+        nullaway_jars().ok().flatten(),
         uses.join(" "),
     );
     for file in files {
@@ -508,7 +509,7 @@ fn m2_jars(paths: &[&str]) -> Result<Vec<PathBuf>, PathBuf> {
 pub fn nullaway() -> &'static NullAway {
     static FOUND: std::sync::OnceLock<NullAway> = std::sync::OnceLock::new();
     FOUND.get_or_init(|| {
-        if std::env::var_os("TEMPER_NULLAWAY").is_some_and(|v| v == "0") {
+        if nullaway_setting(std::env::var_os("TEMPER_NULLAWAY").as_deref()) == Some(false) {
             return NullAway::Off;
         }
         let jars = match m2_jars(&NULLAWAY_JARS) {
@@ -544,7 +545,7 @@ pub fn nullaway() -> &'static NullAway {
 pub enum NullAway {
     /// It can, with these jars.
     On(Vec<PathBuf>),
-    /// Turned off (`TEMPER_NULLAWAY=0`).
+    /// Turned off (`TEMPER_NULLAWAY=0`, or empty).
     Off,
     /// It can't, for this reason: its jars are missing, or javac is too
     /// old.
@@ -552,10 +553,16 @@ pub enum NullAway {
 }
 
 /// Whether `temper test` and `temper run` are asked to run NullAway:
-/// `TEMPER_NULLAWAY` set, but not to `0`. Users' builds don't run it
-/// otherwise, as they run no other backend's checker.
+/// `TEMPER_NULLAWAY` on ([`nullaway_setting`]). Users' builds don't run
+/// it otherwise, as they run no other backend's checker.
 pub fn nullaway_asked() -> bool {
-    std::env::var_os("TEMPER_NULLAWAY").is_some_and(|v| v != "0")
+    nullaway_setting(std::env::var_os("TEMPER_NULLAWAY").as_deref()) == Some(true)
+}
+
+/// What a `TEMPER_NULLAWAY` value says: off if empty or `0`, on if
+/// anything else, nothing if unset.
+fn nullaway_setting(value: Option<&std::ffi::OsStr>) -> Option<bool> {
+    value.map(|v| !v.is_empty() && v != "0")
 }
 
 /// NullAway's jars where `temper test` and `temper run` are asked to run
@@ -878,6 +885,18 @@ mod tests {
 
     /// Asked for, NullAway runs where it can, and where it can't, says
     /// why, as an error.
+    #[test]
+    fn nullaway_settings() {
+        use super::nullaway_setting;
+        assert_eq!(nullaway_setting(None), None);
+        for off in ["", "0"] {
+            assert_eq!(nullaway_setting(Some(off.as_ref())), Some(false), "{off:?}");
+        }
+        for on in ["1", "yes"] {
+            assert_eq!(nullaway_setting(Some(on.as_ref())), Some(true), "{on:?}");
+        }
+    }
+
     #[test]
     fn asked_nullaway() {
         use super::{NullAway, asked_jars};

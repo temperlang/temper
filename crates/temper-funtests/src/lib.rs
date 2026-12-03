@@ -15,10 +15,12 @@
 //! `allowedErrors = setOf(…)` names each one's template
 //! ([`Test::allowed_errors`], [`unexpected_errors`]), as Kotlin's
 //! `checkStaticErrors`: tempest translates past errors, so output alone
-//! could pass with broken code.
+//! could pass with broken code. A named template the build doesn't
+//! report fails it too, so the list doesn't go stale.
 //!
 //! No dependencies, so the frontend and every backend can use it.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -302,16 +304,27 @@ pub fn allowed_errors(main: &str) -> Vec<String> {
 }
 
 /// The errors of a build, each its template and its text, that
-/// `allowed` doesn't name, each as `Template: text`, for a harness to
-/// fail on.
+/// `allowed` doesn't name, each as `Template: text`, then the templates
+/// `allowed` names that it doesn't report, which are stale, for a
+/// harness to fail on.
 pub fn unexpected_errors(
     allowed: &[String],
     errors: impl IntoIterator<Item = (String, String)>,
 ) -> Vec<String> {
-    (errors.into_iter())
-        .filter(|(template, _)| !allowed.contains(template))
-        .map(|(template, text)| format!("{template}: {text}"))
-        .collect()
+    let mut reported = HashSet::new();
+    let mut found = Vec::new();
+    for (template, text) in errors {
+        match allowed.contains(&template) {
+            true => _ = reported.insert(template),
+            false => found.push(format!("{template}: {text}")),
+        }
+    }
+    found.extend(
+        (allowed.iter())
+            .filter(|a| !reported.contains(*a))
+            .map(|a| format!("{a}: allowed, but not reported")),
+    );
+    found
 }
 
 /// The `std/…` modules a source imports, by the text of its
@@ -476,9 +489,14 @@ mod tests {
                 "y has not been declared".to_string(),
             ),
         ];
+        // An error not allowed, and an allowance the build doesn't use,
+        // which is stale.
         assert_eq!(
             unexpected_errors(&allowed, errors),
-            ["UndeclaredName: y has not been declared"]
+            [
+                "UndeclaredName: y has not been declared",
+                "BecauseNameUndeclared: allowed, but not reported",
+            ]
         );
         let broken = test("semantics/broken").unwrap();
         assert_eq!(broken.allowed_errors(), ["CannotAssign", "UndeclaredName"]);

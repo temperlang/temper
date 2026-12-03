@@ -162,7 +162,8 @@ pub struct Whole {
     qnames: QNames,
     /// The names of module `let`s, which temporaries' names avoid.
     static_names: HashSet<String>,
-    /// Each class's or interface's node ([`classes::type_nodes`]).
+    /// Each class's or interface's node
+    /// ([`temper_tmpl::analysis::type_nodes`]).
     type_nodes: HashMap<DeclId, NodeId>,
     /// Locals that lambdas capture and that are assigned, which are
     /// cells.
@@ -185,7 +186,7 @@ impl Whole {
                 .filter(|&d| p.decls.get(d).kind == DeclKind::ModuleLet)
                 .map(|d| names.get(d).to_string())
                 .collect(),
-            type_nodes: classes::type_nodes(p),
+            type_nodes: temper_tmpl::analysis::type_nodes(p),
             cells,
             late,
             captured: (decls())
@@ -2173,8 +2174,6 @@ fn panic() -> Stmt {
     ))
 }
 
-/// A scalar's box and the method that unboxes it, for a type that Java
-/// keeps in one when nullable.
 /// The cells ([`Translator::is_cell`]) of a nullable type that start
 /// null, are set only to values that aren't, and are read only through
 /// `NonNull`, as a state machine's are (tmpl's `coroutines`): a local of
@@ -2220,6 +2219,8 @@ fn late_cells(p: &Program, cells: &HashSet<DeclId>) -> HashSet<DeclId> {
     late
 }
 
+/// A scalar's box and the method that unboxes it, for a type that Java
+/// keeps in one when nullable.
 fn boxed(p: &Program, ty: TypeId) -> Option<(&'static str, &'static str)> {
     Some(match p.types.get(ty) {
         TypeData::Scalar(Scalar::Boolean) => ("Boolean", "booleanValue"),

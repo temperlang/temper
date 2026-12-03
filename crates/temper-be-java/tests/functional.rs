@@ -51,8 +51,8 @@
 //!   also runs NullAway ([`tools::nullaway_options`]) where its jars are
 //!   in Maven's cache and javac is 21.0.8 or later
 //!   ([`tools::nullaway`]); without them, it's skipped, saying so, or
-//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_NULLAWAY=0` turns it
-//!   off.
+//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_NULLAWAY=0`, or
+//!   empty, turns it off.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -326,7 +326,8 @@ fn nullaway() -> Option<&'static [PathBuf]> {
 }
 
 /// The runtime's classes, compiled once and kept under
-/// `CARGO_TARGET_TMPDIR` until its sources or the JDK change.
+/// `CARGO_TARGET_TMPDIR` until its sources, the JDK, or NullAway's jars
+/// change.
 fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-runtime");
     let classes = root.join("classes");
@@ -334,7 +335,7 @@ fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     kit::files_with(&runtime(), "java", &mut sources);
     kit::cached(
         &root,
-        (version, RUNTIME_OPTIONS, nullaway().is_some()),
+        (version, RUNTIME_OPTIONS, nullaway()),
         &sources,
         &classes,
         || {

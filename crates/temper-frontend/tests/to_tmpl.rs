@@ -16,8 +16,8 @@
 //! - `every_functional_test_translates_or_says_why`: no functional test
 //!   panics the translation or gives tmpl the validator rejects; the rest
 //!   say what isn't covered yet. None has errors its `allowedErrors`
-//!   don't name ([`unexpected_errors`]), as translation goes on past
-//!   them. Each that translates, and std, is
+//!   don't name, or names it doesn't need ([`unexpected_errors`]), as
+//!   translation goes on past them. Each that translates, and std, is
 //!   partitioned by reach, validly, so each part keeps what it uses
 //!   ([`check_partition`]).
 //! - `reach_as_kotlins_*`: Kotlin Temper's own reachability tests, nearly
