@@ -26,7 +26,7 @@ public static class ClassesGlobal
         return x;
     }
 
-    /// <param name="eq"><c>LooseEq</c>: called with a and b; returns Boolean.</param>
+    /// <param name="eq"><c>LooseEq</c>: called with a and b.</param>
     internal static string Compared(Func<Loose?, Loose?, bool> eq)
     {
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(0, 1, -1, 2);

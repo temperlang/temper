@@ -17,7 +17,7 @@ with temper_core.top_level_turn():
     import async_turns  # noqa: F401  # pyright: ignore[reportUnusedImport]
 temper_core.await_safe_to_exit()
 
-from async_turns import collatz, fibonacci, later, ticks  # noqa: E402
+from async_turns import Tick, collatz, fibonacci, later, passing, ticks  # noqa: E402
 
 # Outside the runner, blocking on a promise waits for it.
 print("result", later(1).result(timeout=10))
@@ -58,11 +58,16 @@ try:
 except RuntimeError as e:
     print("in a turn:", "would deadlock" in str(e))
 
-# Python's own loop steps a generator.
+# Python's own loop steps a generator. Its callback's type, a library's
+# fun interface, is a `Callable` alias of its name.
 seen: list[int] = []
-for _ in ticks(3, seen.append):
+each: Tick = seen.append
+for _ in ticks(3, each):
     pass
 print("for", seen)
+
+# A core role name is a plain `Callable`, which a lambda fits.
+print("passing", list(passing([1, 2, 3], lambda i: i > 1)))
 
 
 # A generator stepped again after a failed step is done.

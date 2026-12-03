@@ -1,6 +1,6 @@
 import { sum } from "modules";
 import { Ratio, ratioOf } from "modules/core";
-import { base, twice } from "modules/helpers";
+import { applied, base, twice } from "modules/helpers";
 import { Builtins, Checked, lambda, native } from "renamed";
 
 /**
@@ -9,6 +9,14 @@ import { Builtins, Checked, lambda, native } from "renamed";
  */
 export function both(n) {
   return (((sum(n) + twice(n)) | 0) + base) | 0;
+}
+
+/**
+ * @param {import("modules/helpers").Rule} rule
+ * @returns {number}
+ */
+export function viaRule(rule) {
+  return applied(rule, 1);
 }
 
 console.log(`both ${both(2)}`);
@@ -26,6 +34,8 @@ let t$1;
   t$1 = left2 == null ? false : left2.eq(third);
 }
 console.log(`ratio ${third.eq(new Ratio(3, 9))} ${t$0} ${t$1}`);
+const ruledBy = viaRule((x) => Math.imul(x, 5));
+console.log(`viaRule ${ruledBy}`);
 const checked = new Checked(lambda(native));
 console.log(`renamed ${checked.delete_()} ${checked.local} ${checked.end}`);
 const b = new Builtins(4);

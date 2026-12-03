@@ -17,15 +17,20 @@
 15:17 -> ../helpers/helpers.temper:6:12 (intDoubled)  intDoubled(x) { <- intDoubled(x: Int): Int { tw
 15:27 -> ../helpers/helpers.temper:5:1  (x) { <- @extension("doubled")
 16:3 -> ../helpers/helpers.temper:6:38  return twice(x); <- twice(x) }
-19:1 -> ../helpers/helpers.temper:10:1  /** @returns {number} */ <- export let bump(): Int {
-20:1 -> ../helpers/helpers.temper:10:1  export function bump() { <- export let bump(): Int {
-20:17 -> ../helpers/helpers.temper:10:12 (bump)  bump() { <- bump(): Int {
-20:21 -> ../helpers/helpers.temper:10:1  () { <- export let bump(): Int {
-21:3 -> ../helpers/helpers.temper:11:3  calls = (calls + 1) | 0; <- calls = calls + 1;
-22:3 -> ../helpers/helpers.temper:12:3  return calls; <- calls
-25:1 -> ../helpers/helpers.temper:7:1  export const base = 10; <- export let base = 10;
-26:1 -> ../helpers/helpers.temper:8:1  export let calls = 0; <- export var calls = 0;
-27:1 -> ../helpers/helpers.temper:15:1  console.log(greet("helpers") <- console.log(greet("helpers")
+19:1 -> ../helpers/helpers.temper:10:1  /** <- export let applied(rule: Rul
+24:1 -> ../helpers/helpers.temper:10:1  export function applied(rule <- export let applied(rule: Rul
+24:17 -> ../helpers/helpers.temper:10:12 (applied)  applied(rule, x) { <- applied(rule: Rule, x: Int):
+24:24 -> ../helpers/helpers.temper:10:1  (rule, x) { <- export let applied(rule: Rul
+25:3 -> ../helpers/helpers.temper:10:47  return rule(x); <- rule(x) }
+28:1 -> ../helpers/helpers.temper:13:1  /** @returns {number} */ <- export let bump(): Int {
+29:1 -> ../helpers/helpers.temper:13:1  export function bump() { <- export let bump(): Int {
+29:17 -> ../helpers/helpers.temper:13:12 (bump)  bump() { <- bump(): Int {
+29:21 -> ../helpers/helpers.temper:13:1  () { <- export let bump(): Int {
+30:3 -> ../helpers/helpers.temper:14:3  calls = (calls + 1) | 0; <- calls = calls + 1;
+31:3 -> ../helpers/helpers.temper:15:3  return calls; <- calls
+40:1 -> ../helpers/helpers.temper:7:1  export const base = 10; <- export let base = 10;
+41:1 -> ../helpers/helpers.temper:11:1  export let calls = 0; <- export var calls = 0;
+42:1 -> ../helpers/helpers.temper:18:1  console.log(greet("helpers") <- console.log(greet("helpers")
 # modules/core.internal.js
 # generated line:column -> source:line:column, and the text at each
 3:1 -> ../core/core.temper:1:1  /** <- export let share(n: Int, d:
@@ -121,38 +126,49 @@
 11:17 -> ../modules.temper.md:33:16 (sum)  sum(n) { <- sum(n: Int): Int {
 11:20 -> ../modules.temper.md:33:5  (n) { <- export let sum(n: Int): Int
 12:3 -> ../modules.temper.md:34:7  return (((twice(n) + base) | <- double(n) + helperBase + bas
-15:1 -> ../modules.temper.md:25:5  class Engine extends type() <- class Engine(public name: St
-15:7 -> ../modules.temper.md:25:11 (Engine)  Engine extends type() { <- Engine(public name: String)
-15:13 -> ../modules.temper.md:25:5   extends type() { <- class Engine(public name: St
-16:3 -> ../modules.temper.md:25:25  /** @type {string} */ <- name: String) {}
-17:3 -> ../modules.temper.md:25:25  #name; <- name: String) {}
-19:3 -> ../modules.temper.md:25:5  /** @param {string} name */ <- class Engine(public name: St
-20:3 -> ../modules.temper.md:25:5  constructor(name) { <- class Engine(public name: St
-22:5 -> ../modules.temper.md:25:25  this.#name = name; <- name: String) {}
-25:3 -> ../modules.temper.md:25:25  /** @returns {string} */ <- name: String) {}
-26:3 -> ../modules.temper.md:25:25  get name() { <- name: String) {}
-26:7 -> ../modules.temper.md:25:25 (name)  name() { <- name: String) {}
-31:1 -> ../modules.temper.md:20:5  const calls2 = calls; <- let { twice as double, base,
-32:1 -> ../modules.temper.md:31:5  const base2 = 1; <- let base = 1;
-33:1 -> ../modules.temper.md:37:5  console.log(greet("modules") <- console.log(greet("modules")
-34:1 -> ../modules.temper.md:38:5  console.log(`sum ${sum(3)}`) <- console.log("sum ${sum(3).to
-35:1 -> ../modules.temper.md:39:5  console.log(`share ${share(7 <- console.log("share ${share(7
-36:1 -> ../modules.temper.md:40:5  console.log(`${new Engine("o <- console.log("${new Engine("o
-37:1 -> ../modules.temper.md:41:5  bump(); <- bump();
-38:1 -> ../modules.temper.md:42:5  bump(); <- bump();
-39:1 -> ../modules.temper.md:43:5  console.log(`calls ${calls2} <- console.log("calls ${calls.t
-40:1 -> ../modules.temper.md:54:5  console.log(`calls now ${bum <- console.log("calls now ${bum
-41:1 -> ../modules.temper.md:64:5  const half = new Ratio(1, 2) <- let half = new Ratio(1, 2);
-42:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
-43:1 -> ../modules.temper.md:65:5  let t$0; <- console.log("${half == new R
-44:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
-45:3 -> ../modules.temper.md:65:47  const left = ratioOf(3, 6); <- ratioOf(3, 6) == half} ${hal
-48:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
-49:1 -> ../modules.temper.md:65:5  let t$1; <- console.log("${half == new R
-50:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
-51:3 -> ../modules.temper.md:65:72  const left2 = half; <- half != ratioOf(1, 0)}");
-52:3 -> ../modules.temper.md:65:80  const right = ratioOf(1, 0); <- ratioOf(1, 0)}");
-55:1 -> ../modules.temper.md:65:5  console.log(`${half.eq(new R <- console.log("${half == new R
+15:1 -> ../modules.temper.md:65:5  /** <- export let ruled(n: Int): In
+19:1 -> ../modules.temper.md:65:5  export function ruled(n) { <- export let ruled(n: Int): In
+19:17 -> ../modules.temper.md:65:16 (ruled)  ruled(n) { <- ruled(n: Int): Int {
+19:22 -> ../modules.temper.md:65:5  (n) { <- export let ruled(n: Int): In
+20:3 -> ../modules.temper.md:66:24  /** <- fn (x: Int): Int { x + 3 };
+24:3 -> ../modules.temper.md:66:24  function rule(x) { <- fn (x: Int): Int { x + 3 };
+24:12 -> ../modules.temper.md:66:11 (rule)  rule(x) { <- rule: Rule = fn (x: Int): In
+24:16 -> ../modules.temper.md:66:24  (x) { <- fn (x: Int): Int { x + 3 };
+25:5 -> ../modules.temper.md:66:43  return (x + 3) | 0; <- x + 3 };
+27:3 -> ../modules.temper.md:67:7  return applied(rule, n); <- applied(rule, n)
+30:1 -> ../modules.temper.md:25:5  class Engine extends type() <- class Engine(public name: St
+30:7 -> ../modules.temper.md:25:11 (Engine)  Engine extends type() { <- Engine(public name: String)
+30:13 -> ../modules.temper.md:25:5   extends type() { <- class Engine(public name: St
+31:3 -> ../modules.temper.md:25:25  /** @type {string} */ <- name: String) {}
+32:3 -> ../modules.temper.md:25:25  #name; <- name: String) {}
+34:3 -> ../modules.temper.md:25:5  /** @param {string} name */ <- class Engine(public name: St
+35:3 -> ../modules.temper.md:25:5  constructor(name) { <- class Engine(public name: St
+37:5 -> ../modules.temper.md:25:25  this.#name = name; <- name: String) {}
+40:3 -> ../modules.temper.md:25:25  /** @returns {string} */ <- name: String) {}
+41:3 -> ../modules.temper.md:25:25  get name() { <- name: String) {}
+41:7 -> ../modules.temper.md:25:25 (name)  name() { <- name: String) {}
+46:1 -> ../modules.temper.md:20:5  const calls2 = calls; <- let { twice as double, base,
+47:1 -> ../modules.temper.md:31:5  const base2 = 1; <- let base = 1;
+48:1 -> ../modules.temper.md:37:5  console.log(greet("modules") <- console.log(greet("modules")
+49:1 -> ../modules.temper.md:38:5  console.log(`sum ${sum(3)}`) <- console.log("sum ${sum(3).to
+50:1 -> ../modules.temper.md:39:5  console.log(`share ${share(7 <- console.log("share ${share(7
+51:1 -> ../modules.temper.md:40:5  console.log(`${new Engine("o <- console.log("${new Engine("o
+52:1 -> ../modules.temper.md:41:5  bump(); <- bump();
+53:1 -> ../modules.temper.md:42:5  bump(); <- bump();
+54:1 -> ../modules.temper.md:43:5  console.log(`calls ${calls2} <- console.log("calls ${calls.t
+55:1 -> ../modules.temper.md:54:5  console.log(`calls now ${bum <- console.log("calls now ${bum
+56:1 -> ../modules.temper.md:70:5  console.log(`ruled ${ruled(4 <- console.log("ruled ${ruled(4
+57:1 -> ../modules.temper.md:80:5  const half = new Ratio(1, 2) <- let half = new Ratio(1, 2);
+58:1 -> ../modules.temper.md:81:5  /** @type {boolean} */ <- console.log("${half == new R
+59:1 -> ../modules.temper.md:81:5  let t$0; <- console.log("${half == new R
+60:1 -> ../modules.temper.md:81:5  { <- console.log("${half == new R
+61:3 -> ../modules.temper.md:81:47  const left = ratioOf(3, 6); <- ratioOf(3, 6) == half} ${hal
+64:1 -> ../modules.temper.md:81:5  /** @type {boolean} */ <- console.log("${half == new R
+65:1 -> ../modules.temper.md:81:5  let t$1; <- console.log("${half == new R
+66:1 -> ../modules.temper.md:81:5  { <- console.log("${half == new R
+67:3 -> ../modules.temper.md:81:72  const left2 = half; <- half != ratioOf(1, 0)}");
+68:3 -> ../modules.temper.md:81:80  const right = ratioOf(1, 0); <- ratioOf(1, 0)}");
+71:1 -> ../modules.temper.md:81:5  console.log(`${half.eq(new R <- console.log("${half == new R
 # modules/client.internal.js
 # generated line:column -> source:line:column, and the text at each
 3:1 -> ../client/client.temper:3:1  /** <- export let sumTwice(n: Int):

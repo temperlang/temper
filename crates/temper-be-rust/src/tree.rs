@@ -440,6 +440,14 @@ pub enum Item {
         name: String,
         items: Vec<Item>,
     },
+    /// `pub type Name<A> = Ty;`, a `@fun` interface's alias of its
+    /// function type, with its type parameters' names.
+    TypeAlias {
+        vis: &'static str,
+        name: String,
+        generics: String,
+        ty: String,
+    },
     /// An item after attributes, each on a line of its own, as
     /// `#[cfg(test)]` for what only tests reach.
     Attributed {
@@ -737,6 +745,19 @@ fn item_at(item: &Item, indent: usize) -> String {
             }
             out.push_str("}\n");
             out
+        }
+        Item::TypeAlias {
+            vis,
+            name,
+            generics,
+            ty,
+        } => {
+            // On one line, or as rustfmt breaks it, after the `=`.
+            let head = format!("{pad}{}type {name}{generics} =", vis_text(vis));
+            match width(&head) + 1 + width(ty) + 1 > MAX {
+                true => format!("{head}\n{pad}    {ty};\n"),
+                false => format!("{head} {ty};\n"),
+            }
         }
         Item::Static {
             vis,

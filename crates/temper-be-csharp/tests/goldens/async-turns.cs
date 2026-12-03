@@ -30,13 +30,13 @@ public static class AsyncTurnsGlobal
         return pb.Task;
     }
 
-    /// <param name="make"><c>Supplier&lt;SafeGenerator&lt;T&gt;&gt;</c>: called with nothing; returns SafeGenerator&lt;T&gt;.</param>
+    /// <param name="make"><c>Supplier&lt;SafeGenerator&lt;T&gt;&gt;</c>: called with nothing.</param>
     internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
     {
         return make();
     }
 
-    /// <param name="each"><c>Tick</c>: called with i; returns nothing.</param>
+    /// <param name="each"><c>Tick</c>: called with i.</param>
     public static IEnumerable<Tuple<object?>> Ticks(int n, Action<int> each)
     {
         IEnumerable<Tuple<object?>> fnSteps2()
@@ -58,13 +58,13 @@ public static class AsyncTurnsGlobal
         return Generated((Func<IEnumerable<Tuple<object?>>>)fn);
     }
 
-    /// <param name="test"><c>Predicate&lt;Int&gt;</c>: called with item; returns Boolean.</param>
+    /// <param name="test"><c>Predicate&lt;Int&gt;</c>: called with item.</param>
     public static IReadOnlyList<int> Passing(IReadOnlyList<int> items, Func<int, bool> test)
     {
         return Listed.ToReadOnlyList(Enumerable.Where(items, test));
     }
 
-    /// <param name="make"><c>Mapper&lt;Int, SafeGenerator&lt;T&gt;&gt;</c>: called with item; returns SafeGenerator&lt;T&gt;.</param>
+    /// <param name="make"><c>Mapper&lt;Int, SafeGenerator&lt;T&gt;&gt;</c>: called with item.</param>
     internal static IEnumerable<T> StartedAt<T>(int start, Func<int, IEnumerable<T>> make)
     {
         return make(start);

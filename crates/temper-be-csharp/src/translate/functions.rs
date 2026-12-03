@@ -114,9 +114,9 @@ impl Translator<'_> {
     }
 
     /// What a `@fun` interface type's value is, in Temper's words, for a
-    /// doc comment: `<c>IntOp</c>: called with x; returns Int.`, after
-    /// the interface's own doc comment where it has one; `None` for
-    /// another type.
+    /// doc comment: `<c>IntOp</c>: called with x.`, after the interface's
+    /// own doc comment and before its `apply`'s, where they have them;
+    /// `None` for another type.
     fn fun_shape(&self, ty: TypeId) -> Option<String> {
         let p = self.p;
         let ty = p.types.non_null(ty);
@@ -124,38 +124,30 @@ impl Translator<'_> {
             return None;
         };
         let apply = temper_tmpl::analysis::fun_apply(p, decl)?;
-        let sig = temper_tmpl::analysis::fun_signature(p, ty)?;
-        let s = p.types.signature(sig)?;
-        // Its parameters' names: its own, or an external one's.
-        let mut names: Vec<&str> = (p.decls.ids())
-            .filter(|&d| {
-                p.decls.contains(d)
-                    && p.decls.get(d).owner == apply
-                    && p.decls.get(d).kind == temper_tmpl::DeclKind::Param
-            })
-            .map(|d| p.name(d))
-            .collect();
-        if names.len() != s.params.len() {
-            names = (p.decls.param_names(apply).iter())
-                .map(|&n| p.strings.get(n))
-                .collect();
-        }
+        let names = temper_tmpl::analysis::param_names(p, apply);
         let with = match names.as_slice() {
             [] => "nothing".to_string(),
             [one] => one.to_string(),
             [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-        };
-        let returns = match s.result == TypeId::VOID {
-            true => "returns nothing".to_string(),
-            false => format!("returns {}", temper_type(p, s.result)),
         };
         let own = self.doc(decl);
         let own = match own.is_empty() {
             true => String::new(),
             false => format!("{} ", own.split_whitespace().collect::<Vec<_>>().join(" ")),
         };
+        // Its result only as `apply`'s own doc says it, as its type alone
+        // says little beyond the interface's name.
+        let applied = self
+            .doc(apply)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let applied = match applied.is_empty() {
+            true => String::new(),
+            false => format!(" {applied}"),
+        };
         let text = format!(
-            "{own}<c>{}</c>: called with {with}; {returns}.",
+            "{own}<c>{}</c>: called with {with}.{applied}",
             temper_type(p, ty)
         );
         // Escaped but for the `<c>` it adds.

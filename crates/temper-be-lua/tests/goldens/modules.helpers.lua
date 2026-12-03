@@ -14,6 +14,15 @@ local function intDoubled(x)
   return twice(x)
 end
 
+---@alias modules.helpers.Rule fun(x: integer): integer
+
+---@param rule modules.helpers.Rule
+---@param x integer
+---@return integer
+local function applied(rule, x)
+  return rule(x)
+end
+
 ---@return integer
 local function bump()
   exports.calls = temper.int32_add(exports.calls, 1)
@@ -27,5 +36,6 @@ temper.log(greet("helpers"))
 exports.twice = twice
 exports.intDoubled = intDoubled
 exports.base = base
+exports.applied = applied
 exports.bump = bump
 return exports

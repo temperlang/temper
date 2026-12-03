@@ -19,7 +19,7 @@ public class Picker
         }
     }
 
-    /// <param name="callout"><c>Callout</c>: called with problem and isError; returns nothing.</param>
+    /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
     public IEscaper EscaperFor(bool inQuote, Action<string, bool> callout)
     {
         if (this.strict && inQuote)

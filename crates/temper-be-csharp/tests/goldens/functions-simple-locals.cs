@@ -8,7 +8,7 @@ public static class SimpleLocalsGlobal
 {
     internal static readonly ILoggingConsole console;
 
-    /// <param name="f"><c>Mapper&lt;Int, Int&gt;</c>: called with item; returns Int.</param>
+    /// <param name="f"><c>Mapper&lt;Int, Int&gt;</c>: called with item.</param>
     internal static int CallIt(int i, Func<int, int> f)
     {
         return 3 * f(i);

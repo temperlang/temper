@@ -198,13 +198,15 @@ pub fn later(n: i32) -> temper_core::Promise<i32> {
     pb.promise()
 }
 
+pub type Tick = Arc<dyn Fn(i32) + Send + Sync>;
+
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
     make: Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
     make()
 }
 
-pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeGenerator<()> {
+pub fn ticks(n: i32, each: Tick) -> temper_core::SafeGenerator<()> {
     generated({
         let each = each.clone();
         Arc::new(move || {

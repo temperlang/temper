@@ -54,8 +54,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let button = Button::new("hits", make_counter(0));
             button.press();
             println!("{}", button.press());
-            let makers: temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>> =
-                temper_core::listed::new_builder();
+            let makers: temper_core::ListBuilder<Counter> = temper_core::listed::new_builder();
             {
                 let mut i: i32 = 0;
                 while i < 3 {
@@ -69,16 +68,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::listed::join(
                     &makers,
                     Arc::new(" ".to_string()),
-                    &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| Arc::new(c().to_string())),
+                    &(|c: Counter| Arc::new(c().to_string())),
                 )
             );
             drive(
                 5,
                 Arc::new(move || {
                     let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                    let fs: Arc<
-                        RwLock<Option<temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>>>>,
-                    > = Arc::new(RwLock::new(None));
+                    let fs: Arc<RwLock<Option<temper_core::ListBuilder<Counter>>>> =
+                        Arc::new(RwLock::new(None));
                     let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                     let j: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                     temper_core::SafeGenerator::from_fn({
@@ -122,9 +120,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         temper_core::listed::join(
                                             temper_core::read_locked(&fs).as_ref().unwrap(),
                                             Arc::new(" ".to_string()),
-                                            &(|c: Arc<dyn Fn() -> i32 + Send + Sync>| {
-                                                Arc::new(c().to_string())
-                                            }),
+                                            &(|c: Counter| Arc::new(c().to_string())),
                                         )
                                     );
                                     *case_index.write().unwrap() = -1;
@@ -225,8 +221,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let via_step = add_two.clone();
             let back_to_op = via_step.clone();
             let step_ref = Arc::new(add_one);
-            let mapping: Arc<dyn Fn(i32) -> i32 + Send + Sync> = step_ref.clone();
-            let explicit: Arc<dyn Fn(i32) -> i32 + Send + Sync> = via_step.clone();
+            let mapping: Mapping<i32, i32> = step_ref.clone();
+            let explicit: Mapping<i32, i32> = via_step.clone();
             println!(
                 "converted {} {} {} {} {}",
                 via_step(1),
@@ -285,7 +281,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .clone()
 }
 
-pub(crate) fn make_counter(start: i32) -> Arc<dyn Fn() -> i32 + Send + Sync> {
+#[allow(dead_code)]
+pub(crate) type Counter = Arc<dyn Fn() -> i32 + Send + Sync>;
+
+#[allow(dead_code)]
+pub(crate) type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
+
+pub(crate) fn make_counter(start: i32) -> Counter {
     let count: Arc<RwLock<i32>> = Arc::new(RwLock::new(start));
     {
         let count = count.clone();
@@ -296,16 +298,14 @@ pub(crate) fn make_counter(start: i32) -> Arc<dyn Fn() -> i32 + Send + Sync> {
     }
 }
 
-pub(crate) fn twice(
-    f: Arc<dyn Fn(i32) -> i32 + Send + Sync>,
-) -> Arc<dyn Fn(i32) -> i32 + Send + Sync> {
+pub(crate) fn twice(f: IntOp) -> IntOp {
     {
         let f = f.clone();
         Arc::new(move |x: i32| f(f(x)))
     }
 }
 
-pub(crate) fn apply_to(f: Arc<dyn Fn(i32) -> i32 + Send + Sync>, x: i32) -> i32 {
+pub(crate) fn apply_to(f: IntOp, x: i32) -> i32 {
     f(x)
 }
 
@@ -333,14 +333,14 @@ temper_core::impl_any_value_trait!(Scaler, []);
 
 struct ButtonStruct {
     label: Arc<String>,
-    on_press: Arc<dyn Fn() -> i32 + Send + Sync>,
+    on_press: Counter,
 }
 
 #[derive(Clone)]
 pub(crate) struct Button(Arc<ButtonStruct>);
 
 impl Button {
-    pub fn new(label: impl ToArcString, on_press: Arc<dyn Fn() -> i32 + Send + Sync>) -> Button {
+    pub fn new(label: impl ToArcString, on_press: Counter) -> Button {
         let label = label.to_arc_string();
         Button(Arc::new(ButtonStruct { label, on_press }))
     }
@@ -451,7 +451,7 @@ pub(crate) fn climb(x: i32) -> i32 {
 }
 
 struct GateStruct {
-    check: RwLock<Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>>>,
+    check: RwLock<Option<IntOp>>,
 }
 
 #[derive(Clone)]
@@ -482,7 +482,7 @@ impl Gate {
         }
     }
 
-    pub fn check(&self) -> Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> {
+    pub fn check(&self) -> Option<IntOp> {
         self.0.check.read().unwrap().clone()
     }
 }
@@ -554,6 +554,12 @@ pub(crate) fn list_first_through<
     f(temper_core::ListedTrait::get(&ls, 0))
 }
 
+#[allow(dead_code)]
+pub(crate) type Step = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
+
+#[allow(dead_code)]
+pub(crate) type Mapping<A, B> = Arc<dyn Fn(A) -> B + Send + Sync>;
+
 pub(crate) fn kept(
     xs: impl temper_core::ToList<i32>,
     keep: Arc<dyn Fn(i32) -> bool + Send + Sync>,
@@ -591,6 +597,9 @@ pub(crate) fn visited(
 ) {
     temper_core::MappedTrait::for_each(&m, &*see);
 }
+
+#[allow(dead_code)]
+pub(crate) type IntOrder = Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>;
 
 pub(crate) fn backwards(a: i32, b: i32) -> i32 {
     b.wrapping_sub(a)

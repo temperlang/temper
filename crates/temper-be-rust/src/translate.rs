@@ -443,8 +443,21 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "std::any::TypeId",
             }
             .to_string(),
+            // A `@fun` interface is its alias of its function type.
+            TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                let path = self.top_path(decl)?;
+                match texts.is_empty() {
+                    true => path,
+                    false => format!("{path}<{}>", texts.join(", ")),
+                }
+            }
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                // A `@fun` interface is its function type, as Kotlin's.
+                // Core's, or one with a type parameter its function type
+                // doesn't name, is its function type, as Kotlin's.
                 match self.fun_sig(ty) {
                     Some(sig) => self.fn_type(sig)?,
                     None => return not_yet("a @fun interface's signature"),
@@ -732,7 +745,34 @@ impl<'a> Translator<'a> {
             }
             Node::Function { .. } => vec![self.function(item)?],
             Node::ModuleLet { decl } if self.statics.contains(&decl) => self.static_items(decl)?,
-            // A `@fun` interface is only its function type.
+            // A `@fun` interface is an alias of its function type, or where
+            // it can't be, only its function type.
+            Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+                    return not_yet("a @fun interface without its apply");
+                };
+                let ty = self.fn_type(self.p.decls.get(apply).ty)?;
+                let names: Vec<&str> = (self.p.decls.type_params(decl).iter())
+                    .map(|&t| self.p.name(t))
+                    .collect();
+                let alias = Item::TypeAlias {
+                    vis: self.vis(decl),
+                    name: self.name(decl),
+                    generics: match names.is_empty() {
+                        true => String::new(),
+                        false => format!("<{}>", names.join(", ")),
+                    },
+                    ty,
+                };
+                // A private one that only conversions use goes unnamed.
+                match self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+                    true => vec![alias],
+                    false => vec![Item::Attributed {
+                        attrs: vec!["#[allow(dead_code)]"],
+                        item: Box::new(alias),
+                    }],
+                }
+            }
             Node::Interface { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 Vec::new()
             }
@@ -851,6 +891,27 @@ impl<'a> Translator<'a> {
             uses: inner.iter().map(|u| u.to_string()).collect(),
             tests,
         }))
+    }
+
+    /// Whether a `@fun` interface is a `type` alias of its function type,
+    /// `pub type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;`, so host
+    /// code passes any closure in an `Arc`: all but core's, and one with
+    /// a type parameter its `apply` doesn't name, which an alias can't
+    /// have.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        if !p.decls.get(decl).facts.contains(Facts::FUN)
+            || (is_external(p, decl) && library_of(p, decl) == "core")
+        {
+            return false;
+        }
+        let Some(s) = (temper_tmpl::analysis::fun_apply(p, decl)).and_then(|a| p.signature(a))
+        else {
+            return false;
+        };
+        (temper_tmpl::analysis::type_param_types(p, decl).iter()).all(|&t| {
+            p.types.mentions(s.result, t) || s.params.iter().any(|&x| p.types.mentions(x, t))
+        })
     }
 
     fn vis(&self, decl: DeclId) -> &'static str {

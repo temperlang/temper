@@ -754,6 +754,7 @@ fn runs_and_lints() {
                         "await 2",
                         "in a turn: true",
                         "for [0, 1, 2]",
+                        "passing 2",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",

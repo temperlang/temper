@@ -8,7 +8,7 @@ internal class Button
     private readonly string label;
     private readonly Func<int> onPress;
 
-    /// <param name="onPress"><c>Counter</c>: called with nothing; returns Int.</param>
+    /// <param name="onPress"><c>Counter</c>: called with nothing.</param>
     public Button(string label, Func<int> onPress)
     {
         this.label = label;
@@ -23,7 +23,7 @@ internal class Button
         }
     }
 
-    /// <value><c>Counter</c>: called with nothing; returns Int.</value>
+    /// <value><c>Counter</c>: called with nothing.</value>
     public Func<int> OnPress
     {
         get

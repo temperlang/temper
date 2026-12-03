@@ -17,7 +17,11 @@ from temper_core import (
     list_slice as _list_slice,
     string_split as _string_split,
 )
-from typing import Generic as _Generic, TypeVar as _TypeVar
+from typing import (
+    Generic as _Generic,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+)
 
 __all__ = (
     'Change',
@@ -25,6 +29,7 @@ __all__ = (
     'change_type_addition',
     'change_type_deletion',
     'format_patch',
+    'Equivalence',
     'change_type_unchanged',
     'diff',
 )
@@ -94,6 +99,9 @@ def format_patch(patch: Patch[str], /) -> str:
     return formatted
 
 
+Equivalence: _TypeAlias = _Callable[[_T, _T], bool]
+
+
 class _DiffPath:
     __slots__ = ('_left_index', '_right_index', '_change_type', '_previous')
     _left_index: int
@@ -124,7 +132,7 @@ class _DiffPath:
         return self._previous
 
 
-def diff(left: _Sequence[_T], right: _Sequence[_T], eq: _Callable[[_T, _T], bool], /) -> Patch[_T]:
+def diff(left: _Sequence[_T], right: _Sequence[_T], eq: Equivalence[_T], /) -> Patch[_T]:
     left_length = len(left)
     right_length = len(right)
     reached_row_length = _int_add(left_length, 1)

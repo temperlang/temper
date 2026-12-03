@@ -23,7 +23,7 @@ from temper_core.regex import (
     regex_formatter_push_code_to as _regex_formatter_push_code_to,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import ClassVar as _ClassVar
+from typing import ClassVar as _ClassVar, TypeAlias as _TypeAlias
 
 __all__ = (
     'Capture',
@@ -45,6 +45,7 @@ __all__ = (
     'word',
     'Group',
     'Match',
+    'Replacer',
     'Regex',
     'RegexNode',
     'entire',
@@ -65,7 +66,7 @@ class RegexNode(metaclass=_ABCMeta):
     def find(self, text: str, /) -> 'Match':
         return self.compiled().find(text)
 
-    def replace(self, text: str, format: '_Callable[[Match], str]', /) -> str:
+    def replace(self, text: str, format: 'Replacer', /) -> str:
         return self.compiled().replace(text, format)
 
     def split(self, text: str, /) -> _Sequence[str]:
@@ -701,6 +702,9 @@ class _RegexFormatter:
             return None
 
 
+Replacer: _TypeAlias = _Callable[[Match], str]
+
+
 class Regex:
     __slots__ = ('_data', '_compiled')
     _data: RegexNode
@@ -723,7 +727,7 @@ class Regex:
             begin = 0
         return _regex_compiled_find(self, self._compiled, text, begin, _regex_refs)
 
-    def replace(self, text: str, format: _Callable[[Match], str], /) -> str:
+    def replace(self, text: str, format: Replacer, /) -> str:
         return _regex_compiled_replace(self, self._compiled, text, format, _regex_refs)
 
     def split(self, text: str, /) -> _Sequence[str]:

@@ -6,7 +6,7 @@ internal class DelayedFunction
 {
     private readonly Action<string> f;
 
-    /// <param name="f"><c>StringSink</c>: called with s; returns nothing.</param>
+    /// <param name="f"><c>StringSink</c>: called with s.</param>
     public DelayedFunction(Action<string> f)
     {
         this.f = f;

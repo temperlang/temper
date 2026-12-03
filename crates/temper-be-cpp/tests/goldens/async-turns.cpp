@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/generator.hpp>
@@ -18,12 +17,9 @@ namespace async_turns {
 // optional.
 void global_init_init();
 
-struct Tick;
 struct Counter;
 
-struct Tick : public virtual temper::core::AnyValueBase {
-  virtual void apply(int32_t i) const = 0;
-};
+using Tick = std::function<void(int32_t)>;
 
 struct Counter : public std::enable_shared_from_this<Counter> {
   int32_t n;
@@ -33,7 +29,7 @@ struct Counter : public std::enable_shared_from_this<Counter> {
 };
 
 std::shared_ptr<temper::core::Promise<int32_t>> later(int32_t n);
-std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, std::function<void(int32_t)> const & each);
+std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, Tick const & each);
 std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test);
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> fibonacci();
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
@@ -91,7 +87,7 @@ static std::shared_ptr<core::SafeGenerator<T>> generated(std::function<std::shar
   return make_();
 }
 
-std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> ticks(int32_t n, std::function<void(int32_t)> const & each) {
+std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> ticks(int32_t n, Tick const & each) {
   global_init_init();
   auto fn = [=]() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);

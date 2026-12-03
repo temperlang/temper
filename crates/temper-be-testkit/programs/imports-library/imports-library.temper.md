@@ -19,6 +19,13 @@ with a nullable side too.
     let third = new Ratio(1, 3);
     console.log("ratio ${third == new Ratio(3, 9)} ${ratioOf(2, 6) == third} ${ratioOf(1, 0) == third}");
 
+Another library's `@fun` interface, as a parameter's type here.
+
+    let { Rule, applied } = import("modules/helpers");
+    export let viaRule(rule: Rule): Int { applied(rule, 1) }
+    let ruledBy = viaRule { (x: Int): Int => x * 5 };
+    console.log("viaRule ${ruledBy.toString()}");
+
     let { lambda, native, Checked, Builtins } = import("renamed");
     let checked = new Checked(lambda(native));
     console.log(
@@ -38,9 +45,11 @@ share 3 42
 own, state 1 engine 4 parts 5
 calls 0
 calls now 3
+ruled 7
 true true true
 both 29
 ratio true true false
+viaRule 5
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41
 print 7

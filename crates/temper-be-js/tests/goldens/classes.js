@@ -28,7 +28,7 @@ function shape(x) {
 }
 
 /**
- * @param {(arg0: Loose | null, arg1: Loose | null) => boolean} eq
+ * @param {LooseEq} eq
  * @returns {string}
  */
 function compared(eq) {
@@ -542,6 +542,13 @@ class Stock extends type() {
     return this.items.length;
   }
 }
+
+/**
+ * @callback LooseEq
+ * @param {Loose | null} a
+ * @param {Loose | null} b
+ * @returns {boolean}
+ */
 
 class Sql extends type() {
   /** @type {string[]} */

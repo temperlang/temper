@@ -131,6 +131,10 @@ library, and a CMake project. Objects are `std::shared_ptr`s, and a
 library's namespace is its name. A class's static properties are read
 through accessor functions (`Rect::unit()`), read-only.
 
+A `@fun` interface is a `using` alias of its `std::function`, `using
+Tick = std::function<void(int32_t)>;`, so C++ code passes any lambda
+that fits; core's role names are the `std::function` itself.
+
 Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and
 TSan. C++ leaves the order of evaluation of arguments open, so the
@@ -182,7 +186,7 @@ Core's `Comparator<T>` is `Comparison<T>`, which .NET's sorts take; its
 other role names, `Predicate<T>` included, are `Func` or `Action`. The
 interface's name and its parameters' names live on in an XML doc
 comment on what takes one: `/// <param name="f"><c>IntOp</c>: called
-with x; returns Int.</param>`. `Func` and `Action` take at most 16
+with x.</param>`. `Func` and `Action` take at most 16
 parameters, so a function type with more is an error ("not yet").
 
 [Temper nullable types][CsOrNull], such as `A?`, translate to nullable
@@ -303,6 +307,11 @@ that implement Temper interfaces.
 `temper.out/js` has a [source map] for each generated file, so a
 JavaScript debugger shows the Temper code it came from.
 
+A `@fun` interface is a JSDoc `@callback` with its parameters' names,
+which the module's public file declares again as a `@typedef`, so
+TypeScript users name it (`import("lib/mod.js").Tick`) and pass any
+function that fits. Core's role names are written as function types.
+
 ### Tooling notes
 
 Tests translate to [Mocha] tests, and a [`package.json`][package.json]
@@ -344,6 +353,12 @@ later; for best support, use CPython.
 Temper's [*Void*](../language/types.md#class-void) type translates to
 returning Python's `None`.
 
+A `@fun` interface is a `TypeAlias` of its `Callable`, `Tick:
+TypeAlias = Callable[[int], None]`, so Python code passes any function
+that fits. Core's role names, and a generic interface whose signature
+names its type parameters out of order (a generic alias takes its type
+arguments in that order), are the `Callable` itself.
+
 Temper default expressions are evaluated as needed, so they don't
 suffer the [singly evaluated default expression pitfall][default-pitfall].
 
@@ -372,4 +387,10 @@ Translates Temper to a Rust crate (edition 2021, `rust-version`
 1.71.1). Classes are reference-counted handles (`Arc`), strings are
 `Arc<String>`, failure is a `Result`, and module state is safe across
 threads. Generated code passes clippy.
+
+A `@fun` interface is a `type` alias of its function type, `pub type
+Tick = Arc<dyn Fn(i32) + Send + Sync>;`, so Rust code passes any
+closure in an `Arc`. One with a type parameter its signature doesn't
+name, which a Rust alias can't have, and core's role names are the
+function type itself.
 

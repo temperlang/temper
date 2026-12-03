@@ -1,6 +1,6 @@
 pub mod deep;
 
-use std::sync::{OnceLock, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -26,6 +26,12 @@ static BASE: OnceLock<i32> = OnceLock::new();
 
 pub fn base() -> i32 {
     *crate::support::initialized(|| BASE.get())
+}
+
+pub type Rule = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
+
+pub fn applied(rule: Rule, x: i32) -> i32 {
+    rule(x)
 }
 
 static CALLS: RwLock<Option<i32>> = RwLock::new(None);

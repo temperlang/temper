@@ -1,11 +1,13 @@
+from collections.abc import Callable as _Callable
 from modules.helpers.deep import greet as _greet
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     int_mul as _int_mul,
 )
+from typing import TypeAlias as _TypeAlias
 
-__all__ = ('twice', 'int_doubled', 'base', 'calls', 'bump')
+__all__ = ('twice', 'int_doubled', 'base', 'Rule', 'applied', 'calls', 'bump')
 
 
 def twice(x: int, /) -> int:
@@ -14,6 +16,13 @@ def twice(x: int, /) -> int:
 
 def int_doubled(x: int, /) -> int:
     return twice(x)
+
+
+Rule: _TypeAlias = _Callable[[int], int]
+
+
+def applied(rule: Rule, x: int, /) -> int:
+    return rule(x)
 
 
 def bump() -> int:

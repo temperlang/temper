@@ -970,8 +970,9 @@ fn runs() {
 /// `tests/host/interop.py`, host code that uses `async-turns` the
 /// standard way: it awaits a generated promise with `.result()`, with
 /// asyncio, and with asyncio as the runner; blocks on one inside a turn,
-/// which fails clearly; and loops over a generated generator, which a
-/// failed step leaves done; and, once `py-builtin-params`'s import has
+/// which fails clearly; loops over a generated generator, passing a value
+/// of the library's fun interface's alias, which a failed step leaves
+/// done; passes a lambda for core's `Predicate`; and, once `py-builtin-params`'s import has
 /// logged `then`, passes its constructor its parameters by name
 /// (`help=`), as they keep their names. mypy and pyright check it,
 /// strict, as they do generated code, so a bare `await` of a generated
@@ -1025,6 +1026,7 @@ fn host_interop(
                 "asyncio runner 6 ['MainThread']",
                 "in a turn: True",
                 "for [0, 1, 2]",
+                "passing [2, 3]",
                 "failed step",
                 "then done",
                 "fibonacci [0, 1, 1, 2, 3, 5, 8, 13]",

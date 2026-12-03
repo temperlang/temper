@@ -16,11 +16,26 @@ export function intDoubled(x) {
   return twice(x);
 }
 
+/**
+ * @param {Rule} rule
+ * @param {number} x
+ * @returns {number}
+ */
+export function applied(rule, x) {
+  return rule(x);
+}
+
 /** @returns {number} */
 export function bump() {
   calls = (calls + 1) | 0;
   return calls;
 }
+
+/**
+ * @callback Rule
+ * @param {number} x
+ * @returns {number}
+ */
 
 export const base = 10;
 export let calls = 0;

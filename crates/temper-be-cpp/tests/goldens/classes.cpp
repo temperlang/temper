@@ -7,6 +7,7 @@
 #include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -28,7 +29,6 @@ struct Boxed;
 struct Holder;
 struct Version;
 struct Stock;
-struct LooseEq;
 struct Sql;
 struct Limited;
 struct Stepper;
@@ -37,6 +37,8 @@ struct Failing;
 struct IntFailing;
 template <class T>
 struct AnyFailing;
+
+using LooseEq = std::function<bool(std::shared_ptr<Loose>, std::shared_ptr<Loose>)>;
 
 struct Shape : public virtual temper::core::AnyValueBase {
   virtual int32_t get_area() const = 0;
@@ -141,10 +143,6 @@ struct Stock : public std::enable_shared_from_this<Stock> {
   int32_t get_size() const;
 };
 
-struct LooseEq : public virtual temper::core::AnyValueBase {
-  virtual bool apply(std::shared_ptr<Loose> const & a, std::shared_ptr<Loose> const & b) const = 0;
-};
-
 struct Sql : public std::enable_shared_from_this<Sql> {
   std::shared_ptr<std::vector<temper::core::Str>> parts;
   static std::shared_ptr<Sql> make();
@@ -241,7 +239,6 @@ T AnyFailing<T>::fail() const {
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
-#include <functional>
 #include <string>
 #include <typeindex>
 
@@ -487,7 +484,7 @@ static std::shared_ptr<Shape> shape(std::shared_ptr<Shape> const & x) {
   return x;
 }
 
-static core::Str compared(std::function<bool(std::shared_ptr<Loose>, std::shared_ptr<Loose>)> const & eq) {
+static core::Str compared(LooseEq const & eq) {
   std::shared_ptr<std::vector<int32_t>> ns = core::List::make<int32_t>(0, 1, -1, 2);
   std::shared_ptr<std::vector<core::Str>> out = core::ListBuilder::make<core::Str>();
   {

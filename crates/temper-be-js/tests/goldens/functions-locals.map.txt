@@ -21,7 +21,7 @@
 36:10 -> ../locals.temper.md:20:9 (nestBlock)  nestBlock(b) { <- nestBlock<T>(b: Supplier<T>)
 36:19 -> ../locals.temper.md:20:5  (b) { <- let nestBlock<T>(b: Supplier
 37:3 -> ../locals.temper.md:20:43  return b(); <- b() }
-40:1 -> ../locals.temper.md:23:5  /** @param {() => void} b */ <- let nestBlockVoid(b: BlockBo
+40:1 -> ../locals.temper.md:23:5  /** @param {BlockBody} b */ <- let nestBlockVoid(b: BlockBo
 41:1 -> ../locals.temper.md:23:5  function nestBlockVoid(b) { <- let nestBlockVoid(b: BlockBo
 41:10 -> ../locals.temper.md:23:9 (nestBlockVoid)  nestBlockVoid(b) { <- nestBlockVoid(b: BlockBody):
 41:23 -> ../locals.temper.md:23:5  (b) { <- let nestBlockVoid(b: BlockBo
@@ -154,34 +154,34 @@
 205:7 -> ../locals.temper.md:191:9  hub.onAction(fn); <- hub.onAction { item =>
 206:7 -> ../locals.temper.md:185:30  i = (i + 1) | 0; <- i++) {
 209:3 -> ../locals.temper.md:196:7  return items; <- items
-212:1 -> ../locals.temper.md:203:5  /** @template T */ <- class Hub<T> {
-213:7 -> ../locals.temper.md:203:11 (Hub)  Hub extends type() { <- Hub<T> {
-213:10 -> ../locals.temper.md:203:5   extends type() { <- class Hub<T> {
-214:3 -> ../locals.temper.md:204:15  /** @type {((arg0: T) => voi <- handlers: ListBuilder<Handle
-215:3 -> ../locals.temper.md:204:15  #handlers; <- handlers: ListBuilder<Handle
-217:3 -> ../locals.temper.md:203:5  constructor() { <- class Hub<T> {
-219:5 -> ../locals.temper.md:204:15  this.#handlers = []; <- handlers: ListBuilder<Handle
-222:3 -> ../locals.temper.md:207:14  /** @param {(arg0: T) => voi <- onAction(handler: Handler<T>
-223:3 -> ../locals.temper.md:207:14 (onAction)  onAction(handler) { <- onAction(handler: Handler<T>
-224:5 -> ../locals.temper.md:208:9  this.#handlers.push(handler) <- handlers.add(handler);
-227:3 -> ../locals.temper.md:211:14  /** @param {T} item */ <- actionPerformed(item: T): Vo
-228:3 -> ../locals.temper.md:211:14 (actionPerformed)  actionPerformed(item) { <- actionPerformed(item: T): Vo
-229:5 -> ../locals.temper.md:212:9  { <- for (var i = 0; i < handlers
-230:7 -> ../locals.temper.md:212:14  let i = 0; <- var i = 0; i < handlers.leng
-231:7 -> ../locals.temper.md:212:9  while (i < this.#handlers.le <- for (var i = 0; i < handlers
-232:9 -> ../locals.temper.md:213:11  listedGet(this.#handlers, i) <- handlers[i](item);
-233:9 -> ../locals.temper.md:212:46  i = (i + 1) | 0; <- ++i) {
-239:1 -> ../locals.temper.md:33:5  constantCapture(Object.freez <- constantCapture([1, 2, 3], 1
-240:1 -> ../locals.temper.md:48:5  constantCaptureNested(Object <- constantCaptureNested([1, 2,
-241:1 -> ../locals.temper.md:65:5  mutableCapture(Object.freeze <- mutableCapture([1, 2, 3]);
-242:1 -> ../locals.temper.md:84:5  mutableCaptureNested(Object. <- mutableCaptureNested([1, 2,
-243:1 -> ../locals.temper.md:97:5  thresh(Object.freeze([4, 5, <- thresh([4, 5, 6], 4);
-244:1 -> ../locals.temper.md:105:5  thresh2(Object.freeze([4, 5, <- thresh2([4, 5, 6], 4);
-245:1 -> ../locals.temper.md:125:5  selfRecursion(Object.freeze( <- selfRecursion([1, 2, 3]);
-246:1 -> ../locals.temper.md:146:5  selfRecursionNested(Object.f <- selfRecursionNested([1, 2, 3
-247:1 -> ../locals.temper.md:168:5  mutualRecursion(Object.freez <- mutualRecursion([1, 2, 3]);
-248:1 -> ../locals.temper.md:179:5  /** @type {Hub<number>} */ <- let hub = new Hub<Int>();
-249:1 -> ../locals.temper.md:179:5  const hub = new Hub(); <- let hub = new Hub<Int>();
-250:1 -> ../locals.temper.md:180:5  /** @type {number[]} */ <- let items = gatherHandlers(h
-251:1 -> ../locals.temper.md:180:5  const items = gatherHandlers <- let items = gatherHandlers(h
-252:1 -> ../locals.temper.md:181:5  hub.actionPerformed(1); <- hub.actionPerformed(1);
+222:1 -> ../locals.temper.md:203:5  /** @template T */ <- class Hub<T> {
+223:7 -> ../locals.temper.md:203:11 (Hub)  Hub extends type() { <- Hub<T> {
+223:10 -> ../locals.temper.md:203:5   extends type() { <- class Hub<T> {
+224:3 -> ../locals.temper.md:204:15  /** @type {Handler<T>[]} */ <- handlers: ListBuilder<Handle
+225:3 -> ../locals.temper.md:204:15  #handlers; <- handlers: ListBuilder<Handle
+227:3 -> ../locals.temper.md:203:5  constructor() { <- class Hub<T> {
+229:5 -> ../locals.temper.md:204:15  this.#handlers = []; <- handlers: ListBuilder<Handle
+232:3 -> ../locals.temper.md:207:14  /** @param {Handler<T>} hand <- onAction(handler: Handler<T>
+233:3 -> ../locals.temper.md:207:14 (onAction)  onAction(handler) { <- onAction(handler: Handler<T>
+234:5 -> ../locals.temper.md:208:9  this.#handlers.push(handler) <- handlers.add(handler);
+237:3 -> ../locals.temper.md:211:14  /** @param {T} item */ <- actionPerformed(item: T): Vo
+238:3 -> ../locals.temper.md:211:14 (actionPerformed)  actionPerformed(item) { <- actionPerformed(item: T): Vo
+239:5 -> ../locals.temper.md:212:9  { <- for (var i = 0; i < handlers
+240:7 -> ../locals.temper.md:212:14  let i = 0; <- var i = 0; i < handlers.leng
+241:7 -> ../locals.temper.md:212:9  while (i < this.#handlers.le <- for (var i = 0; i < handlers
+242:9 -> ../locals.temper.md:213:11  listedGet(this.#handlers, i) <- handlers[i](item);
+243:9 -> ../locals.temper.md:212:46  i = (i + 1) | 0; <- ++i) {
+249:1 -> ../locals.temper.md:33:5  constantCapture(Object.freez <- constantCapture([1, 2, 3], 1
+250:1 -> ../locals.temper.md:48:5  constantCaptureNested(Object <- constantCaptureNested([1, 2,
+251:1 -> ../locals.temper.md:65:5  mutableCapture(Object.freeze <- mutableCapture([1, 2, 3]);
+252:1 -> ../locals.temper.md:84:5  mutableCaptureNested(Object. <- mutableCaptureNested([1, 2,
+253:1 -> ../locals.temper.md:97:5  thresh(Object.freeze([4, 5, <- thresh([4, 5, 6], 4);
+254:1 -> ../locals.temper.md:105:5  thresh2(Object.freeze([4, 5, <- thresh2([4, 5, 6], 4);
+255:1 -> ../locals.temper.md:125:5  selfRecursion(Object.freeze( <- selfRecursion([1, 2, 3]);
+256:1 -> ../locals.temper.md:146:5  selfRecursionNested(Object.f <- selfRecursionNested([1, 2, 3
+257:1 -> ../locals.temper.md:168:5  mutualRecursion(Object.freez <- mutualRecursion([1, 2, 3]);
+258:1 -> ../locals.temper.md:179:5  /** @type {Hub<number>} */ <- let hub = new Hub<Int>();
+259:1 -> ../locals.temper.md:179:5  const hub = new Hub(); <- let hub = new Hub<Int>();
+260:1 -> ../locals.temper.md:180:5  /** @type {number[]} */ <- let items = gatherHandlers(h
+261:1 -> ../locals.temper.md:180:5  const items = gatherHandlers <- let items = gatherHandlers(h
+262:1 -> ../locals.temper.md:181:5  hub.actionPerformed(1); <- hub.actionPerformed(1);

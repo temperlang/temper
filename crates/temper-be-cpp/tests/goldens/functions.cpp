@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <cstdint>
@@ -15,23 +14,16 @@ namespace functions_program {
 // optional.
 void global_init_init();
 
-struct Counter;
-struct IntOp;
 struct Scaler;
 struct Button;
 struct Gate;
-struct Step;
+
+using Counter = std::function<int32_t()>;
+using IntOp = std::function<int32_t(int32_t)>;
+using Step = std::function<int32_t(int32_t)>;
 template <class A, class B>
-struct Mapping;
-struct IntOrder;
-
-struct Counter : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply() const = 0;
-};
-
-struct IntOp : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply(int32_t x) const = 0;
-};
+using Mapping = std::function<B(A)>;
+using IntOrder = std::function<int32_t(int32_t, int32_t)>;
 
 struct Scaler : public std::enable_shared_from_this<Scaler> {
   static std::shared_ptr<Scaler> make();
@@ -40,32 +32,19 @@ struct Scaler : public std::enable_shared_from_this<Scaler> {
 
 struct Button : public std::enable_shared_from_this<Button> {
   temper::core::Str label;
-  std::function<int32_t()> onPress;
-  static std::shared_ptr<Button> make(temper::core::Str const & label, std::function<int32_t()> const & onPress);
+  Counter onPress;
+  static std::shared_ptr<Button> make(temper::core::Str const & label, Counter const & onPress);
   temper::core::Str press() const;
   temper::core::Str get_label() const;
-  std::function<int32_t()> get_onPress() const;
+  Counter get_onPress() const;
 };
 
 struct Gate : public std::enable_shared_from_this<Gate> {
-  temper::core::NullableParam<std::function<int32_t(int32_t)>> check;
+  temper::core::NullableParam<IntOp> check;
   static std::shared_ptr<Gate> make();
   bool allows(int32_t n) const;
   int32_t passed(int32_t n) const;
-  temper::core::NullableParam<std::function<int32_t(int32_t)>> get_check();
-};
-
-struct Step : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply(int32_t n) const = 0;
-};
-
-template <class A, class B>
-struct Mapping : public virtual temper::core::AnyValueBase {
-  virtual B apply(A a) const = 0;
-};
-
-struct IntOrder : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply(int32_t a, int32_t b) const = 0;
+  temper::core::NullableParam<IntOp> get_check();
 };
 
 }  // namespace functions_program
@@ -100,7 +79,7 @@ static core::GlobalSlot<core::Str> seen;
 
 }  // namespace temper_globals
 
-static std::function<int32_t()> makeCounter(int32_t start) {
+static Counter makeCounter(int32_t start) {
   std::shared_ptr<int32_t> count = std::make_shared<int32_t>(start);
   auto fn = [=]() -> int32_t {
     *count = core::Int::add((*count), 1);
@@ -109,11 +88,11 @@ static std::function<int32_t()> makeCounter(int32_t start) {
   return fn;
 }
 
-static std::function<int32_t(int32_t)> twice(std::function<int32_t(int32_t)> const & f) {
+static IntOp twice(IntOp const & f) {
   return [=](int32_t x) -> int32_t { return f(f(x)); };
 }
 
-static int32_t applyTo(std::function<int32_t(int32_t)> const & f, int32_t x) {
+static int32_t applyTo(IntOp const & f, int32_t x) {
   return f(x);
 }
 
@@ -130,7 +109,7 @@ int32_t Scaler::triple(int32_t x) {
   return core::Int::mul(x, 3);
 }
 
-std::shared_ptr<Button> Button::make(core::Str const & label, std::function<int32_t()> const & onPress) {
+std::shared_ptr<Button> Button::make(core::Str const & label, Counter const & onPress) {
   std::shared_ptr<Button> self = std::make_shared<Button>();
   self->label = label;
   self->onPress = onPress;
@@ -145,7 +124,7 @@ core::Str Button::get_label() const {
   return this->label;
 }
 
-std::function<int32_t()> Button::get_onPress() const {
+Counter Button::get_onPress() const {
   return this->onPress;
 }
 
@@ -243,7 +222,7 @@ std::shared_ptr<Gate> Gate::make() {
 }
 
 bool Gate::allows(int32_t n) const {
-  core::NullableParam<std::function<int32_t(int32_t)>> c = this->check;
+  core::NullableParam<IntOp> c = this->check;
   if (c == nullptr) {
     return true;
   } else {
@@ -252,7 +231,7 @@ bool Gate::allows(int32_t n) const {
 }
 
 int32_t Gate::passed(int32_t n) const {
-  core::NullableParam<std::function<int32_t(int32_t)>> c = this->check;
+  core::NullableParam<IntOp> c = this->check;
   if (c != nullptr) {
     return c.value(n);
   } else {
@@ -260,7 +239,7 @@ int32_t Gate::passed(int32_t n) const {
   }
 }
 
-core::NullableParam<std::function<int32_t(int32_t)>> Gate::get_check() {
+core::NullableParam<IntOp> Gate::get_check() {
   return this->check;
 }
 
@@ -351,13 +330,13 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::seen.construct();
     temper_globals::console.value = core::Console::get_console();
-    std::function<int32_t()> counter = makeCounter(10);
+    Counter counter = makeCounter(10);
     counter();
     core::Console::log(temper_globals::console.value, "count " + std::to_string(counter()));
-    std::function<int32_t()> other = makeCounter(0);
+    Counter other = makeCounter(0);
     int32_t int32 = other();
     core::Console::log(temper_globals::console.value, "other " + std::to_string(int32) + " count " + std::to_string(counter()));
-    std::function<int32_t(int32_t)> addTwo = functions_program::twice(addOne);
+    IntOp addTwo = functions_program::twice(addOne);
     int32_t value = addTwo(5);
     core::Console::log(temper_globals::console.value, "twice " + std::to_string(value) + " " + std::to_string(functions_program::applyTo(addOne, 1)));
     int32_t value2 = functions_program::applyTo(Scaler::triple, 4);
@@ -382,19 +361,19 @@ void global_init_init() {
     std::shared_ptr<Button> button = Button::make(TEMPER_STR("hits"), makeCounter(0));
     button->press();
     core::Console::log(temper_globals::console.value, button->press());
-    std::shared_ptr<std::vector<std::function<int32_t()>>> makers = core::ListBuilder::make<std::function<int32_t()>>();
+    std::shared_ptr<std::vector<Counter>> makers = core::ListBuilder::make<Counter>();
     {
       int32_t i = 0;
       while (i < 3) {
         int32_t k = core::Int::mul(i, 10);
-        core::ListBuilder::add<std::function<int32_t()>>(makers, [=]() -> int32_t { return k; });
+        core::ListBuilder::add<Counter>(makers, [=]() -> int32_t { return k; });
         i = core::Int::add(i, 1);
       }
     }
-    core::Console::log(temper_globals::console.value, core::List::join(makers, TEMPER_STR(" "), [](std::function<int32_t()> c) -> core::Str { return std::to_string(c()); }));
+    core::Console::log(temper_globals::console.value, core::List::join(makers, TEMPER_STR(" "), [](Counter c) -> core::Str { return std::to_string(c()); }));
     auto fn8 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
-      std::shared_ptr<std::shared_ptr<std::vector<std::function<int32_t()>>>> fs = std::make_shared<std::shared_ptr<std::vector<std::function<int32_t()>>>>(nullptr);
+      std::shared_ptr<std::shared_ptr<std::vector<Counter>>> fs = std::make_shared<std::shared_ptr<std::vector<Counter>>>(nullptr);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> j = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
@@ -403,7 +382,7 @@ void global_init_init() {
           *caseIndex = -1;
           switch (caseIndexLocal) {
             case 0:
-              *fs = core::ListBuilder::make<std::function<int32_t()>>();
+              *fs = core::ListBuilder::make<Counter>();
               *i = 0;
               *caseIndex = 1;
               break;
@@ -416,20 +395,20 @@ void global_init_init() {
               break;
             case 2: {
               *j = core::Int::mul((*i), 10);
-              std::shared_ptr<std::vector<std::function<int32_t()>>> listBuilder = (*fs);
+              std::shared_ptr<std::vector<Counter>> listBuilder = (*fs);
               int32_t j22 = (*j);
-              core::ListBuilder::add<std::function<int32_t()>>(listBuilder, [=]() -> int32_t { return j22; });
+              core::ListBuilder::add<Counter>(listBuilder, [=]() -> int32_t { return j22; });
               *caseIndex = 4;
               return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
             case 3:
-              core::Console::log(temper_globals::console.value, core::List::join((*fs), TEMPER_STR(" "), [](std::function<int32_t()> c) -> core::Str { return std::to_string(c()); }));
+              core::Console::log(temper_globals::console.value, core::List::join((*fs), TEMPER_STR(" "), [](Counter c) -> core::Str { return std::to_string(c()); }));
               *caseIndex = -1;
               return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 4: {
-              std::shared_ptr<std::vector<std::function<int32_t()>>> value3 = (*fs);
+              std::shared_ptr<std::vector<Counter>> value3 = (*fs);
               int32_t j2 = (*j);
-              core::ListBuilder::add<std::function<int32_t()>>(value3, [=]() -> int32_t { return core::Int::add(j2, 1); });
+              core::ListBuilder::add<Counter>(value3, [=]() -> int32_t { return core::Int::add(j2, 1); });
               *i = core::Int::add((*i), 1);
               *caseIndex = 1;
               break;
@@ -468,11 +447,11 @@ void global_init_init() {
     core::Str hashed = functions_program::listFirstThrough<int32_t, core::Str>(core::List::make<int32_t>(3), [](int32_t n) -> core::Str { return "#" + std::to_string(n); });
     int32_t bumped = functions_program::listFirstThrough<int32_t, int32_t>(core::List::make<int32_t>(3), [](int32_t n) -> int32_t { return core::Int::add(n, 1); });
     core::Console::log(temper_globals::console.value, hashed + " " + std::to_string(bumped) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)));
-    std::function<int32_t(int32_t)> viaStep = addTwo;
-    std::function<int32_t(int32_t)> backToOp = viaStep;
-    std::function<int32_t(int32_t)> stepRef = addOne;
-    std::function<int32_t(int32_t)> mapping = stepRef;
-    std::function<int32_t(int32_t)> explicit_ = viaStep;
+    Step viaStep = addTwo;
+    IntOp backToOp = viaStep;
+    Step stepRef = addOne;
+    Mapping<int32_t, int32_t> mapping = stepRef;
+    Mapping<int32_t, int32_t> explicit_ = viaStep;
     int32_t value8 = viaStep(1);
     int32_t value9 = backToOp(2);
     int32_t value10 = functions_program::applyTo(stepRef, 4);
@@ -483,7 +462,7 @@ void global_init_init() {
     int32_t sum = functions_program::summed(ns, [](int32_t a, int32_t n) -> int32_t { return core::Int::add(a, n); });
     std::shared_ptr<std::vector<core::Str>> pairs = functions_program::shown(named, [](core::Str k, int32_t v) -> core::Str { return k + std::to_string(v); });
     std::function<int32_t(int32_t, int32_t)> reversed = backwards;
-    std::function<int32_t(int32_t, int32_t)> viaOrder = reversed;
+    IntOrder viaOrder = reversed;
     std::shared_ptr<std::vector<int32_t>> back = functions_program::ordered(ns, viaOrder);
     temper_globals::seen.value = core::Str();
     functions_program::visited(named, [](core::Str k, int32_t) -> void { temper_globals::seen.value = temper_globals::seen.value + k; });

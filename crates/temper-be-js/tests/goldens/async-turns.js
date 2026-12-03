@@ -38,7 +38,7 @@ function generated(make) {
 
 /**
  * @param {number} n
- * @param {(arg0: number) => void} each
+ * @param {Tick} each
  * @returns {Generator<{}>}
  */
 export function ticks(n, each) {
@@ -151,6 +151,11 @@ function take(g, n) {
 function shown(ints) {
   return listedJoin(/** @type {number[]} */ (ints), " ", (i) => i.toString());
 }
+
+/**
+ * @callback Tick
+ * @param {number} i
+ */
 
 class Counter extends type() {
   /** @type {number} */

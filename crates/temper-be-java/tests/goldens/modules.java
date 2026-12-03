@@ -4,6 +4,7 @@ import java.util.logging.Logger;
 import modules.core.CoreGlobal;
 import modules.core.Ratio;
 import modules.helpers.HelpersGlobal;
+import modules.helpers.Rule;
 import modules.helpers.deep.DeepGlobal;
 import modules.machine.MachineGlobal;
 import temper.core.Core;
@@ -19,6 +20,11 @@ public final class ModulesGlobal {
         return HelpersGlobal.twice(n) + HelpersGlobal.base + base2;
     }
 
+    public static int ruled(int n) {
+        Rule rule = x -> x + 3;
+        return HelpersGlobal.applied(rule, n);
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("modules"));
         int calls2 = HelpersGlobal.calls;
@@ -31,6 +37,7 @@ public final class ModulesGlobal {
         HelpersGlobal.bump();
         console.log("calls " + calls2);
         console.log("calls now " + HelpersGlobal.bump());
+        console.log("ruled " + ruled(4));
         Ratio half = new Ratio(1, 2);
         String t = half.eq(new Ratio(2, 4)) + " ";
         @Nullable Ratio left = CoreGlobal.ratioOf(3, 6);

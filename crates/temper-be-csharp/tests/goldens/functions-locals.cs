@@ -29,13 +29,13 @@ public static class LocalsGlobal
         return Listed.Join(s, "", (string v) => v);
     }
 
-    /// <param name="b"><c>Supplier&lt;T&gt;</c>: called with nothing; returns T.</param>
+    /// <param name="b"><c>Supplier&lt;T&gt;</c>: called with nothing.</param>
     internal static T NestBlock<T>(Func<T> b)
     {
         return b();
     }
 
-    /// <param name="b"><c>BlockBody</c>: called with nothing; returns nothing.</param>
+    /// <param name="b"><c>BlockBody</c>: called with nothing.</param>
     internal static void NestBlockVoid(Action b)
     {
         b();

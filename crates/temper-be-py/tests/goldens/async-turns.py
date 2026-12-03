@@ -18,9 +18,14 @@ from temper_core import (
     list_join as _list_join,
     new_unbound_promise as _new_unbound_promise,
 )
-from typing import Any as _Any, Generator as _Generator, TypeVar as _TypeVar
+from typing import (
+    Any as _Any,
+    Generator as _Generator,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+)
 
-__all__ = ('later', 'ticks', 'passing', 'fibonacci', 'collatz')
+__all__ = ('later', 'Tick', 'ticks', 'passing', 'fibonacci', 'collatz')
 
 _T = _TypeVar('_T')
 
@@ -36,11 +41,14 @@ def later(n: int, /) -> _TemperFuture[int]:
     return pb
 
 
+Tick: _TypeAlias = _Callable[[int], None]
+
+
 def _generated(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
     return make()
 
 
-def ticks(n: int, each: _Callable[[int], None], /) -> _Generator[_Any, _Any, None]:
+def ticks(n: int, each: Tick, /) -> _Generator[_Any, _Any, None]:
     @_adapt_generator_factory
     def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
         i = 0

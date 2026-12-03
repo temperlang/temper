@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
@@ -29,9 +28,10 @@ template <class T>
 struct Change;
 template <class T>
 struct Patch;
-template <class T>
-struct Equivalence;
 struct DiffPath;
+
+template <class T>
+using Equivalence = std::function<bool(T, T)>;
 
 template <class T>
 struct Change : public std::enable_shared_from_this<Change<T>> {
@@ -51,11 +51,6 @@ struct Patch : public std::enable_shared_from_this<Patch<T>> {
   std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> changes;
   static std::shared_ptr<Patch<T>> make(std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> const & changes);
   std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> get_changes() const;
-};
-
-template <class T>
-struct Equivalence : public virtual temper::core::AnyValueBase {
-  virtual bool apply(T a, T b) const = 0;
 };
 
 struct DiffPath : public std::enable_shared_from_this<DiffPath> {
@@ -129,7 +124,7 @@ std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> Patch<T>::get_changes()
 }
 
 template <class T>
-std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std::shared_ptr<std::vector<T>> const & right, std::function<bool(T, T)> const & eq) {
+std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std::shared_ptr<std::vector<T>> const & right, Equivalence<T> const & eq) {
   global_init_init();
   int32_t leftLength = temper::core::List::length<T>(left);
   int32_t rightLength = temper::core::List::length<T>(right);

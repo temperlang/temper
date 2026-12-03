@@ -27,7 +27,12 @@ from temper_core import (
     string_prev as _string_prev,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import Any as _Any, Generator as _Generator, TypeVar as _TypeVar
+from typing import (
+    Any as _Any,
+    Generator as _Generator,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+)
 
 __all__ = ()
 
@@ -35,9 +40,11 @@ _T = _TypeVar('_T')
 _O = _TypeVar('_O')
 _A = _TypeVar('_A')
 _B = _TypeVar('_B')
+_Counter: _TypeAlias = _Callable[[], int]
+_IntOp: _TypeAlias = _Callable[[int], int]
 
 
-def _make_counter(start: int, /) -> _Callable[[], int]:
+def _make_counter(start: int, /) -> _Counter:
     count = start
     def fn() -> int:
         nonlocal count
@@ -46,11 +53,11 @@ def _make_counter(start: int, /) -> _Callable[[], int]:
     return fn
 
 
-def _twice(f: _Callable[[int], int], /) -> _Callable[[int], int]:
+def _twice(f: _IntOp, /) -> _IntOp:
     return lambda x: f(f(x))
 
 
-def _apply_to(f: _Callable[[int], int], x: int, /) -> int:
+def _apply_to(f: _IntOp, x: int, /) -> int:
     return f(x)
 
 
@@ -69,9 +76,9 @@ class _Scaler:
 class _Button:
     __slots__ = ('_label', '_on_press')
     _label: str
-    _on_press: _Callable[[], int]
+    _on_press: _Counter
 
-    def __init__(self, /, label: str, on_press: _Callable[[], int]) -> None:
+    def __init__(self, /, label: str, on_press: _Counter) -> None:
         self._label = label
         self._on_press = on_press
 
@@ -80,7 +87,7 @@ class _Button:
         return self._label
 
     @property
-    def on_press(self, /) -> _Callable[[], int]:
+    def on_press(self, /) -> _Counter:
         return self._on_press
 
     def press(self, /) -> str:
@@ -147,28 +154,28 @@ def _climb(x: int, /) -> int:
 
 class _Gate:
     __slots__ = ('_check',)
-    _check: _Callable[[int], int] | None
+    _check: _IntOp | None
 
     def __init__(self, /) -> None:
         self._check = None
 
     @property
-    def check(self, /) -> _Callable[[int], int] | None:
+    def check(self, /) -> _IntOp | None:
         return self._check
 
     @check.setter
-    def check(self, value: _Callable[[int], int] | None, /) -> None:
+    def check(self, value: _IntOp | None, /) -> None:
         self._check = value
 
     def allows(self, n: int, /) -> bool:
-        c: _Callable[[int], int] | None = self._check
+        c: _IntOp | None = self._check
         if c is None:
             return True
         else:
             return c(n) > 0
 
     def passed(self, n: int, /) -> int:
-        c: _Callable[[int], int] | None = self._check
+        c: _IntOp | None = self._check
         if c is not None:
             return c(n)
         else:
@@ -219,6 +226,10 @@ def _list_first_through(ls: _Sequence[_T], f: _Callable[[_T], _O], /) -> _O:
     return f(_list_get(ls, 0))
 
 
+_Step: _TypeAlias = _Callable[[int], int]
+_Mapping: _TypeAlias = _Callable[[_A], _B]
+
+
 def _kept(xs: _Sequence[int], keep: _Callable[[int], bool], /) -> _Sequence[int]:
     return _list_filter(xs, keep)
 
@@ -239,17 +250,20 @@ def _visited(m: _MappingProxyType[str, int], see: _Callable[[str, int], None], /
     _mapped_for_each(m, see)
 
 
+_IntOrder: _TypeAlias = _Callable[[int, int], int]
+
+
 def _backwards(a: int, b: int, /) -> int:
     return _int_sub(b, a)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
-_counter: _Callable[[], int] = _make_counter(10)
+_counter: _Counter = _make_counter(10)
 _counter()
 _console.log(f'count {_counter()}')
-_other: _Callable[[], int] = _make_counter(0)
+_other: _Counter = _make_counter(0)
 _console.log(f'other {_other()} count {_counter()}')
-_add_two: _Callable[[int], int] = _twice(_add_one)
+_add_two: _IntOp = _twice(_add_one)
 _console.log(f'twice {_add_two(5)} {_apply_to(_add_one, 1)}')
 _console.log(f'triple {_apply_to(_Scaler.triple, 4)} {_twice(_Scaler.triple)(2)}')
 _ns: _Sequence[int] = (5, 2, 8, 1, 4)
@@ -269,11 +283,11 @@ _console.log(f'total {_total}')
 _button: _Button = _Button('hits', _make_counter(0))
 _button.press()
 _console.log(_button.press())
-_makers: _MutableSequence[_Callable[[], int]] = []
+_makers: _MutableSequence[_Counter] = []
 _i = 0
 while _i < 3:
     _k = _int_mul(_i, 10)
-    def _make_fn6(_k: int, /) -> _Callable[[], int]:
+    def _make_fn6(_k: int, /) -> _Counter:
         return lambda: _k
     _makers.append(_make_fn6(_k))
     _i = _int_add(_i, 1)
@@ -282,15 +296,15 @@ _console.log(_list_join(_makers, ' ', lambda c: str(c())))
 
 @_adapt_generator_factory
 def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
-    fs: _MutableSequence[_Callable[[], int]] = []
+    fs: _MutableSequence[_Counter] = []
     i = 0
     while i < 3:
         j = _int_mul(i, 10)
-        def make_fn9(j: int, /) -> _Callable[[], int]:
+        def make_fn9(j: int, /) -> _Counter:
             return lambda: j
         fs.append(make_fn9(j))
         yield
-        def make_fn10(j: int, /) -> _Callable[[], int]:
+        def make_fn10(j: int, /) -> _Counter:
             return lambda: _int_add(j, 1)
         fs.append(make_fn10(j))
         i = _int_add(i, 1)
@@ -318,18 +332,18 @@ _console.log(f"{_list_get(_tags, 0)}{_list_get(_tags, 4)} {_digits} {_list_join(
 _hashed: str = _list_first_through((3,), lambda n: f'#{n}')
 _bumped: int = _list_first_through((3,), lambda n: _int_add(n, 1))
 _console.log(f'{_hashed} {_bumped} {_list_first_or((4, 5), 0)}')
-_via_step: _Callable[[int], int] = _add_two
-_back_to_op: _Callable[[int], int] = _via_step
-_step_ref: _Callable[[int], int] = _add_one
-_mapping: _Callable[[int], int] = _step_ref
-_explicit: _Callable[[int], int] = _via_step
+_via_step: _Step = _add_two
+_back_to_op: _IntOp = _via_step
+_step_ref: _Step = _add_one
+_mapping: _Mapping[int, int] = _step_ref
+_explicit: _Mapping[int, int] = _via_step
 _console.log(f'converted {_via_step(1)} {_back_to_op(2)} {_apply_to(_step_ref, 4)} {_mapping(5)} {_explicit(6)}')
 _odd: _Sequence[int] = _kept(_ns, lambda n: _arith_int_mod(n, 2) == 1)
 _down: _Sequence[int] = _ordered(_ns, lambda a, b: _int_sub(b, a))
 _sum: int = _summed(_ns, lambda a, n: _int_add(a, n))
 _pairs: _Sequence[str] = _shown(_named, lambda k, v: k + str(v))
 _reversed: _Callable[[int, int], int] = _backwards
-_via_order: _Callable[[int, int], int] = _reversed
+_via_order: _IntOrder = _reversed
 _back: _Sequence[int] = _ordered(_ns, _via_order)
 _seen: str = ''
 

@@ -1095,6 +1095,33 @@ pub fn fun_apply(p: &Program, iface: DeclId) -> Option<DeclId> {
     })
 }
 
+/// A function's or method's parameters' names, in order: its own
+/// parameters', or an external one's as its library gives them, or
+/// else `arg0`, `arg1`, and so on. For what a host writes where a
+/// signature's parameters have no names of their own, as a `@fun`
+/// interface's `apply`'s.
+pub fn param_names(p: &Program, decl: DeclId) -> Vec<String> {
+    let count = p.signature(decl).map_or(0, |s| s.params.len());
+    let own: Vec<String> = (p.decls.ids())
+        .filter(|&d| {
+            p.decls.contains(d)
+                && p.decls.get(d).owner == decl
+                && p.decls.get(d).kind == DeclKind::Param
+        })
+        .map(|d| p.name(d).to_string())
+        .collect();
+    if own.len() == count {
+        return own;
+    }
+    let given: Vec<String> = (p.decls.param_names(decl).iter())
+        .map(|&n| p.strings.get(n).to_string())
+        .collect();
+    match given.len() == count {
+        true => given,
+        false => (0..count).map(|i| format!("arg{i}")).collect(),
+    }
+}
+
 /// The signature a function value of type `ty` has, as a function type:
 /// a function type's own, or a `@fun` interface's `apply`'s with the
 /// interface's type arguments put in. `None` for other types, or where

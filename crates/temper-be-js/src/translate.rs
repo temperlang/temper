@@ -188,12 +188,29 @@ impl<'a> Translator<'a> {
 
     /// `name`, imported from where `decl` is, if that's another module.
     fn import_as(&mut self, decl: DeclId, name: String) -> String {
+        if let Some(specifier) = self.specifier(decl) {
+            self.from.entry(specifier).or_default().insert(name.clone());
+        }
+        name
+    }
+
+    /// A type that's only JSDoc's, as a `@fun` interface's `@callback`:
+    /// its name, from `import("…")` if it's another module's.
+    fn type_ref(&mut self, decl: DeclId) -> String {
+        let name = self.name(decl);
+        match self.specifier(decl) {
+            Some(specifier) => format!("import({}).{name}", temper_tmpl::json_string(&specifier)),
+            None => name,
+        }
+    }
+
+    /// Where another module's declaration is imported from; `None` for
+    /// this module's, or one without a module.
+    fn specifier(&self, decl: DeclId) -> Option<String> {
         let p = self.p;
-        let Some(module) = home(p, decl) else {
-            return name;
-        };
+        let module = home(p, decl)?;
         if self.is_here(decl) {
-            return name;
+            return None;
         }
         let d = p.decls.get(module);
         let specifier = if d.kind == DeclKind::Library {
@@ -213,8 +230,7 @@ impl<'a> Translator<'a> {
             };
             relative(&self.dir, &file)
         };
-        self.from.entry(specifier).or_default().insert(name.clone());
-        name
+        Some(specifier)
     }
 
     /// Whether a module-level declaration is this file's own: its module's,
@@ -384,8 +400,13 @@ impl<'a> Translator<'a> {
                         format!("{name}<{}>", texts.join(", "))
                     }
                 };
+                if self.fun_alias(decl) {
+                    // A `@fun` interface is its `@callback`.
+                    let name = self.type_ref(decl);
+                    return Ok(applied(name));
+                }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) {
-                    // A `@fun` interface is its function type, as Kotlin's.
+                    // Core's is its function type, as Kotlin's.
                     let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
                         return not_yet("a @fun interface's signature");
                     };
@@ -458,7 +479,7 @@ impl<'a> Translator<'a> {
                 let function = match self.p.types.get(inner) {
                     TypeData::Function { .. } => true,
                     TypeData::Nominal { decl, .. } => {
-                        self.p.decls.get(decl).facts.contains(Facts::FUN)
+                        self.p.decls.get(decl).facts.contains(Facts::FUN) && !self.fun_alias(decl)
                     }
                     _ => false,
                 };
@@ -500,6 +521,14 @@ impl<'a> Translator<'a> {
             texts.push(format!("arg{i}: {}", self.ty(t)?));
         }
         Ok(format!("({}) => {}", texts.join(", "), self.ty(result)?))
+    }
+
+    /// Whether a `@fun` interface is a `@callback` of its module's: all
+    /// but core's, which are their function types.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        p.decls.get(decl).facts.contains(Facts::FUN)
+            && !(is_external(p, decl) && library_of(p, decl) == "core")
     }
 
     /// Whether a declaration is exported from its module's

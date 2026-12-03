@@ -169,7 +169,9 @@ fn goldens() {
                     && !rest.starts_with("test/")
                     && rest != "index.js";
                 if public {
-                    // A public module only re-exports, as checked here.
+                    // A public module only re-exports, as checked here,
+                    // after its `@fun` interfaces' `@typedef`s, if any,
+                    // which its golden shows.
                     let leaf = rest
                         .rsplit('/')
                         .next()
@@ -178,7 +180,9 @@ fn goldens() {
                         .unwrap();
                     let from = format!(" from \"./{leaf}.internal.js\";\n");
                     assert!(f.text.ends_with(&from), "{}", f.text);
-                    continue;
+                    if !f.text.contains("@typedef") {
+                        continue;
+                    }
                 }
                 let index = format!("export * from \"./{file}.js\";\n");
                 let name = if f.path == root {

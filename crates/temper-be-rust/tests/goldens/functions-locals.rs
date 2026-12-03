@@ -49,7 +49,10 @@ pub(crate) fn nest_block<T: Clone + Send + Sync + 'static>(
     b()
 }
 
-pub(crate) fn nest_block_void(b: Arc<dyn Fn() + Send + Sync>) {
+#[allow(dead_code)]
+pub(crate) type BlockBody = Arc<dyn Fn() + Send + Sync>;
+
+pub(crate) fn nest_block_void(b: BlockBody) {
     b();
 }
 
@@ -227,8 +230,11 @@ pub(crate) fn mutual_recursion(x: impl temper_core::ToList<i32>) {
     println!("mutualRecursion = {}", show(out.clone()));
 }
 
+#[allow(dead_code)]
+pub(crate) type Handler<T> = Arc<dyn Fn(T) + Send + Sync>;
+
 struct HubStruct<T: Clone + Send + Sync + 'static> {
-    handlers: temper_core::ListBuilder<Arc<dyn Fn(T) + Send + Sync>>,
+    handlers: temper_core::ListBuilder<Handler<T>>,
 }
 
 #[derive(Clone)]
@@ -241,7 +247,7 @@ impl<T: Clone + Send + Sync + 'static> Hub<T> {
         }))
     }
 
-    pub fn on_action(&self, handler: Arc<dyn Fn(T) + Send + Sync>) {
+    pub fn on_action(&self, handler: Handler<T>) {
         temper_core::listed::add(&self.0.handlers, handler.clone(), None);
     }
 

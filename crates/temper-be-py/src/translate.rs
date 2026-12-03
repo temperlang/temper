@@ -439,8 +439,22 @@ impl<'a> Translator<'a> {
                     quote |= q;
                     texts.push(t);
                 }
+                if self.fun_alias(decl) {
+                    // A `@fun` interface is its `TypeAlias`, quoted before
+                    // it's defined.
+                    let Expr::Name(name) = self.top(decl) else {
+                        return not_yet("a @fun interface's alias");
+                    };
+                    quote |= self.is_here(decl) && !self.defined.contains(&decl);
+                    return Ok(match texts.is_empty() {
+                        true => (name, quote),
+                        false => (format!("{name}[{}]", texts.join(", ")), quote),
+                    });
+                }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) {
-                    // A `@fun` interface is its function type, as Kotlin's.
+                    // Core's, or one whose alias can't take its type
+                    // arguments in order, is its function type, as
+                    // Kotlin's.
                     let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
                         return not_yet("a @fun interface's signature");
                     };
@@ -535,6 +549,49 @@ impl<'a> Translator<'a> {
             format!("{callable}[[{}], {result}]", texts.join(", ")),
             quote | q,
         ))
+    }
+
+    /// Whether a `@fun` interface is a `TypeAlias` of its `Callable`,
+    /// `IntOp: TypeAlias = Callable[[int], int]`: all but core's, and a
+    /// generic one's only where its `apply`'s signature names its type
+    /// parameters first in their order, as a generic alias takes its
+    /// type arguments in the order its `TypeVar`s first appear.
+    fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        if !p.decls.get(decl).facts.contains(Facts::FUN)
+            || (is_external(p, decl) && library_of(p, decl) == "core")
+        {
+            return false;
+        }
+        let Some(s) = (temper_tmpl::analysis::fun_apply(p, decl)).and_then(|a| p.signature(a))
+        else {
+            return false;
+        };
+        let mut seen = Vec::new();
+        for &t in s.params.iter().chain([&s.result]) {
+            type_params_in(p, t, &mut seen);
+        }
+        seen == p.decls.type_params(decl)
+    }
+
+    /// A `@fun` interface's `TypeAlias`, quoted where its `Callable` names
+    /// a class not yet defined.
+    fn fun_alias_stmt(&mut self, decl: DeclId) -> R<Stmt> {
+        let Some(sig) =
+            (temper_tmpl::analysis::fun_apply(self.p, decl)).map(|a| self.p.decls.get(a).ty)
+        else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let (text, quote) = self.callable(sig)?;
+        let alias = self.import("typing", "TypeAlias");
+        Ok(Stmt::Assign {
+            target: Expr::name(self.name(decl)),
+            ann: Some(alias),
+            value: match quote {
+                true => Expr::Str(text),
+                false => Expr::name(text),
+            },
+        })
     }
 
     /// Items' type parameters as `TypeVar`s, which Python declares
@@ -717,7 +774,13 @@ impl<'a> Translator<'a> {
                     self.defined.insert(decl);
                     done.insert(decl);
                 }
-                // A `@fun` interface is only its function type.
+                // A `@fun` interface is a `TypeAlias` of its function type,
+                // or where it can't be, only its function type.
+                Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                    body.push(self.fun_alias_stmt(decl)?);
+                    self.defined.insert(decl);
+                    done.insert(decl);
+                }
                 Node::Interface { decl, .. }
                     if self.p.decls.get(decl).facts.contains(Facts::FUN) => {}
                 // A std class connected to a Python type (`Date`, as
@@ -747,9 +810,9 @@ impl<'a> Translator<'a> {
     }
 
     /// The names a module exports, for `__all__`, in order: its exported
-    /// functions, classes, interfaces, and `let`s, but not a `@fun`
-    /// interface, which is only its function type, nor a std class
-    /// connected to a Python type, which isn't declared.
+    /// functions, classes, interfaces (a `@fun` interface's alias), and
+    /// `let`s, but not a `@fun` interface that's only its function type,
+    /// nor a std class connected to a Python type, which isn't declared.
     fn exports(&self, module: &Module) -> Vec<String> {
         let p = self.p;
         (module.items.iter())
@@ -764,7 +827,7 @@ impl<'a> Translator<'a> {
             .filter(|&decl| {
                 let facts = p.decls.get(decl).facts;
                 facts.contains(Facts::EXPORTED)
-                    && !facts.contains(Facts::FUN)
+                    && (!facts.contains(Facts::FUN) || self.fun_alias(decl))
                     && !self.connected_type(decl)
             })
             .map(|decl| self.name(decl))
@@ -3007,4 +3070,28 @@ fn result_only(p: &Program, decl: DeclId) -> Vec<usize> {
         .map(|t| count(p, sig.result, t))
         .filter(|&n| n > 0)
         .collect()
+}
+
+/// The type parameters a type names, each once, in the order they first
+/// appear, added to `seen`.
+fn type_params_in(p: &temper_tmpl::Program, ty: TypeId, seen: &mut Vec<DeclId>) {
+    match p.types.get(ty) {
+        TypeData::TypeParam { decl } => {
+            if !seen.contains(&decl) {
+                seen.push(decl);
+            }
+        }
+        TypeData::Never(t) | TypeData::Nullable(t) => type_params_in(p, t, seen),
+        TypeData::Nominal { args, .. } => {
+            for &a in p.types.list(args) {
+                type_params_in(p, a, seen);
+            }
+        }
+        TypeData::Function { params, result, .. } => {
+            for &a in p.types.list(params).iter().chain([&result]) {
+                type_params_in(p, a, seen);
+            }
+        }
+        TypeData::Scalar(_) => {}
+    }
 }

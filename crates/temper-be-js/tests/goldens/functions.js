@@ -19,7 +19,7 @@ import {
 
 /**
  * @param {number} start
- * @returns {() => number}
+ * @returns {Counter}
  */
 function makeCounter(start) {
   let count = start;
@@ -32,15 +32,15 @@ function makeCounter(start) {
 }
 
 /**
- * @param {(arg0: number) => number} f
- * @returns {(arg0: number) => number}
+ * @param {IntOp} f
+ * @returns {IntOp}
  */
 function twice(f) {
   return (x) => f(f(x));
 }
 
 /**
- * @param {(arg0: number) => number} f
+ * @param {IntOp} f
  * @param {number} x
  * @returns {number}
  */
@@ -297,6 +297,17 @@ function backwards(a, b) {
   return (b - a) | 0;
 }
 
+/**
+ * @callback Counter
+ * @returns {number}
+ */
+
+/**
+ * @callback IntOp
+ * @param {number} x
+ * @returns {number}
+ */
+
 class Scaler extends type() {
   /**
    * @param {number} x
@@ -310,11 +321,11 @@ class Scaler extends type() {
 class Button extends type() {
   /** @type {string} */
   #label;
-  /** @type {() => number} */
+  /** @type {Counter} */
   #onPress;
 
   /**
-   * @param {{ label: string, onPress: () => number }} props
+   * @param {{ label: string, onPress: Counter }} props
    * @returns {Button}
    */
   static new(props) {
@@ -323,7 +334,7 @@ class Button extends type() {
 
   /**
    * @param {string} label
-   * @param {() => number} onPress
+   * @param {Counter} onPress
    */
   constructor(label, onPress) {
     super();
@@ -336,7 +347,7 @@ class Button extends type() {
     return this.#label;
   }
 
-  /** @returns {() => number} */
+  /** @returns {Counter} */
   get onPress() {
     return this.#onPress;
   }
@@ -348,7 +359,7 @@ class Button extends type() {
 }
 
 class Gate extends type() {
-  /** @type {((arg0: number) => number) | null} */
+  /** @type {IntOp | null} */
   #check;
 
   constructor() {
@@ -356,12 +367,12 @@ class Gate extends type() {
     this.#check = null;
   }
 
-  /** @returns {((arg0: number) => number) | null} */
+  /** @returns {IntOp | null} */
   get check() {
     return this.#check;
   }
 
-  /** @param {((arg0: number) => number) | null} value */
+  /** @param {IntOp | null} value */
   set check(value) {
     this.#check = value;
   }
@@ -392,6 +403,27 @@ class Gate extends type() {
     }
   }
 }
+
+/**
+ * @callback Step
+ * @param {number} n
+ * @returns {number}
+ */
+
+/**
+ * @template A
+ * @template B
+ * @callback Mapping
+ * @param {A} a
+ * @returns {B}
+ */
+
+/**
+ * @callback IntOrder
+ * @param {number} a
+ * @param {number} b
+ * @returns {number}
+ */
 
 const counter = makeCounter(10);
 counter();
@@ -425,7 +457,7 @@ console.log(`total ${total}`);
 const button = new Button("hits", makeCounter(0));
 button.press();
 console.log(button.press());
-/** @type {(() => number)[]} */
+/** @type {Counter[]} */
 const makers = [];
 {
   let i = 0;
@@ -442,7 +474,7 @@ console.log(listedJoin(makers, " ", (c) => c().toString()));
  * @returns {Generator<any>}
  */
 function* fn8(doAwait) {
-  /** @type {(() => number)[]} */
+  /** @type {Counter[]} */
   const fs = [];
   {
     let i = 0;
@@ -484,9 +516,9 @@ console.log(`${hashed} ${bumped} ${listFirstOr(Object.freeze([4, 5]), 0)}`);
 const viaStep = addTwo;
 const backToOp = viaStep;
 const stepRef = addOne;
-/** @type {(arg0: number) => number} */
+/** @type {Mapping<number, number>} */
 const mapping = stepRef;
-/** @type {(arg0: number) => number} */
+/** @type {Mapping<number, number>} */
 const explicit = viaStep;
 console.log(`converted ${viaStep(1)} ${backToOp(2)} ${applyTo(stepRef, 4)} ${mapping(5)} ${explicit(6)}`);
 /** @type {readonly number[]} */

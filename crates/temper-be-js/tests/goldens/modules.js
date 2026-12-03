@@ -1,6 +1,6 @@
 import { type } from "@temperlang/core";
 import { Ratio, ratioOf, share } from "./core.js";
-import { base, bump, calls, intDoubled, twice } from "./helpers.js";
+import { applied, base, bump, calls, intDoubled, twice } from "./helpers.js";
 import { greet } from "./helpers/deep.js";
 import { describe } from "./machine.js";
 
@@ -10,6 +10,21 @@ import { describe } from "./machine.js";
  */
 export function sum(n) {
   return (((twice(n) + base) | 0) + base2) | 0;
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+export function ruled(n) {
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  function rule(x) {
+    return (x + 3) | 0;
+  }
+  return applied(rule, n);
 }
 
 class Engine extends type() {
@@ -38,6 +53,7 @@ bump();
 bump();
 console.log(`calls ${calls2}`);
 console.log(`calls now ${bump()}`);
+console.log(`ruled ${ruled(4)}`);
 const half = new Ratio(1, 2);
 /** @type {boolean} */
 let t$0;

@@ -4,19 +4,26 @@
 10:17 -> ../imports-library.temper.md:11:16 (both)  both(n) { <- both(n: Int): Int { sum(n) +
 10:21 -> ../imports-library.temper.md:11:5  (n) { <- export let both(n: Int): Int
 11:3 -> ../imports-library.temper.md:11:36  return (((sum(n) + twice(n)) <- sum(n) + twice(n) + base }
-14:1 -> ../imports-library.temper.md:13:5  console.log(`both ${both(2)} <- console.log("both ${both(2).
-15:1 -> ../imports-library.temper.md:19:5  const third = new Ratio(1, 3 <- let third = new Ratio(1, 3);
-16:1 -> ../imports-library.temper.md:20:5  /** @type {boolean} */ <- console.log("ratio ${third =
-17:1 -> ../imports-library.temper.md:20:5  let t$0; <- console.log("ratio ${third =
-18:1 -> ../imports-library.temper.md:20:5  { <- console.log("ratio ${third =
-19:3 -> ../imports-library.temper.md:20:54  const left = ratioOf(2, 6); <- ratioOf(2, 6) == third} ${ra
-22:1 -> ../imports-library.temper.md:20:5  /** @type {boolean} */ <- console.log("ratio ${third =
-23:1 -> ../imports-library.temper.md:20:5  let t$1; <- console.log("ratio ${third =
-24:1 -> ../imports-library.temper.md:20:5  { <- console.log("ratio ${third =
-25:3 -> ../imports-library.temper.md:20:80  const left2 = ratioOf(1, 0); <- ratioOf(1, 0) == third}");
-28:1 -> ../imports-library.temper.md:20:5  console.log(`ratio ${third.e <- console.log("ratio ${third =
-29:1 -> ../imports-library.temper.md:23:5  const checked = new Checked( <- let checked = new Checked(la
-30:1 -> ../imports-library.temper.md:24:5  console.log(`renamed ${check <- console.log(
-31:1 -> ../imports-library.temper.md:27:5  const b = new Builtins(4); <- let b = new Builtins(4);
-32:1 -> ../imports-library.temper.md:28:5  console.log(`builtins ${b.ha <- console.log(
-33:1 -> ../imports-library.temper.md:31:5  console.log(b.print()); <- console.log(b.print());
+14:1 -> ../imports-library.temper.md:25:5  /** <- export let viaRule(rule: Rul
+18:1 -> ../imports-library.temper.md:25:5  export function viaRule(rule <- export let viaRule(rule: Rul
+18:17 -> ../imports-library.temper.md:25:16 (viaRule)  viaRule(rule) { <- viaRule(rule: Rule): Int { a
+18:24 -> ../imports-library.temper.md:25:5  (rule) { <- export let viaRule(rule: Rul
+19:3 -> ../imports-library.temper.md:25:43  return applied(rule, 1); <- applied(rule, 1) }
+22:1 -> ../imports-library.temper.md:13:5  console.log(`both ${both(2)} <- console.log("both ${both(2).
+23:1 -> ../imports-library.temper.md:19:5  const third = new Ratio(1, 3 <- let third = new Ratio(1, 3);
+24:1 -> ../imports-library.temper.md:20:5  /** @type {boolean} */ <- console.log("ratio ${third =
+25:1 -> ../imports-library.temper.md:20:5  let t$0; <- console.log("ratio ${third =
+26:1 -> ../imports-library.temper.md:20:5  { <- console.log("ratio ${third =
+27:3 -> ../imports-library.temper.md:20:54  const left = ratioOf(2, 6); <- ratioOf(2, 6) == third} ${ra
+30:1 -> ../imports-library.temper.md:20:5  /** @type {boolean} */ <- console.log("ratio ${third =
+31:1 -> ../imports-library.temper.md:20:5  let t$1; <- console.log("ratio ${third =
+32:1 -> ../imports-library.temper.md:20:5  { <- console.log("ratio ${third =
+33:3 -> ../imports-library.temper.md:20:80  const left2 = ratioOf(1, 0); <- ratioOf(1, 0) == third}");
+36:1 -> ../imports-library.temper.md:20:5  console.log(`ratio ${third.e <- console.log("ratio ${third =
+37:1 -> ../imports-library.temper.md:26:5  const ruledBy = viaRule((x) <- let ruledBy = viaRule { (x:
+38:1 -> ../imports-library.temper.md:27:5  console.log(`viaRule ${ruled <- console.log("viaRule ${ruled
+39:1 -> ../imports-library.temper.md:30:5  const checked = new Checked( <- let checked = new Checked(la
+40:1 -> ../imports-library.temper.md:31:5  console.log(`renamed ${check <- console.log(
+41:1 -> ../imports-library.temper.md:34:5  const b = new Builtins(4); <- let b = new Builtins(4);
+42:1 -> ../imports-library.temper.md:35:5  console.log(`builtins ${b.ha <- console.log(
+43:1 -> ../imports-library.temper.md:38:5  console.log(b.print()); <- console.log(b.print());

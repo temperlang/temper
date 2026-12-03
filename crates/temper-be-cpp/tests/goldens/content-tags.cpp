@@ -24,8 +24,6 @@ struct AppendParseEffect;
 struct EventParseEffect;
 struct After;
 struct Propagator;
-struct Callout;
-struct SameState;
 struct Escaper;
 struct TextEscaper;
 struct QuoteEscaper;
@@ -33,6 +31,9 @@ struct Both;
 struct Picker;
 struct ContextualAutoescapingAccumulator;
 struct Quoting;
+
+using Callout = std::function<void(temper::core::Str, bool)>;
+using SameState = std::function<bool(bool, bool)>;
 
 struct Mark : public std::enable_shared_from_this<Mark> {
   temper::core::Str label;
@@ -80,14 +81,6 @@ struct Propagator : public std::enable_shared_from_this<Propagator> {
   temper::core::Str get_quote() const;
 };
 
-struct Callout : public virtual temper::core::AnyValueBase {
-  virtual void apply(temper::core::Str const & problem, bool isError) const = 0;
-};
-
-struct SameState : public virtual temper::core::AnyValueBase {
-  virtual bool apply(bool a, bool b) const = 0;
-};
-
 struct Escaper : public virtual temper::core::AnyValueBase {
   virtual temper::core::Str applyString(temper::core::Str const & x) const = 0;
 };
@@ -130,7 +123,7 @@ struct Both : public virtual Escaper {
 struct Picker : public std::enable_shared_from_this<Picker> {
   bool strict;
   static std::shared_ptr<Picker> make(bool strict);
-  std::shared_ptr<Escaper> escaperFor(bool inQuote, std::function<void(temper::core::Str, bool)> const & callout) const;
+  std::shared_ptr<Escaper> escaperFor(bool inQuote, Callout const & callout) const;
   bool get_strict() const;
 };
 
@@ -145,9 +138,9 @@ struct Quoting : public virtual ContextualAutoescapingAccumulator {
   static bool initialState();
   static std::shared_ptr<Propagator> propagator();
   static std::shared_ptr<Picker> picker();
-  static std::function<bool(bool, bool)> sameStatePredicate();
-  static bool mergeStates(bool a, bool b, std::function<void(temper::core::Str, bool)> const & callout);
-  static void checkEndState(bool inQuote, std::function<void(temper::core::Str, bool)> const & callout);
+  static SameState sameStatePredicate();
+  static bool mergeStates(bool a, bool b, Callout const & callout);
+  static void checkEndState(bool inQuote, Callout const & callout);
   static temper::core::Str fromCollector(std::shared_ptr<Buffer> const & c);
   static void enact(std::shared_ptr<Mark> const & m, std::shared_ptr<Buffer> const & c);
   static std::shared_ptr<Quoting> make();
@@ -156,7 +149,7 @@ struct Quoting : public virtual ContextualAutoescapingAccumulator {
   temper::core::Str get_accumulated() const override;
 };
 
-std::shared_ptr<After> propagateOver(std::shared_ptr<Propagator> const & p, bool before, temper::core::NullableParam<temper::core::Str> known, std::function<bool(bool, bool)> const & same, std::function<void(temper::core::Str, bool)> const & callout);
+std::shared_ptr<After> propagateOver(std::shared_ptr<Propagator> const & p, bool before, temper::core::NullableParam<temper::core::Str> known, SameState const & same, Callout const & callout);
 
 }  // namespace content_tags
 
@@ -276,7 +269,7 @@ static void ignore(core::Str const & problem, bool isError) {
   }
 }
 
-std::shared_ptr<After> propagateOver(std::shared_ptr<Propagator> const & p, bool before, core::NullableParam<core::Str> known, std::function<bool(bool, bool)> const & same, std::function<void(core::Str, bool)> const & callout) {
+std::shared_ptr<After> propagateOver(std::shared_ptr<Propagator> const & p, bool before, core::NullableParam<core::Str> known, SameState const & same, Callout const & callout) {
   global_init_init();
   if (known == nullptr) {
     return After::make(core::List::make<std::shared_ptr<Effect>>(), before);
@@ -357,7 +350,7 @@ std::shared_ptr<Picker> Picker::make(bool strict) {
   return self;
 }
 
-std::shared_ptr<Escaper> Picker::escaperFor(bool inQuote, std::function<void(core::Str, bool)> const & callout) const {
+std::shared_ptr<Escaper> Picker::escaperFor(bool inQuote, Callout const & callout) const {
   std::shared_ptr<Picker const> self = shared_from_this();
   if (self->strict && inQuote) {
     callout(TEMPER_STR("a value in quotes"), false);
@@ -393,12 +386,12 @@ std::shared_ptr<Picker> Quoting::picker() {
   return Picker::make(false);
 }
 
-std::function<bool(bool, bool)> Quoting::sameStatePredicate() {
+SameState Quoting::sameStatePredicate() {
   global_init_init();
   return [](bool a, bool b) -> bool { return a == b; };
 }
 
-bool Quoting::mergeStates(bool a, bool b, std::function<void(core::Str, bool)> const & callout) {
+bool Quoting::mergeStates(bool a, bool b, Callout const & callout) {
   global_init_init();
   if (a != b) {
     callout(TEMPER_STR("branches end in different contexts"), true);
@@ -406,7 +399,7 @@ bool Quoting::mergeStates(bool a, bool b, std::function<void(core::Str, bool)> c
   return a;
 }
 
-void Quoting::checkEndState(bool inQuote, std::function<void(core::Str, bool)> const & callout) {
+void Quoting::checkEndState(bool inQuote, Callout const & callout) {
   global_init_init();
   if (inQuote) {
     callout(TEMPER_STR("ends inside quotes"), true);

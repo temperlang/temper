@@ -57,6 +57,22 @@ calls 0
 calls now 3
 ```
 
+`helpers`' `@fun` interface `Rule` types a local here and its
+`applied`'s parameter there.
+
+    let { Rule, applied } = import("./helpers");
+
+    export let ruled(n: Int): Int {
+      let rule: Rule = fn (x: Int): Int { x + 3 };
+      applied(rule, n)
+    }
+
+    console.log("ruled ${ruled(4).toString()}");
+
+```log
+ruled 7
+```
+
 `core`'s `Ratio` has an `@operator("==")` method, which `==` calls
 here too, with a nullable side or not.
 

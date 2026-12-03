@@ -3,9 +3,9 @@
 
 #include <cstdint>
 #include <modules/core.hpp>
+#include <modules/helpers.hpp>
 #include <renamed/init.hpp>
 #include <modules/init.hpp>
-#include <modules/helpers.hpp>
 
 namespace imports_library {
 
@@ -15,6 +15,7 @@ namespace imports_library {
 void global_init_init();
 
 int32_t both(int32_t n);
+int32_t viaRule(modules::Rule const & rule);
 
 }  // namespace imports_library
 
@@ -39,12 +40,17 @@ int32_t both(int32_t n) {
   return core::Int::add(core::Int::add(int32, modules::twice(n)), modules::temper_globals::base.value);
 }
 
+int32_t viaRule(modules::Rule const & rule) {
+  global_init_init();
+  return modules::applied(rule, 1);
+}
+
 void global_init_init() {
   core::init_once([] {
     modules::global_init_core();
+    modules::global_init_helpers();
     renamed::global_init_init();
     modules::global_init_init();
-    modules::global_init_helpers();
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Console::log(console, "both " + std::to_string(both(2)));
     std::shared_ptr<modules::Ratio> third = modules::Ratio::make(1, 3);
@@ -54,6 +60,8 @@ void global_init_init() {
     bool boolean = left == nullptr ? false : left->eq(third);
     std::shared_ptr<modules::Ratio> left2 = modules::ratioOf(1, 0);
     core::Console::log(console, value + core::Boolean::toString(boolean) + " " + core::Boolean::toString(left2 == nullptr ? false : left2->eq(third)));
+    int32_t ruledBy = imports_library::viaRule([](int32_t x) -> int32_t { return core::Int::mul(x, 5); });
+    core::Console::log(console, "viaRule " + std::to_string(ruledBy));
     std::shared_ptr<renamed::Checked> checked = renamed::Checked::make(renamed::lambda(renamed::temper_globals::native.value));
     int32_t int32 = checked->delete_();
     core::Console::log(console, "renamed " + std::to_string(int32) + " " + std::to_string(checked->get_local()) + " " + std::to_string(checked->end));

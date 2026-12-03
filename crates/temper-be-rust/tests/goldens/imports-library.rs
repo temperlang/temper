@@ -1,4 +1,4 @@
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -26,6 +26,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     }
                 }
             );
+            let ruled_by = via_rule(Arc::new(move |x: i32| x.wrapping_mul(5)));
+            println!("viaRule {ruled_by}");
             let checked = renamed::Checked::new(renamed::lambda(renamed::native()));
             println!(
                 "renamed {} {} {}",
@@ -54,4 +56,8 @@ pub fn both(n: i32) -> i32 {
     modules::sum(n)
         .wrapping_add(modules::helpers::twice(n))
         .wrapping_add(modules::helpers::base())
+}
+
+pub fn via_rule(rule: modules::helpers::Rule) -> i32 {
+    modules::helpers::applied(rule.clone(), 1)
 }

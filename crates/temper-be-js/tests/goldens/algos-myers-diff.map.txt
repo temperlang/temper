@@ -139,36 +139,36 @@
 213:3 -> ../myers-diff-lib.temper.md:35:14  /** @returns {readonly Chang <- changes: List<Change<T>>
 214:3 -> ../myers-diff-lib.temper.md:35:14  get changes() { <- changes: List<Change<T>>
 214:7 -> ../myers-diff-lib.temper.md:35:14 (changes)  changes() { <- changes: List<Change<T>>
-219:1 -> ../myers-diff-lib.temper.md:66:7  class DiffPath extends type( <- class DiffPath(
-219:7 -> ../myers-diff-lib.temper.md:66:13 (DiffPath)  DiffPath extends type() { <- DiffPath(
-219:15 -> ../myers-diff-lib.temper.md:66:7   extends type() { <- class DiffPath(
-220:3 -> ../myers-diff-lib.temper.md:67:16  /** @type {number} */ <- leftIndex: Int,
-221:3 -> ../myers-diff-lib.temper.md:67:16  #leftIndex; <- leftIndex: Int,
-222:3 -> ../myers-diff-lib.temper.md:68:16  /** @type {number} */ <- rightIndex: Int,
-223:3 -> ../myers-diff-lib.temper.md:68:16  #rightIndex; <- rightIndex: Int,
-224:3 -> ../myers-diff-lib.temper.md:69:16  /** @type {string} */ <- changeType: String,
-225:3 -> ../myers-diff-lib.temper.md:69:16  #changeType; <- changeType: String,
-226:3 -> ../myers-diff-lib.temper.md:70:16  /** @type {DiffPath | null} <- previous: DiffPath?,
-227:3 -> ../myers-diff-lib.temper.md:70:16  #previous; <- previous: DiffPath?,
-237:3 -> ../myers-diff-lib.temper.md:66:7  /** <- class DiffPath(
-243:3 -> ../myers-diff-lib.temper.md:66:7  constructor(leftIndex, right <- class DiffPath(
-245:5 -> ../myers-diff-lib.temper.md:67:16  this.#leftIndex = leftIndex; <- leftIndex: Int,
-246:5 -> ../myers-diff-lib.temper.md:68:16  this.#rightIndex = rightInde <- rightIndex: Int,
-247:5 -> ../myers-diff-lib.temper.md:69:16  this.#changeType = changeTyp <- changeType: String,
-248:5 -> ../myers-diff-lib.temper.md:70:16  this.#previous = previous; <- previous: DiffPath?,
-251:3 -> ../myers-diff-lib.temper.md:67:16  /** @returns {number} */ <- leftIndex: Int,
-252:3 -> ../myers-diff-lib.temper.md:67:16  get leftIndex() { <- leftIndex: Int,
-252:7 -> ../myers-diff-lib.temper.md:67:16 (leftIndex)  leftIndex() { <- leftIndex: Int,
-256:3 -> ../myers-diff-lib.temper.md:68:16  /** @returns {number} */ <- rightIndex: Int,
-257:3 -> ../myers-diff-lib.temper.md:68:16  get rightIndex() { <- rightIndex: Int,
-257:7 -> ../myers-diff-lib.temper.md:68:16 (rightIndex)  rightIndex() { <- rightIndex: Int,
-261:3 -> ../myers-diff-lib.temper.md:69:16  /** @returns {string} */ <- changeType: String,
-262:3 -> ../myers-diff-lib.temper.md:69:16  get changeType() { <- changeType: String,
-262:7 -> ../myers-diff-lib.temper.md:69:16 (changeType)  changeType() { <- changeType: String,
-266:3 -> ../myers-diff-lib.temper.md:70:16  /** @returns {DiffPath | nul <- previous: DiffPath?,
-267:3 -> ../myers-diff-lib.temper.md:70:16  get previous() { <- previous: DiffPath?,
-267:7 -> ../myers-diff-lib.temper.md:70:16 (previous)  previous() { <- previous: DiffPath?,
-272:1 -> ../myers-diff-lib.temper.md:18:5  export const ChangeTypeAddit <- export let ChangeTypeAdditio
-273:1 -> ../myers-diff-lib.temper.md:17:5  export const ChangeTypeDelet <- export let ChangeTypeDeletio
-274:1 -> ../myers-diff-lib.temper.md:19:5  export const ChangeTypeUncha <- export let ChangeTypeUnchang
-275:1 -> ../myers-diff.temper.md:7:5  console.log(formatPatch(diff <- console.log(
+227:1 -> ../myers-diff-lib.temper.md:66:7  class DiffPath extends type( <- class DiffPath(
+227:7 -> ../myers-diff-lib.temper.md:66:13 (DiffPath)  DiffPath extends type() { <- DiffPath(
+227:15 -> ../myers-diff-lib.temper.md:66:7   extends type() { <- class DiffPath(
+228:3 -> ../myers-diff-lib.temper.md:67:16  /** @type {number} */ <- leftIndex: Int,
+229:3 -> ../myers-diff-lib.temper.md:67:16  #leftIndex; <- leftIndex: Int,
+230:3 -> ../myers-diff-lib.temper.md:68:16  /** @type {number} */ <- rightIndex: Int,
+231:3 -> ../myers-diff-lib.temper.md:68:16  #rightIndex; <- rightIndex: Int,
+232:3 -> ../myers-diff-lib.temper.md:69:16  /** @type {string} */ <- changeType: String,
+233:3 -> ../myers-diff-lib.temper.md:69:16  #changeType; <- changeType: String,
+234:3 -> ../myers-diff-lib.temper.md:70:16  /** @type {DiffPath | null} <- previous: DiffPath?,
+235:3 -> ../myers-diff-lib.temper.md:70:16  #previous; <- previous: DiffPath?,
+245:3 -> ../myers-diff-lib.temper.md:66:7  /** <- class DiffPath(
+251:3 -> ../myers-diff-lib.temper.md:66:7  constructor(leftIndex, right <- class DiffPath(
+253:5 -> ../myers-diff-lib.temper.md:67:16  this.#leftIndex = leftIndex; <- leftIndex: Int,
+254:5 -> ../myers-diff-lib.temper.md:68:16  this.#rightIndex = rightInde <- rightIndex: Int,
+255:5 -> ../myers-diff-lib.temper.md:69:16  this.#changeType = changeTyp <- changeType: String,
+256:5 -> ../myers-diff-lib.temper.md:70:16  this.#previous = previous; <- previous: DiffPath?,
+259:3 -> ../myers-diff-lib.temper.md:67:16  /** @returns {number} */ <- leftIndex: Int,
+260:3 -> ../myers-diff-lib.temper.md:67:16  get leftIndex() { <- leftIndex: Int,
+260:7 -> ../myers-diff-lib.temper.md:67:16 (leftIndex)  leftIndex() { <- leftIndex: Int,
+264:3 -> ../myers-diff-lib.temper.md:68:16  /** @returns {number} */ <- rightIndex: Int,
+265:3 -> ../myers-diff-lib.temper.md:68:16  get rightIndex() { <- rightIndex: Int,
+265:7 -> ../myers-diff-lib.temper.md:68:16 (rightIndex)  rightIndex() { <- rightIndex: Int,
+269:3 -> ../myers-diff-lib.temper.md:69:16  /** @returns {string} */ <- changeType: String,
+270:3 -> ../myers-diff-lib.temper.md:69:16  get changeType() { <- changeType: String,
+270:7 -> ../myers-diff-lib.temper.md:69:16 (changeType)  changeType() { <- changeType: String,
+274:3 -> ../myers-diff-lib.temper.md:70:16  /** @returns {DiffPath | nul <- previous: DiffPath?,
+275:3 -> ../myers-diff-lib.temper.md:70:16  get previous() { <- previous: DiffPath?,
+275:7 -> ../myers-diff-lib.temper.md:70:16 (previous)  previous() { <- previous: DiffPath?,
+280:1 -> ../myers-diff-lib.temper.md:18:5  export const ChangeTypeAddit <- export let ChangeTypeAdditio
+281:1 -> ../myers-diff-lib.temper.md:17:5  export const ChangeTypeDelet <- export let ChangeTypeDeletio
+282:1 -> ../myers-diff-lib.temper.md:19:5  export const ChangeTypeUncha <- export let ChangeTypeUnchang
+283:1 -> ../myers-diff.temper.md:7:5  console.log(formatPatch(diff <- console.log(

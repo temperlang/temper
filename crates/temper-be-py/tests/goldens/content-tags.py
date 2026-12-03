@@ -8,7 +8,7 @@ from temper_core import (
     list_get as _list_get,
     string_split as _string_split,
 )
-from typing import ClassVar as _ClassVar
+from typing import ClassVar as _ClassVar, TypeAlias as _TypeAlias
 
 __all__ = (
     'Mark',
@@ -18,6 +18,8 @@ __all__ = (
     'EventParseEffect',
     'After',
     'Propagator',
+    'Callout',
+    'SameState',
     'propagate_over',
     'Escaper',
     'TextEscaper',
@@ -129,12 +131,16 @@ class Propagator:
         return self._quote
 
 
+Callout: _TypeAlias = _Callable[[str, bool], None]
+SameState: _TypeAlias = _Callable[[bool, bool], bool]
+
+
 def _ignore(problem: str, is_error: bool, /) -> None:
     if is_error:
         _console.log(problem)
 
 
-def propagate_over(p: Propagator, before: bool, known: str | None, same: _Callable[[bool, bool], bool], callout: _Callable[[str, bool], None], /) -> After:
+def propagate_over(p: Propagator, before: bool, known: str | None, same: SameState, callout: Callout, /) -> After:
     if known is None:
         return After((), before)
     if known == '!':
@@ -204,7 +210,7 @@ class Picker:
     def strict(self, /) -> bool:
         return self._strict
 
-    def escaper_for(self, in_quote: bool, callout: _Callable[[str, bool], None], /) -> Escaper:
+    def escaper_for(self, in_quote: bool, callout: Callout, /) -> Escaper:
         if self._strict and in_quote:
             callout('a value in quotes', False)
         if in_quote:
@@ -248,17 +254,17 @@ class Quoting(ContextualAutoescapingAccumulator):
         return Picker(False)
 
     @staticmethod
-    def same_state_predicate() -> _Callable[[bool, bool], bool]:
+    def same_state_predicate() -> SameState:
         return lambda a, b: a == b
 
     @staticmethod
-    def merge_states(a: bool, b: bool, callout: _Callable[[str, bool], None], /) -> bool:
+    def merge_states(a: bool, b: bool, callout: Callout, /) -> bool:
         if a != b:
             callout('branches end in different contexts', True)
         return a
 
     @staticmethod
-    def check_end_state(in_quote: bool, callout: _Callable[[str, bool], None], /) -> None:
+    def check_end_state(in_quote: bool, callout: Callout, /) -> None:
         if in_quote:
             callout('ends inside quotes', True)
 

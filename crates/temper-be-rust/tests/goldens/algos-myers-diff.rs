@@ -137,6 +137,8 @@ pub fn format_patch(patch: Patch<Arc<String>>) -> temper_core::Result<Arc<String
     Ok(formatted.clone())
 }
 
+pub type Equivalence<T> = Arc<dyn Fn(T, T) -> bool + Send + Sync>;
+
 static CHANGE_TYPE_UNCHANGED: OnceLock<Arc<String>> = OnceLock::new();
 
 pub fn change_type_unchanged() -> Arc<String> {
@@ -175,7 +177,7 @@ temper_core::impl_any_value_trait!(DiffPath, []);
 pub fn diff<T: Clone + Send + Sync + 'static>(
     left: impl temper_core::ToList<T>,
     right: impl temper_core::ToList<T>,
-    eq: Arc<dyn Fn(T, T) -> bool + Send + Sync>,
+    eq: Equivalence<T>,
 ) -> temper_core::Result<Patch<T>> {
     let left = left.to_list();
     let right = right.to_list();

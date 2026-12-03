@@ -9,7 +9,7 @@ public static class ActorRunGlobal
 {
     internal static readonly ILoggingConsole console;
 
-    /// <param name="body"><c>Supplier&lt;SafeGenerator&lt;Empty&gt;&gt;</c>: called with nothing; returns SafeGenerator&lt;Empty&gt;.</param>
+    /// <param name="body"><c>Supplier&lt;SafeGenerator&lt;Empty&gt;&gt;</c>: called with nothing.</param>
     internal static void F(Func<IEnumerable<Tuple<object?>>> body)
     {
         IEnumerable<Tuple<object?>> generator = body();

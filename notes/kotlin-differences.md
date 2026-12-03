@@ -182,6 +182,22 @@ Language and frontend:
   async-turns.temper.md (`Tick`, `passing`); tests/host/Interop.java
   and Interop.cs pass a library's interface and a core role name from
   host code.
+- **`@fun` interfaces' names reach structural hosts as aliases** (F9,
+  2026-12-03): JS declares a JSDoc `@callback` per interface, with its
+  parameters' names, which its public module `@typedef`s again and
+  other modules and libraries name as `import("…").Tick`; Python a
+  `TypeAlias` of its `Callable` (where a generic alias would take its
+  type arguments in order); Rust a `type` alias of its `Arc<dyn Fn…>`
+  (where it names every type parameter, as a Rust alias must); and C++
+  a `using` alias of its `std::function`, where it declared an unused
+  struct with a pure virtual `apply`. Kotlin's write the function type
+  inline everywhere, so host code sees no names. Core's role names stay
+  inline, as their hosts have no declarations of them. Lua's
+  `@alias` (chunk 3) is the same.
+  Test: programs/functions.temper.md, modules.temper.md and
+  imports-library.temper.md (`Rule` from another module and library);
+  each backend's host interop names `Tick` (Python's checked by mypy
+  and pyright, Rust's compiled).
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read

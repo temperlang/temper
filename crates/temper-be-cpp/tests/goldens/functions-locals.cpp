@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/list_builder.hpp>
@@ -17,26 +16,18 @@ namespace locals {
 // optional.
 void global_init_init();
 
-struct BlockBody;
-template <class T>
-struct Handler;
 template <class T>
 struct Hub;
 
-struct BlockBody : public virtual temper::core::AnyValueBase {
-  virtual void apply() const = 0;
-};
-
+using BlockBody = std::function<void()>;
 template <class T>
-struct Handler : public virtual temper::core::AnyValueBase {
-  virtual void apply(T item) const = 0;
-};
+using Handler = std::function<void(T)>;
 
 template <class T>
 struct Hub : public std::enable_shared_from_this<Hub<T>> {
-  std::shared_ptr<std::vector<std::function<void(T)>>> handlers;
+  std::shared_ptr<std::vector<Handler<T>>> handlers;
   static std::shared_ptr<Hub<T>> make();
-  void onAction(std::function<void(T)> const & handler) const;
+  void onAction(Handler<T> const & handler) const;
   void actionPerformed(T item) const;
 };
 
@@ -46,21 +37,21 @@ void thresh2(std::shared_ptr<std::vector<int32_t>> const & values, int32_t value
 template <class T>
 std::shared_ptr<Hub<T>> Hub<T>::make() {
   std::shared_ptr<Hub<T>> self = std::make_shared<Hub<T>>();
-  self->handlers = temper::core::ListBuilder::make<std::function<void(T)>>();
+  self->handlers = temper::core::ListBuilder::make<Handler<T>>();
   return self;
 }
 
 template <class T>
-void Hub<T>::onAction(std::function<void(T)> const & handler) const {
-  temper::core::ListBuilder::add<std::function<void(T)>>(this->handlers, handler);
+void Hub<T>::onAction(Handler<T> const & handler) const {
+  temper::core::ListBuilder::add<Handler<T>>(this->handlers, handler);
 }
 
 template <class T>
 void Hub<T>::actionPerformed(T item) const {
   {
     int32_t i = 0;
-    while (i < temper::core::List::length<std::function<void(T)>>(this->handlers)) {
-      temper::core::List::get<std::function<void(T)>>(this->handlers, i)(item);
+    while (i < temper::core::List::length<Handler<T>>(this->handlers)) {
+      temper::core::List::get<Handler<T>>(this->handlers, i)(item);
       i = temper::core::Int::add(i, 1);
     }
   }
@@ -108,7 +99,7 @@ static T nestBlock(std::function<T()> const & b) {
   return b();
 }
 
-static void nestBlockVoid(std::function<void()> const & b) {
+static void nestBlockVoid(BlockBody const & b) {
   b();
 }
 
