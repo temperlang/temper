@@ -48,12 +48,10 @@ public final class GenericsGlobal {
 
     static int total(List<Integer> ns) {
         int sum = 0;
-        {
-            int i = 0;
-            while (i < ns.size()) {
-                sum = sum + Core.listGet(ns, i);
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < ns.size()) {
+            sum = sum + Core.listGet(ns, i);
+            i = i + 1;
         }
         return sum;
     }
@@ -63,10 +61,8 @@ public final class GenericsGlobal {
         counts.add(1);
         counts.add(10);
         int at = 0;
-        {
-            int k = at;
-            Core.listSet(counts, k, Core.listGet(counts, k) + 4);
-        }
+        int k = at;
+        Core.listSet(counts, k, Core.listGet(counts, k) + 4);
         Core.listSet(counts, 1, Core.listGet(counts, 1) * 3);
         int t = at;
         at = t + 1;

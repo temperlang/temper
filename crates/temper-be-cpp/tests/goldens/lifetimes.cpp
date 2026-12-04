@@ -168,12 +168,10 @@ core::Str Slot::run() {
 core::Str Slot::relabel() {
   core::NullableParam<core::Str> was = this->tag;
   this->tag = TEMPER_STR("after");
-  {
-    if (was == nullptr) {
-      return TEMPER_STR("unlabeled");
-    } else {
-      return was.value;
-    }
+  if (was == nullptr) {
+    return TEMPER_STR("unlabeled");
+  } else {
+    return was.value;
   }
 }
 

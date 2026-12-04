@@ -425,15 +425,13 @@ void Quoting::appendSafe(core::Str const & x) {
   std::shared_ptr<Quoting> self = std::shared_ptr<Quoting>(shared_from_this(), this);
   std::shared_ptr<After> after = content_tags::propagateOver(Quoting::propagator(), self->inQuote, x, Quoting::sameStatePredicate(), ignore);
   self->inQuote = after->stateAfter;
-  {
-    std::shared_ptr<std::vector<std::shared_ptr<Effect>>> list = after->effects;
-    int32_t length = core::List::length<std::shared_ptr<Effect>>(list);
-    int32_t i = 0;
-    while (i < length) {
-      std::shared_ptr<Effect> e = core::List::get<std::shared_ptr<Effect>>(list, i);
-      i = core::Int::add(i, 1);
-      e->enactOn(self->collector);
-    }
+  std::shared_ptr<std::vector<std::shared_ptr<Effect>>> list = after->effects;
+  int32_t length = core::List::length<std::shared_ptr<Effect>>(list);
+  int32_t i = 0;
+  while (i < length) {
+    std::shared_ptr<Effect> e = core::List::get<std::shared_ptr<Effect>>(list, i);
+    i = core::Int::add(i, 1);
+    e->enactOn(self->collector);
   }
 }
 
@@ -449,113 +447,85 @@ core::Str Quoting::get_accumulated() const {
 }
 
 static core::Str greet(core::Str const & name, core::Str const & who) {
-  {
-    std::shared_ptr<Buffer> collector = Quoting::newCollector();
-    {
-      collector->append(TEMPER_STR("say 'hi "));
-      collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(name)));
-      collector->append(TEMPER_STR("' to "));
-      collector->append(TextEscaper::instance()->applyString(who));
-      Quoting::enact(Mark::make(TEMPER_STR("bang")), collector);
-    }
-    return Quoting::fromCollector(collector);
-  }
+  std::shared_ptr<Buffer> collector = Quoting::newCollector();
+  collector->append(TEMPER_STR("say 'hi "));
+  collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(name)));
+  collector->append(TEMPER_STR("' to "));
+  collector->append(TextEscaper::instance()->applyString(who));
+  Quoting::enact(Mark::make(TEMPER_STR("bang")), collector);
+  return Quoting::fromCollector(collector);
 }
 
 static core::Str branch(bool c, core::Str const & x) {
-  {
-    std::shared_ptr<Buffer> collector = Quoting::newCollector();
-    {
-      collector->append(TextEscaper::instance()->applyString(x));
-      if (c) {
-        collector->append(TEMPER_STR("''"));
-      }
-      collector->append(TEMPER_STR(" '"));
-      collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
-      collector->append(TEMPER_STR("'"));
-    }
-    return Quoting::fromCollector(collector);
+  std::shared_ptr<Buffer> collector = Quoting::newCollector();
+  collector->append(TextEscaper::instance()->applyString(x));
+  if (c) {
+    collector->append(TEMPER_STR("''"));
   }
+  collector->append(TEMPER_STR(" '"));
+  collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
+  collector->append(TEMPER_STR("'"));
+  return Quoting::fromCollector(collector);
 }
 
 static core::Str each(std::shared_ptr<std::vector<core::Str>> const & xs) {
-  {
-    std::shared_ptr<Buffer> collector = Quoting::newCollector();
-    {
-      {
-        int32_t length = core::List::length<core::Str>(xs);
-        int32_t i = 0;
-        while (i < length) {
-          core::Str x = core::List::get<core::Str>(xs, i);
-          i = core::Int::add(i, 1);
-          collector->append(TEMPER_STR("'"));
-          collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
-          collector->append(TEMPER_STR("' "));
-          collector->append(TextEscaper::instance()->applyString(x));
-          collector->append(TEMPER_STR(";"));
-        }
-      }
-    }
-    return Quoting::fromCollector(collector);
+  std::shared_ptr<Buffer> collector = Quoting::newCollector();
+  int32_t length = core::List::length<core::Str>(xs);
+  int32_t i = 0;
+  while (i < length) {
+    core::Str x = core::List::get<core::Str>(xs, i);
+    i = core::Int::add(i, 1);
+    collector->append(TEMPER_STR("'"));
+    collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
+    collector->append(TEMPER_STR("' "));
+    collector->append(TextEscaper::instance()->applyString(x));
+    collector->append(TEMPER_STR(";"));
   }
+  return Quoting::fromCollector(collector);
 }
 
 static core::Str counted(int32_t n, core::Str const & x) {
-  {
-    std::shared_ptr<Buffer> collector = Quoting::newCollector();
-    {
-      int32_t i = 0;
-      while (i < n) {
-        i = core::Int::add(i, 1);
-        if (i == 2) {
-          continue;
-        }
-        collector->append(TEMPER_STR("'"));
-        collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
-        collector->append(TEMPER_STR("'"));
-        if (i == 4) {
-          break;
-        }
-        collector->append(TextEscaper::instance()->applyString(x));
-        collector->append(TEMPER_STR(","));
-      }
+  std::shared_ptr<Buffer> collector = Quoting::newCollector();
+  int32_t i = 0;
+  while (i < n) {
+    i = core::Int::add(i, 1);
+    if (i == 2) {
+      continue;
     }
-    return Quoting::fromCollector(collector);
+    collector->append(TEMPER_STR("'"));
+    collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
+    collector->append(TEMPER_STR("'"));
+    if (i == 4) {
+      break;
+    }
+    collector->append(TextEscaper::instance()->applyString(x));
+    collector->append(TEMPER_STR(","));
   }
+  return Quoting::fromCollector(collector);
 }
 
 static core::Str attribute(bool c, core::Str const & x) {
-  {
-    std::shared_ptr<Buffer> collector = Quoting::newCollector();
-    {
-      collector->append(TEMPER_STR("a='"));
-      if (c) {
-        return TEMPER_STR("none");
-      }
-      collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
-      collector->append(TEMPER_STR("'"));
-    }
-    return Quoting::fromCollector(collector);
+  std::shared_ptr<Buffer> collector = Quoting::newCollector();
+  collector->append(TEMPER_STR("a='"));
+  if (c) {
+    return TEMPER_STR("none");
   }
+  collector->append(QuoteEscaper::instance()->applyString(TextEscaper::instance()->applyString(x)));
+  collector->append(TEMPER_STR("'"));
+  return Quoting::fromCollector(collector);
 }
 
 static core::Str opened(std::shared_ptr<std::vector<core::Str>> const & xs) {
-  {
-    std::shared_ptr<Quoting> accumulator = Quoting::make();
-    {
-      {
-        int32_t length = core::List::length<core::Str>(xs);
-        int32_t i = 0;
-        while (i < length) {
-          core::Str x = core::List::get<core::Str>(xs, i);
-          i = core::Int::add(i, 1);
-          accumulator->appendSafe(TEMPER_STR("'"));
-          accumulator->append(x);
-        }
-      }
-    }
-    return accumulator->get_accumulated();
+  std::shared_ptr<Quoting> accumulator = Quoting::make();
+  int32_t length = core::List::length<core::Str>(xs);
+  int32_t i = 0;
+  while (i < length) {
+    core::Str x = core::List::get<core::Str>(xs, i);
+    i = core::Int::add(i, 1);
+    accumulator->appendSafe(TEMPER_STR("'"));
+    accumulator->append(x);
   }
+  return accumulator->get_accumulated();
 }
 
 void global_init_init() {

@@ -1364,6 +1364,11 @@ impl<'a> Translator<'a> {
                         i += 2;
                         continue;
                     }
+                    if let Some(&next) = stmts.get(i + 1).filter(|&&n| self.late_if(stmts[i], n)) {
+                        self.late_if_let(stmts[i], next, out)?;
+                        i += 2;
+                        continue;
+                    }
                     self.stmt(stmts[i], out)?;
                     // What follows a `return` or `panic!()`, as a
                     // connected call may be written, can't run, and rustc
@@ -1403,6 +1408,125 @@ impl<'a> Translator<'a> {
             reads |= matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
         });
         (!reads).then_some(value)
+    }
+
+    /// Whether `next`, right after `stmt`, which declares a local without
+    /// a value, is an `if` with an `else` (or a chain of them) that
+    /// assigns the local only as the last statement of each branch that
+    /// does, and reads it nowhere: `let d: i32; if c { d = 1; } else {
+    /// return; }`, as a `when` assigning a local makes it, is `let d: i32 =
+    /// if c { 1 } else { return; };`, as clippy's `needless_late_init`
+    /// wants. Each branch that doesn't assign it must diverge, which
+    /// [`Translator::late_if_let`] checks.
+    fn late_if(&self, stmt: NodeId, next: NodeId) -> bool {
+        let p = self.p;
+        let Node::Let { local, init: None } = p.nodes.get(stmt) else {
+            return false;
+        };
+        if self.is_cell(local) {
+            return false;
+        }
+        let mentions = |id: NodeId| {
+            let mut found = false;
+            temper_tmpl::analysis::walk(p, id, &mut |n| {
+                found |= matches!(p.nodes.get(n),
+                    Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
+            });
+            found
+        };
+        fn fills(p: &Program, block: NodeId, mentions: &dyn Fn(NodeId) -> bool) -> bool {
+            let Node::Block { stmts } = p.nodes.get(block) else {
+                return false;
+            };
+            let Some((&last, before)) = p.nodes.list(stmts).split_last() else {
+                return false;
+            };
+            if before.iter().any(|&s| mentions(s)) {
+                return false;
+            }
+            match p.nodes.get(last) {
+                Node::Assign { value, .. } if mentions(last) => !mentions(value),
+                Node::If {
+                    cond,
+                    then,
+                    els: Some(els),
+                } if before.is_empty() && mentions(last) => {
+                    !mentions(cond) && fills(p, then, mentions) && fills(p, els, mentions)
+                }
+                _ => !mentions(last),
+            }
+        }
+        match p.nodes.get(next) {
+            Node::If {
+                cond,
+                then,
+                els: Some(els),
+            } => {
+                mentions(next)
+                    && !mentions(cond)
+                    && fills(p, then, &mentions)
+                    && fills(p, els, &mentions)
+            }
+            _ => false,
+        }
+    }
+
+    /// A local declared with an `if`'s value ([`Translator::late_if`]),
+    /// each branch's assignment its value, `mut` only if it's assigned
+    /// again; or as they are, where a branch that doesn't assign it
+    /// doesn't diverge.
+    fn late_if_let(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+        let p = self.p;
+        let Node::Let { local, .. } = p.nodes.get(stmt) else {
+            unreachable!()
+        };
+        let name = self.name(local);
+        let mut made = Vec::new();
+        self.stmt(next, &mut made)?;
+        /// The value of a branch whose last statement assigns `name`, or
+        /// that diverges; else `false`.
+        fn valued(b: &mut Block, name: &str) -> bool {
+            if b.tail.is_some() {
+                return false;
+            }
+            match b.stmts.last() {
+                Some(Stmt::Assign(Expr::Path(n), _)) if n == name => {
+                    let Some(Stmt::Assign(_, value)) = b.stmts.pop() else {
+                        unreachable!()
+                    };
+                    b.tail = Some(Box::new(value));
+                    true
+                }
+                Some(Stmt::If { els: Some(_), .. }) if b.stmts.len() == 1 => {
+                    let Some(Stmt::If {
+                        cond,
+                        mut then,
+                        els: Some(mut els),
+                    }) = b.stmts.pop()
+                    else {
+                        unreachable!()
+                    };
+                    let ok = valued(&mut then, name) && valued(&mut els, name);
+                    b.tail = Some(Box::new(Expr::If(Box::new(cond), then, els)));
+                    ok
+                }
+                _ => crate::tree::diverges(&b.stmts),
+            }
+        }
+        let mut whole = Block::new(made.clone(), None);
+        if !valued(&mut whole, &name) {
+            self.stmt(stmt, out)?;
+            out.extend(made);
+            return Ok(());
+        }
+        let ty = self.ty(p.decls.get(local).ty)?;
+        out.push(Stmt::Let {
+            name,
+            mutable: self.is_mut(local, false),
+            ty: Some(ty),
+            value: whole.tail.map(|v| *v),
+        });
+        Ok(())
     }
 
     /// A local declared with its late initializer's value

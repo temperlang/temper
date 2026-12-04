@@ -178,12 +178,10 @@ end
 ---@param this locals.Hub
 ---@param item any
 function Hub.methods.actionPerformed(this, item)
-  do
-    local i = 0
-    while i < temper.listbuilder_length(this.handlers) do
-      temper.listed_get(this.handlers, i)(item)
-      i = temper.int32_add(i, 1)
-    end
+  local i = 0
+  while i < temper.listbuilder_length(this.handlers) do
+    temper.listed_get(this.handlers, i)(item)
+    i = temper.int32_add(i, 1)
   end
 end
 

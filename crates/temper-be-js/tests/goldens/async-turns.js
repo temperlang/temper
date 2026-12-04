@@ -46,13 +46,11 @@ export function ticks(n, each) {
    * @returns {Generator<any>}
    */
   function* fn(doAwait) {
-    {
-      let i = 0;
-      while (i < n) {
-        each(i);
-        yield;
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < n) {
+      each(i);
+      yield;
+      i = (i + 1) | 0;
     }
   }
   return generated(adaptAwaiter(fn));
@@ -167,13 +165,11 @@ class Counter extends type() {
    */
   bump(tag, times) {
     console.log(`${tag} start`);
-    {
-      let i = 0;
-      while (i < times) {
-        const before = this.#n;
-        this.#n = (before + 1) | 0;
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < times) {
+      const before = this.#n;
+      this.#n = (before + 1) | 0;
+      i = (i + 1) | 0;
     }
     console.log(`${tag} done n=${this.#n}`);
   }

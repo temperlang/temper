@@ -200,6 +200,14 @@ pub const RULES: NamingRules = NamingRules {
     modules_share_names: true,
 };
 
+/// How blocks denest after naming (`temper_tmpl::blocks`): a C++ block's
+/// locals may not be declared twice in it, so one joins its parent's
+/// where its names let it.
+pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules {
+    redeclares: false,
+    keep_lets: false,
+};
+
 /// Whether C++ reserves a name for its implementation: one with `__`, or
 /// one that starts with `_` and a capital letter.
 pub fn reserved_for_implementation(name: &str) -> bool {

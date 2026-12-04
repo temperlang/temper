@@ -36,23 +36,21 @@ public static class QueueGlobal
         CheckEmpty();
         global::System.Collections.Generic.Queue<int?> numbers = new global::System.Collections.Generic.Queue<int?>();
         int sum = 0;
+        int i = 0;
+        while (i < 100)
         {
-            int i = 0;
-            while (i < 100)
+            numbers.Enqueue(i);
+            numbers.Enqueue(null);
+            if (Core.ModSafe(i, 3) == 0)
             {
-                numbers.Enqueue(i);
-                numbers.Enqueue(null);
-                if (Core.ModSafe(i, 3) == 0)
-                {
-                    int int32 = sum;
-                    int? subject = Core.QueueRemoveFirst(numbers);
-                    sum = int32 + (subject == null ? -1000 : subject.Value);
-                    int value = sum;
-                    int? subject2 = Core.QueueRemoveFirst(numbers);
-                    sum = value + (subject2 == null ? 1 : subject2.Value);
-                }
-                i = i + 1;
+                int int32 = sum;
+                int? subject = Core.QueueRemoveFirst(numbers);
+                sum = int32 + (subject == null ? -1000 : subject.Value);
+                int value = sum;
+                int? subject2 = Core.QueueRemoveFirst(numbers);
+                sum = value + (subject2 == null ? 1 : subject2.Value);
             }
+            i = i + 1;
         }
         bool order = true;
         int expected = 34;

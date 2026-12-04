@@ -29,12 +29,10 @@ function insertUnderscores(hexString) {
   let needsUnderscore = false;
   if (nFirstGroup !== 0) {
     const groupStart = idx;
-    {
-      let i = 0;
-      while (i < nFirstGroup) {
-        idx = stringNext(hexString, idx);
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < nFirstGroup) {
+      idx = stringNext(hexString, idx);
+      i = (i + 1) | 0;
     }
     sb[0] += hexString.substring(groupStart, idx);
     needsUnderscore = true;

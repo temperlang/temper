@@ -18,14 +18,12 @@ public final class LocalsGlobal {
         List<String> s = new ArrayList<>();
         s.add("[");
         String c = "";
-        {
-            int i = 0;
-            while (i < x.size()) {
-                s.add(c);
-                s.add(Integer.toString(Core.listGet(x, i)));
-                c = ", ";
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < x.size()) {
+            s.add(c);
+            s.add(Integer.toString(Core.listGet(x, i)));
+            c = ", ";
+            i = i + 1;
         }
         s.add("]");
         return Core.listJoinObj(s, "", v -> v);
@@ -161,13 +159,11 @@ public final class LocalsGlobal {
 
     static List<Integer> gatherHandlers(Hub<Integer> hub) {
         List<Integer> items = new ArrayList<>();
-        {
-            int i = 0;
-            while (i < 3) {
-                int i2 = i;
-                hub.onAction(item -> items.add(item + i2));
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < 3) {
+            int i2 = i;
+            hub.onAction(item -> items.add(item + i2));
+            i = i + 1;
         }
         return items;
     }

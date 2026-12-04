@@ -36,21 +36,17 @@ function compared(eq) {
   const ns = Object.freeze([0, 1, -1, 2]);
   /** @type {string[]} */
   const out = [];
-  {
-    const length = ns.length;
-    let i = 0;
-    while (i < length) {
-      const a = listedGet(/** @type {number[]} */ (ns), i);
-      i = (i + 1) | 0;
-      {
-        const length2 = ns.length;
-        let i2 = 0;
-        while (i2 < length2) {
-          const b = listedGet(/** @type {number[]} */ (ns), i2);
-          i2 = (i2 + 1) | 0;
-          out.push(eq(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
-        }
-      }
+  const length = ns.length;
+  let i = 0;
+  while (i < length) {
+    const a = listedGet(/** @type {number[]} */ (ns), i);
+    i = (i + 1) | 0;
+    const length2 = ns.length;
+    let i2 = 0;
+    while (i2 < length2) {
+      const b = listedGet(/** @type {number[]} */ (ns), i2);
+      i2 = (i2 + 1) | 0;
+      out.push(eq(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
     }
   }
   return listedJoin(out, "", (s) => s);
@@ -61,20 +57,18 @@ function compared(eq) {
  * @returns {string}
  */
 function typeNamed(n) {
-  {
-    if (n === 0) {
-      return "undefined";
-    } else if (n === 1) {
-      return "boolean";
-    } else if (n === 2) {
-      return "number";
-    } else if (n === 3) {
-      return "bigint";
-    } else if (n === 4) {
-      return "number";
-    } else {
-      return "string";
-    }
+  if (n === 0) {
+    return "undefined";
+  } else if (n === 1) {
+    return "boolean";
+  } else if (n === 2) {
+    return "number";
+  } else if (n === 3) {
+    return "bigint";
+  } else if (n === 4) {
+    return "number";
+  } else {
+    return "string";
   }
 }
 
@@ -746,13 +740,11 @@ function fn4(a, b) {
 console.log(compared(fn4));
 const favorite = same("bigint");
 let named = 0;
-{
-  let i = 0;
-  while (i < 6) {
-    typeNamed(i);
-    named = (named + 1) | 0;
-    i = (i + 1) | 0;
-  }
+let i = 0;
+while (i < 6) {
+  typeNamed(i);
+  named = (named + 1) | 0;
+  i = (i + 1) | 0;
 }
 console.log(`${named} types`);
 const sql = new Sql();
@@ -767,14 +759,12 @@ const seven = 7;
 let t$6;
 {
   const accumulator = new Sql();
-  {
-    accumulator.appendSafe("SELECT ");
-    accumulator.appendInt(seven);
-    accumulator.appendSafe(", ");
-    accumulator.appendString("x");
-    accumulator.appendSafe(" FROM ");
-    accumulator.appendRect(new Rect(2, 2));
-  }
+  accumulator.appendSafe("SELECT ");
+  accumulator.appendInt(seven);
+  accumulator.appendSafe(", ");
+  accumulator.appendString("x");
+  accumulator.appendSafe(" FROM ");
+  accumulator.appendRect(new Rect(2, 2));
   t$6 = accumulator.accumulated;
 }
 console.log(t$6);

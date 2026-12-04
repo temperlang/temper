@@ -51,12 +51,10 @@ static core::Str insertUnderscores(core::Str const & hexString) {
   bool needsUnderscore = false;
   if (nFirstGroup != 0) {
     int32_t groupStart = idx;
-    {
-      int32_t i = 0;
-      while (i < nFirstGroup) {
-        idx = core::String::next(hexString, idx);
-        i = core::Int::add(i, 1);
-      }
+    int32_t i = 0;
+    while (i < nFirstGroup) {
+      idx = core::String::next(hexString, idx);
+      i = core::Int::add(i, 1);
     }
     core::StringBuilder::appendBetween(sb, hexString, groupStart, idx);
     needsUnderscore = true;

@@ -52,12 +52,10 @@ void Hub<T>::onAction(std::function<void(T)> const & handler) const {
 
 template <class T>
 void Hub<T>::actionPerformed(T item) const {
-  {
-    int32_t i = 0;
-    while (i < temper::core::List::length<std::function<void(T)>>(this->handlers)) {
-      temper::core::List::get<std::function<void(T)>>(this->handlers, i)(item);
-      i = temper::core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < temper::core::List::length<std::function<void(T)>>(this->handlers)) {
+    temper::core::List::get<std::function<void(T)>>(this->handlers, i)(item);
+    i = temper::core::Int::add(i, 1);
   }
 }
 
@@ -85,14 +83,12 @@ static core::Str show(std::shared_ptr<std::vector<int32_t>> const & x) {
   std::shared_ptr<std::vector<core::Str>> s = core::ListBuilder::make<core::Str>();
   core::ListBuilder::add<core::Str>(s, TEMPER_STR("["));
   core::Str c = core::Str();
-  {
-    int32_t i = 0;
-    while (i < core::List::length<int32_t>(x)) {
-      core::ListBuilder::add<core::Str>(s, c);
-      core::ListBuilder::add<core::Str>(s, std::to_string(core::List::get<int32_t>(x, i)));
-      c = TEMPER_STR(", ");
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < core::List::length<int32_t>(x)) {
+    core::ListBuilder::add<core::Str>(s, c);
+    core::ListBuilder::add<core::Str>(s, std::to_string(core::List::get<int32_t>(x, i)));
+    c = TEMPER_STR(", ");
+    i = core::Int::add(i, 1);
   }
   core::ListBuilder::add<core::Str>(s, TEMPER_STR("]"));
   return core::List::join(s, core::Str(), [](core::Str v) -> core::Str { return v; });
@@ -213,13 +209,11 @@ static void mutualRecursion(std::shared_ptr<std::vector<int32_t>> const & x) {
 
 static std::shared_ptr<std::vector<int32_t>> gatherHandlers(std::shared_ptr<Hub<int32_t>> const & hub) {
   std::shared_ptr<std::vector<int32_t>> items = core::ListBuilder::make<int32_t>();
-  {
-    int32_t i = 0;
-    while (i < 3) {
-      int32_t i2 = i;
-      hub->onAction([=](int32_t item) -> void { core::ListBuilder::add<int32_t>(items, core::Int::add(item, i2)); });
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < 3) {
+    int32_t i2 = i;
+    hub->onAction([=](int32_t item) -> void { core::ListBuilder::add<int32_t>(items, core::Int::add(item, i2)); });
+    i = core::Int::add(i, 1);
   }
   return items;
 }

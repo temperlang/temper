@@ -22,87 +22,85 @@
 28:10 -> ../defaulting.temper.md:137:9 (maybeEmpty)  maybeEmpty(a) { <- maybeEmpty(a: StringHolder?)
 28:20 -> ../defaulting.temper.md:137:5  (a) { <- let maybeEmpty(a: StringHold
 29:3 -> ../defaulting.temper.md:139:7  inked = (inked + 1) | 0; <- inked += 1;
-30:3 -> ../defaulting.temper.md:140:7  { <- a?.string?.isEmpty?.toString
-31:5 -> ../defaulting.temper.md:140:7  /** @type {string | null} */ <- a?.string?.isEmpty?.toString
-32:5 -> ../defaulting.temper.md:140:7  let t$0; <- a?.string?.isEmpty?.toString
-33:5 -> ../defaulting.temper.md:140:7  { <- a?.string?.isEmpty?.toString
-34:7 -> ../defaulting.temper.md:140:7  /** @type {boolean | null} * <- a?.string?.isEmpty?.toString
-35:7 -> ../defaulting.temper.md:140:7  let t$1; <- a?.string?.isEmpty?.toString
-36:7 -> ../defaulting.temper.md:140:7  { <- a?.string?.isEmpty?.toString
-37:9 -> ../defaulting.temper.md:140:7  const subject3 = a == null ? <- a?.string?.isEmpty?.toString
-40:7 -> ../defaulting.temper.md:140:7  const subject2 = t$1; <- a?.string?.isEmpty?.toString
-43:5 -> ../defaulting.temper.md:140:7  const subject = t$0; <- a?.string?.isEmpty?.toString
-44:5 -> ../defaulting.temper.md:140:7  if (subject == null) { <- a?.string?.isEmpty?.toString
-45:7 -> ../defaulting.temper.md:140:41  return "null"; <- "null"
-47:7 -> ../defaulting.temper.md:140:7  return subject; <- a?.string?.isEmpty?.toString
-52:1 -> ../defaulting.temper.md:112:5  /** <- let maybeLength(a: String?):
-56:1 -> ../defaulting.temper.md:112:5  function maybeLength(a) { <- let maybeLength(a: String?):
-56:10 -> ../defaulting.temper.md:112:9 (maybeLength)  maybeLength(a) { <- maybeLength(a: String?): Int
-56:21 -> ../defaulting.temper.md:112:5  (a) { <- let maybeLength(a: String?):
-57:3 -> ../defaulting.temper.md:113:7  inked = (inked + 1) | 0; <- inked += 1;
-58:3 -> ../defaulting.temper.md:115:7  { <- a?.countBetween(String.begin
-59:5 -> ../defaulting.temper.md:115:7  if (a == null) { <- a?.countBetween(String.begin
-60:7 -> ../defaulting.temper.md:115:7  return null; <- a?.countBetween(String.begin
-62:7 -> ../defaulting.temper.md:115:7  return stringCountBetween(a, <- a?.countBetween(String.begin
-67:1 -> ../defaulting.temper.md:90:5  /** @returns {number | null} <- let maybeInc(): Int? {
-68:1 -> ../defaulting.temper.md:90:5  function maybeInc() { <- let maybeInc(): Int? {
-68:10 -> ../defaulting.temper.md:90:9 (maybeInc)  maybeInc() { <- maybeInc(): Int? {
-68:18 -> ../defaulting.temper.md:90:5  () { <- let maybeInc(): Int? {
-69:3 -> ../defaulting.temper.md:91:7  if (inked === 10) { <- if (inked == 10) {
-70:5 -> ../defaulting.temper.md:92:9  return null; <- null
-72:5 -> ../defaulting.temper.md:94:9  inked = (inked + 1) | 0; <- inked += 1;
-73:5 -> ../defaulting.temper.md:95:9  return inked; <- inked
-77:1 -> ../defaulting.temper.md:120:5  /** <- let chainMore(a: String?): S
-81:1 -> ../defaulting.temper.md:120:5  function chainMore(a) { <- let chainMore(a: String?): S
-81:10 -> ../defaulting.temper.md:120:9 (chainMore)  chainMore(a) { <- chainMore(a: String?): Strin
-81:19 -> ../defaulting.temper.md:120:5  (a) { <- let chainMore(a: String?): S
-82:3 -> ../defaulting.temper.md:121:7  /** @type {number | null} */ <- (maybeLength(a)?.max(0) ?? -
-83:3 -> ../defaulting.temper.md:121:7  let t$2; <- (maybeLength(a)?.max(0) ?? -
-84:3 -> ../defaulting.temper.md:121:7  { <- (maybeLength(a)?.max(0) ?? -
-85:5 -> ../defaulting.temper.md:121:8  const subject2 = maybeLength <- maybeLength(a)?.max(0) ?? -1
-88:3 -> ../defaulting.temper.md:121:7  return (t$2 ?? -1).toString( <- (maybeLength(a)?.max(0) ?? -
-91:1 -> ../defaulting.temper.md:55:5  class Thing extends type() { <- class Thing {
-91:7 -> ../defaulting.temper.md:55:11 (Thing)  Thing extends type() { <- Thing {
-91:12 -> ../defaulting.temper.md:55:5   extends type() { <- class Thing {
-92:3 -> ../defaulting.temper.md:56:14  /** <- say(a: String = "", b: Strin
-96:3 -> ../defaulting.temper.md:56:14 (say)  say(a, b) { <- say(a: String = "", b: Strin
-97:5 -> ../defaulting.temper.md:56:18  a ??= ""; <- a: String = "", b: String =
-98:5 -> ../defaulting.temper.md:56:34  b ??= ""; <- b: String = ""): Void {
-99:5 -> ../defaulting.temper.md:60:9  console.log(`saying ${a}${b} <- console.log("saying ${a}${b}
-102:3 -> ../defaulting.temper.md:65:21  /** <- sayStatic(a: String, b: Stri
-106:3 -> ../defaulting.temper.md:65:21  static sayStatic(a, b) { <- sayStatic(a: String, b: Stri
-106:10 -> ../defaulting.temper.md:65:21 (sayStatic)  sayStatic(a, b) { <- sayStatic(a: String, b: Stri
-107:5 -> ../defaulting.temper.md:65:42  b ??= ""; <- b: String = ""): Void {
-108:5 -> ../defaulting.temper.md:66:9  console.log(`static ${a}${b} <- console.log("static ${a}${b}
-112:1 -> ../defaulting.temper.md:136:5  class StringHolder extends t <- class StringHolder(public st
-112:7 -> ../defaulting.temper.md:136:11 (StringHolder)  StringHolder extends type() <- StringHolder(public string:
-112:19 -> ../defaulting.temper.md:136:5   extends type() { <- class StringHolder(public st
-113:3 -> ../defaulting.temper.md:136:31  /** @type {string} */ <- string: String) {}
-114:3 -> ../defaulting.temper.md:136:31  #string; <- string: String) {}
-116:3 -> ../defaulting.temper.md:136:5  /** @param {string} string * <- class StringHolder(public st
-117:3 -> ../defaulting.temper.md:136:5  constructor(string) { <- class StringHolder(public st
-119:5 -> ../defaulting.temper.md:136:31  this.#string = string; <- string: String) {}
-122:3 -> ../defaulting.temper.md:136:31  /** @returns {string} */ <- string: String) {}
-123:3 -> ../defaulting.temper.md:136:31  get string() { <- string: String) {}
-123:7 -> ../defaulting.temper.md:136:31 (string)  string() { <- string: String) {}
-128:1 -> ../defaulting.temper.md:6:5  let fCalls = 0; <- var fCalls = 0;
-129:1 -> ../defaulting.temper.md:17:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
-130:1 -> ../defaulting.temper.md:18:5  console.log(`g(   )=${g()}`) <- console.log("g(   )=${g()}")
-131:1 -> ../defaulting.temper.md:19:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
-132:1 -> ../defaulting.temper.md:31:5  console.log(`g(123)=${g(123) <- console.log("g(123)=${g(123)
-133:1 -> ../defaulting.temper.md:32:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
-134:1 -> ../defaulting.temper.md:42:5  console.log(`g(null)=${g(noI <- console.log("g(null)=${g(noI
-135:1 -> ../defaulting.temper.md:43:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
-136:1 -> ../defaulting.temper.md:72:5  new Thing().say("hi"); <- new Thing().say("hi");
-137:1 -> ../defaulting.temper.md:73:5  new Thing().say(null, "there <- new Thing().say(null, "there
-138:1 -> ../defaulting.temper.md:74:5  new Thing().say("by", "e"); <- new Thing().say("by", "e");
-139:1 -> ../defaulting.temper.md:75:5  Thing.sayStatic("yall"); <- Thing.sayStatic("yall");
-140:1 -> ../defaulting.temper.md:89:5  let inked = 0; <- var inked = 0;
-141:1 -> ../defaulting.temper.md:102:5  console.log(`maybeInc() -> $ <- console.log("maybeInc() -> $
-142:1 -> ../defaulting.temper.md:103:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}
-143:1 -> ../defaulting.temper.md:124:5  console.log(`lengthish "ab": <- console.log("lengthish \"ab\
-144:1 -> ../defaulting.temper.md:125:5  console.log(`lengthish null: <- console.log("lengthish null:
-145:1 -> ../defaulting.temper.md:126:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}
-146:1 -> ../defaulting.temper.md:143:5  console.log(`maybeEmpty "": <- console.log("maybeEmpty \"\"
-147:1 -> ../defaulting.temper.md:144:5  console.log(`maybeEmpty null <- console.log("maybeEmpty null
-148:1 -> ../defaulting.temper.md:145:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}
+30:3 -> ../defaulting.temper.md:140:7  /** @type {string | null} */ <- a?.string?.isEmpty?.toString
+31:3 -> ../defaulting.temper.md:140:7  let t$0; <- a?.string?.isEmpty?.toString
+32:3 -> ../defaulting.temper.md:140:7  { <- a?.string?.isEmpty?.toString
+33:5 -> ../defaulting.temper.md:140:7  /** @type {boolean | null} * <- a?.string?.isEmpty?.toString
+34:5 -> ../defaulting.temper.md:140:7  let t$1; <- a?.string?.isEmpty?.toString
+35:5 -> ../defaulting.temper.md:140:7  { <- a?.string?.isEmpty?.toString
+36:7 -> ../defaulting.temper.md:140:7  const subject3 = a == null ? <- a?.string?.isEmpty?.toString
+39:5 -> ../defaulting.temper.md:140:7  const subject2 = t$1; <- a?.string?.isEmpty?.toString
+42:3 -> ../defaulting.temper.md:140:7  const subject = t$0; <- a?.string?.isEmpty?.toString
+43:3 -> ../defaulting.temper.md:140:7  if (subject == null) { <- a?.string?.isEmpty?.toString
+44:5 -> ../defaulting.temper.md:140:41  return "null"; <- "null"
+46:5 -> ../defaulting.temper.md:140:7  return subject; <- a?.string?.isEmpty?.toString
+50:1 -> ../defaulting.temper.md:112:5  /** <- let maybeLength(a: String?):
+54:1 -> ../defaulting.temper.md:112:5  function maybeLength(a) { <- let maybeLength(a: String?):
+54:10 -> ../defaulting.temper.md:112:9 (maybeLength)  maybeLength(a) { <- maybeLength(a: String?): Int
+54:21 -> ../defaulting.temper.md:112:5  (a) { <- let maybeLength(a: String?):
+55:3 -> ../defaulting.temper.md:113:7  inked = (inked + 1) | 0; <- inked += 1;
+56:3 -> ../defaulting.temper.md:115:7  if (a == null) { <- a?.countBetween(String.begin
+57:5 -> ../defaulting.temper.md:115:7  return null; <- a?.countBetween(String.begin
+59:5 -> ../defaulting.temper.md:115:7  return stringCountBetween(a, <- a?.countBetween(String.begin
+63:1 -> ../defaulting.temper.md:90:5  /** @returns {number | null} <- let maybeInc(): Int? {
+64:1 -> ../defaulting.temper.md:90:5  function maybeInc() { <- let maybeInc(): Int? {
+64:10 -> ../defaulting.temper.md:90:9 (maybeInc)  maybeInc() { <- maybeInc(): Int? {
+64:18 -> ../defaulting.temper.md:90:5  () { <- let maybeInc(): Int? {
+65:3 -> ../defaulting.temper.md:91:7  if (inked === 10) { <- if (inked == 10) {
+66:5 -> ../defaulting.temper.md:92:9  return null; <- null
+68:5 -> ../defaulting.temper.md:94:9  inked = (inked + 1) | 0; <- inked += 1;
+69:5 -> ../defaulting.temper.md:95:9  return inked; <- inked
+73:1 -> ../defaulting.temper.md:120:5  /** <- let chainMore(a: String?): S
+77:1 -> ../defaulting.temper.md:120:5  function chainMore(a) { <- let chainMore(a: String?): S
+77:10 -> ../defaulting.temper.md:120:9 (chainMore)  chainMore(a) { <- chainMore(a: String?): Strin
+77:19 -> ../defaulting.temper.md:120:5  (a) { <- let chainMore(a: String?): S
+78:3 -> ../defaulting.temper.md:121:7  /** @type {number | null} */ <- (maybeLength(a)?.max(0) ?? -
+79:3 -> ../defaulting.temper.md:121:7  let t$2; <- (maybeLength(a)?.max(0) ?? -
+80:3 -> ../defaulting.temper.md:121:7  { <- (maybeLength(a)?.max(0) ?? -
+81:5 -> ../defaulting.temper.md:121:8  const subject2 = maybeLength <- maybeLength(a)?.max(0) ?? -1
+84:3 -> ../defaulting.temper.md:121:7  return (t$2 ?? -1).toString( <- (maybeLength(a)?.max(0) ?? -
+87:1 -> ../defaulting.temper.md:55:5  class Thing extends type() { <- class Thing {
+87:7 -> ../defaulting.temper.md:55:11 (Thing)  Thing extends type() { <- Thing {
+87:12 -> ../defaulting.temper.md:55:5   extends type() { <- class Thing {
+88:3 -> ../defaulting.temper.md:56:14  /** <- say(a: String = "", b: Strin
+92:3 -> ../defaulting.temper.md:56:14 (say)  say(a, b) { <- say(a: String = "", b: Strin
+93:5 -> ../defaulting.temper.md:56:18  a ??= ""; <- a: String = "", b: String =
+94:5 -> ../defaulting.temper.md:56:34  b ??= ""; <- b: String = ""): Void {
+95:5 -> ../defaulting.temper.md:60:9  console.log(`saying ${a}${b} <- console.log("saying ${a}${b}
+98:3 -> ../defaulting.temper.md:65:21  /** <- sayStatic(a: String, b: Stri
+102:3 -> ../defaulting.temper.md:65:21  static sayStatic(a, b) { <- sayStatic(a: String, b: Stri
+102:10 -> ../defaulting.temper.md:65:21 (sayStatic)  sayStatic(a, b) { <- sayStatic(a: String, b: Stri
+103:5 -> ../defaulting.temper.md:65:42  b ??= ""; <- b: String = ""): Void {
+104:5 -> ../defaulting.temper.md:66:9  console.log(`static ${a}${b} <- console.log("static ${a}${b}
+108:1 -> ../defaulting.temper.md:136:5  class StringHolder extends t <- class StringHolder(public st
+108:7 -> ../defaulting.temper.md:136:11 (StringHolder)  StringHolder extends type() <- StringHolder(public string:
+108:19 -> ../defaulting.temper.md:136:5   extends type() { <- class StringHolder(public st
+109:3 -> ../defaulting.temper.md:136:31  /** @type {string} */ <- string: String) {}
+110:3 -> ../defaulting.temper.md:136:31  #string; <- string: String) {}
+112:3 -> ../defaulting.temper.md:136:5  /** @param {string} string * <- class StringHolder(public st
+113:3 -> ../defaulting.temper.md:136:5  constructor(string) { <- class StringHolder(public st
+115:5 -> ../defaulting.temper.md:136:31  this.#string = string; <- string: String) {}
+118:3 -> ../defaulting.temper.md:136:31  /** @returns {string} */ <- string: String) {}
+119:3 -> ../defaulting.temper.md:136:31  get string() { <- string: String) {}
+119:7 -> ../defaulting.temper.md:136:31 (string)  string() { <- string: String) {}
+124:1 -> ../defaulting.temper.md:6:5  let fCalls = 0; <- var fCalls = 0;
+125:1 -> ../defaulting.temper.md:17:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
+126:1 -> ../defaulting.temper.md:18:5  console.log(`g(   )=${g()}`) <- console.log("g(   )=${g()}")
+127:1 -> ../defaulting.temper.md:19:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
+128:1 -> ../defaulting.temper.md:31:5  console.log(`g(123)=${g(123) <- console.log("g(123)=${g(123)
+129:1 -> ../defaulting.temper.md:32:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
+130:1 -> ../defaulting.temper.md:42:5  console.log(`g(null)=${g(noI <- console.log("g(null)=${g(noI
+131:1 -> ../defaulting.temper.md:43:5  console.log(`fCalls=${fCalls <- console.log("fCalls=${fCalls
+132:1 -> ../defaulting.temper.md:72:5  new Thing().say("hi"); <- new Thing().say("hi");
+133:1 -> ../defaulting.temper.md:73:5  new Thing().say(null, "there <- new Thing().say(null, "there
+134:1 -> ../defaulting.temper.md:74:5  new Thing().say("by", "e"); <- new Thing().say("by", "e");
+135:1 -> ../defaulting.temper.md:75:5  Thing.sayStatic("yall"); <- Thing.sayStatic("yall");
+136:1 -> ../defaulting.temper.md:89:5  let inked = 0; <- var inked = 0;
+137:1 -> ../defaulting.temper.md:102:5  console.log(`maybeInc() -> $ <- console.log("maybeInc() -> $
+138:1 -> ../defaulting.temper.md:103:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}
+139:1 -> ../defaulting.temper.md:124:5  console.log(`lengthish "ab": <- console.log("lengthish \"ab\
+140:1 -> ../defaulting.temper.md:125:5  console.log(`lengthish null: <- console.log("lengthish null:
+141:1 -> ../defaulting.temper.md:126:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}
+142:1 -> ../defaulting.temper.md:143:5  console.log(`maybeEmpty "": <- console.log("maybeEmpty \"\"
+143:1 -> ../defaulting.temper.md:144:5  console.log(`maybeEmpty null <- console.log("maybeEmpty null
+144:1 -> ../defaulting.temper.md:145:5  console.log(`inked: ${inked} <- console.log("inked: ${inked}

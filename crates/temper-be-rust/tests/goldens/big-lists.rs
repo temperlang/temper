@@ -6,12 +6,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .get_or_init(|| {
             let n: i32 = 200000;
             let source: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-            {
-                let mut i: i32 = 0;
-                while i < n {
-                    temper_core::listed::add(&source, i, None);
-                    i = i.wrapping_add(1);
-                }
+            let mut i: i32 = 0;
+            while i < n {
+                temper_core::listed::add(&source, i, None);
+                i = i.wrapping_add(1);
             }
             let values: temper_core::List<i32> = temper_core::ListedTrait::to_list(&source);
             let b: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
@@ -110,12 +108,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::get(&kept, n.wrapping_sub(2))
             );
             let codes: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-            {
-                let mut i2: i32 = 0;
-                while i2 < n {
-                    temper_core::listed::add(&codes, 97i32.wrapping_add(i2.wrapping_rem(3)), None);
-                    i2 = i2.wrapping_add(1);
-                }
+            let mut i2: i32 = 0;
+            while i2 < n {
+                temper_core::listed::add(&codes, 97i32.wrapping_add(i2.wrapping_rem(3)), None);
+                i2 = i2.wrapping_add(1);
             }
             let text =
                 temper_core::string::from_code_points(&temper_core::ListedTrait::to_list(&codes))

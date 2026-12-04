@@ -15,14 +15,12 @@ function show(x) {
   const s = [];
   s.push("[");
   let c = "";
-  {
-    let i = 0;
-    while (i < x.length) {
-      s.push(c);
-      s.push(listedGet(/** @type {number[]} */ (x), i).toString());
-      c = ", ";
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < x.length) {
+    s.push(c);
+    s.push(listedGet(/** @type {number[]} */ (x), i).toString());
+    c = ", ";
+    i = (i + 1) | 0;
   }
   s.push("]");
   return listedJoin(s, "", (v) => v);
@@ -194,17 +192,15 @@ function mutualRecursion(x) {
 function gatherHandlers(hub) {
   /** @type {number[]} */
   const items = [];
-  {
-    let i = 0;
-    while (i < 3) {
-      const i2 = i;
-      /** @param {number} item */
-      function fn(item) {
-        items.push((item + i2) | 0);
-      }
-      hub.onAction(fn);
-      i = (i + 1) | 0;
+  let i = 0;
+  while (i < 3) {
+    const i2 = i;
+    /** @param {number} item */
+    function fn(item) {
+      items.push((item + i2) | 0);
     }
+    hub.onAction(fn);
+    i = (i + 1) | 0;
   }
   return items;
 }
@@ -226,12 +222,10 @@ class Hub extends type() {
 
   /** @param {T} item */
   actionPerformed(item) {
-    {
-      let i = 0;
-      while (i < this.#handlers.length) {
-        listedGet(this.#handlers, i)(item);
-        i = (i + 1) | 0;
-      }
+    let i = 0;
+    while (i < this.#handlers.length) {
+      listedGet(this.#handlers, i)(item);
+      i = (i + 1) | 0;
     }
   }
 }

@@ -25,12 +25,10 @@ final class Greeter {
         String name2 = name != null ? name : "world";
         int times2 = times != null ? times : 1;
         String out = "";
-        {
-            int i = 0;
-            while (i < times2) {
-                out = out + this.greeting + ", " + name2 + this.punct;
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < times2) {
+            out = out + this.greeting + ", " + name2 + this.punct;
+            i = i + 1;
         }
         return out;
     }

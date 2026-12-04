@@ -382,12 +382,10 @@ pub(crate) fn held<T: Clone + Send + Sync + 'static>(h: Holder<T>) -> T {
 pub(crate) fn total(ns: impl temper_core::ToList<i32>) -> i32 {
     let ns = ns.to_list();
     let mut sum: i32 = 0;
-    {
-        let mut i: i32 = 0;
-        while i < temper_core::ListedTrait::len(&ns) {
-            sum = sum.wrapping_add(temper_core::ListedTrait::get(&ns, i));
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < temper_core::ListedTrait::len(&ns) {
+        sum = sum.wrapping_add(temper_core::ListedTrait::get(&ns, i));
+        i = i.wrapping_add(1);
     }
     sum
 }
@@ -397,21 +395,17 @@ pub(crate) fn indexed() {
     temper_core::listed::add(&counts, 1, None);
     temper_core::listed::add(&counts, 10, None);
     let mut at: i32 = 0;
-    {
-        let k = at;
-        temper_core::listed::set(
-            &counts,
-            k,
-            temper_core::ListedTrait::get(&counts, k).wrapping_add(4),
-        );
-    }
-    {
-        temper_core::listed::set(
-            &counts,
-            1,
-            temper_core::ListedTrait::get(&counts, 1).wrapping_mul(3),
-        );
-    }
+    let k = at;
+    temper_core::listed::set(
+        &counts,
+        k,
+        temper_core::ListedTrait::get(&counts, k).wrapping_add(4),
+    );
+    temper_core::listed::set(
+        &counts,
+        1,
+        temper_core::ListedTrait::get(&counts, 1).wrapping_mul(3),
+    );
     let was = {
         let k = {
             let t = at;
@@ -510,13 +504,11 @@ pub(crate) fn tally() -> temper_core::MapBuilder<Arc<String>, i32> {
 
 pub(crate) fn bump(key: impl ToArcString) -> temper_core::Result<i32> {
     let key = key.to_arc_string();
-    {
-        temper_core::MapBuilder::set(
-            &tally(),
-            key.clone(),
-            temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
-        );
-    }
+    temper_core::MapBuilder::set(
+        &tally(),
+        key.clone(),
+        temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
+    );
     let before = {
         let t = temper_core::MappedTrait::get(&tally(), key.clone())?;
         temper_core::MapBuilder::set(&tally(), key.clone(), t.wrapping_add(1));

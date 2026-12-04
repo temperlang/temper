@@ -44,38 +44,36 @@ public static class AsyncGlobal
                 }
                 OK1: ;
             }
+            TaskCompletionSource<string> b2 = new TaskCompletionSource<string>();
+            global::TemperLang.Core.Async.BreakPromise(b2);
+            string t1;
             {
-                TaskCompletionSource<string> b2 = new TaskCompletionSource<string>();
-                global::TemperLang.Core.Async.BreakPromise(b2);
-                string t1;
+                Task<string> promise2;
+                try
                 {
-                    Task<string> promise2;
-                    try
-                    {
-                        promise2 = b2.Task;
-                    }
-                    catch
-                    {
-                        goto CATCH2;
-                    }
-                    yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
-                    try
-                    {
-                        t1 = promise2.Result;
-                    }
-                    catch
-                    {
-                        goto CATCH2;
-                    }
-                    goto OK2;
-                    CATCH2: ;
-                    {
-                        t1 = "Broken synchronously";
-                    }
-                    OK2: ;
+                    promise2 = b2.Task;
                 }
-                console.Log(t1);
+                catch
+                {
+                    goto CATCH2;
+                }
+                yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
+                try
+                {
+                    t1 = promise2.Result;
+                }
+                catch
+                {
+                    goto CATCH2;
+                }
+                goto OK2;
+                CATCH2: ;
+                {
+                    t1 = "Broken synchronously";
+                }
+                OK2: ;
             }
+            console.Log(t1);
             {
                 TaskCompletionSource<string> b3;
                 IEnumerable<Tuple<object?>> fn2Steps1()

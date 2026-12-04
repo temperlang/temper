@@ -41,12 +41,10 @@ static int32_t more(core::NullableParam<int32_t>) {
 }
 
 static core::Str something(core::NullableParam<core::Str> x) {
-  {
-    if (x != nullptr) {
-      return x.value;
-    } else {
-      core::bubble();
-    }
+  if (x != nullptr) {
+    return x.value;
+  } else {
+    core::bubble();
   }
 }
 
@@ -102,31 +100,25 @@ static int32_t firstOver(int32_t n) {
 
 static int32_t sumSkipping(int32_t n) {
   int32_t sum = 0;
-  {
-    int32_t i = 0;
-    while (i < 5) {
-      if (i == n) {
-        {
-          i = core::Int::add(i, 1);
-          continue;
-        }
-      }
-      sum = core::Int::add(sum, i);
+  int32_t i = 0;
+  while (i < 5) {
+    if (i == n) {
       i = core::Int::add(i, 1);
+      continue;
     }
+    sum = core::Int::add(sum, i);
+    i = core::Int::add(i, 1);
   }
   return sum;
 }
 
 static int32_t tenTimes(int32_t n) {
-  {
-    int32_t i = 0;
-    while (i < 9) {
-      if (i == n) {
-        return core::Int::mul(i, 10);
-      }
-      i = core::Int::add(i, 1);
+  int32_t i = 0;
+  while (i < 9) {
+    if (i == n) {
+      return core::Int::mul(i, 10);
     }
+    i = core::Int::add(i, 1);
   }
   core::bubble();
 }

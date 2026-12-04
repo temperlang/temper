@@ -139,47 +139,43 @@ std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std
     int32_t rightIndex = subject2 == nullptr ? 0 : subject2.value;
     if (leftIndex == leftLength && rightIndex == rightLength) {
       std::shared_ptr<std::vector<std::shared_ptr<DiffPath>>> pathElements = temper::core::ListBuilder::make<std::shared_ptr<DiffPath>>();
-      {
-        std::shared_ptr<DiffPath> pathElement = diffPath;
-        while (pathElement != nullptr) {
-          std::shared_ptr<DiffPath> path = temper::core::checked_cast<DiffPath>(pathElement);
-          temper::core::ListBuilder::add<std::shared_ptr<DiffPath>>(pathElements, path);
-          pathElement = path->previous;
-        }
+      std::shared_ptr<DiffPath> pathElement = diffPath;
+      while (pathElement != nullptr) {
+        std::shared_ptr<DiffPath> path = temper::core::checked_cast<DiffPath>(pathElement);
+        temper::core::ListBuilder::add<std::shared_ptr<DiffPath>>(pathElements, path);
+        pathElement = path->previous;
       }
       temper::core::ListBuilder::reverse<std::shared_ptr<DiffPath>>(pathElements);
       int32_t leftPatchIndex = 0;
       int32_t rightPatchIndex = 0;
       std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> changes = temper::core::ListBuilder::make<std::shared_ptr<Change<T>>>();
       int32_t n = temper::core::List::length<std::shared_ptr<DiffPath>>(pathElements);
-      {
-        int32_t i = 0;
-        int32_t end;
-        while (i < n) {
-          temper::core::Str changeType = temper::core::List::get<std::shared_ptr<DiffPath>>(pathElements, i)->changeType;
-          end = temper::core::Int::add(i, 1);
-          while (end < n && changeType == temper::core::List::get<std::shared_ptr<DiffPath>>(pathElements, end)->changeType) {
-            end = temper::core::Int::add(end, 1);
-          }
-          int32_t nItems = temper::core::Int::sub(end, i);
-          std::shared_ptr<std::vector<T>> items;
-          int32_t nLeftItems = 0;
-          int32_t nRightItems = 0;
-          if (changeType == temper_globals::ChangeTypeAddition.value) {
-            items = temper::core::List::slice<T>(right, rightPatchIndex, temper::core::Int::add(rightPatchIndex, nItems));
-            nRightItems = nItems;
-          } else {
-            items = temper::core::List::slice<T>(left, leftPatchIndex, temper::core::Int::add(leftPatchIndex, nItems));
-            if (changeType == temper_globals::ChangeTypeUnchanged.value) {
-              nRightItems = nItems;
-            }
-            nLeftItems = nItems;
-          }
-          temper::core::ListBuilder::add<std::shared_ptr<Change<T>>>(changes, Change<T>::make(changeType, leftPatchIndex, rightPatchIndex, items));
-          leftPatchIndex = temper::core::Int::add(leftPatchIndex, nLeftItems);
-          rightPatchIndex = temper::core::Int::add(rightPatchIndex, nRightItems);
-          i = end;
+      int32_t i = 0;
+      int32_t end;
+      while (i < n) {
+        temper::core::Str changeType = temper::core::List::get<std::shared_ptr<DiffPath>>(pathElements, i)->changeType;
+        end = temper::core::Int::add(i, 1);
+        while (end < n && changeType == temper::core::List::get<std::shared_ptr<DiffPath>>(pathElements, end)->changeType) {
+          end = temper::core::Int::add(end, 1);
         }
+        int32_t nItems = temper::core::Int::sub(end, i);
+        std::shared_ptr<std::vector<T>> items;
+        int32_t nLeftItems = 0;
+        int32_t nRightItems = 0;
+        if (changeType == temper_globals::ChangeTypeAddition.value) {
+          items = temper::core::List::slice<T>(right, rightPatchIndex, temper::core::Int::add(rightPatchIndex, nItems));
+          nRightItems = nItems;
+        } else {
+          items = temper::core::List::slice<T>(left, leftPatchIndex, temper::core::Int::add(leftPatchIndex, nItems));
+          if (changeType == temper_globals::ChangeTypeUnchanged.value) {
+            nRightItems = nItems;
+          }
+          nLeftItems = nItems;
+        }
+        temper::core::ListBuilder::add<std::shared_ptr<Change<T>>>(changes, Change<T>::make(changeType, leftPatchIndex, rightPatchIndex, items));
+        leftPatchIndex = temper::core::Int::add(leftPatchIndex, nLeftItems);
+        rightPatchIndex = temper::core::Int::add(rightPatchIndex, nRightItems);
+        i = end;
       }
       return Patch<T>::make(temper::core::List::toList<std::shared_ptr<Change<T>>>(changes));
     }
@@ -247,24 +243,20 @@ core::Str formatPatch(std::shared_ptr<Patch<core::Str>> const & patch) {
   core::Str formatted = core::Str();
   std::shared_ptr<std::vector<std::shared_ptr<Change<core::Str>>>> changes = patch->changes;
   int32_t n = core::List::length<std::shared_ptr<Change<core::Str>>>(changes);
-  {
-    int32_t i = 0;
-    while (i < n) {
-      std::shared_ptr<Change<core::Str>> change = core::List::get<std::shared_ptr<Change<core::Str>>>(changes, i);
-      core::Str changeType = change->type;
-      std::shared_ptr<std::vector<core::Str>> items = change->items;
-      core::Str prefix = changeType == temper_globals::ChangeTypeAddition.value ? TEMPER_STR("+") : changeType == temper_globals::ChangeTypeDeletion.value ? TEMPER_STR("-") : TEMPER_STR(" ");
-      int32_t nItems = core::List::length<core::Str>(items);
-      {
-        int32_t j = 0;
-        while (j < nItems) {
-          core::Str item = core::List::get<core::Str>(items, j);
-          formatted = formatted + prefix + item + "\n";
-          j = core::Int::add(j, 1);
-        }
-      }
-      i = core::Int::add(i, 1);
+  int32_t i = 0;
+  while (i < n) {
+    std::shared_ptr<Change<core::Str>> change = core::List::get<std::shared_ptr<Change<core::Str>>>(changes, i);
+    core::Str changeType = change->type;
+    std::shared_ptr<std::vector<core::Str>> items = change->items;
+    core::Str prefix = changeType == temper_globals::ChangeTypeAddition.value ? TEMPER_STR("+") : changeType == temper_globals::ChangeTypeDeletion.value ? TEMPER_STR("-") : TEMPER_STR(" ");
+    int32_t nItems = core::List::length<core::Str>(items);
+    int32_t j = 0;
+    while (j < nItems) {
+      core::Str item = core::List::get<core::Str>(items, j);
+      formatted = formatted + prefix + item + "\n";
+      j = core::Int::add(j, 1);
     }
+    i = core::Int::add(i, 1);
   }
   return formatted;
 }

@@ -12,13 +12,11 @@ public static class BigListsGlobal
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("BigLists");
         int n = 200000;
         IList<int> source = new List<int>();
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
-            {
-                source.Add(i);
-                i = i + 1;
-            }
+            source.Add(i);
+            i = i + 1;
         }
         IReadOnlyList<int> values = Listed.ToReadOnlyList(source);
         IList<int> b = new List<int>();
@@ -49,13 +47,11 @@ public static class BigListsGlobal
         IReadOnlyList<int> kept = Listed.ToReadOnlyList(Enumerable.Where(values, (int x) => x != 5));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{kept.Count} {Listed.Get(kept, 4)} {Listed.Get(kept, 5)} {Listed.Get(kept, n - 2)}"));
         IList<int> codes = new List<int>();
+        int i2 = 0;
+        while (i2 < n)
         {
-            int i2 = 0;
-            while (i2 < n)
-            {
-                codes.Add(97 + Core.ModSafe(i2, 3));
-                i2 = i2 + 1;
-            }
+            codes.Add(97 + Core.ModSafe(i2, 3));
+            i2 = i2 + 1;
         }
         string text;
         try

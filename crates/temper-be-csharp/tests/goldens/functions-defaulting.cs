@@ -38,20 +38,18 @@ public static class DefaultingGlobal
         {
             inked = inked + 1;
         }
+        string? subject;
+        bool? subject2;
+        string? subject3 = a == null ? null : a.String;
+        subject2 = subject3 == null ? null : (bool?)(subject3.Length == 0);
+        subject = subject2 == null ? null : subject2.Value ? "true" : "false";
+        if (subject == null)
         {
-            string? subject;
-            bool? subject2;
-            string? subject3 = a == null ? null : a.String;
-            subject2 = subject3 == null ? null : (bool?)(subject3.Length == 0);
-            subject = subject2 == null ? null : subject2.Value ? "true" : "false";
-            if (subject == null)
-            {
-                return "null";
-            }
-            else
-            {
-                return subject;
-            }
+            return "null";
+        }
+        else
+        {
+            return subject;
         }
     }
 
@@ -61,15 +59,13 @@ public static class DefaultingGlobal
         {
             inked = inked + 1;
         }
+        if (a == null)
         {
-            if (a == null)
-            {
-                return null;
-            }
-            else
-            {
-                return StringUtil.CountBetween(a, 0, a.Length);
-            }
+            return null;
+        }
+        else
+        {
+            return StringUtil.CountBetween(a, 0, a.Length);
         }
     }
 

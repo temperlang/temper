@@ -637,56 +637,46 @@ pub(crate) fn greet(name: impl ToArcString, who: impl ToArcString) -> Arc<String
     let name = name.to_arc_string();
     let who = who.to_arc_string();
     let collector = Quoting::new_collector();
-    {
-        collector.append("say 'hi ");
-        collector.append(
-            QuoteEscaper::instance()
-                .apply_string(TextEscaper::instance().apply_string(name.clone())),
-        );
-        collector.append("' to ");
-        collector.append(TextEscaper::instance().apply_string(who.clone()));
-        Quoting::enact(Mark::new("bang"), collector.clone());
-    }
+    collector.append("say 'hi ");
+    collector.append(
+        QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(name.clone())),
+    );
+    collector.append("' to ");
+    collector.append(TextEscaper::instance().apply_string(who.clone()));
+    Quoting::enact(Mark::new("bang"), collector.clone());
     Quoting::from_collector(collector.clone())
 }
 
 pub(crate) fn branch(c: bool, x: impl ToArcString) -> Arc<String> {
     let x = x.to_arc_string();
     let collector = Quoting::new_collector();
-    {
-        collector.append(TextEscaper::instance().apply_string(x.clone()));
-        if c {
-            collector.append("''");
-        }
-        collector.append(" '");
-        collector.append(
-            QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
-        );
-        collector.append("'");
+    collector.append(TextEscaper::instance().apply_string(x.clone()));
+    if c {
+        collector.append("''");
     }
+    collector.append(" '");
+    collector.append(
+        QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
+    );
+    collector.append("'");
     Quoting::from_collector(collector.clone())
 }
 
 pub(crate) fn each(xs: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
     let xs = xs.to_list();
     let collector = Quoting::new_collector();
-    {
-        {
-            let length = temper_core::ListedTrait::len(&xs);
-            let mut i: i32 = 0;
-            while i < length {
-                let x = temper_core::ListedTrait::get(&xs, i);
-                i = i.wrapping_add(1);
-                collector.append("'");
-                collector.append(
-                    QuoteEscaper::instance()
-                        .apply_string(TextEscaper::instance().apply_string(x.clone())),
-                );
-                collector.append("' ");
-                collector.append(TextEscaper::instance().apply_string(x.clone()));
-                collector.append(";");
-            }
-        }
+    let length = temper_core::ListedTrait::len(&xs);
+    let mut i: i32 = 0;
+    while i < length {
+        let x = temper_core::ListedTrait::get(&xs, i);
+        i = i.wrapping_add(1);
+        collector.append("'");
+        collector.append(
+            QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
+        );
+        collector.append("' ");
+        collector.append(TextEscaper::instance().apply_string(x.clone()));
+        collector.append(";");
     }
     Quoting::from_collector(collector.clone())
 }
@@ -694,25 +684,22 @@ pub(crate) fn each(xs: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
 pub(crate) fn counted(n: i32, x: impl ToArcString) -> Arc<String> {
     let x = x.to_arc_string();
     let collector = Quoting::new_collector();
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            i = i.wrapping_add(1);
-            if i == 2 {
-                continue;
-            }
-            collector.append("'");
-            collector.append(
-                QuoteEscaper::instance()
-                    .apply_string(TextEscaper::instance().apply_string(x.clone())),
-            );
-            collector.append("'");
-            if i == 4 {
-                break;
-            }
-            collector.append(TextEscaper::instance().apply_string(x.clone()));
-            collector.append(",");
+    let mut i: i32 = 0;
+    while i < n {
+        i = i.wrapping_add(1);
+        if i == 2 {
+            continue;
         }
+        collector.append("'");
+        collector.append(
+            QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
+        );
+        collector.append("'");
+        if i == 4 {
+            break;
+        }
+        collector.append(TextEscaper::instance().apply_string(x.clone()));
+        collector.append(",");
     }
     Quoting::from_collector(collector.clone())
 }
@@ -720,33 +707,27 @@ pub(crate) fn counted(n: i32, x: impl ToArcString) -> Arc<String> {
 pub(crate) fn attribute(c: bool, x: impl ToArcString) -> Arc<String> {
     let x = x.to_arc_string();
     let collector = Quoting::new_collector();
-    {
-        collector.append("a='");
-        if c {
-            return Arc::new("none".to_string());
-        }
-        collector.append(
-            QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
-        );
-        collector.append("'");
+    collector.append("a='");
+    if c {
+        return Arc::new("none".to_string());
     }
+    collector.append(
+        QuoteEscaper::instance().apply_string(TextEscaper::instance().apply_string(x.clone())),
+    );
+    collector.append("'");
     Quoting::from_collector(collector.clone())
 }
 
 pub(crate) fn opened(xs: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
     let xs = xs.to_list();
     let accumulator = Quoting::new();
-    {
-        {
-            let length = temper_core::ListedTrait::len(&xs);
-            let mut i: i32 = 0;
-            while i < length {
-                let x = temper_core::ListedTrait::get(&xs, i);
-                i = i.wrapping_add(1);
-                accumulator.append_safe("'");
-                accumulator.append(x.clone());
-            }
-        }
+    let length = temper_core::ListedTrait::len(&xs);
+    let mut i: i32 = 0;
+    while i < length {
+        let x = temper_core::ListedTrait::get(&xs, i);
+        i = i.wrapping_add(1);
+        accumulator.append_safe("'");
+        accumulator.append(x.clone());
     }
     accumulator.accumulated()
 }

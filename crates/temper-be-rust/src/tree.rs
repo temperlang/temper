@@ -485,15 +485,20 @@ pub fn file(items: &[Item]) -> String {
 /// so without them, deeply nested calls, as a regex's tree, take time
 /// exponential in their depth. None outside [`file`], where expressions
 /// come and go.
-type Memo = std::collections::HashMap<(usize, usize, usize), Option<String>>;
+type Memo = std::collections::HashMap<(usize, usize, usize, usize), Option<String>>;
 
 thread_local! {
     static MEMO: std::cell::RefCell<Option<Memo>> = const { std::cell::RefCell::new(None) };
 }
 
-/// `make`'s result for `e` at `a` and `b`, made once per file.
-fn memo(e: &Expr, a: usize, b: usize, make: impl FnOnce() -> Option<String>) -> Option<String> {
-    let key = (e as *const Expr as usize, a, b);
+/// `make`'s result for `e` at `at` (its indent, column, and trail), made
+/// once per file.
+fn memo(
+    e: &Expr,
+    (a, b, c): (usize, usize, usize),
+    make: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let key = (e as *const Expr as usize, a, b, c);
     let found = MEMO.with(|m| m.borrow().as_ref().map(|m| m.get(&key).cloned()));
     match found {
         // Outside `file`.
@@ -1068,7 +1073,7 @@ fn chain_too_wide(e: &Expr, text: &str) -> bool {
 /// An expression on one line, if it may be: no part must take several
 /// lines, and every call and chain is within its width.
 fn flat(e: &Expr) -> Option<String> {
-    memo(e, usize::MAX, 0, || flat_made(e))
+    memo(e, (usize::MAX, 0, 0), || flat_made(e))
 }
 
 /// [`flat`], made.
@@ -1184,7 +1189,7 @@ fn layout_t(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
         Expr::Unary(op, x) if x.prec() >= UNARY => {
             format!("{}{}", op.text(), layout_t(x, indent, col + 1, trail))
         }
-        _ => broken(e, indent, col),
+        _ => broken_t(e, indent, col, trail),
     }
 }
 
@@ -1199,21 +1204,34 @@ fn try_penalty(e: &Expr) -> usize {
 
 /// An expression laid out on several lines where it can be.
 fn broken(e: &Expr, indent: usize, col: usize) -> String {
-    memo(e, indent, col, || Some(broken_made(e, indent, col))).unwrap_or_default()
+    broken_t(e, indent, col, 0)
 }
 
-/// [`broken`], made.
-fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
+/// As [`broken`], with `trail` columns after it on its last line, which a
+/// call's last argument overflowing on its line leaves room for.
+fn broken_t(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
+    let made = || Some(broken_made(e, indent, col, trail));
+    memo(e, (indent, col, trail), made).unwrap_or_default()
+}
+
+/// [`broken_t`], made.
+fn broken_made(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
     match e {
         Expr::Call(f, args) => {
             let head = layout(f, indent, col);
             let head = paren(head, f.prec() < POSTFIX || matches!(**f, Expr::Field(..)));
-            call(&head, args, indent, col, true)
+            bracketed(&head, args, (indent, col, trail), true, ('(', ')'))
         }
         Expr::Macro(name, args) if name == "vec" => {
-            bracketed("vec!", args, indent, col, true, ('[', ']'))
+            bracketed("vec!", args, (indent, col, trail), true, ('[', ']'))
         }
-        Expr::Macro(name, args) => call(&format!("{name}!"), args, indent, col, false),
+        Expr::Macro(name, args) => bracketed(
+            &format!("{name}!"),
+            args,
+            (indent, col, trail),
+            false,
+            ('(', ')'),
+        ),
         Expr::Method(..) | Expr::Field(..) | Expr::Try(_) => chain(e, indent, col, 0),
         Expr::If(c, t, f) => if_else(c, t, f, indent, col),
         Expr::Let(pattern, x) => {
@@ -1232,7 +1250,7 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
             }
             format!("{head}{}", braced(body, indent))
         }
-        Expr::Move(c) => format!("move {}", layout(c, indent, col + 5)),
+        Expr::Move(c) => format!("move {}", layout_t(c, indent, col + 5, trail)),
         Expr::Return(Some(v)) => format!("return {}", layout(v, indent, col + 7)),
         Expr::Unary(op, x) => {
             let inner = paren(layout(x, indent, col + 1), x.prec() < UNARY);
@@ -1294,15 +1312,15 @@ fn braced(b: &Block, indent: usize) -> String {
 /// overflowing, if it's a closure or the only argument and a call, else
 /// one argument per line, with a trailing comma unless it's a macro's.
 fn call(head: &str, args: &[Expr], indent: usize, col: usize, comma: bool) -> String {
-    bracketed(head, args, indent, col, comma, ('(', ')'))
+    bracketed(head, args, (indent, col, 0), comma, ('(', ')'))
 }
 
-/// A call's layout, or with `[` and `]`, `vec!`'s.
+/// A call's layout, or with `[` and `]`, `vec!`'s, with `trail` columns
+/// after it on its line.
 fn bracketed(
     head: &str,
     args: &[Expr],
-    indent: usize,
-    col: usize,
+    (indent, col, trail): (usize, usize, usize),
     comma: bool,
     (open_ch, close_ch): (char, char),
 ) -> String {
@@ -1346,13 +1364,13 @@ fn bracketed(
                 // a.b().c(|| d))`, else all the arguments within it.
                 let flat_closure = flat(last).filter(|t| {
                     closure
-                        && at + width(t) < MAX
+                        && at + width(t) + trail < MAX
                         && (init.is_empty() || width(&prefix) + width(t) <= CALL_WIDTH)
                 });
-                let last = flat_closure.unwrap_or_else(|| broken(last, indent, at));
+                let last = flat_closure.unwrap_or_else(|| broken_t(last, indent, at, trail + 1));
                 // A closure on one line, as rustfmt lets the last argument
                 // overflow where the line fits.
-                let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
+                let one_line = closure && !last.contains('\n') && at + width(&last) + trail < MAX;
                 if at + width(first_line(&last)) <= MAX && (last.contains('\n') || one_line) {
                     return format!("{open}{prefix}{last}{close_ch}");
                 }
@@ -2056,5 +2074,36 @@ mod tests {
         assert_eq!(quote("\u{2066}x\u{2069}"), "\"\\u{2066}x\\u{2069}\"");
         assert_eq!(quote("a\u{200b}"), "\"a\\u{200b}\"");
         assert_eq!(quote("é"), "\"é\"");
+    }
+
+    /// A closure overflowing as a call's last argument stays on the call's
+    /// line only where the `)` and what follows it fit too, as rustfmt
+    /// lays it out: here, the `,` after an argument on a line of its own.
+    #[test]
+    fn overflowing_closures_leave_room_for_what_follows() {
+        use super::{Block, Expr, layout_t};
+        let closure = |text: &str| {
+            let body = Expr::path("g").call(vec![Expr::Str(text.into())]);
+            Expr::Move(Box::new(Expr::Closure(
+                Vec::new(),
+                Block::new(Vec::new(), Some(body)),
+            )))
+        };
+        // At 40, `f(move || g("…"))` is 16 columns and the text, under
+        // `fn_call_width`.
+        let fits = "x".repeat(100 - 40 - 16 - 1);
+        let call = Expr::path("f").call(vec![closure(&fits)]);
+        assert_eq!(
+            layout_t(&call, 40, 40, 1),
+            format!("f(move || g(\"{fits}\"))")
+        );
+        let longer = format!("{fits}x");
+        let call = Expr::path("f").call(vec![closure(&longer)]);
+        let want = format!(
+            "f(move || {{\n{}g(\"{longer}\")\n{}}})",
+            " ".repeat(44),
+            " ".repeat(40)
+        );
+        assert_eq!(layout_t(&call, 40, 40, 1), want);
     }
 }

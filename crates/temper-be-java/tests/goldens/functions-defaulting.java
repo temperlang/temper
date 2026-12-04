@@ -37,15 +37,13 @@ public final class DefaultingGlobal {
         synchronized (DefaultingGlobal.class) {
             inked = inked + 1;
         }
-        {
-            @Nullable String subject3 = a == null ? null : a.string;
-            @Nullable Boolean subject2 = subject3 == null ? null : Boolean.valueOf(subject3.isEmpty());
-            @Nullable String subject = subject2 == null ? null : Boolean.toString(subject2);
-            if (subject == null) {
-                return "null";
-            } else {
-                return subject;
-            }
+        @Nullable String subject3 = a == null ? null : a.string;
+        @Nullable Boolean subject2 = subject3 == null ? null : Boolean.valueOf(subject3.isEmpty());
+        @Nullable String subject = subject2 == null ? null : Boolean.toString(subject2);
+        if (subject == null) {
+            return "null";
+        } else {
+            return subject;
         }
     }
 

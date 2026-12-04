@@ -373,10 +373,16 @@ const MEMBERS_LOG: [&str; 3] = ["2 4 1", "false 2 7", "rex"];
 /// what Lua allows a chunk as locals.
 const MANY: usize = 220;
 
+/// How many `for` loops [`locals`] runs at its top level, each declaring
+/// two locals, which beside its first 100 module-level declarations
+/// would be past Lua's 200 alive at once in one scope: their blocks stay
+/// `do … end` (`names::BLOCKS`), so the declarations stay locals too.
+const LOOPS: usize = 100;
+
 /// A library with more module-level declarations than Lua allows a chunk
 /// locals, so those past the first 100 are fields of a table, a
-/// function that uses the first and the last, and one with more `Int64`
-/// constants than a chunk declares as locals.
+/// function that uses the first and the last, one with more `Int64`
+/// constants than a chunk declares as locals, and [`LOOPS`] loops.
 fn locals() -> (String, Vec<String>) {
     let mut text = String::from("# Locals\n\n");
     for i in 0..MANY / 2 {
@@ -396,8 +402,18 @@ fn locals() -> (String, Vec<String>) {
         terms.join(" + ")
     ));
     text.push_str("    console.log(sum64().toString());\n");
+    text.push_str("    var total = 0;\n");
+    for _ in 0..LOOPS {
+        text.push_str("    for (var j = 0; j < 2; j += 1) { let k = j; total += k; }\n");
+    }
+    text.push_str("    console.log(total.toString());\n");
     let sum64 = INT64_LOCALS * (INT64_LOCALS + 1) / 2 - 3 + (1 << 32);
-    (text, vec![format!("{}", 1 + 2 * last), sum64.to_string()])
+    let logs = [
+        format!("{}", 1 + 2 * last),
+        sum64.to_string(),
+        LOOPS.to_string(),
+    ];
+    (text, logs.to_vec())
 }
 
 fn cases() -> Vec<Case> {

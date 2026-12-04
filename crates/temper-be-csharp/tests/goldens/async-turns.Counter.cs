@@ -26,14 +26,12 @@ internal class Counter
     public void Bump(string tag, int times)
     {
         AsyncTurnsGlobal.console.Log(tag + " start");
+        int i = 0;
+        while (i < times)
         {
-            int i = 0;
-            while (i < times)
-            {
-                int before = this.n;
-                this.n = before + 1;
-                i = i + 1;
-            }
+            int before = this.n;
+            this.n = before + 1;
+            i = i + 1;
         }
         AsyncTurnsGlobal.console.Log(tag + " done n=" + this.n.ToString(CultureInfo.InvariantCulture));
     }

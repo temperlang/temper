@@ -80,18 +80,14 @@ impl Pong {
     }
 
     pub fn pong(&self, a: Ping) {
-        {
-            let mut n = a.0.n.write().unwrap();
-            *n = (*n).wrapping_add(1);
-        }
+        let mut n = a.0.n.write().unwrap();
+        *n = (*n).wrapping_add(1);
     }
 
     pub fn bump(&self, a: Ping, by: i32) -> i32 {
         {
-            {
-                let mut n = a.0.n.write().unwrap();
-                *n = (*n).wrapping_add(by);
-            }
+            let mut n = a.0.n.write().unwrap();
+            *n = (*n).wrapping_add(by);
         }
         a.n()
     }

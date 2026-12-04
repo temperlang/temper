@@ -39,43 +39,41 @@ pub(crate) fn init() -> temper_core::Result<()> {
             check_parse("20", Some(7));
             check_parse("20", Some(17));
             check_parse("20", Some(37));
-            {
-                let s = Arc::new("foo-bar".to_string());
-                let after1_2 = temper_core::string::next(&s, 0usize);
-                let after2_2 = temper_core::string::next(&s, after1_2);
-                let after3 = temper_core::string::next(&s, after2_2);
-                let after4 = temper_core::string::next(&s, after3);
-                let after4_b = temper_core::string::step(&s, 0usize, 4);
-                let before1 = temper_core::string::prev(&s, after4_b);
-                let before3 = temper_core::string::step(&s, before1, -2);
-                let before3_b = temper_core::string::step(&s, before3, 0);
-                let way_before = temper_core::string::step(&s, before3, -100);
-                let way_after = temper_core::string::step(&s, before3, 100);
-                println!(
-                    "s[3:]  -> {}",
-                    temper_core::string::slice(&s, after3, s.len())
-                );
-                println!(
-                    "s[:3]  -> {}",
-                    temper_core::string::slice(&s, 0usize, after3)
-                );
-                println!(
-                    "s[1:4] -> {}",
-                    temper_core::string::slice(&s, after1_2, after4)
-                );
-                println!(
-                    "s[:4]  -> {}",
-                    temper_core::string::slice(&s, 0usize, after4)
-                );
-                println!(
-                    "s[1:4] -> {}",
-                    temper_core::string::slice(&s, before3_b, after4_b)
-                );
-                println!(
-                    "s[-many:many] -> {}",
-                    temper_core::string::slice(&s, way_before, way_after)
-                );
-            }
+            let s = Arc::new("foo-bar".to_string());
+            let after1_2 = temper_core::string::next(&s, 0usize);
+            let after2_2 = temper_core::string::next(&s, after1_2);
+            let after3 = temper_core::string::next(&s, after2_2);
+            let after4 = temper_core::string::next(&s, after3);
+            let after4_b = temper_core::string::step(&s, 0usize, 4);
+            let before1 = temper_core::string::prev(&s, after4_b);
+            let before3 = temper_core::string::step(&s, before1, -2);
+            let before3_b = temper_core::string::step(&s, before3, 0);
+            let way_before = temper_core::string::step(&s, before3, -100);
+            let way_after = temper_core::string::step(&s, before3, 100);
+            println!(
+                "s[3:]  -> {}",
+                temper_core::string::slice(&s, after3, s.len())
+            );
+            println!(
+                "s[:3]  -> {}",
+                temper_core::string::slice(&s, 0usize, after3)
+            );
+            println!(
+                "s[1:4] -> {}",
+                temper_core::string::slice(&s, after1_2, after4)
+            );
+            println!(
+                "s[:4]  -> {}",
+                temper_core::string::slice(&s, 0usize, after4)
+            );
+            println!(
+                "s[1:4] -> {}",
+                temper_core::string::slice(&s, before3_b, after4_b)
+            );
+            println!(
+                "s[-many:many] -> {}",
+                temper_core::string::slice(&s, way_before, way_after)
+            );
             HAY.set(Arc::new(
                 "It was the best of times, it was the worst of times, ...".to_string(),
             ))

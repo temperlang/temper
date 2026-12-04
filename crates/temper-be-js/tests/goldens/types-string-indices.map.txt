@@ -60,24 +60,22 @@
 114:1 -> ../indices.temper.md:45:5  comparePositions("cookie", 1 <- comparePositions("cookie", c
 115:1 -> ../indices.temper.md:46:5  comparePositions("cookie", 1 <- comparePositions("cookie", c
 116:1 -> ../indices.temper.md:88:5  const s = "cookie"; <- let s = "cookie";
-117:1 -> ../indices.temper.md:89:5  { <- for (let c of [char'o', char
-118:3 -> ../indices.temper.md:89:19  /** @type {readonly number[] <- [char'o', char'i', char'z'])
-119:3 -> ../indices.temper.md:89:19  const list = Object.freeze([ <- [char'o', char'i', char'z'])
-120:3 -> ../indices.temper.md:89:5  const length = list.length; <- for (let c of [char'o', char
-121:3 -> ../indices.temper.md:89:5  let i = 0; <- for (let c of [char'o', char
-122:3 -> ../indices.temper.md:89:5  while (i < length) { <- for (let c of [char'o', char
-123:5 -> ../indices.temper.md:89:5  const c = listedGet(/** @typ <- for (let c of [char'o', char
-124:5 -> ../indices.temper.md:89:5  i = (i + 1) | 0; <- for (let c of [char'o', char
-125:5 -> ../indices.temper.md:90:7  /** @type {string} */ <- console.log(
-126:5 -> ../indices.temper.md:90:7  let t$2; <- console.log(
-127:5 -> ../indices.temper.md:90:7  try { <- console.log(
-132:5 -> ../indices.temper.md:90:7  console.log(`'${t$2}' in "${ <- console.log(
-135:1 -> ../indices.temper.md:124:5  { <- do {
-136:3 -> ../indices.temper.md:125:7  const stringBuilder = [""]; <- let stringBuilder = new Stri
-137:3 -> ../indices.temper.md:126:7  stringBuilder[0] += "Hello"; <- stringBuilder.append("Hello"
-138:3 -> ../indices.temper.md:127:7  stringBuilder[0] += ","; <- stringBuilder.append(",");
-139:3 -> ../indices.temper.md:128:7  const afterComma = stringBui <- let afterComma = stringBuild
-140:3 -> ../indices.temper.md:129:7  stringBuilder[0] += " World! <- stringBuilder.append(" World
-141:3 -> ../indices.temper.md:130:7  const str = stringBuilder[0] <- let str = stringBuilder.toSt
-142:3 -> ../indices.temper.md:132:7  console.log(str.substring(0, <- console.log(str.slice(String
-143:3 -> ../indices.temper.md:133:7  console.log(str.substring(af <- console.log(str.slice(afterC
+117:1 -> ../indices.temper.md:89:19  /** @type {readonly number[] <- [char'o', char'i', char'z'])
+118:1 -> ../indices.temper.md:89:19  const list = Object.freeze([ <- [char'o', char'i', char'z'])
+119:1 -> ../indices.temper.md:89:5  const length = list.length; <- for (let c of [char'o', char
+120:1 -> ../indices.temper.md:89:5  let i = 0; <- for (let c of [char'o', char
+121:1 -> ../indices.temper.md:89:5  while (i < length) { <- for (let c of [char'o', char
+122:3 -> ../indices.temper.md:89:5  const c = listedGet(/** @typ <- for (let c of [char'o', char
+123:3 -> ../indices.temper.md:89:5  i = (i + 1) | 0; <- for (let c of [char'o', char
+124:3 -> ../indices.temper.md:90:7  /** @type {string} */ <- console.log(
+125:3 -> ../indices.temper.md:90:7  let t$2; <- console.log(
+126:3 -> ../indices.temper.md:90:7  try { <- console.log(
+131:3 -> ../indices.temper.md:90:7  console.log(`'${t$2}' in "${ <- console.log(
+133:1 -> ../indices.temper.md:125:7  const stringBuilder = [""]; <- let stringBuilder = new Stri
+134:1 -> ../indices.temper.md:126:7  stringBuilder[0] += "Hello"; <- stringBuilder.append("Hello"
+135:1 -> ../indices.temper.md:127:7  stringBuilder[0] += ","; <- stringBuilder.append(",");
+136:1 -> ../indices.temper.md:128:7  const afterComma = stringBui <- let afterComma = stringBuild
+137:1 -> ../indices.temper.md:129:7  stringBuilder[0] += " World! <- stringBuilder.append(" World
+138:1 -> ../indices.temper.md:130:7  const str = stringBuilder[0] <- let str = stringBuilder.toSt
+139:1 -> ../indices.temper.md:132:7  console.log(str.substring(0, <- console.log(str.slice(String
+140:1 -> ../indices.temper.md:133:7  console.log(str.substring(af <- console.log(str.slice(afterC

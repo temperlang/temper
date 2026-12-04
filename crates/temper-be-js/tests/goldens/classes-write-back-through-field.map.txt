@@ -49,15 +49,13 @@
 70:11 -> ../write-back-through-field.temper.md:7:5   extends type() { <- class Pong {
 71:3 -> ../write-back-through-field.temper.md:8:14  /** @param {Ping} a */ <- pong(a: Ping): Void { a.n +=
 72:3 -> ../write-back-through-field.temper.md:8:14 (pong)  pong(a) { <- pong(a: Ping): Void { a.n +=
-73:5 -> ../write-back-through-field.temper.md:8:36  { <- a.n += 1; }
-74:7 -> ../write-back-through-field.temper.md:8:36  a.n = (a.n + 1) | 0; <- a.n += 1; }
-78:3 -> ../write-back-through-field.temper.md:9:14  /** <- bump(a: Ping, by: Int): Int
-83:3 -> ../write-back-through-field.temper.md:9:14 (bump)  bump(a, by) { <- bump(a: Ping, by: Int): Int
-84:5 -> ../write-back-through-field.temper.md:9:44  { <- a.n += by; a.n }
-85:7 -> ../write-back-through-field.temper.md:9:44  a.n = (a.n + by) | 0; <- a.n += by; a.n }
-87:5 -> ../write-back-through-field.temper.md:9:55  return a.n; <- a.n }
-91:1 -> ../write-back-through-field.temper.md:28:5  const p = new Ping(new Pong( <- let p = new Ping(new Pong())
-92:1 -> ../write-back-through-field.temper.md:29:5  console.log(`ping=${p.ping() <- console.log("ping=${p.ping()
-93:1 -> ../write-back-through-field.temper.md:30:5  console.log(`pass=${p.pass() <- console.log("pass=${p.pass()
-94:1 -> ../write-back-through-field.temper.md:31:5  console.log(`record=${p.reco <- console.log("record=${p.reco
-95:1 -> ../write-back-through-field.temper.md:32:5  console.log(`around=${p.arou <- console.log("around=${p.arou
+73:5 -> ../write-back-through-field.temper.md:8:36  a.n = (a.n + 1) | 0; <- a.n += 1; }
+76:3 -> ../write-back-through-field.temper.md:9:14  /** <- bump(a: Ping, by: Int): Int
+81:3 -> ../write-back-through-field.temper.md:9:14 (bump)  bump(a, by) { <- bump(a: Ping, by: Int): Int
+82:5 -> ../write-back-through-field.temper.md:9:44  a.n = (a.n + by) | 0; <- a.n += by; a.n }
+83:5 -> ../write-back-through-field.temper.md:9:55  return a.n; <- a.n }
+87:1 -> ../write-back-through-field.temper.md:28:5  const p = new Ping(new Pong( <- let p = new Ping(new Pong())
+88:1 -> ../write-back-through-field.temper.md:29:5  console.log(`ping=${p.ping() <- console.log("ping=${p.ping()
+89:1 -> ../write-back-through-field.temper.md:30:5  console.log(`pass=${p.pass() <- console.log("pass=${p.pass()
+90:1 -> ../write-back-through-field.temper.md:31:5  console.log(`record=${p.reco <- console.log("record=${p.reco
+91:1 -> ../write-back-through-field.temper.md:32:5  console.log(`around=${p.arou <- console.log("around=${p.arou

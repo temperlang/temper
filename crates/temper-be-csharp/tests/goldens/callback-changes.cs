@@ -22,13 +22,11 @@ public static class CallbackChangesGlobal
     internal static IList<string> Words()
     {
         IList<string> w = new List<string>();
+        int i = 0;
+        while (i < 3)
         {
-            int i = 0;
-            while (i < 3)
-            {
-                w.Add("w" + i.ToString(CultureInfo.InvariantCulture));
-                i = i + 1;
-            }
+            w.Add("w" + i.ToString(CultureInfo.InvariantCulture));
+            i = i + 1;
         }
         return w;
     }

@@ -1817,14 +1817,8 @@ impl<'a> Translator<'a> {
     fn stmt_here(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         match p.nodes.get(id) {
-            // A block inside a block keeps its scope, if it declares
-            // anything.
-            Node::Block { stmts }
-                if !(p.nodes.list(stmts).iter())
-                    .any(|&s| matches!(p.nodes.get(s), Node::Let { .. })) =>
-            {
-                out.extend(self.stmts(id)?)
-            }
+            // A block inside a block, which `temper_tmpl::blocks` left
+            // where it declares locals, as `do … end`.
             Node::Block { .. } => out.push(Stmt::Do(self.stmts(id)?)),
             Node::Let {
                 local,

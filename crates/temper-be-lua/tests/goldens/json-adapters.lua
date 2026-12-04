@@ -224,17 +224,15 @@ local Shape = temper.type("json-adapters.Shape")
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Shape
 function Shape.decodeFromJson(t, ic)
-  do
-    local obj = temper.cast_to(t, JsonObject)
-    local valueForRadius = obj:propertyValueOrNull("radius")
-    if not temper.is_null(valueForRadius) then
-      return Circle.jsonAdapter():decodeFromJson(obj, ic)
-    end
-    if temper.is_null(valueForRadius) then
-      return Rect.jsonAdapter():decodeFromJson(obj, ic)
-    end
-    return temper.bubble()
+  local obj = temper.cast_to(t, JsonObject)
+  local valueForRadius = obj:propertyValueOrNull("radius")
+  if not temper.is_null(valueForRadius) then
+    return Circle.jsonAdapter():decodeFromJson(obj, ic)
   end
+  if temper.is_null(valueForRadius) then
+    return Rect.jsonAdapter():decodeFromJson(obj, ic)
+  end
+  return temper.bubble()
 end
 
 ---@return std.json.JsonAdapter
@@ -416,19 +414,17 @@ local Message = temper.type("json-adapters.Message")
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Message
 function Message.decodeFromJson(t, ic)
-  do
-    local obj = temper.cast_to(t, JsonObject)
-    local valueForKind = obj:propertyValueOrNull("kind")
-    if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
-      local subject = (valueForKind --[[@as std.json.JsonString]]).content
-      if subject == "hello" then
-        return Hello.jsonAdapter():decodeFromJson(obj, ic)
-      elseif subject == "bye" then
-        return Bye.jsonAdapter():decodeFromJson(obj, ic)
-      end
+  local obj = temper.cast_to(t, JsonObject)
+  local valueForKind = obj:propertyValueOrNull("kind")
+  if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
+    local subject = (valueForKind --[[@as std.json.JsonString]]).content
+    if subject == "hello" then
+      return Hello.jsonAdapter():decodeFromJson(obj, ic)
+    elseif subject == "bye" then
+      return Bye.jsonAdapter():decodeFromJson(obj, ic)
     end
-    return temper.bubble()
   end
+  return temper.bubble()
 end
 
 ---@return std.json.JsonAdapter

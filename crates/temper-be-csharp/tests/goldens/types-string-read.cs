@@ -25,14 +25,12 @@ public static class ReadGlobal
         console.Log("Has at least 7: " + (StringUtil.HasAtLeast(s, start, end, 7) ? "true" : "false"));
         console.Log("Has at least 8: " + (StringUtil.HasAtLeast(s, start, end, 8) ? "true" : "false"));
         console.Log("code-points");
+        int i = 0;
+        while (StringUtil.HasIndex(s, i))
         {
-            int i = 0;
-            while (StringUtil.HasIndex(s, i))
-            {
-                int cp = StringUtil.Get(s, i);
-                i = StringUtil.Next(s, i);
-                console.Log("  " + Core.ConvertToString(cp, 16));
-            }
+            int cp = StringUtil.Get(s, i);
+            i = StringUtil.Next(s, i);
+            console.Log("  " + Core.ConvertToString(cp, 16));
         }
     }
 
@@ -77,18 +75,16 @@ public static class ReadGlobal
     {
         int start2 = start ?? 0;
         int index = StringUtil.IndexOf(haystack, needle, start2);
+        if (index >= 0)
         {
-            if (index >= 0)
-            {
-                string before = StringUtil.Slice(haystack, StringUtil.Prev(hay, start2), index);
-                console.Log(label + ": " + before + "...");
-                return StringUtil.Next(haystack, index);
-            }
-            else
-            {
-                console.Log(label + ": (nope)");
-                return 0;
-            }
+            string before = StringUtil.Slice(haystack, StringUtil.Prev(hay, start2), index);
+            console.Log(label + ": " + before + "...");
+            return StringUtil.Next(haystack, index);
+        }
+        else
+        {
+            console.Log(label + ": (nope)");
+            return 0;
         }
     }
 
@@ -96,15 +92,13 @@ public static class ReadGlobal
     {
         int start2 = start ?? 0;
         int index = StringUtil.IndexOf(haystack, needle, start2);
+        if (index >= 0)
         {
-            if (index >= 0)
-            {
-                return StringUtil.CountBetween(haystack, 0, index);
-            }
-            else
-            {
-                return -1;
-            }
+            return StringUtil.CountBetween(haystack, 0, index);
+        }
+        else
+        {
+            return -1;
         }
     }
 
@@ -158,25 +152,23 @@ public static class ReadGlobal
         CheckParse("20", 7);
         CheckParse("20", 17);
         CheckParse("20", 37);
-        {
-            string s = "foo-bar";
-            int after1_2 = StringUtil.Next(s, 0);
-            int after2_2 = StringUtil.Next(s, after1_2);
-            int after3 = StringUtil.Next(s, after2_2);
-            int after4 = StringUtil.Next(s, after3);
-            int after4b = StringUtil.Step(s, 0, 4);
-            int before1 = StringUtil.Prev(s, after4b);
-            int before3 = StringUtil.Step(s, before1, -2);
-            int before3b = StringUtil.Step(s, before3, 0);
-            int wayBefore = StringUtil.Step(s, before3, -100);
-            int wayAfter = StringUtil.Step(s, before3, 100);
-            console.Log("s[3:]  -> " + StringUtil.Slice(s, after3, s.Length));
-            console.Log("s[:3]  -> " + StringUtil.Slice(s, 0, after3));
-            console.Log("s[1:4] -> " + StringUtil.Slice(s, after1_2, after4));
-            console.Log("s[:4]  -> " + StringUtil.Slice(s, 0, after4));
-            console.Log("s[1:4] -> " + StringUtil.Slice(s, before3b, after4b));
-            console.Log("s[-many:many] -> " + StringUtil.Slice(s, wayBefore, wayAfter));
-        }
+        string s = "foo-bar";
+        int after1_2 = StringUtil.Next(s, 0);
+        int after2_2 = StringUtil.Next(s, after1_2);
+        int after3 = StringUtil.Next(s, after2_2);
+        int after4 = StringUtil.Next(s, after3);
+        int after4b = StringUtil.Step(s, 0, 4);
+        int before1 = StringUtil.Prev(s, after4b);
+        int before3 = StringUtil.Step(s, before1, -2);
+        int before3b = StringUtil.Step(s, before3, 0);
+        int wayBefore = StringUtil.Step(s, before3, -100);
+        int wayAfter = StringUtil.Step(s, before3, 100);
+        console.Log("s[3:]  -> " + StringUtil.Slice(s, after3, s.Length));
+        console.Log("s[:3]  -> " + StringUtil.Slice(s, 0, after3));
+        console.Log("s[1:4] -> " + StringUtil.Slice(s, after1_2, after4));
+        console.Log("s[:4]  -> " + StringUtil.Slice(s, 0, after4));
+        console.Log("s[1:4] -> " + StringUtil.Slice(s, before3b, after4b));
+        console.Log("s[-many:many] -> " + StringUtil.Slice(s, wayBefore, wayAfter));
         hay = "It was the best of times, it was the worst of times, ...";
         string needle = "time";
         int after1 = ReportFound("found 1", hay, needle);

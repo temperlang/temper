@@ -45,15 +45,13 @@ public static class PropertyMembersGlobal
         IHigh high3 = new Low3();
         IHigh high3b = new Low3();
         IReadOnlyList<KeyValuePair<IHigh, IHigh>> pairs = Listed.CreateReadOnlyList<KeyValuePair<IHigh, IHigh>>(new KeyValuePair<IHigh, IHigh>(high1, high1b), new KeyValuePair<IHigh, IHigh>(high1b, high1c), new KeyValuePair<IHigh, IHigh>(high1, high2), new KeyValuePair<IHigh, IHigh>(high2, high2b), new KeyValuePair<IHigh, IHigh>(high2b, high2c), new KeyValuePair<IHigh, IHigh>(high1, high3), new KeyValuePair<IHigh, IHigh>(high3, high3b));
+        int length = pairs.Count;
+        int i2 = 0;
+        while (i2 < length)
         {
-            int length = pairs.Count;
-            int i2 = 0;
-            while (i2 < length)
-            {
-                KeyValuePair<IHigh, IHigh> pair = Listed.Get(pairs, i2);
-                i2 = i2 + 1;
-                console.Log(pair.Key.ToString() + " == " + pair.Value.ToString() + ": " + (pair.Key.Eq(pair.Value) ? "true" : "false"));
-            }
+            KeyValuePair<IHigh, IHigh> pair = Listed.Get(pairs, i2);
+            i2 = i2 + 1;
+            console.Log(pair.Key.ToString() + " == " + pair.Value.ToString() + ": " + (pair.Key.Eq(pair.Value) ? "true" : "false"));
         }
     }
 }

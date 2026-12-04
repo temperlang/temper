@@ -17,12 +17,10 @@ final class Hub<T> {
     }
 
     public void actionPerformed(T item) {
-        {
-            int i = 0;
-            while (i < this.handlers.size()) {
-                Core.listGet(this.handlers, i).accept(item);
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < this.handlers.size()) {
+            Core.listGet(this.handlers, i).accept(item);
+            i = i + 1;
         }
     }
 }

@@ -93,12 +93,10 @@ void namesPunctuationQuotesAndNCode(std::shared_ptr<temper_std::Test> const &) {
 
 void localsATestAssigns(std::shared_ptr<temper_std::Test> const &) {
   int32_t n = 0;
-  {
-    int32_t i = 0;
-    while (i < 3) {
-      n = core::Int::add(n, twice(i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < 3) {
+    n = core::Int::add(n, twice(i));
+    i = core::Int::add(i, 1);
   }
   std::lock_guard<std::mutex> lock(moduleMutex);
   temper_globals::runs.value = n;

@@ -16,26 +16,22 @@ public static class MyersDiffGlobal
         string formatted = "";
         IReadOnlyList<Change<string>> changes = patch.Changes;
         int n = changes.Count;
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
+            Change<string> change = Listed.Get(changes, i);
+            string changeType = change.Type;
+            IReadOnlyList<string> items = change.Items;
+            string prefix = changeType == ChangeTypeAddition ? "+" : changeType == ChangeTypeDeletion ? "-" : " ";
+            int nItems = items.Count;
+            int j = 0;
+            while (j < nItems)
             {
-                Change<string> change = Listed.Get(changes, i);
-                string changeType = change.Type;
-                IReadOnlyList<string> items = change.Items;
-                string prefix = changeType == ChangeTypeAddition ? "+" : changeType == ChangeTypeDeletion ? "-" : " ";
-                int nItems = items.Count;
-                {
-                    int j = 0;
-                    while (j < nItems)
-                    {
-                        string item = Listed.Get(items, j);
-                        formatted = formatted + prefix + item + "\n";
-                        j = j + 1;
-                    }
-                }
-                i = i + 1;
+                string item = Listed.Get(items, j);
+                formatted = formatted + prefix + item + "\n";
+                j = j + 1;
             }
+            i = i + 1;
         }
         return formatted;
     }
@@ -62,54 +58,50 @@ public static class MyersDiffGlobal
             if (leftIndex == leftLength && rightIndex == rightLength)
             {
                 IList<DiffPath> pathElements = new List<DiffPath>();
+                DiffPath? pathElement = diffPath;
+                while (pathElement != null)
                 {
-                    DiffPath? pathElement = diffPath;
-                    while (pathElement != null)
-                    {
-                        DiffPath path = Core.CastToNonNull<DiffPath>(pathElement);
-                        pathElements.Add(path);
-                        pathElement = path.Previous;
-                    }
+                    DiffPath path = Core.CastToNonNull<DiffPath>(pathElement);
+                    pathElements.Add(path);
+                    pathElement = path.Previous;
                 }
                 Listed.Reverse(pathElements);
                 int leftPatchIndex = 0;
                 int rightPatchIndex = 0;
                 IList<Change<T>> changes = new List<Change<T>>();
                 int n = pathElements.Count;
+                int i = 0;
+                int end;
+                while (i < n)
                 {
-                    int i = 0;
-                    int end;
-                    while (i < n)
+                    string changeType = Listed.Get(pathElements, i).ChangeType;
+                    end = i + 1;
+                    while (end < n && changeType == Listed.Get(pathElements, end).ChangeType)
                     {
-                        string changeType = Listed.Get(pathElements, i).ChangeType;
-                        end = i + 1;
-                        while (end < n && changeType == Listed.Get(pathElements, end).ChangeType)
+                        end = end + 1;
+                    }
+                    int nItems = end - i;
+                    IReadOnlyList<T> items;
+                    int nLeftItems = 0;
+                    int nRightItems = 0;
+                    if (changeType == ChangeTypeAddition)
+                    {
+                        items = Listed.Slice(right, rightPatchIndex, rightPatchIndex + nItems);
+                        nRightItems = nItems;
+                    }
+                    else
+                    {
+                        items = Listed.Slice(left, leftPatchIndex, leftPatchIndex + nItems);
+                        if (changeType == ChangeTypeUnchanged)
                         {
-                            end = end + 1;
-                        }
-                        int nItems = end - i;
-                        IReadOnlyList<T> items;
-                        int nLeftItems = 0;
-                        int nRightItems = 0;
-                        if (changeType == ChangeTypeAddition)
-                        {
-                            items = Listed.Slice(right, rightPatchIndex, rightPatchIndex + nItems);
                             nRightItems = nItems;
                         }
-                        else
-                        {
-                            items = Listed.Slice(left, leftPatchIndex, leftPatchIndex + nItems);
-                            if (changeType == ChangeTypeUnchanged)
-                            {
-                                nRightItems = nItems;
-                            }
-                            nLeftItems = nItems;
-                        }
-                        changes.Add(new Change<T>(changeType, leftPatchIndex, rightPatchIndex, items));
-                        leftPatchIndex = leftPatchIndex + nLeftItems;
-                        rightPatchIndex = rightPatchIndex + nRightItems;
-                        i = end;
+                        nLeftItems = nItems;
                     }
+                    changes.Add(new Change<T>(changeType, leftPatchIndex, rightPatchIndex, items));
+                    leftPatchIndex = leftPatchIndex + nLeftItems;
+                    rightPatchIndex = rightPatchIndex + nRightItems;
+                    i = end;
                 }
                 return new Patch<T>(Listed.ToReadOnlyList(changes));
             }

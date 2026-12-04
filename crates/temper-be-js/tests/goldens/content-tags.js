@@ -42,17 +42,13 @@ export function propagateOver(p, before, known, same, callout) {
  * @returns {string}
  */
 function greet(name, who) {
-  {
-    const collector = Quoting.newCollector();
-    {
-      collector.append("say 'hi ");
-      collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(name)));
-      collector.append("' to ");
-      collector.append(TextEscaper.instance.applyString(who));
-      Quoting.enact(new Mark("bang"), collector);
-    }
-    return Quoting.fromCollector(collector);
-  }
+  const collector = Quoting.newCollector();
+  collector.append("say 'hi ");
+  collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(name)));
+  collector.append("' to ");
+  collector.append(TextEscaper.instance.applyString(who));
+  Quoting.enact(new Mark("bang"), collector);
+  return Quoting.fromCollector(collector);
 }
 
 /**
@@ -61,19 +57,15 @@ function greet(name, who) {
  * @returns {string}
  */
 function branch(c, x) {
-  {
-    const collector = Quoting.newCollector();
-    {
-      collector.append(TextEscaper.instance.applyString(x));
-      if (c) {
-        collector.append("''");
-      }
-      collector.append(" '");
-      collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
-      collector.append("'");
-    }
-    return Quoting.fromCollector(collector);
+  const collector = Quoting.newCollector();
+  collector.append(TextEscaper.instance.applyString(x));
+  if (c) {
+    collector.append("''");
   }
+  collector.append(" '");
+  collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
+  collector.append("'");
+  return Quoting.fromCollector(collector);
 }
 
 /**
@@ -81,25 +73,19 @@ function branch(c, x) {
  * @returns {string}
  */
 function each(xs) {
-  {
-    const collector = Quoting.newCollector();
-    {
-      {
-        const length = xs.length;
-        let i = 0;
-        while (i < length) {
-          const x = listedGet(/** @type {string[]} */ (xs), i);
-          i = (i + 1) | 0;
-          collector.append("'");
-          collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
-          collector.append("' ");
-          collector.append(TextEscaper.instance.applyString(x));
-          collector.append(";");
-        }
-      }
-    }
-    return Quoting.fromCollector(collector);
+  const collector = Quoting.newCollector();
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {string[]} */ (xs), i);
+    i = (i + 1) | 0;
+    collector.append("'");
+    collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
+    collector.append("' ");
+    collector.append(TextEscaper.instance.applyString(x));
+    collector.append(";");
   }
+  return Quoting.fromCollector(collector);
 }
 
 /**
@@ -108,27 +94,23 @@ function each(xs) {
  * @returns {string}
  */
 function counted(n, x) {
-  {
-    const collector = Quoting.newCollector();
-    {
-      let i = 0;
-      while (i < n) {
-        i = (i + 1) | 0;
-        if (i === 2) {
-          continue;
-        }
-        collector.append("'");
-        collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
-        collector.append("'");
-        if (i === 4) {
-          break;
-        }
-        collector.append(TextEscaper.instance.applyString(x));
-        collector.append(",");
-      }
+  const collector = Quoting.newCollector();
+  let i = 0;
+  while (i < n) {
+    i = (i + 1) | 0;
+    if (i === 2) {
+      continue;
     }
-    return Quoting.fromCollector(collector);
+    collector.append("'");
+    collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
+    collector.append("'");
+    if (i === 4) {
+      break;
+    }
+    collector.append(TextEscaper.instance.applyString(x));
+    collector.append(",");
   }
+  return Quoting.fromCollector(collector);
 }
 
 /**
@@ -137,18 +119,14 @@ function counted(n, x) {
  * @returns {string}
  */
 function attribute(c, x) {
-  {
-    const collector = Quoting.newCollector();
-    {
-      collector.append("a='");
-      if (c) {
-        return "none";
-      }
-      collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
-      collector.append("'");
-    }
-    return Quoting.fromCollector(collector);
+  const collector = Quoting.newCollector();
+  collector.append("a='");
+  if (c) {
+    return "none";
   }
+  collector.append(QuoteEscaper.instance.applyString(TextEscaper.instance.applyString(x)));
+  collector.append("'");
+  return Quoting.fromCollector(collector);
 }
 
 /**
@@ -156,22 +134,16 @@ function attribute(c, x) {
  * @returns {string}
  */
 function opened(xs) {
-  {
-    const accumulator = new Quoting();
-    {
-      {
-        const length = xs.length;
-        let i = 0;
-        while (i < length) {
-          const x = listedGet(/** @type {string[]} */ (xs), i);
-          i = (i + 1) | 0;
-          accumulator.appendSafe("'");
-          accumulator.append(x);
-        }
-      }
-    }
-    return accumulator.accumulated;
+  const accumulator = new Quoting();
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {string[]} */ (xs), i);
+    i = (i + 1) | 0;
+    accumulator.appendSafe("'");
+    accumulator.append(x);
   }
+  return accumulator.accumulated;
 }
 
 export class Mark extends type() {
@@ -514,16 +486,14 @@ export class Quoting extends type(ContextualAutoescapingAccumulator) {
   appendSafe(x) {
     const after = propagateOver(Quoting.propagator(), this.#inQuote, x, Quoting.sameStatePredicate(), ignore);
     this.#inQuote = after.stateAfter;
-    {
-      /** @type {readonly Effect[]} */
-      const list = after.effects;
-      const length = list.length;
-      let i = 0;
-      while (i < length) {
-        const e = listedGet(/** @type {Effect[]} */ (list), i);
-        i = (i + 1) | 0;
-        e.enactOn(this.#collector);
-      }
+    /** @type {readonly Effect[]} */
+    const list = after.effects;
+    const length = list.length;
+    let i = 0;
+    while (i < length) {
+      const e = listedGet(/** @type {Effect[]} */ (list), i);
+      i = (i + 1) | 0;
+      e.enactOn(this.#collector);
     }
   }
 

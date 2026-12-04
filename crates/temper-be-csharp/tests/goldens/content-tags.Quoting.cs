@@ -71,16 +71,14 @@ public class Quoting : IContextualAutoescapingAccumulator
     {
         After after = ContentTagsGlobal.PropagateOver(Propagator(), this.inQuote, x, SameStatePredicate(), ContentTagsGlobal.Ignore);
         this.inQuote = after.StateAfter;
+        IReadOnlyList<IEffect> list = after.Effects;
+        int length = list.Count;
+        int i = 0;
+        while (i < length)
         {
-            IReadOnlyList<IEffect> list = after.Effects;
-            int length = list.Count;
-            int i = 0;
-            while (i < length)
-            {
-                IEffect e = Listed.Get(list, i);
-                i = i + 1;
-                e.EnactOn(this.collector);
-            }
+            IEffect e = Listed.Get(list, i);
+            i = i + 1;
+            e.EnactOn(this.collector);
         }
     }
 

@@ -36,13 +36,11 @@ end
 ---@return temper.Generator
 local function ticks(n, each)
   local function fn()
-    do
-      local i = 0
-      while i < n do
-        each(i)
-        temper.yield()
-        i = temper.int32_add(i, 1)
-      end
+    local i = 0
+    while i < n do
+      each(i)
+      temper.yield()
+      i = temper.int32_add(i, 1)
     end
   end
   return generated(temper.adapt_generator_fn(fn))

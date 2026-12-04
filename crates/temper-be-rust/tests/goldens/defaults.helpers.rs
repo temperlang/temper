@@ -39,19 +39,15 @@ impl Pad {
         let fill = fill.map(|x| x.to_arc_string());
         let fill = fill.unwrap_or_else(|| Arc::new(".".to_string()));
         let mut out = text.clone();
-        {
-            let mut i: i32 = 0;
-            while i < self.0.left {
-                out = Arc::new(format!("{fill}{out}"));
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < self.0.left {
+            out = Arc::new(format!("{fill}{out}"));
+            i = i.wrapping_add(1);
         }
-        {
-            let mut i: i32 = 0;
-            while i < self.0.right {
-                out = Arc::new(format!("{out}{fill}"));
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < self.0.right {
+            out = Arc::new(format!("{out}{fill}"));
+            i = i.wrapping_add(1);
         }
         out.clone()
     }

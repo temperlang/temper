@@ -306,19 +306,15 @@ class Shape extends type() {
    * @returns {Shape}
    */
   static decodeFromJson(t, ic) {
-    {
-      const obj = requireInstanceOf(t, JsonObject);
-      const valueForRadius = obj.propertyValueOrNull("radius");
-      {
-        if (valueForRadius != null) {
-          return Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-        }
-        if (valueForRadius == null) {
-          return Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-        }
-      }
-      bubble();
+    const obj = requireInstanceOf(t, JsonObject);
+    const valueForRadius = obj.propertyValueOrNull("radius");
+    if (valueForRadius != null) {
+      return Circle.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
     }
+    if (valueForRadius == null) {
+      return Rect.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
+    }
+    bubble();
   }
 
   /** @returns {JsonAdapter<Shape>} */
@@ -499,21 +495,17 @@ class Message extends type() {
    * @returns {Message}
    */
   static decodeFromJson(t, ic) {
-    {
-      const obj = requireInstanceOf(t, JsonObject);
-      const valueForKind = obj.propertyValueOrNull("kind");
-      {
-        if (valueForKind != null && valueForKind instanceof JsonString) {
-          const subject = /** @type {JsonString} */ (/** @type {unknown} */ (valueForKind)).content;
-          if (subject === "hello") {
-            return Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-          } else if (subject === "bye") {
-            return Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
-          }
-        }
+    const obj = requireInstanceOf(t, JsonObject);
+    const valueForKind = obj.propertyValueOrNull("kind");
+    if (valueForKind != null && valueForKind instanceof JsonString) {
+      const subject = /** @type {JsonString} */ (/** @type {unknown} */ (valueForKind)).content;
+      if (subject === "hello") {
+        return Hello.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
+      } else if (subject === "bye") {
+        return Bye.jsonAdapter().decodeFromJson(/** @type {JsonSyntaxTree} */ (/** @type {unknown} */ (obj)), ic);
       }
-      bubble();
     }
+    bubble();
   }
 
   /** @returns {JsonAdapter<Message>} */
@@ -716,12 +708,10 @@ try {
 } catch {
   shape = panic();
 }
-{
-  if (shape instanceof Rect) {
-    console.log(`rect ${/** @type {Rect} */ (/** @type {unknown} */ (shape)).width}x${/** @type {Rect} */ (/** @type {unknown} */ (shape)).height}`);
-  } else {
-    console.log("not a rect");
-  }
+if (shape instanceof Rect) {
+  console.log(`rect ${/** @type {Rect} */ (/** @type {unknown} */ (shape)).width}x${/** @type {Rect} */ (/** @type {unknown} */ (shape)).height}`);
+} else {
+  console.log("not a rect");
 }
 /** @type {Record} */
 let record;

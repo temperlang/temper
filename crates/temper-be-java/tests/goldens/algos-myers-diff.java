@@ -25,24 +25,20 @@ public final class MyersDiffGlobal {
         String formatted = "";
         List<Change<String>> changes = patch.changes;
         int n = changes.size();
-        {
-            int i = 0;
-            while (i < n) {
-                Change<String> change = Core.listGet(changes, i);
-                String changeType = change.type;
-                List<String> items = change.items;
-                String prefix = changeType.equals(ChangeTypeAddition) ? "+" : changeType.equals(ChangeTypeDeletion) ? "-" : " ";
-                int nItems = items.size();
-                {
-                    int j = 0;
-                    while (j < nItems) {
-                        String item = Core.listGet(items, j);
-                        formatted = formatted + prefix + item + "\n";
-                        j = j + 1;
-                    }
-                }
-                i = i + 1;
+        int i = 0;
+        while (i < n) {
+            Change<String> change = Core.listGet(changes, i);
+            String changeType = change.type;
+            List<String> items = change.items;
+            String prefix = changeType.equals(ChangeTypeAddition) ? "+" : changeType.equals(ChangeTypeDeletion) ? "-" : " ";
+            int nItems = items.size();
+            int j = 0;
+            while (j < nItems) {
+                String item = Core.listGet(items, j);
+                formatted = formatted + prefix + item + "\n";
+                j = j + 1;
             }
+            i = i + 1;
         }
         return formatted;
     }
@@ -64,47 +60,43 @@ public final class MyersDiffGlobal {
             int rightIndex = subject2 == null ? 0 : subject2;
             if (leftIndex == leftLength && rightIndex == rightLength) {
                 List<DiffPath> pathElements = new ArrayList<>();
-                {
-                    @Nullable DiffPath pathElement = diffPath;
-                    while (pathElement != null) {
-                        DiffPath path = Objects.requireNonNull(pathElement);
-                        pathElements.add(path);
-                        pathElement = path.previous;
-                    }
+                @Nullable DiffPath pathElement = diffPath;
+                while (pathElement != null) {
+                    DiffPath path = Objects.requireNonNull(pathElement);
+                    pathElements.add(path);
+                    pathElement = path.previous;
                 }
                 Collections.reverse(pathElements);
                 int leftPatchIndex = 0;
                 int rightPatchIndex = 0;
                 List<Change<T>> changes = new ArrayList<>();
                 int n = pathElements.size();
-                {
-                    int i = 0;
-                    int end;
-                    while (i < n) {
-                        String changeType = Core.listGet(pathElements, i).changeType;
-                        end = i + 1;
-                        while (end < n && changeType.equals(Core.listGet(pathElements, end).changeType)) {
-                            end = end + 1;
-                        }
-                        int nItems = end - i;
-                        List<T> items;
-                        int nLeftItems = 0;
-                        int nRightItems = 0;
-                        if (changeType.equals(ChangeTypeAddition)) {
-                            items = Core.listSlice(right, rightPatchIndex, rightPatchIndex + nItems);
-                            nRightItems = nItems;
-                        } else {
-                            items = Core.listSlice(left, leftPatchIndex, leftPatchIndex + nItems);
-                            if (changeType.equals(ChangeTypeUnchanged)) {
-                                nRightItems = nItems;
-                            }
-                            nLeftItems = nItems;
-                        }
-                        changes.add(new Change<T>(changeType, leftPatchIndex, rightPatchIndex, items));
-                        leftPatchIndex = leftPatchIndex + nLeftItems;
-                        rightPatchIndex = rightPatchIndex + nRightItems;
-                        i = end;
+                int i = 0;
+                int end;
+                while (i < n) {
+                    String changeType = Core.listGet(pathElements, i).changeType;
+                    end = i + 1;
+                    while (end < n && changeType.equals(Core.listGet(pathElements, end).changeType)) {
+                        end = end + 1;
                     }
+                    int nItems = end - i;
+                    List<T> items;
+                    int nLeftItems = 0;
+                    int nRightItems = 0;
+                    if (changeType.equals(ChangeTypeAddition)) {
+                        items = Core.listSlice(right, rightPatchIndex, rightPatchIndex + nItems);
+                        nRightItems = nItems;
+                    } else {
+                        items = Core.listSlice(left, leftPatchIndex, leftPatchIndex + nItems);
+                        if (changeType.equals(ChangeTypeUnchanged)) {
+                            nRightItems = nItems;
+                        }
+                        nLeftItems = nItems;
+                    }
+                    changes.add(new Change<T>(changeType, leftPatchIndex, rightPatchIndex, items));
+                    leftPatchIndex = leftPatchIndex + nLeftItems;
+                    rightPatchIndex = rightPatchIndex + nRightItems;
+                    i = end;
                 }
                 return new Patch<T>(List.copyOf(changes));
             }

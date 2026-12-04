@@ -14,12 +14,10 @@ import {
 const n = 200000;
 /** @type {number[]} */
 const source = [];
-{
-  let i = 0;
-  while (i < n) {
-    source.push(i);
-    i = (i + 1) | 0;
-  }
+let i = 0;
+while (i < n) {
+  source.push(i);
+  i = (i + 1) | 0;
 }
 /** @type {readonly number[]} */
 const values = listBuilderToList(source);
@@ -60,12 +58,10 @@ const kept = listedFilter(/** @type {number[]} */ (values), (x) => x !== 5);
 console.log(`${kept.length} ${listedGet(/** @type {number[]} */ (kept), 4)} ${listedGet(/** @type {number[]} */ (kept), 5)} ${listedGet(/** @type {number[]} */ (kept), (n - 2) | 0)}`);
 /** @type {number[]} */
 const codes = [];
-{
-  let i2 = 0;
-  while (i2 < n) {
-    codes.push((97 + modIntInt(i2, 3)) | 0);
-    i2 = (i2 + 1) | 0;
-  }
+let i2 = 0;
+while (i2 < n) {
+  codes.push((97 + modIntInt(i2, 3)) | 0);
+  i2 = (i2 + 1) | 0;
 }
 /** @type {string} */
 let text;

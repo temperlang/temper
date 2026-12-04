@@ -216,12 +216,10 @@ static T held(std::shared_ptr<Holder<T>> const & h) {
 
 static int32_t total(std::shared_ptr<std::vector<int32_t>> const & ns) {
   int32_t sum = 0;
-  {
-    int32_t i = 0;
-    while (i < core::List::length<int32_t>(ns)) {
-      sum = core::Int::add(sum, core::List::get<int32_t>(ns, i));
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < core::List::length<int32_t>(ns)) {
+    sum = core::Int::add(sum, core::List::get<int32_t>(ns, i));
+    i = core::Int::add(i, 1);
   }
   return sum;
 }
@@ -231,13 +229,9 @@ static void indexed() {
   core::ListBuilder::add<int32_t>(counts, 1);
   core::ListBuilder::add<int32_t>(counts, 10);
   int32_t at = 0;
-  {
-    int32_t k = at;
-    core::ListBuilder::set<int32_t>(counts, k, core::Int::add(core::List::get<int32_t>(counts, k), 4));
-  }
-  {
-    core::ListBuilder::set<int32_t>(counts, 1, core::Int::mul(core::List::get<int32_t>(counts, 1), 3));
-  }
+  int32_t k = at;
+  core::ListBuilder::set<int32_t>(counts, k, core::Int::add(core::List::get<int32_t>(counts, k), 4));
+  core::ListBuilder::set<int32_t>(counts, 1, core::Int::mul(core::List::get<int32_t>(counts, 1), 3));
   int32_t t = at;
   at = core::Int::add(t, 1);
   int32_t k2 = t;
@@ -296,9 +290,7 @@ static void both() {
 }
 
 static int32_t bump(core::Str const & key) {
-  {
-    core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key), 1));
-  }
+  core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key), 1));
   int32_t t = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
   core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::add(t, 1));
   int32_t before = t;

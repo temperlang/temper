@@ -18,13 +18,11 @@ public final class Dot implements Shape {
     }
 
     public @Nullable Integer getGrown() {
-        {
-            @Nullable Dot subject = this.getBigger();
-            if (subject == null) {
-                return null;
-            } else {
-                return subject.scaled(10);
-            }
+        @Nullable Dot subject = this.getBigger();
+        if (subject == null) {
+            return null;
+        } else {
+            return subject.scaled(10);
         }
     }
 

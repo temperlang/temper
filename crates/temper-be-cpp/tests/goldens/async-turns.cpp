@@ -189,10 +189,8 @@ std::shared_ptr<core::SafeGenerator<int32_t>> collatz(int32_t start) {
             return core::ValueResult<int32_t>::make((*n));
           case 2:
             if ((*n) == 1) {
-              {
-                *caseIndex = -1;
-                continue;
-              }
+              *caseIndex = -1;
+              continue;
             }
             if ((*n) % 2 == 0) {
               *n = (*n) / 2;
@@ -236,13 +234,11 @@ std::shared_ptr<Counter> Counter::make() {
 
 void Counter::bump(core::Str const & tag, int32_t times) {
   core::Console::log(temper_globals::console.value, tag + " start");
-  {
-    int32_t i = 0;
-    while (i < times) {
-      int32_t before = this->n;
-      this->n = core::Int::add(before, 1);
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < times) {
+    int32_t before = this->n;
+    this->n = core::Int::add(before, 1);
+    i = core::Int::add(i, 1);
   }
   core::Console::log(temper_globals::console.value, tag + " done n=" + std::to_string(this->n));
 }

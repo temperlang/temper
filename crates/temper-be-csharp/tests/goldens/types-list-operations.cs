@@ -80,14 +80,12 @@ public static class OperationsGlobal
             }
         }
         Listed.Reverse(triangleOfFooBar);
+        int j2 = 0;
+        while (j2 < triangleOfFooBar.Count)
         {
-            int j2 = 0;
-            while (j2 < triangleOfFooBar.Count)
-            {
-                IList<string> row2 = Listed.Get(triangleOfFooBar, j2);
-                console.Log("Back [" + Listed.Join(row2, " ", (string x) => x) + "]");
-                j2 = j2 + 1;
-            }
+            IList<string> row2 = Listed.Get(triangleOfFooBar, j2);
+            console.Log("Back [" + Listed.Join(row2, " ", (string x) => x) + "]");
+            j2 = j2 + 1;
         }
         IList<string> messageBuilder = new List<string>();
         messageBuilder.Add("hello");
@@ -112,65 +110,57 @@ public static class OperationsGlobal
         messageBuilder.Clear();
         messageBuilder.Add("Bye");
         console.Log(Listed.Join(messageBuilder, " ", (string x) => x));
+        int i2 = -2;
+        while (i2 <= 10)
         {
-            int i2 = -2;
-            while (i2 <= 10)
-            {
-                console.Log(string.Create(CultureInfo.InvariantCulture, $"Slice({i2}, {i2 + 2}): [{Listed.Join(Listed.Slice(ls, i2, i2 + 2), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture))}]"));
-                i2 = i2 + 1;
-            }
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"Slice({i2}, {i2 + 2}): [{Listed.Join(Listed.Slice(ls, i2, i2 + 2), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture))}]"));
+            i2 = i2 + 1;
         }
         console.Log("Outside fallback: " + Listed.GetOr(ls, ls.Count, 123).ToString(CultureInfo.InvariantCulture));
+        Func<bool, string> booleanToString = (bool b) => b ? "true" : "false";
+        IReadOnlyList<bool> ls2 = Listed.CreateReadOnlyList<bool>(true, false);
+        string joined = Listed.Join(ls2, ", ", booleanToString);
+        IReadOnlyList<bool> inverted = Listed.ToReadOnlyList(Enumerable.Select(ls2, (bool b) => !b));
+        string fn22(bool b)
         {
-            Func<bool, string> booleanToString = (bool b) => b ? "true" : "false";
-            IReadOnlyList<bool> ls2 = Listed.CreateReadOnlyList<bool>(true, false);
-            string joined = Listed.Join(ls2, ", ", booleanToString);
-            IReadOnlyList<bool> inverted = Listed.ToReadOnlyList(Enumerable.Select(ls2, (bool b) => !b));
-            string fn22(bool b)
+            if (b)
             {
-                if (b)
-                {
-                    return "not false";
-                }
-                else
-                {
-                    return "not true";
-                }
+                return "not false";
             }
-            string joinedAndInverted = Listed.Join(inverted, ", ", (Func<bool, string>)fn22);
-            console.Log("list = [" + joined + "]");
-            console.Log("list (each inverted) = [" + joinedAndInverted + "]");
-            IReadOnlyList<bool> onlyTrue = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => b));
-            IReadOnlyList<bool> onlyFalse = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => !b));
-            console.Log("list (== true only) = [" + Listed.Join(onlyTrue, ", ", booleanToString) + "]");
-            console.Log("list (== false only) = [" + Listed.Join(onlyFalse, ", ", booleanToString) + "]");
+            else
+            {
+                return "not true";
+            }
         }
+        string joinedAndInverted = Listed.Join(inverted, ", ", (Func<bool, string>)fn22);
+        console.Log("list = [" + joined + "]");
+        console.Log("list (each inverted) = [" + joinedAndInverted + "]");
+        IReadOnlyList<bool> onlyTrue = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => b));
+        IReadOnlyList<bool> onlyFalse = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => !b));
+        console.Log("list (== true only) = [" + Listed.Join(onlyTrue, ", ", booleanToString) + "]");
+        console.Log("list (== false only) = [" + Listed.Join(onlyFalse, ", ", booleanToString) + "]");
+        IReadOnlyList<double> sizes = Listed.CreateReadOnlyList<double>(0.25, 3.0);
+        string fn12(double f)
         {
-            IReadOnlyList<double> sizes = Listed.CreateReadOnlyList<double>(0.25, 3.0);
-            string fn12(double f)
+            if (Float64.Compare(f, 1.0) < 0)
             {
-                if (Float64.Compare(f, 1.0) < 0)
-                {
-                    return "small";
-                }
-                else
-                {
-                    return "big";
-                }
+                return "small";
             }
-            IReadOnlyList<string> labels = Listed.ToReadOnlyList(Enumerable.Select(sizes, (Func<double, string>)fn12));
-            console.Log("sizes = [" + Listed.Join(labels, ", ", (string s) => s) + "]");
+            else
+            {
+                return "big";
+            }
         }
+        IReadOnlyList<string> labels = Listed.ToReadOnlyList(Enumerable.Select(sizes, (Func<double, string>)fn12));
+        console.Log("sizes = [" + Listed.Join(labels, ", ", (string s) => s) + "]");
         RunSomething();
-        {
-            IList<string> aListBuilder = new List<string>();
-            aListBuilder.Add("first");
-            IReadOnlyList<string> builtFirst = Listed.ToReadOnlyList(aListBuilder);
-            aListBuilder.Add("second");
-            IReadOnlyList<string> builtSecond = Listed.ToReadOnlyList(Listed.AsReadOnly(aListBuilder));
-            aListBuilder.Add("third");
-            console.Log("builtFirst has " + Listed.Join(builtFirst, ", ", (string s) => s));
-            console.Log("builtSecond has " + Listed.Join(builtSecond, ", ", (string s) => s));
-        }
+        IList<string> aListBuilder = new List<string>();
+        aListBuilder.Add("first");
+        IReadOnlyList<string> builtFirst = Listed.ToReadOnlyList(aListBuilder);
+        aListBuilder.Add("second");
+        IReadOnlyList<string> builtSecond = Listed.ToReadOnlyList(Listed.AsReadOnly(aListBuilder));
+        aListBuilder.Add("third");
+        console.Log("builtFirst has " + Listed.Join(builtFirst, ", ", (string s) => s));
+        console.Log("builtSecond has " + Listed.Join(builtSecond, ", ", (string s) => s));
     }
 }

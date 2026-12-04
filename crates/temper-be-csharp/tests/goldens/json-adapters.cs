@@ -66,15 +66,13 @@ public static class JsonAdaptersGlobal
             Environment.FailFast("panic");
             throw new InvalidOperationException();
         }
+        if (shape is Rect)
         {
-            if (shape is Rect)
-            {
-                console.Log(string.Create(CultureInfo.InvariantCulture, $"rect {((Rect)shape).Width}x{((Rect)shape).Height}"));
-            }
-            else
-            {
-                console.Log("not a rect");
-            }
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"rect {((Rect)shape).Width}x{((Rect)shape).Height}"));
+        }
+        else
+        {
+            console.Log("not a rect");
         }
         Record record;
         try

@@ -66,12 +66,10 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let mut n: i32 = 0;
-        {
-            let mut i: i32 = 0;
-            while i < 3 {
-                n = n.wrapping_add(super::twice(i));
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < 3 {
+            n = n.wrapping_add(super::twice(i));
+            i = i.wrapping_add(1);
         }
         *super::RUNS.write().unwrap() = Some(n);
         test.soft_fail_to_hard()

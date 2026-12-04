@@ -169,11 +169,10 @@
 261:1 -> ../property-members.temper.md:162:5  const high3b = new Low3(); <- let high3b: High = new Low3(
 262:1 -> ../property-members.temper.md:166:5  /** @type {readonly import(" <- let pairs = [
 263:1 -> ../property-members.temper.md:166:5  const pairs = Object.freeze( <- let pairs = [
-264:1 -> ../property-members.temper.md:175:5  { <- for (let pair of pairs) {
-265:3 -> ../property-members.temper.md:175:5  const length = pairs.length; <- for (let pair of pairs) {
-266:3 -> ../property-members.temper.md:175:5  let i2 = 0; <- for (let pair of pairs) {
-267:3 -> ../property-members.temper.md:175:5  while (i2 < length) { <- for (let pair of pairs) {
-268:5 -> ../property-members.temper.md:175:5  /** @type {import("@temperla <- for (let pair of pairs) {
-269:5 -> ../property-members.temper.md:175:5  const pair = listedGet(/** @ <- for (let pair of pairs) {
-270:5 -> ../property-members.temper.md:175:5  i2 = (i2 + 1) | 0; <- for (let pair of pairs) {
-271:5 -> ../property-members.temper.md:176:7  console.log(`${pair.key.toSt <- console.log("${pair.key} ==
+264:1 -> ../property-members.temper.md:175:5  const length = pairs.length; <- for (let pair of pairs) {
+265:1 -> ../property-members.temper.md:175:5  let i2 = 0; <- for (let pair of pairs) {
+266:1 -> ../property-members.temper.md:175:5  while (i2 < length) { <- for (let pair of pairs) {
+267:3 -> ../property-members.temper.md:175:5  /** @type {import("@temperla <- for (let pair of pairs) {
+268:3 -> ../property-members.temper.md:175:5  const pair = listedGet(/** @ <- for (let pair of pairs) {
+269:3 -> ../property-members.temper.md:175:5  i2 = (i2 + 1) | 0; <- for (let pair of pairs) {
+270:3 -> ../property-members.temper.md:176:7  console.log(`${pair.key.toSt <- console.log("${pair.key} ==

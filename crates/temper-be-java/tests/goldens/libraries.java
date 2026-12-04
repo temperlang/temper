@@ -75,12 +75,10 @@ public final class LibrariesGlobal {
     }
 
     static void each(List<Double> values, DoubleConsumer f) {
-        {
-            int i = 0;
-            while (i < values.size()) {
-                f.accept(Core.listGet(values, i));
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < values.size()) {
+            f.accept(Core.listGet(values, i));
+            i = i + 1;
         }
     }
 
@@ -248,14 +246,12 @@ public final class LibrariesGlobal {
     }
 
     static <T> int joinEffects(List<Effect<T>> into, List<Effect<T>> more) {
-        {
-            int length = more.size();
-            int i = 0;
-            while (i < length) {
-                Effect<T> e = Core.listGet(more, i);
-                i = i + 1;
-                into.add(e);
-            }
+        int length = more.size();
+        int i = 0;
+        while (i < length) {
+            Effect<T> e = Core.listGet(more, i);
+            i = i + 1;
+            into.add(e);
         }
         return into.size();
     }
@@ -266,18 +262,16 @@ public final class LibrariesGlobal {
         joinEffects(into, List.<Effect<T>>of(new Plain<T>(text)));
         joinEffects(into, List.<Effect<T>>of(new Happened<T>(event), new Plain<T>("!"), new Happened<T>(other)));
         String shown = "";
-        {
-            List<Effect<T>> list = List.copyOf(into);
-            int length = list.size();
-            int i = 0;
-            while (i < length) {
-                Effect<T> e = Core.listGet(list, i);
-                i = i + 1;
-                if (e instanceof Plain) {
-                    shown = shown + ((Plain<T>) e).text;
-                } else {
-                    shown = shown + "*";
-                }
+        List<Effect<T>> list = List.copyOf(into);
+        int length = list.size();
+        int i = 0;
+        while (i < length) {
+            Effect<T> e = Core.listGet(list, i);
+            i = i + 1;
+            if (e instanceof Plain) {
+                shown = shown + ((Plain<T>) e).text;
+            } else {
+                shown = shown + "*";
             }
         }
         return shown;
@@ -346,15 +340,13 @@ public final class LibrariesGlobal {
 
     static int backwards(List<Integer> xs) {
         int t = 0;
-        {
-            int i = xs.size();
-            while (true) {
-                i = i - 1;
-                if (i < 0) {
-                    break;
-                }
-                t = t * 10 + Core.listGet(xs, i);
+        int i = xs.size();
+        while (true) {
+            i = i - 1;
+            if (i < 0) {
+                break;
             }
+            t = t * 10 + Core.listGet(xs, i);
         }
         return t;
     }

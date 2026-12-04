@@ -38,14 +38,12 @@ public static class AsyncTurnsGlobal
     {
         IEnumerable<Tuple<object?>> fnSteps2()
         {
+            int i = 0;
+            while (i < n)
             {
-                int i = 0;
-                while (i < n)
-                {
-                    each(i);
-                    yield return default!;
-                    i = i + 1;
-                }
+                each(i);
+                yield return default!;
+                i = i + 1;
             }
         }
         IGenerator<Tuple<object?>> fn()

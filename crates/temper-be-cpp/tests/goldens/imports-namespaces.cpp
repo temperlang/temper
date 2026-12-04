@@ -182,29 +182,23 @@ void global_init_init() {
     core::Console::log(console, std::to_string(twice(21)));
     std::shared_ptr<Box<int32_t>> box = Box<int32_t>::make(3);
     std::shared_ptr<std::vector<std::shared_ptr<Shape>>> squares = core::List::make<std::shared_ptr<Shape>>(core::to_base<Shape>(Square::make(4)), core::to_base<Shape>(Square::make(temper_globals::unit.value)), core::to_base<Shape>(Square::sized(5)));
-    {
-      int32_t length = core::List::length<std::shared_ptr<Shape>>(squares);
-      int32_t i = 0;
-      while (i < length) {
-        std::shared_ptr<Shape> s = core::List::get<std::shared_ptr<Shape>>(squares, i);
-        i = core::Int::add(i, 1);
-        core::Console::log(console, "area " + std::to_string(s->area()));
-      }
+    int32_t length = core::List::length<std::shared_ptr<Shape>>(squares);
+    int32_t i = 0;
+    while (i < length) {
+      std::shared_ptr<Shape> s = core::List::get<std::shared_ptr<Shape>>(squares, i);
+      i = core::Int::add(i, 1);
+      core::Console::log(console, "area " + std::to_string(s->area()));
     }
     std::shared_ptr<std::vector<std::shared_ptr<Shape>>> mixed = core::List::make<std::shared_ptr<Shape>>(core::to_base<Shape>(Circle::make(2)), core::to_base<Shape>(Square::make(2)));
-    {
-      int32_t length2 = core::List::length<std::shared_ptr<Shape>>(mixed);
-      int32_t i2 = 0;
-      while (i2 < length2) {
-        std::shared_ptr<Shape> s2 = core::List::get<std::shared_ptr<Shape>>(mixed, i2);
-        i2 = core::Int::add(i2, 1);
-        {
-          if (dynamic_cast<Square const *>(s2.get()) != nullptr) {
-            core::Console::log(console, "a square of " + std::to_string(core::checked_cast<Square>(s2)->area()));
-          } else {
-            core::Console::log(console, "something else of " + std::to_string(s2->area()));
-          }
-        }
+    int32_t length2 = core::List::length<std::shared_ptr<Shape>>(mixed);
+    int32_t i2 = 0;
+    while (i2 < length2) {
+      std::shared_ptr<Shape> s2 = core::List::get<std::shared_ptr<Shape>>(mixed, i2);
+      i2 = core::Int::add(i2, 1);
+      if (dynamic_cast<Square const *>(s2.get()) != nullptr) {
+        core::Console::log(console, "a square of " + std::to_string(core::checked_cast<Square>(s2)->area()));
+      } else {
+        core::Console::log(console, "something else of " + std::to_string(s2->area()));
       }
     }
     core::Console::log(console, std::to_string(bump(box->value)));

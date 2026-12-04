@@ -898,19 +898,11 @@ impl<'a> Translator<'a> {
     fn stmt(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         match p.nodes.get(id) {
-            // A block inside a block keeps its braces where it declares
-            // locals: they may share names with another block's
-            // (names::RULES).
-            Node::Block { stmts } => {
+            // A block inside a block, which `temper_tmpl::blocks` left
+            // where its locals need its braces.
+            Node::Block { .. } => {
                 let body = self.stmts(id)?;
-                let declares = (p.nodes.list(stmts).iter())
-                    .any(|&s| matches!(p.nodes.get(s), Node::Let { .. }));
-                if declares {
-                    self.emit(out, Stmt::Block(body));
-                } else {
-                    out.append(&mut self.pre);
-                    out.extend(body);
-                }
+                self.emit(out, Stmt::Block(body));
             }
             Node::Let { local, init } if self.is_cell(local) => {
                 if p.decls.get(local).kind == DeclKind::Param {

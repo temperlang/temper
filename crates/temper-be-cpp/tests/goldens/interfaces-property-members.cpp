@@ -277,14 +277,12 @@ void global_init_init() {
     std::shared_ptr<High> high3 = core::to_base<High>(Low3::make());
     std::shared_ptr<High> high3b = core::to_base<High>(Low3::make());
     std::shared_ptr<std::vector<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>> pairs = core::List::make<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>(core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high1, high1b), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high1b, high1c), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high1, high2), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high2, high2b), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high2b, high2c), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high1, high3), core::PairFactory::make<std::shared_ptr<High>, std::shared_ptr<High>>(high3, high3b));
-    {
-      int32_t length = core::List::length<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>(pairs);
-      int32_t i2 = 0;
-      while (i2 < length) {
-        std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>> pair = core::List::get<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>(pairs, i2);
-        i2 = core::Int::add(i2, 1);
-        core::Console::log(console, pair->key->toString() + " == " + pair->value->toString() + ": " + core::Boolean::toString(pair->key->eq(pair->value)));
-      }
+    int32_t length = core::List::length<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>(pairs);
+    int32_t i2 = 0;
+    while (i2 < length) {
+      std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>> pair = core::List::get<std::shared_ptr<core::Pair<std::shared_ptr<High>, std::shared_ptr<High>>>>(pairs, i2);
+      i2 = core::Int::add(i2, 1);
+      core::Console::log(console, pair->key->toString() + " == " + pair->value->toString() + ": " + core::Boolean::toString(pair->key->eq(pair->value)));
     }
   });
 }

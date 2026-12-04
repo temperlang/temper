@@ -69,86 +69,84 @@
 40:10 -> ../defaults.temper.md:42:9 (named)  named(name) { <- named(name: String? = "nobod
 40:15 -> ../defaults.temper.md:42:5  (name) { <- let named(name: String? = "n
 41:3 -> ../defaults.temper.md:42:15  name ??= "nobody"; <- name: String? = "nobody"): S
-42:3 -> ../defaults.temper.md:43:7  { <- name ?? "null"
-43:5 -> ../defaults.temper.md:43:7  if (name == null) { <- name ?? "null"
-44:7 -> ../defaults.temper.md:43:15  return "null"; <- "null"
-46:7 -> ../defaults.temper.md:43:7  return name; <- name ?? "null"
-51:1 -> ../defaults.temper.md:63:5  class Greeter extends type() <- class Greeter(public greetin
-51:7 -> ../defaults.temper.md:63:11 (Greeter)  Greeter extends type() { <- Greeter(public greeting: Str
-51:14 -> ../defaults.temper.md:63:5   extends type() { <- class Greeter(public greetin
-52:3 -> ../defaults.temper.md:63:26  /** @type {string} */ <- greeting: String = "Hello",
-53:3 -> ../defaults.temper.md:63:26  #greeting; <- greeting: String = "Hello",
-54:3 -> ../defaults.temper.md:63:61  /** @type {string} */ <- punct: String = "!") {
-55:3 -> ../defaults.temper.md:63:61  #punct; <- punct: String = "!") {
-65:3 -> ../defaults.temper.md:63:5  /** <- class Greeter(public greetin
-69:3 -> ../defaults.temper.md:63:5  constructor(greeting, punct) <- class Greeter(public greetin
-71:5 -> ../defaults.temper.md:63:26  greeting ??= "Hello"; <- greeting: String = "Hello",
-72:5 -> ../defaults.temper.md:63:61  punct ??= "!"; <- punct: String = "!") {
-73:5 -> ../defaults.temper.md:63:26  this.#greeting = greeting; <- greeting: String = "Hello",
-74:5 -> ../defaults.temper.md:63:61  this.#punct = punct; <- punct: String = "!") {
-77:3 -> ../defaults.temper.md:63:26  /** @returns {string} */ <- greeting: String = "Hello",
-78:3 -> ../defaults.temper.md:63:26  get greeting() { <- greeting: String = "Hello",
-78:7 -> ../defaults.temper.md:63:26 (greeting)  greeting() { <- greeting: String = "Hello",
-82:3 -> ../defaults.temper.md:63:61  /** @returns {string} */ <- punct: String = "!") {
-83:3 -> ../defaults.temper.md:63:61  get punct() { <- punct: String = "!") {
-83:7 -> ../defaults.temper.md:63:61 (punct)  punct() { <- punct: String = "!") {
-87:3 -> ../defaults.temper.md:64:14  /** <- greet(name: String = "world"
-92:3 -> ../defaults.temper.md:64:14 (greet)  greet(name, times) { <- greet(name: String = "world"
-93:5 -> ../defaults.temper.md:64:20  name ??= "world"; <- name: String = "world", time
-94:5 -> ../defaults.temper.md:64:44  times ??= 1; <- times: Int = 1): String {
-95:5 -> ../defaults.temper.md:65:9  let out = ""; <- var out = "";
-96:5 -> ../defaults.temper.md:66:9  { <- for (var i = 0; i < times; i
-97:7 -> ../defaults.temper.md:66:14  let i = 0; <- var i = 0; i < times; i += 1
-98:7 -> ../defaults.temper.md:66:9  while (i < times) { <- for (var i = 0; i < times; i
-99:9 -> ../defaults.temper.md:67:11  out = `${out}${this.#greetin <- out = "${out}${greeting}, ${
-100:9 -> ../defaults.temper.md:66:36  i = (i + 1) | 0; <- i += 1) {
-103:5 -> ../defaults.temper.md:69:9  return out; <- out
-106:3 -> ../defaults.temper.md:71:21  /** <- shout(text: String, mark: St
-111:3 -> ../defaults.temper.md:71:21  static shout(text, mark) { <- shout(text: String, mark: St
-111:10 -> ../defaults.temper.md:71:21 (shout)  shout(text, mark) { <- shout(text: String, mark: St
-112:5 -> ../defaults.temper.md:71:41  mark ??= "!"; <- mark: String = "!"): String
-113:5 -> ../defaults.temper.md:72:9  return text + mark + mark; <- "${text}${mark}${mark}"
-117:1 -> ../defaults.temper.md:76:5  class Counter extends type() <- class Counter {
-117:7 -> ../defaults.temper.md:76:11 (Counter)  Counter extends type() { <- Counter {
-117:14 -> ../defaults.temper.md:76:5   extends type() { <- class Counter {
-118:3 -> ../defaults.temper.md:77:17  /** @type {number} */ <-  count: Int;
-119:3 -> ../defaults.temper.md:77:17  #count; <-  count: Int;
-121:3 -> ../defaults.temper.md:78:14  /** @param {number | null} [ <- constructor(start: Int = 10)
-122:3 -> ../defaults.temper.md:78:14  constructor(start) { <- constructor(start: Int = 10)
-124:5 -> ../defaults.temper.md:78:26  start ??= 10; <- start: Int = 10) {
-125:5 -> ../defaults.temper.md:79:9  this.#count = start; <- count = start;
-128:3 -> ../defaults.temper.md:77:17  /** @returns {number} */ <-  count: Int;
-129:3 -> ../defaults.temper.md:77:17  get count() { <-  count: Int;
-129:7 -> ../defaults.temper.md:77:18 (count)  count() { <- count: Int;
-133:3 -> ../defaults.temper.md:77:17  /** @param {number} value */ <-  count: Int;
-134:3 -> ../defaults.temper.md:77:17  set count(value) { <-  count: Int;
-134:7 -> ../defaults.temper.md:77:18 (count)  count(value) { <- count: Int;
-138:3 -> ../defaults.temper.md:81:14  /** <- add(by: Int = 1): Int {
-142:3 -> ../defaults.temper.md:81:14 (add)  add(by) { <- add(by: Int = 1): Int {
-143:5 -> ../defaults.temper.md:81:18  by ??= 1; <- by: Int = 1): Int {
-144:5 -> ../defaults.temper.md:82:9  this.#count = (this.#count + <- count += by;
-145:5 -> ../defaults.temper.md:83:9  return this.#count; <- count
-149:1 -> ../defaults.temper.md:12:5  let calls = 0; <- var calls = 0;
-150:1 -> ../defaults.temper.md:22:5  console.log(range(1)); <- console.log(range(1));
-151:1 -> ../defaults.temper.md:23:5  console.log(range(1, 5)); <- console.log(range(1, 5));
-152:1 -> ../defaults.temper.md:24:5  console.log(range(1, 5, 3)); <- console.log(range(1, 5, 3));
-153:1 -> ../defaults.temper.md:25:5  console.log(range(2, null, 7 <- console.log(range(2, null, 7
-154:1 -> ../defaults.temper.md:26:5  console.log(`calls ${calls}` <- console.log("calls ${calls}"
-155:1 -> ../defaults.temper.md:46:5  console.log(tag("plain")); <- console.log(tag("plain"));
-156:1 -> ../defaults.temper.md:47:5  console.log(tag("marked", "# <- console.log(tag("marked", "#
-157:1 -> ../defaults.temper.md:48:5  console.log(named()); <- console.log(named());
-158:1 -> ../defaults.temper.md:49:5  console.log(named(null)); <- console.log(named(null));
-159:1 -> ../defaults.temper.md:50:5  console.log(named("Ada")); <- console.log(named("Ada"));
-160:1 -> ../defaults.temper.md:87:5  console.log(new Greeter().gr <- console.log(new Greeter().gr
-161:1 -> ../defaults.temper.md:88:5  console.log(new Greeter("Hi" <- console.log(new Greeter("Hi"
-162:1 -> ../defaults.temper.md:89:5  console.log(new Greeter(null <- console.log({ punct: "?" }.g
-163:1 -> ../defaults.temper.md:90:5  console.log(Greeter.shout("h <- console.log(Greeter.shout("h
-164:1 -> ../defaults.temper.md:91:5  const counter = new Counter( <- let counter = new Counter();
-165:1 -> ../defaults.temper.md:92:5  counter.add(); <- counter.add();
-166:1 -> ../defaults.temper.md:93:5  console.log(`count ${counter <- console.log("count ${counter
-167:1 -> ../defaults.temper.md:105:5  console.log(wrap("a")); <- console.log(wrap("a"));
-168:1 -> ../defaults.temper.md:106:5  console.log(wrap("b", "<")); <- console.log(wrap("b", "<"));
-169:1 -> ../defaults.temper.md:107:5  console.log(wrap("c", "<", " <- console.log(wrap("c", "<", "
-170:1 -> ../defaults.temper.md:108:5  const pad = new Pad(); <- let pad = new Pad();
-171:1 -> ../defaults.temper.md:109:5  console.log(pad.apply("x")); <- console.log(pad.apply("x"));
-172:1 -> ../defaults.temper.md:110:5  console.log(new Pad(0, 3).ap <- console.log(new Pad(0, 3).ap
+42:3 -> ../defaults.temper.md:43:7  if (name == null) { <- name ?? "null"
+43:5 -> ../defaults.temper.md:43:15  return "null"; <- "null"
+45:5 -> ../defaults.temper.md:43:7  return name; <- name ?? "null"
+49:1 -> ../defaults.temper.md:63:5  class Greeter extends type() <- class Greeter(public greetin
+49:7 -> ../defaults.temper.md:63:11 (Greeter)  Greeter extends type() { <- Greeter(public greeting: Str
+49:14 -> ../defaults.temper.md:63:5   extends type() { <- class Greeter(public greetin
+50:3 -> ../defaults.temper.md:63:26  /** @type {string} */ <- greeting: String = "Hello",
+51:3 -> ../defaults.temper.md:63:26  #greeting; <- greeting: String = "Hello",
+52:3 -> ../defaults.temper.md:63:61  /** @type {string} */ <- punct: String = "!") {
+53:3 -> ../defaults.temper.md:63:61  #punct; <- punct: String = "!") {
+63:3 -> ../defaults.temper.md:63:5  /** <- class Greeter(public greetin
+67:3 -> ../defaults.temper.md:63:5  constructor(greeting, punct) <- class Greeter(public greetin
+69:5 -> ../defaults.temper.md:63:26  greeting ??= "Hello"; <- greeting: String = "Hello",
+70:5 -> ../defaults.temper.md:63:61  punct ??= "!"; <- punct: String = "!") {
+71:5 -> ../defaults.temper.md:63:26  this.#greeting = greeting; <- greeting: String = "Hello",
+72:5 -> ../defaults.temper.md:63:61  this.#punct = punct; <- punct: String = "!") {
+75:3 -> ../defaults.temper.md:63:26  /** @returns {string} */ <- greeting: String = "Hello",
+76:3 -> ../defaults.temper.md:63:26  get greeting() { <- greeting: String = "Hello",
+76:7 -> ../defaults.temper.md:63:26 (greeting)  greeting() { <- greeting: String = "Hello",
+80:3 -> ../defaults.temper.md:63:61  /** @returns {string} */ <- punct: String = "!") {
+81:3 -> ../defaults.temper.md:63:61  get punct() { <- punct: String = "!") {
+81:7 -> ../defaults.temper.md:63:61 (punct)  punct() { <- punct: String = "!") {
+85:3 -> ../defaults.temper.md:64:14  /** <- greet(name: String = "world"
+90:3 -> ../defaults.temper.md:64:14 (greet)  greet(name, times) { <- greet(name: String = "world"
+91:5 -> ../defaults.temper.md:64:20  name ??= "world"; <- name: String = "world", time
+92:5 -> ../defaults.temper.md:64:44  times ??= 1; <- times: Int = 1): String {
+93:5 -> ../defaults.temper.md:65:9  let out = ""; <- var out = "";
+94:5 -> ../defaults.temper.md:66:14  let i = 0; <- var i = 0; i < times; i += 1
+95:5 -> ../defaults.temper.md:66:9  while (i < times) { <- for (var i = 0; i < times; i
+96:7 -> ../defaults.temper.md:67:11  out = `${out}${this.#greetin <- out = "${out}${greeting}, ${
+97:7 -> ../defaults.temper.md:66:36  i = (i + 1) | 0; <- i += 1) {
+99:5 -> ../defaults.temper.md:69:9  return out; <- out
+102:3 -> ../defaults.temper.md:71:21  /** <- shout(text: String, mark: St
+107:3 -> ../defaults.temper.md:71:21  static shout(text, mark) { <- shout(text: String, mark: St
+107:10 -> ../defaults.temper.md:71:21 (shout)  shout(text, mark) { <- shout(text: String, mark: St
+108:5 -> ../defaults.temper.md:71:41  mark ??= "!"; <- mark: String = "!"): String
+109:5 -> ../defaults.temper.md:72:9  return text + mark + mark; <- "${text}${mark}${mark}"
+113:1 -> ../defaults.temper.md:76:5  class Counter extends type() <- class Counter {
+113:7 -> ../defaults.temper.md:76:11 (Counter)  Counter extends type() { <- Counter {
+113:14 -> ../defaults.temper.md:76:5   extends type() { <- class Counter {
+114:3 -> ../defaults.temper.md:77:17  /** @type {number} */ <-  count: Int;
+115:3 -> ../defaults.temper.md:77:17  #count; <-  count: Int;
+117:3 -> ../defaults.temper.md:78:14  /** @param {number | null} [ <- constructor(start: Int = 10)
+118:3 -> ../defaults.temper.md:78:14  constructor(start) { <- constructor(start: Int = 10)
+120:5 -> ../defaults.temper.md:78:26  start ??= 10; <- start: Int = 10) {
+121:5 -> ../defaults.temper.md:79:9  this.#count = start; <- count = start;
+124:3 -> ../defaults.temper.md:77:17  /** @returns {number} */ <-  count: Int;
+125:3 -> ../defaults.temper.md:77:17  get count() { <-  count: Int;
+125:7 -> ../defaults.temper.md:77:18 (count)  count() { <- count: Int;
+129:3 -> ../defaults.temper.md:77:17  /** @param {number} value */ <-  count: Int;
+130:3 -> ../defaults.temper.md:77:17  set count(value) { <-  count: Int;
+130:7 -> ../defaults.temper.md:77:18 (count)  count(value) { <- count: Int;
+134:3 -> ../defaults.temper.md:81:14  /** <- add(by: Int = 1): Int {
+138:3 -> ../defaults.temper.md:81:14 (add)  add(by) { <- add(by: Int = 1): Int {
+139:5 -> ../defaults.temper.md:81:18  by ??= 1; <- by: Int = 1): Int {
+140:5 -> ../defaults.temper.md:82:9  this.#count = (this.#count + <- count += by;
+141:5 -> ../defaults.temper.md:83:9  return this.#count; <- count
+145:1 -> ../defaults.temper.md:12:5  let calls = 0; <- var calls = 0;
+146:1 -> ../defaults.temper.md:22:5  console.log(range(1)); <- console.log(range(1));
+147:1 -> ../defaults.temper.md:23:5  console.log(range(1, 5)); <- console.log(range(1, 5));
+148:1 -> ../defaults.temper.md:24:5  console.log(range(1, 5, 3)); <- console.log(range(1, 5, 3));
+149:1 -> ../defaults.temper.md:25:5  console.log(range(2, null, 7 <- console.log(range(2, null, 7
+150:1 -> ../defaults.temper.md:26:5  console.log(`calls ${calls}` <- console.log("calls ${calls}"
+151:1 -> ../defaults.temper.md:46:5  console.log(tag("plain")); <- console.log(tag("plain"));
+152:1 -> ../defaults.temper.md:47:5  console.log(tag("marked", "# <- console.log(tag("marked", "#
+153:1 -> ../defaults.temper.md:48:5  console.log(named()); <- console.log(named());
+154:1 -> ../defaults.temper.md:49:5  console.log(named(null)); <- console.log(named(null));
+155:1 -> ../defaults.temper.md:50:5  console.log(named("Ada")); <- console.log(named("Ada"));
+156:1 -> ../defaults.temper.md:87:5  console.log(new Greeter().gr <- console.log(new Greeter().gr
+157:1 -> ../defaults.temper.md:88:5  console.log(new Greeter("Hi" <- console.log(new Greeter("Hi"
+158:1 -> ../defaults.temper.md:89:5  console.log(new Greeter(null <- console.log({ punct: "?" }.g
+159:1 -> ../defaults.temper.md:90:5  console.log(Greeter.shout("h <- console.log(Greeter.shout("h
+160:1 -> ../defaults.temper.md:91:5  const counter = new Counter( <- let counter = new Counter();
+161:1 -> ../defaults.temper.md:92:5  counter.add(); <- counter.add();
+162:1 -> ../defaults.temper.md:93:5  console.log(`count ${counter <- console.log("count ${counter
+163:1 -> ../defaults.temper.md:105:5  console.log(wrap("a")); <- console.log(wrap("a"));
+164:1 -> ../defaults.temper.md:106:5  console.log(wrap("b", "<")); <- console.log(wrap("b", "<"));
+165:1 -> ../defaults.temper.md:107:5  console.log(wrap("c", "<", " <- console.log(wrap("c", "<", "
+166:1 -> ../defaults.temper.md:108:5  const pad = new Pad(); <- let pad = new Pad();
+167:1 -> ../defaults.temper.md:109:5  console.log(pad.apply("x")); <- console.log(pad.apply("x"));
+168:1 -> ../defaults.temper.md:110:5  console.log(new Pad(0, 3).ap <- console.log(new Pad(0, 3).ap

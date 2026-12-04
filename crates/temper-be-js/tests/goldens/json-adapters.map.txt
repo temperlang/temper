@@ -171,271 +171,266 @@
 303:3 -> ../json-adapters.temper.md:34:5  /** <- @json sealed interface Shape
 308:3 -> ../json-adapters.temper.md:34:5  static decodeFromJson(t, ic) <- @json sealed interface Shape
 308:10 -> ../json-adapters.temper.md:34:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Shape
-309:5 -> ../json-adapters.temper.md:34:5  { <- @json sealed interface Shape
-310:7 -> ../json-adapters.temper.md:34:5  const obj = requireInstanceO <- @json sealed interface Shape
-311:7 -> ../json-adapters.temper.md:34:5  const valueForRadius = obj.p <- @json sealed interface Shape
-312:7 -> ../json-adapters.temper.md:34:5  { <- @json sealed interface Shape
-313:9 -> ../json-adapters.temper.md:34:5  if (valueForRadius != null) <- @json sealed interface Shape
-314:11 -> ../json-adapters.temper.md:34:5  return Circle.jsonAdapter(). <- @json sealed interface Shape
-316:9 -> ../json-adapters.temper.md:34:5  if (valueForRadius == null) <- @json sealed interface Shape
-317:11 -> ../json-adapters.temper.md:34:5  return Rect.jsonAdapter().de <- @json sealed interface Shape
-320:7 -> ../json-adapters.temper.md:34:5  bubble(); <- @json sealed interface Shape
-324:3 -> ../json-adapters.temper.md:34:5  /** @returns {JsonAdapter<Sh <- @json sealed interface Shape
-325:3 -> ../json-adapters.temper.md:34:5  static jsonAdapter() { <- @json sealed interface Shape
-325:10 -> ../json-adapters.temper.md:34:5 (jsonAdapter)  jsonAdapter() { <- @json sealed interface Shape
-326:5 -> ../json-adapters.temper.md:34:5  return /** @type {JsonAdapte <- @json sealed interface Shape
-330:1 -> ../json-adapters.temper.md:35:5  class Circle extends type(Sh <- @json class Circle(public ra
-330:7 -> ../json-adapters.temper.md:35:17 (Circle)  Circle extends type(Shape) { <- Circle(public radius: Int) e
-330:13 -> ../json-adapters.temper.md:35:5   extends type(Shape) { <- @json class Circle(public ra
-331:3 -> ../json-adapters.temper.md:35:31  /** @type {number} */ <- radius: Int) extends Shape {
-332:3 -> ../json-adapters.temper.md:35:31  #radius; <- radius: Int) extends Shape {
-334:3 -> ../json-adapters.temper.md:35:5  /** @param {number} radius * <- @json class Circle(public ra
-335:3 -> ../json-adapters.temper.md:35:5  constructor(radius) { <- @json class Circle(public ra
-337:5 -> ../json-adapters.temper.md:35:31  this.#radius = radius; <- radius: Int) extends Shape {
-340:3 -> ../json-adapters.temper.md:35:31  /** @returns {number} */ <- radius: Int) extends Shape {
-341:3 -> ../json-adapters.temper.md:35:31  get radius() { <- radius: Int) extends Shape {
-341:7 -> ../json-adapters.temper.md:35:31 (radius)  radius() { <- radius: Int) extends Shape {
-345:3 -> ../json-adapters.temper.md:35:5  /** @param {JsonProducer} p <- @json class Circle(public ra
-346:3 -> ../json-adapters.temper.md:35:5 (encodeToJson)  encodeToJson(p) { <- @json class Circle(public ra
-347:5 -> ../json-adapters.temper.md:35:5  p.startObject(); <- @json class Circle(public ra
-348:5 -> ../json-adapters.temper.md:35:5  p.objectKey("radius"); <- @json class Circle(public ra
-349:5 -> ../json-adapters.temper.md:35:5  p.int32Value(this.#radius); <- @json class Circle(public ra
-350:5 -> ../json-adapters.temper.md:35:5  p.endObject(); <- @json class Circle(public ra
-353:3 -> ../json-adapters.temper.md:35:5  /** <- @json class Circle(public ra
-358:3 -> ../json-adapters.temper.md:35:5  static decodeFromJson(t, ic) <- @json class Circle(public ra
-358:10 -> ../json-adapters.temper.md:35:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Circle(public ra
-359:5 -> ../json-adapters.temper.md:35:5  const obj = requireInstanceO <- @json class Circle(public ra
-360:5 -> ../json-adapters.temper.md:35:5  const radiusJson = requireIn <- @json class Circle(public ra
-361:5 -> ../json-adapters.temper.md:35:5  const radius = radiusJson.as <- @json class Circle(public ra
-362:5 -> ../json-adapters.temper.md:35:5  return new Circle(radius); <- @json class Circle(public ra
-365:3 -> ../json-adapters.temper.md:35:5  /** @returns {JsonAdapter<Ci <- @json class Circle(public ra
-366:3 -> ../json-adapters.temper.md:35:5  static jsonAdapter() { <- @json class Circle(public ra
-366:10 -> ../json-adapters.temper.md:35:5 (jsonAdapter)  jsonAdapter() { <- @json class Circle(public ra
-367:5 -> ../json-adapters.temper.md:35:5  return /** @type {JsonAdapte <- @json class Circle(public ra
-371:1 -> ../json-adapters.temper.md:36:5  class RectJsonAdapter extend <- @json class Rect(public widt
-371:7 -> ../json-adapters.temper.md:36:5 (RectJsonAdapter)  RectJsonAdapter extends type <- @json class Rect(public widt
-371:22 -> ../json-adapters.temper.md:36:5   extends type(JsonAdapter) { <- @json class Rect(public widt
-372:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
-376:3 -> ../json-adapters.temper.md:36:5 (encodeToJson)  encodeToJson(x, p) { <- @json class Rect(public widt
-377:5 -> ../json-adapters.temper.md:36:5  x.encodeToJson(p); <- @json class Rect(public widt
-380:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
-385:3 -> ../json-adapters.temper.md:36:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Rect(public widt
-386:5 -> ../json-adapters.temper.md:36:5  return Rect.decodeFromJson(t <- @json class Rect(public widt
-390:1 -> ../json-adapters.temper.md:36:5  class Rect extends type(Shap <- @json class Rect(public widt
-390:7 -> ../json-adapters.temper.md:36:17 (Rect)  Rect extends type(Shape) { <- Rect(public width: Int, publ
-390:11 -> ../json-adapters.temper.md:36:5   extends type(Shape) { <- @json class Rect(public widt
-391:3 -> ../json-adapters.temper.md:36:29  /** @type {number} */ <- width: Int, public height: I
-392:3 -> ../json-adapters.temper.md:36:29  #width; <- width: Int, public height: I
-393:3 -> ../json-adapters.temper.md:36:48  /** @type {number} */ <- height: Int) extends Shape {
-394:3 -> ../json-adapters.temper.md:36:48  #height; <- height: Int) extends Shape {
-404:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
-408:3 -> ../json-adapters.temper.md:36:5  constructor(width, height) { <- @json class Rect(public widt
-410:5 -> ../json-adapters.temper.md:36:29  this.#width = width; <- width: Int, public height: I
-411:5 -> ../json-adapters.temper.md:36:48  this.#height = height; <- height: Int) extends Shape {
-414:3 -> ../json-adapters.temper.md:36:29  /** @returns {number} */ <- width: Int, public height: I
-415:3 -> ../json-adapters.temper.md:36:29  get width() { <- width: Int, public height: I
-415:7 -> ../json-adapters.temper.md:36:29 (width)  width() { <- width: Int, public height: I
-419:3 -> ../json-adapters.temper.md:36:48  /** @returns {number} */ <- height: Int) extends Shape {
-420:3 -> ../json-adapters.temper.md:36:48  get height() { <- height: Int) extends Shape {
-420:7 -> ../json-adapters.temper.md:36:48 (height)  height() { <- height: Int) extends Shape {
-424:3 -> ../json-adapters.temper.md:36:5  /** @param {JsonProducer} p <- @json class Rect(public widt
-425:3 -> ../json-adapters.temper.md:36:5 (encodeToJson)  encodeToJson(p) { <- @json class Rect(public widt
-426:5 -> ../json-adapters.temper.md:36:5  p.startObject(); <- @json class Rect(public widt
-427:5 -> ../json-adapters.temper.md:36:5  p.objectKey("width"); <- @json class Rect(public widt
-428:5 -> ../json-adapters.temper.md:36:5  p.int32Value(this.#width); <- @json class Rect(public widt
-429:5 -> ../json-adapters.temper.md:36:5  p.objectKey("height"); <- @json class Rect(public widt
-430:5 -> ../json-adapters.temper.md:36:5  p.int32Value(this.#height); <- @json class Rect(public widt
-431:5 -> ../json-adapters.temper.md:36:5  p.endObject(); <- @json class Rect(public widt
-434:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
-439:3 -> ../json-adapters.temper.md:36:5  static decodeFromJson(t, ic) <- @json class Rect(public widt
-439:10 -> ../json-adapters.temper.md:36:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Rect(public widt
-440:5 -> ../json-adapters.temper.md:36:5  const obj = requireInstanceO <- @json class Rect(public widt
-441:5 -> ../json-adapters.temper.md:36:5  const widthJson = requireIns <- @json class Rect(public widt
-442:5 -> ../json-adapters.temper.md:36:5  const width = widthJson.asIn <- @json class Rect(public widt
-443:5 -> ../json-adapters.temper.md:36:5  const heightJson = requireIn <- @json class Rect(public widt
-444:5 -> ../json-adapters.temper.md:36:5  const height = heightJson.as <- @json class Rect(public widt
-445:5 -> ../json-adapters.temper.md:36:5  return new Rect(width, heigh <- @json class Rect(public widt
-448:3 -> ../json-adapters.temper.md:36:5  /** @returns {JsonAdapter<Re <- @json class Rect(public widt
-449:3 -> ../json-adapters.temper.md:36:5  static jsonAdapter() { <- @json class Rect(public widt
-449:10 -> ../json-adapters.temper.md:36:5 (jsonAdapter)  jsonAdapter() { <- @json class Rect(public widt
-450:5 -> ../json-adapters.temper.md:36:5  return /** @type {JsonAdapte <- @json class Rect(public widt
-454:1 -> ../json-adapters.temper.md:34:5  class ShapeJsonAdapter exten <- @json sealed interface Shape
-454:7 -> ../json-adapters.temper.md:34:5 (ShapeJsonAdapter)  ShapeJsonAdapter extends typ <- @json sealed interface Shape
-454:23 -> ../json-adapters.temper.md:34:5   extends type(JsonAdapter) { <- @json sealed interface Shape
-455:3 -> ../json-adapters.temper.md:34:5  /** <- @json sealed interface Shape
-459:3 -> ../json-adapters.temper.md:34:5 (encodeToJson)  encodeToJson(x, p) { <- @json sealed interface Shape
-460:5 -> ../json-adapters.temper.md:34:5  x.encodeToJson(p); <- @json sealed interface Shape
-463:3 -> ../json-adapters.temper.md:34:5  /** <- @json sealed interface Shape
-468:3 -> ../json-adapters.temper.md:34:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Shape
-469:5 -> ../json-adapters.temper.md:34:5  return Shape.decodeFromJson( <- @json sealed interface Shape
-473:1 -> ../json-adapters.temper.md:39:5  class HelloJsonAdapter exten <- @json @jsonExtra("kind", "he
-473:7 -> ../json-adapters.temper.md:39:5 (HelloJsonAdapter)  HelloJsonAdapter extends typ <- @json @jsonExtra("kind", "he
-473:23 -> ../json-adapters.temper.md:39:5   extends type(JsonAdapter) { <- @json @jsonExtra("kind", "he
-474:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
-478:3 -> ../json-adapters.temper.md:39:5 (encodeToJson)  encodeToJson(x, p) { <- @json @jsonExtra("kind", "he
-479:5 -> ../json-adapters.temper.md:39:5  x.encodeToJson(p); <- @json @jsonExtra("kind", "he
-482:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
-487:3 -> ../json-adapters.temper.md:39:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "he
-488:5 -> ../json-adapters.temper.md:39:5  return Hello.decodeFromJson( <- @json @jsonExtra("kind", "he
-492:1 -> ../json-adapters.temper.md:38:5  class Message extends type() <- @json sealed interface Messa
-492:7 -> ../json-adapters.temper.md:38:28 (Message)  Message extends type() { <- Message {}
-492:14 -> ../json-adapters.temper.md:38:5   extends type() { <- @json sealed interface Messa
-493:3 -> ../json-adapters.temper.md:38:5  /** @type {(p: JsonProducer) <- @json sealed interface Messa
-494:3 -> ../json-adapters.temper.md:38:5  encodeToJson = /** @type {an <- @json sealed interface Messa
-496:3 -> ../json-adapters.temper.md:38:5  /** <- @json sealed interface Messa
-501:3 -> ../json-adapters.temper.md:38:5  static decodeFromJson(t, ic) <- @json sealed interface Messa
-501:10 -> ../json-adapters.temper.md:38:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Messa
-502:5 -> ../json-adapters.temper.md:38:5  { <- @json sealed interface Messa
-503:7 -> ../json-adapters.temper.md:38:5  const obj = requireInstanceO <- @json sealed interface Messa
-504:7 -> ../json-adapters.temper.md:38:5  const valueForKind = obj.pro <- @json sealed interface Messa
-505:7 -> ../json-adapters.temper.md:38:5  { <- @json sealed interface Messa
-506:9 -> ../json-adapters.temper.md:38:5  if (valueForKind != null && <- @json sealed interface Messa
-507:11 -> ../json-adapters.temper.md:38:5  const subject = /** @type {J <- @json sealed interface Messa
-508:11 -> ../json-adapters.temper.md:38:5  if (subject === "hello") { <- @json sealed interface Messa
-509:13 -> ../json-adapters.temper.md:38:5  return Hello.jsonAdapter().d <- @json sealed interface Messa
-510:18 -> ../json-adapters.temper.md:38:5  if (subject === "bye") { <- @json sealed interface Messa
-511:13 -> ../json-adapters.temper.md:38:5  return Bye.jsonAdapter().dec <- @json sealed interface Messa
-515:7 -> ../json-adapters.temper.md:38:5  bubble(); <- @json sealed interface Messa
-519:3 -> ../json-adapters.temper.md:38:5  /** @returns {JsonAdapter<Me <- @json sealed interface Messa
-520:3 -> ../json-adapters.temper.md:38:5  static jsonAdapter() { <- @json sealed interface Messa
-520:10 -> ../json-adapters.temper.md:38:5 (jsonAdapter)  jsonAdapter() { <- @json sealed interface Messa
-521:5 -> ../json-adapters.temper.md:38:5  return /** @type {JsonAdapte <- @json sealed interface Messa
-525:1 -> ../json-adapters.temper.md:39:5  class Hello extends type(Mes <- @json @jsonExtra("kind", "he
-525:7 -> ../json-adapters.temper.md:40:11 (Hello)  Hello extends type(Message) <- Hello(public text: String) e
-525:12 -> ../json-adapters.temper.md:39:5   extends type(Message) { <- @json @jsonExtra("kind", "he
-526:3 -> ../json-adapters.temper.md:40:24  /** @type {string} */ <- text: String) extends Messag
-527:3 -> ../json-adapters.temper.md:40:24  #text; <- text: String) extends Messag
-529:3 -> ../json-adapters.temper.md:39:5  /** @param {string} text */ <- @json @jsonExtra("kind", "he
-530:3 -> ../json-adapters.temper.md:39:5  constructor(text) { <- @json @jsonExtra("kind", "he
-532:5 -> ../json-adapters.temper.md:40:24  this.#text = text; <- text: String) extends Messag
-535:3 -> ../json-adapters.temper.md:40:24  /** @returns {string} */ <- text: String) extends Messag
-536:3 -> ../json-adapters.temper.md:40:24  get text() { <- text: String) extends Messag
-536:7 -> ../json-adapters.temper.md:40:24 (text)  text() { <- text: String) extends Messag
-540:3 -> ../json-adapters.temper.md:39:5  /** @param {JsonProducer} p <- @json @jsonExtra("kind", "he
-541:3 -> ../json-adapters.temper.md:39:5 (encodeToJson)  encodeToJson(p) { <- @json @jsonExtra("kind", "he
-542:5 -> ../json-adapters.temper.md:39:5  p.startObject(); <- @json @jsonExtra("kind", "he
-543:5 -> ../json-adapters.temper.md:39:5  p.objectKey("text"); <- @json @jsonExtra("kind", "he
-544:5 -> ../json-adapters.temper.md:39:5  p.stringValue(this.#text); <- @json @jsonExtra("kind", "he
-545:5 -> ../json-adapters.temper.md:39:5  p.objectKey("kind"); <- @json @jsonExtra("kind", "he
-546:5 -> ../json-adapters.temper.md:39:5  p.stringValue("hello"); <- @json @jsonExtra("kind", "he
-547:5 -> ../json-adapters.temper.md:39:5  p.endObject(); <- @json @jsonExtra("kind", "he
-550:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
-555:3 -> ../json-adapters.temper.md:39:5  static decodeFromJson(t, ic) <- @json @jsonExtra("kind", "he
-555:10 -> ../json-adapters.temper.md:39:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "he
-556:5 -> ../json-adapters.temper.md:39:5  const obj = requireInstanceO <- @json @jsonExtra("kind", "he
-557:5 -> ../json-adapters.temper.md:39:5  const textJson = requireInst <- @json @jsonExtra("kind", "he
-558:5 -> ../json-adapters.temper.md:39:5  const text = textJson.conten <- @json @jsonExtra("kind", "he
-559:5 -> ../json-adapters.temper.md:39:5  return new Hello(text); <- @json @jsonExtra("kind", "he
-562:3 -> ../json-adapters.temper.md:39:5  /** @returns {JsonAdapter<He <- @json @jsonExtra("kind", "he
-563:3 -> ../json-adapters.temper.md:39:5  static jsonAdapter() { <- @json @jsonExtra("kind", "he
-563:10 -> ../json-adapters.temper.md:39:5 (jsonAdapter)  jsonAdapter() { <- @json @jsonExtra("kind", "he
-564:5 -> ../json-adapters.temper.md:39:5  return /** @type {JsonAdapte <- @json @jsonExtra("kind", "he
-568:1 -> ../json-adapters.temper.md:41:5  class ByeJsonAdapter extends <- @json @jsonExtra("kind", "by
-568:7 -> ../json-adapters.temper.md:41:5 (ByeJsonAdapter)  ByeJsonAdapter extends type( <- @json @jsonExtra("kind", "by
-568:21 -> ../json-adapters.temper.md:41:5   extends type(JsonAdapter) { <- @json @jsonExtra("kind", "by
+309:5 -> ../json-adapters.temper.md:34:5  const obj = requireInstanceO <- @json sealed interface Shape
+310:5 -> ../json-adapters.temper.md:34:5  const valueForRadius = obj.p <- @json sealed interface Shape
+311:5 -> ../json-adapters.temper.md:34:5  if (valueForRadius != null) <- @json sealed interface Shape
+312:7 -> ../json-adapters.temper.md:34:5  return Circle.jsonAdapter(). <- @json sealed interface Shape
+314:5 -> ../json-adapters.temper.md:34:5  if (valueForRadius == null) <- @json sealed interface Shape
+315:7 -> ../json-adapters.temper.md:34:5  return Rect.jsonAdapter().de <- @json sealed interface Shape
+317:5 -> ../json-adapters.temper.md:34:5  bubble(); <- @json sealed interface Shape
+320:3 -> ../json-adapters.temper.md:34:5  /** @returns {JsonAdapter<Sh <- @json sealed interface Shape
+321:3 -> ../json-adapters.temper.md:34:5  static jsonAdapter() { <- @json sealed interface Shape
+321:10 -> ../json-adapters.temper.md:34:5 (jsonAdapter)  jsonAdapter() { <- @json sealed interface Shape
+322:5 -> ../json-adapters.temper.md:34:5  return /** @type {JsonAdapte <- @json sealed interface Shape
+326:1 -> ../json-adapters.temper.md:35:5  class Circle extends type(Sh <- @json class Circle(public ra
+326:7 -> ../json-adapters.temper.md:35:17 (Circle)  Circle extends type(Shape) { <- Circle(public radius: Int) e
+326:13 -> ../json-adapters.temper.md:35:5   extends type(Shape) { <- @json class Circle(public ra
+327:3 -> ../json-adapters.temper.md:35:31  /** @type {number} */ <- radius: Int) extends Shape {
+328:3 -> ../json-adapters.temper.md:35:31  #radius; <- radius: Int) extends Shape {
+330:3 -> ../json-adapters.temper.md:35:5  /** @param {number} radius * <- @json class Circle(public ra
+331:3 -> ../json-adapters.temper.md:35:5  constructor(radius) { <- @json class Circle(public ra
+333:5 -> ../json-adapters.temper.md:35:31  this.#radius = radius; <- radius: Int) extends Shape {
+336:3 -> ../json-adapters.temper.md:35:31  /** @returns {number} */ <- radius: Int) extends Shape {
+337:3 -> ../json-adapters.temper.md:35:31  get radius() { <- radius: Int) extends Shape {
+337:7 -> ../json-adapters.temper.md:35:31 (radius)  radius() { <- radius: Int) extends Shape {
+341:3 -> ../json-adapters.temper.md:35:5  /** @param {JsonProducer} p <- @json class Circle(public ra
+342:3 -> ../json-adapters.temper.md:35:5 (encodeToJson)  encodeToJson(p) { <- @json class Circle(public ra
+343:5 -> ../json-adapters.temper.md:35:5  p.startObject(); <- @json class Circle(public ra
+344:5 -> ../json-adapters.temper.md:35:5  p.objectKey("radius"); <- @json class Circle(public ra
+345:5 -> ../json-adapters.temper.md:35:5  p.int32Value(this.#radius); <- @json class Circle(public ra
+346:5 -> ../json-adapters.temper.md:35:5  p.endObject(); <- @json class Circle(public ra
+349:3 -> ../json-adapters.temper.md:35:5  /** <- @json class Circle(public ra
+354:3 -> ../json-adapters.temper.md:35:5  static decodeFromJson(t, ic) <- @json class Circle(public ra
+354:10 -> ../json-adapters.temper.md:35:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Circle(public ra
+355:5 -> ../json-adapters.temper.md:35:5  const obj = requireInstanceO <- @json class Circle(public ra
+356:5 -> ../json-adapters.temper.md:35:5  const radiusJson = requireIn <- @json class Circle(public ra
+357:5 -> ../json-adapters.temper.md:35:5  const radius = radiusJson.as <- @json class Circle(public ra
+358:5 -> ../json-adapters.temper.md:35:5  return new Circle(radius); <- @json class Circle(public ra
+361:3 -> ../json-adapters.temper.md:35:5  /** @returns {JsonAdapter<Ci <- @json class Circle(public ra
+362:3 -> ../json-adapters.temper.md:35:5  static jsonAdapter() { <- @json class Circle(public ra
+362:10 -> ../json-adapters.temper.md:35:5 (jsonAdapter)  jsonAdapter() { <- @json class Circle(public ra
+363:5 -> ../json-adapters.temper.md:35:5  return /** @type {JsonAdapte <- @json class Circle(public ra
+367:1 -> ../json-adapters.temper.md:36:5  class RectJsonAdapter extend <- @json class Rect(public widt
+367:7 -> ../json-adapters.temper.md:36:5 (RectJsonAdapter)  RectJsonAdapter extends type <- @json class Rect(public widt
+367:22 -> ../json-adapters.temper.md:36:5   extends type(JsonAdapter) { <- @json class Rect(public widt
+368:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
+372:3 -> ../json-adapters.temper.md:36:5 (encodeToJson)  encodeToJson(x, p) { <- @json class Rect(public widt
+373:5 -> ../json-adapters.temper.md:36:5  x.encodeToJson(p); <- @json class Rect(public widt
+376:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
+381:3 -> ../json-adapters.temper.md:36:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Rect(public widt
+382:5 -> ../json-adapters.temper.md:36:5  return Rect.decodeFromJson(t <- @json class Rect(public widt
+386:1 -> ../json-adapters.temper.md:36:5  class Rect extends type(Shap <- @json class Rect(public widt
+386:7 -> ../json-adapters.temper.md:36:17 (Rect)  Rect extends type(Shape) { <- Rect(public width: Int, publ
+386:11 -> ../json-adapters.temper.md:36:5   extends type(Shape) { <- @json class Rect(public widt
+387:3 -> ../json-adapters.temper.md:36:29  /** @type {number} */ <- width: Int, public height: I
+388:3 -> ../json-adapters.temper.md:36:29  #width; <- width: Int, public height: I
+389:3 -> ../json-adapters.temper.md:36:48  /** @type {number} */ <- height: Int) extends Shape {
+390:3 -> ../json-adapters.temper.md:36:48  #height; <- height: Int) extends Shape {
+400:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
+404:3 -> ../json-adapters.temper.md:36:5  constructor(width, height) { <- @json class Rect(public widt
+406:5 -> ../json-adapters.temper.md:36:29  this.#width = width; <- width: Int, public height: I
+407:5 -> ../json-adapters.temper.md:36:48  this.#height = height; <- height: Int) extends Shape {
+410:3 -> ../json-adapters.temper.md:36:29  /** @returns {number} */ <- width: Int, public height: I
+411:3 -> ../json-adapters.temper.md:36:29  get width() { <- width: Int, public height: I
+411:7 -> ../json-adapters.temper.md:36:29 (width)  width() { <- width: Int, public height: I
+415:3 -> ../json-adapters.temper.md:36:48  /** @returns {number} */ <- height: Int) extends Shape {
+416:3 -> ../json-adapters.temper.md:36:48  get height() { <- height: Int) extends Shape {
+416:7 -> ../json-adapters.temper.md:36:48 (height)  height() { <- height: Int) extends Shape {
+420:3 -> ../json-adapters.temper.md:36:5  /** @param {JsonProducer} p <- @json class Rect(public widt
+421:3 -> ../json-adapters.temper.md:36:5 (encodeToJson)  encodeToJson(p) { <- @json class Rect(public widt
+422:5 -> ../json-adapters.temper.md:36:5  p.startObject(); <- @json class Rect(public widt
+423:5 -> ../json-adapters.temper.md:36:5  p.objectKey("width"); <- @json class Rect(public widt
+424:5 -> ../json-adapters.temper.md:36:5  p.int32Value(this.#width); <- @json class Rect(public widt
+425:5 -> ../json-adapters.temper.md:36:5  p.objectKey("height"); <- @json class Rect(public widt
+426:5 -> ../json-adapters.temper.md:36:5  p.int32Value(this.#height); <- @json class Rect(public widt
+427:5 -> ../json-adapters.temper.md:36:5  p.endObject(); <- @json class Rect(public widt
+430:3 -> ../json-adapters.temper.md:36:5  /** <- @json class Rect(public widt
+435:3 -> ../json-adapters.temper.md:36:5  static decodeFromJson(t, ic) <- @json class Rect(public widt
+435:10 -> ../json-adapters.temper.md:36:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Rect(public widt
+436:5 -> ../json-adapters.temper.md:36:5  const obj = requireInstanceO <- @json class Rect(public widt
+437:5 -> ../json-adapters.temper.md:36:5  const widthJson = requireIns <- @json class Rect(public widt
+438:5 -> ../json-adapters.temper.md:36:5  const width = widthJson.asIn <- @json class Rect(public widt
+439:5 -> ../json-adapters.temper.md:36:5  const heightJson = requireIn <- @json class Rect(public widt
+440:5 -> ../json-adapters.temper.md:36:5  const height = heightJson.as <- @json class Rect(public widt
+441:5 -> ../json-adapters.temper.md:36:5  return new Rect(width, heigh <- @json class Rect(public widt
+444:3 -> ../json-adapters.temper.md:36:5  /** @returns {JsonAdapter<Re <- @json class Rect(public widt
+445:3 -> ../json-adapters.temper.md:36:5  static jsonAdapter() { <- @json class Rect(public widt
+445:10 -> ../json-adapters.temper.md:36:5 (jsonAdapter)  jsonAdapter() { <- @json class Rect(public widt
+446:5 -> ../json-adapters.temper.md:36:5  return /** @type {JsonAdapte <- @json class Rect(public widt
+450:1 -> ../json-adapters.temper.md:34:5  class ShapeJsonAdapter exten <- @json sealed interface Shape
+450:7 -> ../json-adapters.temper.md:34:5 (ShapeJsonAdapter)  ShapeJsonAdapter extends typ <- @json sealed interface Shape
+450:23 -> ../json-adapters.temper.md:34:5   extends type(JsonAdapter) { <- @json sealed interface Shape
+451:3 -> ../json-adapters.temper.md:34:5  /** <- @json sealed interface Shape
+455:3 -> ../json-adapters.temper.md:34:5 (encodeToJson)  encodeToJson(x, p) { <- @json sealed interface Shape
+456:5 -> ../json-adapters.temper.md:34:5  x.encodeToJson(p); <- @json sealed interface Shape
+459:3 -> ../json-adapters.temper.md:34:5  /** <- @json sealed interface Shape
+464:3 -> ../json-adapters.temper.md:34:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Shape
+465:5 -> ../json-adapters.temper.md:34:5  return Shape.decodeFromJson( <- @json sealed interface Shape
+469:1 -> ../json-adapters.temper.md:39:5  class HelloJsonAdapter exten <- @json @jsonExtra("kind", "he
+469:7 -> ../json-adapters.temper.md:39:5 (HelloJsonAdapter)  HelloJsonAdapter extends typ <- @json @jsonExtra("kind", "he
+469:23 -> ../json-adapters.temper.md:39:5   extends type(JsonAdapter) { <- @json @jsonExtra("kind", "he
+470:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
+474:3 -> ../json-adapters.temper.md:39:5 (encodeToJson)  encodeToJson(x, p) { <- @json @jsonExtra("kind", "he
+475:5 -> ../json-adapters.temper.md:39:5  x.encodeToJson(p); <- @json @jsonExtra("kind", "he
+478:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
+483:3 -> ../json-adapters.temper.md:39:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "he
+484:5 -> ../json-adapters.temper.md:39:5  return Hello.decodeFromJson( <- @json @jsonExtra("kind", "he
+488:1 -> ../json-adapters.temper.md:38:5  class Message extends type() <- @json sealed interface Messa
+488:7 -> ../json-adapters.temper.md:38:28 (Message)  Message extends type() { <- Message {}
+488:14 -> ../json-adapters.temper.md:38:5   extends type() { <- @json sealed interface Messa
+489:3 -> ../json-adapters.temper.md:38:5  /** @type {(p: JsonProducer) <- @json sealed interface Messa
+490:3 -> ../json-adapters.temper.md:38:5  encodeToJson = /** @type {an <- @json sealed interface Messa
+492:3 -> ../json-adapters.temper.md:38:5  /** <- @json sealed interface Messa
+497:3 -> ../json-adapters.temper.md:38:5  static decodeFromJson(t, ic) <- @json sealed interface Messa
+497:10 -> ../json-adapters.temper.md:38:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Messa
+498:5 -> ../json-adapters.temper.md:38:5  const obj = requireInstanceO <- @json sealed interface Messa
+499:5 -> ../json-adapters.temper.md:38:5  const valueForKind = obj.pro <- @json sealed interface Messa
+500:5 -> ../json-adapters.temper.md:38:5  if (valueForKind != null && <- @json sealed interface Messa
+501:7 -> ../json-adapters.temper.md:38:5  const subject = /** @type {J <- @json sealed interface Messa
+502:7 -> ../json-adapters.temper.md:38:5  if (subject === "hello") { <- @json sealed interface Messa
+503:9 -> ../json-adapters.temper.md:38:5  return Hello.jsonAdapter().d <- @json sealed interface Messa
+504:14 -> ../json-adapters.temper.md:38:5  if (subject === "bye") { <- @json sealed interface Messa
+505:9 -> ../json-adapters.temper.md:38:5  return Bye.jsonAdapter().dec <- @json sealed interface Messa
+508:5 -> ../json-adapters.temper.md:38:5  bubble(); <- @json sealed interface Messa
+511:3 -> ../json-adapters.temper.md:38:5  /** @returns {JsonAdapter<Me <- @json sealed interface Messa
+512:3 -> ../json-adapters.temper.md:38:5  static jsonAdapter() { <- @json sealed interface Messa
+512:10 -> ../json-adapters.temper.md:38:5 (jsonAdapter)  jsonAdapter() { <- @json sealed interface Messa
+513:5 -> ../json-adapters.temper.md:38:5  return /** @type {JsonAdapte <- @json sealed interface Messa
+517:1 -> ../json-adapters.temper.md:39:5  class Hello extends type(Mes <- @json @jsonExtra("kind", "he
+517:7 -> ../json-adapters.temper.md:40:11 (Hello)  Hello extends type(Message) <- Hello(public text: String) e
+517:12 -> ../json-adapters.temper.md:39:5   extends type(Message) { <- @json @jsonExtra("kind", "he
+518:3 -> ../json-adapters.temper.md:40:24  /** @type {string} */ <- text: String) extends Messag
+519:3 -> ../json-adapters.temper.md:40:24  #text; <- text: String) extends Messag
+521:3 -> ../json-adapters.temper.md:39:5  /** @param {string} text */ <- @json @jsonExtra("kind", "he
+522:3 -> ../json-adapters.temper.md:39:5  constructor(text) { <- @json @jsonExtra("kind", "he
+524:5 -> ../json-adapters.temper.md:40:24  this.#text = text; <- text: String) extends Messag
+527:3 -> ../json-adapters.temper.md:40:24  /** @returns {string} */ <- text: String) extends Messag
+528:3 -> ../json-adapters.temper.md:40:24  get text() { <- text: String) extends Messag
+528:7 -> ../json-adapters.temper.md:40:24 (text)  text() { <- text: String) extends Messag
+532:3 -> ../json-adapters.temper.md:39:5  /** @param {JsonProducer} p <- @json @jsonExtra("kind", "he
+533:3 -> ../json-adapters.temper.md:39:5 (encodeToJson)  encodeToJson(p) { <- @json @jsonExtra("kind", "he
+534:5 -> ../json-adapters.temper.md:39:5  p.startObject(); <- @json @jsonExtra("kind", "he
+535:5 -> ../json-adapters.temper.md:39:5  p.objectKey("text"); <- @json @jsonExtra("kind", "he
+536:5 -> ../json-adapters.temper.md:39:5  p.stringValue(this.#text); <- @json @jsonExtra("kind", "he
+537:5 -> ../json-adapters.temper.md:39:5  p.objectKey("kind"); <- @json @jsonExtra("kind", "he
+538:5 -> ../json-adapters.temper.md:39:5  p.stringValue("hello"); <- @json @jsonExtra("kind", "he
+539:5 -> ../json-adapters.temper.md:39:5  p.endObject(); <- @json @jsonExtra("kind", "he
+542:3 -> ../json-adapters.temper.md:39:5  /** <- @json @jsonExtra("kind", "he
+547:3 -> ../json-adapters.temper.md:39:5  static decodeFromJson(t, ic) <- @json @jsonExtra("kind", "he
+547:10 -> ../json-adapters.temper.md:39:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "he
+548:5 -> ../json-adapters.temper.md:39:5  const obj = requireInstanceO <- @json @jsonExtra("kind", "he
+549:5 -> ../json-adapters.temper.md:39:5  const textJson = requireInst <- @json @jsonExtra("kind", "he
+550:5 -> ../json-adapters.temper.md:39:5  const text = textJson.conten <- @json @jsonExtra("kind", "he
+551:5 -> ../json-adapters.temper.md:39:5  return new Hello(text); <- @json @jsonExtra("kind", "he
+554:3 -> ../json-adapters.temper.md:39:5  /** @returns {JsonAdapter<He <- @json @jsonExtra("kind", "he
+555:3 -> ../json-adapters.temper.md:39:5  static jsonAdapter() { <- @json @jsonExtra("kind", "he
+555:10 -> ../json-adapters.temper.md:39:5 (jsonAdapter)  jsonAdapter() { <- @json @jsonExtra("kind", "he
+556:5 -> ../json-adapters.temper.md:39:5  return /** @type {JsonAdapte <- @json @jsonExtra("kind", "he
+560:1 -> ../json-adapters.temper.md:41:5  class ByeJsonAdapter extends <- @json @jsonExtra("kind", "by
+560:7 -> ../json-adapters.temper.md:41:5 (ByeJsonAdapter)  ByeJsonAdapter extends type( <- @json @jsonExtra("kind", "by
+560:21 -> ../json-adapters.temper.md:41:5   extends type(JsonAdapter) { <- @json @jsonExtra("kind", "by
+561:3 -> ../json-adapters.temper.md:41:5  /** <- @json @jsonExtra("kind", "by
+565:3 -> ../json-adapters.temper.md:41:5 (encodeToJson)  encodeToJson(x, p) { <- @json @jsonExtra("kind", "by
+566:5 -> ../json-adapters.temper.md:41:5  x.encodeToJson(p); <- @json @jsonExtra("kind", "by
 569:3 -> ../json-adapters.temper.md:41:5  /** <- @json @jsonExtra("kind", "by
-573:3 -> ../json-adapters.temper.md:41:5 (encodeToJson)  encodeToJson(x, p) { <- @json @jsonExtra("kind", "by
-574:5 -> ../json-adapters.temper.md:41:5  x.encodeToJson(p); <- @json @jsonExtra("kind", "by
-577:3 -> ../json-adapters.temper.md:41:5  /** <- @json @jsonExtra("kind", "by
-582:3 -> ../json-adapters.temper.md:41:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "by
-583:5 -> ../json-adapters.temper.md:41:5  return Bye.decodeFromJson(t, <- @json @jsonExtra("kind", "by
-587:1 -> ../json-adapters.temper.md:41:5  class Bye extends type(Messa <- @json @jsonExtra("kind", "by
-587:7 -> ../json-adapters.temper.md:42:11 (Bye)  Bye extends type(Message) { <- Bye(public text: String) ext
-587:10 -> ../json-adapters.temper.md:41:5   extends type(Message) { <- @json @jsonExtra("kind", "by
-588:3 -> ../json-adapters.temper.md:42:22  /** @type {string} */ <- text: String) extends Messag
-589:3 -> ../json-adapters.temper.md:42:22  #text; <- text: String) extends Messag
-591:3 -> ../json-adapters.temper.md:41:5  /** @param {string} text */ <- @json @jsonExtra("kind", "by
-592:3 -> ../json-adapters.temper.md:41:5  constructor(text) { <- @json @jsonExtra("kind", "by
-594:5 -> ../json-adapters.temper.md:42:22  this.#text = text; <- text: String) extends Messag
-597:3 -> ../json-adapters.temper.md:42:22  /** @returns {string} */ <- text: String) extends Messag
-598:3 -> ../json-adapters.temper.md:42:22  get text() { <- text: String) extends Messag
-598:7 -> ../json-adapters.temper.md:42:22 (text)  text() { <- text: String) extends Messag
-602:3 -> ../json-adapters.temper.md:41:5  /** @param {JsonProducer} p <- @json @jsonExtra("kind", "by
-603:3 -> ../json-adapters.temper.md:41:5 (encodeToJson)  encodeToJson(p) { <- @json @jsonExtra("kind", "by
-604:5 -> ../json-adapters.temper.md:41:5  p.startObject(); <- @json @jsonExtra("kind", "by
-605:5 -> ../json-adapters.temper.md:41:5  p.objectKey("text"); <- @json @jsonExtra("kind", "by
-606:5 -> ../json-adapters.temper.md:41:5  p.stringValue(this.#text); <- @json @jsonExtra("kind", "by
-607:5 -> ../json-adapters.temper.md:41:5  p.objectKey("kind"); <- @json @jsonExtra("kind", "by
-608:5 -> ../json-adapters.temper.md:41:5  p.stringValue("bye"); <- @json @jsonExtra("kind", "by
-609:5 -> ../json-adapters.temper.md:41:5  p.endObject(); <- @json @jsonExtra("kind", "by
-612:3 -> ../json-adapters.temper.md:41:5  /** <- @json @jsonExtra("kind", "by
-617:3 -> ../json-adapters.temper.md:41:5  static decodeFromJson(t, ic) <- @json @jsonExtra("kind", "by
-617:10 -> ../json-adapters.temper.md:41:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "by
-618:5 -> ../json-adapters.temper.md:41:5  const obj = requireInstanceO <- @json @jsonExtra("kind", "by
-619:5 -> ../json-adapters.temper.md:41:5  const textJson = requireInst <- @json @jsonExtra("kind", "by
-620:5 -> ../json-adapters.temper.md:41:5  const text = textJson.conten <- @json @jsonExtra("kind", "by
-621:5 -> ../json-adapters.temper.md:41:5  return new Bye(text); <- @json @jsonExtra("kind", "by
-624:3 -> ../json-adapters.temper.md:41:5  /** @returns {JsonAdapter<By <- @json @jsonExtra("kind", "by
-625:3 -> ../json-adapters.temper.md:41:5  static jsonAdapter() { <- @json @jsonExtra("kind", "by
-625:10 -> ../json-adapters.temper.md:41:5 (jsonAdapter)  jsonAdapter() { <- @json @jsonExtra("kind", "by
-626:5 -> ../json-adapters.temper.md:41:5  return /** @type {JsonAdapte <- @json @jsonExtra("kind", "by
-630:1 -> ../json-adapters.temper.md:38:5  class MessageJsonAdapter ext <- @json sealed interface Messa
-630:7 -> ../json-adapters.temper.md:38:5 (MessageJsonAdapter)  MessageJsonAdapter extends t <- @json sealed interface Messa
-630:25 -> ../json-adapters.temper.md:38:5   extends type(JsonAdapter) { <- @json sealed interface Messa
+574:3 -> ../json-adapters.temper.md:41:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "by
+575:5 -> ../json-adapters.temper.md:41:5  return Bye.decodeFromJson(t, <- @json @jsonExtra("kind", "by
+579:1 -> ../json-adapters.temper.md:41:5  class Bye extends type(Messa <- @json @jsonExtra("kind", "by
+579:7 -> ../json-adapters.temper.md:42:11 (Bye)  Bye extends type(Message) { <- Bye(public text: String) ext
+579:10 -> ../json-adapters.temper.md:41:5   extends type(Message) { <- @json @jsonExtra("kind", "by
+580:3 -> ../json-adapters.temper.md:42:22  /** @type {string} */ <- text: String) extends Messag
+581:3 -> ../json-adapters.temper.md:42:22  #text; <- text: String) extends Messag
+583:3 -> ../json-adapters.temper.md:41:5  /** @param {string} text */ <- @json @jsonExtra("kind", "by
+584:3 -> ../json-adapters.temper.md:41:5  constructor(text) { <- @json @jsonExtra("kind", "by
+586:5 -> ../json-adapters.temper.md:42:22  this.#text = text; <- text: String) extends Messag
+589:3 -> ../json-adapters.temper.md:42:22  /** @returns {string} */ <- text: String) extends Messag
+590:3 -> ../json-adapters.temper.md:42:22  get text() { <- text: String) extends Messag
+590:7 -> ../json-adapters.temper.md:42:22 (text)  text() { <- text: String) extends Messag
+594:3 -> ../json-adapters.temper.md:41:5  /** @param {JsonProducer} p <- @json @jsonExtra("kind", "by
+595:3 -> ../json-adapters.temper.md:41:5 (encodeToJson)  encodeToJson(p) { <- @json @jsonExtra("kind", "by
+596:5 -> ../json-adapters.temper.md:41:5  p.startObject(); <- @json @jsonExtra("kind", "by
+597:5 -> ../json-adapters.temper.md:41:5  p.objectKey("text"); <- @json @jsonExtra("kind", "by
+598:5 -> ../json-adapters.temper.md:41:5  p.stringValue(this.#text); <- @json @jsonExtra("kind", "by
+599:5 -> ../json-adapters.temper.md:41:5  p.objectKey("kind"); <- @json @jsonExtra("kind", "by
+600:5 -> ../json-adapters.temper.md:41:5  p.stringValue("bye"); <- @json @jsonExtra("kind", "by
+601:5 -> ../json-adapters.temper.md:41:5  p.endObject(); <- @json @jsonExtra("kind", "by
+604:3 -> ../json-adapters.temper.md:41:5  /** <- @json @jsonExtra("kind", "by
+609:3 -> ../json-adapters.temper.md:41:5  static decodeFromJson(t, ic) <- @json @jsonExtra("kind", "by
+609:10 -> ../json-adapters.temper.md:41:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json @jsonExtra("kind", "by
+610:5 -> ../json-adapters.temper.md:41:5  const obj = requireInstanceO <- @json @jsonExtra("kind", "by
+611:5 -> ../json-adapters.temper.md:41:5  const textJson = requireInst <- @json @jsonExtra("kind", "by
+612:5 -> ../json-adapters.temper.md:41:5  const text = textJson.conten <- @json @jsonExtra("kind", "by
+613:5 -> ../json-adapters.temper.md:41:5  return new Bye(text); <- @json @jsonExtra("kind", "by
+616:3 -> ../json-adapters.temper.md:41:5  /** @returns {JsonAdapter<By <- @json @jsonExtra("kind", "by
+617:3 -> ../json-adapters.temper.md:41:5  static jsonAdapter() { <- @json @jsonExtra("kind", "by
+617:10 -> ../json-adapters.temper.md:41:5 (jsonAdapter)  jsonAdapter() { <- @json @jsonExtra("kind", "by
+618:5 -> ../json-adapters.temper.md:41:5  return /** @type {JsonAdapte <- @json @jsonExtra("kind", "by
+622:1 -> ../json-adapters.temper.md:38:5  class MessageJsonAdapter ext <- @json sealed interface Messa
+622:7 -> ../json-adapters.temper.md:38:5 (MessageJsonAdapter)  MessageJsonAdapter extends t <- @json sealed interface Messa
+622:25 -> ../json-adapters.temper.md:38:5   extends type(JsonAdapter) { <- @json sealed interface Messa
+623:3 -> ../json-adapters.temper.md:38:5  /** <- @json sealed interface Messa
+627:3 -> ../json-adapters.temper.md:38:5 (encodeToJson)  encodeToJson(x, p) { <- @json sealed interface Messa
+628:5 -> ../json-adapters.temper.md:38:5  x.encodeToJson(p); <- @json sealed interface Messa
 631:3 -> ../json-adapters.temper.md:38:5  /** <- @json sealed interface Messa
-635:3 -> ../json-adapters.temper.md:38:5 (encodeToJson)  encodeToJson(x, p) { <- @json sealed interface Messa
-636:5 -> ../json-adapters.temper.md:38:5  x.encodeToJson(p); <- @json sealed interface Messa
-639:3 -> ../json-adapters.temper.md:38:5  /** <- @json sealed interface Messa
-644:3 -> ../json-adapters.temper.md:38:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Messa
-645:5 -> ../json-adapters.temper.md:38:5  return Message.decodeFromJso <- @json sealed interface Messa
-649:1 -> ../json-adapters.temper.md:44:5  class CelsiusJsonAdapter ext <- @json class Celsius(public d
-649:7 -> ../json-adapters.temper.md:44:5 (CelsiusJsonAdapter)  CelsiusJsonAdapter extends t <- @json class Celsius(public d
-649:25 -> ../json-adapters.temper.md:44:5   extends type(JsonAdapter) { <- @json class Celsius(public d
+636:3 -> ../json-adapters.temper.md:38:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json sealed interface Messa
+637:5 -> ../json-adapters.temper.md:38:5  return Message.decodeFromJso <- @json sealed interface Messa
+641:1 -> ../json-adapters.temper.md:44:5  class CelsiusJsonAdapter ext <- @json class Celsius(public d
+641:7 -> ../json-adapters.temper.md:44:5 (CelsiusJsonAdapter)  CelsiusJsonAdapter extends t <- @json class Celsius(public d
+641:25 -> ../json-adapters.temper.md:44:5   extends type(JsonAdapter) { <- @json class Celsius(public d
+642:3 -> ../json-adapters.temper.md:44:5  /** <- @json class Celsius(public d
+646:3 -> ../json-adapters.temper.md:44:5 (encodeToJson)  encodeToJson(x, p) { <- @json class Celsius(public d
+647:5 -> ../json-adapters.temper.md:44:5  x.encodeToJson(p); <- @json class Celsius(public d
 650:3 -> ../json-adapters.temper.md:44:5  /** <- @json class Celsius(public d
-654:3 -> ../json-adapters.temper.md:44:5 (encodeToJson)  encodeToJson(x, p) { <- @json class Celsius(public d
-655:5 -> ../json-adapters.temper.md:44:5  x.encodeToJson(p); <- @json class Celsius(public d
-658:3 -> ../json-adapters.temper.md:44:5  /** <- @json class Celsius(public d
-663:3 -> ../json-adapters.temper.md:44:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Celsius(public d
-664:5 -> ../json-adapters.temper.md:44:5  return Celsius.decodeFromJso <- @json class Celsius(public d
-668:1 -> ../json-adapters.temper.md:44:5  class Celsius extends type() <- @json class Celsius(public d
-668:7 -> ../json-adapters.temper.md:44:17 (Celsius)  Celsius extends type() { <- Celsius(public degrees: Int)
-668:14 -> ../json-adapters.temper.md:44:5   extends type() { <- @json class Celsius(public d
-669:3 -> ../json-adapters.temper.md:44:32  /** @type {number} */ <- degrees: Int) {
-670:3 -> ../json-adapters.temper.md:44:32  #degrees; <- degrees: Int) {
-672:3 -> ../json-adapters.temper.md:44:5  /** @param {number} degrees <- @json class Celsius(public d
-673:3 -> ../json-adapters.temper.md:44:5  constructor(degrees) { <- @json class Celsius(public d
-675:5 -> ../json-adapters.temper.md:44:32  this.#degrees = degrees; <- degrees: Int) {
-678:3 -> ../json-adapters.temper.md:44:32  /** @returns {number} */ <- degrees: Int) {
-679:3 -> ../json-adapters.temper.md:44:32  get degrees() { <- degrees: Int) {
-679:7 -> ../json-adapters.temper.md:44:32 (degrees)  degrees() { <- degrees: Int) {
-683:3 -> ../json-adapters.temper.md:45:14  /** @param {JsonProducer} p <- encodeToJson(p: JsonProducer
-684:3 -> ../json-adapters.temper.md:45:14 (encodeToJson)  encodeToJson(p) { <- encodeToJson(p: JsonProducer
-685:5 -> ../json-adapters.temper.md:46:9  p.int32Value(this.#degrees); <- p.int32Value(degrees);
-688:3 -> ../json-adapters.temper.md:49:21  /** <- decodeFromJson(
-693:3 -> ../json-adapters.temper.md:49:21  static decodeFromJson(t, ic) <- decodeFromJson(
-693:10 -> ../json-adapters.temper.md:49:21 (decodeFromJson)  decodeFromJson(t, ic) { <- decodeFromJson(
-694:5 -> ../json-adapters.temper.md:53:9  return new Celsius(requireIn <- new Celsius((t as JsonNumeri
-697:3 -> ../json-adapters.temper.md:44:5  /** @returns {JsonAdapter<Ce <- @json class Celsius(public d
-698:3 -> ../json-adapters.temper.md:44:5  static jsonAdapter() { <- @json class Celsius(public d
-698:10 -> ../json-adapters.temper.md:44:5 (jsonAdapter)  jsonAdapter() { <- @json class Celsius(public d
-699:5 -> ../json-adapters.temper.md:44:5  return /** @type {JsonAdapte <- @json class Celsius(public d
-703:1 -> ../json-adapters.temper.md:74:5  roundTrip(Point.jsonAdapter( <- roundTrip(Point.jsonAdapter(
-704:1 -> ../json-adapters.temper.md:75:5  roundTrip(Record.jsonAdapter <- roundTrip(
-705:1 -> ../json-adapters.temper.md:79:5  /** @type {readonly Shape[]} <- let shapes: List<Shape> = [n
-706:1 -> ../json-adapters.temper.md:79:5  const shapes = Object.freeze <- let shapes: List<Shape> = [n
-707:1 -> ../json-adapters.temper.md:80:5  roundTrip(listJsonAdapter(Sh <- roundTrip(List.jsonAdapter(S
-708:1 -> ../json-adapters.temper.md:81:5  /** @type {readonly Message[ <- let messages: List<Message>
-709:1 -> ../json-adapters.temper.md:81:5  const messages = Object.free <- let messages: List<Message>
-710:1 -> ../json-adapters.temper.md:82:5  roundTrip(listJsonAdapter(Me <- roundTrip(List.jsonAdapter(M
-711:1 -> ../json-adapters.temper.md:83:5  roundTrip(Celsius.jsonAdapte <- roundTrip(Celsius.jsonAdapte
-712:1 -> ../json-adapters.temper.md:85:5  /** @type {Shape} */ <- let shape = decode(Shape.jso
-713:1 -> ../json-adapters.temper.md:85:5  let shape; <- let shape = decode(Shape.jso
-714:1 -> ../json-adapters.temper.md:85:5  try { <- let shape = decode(Shape.jso
-719:1 -> ../json-adapters.temper.md:86:5  { <- when (shape) {
-720:3 -> ../json-adapters.temper.md:87:18  if (shape instanceof Rect) { <- console.log("rect ${shape.wi
-721:5 -> ../json-adapters.temper.md:87:18  console.log(`rect ${/** @typ <- console.log("rect ${shape.wi
-723:5 -> ../json-adapters.temper.md:88:15  console.log("not a rect"); <- console.log("not a rect");
-726:1 -> ../json-adapters.temper.md:90:5  /** @type {Record} */ <- let record = decode(
-727:1 -> ../json-adapters.temper.md:90:5  let record; <- let record = decode(
-728:1 -> ../json-adapters.temper.md:90:5  try { <- let record = decode(
-733:1 -> ../json-adapters.temper.md:94:5  console.log(`${record.name} <- console.log("${record.name}
-734:1 -> ../json-adapters.temper.md:95:5  /** @type {string} */ <- console.log(do { decode(Poin
-735:1 -> ../json-adapters.temper.md:95:5  let t$0; <- console.log(do { decode(Poin
-736:1 -> ../json-adapters.temper.md:95:5  try { <- console.log(do { decode(Poin
-737:3 -> ../json-adapters.temper.md:95:22  decode(Point.jsonAdapter(), <- decode(Point.jsonAdapter(),
-742:1 -> ../json-adapters.temper.md:95:5  console.log(t$0); <- console.log(do { decode(Poin
-743:1 -> ../json-adapters.temper.md:96:5  /** @type {string} */ <- console.log(
-744:1 -> ../json-adapters.temper.md:96:5  let t$1; <- console.log(
-745:1 -> ../json-adapters.temper.md:96:5  try { <- console.log(
-746:3 -> ../json-adapters.temper.md:97:12  decode(Message.jsonAdapter() <- decode(Message.jsonAdapter()
-751:1 -> ../json-adapters.temper.md:96:5  console.log(t$1); <- console.log(
+655:3 -> ../json-adapters.temper.md:44:5 (decodeFromJson)  decodeFromJson(t, ic) { <- @json class Celsius(public d
+656:5 -> ../json-adapters.temper.md:44:5  return Celsius.decodeFromJso <- @json class Celsius(public d
+660:1 -> ../json-adapters.temper.md:44:5  class Celsius extends type() <- @json class Celsius(public d
+660:7 -> ../json-adapters.temper.md:44:17 (Celsius)  Celsius extends type() { <- Celsius(public degrees: Int)
+660:14 -> ../json-adapters.temper.md:44:5   extends type() { <- @json class Celsius(public d
+661:3 -> ../json-adapters.temper.md:44:32  /** @type {number} */ <- degrees: Int) {
+662:3 -> ../json-adapters.temper.md:44:32  #degrees; <- degrees: Int) {
+664:3 -> ../json-adapters.temper.md:44:5  /** @param {number} degrees <- @json class Celsius(public d
+665:3 -> ../json-adapters.temper.md:44:5  constructor(degrees) { <- @json class Celsius(public d
+667:5 -> ../json-adapters.temper.md:44:32  this.#degrees = degrees; <- degrees: Int) {
+670:3 -> ../json-adapters.temper.md:44:32  /** @returns {number} */ <- degrees: Int) {
+671:3 -> ../json-adapters.temper.md:44:32  get degrees() { <- degrees: Int) {
+671:7 -> ../json-adapters.temper.md:44:32 (degrees)  degrees() { <- degrees: Int) {
+675:3 -> ../json-adapters.temper.md:45:14  /** @param {JsonProducer} p <- encodeToJson(p: JsonProducer
+676:3 -> ../json-adapters.temper.md:45:14 (encodeToJson)  encodeToJson(p) { <- encodeToJson(p: JsonProducer
+677:5 -> ../json-adapters.temper.md:46:9  p.int32Value(this.#degrees); <- p.int32Value(degrees);
+680:3 -> ../json-adapters.temper.md:49:21  /** <- decodeFromJson(
+685:3 -> ../json-adapters.temper.md:49:21  static decodeFromJson(t, ic) <- decodeFromJson(
+685:10 -> ../json-adapters.temper.md:49:21 (decodeFromJson)  decodeFromJson(t, ic) { <- decodeFromJson(
+686:5 -> ../json-adapters.temper.md:53:9  return new Celsius(requireIn <- new Celsius((t as JsonNumeri
+689:3 -> ../json-adapters.temper.md:44:5  /** @returns {JsonAdapter<Ce <- @json class Celsius(public d
+690:3 -> ../json-adapters.temper.md:44:5  static jsonAdapter() { <- @json class Celsius(public d
+690:10 -> ../json-adapters.temper.md:44:5 (jsonAdapter)  jsonAdapter() { <- @json class Celsius(public d
+691:5 -> ../json-adapters.temper.md:44:5  return /** @type {JsonAdapte <- @json class Celsius(public d
+695:1 -> ../json-adapters.temper.md:74:5  roundTrip(Point.jsonAdapter( <- roundTrip(Point.jsonAdapter(
+696:1 -> ../json-adapters.temper.md:75:5  roundTrip(Record.jsonAdapter <- roundTrip(
+697:1 -> ../json-adapters.temper.md:79:5  /** @type {readonly Shape[]} <- let shapes: List<Shape> = [n
+698:1 -> ../json-adapters.temper.md:79:5  const shapes = Object.freeze <- let shapes: List<Shape> = [n
+699:1 -> ../json-adapters.temper.md:80:5  roundTrip(listJsonAdapter(Sh <- roundTrip(List.jsonAdapter(S
+700:1 -> ../json-adapters.temper.md:81:5  /** @type {readonly Message[ <- let messages: List<Message>
+701:1 -> ../json-adapters.temper.md:81:5  const messages = Object.free <- let messages: List<Message>
+702:1 -> ../json-adapters.temper.md:82:5  roundTrip(listJsonAdapter(Me <- roundTrip(List.jsonAdapter(M
+703:1 -> ../json-adapters.temper.md:83:5  roundTrip(Celsius.jsonAdapte <- roundTrip(Celsius.jsonAdapte
+704:1 -> ../json-adapters.temper.md:85:5  /** @type {Shape} */ <- let shape = decode(Shape.jso
+705:1 -> ../json-adapters.temper.md:85:5  let shape; <- let shape = decode(Shape.jso
+706:1 -> ../json-adapters.temper.md:85:5  try { <- let shape = decode(Shape.jso
+711:1 -> ../json-adapters.temper.md:87:18  if (shape instanceof Rect) { <- console.log("rect ${shape.wi
+712:3 -> ../json-adapters.temper.md:87:18  console.log(`rect ${/** @typ <- console.log("rect ${shape.wi
+714:3 -> ../json-adapters.temper.md:88:15  console.log("not a rect"); <- console.log("not a rect");
+716:1 -> ../json-adapters.temper.md:90:5  /** @type {Record} */ <- let record = decode(
+717:1 -> ../json-adapters.temper.md:90:5  let record; <- let record = decode(
+718:1 -> ../json-adapters.temper.md:90:5  try { <- let record = decode(
+723:1 -> ../json-adapters.temper.md:94:5  console.log(`${record.name} <- console.log("${record.name}
+724:1 -> ../json-adapters.temper.md:95:5  /** @type {string} */ <- console.log(do { decode(Poin
+725:1 -> ../json-adapters.temper.md:95:5  let t$0; <- console.log(do { decode(Poin
+726:1 -> ../json-adapters.temper.md:95:5  try { <- console.log(do { decode(Poin
+727:3 -> ../json-adapters.temper.md:95:22  decode(Point.jsonAdapter(), <- decode(Point.jsonAdapter(),
+732:1 -> ../json-adapters.temper.md:95:5  console.log(t$0); <- console.log(do { decode(Poin
+733:1 -> ../json-adapters.temper.md:96:5  /** @type {string} */ <- console.log(
+734:1 -> ../json-adapters.temper.md:96:5  let t$1; <- console.log(
+735:1 -> ../json-adapters.temper.md:96:5  try { <- console.log(
+736:3 -> ../json-adapters.temper.md:97:12  decode(Message.jsonAdapter() <- decode(Message.jsonAdapter()
+741:1 -> ../json-adapters.temper.md:96:5  console.log(t$1); <- console.log(

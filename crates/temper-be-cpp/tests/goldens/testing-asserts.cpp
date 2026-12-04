@@ -130,28 +130,24 @@ int32_t TestHelper::get_j() const {
 }
 
 static void assertMoreThings(std::shared_ptr<temper_std::Test> const & t, std::shared_ptr<TestHelper> const & helper, std::shared_ptr<std::vector<std::shared_ptr<std::vector<core::Str>>>> const & strings) {
-  {
-    int32_t i = 0;
-    while (i < core::List::length<std::shared_ptr<std::vector<core::Str>>>(strings)) {
+  int32_t i = 0;
+  while (i < core::List::length<std::shared_ptr<std::vector<core::Str>>>(strings)) {
+    int32_t j = 0;
+    while (j < core::List::length<core::Str>(core::List::get<std::shared_ptr<std::vector<core::Str>>>(strings, i))) {
       {
-        int32_t j = 0;
-        while (j < core::List::length<core::Str>(core::List::get<std::shared_ptr<std::vector<core::Str>>>(strings, i))) {
-          {
-            int32_t actual = helper->i;
-            int32_t expected = helper->j;
-            t->assert_(actual == expected, [=]() -> core::Str { return "expected helper.i == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
-          }
-          core::Str s = core::List::get<core::Str>(core::List::get<std::shared_ptr<std::vector<core::Str>>>(strings, i), j);
-          {
-            core::Str actual = s;
-            core::Str expected = TEMPER_STR("hi");
-            t->assert_(actual == expected, [=]() -> core::Str { return "expected s == (" + expected + ") not (" + actual + ")"; });
-          }
-          j = core::Int::add(j, 1);
-        }
+        int32_t actual = helper->i;
+        int32_t expected = helper->j;
+        t->assert_(actual == expected, [=]() -> core::Str { return "expected helper.i == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
       }
-      i = core::Int::add(i, 1);
+      core::Str s = core::List::get<core::Str>(core::List::get<std::shared_ptr<std::vector<core::Str>>>(strings, i), j);
+      {
+        core::Str actual = s;
+        core::Str expected = TEMPER_STR("hi");
+        t->assert_(actual == expected, [=]() -> core::Str { return "expected s == (" + expected + ") not (" + actual + ")"; });
+      }
+      j = core::Int::add(j, 1);
     }
+    i = core::Int::add(i, 1);
   }
 }
 
@@ -189,26 +185,20 @@ void aFailingTest(std::shared_ptr<temper_std::Test> const & test) {
 
 void exported(std::shared_ptr<temper_std::Test> const & test) {
   std::shared_ptr<Vec2> vec = Vec2::make(1.5, 2.5);
-  {
-    core::Str actual = vec->toString();
-    core::Str expected = TEMPER_STR("(1.5, 2.5) size squared 8.5");
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected vec.toString() == (" + expected + ") not (" + actual + ")"; });
-  }
+  core::Str actual = vec->toString();
+  core::Str expected = TEMPER_STR("(1.5, 2.5) size squared 8.5");
+  test->assert_(actual == expected, [=]() -> core::Str { return "expected vec.toString() == (" + expected + ") not (" + actual + ")"; });
 }
 
 void moduleValues(std::shared_ptr<temper_std::Test> const & test) {
-  {
-    int32_t length = core::List::length<std::shared_ptr<Vec2>>(temper_globals::unitVecs.value);
-    int32_t i = 0;
-    while (i < length) {
-      std::shared_ptr<Vec2> vec = core::List::get<std::shared_ptr<Vec2>>(temper_globals::unitVecs.value, i);
-      i = core::Int::add(i, 1);
-      {
-        double actual = asserts::normSquared(vec);
-        double expected = 1.0;
-        test->assert_(core::Float64::eq(actual, expected), [=]() -> core::Str { return "expected normSquared(vec) == (" + core::Float64::toString(expected) + ") not (" + core::Float64::toString(actual) + ")"; });
-      }
-    }
+  int32_t length = core::List::length<std::shared_ptr<Vec2>>(temper_globals::unitVecs.value);
+  int32_t i = 0;
+  while (i < length) {
+    std::shared_ptr<Vec2> vec = core::List::get<std::shared_ptr<Vec2>>(temper_globals::unitVecs.value, i);
+    i = core::Int::add(i, 1);
+    double actual = asserts::normSquared(vec);
+    double expected = 1.0;
+    test->assert_(core::Float64::eq(actual, expected), [=]() -> core::Str { return "expected normSquared(vec) == (" + core::Float64::toString(expected) + ") not (" + core::Float64::toString(actual) + ")"; });
   }
 }
 

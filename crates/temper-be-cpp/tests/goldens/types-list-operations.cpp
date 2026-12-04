@@ -105,13 +105,11 @@ void global_init_init() {
       }
     }
     core::ListBuilder::reverse<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar);
-    {
-      int32_t j2 = 0;
-      while (j2 < core::List::length<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar)) {
-        std::shared_ptr<std::vector<core::Str>> row2 = core::List::get<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar, j2);
-        core::Console::log(temper_globals::console.value, "Back [" + core::List::join(row2, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }) + "]");
-        j2 = core::Int::add(j2, 1);
-      }
+    int32_t j2 = 0;
+    while (j2 < core::List::length<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar)) {
+      std::shared_ptr<std::vector<core::Str>> row2 = core::List::get<std::shared_ptr<std::vector<core::Str>>>(triangleOfFooBar, j2);
+      core::Console::log(temper_globals::console.value, "Back [" + core::List::join(row2, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }) + "]");
+      j2 = core::Int::add(j2, 1);
     }
     std::shared_ptr<std::vector<core::Str>> messageBuilder = core::ListBuilder::make<core::Str>();
     core::ListBuilder::add<core::Str>(messageBuilder, TEMPER_STR("hello"));
@@ -136,43 +134,35 @@ void global_init_init() {
     core::ListBuilder::clear<core::Str>(messageBuilder);
     core::ListBuilder::add<core::Str>(messageBuilder, TEMPER_STR("Bye"));
     core::Console::log(temper_globals::console.value, core::List::join(messageBuilder, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));
-    {
-      int32_t i2 = -2;
-      while (i2 <= 10) {
-        core::Console::log(temper_globals::console.value, "Slice(" + std::to_string(i2) + ", " + std::to_string(core::Int::add(i2, 2)) + "): [" + core::List::join(core::List::slice<int32_t>(ls, i2, core::Int::add(i2, 2)), TEMPER_STR(", "), [](int32_t x) -> core::Str { return std::to_string(x); }) + "]");
-        i2 = core::Int::add(i2, 1);
-      }
+    int32_t i2 = -2;
+    while (i2 <= 10) {
+      core::Console::log(temper_globals::console.value, "Slice(" + std::to_string(i2) + ", " + std::to_string(core::Int::add(i2, 2)) + "): [" + core::List::join(core::List::slice<int32_t>(ls, i2, core::Int::add(i2, 2)), TEMPER_STR(", "), [](int32_t x) -> core::Str { return std::to_string(x); }) + "]");
+      i2 = core::Int::add(i2, 1);
     }
     core::Console::log(temper_globals::console.value, "Outside fallback: " + std::to_string(core::List::getOr<int32_t>(ls, core::List::length<int32_t>(ls), 123)));
-    {
-      std::function<core::Str(bool)> booleanToString = [](bool b) -> core::Str { return core::Boolean::toString(b); };
-      std::shared_ptr<std::vector<bool>> ls2 = core::List::make<bool>(true, false);
-      core::Str joined = core::List::join(ls2, TEMPER_STR(", "), booleanToString);
-      std::shared_ptr<std::vector<bool>> inverted = core::List::map(ls2, [](bool b) -> bool { return !b; });
-      core::Str joinedAndInverted = core::List::join(inverted, TEMPER_STR(", "), [](bool b) -> core::Str { if (b) { return TEMPER_STR("not false"); } else { return TEMPER_STR("not true"); } });
-      core::Console::log(temper_globals::console.value, "list = [" + joined + "]");
-      core::Console::log(temper_globals::console.value, "list (each inverted) = [" + joinedAndInverted + "]");
-      std::shared_ptr<std::vector<bool>> onlyTrue = core::List::filter(ls2, [](bool b) -> bool { return b; });
-      std::shared_ptr<std::vector<bool>> onlyFalse = core::List::filter(ls2, [](bool b) -> bool { return !b; });
-      core::Console::log(temper_globals::console.value, "list (== true only) = [" + core::List::join(onlyTrue, TEMPER_STR(", "), booleanToString) + "]");
-      core::Console::log(temper_globals::console.value, "list (== false only) = [" + core::List::join(onlyFalse, TEMPER_STR(", "), booleanToString) + "]");
-    }
-    {
-      std::shared_ptr<std::vector<double>> sizes = core::List::make<double>(0.25, 3.0);
-      std::shared_ptr<std::vector<core::Str>> labels = core::List::map(sizes, [](double f) -> core::Str { if (core::Float64::lt(f, 1.0)) { return TEMPER_STR("small"); } else { return TEMPER_STR("big"); } });
-      core::Console::log(temper_globals::console.value, "sizes = [" + core::List::join(labels, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }) + "]");
-    }
+    std::function<core::Str(bool)> booleanToString = [](bool b) -> core::Str { return core::Boolean::toString(b); };
+    std::shared_ptr<std::vector<bool>> ls2 = core::List::make<bool>(true, false);
+    core::Str joined = core::List::join(ls2, TEMPER_STR(", "), booleanToString);
+    std::shared_ptr<std::vector<bool>> inverted = core::List::map(ls2, [](bool b) -> bool { return !b; });
+    core::Str joinedAndInverted = core::List::join(inverted, TEMPER_STR(", "), [](bool b) -> core::Str { if (b) { return TEMPER_STR("not false"); } else { return TEMPER_STR("not true"); } });
+    core::Console::log(temper_globals::console.value, "list = [" + joined + "]");
+    core::Console::log(temper_globals::console.value, "list (each inverted) = [" + joinedAndInverted + "]");
+    std::shared_ptr<std::vector<bool>> onlyTrue = core::List::filter(ls2, [](bool b) -> bool { return b; });
+    std::shared_ptr<std::vector<bool>> onlyFalse = core::List::filter(ls2, [](bool b) -> bool { return !b; });
+    core::Console::log(temper_globals::console.value, "list (== true only) = [" + core::List::join(onlyTrue, TEMPER_STR(", "), booleanToString) + "]");
+    core::Console::log(temper_globals::console.value, "list (== false only) = [" + core::List::join(onlyFalse, TEMPER_STR(", "), booleanToString) + "]");
+    std::shared_ptr<std::vector<double>> sizes = core::List::make<double>(0.25, 3.0);
+    std::shared_ptr<std::vector<core::Str>> labels = core::List::map(sizes, [](double f) -> core::Str { if (core::Float64::lt(f, 1.0)) { return TEMPER_STR("small"); } else { return TEMPER_STR("big"); } });
+    core::Console::log(temper_globals::console.value, "sizes = [" + core::List::join(labels, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }) + "]");
     runSomething();
-    {
-      std::shared_ptr<std::vector<core::Str>> aListBuilder = core::ListBuilder::make<core::Str>();
-      core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("first"));
-      std::shared_ptr<std::vector<core::Str>> builtFirst = core::List::toList<core::Str>(aListBuilder);
-      core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("second"));
-      std::shared_ptr<std::vector<core::Str>> builtSecond = core::List::toList<core::Str>(aListBuilder);
-      core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("third"));
-      core::Console::log(temper_globals::console.value, "builtFirst has " + core::List::join(builtFirst, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }));
-      core::Console::log(temper_globals::console.value, "builtSecond has " + core::List::join(builtSecond, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }));
-    }
+    std::shared_ptr<std::vector<core::Str>> aListBuilder = core::ListBuilder::make<core::Str>();
+    core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("first"));
+    std::shared_ptr<std::vector<core::Str>> builtFirst = core::List::toList<core::Str>(aListBuilder);
+    core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("second"));
+    std::shared_ptr<std::vector<core::Str>> builtSecond = core::List::toList<core::Str>(aListBuilder);
+    core::ListBuilder::add<core::Str>(aListBuilder, TEMPER_STR("third"));
+    core::Console::log(temper_globals::console.value, "builtFirst has " + core::List::join(builtFirst, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }));
+    core::Console::log(temper_globals::console.value, "builtSecond has " + core::List::join(builtSecond, TEMPER_STR(", "), [](core::Str s) -> core::Str { return s; }));
   });
 }
 

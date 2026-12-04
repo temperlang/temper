@@ -68,92 +68,87 @@
 105:5 -> ../operations.temper.md:208:7  listBuilderReverse(row); <- row.reverse();
 106:5 -> ../operations.temper.md:202:50  j = (j + 1) | 0; <- ++j) {
 109:1 -> ../operations.temper.md:211:5  listBuilderReverse(triangleO <- triangleOfFooBar.reverse();
-110:1 -> ../operations.temper.md:213:5  { <- for (var j = 0; j < triangle
-111:3 -> ../operations.temper.md:213:10  let j2 = 0; <- var j = 0; j < triangleOfFoo
-112:3 -> ../operations.temper.md:213:5  while (j2 < triangleOfFooBar <- for (var j = 0; j < triangle
-113:5 -> ../operations.temper.md:214:7  /** @type {string[]} */ <- let row = triangleOfFooBar[j
-114:5 -> ../operations.temper.md:214:7  const row2 = listedGet(trian <- let row = triangleOfFooBar[j
-115:5 -> ../operations.temper.md:215:7  console.log(`Back [${listedJ <- console.log("Back [${
-116:5 -> ../operations.temper.md:213:50  j2 = (j2 + 1) | 0; <- ++j) {
-119:1 -> ../operations.temper.md:242:5  /** @type {string[]} */ <- let messageBuilder = new Lis
-120:1 -> ../operations.temper.md:242:5  const messageBuilder = []; <- let messageBuilder = new Lis
-121:1 -> ../operations.temper.md:243:5  messageBuilder.push("hello") <- messageBuilder.add("hello");
-122:1 -> ../operations.temper.md:247:5  listBuilderSet(messageBuilde <- messageBuilder[0] = "hi";
-123:1 -> ../operations.temper.md:248:5  listBuilderAddAll(messageBui <- messageBuilder.addAll(["ther
-124:1 -> ../operations.temper.md:249:5  listBuilderAdd(messageBuilde <- messageBuilder.add("say", 0)
-125:1 -> ../operations.temper.md:256:5  /** @type {string[]} */ <- let copyThat = messageBuilde
-126:1 -> ../operations.temper.md:256:5  const copyThat = messageBuil <- let copyThat = messageBuilde
-127:1 -> ../operations.temper.md:260:5  listBuilderAddAll(messageBui <- messageBuilder.addAll(["more
-128:1 -> ../operations.temper.md:261:5  listBuilderAddAll(copyThat, <- copyThat.addAll(messageBuild
-129:1 -> ../operations.temper.md:265:5  console.log(listedJoin(messa <- console.log(messageBuilder.j
-130:1 -> ../operations.temper.md:270:5  console.log(listedJoin(/** @ <- console.log(copyThat.sorted
-131:1 -> ../operations.temper.md:271:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
-132:1 -> ../operations.temper.md:287:5  const oldLast = listBuilderR <- let oldLast = copyThat.remov
-133:1 -> ../operations.temper.md:288:5  console.log(`Removed ${oldLa <- console.log("Removed ${oldLa
-134:1 -> ../operations.temper.md:298:5  /** @type {readonly string[] <- let nextLast = copyThat.spli
-135:1 -> ../operations.temper.md:298:5  const nextLast = listBuilder <- let nextLast = copyThat.spli
-136:1 -> ../operations.temper.md:299:5  /** @type {readonly string[] <- let oldWords = copyThat.spli
-137:1 -> ../operations.temper.md:299:5  const oldWords = listBuilder <- let oldWords = copyThat.spli
-138:1 -> ../operations.temper.md:300:12  listBuilderSplice(copyThat, <- copyThat.splice(null, 0, old
-139:1 -> ../operations.temper.md:301:12  listBuilderSplice(copyThat, <- copyThat.splice(copyThat.len
-140:1 -> ../operations.temper.md:302:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
-141:1 -> ../operations.temper.md:303:12  listBuilderSplice(copyThat, <- copyThat.splice(null, null,
-142:1 -> ../operations.temper.md:304:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
-143:1 -> ../operations.temper.md:312:5  listBuilderClear(messageBuil <- messageBuilder.clear();
-144:1 -> ../operations.temper.md:313:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye")
-145:1 -> ../operations.temper.md:314:5  console.log(listedJoin(messa <- console.log(messageBuilder.j
-146:1 -> ../operations.temper.md:324:5  { <- for (var i = -2; i <= 10; ++
-147:3 -> ../operations.temper.md:324:10  let i2 = -2; <- var i = -2; i <= 10; ++i) {
-148:3 -> ../operations.temper.md:324:5  while (i2 <= 10) { <- for (var i = -2; i <= 10; ++
-149:5 -> ../operations.temper.md:325:7  console.log(`Slice(${i2}, ${ <- console.log("Slice(${i}, ${i
-150:5 -> ../operations.temper.md:324:31  i2 = (i2 + 1) | 0; <- ++i) {
-153:1 -> ../operations.temper.md:350:5  console.log(`Outside fallbac <- console.log("Outside fallbac
-154:1 -> ../operations.temper.md:364:5  { <- do {
-155:3 -> ../operations.temper.md:365:7  /** <- let booleanToString(b: Boole
-159:3 -> ../operations.temper.md:365:7  function booleanToString(b) <- let booleanToString(b: Boole
-159:12 -> ../operations.temper.md:365:11 (booleanToString)  booleanToString(b) { <- booleanToString(b: Boolean):
-159:27 -> ../operations.temper.md:365:7  (b) { <- let booleanToString(b: Boole
-160:5 -> ../operations.temper.md:366:9  return b.toString(); <- return b.toString();
-162:3 -> ../operations.temper.md:368:7  /** @type {readonly boolean[ <- var ls = [true, false];
-163:3 -> ../operations.temper.md:368:7  const ls2 = Object.freeze([t <- var ls = [true, false];
-164:3 -> ../operations.temper.md:369:7  const joined = listedJoin(/* <- var joined = ls.join(", ", b
-165:3 -> ../operations.temper.md:370:7  /** @type {readonly boolean[ <- var inverted = ls.map(fn (b:
-166:3 -> ../operations.temper.md:370:7  const inverted = listedMap(/ <- var inverted = ls.map(fn (b:
-167:3 -> ../operations.temper.md:373:51  /** <- fn (b: Boolean): String {
-171:3 -> ../operations.temper.md:373:51  function fn22(b) { <- fn (b: Boolean): String {
-172:5 -> ../operations.temper.md:374:9  if (b) { <- if (b) {
-173:7 -> ../operations.temper.md:375:11  return "not false"; <- return "not false";
-175:7 -> ../operations.temper.md:377:11  return "not true"; <- return "not true";
-178:3 -> ../operations.temper.md:373:7  const joinedAndInverted = li <- var joinedAndInverted = inve
-179:3 -> ../operations.temper.md:380:7  console.log(`list = [${joine <- console.log("list = [${joine
-180:3 -> ../operations.temper.md:381:7  console.log(`list (each inve <- console.log("list (each inve
-181:3 -> ../operations.temper.md:382:7  /** @type {readonly boolean[ <- var onlyTrue = ls.filter(fn
-182:3 -> ../operations.temper.md:382:7  const onlyTrue = listedFilte <- var onlyTrue = ls.filter(fn
-183:3 -> ../operations.temper.md:385:7  /** @type {readonly boolean[ <- var onlyFalse = ls.filter(fn
-184:3 -> ../operations.temper.md:385:7  const onlyFalse = listedFilt <- var onlyFalse = ls.filter(fn
-185:3 -> ../operations.temper.md:388:7  console.log(`list (== true o <- console.log("list (== true o
-186:3 -> ../operations.temper.md:389:7  console.log(`list (== false <- console.log("list (== false
-188:1 -> ../operations.temper.md:405:5  { <- do {
-189:3 -> ../operations.temper.md:406:7  /** @type {readonly number[] <- let sizes: List<Float64> = [
-190:3 -> ../operations.temper.md:406:7  const sizes = Object.freeze( <- let sizes: List<Float64> = [
-191:3 -> ../operations.temper.md:407:30  /** <- { (f): String => if (f < 1.0
-195:3 -> ../operations.temper.md:407:30  function fn12(f) { <- { (f): String => if (f < 1.0
-196:5 -> ../operations.temper.md:407:47  if (cmpFloat64(f, 1.0) < 0) <- if (f < 1.0) { "small" } els
-197:7 -> ../operations.temper.md:407:62  return "small"; <- "small" } else { "big" } };
-199:7 -> ../operations.temper.md:407:79  return "big"; <- "big" } };
-202:3 -> ../operations.temper.md:407:7  /** @type {readonly string[] <- let labels = sizes.map { (f)
-203:3 -> ../operations.temper.md:407:7  const labels = listedMap(/** <- let labels = sizes.map { (f)
-204:3 -> ../operations.temper.md:408:7  console.log(`sizes = [${list <- console.log("sizes = [${labe
-206:1 -> ../operations.temper.md:425:5  runSomething(); <- runSomething();
-207:1 -> ../operations.temper.md:437:5  { <- do {
-208:3 -> ../operations.temper.md:438:7  /** @type {string[]} */ <- let aListBuilder = new ListB
-209:3 -> ../operations.temper.md:438:7  const aListBuilder = []; <- let aListBuilder = new ListB
-210:3 -> ../operations.temper.md:439:7  aListBuilder.push("first"); <- aListBuilder.add("first");
-211:3 -> ../operations.temper.md:441:7  /** @type {readonly string[] <- let builtFirst = aListBuilde
-212:3 -> ../operations.temper.md:441:7  const builtFirst = listBuild <- let builtFirst = aListBuilde
-213:3 -> ../operations.temper.md:443:7  aListBuilder.push("second"); <- aListBuilder.add("second");
-214:3 -> ../operations.temper.md:445:7  /** @type {readonly string[] <- let builtSecond = (aListBuil
-215:3 -> ../operations.temper.md:445:7  const builtSecond = listedTo <- let builtSecond = (aListBuil
-216:3 -> ../operations.temper.md:447:7  aListBuilder.push("third"); <- aListBuilder.add("third");
-217:3 -> ../operations.temper.md:449:7  console.log(`builtFirst has <- console.log("builtFirst has
-218:3 -> ../operations.temper.md:450:7  console.log(`builtSecond has <- console.log("builtSecond has
+110:1 -> ../operations.temper.md:213:10  let j2 = 0; <- var j = 0; j < triangleOfFoo
+111:1 -> ../operations.temper.md:213:5  while (j2 < triangleOfFooBar <- for (var j = 0; j < triangle
+112:3 -> ../operations.temper.md:214:7  /** @type {string[]} */ <- let row = triangleOfFooBar[j
+113:3 -> ../operations.temper.md:214:7  const row2 = listedGet(trian <- let row = triangleOfFooBar[j
+114:3 -> ../operations.temper.md:215:7  console.log(`Back [${listedJ <- console.log("Back [${
+115:3 -> ../operations.temper.md:213:50  j2 = (j2 + 1) | 0; <- ++j) {
+117:1 -> ../operations.temper.md:242:5  /** @type {string[]} */ <- let messageBuilder = new Lis
+118:1 -> ../operations.temper.md:242:5  const messageBuilder = []; <- let messageBuilder = new Lis
+119:1 -> ../operations.temper.md:243:5  messageBuilder.push("hello") <- messageBuilder.add("hello");
+120:1 -> ../operations.temper.md:247:5  listBuilderSet(messageBuilde <- messageBuilder[0] = "hi";
+121:1 -> ../operations.temper.md:248:5  listBuilderAddAll(messageBui <- messageBuilder.addAll(["ther
+122:1 -> ../operations.temper.md:249:5  listBuilderAdd(messageBuilde <- messageBuilder.add("say", 0)
+123:1 -> ../operations.temper.md:256:5  /** @type {string[]} */ <- let copyThat = messageBuilde
+124:1 -> ../operations.temper.md:256:5  const copyThat = messageBuil <- let copyThat = messageBuilde
+125:1 -> ../operations.temper.md:260:5  listBuilderAddAll(messageBui <- messageBuilder.addAll(["more
+126:1 -> ../operations.temper.md:261:5  listBuilderAddAll(copyThat, <- copyThat.addAll(messageBuild
+127:1 -> ../operations.temper.md:265:5  console.log(listedJoin(messa <- console.log(messageBuilder.j
+128:1 -> ../operations.temper.md:270:5  console.log(listedJoin(/** @ <- console.log(copyThat.sorted
+129:1 -> ../operations.temper.md:271:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
+130:1 -> ../operations.temper.md:287:5  const oldLast = listBuilderR <- let oldLast = copyThat.remov
+131:1 -> ../operations.temper.md:288:5  console.log(`Removed ${oldLa <- console.log("Removed ${oldLa
+132:1 -> ../operations.temper.md:298:5  /** @type {readonly string[] <- let nextLast = copyThat.spli
+133:1 -> ../operations.temper.md:298:5  const nextLast = listBuilder <- let nextLast = copyThat.spli
+134:1 -> ../operations.temper.md:299:5  /** @type {readonly string[] <- let oldWords = copyThat.spli
+135:1 -> ../operations.temper.md:299:5  const oldWords = listBuilder <- let oldWords = copyThat.spli
+136:1 -> ../operations.temper.md:300:12  listBuilderSplice(copyThat, <- copyThat.splice(null, 0, old
+137:1 -> ../operations.temper.md:301:12  listBuilderSplice(copyThat, <- copyThat.splice(copyThat.len
+138:1 -> ../operations.temper.md:302:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
+139:1 -> ../operations.temper.md:303:12  listBuilderSplice(copyThat, <- copyThat.splice(null, null,
+140:1 -> ../operations.temper.md:304:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
+141:1 -> ../operations.temper.md:312:5  listBuilderClear(messageBuil <- messageBuilder.clear();
+142:1 -> ../operations.temper.md:313:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye")
+143:1 -> ../operations.temper.md:314:5  console.log(listedJoin(messa <- console.log(messageBuilder.j
+144:1 -> ../operations.temper.md:324:10  let i2 = -2; <- var i = -2; i <= 10; ++i) {
+145:1 -> ../operations.temper.md:324:5  while (i2 <= 10) { <- for (var i = -2; i <= 10; ++
+146:3 -> ../operations.temper.md:325:7  console.log(`Slice(${i2}, ${ <- console.log("Slice(${i}, ${i
+147:3 -> ../operations.temper.md:324:31  i2 = (i2 + 1) | 0; <- ++i) {
+149:1 -> ../operations.temper.md:350:5  console.log(`Outside fallbac <- console.log("Outside fallbac
+151:1 -> ../operations.temper.md:365:7  /** <- let booleanToString(b: Boole
+155:1 -> ../operations.temper.md:365:7  function booleanToString(b) <- let booleanToString(b: Boole
+155:10 -> ../operations.temper.md:365:11 (booleanToString)  booleanToString(b) { <- booleanToString(b: Boolean):
+155:25 -> ../operations.temper.md:365:7  (b) { <- let booleanToString(b: Boole
+156:3 -> ../operations.temper.md:366:9  return b.toString(); <- return b.toString();
+159:1 -> ../operations.temper.md:368:7  /** @type {readonly boolean[ <- var ls = [true, false];
+160:1 -> ../operations.temper.md:368:7  const ls2 = Object.freeze([t <- var ls = [true, false];
+161:1 -> ../operations.temper.md:369:7  const joined = listedJoin(/* <- var joined = ls.join(", ", b
+162:1 -> ../operations.temper.md:370:7  /** @type {readonly boolean[ <- var inverted = ls.map(fn (b:
+163:1 -> ../operations.temper.md:370:7  const inverted = listedMap(/ <- var inverted = ls.map(fn (b:
+165:1 -> ../operations.temper.md:373:51  /** <- fn (b: Boolean): String {
+169:1 -> ../operations.temper.md:373:51  function fn22(b) { <- fn (b: Boolean): String {
+170:3 -> ../operations.temper.md:374:9  if (b) { <- if (b) {
+171:5 -> ../operations.temper.md:375:11  return "not false"; <- return "not false";
+173:5 -> ../operations.temper.md:377:11  return "not true"; <- return "not true";
+177:1 -> ../operations.temper.md:373:7  const joinedAndInverted = li <- var joinedAndInverted = inve
+178:1 -> ../operations.temper.md:380:7  console.log(`list = [${joine <- console.log("list = [${joine
+179:1 -> ../operations.temper.md:381:7  console.log(`list (each inve <- console.log("list (each inve
+180:1 -> ../operations.temper.md:382:7  /** @type {readonly boolean[ <- var onlyTrue = ls.filter(fn
+181:1 -> ../operations.temper.md:382:7  const onlyTrue = listedFilte <- var onlyTrue = ls.filter(fn
+182:1 -> ../operations.temper.md:385:7  /** @type {readonly boolean[ <- var onlyFalse = ls.filter(fn
+183:1 -> ../operations.temper.md:385:7  const onlyFalse = listedFilt <- var onlyFalse = ls.filter(fn
+184:1 -> ../operations.temper.md:388:7  console.log(`list (== true o <- console.log("list (== true o
+185:1 -> ../operations.temper.md:389:7  console.log(`list (== false <- console.log("list (== false
+186:1 -> ../operations.temper.md:406:7  /** @type {readonly number[] <- let sizes: List<Float64> = [
+187:1 -> ../operations.temper.md:406:7  const sizes = Object.freeze( <- let sizes: List<Float64> = [
+189:1 -> ../operations.temper.md:407:30  /** <- { (f): String => if (f < 1.0
+193:1 -> ../operations.temper.md:407:30  function fn12(f) { <- { (f): String => if (f < 1.0
+194:3 -> ../operations.temper.md:407:47  if (cmpFloat64(f, 1.0) < 0) <- if (f < 1.0) { "small" } els
+195:5 -> ../operations.temper.md:407:62  return "small"; <- "small" } else { "big" } };
+197:5 -> ../operations.temper.md:407:79  return "big"; <- "big" } };
+201:1 -> ../operations.temper.md:407:7  /** @type {readonly string[] <- let labels = sizes.map { (f)
+202:1 -> ../operations.temper.md:407:7  const labels = listedMap(/** <- let labels = sizes.map { (f)
+203:1 -> ../operations.temper.md:408:7  console.log(`sizes = [${list <- console.log("sizes = [${labe
+204:1 -> ../operations.temper.md:425:5  runSomething(); <- runSomething();
+205:1 -> ../operations.temper.md:438:7  /** @type {string[]} */ <- let aListBuilder = new ListB
+206:1 -> ../operations.temper.md:438:7  const aListBuilder = []; <- let aListBuilder = new ListB
+207:1 -> ../operations.temper.md:439:7  aListBuilder.push("first"); <- aListBuilder.add("first");
+208:1 -> ../operations.temper.md:441:7  /** @type {readonly string[] <- let builtFirst = aListBuilde
+209:1 -> ../operations.temper.md:441:7  const builtFirst = listBuild <- let builtFirst = aListBuilde
+210:1 -> ../operations.temper.md:443:7  aListBuilder.push("second"); <- aListBuilder.add("second");
+211:1 -> ../operations.temper.md:445:7  /** @type {readonly string[] <- let builtSecond = (aListBuil
+212:1 -> ../operations.temper.md:445:7  const builtSecond = listedTo <- let builtSecond = (aListBuil
+213:1 -> ../operations.temper.md:447:7  aListBuilder.push("third"); <- aListBuilder.add("third");
+214:1 -> ../operations.temper.md:449:7  console.log(`builtFirst has <- console.log("builtFirst has
+215:1 -> ../operations.temper.md:450:7  console.log(`builtSecond has <- console.log("builtSecond has

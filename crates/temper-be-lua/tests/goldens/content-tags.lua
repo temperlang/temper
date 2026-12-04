@@ -386,123 +386,111 @@ end
 ---@param who string
 ---@return string
 local function greet(name, who)
-  do
-    local collector = Quoting.newCollector()
-    collector:append("say 'hi ")
-    collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(name)))
-    collector:append("' to ")
-    collector:append(TextEscaper.instance:applyString(who))
-    Quoting.enact(Mark("bang"), collector)
-    return Quoting.fromCollector(collector)
-  end
+  local collector = Quoting.newCollector()
+  collector:append("say 'hi ")
+  collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(name)))
+  collector:append("' to ")
+  collector:append(TextEscaper.instance:applyString(who))
+  Quoting.enact(Mark("bang"), collector)
+  return Quoting.fromCollector(collector)
 end
 
 ---@param c boolean
 ---@param x string
 ---@return string
 local function branch(c, x)
-  do
-    local collector = Quoting.newCollector()
-    collector:append(TextEscaper.instance:applyString(x))
-    if c then
-      collector:append("''")
-    end
-    collector:append(" '")
-    collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
-    collector:append("'")
-    return Quoting.fromCollector(collector)
+  local collector = Quoting.newCollector()
+  collector:append(TextEscaper.instance:applyString(x))
+  if c then
+    collector:append("''")
   end
+  collector:append(" '")
+  collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
+  collector:append("'")
+  return Quoting.fromCollector(collector)
 end
 
 ---@param xs string[]
 ---@return string
 local function each(xs)
+  local collector = Quoting.newCollector()
   do
-    local collector = Quoting.newCollector()
-    do
-      local length = temper.list_length(xs)
-      local i = 0
-      while i < length do
-        local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
-        collector:append("'")
-        collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
-        collector:append("' ")
-        collector:append(TextEscaper.instance:applyString(x))
-        collector:append(";")
-      end
+    local length = temper.list_length(xs)
+    local i = 0
+    while i < length do
+      local x = temper.list_get(xs, i)
+      i = temper.int32_add(i, 1)
+      collector:append("'")
+      collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
+      collector:append("' ")
+      collector:append(TextEscaper.instance:applyString(x))
+      collector:append(";")
     end
-    return Quoting.fromCollector(collector)
   end
+  return Quoting.fromCollector(collector)
 end
 
 ---@param n integer
 ---@param x string
 ---@return string
 local function counted(n, x)
+  local collector = Quoting.newCollector()
   do
-    local collector = Quoting.newCollector()
-    do
-      local i = 0
-      while i < n do
-        local jump
-        repeat
-          i = temper.int32_add(i, 1)
-          if i == 2 then
-            break
-          end
-          collector:append("'")
-          collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
-          collector:append("'")
-          if i == 4 then
-            jump = "break"
-            break
-          end
-          collector:append(TextEscaper.instance:applyString(x))
-          collector:append(",")
-        until true
-        if jump == "break" then
+    local i = 0
+    while i < n do
+      local jump
+      repeat
+        i = temper.int32_add(i, 1)
+        if i == 2 then
           break
         end
+        collector:append("'")
+        collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
+        collector:append("'")
+        if i == 4 then
+          jump = "break"
+          break
+        end
+        collector:append(TextEscaper.instance:applyString(x))
+        collector:append(",")
+      until true
+      if jump == "break" then
+        break
       end
     end
-    return Quoting.fromCollector(collector)
   end
+  return Quoting.fromCollector(collector)
 end
 
 ---@param c boolean
 ---@param x string
 ---@return string
 local function attribute(c, x)
-  do
-    local collector = Quoting.newCollector()
-    collector:append("a='")
-    if c then
-      return "none"
-    end
-    collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
-    collector:append("'")
-    return Quoting.fromCollector(collector)
+  local collector = Quoting.newCollector()
+  collector:append("a='")
+  if c then
+    return "none"
   end
+  collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
+  collector:append("'")
+  return Quoting.fromCollector(collector)
 end
 
 ---@param xs string[]
 ---@return string
 local function opened(xs)
+  local accumulator = Quoting()
   do
-    local accumulator = Quoting()
-    do
-      local length = temper.list_length(xs)
-      local i = 0
-      while i < length do
-        local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
-        accumulator:appendSafe("'")
-        accumulator:append(x)
-      end
+    local length = temper.list_length(xs)
+    local i = 0
+    while i < length do
+      local x = temper.list_get(xs, i)
+      i = temper.int32_add(i, 1)
+      accumulator:appendSafe("'")
+      accumulator:append(x)
     end
-    return accumulator.accumulated
   end
+  return accumulator.accumulated
 end
 
 TextEscaper.instance = TextEscaper()

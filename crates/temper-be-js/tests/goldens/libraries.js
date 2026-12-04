@@ -114,12 +114,10 @@ function cubes(grid) {
  * @param {(arg0: number) => void} f
  */
 function each(values, f) {
-  {
-    let i = 0;
-    while (i < values.length) {
-      f(listedGet(/** @type {number[]} */ (values), i));
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < values.length) {
+    f(listedGet(/** @type {number[]} */ (values), i));
+    i = (i + 1) | 0;
   }
 }
 
@@ -364,15 +362,13 @@ function word(n) {
  * @returns {number}
  */
 function joinEffects(into, more) {
-  {
-    const length = more.length;
-    let i = 0;
-    while (i < length) {
-      /** @type {Effect<T>} */
-      const e = listedGet(/** @type {Effect<T>[]} */ (more), i);
-      i = (i + 1) | 0;
-      into.push(e);
-    }
+  const length = more.length;
+  let i = 0;
+  while (i < length) {
+    /** @type {Effect<T>} */
+    const e = listedGet(/** @type {Effect<T>[]} */ (more), i);
+    i = (i + 1) | 0;
+    into.push(e);
   }
   return into.length;
 }
@@ -391,20 +387,18 @@ export function effectsOf(text, event, other) {
   joinEffects(into, Object.freeze([new Plain(text)]));
   joinEffects(into, Object.freeze([new Happened(event), new Plain("!"), new Happened(other)]));
   let shown = "";
-  {
-    /** @type {readonly Effect<T>[]} */
-    const list = listBuilderToList(into);
-    const length = list.length;
-    let i = 0;
-    while (i < length) {
-      /** @type {Effect<T>} */
-      const e = listedGet(/** @type {Effect<T>[]} */ (list), i);
-      i = (i + 1) | 0;
-      if (e instanceof Plain) {
-        shown = shown + /** @type {Plain<T>} */ (/** @type {unknown} */ (e)).text;
-      } else {
-        shown = `${shown}*`;
-      }
+  /** @type {readonly Effect<T>[]} */
+  const list = listBuilderToList(into);
+  const length = list.length;
+  let i = 0;
+  while (i < length) {
+    /** @type {Effect<T>} */
+    const e = listedGet(/** @type {Effect<T>[]} */ (list), i);
+    i = (i + 1) | 0;
+    if (e instanceof Plain) {
+      shown = shown + /** @type {Plain<T>} */ (/** @type {unknown} */ (e)).text;
+    } else {
+      shown = `${shown}*`;
     }
   }
   return shown;
@@ -466,10 +460,8 @@ function sumParsed(xs) {
       } catch {
       }
       if (held == null) {
-        {
-          i = (i + 1) | 0;
-          continue;
-        }
+        i = (i + 1) | 0;
+        continue;
       } else {
         n = held;
       }
@@ -508,20 +500,18 @@ function sumParsed(xs) {
  */
 function backwards(xs) {
   let t = 0;
-  {
-    let i = xs.length;
-    while (true) {
-      /** @type {number} */
-      let t$2;
-      {
-        i = (i - 1) | 0;
-        t$2 = i;
-      }
-      if (t$2 < 0) {
-        break;
-      }
-      t = (Math.imul(t, 10) + listedGet(/** @type {number[]} */ (xs), i)) | 0;
+  let i = xs.length;
+  while (true) {
+    /** @type {number} */
+    let t$2;
+    {
+      i = (i - 1) | 0;
+      t$2 = i;
     }
+    if (t$2 < 0) {
+      break;
+    }
+    t = (Math.imul(t, 10) + listedGet(/** @type {number[]} */ (xs), i)) | 0;
   }
   return t;
 }
@@ -672,13 +662,11 @@ export class Dot extends type(Shape) {
 
   /** @returns {number | null} */
   get grown() {
-    {
-      const subject = this.bigger;
-      if (subject == null) {
-        return null;
-      } else {
-        return subject.scaled(10);
-      }
+    const subject = this.bigger;
+    if (subject == null) {
+      return null;
+    } else {
+      return subject.scaled(10);
     }
   }
 

@@ -34,13 +34,11 @@ internal class Greeter
         string name2 = name ?? "world";
         int times2 = times ?? 1;
         string @out = "";
+        int i = 0;
+        while (i < times2)
         {
-            int i = 0;
-            while (i < times2)
-            {
-                @out = @out + this.greeting + ", " + name2 + this.punct;
-                i = i + 1;
-            }
+            @out = @out + this.greeting + ", " + name2 + this.punct;
+            i = i + 1;
         }
         return @out;
     }

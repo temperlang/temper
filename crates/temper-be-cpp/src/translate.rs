@@ -1840,16 +1840,12 @@ impl<'a> Translator<'a> {
         };
         let mut run = 0;
         let mut uses = false;
-        let mut locals = false;
         for &s in list {
             let fits = match p.nodes.get(s) {
                 Node::Assign { value, .. } | Node::SetModuleLet { value, .. } => {
                     calls_nothing(p, value)
                 }
-                Node::Let { init, .. } => {
-                    locals = true;
-                    init.is_none_or(|v| calls_nothing(p, v))
-                }
+                Node::Let { init, .. } => init.is_none_or(|v| calls_nothing(p, v)),
                 Node::Return { value } => value.is_none_or(|v| calls_nothing(p, v)),
                 _ => false,
             };
@@ -1869,6 +1865,8 @@ impl<'a> Translator<'a> {
         if run == 0 {
             return 0;
         }
+        // Locals the run declares, which its block's end must end too.
+        let locals = (list[..run].iter()).any(|&s| matches!(p.nodes.get(s), Node::Let { .. }));
         let to_end = run == list.len() || matches!(p.nodes.get(list[run - 1]), Node::Return { .. });
         if !uses || (locals && !to_end) { 0 } else { run }
     }

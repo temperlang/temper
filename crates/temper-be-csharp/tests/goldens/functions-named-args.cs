@@ -39,17 +39,13 @@ public static class NamedArgsGlobal
         _ = new Greet("Salut!");
         _ = new Greet(null, true);
         _ = new Greet(null, true);
-        {
-            bool arg = true;
-            _ = new Greet("Ni hao!", arg);
-        }
+        bool arg = true;
+        _ = new Greet("Ni hao!", arg);
         message = "Hi!";
         repeat = false;
-        {
-            bool arg2 = ChangeMessage();
-            string arg3 = ChangeRepeat();
-            _ = new Greet(arg3, arg2);
-        }
+        bool arg2 = ChangeMessage();
+        string arg3 = ChangeRepeat();
+        _ = new Greet(arg3, arg2);
         console.Log(new Person().ToString());
         console.Log(new Person("Bob").ToString());
         console.Log(new Person("Carrie", 50).ToString());

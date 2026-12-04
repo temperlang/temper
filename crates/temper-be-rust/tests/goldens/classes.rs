@@ -175,13 +175,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let _favorite = same(std::any::TypeId::of::<i64>());
             let mut named: i32 = 0;
-            {
-                let mut i: i32 = 0;
-                while i < 6 {
-                    type_named(i);
-                    named = named.wrapping_add(1);
-                    i = i.wrapping_add(1);
-                }
+            let mut i: i32 = 0;
+            while i < 6 {
+                type_named(i);
+                named = named.wrapping_add(1);
+                i = i.wrapping_add(1);
             }
             println!("{named} types");
             let sql = Sql::new();
@@ -194,14 +192,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let seven: i32 = 7;
             println!("{}", {
                 let accumulator = Sql::new();
-                {
-                    accumulator.append_safe("SELECT ");
-                    accumulator.append_int(seven);
-                    accumulator.append_safe(", ");
-                    accumulator.append_string(Some("x"));
-                    accumulator.append_safe(" FROM ");
-                    accumulator.append_rect(Rect::new(2, 2));
-                }
+                accumulator.append_safe("SELECT ");
+                accumulator.append_int(seven);
+                accumulator.append_safe(", ");
+                accumulator.append_string(Some("x"));
+                accumulator.append_safe(" FROM ");
+                accumulator.append_rect(Rect::new(2, 2));
                 accumulator.accumulated()
             });
             let stepper = Limited::new(Stepper::new(3));
@@ -632,29 +628,25 @@ pub(crate) fn compared(
 ) -> Arc<String> {
     let ns: temper_core::List<i32> = Arc::new(vec![0, 1, -1, 2]);
     let out: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
-    {
-        let length = temper_core::ListedTrait::len(&ns);
-        let mut i: i32 = 0;
-        while i < length {
-            let a = temper_core::ListedTrait::get(&ns, i);
-            i = i.wrapping_add(1);
-            {
-                let length2 = temper_core::ListedTrait::len(&ns);
-                let mut i2: i32 = 0;
-                while i2 < length2 {
-                    let b = temper_core::ListedTrait::get(&ns, i2);
-                    i2 = i2.wrapping_add(1);
-                    temper_core::listed::add(
-                        &out,
-                        if eq(maybe_loose(a), maybe_loose(b)) {
-                            Arc::new("T".to_string())
-                        } else {
-                            Arc::new("f".to_string())
-                        },
-                        None,
-                    );
-                }
-            }
+    let length = temper_core::ListedTrait::len(&ns);
+    let mut i: i32 = 0;
+    while i < length {
+        let a = temper_core::ListedTrait::get(&ns, i);
+        i = i.wrapping_add(1);
+        let length2 = temper_core::ListedTrait::len(&ns);
+        let mut i2: i32 = 0;
+        while i2 < length2 {
+            let b = temper_core::ListedTrait::get(&ns, i2);
+            i2 = i2.wrapping_add(1);
+            temper_core::listed::add(
+                &out,
+                if eq(maybe_loose(a), maybe_loose(b)) {
+                    Arc::new("T".to_string())
+                } else {
+                    Arc::new("f".to_string())
+                },
+                None,
+            );
         }
     }
     temper_core::listed::join(&out, Arc::new(String::new()), &(|s: Arc<String>| s.clone()))

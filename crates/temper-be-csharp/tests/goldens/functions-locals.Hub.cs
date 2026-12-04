@@ -20,13 +20,11 @@ internal class Hub<T>
 
     public void ActionPerformed(T item)
     {
+        int i = 0;
+        while (i < this.handlers.Count)
         {
-            int i = 0;
-            while (i < this.handlers.Count)
-            {
-                Listed.Get(this.handlers, i)(item);
-                i = i + 1;
-            }
+            Listed.Get(this.handlers, i)(item);
+            i = i + 1;
         }
     }
 }

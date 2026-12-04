@@ -109,30 +109,26 @@ pub fn format_patch(patch: Patch<Arc<String>>) -> temper_core::Result<Arc<String
     let mut formatted = Arc::new(String::new());
     let changes: temper_core::List<Change<Arc<String>>> = patch.0.changes.clone();
     let n = temper_core::ListedTrait::len(&changes);
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            let change: Change<Arc<String>> = temper_core::ListedTrait::get(&changes, i);
-            let change_type = change.0.r#type.clone();
-            let items: temper_core::List<Arc<String>> = change.0.items.clone();
-            let prefix = if change_type == change_type_addition() {
-                Arc::new("+".to_string())
-            } else if change_type == change_type_deletion() {
-                Arc::new("-".to_string())
-            } else {
-                Arc::new(" ".to_string())
-            };
-            let n_items = temper_core::ListedTrait::len(&items);
-            {
-                let mut j: i32 = 0;
-                while j < n_items {
-                    let item = temper_core::ListedTrait::get(&items, j);
-                    formatted = Arc::new(format!("{formatted}{prefix}{item}\n"));
-                    j = j.wrapping_add(1);
-                }
-            }
-            i = i.wrapping_add(1);
+    let mut i: i32 = 0;
+    while i < n {
+        let change: Change<Arc<String>> = temper_core::ListedTrait::get(&changes, i);
+        let change_type = change.0.r#type.clone();
+        let items: temper_core::List<Arc<String>> = change.0.items.clone();
+        let prefix = if change_type == change_type_addition() {
+            Arc::new("+".to_string())
+        } else if change_type == change_type_deletion() {
+            Arc::new("-".to_string())
+        } else {
+            Arc::new(" ".to_string())
+        };
+        let n_items = temper_core::ListedTrait::len(&items);
+        let mut j: i32 = 0;
+        while j < n_items {
+            let item = temper_core::ListedTrait::get(&items, j);
+            formatted = Arc::new(format!("{formatted}{prefix}{item}\n"));
+            j = j.wrapping_add(1);
         }
+        i = i.wrapping_add(1);
     }
     Ok(formatted.clone())
 }
@@ -207,72 +203,68 @@ pub fn diff<T: Clone + Send + Sync + 'static>(
         if left_index == left_length && right_index == right_length {
             let path_elements: temper_core::ListBuilder<DiffPath> =
                 temper_core::listed::new_builder();
-            {
-                let mut path_element = diff_path.clone();
-                while path_element.is_some() {
-                    let path = path_element.clone().ok_or_else(temper_core::Error::new)?;
-                    temper_core::listed::add(&path_elements, path.clone(), None);
-                    path_element = path.0.previous.clone();
-                }
+            let mut path_element = diff_path.clone();
+            while path_element.is_some() {
+                let path = path_element.clone().ok_or_else(temper_core::Error::new)?;
+                temper_core::listed::add(&path_elements, path.clone(), None);
+                path_element = path.0.previous.clone();
             }
             temper_core::listed::reverse(&path_elements);
             let mut left_patch_index: i32 = 0;
             let mut right_patch_index: i32 = 0;
             let changes: temper_core::ListBuilder<Change<T>> = temper_core::listed::new_builder();
             let n = temper_core::ListedTrait::len(&path_elements);
-            {
-                let mut i: i32 = 0;
-                let mut end: i32;
-                while i < n {
-                    let change_type = temper_core::ListedTrait::get(&path_elements, i)
-                        .0
-                        .change_type
-                        .clone();
-                    end = i.wrapping_add(1);
-                    while end < n
-                        && change_type
-                            == temper_core::ListedTrait::get(&path_elements, end)
-                                .0
-                                .change_type
-                    {
-                        end = end.wrapping_add(1);
-                    }
-                    let n_items = end.wrapping_sub(i);
-                    let items: temper_core::List<T>;
-                    let mut n_left_items: i32 = 0;
-                    let mut n_right_items: i32 = 0;
-                    if change_type == change_type_addition() {
-                        items = temper_core::listed::slice(
-                            &right,
-                            right_patch_index,
-                            right_patch_index.wrapping_add(n_items),
-                        );
-                        n_right_items = n_items;
-                    } else {
-                        items = temper_core::listed::slice(
-                            &left,
-                            left_patch_index,
-                            left_patch_index.wrapping_add(n_items),
-                        );
-                        if change_type == change_type_unchanged() {
-                            n_right_items = n_items;
-                        }
-                        n_left_items = n_items;
-                    }
-                    temper_core::listed::add(
-                        &changes,
-                        Change::new(
-                            change_type.clone(),
-                            left_patch_index,
-                            right_patch_index,
-                            items.clone(),
-                        ),
-                        None,
-                    );
-                    left_patch_index = left_patch_index.wrapping_add(n_left_items);
-                    right_patch_index = right_patch_index.wrapping_add(n_right_items);
-                    i = end;
+            let mut i: i32 = 0;
+            let mut end: i32;
+            while i < n {
+                let change_type = temper_core::ListedTrait::get(&path_elements, i)
+                    .0
+                    .change_type
+                    .clone();
+                end = i.wrapping_add(1);
+                while end < n
+                    && change_type
+                        == temper_core::ListedTrait::get(&path_elements, end)
+                            .0
+                            .change_type
+                {
+                    end = end.wrapping_add(1);
                 }
+                let n_items = end.wrapping_sub(i);
+                let items: temper_core::List<T>;
+                let mut n_left_items: i32 = 0;
+                let mut n_right_items: i32 = 0;
+                if change_type == change_type_addition() {
+                    items = temper_core::listed::slice(
+                        &right,
+                        right_patch_index,
+                        right_patch_index.wrapping_add(n_items),
+                    );
+                    n_right_items = n_items;
+                } else {
+                    items = temper_core::listed::slice(
+                        &left,
+                        left_patch_index,
+                        left_patch_index.wrapping_add(n_items),
+                    );
+                    if change_type == change_type_unchanged() {
+                        n_right_items = n_items;
+                    }
+                    n_left_items = n_items;
+                }
+                temper_core::listed::add(
+                    &changes,
+                    Change::new(
+                        change_type.clone(),
+                        left_patch_index,
+                        right_patch_index,
+                        items.clone(),
+                    ),
+                    None,
+                );
+                left_patch_index = left_patch_index.wrapping_add(n_left_items);
+                right_patch_index = right_patch_index.wrapping_add(n_right_items);
+                i = end;
             }
             return Ok(Patch::new(temper_core::ListedTrait::to_list(&changes)));
         }

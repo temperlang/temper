@@ -15,15 +15,13 @@ public static class LocalsGlobal
         IList<string> s = new List<string>();
         s.Add("[");
         string c = "";
+        int i = 0;
+        while (i < x.Count)
         {
-            int i = 0;
-            while (i < x.Count)
-            {
-                s.Add(c);
-                s.Add(Listed.Get(x, i).ToString(CultureInfo.InvariantCulture));
-                c = ", ";
-                i = i + 1;
-            }
+            s.Add(c);
+            s.Add(Listed.Get(x, i).ToString(CultureInfo.InvariantCulture));
+            c = ", ";
+            i = i + 1;
         }
         s.Add("]");
         return Listed.Join(s, "", (string v) => v);
@@ -152,14 +150,12 @@ public static class LocalsGlobal
     internal static IList<int> GatherHandlers(Hub<int> hub)
     {
         IList<int> items = new List<int>();
+        int i = 0;
+        while (i < 3)
         {
-            int i = 0;
-            while (i < 3)
-            {
-                int i2 = i;
-                hub.OnAction((int item) => items.Add(item + i2));
-                i = i + 1;
-            }
+            int i2 = i;
+            hub.OnAction((int item) => items.Add(item + i2));
+            i = i + 1;
         }
         return items;
     }

@@ -315,10 +315,8 @@ pub fn collatz(start: i32) -> temper_core::SafeGenerator<i32> {
                         }
                         2 => {
                             if temper_core::read_locked(&n) == 1 {
-                                {
-                                    *case_index.write().unwrap() = -1;
-                                    continue;
-                                }
+                                *case_index.write().unwrap() = -1;
+                                continue;
                             }
                             if temper_core::read_locked(&n).wrapping_rem(2) == 0 {
                                 *n.write().unwrap() = temper_core::read_locked(&n).wrapping_div(2);
@@ -376,13 +374,11 @@ impl Counter {
     pub fn bump(&self, tag: impl ToArcString, times: i32) {
         let tag = tag.to_arc_string();
         println!("{tag} start");
-        {
-            let mut i: i32 = 0;
-            while i < times {
-                let before = self.n();
-                *self.0.n.write().unwrap() = before.wrapping_add(1);
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < times {
+            let before = self.n();
+            *self.0.n.write().unwrap() = before.wrapping_add(1);
+            i = i.wrapping_add(1);
         }
         println!("{tag} done n={}", self.n());
     }

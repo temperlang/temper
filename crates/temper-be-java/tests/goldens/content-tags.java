@@ -38,103 +38,85 @@ public final class ContentTagsGlobal {
     }
 
     static String greet(String name, String who) {
-        {
-            Buffer collector = Quoting.newCollector();
-            collector.append("say 'hi ");
-            collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(name)));
-            collector.append("' to ");
-            collector.append(TextEscaper.getInstance().applyString(who));
-            Quoting.enact(new Mark("bang"), collector);
-            return Quoting.fromCollector(collector);
-        }
+        Buffer collector = Quoting.newCollector();
+        collector.append("say 'hi ");
+        collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(name)));
+        collector.append("' to ");
+        collector.append(TextEscaper.getInstance().applyString(who));
+        Quoting.enact(new Mark("bang"), collector);
+        return Quoting.fromCollector(collector);
     }
 
     static String branch(boolean c, String x) {
-        {
-            Buffer collector = Quoting.newCollector();
-            collector.append(TextEscaper.getInstance().applyString(x));
-            if (c) {
-                collector.append("''");
-            }
-            collector.append(" '");
-            collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
-            collector.append("'");
-            return Quoting.fromCollector(collector);
+        Buffer collector = Quoting.newCollector();
+        collector.append(TextEscaper.getInstance().applyString(x));
+        if (c) {
+            collector.append("''");
         }
+        collector.append(" '");
+        collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
+        collector.append("'");
+        return Quoting.fromCollector(collector);
     }
 
     static String each(List<String> xs) {
-        {
-            Buffer collector = Quoting.newCollector();
-            {
-                int length = xs.size();
-                int i = 0;
-                while (i < length) {
-                    String x = Core.listGet(xs, i);
-                    i = i + 1;
-                    collector.append("'");
-                    collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
-                    collector.append("' ");
-                    collector.append(TextEscaper.getInstance().applyString(x));
-                    collector.append(";");
-                }
-            }
-            return Quoting.fromCollector(collector);
+        Buffer collector = Quoting.newCollector();
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            String x = Core.listGet(xs, i);
+            i = i + 1;
+            collector.append("'");
+            collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
+            collector.append("' ");
+            collector.append(TextEscaper.getInstance().applyString(x));
+            collector.append(";");
         }
+        return Quoting.fromCollector(collector);
     }
 
     static String counted(int n, String x) {
-        {
-            Buffer collector = Quoting.newCollector();
-            {
-                int i = 0;
-                while (i < n) {
-                    i = i + 1;
-                    if (i == 2) {
-                        continue;
-                    }
-                    collector.append("'");
-                    collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
-                    collector.append("'");
-                    if (i == 4) {
-                        break;
-                    }
-                    collector.append(TextEscaper.getInstance().applyString(x));
-                    collector.append(",");
-                }
+        Buffer collector = Quoting.newCollector();
+        int i = 0;
+        while (i < n) {
+            i = i + 1;
+            if (i == 2) {
+                continue;
             }
-            return Quoting.fromCollector(collector);
+            collector.append("'");
+            collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
+            collector.append("'");
+            if (i == 4) {
+                break;
+            }
+            collector.append(TextEscaper.getInstance().applyString(x));
+            collector.append(",");
         }
+        return Quoting.fromCollector(collector);
     }
 
     static String attribute(boolean c, String x) {
-        {
-            Buffer collector = Quoting.newCollector();
-            collector.append("a='");
-            if (c) {
-                return "none";
-            }
-            collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
-            collector.append("'");
-            return Quoting.fromCollector(collector);
+        Buffer collector = Quoting.newCollector();
+        collector.append("a='");
+        if (c) {
+            return "none";
         }
+        collector.append(QuoteEscaper.getInstance().applyString(TextEscaper.getInstance().applyString(x)));
+        collector.append("'");
+        return Quoting.fromCollector(collector);
     }
 
     static String opened(List<String> xs) {
-        {
-            Quoting accumulator = new Quoting();
-            {
-                int length = xs.size();
-                int i = 0;
-                while (i < length) {
-                    String x = Core.listGet(xs, i);
-                    i = i + 1;
-                    accumulator.appendSafe("'");
-                    accumulator.append(x);
-                }
-            }
-            return accumulator.getAccumulated();
+        Quoting accumulator = new Quoting();
+        int length = xs.size();
+        int i = 0;
+        while (i < length) {
+            String x = Core.listGet(xs, i);
+            i = i + 1;
+            accumulator.appendSafe("'");
+            accumulator.append(x);
         }
+        return accumulator.getAccumulated();
     }
 
     static {

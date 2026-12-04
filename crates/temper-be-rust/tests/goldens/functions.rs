@@ -41,14 +41,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 )
             );
             let mut total: i32 = 0;
-            {
-                let length = temper_core::ListedTrait::len(&ns);
-                let mut i2: i32 = 0;
-                while i2 < length {
-                    let n = temper_core::ListedTrait::get(&ns, i2);
-                    i2 = i2.wrapping_add(1);
-                    total = total.wrapping_add(n);
-                }
+            let length = temper_core::ListedTrait::len(&ns);
+            let mut i2: i32 = 0;
+            while i2 < length {
+                let n = temper_core::ListedTrait::get(&ns, i2);
+                i2 = i2.wrapping_add(1);
+                total = total.wrapping_add(n);
             }
             println!("total {total}");
             let button = Button::new("hits", make_counter(0));
@@ -56,13 +54,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{}", button.press());
             let makers: temper_core::ListBuilder<Arc<dyn Fn() -> i32 + Send + Sync>> =
                 temper_core::listed::new_builder();
-            {
-                let mut i: i32 = 0;
-                while i < 3 {
-                    let k = i.wrapping_mul(10);
-                    temper_core::listed::add(&makers, Arc::new(move || k), None);
-                    i = i.wrapping_add(1);
-                }
+            let mut i: i32 = 0;
+            while i < 3 {
+                let k = i.wrapping_mul(10);
+                temper_core::listed::add(&makers, Arc::new(move || k), None);
+                i = i.wrapping_add(1);
             }
             println!(
                 "{}",
@@ -309,17 +305,15 @@ pub(crate) fn drive(
 pub(crate) fn sum_from(xs: impl temper_core::ToList<i32>, least: i32) -> i32 {
     let xs = xs.to_list();
     let mut sum: i32 = 0;
-    {
-        let length = temper_core::ListedTrait::len(&xs);
-        let mut i: i32 = 0;
-        while i < length {
-            let x = temper_core::ListedTrait::get(&xs, i);
-            i = i.wrapping_add(1);
-            if x < least {
-                continue;
-            }
-            sum = sum.wrapping_add(x);
+    let length = temper_core::ListedTrait::len(&xs);
+    let mut i: i32 = 0;
+    while i < length {
+        let x = temper_core::ListedTrait::get(&xs, i);
+        i = i.wrapping_add(1);
+        if x < least {
+            continue;
         }
+        sum = sum.wrapping_add(x);
     }
     sum
 }
@@ -328,25 +322,22 @@ pub(crate) fn doubles(s: impl ToArcString) -> i32 {
     let s = s.to_arc_string();
     let mut n: i32 = 0;
     let end = s.len();
-    {
-        let mut i: usize = 0usize;
-        let mut prev = i;
-        while (Some(i).cmp(&Some(end)) as i32) < 0 {
-            if (Some(prev).cmp(&Some(i)) as i32) < 0
-                && temper_core::string::get(&s, prev) == temper_core::string::get(&s, i)
-            {
-                n = n.wrapping_add(1);
-            }
-            prev = i;
-            i = temper_core::string::next(&s, i);
+    let mut i: usize = 0usize;
+    let mut prev = i;
+    while (Some(i).cmp(&Some(end)) as i32) < 0 {
+        if (Some(prev).cmp(&Some(i)) as i32) < 0
+            && temper_core::string::get(&s, prev) == temper_core::string::get(&s, i)
+        {
+            n = n.wrapping_add(1);
         }
+        prev = i;
+        i = temper_core::string::next(&s, i);
     }
     n
 }
 
 pub(crate) fn climb(x: i32) -> i32 {
-    let mut d: i32;
-    if x == 0 {
+    let mut d: i32 = if x == 0 {
         #[derive(Clone)]
         struct DownGroup {
             x: i32,
@@ -363,10 +354,10 @@ pub(crate) fn climb(x: i32) -> i32 {
         }
         let down_group = DownGroup { x };
         let down = Arc::new(move |a0: i32| down_group.down(a0));
-        d = down(3);
+        down(3)
     } else {
         return -1;
-    }
+    };
     d = d.wrapping_add(1);
     if d == 4 {
         let top = d.wrapping_add(1);
@@ -470,12 +461,10 @@ pub(crate) fn string_padded(
     let fill = fill.map(|x| x.to_arc_string());
     let fill = fill.unwrap_or_else(|| Arc::new(".".to_string()));
     let mut out = s.clone();
-    {
-        let mut i: i32 = 0;
-        while i < n {
-            out = Arc::new(format!("{out}{fill}"));
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < n {
+        out = Arc::new(format!("{out}{fill}"));
+        i = i.wrapping_add(1);
     }
     out.clone()
 }

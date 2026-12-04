@@ -27,25 +27,23 @@ function noInline() {
  */
 function maybeEmpty(a) {
   inked = (inked + 1) | 0;
+  /** @type {string | null} */
+  let t$0;
   {
-    /** @type {string | null} */
-    let t$0;
+    /** @type {boolean | null} */
+    let t$1;
     {
-      /** @type {boolean | null} */
-      let t$1;
-      {
-        const subject3 = a == null ? null : a.string;
-        t$1 = subject3 == null ? null : !subject3;
-      }
-      const subject2 = t$1;
-      t$0 = subject2 == null ? null : subject2.toString();
+      const subject3 = a == null ? null : a.string;
+      t$1 = subject3 == null ? null : !subject3;
     }
-    const subject = t$0;
-    if (subject == null) {
-      return "null";
-    } else {
-      return subject;
-    }
+    const subject2 = t$1;
+    t$0 = subject2 == null ? null : subject2.toString();
+  }
+  const subject = t$0;
+  if (subject == null) {
+    return "null";
+  } else {
+    return subject;
   }
 }
 
@@ -55,12 +53,10 @@ function maybeEmpty(a) {
  */
 function maybeLength(a) {
   inked = (inked + 1) | 0;
-  {
-    if (a == null) {
-      return null;
-    } else {
-      return stringCountBetween(a, 0, a.length);
-    }
+  if (a == null) {
+    return null;
+  } else {
+    return stringCountBetween(a, 0, a.length);
   }
 }
 

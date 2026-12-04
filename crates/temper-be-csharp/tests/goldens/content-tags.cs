@@ -43,125 +43,97 @@ public static class ContentTagsGlobal
 
     internal static string Greet(string name, string who)
     {
-        {
-            Buffer collector = Quoting.NewCollector();
-            {
-                collector.Append("say 'hi ");
-                collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(name)));
-                collector.Append("' to ");
-                collector.Append(textEscaperInstance.ApplyString(who));
-                Quoting.Enact(new Mark("bang"), collector);
-            }
-            return Quoting.FromCollector(collector);
-        }
+        Buffer collector = Quoting.NewCollector();
+        collector.Append("say 'hi ");
+        collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(name)));
+        collector.Append("' to ");
+        collector.Append(textEscaperInstance.ApplyString(who));
+        Quoting.Enact(new Mark("bang"), collector);
+        return Quoting.FromCollector(collector);
     }
 
     internal static string Branch(bool c, string x)
     {
+        Buffer collector = Quoting.NewCollector();
+        collector.Append(textEscaperInstance.ApplyString(x));
+        if (c)
         {
-            Buffer collector = Quoting.NewCollector();
-            {
-                collector.Append(textEscaperInstance.ApplyString(x));
-                if (c)
-                {
-                    collector.Append("''");
-                }
-                collector.Append(" '");
-                collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
-                collector.Append("'");
-            }
-            return Quoting.FromCollector(collector);
+            collector.Append("''");
         }
+        collector.Append(" '");
+        collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
+        collector.Append("'");
+        return Quoting.FromCollector(collector);
     }
 
     internal static string Each(IReadOnlyList<string> xs)
     {
+        Buffer collector = Quoting.NewCollector();
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            Buffer collector = Quoting.NewCollector();
-            {
-                {
-                    int length = xs.Count;
-                    int i = 0;
-                    while (i < length)
-                    {
-                        string x = Listed.Get(xs, i);
-                        i = i + 1;
-                        collector.Append("'");
-                        collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
-                        collector.Append("' ");
-                        collector.Append(textEscaperInstance.ApplyString(x));
-                        collector.Append(";");
-                    }
-                }
-            }
-            return Quoting.FromCollector(collector);
+            string x = Listed.Get(xs, i);
+            i = i + 1;
+            collector.Append("'");
+            collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
+            collector.Append("' ");
+            collector.Append(textEscaperInstance.ApplyString(x));
+            collector.Append(";");
         }
+        return Quoting.FromCollector(collector);
     }
 
     internal static string Counted(int n, string x)
     {
+        Buffer collector = Quoting.NewCollector();
+        int i = 0;
+        while (i < n)
         {
-            Buffer collector = Quoting.NewCollector();
+            i = i + 1;
+            if (i == 2)
             {
-                int i = 0;
-                while (i < n)
-                {
-                    i = i + 1;
-                    if (i == 2)
-                    {
-                        continue;
-                    }
-                    collector.Append("'");
-                    collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
-                    collector.Append("'");
-                    if (i == 4)
-                    {
-                        break;
-                    }
-                    collector.Append(textEscaperInstance.ApplyString(x));
-                    collector.Append(",");
-                }
+                continue;
             }
-            return Quoting.FromCollector(collector);
+            collector.Append("'");
+            collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
+            collector.Append("'");
+            if (i == 4)
+            {
+                break;
+            }
+            collector.Append(textEscaperInstance.ApplyString(x));
+            collector.Append(",");
         }
+        return Quoting.FromCollector(collector);
     }
 
     internal static string Attribute(bool c, string x)
     {
+        Buffer collector = Quoting.NewCollector();
+        collector.Append("a='");
+        if (c)
         {
-            Buffer collector = Quoting.NewCollector();
-            {
-                collector.Append("a='");
-                if (c)
-                {
-                    return "none";
-                }
-                collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
-                collector.Append("'");
-            }
-            return Quoting.FromCollector(collector);
+            return "none";
         }
+        collector.Append(quoteEscaperInstance.ApplyString(textEscaperInstance.ApplyString(x)));
+        collector.Append("'");
+        return Quoting.FromCollector(collector);
     }
 
     internal static string Opened(IReadOnlyList<string> xs)
     {
+        Quoting accumulator = new Quoting();
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            Quoting accumulator = new Quoting();
-            {
-                {
-                    int length = xs.Count;
-                    int i = 0;
-                    while (i < length)
-                    {
-                        string x = Listed.Get(xs, i);
-                        i = i + 1;
-                        accumulator.AppendSafe("'");
-                        accumulator.Append(x);
-                    }
-                }
-            }
-            return accumulator.Accumulated;
+            string x = Listed.Get(xs, i);
+            i = i + 1;
+            accumulator.AppendSafe("'");
+            accumulator.Append(x);
         }
+        return accumulator.Accumulated;
     }
 
     static ContentTagsGlobal()

@@ -444,19 +444,15 @@ std::shared_ptr<Shape> ShapeJsonAdapter::decodeFromJson(std::shared_ptr<temper_s
 }
 
 std::shared_ptr<Shape> Shape::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
-  {
-    std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-    std::shared_ptr<temper_std::JsonSyntaxTree> valueForRadius = obj->propertyValueOrNull(TEMPER_STR("radius"));
-    {
-      if (valueForRadius != nullptr) {
-        return core::to_base<Shape>(Circle::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
-      }
-      if (valueForRadius == nullptr) {
-        return core::to_base<Shape>(Rect::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
-      }
-    }
-    core::bubble();
+  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
+  std::shared_ptr<temper_std::JsonSyntaxTree> valueForRadius = obj->propertyValueOrNull(TEMPER_STR("radius"));
+  if (valueForRadius != nullptr) {
+    return core::to_base<Shape>(Circle::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
   }
+  if (valueForRadius == nullptr) {
+    return core::to_base<Shape>(Rect::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+  }
+  core::bubble();
 }
 
 std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<Shape>>> Shape::jsonAdapter() {
@@ -563,21 +559,17 @@ std::shared_ptr<Message> MessageJsonAdapter::decodeFromJson(std::shared_ptr<temp
 }
 
 std::shared_ptr<Message> Message::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
-  {
-    std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
-    std::shared_ptr<temper_std::JsonSyntaxTree> valueForKind = obj->propertyValueOrNull(TEMPER_STR("kind"));
-    {
-      if (valueForKind != nullptr && dynamic_cast<temper_std::JsonString const *>(valueForKind.get()) != nullptr) {
-        core::Str subject = core::checked_cast<temper_std::JsonString>(valueForKind)->content;
-        if (subject == TEMPER_STR("hello")) {
-          return core::to_base<Message>(Hello::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
-        } else if (subject == TEMPER_STR("bye")) {
-          return core::to_base<Message>(Bye::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
-        }
-      }
+  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
+  std::shared_ptr<temper_std::JsonSyntaxTree> valueForKind = obj->propertyValueOrNull(TEMPER_STR("kind"));
+  if (valueForKind != nullptr && dynamic_cast<temper_std::JsonString const *>(valueForKind.get()) != nullptr) {
+    core::Str subject = core::checked_cast<temper_std::JsonString>(valueForKind)->content;
+    if (subject == TEMPER_STR("hello")) {
+      return core::to_base<Message>(Hello::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
+    } else if (subject == TEMPER_STR("bye")) {
+      return core::to_base<Message>(Bye::jsonAdapter()->decodeFromJson(core::to_base<temper_std::JsonSyntaxTree>(obj), ic));
     }
-    core::bubble();
   }
+  core::bubble();
 }
 
 std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<Message>>> Message::jsonAdapter() {
@@ -666,12 +658,10 @@ void global_init_init() {
     } catch (core::TemperBubble const &) {
       core::panic();
     }
-    {
-      if (dynamic_cast<Rect const *>(shape.get()) != nullptr) {
-        core::Console::log(temper_globals::console.value, "rect " + std::to_string(core::checked_cast<Rect>(shape)->width) + "x" + std::to_string(core::checked_cast<Rect>(shape)->height));
-      } else {
-        core::Console::log(temper_globals::console.value, TEMPER_STR("not a rect"));
-      }
+    if (dynamic_cast<Rect const *>(shape.get()) != nullptr) {
+      core::Console::log(temper_globals::console.value, "rect " + std::to_string(core::checked_cast<Rect>(shape)->width) + "x" + std::to_string(core::checked_cast<Rect>(shape)->height));
+    } else {
+      core::Console::log(temper_globals::console.value, TEMPER_STR("not a rect"));
     }
     std::shared_ptr<Record> record;
     try {

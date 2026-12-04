@@ -246,6 +246,10 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let parted = temper_tmpl::reach::partition(p, connected::connects_std);
     let p = &parted;
     let names = assign_checked(p, &variant.rules).map_err(|what| NotYet { what })?;
+    // Blocks that scope nothing as their statements, last, after naming
+    // (`temper_tmpl::blocks`).
+    let denested = temper_tmpl::blocks::denest(p, &names, names::BLOCKS);
+    let p = denested.as_ref().unwrap_or(p);
     let library = &p.library.name;
     let mut files = Vec::new();
     let mut tests = Vec::new();

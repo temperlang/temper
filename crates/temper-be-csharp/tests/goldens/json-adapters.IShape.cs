@@ -9,21 +9,17 @@ internal interface IShape
 
     public static IShape DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
+        JsonObject obj = (JsonObject)t;
+        IJsonSyntaxTree? valueForRadius = obj.PropertyValueOrNull("radius");
+        if (valueForRadius != null)
         {
-            JsonObject obj = (JsonObject)t;
-            IJsonSyntaxTree? valueForRadius = obj.PropertyValueOrNull("radius");
-            {
-                if (valueForRadius != null)
-                {
-                    return Circle.JsonAdapter().DecodeFromJson(obj, ic);
-                }
-                if (valueForRadius == null)
-                {
-                    return Rect.JsonAdapter().DecodeFromJson(obj, ic);
-                }
-            }
-            return Core.Bubble<IShape>();
+            return Circle.JsonAdapter().DecodeFromJson(obj, ic);
         }
+        if (valueForRadius == null)
+        {
+            return Rect.JsonAdapter().DecodeFromJson(obj, ic);
+        }
+        return Core.Bubble<IShape>();
     }
 
     public static IJsonAdapter<IShape> JsonAdapter()

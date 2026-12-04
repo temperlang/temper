@@ -26,12 +26,10 @@ function show(ls) {
 function words() {
   /** @type {string[]} */
   const w = [];
-  {
-    let i = 0;
-    while (i < 3) {
-      w.push(`w${i}`);
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < 3) {
+    w.push(`w${i}`);
+    i = (i + 1) | 0;
   }
   return w;
 }

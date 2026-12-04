@@ -1184,8 +1184,8 @@ impl<'a> Translator<'a> {
     fn stmt_unspanned(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         match p.nodes.get(id) {
-            // A block inside a block keeps its braces: its `let`s may
-            // share names with another block's (names::RULES).
+            // A block inside a block, which `temper_tmpl::blocks` left
+            // where its locals need its braces.
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
             Node::Let {
                 local,

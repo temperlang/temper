@@ -111,13 +111,11 @@ public static class LibrariesGlobal
 
     internal static void Each(IReadOnlyList<double> values, Action<double> f)
     {
+        int i = 0;
+        while (i < values.Count)
         {
-            int i = 0;
-            while (i < values.Count)
-            {
-                f(Listed.Get(values, i));
-                i = i + 1;
-            }
+            f(Listed.Get(values, i));
+            i = i + 1;
         }
     }
 
@@ -348,15 +346,13 @@ public static class LibrariesGlobal
 
     internal static int JoinEffects<T>(IList<IEffect<T>> into, IReadOnlyList<IEffect<T>> more)
     {
+        int length = more.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = more.Count;
-            int i = 0;
-            while (i < length)
-            {
-                IEffect<T> e = Listed.Get(more, i);
-                i = i + 1;
-                into.Add(e);
-            }
+            IEffect<T> e = Listed.Get(more, i);
+            i = i + 1;
+            into.Add(e);
         }
         return into.Count;
     }
@@ -368,22 +364,20 @@ public static class LibrariesGlobal
         JoinEffects(into, Listed.CreateReadOnlyList<IEffect<T>>(new Plain<T>(text)));
         JoinEffects(into, Listed.CreateReadOnlyList<IEffect<T>>(new Happened<T>(@event), new Plain<T>("!"), new Happened<T>(other)));
         string shown = "";
+        IReadOnlyList<IEffect<T>> list = Listed.ToReadOnlyList(into);
+        int length = list.Count;
+        int i = 0;
+        while (i < length)
         {
-            IReadOnlyList<IEffect<T>> list = Listed.ToReadOnlyList(into);
-            int length = list.Count;
-            int i = 0;
-            while (i < length)
+            IEffect<T> e = Listed.Get(list, i);
+            i = i + 1;
+            if (e is Plain<T>)
             {
-                IEffect<T> e = Listed.Get(list, i);
-                i = i + 1;
-                if (e is Plain<T>)
-                {
-                    shown = shown + ((Plain<T>)e).Text;
-                }
-                else
-                {
-                    shown = shown + "*";
-                }
+                shown = shown + ((Plain<T>)e).Text;
+            }
+            else
+            {
+                shown = shown + "*";
             }
         }
         return shown;
@@ -468,10 +462,8 @@ public static class LibrariesGlobal
                 }
                 if (held == null)
                 {
-                    {
-                        i = i + 1;
-                        continue;
-                    }
+                    i = i + 1;
+                    continue;
                 }
                 else
                 {
@@ -514,17 +506,15 @@ public static class LibrariesGlobal
     internal static int Backwards(IReadOnlyList<int> xs)
     {
         int t = 0;
+        int i = xs.Count;
+        while (true)
         {
-            int i = xs.Count;
-            while (true)
+            i = i - 1;
+            if (i < 0)
             {
-                i = i - 1;
-                if (i < 0)
-                {
-                    break;
-                }
-                t = t * 10 + Listed.Get(xs, i);
+                break;
             }
+            t = t * 10 + Listed.Get(xs, i);
         }
         return t;
     }

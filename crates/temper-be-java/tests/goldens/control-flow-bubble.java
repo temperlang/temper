@@ -75,29 +75,25 @@ public final class BubbleGlobal {
 
     static int sumSkipping(int n) {
         int sum = 0;
-        {
-            int i = 0;
-            while (i < 5) {
-                if (i == n) {
-                    i = i + 1;
-                    continue;
-                }
-                sum = sum + i;
+        int i = 0;
+        while (i < 5) {
+            if (i == n) {
                 i = i + 1;
+                continue;
             }
+            sum = sum + i;
+            i = i + 1;
         }
         return sum;
     }
 
     static int tenTimes(int n) {
-        {
-            int i = 0;
-            while (i < 9) {
-                if (i == n) {
-                    return i * 10;
-                }
-                i = i + 1;
+        int i = 0;
+        while (i < 9) {
+            if (i == n) {
+                return i * 10;
             }
+            i = i + 1;
         }
         throw Core.bubble();
     }

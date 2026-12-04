@@ -33,15 +33,13 @@ const regex = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Obj
 const full = entire(regex.data).compiled();
 /** @type {readonly string[]} */
 const strings = Object.freeze(["abc", "ac", "bbabac", "ab", "dc", "acc", "cbc"]);
-{
-  const length = strings.length;
-  let i = 0;
-  while (i < length) {
-    const string = listedGet(/** @type {string[]} */ (strings), i);
-    i = (i + 1) | 0;
-    console.log(`found ${string}: ${regex.found(string)}`);
-    console.log(`matches ${string}: ${full.found(string)}`);
-  }
+const length = strings.length;
+let i = 0;
+while (i < length) {
+  const string = listedGet(/** @type {string[]} */ (strings), i);
+  i = (i + 1) | 0;
+  console.log(`found ${string}: ${regex.found(string)}`);
+  console.log(`matches ${string}: ${full.found(string)}`);
 }
 const catcher = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a"))), 1, null, false))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("intro", /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("b"))), 1, null, false)))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("c"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("option1", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("d")))))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Capture("alphaOption2", /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("e"))))))])))), 1, null, false)))])))).compiled();
 const text = "🌍aaabbceef";
@@ -138,14 +136,12 @@ const ownFullMatch = /** @type {RegexNode} */ (/** @type {unknown} */ (new Seque
 const ownFull = mappedGet(ownFullMatch.groups, "full").value;
 console.log(`Own full: ${ownFull} vs ${ownFullMatch.full.value}`);
 const comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";
-{
-  /** @type {readonly string[]} */
-  const list = /** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\n"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\r"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\n"))), 0, 1, false)))]))))])))).compiled().split(comboLines);
-  const length2 = list.length;
-  let i2 = 0;
-  while (i2 < length2) {
-    const line = listedGet(/** @type {string[]} */ (list), i2);
-    i2 = (i2 + 1) | 0;
-    console.log(`${line};`);
-  }
+/** @type {readonly string[]} */
+const list = /** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\n"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\r"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new Repeat(/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("\n"))), 0, 1, false)))]))))])))).compiled().split(comboLines);
+const length2 = list.length;
+let i2 = 0;
+while (i2 < length2) {
+  const line = listedGet(/** @type {string[]} */ (list), i2);
+  i2 = (i2 + 1) | 0;
+  console.log(`${line};`);
 }

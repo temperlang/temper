@@ -38,21 +38,19 @@ public final class QueueGlobal {
         checkEmpty();
         Deque<@Nullable Integer> numbers = new LinkedList<>();
         int sum = 0;
-        {
-            int i = 0;
-            while (i < 100) {
-                numbers.addLast(i);
-                numbers.addLast(null);
-                if (i % 3 == 0) {
-                    int t = sum;
-                    @Nullable Integer subject = Core.dequeRemoveFirst(numbers);
-                    sum = t + (subject == null ? -1000 : subject);
-                    int t2 = sum;
-                    @Nullable Integer subject2 = Core.dequeRemoveFirst(numbers);
-                    sum = t2 + (subject2 == null ? 1 : subject2);
-                }
-                i = i + 1;
+        int i = 0;
+        while (i < 100) {
+            numbers.addLast(i);
+            numbers.addLast(null);
+            if (i % 3 == 0) {
+                int t = sum;
+                @Nullable Integer subject = Core.dequeRemoveFirst(numbers);
+                sum = t + (subject == null ? -1000 : subject);
+                int t2 = sum;
+                @Nullable Integer subject2 = Core.dequeRemoveFirst(numbers);
+                sum = t2 + (subject2 == null ? 1 : subject2);
             }
+            i = i + 1;
         }
         boolean order = true;
         int expected = 34;

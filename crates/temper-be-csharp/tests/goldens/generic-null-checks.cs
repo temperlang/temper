@@ -12,15 +12,13 @@ public static class GenericNullChecksGlobal
 
     public static T OrElse<T>(T x, T y)
     {
+        if (x == null)
         {
-            if (x == null)
-            {
-                return y;
-            }
-            else
-            {
-                return x;
-            }
+            return y;
+        }
+        else
+        {
+            return x;
         }
     }
 

@@ -61,12 +61,10 @@ function addOne(x) {
 function drive(steps, body) {
   /** @type {Generator<{}>} */
   const g = body();
-  {
-    let s = 0;
-    while (s < steps) {
-      g.next();
-      s = (s + 1) | 0;
-    }
+  let s = 0;
+  while (s < steps) {
+    g.next();
+    s = (s + 1) | 0;
   }
 }
 
@@ -77,17 +75,15 @@ function drive(steps, body) {
  */
 function sumFrom(xs, least) {
   let sum = 0;
-  {
-    const length = xs.length;
-    let i = 0;
-    while (i < length) {
-      const x = listedGet(/** @type {number[]} */ (xs), i);
-      i = (i + 1) | 0;
-      if (x < least) {
-        continue;
-      }
-      sum = (sum + x) | 0;
+  const length = xs.length;
+  let i = 0;
+  while (i < length) {
+    const x = listedGet(/** @type {number[]} */ (xs), i);
+    i = (i + 1) | 0;
+    if (x < least) {
+      continue;
     }
+    sum = (sum + x) | 0;
   }
   return sum;
 }
@@ -99,16 +95,14 @@ function sumFrom(xs, least) {
 function doubles(s) {
   let n = 0;
   const end = s.length;
-  {
-    let i = 0;
-    let prev = i;
-    while (i - end < 0) {
-      if (prev - i < 0 && stringGet(s, prev) === stringGet(s, i)) {
-        n = (n + 1) | 0;
-      }
-      prev = i;
-      i = stringNext(s, i);
+  let i = 0;
+  let prev = i;
+  while (i - end < 0) {
+    if (prev - i < 0 && stringGet(s, prev) === stringGet(s, i)) {
+      n = (n + 1) | 0;
     }
+    prev = i;
+    i = stringNext(s, i);
   }
   return n;
 }
@@ -137,24 +131,22 @@ function climb(x) {
     return -1;
   }
   d = (d + 1) | 0;
-  {
-    if (d === 4) {
-      const top = (d + 1) | 0;
-      /**
-       * @param {number} n
-       * @returns {number}
-       */
-      function up(n) {
-        if (n >= top) {
-          return n;
-        } else {
-          return up((n + 1) | 0);
-        }
+  if (d === 4) {
+    const top = (d + 1) | 0;
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    function up(n) {
+      if (n >= top) {
+        return n;
+      } else {
+        return up((n + 1) | 0);
       }
-      return up(d);
-    } else {
-      return d;
     }
+    return up(d);
+  } else {
+    return d;
   }
 }
 
@@ -180,12 +172,10 @@ function stringIsPalindrome(s) {
  * @returns {number}
  */
 function intOrZero(n) {
-  {
-    if (n == null) {
-      return 0;
-    } else {
-      return n;
-    }
+  if (n == null) {
+    return 0;
+  } else {
+    return n;
   }
 }
 
@@ -212,12 +202,10 @@ function listFirstOr(ls, d) {
 function stringPadded(s, n, fill) {
   fill ??= ".";
   let out = s;
-  {
-    let i = 0;
-    while (i < n) {
-      out = out + fill;
-      i = (i + 1) | 0;
-    }
+  let i = 0;
+  while (i < n) {
+    out = out + fill;
+    i = (i + 1) | 0;
   }
   return out;
 }
@@ -357,14 +345,12 @@ console.log(listedJoin(/** @type {number[]} */ (big), ", ", (n) => n.toString())
 const order = listedSorted(/** @type {number[]} */ (ns), (a, b) => (a - b) | 0);
 console.log(listedJoin(/** @type {number[]} */ (order), " ", (n) => n.toString()));
 let total = 0;
-{
-  const length = ns.length;
-  let i2 = 0;
-  while (i2 < length) {
-    const n = listedGet(/** @type {number[]} */ (ns), i2);
-    i2 = (i2 + 1) | 0;
-    total = (total + n) | 0;
-  }
+const length = ns.length;
+let i2 = 0;
+while (i2 < length) {
+  const n = listedGet(/** @type {number[]} */ (ns), i2);
+  i2 = (i2 + 1) | 0;
+  total = (total + n) | 0;
 }
 console.log(`total ${total}`);
 const button = new Button("hits", makeCounter(0));

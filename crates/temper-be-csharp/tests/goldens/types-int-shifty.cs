@@ -27,13 +27,11 @@ public static class ShiftyGlobal
         if (nFirstGroup != 0)
         {
             int groupStart = idx;
+            int i = 0;
+            while (i < nFirstGroup)
             {
-                int i = 0;
-                while (i < nFirstGroup)
-                {
-                    idx = StringUtil.Next(hexString, idx);
-                    i = i + 1;
-                }
+                idx = StringUtil.Next(hexString, idx);
+                i = i + 1;
             }
             StringUtil.AppendBetween(sb, hexString, groupStart, idx);
             needsUnderscore = true;

@@ -58,15 +58,13 @@ public final class Quoting implements ContextualAutoescapingAccumulator {
     public void appendSafe(String x) {
         After after = ContentTagsGlobal.propagateOver(propagator(), this.inQuote, x, sameStatePredicate(), ContentTagsGlobal::ignore);
         this.inQuote = after.stateAfter;
-        {
-            List<Effect> list = after.effects;
-            int length = list.size();
-            int i = 0;
-            while (i < length) {
-                Effect e = Core.listGet(list, i);
-                i = i + 1;
-                e.enactOn(this.collector);
-            }
+        List<Effect> list = after.effects;
+        int length = list.size();
+        int i = 0;
+        while (i < length) {
+            Effect e = Core.listGet(list, i);
+            i = i + 1;
+            e.enactOn(this.collector);
         }
     }
 

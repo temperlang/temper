@@ -11,15 +11,13 @@ public static class ForOfFoldedGlobal
     internal static int Total(IReadOnlyList<int> xs)
     {
         int t = 0;
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
-            {
-                int x = Listed.Get(xs, i);
-                i = i + 1;
-                t = t + x;
-            }
+            int x = Listed.Get(xs, i);
+            i = i + 1;
+            t = t + x;
         }
         return t;
     }
@@ -27,15 +25,13 @@ public static class ForOfFoldedGlobal
     internal static int TotalForEach(IReadOnlyList<int> xs)
     {
         int t = 0;
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
-            {
-                int x = Listed.Get(xs, i);
-                i = i + 1;
-                t = t + x;
-            }
+            int x = Listed.Get(xs, i);
+            i = i + 1;
+            t = t + x;
         }
         return t;
     }
@@ -55,23 +51,19 @@ public static class ForOfFoldedGlobal
     internal static int TotalNested(IReadOnlyList<IReadOnlyList<int>> xss)
     {
         int t = 0;
+        int length = xss.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = xss.Count;
-            int i = 0;
-            while (i < length)
+            IReadOnlyList<int> xs = Listed.Get(xss, i);
+            i = i + 1;
+            int length2 = xs.Count;
+            int i2 = 0;
+            while (i2 < length2)
             {
-                IReadOnlyList<int> xs = Listed.Get(xss, i);
-                i = i + 1;
-                {
-                    int length2 = xs.Count;
-                    int i2 = 0;
-                    while (i2 < length2)
-                    {
-                        int x = Listed.Get(xs, i2);
-                        i2 = i2 + 1;
-                        t = t + x;
-                    }
-                }
+                int x = Listed.Get(xs, i2);
+                i2 = i2 + 1;
+                t = t + x;
             }
         }
         return t;
@@ -79,17 +71,15 @@ public static class ForOfFoldedGlobal
 
     internal static int FirstOver(IReadOnlyList<int> xs, int n)
     {
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
+            int x = Listed.Get(xs, i);
+            i = i + 1;
+            if (x > n)
             {
-                int x = Listed.Get(xs, i);
-                i = i + 1;
-                if (x > n)
-                {
-                    return x;
-                }
+                return x;
             }
         }
         return -1;

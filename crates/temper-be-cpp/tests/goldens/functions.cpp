@@ -133,28 +133,24 @@ std::function<int32_t()> Button::get_onPress() const {
 
 static void drive(int32_t steps, std::function<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>()> const & body) {
   std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> g = body();
-  {
-    int32_t s = 0;
-    while (s < steps) {
-      core::next(g);
-      s = core::Int::add(s, 1);
-    }
+  int32_t s = 0;
+  while (s < steps) {
+    core::next(g);
+    s = core::Int::add(s, 1);
   }
 }
 
 static int32_t sumFrom(std::shared_ptr<std::vector<int32_t>> const & xs, int32_t least) {
   int32_t sum = 0;
-  {
-    int32_t length = core::List::length<int32_t>(xs);
-    int32_t i = 0;
-    while (i < length) {
-      int32_t x = core::List::get<int32_t>(xs, i);
-      i = core::Int::add(i, 1);
-      if (x < least) {
-        continue;
-      }
-      sum = core::Int::add(sum, x);
+  int32_t length = core::List::length<int32_t>(xs);
+  int32_t i = 0;
+  while (i < length) {
+    int32_t x = core::List::get<int32_t>(xs, i);
+    i = core::Int::add(i, 1);
+    if (x < least) {
+      continue;
     }
+    sum = core::Int::add(sum, x);
   }
   return sum;
 }
@@ -162,16 +158,14 @@ static int32_t sumFrom(std::shared_ptr<std::vector<int32_t>> const & xs, int32_t
 static int32_t doubles(core::Str const & s) {
   int32_t n = 0;
   int32_t end = core::String::end(s);
-  {
-    int32_t i = core::String::begin();
-    int32_t prev = i;
-    while (core::Compare::cmp(i, end) < 0) {
-      if (core::Compare::cmp(prev, i) < 0 && core::String::get(s, prev) == core::String::get(s, i)) {
-        n = core::Int::add(n, 1);
-      }
-      prev = i;
-      i = core::String::next(s, i);
+  int32_t i = core::String::begin();
+  int32_t prev = i;
+  while (core::Compare::cmp(i, end) < 0) {
+    if (core::Compare::cmp(prev, i) < 0 && core::String::get(s, prev) == core::String::get(s, i)) {
+      n = core::Int::add(n, 1);
     }
+    prev = i;
+    i = core::String::next(s, i);
   }
   return n;
 }
@@ -196,25 +190,23 @@ static int32_t climb(int32_t x) {
     return -1;
   }
   d = core::Int::add(d, 1);
-  {
-    if (d == 4) {
-      int32_t top = core::Int::add(d, 1);
-      struct UpGroup {
-        int32_t top;
-        int32_t up(int32_t n) const {
-          if (n >= top) {
-            return n;
-          } else {
-            return up(core::Int::add(n, 1));
-          }
+  if (d == 4) {
+    int32_t top = core::Int::add(d, 1);
+    struct UpGroup {
+      int32_t top;
+      int32_t up(int32_t n) const {
+        if (n >= top) {
+          return n;
+        } else {
+          return up(core::Int::add(n, 1));
         }
-      };
-      UpGroup const up_group = UpGroup{top};
-      std::function<int32_t(int32_t)> up = [=](int32_t a0) -> int32_t { return up_group.up(a0); };
-      return up(d);
-    } else {
-      return d;
-    }
+      }
+    };
+    UpGroup const up_group = UpGroup{top};
+    std::function<int32_t(int32_t)> up = [=](int32_t a0) -> int32_t { return up_group.up(a0); };
+    return up(d);
+  } else {
+    return d;
   }
 }
 
@@ -260,12 +252,10 @@ static bool stringIsPalindrome(core::Str const & s) {
 }
 
 static int32_t intOrZero(core::NullableParam<int32_t> n) {
-  {
-    if (n == nullptr) {
-      return 0;
-    } else {
-      return n.value;
-    }
+  if (n == nullptr) {
+    return 0;
+  } else {
+    return n.value;
   }
 }
 
@@ -281,12 +271,10 @@ static T listFirstOr(std::shared_ptr<std::vector<T>> const & ls, T d) {
 static core::Str stringPadded(core::Str const & s, int32_t n, core::NullableParam<core::Str> fill) {
   core::Str fill2 = fill == nullptr ? TEMPER_STR(".") : fill.value;
   core::Str out = s;
-  {
-    int32_t i = 0;
-    while (i < n) {
-      out = out + fill2;
-      i = core::Int::add(i, 1);
-    }
+  int32_t i = 0;
+  while (i < n) {
+    out = out + fill2;
+    i = core::Int::add(i, 1);
   }
   return out;
 }
@@ -326,14 +314,12 @@ void global_init_init() {
     std::shared_ptr<std::vector<int32_t>> order = core::List::sorted(ns, [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); });
     core::Console::log(temper_globals::console.value, core::List::join(order, TEMPER_STR(" "), [](int32_t n) -> core::Str { return std::to_string(n); }));
     int32_t total = 0;
-    {
-      int32_t length = core::List::length<int32_t>(ns);
-      int32_t i2 = 0;
-      while (i2 < length) {
-        int32_t n = core::List::get<int32_t>(ns, i2);
-        i2 = core::Int::add(i2, 1);
-        total = core::Int::add(total, n);
-      }
+    int32_t length = core::List::length<int32_t>(ns);
+    int32_t i2 = 0;
+    while (i2 < length) {
+      int32_t n = core::List::get<int32_t>(ns, i2);
+      i2 = core::Int::add(i2, 1);
+      total = core::Int::add(total, n);
     }
     core::Console::log(temper_globals::console.value, "total " + std::to_string(total));
     std::shared_ptr<Button> button = Button::make(TEMPER_STR("hits"), makeCounter(0));

@@ -259,12 +259,10 @@ impl Tally {
             0
         };
         let mut sum = size;
-        {
-            let mut i: i32 = 0;
-            while i < temper_core::ListedTrait::len(&children) {
-                sum = sum.wrapping_add(temper_core::ListedTrait::get(&children, i).0.size);
-                i = i.wrapping_add(1);
-            }
+        let mut i: i32 = 0;
+        while i < temper_core::ListedTrait::len(&children) {
+            sum = sum.wrapping_add(temper_core::ListedTrait::get(&children, i).0.size);
+            i = i.wrapping_add(1);
         }
         Tally(Arc::new(TallyStruct {
             depth,

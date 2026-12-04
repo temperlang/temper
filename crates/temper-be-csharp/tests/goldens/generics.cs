@@ -51,13 +51,11 @@ public static class GenericsGlobal
     internal static int Total(IReadOnlyList<int> ns)
     {
         int sum = 0;
+        int i = 0;
+        while (i < ns.Count)
         {
-            int i = 0;
-            while (i < ns.Count)
-            {
-                sum = sum + Listed.Get(ns, i);
-                i = i + 1;
-            }
+            sum = sum + Listed.Get(ns, i);
+            i = i + 1;
         }
         return sum;
     }
@@ -68,13 +66,9 @@ public static class GenericsGlobal
         counts.Add(1);
         counts.Add(10);
         int at = 0;
-        {
-            int k = at;
-            Listed.Set(counts, k, Listed.Get(counts, k) + 4);
-        }
-        {
-            Listed.Set(counts, 1, Listed.Get(counts, 1) * 3);
-        }
+        int k = at;
+        Listed.Set(counts, k, Listed.Get(counts, k) + 4);
+        Listed.Set(counts, 1, Listed.Get(counts, 1) * 3);
         int was;
         int k2;
         int t = at;
@@ -137,9 +131,7 @@ public static class GenericsGlobal
 
     internal static int Bump(string key)
     {
-        {
-            tally[key] = tally[key] - 1;
-        }
+        tally[key] = tally[key] - 1;
         int before;
         int t = tally[key];
         tally[key] = t + 1;

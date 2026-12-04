@@ -67,23 +67,20 @@
 36:1 -> ../namespaces.temper.md:17:5  const box = new Box(3); <- let box: shapes.Box<Int> = n
 37:1 -> ../namespaces.temper.md:18:5  /** @type {readonly Shape[]} <- let squares: List<shapes.Sha
 38:1 -> ../namespaces.temper.md:18:5  const squares = Object.freez <- let squares: List<shapes.Sha
-39:1 -> ../namespaces.temper.md:23:5  { <- for (let s of squares) {
-40:3 -> ../namespaces.temper.md:23:5  const length = squares.lengt <- for (let s of squares) {
-41:3 -> ../namespaces.temper.md:23:5  let i = 0; <- for (let s of squares) {
-42:3 -> ../namespaces.temper.md:23:5  while (i < length) { <- for (let s of squares) {
-43:5 -> ../namespaces.temper.md:23:5  const s = listedGet(/** @typ <- for (let s of squares) {
-44:5 -> ../namespaces.temper.md:23:5  i = (i + 1) | 0; <- for (let s of squares) {
-45:5 -> ../namespaces.temper.md:24:7  console.log(`area ${s.area() <- console.log("area ${s.area()
-48:1 -> ../namespaces.temper.md:32:5  /** @type {readonly Shape[]} <- let mixed: List<shapes.Shape
-49:1 -> ../namespaces.temper.md:32:5  const mixed = Object.freeze( <- let mixed: List<shapes.Shape
-50:1 -> ../namespaces.temper.md:33:5  { <- for (let s of mixed) {
-51:3 -> ../namespaces.temper.md:33:5  const length2 = mixed.length <- for (let s of mixed) {
-52:3 -> ../namespaces.temper.md:33:5  let i2 = 0; <- for (let s of mixed) {
-53:3 -> ../namespaces.temper.md:33:5  while (i2 < length2) { <- for (let s of mixed) {
-54:5 -> ../namespaces.temper.md:33:5  const s2 = listedGet(/** @ty <- for (let s of mixed) {
-55:5 -> ../namespaces.temper.md:33:5  i2 = (i2 + 1) | 0; <- for (let s of mixed) {
-56:5 -> ../namespaces.temper.md:34:7  { <- when (s) {
-57:7 -> ../namespaces.temper.md:35:29  if (s2 instanceof Square) { <- console.log("a square of ${s
-58:9 -> ../namespaces.temper.md:35:29  console.log(`a square of ${/ <- console.log("a square of ${s
-60:9 -> ../namespaces.temper.md:36:17  console.log(`something else <- console.log("something else
-65:1 -> ../namespaces.temper.md:43:5  console.log(bump(box.value). <- console.log(bump(box.value).
+39:1 -> ../namespaces.temper.md:23:5  const length = squares.lengt <- for (let s of squares) {
+40:1 -> ../namespaces.temper.md:23:5  let i = 0; <- for (let s of squares) {
+41:1 -> ../namespaces.temper.md:23:5  while (i < length) { <- for (let s of squares) {
+42:3 -> ../namespaces.temper.md:23:5  const s = listedGet(/** @typ <- for (let s of squares) {
+43:3 -> ../namespaces.temper.md:23:5  i = (i + 1) | 0; <- for (let s of squares) {
+44:3 -> ../namespaces.temper.md:24:7  console.log(`area ${s.area() <- console.log("area ${s.area()
+46:1 -> ../namespaces.temper.md:32:5  /** @type {readonly Shape[]} <- let mixed: List<shapes.Shape
+47:1 -> ../namespaces.temper.md:32:5  const mixed = Object.freeze( <- let mixed: List<shapes.Shape
+48:1 -> ../namespaces.temper.md:33:5  const length2 = mixed.length <- for (let s of mixed) {
+49:1 -> ../namespaces.temper.md:33:5  let i2 = 0; <- for (let s of mixed) {
+50:1 -> ../namespaces.temper.md:33:5  while (i2 < length2) { <- for (let s of mixed) {
+51:3 -> ../namespaces.temper.md:33:5  const s2 = listedGet(/** @ty <- for (let s of mixed) {
+52:3 -> ../namespaces.temper.md:33:5  i2 = (i2 + 1) | 0; <- for (let s of mixed) {
+53:3 -> ../namespaces.temper.md:35:29  if (s2 instanceof Square) { <- console.log("a square of ${s
+54:5 -> ../namespaces.temper.md:35:29  console.log(`a square of ${/ <- console.log("a square of ${s
+56:5 -> ../namespaces.temper.md:36:17  console.log(`something else <- console.log("something else
+59:1 -> ../namespaces.temper.md:43:5  console.log(bump(box.value). <- console.log(bump(box.value).

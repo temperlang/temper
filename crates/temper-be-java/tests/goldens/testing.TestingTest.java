@@ -38,12 +38,10 @@ public final class TestingTest {
         Test test = new Test();
         try {
             int n = 0;
-            {
-                int i = 0;
-                while (i < 3) {
-                    n = n + TestingGlobal.twice(i);
-                    i = i + 1;
-                }
+            int i = 0;
+            while (i < 3) {
+                n = n + TestingGlobal.twice(i);
+                i = i + 1;
             }
             runs = n;
         } finally {

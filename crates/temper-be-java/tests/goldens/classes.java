@@ -26,21 +26,17 @@ public final class ClassesGlobal {
     static String compared(BiPredicate<@Nullable Loose, @Nullable Loose> eq) {
         List<Integer> ns = List.<Integer>of(0, 1, -1, 2);
         List<String> out = new ArrayList<>();
-        {
-            int length = ns.size();
-            int i = 0;
-            while (i < length) {
-                int a = Core.listGet(ns, i);
-                i = i + 1;
-                {
-                    int length2 = ns.size();
-                    int i2 = 0;
-                    while (i2 < length2) {
-                        int b = Core.listGet(ns, i2);
-                        i2 = i2 + 1;
-                        out.add(eq.test(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
-                    }
-                }
+        int length = ns.size();
+        int i = 0;
+        while (i < length) {
+            int a = Core.listGet(ns, i);
+            i = i + 1;
+            int length2 = ns.size();
+            int i2 = 0;
+            while (i2 < length2) {
+                int b = Core.listGet(ns, i2);
+                i2 = i2 + 1;
+                out.add(eq.test(maybeLoose(a), maybeLoose(b)) ? "T" : "f");
             }
         }
         return Core.listJoinObj(out, "", s -> s);
@@ -141,13 +137,11 @@ public final class ClassesGlobal {
         console.log(compared(fn4));
         Class<?> favorite = same(Long.class);
         int named = 0;
-        {
-            int i = 0;
-            while (i < 6) {
-                typeNamed(i);
-                named = named + 1;
-                i = i + 1;
-            }
+        int i = 0;
+        while (i < 6) {
+            typeNamed(i);
+            named = named + 1;
+            i = i + 1;
         }
         console.log(named + " types");
         Sql sql = new Sql();

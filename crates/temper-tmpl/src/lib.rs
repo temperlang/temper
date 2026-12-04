@@ -30,12 +30,15 @@
 //! - [`source_map`], Source Map v3 files from spans, for backends;
 //! - shared lowerings that backends pick by their profiles:
 //!   [`coroutines`], [`errors`], [`nevers`], [`spill`], and [`switches`];
+//! - [`blocks`], denesting blocks, which each backend runs last, after
+//!   naming;
 //! - [`chunks`], splitting long strings and many items under a target's
 //!   limits;
 //! - [`version`], Temper's version and its spelling in each ecosystem.
 
 pub mod analysis;
 mod backend;
+pub mod blocks;
 pub mod builder;
 pub mod cells;
 #[cfg(any(unix, windows))]

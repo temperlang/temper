@@ -94,13 +94,11 @@ public final class OperationsGlobal {
             }
         }
         Collections.reverse(triangleOfFooBar);
-        {
-            int j2 = 0;
-            while (j2 < triangleOfFooBar.size()) {
-                List<String> row2 = Core.listGet(triangleOfFooBar, j2);
-                console.log("Back [" + Core.listJoinObj(row2, " ", x -> x) + "]");
-                j2 = j2 + 1;
-            }
+        int j2 = 0;
+        while (j2 < triangleOfFooBar.size()) {
+            List<String> row2 = Core.listGet(triangleOfFooBar, j2);
+            console.log("Back [" + Core.listJoinObj(row2, " ", x -> x) + "]");
+            j2 = j2 + 1;
         }
         List<String> messageBuilder = new ArrayList<>();
         messageBuilder.add("hello");
@@ -125,56 +123,48 @@ public final class OperationsGlobal {
         messageBuilder.clear();
         messageBuilder.add("Bye");
         console.log(Core.listJoinObj(messageBuilder, " ", x -> x));
-        {
-            int i2 = -2;
-            while (i2 <= 10) {
-                console.log("Slice(" + i2 + ", " + (i2 + 2) + "): [" + Core.listJoinInt(Core.listSlice(ls, i2, i2 + 2), ", ", x -> Integer.toString(x)) + "]");
-                i2 = i2 + 1;
-            }
+        int i2 = -2;
+        while (i2 <= 10) {
+            console.log("Slice(" + i2 + ", " + (i2 + 2) + "): [" + Core.listJoinInt(Core.listSlice(ls, i2, i2 + 2), ", ", x -> Integer.toString(x)) + "]");
+            i2 = i2 + 1;
         }
         console.log("Outside fallback: " + Core.listGetOr(ls, ls.size(), 123));
-        {
-            Function<Boolean, String> booleanToString = b -> Boolean.toString(b);
-            List<Boolean> ls2 = List.<Boolean>of(true, false);
-            String joined = Core.listJoinBool(ls2, ", ", booleanToString);
-            List<Boolean> inverted = Core.listMapObjToBool(ls2, b -> !b);
-            Function<Boolean, String> fn22 = b -> {
-                if (b) {
-                    return "not false";
-                } else {
-                    return "not true";
-                }
-            };
-            String joinedAndInverted = Core.listJoinBool(inverted, ", ", fn22);
-            console.log("list = [" + joined + "]");
-            console.log("list (each inverted) = [" + joinedAndInverted + "]");
-            List<Boolean> onlyTrue = Core.listFilterBool(ls2, b -> b);
-            List<Boolean> onlyFalse = Core.listFilterBool(ls2, b -> !b);
-            console.log("list (== true only) = [" + Core.listJoinBool(onlyTrue, ", ", booleanToString) + "]");
-            console.log("list (== false only) = [" + Core.listJoinBool(onlyFalse, ", ", booleanToString) + "]");
-        }
-        {
-            List<Double> sizes = List.<Double>of(0.25, 3.0);
-            DoubleFunction<String> fn12 = f -> {
-                if (Double.compare(f, 1.0) < 0) {
-                    return "small";
-                } else {
-                    return "big";
-                }
-            };
-            List<String> labels = Core.listMapDoubleToObj(sizes, fn12);
-            console.log("sizes = [" + Core.listJoinObj(labels, ", ", s -> s) + "]");
-        }
+        Function<Boolean, String> booleanToString = b -> Boolean.toString(b);
+        List<Boolean> ls2 = List.<Boolean>of(true, false);
+        String joined = Core.listJoinBool(ls2, ", ", booleanToString);
+        List<Boolean> inverted = Core.listMapObjToBool(ls2, b -> !b);
+        Function<Boolean, String> fn22 = b -> {
+            if (b) {
+                return "not false";
+            } else {
+                return "not true";
+            }
+        };
+        String joinedAndInverted = Core.listJoinBool(inverted, ", ", fn22);
+        console.log("list = [" + joined + "]");
+        console.log("list (each inverted) = [" + joinedAndInverted + "]");
+        List<Boolean> onlyTrue = Core.listFilterBool(ls2, b -> b);
+        List<Boolean> onlyFalse = Core.listFilterBool(ls2, b -> !b);
+        console.log("list (== true only) = [" + Core.listJoinBool(onlyTrue, ", ", booleanToString) + "]");
+        console.log("list (== false only) = [" + Core.listJoinBool(onlyFalse, ", ", booleanToString) + "]");
+        List<Double> sizes = List.<Double>of(0.25, 3.0);
+        DoubleFunction<String> fn12 = f -> {
+            if (Double.compare(f, 1.0) < 0) {
+                return "small";
+            } else {
+                return "big";
+            }
+        };
+        List<String> labels = Core.listMapDoubleToObj(sizes, fn12);
+        console.log("sizes = [" + Core.listJoinObj(labels, ", ", s -> s) + "]");
         runSomething();
-        {
-            List<String> aListBuilder = new ArrayList<>();
-            aListBuilder.add("first");
-            List<String> builtFirst = List.copyOf(aListBuilder);
-            aListBuilder.add("second");
-            List<String> builtSecond = List.copyOf(aListBuilder);
-            aListBuilder.add("third");
-            console.log("builtFirst has " + Core.listJoinObj(builtFirst, ", ", s -> s));
-            console.log("builtSecond has " + Core.listJoinObj(builtSecond, ", ", s -> s));
-        }
+        List<String> aListBuilder = new ArrayList<>();
+        aListBuilder.add("first");
+        List<String> builtFirst = List.copyOf(aListBuilder);
+        aListBuilder.add("second");
+        List<String> builtSecond = List.copyOf(aListBuilder);
+        aListBuilder.add("third");
+        console.log("builtFirst has " + Core.listJoinObj(builtFirst, ", ", s -> s));
+        console.log("builtSecond has " + Core.listJoinObj(builtSecond, ", ", s -> s));
     }
 }

@@ -30,23 +30,19 @@ public static class ClassesGlobal
     {
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(0, 1, -1, 2);
         IList<string> @out = new List<string>();
+        int length = ns.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = ns.Count;
-            int i = 0;
-            while (i < length)
+            int a = Listed.Get(ns, i);
+            i = i + 1;
+            int length2 = ns.Count;
+            int i2 = 0;
+            while (i2 < length2)
             {
-                int a = Listed.Get(ns, i);
-                i = i + 1;
-                {
-                    int length2 = ns.Count;
-                    int i2 = 0;
-                    while (i2 < length2)
-                    {
-                        int b = Listed.Get(ns, i2);
-                        i2 = i2 + 1;
-                        @out.Add(eq(MaybeLoose(a), MaybeLoose(b)) ? "T" : "f");
-                    }
-                }
+                int b = Listed.Get(ns, i2);
+                i2 = i2 + 1;
+                @out.Add(eq(MaybeLoose(a), MaybeLoose(b)) ? "T" : "f");
             }
         }
         return Listed.Join(@out, "", (string s) => s);
@@ -54,31 +50,29 @@ public static class ClassesGlobal
 
     internal static Type TypeNamed(int n)
     {
+        if (n == 0)
         {
-            if (n == 0)
-            {
-                return typeof(void);
-            }
-            else if (n == 1)
-            {
-                return typeof(bool);
-            }
-            else if (n == 2)
-            {
-                return typeof(int);
-            }
-            else if (n == 3)
-            {
-                return typeof(long);
-            }
-            else if (n == 4)
-            {
-                return typeof(double);
-            }
-            else
-            {
-                return typeof(string);
-            }
+            return typeof(void);
+        }
+        else if (n == 1)
+        {
+            return typeof(bool);
+        }
+        else if (n == 2)
+        {
+            return typeof(int);
+        }
+        else if (n == 3)
+        {
+            return typeof(long);
+        }
+        else if (n == 4)
+        {
+            return typeof(double);
+        }
+        else
+        {
+            return typeof(string);
         }
     }
 
@@ -173,14 +167,12 @@ public static class ClassesGlobal
         console.Log(Compared(fn4));
         Type favorite = Same(typeof(long));
         int named = 0;
+        int i = 0;
+        while (i < 6)
         {
-            int i = 0;
-            while (i < 6)
-            {
-                TypeNamed(i);
-                named = named + 1;
-                i = i + 1;
-            }
+            TypeNamed(i);
+            named = named + 1;
+            i = i + 1;
         }
         console.Log(named.ToString(CultureInfo.InvariantCulture) + " types");
         Sql sql = new Sql();
@@ -192,14 +184,12 @@ public static class ClassesGlobal
         console.Log(sql.Accumulated);
         int seven = 7;
         Sql accumulator = new Sql();
-        {
-            accumulator.AppendSafe("SELECT ");
-            accumulator.AppendInt(seven);
-            accumulator.AppendSafe(", ");
-            accumulator.AppendString("x");
-            accumulator.AppendSafe(" FROM ");
-            accumulator.AppendRect(new Rect(2, 2));
-        }
+        accumulator.AppendSafe("SELECT ");
+        accumulator.AppendInt(seven);
+        accumulator.AppendSafe(", ");
+        accumulator.AppendString("x");
+        accumulator.AppendSafe(" FROM ");
+        accumulator.AppendRect(new Rect(2, 2));
         console.Log(accumulator.Accumulated);
         ILimited stepper = new Stepper(3);
         console.Log("next " + stepper.Next(1).ToString(CultureInfo.InvariantCulture));

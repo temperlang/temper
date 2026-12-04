@@ -39,32 +39,28 @@ public static class FunctionsGlobal
     internal static void Drive(int steps, Func<IEnumerable<Tuple<object?>>> body)
     {
         IEnumerable<Tuple<object?>> g = body();
+        int s = 0;
+        while (s < steps)
         {
-            int s = 0;
-            while (s < steps)
-            {
-                Core.GeneratorNext(g);
-                s = s + 1;
-            }
+            Core.GeneratorNext(g);
+            s = s + 1;
         }
     }
 
     internal static int SumFrom(IReadOnlyList<int> xs, int least)
     {
         int sum = 0;
+        int length = xs.Count;
+        int i = 0;
+        while (i < length)
         {
-            int length = xs.Count;
-            int i = 0;
-            while (i < length)
+            int x = Listed.Get(xs, i);
+            i = i + 1;
+            if (x < least)
             {
-                int x = Listed.Get(xs, i);
-                i = i + 1;
-                if (x < least)
-                {
-                    continue;
-                }
-                sum = sum + x;
+                continue;
             }
+            sum = sum + x;
         }
         return sum;
     }
@@ -73,18 +69,16 @@ public static class FunctionsGlobal
     {
         int n = 0;
         int end = s.Length;
+        int i = 0;
+        int prev = i;
+        while (i.CompareTo(end) < 0)
         {
-            int i = 0;
-            int prev = i;
-            while (i.CompareTo(end) < 0)
+            if (prev.CompareTo(i) < 0 && StringUtil.Get(s, prev) == StringUtil.Get(s, i))
             {
-                if (prev.CompareTo(i) < 0 && StringUtil.Get(s, prev) == StringUtil.Get(s, i))
-                {
-                    n = n + 1;
-                }
-                prev = i;
-                i = StringUtil.Next(s, i);
+                n = n + 1;
             }
+            prev = i;
+            i = StringUtil.Next(s, i);
         }
         return n;
     }
@@ -112,27 +106,25 @@ public static class FunctionsGlobal
             return -1;
         }
         d = d + 1;
+        if (d == 4)
         {
-            if (d == 4)
+            int top = d + 1;
+            int up(int n)
             {
-                int top = d + 1;
-                int up(int n)
+                if (n >= top)
                 {
-                    if (n >= top)
-                    {
-                        return n;
-                    }
-                    else
-                    {
-                        return up(n + 1);
-                    }
+                    return n;
                 }
-                return up(d);
+                else
+                {
+                    return up(n + 1);
+                }
             }
-            else
-            {
-                return d;
-            }
+            return up(d);
+        }
+        else
+        {
+            return d;
         }
     }
 
@@ -154,15 +146,13 @@ public static class FunctionsGlobal
 
     internal static int IntOrZero(int? n)
     {
+        if (n == null)
         {
-            if (n == null)
-            {
-                return 0;
-            }
-            else
-            {
-                return n.Value;
-            }
+            return 0;
+        }
+        else
+        {
+            return n.Value;
         }
     }
 
@@ -182,13 +172,11 @@ public static class FunctionsGlobal
     {
         string fill2 = fill ?? ".";
         string @out = s;
+        int i = 0;
+        while (i < n)
         {
-            int i = 0;
-            while (i < n)
-            {
-                @out = @out + fill2;
-                i = i + 1;
-            }
+            @out = @out + fill2;
+            i = i + 1;
         }
         return @out;
     }
@@ -221,15 +209,13 @@ public static class FunctionsGlobal
         IReadOnlyList<int> order = Listed.Sorted(ns, (int a, int b) => a - b);
         console.Log(Listed.Join(order, " ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
         int total = 0;
+        int length = ns.Count;
+        int i2 = 0;
+        while (i2 < length)
         {
-            int length = ns.Count;
-            int i2 = 0;
-            while (i2 < length)
-            {
-                int n = Listed.Get(ns, i2);
-                i2 = i2 + 1;
-                total = total + n;
-            }
+            int n = Listed.Get(ns, i2);
+            i2 = i2 + 1;
+            total = total + n;
         }
         console.Log("total " + total.ToString(CultureInfo.InvariantCulture));
         Button button = new Button("hits", MakeCounter(0));

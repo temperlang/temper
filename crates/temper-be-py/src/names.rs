@@ -320,6 +320,13 @@ pub const RULES: NamingRules = NamingRules {
     modules_share_names: false,
 };
 
+/// How blocks denest after naming (`temper_tmpl::blocks`): Python has no
+/// blocks, and a function may declare a name again, so all join.
+pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules {
+    redeclares: true,
+    keep_lets: false,
+};
+
 /// The standard library's top-level modules (`sys.stdlib_module_names`,
 /// public ones, in Python 3.11 and later), which a library's package
 /// would hide or be hidden by.

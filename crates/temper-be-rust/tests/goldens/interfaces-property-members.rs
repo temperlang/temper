@@ -49,19 +49,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 (high1.clone(), high3.clone()),
                 (high3.clone(), high3_b.clone()),
             ]);
-            {
-                let length = temper_core::ListedTrait::len(&pairs);
-                let mut i2: i32 = 0;
-                while i2 < length {
-                    let pair: (High, High) = temper_core::ListedTrait::get(&pairs, i2);
-                    i2 = i2.wrapping_add(1);
-                    println!(
-                        "{} == {}: {}",
-                        pair.0.to_string(),
-                        pair.1.to_string(),
-                        pair.0.eq(pair.1.clone())
-                    );
-                }
+            let length = temper_core::ListedTrait::len(&pairs);
+            let mut i2: i32 = 0;
+            while i2 < length {
+                let pair: (High, High) = temper_core::ListedTrait::get(&pairs, i2);
+                i2 = i2.wrapping_add(1);
+                println!(
+                    "{} == {}: {}",
+                    pair.0.to_string(),
+                    pair.1.to_string(),
+                    pair.0.eq(pair.1.clone())
+                );
             }
             Ok(())
         })

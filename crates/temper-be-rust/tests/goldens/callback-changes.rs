@@ -121,12 +121,10 @@ pub(crate) fn peeks() -> i32 {
 
 pub(crate) fn words() -> temper_core::ListBuilder<Arc<String>> {
     let w: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
-    {
-        let mut i: i32 = 0;
-        while i < 3 {
-            temper_core::listed::add(&w, Arc::new(format!("w{i}")), None);
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < 3 {
+        temper_core::listed::add(&w, Arc::new(format!("w{i}")), None);
+        i = i.wrapping_add(1);
     }
     w.clone()
 }

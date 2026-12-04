@@ -27,13 +27,11 @@ public final class ReadGlobal {
         console.log("Has at least 7: " + Core.stringHasAtLeast(s, start, end, 7));
         console.log("Has at least 8: " + Core.stringHasAtLeast(s, start, end, 8));
         console.log("code-points");
-        {
-            int i = 0;
-            while (Core.stringHasIndex(s, i)) {
-                int cp = Core.stringGet(s, i);
-                i = Core.stringNext(s, i);
-                console.log("  " + Integer.toString(cp, 16));
-            }
+        int i = 0;
+        while (Core.stringHasIndex(s, i)) {
+            int cp = Core.stringGet(s, i);
+            i = Core.stringNext(s, i);
+            console.log("  " + Integer.toString(cp, 16));
         }
     }
 
@@ -142,25 +140,23 @@ public final class ReadGlobal {
         checkParse("20", 7);
         checkParse("20", 17);
         checkParse("20", 37);
-        {
-            String s = "foo-bar";
-            int after1_2 = Core.stringNext(s, 0);
-            int after2_2 = Core.stringNext(s, after1_2);
-            int after3 = Core.stringNext(s, after2_2);
-            int after4 = Core.stringNext(s, after3);
-            int after4b = Core.stringStep(s, 0, 4);
-            int before1 = Core.stringPrev(s, after4b);
-            int before3 = Core.stringStep(s, before1, -2);
-            int before3b = Core.stringStep(s, before3, 0);
-            int wayBefore = Core.stringStep(s, before3, -100);
-            int wayAfter = Core.stringStep(s, before3, 100);
-            console.log("s[3:]  -> " + Core.stringSlice(s, after3, s.length()));
-            console.log("s[:3]  -> " + Core.stringSlice(s, 0, after3));
-            console.log("s[1:4] -> " + Core.stringSlice(s, after1_2, after4));
-            console.log("s[:4]  -> " + Core.stringSlice(s, 0, after4));
-            console.log("s[1:4] -> " + Core.stringSlice(s, before3b, after4b));
-            console.log("s[-many:many] -> " + Core.stringSlice(s, wayBefore, wayAfter));
-        }
+        String s = "foo-bar";
+        int after1_2 = Core.stringNext(s, 0);
+        int after2_2 = Core.stringNext(s, after1_2);
+        int after3 = Core.stringNext(s, after2_2);
+        int after4 = Core.stringNext(s, after3);
+        int after4b = Core.stringStep(s, 0, 4);
+        int before1 = Core.stringPrev(s, after4b);
+        int before3 = Core.stringStep(s, before1, -2);
+        int before3b = Core.stringStep(s, before3, 0);
+        int wayBefore = Core.stringStep(s, before3, -100);
+        int wayAfter = Core.stringStep(s, before3, 100);
+        console.log("s[3:]  -> " + Core.stringSlice(s, after3, s.length()));
+        console.log("s[:3]  -> " + Core.stringSlice(s, 0, after3));
+        console.log("s[1:4] -> " + Core.stringSlice(s, after1_2, after4));
+        console.log("s[:4]  -> " + Core.stringSlice(s, 0, after4));
+        console.log("s[1:4] -> " + Core.stringSlice(s, before3b, after4b));
+        console.log("s[-many:many] -> " + Core.stringSlice(s, wayBefore, wayAfter));
         hay = "It was the best of times, it was the worst of times, ...";
         String needle = "time";
         int after1 = reportFound("found 1", hay, needle);

@@ -26,18 +26,16 @@ pub(crate) fn show(x: impl temper_core::ToListed<i32>) -> Arc<String> {
     let s: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
     temper_core::listed::add(&s, Arc::new("[".to_string()), None);
     let mut c = Arc::new(String::new());
-    {
-        let mut i: i32 = 0;
-        while i < temper_core::ListedTrait::len(&*x) {
-            temper_core::listed::add(&s, c.clone(), None);
-            temper_core::listed::add(
-                &s,
-                Arc::new(temper_core::ListedTrait::get(&*x, i).to_string()),
-                None,
-            );
-            c = Arc::new(", ".to_string());
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < temper_core::ListedTrait::len(&*x) {
+        temper_core::listed::add(&s, c.clone(), None);
+        temper_core::listed::add(
+            &s,
+            Arc::new(temper_core::ListedTrait::get(&*x, i).to_string()),
+            None,
+        );
+        c = Arc::new(", ".to_string());
+        i = i.wrapping_add(1);
     }
     temper_core::listed::add(&s, Arc::new("]".to_string()), None);
     temper_core::listed::join(&s, Arc::new(String::new()), &(|v: Arc<String>| v.clone()))
@@ -258,18 +256,16 @@ temper_core::impl_any_value_trait!(Hub<T>, []);
 
 pub(crate) fn gather_handlers(hub: Hub<i32>) -> temper_core::ListBuilder<i32> {
     let items: temper_core::ListBuilder<i32> = temper_core::listed::new_builder();
-    {
-        let mut i: i32 = 0;
-        while i < 3 {
-            let i2 = i;
-            hub.on_action({
-                let items = items.clone();
-                Arc::new(move |item: i32| {
-                    temper_core::listed::add(&items, item.wrapping_add(i2), None);
-                })
-            });
-            i = i.wrapping_add(1);
-        }
+    let mut i: i32 = 0;
+    while i < 3 {
+        let i2 = i;
+        hub.on_action({
+            let items = items.clone();
+            Arc::new(move |item: i32| {
+                temper_core::listed::add(&items, item.wrapping_add(i2), None);
+            })
+        });
+        i = i.wrapping_add(1);
     }
     items.clone()
 }
