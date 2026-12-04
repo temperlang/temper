@@ -308,6 +308,14 @@ pub fn block_comment_content(text: &str) -> String {
     unwrap_comment(text, b'*')
 }
 
+/// A `/* */` comment's lines as [`block_comment_content`] reads them,
+/// one for each of its lines, before it drops a box's right edge of stars
+/// and blank lines at the ends: without the delimiters, the prefix of
+/// space and stars all middle lines share, and trailing space.
+pub fn block_comment_lines(text: &str) -> Vec<String> {
+    unwrap_lines(text, b'*')
+}
+
 /// The text of a run of `//` comments, as Kotlin's `lineCommentContent`.
 pub fn line_comment_content(text: &str) -> String {
     unwrap_comment(text, b'/')
@@ -361,6 +369,41 @@ fn kotlin_lines(text: &str) -> Vec<&str> {
 /// `*`, and `//` comments when it's `/`. The patterns it uses there are
 /// written out as loops.
 fn unwrap_comment(text: &str, mark: u8) -> String {
+    let mut lines = unwrap_lines(text, mark);
+    if lines.len() == 1 {
+        return lines.pop().unwrap();
+    }
+    let last = lines.len() - 1;
+    let space = |c: char| c == ' ' || c == '\t';
+    let mark_char = mark as char;
+    // A common run of marks at the ends of lines, as in a box of stars.
+    let suffix = common_suffix(&lines[1..last]);
+    let marks = suffix.len() - suffix.trim_end_matches(mark_char).len();
+    if marks > 0 {
+        let suffix = &suffix[suffix.len() - marks..];
+        for line in &mut lines[..last] {
+            if line.ends_with(suffix) {
+                line.truncate(line.len() - suffix.len());
+            }
+        }
+        for line in &mut lines {
+            line.truncate(line.trim_end_matches(space).len());
+        }
+    }
+    let begin = lines
+        .iter()
+        .position(|l| !l.is_empty())
+        .unwrap_or(lines.len());
+    let end = lines
+        .iter()
+        .rposition(|l| !l.is_empty())
+        .map_or(begin, |i| i + 1);
+    lines[begin..end].join("\n")
+}
+
+/// [`unwrap_comment`]'s lines, before its box edges and blank end lines
+/// go.
+fn unwrap_lines(text: &str, mark: u8) -> Vec<String> {
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
     let mut lines: Vec<String> = normalized.split('\n').map(str::to_string).collect();
     let space = |c: char| c == ' ' || c == '\t';
@@ -385,7 +428,7 @@ fn unwrap_comment(text: &str, mark: u8) -> String {
         line.trim_end_matches('/').to_string()
     };
     if lines.len() == 1 {
-        return lines[0].trim_end_matches(space).to_string();
+        return vec![lines[0].trim_end_matches(space).to_string()];
     }
     // Strip a common prefix of space and marks from all but the first line.
     let middle: Vec<&String> = lines[1..last]
@@ -418,29 +461,7 @@ fn unwrap_comment(text: &str, mark: u8) -> String {
     for line in &mut lines {
         line.truncate(line.trim_end_matches(space).len());
     }
-    // A common run of marks at the ends of lines, as in a box of stars.
-    let suffix = common_suffix(&lines[1..last]);
-    let marks = suffix.len() - suffix.trim_end_matches(mark_char).len();
-    if marks > 0 {
-        let suffix = &suffix[suffix.len() - marks..];
-        for line in &mut lines[..last] {
-            if line.ends_with(suffix) {
-                line.truncate(line.len() - suffix.len());
-            }
-        }
-        for line in &mut lines {
-            line.truncate(line.trim_end_matches(space).len());
-        }
-    }
-    let begin = lines
-        .iter()
-        .position(|l| !l.is_empty())
-        .unwrap_or(lines.len());
-    let end = lines
-        .iter()
-        .rposition(|l| !l.is_empty())
-        .map_or(begin, |i| i + 1);
-    lines[begin..end].join("\n")
+    lines
 }
 
 fn is_blank(text: &str) -> bool {

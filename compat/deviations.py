@@ -17,6 +17,7 @@ REASONS = {
     "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
     "missing-semicolon": "statements side by side need a `;`, except after a `}`",
     "unclosed-fence": "fenced code that its container ends keeps its last line as code",
+    "quoted-name": "only `nym` quotes a name, also before space and a backtick",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -83,6 +84,9 @@ KNOWN = {
     "edge-cases.cases: fenced code that a list item ends keeps its last line": "unclosed-fence",
     "edge-cases.cases: empty fenced code that a list item ends leaves the next block code": "unclosed-fence",
     "edge-cases.cases: one line of fenced code that a list item ends": "unclosed-fence",
+    "edge-cases.cases: nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it": "quoted-name",
+    "edge-cases.cases: nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed": "quoted-name",
+    "edge-cases.cases: a quoted name after spaces is the compact one": "quoted-name",
 }
 
 

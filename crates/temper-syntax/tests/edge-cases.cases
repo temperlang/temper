@@ -435,7 +435,7 @@ Punctuation	59	61	b	-	${
 Space	61	62	-	-	\n
 Punctuation	62	62	sb	-	}
 
-=== nym and identifiers
+=== nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it
 nym`hello world` nym`a${b}c` nymph`x` nym`unclosed
 x \( \{ y } \z $ $x
 wordé όνομα a·b a··b café· ⋖  ff
@@ -454,7 +454,10 @@ Punctuation	25	26	b	-	}
 QuotedString	26	27	-	-	c
 RightDelimiter	27	28	b	-	`
 Space	28	29	-	-	 
-Word	29	37	-	-	nymph`x`
+Word	29	34	-	-	nymph
+LeftDelimiter	34	35	b	-	`
+QuotedString	35	36	-	-	x
+RightDelimiter	36	37	b	-	`
 Space	37	38	-	-	 
 Word	38	41	-	-	nym
 LeftDelimiter	41	42	b	-	`
@@ -914,3 +917,43 @@ Space	31	34	-	-	\n\n\n
 LeftDelimiter	0	1	b	-	"
 QuotedString	1	6	-	-	\\😀
 RightDelimiter	6	7	b	-	"
+
+=== a slash ending the source after `<<` starts a regex, as before a line break
+a <</
+--- tokens
+Word	0	1	-	-	a
+Space	1	2	-	-	 
+Punctuation	2	4	-	-	<<
+LeftDelimiter	4	5	b	-	/
+RightDelimiter	5	5	sb	-	/
+
+=== nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed
+nym `a b` nym	 `c`.nym `d` nym
+`e` nym `f${g}` nym `h
+--- tokens
+Word	0	9	-	-	nym`a b`
+Space	9	10	-	-	 
+Word	10	18	-	-	nym`c`
+Punctuation	18	19	-	-	.
+Word	19	26	-	-	nym`d`
+Space	26	27	-	-	 
+Word	27	30	-	-	nym
+Space	30	31	-	-	\n
+LeftDelimiter	31	32	b	-	`
+QuotedString	32	33	-	-	e
+RightDelimiter	33	34	b	-	`
+Space	34	35	-	-	 
+Word	35	38	-	-	nym
+Space	38	39	-	-	 
+LeftDelimiter	39	40	b	-	`
+QuotedString	40	41	-	-	f
+Punctuation	41	43	b	-	${
+Word	43	44	-	-	g
+Punctuation	44	45	b	-	}
+RightDelimiter	45	46	b	-	`
+Space	46	47	-	-	 
+Word	47	50	-	-	nym
+Space	50	51	-	-	 
+LeftDelimiter	51	52	b	-	`
+QuotedString	52	53	-	-	h
+RightDelimiter	53	53	sb	-	`

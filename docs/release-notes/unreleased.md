@@ -33,6 +33,7 @@
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
+- [🆕 `temper fmt`](#-temper-fmt)
 
 ## 🚨Breaking change: backend settings are typed config values
 
@@ -633,3 +634,19 @@ between statements", where Temper 0.6.0 accepted `f()` on one line and
 `if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
 file, the prose between code blocks doesn't end a statement, so the
 last statement before it needs its `;` too.
+
+## 🆕 `temper fmt`
+
+`temper fmt` lays out `.temper` and `.temper.md` files in one standard
+style, with no options and no line width: it sets spacing and
+indentation and keeps your line breaks, except in lists, which a line
+break after the open bracket and a trailing comma lay out, and in
+blocks over several lines, which get one statement per line. It never
+changes what code means. `temper fmt --check` lists the files that need
+formatting, for CI, and the language server formats too, on save by
+default in VS Code. See [the formatting rules](../tools/fmt.md).
+
+```diff
+-let p = {x:1, y :2};
++let p = { x: 1, y: 2 };
+```
