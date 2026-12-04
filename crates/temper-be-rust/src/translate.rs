@@ -1382,6 +1382,11 @@ impl<'a> Translator<'a> {
                         i += 2;
                         continue;
                     }
+                    if let Some(&next) = stmts.get(i + 1).filter(|&&n| self.late_if(stmts[i], n)) {
+                        self.late_let_if(stmts[i], next, out)?;
+                        i += 2;
+                        continue;
+                    }
                     self.stmt(stmts[i], out)?;
                     // What follows a `return` or `panic!()`, as a
                     // connected call may be written, can't run, and rustc
@@ -1440,6 +1445,74 @@ impl<'a> Translator<'a> {
             ty,
             value: Some(value),
         });
+        Ok(())
+    }
+
+    /// Whether `next` is an `if` that initializes the local `stmt`
+    /// declares without a value, right after it: each branch ends by
+    /// assigning it ([`Translator::ends_assigning`]) or doesn't name it,
+    /// so it can be declared with the `if`'s value, as clippy's
+    /// `needless_late_init` wants ([`Translator::late_let_if`]).
+    fn late_if(&self, stmt: NodeId, next: NodeId) -> bool {
+        let Node::Let { local, init: None } = self.p.nodes.get(stmt) else {
+            return false;
+        };
+        matches!(self.p.nodes.get(next), Node::If { .. })
+            && !self.is_cell(local)
+            && self.ends_assigning(local, next)
+    }
+
+    /// Whether `id` ends by assigning `local` and names it nowhere else:
+    /// an assignment, a block ending in one, or an `if` with an `else`
+    /// whose branches each end so or don't name it, one at least naming it.
+    fn ends_assigning(&self, local: DeclId, id: NodeId) -> bool {
+        let p = self.p;
+        let names = |n: NodeId| {
+            let mut found = false;
+            walk(p, n, &mut |k| {
+                found |= matches!(p.nodes.get(k),
+                    Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
+            });
+            found
+        };
+        match p.nodes.get(id) {
+            Node::Assign { local: l, value } => l == local && !names(value),
+            Node::Block { stmts } => match p.nodes.list(stmts).split_last() {
+                Some((&last, rest)) => {
+                    !rest.iter().any(|&s| names(s)) && self.ends_assigning(local, last)
+                }
+                None => false,
+            },
+            Node::If {
+                cond,
+                then,
+                els: Some(els),
+            } => {
+                let branch = |b: NodeId| !names(b) || self.ends_assigning(local, b);
+                !names(cond) && branch(then) && branch(els) && names(id)
+            }
+            _ => false,
+        }
+    }
+
+    /// A local declared with the value of the `if` that initializes it
+    /// ([`Translator::late_if`]), as `let x = if c { a } else { b };`,
+    /// or as it was where the translated `if` doesn't fit
+    /// ([`crate::tree::if_value`]).
+    fn late_let_if(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+        let mut decl = Vec::new();
+        self.stmt(stmt, &mut decl)?;
+        let mut chain = Vec::new();
+        self.stmt(next, &mut chain)?;
+        if let ([Stmt::Let { name, value, .. }], [chain_if]) = (&mut decl[..], &chain[..]) {
+            if let Some(v) = crate::tree::if_value(chain_if, name) {
+                *value = Some(v);
+                out.append(&mut decl);
+                return Ok(());
+            }
+        }
+        out.append(&mut decl);
+        out.append(&mut chain);
         Ok(())
     }
 
@@ -2024,10 +2097,8 @@ impl<'a> Translator<'a> {
     /// reference already.
     fn bound_ref(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
-            Node::NonNull { value } => matches!(
-                self.p.nodes.get(value),
-                Node::Local { local } if self.narrowed.get(&local) == Some(&false)
-            ),
+            Node::NonNull { value } => (self.plain_local(value))
+                .is_some_and(|local| self.narrowed.get(&local) == Some(&false)),
             _ => false,
         }
     }
@@ -2278,12 +2349,11 @@ impl<'a> Translator<'a> {
                 if may_bubble { call.try_() } else { call }
             }
             Node::Upcast { value } => self.upcast(id, value)?,
-            Node::Downcast { value } if matches!(p.nodes.get(value), Node::Local { local } if self.narrowed.contains_key(&local)) =>
+            Node::Downcast { value }
+                if (self.plain_local(value)).is_some_and(|l| self.narrowed.contains_key(&l)) =>
             {
                 // Bound by `if let Some(i) = i`, or by reference.
-                let Node::Local { local } = p.nodes.get(value) else {
-                    unreachable!()
-                };
+                let local = self.plain_local(value).unwrap();
                 let name = Expr::path(self.name(local));
                 match want {
                     Want::Owned | Want::IntoArc if !self.narrowed[&local] => {

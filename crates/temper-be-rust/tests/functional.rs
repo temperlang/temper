@@ -129,7 +129,7 @@ const LAYOUT_GAPS: [&str; 7] = [
 
 /// This crate's own programs, in `tests/programs/`, which test what's
 /// particular to Rust.
-const OWN: [&str; 2] = ["class-edges", "nullable-edges"];
+const OWN: [&str; 3] = ["class-edges", "local-edges", "nullable-edges"];
 
 fn cases() -> Vec<Case> {
     let tests = [

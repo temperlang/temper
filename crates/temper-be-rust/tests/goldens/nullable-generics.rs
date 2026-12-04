@@ -52,11 +52,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 first_or_null(nameds.clone()).flatten().is_none(),
                 first_or_null(no_nameds.clone()).is_none(),
                 {
-                    let subject5 = if n.is_none() {
-                        None
-                    } else {
-                        Some(n.as_ref().unwrap().0.name.clone())
-                    };
+                    let subject5 = n.as_ref().map(|n| n.0.name.clone());
                     subject5
                         .clone()
                         .unwrap_or_else(|| Arc::new("none".to_string()))

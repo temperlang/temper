@@ -6,7 +6,8 @@
 //! wanted `Some(x)`, a null check `x.is_none()` (`x.is_some()` negated),
 //! and a value that a null check narrowed `x.unwrap()`, cloned first if
 //! its place wants one of its own, else borrowed (`x.as_ref().unwrap()`);
-//! an `if` on a null check of a local that reads it only narrowed is
+//! an `if` on a null check of a local (or a top-level `let` written as
+//! one, [`Translator::plain_local`]) that reads it only narrowed is
 //! `if let Some(x) = &x`, and one picking it or a fallback
 //! `x.unwrap_or(d)`, as clippy wants. A call that binds a type parameter
 //! `T` to a nullable type flattens its `T?`s, `Option<Option<A>>`s
@@ -86,7 +87,7 @@ impl Translator<'_> {
     /// A nullable value narrowed to its type.
     pub(crate) fn non_null(&mut self, id: NodeId, value: NodeId, want: Want) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
-        if let Node::Local { local } = self.p.nodes.get(value) {
+        if let Some(local) = self.plain_local(value) {
             if let Some(&copy) = self.narrowed.get(&local) {
                 // Bound by `if let`: the value, or a reference to it.
                 let name = Expr::path(self.name(local));
@@ -570,7 +571,8 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// For an `if` on a null check of a local, `if (x == null) … else …`
+    /// For an `if` on a null check of a local ([`Translator::plain_local`]),
+    /// `if (x == null) … else …`
     /// or `if (x != null) …`, whose branch where it isn't null reads it
     /// only narrowed and doesn't assign it: the local, and whether that
     /// branch is `then`. It's written `if let Some(x) = &x`, as clippy
@@ -583,10 +585,7 @@ impl Translator<'_> {
     ) -> Option<(DeclId, bool)> {
         let p = self.p;
         let checked = |n: NodeId| match p.nodes.get(n) {
-            Node::IsNull { value } => match p.nodes.get(value) {
-                Node::Local { local } => Some(local),
-                _ => None,
-            },
+            Node::IsNull { value } => self.plain_local(value),
             _ => None,
         };
         // `is StringIndex` on a string index option, an `Option<usize>`,
@@ -596,10 +595,7 @@ impl Translator<'_> {
             Node::Is { ty, value }
                 if self.string_index(ty) == Some(true) || self.step_result(ty) == Some(true) =>
             {
-                match p.nodes.get(value) {
-                    Node::Local { local } => Some(local),
-                    _ => None,
-                }
+                self.plain_local(value)
             }
             _ => None,
         };
@@ -623,16 +619,36 @@ impl Translator<'_> {
         }
         let (mut reads, mut narrowed, mut assigned) = (0, 0, false);
         walk(p, branch, &mut |n| match p.nodes.get(n) {
-            Node::Local { local: l } if l == local => reads += 1,
+            Node::Local { local: l } | Node::GetModuleLet { target: l } if l == local => reads += 1,
             Node::NonNull { value } | Node::Downcast { value } => {
-                if matches!(p.nodes.get(value), Node::Local { local: l } if l == local) {
+                if self.plain_local(value) == Some(local) {
                     narrowed += 1;
                 }
             }
-            Node::Assign { local: l, .. } if l == local => assigned = true,
+            Node::Assign { local: l, .. } | Node::SetModuleLet { target: l, .. } if l == local => {
+                assigned = true
+            }
             _ => {}
         });
         (reads == narrowed && narrowed > 0 && !assigned).then_some((local, narrowed_then))
+    }
+
+    /// The local `n` reads: a local's, or a module's `let` written as a
+    /// local, as a library's top level's are where only its init reads
+    /// them (not a static, nor another module's, nor guarded).
+    pub(crate) fn plain_local(&self, n: NodeId) -> Option<DeclId> {
+        match self.p.nodes.get(n) {
+            Node::Local { local } => Some(local),
+            Node::GetModuleLet { target }
+                if !self.statics.contains(&target)
+                    && !self.erased.contains(&target)
+                    && !self.elsewhere(target)
+                    && !matches!(&self.guard, Some((g, _)) if *g == target) =>
+            {
+                Some(target)
+            }
+            _ => None,
+        }
     }
 
     /// `let Some(x) = &x`, or `= x` for a `Copy` value.

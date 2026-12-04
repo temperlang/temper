@@ -1887,6 +1887,39 @@ fn stmt(s: &Stmt, indent: usize) -> String {
     }
 }
 
+/// `if c { …; x = a; } else { …; x = b; }` as the value `if c { …; a }
+/// else { …; b }`, for `let x = …;`, as clippy's `needless_late_init`
+/// wants: each branch ends by assigning `name`, or in an `if` whose
+/// branches do, or diverges; `None` if one doesn't. The caller checks
+/// that the branches name it nowhere else.
+pub fn if_value(stmt: &Stmt, name: &str) -> Option<Expr> {
+    let Stmt::If {
+        cond,
+        then,
+        els: Some(els),
+    } = stmt
+    else {
+        return None;
+    };
+    let branch = |b: &Block| -> Option<Block> {
+        if b.tail.is_some() {
+            return None;
+        }
+        match b.stmts.split_last()? {
+            (Stmt::Assign(Expr::Path(p), v), rest) if p == name => {
+                Some(Block::new(rest.to_vec(), Some(v.clone())))
+            }
+            _ if diverges(&b.stmts) => Some(b.clone()),
+            (last, rest) => Some(Block::new(rest.to_vec(), Some(if_value(last, name)?))),
+        }
+    };
+    Some(Expr::If(
+        Box::new(cond.clone()),
+        branch(then)?,
+        branch(els)?,
+    ))
+}
+
 /// Whether statements never finish normally: they end in a `return`,
 /// a jump, or a `panic!()`, on every path.
 pub fn diverges(stmts: &[Stmt]) -> bool {

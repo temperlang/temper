@@ -395,7 +395,7 @@ spills nor fails; its translator hoists and orders operands itself.
 
 | | C++ | C# | Java | JavaScript | Lua | Python | Rust |
 |---|---|---|---|---|---|---|---|
-| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin; tested on 1.85.0 |
+| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin; tested on 1.85.0, linted on 1.100.1 too |
 | **Package** | `init.hpp`/`.cpp` per module, `main.cpp`, `test.cpp`, plus a CMake project (Kotlin writes none) | `src` and `program` projects, `ROOTGlobal` class, a file per type | Maven `pom.xml`, `NAMEGlobal` and `NAMEMain`, a file per type | `package.json`, `.internal.js` modules re-exported by public ones | `init.lua` per library, a rockspec | `pyproject.toml`, a package, `__all__` | a crate, `Cargo.toml` |
 | **Failure (`orelse`)** | `try`/`catch` of `TemperBubble` | `try`/`catch`; `panic()` uncaught | `try`/`catch (RuntimeException)`; `panic()` an `AssertionError` | `try`/`catch` | `temper.pcall` | `try`/`except Exception`; `panic()` a `BaseException` | `Result` and `?`, closures for complex bodies |
 | **Null** | null `shared_ptr` or `NullableParam` | `T?` | `@Nullable`, boxed | `T \| null` (JSDoc) | `temper.null` (Lua's `nil` can't be a table value) | `T \| None` | `Option<T>` |
@@ -519,7 +519,8 @@ The OS calls for this are `temper-os`'s
 ([OS calls in one crate](07-cli.md#os-calls-in-one-crate-the-only-unsafe-code)).
 
 **Not covered:** the declared MSRV (generated crates say 1.71.1; CI
-builds them with 1.85.0); PUC Lua 5.1 (LuaJIT runs the Lua tests);
+builds them with 1.85.0, and lints them with 1.100.1's clippy too);
+PUC Lua 5.1 (LuaJIT runs the Lua tests);
 C#'s `net48` side, and Java 8; output built against published
 runtimes rather than those beside it; and `temper test -b`
 through each `tools.rs` in the backends' own test suites.
