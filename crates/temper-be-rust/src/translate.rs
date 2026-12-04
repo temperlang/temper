@@ -1208,6 +1208,7 @@ impl<'a> Translator<'a> {
                 .min(2)
         };
         match p.nodes.get(id) {
+            Node::Assign { .. } | Node::SetModuleLet { .. } if self.self_assignment(id) => 0,
             Node::Assign { local: d, value } | Node::SetModuleLet { target: d, value } => {
                 (u32::from(d == decl) + self.assigned(value, decl)).min(2)
             }
@@ -1236,6 +1237,23 @@ impl<'a> Translator<'a> {
                 }
             }
             _ => sum(p.nodes.kids(id)),
+        }
+    }
+
+    /// Whether `id` assigns a local, or a module `var` that's a local of
+    /// the init, its own value (`a = a;`), which does nothing, so it's
+    /// left out, as newer rustc's `dead_code` wants.
+    fn self_assignment(&self, id: NodeId) -> bool {
+        let p = self.p;
+        match p.nodes.get(id) {
+            Node::Assign { local, value } => {
+                matches!(p.nodes.get(value), Node::Local { local: l } if l == local)
+            }
+            Node::SetModuleLet { target, value } => {
+                !self.statics.contains(&target)
+                    && matches!(p.nodes.get(value), Node::GetModuleLet { target: t } if t == target)
+            }
+            _ => false,
         }
     }
 
@@ -1513,6 +1531,7 @@ impl<'a> Translator<'a> {
             Node::Let { local, .. } if self.is_cell(local) => {
                 return not_yet("a captured local assigned without an initializer");
             }
+            Node::Assign { .. } | Node::SetModuleLet { .. } if self.self_assignment(id) => {}
             // A parameter's null default, where the local keeps the
             // parameter's name: nothing to do.
             Node::Let {

@@ -4,8 +4,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let mut a: f64 = 3.0;
-            a = a;
+            let a: f64 = 3.0;
             let b = a + 1.0;
             let values = temper_core::listed::join(
                 &Arc::new(vec![a, b, norm(a, b)]),

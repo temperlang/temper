@@ -11,7 +11,7 @@ use temper_syntax::tree::Span;
 
 const MAIN: FileId = FileId(0);
 
-fn analyze(source: &str) -> Analysis {
+fn analyze(source: &str) -> Analysis<'_> {
     let mut library = Library::new();
     library.add_file("main.temper", source, SourceKind::Standalone);
     load_imports(&Sources::memory(&[]), &mut library);
@@ -370,8 +370,8 @@ fn builtin_members_complete() {
     assert!(names_of(&found).contains(&"fromCodePoint"), "{found:?}");
     // `console`'s, which core declares a `Console`, alone or before more.
     let log = ("log".to_string(), Some("log(message: String): Void".into()));
-    assert_eq!(completed("console."), [log.clone()]);
-    assert_eq!(completed("console.l"), [log.clone()]);
+    assert_eq!(completed("console."), std::slice::from_ref(&log));
+    assert_eq!(completed("console.l"), std::slice::from_ref(&log));
     let source = "console.
 let after = 1;
 ";
@@ -1297,7 +1297,7 @@ let p = perimeter(1);
 ```
 "#;
 
-fn analyze_md(source: &str) -> Analysis {
+fn analyze_md(source: &str) -> Analysis<'_> {
     let mut library = Library::new();
     library.add_file("main.temper.md", source, SourceKind::Markdown);
     load_imports(&Sources::memory(&[]), &mut library);

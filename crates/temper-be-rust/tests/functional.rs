@@ -59,8 +59,7 @@ use temper_be_rust::{OutFile, RUST, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// Clippy's lints that fire on what the functional tests do on purpose:
-/// `zero = zero` (`self_assignment`), `1.min(3)`
-/// (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
+/// `1.min(3)` (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
 /// Kotlin's output too; a local named `foo` (`disallowed_names`),
 /// which Kotlin's output avoids only by numbering every name (`foo__3`);
 /// `if d < 0 { … } else if d == 0 { … }` on a `compareTo`'s result
@@ -69,9 +68,10 @@ use temper_be_testkit::{self as kit, Case, Goldens};
 /// function (`type_complexity`), which Kotlin's `#![allow(warnings)]`
 /// hides; `casts/as-expr`'s `3.14` (`approx_constant`); and
 /// `semantics/type-checked-locals`' `if` whose branches do the same
-/// (`if_same_then_else`).
+/// (`if_same_then_else`); and `types-float-basics`' `biggest * -1.0`
+/// (`neg_multiply`, which newer clippy finds). A local's `zero = zero`
+/// isn't written (`Translator::self_assignment`).
 const ALLOWED_LINTS: [&str; 8] = [
-    "clippy::self_assignment",
     "clippy::unnecessary_min_or_max",
     "clippy::eq_op",
     "clippy::disallowed_names",
@@ -79,6 +79,7 @@ const ALLOWED_LINTS: [&str; 8] = [
     "clippy::type_complexity",
     "clippy::approx_constant",
     "clippy::if_same_then_else",
+    "clippy::neg_multiply",
 ];
 
 /// The tests that declare what they never use, on purpose: a default
