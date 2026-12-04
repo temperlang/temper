@@ -311,6 +311,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Making("Map::make"),
     ),
     (
+        "core.type Map.forEach()",
+        Connection::Call("Mapped::forEach"),
+    ),
+    (
         "core.type MapBuilder.clear()",
         Connection::Templated("MapBuilder::clear"),
     ),
@@ -325,10 +329,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type MapBuilder.set()",
         Connection::Templated("MapBuilder::set"),
-    ),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Call("Mapped::forEach"),
     ),
     (
         "core.type Mapped.get length()",

@@ -108,8 +108,7 @@ fn pair(k: &Val, v: &Val) -> Val {
 }
 
 impl Interp<'_> {
-    /// A method of a `Map` or `MapBuilder`. Callbacks see a copy of a
-    /// builder's entries, so they may change it.
+    /// A method of a `Map` or `MapBuilder`. Only a `Map`'s calls back.
     pub(super) fn map_method(&mut self, s: &Settled, this: &Val, name: &str, args: Vec<Val>) -> R {
         if let Some(result) = builder_method(this, name, &args) {
             return result;
@@ -143,11 +142,15 @@ impl Interp<'_> {
                     with_entries(this, |e| e.pairs.iter().map(|(k, v)| pair(k, v)).collect());
                 Ok(list_or_builder(name == "toList", items))
             }
+            // Only a `Map` is walked, which nothing changes, so as it is.
             ("toListWith" | "toListBuilderWith" | "forEach", [f]) => {
-                let pairs = with_entries(this, |e| e.pairs.clone());
-                let mut out = Vec::with_capacity(pairs.len());
-                for (k, v) in pairs {
-                    out.push(self.apply(s, f.clone(), vec![k, v])?);
+                let Val::Map(entries) = this else {
+                    return super::no_method(this, name);
+                };
+                let entries = entries.clone();
+                let mut out = Vec::with_capacity(entries.pairs.len());
+                for (k, v) in &entries.pairs {
+                    out.push(self.apply(s, f.clone(), vec![k.clone(), v.clone()])?);
                 }
                 Ok(match name {
                     "forEach" => Val::Void,

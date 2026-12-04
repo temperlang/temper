@@ -742,7 +742,7 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
   let b3: Int = ls.reduceFrom(0, addS);
   let b4: Int = ls.reduceFromIndex("", 1, addS);
   let c1: List<Int> = m.toListWith(kv);
-  let c2: Int = mb.toListBuilderWith(kv);
+  let c2: Int = m.toListBuilderWith(kv);
   let c3: List<Dog> = ls.map(anim);
   ls.map(1);
   ls.map(toStr, 2);
@@ -783,7 +783,7 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
         (Let ^b3:31 Int (Call (Call . ls:18 \reduceFrom) 0 addS:3))
         (Let ^b4:32 Int (Call (Call . ls:18 \reduceFromIndex) "" 1 addS:3))
         (Let ^c1:33 (Call <> List Int) (Call (Call . m:21 \toListWith) kv:5))
-        (Let ^c2:34 Int (Call (Call . mb:22 \toListBuilderWith) kv:5))
+        (Let ^c2:34 Int (Call (Call . m:21 \toListBuilderWith) kv:5))
         (Let ^c3:35 (Call <> List Dog:1) (Call (Call . ls:18 \map) anim:6))
         (Call (Call . ls:18 \map) 1)
         (Call (Call . ls:18 \map) toStr:2 2)
@@ -813,13 +813,122 @@ error 1152..1157: Actual arguments do not match signature: <O extends AnyValue>(
 error 1179..1201: Cannot assign to String from Int32
 error 1219..1242: Cannot assign to Int32 from String
 error 1300..1331: Cannot assign to Int32 from String
-error 1368..1370: Actual arguments do not match signature: <T extends AnyValue>(Mapped<String, Int32>, fn (String, Int32): T) -> List<T> expected [Mapped<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
-error 1389..1413: Cannot assign to Int32 from ListBuilder<String>
-error 1460..1461: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
-error 1466..1482: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
-error 1516..1520: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
-error 1542..1590: Cannot assign to String from Int32
-error 1608..1642: Cannot assign to Int32 from List<String>
+error 1368..1370: Actual arguments do not match signature: <T extends AnyValue>(Map<String, Int32>, fn (String, Int32): T) -> List<T> expected [Map<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
+error 1389..1412: Cannot assign to Int32 from ListBuilder<String>
+error 1459..1460: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
+error 1465..1481: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O>]
+error 1515..1519: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, fn (Int32): O) -> List<O> expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
+error 1541..1589: Cannot assign to String from Int32
+error 1607..1641: Cannot assign to Int32 from List<String>
+
+=== map walks are a Map's alone: a builder's are `toList()`'s or `toMap()`'s
+// A `MapBuilder`, or a `Mapped` that may be one, has no `forEach`,
+// `toListWith`, or `toListBuilderWith`, so no walk sees the map change.
+let w(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>): Void {
+  m.forEach { (k: String, v: Int): Void => console.log(k); };
+  mb.forEach { (k: String, v: Int): Void => console.log(k); };
+  md.forEach { (k: String, v: Int): Void => console.log(k); };
+  let a = mb.toListWith { (k: String, v: Int): String => k };
+  let b = md.toListBuilderWith { (k: String, v: Int): String => k };
+  mb.toMap().forEach { (k: String, v: Int): Void => console.log(k); };
+}
+--- settled
+(Block
+  (Let
+    ^w:0
+    (Fn
+      (Let ^m:1 (Call <> Map String Int))
+      (Let ^mb:2 (Call <> MapBuilder String Int))
+      (Let ^md:3 (Call <> Mapped String Int))
+      Void
+      (Block
+        (Call
+          (Call . m:1 \forEach)
+          (Fn
+            (Let ^k:6 String)
+            (Let ^v:7 Int)
+            Void
+            (Block (Call (Call . console \log) k:6) #void)))
+        (Call
+          (Call . mb:2 \forEach)
+          (Fn
+            (Let ^k:8 String)
+            (Let ^v:9 Int)
+            Void
+            (Block (Call (Call . console \log) k:8) #void)))
+        (Call
+          (Call . md:3 \forEach)
+          (Fn
+            (Let ^k:10 String)
+            (Let ^v:11 Int)
+            Void
+            (Block (Call (Call . console \log) k:10) #void)))
+        (Let
+          ^a:4
+          (Call
+            (Call . mb:2 \toListWith)
+            (Fn (Let ^k:12 String) (Let ^v:13 Int) String (Block k:12))))
+        (Let
+          ^b:5
+          (Call
+            (Call . md:3 \toListBuilderWith)
+            (Fn (Let ^k:14 String) (Let ^v:15 Int) String (Block k:14))))
+        (Call
+          (Call . (Call (Call . mb:2 \toMap)) \forEach)
+          (Fn
+            (Let ^k:16 String)
+            (Let ^v:17 Int)
+            Void
+            (Block (Call (Call . console \log) k:16) #void)))
+        #void))))
+error 294..304: No member forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()` instead
+error 357..367: No member forEach in Mapped<String, Int32>; walk `toList()` or `toMap()` instead
+error 428..441: No member toListWith in MapBuilder<String, Int32>; walk `toList()` or `toMap()` instead
+error 490..510: No member toListBuilderWith in Mapped<String, Int32>; walk `toList()` or `toMap()` instead
+
+=== map walks of a type parameter's value are its bound's
+// A type parameter's value has its bound's members, so one bounded by a
+// `Mapped` or a `MapBuilder` has no walks either, but one by a `Map` has.
+let t<M extends Mapped<String, Int>, B extends MapBuilder<String, Int>, A extends Map<String, Int>>(m: M, b: B, a: A): Void {
+  m.forEach { (k: String, v: Int): Void => console.log(k); };
+  let c = b.toListWith { (k: String, v: Int): String => k };
+  a.forEach { (k: String, v: Int): Void => console.log(k); };
+}
+--- settled
+(Block
+  (Let
+    ^t:0
+    (Fn
+      (TypeParam ^M:1 (Call <> Mapped String Int))
+      (TypeParam ^B:2 (Call <> MapBuilder String Int))
+      (TypeParam ^A:3 (Call <> Map String Int))
+      (Let ^m:4 M:1)
+      (Let ^b:5 B:2)
+      (Let ^a:6 A:3)
+      Void
+      (Block
+        (Call
+          (Call . m:4 \forEach)
+          (Fn
+            (Let ^k:8 String)
+            (Let ^v:9 Int)
+            Void
+            (Block (Call (Call . console \log) k:8) #void)))
+        (Let
+          ^c:7
+          (Call
+            (Call . b:5 \toListWith)
+            (Fn (Let ^k:10 String) (Let ^v:11 Int) String (Block k:10))))
+        (Call
+          (Call . a:6 \forEach)
+          (Fn
+            (Let ^k:12 String)
+            (Let ^v:13 Int)
+            Void
+            (Block (Call (Call . console \log) k:12) #void)))
+        #void))))
+error 276..285: No member forEach in M; walk `toList()` or `toMap()` instead
+error 346..358: No member toListWith in B; walk `toList()` or `toMap()` instead
 
 === what may bubble: methods of builtin types, arity, misfits and operators
 // Kotlin also says "Cannot bubble" for c9, whose constant argument fails

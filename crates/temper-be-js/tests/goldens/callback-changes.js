@@ -1,17 +1,21 @@
 import {
+  adaptAwaiter,
   listBuilderAddAll,
+  listBuilderClear,
   listBuilderRemoveLast,
   listBuilderSet,
   listBuilderSort,
   listBuilderSplice,
   listedFilter,
+  listedGet,
   listedJoin,
   listedMap,
   listedReduce,
   listedReduceFrom,
-  mapBuilderRemove,
-  mappedForEach,
-  mappedToListWith,
+  listedReduceFromIndex,
+  mapConstructor,
+  mappedToList,
+  pairConstructor,
 } from "@temperlang/core";
 
 /**
@@ -22,13 +26,16 @@ function show(ls) {
   return listedJoin(/** @type {number[]} */ (ls), ",", (n) => n.toString());
 }
 
-/** @returns {string[]} */
-function words() {
+/**
+ * @param {number} n
+ * @returns {string[]}
+ */
+function words(n) {
   /** @type {string[]} */
   const w = [];
   {
     let i = 0;
-    while (i < 3) {
+    while (i < n) {
       w.push(`w${i}`);
       i = (i + 1) | 0;
     }
@@ -36,173 +43,76 @@ function words() {
   return w;
 }
 
-/** @returns {number} */
-function reduceFromGrowing() {
-  /** @type {number[]} */
-  const g = Object.freeze([1, 2]).slice();
-  /**
-   * @param {number} sum
-   * @param {number} n
-   * @returns {number}
-   */
-  function fn(sum, n) {
-    if (g.length < 4) {
-      g.push(9);
-    }
-    return (Math.imul(sum, 10) + n) | 0;
-  }
-  return listedReduceFrom(/** @type {number[]} */ (g), 0, fn);
+/**
+ * @param {readonly string[]} ls
+ * @returns {string}
+ */
+function showWords(ls) {
+  return listedJoin(/** @type {string[]} */ (ls), ",", (s) => s);
 }
 
-/** @returns {number} */
-function mapShrinking() {
-  /** @type {string[]} */
-  const w = words();
-  /**
-   * @param {string} s
-   * @returns {string}
-   */
-  function fn(s) {
-    if (w.length > 1) {
-      listBuilderRemoveLast(w);
-    }
-    return s;
-  }
-  return listedMap(/** @type {string[]} */ (w), fn).length;
+/**
+ * @template {readonly number[]} L
+ * @param {L} ls
+ * @returns {number}
+ */
+function total(ls) {
+  return listedReduceFrom(/** @type {number[]} */ (/** @type {unknown} */ (ls)), 0, (sum, n) => (sum + n) | 0);
 }
 
-/** @returns {number} */
-function reduceShrinking() {
-  /** @type {string[]} */
-  const w = words();
-  /**
-   * @param {string} all
-   * @param {string} s
-   * @returns {string}
-   */
-  function fn(all, s) {
-    if (w.length > 1) {
-      listBuilderRemoveLast(w);
-    }
-    return all;
-  }
-  const all2 = listedReduce(w, fn);
-  if (!all2) {
-    return 0;
-  } else {
-    return 1;
-  }
+/**
+ * @template {Map<string, number>} M
+ * @param {M} m
+ * @returns {number}
+ */
+function totalValues(m) {
+  return listedReduceFrom(/** @type {import("@temperlang/core/pair.js").Pair<string, number>[]} */ (mappedToList(m)), 0, (sum, e) => (sum + e.value) | 0);
 }
 
-/** @returns {number} */
-function filterGrowing() {
-  /** @type {number[]} */
-  const g = Object.freeze([1, 2]).slice();
-  /**
-   * @param {number} n
-   * @returns {boolean}
-   */
-  function fn(n) {
-    if (g.length < 4) {
-      g.push(9);
-    }
-    return true;
-  }
-  return listedFilter(g, fn).length;
+/**
+ * @template T
+ * @param {() => Generator<T>} make
+ * @returns {Generator<T>}
+ */
+function generated(make) {
+  return make();
 }
 
-/** @returns {number} */
-function joinGrowing() {
-  /** @type {number[]} */
-  const g = Object.freeze([1, 2]).slice();
+/** @returns {Generator<string>} */
+function fresh() {
   /**
-   * @param {number} n
-   * @returns {string}
+   * @param {(p: Promise<unknown>) => void} doAwait
+   * @returns {Generator<any>}
    */
-  function fn(n) {
-    if (g.length < 4) {
-      g.push(9);
-    }
-    return n.toString();
-  }
-  const joined = listedJoin(g, ",", fn);
-  if (!joined) {
-    return 0;
-  } else {
-    return 1;
-  }
-}
-
-/** @returns {Map<string, number>} */
-function letters() {
-  /** @type {Map<string, number>} */
-  const m = new Map();
-  m.set(`a${1}`, 1);
-  m.set(`b${2}`, 2);
-  m.set(`c${3}`, 3);
-  return m;
-}
-
-/** @returns {number} */
-function forEachRemoving() {
-  /** @type {Map<string, number>} */
-  const m = letters();
-  let sum = 0;
-  /**
-   * @param {string} k
-   * @param {number} v
-   */
-  function fn(k, v) {
-    if (m.has("c3")) {
-      try {
-        mapBuilderRemove(m, "c3");
-      } catch {
+  function* fn(doAwait) {
+    {
+      let i = 0;
+      while (i < 1) {
+        yield showWords(words(1));
+        i = (i + 1) | 0;
       }
     }
-    sum = (sum + v) | 0;
   }
-  mappedForEach(m, fn);
-  return sum;
+  return generated(adaptAwaiter(fn));
 }
 
-/** @returns {number} */
-function forEachAdding() {
-  /** @type {Map<string, number>} */
-  const m = letters();
-  let count = 0;
-  /**
-   * @param {string} k
-   * @param {number} v
-   */
-  function fn(k, v) {
-    count = (count + 1) | 0;
-    if (m.size < 30) {
-      m.set(`k${m.size}`, 1);
-    }
+/**
+ * @param {Generator<string>} g
+ * @returns {string}
+ */
+function stepped(g) {
+  /** @type {string[]} */
+  const got = [];
+  /** @type {IteratorResult<string, void>} */
+  const r = g.next();
+  if (!r.done) {
+    got.push(/** @type {IteratorYieldResult<string>} */ (/** @type {unknown} */ (r)).value);
   }
-  mappedForEach(m, fn);
-  return count;
-}
-
-/** @returns {number} */
-function toListWithRemoving() {
-  /** @type {Map<string, number>} */
-  const m = letters();
-  /**
-   * @param {string} k
-   * @param {number} v
-   * @returns {number}
-   */
-  function fn(k, v) {
-    if (m.has("c3")) {
-      try {
-        mapBuilderRemove(m, "c3");
-      } catch {
-      }
-    }
-    return v;
+  if (!got.length) {
+    return "done";
+  } else {
+    return listedGet(got, 0);
   }
-  return mappedToListWith(m, fn).length;
 }
 
 /** @type {number[]} */
@@ -238,93 +148,239 @@ function fn2(a, z) {
 
 listBuilderSort(f, fn2);
 console.log(`peeking ${show(f)}`);
-/** @type {number} */
-let t$0;
-try {
-  t$0 = reduceFromGrowing();
-} catch {
-  t$0 = -1;
+/** @type {number[]} */
+const g = Object.freeze([1, 2]).slice();
+
+/**
+ * @param {number} sum
+ * @param {number} n
+ * @returns {number}
+ */
+function fn3(sum, n) {
+  if (g.length < 4) {
+    g.push(9);
+  }
+  return (Math.imul(sum, 10) + n) | 0;
 }
-const t$2 = t$0;
-/** @type {number} */
-let t$1;
-try {
-  t$1 = mapShrinking();
-} catch {
-  t$1 = -1;
+
+const grown = listedReduceFrom(/** @type {number[]} */ (g), 0, fn3);
+console.log(`reduceFrom growing ${grown}`);
+/** @type {string[]} */
+const w = words(3);
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function fn4(s) {
+  if (w.length > 1) {
+    listBuilderRemoveLast(w);
+  }
+  return s;
 }
-const t$4 = t$2;
-const t$5 = t$1;
-/** @type {number} */
-let t$3;
-try {
-  t$3 = reduceShrinking();
-} catch {
-  t$3 = -1;
+
+/** @type {readonly string[]} */
+const shrunk = listedMap(/** @type {string[]} */ (w), fn4);
+console.log(`map shrinking ${showWords(shrunk)}`);
+/** @type {string[]} */
+const v = words(3);
+
+/**
+ * @param {string} acc
+ * @param {string} s
+ * @returns {string}
+ */
+function fn5(acc, s) {
+  if (v.length > 1) {
+    listBuilderRemoveLast(v);
+  }
+  return acc + s;
 }
-const t$7 = t$4;
-const t$8 = t$5;
-const t$9 = t$3;
-/** @type {number} */
-let t$6;
-try {
-  t$6 = filterGrowing();
-} catch {
-  t$6 = -1;
+
+const all = listedReduce(v, fn5);
+console.log(`reduce shrinking ${all}`);
+/** @type {number[]} */
+const h = Object.freeze([1, 2]).slice();
+
+/**
+ * @param {number} n
+ * @returns {boolean}
+ */
+function fn6(n) {
+  if (h.length < 4) {
+    h.push(9);
+  }
+  return true;
 }
-const t$11 = t$7;
-const t$12 = t$8;
-const t$13 = t$9;
-const t$14 = t$6;
-/** @type {number} */
-let t$10;
-try {
-  t$10 = joinGrowing();
-} catch {
-  t$10 = -1;
-}
-const t$16 = t$11;
-const t$17 = t$12;
-const t$18 = t$13;
-const t$19 = t$14;
-const t$20 = t$10;
-/** @type {number} */
-let t$15;
-try {
-  t$15 = forEachRemoving();
-} catch {
-  t$15 = -1;
-}
-const t$22 = t$16;
-const t$23 = t$17;
-const t$24 = t$18;
-const t$25 = t$19;
-const t$26 = t$20;
-const t$27 = t$15;
-/** @type {number} */
-let t$21;
-try {
-  t$21 = forEachAdding();
-} catch {
-  t$21 = -1;
-}
-const t$29 = t$22;
-const t$30 = t$23;
-const t$31 = t$24;
-const t$32 = t$25;
-const t$33 = t$26;
-const t$34 = t$27;
-const t$35 = t$21;
-/** @type {number} */
-let t$28;
-try {
-  t$28 = toListWithRemoving();
-} catch {
-  t$28 = -1;
-}
+
 /** @type {readonly number[]} */
-const walked = Object.freeze([t$29, t$30, t$31, t$32, t$33, t$34, t$35, t$28]);
-console.log(`walks ${show(walked)}`);
+const filtered = listedFilter(h, fn6);
+console.log(`filter growing ${show(filtered)}`);
+/** @type {number[]} */
+const j = Object.freeze([1, 2]).slice();
+
+/**
+ * @param {number} n
+ * @returns {string}
+ */
+function fn7(n) {
+  if (j.length < 4) {
+    j.push(9);
+  }
+  return n.toString();
+}
+
+const joined = listedJoin(j, ",", fn7);
+console.log(`join growing ${joined}`);
+/** @type {number[]} */
+const k = Object.freeze([1, 2, 3]).slice();
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function fn8(n) {
+  if (n === 1) {
+    listBuilderSet(k, 1, 7);
+  }
+  return n;
+}
+
+/** @type {readonly number[]} */
+const seen = listedMap(/** @type {number[]} */ (k), fn8);
+console.log(`map setting ${show(seen)}`);
+/** @type {number[]} */
+const r = Object.freeze([1, 2, 3, 4]).slice();
+
+/**
+ * @param {number} sum
+ * @param {number} n
+ * @returns {number}
+ */
+function fn9(sum, n) {
+  listBuilderRemoveLast(r);
+  return (Math.imul(sum, 10) + n) | 0;
+}
+
+const fromIndex = listedReduceFromIndex(/** @type {number[]} */ (r), 0, 1, fn9);
+console.log(`reduceFromIndex shrinking ${fromIndex}`);
+/** @type {string[]} */
+const x = words(4);
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function fn10(s) {
+  if (s === "w1") {
+    listBuilderSplice(x, 0, 1, null);
+  }
+  return s;
+}
+
+/** @type {readonly string[]} */
+const skipping = listedMap(/** @type {string[]} */ (x), fn10);
+console.log(`map removing before ${showWords(skipping)} ${showWords(x)}`);
+/** @type {string[]} */
+const y = words(3);
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function fn11(s) {
+  listBuilderClear(y);
+  return s;
+}
+
+/** @type {readonly string[]} */
+const cleared = listedMap(/** @type {string[]} */ (y), fn11);
+console.log(`map clearing ${showWords(cleared)} ${y.length}`);
+/** @type {string[]} */
+const z = words(3);
+
+/**
+ * @param {string} s
+ * @returns {boolean}
+ */
+function fn12(s) {
+  if (z.length > 1) {
+    listBuilderRemoveLast(z);
+  }
+  return true;
+}
+
+/** @type {readonly string[]} */
+const fewer = listedFilter(z, fn12);
+console.log(`filter shrinking ${showWords(fewer)}`);
+/** @type {string[]} */
+const jw = words(2);
+
+/**
+ * @param {string} s
+ * @returns {string}
+ */
+function fn13(s) {
+  if (jw.length < 4) {
+    jw.push(`x${jw.length}`);
+  }
+  return s;
+}
+
+const joinedWords = listedJoin(jw, ",", fn13);
+console.log(`join growing words ${joinedWords}`);
+/** @type {number[]} */
+const nest = Object.freeze([1, 2]).slice();
+
+/**
+ * @param {number} n
+ * @returns {string}
+ */
+function fn14(n) {
+  /**
+   * @param {number} m
+   * @returns {string}
+   */
+  function fn15(m) {
+    if (nest.length < 5) {
+      nest.push(Math.imul(m, 10));
+    }
+    return m.toString();
+  }
+  return listedJoin(nest, "", fn15);
+}
+
+/** @type {readonly string[]} */
+const outer = listedMap(/** @type {number[]} */ (nest), fn14);
+console.log(`nested ${showWords(outer)} ${show(nest)}`);
+/** @type {Map<string, number>} */
+const counts = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
+console.log(`type parameters ${total(Object.freeze([1, 2, 3]))} ${totalValues(counts)}`);
+/** @type {Generator<string>} */
+let current = fresh();
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn15(doAwait) {
+  {
+    let i = 0;
+    while (i < 2) {
+      if (i === 1) {
+        current = fresh();
+      } else {
+        yield "first";
+      }
+      i = (i + 1) | 0;
+    }
+  }
+}
+
+current = generated(adaptAwaiter(fn15));
+const firstStep = stepped(current);
+const lastStep = stepped(current);
+console.log(`generator reassigning ${firstStep} ${lastStep} ${stepped(current)}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();
 
@@ -333,12 +389,12 @@ const t = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn3(a, z) {
+function fn16(a, z) {
   listBuilderSet(t, 0, 99);
   return (a - z) | 0;
 }
 
-listBuilderSort(t, fn3);
+listBuilderSort(t, fn16);
 /** @type {number[]} */
 const u = Object.freeze([3, 1, 2]).slice();
 
@@ -347,13 +403,13 @@ const u = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn4(a, z) {
+function fn17(a, z) {
   const last = listBuilderRemoveLast(u);
   u.push((last + 10) | 0);
   return (a - z) | 0;
 }
 
-listBuilderSort(u, fn4);
+listBuilderSort(u, fn17);
 console.log(`same length ${show(t)} ${show(u)}`);
 /** @type {number[]} */
 const s = Object.freeze([3, 1, 2]).slice();
@@ -363,12 +419,12 @@ const s = Object.freeze([3, 1, 2]).slice();
  * @param {number} z
  * @returns {number}
  */
-function fn5(a, z) {
+function fn18(a, z) {
   if (s.length < 40) {
     s.push(0);
   }
   return (a - z) | 0;
 }
 
-listBuilderSort(s, fn5);
+listBuilderSort(s, fn18);
 console.log(`sorted ${s.length}`);

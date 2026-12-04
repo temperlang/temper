@@ -61,7 +61,7 @@ uses `temper-core`#25 0.0.0-alpha.0.0 {
   class Pair#220<K#221, V#222> {
     connected constructor constructor#223(key: K#221, value: V#222): Pair#220<K#221, V#222>;
   }
-  connected fn mappedToListWith#224<K#225 extends MapKey#61<K#225>, V#226, T#227>(mapped: Mapped#63<K#225, V#226>, func: fn (K#225, V#226): T#227): List#26<T#227>;
+  connected fn mappedToListWith#224<K#225 extends MapKey#61<K#225>, V#226, T#227>(mapped: Map#58<K#225, V#226>, func: fn (K#225, V#226): T#227): List#26<T#227>;
   connected fn getConsole#239(name?: String): Console#88;
 }
 
@@ -400,7 +400,7 @@ module functions#0 {
       return %String.cat(s#217, n#218.toString#85(omitted));
     }): fn (String, Int32): String);
     init named#66 = new constructor#219<String, Int32>((list(new constructor#223<String, Int32>("a", 1), new constructor#223<String, Int32>("b", 2))): List#26<Pair#220<String, Int32>>);
-    init entries#67 = mappedToListWith#224<String, Int32, String>((upcast(named#66)): Mapped#63<String, Int32>, (fn ~fn#228(k#229: String, v#230: Int32): String {
+    init entries#67 = mappedToListWith#224<String, Int32, String>(named#66, (fn ~fn#228(k#229: String, v#230: Int32): String {
       return %String.cat(%String.cat(k#229, "="), v#230.toString#85(omitted));
     }): fn (String, Int32): String);
     ~console#90.log#89(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tags#56.get#109(0), tags#56.get#109(4)), " "), digits#57), " "), entries#67.join#99(",", (fn ~fn#231(e#232: String): String {

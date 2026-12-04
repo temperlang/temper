@@ -51,9 +51,10 @@ def _print_map(name: str, map: _MappingProxyType[str, str], /) -> None:
 
 def _print_map_builder(name: str, map: dict[str, str], /) -> None:
     _console.log(f'--- {name} ---')
+    t_0 = _mapped_to_map(map)
     def fn(key: str, value: str, /) -> None:
         _console.log(f'{key} = {value}')
-    _mapped_for_each(map, fn)
+    _mapped_for_each(t_0, fn)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -109,6 +110,7 @@ _map_builder_set(_eight_colors, 'cyan', (False, True, True))
 _map_builder_set(_eight_colors, 'purple', (True, False, True))
 _map_builder_set(_eight_colors, 'white', (True, True, True))
 _console.log(f'with 3 bits you can draw {len(_eight_colors)} colors.')
+_t_2 = _mapped_to_map(_eight_colors)
 
 
 def _fn9(color: str, bits: _Sequence[bool], /) -> None:
@@ -121,7 +123,7 @@ def _fn9(color: str, bits: _Sequence[bool], /) -> None:
         _console.log(f'getOr("{color}") found {got} but wanted {want}')
 
 
-_mapped_for_each(_eight_colors, _fn9)
+_mapped_for_each(_t_2, _fn9)
 _map: _MappingProxyType[str, str] = _map_constructor((_Pair('key', 'value'), _Pair('other key', 'other value')))
 _print_map('map', _map)
 _builder: dict[str, str] = dict(_map)

@@ -1373,6 +1373,16 @@ call `toList` on it and retain that value instead.
 
 Usually, don't return type `Listed`. It's usually best to return type `List`.
 
+Walks, which call back on each item (`map`, `filter`, `reduce`,
+`reduceFrom`, `reduceFromIndex`, and `join`), read item 0, 1, 2, …
+while the index is less than the length at that moment: a callback
+that changes the `ListBuilder` it walks sees its changes as they
+happen, so an item it adds is walked, one it removes isn't, and none
+throws. One it removes before the index moves the rest down, so the
+next item is passed by, and a callback that always adds walks forever.
+`List.forEach`, so `for … of`, walks only a `List`, which nothing
+changes.
+
 *Listed* `<`[*T*](#listedt)`>` `extends` [*AnyValue*](#interface-anyvalue)
 
 ### typeFormals
@@ -1521,6 +1531,37 @@ A *Map* is a read-only key-value collection.
 
 Preserves entry order when accessed from Temper code.
 
+#### `Map.forEach`
+
+`:` `fn(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` [*Void*](#class-void)`):` [*Void*](#class-void)
+
+Calls the provided binary function func on each key and value, in
+order, for the side effect. Walks such as this one are a `Map`'s alone,
+which nothing changes; walk a `MapBuilder` as its `toList()` gives it,
+which needs no hashing and gives `Pair`s, or as its `toMap()` does.
+
+This method is more likely to change or be removed before Temper 1.0 than most
+
+#### `Map.toListWith`
+
+`:` `fn<`*T*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T*`):` [*List*](#class-list)&lt;*T*&gt;
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`.
+
+Similar to [`Map.toListBuilderWith`](#maptolistbuilderwith).
+
+Calls [func] on each key and value in the [*Map*](#class-map).
+
+#### `Map.toListBuilderWith`
+
+`:` `fn<`*T*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt;
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`.
+
+Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
+
+Calls [func] on each key and value in the [*Map*](#class-map).
+
 ## *class MapBuilder*
 
 A *MapBuilder* is a read-write key-value collection for building `Map`
@@ -1650,34 +1691,6 @@ for each key and value in the [*Mapped*](#interface-mapped).
 
 Constructs a [Pair](#class-pair)<[`Mapped.<K>`](#mappedk), [`Mapped.<V>`](#mappedv)>
 for each key and value in the [*Mapped*](#interface-mapped).
-
-#### `Mapped.toListWith`
-
-`:` `fn<`*T*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T*`):` [*List*](#class-list)&lt;*T*&gt;
-
-An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`, as an interface's methods can't be generic.
-
-Similar to [`Mapped.toListBuilderWith`](#mappedtolistbuilderwith).
-
-Calls [func] on each key and value in the [*Mapped*](#interface-mapped).
-
-#### `Mapped.toListBuilderWith`
-
-`:` `fn<`*T*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt;
-
-An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`, as an interface's methods can't be generic.
-
-Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
-
-Calls [func] on each key and value in the [*Mapped*](#interface-mapped).
-
-#### `Mapped.forEach`
-
-`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` [*Void*](#class-void)`):` [*Void*](#class-void)
-
-Calls the provided binary function func on each key and value for the side effect
-
-This method is more likely to change or be removed before Temper 1.0 than most
 
 ## *class Pair*
 
