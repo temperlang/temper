@@ -1,0 +1,76 @@
+package blocks;
+
+import java.util.logging.Logger;
+import temper.core.Core;
+import temper.core.Core.Console;
+
+public final class BlocksGlobal {
+    private BlocksGlobal() {}
+
+    static final Console console;
+
+    static int helper() {
+        return 1;
+    }
+
+    static int shadowed() {
+        int t = 0;
+        int helper2 = 5;
+        t = t + helper2;
+        return t + helper();
+    }
+
+    static int chain(int n) {
+        int d;
+        if (n == 0) {
+            d = 10;
+        } else if (n == 1) {
+            d = 11;
+        } else {
+            d = 12;
+        }
+        return d + n;
+    }
+
+    static int again(int n) {
+        int d;
+        if (n > 0) {
+            d = n;
+        } else {
+            d = -n;
+        }
+        d = d + 1;
+        return d;
+    }
+
+    static int partial(int n) {
+        int total = 0;
+        int d;
+        if (n > 0) {
+            d = n;
+            total = total + d;
+        } else {
+            console.log("none");
+        }
+        return total;
+    }
+
+    static int unset(int n) {
+        int d;
+        if (n > 0) {
+            d = n * 2;
+        } else {
+            console.log("unset");
+        }
+        return n;
+    }
+
+    static {
+        console = Core.getConsole(Logger.getLogger("blocks"));
+        console.log("shadowed " + shadowed());
+        console.log("chain " + chain(0) + " " + chain(1) + " " + chain(2));
+        console.log("again " + again(2) + " " + again(-3));
+        console.log("partial " + partial(2) + " " + partial(0));
+        console.log("unset " + unset(3) + " " + unset(0));
+    }
+}

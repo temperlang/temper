@@ -366,6 +366,32 @@ impl<'a> Translator<'a> {
         read.contains(&local)
     }
 
+    /// Marks the statement `out` ends with, where it declares or assigns
+    /// `local` and nothing reads that, as `whatIAm` in
+    /// `classes/object-literals`, or a local set late in one branch only,
+    /// which pyright's strict mode reports.
+    fn mark_unread(&mut self, local: DeclId, out: &mut [Stmt]) {
+        if self.is_read(local) {
+            return;
+        }
+        let name = self.name(local);
+        let last = out.last_mut().filter(|s| match s {
+            Stmt::Assign {
+                target: Expr::Name(n),
+                ..
+            } => *n == name,
+            Stmt::Declare { target, .. } => *target == name,
+            _ => false,
+        });
+        if let Some(last) = last {
+            let s = std::mem::replace(last, Stmt::Break);
+            *last = Stmt::Commented(
+                Box::new(s),
+                "pyright: ignore[reportUnusedVariable]".to_string(),
+            );
+        }
+    }
+
     /// A loop's label, as a Python name: `outer`, or numbered, taking no
     /// declaration's name nor another label's.
     fn label(&mut self, label: DeclId) -> String {
@@ -1828,21 +1854,7 @@ impl<'a> Translator<'a> {
                             self.annotated_news.insert(value);
                         }
                         self.value_into(init, Sink::Assign(Expr::name(target.clone()), ann), out)?;
-                        // A local nothing reads, as `whatIAm` in
-                        // `classes/object-literals`, which pyright's strict
-                        // mode reports.
-                        if !self.is_read(local) {
-                            let last = out.last_mut().filter(|s| {
-                                matches!(s, Stmt::Assign { target: Expr::Name(n), .. } if *n == target)
-                            });
-                            if let Some(last) = last {
-                                let s = std::mem::replace(last, Stmt::Break);
-                                *last = Stmt::Commented(
-                                    Box::new(s),
-                                    "pyright: ignore[reportUnusedVariable]".to_string(),
-                                );
-                            }
-                        }
+                        self.mark_unread(local, out);
                     }
                     // Not again where bound already.
                     None => {
@@ -1850,16 +1862,15 @@ impl<'a> Translator<'a> {
                         if self.bindings.bound.insert(target.clone()) || rebound.is_none() {
                             let ann = self.ann(rebound.unwrap_or(p.decls.get(local).ty))?;
                             out.push(Stmt::Declare { target, ann });
+                            self.mark_unread(local, out);
                         }
                     }
                 }
             }
-            Node::Assign {
-                local: target,
-                value,
-            } => {
-                let target = Expr::name(self.name(target));
+            Node::Assign { local, value } => {
+                let target = Expr::name(self.name(local));
                 self.value_into(value, Sink::Assign(target, None), out)?;
+                self.mark_unread(local, out);
             }
             Node::SetModuleLet { target, value } => {
                 let value = self.expr(value)?;

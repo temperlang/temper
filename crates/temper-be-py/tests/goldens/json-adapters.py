@@ -4,6 +4,7 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
     cast_by_type as _cast_by_type,
+    int_add as _int_add,
 )
 from temper_std.json import (
     InterchangeContext as _InterchangeContext,
@@ -456,6 +457,27 @@ def _round_trip(adapter: _JsonAdapter[_T], value: _T, /) -> None:
     _console.log(text if again == text else f'{text} became {again}')
 
 
+def _shadows_import() -> int:
+    t = 0
+    parse_json2 = 2
+    t = _int_add(t, parse_json2)
+    try:
+        tree = _parse_json('3')
+    except Exception:
+        raise BaseException('panic')
+    numeric: _JsonNumeric
+    try:
+        numeric = _cast_by_type(tree, _JsonNumeric)  # type: ignore[type-abstract]
+    except Exception:
+        raise BaseException('panic')
+    t_0: int
+    try:
+        t_0 = numeric.as_int32()
+    except Exception:
+        t_0 = -1
+    return _int_add(t, t_0)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _round_trip(_Point.json_adapter(), _Point(1, -2))
 _round_trip(_Record.json_adapter(), _Record('Ada', True, 1.5, 123456789012, None, (_Point(3, 4),)))
@@ -493,3 +515,4 @@ try:
 except Exception:
     _t_1 = 'no such kind'
 _console.log(_t_1)
+_console.log(f'shadows {_shadows_import()}')

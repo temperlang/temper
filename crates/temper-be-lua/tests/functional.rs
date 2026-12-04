@@ -374,10 +374,13 @@ const MEMBERS_LOG: [&str; 3] = ["2 4 1", "false 2 7", "rex"];
 const MANY: usize = 220;
 
 /// How many `for` loops [`locals`] runs at its top level, each declaring
-/// two locals, which beside its first 100 module-level declarations
-/// would be past Lua's 200 alive at once in one scope: their blocks stay
-/// `do … end` (`names::BLOCKS`), so the declarations stay locals too.
-const LOOPS: usize = 100;
+/// a counter of a name of its own (`j0`, `j1`, …; each body's `k` is the
+/// body's), whose block, as that name is its function's alone, would
+/// join the chunk's, but that Lua keeps as `do … end` (`names::BLOCKS`):
+/// joined, the counters alone would be past Lua's 200 locals alive at
+/// once in one function.
+const LOOPS: usize = 250;
+const _: () = assert!(LOOPS > 200);
 
 /// A library with more module-level declarations than Lua allows a chunk
 /// locals, so those past the first 100 are fields of a table, a
@@ -403,8 +406,10 @@ fn locals() -> (String, Vec<String>) {
     ));
     text.push_str("    console.log(sum64().toString());\n");
     text.push_str("    var total = 0;\n");
-    for _ in 0..LOOPS {
-        text.push_str("    for (var j = 0; j < 2; j += 1) { let k = j; total += k; }\n");
+    for i in 0..LOOPS {
+        text.push_str(&format!(
+            "    for (var j{i} = 0; j{i} < 2; j{i} += 1) {{ let k = j{i}; total += k; }}\n"
+        ));
     }
     text.push_str("    console.log(total.toString());\n");
     let sum64 = INT64_LOCALS * (INT64_LOCALS + 1) / 2 - 3 + (1 << 32);
@@ -1134,7 +1139,8 @@ fn runs() {
             .output()
             .unwrap();
         let stdout = kit::printed(&read.stdout);
-        let expected = "hi 1 of 3 11\nhi 2 of 3 13\nlocal 4\np-warm p-warm\n2\t13\thi\tnil\n";
+        let expected =
+            "hi 1 of 3 11\nhi 2 of 3 13\nlocal 4\np-warm p-warm\nthen 4\n2\t13\thi\tnil\n";
         if !read.status.success() || stdout != expected {
             failures.push(format!(
                 "module-state's exports: expected {expected:?}, got {stdout:?}\n{}",

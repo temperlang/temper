@@ -1,11 +1,15 @@
 //! Denesting blocks ([`temper_tmpl::blocks::denest`]), text in, text
 //! out: each rule and flag, a `void` block's value standing alone, a
 //! block's value's statements, spans kept, a second run changing
-//! nothing, and work linear in the program's size.
+//! nothing, no two locals of one name in nesting scopes after (checked
+//! on every output, and on generated programs), and work linear in the
+//! program's size.
+
+use std::collections::HashMap;
 
 use temper_tmpl::blocks::{Rules, denest};
-use temper_tmpl::naming::{Case, NamingRules, assign};
-use temper_tmpl::{DeclKind, Profile, Program, text, validate};
+use temper_tmpl::naming::{Case, NameMap, NamingRules, assign};
+use temper_tmpl::{DeclId, DeclKind, Node, NodeId, Profile, Program, text, validate};
 
 fn case(_: DeclKind, _: bool) -> Case {
     Case::Keep
@@ -60,21 +64,120 @@ fn library(items: &str) -> String {
 /// The program denested by `rules`, as text, checking that it and the
 /// input validate, and that denesting it again changes nothing.
 fn denested(items: &str, rules: Rules) -> String {
-    let program = text::read(&library(items)).unwrap();
+    denested_text(&library(items), rules)
+}
+
+/// [`denested`], of a whole program's text; checking too that the
+/// declarations are the same after, so the names naming gave still
+/// apply, and that, under them, no two locals or parameters of one name
+/// are in nesting scopes, where the backend may not declare a name again
+/// ([`clashes`]).
+fn denested_text(input: &str, rules: Rules) -> String {
+    let program = text::read(input).unwrap();
     let problems = validate(&program, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
-    let Some(out) = run(&program, rules) else {
-        return library(items);
+    let names = assign(&program, &NAMES);
+    if !rules.redeclares {
+        assert_eq!(clashes(&program, &names), Vec::<String>::new(), "before");
+    }
+    let Some(out) = denest(&program, &names, rules) else {
+        return input.to_string();
     };
     let problems = validate(&out, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
-    let again = run(&out, rules);
+    assert_eq!(format!("{:?}", out.decls), format!("{:?}", program.decls));
+    if !rules.redeclares {
+        let found = clashes(&out, &names);
+        assert_eq!(found, Vec::<String>::new(), "\n{}", text::write(&out));
+    }
+    // A second run, by the same names, as naming gave them before the
+    // first. (Naming the output afresh may number fewer names apart, so
+    // that more could join.)
+    let again = denest(&out, &names, rules);
     assert!(
         again.is_none(),
         "a second run changed\n{}",
         text::write(&again.unwrap())
     );
     text::write(&out)
+}
+
+/// The locals and parameters that share an output name (by `names`) with
+/// another in the same scope or one nesting it: a block's, a function's
+/// (its parameters, around its body), or a function literal's. A block's
+/// value's `let`s are in the scope around it, as naming sees them, and
+/// the test init continues the init's scope.
+fn clashes(p: &Program, names: &NameMap) -> Vec<String> {
+    // Each scope's parent, and each declaration's scope.
+    let mut parents: Vec<Option<usize>> = Vec::new();
+    let mut decls: Vec<(DeclId, usize)> = Vec::new();
+    fn visit(
+        p: &Program,
+        id: NodeId,
+        scope: usize,
+        parents: &mut Vec<Option<usize>>,
+        decls: &mut Vec<(DeclId, usize)>,
+    ) {
+        let node = p.nodes.get(id);
+        let scope = match node {
+            Node::Block { .. }
+            | Node::Function { .. }
+            | Node::Method { .. }
+            | Node::Test { .. }
+            | Node::FunctionLiteral { .. } => {
+                parents.push(Some(scope));
+                parents.len() - 1
+            }
+            _ => scope,
+        };
+        if let Node::Let { local: d, .. } | Node::Param { decl: d } = node {
+            decls.push((d, scope));
+        }
+        for &kid in p.nodes.kids(id) {
+            visit(p, kid, scope, parents, decls);
+        }
+    }
+    for m in &p.modules {
+        // Each item is a scope of its own, under none.
+        for &root in m.items.iter().chain(&m.test_items).chain(&m.tests) {
+            parents.push(None);
+            let top = parents.len() - 1;
+            visit(p, root, top, &mut parents, &mut decls);
+        }
+        parents.push(None);
+        let init = parents.len() - 1;
+        for root in [m.init].into_iter().chain(m.test_init) {
+            for &s in p.nodes.kids(root) {
+                visit(p, s, init, &mut parents, &mut decls);
+            }
+        }
+    }
+    let nests = |inner: usize, outer: usize| {
+        let mut at = Some(inner);
+        while let Some(s) = at {
+            if s == outer {
+                return true;
+            }
+            at = parents[s];
+        }
+        false
+    };
+    let mut by_name: HashMap<&str, Vec<(DeclId, usize)>> = HashMap::new();
+    for &(d, s) in &decls {
+        by_name.entry(names.get(d)).or_default().push((d, s));
+    }
+    let mut found = Vec::new();
+    for (name, ds) in by_name {
+        for (i, &(a, sa)) in ds.iter().enumerate() {
+            for &(b, sb) in &ds[i + 1..] {
+                if nests(sa, sb) || nests(sb, sa) {
+                    found.push(format!("{name}: {a:?} and {b:?}"));
+                }
+            }
+        }
+    }
+    found.sort();
+    found
 }
 
 fn run(p: &Program, rules: Rules) -> Option<Program> {
@@ -402,6 +505,179 @@ fn literals_names_count() {
     assert_eq!(denested(LITERAL, REDECLARES), want);
 }
 
+const PARAM: &str = "  fn param#1(): Int32 {
+    {
+      let k#2: Int32 = 1;
+    }
+    {
+      let f#3: fn (Int32): Int32 = (fn ~fn#4(k#5: Int32): Int32 {
+        return k#5;
+      }): fn (Int32): Int32;
+      return f#3(1);
+    }
+  }
+";
+
+/// A function literal's parameters count among its function's names:
+/// `k#2` shares `k` with the parameter `k#5` of a literal in a sibling
+/// block, so its block stays; that block, whose own `let`s' names are
+/// its function's alone, joins.
+#[test]
+fn literals_parameters_count() {
+    let want = library(
+        "  fn param#1(): Int32 {
+    {
+      let k#2: Int32 = 1;
+    }
+    let f#3: fn (Int32): Int32 = (fn ~fn#4(k#5: Int32): Int32 {
+      return k#5;
+    }): fn (Int32): Int32;
+    return f#3(1);
+  }
+",
+    );
+    assert_eq!(denested(PARAM, JOINED), want);
+}
+
+const IN_VALUE: &str = "  fn in_value#1(): Int32 {
+    var t#2: Int32 = 0;
+    {
+      t#2 = (value { let z#3: Int32 = 1; z#3 }): Int32;
+    }
+    {
+      let z#4: Int32 = 2;
+      t#2 = %Int32.add(t#2, z#4);
+    }
+    return t#2;
+  }
+";
+
+/// A block whose one `let` is in a block's value in one of its
+/// statements declares it, as the value shares the block's scope: with
+/// `z` declared again in a sibling, both blocks stay.
+#[test]
+fn values_lets_are_their_blocks() {
+    for rules in [JOINED, KEEP_LETS] {
+        assert_eq!(denested(IN_VALUE, rules), library(IN_VALUE), "{rules:?}");
+    }
+}
+
+const LONE_IN_VALUE: &str = "  fn lone#1(): Int32 {
+    var n#2: Int32 = 0;
+    return (value { { let z#3: Int32 = 5; n#2 = z#3; } n#2 }): Int32;
+  }
+";
+
+/// A block that's a block's value's only statement doesn't join it as an
+/// only child: the value's statements share the scope around it.
+#[test]
+fn only_children_of_values_stay() {
+    for rules in [JOINED, KEEP_LETS] {
+        let got = denested(LONE_IN_VALUE, rules);
+        assert_eq!(got, library(LONE_IN_VALUE), "{rules:?}");
+    }
+    let all = library(
+        "  fn lone#1(): Int32 {
+    var n#2: Int32 = 0;
+    return (value { let z#3: Int32 = 5; n#2 = z#3; n#2 }): Int32;
+  }
+",
+    );
+    assert_eq!(denested(LONE_IN_VALUE, REDECLARES), all);
+}
+
+/// Each method's names are counted apart: both `x`s' blocks join.
+#[test]
+fn methods_count_names_apart() {
+    let items = "  class Two#1 {
+    method one#2(): Int32 {
+      {
+        let x#3: Int32 = 1;
+      }
+      return 1;
+    }
+    method two#4(): Int32 {
+      {
+        let x#5: Int32 = 2;
+      }
+      return 2;
+    }
+  }
+";
+    let want = library(
+        "  class Two#1 {
+    method one#2(): Int32 {
+      let x#3: Int32 = 1;
+      return 1;
+    }
+    method two#4(): Int32 {
+      let x#5: Int32 = 2;
+      return 2;
+    }
+  }
+",
+    );
+    assert_eq!(denested(items, JOINED), want);
+}
+
+/// A block's value with a value standing as a statement stays, under
+/// every flag: only a `void` one is a block.
+#[test]
+fn valued_statements_stay() {
+    let items = "  fn valued#1(): Int32 {
+    var n#2: Int32 = 0;
+    (value { n#2 = 1; n#2 }): Int32;
+    return n#2;
+  }
+";
+    for rules in [JOINED, REDECLARES, KEEP_LETS] {
+        assert_eq!(denested(items, rules), library(items), "{rules:?}");
+    }
+}
+
+/// The test init continues the init's scope, where naming numbers the
+/// second `a` apart (`a2`): each block joins as all its parent holds,
+/// with no two `a`s in one scope after ([`clashes`] sees the two inits'
+/// statements as one scope's).
+#[test]
+fn test_init_continues_the_init() {
+    let text = "tmpl 1 model 1 library denest 0.1.0
+
+module denest#0 {
+  init {
+    {
+      let a#1: Int32 = 1;
+    }
+  }
+
+  for tests {
+    init {
+      {
+        let a#2: Int32 = 2;
+      }
+    }
+  }
+}
+";
+    let want = "tmpl 1 model 1 library denest 0.1.0
+
+module denest#0 {
+  init {
+    let a#1: Int32 = 1;
+  }
+
+  for tests {
+    init {
+      let a#2: Int32 = 2;
+    }
+  }
+}
+";
+    for rules in [JOINED, KEEP_LETS] {
+        assert_eq!(denested_text(text, rules), want, "{rules:?}");
+    }
+}
+
 /// The init block, and nothing to denest.
 #[test]
 fn init_blocks_join_and_nothing_is_none() {
@@ -418,8 +694,6 @@ module denest#0 {
   }
 }
 ";
-    let program = text::read(text).unwrap();
-    let out = run(&program, JOINED).expect("denested");
     let want = "tmpl 1 model 1 library denest 0.1.0
 
 module denest#0 {
@@ -431,52 +705,292 @@ module denest#0 {
   }
 }
 ";
-    assert_eq!(text::write(&out), want);
-    assert!(run(&out, KEEP_LETS).is_none());
+    assert_eq!(denested_text(text, JOINED), want);
+    assert_eq!(denested_text(want, KEEP_LETS), want);
     assert!(run(&text::read(&library("")).unwrap(), JOINED).is_none());
 }
 
-/// Every node that stays keeps its span: each node of the input given a
-/// span of its own, the spans of the statements and expressions that
-/// stay are the same after, kind by kind.
+/// Every node that stays keeps its span, under every flag: each node of
+/// the input given a span of its own, each node of the output has the
+/// span of an input node of its kind, but a voided statement now a block
+/// (`void_block_values_join`), each once, and the input nodes without
+/// one are just those that go: blocks joined into their parents, and
+/// voided statements with their values' parts.
 #[test]
 fn spans_are_kept() {
-    for items in [DEEP, SIBLINGS, ONLY, VOIDED, VALUES] {
+    use temper_tmpl::{Kind, Span, analysis::walk};
+    let items = [
+        DEEP,
+        SIBLINGS,
+        ONLY,
+        VOIDED,
+        VALUES,
+        LITERAL,
+        PARAM,
+        IN_VALUE,
+        LONE_IN_VALUE,
+    ];
+    for (items, rules) in
+        (items.iter()).flat_map(|i| [JOINED, REDECLARES, KEEP_LETS].map(|r| (i, r)))
+    {
         let mut b = temper_tmpl::Builder::from_program(text::read(&library(items)).unwrap());
         let file = b.add_file("denest.temper", [0; 16]);
         let n = b.program().nodes.len();
         for i in 0..n {
-            let span = temper_tmpl::Span {
+            let span = Span {
                 file,
                 start: i as u32,
                 end: i as u32 + 1,
             };
-            b.set_span(temper_tmpl::NodeId(i as u32), span, false);
+            b.set_span(NodeId(i as u32), span, false);
         }
         b.program_mut().has_spans = true;
         let program = b.finish();
-        let out = run(&program, JOINED).expect("denested");
-        // Spans by kind, but those that change kind or go: blocks, a
-        // voided statement's, and its value's parts.
-        let spans = |p: &Program| {
-            let mut found: Vec<(String, u32)> = Vec::new();
-            for m in &p.modules {
-                for root in m.roots() {
-                    temper_tmpl::analysis::walk(p, root, &mut |id| {
-                        let kind = format!("{:?}", p.nodes.kind(id));
-                        if !matches!(
-                            kind.as_str(),
-                            "Block" | "BlockValue" | "ExprStatement" | "VoidLit"
-                        ) {
-                            found.push((kind, p.nodes.span(id).start));
-                        }
-                    });
+        let Some(out) = run(&program, rules) else {
+            continue;
+        };
+        let at = format!("{rules:?}\n{items}");
+        // The input's nodes, each with its parent.
+        let mut parent: HashMap<NodeId, NodeId> = HashMap::new();
+        let mut input = Vec::new();
+        for m in &program.modules {
+            for root in m.roots() {
+                walk(&program, root, &mut |id| {
+                    input.push(id);
+                    for &kid in program.nodes.kids(id) {
+                        parent.insert(kid, id);
+                    }
+                });
+            }
+        }
+        let mut kept: HashMap<NodeId, NodeId> = HashMap::new();
+        for m in &out.modules {
+            for root in m.roots() {
+                walk(&out, root, &mut |id| {
+                    let was = NodeId(out.nodes.span(id).start);
+                    let (now, before) = (out.nodes.kind(id), program.nodes.kind(was));
+                    let voided = before == Kind::ExprStatement && now == Kind::Block;
+                    assert!(
+                        now == before || voided,
+                        "{at}: {was:?} {before:?} is {now:?}"
+                    );
+                    assert_eq!(kept.insert(was, id), None, "{at}: {was:?} twice");
+                });
+            }
+        }
+        // A `void` block's value standing as a statement.
+        let voided = |s: NodeId| match program.nodes.get(s) {
+            Node::ExprStatement { expr } => match program.nodes.get(expr) {
+                Node::BlockValue { value, .. } => program.nodes.kind(value) == Kind::VoidLit,
+                _ => false,
+            },
+            _ => false,
+        };
+        for id in input.into_iter().filter(|id| !kept.contains_key(id)) {
+            let up = parent.get(&id).copied();
+            let stmt_of_block =
+                up.is_some_and(|u| matches!(program.nodes.kind(u), Kind::Block | Kind::BlockValue));
+            let goes = match program.nodes.kind(id) {
+                Kind::Block => stmt_of_block,
+                Kind::ExprStatement => voided(id),
+                Kind::BlockValue => up.is_some_and(voided),
+                Kind::VoidLit => (up.and_then(|u| parent.get(&u).copied())).is_some_and(voided),
+                _ => false,
+            };
+            assert!(
+                goes,
+                "{at}: {id:?} {:?} lost its span",
+                program.nodes.kind(id)
+            );
+        }
+    }
+}
+
+/// The check that no two names nest finds two locals of one name in one
+/// scope, as where names may be declared again.
+#[test]
+fn clashes_are_found() {
+    let program = text::read(&library(SIBLINGS)).unwrap();
+    let names = assign(&program, &NAMES);
+    let out = denest(&program, &names, REDECLARES).unwrap();
+    assert_eq!(clashes(&out, &names).len(), 1);
+    assert_eq!(clashes(&program, &names), Vec::<String>::new());
+}
+
+/// Programs made at random (seeded, so the same each run): blocks nested
+/// in blocks, in branches, in blocks' values, `void` ones standing alone,
+/// and in function literals, declaring a few names again and again. Each
+/// denests to valid tmpl, the same declarations, no two names nesting
+/// where the backend may not declare one again, and nothing more on a
+/// second run ([`denested`]), under every flag.
+#[test]
+fn generated_programs_keep_names_apart() {
+    for seed in 1..=100 {
+        let items = Gen::new(seed).items();
+        for rules in [JOINED, REDECLARES, KEEP_LETS] {
+            let result = std::panic::catch_unwind(|| denested(&items, rules));
+            assert!(result.is_ok(), "seed {seed}, {rules:?}:\n{items}");
+        }
+    }
+}
+
+/// A generator of functions for [`generated_programs_keep_names_apart`].
+struct Gen {
+    state: u64,
+    next: u32,
+    out: String,
+}
+
+/// What statements may read and write where they're made: the locals in
+/// scope, and the one they add to.
+struct Here {
+    visible: Vec<String>,
+    total: String,
+}
+
+impl Gen {
+    fn new(seed: u64) -> Gen {
+        Gen {
+            state: seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1,
+            next: 1,
+            out: String::new(),
+        }
+    }
+
+    /// A number below `n` (xorshift).
+    fn below(&mut self, n: u64) -> u64 {
+        self.state ^= self.state << 13;
+        self.state ^= self.state >> 7;
+        self.state ^= self.state << 17;
+        self.state % n
+    }
+
+    /// A fresh declaration's name: one of a few, with a fresh id.
+    fn fresh(&mut self, base: &str) -> String {
+        self.next += 1;
+        format!("{base}#{}", self.next)
+    }
+
+    fn items(mut self) -> String {
+        for _ in 0..3 {
+            let f = self.fresh("g");
+            let t = self.fresh("t");
+            self.out
+                .push_str(&format!("  fn {f}(): Int32 {{\n    var {t}: Int32 = 0;\n"));
+            let mut here = Here {
+                visible: vec![t.clone()],
+                total: t.clone(),
+            };
+            self.stmts(&mut here, 0, 5);
+            self.out.push_str(&format!("    return {t};\n  }}\n"));
+        }
+        self.out
+    }
+
+    /// A read of a local in scope, or a number.
+    fn value(&mut self, here: &Here) -> String {
+        match self.below(3) {
+            0 => format!("{}", self.below(9)),
+            _ => here.visible[self.below(here.visible.len() as u64) as usize].clone(),
+        }
+    }
+
+    fn line(&mut self, depth: usize, text: &str) {
+        self.out.push_str(&"  ".repeat(depth + 2));
+        self.out.push_str(text);
+        self.out.push('\n');
+    }
+
+    /// Some statements, each at `depth`, nesting up to `depth + 4`.
+    fn stmts(&mut self, here: &mut Here, depth: usize, count: u64) {
+        let names = ["x", "y", "z"];
+        let n = 1 + self.below(count + 1);
+        let deeper = depth < 4;
+        for _ in 0..n {
+            match self.below(8) {
+                0 | 1 => {
+                    let base = names[self.below(3) as usize];
+                    let x = self.fresh(base);
+                    let v = self.value(here);
+                    self.line(depth, &format!("let {x}: Int32 = {v};"));
+                    here.visible.push(x);
+                }
+                2 => {
+                    let (t, v) = (here.total.clone(), self.value(here));
+                    self.line(depth, &format!("{t} = %Int32.add({t}, {v});"));
+                }
+                3 if deeper => {
+                    self.line(depth, "{");
+                    self.nested(here, depth + 1);
+                    self.line(depth, "}");
+                }
+                4 if deeper => {
+                    let v = self.value(here);
+                    self.line(depth, &format!("if (%Int32.gt({v}, 3)) {{"));
+                    self.nested(here, depth + 1);
+                    self.line(depth, "} else {");
+                    self.nested(here, depth + 1);
+                    self.line(depth, "}");
+                }
+                5 if deeper => {
+                    // A block's value, `void` standing alone or giving
+                    // a number.
+                    let void = self.below(2) == 0;
+                    let t = here.total.clone();
+                    match void {
+                        true => self.line(depth, "(value {"),
+                        false => self.line(depth, &format!("{t} = (value {{")),
+                    }
+                    let seen = here.visible.len();
+                    self.stmts(here, depth + 1, 2);
+                    let v = self.value(here);
+                    here.visible.truncate(seen);
+                    match void {
+                        true => self.line(depth + 1, "void"),
+                        false => self.line(depth + 1, &v),
+                    }
+                    match void {
+                        true => self.line(depth, "}): Void;"),
+                        false => self.line(depth, "}): Int32;"),
+                    }
+                }
+                6 if deeper => {
+                    // A function literal, capturing nothing, its own
+                    // parameter named as the others.
+                    let f = self.fresh("f");
+                    let lambda = self.fresh("~fn");
+                    let base = names[self.below(3) as usize];
+                    let param = self.fresh(base);
+                    let acc = self.fresh("acc");
+                    let ty = "fn (Int32): Int32";
+                    self.line(
+                        depth,
+                        &format!("let {f}: {ty} = (fn {lambda}({param}: Int32): Int32 {{"),
+                    );
+                    self.line(depth + 1, &format!("var {acc}: Int32 = {param};"));
+                    let mut inner = Here {
+                        visible: vec![param, acc.clone()],
+                        total: acc.clone(),
+                    };
+                    self.stmts(&mut inner, depth + 1, 2);
+                    self.line(depth + 1, &format!("return {acc};"));
+                    self.line(depth, &format!("}}): {ty};"));
+                    let t = here.total.clone();
+                    self.line(depth, &format!("{t} = %Int32.add({t}, {f}(1));"));
+                }
+                _ => {
+                    let (t, v) = (here.total.clone(), self.value(here));
+                    self.line(depth, &format!("{t} = %Int32.sub({t}, {v});"));
                 }
             }
-            found.sort();
-            found
-        };
-        assert_eq!(spans(&program), spans(&out), "{items}");
+        }
+    }
+
+    /// A block's statements, whose locals are its own.
+    fn nested(&mut self, here: &mut Here, depth: usize) {
+        let seen = here.visible.len();
+        self.stmts(here, depth, 3);
+        here.visible.truncate(seen);
     }
 }
 

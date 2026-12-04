@@ -81,6 +81,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 })()
                 .unwrap_or_else(|_| Arc::new("no such kind".to_string()))
             );
+            println!("shadows {}", shadows_import());
             Ok(())
         })
         .clone()
@@ -1051,4 +1052,15 @@ pub(crate) fn round_trip<T: Clone + Send + Sync + 'static>(
             Arc::new(format!("{text} became {again}"))
         }
     );
+}
+
+pub(crate) fn shadows_import() -> i32 {
+    let mut t: i32 = 0;
+    let parse_json2: i32 = 2;
+    t = t.wrapping_add(parse_json2);
+    let tree = temper_std::json::parse_json("3").unwrap_or_else(|_| panic!());
+    let numeric = temper_core::cast::<temper_std::json::JsonNumeric>(tree.clone())
+        .ok_or_else(temper_core::Error::new)
+        .unwrap_or_else(|_| panic!());
+    t.wrapping_add(temper_std::json::JsonNumericTrait::as_int32(&numeric).unwrap_or(-1))
 }

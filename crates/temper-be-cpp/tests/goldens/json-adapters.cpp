@@ -189,6 +189,7 @@ struct Celsius : public std::enable_shared_from_this<Celsius> {
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
+#include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <string>
 
@@ -640,6 +641,31 @@ static void roundTrip(std::shared_ptr<temper_std::JsonAdapter<T>> const & adapte
   core::Console::log(temper_globals::console.value, again == text ? text : core::Str(text + " became " + again));
 }
 
+static int32_t shadowsImport() {
+  int32_t t = 0;
+  int32_t parseJson2 = 2;
+  t = core::Int::add(t, parseJson2);
+  std::shared_ptr<temper_std::JsonSyntaxTree> tree;
+  try {
+    tree = temper_std::parseJson(TEMPER_STR("3"));
+  } catch (core::TemperBubble const &) {
+    core::panic();
+  }
+  std::shared_ptr<temper_std::JsonNumeric> numeric;
+  try {
+    numeric = core::checked_cast<temper_std::JsonNumeric>(tree);
+  } catch (core::TemperBubble const &) {
+    core::panic();
+  }
+  int32_t value2;
+  try {
+    value2 = numeric->asInt32();
+  } catch (core::TemperBubble const &) {
+    value2 = -1;
+  }
+  return core::Int::add(t, value2);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -688,6 +714,7 @@ void global_init_init() {
       value3 = TEMPER_STR("no such kind");
     }
     core::Console::log(temper_globals::console.value, value3);
+    core::Console::log(temper_globals::console.value, "shadows " + std::to_string(shadowsImport()));
   });
 }
 

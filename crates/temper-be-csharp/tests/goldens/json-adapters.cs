@@ -46,6 +46,43 @@ public static class JsonAdaptersGlobal
         console.Log(again == text ? text : text + " became " + again);
     }
 
+    internal static int ShadowsImport()
+    {
+        int t = 0;
+        int parseJson = 2;
+        t = t + parseJson;
+        IJsonSyntaxTree tree;
+        try
+        {
+            tree = JsonGlobal.ParseJson("3");
+        }
+        catch
+        {
+            Environment.FailFast("panic");
+            throw new InvalidOperationException();
+        }
+        IJsonNumeric numeric;
+        try
+        {
+            numeric = (IJsonNumeric)tree;
+        }
+        catch
+        {
+            Environment.FailFast("panic");
+            throw new InvalidOperationException();
+        }
+        int t1;
+        try
+        {
+            t1 = numeric.AsInt32();
+        }
+        catch
+        {
+            t1 = -1;
+        }
+        return t + t1;
+    }
+
     static JsonAdaptersGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("JsonAdapters");
@@ -87,27 +124,28 @@ public static class JsonAdaptersGlobal
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
         string? subject1 = record.Nickname;
         console.Log(@string + (subject1 == null ? "none" : subject1) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
-        string t1;
-        try
-        {
-            Decode(Point.JsonAdapter(), "{\"x\": 1}");
-            t1 = "decoded";
-        }
-        catch
-        {
-            t1 = "no y";
-        }
-        console.Log(t1);
         string t2;
         try
         {
-            Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+            Decode(Point.JsonAdapter(), "{\"x\": 1}");
             t2 = "decoded";
         }
         catch
         {
-            t2 = "no such kind";
+            t2 = "no y";
         }
         console.Log(t2);
+        string t3;
+        try
+        {
+            Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+            t3 = "decoded";
+        }
+        catch
+        {
+            t3 = "no such kind";
+        }
+        console.Log(t3);
+        console.Log("shadows " + ShadowsImport().ToString(CultureInfo.InvariantCulture));
     }
 }

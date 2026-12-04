@@ -1,0 +1,95 @@
+using System.Globalization;
+using TemperLang.Core;
+
+namespace Blocks;
+
+public static class BlocksGlobal
+{
+    internal static readonly ILoggingConsole console;
+
+    internal static int Helper()
+    {
+        return 1;
+    }
+
+    internal static int Shadowed()
+    {
+        int t = 0;
+        int helper = 5;
+        t = t + helper;
+        return t + Helper();
+    }
+
+    internal static int Chain(int n)
+    {
+        int d;
+        if (n == 0)
+        {
+            d = 10;
+        }
+        else if (n == 1)
+        {
+            d = 11;
+        }
+        else
+        {
+            d = 12;
+        }
+        return d + n;
+    }
+
+    internal static int Again(int n)
+    {
+        int d;
+        if (n > 0)
+        {
+            d = n;
+        }
+        else
+        {
+            d = -n;
+        }
+        d = d + 1;
+        return d;
+    }
+
+    internal static int Partial(int n)
+    {
+        int total = 0;
+        int d;
+        if (n > 0)
+        {
+            d = n;
+            total = total + d;
+        }
+        else
+        {
+            console.Log("none");
+        }
+        return total;
+    }
+
+    internal static int Unset(int n)
+    {
+        int d;
+        if (n > 0)
+        {
+            d = n * 2;
+        }
+        else
+        {
+            console.Log("unset");
+        }
+        return n;
+    }
+
+    static BlocksGlobal()
+    {
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("Blocks");
+        console.Log("shadowed " + Shadowed().ToString(CultureInfo.InvariantCulture));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"chain {Chain(0)} {Chain(1)} {Chain(2)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"again {Again(2)} {Again(-3)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"partial {Partial(2)} {Partial(0)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"unset {Unset(3)} {Unset(0)}"));
+    }
+}

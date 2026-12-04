@@ -1,0 +1,82 @@
+tmpl 1 model 1 library blocks 0.0.0
+
+uses `temper-core`#16 0.0.0-alpha.0.0 {
+  interface Console#17 {
+    connected method log#18(message: String): Void;
+  }
+  class Int32#22 {
+    connected method toString#23(radix?: Int32): String;
+  }
+  connected fn getConsole#24(name?: String): Console#17;
+}
+
+module blocks#0 {
+  let ~console#19: Console#17;
+
+  fn helper#1(): Int32 {
+    return 1;
+  }
+
+  fn shadowed#2(): Int32 {
+    var t#7: Int32 = 0;
+    {
+      let helper#8: Int32 = 5;
+      t#7 = %Int32.add(t#7, helper#8);
+    }
+    return %Int32.add(t#7, helper#1());
+  }
+
+  fn chain#3(n#9: Int32): Int32 {
+    let d#10: Int32;
+    if (%Int32.eq(n#9, 0)) {
+      d#10 = 10;
+    } else if (%Int32.eq(n#9, 1)) {
+      d#10 = 11;
+    } else {
+      d#10 = 12;
+    }
+    return %Int32.add(d#10, n#9);
+  }
+
+  fn again#4(n#11: Int32): Int32 {
+    var d#12: Int32;
+    if (%Int32.gt(n#11, 0)) {
+      d#12 = n#11;
+    } else {
+      d#12 = %Int32.neg(n#11);
+    }
+    d#12 = %Int32.add(d#12, 1);
+    return d#12;
+  }
+
+  fn partial#5(n#13: Int32): Int32 {
+    var total#14: Int32 = 0;
+    var d#15: Int32;
+    if (%Int32.gt(n#13, 0)) {
+      d#15 = n#13;
+      total#14 = %Int32.add(total#14, d#15);
+    } else {
+      ~console#19.log#18("none");
+    }
+    return total#14;
+  }
+
+  fn unset#6(n#20: Int32): Int32 {
+    let d#21: Int32;
+    if (%Int32.gt(n#20, 0)) {
+      d#21 = %Int32.mul(n#20, 2);
+    } else {
+      ~console#19.log#18("unset");
+    }
+    return n#20;
+  }
+
+  init {
+    init ~console#19 = getConsole#24(omitted);
+    ~console#19.log#18(%String.cat("shadowed ", shadowed#2().toString#23(omitted)));
+    ~console#19.log#18(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chain ", chain#3(0).toString#23(omitted)), " "), chain#3(1).toString#23(omitted)), " "), chain#3(2).toString#23(omitted)));
+    ~console#19.log#18(%String.cat(%String.cat(%String.cat("again ", again#4(2).toString#23(omitted)), " "), again#4(%Int32.neg(3)).toString#23(omitted)));
+    ~console#19.log#18(%String.cat(%String.cat(%String.cat("partial ", partial#5(2).toString#23(omitted)), " "), partial#5(0).toString#23(omitted)));
+    ~console#19.log#18(%String.cat(%String.cat(%String.cat("unset ", unset#6(3).toString#23(omitted)), " "), unset#6(0).toString#23(omitted)));
+  }
+}

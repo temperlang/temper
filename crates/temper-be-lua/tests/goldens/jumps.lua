@@ -44,7 +44,25 @@ local function odds(n)
   return sum
 end
 
+---@param n integer
+---@return integer
+local function pick(n)
+  local r = 0
+  if n == 1 then
+    local c = 3
+    temper.log(tostring(c))
+    r = c
+  elseif n == 2 then
+    local c = 4
+    temper.log(tostring(c))
+    r = c
+  end
+  return r
+end
+
 temper.log(tostring(search(5)))
 temper.log(tostring(odds(9)))
+local sum = temper.int32_add(temper.int32_add(pick(1), pick(2)), pick(3))
+temper.log(tostring(sum))
 
 return {}

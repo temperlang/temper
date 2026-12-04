@@ -1,0 +1,81 @@
+# Blocks
+
+Blocks that each backend may write as their statements or must keep
+(`temper_tmpl::blocks`), and locals set after they're declared. A
+block's local shadows a module-level function that's called after the
+block, so joining the block must not change what that call means. A
+local declared without a value is set by every branch of an `if … else
+if … else`, and one is set again after, which Rust writes as `let x: T
+= if …`, `mut` only for the second; one is set by one branch only, the
+other logging, and one is read in the branch that sets it, which stay
+`let d; if …`. (Rust doesn't yet translate a captured local declared
+without a value: its `functional.rs` checks one says so.) The log is
+what the interpreter gives.
+
+    let helper(): Int { 1 }
+
+    let shadowed(): Int {
+      var t = 0;
+      do {
+        let helper = 5;
+        t += helper;
+      }
+      t + helper()
+    }
+
+    let chain(n: Int): Int {
+      let d: Int;
+      if (n == 0) {
+        d = 10;
+      } else if (n == 1) {
+        d = 11;
+      } else {
+        d = 12;
+      }
+      d + n
+    }
+
+    let again(n: Int): Int {
+      var d: Int;
+      if (n > 0) { d = n; } else { d = -n; }
+      d += 1;
+      d
+    }
+
+    let partial(n: Int): Int {
+      var total = 0;
+      var d: Int;
+      if (n > 0) {
+        d = n;
+        total += d;
+      } else {
+        console.log("none");
+      }
+      total
+    }
+
+    let unset(n: Int): Int {
+      let d: Int;
+      if (n > 0) {
+        d = n * 2;
+      } else {
+        console.log("unset");
+      }
+      n
+    }
+
+    console.log("shadowed ${shadowed()}");
+    console.log("chain ${chain(0)} ${chain(1)} ${chain(2)}");
+    console.log("again ${again(2)} ${again(-3)}");
+    console.log("partial ${partial(2)} ${partial(0)}");
+    console.log("unset ${unset(3)} ${unset(0)}");
+
+```log
+shadowed 6
+chain 10 12 14
+again 3 4
+none
+partial 2 0
+unset
+unset 3 0
+```

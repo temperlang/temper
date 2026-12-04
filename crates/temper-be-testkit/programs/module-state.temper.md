@@ -9,6 +9,8 @@ from `ticks` alone, under one lock, so concurrent ticks aren't lost
 `favorite` reads `Palette.warm`, so they're set in the module's order
 even when host code reads `Palette.warm` before anything else of the
 module, as host code in the C++, C#, Java, and Rust tests does.
+`stepTwice` updates `steps` and then calls `step`, which takes the
+lock itself, so C++ locks around the first statement alone.
 
     export let greeting = "hi";
     var count = 0;
@@ -35,6 +37,19 @@ module, as host code in the C++, C#, Java, and Rust tests does.
       ticks = ticks + 1;
     }
 
+    var steps = 0;
+
+    let step(): Int {
+      steps = steps + 1;
+      steps
+    }
+
+    let stepTwice(): Int {
+      steps = steps + 1;
+      let stepped = step();
+      stepped + steps
+    }
+
     export let report(): String {
       "${greeting} ${bump().toString()} of ${limit.toString()} ${total.toString()}"
     }
@@ -44,6 +59,7 @@ module, as host code in the C++, C#, Java, and Rust tests does.
     console.log(report());
     console.log("local ${local.toString()}");
     console.log("${Palette.warm.name} ${favorite.name}");
+    console.log("then ${stepTwice()}");
 
 Expected output:
 
@@ -52,4 +68,5 @@ hi 1 of 3 11
 hi 2 of 3 13
 local 4
 p-warm p-warm
+then 4
 ```

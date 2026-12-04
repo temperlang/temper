@@ -666,6 +666,37 @@ local function roundTrip(adapter, value)
   temper.log(again == text and text or text .. " became " .. again)
 end
 
+---@return integer
+local function shadowsImport()
+  local t = 0
+  do
+    local parseJson2 = 2
+    t = temper.int32_add(t, parseJson2)
+  end
+  ---@type std.json.JsonSyntaxTree
+  local tree
+  if not temper.pcall(function()
+    tree = parseJson("3")
+  end) then
+    error("panic")
+  end
+  ---@type std.json.JsonNumeric
+  local numeric
+  if not temper.pcall(function()
+    numeric = temper.cast_to(tree, JsonNumeric)
+  end) then
+    error("panic")
+  end
+  ---@type integer
+  local t_1
+  if not temper.pcall(function()
+    t_1 = numeric:asInt32()
+  end) then
+    t_1 = -1
+  end
+  return temper.int32_add(t, t_1)
+end
+
 roundTrip(Point.jsonAdapter(), Point(1, -2))
 roundTrip(Record.jsonAdapter(), Record("Ada", true, 1.5, int64_123456789012, temper.null, { Point(3, 4) }))
 local shapes = { Circle(2), Rect(3, 4) }
@@ -713,5 +744,6 @@ end) then
   t_2 = "no such kind"
 end
 temper.log(t_2)
+temper.log("shadows " .. shadowsImport())
 
 return {}

@@ -20,11 +20,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .set(Palette::named("warm"))
                 .unwrap_or_else(|_| panic!());
             FAVORITE.set(Palette::warm()).unwrap_or_else(|_| panic!());
+            *STEPS.write().unwrap() = Some(0);
             local = local.wrapping_add(limit());
             println!("{}", report());
             println!("{}", report());
             println!("local {local}");
             println!("{} {}", Palette::warm().0.name, favorite().0.name);
+            println!("then {}", step_twice());
             Ok(())
         })
         .clone()
@@ -122,6 +124,31 @@ pub fn tick() {
         *ticks = Some((*ticks)?.wrapping_add(1));
         Some(())
     });
+}
+
+static STEPS: RwLock<Option<i32>> = RwLock::new(None);
+
+pub(crate) fn steps() -> i32 {
+    crate::support::initialized(|| *STEPS.read().unwrap())
+}
+
+pub(crate) fn step_twice() -> i32 {
+    crate::support::initialized(|| {
+        let mut steps = STEPS.write().unwrap();
+        *steps = Some((*steps)?.wrapping_add(1));
+        Some(())
+    });
+    let stepped = step();
+    stepped.wrapping_add(steps())
+}
+
+pub(crate) fn step() -> i32 {
+    crate::support::initialized(|| {
+        let mut steps = STEPS.write().unwrap();
+        *steps = Some((*steps)?.wrapping_add(1));
+        Some(())
+    });
+    steps()
 }
 
 pub fn report() -> Arc<String> {

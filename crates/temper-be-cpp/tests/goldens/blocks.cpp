@@ -1,0 +1,105 @@
+// init.hpp
+#pragma once
+
+namespace blocks {
+
+// Runs the module's top level, once. Exported functions, constructors,
+// static functions, and accessors run it first, so calling it is
+// optional.
+void global_init_init();
+
+}  // namespace blocks
+
+// init.cpp
+#include <blocks/init.hpp>
+
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <temper-core/int.hpp>
+#include <temper-core/console.hpp>
+#include <cstdint>
+#include <memory>
+#include <string>
+
+namespace blocks {
+
+namespace core = temper::core;
+
+namespace temper_globals {
+
+static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+
+}  // namespace temper_globals
+
+static int32_t helper() {
+  return 1;
+}
+
+static int32_t shadowed() {
+  int32_t t = 0;
+  int32_t helper2 = 5;
+  t = core::Int::add(t, helper2);
+  return core::Int::add(t, helper());
+}
+
+static int32_t chain(int32_t n) {
+  int32_t d;
+  if (n == 0) {
+    d = 10;
+  } else if (n == 1) {
+    d = 11;
+  } else {
+    d = 12;
+  }
+  return core::Int::add(d, n);
+}
+
+static int32_t again(int32_t n) {
+  int32_t d;
+  if (n > 0) {
+    d = n;
+  } else {
+    d = core::Int::neg(n);
+  }
+  d = core::Int::add(d, 1);
+  return d;
+}
+
+static int32_t partial(int32_t n) {
+  int32_t total = 0;
+  int32_t d;
+  if (n > 0) {
+    d = n;
+    total = core::Int::add(total, d);
+  } else {
+    core::Console::log(temper_globals::console.value, TEMPER_STR("none"));
+  }
+  return total;
+}
+
+static int32_t unset(int32_t n) {
+  int32_t d;
+  static_cast<void>(d);
+  if (n > 0) {
+    d = core::Int::mul(n, 2);
+  } else {
+    core::Console::log(temper_globals::console.value, TEMPER_STR("unset"));
+  }
+  return n;
+}
+
+void global_init_init() {
+  core::init_once([] {
+    temper_globals::console.construct();
+    temper_globals::console.value = core::Console::get_console();
+    core::Console::log(temper_globals::console.value, "shadowed " + std::to_string(shadowed()));
+    core::Console::log(temper_globals::console.value, "chain " + std::to_string(chain(0)) + " " + std::to_string(chain(1)) + " " + std::to_string(chain(2)));
+    core::Console::log(temper_globals::console.value, "again " + std::to_string(again(2)) + " " + std::to_string(again(-3)));
+    int32_t int32 = partial(2);
+    core::Console::log(temper_globals::console.value, "partial " + std::to_string(int32) + " " + std::to_string(partial(0)));
+    int32_t value = unset(3);
+    core::Console::log(temper_globals::console.value, "unset " + std::to_string(value) + " " + std::to_string(unset(0)));
+  });
+}
+
+}  // namespace blocks
