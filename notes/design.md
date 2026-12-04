@@ -111,7 +111,9 @@ operator tree into the tree the settle loop works on, as Kotlin's
   (`Expected a TopLevel here` and the like), checked against Kotlin on all
   inputs (`compat/check_ast.py`).
 - **Errors are values:** unparsable parts become an `Error` node with a
-  diagnostic, and the rest still builds. Operands nested more than 1000
+  diagnostic, and the rest still builds. A bare `=` used as a value
+  (#698's R7) parses, so it builds as an assignment, its error only
+  reported, and fails where it runs. Operands nested more than 1000
   deep become errors too, where Kotlin runs out of stack (at about 300
   nested calls), so nothing overflows ours, including in wasm.
 - **Fast where Kotlin backtracks badly.** Kotlin's grammar takes exponential

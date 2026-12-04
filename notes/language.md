@@ -85,7 +85,8 @@ built with an object literal.
 - **What exists:** `{ a: 1, b }` and `{ class: C, a: 1 }` construct a
   class. They call its constructor, maybe `@factory` static methods later.
   Nothing else takes arguments by name, and tempest needn't support named
-  arguments otherwise. If a classic Temper test uses them beyond object
+  arguments otherwise: `f(x = 2)` is an assignment, and an error that
+  says so (#698's R7, [kotlin-differences.md](kotlin-differences.md)). If a classic Temper test uses them beyond object
   literals, change the test there. As of 2026-10-24 none does:
   `functions/named-args` was already rewritten to use object literals.
 - **No first-class symbols.** It's not settled that Temper keeps

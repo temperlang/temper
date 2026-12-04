@@ -415,6 +415,21 @@ let c = """
   "\u{41,42}  ${f(x)}  \u{ 43 }
 ;
 
+=== parentheses around an assignment as a value stay, as all parentheses do
+f(( i=2 ));
+ls[( i = 2 )];
+if (( x=next() ) != null) { g(x); }
+while ((n = read()) > 0) { g(n); }
+a = b=42;
+let y = x =5;
+--- formatted
+f((i = 2));
+ls[(i = 2)];
+if ((x = next()) != null) { g(x); }
+while ((n = read()) > 0) { g(n); }
+a = b = 42;
+let y = x = 5;
+
 === code that doesn't parse is left alone
 let f(x: Int {
   x

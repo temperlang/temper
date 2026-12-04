@@ -15,6 +15,7 @@ REASONS = {
     "brackets": "brackets that don't balance are recovered from locally",
     "missing-operator": "operands side by side with no operator keep their statement",
     "quoted-name": "only `nym` quotes a name, also before space and a backtick",
+    "assignment-value": "a bare `=` as a value is an error, and an argument's is an assignment, not a named argument",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -31,6 +32,16 @@ def missing_operator(kotlin: list[str], rust: list[str]) -> bool:
     return any(MISSING_OPERATOR.match(line) for line in rust) and any(
         line.startswith("E\t") for line in kotlin
     )
+
+
+# What our grammar step output shows for a bare `=` as a value (#698's R7).
+ASSIGNMENT_VALUE = re.compile(r"E\t\w+\t(AssignmentAsValue|NoNamedArguments)\t")
+
+
+def assignment_value(rust: list[str]) -> bool:
+    """Whether our output reports a bare `=` as a value or argument, which
+    Kotlin accepts, reading an argument's as a named argument."""
+    return any(ASSIGNMENT_VALUE.match(line) for line in rust)
 
 
 def recovered(rust: list[str]) -> bool:
@@ -93,6 +104,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "brackets"
     if missing_operator(kotlin, rust):
         return "missing-operator"
+    if assignment_value(rust):
+        return "assignment-value"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):

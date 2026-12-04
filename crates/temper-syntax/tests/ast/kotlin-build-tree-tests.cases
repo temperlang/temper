@@ -1263,7 +1263,8 @@ label : do { a = b } while ( c = d )
     (Fun (Block (Call #desugarOperation = a b)))
     \callJoin:
     \while
-    (Block \_complexArg_ c \default d)))
+    (Call #desugarOperation = c d)))
+error 29..34: Temper has no named arguments; to assign here, write `(x = 2)`
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}

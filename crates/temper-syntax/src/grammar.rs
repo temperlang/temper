@@ -96,6 +96,9 @@ pub(crate) enum Event {
     ShiftLeft,
     /// Parts from `first` to `last` inclusive don't parse.
     Error(Message, u32, u32),
+    /// Parts from `first` to `last` inclusive parse, but with an error,
+    /// so this adds no node.
+    Report(Message, u32, u32),
 }
 
 /// A comment, with what doc comments need.
@@ -192,6 +195,13 @@ pub(crate) struct Grammar {
     counters: Vec<u32>,
     /// How many `Expr`s are being matched, to stay within the stack.
     depth: u32,
+    /// The part where a bare `=` may be, as a statement or the right
+    /// operand of another `=`, not a value ([`statement`](Self::statement)).
+    assignable: Option<usize>,
+    /// Whether the Args being matched are a declaration's, whose `x = 2`
+    /// is a parameter's default, not an assignment
+    /// ([`callee_with_args`](Self::callee_with_args)).
+    declaring: bool,
     sym: Symbols,
 }
 
@@ -262,6 +272,8 @@ impl Grammar {
             comments,
             counters: Vec::new(),
             depth: 0,
+            assignable: None,
+            declaring: false,
             sym,
         }
     }
@@ -397,6 +409,13 @@ impl Grammar {
         } else {
             edge(self.parts[p - 1].span.end)
         }
+    }
+
+    /// An error for the node at `p`, which still parses.
+    fn report(&mut self, message: Message, p: usize) {
+        let last = self.next_sibling(p) - 1;
+        self.events
+            .push(Event::Report(message, p as u32, last as u32));
     }
 
     /// A part index for the origin of something at `p`.
@@ -860,8 +879,18 @@ impl Grammar {
             Grammar::match_branch,
             Grammar::stmt_block,
             Grammar::string_group_synthetic,
-            Grammar::comma_expr,
+            |g, p| g.statement(p, Grammar::comma_expr),
         )
+    }
+
+    /// What `f` matches at `p`, where a bare `=` is a statement, or the
+    /// right operand of another `=`, so it needs no parentheses (#698's
+    /// R7). Anywhere else, [`infix`](Self::infix) reports one.
+    fn statement(&mut self, p: usize, f: impl FnOnce(&mut Grammar, usize) -> R) -> R {
+        let outer = self.assignable.replace(p);
+        let result = f(self, p);
+        self.assignable = outer;
+        result
     }
 
     /// StmtBlock := CurlyGroup y ( y RawBlock y )
@@ -984,20 +1013,48 @@ impl Grammar {
     }
 
     /// `(HighColon y ( y Inner y ":".asSymbol(outType) y Type y ))`
+    ///
+    /// Its call declares something, as `m(x = 1): Int`.
     fn with_out_type(&mut self, p: usize, inner: fn(&mut Grammar, usize) -> R) -> R {
         let p = self.open_op(p, O::HighColon)?;
-        let p = inner(self, p)?;
+        let outer = std::mem::replace(&mut self.declaring, true);
+        let p = inner(self, p);
+        self.declaring = outer;
+        let p = p?;
         let p = self.as_symbol(p, ":", self.sym.out_type)?;
         let p = self.expr(p)?;
         self.close(p)
     }
 
     /// `(Paren y ( y Callee y CallArgs y ))`
+    ///
+    /// Its args are a declaration's when it has an out type
+    /// ([`with_out_type`](Self::with_out_type)) or a word before its name,
+    /// as `let f(x = 1)` or `class C(public n = 0)`; otherwise an Arg's `=`
+    /// is an assignment ([`arg`](Self::arg)). It takes the out type's
+    /// mark, so calls after it don't.
     fn callee_with_args(&mut self, p: usize) -> R {
+        let out_typed = std::mem::replace(&mut self.declaring, false);
+        let result = self.callee_then_args(p, out_typed);
+        if result.is_none() {
+            self.declaring = out_typed;
+        }
+        result
+    }
+
+    fn callee_then_args(&mut self, p: usize, out_typed: bool) -> R {
         let p = self.open_op(p, O::Paren)?;
+        let words = self.is_word_callee(p);
         let p = self.callee(p)?;
-        let p = self.call_args(p)?;
+        let p = self.call_args_declaring(p, out_typed || words)?;
         self.close(p)
+    }
+
+    /// Whether the callee at `p` is a word then a name, as `let f`, maybe
+    /// with type parameters, as `let f<T>`.
+    fn is_word_callee(&self, p: usize) -> bool {
+        let p = if self.is(p, O::Angle) { p + 1 } else { p };
+        self.is(p, O::Leaf) && self.parts[p].close as usize >= p + 3
     }
 
     /// CalleeAndArgs := (HighColon y ( y CalleeAndArgs y ":".asSymbol(outType) y Type y ))
@@ -1097,18 +1154,28 @@ impl Grammar {
 
     /// CallArgs := "(" y !QuotedGroup y (ForArgs / opt(Args)) y ")"
     fn call_args(&mut self, p: usize) -> R {
+        self.call_args_declaring(p, false)
+    }
+
+    /// CallArgs, a declaration's when `declaring`.
+    fn call_args_declaring(&mut self, p: usize, declaring: bool) -> R {
         let p = self.tok(p, "(")?;
         let p = self.check(p, !self.is(p, O::QuotedGroup))?;
+        let outer = std::mem::replace(&mut self.declaring, declaring);
         let p = first!(self, p, Grammar::for_args, |g, p| Some(
             g.opt(p, Grammar::args)
-        ))?;
-        self.tok(p, ")")
+        ));
+        self.declaring = outer;
+        self.tok(p?, ")")
     }
 
     /// MatchBranch := (ThinArrow y ( y Leaf y ( y "else".asSymbol(default) y ) y "->" y Expr y ))
     ///   / (ThinArrow y ( y MatchCase y "->" y Expr y ))
     ///   / (ThinArrow y ( y Comma y ( y MatchCase y any("," y MatchCase) y opt(",") y ) y
     ///     "->" y Expr y ))
+    ///
+    /// A body's bare `=` is no error here ([`statement`](Self::statement));
+    /// #698's R12 makes it its own.
     fn match_branch(&mut self, p: usize) -> R {
         first!(
             self,
@@ -1119,14 +1186,14 @@ impl Grammar {
                 let p = g.as_symbol(p, "else", g.sym.default)?;
                 let p = g.close(p)?;
                 let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
+                let p = g.statement(p, Grammar::expr)?;
                 g.close(p)
             },
             |g, p| {
                 let p = g.open_op(p, O::ThinArrow)?;
                 let p = g.match_case(p)?;
                 let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
+                let p = g.statement(p, Grammar::expr)?;
                 g.close(p)
             },
             |g, p| {
@@ -1140,7 +1207,7 @@ impl Grammar {
                 let p = g.opt(p, |g, p| g.tok(p, ","));
                 let p = g.close(p)?;
                 let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
+                let p = g.statement(p, Grammar::expr)?;
                 g.close(p)
             },
         )
@@ -1207,14 +1274,14 @@ impl Grammar {
                 let p = g.tok(p, ";")?;
                 let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.cond));
                 let p = g.tok(p, ";")?;
-                let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
+                let p = g.opt(p, Grammar::for_incr);
                 g.close(p)
             },
             |g, p| {
                 let p = g.open_op(p, O::SemiSemi)?;
                 let p = g.opt(p, Grammar::for_init);
                 let p = g.tok(p, ";;")?;
-                let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
+                let p = g.opt(p, Grammar::for_incr);
                 g.close(p)
             },
         )
@@ -1223,7 +1290,8 @@ impl Grammar {
     /// ForInit := flowInitSymbol y (ForInitLet / CommaExpr)
     fn for_init(&mut self, p: usize) -> R {
         let p = self.implied_symbol(p, self.sym.flow_init)?;
-        first!(self, p, Grammar::for_init_let, Grammar::comma_expr)
+        first!(self, p, Grammar::for_init_let, |g, p| g
+            .statement(p, Grammar::comma_expr))
     }
 
     /// ForInitLet := softCommaTree(Let) / softCommaTree(DecoratedLet)
@@ -1240,6 +1308,12 @@ impl Grammar {
     fn symbol_then_comma_expr(&mut self, p: usize, symbol: NameId) -> R {
         let p = self.implied_symbol(p, symbol)?;
         self.comma_expr(p)
+    }
+
+    /// ForIncr, a statement.
+    fn for_incr(&mut self, p: usize) -> R {
+        let p = self.implied_symbol(p, self.sym.incr)?;
+        self.statement(p, Grammar::comma_expr)
     }
 
     /// AwaitReturnThrowYield := {Await, Return, Throw, Yield} y callTree(( y
@@ -1787,7 +1861,7 @@ impl Grammar {
     /// The Expr recovers from a missing operator ([`operand`](Self::operand)).
     fn decl_init(&mut self, p: usize) -> R {
         let p = self.as_symbol(p, "=", self.sym.init)?;
-        self.operand(p, ";")
+        self.statement(p, |g, p| g.operand(p, ";"))
     }
 
     /// DeclMultiNested := ":".asSymbol(as) y (CurlyGroup y ( y DeclMultiNamed y ))
@@ -1900,7 +1974,13 @@ impl Grammar {
     ///
     /// CommaOp := Comma y ( y CommaEl y ",".revalue(comma) y shiftLeft y
     ///   opt(CommaEl y any("," y CommaEl) y opt(",")) y )
+    ///
+    /// In a statement, so are its elements, as in `for (i = 0, j = 0; …)`.
     fn comma_expr(&mut self, p: usize) -> R {
+        let el = match self.assignable == Some(p) {
+            true => Grammar::statement_el,
+            false => Grammar::comma_el,
+        };
         first!(
             self,
             p,
@@ -1908,15 +1988,20 @@ impl Grammar {
                 let p = g.check(p, g.is(p, O::Comma))?;
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open_op(p, O::Comma)?;
-                    let p = g.comma_el(p)?;
+                    let p = el(g, p)?;
                     let p = g.revalue(p, ",", Value::Builtin(Builtin::Comma))?;
                     let p = g.shift_left(p)?;
-                    let p = g.opt(p, |g, p| g.separated(p, Grammar::comma_el));
+                    let p = g.opt(p, |g, p| g.separated(p, el));
                     g.close(p)
                 })
             },
             Grammar::expr,
         )
+    }
+
+    /// A CommaEl in a statement.
+    fn statement_el(&mut self, p: usize) -> R {
+        self.statement(p, Grammar::comma_el)
     }
 
     /// RawCommaOp := (Comma y ( y CommaEl y any("," y CommaEl) y opt(",") y )) / CommaEl
@@ -2368,7 +2453,8 @@ impl Grammar {
     ///     shiftLeft y Expr y )))
     ///
     /// The last Expr of an assignment, `=`, recovers from a missing operator
-    /// ([`operand`](Self::operand)).
+    /// ([`operand`](Self::operand)). A bare `=` is an error but where it's a
+    /// [`statement`](Self::statement), and parses on.
     fn infix(&mut self, p: usize) -> R {
         // Like `prefix`, this can't match a group ending in a close bracket,
         // as in `a[b]` and `f<T>`; checked first, as there.
@@ -2395,6 +2481,9 @@ impl Grammar {
             |g, p| {
                 let p = g.check(p, g.is_type(p, OpType::Infix))?;
                 let assignment = g.is(p, O::Eq);
+                if assignment && g.assignable != Some(p) {
+                    g.report(Message::AssignmentAsValue, p);
+                }
                 g.tree(p, Fin::Call, |g, p| {
                     let p = g.open(p)?;
                     let p = g.implied_builtin(p, Builtin::DesugarOperation)?;
@@ -2402,7 +2491,7 @@ impl Grammar {
                     let p = g.operator_name(p, OpType::Infix, &[O::CallJoin])?;
                     let p = g.shift_left(p)?;
                     let p = match assignment {
-                        true => g.operand(p, ";")?,
+                        true => g.statement(p, |g, p| g.operand(p, ";"))?,
                         false => g.expr(p)?,
                     };
                     g.close(p)
@@ -2477,7 +2566,9 @@ impl Grammar {
             let p = g.expr(p)?;
             let p = g.close(p)?;
             let p = g.tok(p, "(")?;
+            let outer = std::mem::replace(&mut g.declaring, false);
             let p = g.opt(p, Grammar::args);
+            g.declaring = outer;
             let p = g.tok(p, ")")?;
             g.close(p)
         })
@@ -2921,10 +3012,22 @@ impl Grammar {
     /// `y`, so `declTree(LetArg)` is an alternative after the optional
     /// `\_complexArg_`, not instead of it.
     ///
+    /// An Arg's `=` is an assignment, as `(x = 2)`, and an error, since
+    /// Temper has no named arguments, where Kotlin reads `f(x = 2)` as one
+    /// (#698's R7).
+    ///
     /// As tempest's own recovery, before the Garbage, an Arg that's words
     /// side by side with no operator between them, as in `f(a b)`, is the
     /// first of them and an error ([`operand`](Self::operand)).
     fn arg(&mut self, p: usize, formal: bool) -> R {
+        // What's inside an Arg is no declaration's, but a decorated Arg's.
+        let declaring = std::mem::replace(&mut self.declaring, false);
+        let result = self.arg_declaring(p, formal, declaring);
+        self.declaring = declaring;
+        result
+    }
+
+    fn arg_declaring(&mut self, p: usize, formal: bool, declaring: bool) -> R {
         first!(
             self,
             p,
@@ -2933,7 +3036,18 @@ impl Grammar {
                     first!(
                         g,
                         p,
-                        |g, p| g.decorated_call(p, Grammar::arg_actual),
+                        |g, p| {
+                            let assigns = !formal && !declaring && g.is_assignment_arg(p);
+                            let p = g.check(p, assigns)?;
+                            g.report(Message::NoNamedArguments, p);
+                            g.statement(p, Grammar::expr)
+                        },
+                        |g, p| {
+                            g.declaring = declaring;
+                            let p = g.decorated_call(p, Grammar::arg_actual);
+                            g.declaring = false;
+                            p
+                        },
                         |g, p| {
                             g.tree(p, Fin::SoftBlock, |g, p| {
                                 let p = g.opt(p, |g, p| {
@@ -2994,6 +3108,16 @@ impl Grammar {
             true => self.arg(p, true),
             false => self.with_strays(p, ",", |g, p| g.arg(p, false)),
         }
+    }
+
+    /// Whether the actual Arg at `p` is a bare `=` whose left side is no
+    /// declaration (typed, `let`, `...`, or `supports`), as `f(x = 2)`.
+    fn is_assignment_arg(&self, p: usize) -> bool {
+        let left = p + 1;
+        let declares = self.is_any(left, &[O::HighColon, O::LowColon, O::Ellipsis])
+            || self.is_any(left, SUPPORTS)
+            || (self.is(left, O::Leaf) && self.tok(left + 1, "let").is_some());
+        self.is(p, O::Eq) && !declares
     }
 
     /// Words side by side as an Arg, but not a Formal.
@@ -3179,29 +3303,37 @@ impl Grammar {
         let p = self.open(p)?;
         let p = before_at(self, p)?;
         let p = self.rename(p, "@", "@", false)?;
+        // The decorator is no declaration, though what it decorates may
+        // be ([`arg`](Self::arg)).
+        let declaring = std::mem::replace(&mut self.declaring, false);
         // The first form needs two operands, and nothing takes none.
         let two = self
             .part(self.next_sibling(p))
             .is_some_and(|part| part.kind != PartKind::Close);
-        first!(
+        let result = first!(
             self,
             p,
             |g, p| {
                 let p = g.check(p, two)?;
                 let p = g.expr(p)?;
+                g.declaring = declaring;
                 let p = target(g, p)?;
                 g.close(p)
             },
             |g, p| {
+                g.declaring = false;
                 let p = g.open_op(p, O::Paren)?;
                 let p = g.expr(p)?;
+                g.declaring = declaring;
                 let p = g.tok(p, "(")?;
                 let p = in_parens(g, p)?;
                 let p = g.tok(p, ")")?;
                 let p = g.close(p)?;
                 g.close(p)
             },
-        )
+        );
+        self.declaring = declaring;
+        result
     }
 
     /// extendsLikeModifiers(target): for `extends` and `implements` (as

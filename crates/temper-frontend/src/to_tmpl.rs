@@ -3899,8 +3899,8 @@ impl Translator<'_> {
             let value = self.expr(arg)?;
             let null = self.b.program().nodes.kind(value) == temper_tmpl::Kind::Null;
             if null && optional && !self.b.program().types.is_nullable(ty) {
-                // Core's optional parameter that isn't nullable, left out
-                // before one given by name, which typing passes as null.
+                // Core's optional parameter that isn't nullable, skipped
+                // with `null` to give a later one.
                 let omitted = self.b.omitted(ty);
                 values.push(self.made(omitted, arg));
                 continue;

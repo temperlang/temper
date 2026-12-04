@@ -203,6 +203,11 @@ pub enum Message {
     MissingOperator(String, &'static str),
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
+    /// Ours (#698's R7): a bare `=` as a value, as in `ls[i = 2]`.
+    AssignmentAsValue,
+    /// Ours (#698's R7): a bare `=` as an argument, as in `f(x = 2)`,
+    /// which Kotlin reads as a named argument.
+    NoNamedArguments,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -230,6 +235,8 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::NewWithoutArguments => "NewWithoutArguments",
+            Message::AssignmentAsValue => "AssignmentAsValue",
+            Message::NoNamedArguments => "NoNamedArguments",
         }
     }
 
@@ -280,6 +287,12 @@ impl Message {
             }
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
+            }
+            Message::AssignmentAsValue => {
+                "Use parentheses for an assignment as a value: `(x = y)`".into()
+            }
+            Message::NoNamedArguments => {
+                "Temper has no named arguments; to assign here, write `(x = 2)`".into()
             }
         }
     }
@@ -638,16 +651,18 @@ impl Lift {
                 items.push(self.error(*at, node_of(g, *part)));
                 Some(i + 1)
             }
-            Event::Error(message, first, last) => {
+            Event::Error(message, first, last) | Event::Report(message, first, last) => {
                 let (first, last) = (&g.parts[*first as usize], &g.parts[*last as usize]);
                 let span = Span {
                     start: first.span.start,
                     end: last.span.end,
                 };
-                let origin = first.node;
-                let index = self.diagnostics.len() as u32;
-                self.add(NodeKind::Error, span, index, &[], origin);
-                items.push(NodeId(self.tree.len() as u32 - 1));
+                // An `Error` is a node too; a `Report`'s parts built their own.
+                if let Event::Error(..) = &events[i] {
+                    let index = self.diagnostics.len() as u32;
+                    self.add(NodeKind::Error, span, index, &[], first.node);
+                    items.push(NodeId(self.tree.len() as u32 - 1));
+                }
                 self.report(Level::Error, message.clone(), span);
                 Some(i + 1)
             }

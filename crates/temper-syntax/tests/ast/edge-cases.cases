@@ -711,3 +711,57 @@ for (var i = 0; i < 3; i = i + 1) { x = i; }
     \incr
     (Call #desugarOperation = i (Call #desugarOperation + i 1))
     (Fun (Block (Call #desugarOperation = x i) #void))))
+
+=== untyped defaults need no parentheses after a word or before an out type, but `constructor(k = 3)` and a decorator's `d(y = 1)` are assignments
+let f(x, y = 1): Int { x }
+class C(public n = 2) {
+  public m(k = 3): Int { k }
+  constructor(k = 3) {}
+}
+let g = fn (k = 3): Int { k };
+@d(y = 1) let h(z = 2): Void {}
+--- ast
+(Block
+  (Call
+    let
+    \word
+    ^f
+    x
+    (Block \_complexArg_ y \default 1)
+    \outType
+    Int
+    (Fun (Block x)))
+  (Call
+    class
+    \word
+    ^C
+    (Call @ public (Block \_complexArg_ n \default 2))
+    (Fun
+      (Block
+        (Call
+          @
+          public
+          (Call
+            m
+            (Block \_complexArg_ k \default 3)
+            \outType
+            Int
+            (Fun (Block k))))
+        (Call constructor (Call #desugarOperation = k 3) (Fun (Block))))))
+  (Decl
+    ^g
+    \init
+    (Call fn (Block \_complexArg_ k \default 3) \outType Int (Fun (Block k))))
+  (Call
+    @
+    (Call d (Call #desugarOperation = y 1))
+    (Call
+      let
+      \word
+      ^h
+      (Block \_complexArg_ z \default 2)
+      \outType
+      Void
+      (Fun (Block)))))
+error 94..99: Temper has no named arguments; to assign here, write `(x = 2)`
+error 140..145: Temper has no named arguments; to assign here, write `(x = 2)`

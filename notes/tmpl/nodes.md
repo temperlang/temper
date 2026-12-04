@@ -626,10 +626,11 @@ in the core fixture, used by the nodes that already exist.
   indices call `StringIndexOption`'s `@operator` method (`compareTo`
   compared with 0, or `eq`), its receiver upcast to the interface, as
   for a class's own.
-- **Optional parameters left out before one given:** where named
-  arguments skip core's optional parameter, which isn't nullable
-  (`near(x, absTol = 0.1)`), its argument is `Omitted`, not null; a
-  backend's connection decides what to pass.
+- **Optional parameters left out before one given:** where `null`
+  skips core's optional parameter, which isn't nullable, to give a later
+  one (`near(x, y, null, 0.1)`, as Temper has no named arguments), its
+  argument is `Omitted`, not null; a backend's connection decides what
+  to pass.
 - **`char'a'`** is its code point, an `Int32` constant, as Kotlin makes
   it; **`empty()`** calls core's connected function.
 - **`for … of` a string, and `String.forEach`,** inline as core's body

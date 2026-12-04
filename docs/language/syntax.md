@@ -167,10 +167,11 @@ foo(x) {
 // ⏸️
 ```
 
-which de-sugars to a single statement
+which de-sugars to a single statement, where the symbol `\bar` names the
+continuer, and the function after it applies `bar` to its arguments
 
 ```temper
-foo(x, fn { ... }, bar = fn (f) { f(y, fn { ... }) });
+foo(x, fn { ... }, \bar, fn (f) { f(y, fn { ... }) });
 // ⏸️
 ```
 

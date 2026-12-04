@@ -1264,6 +1264,22 @@ to report those inputs as expected.
   `MissingOperator` error ("Missing operators", above). `deviations.py`
   excuses inputs whose output shows one where Kotlin's has an error, as
   `missing-operator`.
+- **A bare `=` as a value needs parentheses** (#698's R7; `grammar.rs`,
+  `statement` and `arg`): `ls[i = 2]`, `return x = 1`, or `if (x = y)`
+  is an error, "Use parentheses for an assignment as a value: `(x = y)`",
+  except as a statement, the right operand of another `=` (`a = b = 42`,
+  `let y = x = 5`), or a `for` header's first or last part. An
+  argument's, `f(x = 2)`, which Kotlin reads as a named argument (then
+  drops the name in Python, or fails as "Unsupported value"), is an
+  assignment, with "Temper has no named arguments; to assign here, write
+  `(x = 2)`". Parameters keep their defaults where the call declares
+  something: a word before its name (`let f(y = 1)`, `class C(public n =
+  0)`) or an out type (`m(y = 1): Int`); so an untyped default in a
+  `constructor(…)` needs its type. Both fail where the assignment runs;
+  the rest parses and types on. A `when` arm's body is left to R12.
+  `deviations.py` excuses outputs with either error, as `assignment-value`.
+  Test: ast/edge-cases.cases, the R7 cases; kotlin-build-tree-tests.cases,
+  `labeledDoWhile`; fmt/fmt.cases; repl/errors.cases.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a
@@ -2807,9 +2823,9 @@ copied Kotlin's:
   - **C# analyzers** (CA1834, CA1806, CS0219): one-unit appends as
     chars, `_ = new C(…)` for a constructor called for effect, and an
     unread module `let` of a literal left out.
-  - **Named arguments that skip core's optional parameters** pass
-    `Omitted` in tmpl, and each connection writes the language's null
-    there, as Kotlin's output does.
+  - **A `null` that skips core's optional parameter** to give a later
+    one (`near(x, y, null, 0.1)`) passes `Omitted` in tmpl, and each
+    connection writes the language's null there, as Kotlin's output does.
   - Not fixed: Java's `round` is `Math.round`, which saturates and
     makes NaN 0, and Python's rounds half to even; on LuaJIT and Lua
     5.1, Kotlin's Lua runtime misparses (`tonumber(s, 10)` takes
