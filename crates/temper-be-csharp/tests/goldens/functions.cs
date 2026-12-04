@@ -28,13 +28,13 @@ public static class FunctionsGlobal
         return fn;
     }
 
-    /// <param name="f"><c>IntOp</c>: called with x.</param>
+    /// <param name="f"><c>int IntOp(int x)</c></param>
     internal static IntOp Twice(IntOp f)
     {
         return (int x) => f(f(x));
     }
 
-    /// <param name="f"><c>IntOp</c>: called with x.</param>
+    /// <param name="f"><c>int IntOp(int x)</c></param>
     internal static int ApplyTo(IntOp f, int x)
     {
         return f(x);
@@ -45,7 +45,7 @@ public static class FunctionsGlobal
         return x + 1;
     }
 
-    /// <param name="body"><c>Supplier&lt;SafeGenerator&lt;Empty&gt;&gt;</c>: called with nothing.</param>
+    /// <param name="body"><c>IEnumerable&lt;Tuple&lt;object?&gt;&gt; Supplier&lt;IEnumerable&lt;Tuple&lt;object?&gt;&gt;&gt;()</c></param>
     internal static void Drive(int steps, Func<IEnumerable<Tuple<object?>>> body)
     {
         IEnumerable<Tuple<object?>> g = body();
@@ -208,37 +208,37 @@ public static class FunctionsGlobal
         return s + " " + (g.Allows(1) ? "true" : "false");
     }
 
-    /// <param name="f"><c>Mapper&lt;T, O&gt;</c>: called with item.</param>
+    /// <param name="f"><c>O Mapper&lt;T, O&gt;(T item)</c></param>
     internal static O ListFirstThrough<T, O>(IReadOnlyList<T> ls, Func<T, O> f)
     {
         return f(Listed.Get(ls, 0));
     }
 
-    /// <param name="keep"><c>Predicate&lt;Int&gt;</c>: called with item.</param>
+    /// <param name="keep"><c>bool Predicate&lt;int&gt;(int item)</c></param>
     internal static IReadOnlyList<int> Kept(IReadOnlyList<int> xs, Func<int, bool> keep)
     {
         return Listed.ToReadOnlyList(Enumerable.Where(xs, keep));
     }
 
-    /// <param name="order"><c>Comparator&lt;Int&gt;</c>: called with left and right.</param>
+    /// <param name="order"><c>int Comparator&lt;int&gt;(int left, int right)</c></param>
     internal static IReadOnlyList<int> Ordered(IReadOnlyList<int> xs, Comparison<int> order)
     {
         return Listed.Sorted(xs, order);
     }
 
-    /// <param name="add"><c>Accumulator&lt;Int, Int&gt;</c>: called with accumulated and item.</param>
+    /// <param name="add"><c>int Accumulator&lt;int, int&gt;(int accumulated, int item)</c></param>
     internal static int Summed(IReadOnlyList<int> xs, Func<int, int, int> add)
     {
         return Enumerable.Aggregate(xs, 0, add);
     }
 
-    /// <param name="show"><c>EntryMapper&lt;String, Int, String&gt;</c>: called with key and value.</param>
+    /// <param name="show"><c>string EntryMapper&lt;string, int, string&gt;(string key, int value)</c></param>
     internal static IReadOnlyList<string> Shown(IReadOnlyDictionary<string, int> m, Func<string, int, string> show)
     {
         return Mapped.ToListWith(m, show);
     }
 
-    /// <param name="see"><c>EntryConsumer&lt;String, Int&gt;</c>: called with key and value.</param>
+    /// <param name="see"><c>void EntryConsumer&lt;string, int&gt;(string key, int value)</c></param>
     internal static void Visited(IReadOnlyDictionary<string, int> m, Action<string, int> see)
     {
         Mapped.ForEach(m, see);
@@ -263,7 +263,7 @@ public static class FunctionsGlobal
         }
     }
 
-    /// <param name="m"><c>MaybeInt</c>: called with n.</param>
+    /// <param name="m"><c>int? MaybeInt(int n)</c></param>
     internal static int OrLess(MaybeInt m, int n)
     {
         {

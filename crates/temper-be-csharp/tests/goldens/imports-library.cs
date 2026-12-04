@@ -16,7 +16,7 @@ public static class ImportsLibraryGlobal
         return ModulesGlobal.Sum(n) + HelpersGlobal.Twice(n) + HelpersGlobal.Base;
     }
 
-    /// <param name="rule"><c>Rule</c>: called with x.</param>
+    /// <param name="rule"><c>int Rule(int x)</c></param>
     public static int ViaRule(Rule rule)
     {
         return HelpersGlobal.Applied(rule, 1);

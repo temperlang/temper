@@ -19,8 +19,8 @@ public static class ContentTagsGlobal
         }
     }
 
-    /// <param name="same"><c>SameState</c>: called with a and b.</param>
-    /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
+    /// <param name="same"><c>bool SameState(bool a, bool b)</c></param>
+    /// <param name="callout"><c>void Callout(string problem, bool isError)</c></param>
     public static After PropagateOver(Propagator p, bool before, string? known, SameState same, Callout callout)
     {
         if (known == null)

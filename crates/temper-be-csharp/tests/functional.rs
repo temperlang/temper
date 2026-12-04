@@ -386,6 +386,39 @@ fn fun_aliases_only_unclashed() {
     });
 }
 
+/// What takes a `@fun` interface has an XML doc `<param>` (a property,
+/// `<value>`) with the interface's signature as C# writes a delegate's:
+/// its C# result (`void` for an `Action`), its name, with a generic
+/// one's type arguments as this use binds them, and its parameters' C#
+/// types and names, escaped for XML.
+#[test]
+fn fun_docs_read_as_signatures() {
+    kit::with_stack(|| {
+        let text = "# Documented\n\n    export @fun interface IntOp(x: Int): Int;\n    export @fun interface Sink(text: String): Void;\n    export @fun interface Pick<T>(a: T, b: T): T;\n    export @fun interface Lister(code: String, base: Int): List<String>?;\n    export let all(f: IntOp, s: Sink, p: Pick<Int>, l: Lister): Void { s(\"${f(p(1, 2))}\"); l(\"\", 3); }\n    export let picked<T>(p: Pick<T>, x: T): T { p(x, x) }\n    export class Holder(public op: IntOp) {}\n";
+        let case = Case::inline("documented", "documented.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let docs: Vec<&str> = (files.iter())
+            .filter(|f| f.path.ends_with(".cs"))
+            .flat_map(|f| f.text.lines())
+            .map(str::trim)
+            .filter(|l| l.starts_with("/// <param") || l.starts_with("/// <value"))
+            .collect();
+        let want = [
+            "/// <param name=\"f\"><c>int IntOp(int x)</c></param>",
+            "/// <param name=\"s\"><c>void Sink(string text)</c></param>",
+            "/// <param name=\"p\"><c>int Pick&lt;int&gt;(int a, int b)</c></param>",
+            "/// <param name=\"l\"><c>IReadOnlyList&lt;string&gt;? Lister(string code, int @base)</c></param>",
+            "/// <param name=\"p\"><c>T Pick&lt;T&gt;(T a, T b)</c></param>",
+            "/// <param name=\"op\"><c>int IntOp(int x)</c></param>",
+            "/// <value><c>int IntOp(int x)</c></value>",
+        ];
+        for line in want {
+            assert!(docs.contains(&line), "{line} not in {docs:#?}");
+        }
+        assert_eq!(docs.len(), want.len(), "{docs:#?}");
+    });
+}
+
 /// Host code a library needs but lacks fails its translation, naming the
 /// file, rather than C#'s compiler.
 #[test]

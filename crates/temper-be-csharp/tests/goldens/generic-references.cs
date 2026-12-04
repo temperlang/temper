@@ -34,13 +34,13 @@ public static class GenericReferencesGlobal
         return Listed.CreateReadOnlyList<T>();
     }
 
-    /// <param name="f"><c>IntOp</c>: called with x.</param>
+    /// <param name="f"><c>int IntOp(int x)</c></param>
     internal static int Apply(IntOp f, int x)
     {
         return f(x);
     }
 
-    /// <param name="f"><c>Mapper&lt;T, T&gt;</c>: called with item.</param>
+    /// <param name="f"><c>T Mapper&lt;T, T&gt;(T item)</c></param>
     internal static T Twice<T>(Func<T, T> f, T x)
     {
         return f(f(x));
@@ -57,7 +57,7 @@ public static class GenericReferencesGlobal
         return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
     }
 
-    /// <param name="f"><c>Mapper&lt;Int, Int&gt;</c>: called with item.</param>
+    /// <param name="f"><c>int Mapper&lt;int, int&gt;(int item)</c></param>
     internal static int OrLess(Func<int, int>? f, int x)
     {
         if (f != null)

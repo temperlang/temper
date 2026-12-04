@@ -12,7 +12,7 @@ public static class AsValuesGlobal
         console.Log("Called " + how + "!");
     }
 
-    /// <param name="f"><c>StringSink</c>: called with s.</param>
+    /// <param name="f"><c>void StringSink(string s)</c></param>
     internal static void CallIt(StringSink f)
     {
         f("by a function");

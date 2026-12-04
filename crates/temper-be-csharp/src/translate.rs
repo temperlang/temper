@@ -1126,7 +1126,7 @@ impl<'a> Translator<'a> {
     }
 
     /// A member's doc comment, before it, if it has one.
-    fn push_doc(&self, out: &mut Vec<tree::Member>, doc: Vec<String>) {
+    fn push_doc(out: &mut Vec<tree::Member>, doc: Vec<String>) {
         if !doc.is_empty() {
             out.push(tree::Member::Doc(doc));
         }
@@ -1394,7 +1394,7 @@ impl<'a> Translator<'a> {
                 } if p.decls.get(ctor).kind == DeclKind::Constructor => {
                     let kids = params;
                     let (_, params, body) = self.callable(m, ctor, params, Some(body))?;
-                    self.push_doc(&mut out, self.fun_docs(ctor, kids, &params));
+                    Self::push_doc(&mut out, self.fun_docs(ctor, kids, &params));
                     out.push(Member::Constructor {
                         name: self.simple_type_name(decl),
                         params,
@@ -1421,7 +1421,7 @@ impl<'a> Translator<'a> {
                     // where it's the one Temper calls ([`Self::forwards`]).
                     let kids = params;
                     let (result, params, body) = self.helper_body(m, md, params, body)?;
-                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let helper = self.default_helper(md);
                     let mut args = vec![Expr::name("this")];
                     args.extend(params.iter().map(|(_, n)| Expr::name(n.clone())));
@@ -1452,7 +1452,7 @@ impl<'a> Translator<'a> {
                 } => {
                     let kids = params;
                     let (result, params, body) = self.callable(m, md, params, Some(body))?;
-                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let (name, modifiers) = if is_plain_to_string(p, md) {
                         ("ToString".to_string(), "override ")
                     } else if interface && self.hides(decl, md) {
@@ -1473,7 +1473,7 @@ impl<'a> Translator<'a> {
                 Node::AbstractMethod { decl: md, params } => {
                     let kids = params;
                     let (result, params, _) = self.callable(m, md, params, None)?;
-                    self.push_doc(&mut out, self.fun_docs(md, kids, &params));
+                    Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let name = self.generic_name(md, self.member_name(md))?;
                     out.push(Member::Method {
                         access: self.member_access(md, interface),
@@ -1491,7 +1491,7 @@ impl<'a> Translator<'a> {
                 } => {
                     let kids = params;
                     let (result, params, body) = self.callable(m, f, params, Some(body))?;
-                    self.push_doc(&mut out, self.fun_docs(f, kids, &params));
+                    Self::push_doc(&mut out, self.fun_docs(f, kids, &params));
                     let name = self.generic_name(f, self.member_name(f))?;
                     // A private one is `internal`, as the module's class,
                     // whose static constructor sets static fields, may

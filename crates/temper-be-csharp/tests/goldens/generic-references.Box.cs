@@ -25,7 +25,7 @@ internal class Box<T>
         return new KeyValuePair<T, U>(this.value, other);
     }
 
-    /// <param name="f"><c>Mapper&lt;T, R&gt;</c>: called with item.</param>
+    /// <param name="f"><c>R Mapper&lt;T, R&gt;(T item)</c></param>
     public Box<R> Mapped<R>(Func<T, R> f)
     {
         return new Box<R>(f(this.value));

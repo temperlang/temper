@@ -185,8 +185,10 @@ one shape are one C# type and host code passes a lambda or method group.
 Core's `Comparator<T>` is `Comparison<T>`, which .NET's sorts take; its
 other role names, `Predicate<T>` included, are `Func` or `Action`. The
 interface's name and its parameters' names live on in an XML doc
-comment on what takes one: `/// <param name="f"><c>IntOp</c>: called
-with x.</param>`. Inside the generated code, each file names a
+comment on what takes one, its signature as C# writes a delegate's:
+`/// <param name="f"><c>int IntOp(int x)</c></param>`, `void` for an
+`Action`, and a generic one with the type arguments that use binds,
+`<c>bool Predicate&lt;int&gt;(int item)</c>`. Inside the generated code, each file names a
 non-generic one by a `using` alias, `using IntOp = System.Func<int,
 int>;`, unless another name clashes with it; aliases are only the
 file's, so callers see `Func<int, int>`, and a generic one stays its

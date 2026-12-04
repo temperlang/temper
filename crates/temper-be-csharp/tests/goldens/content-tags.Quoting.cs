@@ -35,7 +35,7 @@ public class Quoting : IContextualAutoescapingAccumulator
         return (bool a, bool b) => a == b;
     }
 
-    /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
+    /// <param name="callout"><c>void Callout(string problem, bool isError)</c></param>
     public static bool MergeStates(bool a, bool b, Callout callout)
     {
         if (a != b)
@@ -45,7 +45,7 @@ public class Quoting : IContextualAutoescapingAccumulator
         return a;
     }
 
-    /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
+    /// <param name="callout"><c>void Callout(string problem, bool isError)</c></param>
     public static void CheckEndState(bool inQuote, Callout callout)
     {
         if (inQuote)

@@ -20,7 +20,7 @@ public static class HelpersGlobal
         return Twice(x);
     }
 
-    /// <param name="rule"><c>Rule</c>: called with x.</param>
+    /// <param name="rule"><c>int Rule(int x)</c></param>
     public static int Applied(Rule rule, int x)
     {
         return rule(x);

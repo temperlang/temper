@@ -19,7 +19,7 @@ public class Picker
         }
     }
 
-    /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
+    /// <param name="callout"><c>void Callout(string problem, bool isError)</c></param>
     public IEscaper EscaperFor(bool inQuote, Callout callout)
     {
         if (this.strict && inQuote)
