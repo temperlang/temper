@@ -180,10 +180,19 @@ impl Settle {
             actuals = wanted;
         } else {
             let placed = self.placed_params(&params, &args);
+            let mut references = Vec::new();
             for (&arg, &i) in args.iter().zip(&placed) {
                 let Some(param) = params.get(i) else {
                     continue;
                 };
+                // A generic function's reference binds once the others
+                // have ([`Settle::bind_references`]).
+                if let Some(r) = self.generic_reference(arg, forced)? {
+                    if r.given.is_empty() {
+                        references.push((r, param.ty));
+                        continue;
+                    }
+                }
                 // A function literal binds only by what it declares: its
                 // result, and its parameters' types, if any.
                 let t = match self.lib.tree.kind(arg) {
@@ -208,6 +217,7 @@ impl Settle {
                 let types = &mut self.typing.types;
                 types.unify(param.ty, t, &formals, &mut actuals, &mut ambiguous);
             }
+            self.bind_references(&references, &formals, &mut actuals, &mut ambiguous);
             for (actual, &conflict) in actuals.iter_mut().zip(&ambiguous) {
                 if conflict {
                     *actual = UNKNOWN;
@@ -285,6 +295,38 @@ impl Settle {
         };
         let args = self.typing.types.args(wanted).to_vec();
         Ok(same.then_some(args))
+    }
+
+    /// Binds a generic call's type parameters by its arguments that are
+    /// generic functions' references, each with its parameter's type, as
+    /// `id` in `ns.map(id)` for `map<O>(f: Mapper<T, O>)`: each reference
+    /// is solved from what the other arguments bound
+    /// ([`Settle::solve_reference`]), so `id<Int32>`, and then binds as
+    /// a function of that type would, so `O` is `Int32`.
+    fn bind_references(
+        &mut self,
+        references: &[(super::fun_interfaces::GenericRef, TypeId)],
+        formals: &[SymbolId],
+        actuals: &mut [TypeId],
+        ambiguous: &mut [bool],
+    ) {
+        for (r, param) in references {
+            let types = &mut self.typing.types;
+            let want = types.substitute(*param, formals, actuals);
+            let want = match types.get(want) {
+                TypeData::Fn { .. } => Some(want),
+                _ => types.as_fn(want),
+            };
+            let Some(want) = want else {
+                continue;
+            };
+            let own = self.solve_reference(r, want);
+            let types = &mut self.typing.types;
+            if own.iter().all(|&a| types.is_known(a)) {
+                let t = types.substitute(r.sig, &r.formals, &own);
+                types.unify(*param, t, formals, actuals, ambiguous);
+            }
+        }
     }
 
     /// A solved call's type: its function's result with the solution
@@ -748,7 +790,7 @@ impl Settle {
 
     /// The generic function a callee names: one declared by `let` (not
     /// `var`), with type parameters and no declared type.
-    fn generic_fn(&self, callee: NodeId) -> Option<NodeId> {
+    pub(super) fn generic_fn(&self, callee: NodeId) -> Option<NodeId> {
         let tree = &self.lib.tree;
         let mut callee = callee;
         // Through another name for it, as an import makes

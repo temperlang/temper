@@ -7,10 +7,11 @@
 use super::{Translator, Tx};
 
 /// What an adapter ([`Translator::adapter`]) calls: a declared function,
-/// or a function value.
-#[derive(Clone, Copy)]
+/// with its type arguments if it's generic; a method, with its own, on a
+/// receiver; or a function value.
 pub(super) enum Callee {
-    Function(DeclId),
+    Function(DeclId, Vec<TypeId>),
+    Method(DeclId, Vec<TypeId>, NodeId),
     Value(NodeId),
 }
 use crate::core::{self, LET_VAR};
@@ -138,33 +139,86 @@ impl Translator<'_> {
     /// wants, as typing gives it; one whose signature only fits that type,
     /// as `fn (Int?): Int` for an `IntOp(x: Int): Int`, through an adapter
     /// that calls it ([`Self::adapter`]), as hosts without variance need.
+    /// So is a generic one, with the type arguments typing solved for it
+    /// from that type (F5), as `id<String>` for a `Mapper<String,
+    /// String>`, so no function value is itself generic, as hosts' can't
+    /// be (Java's and C#'s lambdas, C++'s `std::function`).
     pub(super) fn function_ref(&mut self, decl: DeclId, node: FNode) -> Tx<NodeId> {
-        if !self.b.program().decls.type_params(decl).is_empty() {
-            return self.not_yet(node, "a generic function as a value");
-        }
         let ty = self.expr_ty(node)?;
+        let type_args = self.call_type_args(node, decl)?;
         let sig = self.b.program().decls.get(decl).ty;
-        if self.b.fun_signature(ty) != Some(sig) {
+        if !type_args.is_empty() || self.b.fun_signature(ty) != Some(sig) {
             let span = self.span(node);
-            let made = self.adapter(Callee::Function(decl), ty, span);
+            let made = self.adapter(Callee::Function(decl, type_args), ty, span);
             return Ok(self.made(made, node));
         }
         let made = self.b.function_ref(ty, decl);
         Ok(self.own(made, node))
     }
 
+    /// A method of `receiver` as a value, as `box.pairWith`, or a bare
+    /// `pairWith` in its class: an adapter that calls it on the receiver,
+    /// computed once, where the reference is, with the type arguments
+    /// typing solved for it, if it's generic, as [`Self::function_ref`]
+    /// says.
+    pub(super) fn method_ref(
+        &mut self,
+        method: DeclId,
+        receiver: NodeId,
+        node: FNode,
+    ) -> Tx<NodeId> {
+        let ty = self.expr_ty(node)?;
+        if self.b.fun_signature(ty).is_none() {
+            return self.not_yet(node, "a method as a value of another type");
+        }
+        let type_args = self.call_type_args(node, method)?;
+        let span = self.span(node);
+        let made = self.adapter(Callee::Method(method, type_args, receiver), ty, span);
+        Ok(self.made(made, node))
+    }
+
+    /// `id<Int>`, a generic function or method given its type arguments,
+    /// as a value: as [`Self::function_ref`] or [`Self::method_ref`]
+    /// makes it, typed and with type arguments as typing gives them at
+    /// `node`.
+    pub(super) fn given_type_args(&mut self, node: FNode, base: FNode) -> Tx<NodeId> {
+        if self.kind(base) == NodeKind::RightName {
+            let decl = match self.declaration(base) {
+                Some(d) if self.decls.contains_key(&d) => Some(self.decls[&d]),
+                Some(d) => self.top_decl(d, base)?,
+                None => None,
+            };
+            if let Some(decl) = decl {
+                if self.b.program().decls.get(decl).kind == DeclKind::Function {
+                    return self.function_ref(decl, node);
+                }
+            }
+        }
+        if let Some(&Resolved::Decl(m)) = self.s.typing.resolved(base) {
+            if let Some(object) = self.dot_object(base) {
+                let (m, object) = (self.chase(m), self.static_object(object));
+                return self.read_member(m, object, node);
+            }
+        }
+        self.not_yet(node, "type arguments of another value")
+    }
+
     /// An adapter: a function literal of `want`'s signature that calls
     /// `callee` with its parameters and gives back what it does, each
     /// widened as the callee's signature wants (an `Int32` as an
     /// `Int32?`, a class as an interface it implements), for a function
-    /// whose signature only fits `want`'s. A value other than a
-    /// reference is kept in a local first, so it's computed once, where
-    /// the conversion is: `do { let f = g; fn (x) { f(x) } }`.
+    /// whose signature only fits `want`'s, a generic function specialized,
+    /// or a method bound to its receiver. A value other than a reference,
+    /// or a receiver other than `this`, is kept in a local first, so it's
+    /// computed once, where the conversion or reference is: `do { let f =
+    /// g; fn (x) { f(x) } }`.
     pub(super) fn adapter(&mut self, callee: Callee, want: TypeId, span: Span) -> NodeId {
         let Some(sig) = self.b.fun_signature(want) else {
             return match callee {
                 Callee::Value(value) => value,
-                Callee::Function(decl) => self.b.function_ref(want, decl),
+                Callee::Function(decl, _) => self.b.function_ref(want, decl),
+                // Never: [`Self::method_ref`] checks first.
+                Callee::Method(_, _, receiver) => receiver,
             };
         };
         let p = self.b.program();
@@ -179,14 +233,26 @@ impl Translator<'_> {
             .unwrap_or_default();
         let mut stmts = Vec::new();
         let kept = match callee {
-            Callee::Value(value) => {
+            // `this`, which the literal captures as it is.
+            Callee::Method(_, _, receiver)
+                if self.b.program().nodes.kind(receiver) == temper_tmpl::Kind::This =>
+            {
+                None
+            }
+            Callee::Value(value) | Callee::Method(_, _, value) => {
+                let name = match callee {
+                    Callee::Value(_) => "f",
+                    _ => "receiver",
+                };
                 let ty = self.b.program().nodes.ty(value);
-                let local = self.b.declare_made(DeclKind::Local, &["f"], self.owner, ty);
+                let local = self
+                    .b
+                    .declare_made(DeclKind::Local, &[name], self.owner, ty);
                 self.b.set_decl_spans(local, span, span);
                 stmts.push(self.b.let_stmt(local, Some(value)));
                 Some(local)
             }
-            Callee::Function(_) => None,
+            Callee::Function(..) => None,
         };
         let decl = self
             .b
@@ -202,9 +268,18 @@ impl Translator<'_> {
             args.push(self.b.local(d));
         }
         let call = match (callee, kept) {
-            (Callee::Function(target), _) => {
-                let args = self.fit_args(target, args);
-                self.b.call(target, &args)
+            (Callee::Function(target, type_args), _) => {
+                let args = self.fit_args_with(target, None, &type_args, args);
+                self.b.call_generic(target, &type_args, &args)
+            }
+            (Callee::Method(method, type_args, receiver), kept) => {
+                let receiver = match kept {
+                    Some(local) => self.b.local(local),
+                    None => receiver,
+                };
+                let args = self.fit_args_with(method, Some(receiver), &type_args, args);
+                self.b
+                    .call_method_generic(method, &type_args, receiver, &args)
             }
             (Callee::Value(_), Some(local)) => {
                 let f = self.b.local(local);

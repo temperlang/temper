@@ -1,0 +1,154 @@
+from collections.abc import Callable as _Callable, Sequence as _Sequence
+from temper_core import (
+    LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
+    boolean_to_string as _boolean_to_string,
+    list_get as _list_get,
+    list_join as _list_join,
+    list_map as _list_map,
+)
+from typing import (
+    Generic as _Generic,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+    cast as _cast,
+)
+
+__all__ = ('identity', 'is_present', 'single', 'nothing')
+
+_T = _TypeVar('_T')
+_A = _TypeVar('_A')
+_B = _TypeVar('_B')
+_U = _TypeVar('_U')
+_R = _TypeVar('_R')
+
+
+def identity(x: _T, /) -> _T:
+    return x
+
+
+def is_present(x: object | None, /) -> bool:
+    return x is not None
+
+
+def _pair_of(a: _A, b: _B, /) -> _Pair[_A, _B]:
+    return _Pair(a, b)
+
+
+def single(x: _T, /) -> _Sequence[_T]:
+    return (x,)
+
+
+def nothing() -> _Sequence[_T]:  # pyright: ignore[reportInvalidTypeVarUse]
+    return ()
+
+
+_Same: _TypeAlias = _Callable[[_T], _T]
+_IntOp: _TypeAlias = _Callable[[int], int]
+
+
+class _Box(_Generic[_T]):
+    __slots__ = ('_value',)
+    _value: _T
+
+    def __init__(self, /, value: _T) -> None:
+        self._value = value
+
+    @property
+    def value(self, /) -> _T:
+        return self._value
+
+    def pair_with(self, other: _U, /) -> _Pair[_T, _U]:
+        return _Pair(self._value, other)
+
+    def mapped(self, f: _Callable[[_T], _R], /) -> '_Box[_R]':
+        return _Box(f(self._value))
+
+    def self_mapper(self, /) -> _Callable[[_T], _T]:
+        return lambda item: identity(item)
+
+    def pairer(self, /) -> _Callable[[_U], _Pair[_T, _U]]:
+        return lambda item: self.pair_with(item)
+
+
+class _Boxes:
+    __slots__ = ()
+
+    @staticmethod
+    def wrap(x: _U, /) -> _Box[_U]:
+        return _Box(x)
+
+
+class _Holder:
+    __slots__ = ('_op', '_same')
+    _op: _IntOp
+    _same: _Same[str]
+
+    def __init__(self, /, op: _IntOp, same: _Same[str]) -> None:
+        self._op = op
+        self._same = same
+
+    @property
+    def op(self, /) -> _IntOp:
+        return self._op
+
+    @property
+    def same(self, /) -> _Same[str]:
+        return self._same
+
+
+def _apply(f: _IntOp, x: int, /) -> int:
+    return f(x)
+
+
+def _twice(f: _Callable[[_T], _T], x: _T, /) -> _T:
+    return f(f(x))
+
+
+def _same_of() -> _Callable[[_T], _T]:
+    return lambda item: identity(item)
+
+
+def _keep_all(xs: _Sequence[_T], /) -> _Sequence[_T]:
+    def f(item: _T, /) -> _T:
+        return identity(item)
+    return _list_map(xs, f)
+
+
+def _or_less(f: _Callable[[int], int] | None, x: int, /) -> int:
+    if f is not None:
+        return f(x)
+    else:
+        return -1
+
+
+_console: _LoggingConsole = _LoggingConsole(__name__)
+_m: _Callable[[str], str] = lambda item: identity(item)
+_op: _IntOp = lambda x: identity(x)
+_present: _Callable[[int], bool] = lambda item: is_present(item)
+_pairs2: _Callable[[str, int], _Pair[str, int]] = lambda key, value: _pair_of(key, value)
+_one: _Callable[[int], _Sequence[int]] = lambda item: single(item)
+_none: _Callable[[], _Sequence[str]] = lambda: _cast('_Sequence[str]', nothing())
+_explicit: _Callable[[int], int] = lambda item: identity(item)
+_maybe: _Callable[[int], int] | None = lambda item: identity(item)
+_console.log(f"lets {_m('a')} {_op(1)} {_boolean_to_string(_present(2))} {_pairs2('k', 3).key} {_list_get(_one(4), 0)} {len(_none())} {_explicit(5)} {_or_less(_maybe, 6)}")
+_holder: _Holder = _Holder(lambda x: identity(x), lambda x: identity(x))
+_ops: _Sequence[_IntOp] = ((lambda x: identity(x)), _op)
+_console.log(f"places {_apply(lambda x: identity(x), 7)} {_holder.op(8)} {_holder.same('h')} {_list_get(_ops, 0)(9)} {_cast('_Callable[[int], int]', _same_of())(10)} {_twice(lambda item: identity(item), 11)}")
+_ns: _Sequence[int] = (1, 2, 3)
+_same: _Sequence[int] = _list_map(_ns, lambda item: identity(item))
+_kept: _Sequence[str] = _keep_all(('x', 'y'))
+_wrapped: _Sequence[_Box[int]] = _list_map(_ns, lambda item: _Boxes.wrap(item))
+_console.log(f"generic calls {_list_join(_same, ',', lambda n: str(n))} {_list_join(_kept, ',', lambda s: s)} {_list_get(_wrapped, 2).value}")
+_s: _Same[str] = lambda x: identity(x)
+_back: _Callable[[str], str] = _s
+_direct: _Same[int] = lambda arg0: identity(arg0)
+_inferred: _Same[bool] = lambda arg0: identity(arg0)
+_console.log(f"converted {_back('b')} {_direct(12)} {_boolean_to_string(_inferred(True))}")
+_wrap: _Callable[[int], _Box[int]] = lambda item: _Boxes.wrap(item)
+_box: _Box[str] = _Box('v')
+_receiver = _box
+_pairs: _Callable[[int], _Pair[str, int]] = lambda item: _receiver.pair_with(item)
+_pairer: _Callable[[bool], _Pair[str, bool]] = _cast('_Callable[[bool], _Pair[str, bool]]', _box.pairer())
+_mapped: _Box[str] = _box.mapped(lambda item: identity(item))
+_console.log(f"methods {_wrap(13).value} {_Boxes.wrap(14).value} {_pairs(15).key}{_pairs(15).value} {_box.pair_with(16).value} {_mapped.value} {_box.self_mapper()('w')} {_boolean_to_string(_pairer(True).value)}")

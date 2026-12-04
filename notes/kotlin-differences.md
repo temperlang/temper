@@ -141,9 +141,11 @@ Language and frontend:
   literals and references to declared functions and methods take the
   interface wanted, so no conversion is needed there. Bare function
   types, `fn (Int): Boolean` as a type, are gone (F1, 2026-12-02): each
-  is an error naming core's role name that fits, as `Predicate<Int>`,
-  where Kotlin accepts them; messages show the compiler's function types
-  in words. A function fits only soundly (2026-12-02): `fn
+  is an error ("`fn (Int): Boolean` isn't a type; use a @fun
+  interface"), where Kotlin accepts them; messages show the compiler's
+  function types in words. A reference to a generic function takes its
+  type arguments from the interface wanted (F5), `id<String>` for a
+  `Mapper<String, String>`, where Kotlin leaves them unsolved. A function fits only soundly (2026-12-02): `fn
   (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
   accepts as an `AnyValue` may hold a `String`. A function literal or
   reference that initializes a `let` without a type is an error too ("f
@@ -450,7 +452,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **A trailing block placed past a skipped optional parameter** crashes
   Kotlin's typer (a `NullPointerException` in `Typer.typeCallByParts2`,
   on the null put in for the skipped parameter): `h(1) { … }`, for `let
-  h(n: Int, s: String = "d", g: (fn (): Void)? = null)`, a method's
+  h(n: Int, s: String = "d", g: Done? = null)`, for `@fun interface
+  Done(): Void`, a method's
   too. Tempest passes the block as `g`, and `s` takes its default
   ([typing.md](typing.md), "Function literals and target typing";
   `tests/settle/run.cases`).
@@ -514,8 +517,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Type checks depend on constant folding:** `take(maybe(1))` is
   accepted, `take(maybe(y))` isn't. Tempest matches, reporting no more
   than Kotlin (`may_fold`; [milestone-4.md](history/milestone-4.md), flow facts).
-- **A nullable function folded to null,** `let g: fn (Int): Boolean =
-  h` for `let h: (fn (Int): Boolean)? = null`, is reported with internal
+- **A nullable function folded to null,** `let g: Predicate<Int> = h`
+  for `let h: Predicate<Int>? = null`, is reported with internal
   names: "Expected subtype of Fn__1006<Int32, Boolean>, but got
   Fn__1006<Int32, Boolean>?". Tempest doesn't report it yet, as for any
   nullable name Kotlin might fold ([milestone-4.md](history/milestone-4.md),
@@ -775,11 +778,11 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   "but got Top", so tempest doesn't report those yet. Some say "No type
   for expr" instead of what's wrong, as a literal whose declared result
   isn't the one wanted where that's a `String` or nullable (`chk5(true) {
-  (x): Int => 1 }`, for `chk5(c: Boolean, m: fn (Int): String)`), a list
-  literal result that doesn't fit, or `wiI { x => "" }`, for `wiI(m: fn
-  (Int): Int): Int { 1 }`; tempest says what's wrong. And valid code
+  (x): Int => 1 }`, for `chk5(c: Boolean, m: Mapper<Int, String>)`), a
+  list literal result that doesn't fit, or `wiI { x => "" }`, for
+  `wiI(m: Mapper<Int, Int>): Int { 1 }`; tempest says what's wrong. And valid code
   fails: `opts(fn (x: Int): Int { x }) { x => x.length }`, for `opts(f:
-  fn (Int): Int, g: fn (String): String)`, is "No type for expr" and "No
+  Mapper<Int, Int>, g: Mapper<String, String>)`, is "No type for expr" and "No
   type for subject of .length"; tempest accepts it. A `return panic()`
   in a literal is "but got Top", and `return null` "but got
   Never<Empty>?"; tempest accepts the first and says "but got Int32?"
@@ -911,7 +914,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   only those the receiver's
   parameter's type doesn't name, as a method's own:
   `[3].firstThrough<String> { … }` for `listFirstThrough<T, O>(ls:
-  List<T>, f: fn (T): O): O`. Core's generic list and map methods are
+  List<T>, f: Mapper<T, O>): O`. Core's generic list and map methods are
   such extensions (above, "Core's generic interface methods").
   Test: programs/functions (`firstThrough<String>`, `firstOr<Int>`), on
   every backend.

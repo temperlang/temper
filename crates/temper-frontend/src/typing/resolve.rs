@@ -229,15 +229,22 @@ impl Settle {
                             // field`) is called as the value it holds,
                             // as its own type here gives it: a null check
                             // may have narrowed it, and what it was read
-                            // from may have changed since.
+                            // from may have changed since. So is a typed
+                            // name for a generic function, `let m:
+                            // Mapper<String, String> = id`, whose value
+                            // is `id` specialized, not `id` (F5).
                             Some((other, NodeKind::RightName)) if !symbol.mutable && depth < 8 => {
+                                let typed = core::let_parts(tree, decl).1.is_some();
                                 let found = self.resolve_callee_in(other, depth + 1);
                                 if let Some(Resolved::Decl(d)) = found {
                                     let tree = &self.lib.tree;
                                     let init = (tree.kind(d) == NodeKind::Let)
                                         .then(|| core::let_parts(tree, d).2)
-                                        .flatten();
-                                    if init.is_some_and(|i| tree.kind(i) == NodeKind::Fn) {
+                                        .flatten()
+                                        .filter(|&i| tree.kind(i) == NodeKind::Fn);
+                                    let generic = init
+                                        .is_some_and(|i| !core::type_params(tree, i).is_empty());
+                                    if init.is_some() && !(typed && generic) {
                                         return found;
                                     }
                                 }

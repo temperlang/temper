@@ -12,10 +12,32 @@ use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, LET_VAR, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
 use crate::core::{ROLE_CONSTRUCTOR, ROLE_SETTER};
 use crate::library::{FunRule, Level, Message};
-use crate::scope::SymbolKind;
+use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
-use crate::types::{ANY_VALUE, BOOLEAN, INT32, TypeData, TypeId, VOID};
+use crate::types::{ANY_VALUE, TypeData, TypeId, UNKNOWN};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
+
+/// A reference to a generic function or method as a value
+/// ([`Settle::generic_reference`]).
+pub(super) struct GenericRef {
+    /// Its signature, with its own type parameters as written, and a
+    /// method's receiver's type arguments put in.
+    pub sig: TypeId,
+    /// Its own type parameters.
+    pub formals: Vec<SymbolId>,
+    /// The type arguments written for it, if any.
+    pub given: Vec<NodeId>,
+    /// The reference without them: `id`, or `C.make`.
+    base: NodeId,
+}
+
+/// A generic function's reference's type arguments, given or solved
+/// ([`Settle::reference_type_args`]), with the `@fun` interface wanted,
+/// if one is.
+struct Specialized {
+    type_args: Vec<TypeId>,
+    interface: Option<TypeId>,
+}
 
 impl Settle {
     /// The type of `node`, of type `t`, where it's a function literal or a
@@ -28,7 +50,14 @@ impl Settle {
         t: TypeId,
         forced: bool,
     ) -> Result<TypeId, Fact> {
-        if !matches!(self.typing.types.get(t), TypeData::Fn { .. }) {
+        let explicit = self.angle_parts(node).is_some();
+        if !explicit && !matches!(self.typing.types.get(t), TypeData::Fn { .. }) {
+            return Ok(t);
+        }
+        if let Some(r) = self.generic_reference(node, forced)? {
+            return self.target_generic(node, r, forced);
+        }
+        if explicit {
             return Ok(t);
         }
         let is_literal = self.lib.tree.kind(node) == NodeKind::Fn;
@@ -44,6 +73,220 @@ impl Settle {
             && types.is_known(wanted)
             && types.is_subtype(t, wanted) != Some(false);
         Ok(if fits { wanted } else { t })
+    }
+
+    /// A reference to a generic function or method as a value (F5), as
+    /// `id`, `C.make`, `c.pick`, or `id<Int>`, its type arguments given,
+    /// but not a callee, nor the `id` in `id<Int>`.
+    pub(super) fn generic_reference(
+        &mut self,
+        node: NodeId,
+        forced: bool,
+    ) -> Result<Option<GenericRef>, Fact> {
+        let tree = &self.lib.tree;
+        let parent = self
+            .typing
+            .parent(node)
+            .filter(|&p| tree.kind(p) == NodeKind::Call);
+        if parent.is_some_and(|p| {
+            let children = tree.children(p);
+            children.first() == Some(&node)
+                || (children.get(1) == Some(&node) && self.angle_parts(p).is_some())
+        }) {
+            return Ok(None);
+        }
+        let (base, given) = self.angle_parts(node).unwrap_or((node, Vec::new()));
+        if let Some(f) = self.generic_fn(base) {
+            let sig = self.fn_signature(f);
+            let formals = self.own_formals(f);
+            return Ok(Some(GenericRef {
+                sig,
+                formals,
+                given,
+                base,
+            }));
+        }
+        let tree = &self.lib.tree;
+        let member = match tree.kind(base) {
+            NodeKind::RightName => (self.scopes.resolved(base))
+                .is_some_and(|b| self.scopes.symbol(b).kind == SymbolKind::Member),
+            NodeKind::Call => self.dot_parts(base).is_some(),
+            _ => false,
+        };
+        if !member {
+            return Ok(None);
+        }
+        Ok((self.generic_method(base, forced)?).map(|m| GenericRef {
+            sig: m.sig,
+            formals: m.formals,
+            given,
+            base,
+        }))
+    }
+
+    /// `id<Int>`'s parts, `id` and its type arguments, if `node` is a
+    /// generic type's or function's name given type arguments.
+    fn angle_parts(&self, node: NodeId) -> Option<(NodeId, Vec<NodeId>)> {
+        let tree = &self.lib.tree;
+        if tree.kind(node) != NodeKind::Call {
+            return None;
+        }
+        let (&angle, rest) = tree.children(node).split_first()?;
+        let (&base, args) = rest.split_first()?;
+        (self.scopes.resolved_builtin(angle) == Some(Builtin::Function(Function::Angle)))
+            .then(|| (base, args.to_vec()))
+    }
+
+    /// The type of `r`, a generic function's reference at `node`,
+    /// specialized (F5) as [`Settle::reference_type_args`] says, which is
+    /// kept for tmpl. It's the `@fun` interface wanted if the function so
+    /// specialized fits it, else the function's type, which the place
+    /// reports. With nothing wanted, or a type parameter left unsolved,
+    /// which [`Settle::check_generic_reference`] reports, its type
+    /// parameters are unknown, as an unsolved call's are, so it reports
+    /// nothing more.
+    fn target_generic(
+        &mut self,
+        node: NodeId,
+        r: GenericRef,
+        forced: bool,
+    ) -> Result<TypeId, Fact> {
+        let erased = self.typing.types.erase(r.sig, &r.formals);
+        let Some(Specialized {
+            type_args: actuals,
+            interface,
+        }) = self.reference_type_args(node, &r, forced)?
+        else {
+            return Ok(erased);
+        };
+        if !forced {
+            self.typing.type_args.insert(node, actuals.clone());
+        }
+        let types = &mut self.typing.types;
+        if !actuals.iter().all(|&a| types.is_known(a)) {
+            return Ok(interface.unwrap_or(erased));
+        }
+        let specialized = types.substitute(r.sig, &r.formals, &actuals);
+        Ok(match interface {
+            Some(w) if types.is_subtype(specialized, w) != Some(false) => w,
+            _ => specialized,
+        })
+    }
+
+    /// The type arguments of `r`, a generic function's reference at
+    /// `node`, as given, or else solved from the function type its place
+    /// wants ([`Settle::solve_reference`]), with the `@fun` interface
+    /// wanted, if one is. None with neither, or the wrong number given.
+    fn reference_type_args(
+        &mut self,
+        node: NodeId,
+        r: &GenericRef,
+        forced: bool,
+    ) -> Result<Option<Specialized>, Fact> {
+        let wanted = (self.wanted_type(node, forced)?).map(|w| self.non_null(w));
+        // A generic call's argument may want an interface it hasn't all
+        // solved, as `Mapper<Int32, O>` for `ns.map(id)`: what it has
+        // solved still solves the reference.
+        let types = &mut self.typing.types;
+        let fun = wanted.filter(|&w| types.is_fun_interface(w));
+        let interface = fun.filter(|&w| types.is_known(w));
+        let want_fn = match wanted {
+            Some(w) if matches!(types.get(w), TypeData::Fn { .. }) => Some(w),
+            _ => fun.and_then(|w| types.as_fn(w)),
+        };
+        if !r.given.is_empty() {
+            if r.given.len() != r.formals.len() {
+                return Ok(None);
+            }
+            let type_args = r.given.iter().map(|&t| self.eval_type(t)).collect();
+            return Ok(Some(Specialized {
+                type_args,
+                interface,
+            }));
+        }
+        Ok(want_fn.map(|want| Specialized {
+            type_args: self.solve_reference(r, want),
+            interface,
+        }))
+    }
+
+    /// The type arguments of `r`, a generic function's reference, that
+    /// fit it to `want`, a function type, as a call's are solved from its
+    /// arguments: from `want`'s parameters first, as what it's given, and
+    /// for those they leave unknown, from its result. Unknown where
+    /// neither binds one, or the parameters bind it two ways. So `id`
+    /// for a `Mapper<Int, String>` is `id<Int>`, which then doesn't fit.
+    pub(super) fn solve_reference(&mut self, r: &GenericRef, want: TypeId) -> Vec<TypeId> {
+        let types = &mut self.typing.types;
+        let n = r.formals.len();
+        let (mut actuals, mut conflicts) = (vec![UNKNOWN; n], vec![false; n]);
+        let (
+            TypeData::Fn { params, ret, .. },
+            TypeData::Fn {
+                params: wanted,
+                ret: result,
+                ..
+            },
+        ) = (types.get(r.sig).clone(), types.get(want).clone())
+        else {
+            return actuals;
+        };
+        for (p, w) in params.iter().zip(&wanted) {
+            types.unify(p.ty, w.ty, &r.formals, &mut actuals, &mut conflicts);
+        }
+        let (mut late, mut late_conflicts) = (actuals.clone(), conflicts.clone());
+        types.unify(ret, result, &r.formals, &mut late, &mut late_conflicts);
+        for i in 0..n {
+            if conflicts[i] {
+                actuals[i] = UNKNOWN;
+            } else if actuals[i] == UNKNOWN && !late_conflicts[i] {
+                actuals[i] = late[i];
+            }
+        }
+        actuals
+    }
+
+    /// Reports a generic function's reference whose type parameters the
+    /// interface wanted doesn't solve, asking for type arguments, or
+    /// solves outside a bound, as a call's are reported
+    /// ([`Settle::check_generic_call`]).
+    pub(super) fn check_generic_reference(&mut self, node: NodeId) {
+        let Ok(Some(r)) = self.generic_reference(node, true) else {
+            return;
+        };
+        let Ok(Some(Specialized {
+            type_args: actuals, ..
+        })) = self.reference_type_args(node, &r, true)
+        else {
+            return;
+        };
+        let span = self.lib.tree.span(node);
+        if let Some(i) = actuals.iter().position(|&a| !self.typing.types.is_known(a)) {
+            let Ok(Some(wanted)) = self.wanted_type(node, true) else {
+                return;
+            };
+            let name = self.lib.source_text(self.lib.tree.span(r.base)).to_string();
+            let param = self.typing.types.param(r.formals[i]);
+            let message = Message::FunRefUnsolved(self.show(wanted), name, self.show(param));
+            self.lib.report(Level::Error, message, span);
+            return;
+        }
+        for (&formal, &actual) in r.formals.iter().zip(&actuals) {
+            let types = &mut self.typing.types;
+            let param = types.param(formal);
+            let bound = types.upper(param);
+            let wanted = types.substitute(bound, &r.formals, &actuals);
+            if types.fits_bound(actual, wanted) {
+                continue;
+            }
+            let message = Message::TypeFormalBound(
+                self.show_formal(formal),
+                self.show(actual),
+                self.show(bound),
+            );
+            self.lib.report(Level::Error, message, span);
+            return;
+        }
     }
 
     /// Whether `node` reads a declared function, as `isPos` for `let
@@ -153,59 +396,20 @@ impl Settle {
     }
 
     /// Reports a bare function type, as `fn (Int): Boolean`, which isn't
-    /// a type now that function types are named (F1), suggesting the
-    /// role name of core's that fits its shape, if one does
-    /// ([`Settle::role_for_shape`]). It's still typed as the function type
-    /// it would be, so checking goes on.
+    /// a type, as function types are named (F1). It's still typed as the
+    /// function type it would be, so checking goes on.
     pub(super) fn check_bare_fn_type(&mut self, call: NodeId) {
         let tree = &self.lib.tree;
-        let Some((&callee, parts)) = tree.children(call).split_first() else {
+        let Some(&callee) = tree.children(call).first() else {
             return;
         };
         if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::FnType)) {
             return;
         }
-        let parts = parts.to_vec();
-        let role = self.role_for_shape(&parts);
         let span = self.lib.tree.span(call);
         let written = self.lib.source_text(span).to_string();
         self.lib
-            .report(Level::Error, Message::BareFnType(written, role), span);
-    }
-
-    /// Core's role name, as written for a function type's `parts`, its
-    /// parameters' types and then its result's, that fits its shape: a
-    /// `Supplier<R>` for `fn (): R`; a `Predicate<T>`, `Consumer<T>`, or
-    /// `Mapper<T, R>` for one parameter, by its result (`Boolean`, `Void`,
-    /// or else); and for two, an `EntryConsumer<K, V>` for a `Void`
-    /// result, a `Comparator<T>` for an `Int` from two of a type, an
-    /// `Accumulator<A, T>` for an `A` from an `A` first, and else an
-    /// `EntryMapper<K, V, R>`. None for more parameters, for `fn (): Void`,
-    /// or for one that may bubble, as no role name can yet.
-    fn role_for_shape(&mut self, parts: &[NodeId]) -> Option<String> {
-        let (&ret, params) = parts.split_last()?;
-        if self.is_throws(ret) {
-            return None;
-        }
-        let text = |s: &Self, n: NodeId| s.lib.source_text(s.lib.tree.span(n)).to_string();
-        let r = self.eval_type(ret);
-        let ts: Vec<TypeId> = params.iter().map(|&p| self.eval_type(p)).collect();
-        let (rt, ps): (String, Vec<String>) = (
-            text(self, ret),
-            params.iter().map(|&p| text(self, p)).collect(),
-        );
-        Some(match ps.as_slice() {
-            [] if r == VOID => return None,
-            [] => format!("Supplier<{rt}>"),
-            [t] if r == BOOLEAN => format!("Predicate<{t}>"),
-            [t] if r == VOID => format!("Consumer<{t}>"),
-            [t] => format!("Mapper<{t}, {rt}>"),
-            [k, v] if r == VOID => format!("EntryConsumer<{k}, {v}>"),
-            [t, _] if r == INT32 && ts[0] == ts[1] => format!("Comparator<{t}>"),
-            [a, t] if r == ts[0] => format!("Accumulator<{a}, {t}>"),
-            [k, v] => format!("EntryMapper<{k}, {v}, {rt}>"),
-            _ => return None,
-        })
+            .report(Level::Error, Message::BareFnType(written), span);
     }
 
     /// Reports how a `@fun` interface's declaration breaks the rules

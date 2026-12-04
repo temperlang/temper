@@ -302,7 +302,10 @@ impl Settle {
             let wanted = self.wanted_type(call, forced)?;
             return Ok(wanted.and_then(|t| self.wanted_element(t)));
         }
-        let is_literal = self.lib.tree.kind(args[index]) == NodeKind::Fn;
+        // A generic function's reference, as `id` in `ns.map(id)`, is
+        // solved with the call, as a literal is.
+        let is_literal = self.lib.tree.kind(args[index]) == NodeKind::Fn
+            || (self.generic_reference(args[index], forced)?).is_some_and(|r| r.given.is_empty());
         // A list literal, as `[]` or `[new Sub()]` where a `List<Super<T>>`
         // is wanted, takes a generic function's type parameters as solved
         // from all the arguments, as a function literal does.

@@ -138,7 +138,11 @@ impl Translator<'_> {
         let closure = self.closure(id, decl, params, body);
         self.group = group;
         self.this = saved_this;
-        let closure = self.arc(Expr::Move(Box::new(closure?)));
+        let closure = match called_alone(closure?) {
+            Ok(f) => f,
+            Err(closure) => Expr::Move(Box::new(closure)),
+        };
+        let closure = self.arc(closure);
         Ok(if clones.is_empty() {
             closure
         } else {
@@ -266,7 +270,8 @@ impl Translator<'_> {
                     return Ok(Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, closure)));
                 }
                 let closure = self.closure(a, decl, params, body)?;
-                Ok(Expr::unary(Unary::Ref, closure))
+                let f = called_alone(closure).unwrap_or_else(|closure| closure);
+                Ok(Expr::unary(Unary::Ref, f))
             }
             Node::FunctionRef { target } => {
                 let f = self.function_value(target)?;
@@ -322,4 +327,22 @@ impl Translator<'_> {
 fn is_core(p: &temper_tmpl::Program, decl: DeclId) -> bool {
     temper_tmpl::qname::is_external(p, decl) && temper_tmpl::qname::library_of(p, decl) == "core"
         || p.decls.get(decl).kind == DeclKind::Removed
+}
+
+/// The function a closure of no parameters only calls, with nothing, as
+/// `nothing::<T>` for `|| nothing::<T>()`, which tmpl's adapter for a
+/// generic function's reference makes, and which clippy's
+/// `redundant_closure` wants as the function itself; else the closure.
+fn called_alone(closure: Expr) -> Result<Expr, Expr> {
+    match &closure {
+        Expr::Closure(params, body) if params.is_empty() && body.stmts.is_empty() => {
+            match body.tail.as_deref() {
+                Some(Expr::Call(f, args)) if args.is_empty() && matches!(**f, Expr::Path(_)) => {
+                    Ok((**f).clone())
+                }
+                _ => Err(closure),
+            }
+        }
+        _ => Err(closure),
+    }
 }

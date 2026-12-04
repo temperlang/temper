@@ -303,11 +303,14 @@ pub enum Message {
     /// nothing gives it its interface: the `let`'s name, and `literal` or
     /// `reference`.
     UntypedFunLiteral(String, &'static str),
-    /// Ours: a bare function type, as `fn (Int): Boolean`, which Temper
-    /// no longer has, as function types are named (`@fun` interfaces):
-    /// the type as written, and core's role name that fits its shape, as
-    /// `Predicate<Int>`, if one does.
-    BareFnType(String, Option<String>),
+    /// Ours: a reference to a generic function as a value whose type
+    /// parameter the `@fun` interface wanted doesn't solve (F5): the
+    /// interface, the reference as written, and the type parameter.
+    FunRefUnsolved(String, String, String),
+    /// Ours: a bare function type, as `fn (Int): Boolean`, which isn't a
+    /// type, as function types are named (`@fun` interfaces): the type as
+    /// written.
+    BareFnType(String),
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
@@ -652,14 +655,13 @@ impl Message {
                 "{name} needs a declared type, such as a @fun interface, since a function \
                  {what} takes its type from the type wanted"
             ),
-            Message::BareFnType(written, Some(role)) => format!(
-                "`{written}` isn't a type, as function types are named: use core's `{role}`, \
-                 or declare a @fun interface"
+            Message::FunRefUnsolved(wanted, name, param) => format!(
+                "{wanted} doesn't determine {name}'s type parameter {param}; give its type \
+                 arguments, as `{name}<…>`"
             ),
-            Message::BareFnType(written, None) => format!(
-                "`{written}` isn't a type, as function types are named: declare a @fun \
-                 interface for it"
-            ),
+            Message::BareFnType(written) => {
+                format!("`{written}` isn't a type; use a @fun interface")
+            }
             Message::FunInterfaceRule(name, rule) => match rule {
                 FunRule::Supertype(t) => {
                     format!("@fun interface {name} may extend only AnyValue, not {t}")

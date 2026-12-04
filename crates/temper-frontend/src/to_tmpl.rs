@@ -3091,6 +3091,9 @@ impl Translator<'_> {
         if f == Some(Function::As) {
             return self.as_cast(node, args);
         }
+        if let (Some(Function::Angle), Some(&base)) = (f, args.first()) {
+            return self.given_type_args(node, base);
+        }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {
                 let d = self.chase(d);

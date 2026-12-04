@@ -1069,8 +1069,12 @@ impl<'a> Translator<'a> {
         self.loops = loops;
         self.labels = labels;
         let (params, result, body) = parts?;
-        // A local function's name maps to the local's; a literal's has no
-        // name in the source.
+        // A local function's name maps to the local's, and the function to
+        // its declaration, as its value may be made for it (an adapter for
+        // a reference); a literal's has no name in the source.
+        let span = (named.map(|local| p.decls.get(local).span))
+            .filter(|s| s.is_known())
+            .unwrap_or(p.nodes.span(id));
         let (name, name_span, source_name) = match named {
             Some(local) => (
                 self.name(local),
@@ -1089,7 +1093,7 @@ impl<'a> Translator<'a> {
             result,
             body,
         }
-        .spanned(p.nodes.span(id)))
+        .spanned(span))
     }
 
     /// Parameters' names and types.

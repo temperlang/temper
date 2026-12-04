@@ -315,8 +315,11 @@ pub fn without_net(cases: &mut [Case]) {
 /// or map they walk, which must stay memory safe and never deadlock,
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
-/// it), with the message its ` ```panic ` block gives ([`check_case`]).
-pub const PROGRAMS: [&str; 25] = [
+/// it), with the message its ` ```panic ` block gives ([`check_case`]);
+/// `generic-references` generic functions and methods as values, each
+/// specialized to the `@fun` interface its place wants, as hosts'
+/// function values can't be generic.
+pub const PROGRAMS: [&str; 26] = [
     "classes",
     "nullables",
     "generics",
@@ -342,6 +345,7 @@ pub const PROGRAMS: [&str; 25] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
+    "generic-references",
 ];
 
 /// The shared programs that run as tests, as a functional test with

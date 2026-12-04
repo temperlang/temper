@@ -1042,7 +1042,8 @@ impl Translator<'_> {
     }
 
     /// Reads a member of `object` (or of `this`, if `None`): a field, a
-    /// getter's value, or a static field.
+    /// getter's value, or a static field; or a method or static method as
+    /// a value.
     pub(super) fn read_member(&mut self, m: FNode, object: Option<FNode>, at: FNode) -> Tx<NodeId> {
         let m = self.accessor(m, false);
         let member = self.member(m, at)?;
@@ -1063,7 +1064,10 @@ impl Translator<'_> {
                 self.b.call_method(get, object, &[])
             }
             Member::Static(d) => return self.function_ref(d, at),
-            _ => return self.not_yet(at, "a method as a value"),
+            Member::Method(d) => {
+                let receiver = self.receiver(object, d, at)?;
+                return self.method_ref(d, receiver, at);
+            }
         };
         Ok(self.own(made, at))
     }

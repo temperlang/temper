@@ -135,10 +135,10 @@
 19:1 -> ../modules.temper.md:65:5  export function ruled(n) { <- export let ruled(n: Int): In
 19:17 -> ../modules.temper.md:65:16 (ruled)  ruled(n) { <- ruled(n: Int): Int {
 19:22 -> ../modules.temper.md:65:5  (n) { <- export let ruled(n: Int): In
-20:3 -> ../modules.temper.md:66:24  /** <- fn (x: Int): Int { x + 3 };
-24:3 -> ../modules.temper.md:66:24  function rule(x) { <- fn (x: Int): Int { x + 3 };
+20:3 -> ../modules.temper.md:66:7  /** <- let rule: Rule = fn (x: Int)
+24:3 -> ../modules.temper.md:66:7  function rule(x) { <- let rule: Rule = fn (x: Int)
 24:12 -> ../modules.temper.md:66:11 (rule)  rule(x) { <- rule: Rule = fn (x: Int): In
-24:16 -> ../modules.temper.md:66:24  (x) { <- fn (x: Int): Int { x + 3 };
+24:16 -> ../modules.temper.md:66:7  (x) { <- let rule: Rule = fn (x: Int)
 25:5 -> ../modules.temper.md:66:43  return (x + 3) | 0; <- x + 3 };
 27:3 -> ../modules.temper.md:67:7  return applied(rule, n); <- applied(rule, n)
 30:1 -> ../modules.temper.md:25:5  class Engine extends type() <- class Engine(public name: St

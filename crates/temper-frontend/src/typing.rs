@@ -1282,6 +1282,7 @@ impl Settle {
             (NodeKind::RightName, ..) => {
                 self.check_bare_never(node);
                 self.check_void_type(node);
+                self.check_generic_reference(node);
             }
             (NodeKind::Let, ..) => self.check_let(node),
             (NodeKind::Assign, Some(target), Some(value)) if count == 2 => {
@@ -1336,6 +1337,7 @@ impl Settle {
             }
             (NodeKind::Call, ..) => {
                 self.check_call(node);
+                self.check_generic_reference(node);
                 self.check_bare_fn_type(node);
                 self.check_type_args(node);
                 self.record_trailing_block(node);

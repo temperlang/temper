@@ -3381,6 +3381,225 @@ error 1359..1362: Expected subtype of a function of String returning Boolean, bu
 error 1382..1384: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
 log true true true false
 
+=== a generic function as a value takes the interface's type arguments
+// F5: a reference to a generic function is specialized, its type
+// parameters solved from the `@fun` interface wanted as a call's are
+// from its arguments, so `id` where a `Mapper<String, String>` is wanted
+// is `id<String>`, at each place a reference goes: a typed `let`, an
+// argument, a result, a field, a list's element, and a conversion (c);
+// written type arguments say it outright (explicit). A parameter may
+// take a wider type than `apply`'s (`T?` for `Int`, p). A generic
+// static (w) or instance method (pr) is the same; inside generic code
+// an outer type parameter may solve one (keep); and as a generic call's
+// argument, it's solved with the call, from the other arguments (ids,
+// twice).
+let id<T>(x: T): T { x }
+let isSome<T>(x: T?): Boolean { x != null }
+let first<A, B>(a: A, b: B): A { a }
+let listOf<T>(x: T): List<T> { [x] }
+class Wrap<T>(public value: T) {
+  public static make<U>(x: U): Wrap<U> { new Wrap(x) }
+  public paired<U>(x: U): Pair<T, U> { new Pair(value, x) }
+}
+class Holder(public f: Mapper<Int, Int>) {}
+let apply(f: Mapper<Int, Int>, x: Int): Int { f(x) }
+let flip(): Mapper<Boolean, Boolean> { id }
+let keep<T>(xs: List<T>): List<T> {
+  let f: Mapper<T, T> = id;
+  xs.map(f)
+}
+let m: Mapper<String, String> = id;
+let p: Predicate<Int> = isSome;
+let e: EntryMapper<String, Int, String> = first;
+let l: Mapper<Int, List<Int>> = listOf;
+let explicit: Mapper<Int, Int> = id<Int>;
+let h = new Holder(id);
+let fs: List<Mapper<Int, Int>> = [id, explicit];
+let c = Mapper<String, String>(id);
+let w: Mapper<Int, Wrap<Int>> = Wrap.make;
+let pr: Mapper<Int, Pair<String, Int>> = new Wrap("a").paired;
+console.log("${m("a")} ${p(1)} ${e("k", 1)} ${l(2)[0]} ${explicit(3)} ${apply(id, 4)}");
+console.log("${flip()(true)} ${h.f(5)} ${fs[0](6)} ${c("c")} ${w(7).value} ${pr(8).key}${pr(8).value}");
+let twice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
+let ids: List<Int> = [3, 4].map(id);
+console.log("${keep([1, 2]).join(",") { (n: Int): String => n.toString() }} ${ids[1]} ${twice(id, 9)}");
+--- settled
+(Block
+  (Let ^id:0 (Fn (TypeParam ^T:21) (Let ^x:22 T:21) T:21 (Block x:22)))
+  (Let
+    ^isSome:1
+    (Fn
+      (TypeParam ^T:23)
+      (Let ^x:24 (Call ? T:23))
+      Boolean
+      (Block (Call != x:24 null))))
+  (Let
+    ^first:2
+    (Fn
+      (TypeParam ^A:25)
+      (TypeParam ^B:26)
+      (Let ^a:27 A:25)
+      (Let ^b:28 B:26)
+      A:25
+      (Block a:27)))
+  (Let
+    ^listOf:3
+    (Fn
+      (TypeParam ^T:29)
+      (Let ^x:30 T:29)
+      (Call <> List T:29)
+      (Block (Call list x:30))))
+  (Class
+    ^Wrap:4
+    (TypeParam ^T:31)
+    (Param ^value:33 T:31)
+    (Method static
+      ^make:34
+      (Fn
+        (TypeParam ^U:36)
+        (Let ^x:37 U:36)
+        (Call <> Wrap:4 U:36)
+        (Block (Call new Wrap:4 x:37))))
+    (Method
+      ^paired:35
+      (Fn
+        (TypeParam ^U:38)
+        (Let ^x:39 U:38)
+        (Call <> Pair T:31 U:38)
+        (Block (Call new Pair value:33 x:39)))))
+  (Class ^Holder:5 (Param ^f:41 (Call <> Mapper Int Int)))
+  (Let
+    ^apply:6
+    (Fn
+      (Let ^f:42 (Call <> Mapper Int Int))
+      (Let ^x:43 Int)
+      Int
+      (Block (Call f:42 x:43))))
+  (Let ^flip:7 (Fn (Call <> Mapper Boolean Boolean) (Block id:0)))
+  (Let
+    ^keep:8
+    (Fn
+      (TypeParam ^T:44)
+      (Let ^xs:45 (Call <> List T:44))
+      (Call <> List T:44)
+      (Block
+        (Let ^f:46 (Call <> Mapper T:44 T:44) id:0)
+        (Call (Call . xs:45 \map) f:46))))
+  (Let ^m:9 (Call <> Mapper String String) id:0)
+  (Let ^p:10 (Call <> Predicate Int) isSome:1)
+  (Let ^e:11 (Call <> EntryMapper String Int String) first:2)
+  (Let ^l:12 (Call <> Mapper Int (Call <> List Int)) listOf:3)
+  (Let ^explicit:13 (Call <> Mapper Int Int) (Call <> id:0 Int))
+  (Let ^h:14 (Call new Holder:5 id:0))
+  (Let
+    ^fs:15
+    (Call <> List (Call <> Mapper Int Int))
+    (Call list id:0 explicit:13))
+  (Let ^c:16 (Call new (Call <> Mapper String String) id:0))
+  (Let ^w:17 (Call <> Mapper Int (Call <> Wrap:4 Int)) (Call . Wrap:4 \make))
+  (Let
+    ^pr:18
+    (Call <> Mapper Int (Call <> Pair String Int))
+    (Call . (Call new Wrap:4 "a") \paired))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call m:9 "a")
+      " "
+      (Call p:10 1)
+      " "
+      (Call e:11 "k" 1)
+      " "
+      (Call [] (Call l:12 2) 0)
+      " "
+      (Call explicit:13 3)
+      " "
+      (Call apply:6 id:0 4)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call flip:7) true)
+      " "
+      (Call (Call . h:14 \f) 5)
+      " "
+      (Call (Call [] fs:15 0) 6)
+      " "
+      (Call c:16 "c")
+      " "
+      (Call . (Call w:17 7) \value)
+      " "
+      (Call . (Call pr:18 8) \key)
+      (Call . (Call pr:18 8) \value)))
+  (Let
+    ^twice:19
+    (Fn
+      (TypeParam ^T:47)
+      (Let ^f:48 (Call <> Mapper T:47 T:47))
+      (Let ^x:49 T:47)
+      T:47
+      (Block (Call f:48 (Call f:48 x:49)))))
+  (Let ^ids:20 (Call <> List Int) (Call (Call . (Call list 3 4) \map) id:0))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call
+        (Call . (Call keep:8 (Call list 1 2)) \join)
+        ","
+        (Fn (Let ^n:50 Int) String (Block (Call (Call . n:50 \toString)))))
+      " "
+      (Call [] ids:20 1)
+      " "
+      (Call twice:19 id:0 9)))
+  #void)
+log a true k 2 3 4
+log true 5 6 c 7 a8
+log 1,2 4 9
+
+=== a generic function as a value needs its type parameters solved
+// Each type parameter must be bound by the interface wanted, or given:
+// nothing binds `U` (bad1), so the error asks for type arguments. The
+// parameters bind first, as what the function is given, so `id` for a
+// `Mapper<Int, String>` is `id<Int>`, which doesn't fit (bad2). A
+// reference given type arguments is checked as any other function
+// (bad3); a solution outside a bound is an error as for a call (bad4);
+// and with no interface wanted it's the error any reference gets (bad5).
+interface Animal {}
+let id<T>(x: T): T { x }
+let nop<T, U>(x: T): Void {}
+let pet<T extends Animal>(x: T): T { x }
+let bad1: Consumer<Int> = nop;
+let bad2: Mapper<Int, String> = id;
+let bad3: Mapper<Int, Int> = id<String>;
+let bad4: Mapper<Int, Int> = pet;
+let bad5 = id;
+let ok: Consumer<Int> = nop<Int, String>;
+--- settled
+(Block
+  (Interface ^Animal:0)
+  (Let ^id:1 (Fn (TypeParam ^T:11) (Let ^x:12 T:11) T:11 (Block x:12)))
+  (Let
+    ^nop:2
+    (Fn (TypeParam ^T:13) (TypeParam ^U:14) (Let ^x:15 T:13) Void (Block)))
+  (Let
+    ^pet:3
+    (Fn (TypeParam ^T:16 Animal:0) (Let ^x:17 T:16) T:16 (Block x:17)))
+  (Let ^bad1:4 (Call <> Consumer Int) nop:2)
+  (Let ^bad2:5 (Call <> Mapper Int String) id:1)
+  (Let ^bad3:6 (Call <> Mapper Int Int) (Call <> id:1 String))
+  (Let ^bad4:7 (Call <> Mapper Int Int) pet:3)
+  (Let ^bad5:8 id:1)
+  (Let ^ok:9 (Call <> Consumer Int) (Call <> nop:2 Int String))
+  #void)
+error 635..638: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
+error 672..674: Cannot assign to Mapper<Int32, String> (apply(item: Int32): String) from a function of Int32 returning Int32
+error 705..715: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32) from a function of String returning String
+error 746..749: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 762..764: bad5 needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+Failed: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
+
 === core's role names are @fun interfaces
 // Core names the roles its callbacks play, as `@fun` interfaces its
 // members take: `Mapper`, `Predicate`, `Comparator`, `Accumulator`,
@@ -4497,13 +4716,11 @@ error 35..39: Actual arguments do not match signature: (Int32, Int32) -> Int32 e
 error 50..54: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
-=== bare function types are errors that suggest a name
+=== bare function types are errors
 // F1: function types are named, so `fn (A): R` isn't a type anywhere a
-// type goes. The error suggests core's role name that fits its shape,
-// where one does (a to i), or else a @fun interface of the program's own
-// (j, k, l): none returns Void from nothing, may bubble, or takes three.
-// It's still typed as the function type it would be, so checking goes
-// on (z1). Function literals, typed by the type wanted, stay (ok).
+// type goes (a to n, Alias). It's still typed as the function type it
+// would be, so checking goes on (z1). Function literals, typed by the
+// type wanted, stay (ok).
 let a(f: fn (Int): Boolean): Void {}
 let b(f: fn (String): Void): Void {}
 let c(f: fn (Int): String): Void {}
@@ -4545,19 +4762,19 @@ let lit = ok(fn (x: Int): Int { x + 1 });
     (Fn (Let ^f:29 (Call <> Mapper Int Int)) Int (Block (Call f:29 1))))
   (Let ^lit:16 (Call ok:15 (Fn (Let ^x:30 Int) Int (Block (Call + x:30 1)))))
   #void)
-error 439..456: `fn (Int): Boolean` isn't a type, as function types are named: use core's `Predicate<Int>`, or declare a @fun interface
-error 476..493: `fn (String): Void` isn't a type, as function types are named: use core's `Consumer<String>`, or declare a @fun interface
-error 513..529: `fn (Int): String` isn't a type, as function types are named: use core's `Mapper<Int, String>`, or declare a @fun interface
-error 549..559: `fn (): Int` isn't a type, as function types are named: use core's `Supplier<Int>`, or declare a @fun interface
-error 579..597: `fn (Int, Int): Int` isn't a type, as function types are named: use core's `Comparator<Int>`, or declare a @fun interface
-error 617..638: `fn (Int, String): Int` isn't a type, as function types are named: use core's `Accumulator<Int, String>`, or declare a @fun interface
-error 658..680: `fn (String, Int): Void` isn't a type, as function types are named: use core's `EntryConsumer<String, Int>`, or declare a @fun interface
-error 700..725: `fn (String, Int): Boolean` isn't a type, as function types are named: use core's `EntryMapper<String, Int, Boolean>`, or declare a @fun interface
-error 745..756: `fn (): Void` isn't a type, as function types are named: declare a @fun interface for it
-error 776..803: `fn (Int): Int throws Bubble` isn't a type, as function types are named: declare a @fun interface for it
-error 823..846: `fn (Int, Int, Int): Int` isn't a type, as function types are named: declare a @fun interface for it
-error 869..882: `fn (Int): Int` isn't a type, as function types are named: use core's `Mapper<Int, Int>`, or declare a @fun interface
-error 900..913: `fn (Int): Int` isn't a type, as function types are named: use core's `Mapper<Int, Int>`, or declare a @fun interface
-error 938..951: `fn (Int): Int` isn't a type, as function types are named: use core's `Mapper<Int, Int>`, or declare a @fun interface
-error 961..974: `fn (Int): Int` isn't a type, as function types are named: use core's `Mapper<Int, Int>`, or declare a @fun interface
-error 977..978: Cannot assign to a function of Int32 returning Int32 from Int32
+error 250..267: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 287..304: `fn (String): Void` isn't a type; use a @fun interface
+error 324..340: `fn (Int): String` isn't a type; use a @fun interface
+error 360..370: `fn (): Int` isn't a type; use a @fun interface
+error 390..408: `fn (Int, Int): Int` isn't a type; use a @fun interface
+error 428..449: `fn (Int, String): Int` isn't a type; use a @fun interface
+error 469..491: `fn (String, Int): Void` isn't a type; use a @fun interface
+error 511..536: `fn (String, Int): Boolean` isn't a type; use a @fun interface
+error 556..567: `fn (): Void` isn't a type; use a @fun interface
+error 587..614: `fn (Int): Int throws Bubble` isn't a type; use a @fun interface
+error 634..657: `fn (Int, Int, Int): Int` isn't a type; use a @fun interface
+error 680..693: `fn (Int): Int` isn't a type; use a @fun interface
+error 711..724: `fn (Int): Int` isn't a type; use a @fun interface
+error 749..762: `fn (Int): Int` isn't a type; use a @fun interface
+error 772..785: `fn (Int): Int` isn't a type; use a @fun interface
+error 788..789: Cannot assign to a function of Int32 returning Int32 from Int32

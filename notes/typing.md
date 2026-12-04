@@ -326,7 +326,7 @@ function `<T>(T) -> Box<T>` of the constructor's parameters; and a
 generic method, `o.first(xs)` for `first<T>(items: List<T>): T`, its
 signature with the receiver's type arguments put in for its class's type
 parameters; and a builtin generic type's generic method, as `ls.map(f)`
-for core's `Listed.map<O>(transform: fn (T): O): List<O>`, likewise,
+for core's `Listed.map<O>(transform: Mapper<T, O>): List<O>`, likewise,
 with the method inherited as the receiver's type sees it ("Builtin
 types' members", below); status in [milestone-4.md](history/milestone-4.md).
 
@@ -517,10 +517,11 @@ milestone 4's target typing slice; status in
   place on move up one. Only a required parameter takes it, unless the
   other arguments cover all the required ones, and none does where there
   are more arguments than parameters. So `maybe(2) { x => … }`, for
-  `let maybe(f: fn (Int): Int, n: Int = 1)`, passes the block as `f` and
+  `let maybe(f: Mapper<Int, Int>, n: Int = 1)`, passes the block as `f` and
   `2` as `n`. Where that parameter is past the other arguments, those
   between take their defaults: `h(1) { … }`, for `let h(n: Int, s:
-  String = "d", g: (fn (): Void)? = null)`, passes the block as `g`
+  String = "d", g: Done? = null)`, for `@fun interface Done(): Void`,
+  passes the block as `g`
   (Kotlin crashes on this, a bug:
   [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
   Any function literal last counts, in parentheses too, as in Kotlin.
@@ -584,8 +585,8 @@ milestone 4's target typing slice; status in
   Never<Empty>?", "but got Top"). A literal with a declared return type
   is checked as other functions are. A literal argument is checked
   against the parameter it's placed at, as other arguments are, at the
-  literal: `apply { (s: String): Int => 1 }`, for `apply(f: fn (Int):
-  Int)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
+  literal: `apply { (s: String): Int => 1 }`, for `apply(f: Mapper<Int,
+  Int>)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
   Int32", and `apply { x, y => x }` "… but got fn (Int32, AnyValue):
   Int32". The other arguments of a call with a trailing block are
   checked too, each at the parameter it's placed at. A generic call's
@@ -616,9 +617,10 @@ milestone 4's target typing slice; status in
   body is "Cannot bubble from a function without Bubble in its return
   type", as for a function that declares its return type ("What may
   bubble", below), so `apply { x => bubble() }`, `apply { x => x / 0
-  }`, and `eat { x => s.toInt32(); }`, for `eat(f: fn (Int): Void)`, are
+  }`, and `eat { x => s.toInt32(); }`, for `eat(f: Consumer<Int>)`, are
   reported, wherever the call is, even in a function that may bubble;
-  where it does, as for `applyB(f: fn (Int): Int throws Bubble)`, they
+  where it does, as for `applyB(f: IntThrower)`, with `@fun interface
+  IntThrower(x: Int): Int throws Bubble`, they
   aren't. A literal with no function type wanted isn't checked.
   Core's `forEach` takes its block at an `@inlineUnrealizedGoal`
   parameter, whose type tempest reads, but `ls.forEach { x => bubble();
@@ -680,9 +682,10 @@ the names together (language.md, "Object literals, not named arguments"):
 
 Since bare function types are gone from the language ("Fun interfaces",
 below), function types are the compiler's: declared functions' and
-literals' signatures, and what a `@fun` interface stands for. The
-examples here and above still write them as `fn (A): R`, and quote
-messages from before 2026-12-02, which now show them in words.
+literals' signatures, and what a `@fun` interface stands for. Notes
+here write them as `fn (A): R`, as only the compiler sees them, and
+quote some messages from before 2026-12-02, which now show them in
+words.
 
 What tempest does today (`fn_subtype` in `types.rs`); status in
 [milestone-4.md](history/milestone-4.md). Kotlin Temper compares function types
@@ -731,7 +734,7 @@ calls the function, or the value kept in a local first, widening what
 it passes and gives back (`to_tmpl_functions.rs`, `adapter`), which
 every backend writes as its own lambda. As function types are interned, equal
 ones are the same type. Function literals are checked as other values
-are, stored, returned (`let f: fn (Int): Boolean = fn (s: String):
+are, stored, returned (`let f: Predicate<Int> = fn (s: String):
 Boolean { … }`), or passed, but not yet as a generic call's arguments
 ("Function literals and target typing", below). A `@fun` interface's
 type is compared with a function type as the function type it stands
@@ -742,10 +745,9 @@ interfaces", below).
 
 Function types are named (F1, decided 2026-12-02): a bare function
 type, `fn (Int): Boolean`, written where a type goes, is an error,
-"`fn (Int): Boolean` isn't a type, as function types are named: use
-core's `Predicate<Int>`, or declare a @fun interface", naming core's
-role name that fits its shape, if one does (`check_bare_fn_type`); it's
-still typed as the function type it would be, so checking goes on.
+"`fn (Int): Boolean` isn't a type; use a @fun interface"
+(`check_bare_fn_type`); it's still typed as the function type it would
+be, so checking goes on.
 Function types stay inside the compiler, as declared functions' and
 literals' signatures; messages show one in words, "a function of
 Int32 returning Boolean", and where a mismatch is between functions
@@ -823,8 +825,24 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   parameter), takes the `@fun` interface its place wants as its type,
   where its function type fits, as Java types lambdas and method
   references: `keep(isPos)`, for `keep(p: Pred)`, passes `isPos` as a
-  `Pred`. A value already typed as one interface needs `new` to become
-  another.
+  `Pred`. A value already typed as one interface needs a conversion,
+  `Check(p)`, to become another.
+- **Generic references** (F5): a reference to a generic function or
+  method is specialized, its type parameters solved from the interface
+  wanted as a call's are from its arguments, `apply`'s parameters
+  first and its result for what they leave, so `id` where a
+  `Mapper<String, String>` is wanted is `id<String>`, and no function
+  value is itself generic (`typing/fun_interfaces.rs`,
+  `target_generic`). Type arguments may be given, `id<Int>`. One the
+  interface leaves unsolved is "Consumer<Int32> doesn't determine nop's
+  type parameter U; give its type arguments, as `nop<…>`"; a solution
+  outside a bound is reported as for a call. As a generic call's
+  argument, `ns.map(id)`, it's solved with the call: from what the
+  other arguments bind, then binding the rest by its specialized type
+  (`bind_references`). A typed `let` of one, `let m: Mapper<String,
+  String> = id`, is a value, so `m(x)` calls it as one, not `id`. tmpl
+  makes each an adapter, `fn (x) { id<String>(x) }`, and a method's
+  binds its receiver, computed once (`to_tmpl_functions.rs`).
 - **A function literal or reference with no type wanted** is an error:
   one that initializes a `let` or `var` without a declared type, as `let
   f = fn (x: Int): Boolean { x > 0 };` or `let f = isPos;`, is "f needs
