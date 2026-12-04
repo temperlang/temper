@@ -25,7 +25,7 @@ were the panic handled, it would fail saying "caught".
 
 Reads, past the end, at it, and before the start:
 
-    let read(ls: Listed<Int>, i: Int): Int throws Oops { ls[at(i)] }
+    let read(ls: Listed<Int>, i: Int): Int throws Oops { ls[try at(i)] }
 
     test("list read") {
       let r = read([1, 2], 5) orelse -1;
@@ -47,11 +47,11 @@ A `set` past the end and at it, where one backend's lists grow, and an
 insert past the end; an insert at the end appends:
 
     let write(lb: ListBuilder<Int>, i: Int): Int throws Oops {
-      lb.set(at(i), 3);
+      lb.set(try at(i), 3);
       lb.length
     }
     let insert(lb: ListBuilder<Int>, i: Int): Int throws Oops {
-      lb.add(2, at(i));
+      lb.add(2, try at(i));
       lb.length
     }
 
@@ -87,11 +87,11 @@ Removing from an empty list or queue, std's, which panics as reading a
 list past its end does:
 
     let removeLast(lb: ListBuilder<Int>, i: Int): Int throws Oops {
-      at(i);
+      try at(i);
       lb.removeLast()
     }
     let removeFirst(d: Queue<Int>, i: Int): Int throws Oops {
-      at(i);
+      try at(i);
       d.removeFirst()
     }
 
@@ -109,7 +109,7 @@ Core's `reduce` starts from `this[0]`, so an empty list panics as that
 read does:
 
     let sum(ls: List<Int>, i: Int): Int throws Oops {
-      at(i);
+      try at(i);
       ls.reduce(fn (a: Int, b: Int): Int { a + b })
     }
 
@@ -122,7 +122,7 @@ A string's end is past its last code point (each backend counts a
 string index in its own units, but ASCII's agree):
 
     let codeAt(s: String, i: Int): Int throws Oops {
-      at(i);
+      try at(i);
       s[s.end]
     }
 
@@ -135,7 +135,7 @@ A panic in a regex's `replace` callback passes `replace` and the
 `orelse` around it:
 
     let replaced(i: Int): String throws Oops {
-      at(i);
+      try at(i);
       /b/.replace("abc") { match => ["x"][i] }
     }
 
@@ -153,7 +153,7 @@ in a generator's step, which passes its `next()` as it is, and a
 handler around a `yield` there:
 
     let divided(n: Int): Int throws Oops {
-      at(n);
+      try at(n);
       10 / n
     }
 
@@ -163,12 +163,12 @@ handler around a `yield` there:
     }
 
     test("division by zero in a generic call") {
-      let d = ["0"].map { t => divided(t.toInt32()) } orelse [-1];
+      let d = ["0"].map { t => try divided(t.toInt32()) } orelse [-1];
       assert(d[0] != -1) { "caught" };
     }
 
     let remainder(n: Int): Int throws Oops {
-      at(n);
+      try at(n);
       10 % n
     }
 

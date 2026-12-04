@@ -110,7 +110,7 @@ can't.
     export let listedMap<T, O, E>(listed: Listed<T>, transform: fn (T): O throws E): List<O> throws E {
       let result = new ListBuilder<O>();
       for (var i = 0; i < listed.length; i += 1) {
-        result.add(transform(listed[i]));
+        result.add(try transform(listed[i]));
       }
       result.toList()
     }
@@ -124,7 +124,7 @@ can't.
       let result = new ListBuilder<T>();
       for (var i = 0; i < listed.length; i += 1) {
         let item = listed[i];
-        if (predicate(item)) {
+        if (try predicate(item)) {
           result.add(item);
         }
       }
@@ -136,7 +136,7 @@ can't.
     @extension("reduce")
     @connected
     export let listedReduce<T, E>(listed: Listed<T>, accumulate: fn (T, T): T throws E): T throws E {
-      listedReduceFromIndex(listed, listed[0], 1, accumulate)
+      try listedReduceFromIndex(listed, listed[0], 1, accumulate)
     }
 
 `listedReduceFrom` (`listed.reduceFrom(…)`) reduces to a single value, starting from the given initial value.
@@ -144,7 +144,7 @@ can't.
     @extension("reduceFrom")
     @connected
     export let listedReduceFrom<T, O, E>(listed: Listed<T>, initial: O, accumulate: fn (O, T): O throws E): O throws E {
-      listedReduceFromIndex(listed, initial, 0, accumulate)
+      try listedReduceFromIndex(listed, initial, 0, accumulate)
     }
 
 `listedReduceFromIndex` (`listed.reduceFromIndex(…)`) reduces to a single value, starting from the given initial value and
@@ -155,7 +155,7 @@ the item at [index].
     export let listedReduceFromIndex<T, O, E>(listed: Listed<T>, initial: O, index: Int, accumulate: fn (O, T): O throws E): O throws E {
       var result = initial;
       for (var i = index; i < listed.length; i += 1) {
-        result = accumulate(result, listed[i]);
+        result = try accumulate(result, listed[i]);
       }
       result
     }
@@ -168,7 +168,7 @@ string from [stringify], with [separator] between each two.
     export let listedJoin<T, E>(listed: Listed<T>, separator: String, stringify: fn (T): String throws E): String throws E {
       var result = "";
       for (var i = 0; i < listed.length; i += 1) {
-        let text = stringify(listed[i]);
+        let text = try stringify(listed[i]);
         result = if (i == 0) { text } else { "${result}${separator}${text}" };
       }
       result
@@ -181,7 +181,7 @@ listed. Uses stable sorting.
     @connected
     export let listedSorted<T, E>(listed: Listed<T>, compare: fn (T, T): Int throws E): List<T> throws E {
       let builder = listed.toListBuilder();
-      builder.sort(compare);
+      try builder.sort(compare);
       builder.toList()
     }
 
@@ -225,7 +225,7 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
         while (i < n) {
           let el: T = get(i);
           i += 1;
-          body(el);
+          try body(el);
         }
       }
     }

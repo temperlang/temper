@@ -35,14 +35,14 @@
 74:1 -> ../errors.temper.md:67:5  function parsed(s) { <- let parsed(s: String): Int t
 74:10 -> ../errors.temper.md:67:9 (parsed)  parsed(s) { <- parsed(s: String): Int throw
 74:16 -> ../errors.temper.md:67:5  (s) { <- let parsed(s: String): Int t
-75:3 -> ../errors.temper.md:67:52  return stringToInt32(s, null <- s.toInt32() }
+75:3 -> ../errors.temper.md:67:52  return stringToInt32(s, null <- try s.toInt32() }
 78:1 -> ../errors.temper.md:68:5  /** <- let countBelow(s: String): I
 83:1 -> ../errors.temper.md:68:5  function countBelow(s) { <- let countBelow(s: String): I
 83:10 -> ../errors.temper.md:68:9 (countBelow)  countBelow(s) { <- countBelow(s: String): Int t
 83:20 -> ../errors.temper.md:68:5  (s) { <- let countBelow(s: String): I
 84:3 -> ../errors.temper.md:69:7  let i = 0; <- var i = 0;
-85:3 -> ../errors.temper.md:70:7  while (i < parsed(s)) { <- while (i < parsed(s)) { i +=
-86:5 -> ../errors.temper.md:70:31  i = (i + 1) | 0; <- i += 1; }
+85:3 -> ../errors.temper.md:70:7  while (i < parsed(s)) { <- while (try i < parsed(s)) {
+86:5 -> ../errors.temper.md:70:35  i = (i + 1) | 0; <- i += 1; }
 88:3 -> ../errors.temper.md:71:7  return i; <- i
 91:1 -> ../errors.temper.md:86:5  /** <- let firstOver(n: Int): Int t
 96:1 -> ../errors.temper.md:86:5  function firstOver(n) { <- let firstOver(n: Int): Int t
@@ -128,11 +128,11 @@
 226:1 -> ../errors.temper.md:140:5  function half(n) { <- let half(n: Int): Int throws
 226:10 -> ../errors.temper.md:140:9 (half)  half(n) { <- half(n: Int): Int throws Mis
 226:14 -> ../errors.temper.md:140:5  (n) { <- let half(n: Int): Int throws
-227:3 -> ../errors.temper.md:141:7  if (modIntInt(n, 2) !== 0) { <- if (n % 2 != 0) { bail() }
-228:5 -> ../errors.temper.md:141:25  bail(); <- bail() }
-230:3 -> ../errors.temper.md:142:7  if (n < 0) { <- if (n < 0) { failAs(n) } els
-231:5 -> ../errors.temper.md:142:20  return failAs(n); <- failAs(n) } else { n / 2 }
-233:5 -> ../errors.temper.md:142:39  return (n / 2) | 0; <- n / 2 }
+227:3 -> ../errors.temper.md:141:7  if (modIntInt(n, 2) !== 0) { <- if (n % 2 != 0) { try bail()
+228:5 -> ../errors.temper.md:141:25  bail(); <- try bail() }
+230:3 -> ../errors.temper.md:142:7  if (n < 0) { <- if (n < 0) { try failAs(n) }
+231:5 -> ../errors.temper.md:142:20  return failAs(n); <- try failAs(n) } else { n / 2
+233:5 -> ../errors.temper.md:142:43  return (n / 2) | 0; <- n / 2 }
 237:1 -> ../errors.temper.md:144:5  /** <- let pick(b: Boolean): Int {
 241:1 -> ../errors.temper.md:144:5  function pick(b) { <- let pick(b: Boolean): Int {
 241:10 -> ../errors.temper.md:144:9 (pick)  pick(b) { <- pick(b: Boolean): Int { if (

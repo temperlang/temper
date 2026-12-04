@@ -36,7 +36,7 @@ finds nothing, as `find` gives null:
     let g = String.fromCodePoint(0x110000) orelse "?";
     let digits: Regex = /[0-9]+/;
     let h = digits.find("none")?.full?.value ?? "no digits";
-    let i = calling(fn (): Int throws Problem { failing(2) });
+    let i = calling(fn (): Int throws Problem { try failing(2) });
     console.log("${a} ${b} ${e} ${(f == -6.0).toString()} ${g} ${h} ${i}");
 
 The other builtins and std functions that fail, each where a host
@@ -47,11 +47,11 @@ handles as it does any other, and `catch` binds:
 
     let appending(codePoint: Int): String throws InvalidCodePoint {
       let sb = new StringBuilder();
-      sb.appendCodePoint(codePoint);
+      try sb.appendCodePoint(codePoint);
       sb.toString()
     }
     let parsing(text: String): String throws JsonError {
-      parseJson(text);
+      try parseJson(text);
       "parsed"
     }
     let k = "zz".toInt64() orelse -7i64;

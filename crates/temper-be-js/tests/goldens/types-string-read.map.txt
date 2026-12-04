@@ -39,13 +39,13 @@
 59:10 -> ../read.temper.md:122:9 (fromCodeNoInline)  fromCodeNoInline(code) { <- fromCodeNoInline(code: Int):
 59:26 -> ../read.temper.md:122:5  (code) { <- let fromCodeNoInline(code: I
 60:3 -> ../read.temper.md:123:7  console.log(`From 0x${code.t <- console.log("From 0x${code.t
-61:3 -> ../read.temper.md:124:7  return stringFromCodePoint(c <- String.fromCodePoint(code)
+61:3 -> ../read.temper.md:124:7  return stringFromCodePoint(c <- try String.fromCodePoint(cod
 64:1 -> ../read.temper.md:126:5  /** <- let fromCodesNoInline(codes:
 69:1 -> ../read.temper.md:126:5  function fromCodesNoInline(c <- let fromCodesNoInline(codes:
 69:10 -> ../read.temper.md:126:9 (fromCodesNoInline)  fromCodesNoInline(codes) { <- fromCodesNoInline(codes: Lis
 69:27 -> ../read.temper.md:126:5  (codes) { <- let fromCodesNoInline(codes:
 70:3 -> ../read.temper.md:127:7  console.log("From codes"); <- console.log("From codes");
-71:3 -> ../read.temper.md:128:7  return stringFromCodePoints( <- String.fromCodePoints(codes)
+71:3 -> ../read.temper.md:128:7  return stringFromCodePoints( <- try String.fromCodePoints(co
 74:1 -> ../read.temper.md:182:5  /** <- let checkParse(string: Strin
 78:1 -> ../read.temper.md:182:5  function checkParse(string, <- let checkParse(string: Strin
 78:10 -> ../read.temper.md:182:9 (checkParse)  checkParse(string, radix) { <- checkParse(string: String, r

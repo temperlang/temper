@@ -46,7 +46,7 @@ a `BrokenGenerator`, past a handler around a `yield` too. Each test
 fails saying the host's message, never "caught":
 
     let parsed(text: String): Int throws ParseError {
-      let n = text.toInt32();
+      let n = try text.toInt32();
       let h = hostFails(1) orelse panic();
       n + h
     }
@@ -69,14 +69,14 @@ fails saying the host's message, never "caught":
       n
     }
     let counted(texts: List<String>): String {
-      let counts = texts.map { t => checked(t.toInt32()) } orelse [];
+      let counts = texts.map { t => try checked(t.toInt32()) } orelse [];
       "[${counts.join(",") { n => n.toString() }}]"
     }
 
     test("generic call handler") { test =>
       let all = "${counted(["0", "1"])} ${counted(["0", "x"])} ${counted(["0", "9"])}";
       test.assert(all == "[0,1] [] []") { all };
-      let h = ["0"].map { t => t.toInt32() + hostFails(1) } orelse [-1];
+      let h = ["0"].map { t => try t.toInt32() + hostFails(1) } orelse [-1];
       assert(h[0] != -1) { "caught" };
     }
 

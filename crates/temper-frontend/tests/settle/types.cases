@@ -2674,7 +2674,7 @@ error 508..511: Expected subtype of Int32, but got String
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 let apply(f: fn (Int): Int): Int { f(1) }
-let applyB(f: fn (Int): Int throws Oops): Int throws Oops { f(1) }
+let applyB(f: fn (Int): Int throws Oops): Int throws Oops { try f(1) }
 let eat(f: fn (Int): Void): Void { f(1) }
 let f(ls: List<Int>): Void {
   let a1 = apply(fn (x) { return "a"; });
@@ -2719,7 +2719,7 @@ let f(ls: List<Int>): Void {
       (Block
         (Let
           ^a1:12
-          (Call apply:2 (Fn (Let ^x:26) (Block (Return @1115 "a") #void))))
+          (Call apply:2 (Fn (Let ^x:26) (Block (Return @1119 "a") #void))))
         (Let
           ^a2:13
           (Call
@@ -2727,33 +2727,33 @@ let f(ls: List<Int>): Void {
             (Fn
               (Let ^x:27)
               (Block
-                (If (Call > x:27 0) (Block (Return @1157 x:27) #void) (Block))
-                (Return @1157 null)
+                (If (Call > x:27 0) (Block (Return @1161 x:27) #void) (Block))
+                (Return @1161 null)
                 #void))))
         (Let
           ^a3:14
-          (Call apply:2 (Fn (Let ^x:28) (Block (Return @1235 #void) #void))))
-        (Call eat:4 (Fn (Let ^x:29) (Block (Return @1262 x:29) #void)))
+          (Call apply:2 (Fn (Let ^x:28) (Block (Return @1239 #void) #void))))
+        (Call eat:4 (Fn (Let ^x:29) (Block (Return @1266 x:29) #void)))
         (Let
           ^a4:15
           (Call
             apply:2
-            (Fn (Let ^x:30) (Block (Return @1302 (Call + x:30 1)) #void))))
+            (Fn (Let ^x:30) (Block (Return @1306 (Call + x:30 1)) #void))))
         (Let
           ^a5:16
           (Call FnType Int Int)
-          (Fn (Let ^x:31) (Block (Return @1355 "b") #void)))
+          (Fn (Let ^x:31) (Block (Return @1359 "b") #void)))
         (Let
           ^a6:17
           (Call <> List String)
           (Call
             (Call . ls:11 \map)
-            (Fn (Let ^x:32) (Block (Return @1411 x:32) #void))))
+            (Fn (Let ^x:32) (Block (Return @1415 x:32) #void))))
         (Let
           ^a7:18
           (Call
             apply:2
-            (Fn (Let ^x:33) (Block (Return @1451 (Call panic)) #void))))
+            (Fn (Let ^x:33) (Block (Return @1455 (Call panic)) #void))))
         (Let
           ^b1:19
           (Call apply:2 (Fn (Let ^x:34) (Block (Fail (Call new Oops:1))))))
@@ -2787,16 +2787,16 @@ let f(ls: List<Int>): Void {
           (Call FnType Int Int)
           (Fn (Let ^x:41) (Block (Call / x:41 0))))
         #void))))
-error 1131..1134: Expected subtype of Int32, but got String
-error 1206..1210: Expected subtype of Int32, but got Int32?
-error 1244..1250: Expected subtype of Int32, but got Void
-error 1278..1279: Expected subtype of Void, but got Int32
-error 1371..1374: Expected subtype of Int32, but got String
-error 1427..1428: Expected subtype of String, but got Int32
-error 1504..1520: Cannot throw Oops from a function without Oops in its return type
-error 1569..1585: Cannot throw Oops from a function without Oops in its return type
-error 1787..1803: Cannot throw Oops from a function without Oops in its return type
-error 1737..1772: Cannot throw Oops from a function without Oops in its return type
+error 1135..1138: Expected subtype of Int32, but got String
+error 1210..1214: Expected subtype of Int32, but got Int32?
+error 1248..1254: Expected subtype of Int32, but got Void
+error 1282..1283: Expected subtype of Void, but got Int32
+error 1375..1378: Expected subtype of Int32, but got String
+error 1431..1432: Expected subtype of String, but got Int32
+error 1508..1524: Cannot throw Oops from a function without Oops in its return type
+error 1573..1589: Cannot throw Oops from a function without Oops in its return type
+error 1791..1807: Cannot throw Oops from a function without Oops in its return type
+error 1741..1776: Cannot throw Oops from a function without Oops in its return type
 
 === @fun interfaces as the function types they stand for, as Kotlin Temper reports them
 // A `@fun` interface's type stands for its `apply`'s signature: a
@@ -3870,7 +3870,7 @@ class C {
 let f(b: Boolean): Int { if (b) { 1 } else { stopInt() } }
 let k(b: Boolean): String { if (b) { "k" } else { fail("z") } }
 let m(b: Boolean): String? { if (b) { "m" } else { noName() } }
-let n(b: Boolean): Int throws Oops { if (b) { bail() } 2 }
+let n(b: Boolean): Int throws Oops { if (b) { try bail() } 2 }
 let l(b: Boolean): List<Int> { if (b) { [1] } else { [stopInt(), 2] } }
 let g(b: Boolean): String { if (b) { "x" } else { stopInt() } }
 let h(b: Boolean): String { if (b) { "x" } else { stop() } }
@@ -3974,12 +3974,12 @@ console.log("${f(true)} ${k(true)} ${m(false) ?? "null"} ${new C().get(true)} ${
       " "
       (Call [] (Call l:14 true) 0)))
   #void)
-error 1241..1250: Cannot assign to String from Never<Int32>
-error 1305..1311: Cannot assign to String from Void
-error 1335..1344: Cannot assign to String? from Never<Int32>
-error 1371..1377: Void expressions cannot be used as values
-error 1411..1412: Cannot assign to Never<Int32> from Int32
-error 1451..1454: Actual arguments do not match signature: <T extends AnyValue>(T) -> Never<T> expected [Int32], but got [String]
+error 1245..1254: Cannot assign to String from Never<Int32>
+error 1309..1315: Cannot assign to String from Void
+error 1339..1348: Cannot assign to String? from Never<Int32>
+error 1375..1381: Void expressions cannot be used as values
+error 1415..1416: Cannot assign to Never<Int32> from Int32
+error 1455..1458: Actual arguments do not match signature: <T extends AnyValue>(T) -> Never<T> expected [Int32], but got [String]
 log 1 k null 1 -1 1
 
 === Never<T> results in overrides, and Never alone
@@ -4082,38 +4082,38 @@ log 1
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
-let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { f(x) }
+let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { try f(x) }
 @fun interface Mapper<T, R, E>(x: T): R throws E;
 let mapAll<T, R, E>(xs: List<T>, f: Mapper<T, R, E>): List<R> throws E {
   let out = new ListBuilder<R>();
-  for (let x of xs) { out.add(f(x)); }
+  for (let x of xs) { out.add(try f(x)); }
   out.toList()
 }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  a(n) + b(n)
+  try a(n) + b(n)
 }
 let a1(n: Int): Int { apply(n, fn (x: Int): Int { x + 1 }) }
 let a2(n: Int): Int { apply(n) { x => x + 1 } }
-let a3(n: Int): Int { apply(n, fn (x: Int): Int throws Oops { d(x, n) }) }
-let a4(n: Int): Int { apply(n) { x => d(10, x) } }
-let a5(n: Int): Int { apply(n) { (x): Int throws Oops => d(10, x) } orelse -1 }
-let a6(n: Int): Int throws Oops { apply(n) { (x): Int throws Oops => d(10, x) } }
+let a3(n: Int): Int { apply(n, fn (x: Int): Int throws Oops { try d(x, n) }) }
+let a4(n: Int): Int { apply(n) { x => try d(10, x) } }
+let a5(n: Int): Int { apply(n) { (x): Int throws Oops => try d(10, x) } orelse -1 }
+let a6(n: Int): Int throws Oops { try apply(n) { (x): Int throws Oops => try d(10, x) } }
 let a7(n: Int): Int { apply<Int, Int, Never<Oops>>(n, fn (x: Int): Int { x }) }
-let a8(n: Int): Int { apply(n) { x => apply(x) { (y): Int throws Oops => d(10, y) } } }
-let a9(n: Int): Int { apply(n) { x => apply(x) { (y): Int throws Oops => d(10, y) } orelse 0 } }
+let a8(n: Int): Int { apply(n) { x => try apply(x) { (y): Int throws Oops => try d(10, y) } } }
+let a9(n: Int): Int { apply(n) { x => apply(x) { (y): Int throws Oops => try d(10, y) } orelse 0 } }
 let m1(ls: List<Int>): List<Int> { ls.map { x => x + 1 } }
-let m2(ls: List<Int>): List<Int> { ls.map { x => d(10, x) } }
-let m3(ls: List<Int>): List<Int> throws Oops { ls.map { (x): Int throws Oops => d(10, (x - 1)) } }
+let m2(ls: List<Int>): List<Int> { ls.map { x => try d(10, x) } }
+let m3(ls: List<Int>): List<Int> throws Oops { try ls.map { (x): Int throws Oops => try d(10, (x - 1)) } }
 let m4(ls: List<Int>): List<Int> { ls.map(fn (x: Int): Int throws Oops { throw new Oops() }) orelse [] }
 let m5(ls: List<Int>): List<Int> { ls.map(fn (x: Int): Int { x * 2 }) }
-let m6(ls: List<Int>): Int { ls.map { (x): Int throws Oops => d(10, x) }.length }
+let m6(ls: List<Int>): Int { ls.map { (x): Int throws Oops => try d(10, x) }.length }
 let f1(ls: List<Int>): List<Int> { mapAll(ls, fn (x: Int): Int { x * 3 }) }
-let f2(ls: List<Int>): List<Int> { mapAll(ls, fn (x: Int): Int throws Oops { d(10, x) }) orelse [] }
-let f3(ls: List<Int>): List<Int> { mapAll(ls, fn (x: Int): Int throws Oops { d(10, x) }) }
+let f2(ls: List<Int>): List<Int> { mapAll(ls, fn (x: Int): Int throws Oops { try d(10, x) }) orelse [] }
+let f3(ls: List<Int>): List<Int> { mapAll(ls, fn (x: Int): Int throws Oops { try d(10, x) }) }
 let k1(n: Int): Int { both(fn (x: Int): Int { x }, fn (x: Int): Int { x }, n) }
-let k2(n: Int): Int { both(fn (x: Int): Int { x }, fn (x: Int): Int throws Oops { d(10, x) }, n) orelse -1 }
-let k3(n: Int): Int { both(fn (x: Int): Int { x }, fn (x: Int): Int throws Oops { d(10, x) }, n) }
-let b1(ls: List<Int>): List<Int> { ls.filter { x => d(10, x) > 1 } }
+let k2(n: Int): Int { both(fn (x: Int): Int { x }, fn (x: Int): Int throws Oops { try d(10, x) }, n) orelse -1 }
+let k3(n: Int): Int { both(fn (x: Int): Int { x }, fn (x: Int): Int throws Oops { try d(10, x) }, n) }
+let b1(ls: List<Int>): List<Int> { ls.filter { x => try d(10, x) > 1 } }
 let show(ls: List<Int>): String { ls.join(",") { x => x.toString() } }
 console.log("${a1(1)} ${a2(2)} ${a5(0)} ${a5(5)} ${a6(0) orelse -2} ${a7(7)} ${a9(0)}");
 console.log("${show(m1([1, 2]))} ${show(m3([2, 3]))} ${show(m3([1]) orelse [-1])} ${show(m4([1]))} ${show(m5([1, 2]))}");
@@ -4167,7 +4167,7 @@ console.log("${show(f1([1, 2]))} ${show(f2([0]))} ${show(f2([5]))} ${k1(2)} ${k2
               (Fn
                 (Let ^x:51)
                 (Block (Call (Call . out:50 \add) (Call f:49 x:51)) #void)))
-            (Break @872)))
+            (Break @876)))
         (Call (Call . out:50 \toList)))))
   (Let
     ^both:6
@@ -4490,14 +4490,14 @@ console.log("${show(f1([1, 2]))} ${show(f2([0]))} ${show(f2([5]))} ${k1(2)} ${k2
       " "
       (Call k2:26 5)))
   #void)
-error 1163..1213: Cannot throw Oops from a function without Oops in its return type
-error 1238..1264: Cannot throw Oops from a function without Oops in its return type
-error 1531..1594: Cannot throw Oops from a function without Oops in its return type
-error 1788..1812: Cannot throw Oops from a function without Oops in its return type
-error 2120..2163: Cannot throw Oops from a function without Oops in its return type
-error 2385..2438: Cannot throw Oops from a function without Oops in its return type
-error 2652..2726: Cannot throw Oops from a function without Oops in its return type
-error 2764..2795: Cannot throw Oops from a function without Oops in its return type
+error 1175..1229: Cannot throw Oops from a function without Oops in its return type
+error 1254..1284: Cannot throw Oops from a function without Oops in its return type
+error 1563..1634: Cannot throw Oops from a function without Oops in its return type
+error 1832..1860: Cannot throw Oops from a function without Oops in its return type
+error 2176..2223: Cannot throw Oops from a function without Oops in its return type
+error 2449..2506: Cannot throw Oops from a function without Oops in its return type
+error 2724..2802: Cannot throw Oops from a function without Oops in its return type
+error 2840..2875: Cannot throw Oops from a function without Oops in its return type
 log 2 3 -1 2 -2 7 0
 log 2,3 10,5 -1  2,4
 log 3,6  2 4 -1 7
@@ -4516,30 +4516,30 @@ sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 @fun interface Thunk<E>(): Int throws E;
-let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { f(x) }
+let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { try f(x) }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  a(n) + b(n)
+  try a(n) + b(n)
 }
-let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { f { 1 } }
+let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { try f { 1 } }
 let size<L extends Listed<Int>>(f: fn (Int): L): Int { f(1).length }
 let show(ls: List<Int>): String { ls.join(",") { x => x.toString() } }
-let i1(ls: List<Int>): List<Int> throws Oops { ls.map { x => d(10, x) } }
-let i2(ls: List<Int>): List<Int> { ls.map { x => d(10, x) } }
-let i3(ls: List<Int>): List<Int> { ls.map { x => d(10, x) } orelse [] }
+let i1(ls: List<Int>): List<Int> throws Oops { try ls.map { x => try d(10, x) } }
+let i2(ls: List<Int>): List<Int> { ls.map { x => try d(10, x) } }
+let i3(ls: List<Int>): List<Int> { ls.map { x => try d(10, x) } orelse [] }
 let i4(ls: List<Int>): List<Int> { ls.map { x => x + 1 } }
 let i5(ls: List<Int>): Int { let m = ls.map { x => x * 2 }; m.filter { n => n > 2 }.length }
 let i6(ls: List<Int>): String { ls.map { x => "<${x.toString()}>" }.join("") { s => s } }
 let i7(ls: List<Int>): List<Int> { ls.map(fn (x) { if (x > 1) { return x; } 0 - x }) }
 let n1(ls: List<Int>): List<List<Int>> { ls.map { x => ls.map { y => x + y } } }
-let n2(ls: List<Int>): List<List<Int>> throws Oops { ls.map { x => ls.map { y => d(x, y) } } }
-let n3(ls: List<Int>): List<List<Int>> { ls.map { x => ls.map { y => d(x, y) } } }
-let n4(ls: List<Int>): List<List<Int>> { ls.map { x => ls.map { y => d(x, y) } orelse [] } }
-let g1(n: Int): Int throws Oops { apply(n) { x => apply(x) { y => d(10, y) } } }
+let n2(ls: List<Int>): List<List<Int>> throws Oops { try ls.map { x => try ls.map { y => try d(x, y) } } }
+let n3(ls: List<Int>): List<List<Int>> { ls.map { x => try ls.map { y => try d(x, y) } } }
+let n4(ls: List<Int>): List<List<Int>> { ls.map { x => ls.map { y => try d(x, y) } orelse [] } }
+let g1(n: Int): Int throws Oops { try apply(n) { x => try apply(x) { y => try d(10, y) } } }
 let g2(ls: List<Int>): List<Int> { ls.map { x => apply(x) { y => y * 2 } } }
 let g3(n: Int): String { apply(n) { x => show([x, x].map { y => y + 1 }) } }
-let g4(n: Int): Int { apply(n) { x => apply(x) { y => d(10, y) } } }
-let k1(n: Int): Int { both(fn (x) { x }, fn (x) { d(10, x) }, n) orelse -1 }
-let k2(n: Int): Int { both(fn (x) { x }, fn (x) { d(10, x) }, n) }
+let g4(n: Int): Int { apply(n) { x => try apply(x) { y => try d(10, y) } } }
+let k1(n: Int): Int { both(fn (x) { x }, fn (x) { try d(10, x) }, n) orelse -1 }
+let k2(n: Int): Int { both(fn (x) { x }, fn (x) { try d(10, x) }, n) }
 let k3(n: Int): Int { both(fn (x) { x }, fn (x) { x + 1 }, n) }
 let e1(ls: List<Int>): List<String> { ls.map { x => x + 1 } }
 let e2(n: Int): Int { apply<Int, Int, Never<Oops>>(n, fn (x: Int): Int { d(10, x) }) }
@@ -4687,7 +4687,7 @@ console.log("${g1(2) orelse -1} ${g1(0) orelse -1} ${show(g2([1, 2]))} ${g3(3)} 
           (Fn
             (Let ^x:75)
             (Block
-              (If (Call > x:75 1) (Block (Return @1686 x:75) #void) (Block))
+              (If (Call > x:75 1) (Block (Return @1714 x:75) #void) (Block))
               (Call - 0 x:75)))))))
   (Let
     ^n1:16
@@ -4986,16 +4986,16 @@ console.log("${g1(2) orelse -1} ${g1(0) orelse -1} ${show(g2([1, 2]))} ${g3(3)} 
       " "
       (Call u2:36 1)))
   #void)
-error 1303..1327: Cannot throw Oops from a function without Oops in its return type
-error 1948..1987: Cannot throw Oops from a function without Oops in its return type
-error 2340..2384: Cannot throw Oops from a function without Oops in its return type
-error 2486..2528: Cannot throw Oops from a function without Oops in its return type
-error 2647..2652: Expected subtype of String, but got Int32
-error 2730..2738: Cannot throw Oops from a function without Oops in its return type
-error 2800..2808: Cannot throw Oops from a function without Oops in its return type
-error 2911..2914: Expected subtype of Listed<Int32>, but got String
-error 3116..3117: Cannot assign to List<String> from List<Int32>
-error 3158..3189: Cannot infer E from this function literal, as its parameters' types need it; declare its result type, with throws if it may fail
+error 1323..1351: Cannot throw Oops from a function without Oops in its return type
+error 1988..2035: Cannot throw Oops from a function without Oops in its return type
+error 2404..2456: Cannot throw Oops from a function without Oops in its return type
+error 2562..2608: Cannot throw Oops from a function without Oops in its return type
+error 2727..2732: Expected subtype of String, but got Int32
+error 2810..2818: Cannot throw Oops from a function without Oops in its return type
+error 2880..2888: Cannot throw Oops from a function without Oops in its return type
+error 2991..2994: Expected subtype of Listed<Int32>, but got String
+error 3196..3197: Cannot assign to List<String> from List<Int32>
+error 3238..3269: Cannot infer E from this function literal, as its parameters' types need it; declare its result type, with throws if it may fail
 log 10,5 -1  2 1 <1><2>
 log -1,2 2 -1 0
 log 5 -1 2,4 4,4 -1 7 3 2 2
@@ -5015,23 +5015,23 @@ class Oops() extends Problem {}
 let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 @fun interface Thunk<E>(): Int throws E;
 class Holder<T>(public f: fn (T): T) {}
-let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { f(x) }
+let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { try f(x) }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  a(n) + b(n)
+  try a(n) + b(n)
 }
-let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { f { 1 } }
+let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { try f { 1 } }
 let maybe<T>(f: fn (T): T, n: T): T { f(n) }
 let x1(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { x => d(10, x) } }
-let x2(n: Int): Int throws Oops { apply<Int, Int, Oops>(n) { x => d(10, x) } }
+let x2(n: Int): Int throws Oops { apply<Int, Int, Oops>(n) { x => try d(10, x) } }
 let x3(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { x => x + 1 } }
 let x4(n: Int): String { apply<Int, String, Never<Oops>>(n) { x => x + 1 } }
 let x5(s: String): Int { apply<String, Int, Never<Oops>>(s) { t => t - 1 } }
 let x6(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { (x: Int) => x * 2 } }
-let x7(n: Int): Int throws Oops { apply<Int, Int, Oops>(n) { x => apply(x) { y => d(10, y) } } }
+let x7(n: Int): Int throws Oops { apply<Int, Int, Oops>(n) { x => try apply(x) { y => try d(10, y) } } }
 let x8(n: Int): Int { both<Never<Oops>>(fn (x) { x }, fn (x) { d(10, x) }, n) }
-let x9(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { x => apply(x) { y => d(10, y) } } }
+let x9(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { x => apply(x) { y => try d(10, y) } } }
 let x10(n: Int): Int { retry<Never<Oops>> { again => again() + n } }
-let x11(n: Int): Int { retry<Oops> { again => again() + d(10, n) } orelse -1 }
+let x11(n: Int): Int { retry<Oops> { again => try again() + d(10, n) } orelse -1 }
 let x12(n: Int): Int { apply(n) { x => apply<Int, Int, Never<Oops>>(x) { y => y + 1 } } }
 let x13(n: Int): Int { apply<Int, Int, Never<Oops>>(n, fn (x) { return "a"; }) }
 let x14(ls: List<Int>): List<Int> { ls.map<Int, Never<Oops>> { x => d(10, x) } }
@@ -5304,7 +5304,7 @@ console.log("${x10(1)} ${x11(0)} ${x11(5)} ${x12(1)} ${x15([1, 2]).join(",") { s
           \typeArg
           (Call <> Never Oops:1)
           n:78
-          (Fn (Let ^x:79) (Block (Return @2136 "a") #void))))))
+          (Fn (Let ^x:79) (Block (Return @2168 "a") #void))))))
   (Let
     ^x14:22
     (Fn
@@ -5382,13 +5382,13 @@ console.log("${x10(1)} ${x11(0)} ${x11(5)} ${x12(1)} ${x15([1, 2]).join(",") { s
       " "
       (Call x16:24 2)))
   #void)
-error 1172..1189: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 1409..1414: Expected subtype of String, but got Int32
-error 1486..1487: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 1725..1744: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 1805..1840: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 2152..2155: Expected subtype of Int32, but got String
-error 2223..2240: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1184..1201: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1425..1430: Expected subtype of String, but got Int32
+error 1502..1503: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 1749..1768: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1829..1868: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 2184..2187: Expected subtype of Int32, but got String
+error 2255..2272: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
 log 2 -1 2 6 2 -1
 log 2 -1 3 2 1,2 3 6
 

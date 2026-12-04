@@ -13,7 +13,7 @@ let lookup(key: String): Int throws NotFound {
 }
 let sum(a: String, b: String): Int throws NotFound {
   let x = try lookup(a);
-  let y = lookup(b);
+  let y = try lookup(b);
   x + y
 }
 let found = lookup("a") orelse -1;
@@ -69,7 +69,7 @@ let k: Int = lookup("q") catch (e) { e };
     Int
     (Orelse (Call lookup:2 "q") (Block (Let ^e:19 (Call caught)) e:19)))
   #void)
-error 570..575: Cannot assign to Int32 from NotFound
+error 574..579: Cannot assign to Int32 from NotFound
 log q
 log 1 2
 
@@ -100,7 +100,7 @@ let c(): Int throws String { 1 }
 let d(): Int throws Plain { 1 }
 let e(): Int throws Error { 1 }
 let f(g: fn (): Int throws Int): Int { 1 }
-let h<E extends Error>(g: fn (): Int throws E): Int throws E { g() }
+let h<E extends Error>(g: fn (): Int throws E): Int throws E { try g() }
 let n(): Int throws Never<Error> { 1 }
 let m(): Int throws Never { 1 }
 let k = n() + m();
@@ -129,7 +129,7 @@ error 168..174: String isn't an error type; throws takes a class or sealed inter
 error 201..206: Plain isn't an error type; throws takes a class or sealed interface that extends Error
 error 233..238: Error is the root of error types; throws takes a class or sealed interface that extends it
 error 272..275: Int32 isn't an error type; throws takes a class or sealed interface that extends Error
-error 416..421: Never needs the type it stands for, as Never<Int> or Never<Void>
+error 420..425: Never needs the type it stands for, as Never<Int> or Never<Void>
 
 === an error needs its type in the function's throws
 sealed interface AppError extends Error {}
@@ -352,7 +352,7 @@ sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 let m = new Map([new Pair("a", 1)]);
 let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
-let viaRoot(k: String): Int throws CoreError { m[k] }
+let viaRoot(k: String): Int throws CoreError { try m[k] }
 let own(k: String): Int throws MissingKey { throw new MissingKey() }
 let which(k: String): String {
   do { lookup(k); m[k].toString() } catch (e) {
@@ -433,8 +433,8 @@ let fieldless = new ParseError().text;
   (Call viaRoot:4 "y")
   (Let ^fieldless:9 (Call . (Call new ParseError) \text))
   #void)
-error 596..631: Cannot assign to NotFound? from MissingKey?
-error 750..771: No member text in ParseError
+error 600..635: Cannot assign to NotFound? from MissingKey?
+error 754..775: No member text in ParseError
 log not found a true missing key
 Failed with MissingKey: missing key, at test.temper:5:48
 
@@ -502,17 +502,17 @@ class Oops() extends Problem {}
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
-let apply<E extends Error>(f: fn (): Int throws E): Int throws E { f() }
-let a(): Int throws NotFound { apply(fn (): Int throws NotFound { lookup("a") }) }
-let b(): Int throws NotFound { apply { lookup("b") } }
+let apply<E extends Error>(f: fn (): Int throws E): Int throws E { try f() }
+let a(): Int throws NotFound { try apply(fn (): Int throws NotFound { try lookup("a") }) }
+let b(): Int throws NotFound { try apply { try lookup("b") } }
 let c(): Int { apply { 1 } }
-let d(): Int { apply { lookup("d") } }
+let d(): Int { apply { try lookup("d") } }
 let run(f: fn (): Int): Int { f() }
 let e(): Int { run { lookup("e") } }
-let runs(f: fn (): Int throws NotFound): Int throws NotFound { f() }
-let g(): Int throws NotFound { runs { lookup("g") } }
-let h(): Int throws NotFound { runs { 1 } }
-let i(): Int throws NotFound { runs { throw new Oops() } }
+let runs(f: fn (): Int throws NotFound): Int throws NotFound { try f() }
+let g(): Int throws NotFound { try runs { try lookup("g") } }
+let h(): Int throws NotFound { try runs { 1 } }
+let i(): Int throws NotFound { try runs { throw new Oops() } }
 --- settled
 (Block
   (Interface ^Problem:0 Error)
@@ -568,9 +568,9 @@ let i(): Int throws NotFound { runs { throw new Oops() } }
     (Fn
       (Call throws Int NotFound:3)
       (Block (Call runs:12 (Fn (Block (Fail (Call new Oops:1)))))))))
-error 500..521: Cannot throw NotFound from a function without NotFound in its return type
-error 581..592: Cannot throw NotFound from a function without NotFound in its return type
-error 802..818: Cannot throw Oops from a function that throws NotFound; catch it, and throw a NotFound there if need be
+error 520..545: Cannot throw NotFound from a function without NotFound in its return type
+error 605..616: Cannot throw NotFound from a function without NotFound in its return type
+error 846..862: Cannot throw Oops from a function that throws NotFound; catch it, and throw a NotFound there if need be
 
 === an export's error type must be exported too
 // As any type in an exported signature (classes.cases, "exports that
@@ -780,7 +780,7 @@ let looped(names: List<String>): Int throws LookupFailed {
 }
 let called(): Int throws LookupFailed {
   let thrower(): Int throws LookupFailed { throw new LookupFailed("f") }
-  lookup("c") orelse thrower()
+  lookup("c") orelse try thrower()
 }
 let again(): Int throws NotFound { lookup("k") catch (e) { throw e } }
 var kept = new NotFound("kept");
@@ -788,7 +788,7 @@ lookup("p") catch (e) { kept = e; 0 };
 let thrownBefore(): Int throws NotFound { lookup("q") catch (e) { throw kept } }
 let fresh = new NotFound("fresh");
 let madeBefore(): Int throws NotFound { lookup("r") catch (e) { throw fresh } }
-let got(): Int throws MissingKey { lookup("s") orelse new Map<String, Int>([]).get("t") }
+let got(): Int throws MissingKey { lookup("s") orelse try new Map<String, Int>([]).get("t") }
 let show(e: Error): String { "${e.message} <- ${e.cause?.message ?? "nothing"}" }
 setting("port") catch (e) { console.log(show(e)); 0 };
 parsed("x") catch (e) { console.log(show(e)); 0 };
@@ -1156,17 +1156,17 @@ class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
 let again<E>(f: fn (): Int throws E): Int throws E {
   console.log("again");
-  f()
+  try f()
 }
 @fun interface Thunk<E>(): Int throws E;
-let run<E>(t: Thunk<E>): Int throws E { t() }
+let run<E>(t: Thunk<E>): Int throws E { try t() }
 class Holder<E>(public t: Thunk<E>) {
-  public get(): Int throws E { t() }
+  public get(): Int throws E { try t() }
 }
 let s1(): Int { again<String> { 1 } }
 let v1<T>(x: T): Int { throw x }
-console.log("${again { find("a") } orelse -1}");
-console.log("${run(fn (): Int throws Missing { find("c") }) orelse -3} ${new Holder<Missing>(fn (): Int throws Missing { 4 }).get() orelse -4}");
+console.log("${again { try find("a") } orelse -1}");
+console.log("${run(fn (): Int throws Missing { try find("c") }) orelse -3} ${new Holder<Missing>(fn (): Int throws Missing { 4 }).get() orelse -4}");
 --- settled
 (Block
   (Interface ^AppError:0 Error)
@@ -1224,8 +1224,8 @@ console.log("${run(fn (): Int throws Missing { find("c") }) orelse -3} ${new Hol
             \get))
         (Call - 4))))
   #void)
-error 796..815: Type formal <E extends Error> cannot bind to String which does not fit upper bounds [Error]
-error 847..848: Expected subtype of Error, but got T
+error 808..827: Type formal <E extends Error> cannot bind to String which does not fit upper bounds [Error]
+error 859..860: Expected subtype of Error, but got T
 log again
 log -1
 log -3 4
@@ -1256,14 +1256,14 @@ let h4<E>(f: fn (): Int throws E): Int { (f() + find("a")) orelse -4 }
 class Holder<E extends Error>(public t: Thunk<E>) {
   public get(): Int { t() orelse -5 }
 }
-let apply<E>(f: fn (): Int throws E): Int throws E { f() }
+let apply<E>(f: fn (): Int throws E): Int throws E { try f() }
 let h6<E>(f: fn (): Int throws E): Int { apply(f) orelse -6 }
-let p1<E>(f: fn (): Int throws E): Int throws E { apply(f) }
-let k1(): Int { apply { find("k") } orelse -7 }
+let p1<E>(f: fn (): Int throws E): Int throws E { try apply(f) }
+let k1(): Int { apply { try find("k") } orelse -7 }
 let generated<T>(make: fn (): Generator<T>): Generator<T> { make() }
 let g1<E>(f: fn (): Int throws E): Generator<Int> {
   generated { (): GeneratorResult<Int> throws E extends GeneratorFn =>
-    yield f();
+    yield try f();
   }
 }
 let h7<E>(f: fn (): Int throws E): Int { f() orelse panic() }
@@ -1277,9 +1277,9 @@ class Runner {
 }
 let h12<E extends AppError>(f: fn (): Int throws E): Int { f() orelse -12 }
 let g2<E>(f: fn (): Int throws E): Void {
-  async { (): GeneratorResult<Empty> throws E extends GeneratorFn => f(); }
+  async { (): GeneratorResult<Empty> throws E extends GeneratorFn => try f(); }
 }
-console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
+console.log("${h1 { try find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
 --- settled
 (Block
   (Interface ^AppError:0 Error)
@@ -1375,7 +1375,7 @@ console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
           (Fn
             (Call throws (Call <> GeneratorResult Int) E:51)
             GeneratorFn
-            (Block (Yield @1857 (Call f:52)) #void))))))
+            (Block (Yield @1869 (Call f:52)) #void))))))
   (Let
     ^h7:15
     (Fn
@@ -1393,8 +1393,8 @@ console.log("${h1 { find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
         (Loop
           (If
             true
-            (Block (Orelse (Call f:56) (Break @2040)) #void)
-            (Break @2040)))
+            (Block (Orelse (Call f:56) (Break @2056)) #void)
+            (Break @2056)))
         8)))
   (Let
     ^h9:17
@@ -1462,15 +1462,15 @@ error 1193..1196: Can't handle generic error type E yet; declare `throws E` and 
 error 1262..1265: Can't handle generic error type E yet; declare `throws E` and let it pass
 error 1332..1335: Can't handle generic error type E yet; declare `throws E` and let it pass
 error 1476..1479: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1594..1602: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1926..1929: A generator can't throw generic error type E yet, as its `next()` wraps only known types
-error 1978..1981: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2055..2058: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2140..2143: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2261..2264: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2344..2347: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2422..2425: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2550..2553: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error 1598..1606: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 1938..1945: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error 1994..1997: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2071..2074: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2156..2159: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2277..2280: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2360..2363: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2438..2441: Can't handle generic error type E yet; declare `throws E` and let it pass
+error 2566..2573: A generator can't throw generic error type E yet, as its `next()` wraps only known types
 Panicked: Can't handle generic error type E yet; declare `throws E` and let it pass
 
 === a handler can't take Error itself
@@ -1481,7 +1481,7 @@ sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
 let r1(e: Error): Int { do { throw e } orelse 0 }
-let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { a("k") + b("k") }
+let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { try a("k") + b("k") }
 let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
 --- settled
 (Block
@@ -1510,7 +1510,7 @@ let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
       Int
       (Block (Orelse (Call both:4 f:15 find:2) 0)))))
 error 389..396: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
-error 563..576: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+error 567..580: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
 
 === an error parameter solved two ways is their join
 // Two arguments that fail differently solve one error parameter as
@@ -1536,16 +1536,16 @@ let check(key: String): Int throws Bad {
 }
 let other(key: String): Int throws Other { throw new Other() }
 let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E, key: String): Int throws E {
-  a(key) + b(key)
+  try a(key) + b(key)
 }
-let j1(key: String): Int throws AppError { both(find, check, key) }
+let j1(key: String): Int throws AppError { try both(find, check, key) }
 let j2(key: String): Int throws Missing { both(find, check, key) }
 let j3(key: String): Int { both(find, other, key) catch (e) { when (e) { is Missing -> -1; else -> -2 } } }
 let j4(key: String): Int { both(find, other, key) }
 let j5(key: String): Int { both(find, fn (k: String): Int { 2 }, key) orelse -3 }
 let j6(key: String): Int throws Missing { both(find, other, key) }
 let mapped(ks: List<String>): List<Int> {
-  ks.map { k => if (k == "one") { find(k) } else { k.toInt32() } } orelse []
+  ks.map { k => if (k == "one") { try find(k) } else { try k.toInt32() } } orelse []
 }
 let which(key: String): String {
   both(check, other, key).toString() catch (e) { when (e) { is Bad -> "bad"; is Other -> "other"; else -> "?" } }
@@ -1709,9 +1709,9 @@ console.log("${mapped(["one", "2"]).length} ${mapped(["one", "x"]).length} ${whi
       " "
       (Call rethrown:17 "two")))
   #void)
-error 1219..1241: Cannot throw AppError from a function that throws Missing; catch it, and throw a Missing there if need be
-error 1379..1401: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
-error 1528..1550: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error 1227..1249: Cannot throw AppError from a function that throws Missing; catch it, and throw a Missing there if need be
+error 1387..1409: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error 1536..1558: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
 log 2 -5 -1 -2 3
 log 2 0 bad other -4
 
@@ -1726,25 +1726,25 @@ let find(key: String): Int throws Missing {
   if (key == "a") { 1 } else { 2 }
 }
 let ks = ["a", "bb", "x"];
-let filtered(): List<String> throws Missing { ks.filter { k => find(k) > 1 } }
-let reduced(): String throws Missing { ks.reduce { a, b => if (find(b) > 0) { "${a}${b}" } else { a } } }
-let reducedFrom(): Int throws Missing { ks.reduceFrom(0) { n, k => n + find(k) } }
-let joined(): String throws Missing { ks.join("+") { k => find(k).toString() } }
-let sorted(): List<String> throws Missing { ks.sorted { a, b => find(a) - find(b) } }
+let filtered(): List<String> throws Missing { try ks.filter { k => try find(k) > 1 } }
+let reduced(): String throws Missing { try ks.reduce { a, b => if (try find(b) > 0) { "${a}${b}" } else { a } } }
+let reducedFrom(): Int throws Missing { try ks.reduceFrom(0) { n, k => try n + find(k) } }
+let joined(): String throws Missing { try ks.join("+") { k => try find(k).toString() } }
+let sorted(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - find(b) } }
 let sortedSafe(): List<Int> { [2, 1].sorted { a, b => a - b } }
 let sortedHere(): Void throws Missing {
   let b = new ListBuilder<String>();
   b.addAll(ks);
-  b.sort { x, y => find(y) - find(x) }
+  try b.sort { x, y => try find(y) - find(x) }
 }
-let each(): Void throws Missing { ks.forEach { k => console.log("each ${find(k)}"); } }
+let each(): Void throws Missing { try ks.forEach { k => console.log("each ${try find(k)}"); } }
 let codes(): Void throws Missing {
-  "ab".forEach { c => console.log("code ${find(if (c == 97) { "a" } else { "x" })}"); }
+  try "ab".forEach { c => console.log("code ${try find(if (c == 97) { "a" } else { "x" })}"); }
 }
 let entries(): List<Int> throws Missing {
   let m = new Map([new Pair("a", 1), new Pair("x", 2)]);
   m.forEach { k, v => console.log("entry ${k} ${v}"); }
-  m.toListWith { k, v => find(k) + v }
+  try m.toListWith { k, v => try find(k) + v }
 }
 let safe(): String { ks.filter { k => k != "x" }.join(",") { k => k } }
 console.log("${filtered().length orelse -1} ${reduced() orelse "r"} ${reducedFrom() orelse -2} ${joined() orelse "j"}");

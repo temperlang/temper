@@ -17,10 +17,6 @@
 //!   VALUE, … };`, goes in the export of its key, once, and its values are
 //!   checked by its backend ([`ConfigType::validate`]).
 //!   A string or the like under a class's key is a problem.
-//! - A Boolean switches the compiler's handling of the library, as
-//!   `export let requireTry = true;` requires `try` where an error
-//!   propagates ([`crate::library::Library::require_try`]); it's kept
-//!   with the strings, as `true` or `false`.
 //! - Anything else is an ordinary value, which nothing reads.
 //!
 //! A config runs with [`CONFIG_FUEL`] steps in all, where making a byte
@@ -518,11 +514,6 @@ impl Reader<'_> {
                 for message in problems {
                     problem(place.key, message);
                 }
-            }
-            // A Boolean is kept as its text, for the compiler's own
-            // switches, as `requireTry`.
-            (Some(Val::Bool(b)), None) if due.is_none() => {
-                said.exports.push((key.to_string(), b.to_string()));
             }
             (Some(_), None) => {
                 if let Some(t) = due {

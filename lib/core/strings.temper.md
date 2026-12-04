@@ -285,7 +285,7 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
       public forEach<E>(@inlineUnrealizedGoal let body: fn (Int): Void throws E): Void throws E {
         for (var index = String.begin; this.hasIndex(index); index = this.next(index)) {
           let codePoint: Int = this[index];
-          body(codePoint);
+          try body(codePoint);
         }
       }
 
@@ -450,7 +450,7 @@ console.log(stringBuilder.toString()); //!outputs "Goodbye."
        */
       @connected
       public appendCodePoint(cp: Int): Void throws InvalidCodePoint {
-        append(String.fromCodePoint(cp));
+        append(try String.fromCodePoint(cp));
       }
 
       /**

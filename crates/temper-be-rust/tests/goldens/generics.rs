@@ -524,11 +524,13 @@ pub(crate) fn tally() -> temper_core::MapBuilder<Arc<String>, i32> {
 pub(crate) fn bump(key: impl ToArcString) -> Result<i32, temper_core::MissingKey> {
     let key = key.to_arc_string();
     {
-        temper_core::MapBuilder::set(
-            &tally(),
-            key.clone(),
-            temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
-        );
+        {
+            temper_core::MapBuilder::set(
+                &tally(),
+                key.clone(),
+                temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
+            );
+        }
     }
     let before = {
         let t = temper_core::MappedTrait::get(&tally(), key.clone())?;

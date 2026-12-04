@@ -82,7 +82,7 @@ A panic in the body passes `orelse panic()` untouched, as it passes any
 `orelse`, saying what it said, not "panic":
 
     let read(ls: List<Int>, i: Int): Int throws NotPositive {
-      positive(i + 1);
+      try positive(i + 1);
       ls[i]
     }
     let r = read([1, 2], 5) orelse panic();

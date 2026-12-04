@@ -45,7 +45,7 @@ log dog 1337
 let { JsonError, NullInterchangeContext, parseJson, JsonTextProducer } = import("std/json");
 @json class C(public i: Int?) {}
 let decode(s: String): C throws JsonError {
-  C.jsonAdapter().decodeFromJson(parseJson(s), NullInterchangeContext.instance)
+  try C.jsonAdapter().decodeFromJson(parseJson(s), NullInterchangeContext.instance)
 }
 let encode(c: C): String {
   let p = new JsonTextProducer();

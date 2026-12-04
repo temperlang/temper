@@ -70,15 +70,15 @@ Panicked: calls nested too deeply
 // Anything that leaves the block is a panic, or a host's own exception,
 // which counts as one.
 let { Test } = import("std/testing");
-let parse(s: String): Int throws ParseError { s.toInt32() }
+let parse(s: String): Int throws ParseError { try s.toInt32() }
 let test = new Test();
 test.assertPanics { parse("x"); };
 --- settled
-error 238..248: Cannot throw ParseError from a function without ParseError in its return type
+error 242..252: Cannot throw ParseError from a function without ParseError in its return type
 
 === assertPanics' block handles its errors itself, and may panic for one
 let { Test } = import("std/testing");
-let parse(s: String): Int throws ParseError { s.toInt32() }
+let parse(s: String): Int throws ParseError { try s.toInt32() }
 let test = new Test();
 test.assertPanics { parse("x") orelse panic(); };
 test.assertPanics { parse("x") orelse 0; };

@@ -701,7 +701,7 @@ fn result_values_are_typed_however_nested() {
       }
     }
     let apply(f: fn (): Int): Int { f() }
-    let check(k: String): Void throws AppError { find(k); }
+    let check(k: String): Void throws AppError { try find(k); }
     export let voidCatch(k: String): Void {
       check(k) catch (e) { when (e) { is NotFound -> console.log("vn"); else -> console.log("vo"); } }
     }
@@ -1031,7 +1031,7 @@ export let sq: {ns}Square = {ns}Square.sized(2);
 export class Circle(public r: Int) extends {ns}Shape {{ public area(): Int {{ r }} }}
 export let isSquare(x: {ns}Shape): Boolean {{ x is {ns}Square }}
 export let r: {rx}Regex = new ({rx}Regex)({rx}oneOrMore(new ({rx}CodePoints)(\"ab\")));
-export let day(): {t}Date throws {t}TemporalError {{ new ({t}Date)(2024, 2, 29) }}
+export let day(): {t}Date throws {t}TemporalError {{ try new ({t}Date)(2024, 2, 29) }}
 "
             )
         };
@@ -1581,7 +1581,7 @@ fn error_parameters_in_tmpl() {
     sealed interface AppError extends Error {{}}
     class Missing(public key: String) extends AppError {{}}
     let find(key: String): Int throws Missing {{ throw new Missing(key) }}
-    let apply<E>(f: fn (): Int throws E): Int throws E {{ f() }}
+    let apply<E>(f: fn (): Int throws E): Int throws E {{ try f() }}
     {body}
 "
             );
@@ -1609,12 +1609,12 @@ fn error_parameters_in_tmpl() {
             }
         };
         let cases = [
-            ("let xs = [\"a\"].map { k => find(k) } orelse [];", "ok"),
+            ("let xs = [\"a\"].map { k => try find(k) } orelse [];", "ok"),
             (
-                "let n = [\"a\"].filter { k => find(k) > 0 }.length orelse 0;",
+                "let n = [\"a\"].filter { k => try find(k) > 0 }.length orelse 0;",
                 "ok",
             ),
-            ("let n = apply { find(\"a\") } orelse 0;", "ok"),
+            ("let n = apply { try find(\"a\") } orelse 0;", "ok"),
             ("let n = apply { 1 };", "ok"),
             ("let xs = [\"a\"].map { k => k.end };", "ok"),
             (
@@ -1709,13 +1709,13 @@ fn joined_errors_keep_their_roots() {
     export class Missing(public key: String) extends AppError {}
     let find(key: String): Int throws Missing { throw new Missing(key) }
     export let mapped(ks: List<String>): List<Int> {
-      ks.map { k => find(k) + k.toInt32() } orelse []
+      ks.map { k => try find(k) + k.toInt32() } orelse []
     }
     export let caught(ks: List<String>): Int {
-      ks.map { k => find(k) + k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
+      ks.map { k => try find(k) + k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
     }
     export let rethrown(ks: List<String>): Int {
-      do { ks.map { k => find(k) + k.toInt32() }.length catch (e) { throw e } } orelse -1
+      do { ks.map { k => try find(k) + k.toInt32() }.length catch (e) { throw e } } orelse -1
     }
 ";
         let mut library = Library::new();

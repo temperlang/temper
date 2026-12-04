@@ -18,60 +18,60 @@
 53:1 -> ../../host-errors.temper.md:28:5  function read(ls, i) { <- let read(ls: Listed<Int>, i:
 53:10 -> ../../host-errors.temper.md:28:9 (read)  read(ls, i) { <- read(ls: Listed<Int>, i: Int
 53:14 -> ../../host-errors.temper.md:28:5  (ls, i) { <- let read(ls: Listed<Int>, i:
-54:3 -> ../../host-errors.temper.md:28:58  return listedGet(/** @type { <- ls[at(i)] }
+54:3 -> ../../host-errors.temper.md:28:58  return listedGet(/** @type { <- ls[try at(i)] }
 57:1 -> ../../host-errors.temper.md:49:5  /** <- let write(lb: ListBuilder<In
 63:1 -> ../../host-errors.temper.md:49:5  function write(lb, i) { <- let write(lb: ListBuilder<In
 63:10 -> ../../host-errors.temper.md:49:9 (write)  write(lb, i) { <- write(lb: ListBuilder<Int>,
 63:15 -> ../../host-errors.temper.md:49:5  (lb, i) { <- let write(lb: ListBuilder<In
-64:3 -> ../../host-errors.temper.md:50:7  listBuilderSet(lb, at(i), 3) <- lb.set(at(i), 3);
+64:3 -> ../../host-errors.temper.md:50:7  listBuilderSet(lb, at(i), 3) <- lb.set(try at(i), 3);
 65:3 -> ../../host-errors.temper.md:51:7  return lb.length; <- lb.length
 68:1 -> ../../host-errors.temper.md:53:5  /** <- let insert(lb: ListBuilder<I
 74:1 -> ../../host-errors.temper.md:53:5  function insert(lb, i) { <- let insert(lb: ListBuilder<I
 74:10 -> ../../host-errors.temper.md:53:9 (insert)  insert(lb, i) { <- insert(lb: ListBuilder<Int>,
 74:16 -> ../../host-errors.temper.md:53:5  (lb, i) { <- let insert(lb: ListBuilder<I
-75:3 -> ../../host-errors.temper.md:54:7  listBuilderAdd(lb, 2, at(i)) <- lb.add(2, at(i));
+75:3 -> ../../host-errors.temper.md:54:7  listBuilderAdd(lb, 2, at(i)) <- lb.add(2, try at(i));
 76:3 -> ../../host-errors.temper.md:55:7  return lb.length; <- lb.length
 79:1 -> ../../host-errors.temper.md:89:5  /** <- let removeLast(lb: ListBuild
 85:1 -> ../../host-errors.temper.md:89:5  function removeLast(lb, i) { <- let removeLast(lb: ListBuild
 85:10 -> ../../host-errors.temper.md:89:9 (removeLast)  removeLast(lb, i) { <- removeLast(lb: ListBuilder<I
 85:20 -> ../../host-errors.temper.md:89:5  (lb, i) { <- let removeLast(lb: ListBuild
-86:3 -> ../../host-errors.temper.md:90:7  at(i); <- at(i);
+86:3 -> ../../host-errors.temper.md:90:7  at(i); <- try at(i);
 87:3 -> ../../host-errors.temper.md:91:7  return listBuilderRemoveLast <- lb.removeLast()
 90:1 -> ../../host-errors.temper.md:93:5  /** <- let removeFirst(d: Queue<Int
 96:1 -> ../../host-errors.temper.md:93:5  function removeFirst(d, i) { <- let removeFirst(d: Queue<Int
 96:10 -> ../../host-errors.temper.md:93:9 (removeFirst)  removeFirst(d, i) { <- removeFirst(d: Queue<Int>, i
 96:21 -> ../../host-errors.temper.md:93:5  (d, i) { <- let removeFirst(d: Queue<Int
-97:3 -> ../../host-errors.temper.md:94:7  at(i); <- at(i);
+97:3 -> ../../host-errors.temper.md:94:7  at(i); <- try at(i);
 98:3 -> ../../host-errors.temper.md:95:7  return dequeRemoveFirst(d); <- d.removeFirst()
 101:1 -> ../../host-errors.temper.md:111:5  /** <- let sum(ls: List<Int>, i: In
 107:1 -> ../../host-errors.temper.md:111:5  function sum(ls, i) { <- let sum(ls: List<Int>, i: In
 107:10 -> ../../host-errors.temper.md:111:9 (sum)  sum(ls, i) { <- sum(ls: List<Int>, i: Int):
 107:13 -> ../../host-errors.temper.md:111:5  (ls, i) { <- let sum(ls: List<Int>, i: In
-108:3 -> ../../host-errors.temper.md:112:7  at(i); <- at(i);
+108:3 -> ../../host-errors.temper.md:112:7  at(i); <- try at(i);
 109:3 -> ../../host-errors.temper.md:113:7  return listedReduce(/** @typ <- ls.reduce(fn (a: Int, b: Int
 112:1 -> ../../host-errors.temper.md:124:5  /** <- let codeAt(s: String, i: Int
 118:1 -> ../../host-errors.temper.md:124:5  function codeAt(s, i) { <- let codeAt(s: String, i: Int
 118:10 -> ../../host-errors.temper.md:124:9 (codeAt)  codeAt(s, i) { <- codeAt(s: String, i: Int): I
 118:16 -> ../../host-errors.temper.md:124:5  (s, i) { <- let codeAt(s: String, i: Int
-119:3 -> ../../host-errors.temper.md:125:7  at(i); <- at(i);
+119:3 -> ../../host-errors.temper.md:125:7  at(i); <- try at(i);
 120:3 -> ../../host-errors.temper.md:126:7  return stringGet(s, s.length <- s[s.end]
 123:1 -> ../../host-errors.temper.md:137:5  /** <- let replaced(i: Int): String
 128:1 -> ../../host-errors.temper.md:137:5  function replaced(i) { <- let replaced(i: Int): String
 128:10 -> ../../host-errors.temper.md:137:9 (replaced)  replaced(i) { <- replaced(i: Int): String thr
 128:18 -> ../../host-errors.temper.md:137:5  (i) { <- let replaced(i: Int): String
-129:3 -> ../../host-errors.temper.md:138:7  at(i); <- at(i);
+129:3 -> ../../host-errors.temper.md:138:7  at(i); <- try at(i);
 130:3 -> ../../host-errors.temper.md:139:7  return /** @type {RegexNode} <- /b/.replace("abc") { match =
 133:1 -> ../../host-errors.temper.md:155:5  /** <- let divided(n: Int): Int thr
 138:1 -> ../../host-errors.temper.md:155:5  function divided(n) { <- let divided(n: Int): Int thr
 138:10 -> ../../host-errors.temper.md:155:9 (divided)  divided(n) { <- divided(n: Int): Int throws
 138:17 -> ../../host-errors.temper.md:155:5  (n) { <- let divided(n: Int): Int thr
-139:3 -> ../../host-errors.temper.md:156:7  at(n); <- at(n);
+139:3 -> ../../host-errors.temper.md:156:7  at(n); <- try at(n);
 140:3 -> ../../host-errors.temper.md:157:7  return divIntInt(10, n); <- 10 / n
 143:1 -> ../../host-errors.temper.md:170:5  /** <- let remainder(n: Int): Int t
 148:1 -> ../../host-errors.temper.md:170:5  function remainder(n) { <- let remainder(n: Int): Int t
 148:10 -> ../../host-errors.temper.md:170:9 (remainder)  remainder(n) { <- remainder(n: Int): Int throw
 148:19 -> ../../host-errors.temper.md:170:5  (n) { <- let remainder(n: Int): Int t
-149:3 -> ../../host-errors.temper.md:171:7  at(n); <- at(n);
+149:3 -> ../../host-errors.temper.md:171:7  at(n); <- try at(n);
 150:3 -> ../../host-errors.temper.md:172:7  return modIntInt(10, n); <- 10 % n
 153:1 -> ../../host-errors.temper.md:196:5  /** <- let generated(make: fn (): G
 157:1 -> ../../host-errors.temper.md:196:5  function generated(make) { <- let generated(make: fn (): G
@@ -183,9 +183,9 @@
 479:5 -> ../../host-errors.temper.md:161:7  try { <- let r = divided(0) orelse -1
 485:5 -> ../../host-errors.temper.md:162:7  test.assert(r !== -1, () => <- assert(r != -1) { "caught" }
 494:1 -> ../../host-errors.temper.md:165:5  it("division by zero in a ge <- test("division by zero in a
-498:5 -> ../../host-errors.temper.md:166:7  /** @type {readonly number[] <- let d = ["0"].map { t => div
-499:5 -> ../../host-errors.temper.md:166:7  let d; <- let d = ["0"].map { t => div
-500:5 -> ../../host-errors.temper.md:166:7  try { <- let d = ["0"].map { t => div
+498:5 -> ../../host-errors.temper.md:166:7  /** @type {readonly number[] <- let d = ["0"].map { t => try
+499:5 -> ../../host-errors.temper.md:166:7  let d; <- let d = ["0"].map { t => try
+500:5 -> ../../host-errors.temper.md:166:7  try { <- let d = ["0"].map { t => try
 506:5 -> ../../host-errors.temper.md:167:7  test.assert(listedGet(/** @t <- assert(d[0] != -1) { "caught
 515:1 -> ../../host-errors.temper.md:175:5  it("remainder by zero", asyn <- test("remainder by zero") {
 519:5 -> ../../host-errors.temper.md:176:7  /** @type {number} */ <- let r = remainder(0) catch (

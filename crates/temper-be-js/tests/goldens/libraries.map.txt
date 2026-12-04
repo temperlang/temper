@@ -3,7 +3,7 @@
 23:1 -> ../libraries.temper.md:40:5  export function parseGrid(s) <- export let parseGrid(s: Stri
 23:17 -> ../libraries.temper.md:40:16 (parseGrid)  parseGrid(s) { <- parseGrid(s: String): Grid t
 23:26 -> ../libraries.temper.md:40:5  (s) { <- export let parseGrid(s: Stri
-24:3 -> ../libraries.temper.md:41:7  return new Grid(1, Object.fr <- new Grid(1, [s.toFloat64()])
+24:3 -> ../libraries.temper.md:41:7  return new Grid(1, Object.fr <- new Grid(1, [try s.toFloat64
 27:1 -> ../libraries.temper.md:98:5  /** <- let tagged(label: String? =
 31:1 -> ../libraries.temper.md:98:5  function tagged(label) { <- let tagged(label: String? =
 31:10 -> ../libraries.temper.md:98:9 (tagged)  tagged(label) { <- tagged(label: String? = null

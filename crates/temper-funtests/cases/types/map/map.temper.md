@@ -97,7 +97,7 @@ From built: Costa Rica, Honduras
 Getting a missing key throws *MissingKey*, a *CoreError*, which says so
 without the key, which may be secret.
 
-    let lookUp(code: Int): String throws MissingKey { messages[code] }
+    let lookUp(code: Int): String throws MissingKey { try messages[code] }
     console.log(lookUp(302) catch (e) { e.message });
     let fromBuilder = new MapBuilder<String, Int>();
     console.log((fromBuilder["nope"] catch (e) { -1 }).toString());

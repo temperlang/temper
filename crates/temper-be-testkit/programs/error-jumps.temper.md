@@ -111,7 +111,7 @@ every handler breaks the generator:
       } catch (e) {
         yield e.n * 100;
       }
-      yield checked(7);
+      yield try checked(7);
     };
     let got = new ListBuilder<String>();
     while (true) {

@@ -379,7 +379,7 @@ class Oops() extends Problem {}
 let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 let g(x: Int): Int throws Oops { if (x == 0) { throw new Oops() } else { x } }
 let n = 2;
-let a1(a: Int): Int throws Oops { d(a, a) }
+let a1(a: Int): Int throws Oops { try d(a, a) }
 let a2(a: Int): Void throws Oops { throw new Oops() }
 let a3(a: Int): Int { (d(a, a)) orelse 0 }
 let a5(a: Int): Int { a / -3 }
@@ -388,10 +388,10 @@ let a8(a: Int): Int { let k = 3; a % k }
 let b1(a: Int): Int { if (false) { throw new Oops() } else { a } }
 let b2(a: Int): Int { panic() }
 let b3(ls: List<Int>, a: Int): Void throws Oops {
-  for (let x of ls) { console.log("${d(x, a)}"); }
+  for (let x of ls) { console.log("${try d(x, a)}"); }
 }
 let b4(a: Int): Void { let f = fn { throw new Oops() }; }
-let b5(a: Int): Int { let f(): Int throws Oops { d(a, a) }; f() orelse 0 }
+let b5(a: Int): Int { let f(): Int throws Oops { try d(a, a) }; f() orelse 0 }
 console.log("${d(1, (n - 2))}") orelse console.log("top level");
 --- settled
 (Block
@@ -452,7 +452,7 @@ console.log("${d(1, (n - 2))}") orelse console.log("top level");
                 (Block
                   (Call (Call . console \log) (Call cat (Call d:2 x:32 a:31)))
                   #void)))
-            (Break @656))))))
+            (Break @660))))))
   (Let
     ^b4:14
     (Fn
@@ -471,9 +471,9 @@ console.log("${d(1, (n - 2))}") orelse console.log("top level");
     (Call (Call . console \log) (Call cat (Call d:2 1 (Call - n:4 2))))
     (Call (Call . console \log) "top level"))
   #void)
-error 540..556: Cannot throw Oops from a function without Oops in its return type
-error 741..741: Explicit return type required
-error 738..761: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 544..560: Cannot throw Oops from a function without Oops in its return type
+error 749..749: Explicit return type required
+error 746..769: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log top level
 
 === builtin types' methods have core's signatures
@@ -614,14 +614,14 @@ let f(ls: List<Int>, lb: ListBuilder<String>, ld: Listed<Int>, s: String, n: Int
   let b2 = ls.filter(isLong);
 }
 let k(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>): Int throws MissingKey {
-  let a1: String = m["k"];
-  let a2: String = m.get("k");
-  let a3: Int = m[1];
+  let a1: String = try m["k"];
+  let a2: String = try m.get("k");
+  let a3: Int = try m[1];
   mb["k"] = "v";
   let a4: String = md.length;
   let a5: Boolean = m.has(1);
   let a6: Listed<Int> = m.keys();
-  let a7: String = mb.remove("k");
+  let a7: String = try mb.remove("k");
   let a8: Map<Int, Int> = mb.toMap();
   0
 }
@@ -736,18 +736,18 @@ error 1035..1040: Cannot assign to Int32 from String
 error 1061..1075: Cannot assign to String from Int32
 error 1106..1142: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
 error 1166..1172: Actual arguments do not match signature: <E extends Error>(Listed<Int32>, fn (Int32): Boolean throws E) -> List<Int32> throws E expected [Listed<Int32>, fn (Int32): Boolean], but got [List<Int32>, fn (String): Boolean]
-error 1302..1308: Cannot assign to String from Int32
-error 1329..1339: Cannot assign to String from Int32
-error 1359..1360: Expected subtype of String, but got Int32
-error 1375..1378: Expected subtype of Int32, but got String
-error 1399..1408: Cannot assign to String from Int32
-error 1436..1437: Expected subtype of String, but got Int32
-error 1464..1472: Cannot assign to Listed<Int32> from Listed<String>
-error 1493..1507: Cannot assign to String from Int32
-error 1535..1545: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1613..1619: Cannot throw MissingKey from a function without MissingKey in its return type
-error 1632..1642: Cannot throw MissingKey from a function without MissingKey in its return type
-error 1711..1720: No member length in List<Int32>?
+error 1302..1312: Cannot assign to String from Int32
+error 1333..1347: Cannot assign to String from Int32
+error 1371..1372: Expected subtype of String, but got Int32
+error 1387..1390: Expected subtype of Int32, but got String
+error 1411..1420: Cannot assign to String from Int32
+error 1448..1449: Expected subtype of String, but got Int32
+error 1476..1484: Cannot assign to Listed<Int32> from Listed<String>
+error 1505..1523: Cannot assign to String from Int32
+error 1551..1561: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
+error 1629..1635: Cannot throw MissingKey from a function without MissingKey in its return type
+error 1648..1658: Cannot throw MissingKey from a function without MissingKey in its return type
+error 1727..1736: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s
@@ -1020,7 +1020,7 @@ class D(public y: Int) {}
 let n1(): C { new C(1) }
 let n2(a: Int): C { new C(a) }
 let n3(a: Int): C? { do { new C(a) } orelse null }
-let n4(a: Int): C throws Oops { new C(a) }
+let n4(a: Int): C throws Oops { try new C(a) }
 let n5(): D { new D(1) }
 let n6(): C { new C(1, 2) }
 --- settled
@@ -1055,7 +1055,7 @@ let n6(): C { new C(1, 2) }
   (Let ^n6:9 (Fn C:2 (Block (Call new C:2 1 2)))))
 error 388..396: Cannot throw Oops from a function without Oops in its return type
 error 419..427: Cannot throw Oops from a function without Oops in its return type
-error 563..574: Wrong number of arguments.  Expected 1
+error 567..578: Wrong number of arguments.  Expected 1
 
 === what may fail in operators' arguments
 // What may fail in an operator's arguments is reported whether or not

@@ -64,7 +64,7 @@ The log is what the interpreter gives.
     }
 
     let decode<T>(adapter: JsonAdapter<T>, text: String): T throws JsonError {
-      adapter.decodeFromJson(parseJson(text), NullInterchangeContext.instance)
+      try adapter.decodeFromJson(parseJson(text), NullInterchangeContext.instance)
     }
 
     let roundTrip<T>(adapter: JsonAdapter<T>, value: T): Void {

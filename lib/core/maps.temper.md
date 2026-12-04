@@ -155,7 +155,7 @@ This is more likely to change or be removed before Temper 1.0 than most.
       let entries = mapped.toListBuilder();
       for (var i = 0; i < entries.length; i += 1) {
         let entry = entries[i];
-        func(entry.key, entry.value);
+        try func(entry.key, entry.value);
       }
     }
 
@@ -166,7 +166,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
     @extension("toListWith")
     @connected
     export let mappedToListWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn(K, V): T throws E): List<T> throws E {
-      mappedToListBuilderWith(mapped, func).toList()
+      try mappedToListBuilderWith(mapped, func).toList()
     }
 
 `mappedToListBuilderWith` (`mapped.toListBuilderWith(…)`) returns a [snippet/type/ListBuilder]<*T*>.
@@ -177,8 +177,8 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
     @connected
     export let mappedToListBuilderWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn(K, V): T throws E): ListBuilder<T> throws E {
       var builder = new ListBuilder<T>();
-      mappedForEach(mapped) { key, value =>
-        builder.add(func(key, value));
+      try mappedForEach(mapped) { key, value =>
+        builder.add(try func(key, value));
       }
       return builder;
     }

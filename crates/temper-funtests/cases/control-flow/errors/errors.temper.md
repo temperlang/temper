@@ -64,10 +64,10 @@ the `orelse` and then popped the loop a second time, from an empty stack, so
 the build crashed with an IndexOutOfBoundsException instead of using the
 `orelse`.
 
-    let parsed(s: String): Int throws ParseError { s.toInt32() }
+    let parsed(s: String): Int throws ParseError { try s.toInt32() }
     let countBelow(s: String): Int throws ParseError {
       var i = 0;
-      while (i < parsed(s)) { i += 1; }
+      while (try i < parsed(s)) { i += 1; }
       i
     }
     console.log((countBelow("abc") orelse -1).toString());
@@ -138,8 +138,8 @@ it, and a null check that leaves through one narrows.
     let stop(): Never<Void> { panic() }
 
     let half(n: Int): Int throws Missing {
-      if (n % 2 != 0) { bail() }
-      if (n < 0) { failAs(n) } else { n / 2 }
+      if (n % 2 != 0) { try bail() }
+      if (n < 0) { try failAs(n) } else { n / 2 }
     }
     let pick(b: Boolean): Int { if (b) { 1 } else { unreachableInt() } }
     let named(b: Boolean): String? { if (b) { "named" } else { noName() } }

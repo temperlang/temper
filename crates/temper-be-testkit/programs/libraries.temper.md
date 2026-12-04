@@ -38,7 +38,7 @@ of a method that takes a type parameter's value, a trait method's
 the interpreter gives.
 
     export let parseGrid(s: String): Grid throws ParseError {
-      new Grid(1, [s.toFloat64()])
+      new Grid(1, [try s.toFloat64()])
     }
 
     export class Grid(public ncols: Int, public values: List<Float64>) {

@@ -298,11 +298,13 @@ static void both() {
 
 static core::Expected<int32_t, std::shared_ptr<core::MissingKey>> bump(core::Str const & key) {
   {
-    auto Result = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
-    if (!Result.has_value()) {
-      return core::unexpected(Result.error());
+    {
+      auto Result = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
+      if (!Result.has_value()) {
+        return core::unexpected(Result.error());
+      }
+      core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(*Result, 1));
     }
-    core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(*Result, 1));
   }
   auto Result2 = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
   if (!Result2.has_value()) {

@@ -153,7 +153,7 @@ generator literal wraps what its body throws in a
           return doneResult<YIELD>();
         }
         this._done = true; // GeneratorFns are not re-entrant.
-        let result: GeneratorResult<YIELD> = generatorFn();
+        let result: GeneratorResult<YIELD> = try generatorFn();
         when (result) {
           is ValueResult<YIELD> -> do { this._done = false }
           is DoneResult<YIELD> -> void

@@ -22,7 +22,7 @@
 29:1 -> ../../host-error-tests.temper.md:48:5  function parsed(text) { <- let parsed(text: String): In
 29:10 -> ../../host-error-tests.temper.md:48:9 (parsed)  parsed(text) { <- parsed(text: String): Int th
 29:16 -> ../../host-error-tests.temper.md:48:5  (text) { <- let parsed(text: String): In
-30:3 -> ../../host-error-tests.temper.md:49:7  const n = stringToInt32(text <- let n = text.toInt32();
+30:3 -> ../../host-error-tests.temper.md:49:7  const n = stringToInt32(text <- let n = try text.toInt32();
 31:3 -> ../../host-error-tests.temper.md:50:7  /** @type {number} */ <- let h = hostFails(1) orelse
 32:3 -> ../../host-error-tests.temper.md:50:7  let h; <- let h = hostFails(1) orelse
 33:3 -> ../../host-error-tests.temper.md:50:7  try { <- let h = hostFails(1) orelse
@@ -120,9 +120,9 @@
 251:1 -> ../../host-error-tests.temper.md:76:5  it("generic call handler", a <- test("generic call handler")
 255:5 -> ../../host-error-tests.temper.md:77:7  const all = `${counted(Objec <- let all = "${counted(["0", "
 256:5 -> ../../host-error-tests.temper.md:78:7  test.assert(all === "[0,1] [ <- test.assert(all == "[0,1] []
-257:5 -> ../../host-error-tests.temper.md:79:7  /** @type {readonly number[] <- let h = ["0"].map { t => t.t
-258:5 -> ../../host-error-tests.temper.md:79:7  let h; <- let h = ["0"].map { t => t.t
-259:5 -> ../../host-error-tests.temper.md:79:7  try { <- let h = ["0"].map { t => t.t
+257:5 -> ../../host-error-tests.temper.md:79:7  /** @type {readonly number[] <- let h = ["0"].map { t => try
+258:5 -> ../../host-error-tests.temper.md:79:7  let h; <- let h = ["0"].map { t => try
+259:5 -> ../../host-error-tests.temper.md:79:7  try { <- let h = ["0"].map { t => try
 265:5 -> ../../host-error-tests.temper.md:80:7  test.assert(listedGet(/** @t <- assert(h[0] != -1) { "caught
 274:1 -> ../../host-error-tests.temper.md:101:5  it("generator step", async f <- test("generator step") { tes
 278:5 -> ../../host-error-tests.temper.md:102:7  const ours = stepped(steps(f <- let ours = stepped(steps(fal

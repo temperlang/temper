@@ -106,23 +106,13 @@ fn cases_with_std_settle_as_expected() {
     });
 }
 
-/// A source's diagnostics with `try` required everywhere
-/// ([`Library::require_try`]), by place, each as `line N: TEXT:
-/// MESSAGE`, TEXT the source it covers; or, with it off, all of them as
-/// [`settled_with_std`] gives them.
-fn settled_requiring_try(input: &str, kind: SourceKind, on: bool) -> String {
+/// A source's diagnostics, by place, each as `line N: TEXT: MESSAGE`,
+/// TEXT the source it covers.
+fn settled_by_place(input: &str, kind: SourceKind) -> String {
     let mut library = Library::new();
-    if on {
-        library.require_try = vec![".".into()];
-    }
     library.add_file("test.temper", input, kind);
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
-    if !on {
-        let mut text = String::new();
-        temper_frontend::print::write_diagnostics(&settled, &mut text);
-        return text;
-    }
     let lib = &settled.library;
     let mut found: Vec<_> = lib.diagnostics.iter().collect();
     found.sort_by_key(|d| d.span.start);
@@ -136,20 +126,12 @@ fn settled_requiring_try(input: &str, kind: SourceKind, on: bool) -> String {
     text
 }
 
-/// The cases in `tests/settle-try/*.cases`: each settles cleanly as
-/// `try` is optional, and reports each place it's missing where it's
-/// required.
+/// The cases in `tests/settle-try/*.cases`: each place `try` is missing.
 #[test]
 fn cases_requiring_try_settle_as_expected() {
     with_stack(|| {
-        for (_, cases) in case_files("tests/settle-try", "settled") {
-            for case in cases {
-                let off = settled_requiring_try(&case.input, case.kind, false);
-                assert_eq!(off, "", "case {:?} with try optional", case.name);
-            }
-        }
         check_cases("tests/settle-try", "settled", |case| {
-            settled_requiring_try(&case.input, case.kind, true)
+            settled_by_place(&case.input, case.kind)
         })
     });
 }

@@ -751,7 +751,7 @@ impl Settle {
                     let mismatch = Self::shape_error(g, &wanted);
                     writeln!(
                         decode,
-                        "  let {t1} = {tree_expr};\n  \
+                        "  let {t1} = try {tree_expr};\n  \
                          let {a} = if ({t2} is {cast}) {{ {t3} }} else {{ {mismatch} }};"
                     )
                     .unwrap();
@@ -766,7 +766,7 @@ impl Settle {
                     }
                 }
                 None => match self.adapter_expr(g, ty) {
-                    Some(adapter) => format!("{adapter}.decodeFromJson({tree_expr}, ic)"),
+                    Some(adapter) => format!("try {adapter}.decodeFromJson({tree_expr}, ic)"),
                     // Reported for the encoder.
                     None => continue,
                 },
@@ -815,7 +815,7 @@ impl Settle {
             "class {adapter} extends {json_adapter}<{m1}> {{\n\
              public encodeToJson(x: {m2}, p: {producer}): Void {{\n  x.encodeToJson(p);\n}}\n\
              public decodeFromJson(t: {tree_ty}, ic: {ic}): {m3} throws {json_error} {{\n  \
-             {m4}.decodeFromJson(t, ic)\n}}\n}}\n"
+             try {m4}.decodeFromJson(t, ic)\n}}\n}}\n"
         )
     }
 
@@ -1089,7 +1089,7 @@ impl Settle {
         let object = g.std("JsonObject");
         let not_object = Self::shape_error(g, &format!("{class_text} JSON object"));
         let mut text =
-            format!("do {{\n  let obj = if (t is {object}) {{ t }} else {{ {not_object} }};\n");
+            format!("try do {{\n  let obj = if (t is {object}) {{ t }} else {{ {not_object} }};\n");
         let mut names = Vec::new();
         self.plant_tree(g, &tree, subtypes, class_text, &mut names, &mut text, 1)?;
         let no_match = Self::shape_error(g, &format!("one of {class_text}'s JSON shapes"));

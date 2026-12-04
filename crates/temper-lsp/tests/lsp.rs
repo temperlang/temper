@@ -749,7 +749,7 @@ fn definition_and_hover_within_core() {
         (name, lines(found)[line].trim().to_string())
     };
     let reduce = "export let listedReduceFromIndex<";
-    let append = "append(String.fromCodePoint(cp));";
+    let append = "append(try String.fromCodePoint(cp));";
     // Builtin types, in a parameter, an `extends`, and a result type.
     let (file, listed) = target(find(reduce, "(", "Listed"));
     assert_eq!(file, "lists.temper.md");
@@ -786,7 +786,7 @@ fn definition_and_hover_within_core() {
         "length",
     ));
     assert_eq!(length, "public get length(): Int;");
-    let (_, result) = target(find("result = accumulate(result,", "", "result"));
+    let (_, result) = target(find("result = try accumulate(result,", "", "result"));
     assert_eq!(result, "var result = initial;");
     // Hover shows core's declarations and docs.
     let mut hover = |(uri, line, character): (String, u32, u32)| {

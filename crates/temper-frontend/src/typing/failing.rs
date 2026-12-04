@@ -12,8 +12,7 @@
 //! infinities and NaN.) Nothing is folded first: a branch that a
 //! constant condition rules out is checked like any other.
 //!
-//! Where a library requires `try` (`requireTry`), what propagates needs
-//! one ([`Settle::check_tried`]).
+//! What propagates needs a `try` ([`Settle::check_tried`]).
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
@@ -227,15 +226,11 @@ impl Settle {
         }
     }
 
-    /// Where its library requires `try` ([`Library::requires_try`]),
-    /// reports each call or `await` in function `f` that may fail, of
+    /// Reports each call or `await` in function `f` that may fail, of
     /// `fails`, what propagates out of it, without a `try` that covers
     /// it, one before it or before an expression that holds it, in `f`
     /// itself. `throw` needs none.
     fn check_tried(&mut self, f: NodeId, fails: &[(NodeId, TypeId)]) {
-        if !self.lib.requires_try(self.lib.tree.span(f).start) {
-            return;
-        }
         for &(node, fail) in fails {
             let kind = self.lib.tree.kind(node);
             if fail == UNKNOWN || kind == NodeKind::Fail {

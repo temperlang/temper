@@ -385,12 +385,13 @@ error.
   so a comma, `orelse`, or `catch` ends it: `f(try a(), try b())`.
   `try` right before `orelse` or `catch`, as `try f() orelse 0`, is an
   error, as they handle all it marks: write `f() orelse 0`, or `try
-  (f() orelse g())` to cover the fallback too. It's optional, unless a
-  library's config says `export let requireTry = true;` (an
-  experiment): then each call or `await` whose error leaves the
-  function needs a `try` before it or before an expression holding it,
-  so `try do { … }` covers a whole block, though not the functions in
-  it.
+  (f() orelse g())` to cover the fallback too. It's required: each
+  call, `new`, or `await` whose error leaves the function, not handled
+  by an `orelse` or `catch` around it, needs a `try` before it or
+  before an expression holding it, in the same function, so `try do {
+  … }` covers a whole block, though not the functions in it. As in
+  Swift, it can't follow a binary operator: write `try x + f()`, not
+  `x + try f()`.
 - `catch (e)` handles errors of the expression on its left with a
   block, binding the error as `e`. `do { … } catch (e)` is `catch`
   after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.

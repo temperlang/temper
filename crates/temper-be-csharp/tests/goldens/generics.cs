@@ -139,7 +139,9 @@ public static class GenericsGlobal
     internal static int Bump(string key)
     {
         {
-            tally[key] = Mapped.Get(tally, key) - 1;
+            {
+                tally[key] = Mapped.Get(tally, key) - 1;
+            }
         }
         int before;
         int t = Mapped.Get(tally, key);

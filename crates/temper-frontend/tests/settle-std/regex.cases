@@ -29,9 +29,9 @@ let find(key: String): Int throws Missing {
   throw new Missing(key);
 }
 let keyed(text: String): String throws Missing {
-  /[a-z]+/.replace(text) { m =>
+  try /[a-z]+/.replace(text) { m =>
     console.log("seen ${m.full.value}");
-    find(m.full.value).toString()
+    try find(m.full.value).toString()
   }
 }
 let all = keyed("one+two") orelse "?";
@@ -49,9 +49,9 @@ log 1+2 missing six tw0
 sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key); }
-let keyed(text: String): String { /[a-z]+/.replace(text) { m => find(m.full.value).toString() } }
+let keyed(text: String): String { /[a-z]+/.replace(text) { m => try find(m.full.value).toString() } }
 --- settled
-error 201..262: Cannot throw Missing from a function without Missing in its return type
+error 201..266: Cannot throw Missing from a function without Missing in its return type
 
 === a regex node's replace takes only a callback that can't fail
 // `RegexNode.replace` is an interface's method, which can't be generic

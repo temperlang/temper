@@ -6,9 +6,7 @@ the interpreter gives. It was written ahead of them, assuming:
 - Each error type is under one root, a sealed interface of the
   library's own that extends core's `Error`; a library may have several
   roots. Another name for `Error` changes only the roots' lines.
-- `try` is optional: `try x` is `x`. Some calls that propagate an
-  error write it, and some don't (`noted` here, and `error-params`'
-  calls of `find`).
+- `try x` is `x`, and each call that propagates an error writes it.
 - `throw x`, `f() catch (e) { … }`, `do { … } catch (e) { … }`, and
   `orelse`, with parentheses wherever precedence might matter.
 - Nothing reads an error's cause (`host-declared-errors` shows that),
@@ -174,7 +172,7 @@ function in either branch takes the other's `@fun` interface:
     @fun interface Step(x: Int): Int;
     @fun interface Stepper(f: Step): Int;
     let stepper(key: String): Stepper throws NotFound {
-      lookup(key);
+      try lookup(key);
       fn (f: Step): Int { f(10) }
     }
     let once(f: Step): Int { f(1) }
@@ -224,8 +222,8 @@ Core's own errors have a root, `CoreError`, which a function may
 declare and a handler catch, as any library's:
 
     let parsedAt(m: Map<String, String>, key: String): Int throws CoreError {
-      let text = m.get(key);
-      text.toInt32()
+      let text = try m.get(key);
+      try text.toInt32()
     }
     let parsedOr(m: Map<String, String>, key: String): String {
       parsedAt(m, key).toString() catch (e) {
@@ -279,7 +277,7 @@ around one, whose `BrokenPromise` joins what else it handles as
 
     let noted(key: String): Int throws NotFound {
       console.log("looking up ${key}");
-      lookup(key)
+      try lookup(key)
     }
     noted("z") orelse -2;
     noted("a") catch (e) { console.log("missing ${e.key}"); -1 };

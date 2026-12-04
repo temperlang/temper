@@ -1700,7 +1700,7 @@ Panicked: Connected types cannot be targeted with is or as runtime type checks b
 let a: Int? = "x".toInt32() orelse null;
 let b = "ff".toInt32(16) orelse -1;
 let parse(s: String): Int { s.toInt32() orelse 0 }
-let declared(s: String): Int throws ParseError { s.toInt32() }
+let declared(s: String): Int throws ParseError { try s.toInt32() }
 let strict(s: String): Int { s.toInt32() }
 console.log("${a ?? 0} ${b} ${parse("7")} ${(2.9).toInt64()} ${declared("8")}");
 console.log(do { "x".toInt32().toString() } catch (e) { e.message });
@@ -1775,7 +1775,7 @@ console.log(do { (9007199254740993i64).toFloat64().toString() } catch (e) { e.me
         (Call (Call . (Call (Call . 9007199254740993i64 \toFloat64)) \toString)))
       (Block (Let ^e:13 (Call caught)) (Call . e:13 \message))))
   #void)
-error 220..231: Cannot throw ParseError from a function without ParseError in its return type
+error 224..235: Cannot throw ParseError from a function without ParseError in its return type
 log 0 255 7 2 8
 log invalid Int32
 log invalid Int64
@@ -1815,8 +1815,8 @@ log missing key; invalid code point
 === invalid code points throw InvalidCodePoint
 let sb = new StringBuilder();
 sb.appendCodePoint(0x1F600) orelse panic();
-let one(c: Int): String throws InvalidCodePoint { String.fromCodePoint(c) }
-let many(cs: List<Int>): String throws InvalidCodePoint { String.fromCodePoints(cs) }
+let one(c: Int): String throws InvalidCodePoint { try String.fromCodePoint(c) }
+let many(cs: List<Int>): String throws InvalidCodePoint { try String.fromCodePoints(cs) }
 let unhandled(c: Int): String { String.fromCodePoint(c) }
 console.log("${one(65) orelse "?"} ${sb.toString()} ${one(66) orelse "?"} ${many([67, 68]) orelse "?"}");
 console.log(one(0xD800) catch (e) { e.message });
@@ -1870,7 +1870,7 @@ sb.appendCodePoint(-1) catch (e) { console.log("${e.message} ${sb.toString()}") 
         (Call . console \log)
         (Call cat (Call . e:9 \message) " " (Call (Call . sb:0 \toString))))))
   #void)
-error 268..291: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
+error 276..299: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
 log A 😀 B CD
 log invalid code point
 log invalid code point
@@ -1878,7 +1878,7 @@ log invalid code point 😀
 
 === a missing key throws MissingKey, and getOr is nullable only with a nullable fallback
 let m = new Map([new Pair("a", 1)]);
-let get(k: String): Int throws MissingKey { m[k] }
+let get(k: String): Int throws MissingKey { try m[k] }
 let unhandled(k: String): Int { m[k] }
 let n = get("a") orelse -1;
 let o = get("z") catch (e) { console.log(e.message); -1 };
@@ -1891,7 +1891,7 @@ let t: Int? = ls.getOr(5, null);
 console.log("${n} ${o} ${p} ${q ?? -2} ${r ?? -3} ${t ?? -4}");
 let b = m.toMapBuilder();
 console.log("${b.remove("a") orelse -1} ${b.length}");
-let removing(k: String): Int throws MissingKey { b.remove(k) }
+let removing(k: String): Int throws MissingKey { try b.remove(k) }
 console.log((removing("a") catch (e) { console.log(e.message); -1 }).toString());
 --- settled
 (Block
@@ -1960,8 +1960,8 @@ console.log((removing("a") catch (e) { console.log(e.message); -1 }).toString())
             (Call - 1)))
         \toString)))
   #void)
-error 120..124: Cannot throw MissingKey from a function without MissingKey in its return type
-error 319..337: Cannot assign to Int32 from Int32?
+error 124..128: Cannot throw MissingKey from a function without MissingKey in its return type
+error 323..341: Cannot assign to Int32 from Int32?
 log missing key
 log 1 -1 0 -2 -3 -4
 log 1 0
@@ -3386,7 +3386,7 @@ let check(ok: Boolean): String throws BrokenPromise {
 }
 console.log(check(true) orelse "no");
 console.log(check(false) catch (e) { e.message });
-let core(): String throws CoreError { check(false) }
+let core(): String throws CoreError { try check(false) }
 console.log(core() catch (e) { (e is BrokenPromise).toString() });
 --- settled
 (Block

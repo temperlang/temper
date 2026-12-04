@@ -389,7 +389,7 @@ fn is_continue(c: char) -> bool {
 }
 
 /// The words after which `/` starts a regex rather than dividing.
-const VALUE_PRECEDING_WORDS: [&str; 3] = ["return", "throw", "yield"];
+const VALUE_PRECEDING_WORDS: [&str; 4] = ["return", "throw", "try", "yield"];
 
 /// The emoji presentation selector, which may follow a keycap digit or `#`.
 const EMOJI_SELECTOR: char = '\u{FE0F}';

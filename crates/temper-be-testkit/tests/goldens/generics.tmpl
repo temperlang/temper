@@ -218,7 +218,9 @@ module generics#0 {
 
   fn bump#76(key#176: String): Int32 throws MissingKey#77 {
     {
-      tally#75.set#129(key#176, %Int32.sub(tally#75.get#123(key#176)^, 1));
+      {
+        tally#75.set#129(key#176, %Int32.sub(tally#75.get#123(key#176)^, 1));
+      }
     }
     let before#177: Int32 = (value { let t#178: Int32 = tally#75.get#123(key#176)^; tally#75.set#129(key#176, %Int32.add(t#178, 1)); t#178 }): Int32;
     let after#179: Int32 = (value { let t#180: Int32 = %Int32.add(tally#75.get#123(key#176)^, 1); tally#75.set#129(key#176, t#180); t#180 }): Int32;

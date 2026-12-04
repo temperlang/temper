@@ -32,7 +32,7 @@ the others pass:
     }
 
     test("passes after") {
-      assert(at([1, 2], 1) == 2);
+      assert(try at([1, 2], 1) == 2);
     }
 
 A test that panics after a failed `assert` fails saying it panicked,

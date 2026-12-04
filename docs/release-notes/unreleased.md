@@ -678,7 +678,11 @@ declared errors RFC 164 proposes, so they can't name a variable,
 function, parameter, or member, though a name after a `.`, as in
 `promise.catch`, still reads as one. `try` binds tighter than `orelse`
 and `catch`, so `try f() orelse 0`, whose `try` covers nothing, is an
-error; write `try (f() orelse g())` to cover the fallback. The syntax parses, is type
+error; write `try (f() orelse g())` to cover the fallback. A call,
+`new`, or `await` whose error propagates out of a function, not handled
+by an `orelse` or `catch` around it, must be marked `try`, as `let n =
+try s.toInt32();`; one `try` covers its whole expression, and `try do {
+… }` a whole block, but not the function literals in it. The syntax parses, is type
 checked, and runs on the interpreter (`temper run -b interp`) and on
 every backend, and `error case` is reported as not supported yet. An
 error type is under one of its library's roots, sealed interfaces
@@ -803,7 +807,7 @@ is unchanged. What changes is a function that passes one on:
 // Before
 let port(s: String): Int throws Bubble { s.toInt32() }
 // After: declare what it throws, or handle it
-let port(s: String): Int throws ParseError { s.toInt32() }
+let port(s: String): Int throws ParseError { try s.toInt32() }
 let portOrNull(s: String): Int? { s.toInt32() orelse null }
 ```
 
@@ -874,17 +878,17 @@ after `throws`, which is bound by `Error` without saying so:
 ```temper inert
 let mapAll<T, R, E>(xs: List<T>, f: fn (T): R throws E): List<R> throws E {
   let out = new ListBuilder<R>();
-  for (let x of xs) { out.add(f(x)); }
+  for (let x of xs) { out.add(try f(x)); }
   out.toList()
 }
-let ports = mapAll(texts) { t => t.toInt32() } orelse [];
+let ports = mapAll(texts) { t => try t.toInt32() } orelse [];
 let lengths = mapAll(texts) { t => t.countBetween(String.begin, t.end) };
 ```
 
 Each call solves `E` from its arguments, a function literal's body too,
 so `ports` may fail with `ParseError` and `lengths` can't fail; two
 callbacks of one `E` give their closest common error type. Errors of
-several libraries keep their roots, so `ks.map { k => find(k) +
+several libraries keep their roots, so `ks.map { k => try find(k) +
 k.toInt32() } orelse []` catches `find`'s library's errors and core's,
 and nothing else, never a panic or a host's exception, on every
 backend; a function can't throw them on, as it throws one type: "Cannot

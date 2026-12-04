@@ -23,13 +23,13 @@
 85:10 -> ../panics.temper.md:48:9 (appending)  appending(codePoint) { <- appending(codePoint: Int): S
 85:19 -> ../panics.temper.md:48:5  (codePoint) { <- let appending(codePoint: Int
 86:3 -> ../panics.temper.md:49:7  const sb = [""]; <- let sb = new StringBuilder()
-87:3 -> ../panics.temper.md:50:7  stringBuilderAppendCodePoint <- sb.appendCodePoint(codePoint
+87:3 -> ../panics.temper.md:50:7  stringBuilderAppendCodePoint <- try sb.appendCodePoint(codeP
 88:3 -> ../panics.temper.md:51:7  return sb[0]; <- sb.toString()
 91:1 -> ../panics.temper.md:53:5  /** <- let parsing(text: String): S
 96:1 -> ../panics.temper.md:53:5  function parsing(text) { <- let parsing(text: String): S
 96:10 -> ../panics.temper.md:53:9 (parsing)  parsing(text) { <- parsing(text: String): Strin
 96:17 -> ../panics.temper.md:53:5  (text) { <- let parsing(text: String): S
-97:3 -> ../panics.temper.md:54:7  parseJson(text); <- parseJson(text);
+97:3 -> ../panics.temper.md:54:7  parseJson(text); <- try parseJson(text);
 98:3 -> ../panics.temper.md:55:7  return "parsed"; <- "parsed"
 101:1 -> ../panics.temper.md:80:5  /** <- let explode(n: Int): Int thr
 106:1 -> ../panics.temper.md:80:5  function explode(n) { <- let explode(n: Int): Int thr

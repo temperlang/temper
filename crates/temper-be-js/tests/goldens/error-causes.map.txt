@@ -56,7 +56,7 @@
 135:1 -> ../error-causes.temper.md:80:5  function called() { <- let called(): Int throws Sec
 135:10 -> ../error-causes.temper.md:80:9 (called)  called() { <- called(): Int throws Second
 135:16 -> ../error-causes.temper.md:80:5  () { <- let called(): Int throws Sec
-136:3 -> ../error-causes.temper.md:80:39  try { <- first(3) catch (e) { second(
+136:3 -> ../error-causes.temper.md:80:39  try { <- first(3) catch (e) { try sec
 144:1 -> ../error-causes.temper.md:81:5  /** <- let twice(): Int throws Erro
 148:1 -> ../error-causes.temper.md:81:5  function twice() { <- let twice(): Int throws Erro
 148:10 -> ../error-causes.temper.md:81:9 (twice)  twice() { <- twice(): Int throws ErrorCau

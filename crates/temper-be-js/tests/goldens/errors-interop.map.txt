@@ -40,7 +40,7 @@
 97:22 -> ../errors-interop.temper.md:60:5  (n) { <- export let risky(n: Int): In
 98:3 -> ../errors-interop.temper.md:61:7  if (n > 1) { <- if (n > 1) { panic() }
 99:5 -> ../errors-interop.temper.md:61:20  panic(); <- panic() }
-101:3 -> ../errors-interop.temper.md:62:7  return lookup("a"); <- lookup("a")
+101:3 -> ../errors-interop.temper.md:62:7  return lookup("a"); <- try lookup("a")
 104:1 -> ../errors-interop.temper.md:68:5  /** <- export let explained(name: S
 108:1 -> ../errors-interop.temper.md:68:5  export function explained(na <- export let explained(name: S
 108:17 -> ../errors-interop.temper.md:68:16 (explained)  explained(name) { <- explained(name: String): Str

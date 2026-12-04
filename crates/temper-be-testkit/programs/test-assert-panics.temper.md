@@ -101,16 +101,16 @@ A test's body may throw any error, which fails the test, saying the
 error's message, its own library's or another's, as `ParseError`:
 
     test("fails when its body throws") {
-      lucky([1, 2], 99);
+      try lucky([1, 2], 99);
     }
 
     test("fails when its body throws a core error") {
-      let i = "x".toInt32();
-      lucky([1, 2], i);
+      let i = try "x".toInt32();
+      try lucky([1, 2], i);
     }
 
     test("passes after") {
-      assert(lucky([1, 2], 0) == 1);
+      assert(try lucky([1, 2], 0) == 1);
     }
 
 Each failing test, with what its failure says:

@@ -636,6 +636,16 @@ QuotedString	143	145	-	-	\\\n
 Punctuation	145	145	sb	-	}
 RightDelimiter	145	145	sb	-	"
 
+=== a regex after try
+try /x/;
+--- tokens
+Word	0	3	-	-	try
+Space	3	4	-	-	 
+LeftDelimiter	4	5	b	-	/
+QuotedString	5	6	-	-	x
+RightDelimiter	6	7	b	-	/
+Punctuation	7	8	-	-	;
+
 === unclosed delimiters
 let s = "unclosed
 let t = `multi

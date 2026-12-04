@@ -431,7 +431,7 @@ again. Where the callback can't fail, neither can `replace`.
   }
 
   public replace<E>(text: String, format: fn (Match): String throws E): String throws E {
-    compiledReplace(compiled, text, format, regexRefs)
+    try compiledReplace(compiled, text, format, regexRefs)
   }
 
   public split(text: String): List<String> {

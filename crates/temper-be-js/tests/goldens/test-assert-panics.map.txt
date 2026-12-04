@@ -123,12 +123,12 @@
 308:5 -> ../../test-assert-panics.temper.md:96:7  test.assertPanics(fn); <- test.assertPanics { test.fai
 309:5 -> ../../test-assert-panics.temper.md:97:7  test.fail("swallowed"); <- test.fail("swallowed");
 318:1 -> ../../test-assert-panics.temper.md:103:5  it("fails when its body thro <- test("fails when its body th
-322:5 -> ../../test-assert-panics.temper.md:104:7  lucky(Object.freeze([1, 2]), <- lucky([1, 2], 99);
+322:5 -> ../../test-assert-panics.temper.md:104:7  lucky(Object.freeze([1, 2]), <- try lucky([1, 2], 99);
 331:1 -> ../../test-assert-panics.temper.md:107:5  it("fails when its body thro <- test("fails when its body th
-335:5 -> ../../test-assert-panics.temper.md:108:7  const i = stringToInt32("x", <- let i = "x".toInt32();
-336:5 -> ../../test-assert-panics.temper.md:109:7  lucky(Object.freeze([1, 2]), <- lucky([1, 2], i);
+335:5 -> ../../test-assert-panics.temper.md:108:7  const i = stringToInt32("x", <- let i = try "x".toInt32();
+336:5 -> ../../test-assert-panics.temper.md:109:7  lucky(Object.freeze([1, 2]), <- try lucky([1, 2], i);
 345:1 -> ../../test-assert-panics.temper.md:112:5  it("passes after", async fun <- test("passes after") {
-349:5 -> ../../test-assert-panics.temper.md:113:7  { <- assert(lucky([1, 2], 0) == 1
-350:7 -> ../../test-assert-panics.temper.md:113:7  const actual = lucky(Object. <- assert(lucky([1, 2], 0) == 1
-351:7 -> ../../test-assert-panics.temper.md:113:7  const expected = 1; <- assert(lucky([1, 2], 0) == 1
-352:7 -> ../../test-assert-panics.temper.md:113:7  test.assert(actual === expec <- assert(lucky([1, 2], 0) == 1
+349:5 -> ../../test-assert-panics.temper.md:113:7  { <- assert(try lucky([1, 2], 0)
+350:7 -> ../../test-assert-panics.temper.md:113:7  const actual = lucky(Object. <- assert(try lucky([1, 2], 0)
+351:7 -> ../../test-assert-panics.temper.md:113:7  const expected = 1; <- assert(try lucky([1, 2], 0)
+352:7 -> ../../test-assert-panics.temper.md:113:7  test.assert(actual === expec <- assert(try lucky([1, 2], 0)

@@ -157,7 +157,7 @@
 254:11 -> ../error-jumps.temper.md:108:11  yield checked((e.n + 1) | 0) <- yield checked(e.n + 1);
 256:9 -> ../error-jumps.temper.md:110:9  yield 99; <- yield 99;
 259:9 -> ../error-jumps.temper.md:112:9  yield Math.imul(e2.n, 100); <- yield e.n * 100;
-261:7 -> ../error-jumps.temper.md:114:7  yield checked(7); <- yield checked(7);
+261:7 -> ../error-jumps.temper.md:114:7  yield checked(7); <- yield try checked(7);
 269:1 -> ../error-jumps.temper.md:101:5  /** @type {Generator<number> <- let nested = generated { ():
 270:1 -> ../error-jumps.temper.md:101:5  const nested = generated(ada <- let nested = generated { ():
 271:1 -> ../error-jumps.temper.md:116:5  /** @type {string[]} */ <- let got = new ListBuilder<St

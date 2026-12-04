@@ -59,7 +59,7 @@ And a panic, which no handler catches:
 
     export let risky(n: Int): Int throws NotFound {
       if (n > 1) { panic() }
-      lookup("a")
+      try lookup("a")
     }
 
 Temper code reads an error's message, cause, and fields, also through

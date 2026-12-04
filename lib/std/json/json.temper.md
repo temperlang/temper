@@ -319,12 +319,12 @@ key order would lead to brittle unmarshalling.
         content.toString()
       }
 
-      public asInt32(): Int throws ParseError { content.toInt32() }
+      public asInt32(): Int throws ParseError { try content.toInt32() }
 
       public asInt64(): Int64 throws ParseError { content }
       public asInt64Safe(): Int64 { content }
 
-      public asFloat64(): Float64 throws ParseError { content.toFloat64() }
+      public asFloat64(): Float64 throws ParseError { try content.toFloat64() }
     }
 
     export class JsonFloat64(
@@ -338,9 +338,9 @@ key order would lead to brittle unmarshalling.
         content.toString()
       }
 
-      public asInt32(): Int throws ParseError { content.toInt32() }
+      public asInt32(): Int throws ParseError { try content.toInt32() }
 
-      public asInt64(): Int64 throws ParseError { content.toInt64() }
+      public asInt64(): Int64 throws ParseError { try content.toInt64() }
 
       public asFloat64(): Float64 throws ParseError { content }
       public asFloat64Safe(): Float64 { content }
@@ -359,15 +359,15 @@ key order would lead to brittle unmarshalling.
 
       public asInt32(): Int throws ParseError {
         // TODO Prohibit nonzero fractional values.
-        content.toInt32() orelse content.toFloat64().toInt32()
+        content.toInt32() orelse try content.toFloat64().toInt32()
       }
 
       public asInt64(): Int64 throws ParseError {
         // TODO Prohibit nonzero fractional values.
-        content.toInt64() orelse content.toFloat64().toInt64()
+        content.toInt64() orelse try content.toFloat64().toInt64()
       }
 
-      public asFloat64(): Float64 throws ParseError { content.toFloat64() }
+      public asFloat64(): Float64 throws ParseError { try content.toFloat64() }
     }
 
 The *produce* method allows a JSON syntax tree to describe itself to a
@@ -1278,7 +1278,7 @@ calls the parser and gets the tree.
     export let parseJson(sourceText: String): JsonSyntaxTree throws JsonSyntaxError {
       let p = new JsonSyntaxTreeProducer();
       parseJsonToProducer(sourceText, p);
-      p.toJsonSyntaxTree()
+      try p.toJsonSyntaxTree()
     }
 
 ## Type adapters
@@ -1393,7 +1393,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         while (i < n) {
           let el = elements[i];
           i += 1;
-          b.add(adapterForT.decodeFromJson(el, ic));
+          b.add(try adapterForT.decodeFromJson(el, ic));
         }
         b.toList()
       }
@@ -1418,7 +1418,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
         if (t is JsonNull) {
           null
         } else {
-          adapterForT.decodeFromJson(t, ic)
+          try adapterForT.decodeFromJson(t, ic)
         }
       }
     }

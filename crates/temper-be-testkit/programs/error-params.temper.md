@@ -129,9 +129,9 @@ Core's `Listed` and `Mapped` functions that take callbacks fail as their
 callbacks do, and can't where those can't:
 
     let parts(keys: List<String>): String throws Missing {
-      let found = keys.filter { k => find(k) > 1 };
-      let total = keys.reduceFrom(0) { n, k => n + find(k) };
-      "${found.join(",") { k => k }} ${total} ${keys.join("+") { k => find(k).toString() }}"
+      let found = try keys.filter { k => try find(k) > 1 };
+      let total = try keys.reduceFrom(0) { n, k => try n + find(k) };
+      "${found.join(",") { k => k }} ${total} ${try keys.join("+") { k => try find(k).toString() }}"
     }
     console.log(parts(["one", "two"]) orelse "?");
     console.log(parts(["one", "six"]) catch (e) { "missing ${e.key}" });
@@ -147,24 +147,24 @@ The others fail alike: each passes on its callback's first error,
 having run it on what came before:
 
     let ks = ["one", "two", "six"];
-    let reduced(): String throws Missing { ks.reduce { a, b => if (find(b) > 0) { "${a}${b}" } else { a } } }
-    let sortedByKey(): List<String> throws Missing { ks.sorted { a, b => find(a) - find(b) } }
+    let reduced(): String throws Missing { try ks.reduce { a, b => if (try find(b) > 0) { "${a}${b}" } else { a } } }
+    let sortedByKey(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - find(b) } }
     let sortedHere(): Void throws Missing {
       let b = new ListBuilder<String>();
       b.addAll(ks);
-      b.sort { x, y => find(y) - find(x) }
+      try b.sort { x, y => try find(y) - find(x) }
     }
-    let each(): Void throws Missing { ks.forEach { k => console.log("each ${find(k)}"); } }
+    let each(): Void throws Missing { try ks.forEach { k => console.log("each ${try find(k)}"); } }
     let codes(): Void throws Missing {
-      "ox".forEach { c => console.log("code ${find(if (c == char'o') { "one" } else { "six" })}"); }
+      try "ox".forEach { c => console.log("code ${try find(if (c == char'o') { "one" } else { "six" })}"); }
     }
     let m = new Map([new Pair("one", 1), new Pair("six", 2)]);
     let entries(): Void throws Missing {
       m.forEach { k, v => console.log("entry ${k} ${v}"); }
-      m.forEach { k, v => console.log("entry ${find(k)} ${v}"); }
+      try m.forEach { k, v => console.log("entry ${try find(k)} ${v}"); }
     }
-    let listed(): List<Int> throws Missing { m.toListWith { k, v => find(k) + v } }
-    let built(): ListBuilder<Int> throws Missing { m.toListBuilderWith { k, v => find(k) + v } }
+    let listed(): List<Int> throws Missing { try m.toListWith { k, v => try find(k) + v } }
+    let built(): ListBuilder<Int> throws Missing { try m.toListBuilderWith { k, v => try find(k) + v } }
     let safeBuilt = m.toListBuilderWith { k, v => v * 10 };
     safeBuilt.add(30);
     console.log("${reduced() orelse "r"} ${sortedByKey().length orelse -1}");
@@ -225,9 +225,9 @@ handler:
     let { Match } = import("std/regex");
 
     let keyed(text: String): String throws Missing {
-      /[a-z]+/.replace(text) { m =>
+      try /[a-z]+/.replace(text) { m =>
         console.log("seen ${m.full.value}");
-        find(m.full.value).toString()
+        try find(m.full.value).toString()
       }
     }
 

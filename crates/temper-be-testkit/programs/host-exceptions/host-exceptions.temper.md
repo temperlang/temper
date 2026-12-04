@@ -40,7 +40,7 @@ generator's `next()`; `host-errors` shows panics passing them.
 
 A handler of `Oops` doesn't catch it:
 
-    let h = specific(fn (): Int throws Oops { hostFails(1) });
+    let h = specific(fn (): Int throws Oops { try hostFails(1) });
     console.log("after ${h}");
 
 ```log

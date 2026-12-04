@@ -1,11 +1,9 @@
-# Required `try` (the `requireTry` config value, notes/typing.md,
-# "Declared errors"): with it on, what may fail and propagates out of a
-# function, a call, `new`, or `await`, is under a `try`, unless an
-# `orelse` or `catch` around it handles it. `throw` needs none. Each case
-# settles cleanly with it off; the output is each diagnostic with it on,
-# as `line N: TEXT: MESSAGE`, TEXT the source it covers. A `try` right
-# before `orelse` or `catch`, which covers nothing, is an error either
-# way (tests/settle/errors.cases).
+# Required `try` (notes/typing.md, "Declared errors"): what may fail
+# and propagates out of a function, a call, `new`, or `await`, is under
+# a `try`, unless an `orelse` or `catch` around it handles it. `throw`
+# needs none. The output is each diagnostic, as `line N: TEXT: MESSAGE`,
+# TEXT the source it covers. A `try` right before `orelse` or `catch`,
+# which covers nothing, is an error too (tests/settle/errors.cases).
 === a call that propagates needs try; one try covers all to its right
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}

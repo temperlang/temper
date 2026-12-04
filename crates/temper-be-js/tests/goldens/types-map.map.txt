@@ -13,7 +13,7 @@
 41:1 -> ../map.temper.md:100:5  function lookUp(code) { <- let lookUp(code: Int): Strin
 41:10 -> ../map.temper.md:100:9 (lookUp)  lookUp(code) { <- lookUp(code: Int): String th
 41:16 -> ../map.temper.md:100:5  (code) { <- let lookUp(code: Int): Strin
-42:3 -> ../map.temper.md:100:55  return mappedGet(messages, c <- messages[code] }
+42:3 -> ../map.temper.md:100:55  return mappedGet(messages, c <- try messages[code] }
 45:1 -> ../map.temper.md:134:5  /** <- let colorToHex(color: List<B
 49:1 -> ../map.temper.md:134:5  function colorToHex(color) { <- let colorToHex(color: List<B
 49:10 -> ../map.temper.md:134:9 (colorToHex)  colorToHex(color) { <- colorToHex(color: List<Boole

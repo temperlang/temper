@@ -297,8 +297,7 @@ pub enum Message {
     /// may let pass, as it throws one type.
     JoinPassed(String),
     /// What may fail, a call (`true`) or an `await` (`false`), with the
-    /// error type named, propagating without `try` where it's required
-    /// ([`Library::require_try`]).
+    /// error type named, propagating without `try`.
     TryRequired(bool, String),
     /// A user-written `try` that is the left operand of `orelse`
     /// (`false`) or `catch` (`true`), which handles all it marks.
@@ -874,13 +873,8 @@ pub struct Library {
     /// ([`crate::interp`]): a compiled `Regex` can't change, so each run
     /// of one gives what the first did.
     pub constant_regexes: std::collections::HashSet<NodeId>,
-    /// The roots of the libraries whose code must write `try` where an
-    /// error propagates, as their configs say (`export let requireTry =
-    /// true;`, [`crate::project::load_library`]); a root of `.` holds
-    /// all but std's and core's ([`Library::requires_try`]).
-    pub require_try: Vec<String>,
-    /// The expressions `try` marks, each where its `try` was
-    /// ([`Library::requires_try`]).
+    /// The expressions `try` marks, each where its `try` was, which
+    /// typing checks cover what propagates (`Settle::check_tried`).
     pub tried: std::collections::HashSet<NodeId>,
     /// The doc comments and prose paragraphs right before each statement
     /// that has any, by the statement, then by the `Let` or `Class` it
@@ -1095,26 +1089,6 @@ impl Library {
         let file = self.locate(pos).0;
         let path = &self.files[file.0 as usize].path;
         self.std_path(path).is_some()
-    }
-
-    /// Whether the source at `pos` must write `try` where an error
-    /// propagates: whether its library, of [`Library::libraries`] and
-    /// [`Library::require_try`] the one with the deepest root that holds
-    /// its file, is one of the latter.
-    pub fn requires_try(&self, pos: u32) -> bool {
-        if self.require_try.is_empty() {
-            return false;
-        }
-        let file = &self.files[self.locate(pos).0.0 as usize];
-        let path = file.path.as_str();
-        let holds = |root: &&String| match root.as_str() {
-            "." => !(file.core || path.starts_with("../") || self.std_path(path).is_some()),
-            root => path.strip_prefix(root).is_some_and(|r| r.starts_with('/')),
-        };
-        let roots = self.libraries.iter().map(|(_, root)| root);
-        (roots.chain(&self.require_try).filter(holds))
-            .max_by_key(|root| root.len())
-            .is_some_and(|root| self.require_try.contains(root))
     }
 
     /// Whether the source at `pos` is core's own, read as a library, as

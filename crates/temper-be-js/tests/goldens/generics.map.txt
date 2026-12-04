@@ -158,164 +158,165 @@
 239:1 -> ../generics.temper.md:130:5  function bump(key) { <- let bump(key: String): Int t
 239:10 -> ../generics.temper.md:130:9 (bump)  bump(key) { <- bump(key: String): Int throw
 239:14 -> ../generics.temper.md:130:5  (key) { <- let bump(key: String): Int t
-240:3 -> ../generics.temper.md:131:7  { <- tally[key] -= 1;
-241:5 -> ../generics.temper.md:131:7  tally.set(key, (mappedGet(ta <- tally[key] -= 1;
-243:3 -> ../generics.temper.md:132:7  /** @type {number} */ <- let before = tally[key]++;
-244:3 -> ../generics.temper.md:132:7  let t$17; <- let before = tally[key]++;
-245:3 -> ../generics.temper.md:132:7  { <- let before = tally[key]++;
-246:5 -> ../generics.temper.md:132:20  const t = mappedGet(tally, k <- tally[key]++;
-247:5 -> ../generics.temper.md:132:20  tally.set(key, (t + 1) | 0); <- tally[key]++;
-250:3 -> ../generics.temper.md:132:7  const before = t$17; <- let before = tally[key]++;
-251:3 -> ../generics.temper.md:133:7  /** @type {number} */ <- let after = ++tally[key];
-252:3 -> ../generics.temper.md:133:7  let t$18; <- let after = ++tally[key];
-253:3 -> ../generics.temper.md:133:7  { <- let after = ++tally[key];
-254:5 -> ../generics.temper.md:133:19  const t2 = (mappedGet(tally, <- ++tally[key];
-255:5 -> ../generics.temper.md:133:19  tally.set(key, t2); <- ++tally[key];
-258:3 -> ../generics.temper.md:133:7  const after = t$18; <- let after = ++tally[key];
-259:3 -> ../generics.temper.md:134:7  return (before + after) | 0; <- before + after
-262:1 -> ../generics.temper.md:139:5  /** <- let firstSame(a: List<Int>,
-267:1 -> ../generics.temper.md:139:5  function firstSame(a, b) { <- let firstSame(a: List<Int>,
-267:10 -> ../generics.temper.md:139:9 (firstSame)  firstSame(a, b) { <- firstSame(a: List<Int>, b: L
-267:19 -> ../generics.temper.md:139:5  (a, b) { <- let firstSame(a: List<Int>,
-268:3 -> ../generics.temper.md:139:58  return listedGet(/** @type { <- a[0] == b[0] }
-271:1 -> ../generics.temper.md:12:5  /** @template T */ <- export interface Holder<T> {
-272:14 -> ../generics.temper.md:12:22 (Holder)  Holder extends type() { <- Holder<T> {
-272:20 -> ../generics.temper.md:12:5   extends type() { <- export interface Holder<T> {
-273:3 -> ../generics.temper.md:13:14  /** @type {T} */ <- get held(): T;
-274:3 -> ../generics.temper.md:13:14  held = /** @type {any} */ (u <- get held(): T;
-277:1 -> ../generics.temper.md:16:5  /** @template T */ <- export class Box<T>(public v
-278:14 -> ../generics.temper.md:16:18 (Box)  Box extends type(Holder) { <- Box<T>(public value: T) exte
-278:17 -> ../generics.temper.md:16:5   extends type(Holder) { <- export class Box<T>(public v
-279:3 -> ../generics.temper.md:16:32  /** @type {T} */ <- value: T) extends Holder<T>
-280:3 -> ../generics.temper.md:16:32  #value; <- value: T) extends Holder<T>
-282:3 -> ../generics.temper.md:16:5  /** @param {T} value */ <- export class Box<T>(public v
-283:3 -> ../generics.temper.md:16:5  constructor(value) { <- export class Box<T>(public v
-285:5 -> ../generics.temper.md:16:32  this.#value = value; <- value: T) extends Holder<T>
-288:3 -> ../generics.temper.md:16:32  /** @returns {T} */ <- value: T) extends Holder<T>
-289:3 -> ../generics.temper.md:16:32  get value() { <- value: T) extends Holder<T>
-289:7 -> ../generics.temper.md:16:32 (value)  value() { <- value: T) extends Holder<T>
-293:3 -> ../generics.temper.md:17:14  /** @returns {T} */ <- get held(): T { value }
-294:3 -> ../generics.temper.md:17:14  get held() { <- get held(): T { value }
-294:7 -> ../generics.temper.md:17:18 (held)  held() { <- held(): T { value }
-295:5 -> ../generics.temper.md:17:30  return this.#value; <- value }
-298:3 -> ../generics.temper.md:18:14  /** <- pairWith(other: Int): Pair<T
-302:3 -> ../generics.temper.md:18:14 (pairWith)  pairWith(other) { <- pairWith(other: Int): Pair<T
-303:5 -> ../generics.temper.md:18:51  return pairConstructor(this. <- new Pair(value, other) }
-307:1 -> ../generics.temper.md:21:5  export class Named extends t <- export class Named(public na
-307:14 -> ../generics.temper.md:21:18 (Named)  Named extends type() { <- Named(public name: String) {
-307:19 -> ../generics.temper.md:21:5   extends type() { <- export class Named(public na
-308:3 -> ../generics.temper.md:21:31  /** @type {string} */ <- name: String) {}
-309:3 -> ../generics.temper.md:21:31  #name; <- name: String) {}
-311:3 -> ../generics.temper.md:21:5  /** @param {string} name */ <- export class Named(public na
-312:3 -> ../generics.temper.md:21:5  constructor(name) { <- export class Named(public na
-314:5 -> ../generics.temper.md:21:31  this.#name = name; <- name: String) {}
-317:3 -> ../generics.temper.md:21:31  /** @returns {string} */ <- name: String) {}
-318:3 -> ../generics.temper.md:21:31  get name() { <- name: String) {}
-318:7 -> ../generics.temper.md:21:31 (name)  name() { <- name: String) {}
-323:1 -> ../generics.temper.md:23:5  export class Counter extends <- export class Counter(public
-323:14 -> ../generics.temper.md:23:18 (Counter)  Counter extends type() { <- Counter(public var n: Int) {
-323:21 -> ../generics.temper.md:23:5   extends type() { <- export class Counter(public
-324:3 -> ../generics.temper.md:23:36  /** @type {number} */ <-  n: Int) {}
-325:3 -> ../generics.temper.md:23:36  #n; <-  n: Int) {}
-327:3 -> ../generics.temper.md:23:5  /** @param {number} n */ <- export class Counter(public
-328:3 -> ../generics.temper.md:23:5  constructor(n) { <- export class Counter(public
-330:5 -> ../generics.temper.md:23:36  this.#n = n; <-  n: Int) {}
-333:3 -> ../generics.temper.md:23:36  /** @returns {number} */ <-  n: Int) {}
-334:3 -> ../generics.temper.md:23:36  get n() { <-  n: Int) {}
-334:7 -> ../generics.temper.md:23:37 (n)  n() { <- n: Int) {}
-338:3 -> ../generics.temper.md:23:36  /** @param {number} value */ <-  n: Int) {}
-339:3 -> ../generics.temper.md:23:36  set n(value) { <-  n: Int) {}
-339:7 -> ../generics.temper.md:23:37 (n)  n(value) { <- n: Int) {}
-344:1 -> ../generics.temper.md:25:5  /** @template {Named} T */ <- export class Shelf<T extends
-345:14 -> ../generics.temper.md:25:18 (Shelf)  Shelf extends type() { <- Shelf<T extends Named>(publi
-345:19 -> ../generics.temper.md:25:5   extends type() { <- export class Shelf<T extends
-346:3 -> ../generics.temper.md:25:48  /** @type {readonly T[]} */ <- items: List<T>) {
-347:3 -> ../generics.temper.md:25:48  #items; <- items: List<T>) {
-349:3 -> ../generics.temper.md:25:5  /** @param {readonly T[]} it <- export class Shelf<T extends
-350:3 -> ../generics.temper.md:25:5  constructor(items) { <- export class Shelf<T extends
-352:5 -> ../generics.temper.md:25:48  this.#items = items; <- items: List<T>) {
-355:3 -> ../generics.temper.md:25:48  /** @returns {readonly T[]} <- items: List<T>) {
-356:3 -> ../generics.temper.md:25:48  get items() { <- items: List<T>) {
-356:7 -> ../generics.temper.md:25:48 (items)  items() { <- items: List<T>) {
-360:3 -> ../generics.temper.md:26:14  /** @returns {string | null} <- firstName(): String? {
-361:3 -> ../generics.temper.md:26:14 (firstName)  firstName() { <- firstName(): String? {
-362:5 -> ../generics.temper.md:27:9  if (!this.#items.length) { <- if (items.isEmpty) { null }
-363:7 -> ../generics.temper.md:27:30  return null; <- null } else { items[0].name
-365:7 -> ../generics.temper.md:27:44  return listedGet(/** @type { <- items[0].name }
-369:3 -> ../generics.temper.md:29:14  /** <- tally<TName extends Named>(e
-374:3 -> ../generics.temper.md:29:14 (tally)  tally(extra) { <- tally<TName extends Named>(e
-375:5 -> ../generics.temper.md:29:60  return (this.#items.length + <- items.length + extra }
-379:1 -> ../generics.temper.md:32:5  export class Scene extends t <- export interface Scene {}
-379:14 -> ../generics.temper.md:32:22 (Scene)  Scene extends type() {} <- Scene {}
-379:19 -> ../generics.temper.md:32:5   extends type() {} <- export interface Scene {}
-381:1 -> ../generics.temper.md:33:5  export class Stage extends t <- export class Stage extends S
-381:14 -> ../generics.temper.md:33:18 (Stage)  Stage extends type(Scene) {} <- Stage extends Scene {}
-381:19 -> ../generics.temper.md:33:5   extends type(Scene) {} <- export class Stage extends S
-383:1 -> ../generics.temper.md:61:5  /** @type {readonly number[] <- let ns: List<Int> = [1, 2, 3
-384:1 -> ../generics.temper.md:61:5  const ns = Object.freeze([1, <- let ns: List<Int> = [1, 2, 3
-385:1 -> ../generics.temper.md:62:5  /** @type {readonly number[] <- let none: List<Int> = [];
-386:1 -> ../generics.temper.md:62:5  const none = Object.freeze([ <- let none: List<Int> = [];
-387:1 -> ../generics.temper.md:63:5  console.log(`${total(ns)} ${ <- console.log("${total(ns)} ${
-388:1 -> ../generics.temper.md:64:5  console.log(first(Object.fre <- console.log(first(["a", "b"]
-389:1 -> ../generics.temper.md:65:5  /** @type {Box<string>} */ <- let box = new Box<String>("b
-390:1 -> ../generics.temper.md:65:5  const box = new Box("boxed") <- let box = new Box<String>("b
-391:1 -> ../generics.temper.md:66:5  console.log(held(box)); <- console.log(held(box));
-392:1 -> ../generics.temper.md:67:5  /** @type {import("@temperla <- let pair = box.pairWith(7);
-393:1 -> ../generics.temper.md:67:5  const pair = box.pairWith(7) <- let pair = box.pairWith(7);
-394:1 -> ../generics.temper.md:68:5  console.log(`${pair.key} ${p <- console.log("${pair.key} ${p
-395:1 -> ../generics.temper.md:69:5  /** @type {Shelf<Named>} */ <- let shelf = new Shelf([new N
-396:1 -> ../generics.temper.md:69:5  const shelf = new Shelf(Obje <- let shelf = new Shelf([new N
-397:1 -> ../generics.temper.md:70:5  console.log(shelf.firstName( <- console.log(shelf.firstName(
-398:1 -> ../generics.temper.md:71:5  /** @type {readonly Named[]} <- let noNames: List<Named> = [
-399:1 -> ../generics.temper.md:71:5  const noNames = Object.freez <- let noNames: List<Named> = [
-400:1 -> ../generics.temper.md:72:5  /** @type {Shelf<Named>} */ <- let empty = new Shelf(noName
-401:1 -> ../generics.temper.md:72:5  const empty_ = new Shelf(noN <- let empty = new Shelf(noName
-402:1 -> ../generics.temper.md:73:5  console.log(empty_.firstName <- console.log(empty.firstName(
-403:1 -> ../generics.temper.md:74:5  const n = (shelf.tally(1) + <- let n = shelf.tally(1) + she
-404:1 -> ../generics.temper.md:75:5  console.log(`${tagged(4)} ${ <- console.log("${tagged(4)} ${
-405:1 -> ../generics.temper.md:76:5  /** @type {string[]} */ <- let builder = new ListBuilde
-406:1 -> ../generics.temper.md:76:5  const builder = []; <- let builder = new ListBuilde
-407:1 -> ../generics.temper.md:77:5  builder.push("x"); <- builder.add("x");
-408:1 -> ../generics.temper.md:78:5  builder.push("y"); <- builder.add("y");
-409:1 -> ../generics.temper.md:79:5  listBuilderAdd(builder, "w", <- builder.add("w", 0);
-410:1 -> ../generics.temper.md:80:5  console.log(`${builder.lengt <- console.log("${builder.lengt
-411:1 -> ../generics.temper.md:81:5  /** @type {readonly string[] <- let built = builder.toList()
-412:1 -> ../generics.temper.md:81:5  const built = listBuilderToL <- let built = builder.toList()
-413:1 -> ../generics.temper.md:82:5  console.log(`${built.length} <- console.log("${built.length}
-414:1 -> ../generics.temper.md:83:5  /** @type {Map<string, numbe <- let m = new Map([new Pair("a
-415:1 -> ../generics.temper.md:83:5  const m = mapConstructor(/** <- let m = new Map([new Pair("a
-416:1 -> ../generics.temper.md:84:5  /** @type {number} */ <- console.log("${m["b"] orelse
-417:1 -> ../generics.temper.md:84:5  let t$19; <- console.log("${m["b"] orelse
-418:1 -> ../generics.temper.md:84:5  try { <- console.log("${m["b"] orelse
-424:1 -> ../generics.temper.md:84:5  /** @type {number} */ <- console.log("${m["b"] orelse
-425:1 -> ../generics.temper.md:84:5  let t$20; <- console.log("${m["b"] orelse
-426:1 -> ../generics.temper.md:84:5  try { <- console.log("${m["b"] orelse
-432:1 -> ../generics.temper.md:84:5  console.log(`${t$19} ${t$20} <- console.log("${m["b"] orelse
-433:1 -> ../generics.temper.md:85:5  /** @type {Map<string, numbe <- let mb = new MapBuilder<Stri
-434:1 -> ../generics.temper.md:85:5  const mb = new Map(); <- let mb = new MapBuilder<Stri
-435:1 -> ../generics.temper.md:86:5  mb.set("q", 5); <- mb.set("q", 5);
-436:1 -> ../generics.temper.md:87:5  mb.set("n", null); <- mb.set("n", null);
-437:1 -> ../generics.temper.md:88:5  console.log(`${(mb.has("q") <- console.log("${mb.getOr("q",
-438:1 -> ../generics.temper.md:89:5  /** @type {string | null} */ <- console.log(mb.remove("q")?.
-439:1 -> ../generics.temper.md:89:5  let t$21; <- console.log(mb.remove("q")?.
-440:1 -> ../generics.temper.md:89:5  { <- console.log(mb.remove("q")?.
-441:3 -> ../generics.temper.md:89:17  const subject6 = mapBuilderR <- mb.remove("q")?.toString() ?
-444:1 -> ../generics.temper.md:89:5  console.log(t$21 ?? "null"); <- console.log(mb.remove("q")?.
-445:1 -> ../generics.temper.md:90:5  console.log(`${mappedGetOr(m <- console.log("${mb.getOr("z",
-446:1 -> ../generics.temper.md:91:5  console.log(Object.freeze(Ar <- console.log(mb.keys().length
-447:1 -> ../generics.temper.md:108:5  indexed(); <- indexed();
-448:1 -> ../generics.temper.md:127:5  both(); <- both();
-449:1 -> ../generics.temper.md:128:5  /** @type {Map<string, numbe <- let tally = new MapBuilder<S
-450:1 -> ../generics.temper.md:128:5  const tally = new Map(); <- let tally = new MapBuilder<S
-451:1 -> ../generics.temper.md:129:5  tally.set("k", 2); <- tally.set("k", 2);
-452:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
-453:1 -> ../generics.temper.md:136:5  let t$22; <- console.log("${bump("k") ore
-454:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
-460:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
-461:1 -> ../generics.temper.md:136:5  let t$23; <- console.log("${bump("k") ore
-462:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
-468:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
-469:1 -> ../generics.temper.md:136:5  let t$24; <- console.log("${bump("k") ore
-470:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
-476:1 -> ../generics.temper.md:136:5  console.log(`${t$22} ${t$23} <- console.log("${bump("k") ore
-477:1 -> ../generics.temper.md:140:5  console.log(`${firstSame(Obj <- console.log("${firstSame([10
+240:3 -> ../generics.temper.md:131:7  { <- try do { tally[key] -= 1; }
+241:5 -> ../generics.temper.md:131:16  { <- tally[key] -= 1; }
+242:7 -> ../generics.temper.md:131:16  tally.set(key, (mappedGet(ta <- tally[key] -= 1; }
+245:3 -> ../generics.temper.md:132:7  /** @type {number} */ <- let before = try tally[key]+
+246:3 -> ../generics.temper.md:132:7  let t$17; <- let before = try tally[key]+
+247:3 -> ../generics.temper.md:132:7  { <- let before = try tally[key]+
+248:5 -> ../generics.temper.md:132:20  const t = mappedGet(tally, k <- try tally[key]++;
+249:5 -> ../generics.temper.md:132:20  tally.set(key, (t + 1) | 0); <- try tally[key]++;
+252:3 -> ../generics.temper.md:132:7  const before = t$17; <- let before = try tally[key]+
+253:3 -> ../generics.temper.md:133:7  /** @type {number} */ <- let after = try ++tally[key]
+254:3 -> ../generics.temper.md:133:7  let t$18; <- let after = try ++tally[key]
+255:3 -> ../generics.temper.md:133:7  { <- let after = try ++tally[key]
+256:5 -> ../generics.temper.md:133:19  const t2 = (mappedGet(tally, <- try ++tally[key];
+257:5 -> ../generics.temper.md:133:19  tally.set(key, t2); <- try ++tally[key];
+260:3 -> ../generics.temper.md:133:7  const after = t$18; <- let after = try ++tally[key]
+261:3 -> ../generics.temper.md:134:7  return (before + after) | 0; <- before + after
+264:1 -> ../generics.temper.md:139:5  /** <- let firstSame(a: List<Int>,
+269:1 -> ../generics.temper.md:139:5  function firstSame(a, b) { <- let firstSame(a: List<Int>,
+269:10 -> ../generics.temper.md:139:9 (firstSame)  firstSame(a, b) { <- firstSame(a: List<Int>, b: L
+269:19 -> ../generics.temper.md:139:5  (a, b) { <- let firstSame(a: List<Int>,
+270:3 -> ../generics.temper.md:139:58  return listedGet(/** @type { <- a[0] == b[0] }
+273:1 -> ../generics.temper.md:12:5  /** @template T */ <- export interface Holder<T> {
+274:14 -> ../generics.temper.md:12:22 (Holder)  Holder extends type() { <- Holder<T> {
+274:20 -> ../generics.temper.md:12:5   extends type() { <- export interface Holder<T> {
+275:3 -> ../generics.temper.md:13:14  /** @type {T} */ <- get held(): T;
+276:3 -> ../generics.temper.md:13:14  held = /** @type {any} */ (u <- get held(): T;
+279:1 -> ../generics.temper.md:16:5  /** @template T */ <- export class Box<T>(public v
+280:14 -> ../generics.temper.md:16:18 (Box)  Box extends type(Holder) { <- Box<T>(public value: T) exte
+280:17 -> ../generics.temper.md:16:5   extends type(Holder) { <- export class Box<T>(public v
+281:3 -> ../generics.temper.md:16:32  /** @type {T} */ <- value: T) extends Holder<T>
+282:3 -> ../generics.temper.md:16:32  #value; <- value: T) extends Holder<T>
+284:3 -> ../generics.temper.md:16:5  /** @param {T} value */ <- export class Box<T>(public v
+285:3 -> ../generics.temper.md:16:5  constructor(value) { <- export class Box<T>(public v
+287:5 -> ../generics.temper.md:16:32  this.#value = value; <- value: T) extends Holder<T>
+290:3 -> ../generics.temper.md:16:32  /** @returns {T} */ <- value: T) extends Holder<T>
+291:3 -> ../generics.temper.md:16:32  get value() { <- value: T) extends Holder<T>
+291:7 -> ../generics.temper.md:16:32 (value)  value() { <- value: T) extends Holder<T>
+295:3 -> ../generics.temper.md:17:14  /** @returns {T} */ <- get held(): T { value }
+296:3 -> ../generics.temper.md:17:14  get held() { <- get held(): T { value }
+296:7 -> ../generics.temper.md:17:18 (held)  held() { <- held(): T { value }
+297:5 -> ../generics.temper.md:17:30  return this.#value; <- value }
+300:3 -> ../generics.temper.md:18:14  /** <- pairWith(other: Int): Pair<T
+304:3 -> ../generics.temper.md:18:14 (pairWith)  pairWith(other) { <- pairWith(other: Int): Pair<T
+305:5 -> ../generics.temper.md:18:51  return pairConstructor(this. <- new Pair(value, other) }
+309:1 -> ../generics.temper.md:21:5  export class Named extends t <- export class Named(public na
+309:14 -> ../generics.temper.md:21:18 (Named)  Named extends type() { <- Named(public name: String) {
+309:19 -> ../generics.temper.md:21:5   extends type() { <- export class Named(public na
+310:3 -> ../generics.temper.md:21:31  /** @type {string} */ <- name: String) {}
+311:3 -> ../generics.temper.md:21:31  #name; <- name: String) {}
+313:3 -> ../generics.temper.md:21:5  /** @param {string} name */ <- export class Named(public na
+314:3 -> ../generics.temper.md:21:5  constructor(name) { <- export class Named(public na
+316:5 -> ../generics.temper.md:21:31  this.#name = name; <- name: String) {}
+319:3 -> ../generics.temper.md:21:31  /** @returns {string} */ <- name: String) {}
+320:3 -> ../generics.temper.md:21:31  get name() { <- name: String) {}
+320:7 -> ../generics.temper.md:21:31 (name)  name() { <- name: String) {}
+325:1 -> ../generics.temper.md:23:5  export class Counter extends <- export class Counter(public
+325:14 -> ../generics.temper.md:23:18 (Counter)  Counter extends type() { <- Counter(public var n: Int) {
+325:21 -> ../generics.temper.md:23:5   extends type() { <- export class Counter(public
+326:3 -> ../generics.temper.md:23:36  /** @type {number} */ <-  n: Int) {}
+327:3 -> ../generics.temper.md:23:36  #n; <-  n: Int) {}
+329:3 -> ../generics.temper.md:23:5  /** @param {number} n */ <- export class Counter(public
+330:3 -> ../generics.temper.md:23:5  constructor(n) { <- export class Counter(public
+332:5 -> ../generics.temper.md:23:36  this.#n = n; <-  n: Int) {}
+335:3 -> ../generics.temper.md:23:36  /** @returns {number} */ <-  n: Int) {}
+336:3 -> ../generics.temper.md:23:36  get n() { <-  n: Int) {}
+336:7 -> ../generics.temper.md:23:37 (n)  n() { <- n: Int) {}
+340:3 -> ../generics.temper.md:23:36  /** @param {number} value */ <-  n: Int) {}
+341:3 -> ../generics.temper.md:23:36  set n(value) { <-  n: Int) {}
+341:7 -> ../generics.temper.md:23:37 (n)  n(value) { <- n: Int) {}
+346:1 -> ../generics.temper.md:25:5  /** @template {Named} T */ <- export class Shelf<T extends
+347:14 -> ../generics.temper.md:25:18 (Shelf)  Shelf extends type() { <- Shelf<T extends Named>(publi
+347:19 -> ../generics.temper.md:25:5   extends type() { <- export class Shelf<T extends
+348:3 -> ../generics.temper.md:25:48  /** @type {readonly T[]} */ <- items: List<T>) {
+349:3 -> ../generics.temper.md:25:48  #items; <- items: List<T>) {
+351:3 -> ../generics.temper.md:25:5  /** @param {readonly T[]} it <- export class Shelf<T extends
+352:3 -> ../generics.temper.md:25:5  constructor(items) { <- export class Shelf<T extends
+354:5 -> ../generics.temper.md:25:48  this.#items = items; <- items: List<T>) {
+357:3 -> ../generics.temper.md:25:48  /** @returns {readonly T[]} <- items: List<T>) {
+358:3 -> ../generics.temper.md:25:48  get items() { <- items: List<T>) {
+358:7 -> ../generics.temper.md:25:48 (items)  items() { <- items: List<T>) {
+362:3 -> ../generics.temper.md:26:14  /** @returns {string | null} <- firstName(): String? {
+363:3 -> ../generics.temper.md:26:14 (firstName)  firstName() { <- firstName(): String? {
+364:5 -> ../generics.temper.md:27:9  if (!this.#items.length) { <- if (items.isEmpty) { null }
+365:7 -> ../generics.temper.md:27:30  return null; <- null } else { items[0].name
+367:7 -> ../generics.temper.md:27:44  return listedGet(/** @type { <- items[0].name }
+371:3 -> ../generics.temper.md:29:14  /** <- tally<TName extends Named>(e
+376:3 -> ../generics.temper.md:29:14 (tally)  tally(extra) { <- tally<TName extends Named>(e
+377:5 -> ../generics.temper.md:29:60  return (this.#items.length + <- items.length + extra }
+381:1 -> ../generics.temper.md:32:5  export class Scene extends t <- export interface Scene {}
+381:14 -> ../generics.temper.md:32:22 (Scene)  Scene extends type() {} <- Scene {}
+381:19 -> ../generics.temper.md:32:5   extends type() {} <- export interface Scene {}
+383:1 -> ../generics.temper.md:33:5  export class Stage extends t <- export class Stage extends S
+383:14 -> ../generics.temper.md:33:18 (Stage)  Stage extends type(Scene) {} <- Stage extends Scene {}
+383:19 -> ../generics.temper.md:33:5   extends type(Scene) {} <- export class Stage extends S
+385:1 -> ../generics.temper.md:61:5  /** @type {readonly number[] <- let ns: List<Int> = [1, 2, 3
+386:1 -> ../generics.temper.md:61:5  const ns = Object.freeze([1, <- let ns: List<Int> = [1, 2, 3
+387:1 -> ../generics.temper.md:62:5  /** @type {readonly number[] <- let none: List<Int> = [];
+388:1 -> ../generics.temper.md:62:5  const none = Object.freeze([ <- let none: List<Int> = [];
+389:1 -> ../generics.temper.md:63:5  console.log(`${total(ns)} ${ <- console.log("${total(ns)} ${
+390:1 -> ../generics.temper.md:64:5  console.log(first(Object.fre <- console.log(first(["a", "b"]
+391:1 -> ../generics.temper.md:65:5  /** @type {Box<string>} */ <- let box = new Box<String>("b
+392:1 -> ../generics.temper.md:65:5  const box = new Box("boxed") <- let box = new Box<String>("b
+393:1 -> ../generics.temper.md:66:5  console.log(held(box)); <- console.log(held(box));
+394:1 -> ../generics.temper.md:67:5  /** @type {import("@temperla <- let pair = box.pairWith(7);
+395:1 -> ../generics.temper.md:67:5  const pair = box.pairWith(7) <- let pair = box.pairWith(7);
+396:1 -> ../generics.temper.md:68:5  console.log(`${pair.key} ${p <- console.log("${pair.key} ${p
+397:1 -> ../generics.temper.md:69:5  /** @type {Shelf<Named>} */ <- let shelf = new Shelf([new N
+398:1 -> ../generics.temper.md:69:5  const shelf = new Shelf(Obje <- let shelf = new Shelf([new N
+399:1 -> ../generics.temper.md:70:5  console.log(shelf.firstName( <- console.log(shelf.firstName(
+400:1 -> ../generics.temper.md:71:5  /** @type {readonly Named[]} <- let noNames: List<Named> = [
+401:1 -> ../generics.temper.md:71:5  const noNames = Object.freez <- let noNames: List<Named> = [
+402:1 -> ../generics.temper.md:72:5  /** @type {Shelf<Named>} */ <- let empty = new Shelf(noName
+403:1 -> ../generics.temper.md:72:5  const empty_ = new Shelf(noN <- let empty = new Shelf(noName
+404:1 -> ../generics.temper.md:73:5  console.log(empty_.firstName <- console.log(empty.firstName(
+405:1 -> ../generics.temper.md:74:5  const n = (shelf.tally(1) + <- let n = shelf.tally(1) + she
+406:1 -> ../generics.temper.md:75:5  console.log(`${tagged(4)} ${ <- console.log("${tagged(4)} ${
+407:1 -> ../generics.temper.md:76:5  /** @type {string[]} */ <- let builder = new ListBuilde
+408:1 -> ../generics.temper.md:76:5  const builder = []; <- let builder = new ListBuilde
+409:1 -> ../generics.temper.md:77:5  builder.push("x"); <- builder.add("x");
+410:1 -> ../generics.temper.md:78:5  builder.push("y"); <- builder.add("y");
+411:1 -> ../generics.temper.md:79:5  listBuilderAdd(builder, "w", <- builder.add("w", 0);
+412:1 -> ../generics.temper.md:80:5  console.log(`${builder.lengt <- console.log("${builder.lengt
+413:1 -> ../generics.temper.md:81:5  /** @type {readonly string[] <- let built = builder.toList()
+414:1 -> ../generics.temper.md:81:5  const built = listBuilderToL <- let built = builder.toList()
+415:1 -> ../generics.temper.md:82:5  console.log(`${built.length} <- console.log("${built.length}
+416:1 -> ../generics.temper.md:83:5  /** @type {Map<string, numbe <- let m = new Map([new Pair("a
+417:1 -> ../generics.temper.md:83:5  const m = mapConstructor(/** <- let m = new Map([new Pair("a
+418:1 -> ../generics.temper.md:84:5  /** @type {number} */ <- console.log("${m["b"] orelse
+419:1 -> ../generics.temper.md:84:5  let t$19; <- console.log("${m["b"] orelse
+420:1 -> ../generics.temper.md:84:5  try { <- console.log("${m["b"] orelse
+426:1 -> ../generics.temper.md:84:5  /** @type {number} */ <- console.log("${m["b"] orelse
+427:1 -> ../generics.temper.md:84:5  let t$20; <- console.log("${m["b"] orelse
+428:1 -> ../generics.temper.md:84:5  try { <- console.log("${m["b"] orelse
+434:1 -> ../generics.temper.md:84:5  console.log(`${t$19} ${t$20} <- console.log("${m["b"] orelse
+435:1 -> ../generics.temper.md:85:5  /** @type {Map<string, numbe <- let mb = new MapBuilder<Stri
+436:1 -> ../generics.temper.md:85:5  const mb = new Map(); <- let mb = new MapBuilder<Stri
+437:1 -> ../generics.temper.md:86:5  mb.set("q", 5); <- mb.set("q", 5);
+438:1 -> ../generics.temper.md:87:5  mb.set("n", null); <- mb.set("n", null);
+439:1 -> ../generics.temper.md:88:5  console.log(`${(mb.has("q") <- console.log("${mb.getOr("q",
+440:1 -> ../generics.temper.md:89:5  /** @type {string | null} */ <- console.log(mb.remove("q")?.
+441:1 -> ../generics.temper.md:89:5  let t$21; <- console.log(mb.remove("q")?.
+442:1 -> ../generics.temper.md:89:5  { <- console.log(mb.remove("q")?.
+443:3 -> ../generics.temper.md:89:17  const subject6 = mapBuilderR <- mb.remove("q")?.toString() ?
+446:1 -> ../generics.temper.md:89:5  console.log(t$21 ?? "null"); <- console.log(mb.remove("q")?.
+447:1 -> ../generics.temper.md:90:5  console.log(`${mappedGetOr(m <- console.log("${mb.getOr("z",
+448:1 -> ../generics.temper.md:91:5  console.log(Object.freeze(Ar <- console.log(mb.keys().length
+449:1 -> ../generics.temper.md:108:5  indexed(); <- indexed();
+450:1 -> ../generics.temper.md:127:5  both(); <- both();
+451:1 -> ../generics.temper.md:128:5  /** @type {Map<string, numbe <- let tally = new MapBuilder<S
+452:1 -> ../generics.temper.md:128:5  const tally = new Map(); <- let tally = new MapBuilder<S
+453:1 -> ../generics.temper.md:129:5  tally.set("k", 2); <- tally.set("k", 2);
+454:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
+455:1 -> ../generics.temper.md:136:5  let t$22; <- console.log("${bump("k") ore
+456:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
+462:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
+463:1 -> ../generics.temper.md:136:5  let t$23; <- console.log("${bump("k") ore
+464:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
+470:1 -> ../generics.temper.md:136:5  /** @type {number} */ <- console.log("${bump("k") ore
+471:1 -> ../generics.temper.md:136:5  let t$24; <- console.log("${bump("k") ore
+472:1 -> ../generics.temper.md:136:5  try { <- console.log("${bump("k") ore
+478:1 -> ../generics.temper.md:136:5  console.log(`${t$22} ${t$23} <- console.log("${bump("k") ore
+479:1 -> ../generics.temper.md:140:5  console.log(`${firstSame(Obj <- console.log("${firstSame([10

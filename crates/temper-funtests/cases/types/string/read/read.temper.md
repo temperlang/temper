@@ -121,11 +121,11 @@ We can convert individual integer code points or lists of them.
 
     let fromCodeNoInline(code: Int): String throws InvalidCodePoint {
       console.log("From 0x${code.toString(16)}");
-      String.fromCodePoint(code)
+      try String.fromCodePoint(code)
     }
     let fromCodesNoInline(codes: Listed<Int>): String throws InvalidCodePoint {
       console.log("From codes");
-      String.fromCodePoints(codes)
+      try String.fromCodePoints(codes)
     }
 
 The first one can inline in the front end, but the others shouldn't. A

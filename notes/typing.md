@@ -1406,20 +1406,22 @@ one place each, as they may change.
   error types as a library's are (`Types::is_error`), and checkable
   with `is` from any error type (`typing/rtti.rs`). The interpreter
   holds their values as `Val::CoreDeclaredError`.
-- **`try x`** is `x` (RFC 164's option B): errors propagate with or
-  without it. Its node is kept in `Library::tried`. A library whose
-  config says `export let requireTry = true;` (an experiment) must
-  write it: each call or `await` whose error propagates out of a
-  function or test, not handled by an `orelse` or `catch` around it,
-  needs a `try` before it or before an expression holding it in the
-  same function (`check_tried`): `try do { … }` covers a whole block,
-  but `try` doesn't reach into a function literal or a nested function,
-  which fail on their own calls. A `try` that is the left operand of
-  `orelse` or `catch`, as `try f() orelse 0`, is an error in every
-  library (`check_useless_try`, from syntax as they expand); a `try`
-  over nothing else that propagates is accepted silently. `throw` needs
-  none. The library's own code only: std, core,
-  and other libraries keep theirs (`Library::requires_try`).
+- **`try x`** is `x`, required where an error propagates (RFC 164).
+  Its node is kept in `Library::tried`. Each call, `new`, or `await`
+  whose error propagates out of a function or test, not handled by an
+  `orelse` or `catch` around it, needs a `try` before it or before an
+  expression holding it in the same function (`check_tried`): `try do
+  { … }` covers a whole block, but `try` doesn't reach into a function
+  literal or a nested function, which fail on their own calls. Every
+  library holds to it, core and std too, and code the compiler
+  generates (`@json`'s adapters) writes it as well. A `try` that is the
+  left operand of `orelse` or `catch`, as `try f() orelse 0`, is an
+  error (`check_useless_try`, from syntax as they expand); a `try` over
+  nothing else that propagates is accepted silently. `throw` needs
+  none. The keyword may be renamed: it's the word `try` in
+  temper-syntax (`Operator::Try`, the grammar's and lexer's word lists)
+  and in `builtins.rs` (`Macro::Try`, which `tried_operand` reads), plus
+  editors' keyword lists; `git grep '"try"'` finds each.
 - **`x catch (e) { b }`** is `Orelse(x, { let e = caught(); b })`
   (`x orelse b` without a binding; a bare `catch { b }` is a syntax
   error pointing to `orelse`), where

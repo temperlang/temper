@@ -2858,7 +2858,7 @@ fn error_handlers_only_in_harnesses() {
          export sealed interface NegativeError extends Error {}\nexport class Negative extends NegativeError {}\n\
          console.log(\"a ${f(1) orelse 0}\");\n\
          async { (): GeneratorResult<Empty> extends GeneratorFn => console.log(\"x\"); }\n\
-         test(\"t\") { assert(f(1) == 1) }\n",
+         test(\"t\") { assert(try f(1) == 1) }\n",
     )];
     const HANDLERS: [&str; 8] = [
         "keepStackTraces",

@@ -279,9 +279,9 @@ fn tests_may_throw_any_error() {
             (
                 "a.temper",
                 "let { Date } = import(\"std/temporal\");\n\
-                 let parse(s: String): Int throws ParseError { s.toInt32() }\n\
-                 test(\"parses\") { assert(parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n\
-                 test(\"throws\") { assert(false) { \"soft\" }; assert(parse(\"x\") == 0) }\n\
+                 let parse(s: String): Int throws ParseError { try s.toInt32() }\n\
+                 test(\"parses\") { assert(try parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n\
+                 test(\"throws\") { assert(false) { \"soft\" }; assert(try parse(\"x\") == 0) }\n\
                  test(\"block panics\") { test => test.assertPanics { parse(\"x\") orelse panic(); } }\n",
             ),
         ],
@@ -302,25 +302,17 @@ fn tests_may_throw_any_error() {
     assert!(!passed);
 }
 
-/// A library whose config exports `requireTry = true` must write `try`
-/// where an error propagates; another library, alike but for that, and
-/// std, which it imports, needn't.
+/// Every library must write `try` where an error propagates; std,
+/// which it imports, holds to it too, so it reports nothing of its own.
 #[test]
-fn require_try_is_each_library_own() {
+fn try_is_required() {
     let source = "let { Date } = import(\"std/temporal\");\n\
                   let parse(s: String): Int throws ParseError { s.toInt32() }\n\
                   let both(s: String): Int throws ParseError { parse(s) + (try parse(s)) }\n\
                   test(\"parses\") { assert(parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n";
-    let strict =
-        "# Strict\n\n    export let name = \"strict\";\n    export let requireTry = true;\n";
     let tree = write_tree(
         "require-try",
-        &[
-            ("loose/config.temper.md", CONFIG),
-            ("loose/a.temper", source),
-            ("strict/config.temper.md", strict),
-            ("strict/a.temper", source),
-        ],
+        &[("config.temper.md", CONFIG), ("a.temper", source)],
     );
     let root = &tree.root;
     let (passed, _, err) = test(root);
@@ -329,26 +321,24 @@ fn require_try_is_each_library_own() {
     assert_eq!(
         err,
         format!(
-            "{root}/strict/a.temper:2:47: {message}\n\
-             {root}/strict/a.temper:3:46: {message}\n\
-             {root}/strict/a.temper:4:25: {message}\n\
-             {root}/strict/a.temper:4:39: error: This call may fail with TemporalError; \
+            "{root}/a.temper:2:47: {message}\n\
+             {root}/a.temper:3:46: {message}\n\
+             {root}/a.temper:4:25: {message}\n\
+             {root}/a.temper:4:39: error: This call may fail with TemporalError; \
              write try before it (or handle it with orelse or catch)\n"
         )
     );
     assert!(!passed);
 }
 
-/// `assert(try a == b)`, as a library that requires `try` writes it,
-/// still shows both values when it fails, as `assert(a == b)` does.
+/// `assert(try a == b)` still shows both values when it fails, as
+/// `assert(a == b)` does.
 #[test]
 fn assert_sees_through_try() {
-    let strict =
-        "# Strict\n\n    export let name = \"strict\";\n    export let requireTry = true;\n";
     let tree = write_tree(
         "assert-try",
         &[
-            ("config.temper.md", strict),
+            ("config.temper.md", CONFIG),
             (
                 "a.temper",
                 "let parse(s: String): Int throws ParseError { try s.toInt32() }\n\

@@ -128,9 +128,9 @@ a private one. The log is what the interpreter gives.
     let tally = new MapBuilder<String, Int>();
     tally.set("k", 2);
     let bump(key: String): Int throws MissingKey {
-      tally[key] -= 1;
-      let before = tally[key]++;
-      let after = ++tally[key];
+      try do { tally[key] -= 1; }
+      let before = try tally[key]++;
+      let after = try ++tally[key];
       before + after
     }
     console.log("${bump("k") orelse -1} ${bump("z") orelse -1} ${tally["k"] orelse -1}");

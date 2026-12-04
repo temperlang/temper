@@ -15,7 +15,7 @@
 34:1 -> ../jump-values.temper.md:17:5  function parse(s) { <- let parse(s: String): Int th
 34:10 -> ../jump-values.temper.md:17:9 (parse)  parse(s) { <- parse(s: String): Int throws
 34:15 -> ../jump-values.temper.md:17:5  (s) { <- let parse(s: String): Int th
-35:3 -> ../jump-values.temper.md:17:51  return stringToInt32(s, null <- s.toInt32() }
+35:3 -> ../jump-values.temper.md:17:51  return stringToInt32(s, null <- try s.toInt32() }
 38:1 -> ../jump-values.temper.md:19:5  /** <- let next(y: Int?): Int? {
 42:1 -> ../jump-values.temper.md:19:5  function next(y) { <- let next(y: Int?): Int? {
 42:10 -> ../jump-values.temper.md:19:9 (next)  next(y) { <- next(y: Int?): Int? {

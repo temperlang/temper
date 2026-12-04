@@ -10,7 +10,7 @@
 52:1 -> ../json-adapters.temper.md:66:5  function decode(adapter, tex <- let decode<T>(adapter: JsonA
 52:10 -> ../json-adapters.temper.md:66:9 (decode)  decode(adapter, text) { <- decode<T>(adapter: JsonAdapt
 52:16 -> ../json-adapters.temper.md:66:5  (adapter, text) { <- let decode<T>(adapter: JsonA
-53:3 -> ../json-adapters.temper.md:67:7  return adapter.decodeFromJso <- adapter.decodeFromJson(parse
+53:3 -> ../json-adapters.temper.md:67:7  return adapter.decodeFromJso <- try adapter.decodeFromJson(p
 56:1 -> ../json-adapters.temper.md:70:5  /** <- let roundTrip<T>(adapter: Js
 61:1 -> ../json-adapters.temper.md:70:5  function roundTrip(adapter, <- let roundTrip<T>(adapter: Js
 61:10 -> ../json-adapters.temper.md:70:9 (roundTrip)  roundTrip(adapter, value) { <- roundTrip<T>(adapter: JsonAd

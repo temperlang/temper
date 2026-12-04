@@ -238,7 +238,9 @@ function both() {
  */
 function bump(key) {
   {
-    tally.set(key, (mappedGet(tally, key) - 1) | 0);
+    {
+      tally.set(key, (mappedGet(tally, key) - 1) | 0);
+    }
   }
   /** @type {number} */
   let t$17;

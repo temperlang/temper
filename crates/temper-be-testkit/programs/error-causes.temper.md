@@ -77,7 +77,7 @@ its own:
     let second(): Int throws Second { throw new Second() }
     let again(): Int throws First { first(1) catch (e) { throw e; } }
     let wrapped(): Int throws ErrorCausesError { first(2) catch (e) { throw new Second(); } }
-    let called(): Int throws Second { first(3) catch (e) { second() } }
+    let called(): Int throws Second { first(3) catch (e) { try second() } }
     let twice(): Int throws ErrorCausesError { wrapped() catch (e) { throw e; } }
     let rewrapped(): Int throws ErrorCausesError { wrapped() catch (e) { throw new First(4); } }
     var kept = new First(0);

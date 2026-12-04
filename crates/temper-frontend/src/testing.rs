@@ -23,7 +23,7 @@
 //!   [`crate::interp::run_tests`] runs after the program, a test at a
 //!   time, each with a `Test` of its own.
 
-use crate::builtins::{Builtin, Function};
+use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{self, FN_OUT_TYPE, LET_INIT, LET_TYPE};
 use crate::library::{Message, ModuleId};
 use crate::scope::{ScopeId, ScopeKind, SymbolId};
@@ -295,7 +295,8 @@ impl Settle {
         };
         let is_try = tree.kind(node) == NodeKind::Call
             && tree.kind(op) == NodeKind::RightName
-            && (self.lib.name(op)).is_some_and(|n| self.lib.names.get(n) == "try");
+            && (self.lib.name(op))
+                .is_some_and(|n| self.lib.names.get(n) == Builtin::Macro(Macro::Try).name());
         is_try.then_some(x)
     }
 

@@ -169,9 +169,8 @@ impl Settle {
                 }
                 _ => false,
             },
-            // Optional unless a library's config requires it (RFC 164's
-            // option B): errors propagate with it or without it. Where
-            // it's required, typing checks what it marks.
+            // Required where an error propagates (RFC 164): typing checks
+            // what it marks (`Settle::check_tried`).
             Macro::Try => match *args {
                 [x] => {
                     self.become_node(call, x);
