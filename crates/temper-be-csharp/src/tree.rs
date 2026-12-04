@@ -389,6 +389,7 @@ pub struct Method {
 /// One `.cs` file: its `using`s, its namespace, and one static class.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Class {
+    /// Namespaces, and aliases, `IntOp = System.Func<int, int>`.
     pub usings: Vec<String>,
     pub namespace: String,
     pub name: String,
@@ -783,6 +784,7 @@ pub fn test_class(c: &TestClass) -> String {
 /// Kotlin lays them out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypeDecl {
+    /// As [`Class`]'s.
     pub usings: Vec<String>,
     pub namespace: String,
     pub access: Access,
@@ -859,13 +861,7 @@ fn params_text(params: &[(String, String)]) -> String {
 
 /// Prints a class's or interface's file.
 pub fn type_decl(t: &TypeDecl) -> String {
-    let mut out = String::new();
-    for using in &t.usings {
-        let _ = writeln!(out, "using {using};");
-    }
-    if !t.usings.is_empty() {
-        out.push('\n');
-    }
+    let mut out = usings(&t.usings);
     let _ = writeln!(out, "namespace {};\n", t.namespace);
     let kind = if t.interface { "interface" } else { "class" };
     let _ = write!(out, "{}{kind} {}{}", t.access.text(), t.name, t.generics);
@@ -982,14 +978,24 @@ pub fn type_decl(t: &TypeDecl) -> String {
 
 /// A file's `using`s and namespace.
 fn header(c: &Class) -> String {
+    let mut out = usings(&c.usings);
+    let _ = writeln!(out, "namespace {};\n", c.namespace);
+    out
+}
+
+/// A file's `using`s, its namespaces' and then its aliases' (`IntOp =
+/// System.Func<int, int>`), as .NET's style orders them, and a blank
+/// line after them.
+fn usings(usings: &[String]) -> String {
+    let (aliases, namespaces): (Vec<&String>, Vec<&String>) =
+        usings.iter().partition(|u| u.contains(" = "));
     let mut out = String::new();
-    for using in &c.usings {
+    for using in namespaces.into_iter().chain(aliases) {
         let _ = writeln!(out, "using {using};");
     }
-    if !c.usings.is_empty() {
+    if !usings.is_empty() {
         out.push('\n');
     }
-    let _ = writeln!(out, "namespace {};\n", c.namespace);
     out
 }
 

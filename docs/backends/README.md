@@ -186,8 +186,13 @@ Core's `Comparator<T>` is `Comparison<T>`, which .NET's sorts take; its
 other role names, `Predicate<T>` included, are `Func` or `Action`. The
 interface's name and its parameters' names live on in an XML doc
 comment on what takes one: `/// <param name="f"><c>IntOp</c>: called
-with x.</param>`. `Func` and `Action` take at most 16
-parameters, so a function type with more is an error ("not yet").
+with x.</param>`. Inside the generated code, each file names a
+non-generic one by a `using` alias, `using IntOp = System.Func<int,
+int>;`, unless another name clashes with it; aliases are only the
+file's, so callers see `Func<int, int>`, and a generic one stays its
+delegate, as C#'s aliases take no type parameters. `Func` and
+`Action` take at most 16 parameters, so a function type with more is
+an error ("not yet").
 
 [Temper nullable types][CsOrNull], such as `A?`, translate to nullable
 value types or nullable reference types. Nullable reference types need

@@ -2,9 +2,10 @@ using Modules;
 using Modules.Core;
 using Modules.Helpers;
 using Renamed;
-using System;
+using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
+using Rule = System.Func<int, int>;
 
 namespace ImportsLibrary;
 
@@ -16,7 +17,7 @@ public static class ImportsLibraryGlobal
     }
 
     /// <param name="rule"><c>Rule</c>: called with x.</param>
-    public static int ViaRule(Func<int, int> rule)
+    public static int ViaRule(Rule rule)
     {
         return HelpersGlobal.Applied(rule, 1);
     }
@@ -32,6 +33,9 @@ public static class ImportsLibraryGlobal
         console.Log(@string + ((left == null ? false : left.Eq(third)) ? "true" : "false") + " " + ((left2 == null ? false : left2.Eq(third)) ? "true" : "false"));
         int ruledBy = ViaRule((int x) => x * 5);
         console.Log("viaRule " + ruledBy.ToString(CultureInfo.InvariantCulture));
+        Rule added = HelpersGlobal.RuleOf(2);
+        IReadOnlyList<Rule> rules = Listed.CreateReadOnlyList<Rule>(added, HelpersGlobal.RuleOf(3));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"ruleOf {added(1)} {HelpersGlobal.Applied(Listed.Get(rules, 1), 1)}"));
         Checked @checked = new Checked(RenamedGlobal.Lambda(RenamedGlobal.Native));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"renamed {@checked.Delete()} {@checked.Local} {@checked.End}"));
         Builtins b = new Builtins(4);

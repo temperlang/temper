@@ -4,7 +4,12 @@
 //! one that returns `Void`, so two interfaces of one shape are one C#
 //! type; but core's `Comparator` is `Comparison<T>`, which .NET's sorts
 //! take ([`ROLES`]). Their names live on in the parameters that take
-//! them. `Func` and `Action` take at most 16 parameters, so a signature
+//! them, and in the code: each file names a non-generic one, its
+//! library's or another's, by a `using` alias of its delegate, `using
+//! IntOp = System.Func<int, int>;`, where nothing else of that name
+//! would clash ([`fun_aliases`]). An alias is only a file's, so callers
+//! still see `Func<int, int>`; a generic one is its delegate, as C#'s
+//! aliases take no type parameters. `Func` and `Action` take at most 16 parameters, so a signature
 //! with more isn't translated yet. A literal is a lambda,
 //! `(int x) => f(f(x))`, or with statements, a local function declared
 //! before the statement it's in; a reference to a function is its method
@@ -18,9 +23,11 @@
 //! group goes as it is, but cast to its delegate where it's an argument of
 //! a generic method, which can't infer from it, as Kotlin casts every one.
 
-use super::{R, Translator, not_yet, yield_breaks, yields};
+use super::{NAMESPACES, R, Translator, not_yet, yield_breaks, yields};
 use crate::tree::{Expr, Stmt};
-use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, TypeData, TypeId};
+use std::collections::HashMap;
+use temper_tmpl::naming::NameMap;
+use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, Program, TypeData, TypeId};
 
 /// Core's role names whose meaning .NET names apart from `Func` and
 /// `Action`: each by its qname, and the delegate, of the role's type
@@ -30,7 +37,75 @@ const ROLES: &[(&str, &str)] = &[("core.type Comparator", "Comparison")];
 /// How many parameters .NET's `Func` and `Action` take at most.
 const MOST_PARAMS: usize = 16;
 
+/// The `@fun` interfaces that files name by a `using` alias, with the
+/// alias's name, the interface's: each that isn't generic, whose name
+/// nothing else in the program takes, nor a namespace's part, a
+/// module's class, or a .NET or runtime class the code names, as a
+/// file's alias hides each of these where it's used.
+pub(super) fn fun_aliases(
+    p: &Program,
+    names: &NameMap,
+    module_namespaces: &[String],
+) -> HashMap<DeclId, String> {
+    let decls: Vec<DeclId> = (p.decls.ids()).filter(|&d| p.decls.contains(d)).collect();
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    for &d in &decls {
+        *counts
+            .entry(names.get(d).trim_start_matches('@'))
+            .or_default() += 1;
+    }
+    let mut used: Vec<String> = (module_namespaces.iter())
+        .flat_map(|n| n.split('.'))
+        .flat_map(|part| {
+            [
+                part.to_string(),
+                format!("{part}Global"),
+                format!("{part}Tests"),
+            ]
+        })
+        .collect();
+    let classes = (NAMESPACES.iter().map(|(n, _)| *n))
+        .chain(crate::connected::TYPES.iter().map(|(_, c)| c.name))
+        .chain(["Action", "Comparison", "Func", "Program", "Support"]);
+    used.extend(classes.map(str::to_string));
+    (decls.into_iter())
+        .filter(|&d| {
+            let decl = p.decls.get(d);
+            decl.kind == DeclKind::Interface
+                && decl.facts.contains(Facts::FUN)
+                && p.decls.type_params(d).is_empty()
+        })
+        .filter_map(|d| {
+            let name = names.get(d);
+            let alone = counts.get(name) == Some(&1) && !name.starts_with('@');
+            (alone && !used.iter().any(|u| u == name)).then(|| (d, name.to_string()))
+        })
+        .collect()
+}
+
 impl Translator<'_> {
+    /// A `@fun` interface type, `decl`'s: its alias, which the file then
+    /// declares, where it has one ([`fun_aliases`]); else its delegate.
+    pub(crate) fn fun_type(&mut self, decl: DeclId, ty: TypeId) -> R<String> {
+        let Some(name) = self.fun_aliases.get(&decl).filter(|_| !self.qualify) else {
+            return self.delegate(ty);
+        };
+        let name = name.clone();
+        let shape = self.qualified(|t| t.delegate(ty))?;
+        self.usings.insert(format!("{name} = {shape}"));
+        Ok(name)
+    }
+
+    /// What `f` gives with every type written in full, from the root
+    /// namespace, without `using`s, as an alias's delegate is, since a
+    /// file's `using`s don't reach its aliases.
+    fn qualified<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
+        let was = std::mem::replace(&mut self.qualify, true);
+        let out = f(self);
+        self.qualify = was;
+        out
+    }
+
     /// A function value's delegate type: its signature's `Func` or
     /// `Action` ([`Self::shape_delegate`]), but a core role name in
     /// [`ROLES`] that delegate.
@@ -379,11 +454,13 @@ impl Translator<'_> {
         if group || matches!(e, Expr::Lambda(..)) {
             return Ok(e);
         }
-        let (have, want) = (self.delegate(p.nodes.ty(value))?, self.delegate(want)?);
-        Ok(match have == want {
-            true => e,
-            false => Expr::name(format!("new {want}")).call(vec![e]),
-        })
+        let have = self.delegate(p.nodes.ty(value))?;
+        if have == self.delegate(want)? {
+            return Ok(e);
+        }
+        // As the code names it, by its alias if it has one.
+        let want = self.ty(want)?;
+        Ok(Expr::name(format!("new {want}")).call(vec![e]))
     }
 
     /// Arguments for a generic method, which C# can't infer type
@@ -400,7 +477,7 @@ impl Translator<'_> {
                 )
             }) && !matches!(e, Expr::Lambda(..));
             out.push(if group {
-                let ty = self.delegate(p.nodes.ty(args[i]))?;
+                let ty = self.ty(p.nodes.ty(args[i]))?;
                 Expr::Cast(ty, Box::new(e))
             } else {
                 e

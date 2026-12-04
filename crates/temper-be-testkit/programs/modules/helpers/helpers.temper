@@ -8,6 +8,7 @@ export let base = 10;
 
 @fun export interface Rule(x: Int): Int;
 export let applied(rule: Rule, x: Int): Int { rule(x) }
+export let ruleOf(k: Int): Rule { fn (x: Int): Int { x + k } }
 export var calls = 0;
 
 export let bump(): Int {

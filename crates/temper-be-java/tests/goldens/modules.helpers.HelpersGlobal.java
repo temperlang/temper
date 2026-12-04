@@ -23,6 +23,10 @@ public final class HelpersGlobal {
         return rule.apply(x);
     }
 
+    public static Rule ruleOf(int k) {
+        return x -> x + k;
+    }
+
     public static int bump() {
         synchronized (HelpersGlobal.class) {
             calls = calls + 1;

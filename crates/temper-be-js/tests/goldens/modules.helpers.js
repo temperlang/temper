@@ -7,6 +7,7 @@ export {
   intDoubled,
   base,
   applied,
+  ruleOf,
   calls,
   bump,
 } from "./helpers.internal.js";

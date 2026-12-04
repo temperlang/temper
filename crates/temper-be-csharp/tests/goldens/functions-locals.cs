@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TemperLang.Core;
+using BlockBody = System.Action;
 
 namespace Locals;
 
@@ -36,7 +37,7 @@ public static class LocalsGlobal
     }
 
     /// <param name="b"><c>BlockBody</c>: called with nothing.</param>
-    internal static void NestBlockVoid(Action b)
+    internal static void NestBlockVoid(BlockBody b)
     {
         b();
     }

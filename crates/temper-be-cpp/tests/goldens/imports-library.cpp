@@ -23,12 +23,14 @@ int32_t viaRule(modules::Rule const & rule);
 #include <imports-library/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace imports_library {
 
@@ -62,16 +64,20 @@ void global_init_init() {
     core::Console::log(console, value + core::Boolean::toString(boolean) + " " + core::Boolean::toString(left2 == nullptr ? false : left2->eq(third)));
     int32_t ruledBy = imports_library::viaRule([](int32_t x) -> int32_t { return core::Int::mul(x, 5); });
     core::Console::log(console, "viaRule " + std::to_string(ruledBy));
+    modules::Rule added = modules::ruleOf(2);
+    std::shared_ptr<std::vector<modules::Rule>> rules = core::List::make<modules::Rule>(added, modules::ruleOf(3));
+    int32_t int32 = added(1);
+    core::Console::log(console, "ruleOf " + std::to_string(int32) + " " + std::to_string(modules::applied(core::List::get<modules::Rule>(rules, 1), 1)));
     std::shared_ptr<renamed::Checked> checked = renamed::Checked::make(renamed::lambda(renamed::temper_globals::native.value));
-    int32_t int32 = checked->delete_();
-    core::Console::log(console, "renamed " + std::to_string(int32) + " " + std::to_string(checked->get_local()) + " " + std::to_string(checked->end));
+    int32_t value2 = checked->delete_();
+    core::Console::log(console, "renamed " + std::to_string(value2) + " " + std::to_string(checked->get_local()) + " " + std::to_string(checked->end));
     std::shared_ptr<renamed::Builtins> b = renamed::Builtins::make(4);
-    int32_t value2 = b->get(1);
-    int32_t value3 = b->set(3);
-    int32_t value4 = b->map(5);
-    core::Str value5 = b->format();
-    int32_t value6 = b->get_int_();
-    core::Console::log(console, "builtins " + std::to_string(b->hash) + " " + std::to_string(value2) + " " + std::to_string(value3) + " " + std::to_string(value4) + " " + value5 + " " + std::to_string(value6) + " " + std::to_string(b->later()));
+    int32_t value3 = b->get(1);
+    int32_t value4 = b->set(3);
+    int32_t value5 = b->map(5);
+    core::Str value6 = b->format();
+    int32_t value7 = b->get_int_();
+    core::Console::log(console, "builtins " + std::to_string(b->hash) + " " + std::to_string(value3) + " " + std::to_string(value4) + " " + std::to_string(value5) + " " + value6 + " " + std::to_string(value7) + " " + std::to_string(b->later()));
     core::Console::log(console, b->print());
   });
 }

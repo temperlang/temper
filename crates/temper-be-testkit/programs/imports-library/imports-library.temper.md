@@ -26,6 +26,14 @@ Another library's `@fun` interface, as a parameter's type here.
     let ruledBy = viaRule { (x: Int): Int => x * 5 };
     console.log("viaRule ${ruledBy.toString()}");
 
+And where nothing here names it: locals of `ruleOf`'s results, alone
+and in a list, whose types backends write by its name there.
+
+    let { ruleOf } = import("modules/helpers");
+    let added = ruleOf(2);
+    let rules = [added, ruleOf(3)];
+    console.log("ruleOf ${added(1).toString()} ${applied(rules[1], 1).toString()}");
+
     let { lambda, native, Checked, Builtins } = import("renamed");
     let checked = new Checked(lambda(native));
     console.log(
@@ -50,6 +58,7 @@ true true true
 both 29
 ratio true true false
 viaRule 5
+ruleOf 3 4
 renamed 6 5 3
 builtins 4 5 6 6 #4 40 41
 print 7

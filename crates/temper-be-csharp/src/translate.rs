@@ -148,6 +148,8 @@ pub struct Translator<'a> {
     /// The module's namespace and class.
     namespace: String,
     class: String,
+    /// The file's `using`s: namespaces, and aliases, `IntOp =
+    /// System.Func<int, int>`.
     usings: BTreeSet<String>,
     /// The module translated, or whose test parts and tests are.
     here: DeclId,
@@ -227,6 +229,12 @@ pub struct Translator<'a> {
     block_writes: HashSet<DeclId>,
     /// The helpers the module's class needs ([`crate::connected::HELPERS`]).
     helpers: BTreeSet<&'static str>,
+    /// The `@fun` interfaces each file names by a `using` alias, by
+    /// declaration ([`functions::fun_aliases`]).
+    fun_aliases: HashMap<DeclId, String>,
+    /// Whether types are written in full, as an alias's delegate is
+    /// ([`Self::qualified`]).
+    qualify: bool,
 }
 
 /// Where a value given by statements goes ([`Translator::sink`]).
@@ -283,6 +291,7 @@ impl<'a> Translator<'a> {
             .collect();
         module_namespaces.sort();
         module_namespaces.dedup();
+        let fun_aliases = functions::fun_aliases(p, names, &module_namespaces);
         Translator {
             p,
             names,
@@ -320,6 +329,8 @@ impl<'a> Translator<'a> {
             hoist: HashSet::new(),
             block_writes: block_writes(p),
             helpers: BTreeSet::new(),
+            fun_aliases,
+            qualify: false,
         }
     }
 
@@ -340,6 +351,9 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
+        if self.qualify {
+            return Expr::name(format!("{namespace}.{name}"));
+        }
         // `Async` always in full: a library or module named `async` is
         // likely, and its namespace, which other libraries' code sees too,
         // hides the class.
@@ -409,6 +423,9 @@ impl<'a> Translator<'a> {
     /// declaration of the program's, `decl`, whose own name doesn't hide
     /// it.
     fn other_class_of(&mut self, namespace: &str, name: &str, decl: Option<DeclId>) -> String {
+        if self.qualify {
+            return format!("{namespace}.{name}");
+        }
         let p = self.p;
         let hidden = match decl {
             Some(decl) => (p.decls.ids())
@@ -529,6 +546,9 @@ impl<'a> Translator<'a> {
         let name = self.simple_type_name(decl);
         let from = home(self.p, decl).unwrap_or(DeclId::NONE);
         let namespace = module_namespace(self.p, from);
+        if self.qualify {
+            return format!("{namespace}.{name}");
+        }
         if namespace == self.namespace {
             // In the module's class, a member of the type's name hides it,
             // as a function `casing` (`Casing`) hides `class Casing`.
@@ -640,9 +660,10 @@ impl<'a> Translator<'a> {
                 Scalar::Type => return Ok(self.other_class("System", "Type")),
             }
             .to_string(),
-            // A `@fun` interface is its function type's delegate.
+            // A `@fun` interface is its function type's delegate, or its
+            // alias of it.
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                self.delegate(ty)?
+                self.fun_type(decl, ty)?
             }
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);

@@ -363,6 +363,29 @@ fn test_class_helpers_once() {
     });
 }
 
+/// A non-generic `@fun` interface is a file's `using` alias of its
+/// delegate, but not where its name is another declaration's too (a
+/// function `shown`'s `Shown`, core's `Listed`), whose alias would hide
+/// it, nor a generic one, as C#'s aliases take no type parameters.
+#[test]
+fn fun_aliases_only_unclashed() {
+    kit::with_stack(|| {
+        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    export let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n";
+        let case = Case::inline("aliased", "aliased.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let global = (files.iter())
+            .find(|f| f.path.ends_with("/AliasedGlobal.cs"))
+            .unwrap();
+        let text = &global.text;
+        let aliases: Vec<&str> = (text.lines())
+            .filter(|l| l.starts_with("using ") && l.contains(" = "))
+            .collect();
+        assert_eq!(aliases, ["using IntOp = System.Func<int, int>;"], "{text}");
+        let all = "All(IntOp f, Func<int, string> g, Func<int, int> h, Func<int, int, int> p)";
+        assert!(text.contains(all), "{text}");
+    });
+}
+
 /// Host code a library needs but lacks fails its translation, naming the
 /// file, rather than C#'s compiler.
 #[test]

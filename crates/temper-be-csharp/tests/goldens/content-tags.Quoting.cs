@@ -1,6 +1,7 @@
-using System;
 using System.Collections.Generic;
 using TemperLang.Core;
+using Callout = System.Action<string, bool>;
+using SameState = System.Func<bool, bool, bool>;
 
 namespace ContentTags;
 
@@ -29,13 +30,13 @@ public class Quoting : IContextualAutoescapingAccumulator
         return new Picker(false);
     }
 
-    public static Func<bool, bool, bool> SameStatePredicate()
+    public static SameState SameStatePredicate()
     {
         return (bool a, bool b) => a == b;
     }
 
     /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
-    public static bool MergeStates(bool a, bool b, Action<string, bool> callout)
+    public static bool MergeStates(bool a, bool b, Callout callout)
     {
         if (a != b)
         {
@@ -45,7 +46,7 @@ public class Quoting : IContextualAutoescapingAccumulator
     }
 
     /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
-    public static void CheckEndState(bool inQuote, Action<string, bool> callout)
+    public static void CheckEndState(bool inQuote, Callout callout)
     {
         if (inQuote)
         {

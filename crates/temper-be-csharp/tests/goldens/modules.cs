@@ -2,9 +2,9 @@ using Modules.Core;
 using Modules.Helpers;
 using Modules.Helpers.Deep;
 using Modules.Machine;
-using System;
 using System.Globalization;
 using TemperLang.Core;
+using Rule = System.Func<int, int>;
 
 namespace Modules;
 
@@ -19,7 +19,7 @@ public static class ModulesGlobal
 
     public static int Ruled(int n)
     {
-        Func<int, int> rule = (int x) => x + 3;
+        Rule rule = (int x) => x + 3;
         return HelpersGlobal.Applied(rule, n);
     }
 

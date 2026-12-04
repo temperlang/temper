@@ -1,6 +1,7 @@
+import { listedGet } from "@temperlang/core";
 import { sum } from "modules";
 import { Ratio, ratioOf } from "modules/core";
-import { applied, base, twice } from "modules/helpers";
+import { applied, base, ruleOf, twice } from "modules/helpers";
 import { Builtins, Checked, lambda, native } from "renamed";
 
 /**
@@ -36,6 +37,10 @@ let t$1;
 console.log(`ratio ${third.eq(new Ratio(3, 9))} ${t$0} ${t$1}`);
 const ruledBy = viaRule((x) => Math.imul(x, 5));
 console.log(`viaRule ${ruledBy}`);
+const added = ruleOf(2);
+/** @type {readonly import("modules/helpers").Rule[]} */
+const rules = Object.freeze([added, ruleOf(3)]);
+console.log(`ruleOf ${added(1)} ${applied(listedGet(/** @type {import("modules/helpers").Rule[]} */ (rules), 1), 1)}`);
 const checked = new Checked(lambda(native));
 console.log(`renamed ${checked.delete_()} ${checked.local} ${checked.end}`);
 const b = new Builtins(4);

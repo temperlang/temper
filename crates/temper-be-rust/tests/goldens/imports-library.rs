@@ -28,6 +28,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let ruled_by = via_rule(Arc::new(move |x: i32| x.wrapping_mul(5)));
             println!("viaRule {ruled_by}");
+            let added = modules::helpers::rule_of(2);
+            let rules: temper_core::List<modules::helpers::Rule> =
+                Arc::new(vec![added.clone(), modules::helpers::rule_of(3)]);
+            println!(
+                "ruleOf {} {}",
+                added(1),
+                modules::helpers::applied(temper_core::ListedTrait::get(&rules, 1), 1)
+            );
             let checked = renamed::Checked::new(renamed::lambda(renamed::native()));
             println!(
                 "renamed {} {} {}",

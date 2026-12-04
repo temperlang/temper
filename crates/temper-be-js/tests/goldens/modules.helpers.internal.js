@@ -25,6 +25,14 @@ export function applied(rule, x) {
   return rule(x);
 }
 
+/**
+ * @param {number} k
+ * @returns {Rule}
+ */
+export function ruleOf(k) {
+  return (x) => (x + k) | 0;
+}
+
 /** @returns {number} */
 export function bump() {
   calls = (calls + 1) | 0;

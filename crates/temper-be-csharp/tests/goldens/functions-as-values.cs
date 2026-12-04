@@ -1,5 +1,5 @@
-using System;
 using TemperLang.Core;
+using StringSink = System.Action<string>;
 
 namespace AsValues;
 
@@ -13,7 +13,7 @@ public static class AsValuesGlobal
     }
 
     /// <param name="f"><c>StringSink</c>: called with s.</param>
-    internal static void CallIt(Action<string> f)
+    internal static void CallIt(StringSink f)
     {
         f("by a function");
     }

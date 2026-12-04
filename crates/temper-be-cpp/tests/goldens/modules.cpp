@@ -61,6 +61,7 @@ int32_t calls();
 int32_t twice(int32_t x);
 int32_t intDoubled(int32_t x);
 int32_t applied(Rule const & rule, int32_t x);
+Rule ruleOf(int32_t k);
 int32_t bump();
 
 }  // namespace modules
@@ -117,6 +118,11 @@ int32_t intDoubled(int32_t x) {
 int32_t applied(Rule const & rule, int32_t x) {
   global_init_helpers();
   return rule(x);
+}
+
+Rule ruleOf(int32_t k) {
+  global_init_helpers();
+  return [=](int32_t x) -> int32_t { return core::Int::add(x, k); };
 }
 
 int32_t bump() {

@@ -1,6 +1,6 @@
 using Modules.Helpers.Deep;
-using System;
 using TemperLang.Core;
+using Rule = System.Func<int, int>;
 
 namespace Modules.Helpers;
 
@@ -21,9 +21,14 @@ public static class HelpersGlobal
     }
 
     /// <param name="rule"><c>Rule</c>: called with x.</param>
-    public static int Applied(Func<int, int> rule, int x)
+    public static int Applied(Rule rule, int x)
     {
         return rule(x);
+    }
+
+    public static Rule RuleOf(int k)
+    {
+        return (int x) => x + k;
     }
 
     public static int Bump()

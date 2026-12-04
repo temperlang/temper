@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TemperLang.Core;
+using Counter = System.Func<int>;
+using IntOp = System.Func<int, int>;
+using IntOrder = System.Func<int, int, int>;
+using MaybeInt = System.Func<int, int?>;
+using Step = System.Func<int, int>;
 
 namespace Functions;
 
@@ -12,7 +17,7 @@ public static class FunctionsGlobal
     internal static string seen;
     private static readonly object moduleLock = new();
 
-    internal static Func<int> MakeCounter(int start)
+    internal static Counter MakeCounter(int start)
     {
         int count = start;
         int fn()
@@ -24,13 +29,13 @@ public static class FunctionsGlobal
     }
 
     /// <param name="f"><c>IntOp</c>: called with x.</param>
-    internal static Func<int, int> Twice(Func<int, int> f)
+    internal static IntOp Twice(IntOp f)
     {
         return (int x) => f(f(x));
     }
 
     /// <param name="f"><c>IntOp</c>: called with x.</param>
-    internal static int ApplyTo(Func<int, int> f, int x)
+    internal static int ApplyTo(IntOp f, int x)
     {
         return f(x);
     }
@@ -259,7 +264,7 @@ public static class FunctionsGlobal
     }
 
     /// <param name="m"><c>MaybeInt</c>: called with n.</param>
-    internal static int OrLess(Func<int, int?> m, int n)
+    internal static int OrLess(MaybeInt m, int n)
     {
         {
             int? subject = m(n);
@@ -277,12 +282,12 @@ public static class FunctionsGlobal
     static FunctionsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Functions");
-        Func<int> counter = MakeCounter(10);
+        Counter counter = MakeCounter(10);
         counter();
         console.Log("count " + counter().ToString(CultureInfo.InvariantCulture));
-        Func<int> other = MakeCounter(0);
+        Counter other = MakeCounter(0);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"other {other()} count {counter()}"));
-        Func<int, int> addTwo = Twice(AddOne);
+        IntOp addTwo = Twice(AddOne);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"twice {addTwo(5)} {ApplyTo(AddOne, 1)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"triple {ApplyTo(Scaler.Triple, 4)} {Twice(Scaler.Triple)(2)}"));
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(5, 2, 8, 1, 4);
@@ -306,7 +311,7 @@ public static class FunctionsGlobal
         Button button = new Button("hits", MakeCounter(0));
         button.Press();
         console.Log(button.Press());
-        IList<Func<int>> makers = new List<Func<int>>();
+        IList<Counter> makers = new List<Counter>();
         {
             int i = 0;
             while (i < 3)
@@ -316,10 +321,10 @@ public static class FunctionsGlobal
                 i = i + 1;
             }
         }
-        console.Log(Listed.Join(makers, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
+        console.Log(Listed.Join(makers, " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
         IEnumerable<Tuple<object?>> fn8Steps1()
         {
-            IList<Func<int>> fs = new List<Func<int>>();
+            IList<Counter> fs = new List<Counter>();
             {
                 int i = 0;
                 while (i < 3)
@@ -331,7 +336,7 @@ public static class FunctionsGlobal
                     i = i + 1;
                 }
             }
-            console.Log(Listed.Join(fs, " ", (Func<int> c) => c().ToString(CultureInfo.InvariantCulture)));
+            console.Log(Listed.Join(fs, " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
             yield return default!;
         }
         IGenerator<Tuple<object?>> fn8()
@@ -358,9 +363,9 @@ public static class FunctionsGlobal
         string hashed = ListFirstThrough(Listed.CreateReadOnlyList<int>(3), (int n) => "#" + n.ToString(CultureInfo.InvariantCulture));
         int bumped = ListFirstThrough(Listed.CreateReadOnlyList<int>(3), (int n) => n + 1);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{hashed} {bumped} {ListFirstOr(Listed.CreateReadOnlyList<int>(4, 5), 0)}"));
-        Func<int, int> viaStep = addTwo;
-        Func<int, int> backToOp = viaStep;
-        Func<int, int> stepRef = AddOne;
+        Step viaStep = addTwo;
+        IntOp backToOp = viaStep;
+        Step stepRef = AddOne;
         Func<int, int> mapping = stepRef;
         Func<int, int> @explicit = viaStep;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)} {@explicit(6)}"));
@@ -369,12 +374,12 @@ public static class FunctionsGlobal
         int sum = Summed(ns, (int a, int n) => a + n);
         IReadOnlyList<string> pairs = Shown(named, (string k, int v) => k + v.ToString(CultureInfo.InvariantCulture));
         Comparison<int> reversed = Backwards;
-        Func<int, int, int> viaOrder = new Func<int, int, int>(reversed);
+        IntOrder viaOrder = new IntOrder(reversed);
         IReadOnlyList<int> back = Ordered(ns, new Comparison<int>(viaOrder));
-        Func<int, int> widened = (int x) => OrZero(x);
-        Func<int, int?> maybeRef = (int n) => AddOne(n);
-        Func<int, int?> maybeVal;
-        Func<int, int> f = widened;
+        IntOp widened = (int x) => OrZero(x);
+        MaybeInt maybeRef = (int n) => AddOne(n);
+        MaybeInt maybeVal;
+        IntOp f = widened;
         maybeVal = (int n) => f(n);
         seen = "";
         void fn23(string k, int v)

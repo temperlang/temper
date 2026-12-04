@@ -7,7 +7,16 @@ from temper_core import (
 )
 from typing import TypeAlias as _TypeAlias
 
-__all__ = ('twice', 'int_doubled', 'base', 'Rule', 'applied', 'calls', 'bump')
+__all__ = (
+    'twice',
+    'int_doubled',
+    'base',
+    'Rule',
+    'applied',
+    'rule_of',
+    'calls',
+    'bump',
+)
 
 
 def twice(x: int, /) -> int:
@@ -23,6 +32,10 @@ Rule: _TypeAlias = _Callable[[int], int]
 
 def applied(rule: Rule, x: int, /) -> int:
     return rule(x)
+
+
+def rule_of(k: int, /) -> Rule:
+    return lambda x: _int_add(x, k)
 
 
 def bump() -> int:

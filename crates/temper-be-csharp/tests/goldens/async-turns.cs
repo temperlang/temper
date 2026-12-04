@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using TemperLang.Core;
+using Tick = System.Action<int>;
 
 namespace AsyncTurns;
 
@@ -37,7 +38,7 @@ public static class AsyncTurnsGlobal
     }
 
     /// <param name="each"><c>Tick</c>: called with i.</param>
-    public static IEnumerable<Tuple<object?>> Ticks(int n, Action<int> each)
+    public static IEnumerable<Tuple<object?>> Ticks(int n, Tick each)
     {
         IEnumerable<Tuple<object?>> fnSteps2()
         {

@@ -1,6 +1,7 @@
-using System;
 using System.Collections.Generic;
 using TemperLang.Core;
+using Callout = System.Action<string, bool>;
+using SameState = System.Func<bool, bool, bool>;
 
 namespace ContentTags;
 
@@ -20,7 +21,7 @@ public static class ContentTagsGlobal
 
     /// <param name="same"><c>SameState</c>: called with a and b.</param>
     /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
-    public static After PropagateOver(Propagator p, bool before, string? known, Func<bool, bool, bool> same, Action<string, bool> callout)
+    public static After PropagateOver(Propagator p, bool before, string? known, SameState same, Callout callout)
     {
         if (known == null)
         {

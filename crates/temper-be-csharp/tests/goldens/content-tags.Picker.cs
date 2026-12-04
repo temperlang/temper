@@ -1,4 +1,4 @@
-using System;
+using Callout = System.Action<string, bool>;
 
 namespace ContentTags;
 
@@ -20,7 +20,7 @@ public class Picker
     }
 
     /// <param name="callout"><c>Callout</c>: called with problem and isError.</param>
-    public IEscaper EscaperFor(bool inQuote, Action<string, bool> callout)
+    public IEscaper EscaperFor(bool inQuote, Callout callout)
     {
         if (this.strict && inQuote)
         {

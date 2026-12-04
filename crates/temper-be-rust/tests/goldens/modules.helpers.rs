@@ -34,6 +34,10 @@ pub fn applied(rule: Rule, x: i32) -> i32 {
     rule(x)
 }
 
+pub fn rule_of(k: i32) -> Rule {
+    Arc::new(move |x: i32| x.wrapping_add(k))
+}
+
 static CALLS: RwLock<Option<i32>> = RwLock::new(None);
 
 pub fn calls() -> i32 {
