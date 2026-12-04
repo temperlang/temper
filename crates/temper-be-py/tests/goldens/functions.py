@@ -10,6 +10,9 @@ from temper_core import (
     adapt_generator_factory as _adapt_generator_factory,
     arith_int_mod as _arith_int_mod,
     boolean_to_string as _boolean_to_string,
+    float64_to_string as _float64_to_string,
+    float_cmp as _float_cmp,
+    int64_mul as _int64_mul,
     int_add as _int_add,
     int_mul as _int_mul,
     int_sub as _int_sub,
@@ -275,6 +278,77 @@ def _or_less(m: _MaybeInt, n: int, /) -> int:
         return subject
 
 
+def _scale_all(xs: _Sequence[float], f: _Callable[[float], float], /) -> _Sequence[float]:
+    return _list_map(xs, f)
+
+
+def _size_all(xs: _Sequence[str], f: _Callable[[str], int], /) -> _Sequence[int]:
+    return _list_map(xs, f)
+
+
+def _name_all(xs: _Sequence[int], f: _Callable[[int], str], /) -> _Sequence[str]:
+    return _list_map(xs, f)
+
+
+def _halve_all(xs: _Sequence[int], f: _Callable[[int], float], /) -> _Sequence[float]:
+    return _list_map(xs, f)
+
+
+def _map_twice(f: _Callable[[_T], _T], x: _T, /) -> _T:
+    return f(f(x))
+
+
+def _scaler(k: float, /) -> _Callable[[float], float]:
+    return lambda x: x * k
+
+
+def _primitive_roles() -> None:
+    incr = _add_one
+    double_it = _scaler(2.0)
+    def wide(n: int, /) -> int:
+        return _int64_mul(n, 3)
+    def tiny(x: float, /) -> bool:
+        return _float_cmp(x, 1.0) < 0
+    def three() -> int:
+        return 3
+    def half() -> float:
+        return 0.5
+    def yes() -> bool:
+        return True
+    tally = 0
+    def count(n2: int, /) -> None:
+        nonlocal tally
+        tally = _int_add(tally, n2)
+    def times(a: float, x: float, /) -> float:
+        return a * x
+    def keyed(k: str, v: int, /) -> int:
+        return _int_mul(v, 10)
+    notes = ''
+    def note(k: str, v: int, /) -> None:
+        nonlocal notes
+        notes = notes + k + str(v)
+    floats = (0.5, 1.5, 2.0)
+    length = len(_ns)
+    i = 0
+    while i < length:
+        item = _list_get(_ns, i)
+        i = _int_add(i, 1)
+        count(item)
+    _mapped_for_each(_named, note)
+    scaled = _scale_all(floats, double_it)
+    t_0 = ('ab', 'c')
+    def fn10(s: str, /) -> int:
+        if s == 'c':
+            return 1
+        else:
+            return 2
+    sizes = _size_all(t_0, fn10)
+    names = _name_all((1, 2), lambda n2: f'n{n2}')
+    halves = _halve_all((1, 3), lambda n2: float(n2) * 0.5)
+    _console.log(f'primitive {_float64_to_string(_list_get(scaled, 2))} {_list_get(sizes, 0)} {_list_get(names, 1)} {_float64_to_string(_list_get(halves, 1))} {_map_twice(incr, 3)} {_float64_to_string(_map_twice(double_it, 1.5))} {_apply_to(incr, 1)} {str(wide(2))}')
+    _console.log(f'primitive {len(_list_filter(floats, tiny))} {three()} {_float64_to_string(half())} {_boolean_to_string(yes())} {tally} {_float64_to_string(_listed_reduce_from(floats, 1.0, times))} {_list_get(_mapped_to_list_with(_named, keyed), 1)} {notes}')
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -378,3 +452,4 @@ def _fn23(k: str, v: int, /) -> None:
 _visited(_named, _fn23)
 _console.log(f"roles {_list_join(_odd, ',', lambda n: str(n))} {_list_get(_down, 0)} {_sum} {_list_join(_pairs, ',', lambda e: e)} {_seen} {_via_order(1, 2)} {_list_get(_back, 0)}")
 _console.log(f'adapted {_or_zero(4)} {_or_less(_maybe_ref, 1)} {_or_less(_maybe_val, 2)}')
+_primitive_roles()

@@ -116,6 +116,19 @@ function Holder.constructor(this, op, same)
   this.same = same
 end
 
+---@class generic-references.Twin
+---@field f fun(arg0: any): any
+
+---@class generic-references.Twin.type: temper.Type
+---@operator call: generic-references.Twin
+local Twin = temper.type("generic-references.Twin")
+
+---@param this generic-references.Twin
+---@param f fun(arg0: any): any
+function Twin.constructor(this, f)
+  this.f = f
+end
+
 ---@param f generic-references.IntOp
 ---@param x integer
 ---@return integer
@@ -173,6 +186,11 @@ temper.log("lets " .. m("a") .. " " .. op(1) .. " " .. tostring(present(2)) .. "
 local holder = Holder(function(x) return identity(x) end, function(x) return identity(x) end)
 local ops = { function(x) return identity(x) end, op }
 temper.log("places " .. apply(function(x) return identity(x) end, 7) .. " " .. holder.op(8) .. " " .. holder.same("h") .. " " .. temper.list_get(ops, 0)(9) .. " " .. sameOf()(10) .. " " .. twice(function(item) return identity(item) end, 11))
+local ofInt = sameOf()
+local boxed = Box(4):selfMapper()
+local twin = Twin(ofInt)
+local fromField = twin.f
+temper.log("instantiated " .. ofInt(13) .. " " .. boxed(14) .. " " .. twin.f(15) .. " " .. fromField(16) .. " " .. twice(sameOf(), 17) .. " " .. temper.float64_tostring(Box(2.5):selfMapper()(1.5)))
 local ns = { 1, 2, 3 }
 local same = temper.listed_map(ns, function(item) return identity(item) end)
 local kept = keepAll({ "x", "y" })

@@ -70,6 +70,24 @@ public static class GenericReferencesGlobal
         }
     }
 
+    internal static string FormatFloat64(double d)
+    {
+        if (double.IsInfinity(d))
+        {
+            return d < 0 ? "-Infinity" : "Infinity";
+        }
+        if (double.IsNaN(d))
+        {
+            return "NaN";
+        }
+        string s = d.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        int e = s.IndexOf('E', global::System.StringComparison.Ordinal);
+        string main = e == -1 ? s : s[..e];
+        string frac = main.Contains('.', global::System.StringComparison.Ordinal) ? "" : ".0";
+        string exp = e == -1 ? "" : string.Concat("e", global::System.MemoryExtensions.AsSpan(s, e + 1));
+        return main + frac + exp;
+    }
+
     static GenericReferencesGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("GenericReferences");
@@ -85,6 +103,11 @@ public static class GenericReferencesGlobal
         Holder holder = new Holder((int x) => Identity(x), (string x) => Identity(x));
         IReadOnlyList<IntOp> ops = Listed.CreateReadOnlyList<IntOp>((int x) => Identity(x), op);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"places {Apply((int x) => Identity(x), 7)} {holder.Op(8)} {holder.Same("h")} {Listed.Get(ops, 0)(9)} {SameOf<int>()(10)} {Twice((int item) => Identity(item), 11)}"));
+        Func<int, int> ofInt = SameOf<int>();
+        Func<int, int> boxed = new Box<int>(4).SelfMapper();
+        Twin<int> twin = new Twin<int>(ofInt);
+        Func<int, int> fromField = twin.F;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"instantiated {ofInt(13)} {boxed(14)} {twin.F(15)} {fromField(16)} {Twice(SameOf<int>(), 17)} {FormatFloat64(new Box<double>(2.5).SelfMapper()(1.5))}"));
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(1, 2, 3);
         IReadOnlyList<int> same = Listed.ToReadOnlyList(Enumerable.Select(ns, (int item) => Identity(item)));
         IReadOnlyList<string> kept = KeepAll(Listed.CreateReadOnlyList<string>("x", "y"));

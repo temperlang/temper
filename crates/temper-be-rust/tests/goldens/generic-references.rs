@@ -45,6 +45,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 same_of::<i32>()(10),
                 twice(Arc::new(move |item: i32| identity(item)), 11)
             );
+            let of_int: Arc<dyn Fn(i32) -> i32 + Send + Sync> = same_of::<i32>();
+            let boxed: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Box::new(4).self_mapper();
+            let twin: Twin<i32> = Twin::new(of_int.clone());
+            let from_field: Arc<dyn Fn(i32) -> i32 + Send + Sync> = twin.0.f.clone();
+            println!(
+                "instantiated {} {} {} {} {} {}",
+                of_int(13),
+                boxed(14),
+                (twin.0.f)(15),
+                from_field(16),
+                twice(same_of::<i32>(), 17),
+                temper_core::float64::to_string(Box::new(2.5).self_mapper()(1.5))
+            );
             let ns: temper_core::List<i32> = Arc::new(vec![1, 2, 3]);
             let same: temper_core::List<i32> =
                 temper_core::listed::map(&ns, &(|item: i32| identity(item)));
@@ -210,6 +223,21 @@ impl Holder {
 }
 
 temper_core::impl_any_value_trait!(Holder, []);
+
+struct TwinStruct<T: Clone + Send + Sync + 'static> {
+    f: Arc<dyn Fn(T) -> T + Send + Sync>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Twin<T: Clone + Send + Sync + 'static>(Arc<TwinStruct<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Twin<T> {
+    pub fn new(f: Arc<dyn Fn(T) -> T + Send + Sync>) -> Twin<T> {
+        Twin(Arc::new(TwinStruct { f }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Twin<T>, []);
 
 pub(crate) fn apply(f: IntOp, x: i32) -> i32 {
     f(x)

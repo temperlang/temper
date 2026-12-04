@@ -7,14 +7,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleBinaryOperator;
+import java.util.function.DoublePredicate;
+import java.util.function.DoubleSupplier;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
+import java.util.function.IntToDoubleFunction;
 import java.util.function.IntUnaryOperator;
-import java.util.function.Predicate;
+import java.util.function.LongUnaryOperator;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Supplier;
+import java.util.function.ToIntBiFunction;
+import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -28,6 +39,8 @@ public final class FunctionsGlobal {
     private FunctionsGlobal() {}
 
     static final Console console;
+    static final List<Integer> ns;
+    static final Map<String, Integer> named;
     static String seen;
 
     static Counter makeCounter(int start) {
@@ -192,24 +205,24 @@ public final class FunctionsGlobal {
         return f.apply(Core.listGet(ls, 0));
     }
 
-    static List<Integer> kept(List<Integer> xs, Predicate<Integer> keep) {
-        return Core.listFilterInt(xs, keep::test);
+    static List<Integer> kept(List<Integer> xs, IntPredicate keep) {
+        return Core.listFilterInt(xs, keep);
     }
 
     static List<Integer> ordered(List<Integer> xs, Comparator<Integer> order) {
         return Core.listSortedInt(xs, order::compare);
     }
 
-    static int summed(List<Integer> xs, BiFunction<Integer, Integer, Integer> add) {
-        return Core.listedReduceIntToInt(xs, 0, add::apply);
+    static int summed(List<Integer> xs, IntBinaryOperator add) {
+        return Core.listedReduceIntToInt(xs, 0, add);
     }
 
     static List<String> shown(Map<String, Integer> m, BiFunction<String, Integer, String> show) {
         return Core.mappedToListWith(m, show);
     }
 
-    static void visited(Map<String, Integer> m, BiConsumer<String, Integer> see) {
-        Core.mappedForEach(m, see);
+    static void visited(Map<String, Integer> m, ObjIntConsumer<String> see) {
+        Core.mappedForEach(m, see::accept);
     }
 
     static int backwards(int a, int b) {
@@ -235,6 +248,82 @@ public final class FunctionsGlobal {
         }
     }
 
+    static List<Double> scaleAll(List<Double> xs, DoubleUnaryOperator f) {
+        return Core.listMapDoubleToDouble(xs, f);
+    }
+
+    static List<Integer> sizeAll(List<String> xs, ToIntFunction<String> f) {
+        return Core.listMapObjToInt(xs, f);
+    }
+
+    static List<String> nameAll(List<Integer> xs, IntFunction<String> f) {
+        return Core.listMapIntToObj(xs, f);
+    }
+
+    static List<Double> halveAll(List<Integer> xs, IntToDoubleFunction f) {
+        return Core.listMapIntToDouble(xs, f);
+    }
+
+    static <T> T mapTwice(Function<T, T> f, T x) {
+        return f.apply(f.apply(x));
+    }
+
+    static DoubleUnaryOperator scaler(double k) {
+        return x -> x * k;
+    }
+
+    static void primitiveRoles() {
+        IntUnaryOperator incr = FunctionsGlobal::addOne;
+        DoubleUnaryOperator doubleIt = scaler(2.0);
+        LongUnaryOperator wide = n -> n * 3L;
+        DoublePredicate tiny = x -> Double.compare(x, 1.0) < 0;
+        IntSupplier three = () -> 3;
+        DoubleSupplier half = () -> 0.5;
+        BooleanSupplier yes = () -> true;
+        class TallyCell {
+            int value;
+        }
+        final TallyCell tally = new TallyCell();
+        tally.value = 0;
+        IntConsumer count = n2 -> {
+            tally.value = tally.value + n2;
+        };
+        DoubleBinaryOperator times = (a, x2) -> a * x2;
+        ToIntBiFunction<String, Integer> keyed = (k, v) -> v * 10;
+        class NotesCell {
+            String value;
+        }
+        final NotesCell notes = new NotesCell();
+        notes.value = "";
+        ObjIntConsumer<String> note = (k2, v2) -> {
+            notes.value = notes.value + k2 + v2;
+        };
+        List<Double> floats = List.<Double>of(0.5, 1.5, 2.0);
+        {
+            int length = ns.size();
+            int i = 0;
+            while (i < length) {
+                int item = Core.listGet(ns, i);
+                i = i + 1;
+                count.accept(item);
+            }
+        }
+        Core.mappedForEach(named, note::accept);
+        List<Double> scaled = scaleAll(floats, doubleIt);
+        ToIntFunction<String> fn10 = s -> {
+            if (s.equals("c")) {
+                return 1;
+            } else {
+                return 2;
+            }
+        };
+        List<Integer> sizes = sizeAll(List.<String>of("ab", "c"), fn10);
+        List<String> names = nameAll(List.<Integer>of(1, 2), n3 -> "n" + n3);
+        List<Double> halves = halveAll(List.<Integer>of(1, 3), n4 -> (double) n4 * 0.5);
+        console.log("primitive " + Core.float64ToString(Core.listGet(scaled, 2)) + " " + Core.listGet(sizes, 0) + " " + Core.listGet(names, 1) + " " + Core.float64ToString(Core.listGet(halves, 1)) + " " + mapTwice(incr::applyAsInt, 3) + " " + Core.float64ToString(mapTwice(doubleIt::applyAsDouble, 1.5)) + " " + applyTo(incr::applyAsInt, 1) + " " + Long.toString(wide.applyAsLong(2L)));
+        console.log("primitive " + Core.listFilterDouble(floats, tiny).size() + " " + three.getAsInt() + " " + Core.float64ToString(half.getAsDouble()) + " " + yes.getAsBoolean() + " " + tally.value + " " + Core.float64ToString(Core.listedReduceDoubleToDouble(floats, 1.0, times)) + " " + Core.listGet(Core.mappedToListWith(named, keyed::applyAsInt), 1) + " " + notes.value);
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -245,7 +334,7 @@ public final class FunctionsGlobal {
         IntOp addTwo = twice(FunctionsGlobal::addOne);
         console.log("twice " + addTwo.apply(5) + " " + applyTo(FunctionsGlobal::addOne, 1));
         console.log("triple " + applyTo(Scaler::triple, 4) + " " + twice(Scaler::triple).apply(2));
-        List<Integer> ns = List.<Integer>of(5, 2, 8, 1, 4);
+        ns = List.<Integer>of(5, 2, 8, 1, 4);
         List<Integer> doubled = Core.listMapIntToInt(ns, n -> n * 2);
         List<Integer> big = Core.listFilterInt(doubled, n -> n > 4);
         console.log(Core.listJoinInt(big, ", ", n -> Integer.toString(n)));
@@ -362,7 +451,7 @@ public final class FunctionsGlobal {
         console.log(gate.passed(4) + " " + gatePassed(gate, "gate"));
         List<String> tags = Core.listMapIntToObj(ns, n -> "<" + n + ">");
         String digits = Core.listedReduceIntToObj(ns, "", (s, n) -> s + n);
-        Map<String, Integer> named = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
+        named = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
         List<String> entries = Core.mappedToListWith(named, (k, v) -> k + "=" + v);
         console.log(Core.listGet(tags, 0) + Core.listGet(tags, 4) + " " + digits + " " + Core.listJoinObj(entries, ",", e -> e));
         String hashed = listFirstThrough(List.<Integer>of(3), n -> "#" + n);
@@ -386,11 +475,12 @@ public final class FunctionsGlobal {
         IntOp f = widened;
         MaybeInt maybeVal = n -> f.apply(n);
         seen = "";
-        BiConsumer<String, Integer> fn23 = (k, v) -> {
+        ObjIntConsumer<String> fn23 = (k, v) -> {
             seen = seen + k;
         };
         visited(named, fn23);
         console.log("roles " + Core.listJoinInt(odd, ",", n -> Integer.toString(n)) + " " + Core.listGet(down, 0) + " " + sum + " " + Core.listJoinObj(pairs, ",", e -> e) + " " + seen + " " + viaOrder.apply(1, 2) + " " + Core.listGet(back, 0));
         console.log("adapted " + orZero(4) + " " + orLess(maybeRef, 1) + " " + orLess(maybeVal, 2));
+        primitiveRoles();
     }
 }

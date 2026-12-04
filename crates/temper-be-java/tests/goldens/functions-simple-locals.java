@@ -1,6 +1,6 @@
 package simple_locals;
 
-import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -10,8 +10,8 @@ public final class SimpleLocalsGlobal {
 
     static final Console console;
 
-    static int callIt(int i, Function<Integer, Integer> f) {
-        return 3 * f.apply(i);
+    static int callIt(int i, IntUnaryOperator f) {
+        return 3 * f.applyAsInt(i);
     }
 
     static void enclose(int i) {

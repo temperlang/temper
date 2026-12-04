@@ -1,4 +1,5 @@
 import {
+  float64ToString,
   listedGet,
   listedJoin,
   listedMap,
@@ -215,6 +216,23 @@ class Holder extends type() {
   }
 }
 
+/** @template T */
+class Twin extends type() {
+  /** @type {(arg0: T) => T} */
+  #f;
+
+  /** @param {(arg0: T) => T} f */
+  constructor(f) {
+    super();
+    this.#f = f;
+  }
+
+  /** @returns {(arg0: T) => T} */
+  get f() {
+    return this.#f;
+  }
+}
+
 /** @type {(arg0: string) => string} */
 const m = (item) => identity(item);
 /** @type {IntOp} */
@@ -236,6 +254,15 @@ const holder = new Holder(((x) => identity(x)), ((x) => identity(x)));
 /** @type {readonly IntOp[]} */
 const ops = Object.freeze([((x) => identity(x)), op]);
 console.log(`places ${apply((x) => identity(x), 7)} ${holder.op(8)} ${holder.same("h")} ${listedGet(/** @type {IntOp[]} */ (ops), 0)(9)} ${sameOf()(10)} ${twice((item) => identity(item), 11)}`);
+/** @type {(arg0: number) => number} */
+const ofInt = sameOf();
+/** @type {(arg0: number) => number} */
+const boxed = new Box(4).selfMapper();
+/** @type {Twin<number>} */
+const twin = new Twin(ofInt);
+/** @type {(arg0: number) => number} */
+const fromField = twin.f;
+console.log(`instantiated ${ofInt(13)} ${boxed(14)} ${twin.f(15)} ${fromField(16)} ${twice(sameOf(), 17)} ${float64ToString(new Box(2.5).selfMapper()(1.5))}`);
 /** @type {readonly number[]} */
 const ns = Object.freeze([1, 2, 3]);
 /** @type {readonly number[]} */

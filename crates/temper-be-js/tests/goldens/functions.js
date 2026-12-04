@@ -1,5 +1,8 @@
 import {
   adaptAwaiter,
+  clampInt64,
+  cmpFloat64,
+  float64ToString,
   listedFilter,
   listedGet,
   listedJoin,
@@ -328,6 +331,155 @@ function orLess(m, n) {
 }
 
 /**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number) => number} f
+ * @returns {readonly number[]}
+ */
+function scaleAll(xs, f) {
+  return listedMap(/** @type {number[]} */ (xs), f);
+}
+
+/**
+ * @param {readonly string[]} xs
+ * @param {(arg0: string) => number} f
+ * @returns {readonly number[]}
+ */
+function sizeAll(xs, f) {
+  return listedMap(/** @type {string[]} */ (xs), f);
+}
+
+/**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number) => string} f
+ * @returns {readonly string[]}
+ */
+function nameAll(xs, f) {
+  return listedMap(/** @type {number[]} */ (xs), f);
+}
+
+/**
+ * @param {readonly number[]} xs
+ * @param {(arg0: number) => number} f
+ * @returns {readonly number[]}
+ */
+function halveAll(xs, f) {
+  return listedMap(/** @type {number[]} */ (xs), f);
+}
+
+/**
+ * @template T
+ * @param {(arg0: T) => T} f
+ * @param {T} x
+ * @returns {T}
+ */
+function mapTwice(f, x) {
+  return f(f(x));
+}
+
+/**
+ * @param {number} k
+ * @returns {(arg0: number) => number}
+ */
+function scaler(k) {
+  return (x) => x * k;
+}
+
+function primitiveRoles() {
+  /** @type {(arg0: number) => number} */
+  const incr = addOne;
+  /** @type {(arg0: number) => number} */
+  const doubleIt = scaler(2.0);
+  /**
+   * @param {bigint} n
+   * @returns {bigint}
+   */
+  function wide(n) {
+    return clampInt64(n * 3n);
+  }
+  /**
+   * @param {number} x
+   * @returns {boolean}
+   */
+  function tiny(x) {
+    return cmpFloat64(x, 1.0) < 0;
+  }
+  /** @returns {number} */
+  function three() {
+    return 3;
+  }
+  /** @returns {number} */
+  function half() {
+    return 0.5;
+  }
+  /** @returns {boolean} */
+  function yes() {
+    return true;
+  }
+  let tally = 0;
+  /** @param {number} n2 */
+  function count(n2) {
+    tally = (tally + n2) | 0;
+  }
+  /**
+   * @param {number} a
+   * @param {number} x2
+   * @returns {number}
+   */
+  function times(a, x2) {
+    return a * x2;
+  }
+  /**
+   * @param {string} k
+   * @param {number} v
+   * @returns {number}
+   */
+  function keyed(k, v) {
+    return Math.imul(v, 10);
+  }
+  let notes = "";
+  /**
+   * @param {string} k2
+   * @param {number} v2
+   */
+  function note(k2, v2) {
+    notes = `${notes}${k2}${v2}`;
+  }
+  /** @type {readonly number[]} */
+  const floats = Object.freeze([0.5, 1.5, 2.0]);
+  {
+    const length = ns.length;
+    let i = 0;
+    while (i < length) {
+      const item = listedGet(/** @type {number[]} */ (ns), i);
+      i = (i + 1) | 0;
+      count(item);
+    }
+  }
+  mappedForEach(named, note);
+  /** @type {readonly number[]} */
+  const scaled = scaleAll(floats, doubleIt);
+  /**
+   * @param {string} s
+   * @returns {number}
+   */
+  function fn10(s) {
+    if (s === "c") {
+      return 1;
+    } else {
+      return 2;
+    }
+  }
+  /** @type {readonly number[]} */
+  const sizes = sizeAll(Object.freeze(["ab", "c"]), fn10);
+  /** @type {readonly string[]} */
+  const names = nameAll(Object.freeze([1, 2]), (n3) => `n${n3}`);
+  /** @type {readonly number[]} */
+  const halves = halveAll(Object.freeze([1, 3]), (n4) => n4 * 0.5);
+  console.log(`primitive ${float64ToString(listedGet(/** @type {number[]} */ (scaled), 2))} ${listedGet(/** @type {number[]} */ (sizes), 0)} ${listedGet(/** @type {string[]} */ (names), 1)} ${float64ToString(listedGet(/** @type {number[]} */ (halves), 1))} ${mapTwice(incr, 3)} ${float64ToString(mapTwice(doubleIt, 1.5))} ${applyTo(incr, 1)} ${wide(2n).toString()}`);
+  console.log(`primitive ${listedFilter(/** @type {number[]} */ (floats), tiny).length} ${three()} ${float64ToString(half())} ${yes()} ${tally} ${float64ToString(listedReduceFrom(/** @type {number[]} */ (floats), 1.0, times))} ${listedGet(/** @type {number[]} */ (mappedToListWith(named, keyed)), 1)} ${notes}`);
+}
+
+/**
  * @callback Counter
  * @returns {number}
  */
@@ -593,3 +745,4 @@ function fn23(k, v) {
 visited(named, fn23);
 console.log(`roles ${listedJoin(/** @type {number[]} */ (odd), ",", (n) => n.toString())} ${listedGet(/** @type {number[]} */ (down), 0)} ${sum} ${listedJoin(/** @type {string[]} */ (pairs), ",", (e) => e)} ${seen} ${viaOrder(1, 2)} ${listedGet(/** @type {number[]} */ (back), 0)}`);
 console.log(`adapted ${orZero(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}`);
+primitiveRoles();

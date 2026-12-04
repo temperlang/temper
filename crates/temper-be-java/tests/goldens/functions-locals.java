@@ -2,7 +2,6 @@ package locals;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -58,11 +57,11 @@ public final class LocalsGlobal {
         }
         final SumCell sum = new SumCell();
         sum.value = 0;
-        Function<Integer, Integer> fn = n -> {
+        IntUnaryOperator fn = n -> {
             sum.value = sum.value + n;
             return sum.value;
         };
-        List<Integer> out = Core.listMapIntToInt(x, fn::apply);
+        List<Integer> out = Core.listMapIntToInt(x, fn);
         console.log("mutableCapture = " + show(out) + "; sum=" + sum.value);
     }
 
@@ -73,11 +72,11 @@ public final class LocalsGlobal {
         final SumCell sum = new SumCell();
         sum.value = 0;
         Supplier<List<Integer>> fn = () -> {
-            Function<Integer, Integer> fn2 = n -> {
+            IntUnaryOperator fn2 = n -> {
                 sum.value = sum.value + n;
                 return sum.value;
             };
-            return Core.listMapIntToInt(x, fn2::apply);
+            return Core.listMapIntToInt(x, fn2);
         };
         List<Integer> out = nestBlock(fn);
         console.log("mutableCaptureNested = " + show(out) + "; sum=" + sum.value);

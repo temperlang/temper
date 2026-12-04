@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Predicate;
+import java.util.function.IntPredicate;
 import temper.core.Core;
 import temper.core.Generator;
 
@@ -61,8 +61,10 @@ public final class Interop {
         }
         System.out.println("for-each " + seen);
 
-        // A core role name is the JDK's interface of that meaning.
-        Predicate<Integer> big = i -> i > 1;
+        // A core role name is the JDK's interface of that meaning, and of
+        // primitive type arguments, its primitive one: `Predicate<Int>` is
+        // an `IntPredicate`.
+        IntPredicate big = i -> i > 1;
         System.out.println("passing " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), big)
             + " " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), i -> i == 2));
 

@@ -321,7 +321,8 @@ pub struct TestAccess {
 
 impl TestAccess {
     /// What a module's tests file uses of it: what its test parts
-    /// (`analysis::test_parts`) name, and the types they cast to.
+    /// (`analysis::test_parts`) name, and the types they cast to, but
+    /// `@fun` interfaces, which have no value.
     pub fn of(p: &Program, module: &Module) -> TestAccess {
         let parts = temper_tmpl::analysis::test_parts(p, module);
         let mut used = parts.used;
@@ -334,6 +335,8 @@ impl TestAccess {
                 }
             });
         }
+        // A `@fun` interface is only a LuaCATS alias, with no value.
+        used.retain(|&d| !is_fun_interface(p, d));
         used.sort();
         used.dedup();
         let vars = (used.iter().copied()).filter(|&d| is_var(p, d)).collect();
@@ -351,12 +354,18 @@ fn importable(p: &Program, decl: DeclId) -> bool {
         // std's `Test`, which the runtime gives a test as a table, isn't;
         // std's other classes, as regex's `Sequence`, are; a `@fun`
         // interface, only a LuaCATS alias, isn't.
-        DeclKind::Interface if p.decls.get(decl).facts.contains(Facts::FUN) => false,
+        DeclKind::Interface if is_fun_interface(p, decl) => false,
         DeclKind::Class | DeclKind::Interface => {
             !temper_tmpl::qname::std_key(p, decl).is_some_and(|k| k.starts_with("std/testing."))
         }
         _ => false,
     }
+}
+
+/// Whether a declaration is a `@fun` interface, only a type on Lua.
+fn is_fun_interface(p: &Program, decl: DeclId) -> bool {
+    let d = p.decls.get(decl);
+    d.kind == DeclKind::Interface && d.facts.contains(Facts::FUN)
 }
 
 fn is_var(p: &Program, decl: DeclId) -> bool {

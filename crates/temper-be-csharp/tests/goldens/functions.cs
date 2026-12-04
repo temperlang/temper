@@ -14,6 +14,8 @@ namespace Functions;
 public static class FunctionsGlobal
 {
     internal static readonly ILoggingConsole console;
+    internal static readonly IReadOnlyList<int> ns;
+    internal static readonly IReadOnlyDictionary<string, int> named;
     internal static string seen;
     private static readonly object moduleLock = new();
 
@@ -279,6 +281,111 @@ public static class FunctionsGlobal
         }
     }
 
+    /// <param name="f"><c>double Mapper&lt;double, double&gt;(double item)</c></param>
+    internal static IReadOnlyList<double> ScaleAll(IReadOnlyList<double> xs, Func<double, double> f)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
+    }
+
+    /// <param name="f"><c>int Mapper&lt;string, int&gt;(string item)</c></param>
+    internal static IReadOnlyList<int> SizeAll(IReadOnlyList<string> xs, Func<string, int> f)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
+    }
+
+    /// <param name="f"><c>string Mapper&lt;int, string&gt;(int item)</c></param>
+    internal static IReadOnlyList<string> NameAll(IReadOnlyList<int> xs, Func<int, string> f)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
+    }
+
+    /// <param name="f"><c>double Mapper&lt;int, double&gt;(int item)</c></param>
+    internal static IReadOnlyList<double> HalveAll(IReadOnlyList<int> xs, Func<int, double> f)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
+    }
+
+    /// <param name="f"><c>T Mapper&lt;T, T&gt;(T item)</c></param>
+    internal static T MapTwice<T>(Func<T, T> f, T x)
+    {
+        return f(f(x));
+    }
+
+    internal static Func<double, double> Scaler(double k)
+    {
+        return (double x) => x * k;
+    }
+
+    internal static void PrimitiveRoles()
+    {
+        Func<int, int> incr = AddOne;
+        Func<double, double> doubleIt = Scaler(2.0);
+        Func<long, long> wide = (long n) => n * 3L;
+        Func<double, bool> tiny = (double x) => Float64.Compare(x, 1.0) < 0;
+        Func<int> three = () => 3;
+        Func<double> half = () => 0.5;
+        Func<bool> yes = () => true;
+        int tally = 0;
+        void count(int n2)
+        {
+            tally = tally + n2;
+        }
+        Func<double, double, double> times = (double a, double x2) => a * x2;
+        Func<string, int, int> keyed = (string k, int v) => v * 10;
+        string notes = "";
+        void note(string k2, int v2)
+        {
+            notes = notes + k2 + v2.ToString(CultureInfo.InvariantCulture);
+        }
+        IReadOnlyList<double> floats = Listed.CreateReadOnlyList<double>(0.5, 1.5, 2.0);
+        {
+            int length = ns.Count;
+            int i = 0;
+            while (i < length)
+            {
+                int item = Listed.Get(ns, i);
+                i = i + 1;
+                count(item);
+            }
+        }
+        Mapped.ForEach(named, note);
+        IReadOnlyList<double> scaled = ScaleAll(floats, doubleIt);
+        int fn10(string s)
+        {
+            if (s == "c")
+            {
+                return 1;
+            }
+            else
+            {
+                return 2;
+            }
+        }
+        IReadOnlyList<int> sizes = SizeAll(Listed.CreateReadOnlyList<string>("ab", "c"), fn10);
+        IReadOnlyList<string> names = NameAll(Listed.CreateReadOnlyList<int>(1, 2), (int n3) => "n" + n3.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyList<double> halves = HalveAll(Listed.CreateReadOnlyList<int>(1, 3), (int n4) => (double)n4 * 0.5);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"primitive {FormatFloat64(Listed.Get(scaled, 2))} {Listed.Get(sizes, 0)} {Listed.Get(names, 1)} {FormatFloat64(Listed.Get(halves, 1))} {MapTwice(incr, 3)} {FormatFloat64(MapTwice(doubleIt, 1.5))} {ApplyTo(incr, 1)} {wide(2L)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"primitive {Listed.ToReadOnlyList(Enumerable.Where(floats, tiny)).Count} {three()} {FormatFloat64(half())} {(yes() ? "true" : "false")} {tally} {FormatFloat64(Enumerable.Aggregate(floats, 1.0, times))} {Listed.Get(Mapped.ToListWith(named, keyed), 1)} {notes}"));
+    }
+
+    internal static string FormatFloat64(double d)
+    {
+        if (double.IsInfinity(d))
+        {
+            return d < 0 ? "-Infinity" : "Infinity";
+        }
+        if (double.IsNaN(d))
+        {
+            return "NaN";
+        }
+        string s = d.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        int e = s.IndexOf('E', global::System.StringComparison.Ordinal);
+        string main = e == -1 ? s : s[..e];
+        string frac = main.Contains('.', global::System.StringComparison.Ordinal) ? "" : ".0";
+        string exp = e == -1 ? "" : string.Concat("e", global::System.MemoryExtensions.AsSpan(s, e + 1));
+        return main + frac + exp;
+    }
+
     static FunctionsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Functions");
@@ -289,8 +396,8 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"other {other()} count {counter()}"));
         IntOp addTwo = Twice(AddOne);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"twice {addTwo(5)} {ApplyTo(AddOne, 1)}"));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"triple {ApplyTo(Scaler.Triple, 4)} {Twice(Scaler.Triple)(2)}"));
-        IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(5, 2, 8, 1, 4);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"triple {(ApplyTo(global::Functions.Scaler.Triple, 4))} {(Twice(global::Functions.Scaler.Triple)(2))}"));
+        ns = Listed.CreateReadOnlyList<int>(5, 2, 8, 1, 4);
         IReadOnlyList<int> doubled = Listed.ToReadOnlyList(Enumerable.Select(ns, (int n) => n * 2));
         IReadOnlyList<int> big = Listed.ToReadOnlyList(Enumerable.Where(doubled, (int n) => n > 4));
         console.Log(Listed.Join(big, ", ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
@@ -357,7 +464,7 @@ public static class FunctionsGlobal
         console.Log(gate.Passed(4).ToString(CultureInfo.InvariantCulture) + " " + GatePassed(gate, "gate"));
         IReadOnlyList<string> tags = Listed.ToReadOnlyList(Enumerable.Select(ns, (int n) => "<" + n.ToString(CultureInfo.InvariantCulture) + ">"));
         string digits = Enumerable.Aggregate(ns, "", (string s, int n) => s + n.ToString(CultureInfo.InvariantCulture));
-        IReadOnlyDictionary<string, int> named = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
+        named = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
         IReadOnlyList<string> entries = Mapped.ToListWith(named, (string k, int v) => k + "=" + v.ToString(CultureInfo.InvariantCulture));
         console.Log(Listed.Get(tags, 0) + Listed.Get(tags, 4) + " " + digits + " " + Listed.Join(entries, ",", (string e) => e));
         string hashed = ListFirstThrough(Listed.CreateReadOnlyList<int>(3), (int n) => "#" + n.ToString(CultureInfo.InvariantCulture));
@@ -392,5 +499,6 @@ public static class FunctionsGlobal
         Visited(named, fn23);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"roles {Listed.Join(odd, ",", (int n) => n.ToString(CultureInfo.InvariantCulture))} {Listed.Get(down, 0)} {sum} {Listed.Join(pairs, ",", (string e) => e)} {seen} {viaOrder(1, 2)} {Listed.Get(back, 0)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"adapted {OrZero(4)} {OrLess(maybeRef, 1)} {OrLess(maybeVal, 2)}"));
+        PrimitiveRoles();
     }
 }

@@ -14,7 +14,10 @@ directly (a class's that isn't generic, as C# and C++ don't call a
 generic class's statics yet), and instance methods are used as values,
 bound to their receivers, from outside their class and by bare name
 inside it. A reference whose parameter is wider than the interface's
-(`T?` for `Int`) goes through an adapter. The exported generic functions keep
+(`T?` for `Int`) goes through an adapter. Generic results and fields
+of role types, as `Mapper<T, T>`, are used at primitive type arguments,
+`Int` and `Float64`, which Java's interfaces for them differ by
+(`Function<Integer, Integer>` and `IntUnaryOperator`). The exported generic functions keep
 their generic signatures (C#'s analyzers want an exported type
 parameter's name to start with `T`, so the others aren't exported).
 The log is what the interpreter gives.
@@ -40,6 +43,7 @@ The log is what the interpreter gives.
     }
 
     class Holder(public op: IntOp, public same: Same<String>) {}
+    class Twin<T>(public f: Mapper<T, T>) {}
 
     let apply(f: IntOp, x: Int): Int { f(x) }
     let twice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
@@ -66,6 +70,12 @@ The log is what the interpreter gives.
     let ops: List<IntOp> = [identity, op];
     console.log("places ${apply(identity, 7)} ${holder.op(8)} ${holder.same("h")} ${ops[0](9)} ${sameOf<Int>()(10)} ${twice(identity, 11)}");
 
+    let ofInt: Mapper<Int, Int> = sameOf<Int>();
+    let boxed = new Box(4).selfMapper();
+    let twin = new Twin<Int>(ofInt);
+    let fromField: Mapper<Int, Int> = twin.f;
+    console.log("instantiated ${ofInt(13)} ${boxed(14)} ${twin.f(15)} ${fromField(16)} ${twice(sameOf<Int>(), 17)} ${new Box(2.5).selfMapper()(1.5)}");
+
     let ns: List<Int> = [1, 2, 3];
     let same = ns.map(identity);
     let kept = keepAll(["x", "y"]);
@@ -87,6 +97,7 @@ The log is what the interpreter gives.
 ```log
 lets a 1 true k 4 0 5 6
 places 7 8 h 9 10 11
+instantiated 13 14 15 16 17 1.5
 generic calls 1,2,3 x,y 3
 converted b 12 true
 methods 13 14 v15 16 v w true

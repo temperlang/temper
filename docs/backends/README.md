@@ -288,8 +288,16 @@ R>`, `Predicate<T>` `Predicate<T>`, `Comparator<T>`
 `java.util.Comparator<T>`, `Consumer<T>` `Consumer<T>`, `Supplier<T>`
 `Supplier<T>`, `Accumulator<A, T>` `BiFunction<A, T, A>`,
 `EntryMapper<K, V, R>` `BiFunction<K, V, R>`, and `EntryConsumer<K, V>`
-`BiConsumer<K, V>`. Converting between names, `Step(f)`, is a method
-reference, `f::apply`.
+`BiConsumer<K, V>`. Of primitive type arguments (`Int`, `Int64`,
+`Float64`, and a `Supplier`'s `Boolean`), they're the JDK's primitive
+interfaces, as its own APIs use: `Mapper<Float64, Float64>` is
+`DoubleUnaryOperator`, `Mapper<T, Int>` `ToIntFunction<T>`,
+`Predicate<Int>` `IntPredicate`, `Supplier<Boolean>` `BooleanSupplier`,
+`Accumulator<Int, Int>` `IntBinaryOperator`, `EntryConsumer<K, Int>`
+`ObjIntConsumer<K>`; `Comparator` has none. Converting between names,
+`Step(f)`, is a method reference, `f::apply`, as is a generic function's
+result, `Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`),
+though not yet one inside another type, as `List<Mapper<T, T>>`.
 
 Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven
@@ -346,7 +354,8 @@ A `@fun` interface is a LuaCATS `@alias` of its function type, generic
 too (`---@alias lib.Mapping<A, B> fun(a: A): B`), which annotations in
 other modules and libraries name by its qualified name, so Lua code
 passes any function that fits; core's role names are written as
-function types.
+function types. Having no value, it's in no module's table, its tests'
+included.
 
 > **Note:** a few features need Lua 5.3 or later: std `regex` (Lua's
 > `utf8`), and on 5.1 and LuaJIT, `String.toInt32()` takes `"2.0"`, and

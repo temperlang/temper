@@ -18,6 +18,8 @@ end
 function Test_.test_names_punctuation_quotes_and_n_code()
   temper.test("names: punctuation, 'quotes', and ünïcode", function(t)
     tested.twice(runs)
+    local step = tested.twice
+    runs = tested.stepped(step, runs)
   end)
 end
 

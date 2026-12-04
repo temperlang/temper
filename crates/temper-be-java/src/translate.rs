@@ -1518,6 +1518,20 @@ impl<'a> Translator<'a> {
     }
 
     pub(crate) fn expr(&mut self, id: NodeId) -> R<Expr> {
+        if let Some(e) = self.spilled.remove(&id) {
+            return Ok(e);
+        }
+        let e = self.declared_expr(id)?;
+        Ok(match self.declared_sam(id)? {
+            // As its type's interface ([`Self::declared_sam`]).
+            Some(sam) => Expr::MethodRef(Box::new(e), sam.method.to_string()),
+            None => e,
+        })
+    }
+
+    /// A value as Java types it by its declaration, which
+    /// [`Self::expr`] adapts where its type's interface differs.
+    pub(crate) fn declared_expr(&mut self, id: NodeId) -> R<Expr> {
         let p = self.p;
         if let Some(e) = self.spilled.remove(&id) {
             return Ok(e);
@@ -1574,18 +1588,24 @@ impl<'a> Translator<'a> {
                 }
                 let exprs = self.args(args)?;
                 let args = self.adapted_args(callee, args, exprs)?;
+                // Type arguments written need a class before them.
+                let type_args = self.call_type_args(id)?;
+                let name = format!("{type_args}{}", self.name(callee));
                 let owner = p.decls.get(callee).owner;
                 if is_type(p, owner) {
                     // A static method: its class's own call needs no
                     // class before it; methods aren't hidden by locals.
-                    if owner == self.this_class {
-                        return Ok(Expr::name(self.name(callee)).call(args));
+                    if owner == self.this_class && type_args.is_empty() {
+                        return Ok(Expr::name(name).call(args));
                     }
                     let class = self.class_name(owner);
-                    return Ok(Expr::name(class).method(self.name(callee), args));
+                    return Ok(Expr::name(class).method(name, args));
                 }
                 match self.owner_class(callee) {
-                    Some(class) => Expr::name(class).method(self.name(callee), args),
+                    Some(class) => Expr::name(class).method(name, args),
+                    None if !type_args.is_empty() && home(p, callee).is_some() => {
+                        Expr::name(self.class.clone()).method(name, args)
+                    }
                     None => Expr::name(self.name(callee)).call(args),
                 }
             }
@@ -1599,7 +1619,9 @@ impl<'a> Translator<'a> {
                     let receiver = self.expr(receiver)?;
                     let exprs = self.member_args(p.nodes.list(args))?;
                     let args = self.adapted_args(method, p.nodes.list(args), exprs)?;
-                    return Ok(receiver.method(self.method_name(method), args));
+                    let type_args = self.call_type_args(id)?;
+                    let name = format!("{type_args}{}", self.method_name(method));
+                    return Ok(receiver.method(name, args));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));

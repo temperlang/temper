@@ -17,9 +17,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 apply_to(Arc::new(Scaler::triple), 4),
                 twice(Arc::new(Scaler::triple))(2)
             );
-            let ns: temper_core::List<i32> = Arc::new(vec![5, 2, 8, 1, 4]);
+            NS.set(Arc::new(vec![5, 2, 8, 1, 4]))
+                .unwrap_or_else(|_| panic!());
             let doubled: temper_core::List<i32> =
-                temper_core::listed::map(&ns, &(|n: i32| n.wrapping_mul(2)));
+                temper_core::listed::map(&ns(), &(|n: i32| n.wrapping_mul(2)));
             let big: temper_core::List<i32> =
                 temper_core::listed::filter(&doubled, &(|n: i32| n > 4));
             println!(
@@ -31,7 +32,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 )
             );
             let order: temper_core::List<i32> =
-                temper_core::listed::sorted(&ns, &(|a: i32, b: i32| a.wrapping_sub(b)));
+                temper_core::listed::sorted(&ns(), &(|a: i32, b: i32| a.wrapping_sub(b)));
             println!(
                 "{}",
                 temper_core::listed::join(
@@ -42,10 +43,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let mut total: i32 = 0;
             {
-                let length = temper_core::ListedTrait::len(&ns);
+                let length = temper_core::ListedTrait::len(&ns());
                 let mut i2: i32 = 0;
                 while i2 < length {
-                    let n = temper_core::ListedTrait::get(&ns, i2);
+                    let n = temper_core::ListedTrait::get(&ns(), i2);
                     i2 = i2.wrapping_add(1);
                     total = total.wrapping_add(n);
                 }
@@ -149,7 +150,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!(
                 "sum {} doubles {}",
-                sum_from(ns.clone(), 4),
+                sum_from(ns(), 4),
                 doubles("bookkeeper")
             );
             println!("climb {} {}", climb(0), climb(1));
@@ -184,18 +185,20 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{} {}", gate.passed(4), gate_passed(gate.clone(), "gate"));
             let tags: temper_core::List<Arc<String>> =
-                temper_core::listed::map(&ns, &(|n: i32| Arc::new(format!("<{n}>"))));
+                temper_core::listed::map(&ns(), &(|n: i32| Arc::new(format!("<{n}>"))));
             let digits = temper_core::listed::reduce_from(
-                &ns,
+                &ns(),
                 Arc::new(String::new()),
                 &(|s: Arc<String>, n: i32| Arc::new(format!("{s}{n}"))),
             );
-            let named: temper_core::Map<Arc<String>, i32> = temper_core::Map::new(Arc::new(vec![
-                (Arc::new("a".to_string()), 1),
-                (Arc::new("b".to_string()), 2),
-            ]));
+            NAMED
+                .set(temper_core::Map::new(Arc::new(vec![
+                    (Arc::new("a".to_string()), 1),
+                    (Arc::new("b".to_string()), 2),
+                ])))
+                .unwrap_or_else(|_| panic!());
             let entries: temper_core::List<Arc<String>> = temper_core::mapped_to_list_with(
-                &named,
+                &named(),
                 &(|k: Arc<String>, v: i32| Arc::new(format!("{k}={v}"))),
             );
             println!(
@@ -232,22 +235,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 explicit(6)
             );
             let odd: temper_core::List<i32> =
-                kept(ns.clone(), Arc::new(move |n: i32| n.wrapping_rem(2) == 1));
-            let down: temper_core::List<i32> = ordered(
-                ns.clone(),
-                Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)),
-            );
-            let sum = summed(
-                ns.clone(),
-                Arc::new(move |a: i32, n: i32| a.wrapping_add(n)),
-            );
+                kept(ns(), Arc::new(move |n: i32| n.wrapping_rem(2) == 1));
+            let down: temper_core::List<i32> =
+                ordered(ns(), Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)));
+            let sum = summed(ns(), Arc::new(move |a: i32, n: i32| a.wrapping_add(n)));
             let pairs: temper_core::List<Arc<String>> = shown(
-                named.clone(),
+                named(),
                 Arc::new(move |k: Arc<String>, v: i32| Arc::new(format!("{k}{v}"))),
             );
             let reversed: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync> = Arc::new(backwards);
             let via_order = reversed.clone();
-            let back: temper_core::List<i32> = ordered(ns.clone(), via_order.clone());
+            let back: temper_core::List<i32> = ordered(ns(), via_order.clone());
             let widened = Arc::new(move |x: i32| or_zero(Some(x)));
             let maybe_ref = Arc::new(move |n: i32| Some(add_one(n)));
             let maybe_val = {
@@ -259,7 +257,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             };
             *SEEN.write().unwrap() = Some(Arc::new(String::new()));
             visited(
-                named.clone(),
+                named(),
                 Arc::new(move |k: Arc<String>, _v: i32| {
                     crate::support::initialized(|| {
                         let mut seen = SEEN.write().unwrap();
@@ -291,6 +289,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 or_less(maybe_ref.clone(), 1),
                 or_less(maybe_val.clone(), 2)
             );
+            primitive_roles();
             Ok(())
         })
         .clone()
@@ -366,6 +365,12 @@ impl Button {
 }
 
 temper_core::impl_any_value_trait!(Button, []);
+
+static NS: OnceLock<temper_core::List<i32>> = OnceLock::new();
+
+pub(crate) fn ns() -> temper_core::List<i32> {
+    crate::support::initialized(|| NS.get()).clone()
+}
 
 pub(crate) fn drive(
     steps: i32,
@@ -558,6 +563,12 @@ pub(crate) fn gate_passed(g: Gate, s: impl ToArcString) -> Arc<String> {
     Arc::new(format!("{s} {}", g.allows(1)))
 }
 
+static NAMED: OnceLock<temper_core::Map<Arc<String>, i32>> = OnceLock::new();
+
+pub(crate) fn named() -> temper_core::Map<Arc<String>, i32> {
+    crate::support::initialized(|| NAMED.get()).clone()
+}
+
 pub(crate) fn list_first_through<
     T: Clone + Send + Sync + 'static,
     O: Clone + Send + Sync + 'static,
@@ -636,4 +647,126 @@ pub(crate) fn seen() -> Arc<String> {
 pub(crate) fn or_less(m: MaybeInt, n: i32) -> i32 {
     let subject = m(n);
     subject.unwrap_or(-1)
+}
+
+pub(crate) fn scale_all(
+    xs: impl temper_core::ToList<f64>,
+    f: Arc<dyn Fn(f64) -> f64 + Send + Sync>,
+) -> temper_core::List<f64> {
+    let xs = xs.to_list();
+    temper_core::listed::map(&xs, &*f)
+}
+
+pub(crate) fn size_all(
+    xs: impl temper_core::ToList<Arc<String>>,
+    f: Arc<dyn Fn(Arc<String>) -> i32 + Send + Sync>,
+) -> temper_core::List<i32> {
+    let xs = xs.to_list();
+    temper_core::listed::map(&xs, &*f)
+}
+
+pub(crate) fn name_all(
+    xs: impl temper_core::ToList<i32>,
+    f: Arc<dyn Fn(i32) -> Arc<String> + Send + Sync>,
+) -> temper_core::List<Arc<String>> {
+    let xs = xs.to_list();
+    temper_core::listed::map(&xs, &*f)
+}
+
+pub(crate) fn halve_all(
+    xs: impl temper_core::ToList<i32>,
+    f: Arc<dyn Fn(i32) -> f64 + Send + Sync>,
+) -> temper_core::List<f64> {
+    let xs = xs.to_list();
+    temper_core::listed::map(&xs, &*f)
+}
+
+pub(crate) fn map_twice<T: Clone + Send + Sync + 'static>(
+    f: Arc<dyn Fn(T) -> T + Send + Sync>,
+    x: T,
+) -> T {
+    f(f(x.clone()))
+}
+
+pub(crate) fn scaler(k: f64) -> Arc<dyn Fn(f64) -> f64 + Send + Sync> {
+    Arc::new(move |x: f64| x * k)
+}
+
+pub(crate) fn primitive_roles() {
+    let incr: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Arc::new(add_one);
+    let double_it: Arc<dyn Fn(f64) -> f64 + Send + Sync> = scaler(2.0);
+    let wide: Arc<dyn Fn(i64) -> i64 + Send + Sync> = Arc::new(move |n: i64| n.wrapping_mul(3));
+    let tiny: Arc<dyn Fn(f64) -> bool + Send + Sync> =
+        Arc::new(move |x: f64| temper_core::float64::cmp(x, 1.0) < 0);
+    let three: Arc<dyn Fn() -> i32 + Send + Sync> = Arc::new(move || 3);
+    let half: Arc<dyn Fn() -> f64 + Send + Sync> = Arc::new(move || 0.5);
+    let yes: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || true);
+    let tally: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+    let count: Arc<dyn Fn(i32) + Send + Sync> = {
+        let tally = tally.clone();
+        Arc::new(move |n: i32| {
+            *tally.write().unwrap() = temper_core::read_locked(&tally).wrapping_add(n);
+        })
+    };
+    let times: Arc<dyn Fn(f64, f64) -> f64 + Send + Sync> = Arc::new(move |a: f64, x: f64| a * x);
+    let keyed: Arc<dyn Fn(Arc<String>, i32) -> i32 + Send + Sync> =
+        Arc::new(move |_k: Arc<String>, v: i32| v.wrapping_mul(10));
+    let notes: Arc<RwLock<Arc<String>>> = Arc::new(RwLock::new(Arc::new(String::new())));
+    let note: Arc<dyn Fn(Arc<String>, i32) + Send + Sync> = {
+        let notes = notes.clone();
+        Arc::new(move |k: Arc<String>, v: i32| {
+            *notes.write().unwrap() =
+                Arc::new(format!("{}{k}{v}", temper_core::read_locked(&notes)));
+        })
+    };
+    let floats: temper_core::List<f64> = Arc::new(vec![0.5, 1.5, 2.0]);
+    {
+        let length = temper_core::ListedTrait::len(&ns());
+        let mut i: i32 = 0;
+        while i < length {
+            let item = temper_core::ListedTrait::get(&ns(), i);
+            i = i.wrapping_add(1);
+            count(item);
+        }
+    }
+    temper_core::MappedTrait::for_each(&named(), &*note);
+    let scaled: temper_core::List<f64> = scale_all(floats.clone(), double_it.clone());
+    let sizes: temper_core::List<i32> = size_all(
+        Arc::new(vec![Arc::new("ab".to_string()), Arc::new("c".to_string())]),
+        Arc::new(move |s: Arc<String>| {
+            if s.as_str() == "c" {
+                1
+            } else {
+                2
+            }
+        }),
+    );
+    let names: temper_core::List<Arc<String>> = name_all(
+        Arc::new(vec![1, 2]),
+        Arc::new(move |n: i32| Arc::new(format!("n{n}"))),
+    );
+    let halves: temper_core::List<f64> =
+        halve_all(Arc::new(vec![1, 3]), Arc::new(move |n: i32| n as f64 * 0.5));
+    println!(
+        "primitive {} {} {} {} {} {} {} {}",
+        temper_core::float64::to_string(temper_core::ListedTrait::get(&scaled, 2)),
+        temper_core::ListedTrait::get(&sizes, 0),
+        temper_core::ListedTrait::get(&names, 1),
+        temper_core::float64::to_string(temper_core::ListedTrait::get(&halves, 1)),
+        map_twice(incr.clone(), 3),
+        temper_core::float64::to_string(map_twice(double_it.clone(), 1.5)),
+        apply_to(incr.clone(), 1),
+        wide(2)
+    );
+    println!(
+        "primitive {} {} {} {} {} {} {} {}",
+        temper_core::ListedTrait::len(&temper_core::listed::filter(&floats, &*tiny)),
+        three(),
+        temper_core::float64::to_string(half()),
+        yes(),
+        temper_core::read_locked(&tally),
+        temper_core::float64::to_string(temper_core::listed::reduce_from(&floats, 1.0, &*times)),
+        temper_core::ListedTrait::get(&temper_core::mapped_to_list_with(&named(), &*keyed), 1),
+        temper_core::read_locked(&notes)
+    );
 }

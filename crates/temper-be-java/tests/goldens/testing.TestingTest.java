@@ -28,6 +28,8 @@ public final class TestingTest {
         Test t = new Test();
         try {
             TestingGlobal.twice(runs);
+            Step step = TestingGlobal::twice;
+            runs = TestingGlobal.stepped(step, runs);
         } finally {
             t.softFailToHard();
         }

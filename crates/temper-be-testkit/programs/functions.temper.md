@@ -25,7 +25,12 @@ their own functional types (Java, C#) adapt where a helper's differs,
 and one converted from and back to a `Comparator`, which C# names apart
 from its other function types; and adapters, where a reference or a
 value only fits a `@fun` interface, taking a wider parameter
-(`Int?` for `Int`) or giving a narrower result (`Int` for `Int?`).
+(`Int?` for `Int`) or giving a narrower result (`Int` for `Int?`); and
+role names of primitive types (`Mapper<Float64, Float64>`,
+`Predicate<Float64>`, `Supplier<Boolean>`, `EntryConsumer<String, Int>`,
+…), which Java gives the JDK's primitive interfaces, such as
+`DoubleUnaryOperator`, called, passed to core's members, to a generic
+`Mapper<T, T>`, and converted to a `@fun` interface.
 The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -222,6 +227,37 @@ The log is what the interpreter gives.
     console.log("roles ${odd.join(",") { (n: Int): String => n.toString() }} ${down[0]} ${sum} ${pairs.join(",") { (e: String): String => e }} ${seen} ${viaOrder(1, 2)} ${back[0]}");
     let orLess(m: MaybeInt, n: Int): Int { m(n) ?? -1 }
     console.log("adapted ${widened(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}");
+    let scaleAll(xs: List<Float64>, f: Mapper<Float64, Float64>): List<Float64> { xs.map(f) }
+    let sizeAll(xs: List<String>, f: Mapper<String, Int>): List<Int> { xs.map(f) }
+    let nameAll(xs: List<Int>, f: Mapper<Int, String>): List<String> { xs.map(f) }
+    let halveAll(xs: List<Int>, f: Mapper<Int, Float64>): List<Float64> { xs.map(f) }
+    let mapTwice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
+    let scaler(k: Float64): Mapper<Float64, Float64> { fn (x: Float64): Float64 { x * k } }
+    let primitiveRoles(): Void {
+      let incr: Mapper<Int, Int> = addOne;
+      let doubleIt = scaler(2.0);
+      let wide: Mapper<Int64, Int64> = fn (n: Int64): Int64 { n * 3i64 };
+      let tiny: Predicate<Float64> = fn (x: Float64): Boolean { x < 1.0 };
+      let three: Supplier<Int> = fn (): Int { 3 };
+      let half: Supplier<Float64> = fn (): Float64 { 0.5 };
+      let yes: Supplier<Boolean> = fn (): Boolean { true };
+      var tally = 0;
+      let count: Consumer<Int> = fn (n: Int): Void { tally += n; };
+      let times: Accumulator<Float64, Float64> = fn (a: Float64, x: Float64): Float64 { a * x };
+      let keyed: EntryMapper<String, Int, Int> = fn (k: String, v: Int): Int { v * 10 };
+      var notes = "";
+      let note: EntryConsumer<String, Int> = fn (k: String, v: Int): Void { notes = "${notes}${k}${v}"; };
+      let floats = [0.5, 1.5, 2.0];
+      ns.forEach(count);
+      named.forEach(note);
+      let scaled = scaleAll(floats, doubleIt);
+      let sizes = sizeAll(["ab", "c"]) { (s: String): Int => if (s == "c") { 1 } else { 2 } };
+      let names = nameAll([1, 2]) { (n: Int): String => "n${n}" };
+      let halves = halveAll([1, 3], fn (n: Int): Float64 { n.toFloat64() * 0.5 });
+      console.log("primitive ${scaled[2]} ${sizes[0]} ${names[1]} ${halves[1]} ${mapTwice(incr, 3)} ${mapTwice(doubleIt, 1.5)} ${applyTo(IntOp(incr), 1)} ${wide(2i64)}");
+      console.log("primitive ${floats.filter(tiny).length} ${three()} ${half()} ${yes()} ${tally} ${floats.reduceFrom(1.0, times)} ${named.toListWith(keyed)[1]} ${notes}");
+    }
+    primitiveRoles();
 
 ```log
 count 12
@@ -247,4 +283,6 @@ ab.. ab*
 converted 3 4 5 6 8
 roles 5,1 8 20 a1,b2 ab 1 8
 adapted 4 2 2
+primitive 4.0 2 n2 1.5 5 6.0 2 6
+primitive 1 3 0.5 true 20 1.5 20 a1b2
 ```

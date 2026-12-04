@@ -2,8 +2,10 @@
 //! own name, `@FunctionalInterface`, its one method `apply` with the
 //! parameters' names, as `interface IntOp { int apply(int x); }`; core's
 //! role names are the JDK's interfaces of the same meaning (`Mapper` is
-//! `Function`, `Predicate` `Predicate`, `Comparator` `java.util.Comparator`,
-//! [`ROLES`]). A function type, which only core's internals and
+//! `Function`, `Predicate` `Predicate`, `Comparator` `java.util.Comparator`),
+//! or for primitive type arguments, the JDK's specializations of them, as
+//! `DoubleUnaryOperator` for `Mapper<Float64, Float64>` and `IntPredicate`
+//! for `Predicate<Int>` ([`ROLES`]). A function type, which only core's internals and
 //! conversions have, is as Kotlin's Java backend writes it: the
 //! functional interface of `java.util.function` whose method's signature
 //! fits it, by its parameters' and result's kinds (`int`, `double`,
@@ -64,58 +66,122 @@ const STANDARD: &[(&str, &str, &str)] = &[
 ];
 
 /// Core's role names as the JDK's interfaces of the same meaning: each by
-/// its qname, the interface, its method, and the role's type arguments
-/// that are the interface's, in order (an `Accumulator<A, T>` is a
-/// `BiFunction<A, T, A>`). Core's other `@fun` interfaces, internal ones,
-/// are their function types' interfaces.
-const ROLES: &[(&str, &str, &str, &[usize])] = &[
+/// its qname, its interface, method, and type arguments that are the
+/// interface's, in order (an `Accumulator<A, T>` is a
+/// `BiFunction<A, T, A>`), then its primitive specializations, as the
+/// JDK's own (`IntPredicate` for `Predicate<Int>`), each by its role's
+/// type arguments' kinds ([`Translator::prim`]), `o` for any type,
+/// boxed, which are its own type arguments: `oi` is `ToIntFunction<T>`
+/// for `Mapper<T, Int>`. The first that fits is the role's; none, the
+/// generic interface. `Comparator` has none. Core's other `@fun`
+/// interfaces, internal ones, are their function types' interfaces.
+type Role = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static [usize],
+    &'static [(&'static str, &'static str, &'static str)],
+);
+const ROLES: &[Role] = &[
     (
         "core.type Accumulator",
-        "java.util.function.BiFunction",
+        "BiFunction",
         "apply",
         &[0, 1, 0],
+        &[
+            ("dd", "DoubleBinaryOperator", "applyAsDouble"),
+            ("ii", "IntBinaryOperator", "applyAsInt"),
+            ("ll", "LongBinaryOperator", "applyAsLong"),
+        ],
     ),
     (
         "core.type Comparator",
         "java.util.Comparator",
         "compare",
         &[0],
+        &[],
     ),
     (
         "core.type Consumer",
-        "java.util.function.Consumer",
+        "Consumer",
         "accept",
         &[0],
+        &[
+            ("d", "DoubleConsumer", "accept"),
+            ("i", "IntConsumer", "accept"),
+            ("l", "LongConsumer", "accept"),
+        ],
     ),
     (
         "core.type EntryConsumer",
-        "java.util.function.BiConsumer",
+        "BiConsumer",
         "accept",
         &[0, 1],
+        &[
+            ("od", "ObjDoubleConsumer", "accept"),
+            ("oi", "ObjIntConsumer", "accept"),
+            ("ol", "ObjLongConsumer", "accept"),
+        ],
     ),
     (
         "core.type EntryMapper",
-        "java.util.function.BiFunction",
+        "BiFunction",
         "apply",
         &[0, 1, 2],
+        &[
+            ("ddd", "DoubleBinaryOperator", "applyAsDouble"),
+            ("iii", "IntBinaryOperator", "applyAsInt"),
+            ("lll", "LongBinaryOperator", "applyAsLong"),
+            ("ood", "ToDoubleBiFunction", "applyAsDouble"),
+            ("ooi", "ToIntBiFunction", "applyAsInt"),
+            ("ool", "ToLongBiFunction", "applyAsLong"),
+        ],
     ),
     (
         "core.type Mapper",
-        "java.util.function.Function",
+        "Function",
         "apply",
         &[0, 1],
+        &[
+            ("dd", "DoubleUnaryOperator", "applyAsDouble"),
+            ("di", "DoubleToIntFunction", "applyAsInt"),
+            ("dl", "DoubleToLongFunction", "applyAsLong"),
+            ("id", "IntToDoubleFunction", "applyAsDouble"),
+            ("ii", "IntUnaryOperator", "applyAsInt"),
+            ("il", "IntToLongFunction", "applyAsLong"),
+            ("ld", "LongToDoubleFunction", "applyAsDouble"),
+            ("li", "LongToIntFunction", "applyAsInt"),
+            ("ll", "LongUnaryOperator", "applyAsLong"),
+            ("do", "DoubleFunction", "apply"),
+            ("io", "IntFunction", "apply"),
+            ("lo", "LongFunction", "apply"),
+            ("od", "ToDoubleFunction", "applyAsDouble"),
+            ("oi", "ToIntFunction", "applyAsInt"),
+            ("ol", "ToLongFunction", "applyAsLong"),
+        ],
     ),
     (
         "core.type Predicate",
-        "java.util.function.Predicate",
+        "Predicate",
         "test",
         &[0],
+        &[
+            ("d", "DoublePredicate", "test"),
+            ("i", "IntPredicate", "test"),
+            ("l", "LongPredicate", "test"),
+        ],
     ),
     (
         "core.type Supplier",
-        "java.util.function.Supplier",
+        "Supplier",
         "get",
         &[0],
+        &[
+            ("b", "BooleanSupplier", "getAsBoolean"),
+            ("d", "DoubleSupplier", "getAsDouble"),
+            ("i", "IntSupplier", "getAsInt"),
+            ("l", "LongSupplier", "getAsLong"),
+        ],
     ),
 ];
 
@@ -141,6 +207,130 @@ impl Translator<'_> {
         }
     }
 
+    /// A role's type argument's kind: `b` boolean, `d` double, `i` int,
+    /// `l` long, or `o` an object.
+    fn prim(&self, ty: TypeId) -> char {
+        match self.p.types.get(ty) {
+            TypeData::Scalar(Scalar::Boolean) => 'b',
+            TypeData::Scalar(Scalar::Float64) => 'd',
+            TypeData::Scalar(Scalar::Int32) => 'i',
+            TypeData::Scalar(Scalar::Int64) => 'l',
+            _ => 'o',
+        }
+    }
+
+    /// A core role's interface for its type arguments: its primitive
+    /// specialization that fits them, or its generic interface ([`ROLES`]).
+    /// Its kinds are its type arguments', or with `declared`, those its
+    /// declaration wrote ([`Self::declared_sam`]).
+    fn role_sam(&mut self, role: &Role, args: &[TypeId], declared: Option<&[TypeId]>) -> R<Sam> {
+        let &(qname, generic, generic_method, picks, variants) = role;
+        if let Some(&t) = picks.iter().find(|&&i| i >= args.len()) {
+            return not_yet(format!("{qname} without its type argument {t}"));
+        }
+        let kinds: Vec<char> = declared
+            .unwrap_or(args)
+            .iter()
+            .map(|&t| self.prim(t))
+            .collect();
+        let fits = |pattern: &str| {
+            (pattern.chars().zip(&kinds)).all(|(want, &have)| want == 'o' || want == have)
+        };
+        let (class, method, picks): (_, _, Vec<usize>) =
+            match variants.iter().find(|(pattern, ..)| fits(pattern)) {
+                Some(&(pattern, class, method)) => {
+                    let objects = pattern.char_indices().filter(|&(_, c)| c == 'o');
+                    (class, method, objects.map(|(i, _)| i).collect())
+                }
+                None => (generic, generic_method, picks.to_vec()),
+            };
+        let mut texts = Vec::new();
+        for i in picks {
+            texts.push(self.type_arg(args[i])?);
+        }
+        let qualified = match class.contains('.') {
+            true => class.to_string(),
+            false => format!("java.util.function.{class}"),
+        };
+        let name = self.class_ref(&qualified);
+        let ty = match texts.is_empty() {
+            true => name,
+            false => format!("{name}<{}>", texts.join(", ")),
+        };
+        Ok(Sam {
+            ty,
+            class: class.rsplit('.').next().unwrap_or(class).to_string(),
+            method,
+        })
+    }
+
+    /// The interface Java gives a call's or field's value whose
+    /// declaration's type is a role of type parameters that its own type
+    /// makes primitive, where it differs from its type's: a generic
+    /// function's `Mapper<T, T>` result at `Int` is a
+    /// `Function<Integer, Integer>` in Java, not an `IntUnaryOperator`.
+    /// Its value is then adapted to its type's, `sameOf()::apply`, but
+    /// called as it is, and the call names its own type arguments,
+    /// `Global.<Integer>sameOf()`, which javac infers only from where a
+    /// value goes, and a receiver goes nowhere. A nullable one isn't yet,
+    /// nor a role inside another type, as `List<Mapper<T, T>>`, whose
+    /// Java type its value can't be adapted to.
+    pub(crate) fn declared_sam(&mut self, id: NodeId) -> R<Option<Sam>> {
+        let p = self.p;
+        let declared = match p.nodes.get(id) {
+            Node::CallFunction { callee: d, .. } | Node::CallMethod { method: d, .. } => {
+                p.signature(d).map(|s| s.result)
+            }
+            Node::GetField { field, .. } => Some(p.decls.get(field).ty),
+            _ => None,
+        };
+        let Some(declared) = declared else {
+            return Ok(None);
+        };
+        let (
+            TypeData::Nominal { decl, args },
+            TypeData::Nominal {
+                decl: written,
+                args: written_args,
+            },
+        ) = (p.types.get(p.nodes.ty(id)), p.types.get(declared))
+        else {
+            return Ok(None);
+        };
+        if decl != written || !p.decls.get(decl).facts.contains(Facts::FUN) {
+            return Ok(None);
+        }
+        let qname = self.qname(decl);
+        let Some(role) = ROLES.iter().find(|r| r.0 == qname) else {
+            return Ok(None);
+        };
+        let (args, written_args) = (p.types.list(args), p.types.list(written_args));
+        let have = self.role_sam(role, args, Some(written_args))?;
+        let want = self.role_sam(role, args, None)?;
+        Ok((have.class != want.class).then_some(have))
+    }
+
+    /// The type arguments that a call written with them names in Java,
+    /// `<Integer>`, where javac can't infer them ([`Self::declared_sam`]);
+    /// else none.
+    pub(crate) fn call_type_args(&mut self, id: NodeId) -> R<String> {
+        let p = self.p;
+        let (Node::CallFunction { type_args, .. } | Node::CallMethod { type_args, .. }) =
+            p.nodes.get(id)
+        else {
+            return Ok(String::new());
+        };
+        let args = p.types.args_of(type_args).to_vec();
+        if args.is_empty() || self.declared_sam(id)?.is_none() {
+            return Ok(String::new());
+        }
+        let mut texts = Vec::new();
+        for t in args {
+            texts.push(self.type_arg(t)?);
+        }
+        Ok(format!("<{}>", texts.join(", ")))
+    }
+
     /// The functional interface for a function value's type: a `@fun`
     /// interface's own, or for a core role name, the JDK's; a function
     /// type's, or a core internal one's, by its kinds ([`Self::shape_sam`]).
@@ -150,20 +340,8 @@ impl Translator<'_> {
             if p.decls.get(decl).facts.contains(Facts::FUN) {
                 let args = p.types.list(args).to_vec();
                 let qname = self.qname(decl);
-                if let Some(&(_, class, method, picks)) = ROLES.iter().find(|r| r.0 == qname) {
-                    let mut texts = Vec::new();
-                    for &i in picks {
-                        let Some(&t) = args.get(i) else {
-                            return not_yet(format!("{qname} without its type arguments"));
-                        };
-                        texts.push(self.type_arg(t)?);
-                    }
-                    let name = self.class_ref(class);
-                    return Ok(Sam {
-                        ty: format!("{name}<{}>", texts.join(", ")),
-                        class: class.rsplit('.').next().unwrap_or(class).to_string(),
-                        method,
-                    });
+                if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
+                    return self.role_sam(role, &args, None);
                 }
                 if !temper_tmpl::qname::is_external(p, decl)
                     || temper_tmpl::qname::library_of(p, decl) != "core"
@@ -471,8 +649,10 @@ impl Translator<'_> {
                 return Ok(Expr::name(self.name(local)).call(out));
             }
         }
-        let sam = self.sam(p.nodes.ty(callee))?;
-        let f = self.expr(callee)?;
+        let (sam, f) = match self.declared_sam(callee)? {
+            Some(sam) if !self.spilled.contains_key(&callee) => (sam, self.declared_expr(callee)?),
+            _ => (self.sam(p.nodes.ty(callee))?, self.expr(callee)?),
+        };
         let mut out = Vec::new();
         for &a in p.nodes.list(args) {
             out.push(self.expr(a)?);

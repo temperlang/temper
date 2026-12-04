@@ -2,7 +2,6 @@ package for_of_folded;
 
 import java.util.List;
 import java.util.function.IntPredicate;
-import java.util.function.Predicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -44,11 +43,11 @@ public final class ForOfFoldedGlobal {
         }
         final TCell t = new TCell();
         t.value = 0;
-        Predicate<Integer> fn = x -> {
+        IntPredicate fn = x -> {
             t.value = t.value + x;
             return true;
         };
-        Core.listFilterInt(xs, fn::test);
+        Core.listFilterInt(xs, fn);
         return t.value;
     }
 

@@ -3,6 +3,7 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
+    float64_to_string as _float64_to_string,
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
@@ -97,6 +98,18 @@ class _Holder:
         return self._same
 
 
+class _Twin(_Generic[_T]):
+    __slots__ = ('_f',)
+    _f: _Callable[[_T], _T]
+
+    def __init__(self, /, f: _Callable[[_T], _T]) -> None:
+        self._f = f
+
+    @property
+    def f(self, /) -> _Callable[[_T], _T]:
+        return self._f
+
+
 def _apply(f: _IntOp, x: int, /) -> int:
     return f(x)
 
@@ -135,6 +148,11 @@ _console.log(f"lets {_m('a')} {_op(1)} {_boolean_to_string(_present(2))} {_pairs
 _holder: _Holder = _Holder(lambda x: identity(x), lambda x: identity(x))
 _ops: _Sequence[_IntOp] = ((lambda x: identity(x)), _op)
 _console.log(f"places {_apply(lambda x: identity(x), 7)} {_holder.op(8)} {_holder.same('h')} {_list_get(_ops, 0)(9)} {_cast('_Callable[[int], int]', _same_of())(10)} {_twice(lambda item: identity(item), 11)}")
+_of_int: _Callable[[int], int] = _cast('_Callable[[int], int]', _same_of())
+_boxed: _Callable[[int], int] = _Box(4).self_mapper()
+_twin: _Twin[int] = _Twin(_of_int)
+_from_field: _Callable[[int], int] = _twin.f
+_console.log(f"instantiated {_of_int(13)} {_boxed(14)} {_twin.f(15)} {_from_field(16)} {_twice(_cast('_Callable[[int], int]', _same_of()), 17)} {_float64_to_string(_Box(2.5).self_mapper()(1.5))}")
 _ns: _Sequence[int] = (1, 2, 3)
 _same: _Sequence[int] = _list_map(_ns, lambda item: identity(item))
 _kept: _Sequence[str] = _keep_all(('x', 'y'))

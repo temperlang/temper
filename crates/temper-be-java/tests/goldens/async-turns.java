@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -100,11 +100,11 @@ public final class AsyncTurnsGlobal {
         return generated(fn);
     }
 
-    public static List<Integer> passing(List<Integer> items, Predicate<Integer> test) {
-        return Core.listFilterInt(items, test::test);
+    public static List<Integer> passing(List<Integer> items, IntPredicate test) {
+        return Core.listFilterInt(items, test);
     }
 
-    static <T> Generator<T> startedAt(int start, Function<Integer, Generator<T>> make) {
+    static <T> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
         return make.apply(start);
     }
 
@@ -160,7 +160,7 @@ public final class AsyncTurnsGlobal {
     }
 
     public static Generator<Integer> collatz(int start) {
-        Function<Integer, Generator<Integer>> fn = first -> {
+        IntFunction<Generator<Integer>> fn = first -> {
             class CaseIndexCell {
                 int value;
             }

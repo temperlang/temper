@@ -5,13 +5,13 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
-import java.util.function.Predicate;
+import java.util.function.ObjIntConsumer;
+import java.util.function.ToIntBiFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -43,13 +43,13 @@ public final class CallbackChangesGlobal {
 
     static int reduceFromGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        BiFunction<Integer, Integer, Integer> fn = (sum, n) -> {
+        IntBinaryOperator fn = (sum, n) -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return sum * 10 + n;
         };
-        return Core.listedReduceIntToInt(g, 0, fn::apply);
+        return Core.listedReduceIntToInt(g, 0, fn);
     }
 
     static int mapShrinking() {
@@ -81,24 +81,24 @@ public final class CallbackChangesGlobal {
 
     static int filterGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        Predicate<Integer> fn = n -> {
+        IntPredicate fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return true;
         };
-        return Core.listFilterInt(g, fn::test).size();
+        return Core.listFilterInt(g, fn).size();
     }
 
     static int joinGrowing() {
         List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        Function<Integer, String> fn = n -> {
+        IntFunction<String> fn = n -> {
             if (g.size() < 4) {
                 g.add(9);
             }
             return Integer.toString(n);
         };
-        String joined = Core.listJoinInt(g, ",", fn::apply);
+        String joined = Core.listJoinInt(g, ",", fn);
         if (joined.isEmpty()) {
             return 0;
         } else {
@@ -121,7 +121,7 @@ public final class CallbackChangesGlobal {
         }
         final SumCell sum = new SumCell();
         sum.value = 0;
-        BiConsumer<String, Integer> fn = (k, v) -> {
+        ObjIntConsumer<String> fn = (k, v) -> {
             if (m.containsKey("c3")) {
                 try {
                     Core.mapBuilderRemove(m, "c3");
@@ -130,7 +130,7 @@ public final class CallbackChangesGlobal {
             }
             sum.value = sum.value + v;
         };
-        Core.mappedForEach(m, fn);
+        Core.mappedForEach(m, fn::accept);
         return sum.value;
     }
 
@@ -141,19 +141,19 @@ public final class CallbackChangesGlobal {
         }
         final CountCell count = new CountCell();
         count.value = 0;
-        BiConsumer<String, Integer> fn = (k, v) -> {
+        ObjIntConsumer<String> fn = (k, v) -> {
             count.value = count.value + 1;
             if (m.size() < 30) {
                 m.put("k" + m.size(), 1);
             }
         };
-        Core.mappedForEach(m, fn);
+        Core.mappedForEach(m, fn::accept);
         return count.value;
     }
 
     static int toListWithRemoving() {
         Map<String, Integer> m = letters();
-        BiFunction<String, Integer, Integer> fn = (k, v) -> {
+        ToIntBiFunction<String, Integer> fn = (k, v) -> {
             if (m.containsKey("c3")) {
                 try {
                     Core.mapBuilderRemove(m, "c3");
@@ -162,7 +162,7 @@ public final class CallbackChangesGlobal {
             }
             return v;
         };
-        return Core.mappedToListWith(m, fn).size();
+        return Core.mappedToListWith(m, fn::applyAsInt).size();
     }
 
     static {

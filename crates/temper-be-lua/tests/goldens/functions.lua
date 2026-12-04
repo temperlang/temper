@@ -1,5 +1,11 @@
 local temper = require("temper-core")
+local int64_3 = temper.int64_constructor(3)
+local int64_2 = temper.int64_constructor(2)
 
+---@type integer[]
+local ns
+---@type table<string, integer>
+local named
 ---@type string
 local seen
 
@@ -352,6 +358,124 @@ local function orLess(m, n)
   end
 end
 
+---@param xs number[]
+---@param f fun(arg0: number): number
+---@return number[]
+local function scaleAll(xs, f)
+  return temper.listed_map(xs, f)
+end
+
+---@param xs string[]
+---@param f fun(arg0: string): integer
+---@return integer[]
+local function sizeAll(xs, f)
+  return temper.listed_map(xs, f)
+end
+
+---@param xs integer[]
+---@param f fun(arg0: integer): string
+---@return string[]
+local function nameAll(xs, f)
+  return temper.listed_map(xs, f)
+end
+
+---@param xs integer[]
+---@param f fun(arg0: integer): number
+---@return number[]
+local function halveAll(xs, f)
+  return temper.listed_map(xs, f)
+end
+
+---@generic T
+---@param f fun(arg0: T): T
+---@param x T
+---@return T
+local function mapTwice(f, x)
+  return f(f(x))
+end
+
+---@param k number
+---@return fun(arg0: number): number
+local function scaler(k)
+  return function(x) return x * k end
+end
+
+local function primitiveRoles()
+  local incr = addOne
+  local doubleIt = scaler(2.0)
+  ---@param n integer
+  ---@return integer
+  local function wide(n)
+    return n * int64_3
+  end
+  ---@param x number
+  ---@return boolean
+  local function tiny(x)
+    return temper.float_cmp(x, 1.0) < 0
+  end
+  ---@return integer
+  local function three()
+    return 3
+  end
+  ---@return number
+  local function half()
+    return 0.5
+  end
+  ---@return boolean
+  local function yes()
+    return true
+  end
+  local tally = 0
+  ---@param n2 integer
+  local function count(n2)
+    tally = temper.int32_add(tally, n2)
+  end
+  ---@param a number
+  ---@param x2 number
+  ---@return number
+  local function times(a, x2)
+    return a * x2
+  end
+  ---@param k string
+  ---@param v integer
+  ---@return integer
+  local function keyed(k, v)
+    return temper.int32_mul(v, 10)
+  end
+  local notes = ""
+  ---@param k2 string
+  ---@param v2 integer
+  local function note(k2, v2)
+    notes = notes .. k2 .. v2
+  end
+  local floats = { 0.5, 1.5, 2.0 }
+  do
+    local length = temper.list_length(ns)
+    local i = 0
+    while i < length do
+      local item = temper.list_get(ns, i)
+      i = temper.int32_add(i, 1)
+      count(item)
+    end
+  end
+  temper.mapped_foreach(named, note)
+  local scaled = scaleAll(floats, doubleIt)
+  ---@param s string
+  ---@return integer
+  local function fn10(s)
+    if s == "c" then
+      return 1
+    else
+      return 2
+    end
+  end
+  local sizes = sizeAll({ "ab", "c" }, fn10)
+  local names = nameAll({ 1, 2 }, function(n3) return "n" .. n3 end)
+  local halves = halveAll({ 1, 3 }, function(n4) return temper.int32_tofloat64(n4) * 0.5 end)
+  temper.log("primitive " .. temper.float64_tostring(temper.list_get(scaled, 2)) .. " " .. temper.list_get(sizes, 0) .. " " .. temper.list_get(names, 1) .. " " .. temper.float64_tostring(temper.list_get(halves, 1)) .. " " .. mapTwice(incr, 3) .. " " .. temper.float64_tostring(mapTwice(doubleIt, 1.5)) .. " " .. applyTo(incr, 1) .. " " .. temper.int64_tostring(wide(int64_2)))
+  temper.log("primitive " .. temper.list_length(temper.listed_filter(floats, tiny)) .. " " .. three() .. " " .. temper.float64_tostring(half()) .. " " .. tostring(yes()) .. " " .. tally .. " " .. temper.float64_tostring(temper.listed_reducefrom(floats, 1.0, times)) .. " " .. temper.list_get(temper.mapped_tolistwith(named, keyed), 1) .. " " .. notes)
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -360,7 +484,7 @@ temper.log("other " .. other() .. " count " .. counter())
 local addTwo = twice(addOne)
 temper.log("twice " .. addTwo(5) .. " " .. applyTo(addOne, 1))
 temper.log("triple " .. applyTo(Scaler.triple, 4) .. " " .. twice(Scaler.triple)(2))
-local ns = { 5, 2, 8, 1, 4 }
+ns = { 5, 2, 8, 1, 4 }
 local doubled = temper.listed_map(ns, function(n) return temper.int32_mul(n, 2) end)
 local big = temper.listed_filter(doubled, function(n) return n > 4 end)
 temper.log(temper.listed_join(big, ", ", function(n) return tostring(n) end))
@@ -421,7 +545,7 @@ temper.log(stringPadded("ab", 2) .. " " .. stringPadded("ab", 1, "*"))
 temper.log(gate:passed(4) .. " " .. gatePassed(gate, "gate"))
 local tags = temper.listed_map(ns, function(n) return "<" .. n .. ">" end)
 local digits = temper.listed_reducefrom(ns, "", function(s, n) return s .. n end)
-local named = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_constructor("b", 2) })
+named = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_constructor("b", 2) })
 local entries = temper.mapped_tolistwith(named, function(k, v) return k .. "=" .. v end)
 temper.log(temper.list_get(tags, 0) .. temper.list_get(tags, 4) .. " " .. digits .. " " .. temper.listed_join(entries, ",", function(e) return e end))
 local hashed = listFirstThrough({ 3 }, function(n) return "#" .. n end)
@@ -455,5 +579,6 @@ end
 visited(named, fn23)
 temper.log("roles " .. temper.listed_join(odd, ",", function(n) return tostring(n) end) .. " " .. temper.list_get(down, 0) .. " " .. sum .. " " .. temper.listed_join(pairs_, ",", function(e) return e end) .. " " .. seen .. " " .. viaOrder(1, 2) .. " " .. temper.list_get(back, 0))
 temper.log("adapted " .. orZero(4) .. " " .. orLess(maybeRef, 1) .. " " .. orLess(maybeVal, 2))
+primitiveRoles()
 
 return {}
