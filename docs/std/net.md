@@ -12,7 +12,7 @@ let { NetRequest } = import("std/net");
 
 async { (): GeneratorResult<Empty> extends GeneratorFn =>
   let request = new NetRequest("https://example.com/api");
-  request.post("""{"q": 1}""", "application/json");
+  request.post("{\"q\": 1}", "application/json");
   let response = await request.send() orelse panic();
   console.log("Status ${response.status.toString()}");
   let body = await response.bodyContent orelse panic();

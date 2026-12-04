@@ -100,7 +100,7 @@
 141:1 -> ../operations.temper.md:303:12  listBuilderSplice(copyThat, <- copyThat.splice(null, null,
 142:1 -> ../operations.temper.md:304:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
 143:1 -> ../operations.temper.md:312:5  listBuilderClear(messageBuil <- messageBuilder.clear();
-144:1 -> ../operations.temper.md:313:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye")
+144:1 -> ../operations.temper.md:313:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye");
 145:1 -> ../operations.temper.md:314:5  console.log(listedJoin(messa <- console.log(messageBuilder.j
 146:1 -> ../operations.temper.md:324:5  { <- for (var i = -2; i <= 10; ++
 147:3 -> ../operations.temper.md:324:10  let i2 = -2; <- var i = -2; i <= 10; ++i) {

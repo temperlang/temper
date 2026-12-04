@@ -96,3 +96,12 @@ error 6..9: Extraneous module content
 (Block (Call a))
 metadata (Call {} "k" (Call "[]" 1))
 json {"k":[1]}
+
+=== two semicolons before metadata
+x;;
+;;;
+[1]
+--- module
+(Block x #void)
+metadata (Call "[]" 1)
+json [1]
