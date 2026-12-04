@@ -414,13 +414,8 @@ end
 ---@param maybe (fun(arg0: number): boolean)|temper.Null
 ---@return fun(arg0: number): boolean
 local function orNever(maybe)
-  ---@param x number
-  ---@return boolean
-  local function never(x)
-    return false
-  end
   if temper.is_null(maybe) then
-    return never
+    return function(x) return false end
   else
     return maybe --[[@as fun(arg0: number): boolean]]
   end
@@ -503,7 +498,8 @@ local function primitiveRoles()
   local scalers = { doubleIt, scaler(3.0) }
   local maybeTiny = tiny
   local tinyAgain = orNever(maybeTiny)
-  temper.log("held " .. temper.float64_tostring(temper.list_get(scalers, 1)(2.0)) .. " " .. temper.float64_tostring(temper.list_get(scaleAll(floats, temper.list_get(scalers, 0)), 1)) .. " " .. bumpWith(1) .. " " .. bumpWith(2, incr) .. " " .. tostring(tinyAgain(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, tinyAgain)) .. " " .. tostring(orNever(temper.null)(0.5)))
+  local kept = temper.listed_filter(floats, temper.is_null(maybeTiny) and function(x3) return true end or (maybeTiny --[[@as fun(arg0: number): boolean]]))
+  temper.log("held " .. temper.float64_tostring(temper.list_get(scalers, 1)(2.0)) .. " " .. temper.float64_tostring(temper.list_get(scaleAll(floats, temper.list_get(scalers, 0)), 1)) .. " " .. bumpWith(1) .. " " .. bumpWith(2, incr) .. " " .. tostring(tinyAgain(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, tinyAgain)) .. " " .. tostring(orNever(temper.null)(0.5)) .. " " .. temper.list_length(kept))
 end
 
 local counter = makeCounter(10)

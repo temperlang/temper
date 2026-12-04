@@ -386,10 +386,9 @@ static int32_t bumpWith(int32_t n) {
 }
 
 static std::function<bool(double)> orNever(core::NullableParam<std::function<bool(double)>> maybe) {
-  std::function<bool(double)> never = [](double) -> bool { return false; };
   {
     if (maybe == nullptr) {
-      return never;
+      return [](double) -> bool { return false; };
     } else {
       return maybe.value;
     }
@@ -444,13 +443,15 @@ static void primitiveRoles() {
   std::shared_ptr<std::vector<std::function<double(double)>>> scalers = core::List::make<std::function<double(double)>>(doubleIt, scaler(3.0));
   core::NullableParam<std::function<bool(double)>> maybeTiny = tiny;
   std::function<bool(double)> tinyAgain = functions_program::orNever(maybeTiny);
+  std::shared_ptr<std::vector<double>> kept = core::List::filter(floats, maybeTiny == nullptr ? [](double) -> bool { return true; } : maybeTiny.value);
   core::Str value11 = core::Float64::toString(core::List::get<std::function<double(double)>>(scalers, 1)(2.0));
   core::Str value12 = core::Float64::toString(core::List::get<double>(functions_program::scaleAll(floats, core::List::get<std::function<double(double)>>(scalers, 0)), 1));
   int32_t value13 = functions_program::bumpWith(1);
   int32_t value14 = functions_program::bumpWith(2, incr);
   bool value15 = tinyAgain(0.5);
   int32_t value16 = core::List::length<double>(core::List::filter(floats, tinyAgain));
-  core::Console::log(temper_globals::console.value, "held " + value11 + " " + value12 + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + core::Boolean::toString(value15) + " " + std::to_string(value16) + " " + core::Boolean::toString(functions_program::orNever(nullptr)(0.5)));
+  bool value17 = functions_program::orNever(nullptr)(0.5);
+  core::Console::log(temper_globals::console.value, "held " + value11 + " " + value12 + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + core::Boolean::toString(value15) + " " + std::to_string(value16) + " " + core::Boolean::toString(value17) + " " + std::to_string(core::List::length<double>(kept)));
 }
 
 void global_init_init() {

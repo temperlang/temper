@@ -399,16 +399,9 @@ function bumpWith(n, f) {
  * @returns {(arg0: number) => boolean}
  */
 function orNever(maybe) {
-  /**
-   * @param {number} x
-   * @returns {boolean}
-   */
-  function never(x) {
-    return false;
-  }
   {
     if (maybe == null) {
-      return never;
+      return (x) => false;
     } else {
       return maybe;
     }
@@ -514,7 +507,9 @@ function primitiveRoles() {
   const maybeTiny = tiny;
   /** @type {(arg0: number) => boolean} */
   const tinyAgain = orNever(maybeTiny);
-  console.log(`held ${float64ToString(listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 1)(2.0))} ${float64ToString(listedGet(/** @type {number[]} */ (scaleAll(floats, listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 0))), 1))} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${listedFilter(/** @type {number[]} */ (floats), tinyAgain).length} ${orNever(null)(0.5)}`);
+  /** @type {readonly number[]} */
+  const kept = listedFilter(/** @type {number[]} */ (floats), maybeTiny == null ? ((x3) => true) : maybeTiny);
+  console.log(`held ${float64ToString(listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 1)(2.0))} ${float64ToString(listedGet(/** @type {number[]} */ (scaleAll(floats, listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 0))), 1))} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${listedFilter(/** @type {number[]} */ (floats), tinyAgain).length} ${orNever(null)(0.5)} ${kept.length}`);
 }
 
 /**

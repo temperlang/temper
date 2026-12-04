@@ -700,8 +700,11 @@ pub(crate) fn bump_with(n: i32, f: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>>
 pub(crate) fn or_never(
     maybe: Option<Arc<dyn Fn(f64) -> bool + Send + Sync>>,
 ) -> Arc<dyn Fn(f64) -> bool + Send + Sync> {
-    let never: Arc<dyn Fn(f64) -> bool + Send + Sync> = Arc::new(move |_x: f64| false);
-    maybe.clone().unwrap_or_else(|| never.clone())
+    if let Some(maybe) = &maybe {
+        maybe.clone()
+    } else {
+        Arc::new(move |_x: f64| false)
+    }
 }
 
 pub(crate) fn primitive_roles() {
@@ -785,8 +788,16 @@ pub(crate) fn primitive_roles() {
         Arc::new(vec![double_it.clone(), scaler(3.0)]);
     let maybe_tiny: Option<Arc<dyn Fn(f64) -> bool + Send + Sync>> = Some(tiny.clone());
     let tiny_again: Arc<dyn Fn(f64) -> bool + Send + Sync> = or_never(maybe_tiny.clone());
+    let kept: temper_core::List<f64> = temper_core::listed::filter(
+        &floats,
+        &*(if let Some(maybe_tiny) = &maybe_tiny {
+            maybe_tiny.clone()
+        } else {
+            Arc::new(move |_x: f64| true)
+        }),
+    );
     println!(
-        "held {} {} {} {} {} {} {}",
+        "held {} {} {} {} {} {} {} {}",
         temper_core::float64::to_string(temper_core::ListedTrait::get(&scalers, 1)(2.0)),
         temper_core::float64::to_string(temper_core::ListedTrait::get(
             &scale_all(floats.clone(), temper_core::ListedTrait::get(&scalers, 0)),
@@ -796,6 +807,7 @@ pub(crate) fn primitive_roles() {
         bump_with(2, Some(incr.clone())),
         tiny_again(0.5),
         temper_core::ListedTrait::len(&temper_core::listed::filter(&floats, &*tiny_again)),
-        or_never(None)(0.5)
+        or_never(None)(0.5),
+        temper_core::ListedTrait::len(&kept)
     );
 }

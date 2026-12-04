@@ -326,11 +326,10 @@ public static class FunctionsGlobal
     /// <param name="maybe"><c>bool Predicate&lt;double&gt;(double item)</c></param>
     internal static Func<double, bool> OrNever(Func<double, bool>? maybe)
     {
-        Func<double, bool> never = (double x) => false;
         {
             if (maybe == null)
             {
-                return never;
+                return (double x) => false;
             }
             else
             {
@@ -392,7 +391,8 @@ public static class FunctionsGlobal
         IReadOnlyList<Func<double, double>> scalers = Listed.CreateReadOnlyList<Func<double, double>>(doubleIt, Scaler(3.0));
         Func<double, bool>? maybeTiny = tiny;
         Func<double, bool> tinyAgain = OrNever(maybeTiny);
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"held {FormatFloat64(Listed.Get(scalers, 1)(2.0))} {FormatFloat64(Listed.Get(ScaleAll(floats, Listed.Get(scalers, 0)), 1))} {BumpWith(1)} {BumpWith(2, incr)} {(tinyAgain(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, tinyAgain)).Count} {(OrNever(null)(0.5) ? "true" : "false")}"));
+        IReadOnlyList<double> kept = Listed.ToReadOnlyList(Enumerable.Where(floats, maybeTiny == null ? ((double x3) => true) : maybeTiny));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"held {FormatFloat64(Listed.Get(scalers, 1)(2.0))} {FormatFloat64(Listed.Get(ScaleAll(floats, Listed.Get(scalers, 0)), 1))} {BumpWith(1)} {BumpWith(2, incr)} {(tinyAgain(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, tinyAgain)).Count} {(OrNever(null)(0.5) ? "true" : "false")} {kept.Count}"));
     }
 
     internal static string FormatFloat64(double d)

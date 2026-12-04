@@ -1312,6 +1312,15 @@ to report those inputs as expected.
   `MissingOperator` error ("Missing operators", above). `deviations.py`
   excuses inputs whose output shows one where Kotlin's has an error, as
   `missing-operator`.
+- **A `:` right after `fn (…)` is its return type** (`fn-colon`), after
+  an operator too: `m ?? fn (x: Int): R { … }` is `m ?? (fn (x: Int): R
+  { … })`. Kotlin, by precedence, makes it `(m ?? fn (x: Int)): R { … }`,
+  a call of the operation with a block, which reads `fn (x: Int)` as a
+  bare function type, so the literal had to be parenthesized. Only a
+  `:` after `fn (…)` or `fn<T> (…)` changes. `deviations.py` excuses inputs whose first difference
+  overlaps one, as `fn-colon` (test: parse/edge-cases.cases, "a `:`
+  right after `fn (...)`"; settle/types.cases, "a function literal after
+  an operator").
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

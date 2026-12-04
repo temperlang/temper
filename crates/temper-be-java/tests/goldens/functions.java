@@ -283,9 +283,8 @@ public final class FunctionsGlobal {
     }
 
     static DoublePredicate orNever(@Nullable Predicate<Double> maybe) {
-        DoublePredicate never = x -> false;
         if (maybe == null) {
-            return never;
+            return x -> false;
         } else {
             return maybe::test;
         }
@@ -344,7 +343,8 @@ public final class FunctionsGlobal {
         List<Function<Double, Double>> scalers = List.<Function<Double, Double>>of(doubleIt::applyAsDouble, scaler(3.0)::applyAsDouble);
         @Nullable Predicate<Double> maybeTiny = tiny::test;
         DoublePredicate tinyAgain = orNever(maybeTiny);
-        console.log("held " + Core.float64ToString(Core.listGet(scalers, 1).apply(2.0)) + " " + Core.float64ToString(Core.listGet(scaleAll(floats, Core.listGet(scalers, 0)::apply), 1)) + " " + bumpWith(1) + " " + bumpWith(2, incr::applyAsInt) + " " + tinyAgain.test(0.5) + " " + Core.listFilterDouble(floats, tinyAgain).size() + " " + orNever(null).test(0.5));
+        List<Double> kept = Core.listFilterDouble(floats, maybeTiny == null ? (x3 -> true) : maybeTiny::test);
+        console.log("held " + Core.float64ToString(Core.listGet(scalers, 1).apply(2.0)) + " " + Core.float64ToString(Core.listGet(scaleAll(floats, Core.listGet(scalers, 0)::apply), 1)) + " " + bumpWith(1) + " " + bumpWith(2, incr::applyAsInt) + " " + tinyAgain.test(0.5) + " " + Core.listFilterDouble(floats, tinyAgain).size() + " " + orNever(null).test(0.5) + " " + kept.size());
     }
 
     static {

@@ -4778,3 +4778,52 @@ error 711..724: `fn (Int): Int` isn't a type; use a @fun interface
 error 749..762: `fn (Int): Int` isn't a type; use a @fun interface
 error 772..785: `fn (Int): Int` isn't a type; use a @fun interface
 error 788..789: Cannot assign to a function of Int32 returning Int32 from Int32
+
+=== a function literal after an operator
+// `fn (…): R { … }` is a function literal wherever a value goes, as an
+// operator's right operand too (a, b, c, d, e), where the `: R` once went
+// with the whole operation. A function type still goes where a type does
+// (t, u), and is an error there. `!` of a function is a type error (d),
+// and fails when run.
+@fun interface Pred(x: Int): Boolean;
+let m: Pred? = null;
+let a: Pred = m ?? fn (x: Int): Boolean { x > 0 };
+console.log("${a(1)}");
+let b = true || fn (x: Int): Boolean { false };
+let c = m == fn (x: Int): Boolean { false };
+let d = !fn (x: Int): Boolean { false };
+let e: List<Pred> = [m ?? fn (x: Int): Boolean { true }];
+let t: fn (Int): Boolean? = null;
+let u: List<fn (Int): Boolean> = [];
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:10 (Signature (Let ^x:11 Int) Boolean)))
+  (Let ^m:1 (Call ? Pred:0) null)
+  (Let
+    ^a:2
+    Pred:0
+    (Block
+      (If
+        (Call == m:1 #null)
+        (Fn (Let ^x:12 Int) Boolean (Block (Call > x:12 0)))
+        m:1)))
+  (Call (Call . console \log) (Call cat (Call a:2 1)))
+  (Let ^b:3 (If true #true (Fn (Let ^x:13 Int) Boolean (Block false))))
+  (Let ^c:4 (Call == m:1 (Fn (Let ^x:14 Int) Boolean (Block false))))
+  (Let ^d:5 (Call ! (Fn (Let ^x:15 Int) Boolean (Block false))))
+  (Let
+    ^e:6
+    (Call <> List Pred:0)
+    (Call
+      list
+      (Block
+        (If (Call == m:1 #null) (Fn (Let ^x:16 Int) Boolean (Block true)) m:1))))
+  (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
+  (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
+  #void)
+error 557..587: Expected subtype of Boolean, but got a function of Int32 returning Boolean
+error 654..672: `fn (Int): Boolean?` isn't a type; use a @fun interface
+error 675..679: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
+error 693..710: `fn (Int): Boolean` isn't a type; use a @fun interface
+log true
+Failed: Can't apply ! to these arguments

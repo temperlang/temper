@@ -309,10 +309,8 @@ def _bump_with(n: int, f: _Callable[[int], int] | None = None, /) -> int:
 
 
 def _or_never(maybe: _Callable[[float], bool] | None, /) -> _Callable[[float], bool]:
-    def never(x: float, /) -> bool:
-        return False
     if maybe is None:
-        return never
+        return lambda x: False
     else:
         return maybe
 
@@ -365,7 +363,8 @@ def _primitive_roles() -> None:
     scalers = (double_it, _scaler(3.0))
     maybe_tiny: _Callable[[float], bool] | None = tiny
     tiny_again = _or_never(maybe_tiny)
-    _console.log(f'held {_float64_to_string(_list_get(scalers, 1)(2.0))} {_float64_to_string(_list_get(_scale_all(floats, _list_get(scalers, 0)), 1))} {_bump_with(1)} {_bump_with(2, incr)} {_boolean_to_string(tiny_again(0.5))} {len(_list_filter(floats, tiny_again))} {_boolean_to_string(_or_never(None)(0.5))}')
+    kept = _list_filter(floats, (lambda x: True) if maybe_tiny is None else maybe_tiny)
+    _console.log(f'held {_float64_to_string(_list_get(scalers, 1)(2.0))} {_float64_to_string(_list_get(_scale_all(floats, _list_get(scalers, 0)), 1))} {_bump_with(1)} {_bump_with(2, incr)} {_boolean_to_string(tiny_again(0.5))} {len(_list_filter(floats, tiny_again))} {_boolean_to_string(_or_never(None)(0.5))} {len(kept)}')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
