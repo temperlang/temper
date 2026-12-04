@@ -17,7 +17,11 @@ inside it. A reference whose parameter is wider than the interface's
 (`T?` for `Int`) goes through an adapter. Generic results and fields
 of role types, as `Mapper<T, T>`, are used at primitive type arguments,
 `Int` and `Float64`, which Java's interfaces for them differ by
-(`Function<Integer, Integer>` and `IntUnaryOperator`). The exported generic functions keep
+(`Function<Integer, Integer>` and `IntUnaryOperator`). Roles at `Int`
+are also held inside other types (in a list, a map, a generic class's
+fields, one assigned, a role's parameter and result), nullable, from a generic
+function's nullable result, and read back out: called, passed to an
+`Int`-typed role parameter, and looped over. The exported generic functions keep
 their generic signatures (C#'s analyzers want an exported type
 parameter's name to start with `T`, so the others aren't exported).
 The log is what the interpreter gives.
@@ -93,6 +97,39 @@ The log is what the interpreter gives.
     let pairs: Mapper<Int, Pair<String, Int>> = box.pairWith;
     let pairer = box.pairer<Boolean>();
     console.log("methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${box.mapped(identity).value} ${box.selfMapper()("w")} ${pairer(true).value}");
+    let incr(n: Int): Int { n + 1 }
+    let lifted(f: Mapper<Int, Int>, x: Int): Int { f(x) }
+    let maybeOf<T>(keep: Boolean): Mapper<T, T>? { if (keep) { identity } else { null } }
+    let allOf<T>(): List<Mapper<T, T>> { [identity, identity] }
+    class Pack<T>(public fs: List<Mapper<T, T>>, public var last: Mapper<T, T>?) {}
+    class Cell<T>(public var value: T) {}
+    @fun interface IntLift(f: Mapper<Int, Int>): Int;
+    let nestedRoles(): Void {
+      let plus: Mapper<Int, Int> = incr;
+      let ops: List<Mapper<Int, Int>> = [plus, ofInt, incr];
+      let first = ops[0];
+      let byName = new Map([new Pair("plus", plus), new Pair("same", ofInt)]);
+      let fallback = byName.getOr("none", plus);
+      let fromList = allOf<Int>();
+      let maybeInt = maybeOf<Int>(true);
+      let noneInt = maybeOf<Int>(false);
+      let mine: Mapper<Int, Int>? = plus;
+      let pack = new Pack<Int>([plus], null);
+      pack.last = plus;
+      let held = new Box(plus);
+      let cell = new Cell(ofInt);
+      cell.value = plus;
+      let lift: Mapper<Mapper<Int, Int>, Int> = fn (f: Mapper<Int, Int>): Int { f(30) };
+      let liftNamed: IntLift = fn (f: Mapper<Int, Int>): Int { f(31) };
+      let give: Supplier<Mapper<Int, Int>> = fn (): Mapper<Int, Int> { plus };
+      let ones = ops.map(fn (f: Mapper<Int, Int>): Int { f(1) });
+      var total = 0;
+      for (let f of ops) { total += f(2); }
+      console.log("nested ${ops[1](20)} ${first(21)} ${lifted(ops[2], 22)} ${byName.getOr("plus", ofInt)(23)} ${fallback(24)} ${fromList[0](25)}");
+      console.log("nested ${orLess(maybeInt, 26)} ${orLess(noneInt, 27)} ${orLess(mine, 28)} ${pack.fs[0](29)} ${orLess(pack.last, 30)} ${held.value(33)} ${lifted(held.value, 34)}");
+      console.log("nested ${lift(plus)} ${liftNamed(plus)} ${give()(32)} ${ones.join(",") { (n: Int): String => n.toString() }} ${total} ${cell.value(35)} ${single(plus)[0](40)}");
+    }
+    nestedRoles();
 
 ```log
 lets a 1 true k 4 0 5 6
@@ -101,4 +138,7 @@ instantiated 13 14 15 16 17 1.5
 generic calls 1,2,3 x,y 3
 converted b 12 true
 methods 13 14 v15 16 v w true
+nested 20 22 23 24 25 25
+nested 26 -1 29 30 31 34 35
+nested 31 32 33 2,1,2 8 36 41
 ```

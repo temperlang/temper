@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
@@ -45,13 +45,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 same_of::<i32>()(10),
                 twice(Arc::new(move |item: i32| identity(item)), 11)
             );
-            let of_int: Arc<dyn Fn(i32) -> i32 + Send + Sync> = same_of::<i32>();
+            OF_INT.set(same_of::<i32>()).unwrap_or_else(|_| panic!());
             let boxed: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Box::new(4).self_mapper();
-            let twin: Twin<i32> = Twin::new(of_int.clone());
+            let twin: Twin<i32> = Twin::new(of_int());
             let from_field: Arc<dyn Fn(i32) -> i32 + Send + Sync> = twin.0.f.clone();
             println!(
                 "instantiated {} {} {} {} {} {}",
-                of_int(13),
+                of_int()(13),
                 boxed(14),
                 (twin.0.f)(15),
                 from_field(16),
@@ -117,6 +117,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 r#box.self_mapper()(Arc::new("w".to_string())),
                 pairer(true).1
             );
+            nested_roles();
             Ok(())
         })
         .clone()
@@ -268,4 +269,161 @@ pub(crate) fn or_less(f: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>>, x: i32) 
     } else {
         -1
     }
+}
+
+static OF_INT: OnceLock<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = OnceLock::new();
+
+pub(crate) fn of_int() -> Arc<dyn Fn(i32) -> i32 + Send + Sync> {
+    crate::support::initialized(|| OF_INT.get()).clone()
+}
+
+pub(crate) fn incr(n: i32) -> i32 {
+    n.wrapping_add(1)
+}
+
+pub(crate) fn lifted(f: Arc<dyn Fn(i32) -> i32 + Send + Sync>, x: i32) -> i32 {
+    f(x)
+}
+
+pub(crate) fn maybe_of<T: Clone + Send + Sync + 'static>(
+    keep: bool,
+) -> Option<Arc<dyn Fn(T) -> T + Send + Sync>> {
+    if keep {
+        Some(Arc::new(move |item: T| identity(item.clone())))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn all_of<T: Clone + Send + Sync + 'static>(
+) -> temper_core::List<Arc<dyn Fn(T) -> T + Send + Sync>> {
+    Arc::new(vec![
+        Arc::new(move |item: T| identity(item.clone())),
+        Arc::new(move |item: T| identity(item.clone())),
+    ])
+}
+
+struct PackStruct<T: Clone + Send + Sync + 'static> {
+    fs: temper_core::List<Arc<dyn Fn(T) -> T + Send + Sync>>,
+    last: RwLock<Option<Arc<dyn Fn(T) -> T + Send + Sync>>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Pack<T: Clone + Send + Sync + 'static>(Arc<PackStruct<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Pack<T> {
+    pub fn new(
+        fs: impl temper_core::ToList<Arc<dyn Fn(T) -> T + Send + Sync>>,
+        last: Option<Arc<dyn Fn(T) -> T + Send + Sync>>,
+    ) -> Pack<T> {
+        let fs = fs.to_list();
+        Pack(Arc::new(PackStruct {
+            fs,
+            last: RwLock::new(last),
+        }))
+    }
+
+    pub fn last(&self) -> Option<Arc<dyn Fn(T) -> T + Send + Sync>> {
+        self.0.last.read().unwrap().clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Pack<T>, []);
+
+struct CellStruct<T: Clone + Send + Sync + 'static> {
+    value: RwLock<T>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Cell<T: Clone + Send + Sync + 'static>(Arc<CellStruct<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Cell<T> {
+    pub fn new(value: T) -> Cell<T> {
+        Cell(Arc::new(CellStruct {
+            value: RwLock::new(value),
+        }))
+    }
+
+    pub fn value(&self) -> T {
+        self.0.value.read().unwrap().clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Cell<T>, []);
+
+#[allow(dead_code)]
+pub(crate) type IntLift = Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync>;
+
+pub(crate) fn nested_roles() {
+    let plus: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Arc::new(incr);
+    let ops: temper_core::List<Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
+        Arc::new(vec![plus.clone(), of_int(), Arc::new(incr)]);
+    let first: Arc<dyn Fn(i32) -> i32 + Send + Sync> = temper_core::ListedTrait::get(&ops, 0);
+    let by_name: temper_core::Map<Arc<String>, Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
+        temper_core::Map::new(Arc::new(vec![
+            (Arc::new("plus".to_string()), plus.clone()),
+            (Arc::new("same".to_string()), of_int()),
+        ]));
+    let fallback: Arc<dyn Fn(i32) -> i32 + Send + Sync> =
+        temper_core::MappedTrait::get_or(&by_name, Arc::new("none".to_string()), plus.clone());
+    let from_list: temper_core::List<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = all_of::<i32>();
+    let maybe_int: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = maybe_of::<i32>(true);
+    let none_int: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = maybe_of::<i32>(false);
+    let mine: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Some(plus.clone());
+    let pack: Pack<i32> = Pack::new(Arc::new(vec![plus.clone()]), None);
+    *pack.0.last.write().unwrap() = Some(plus.clone());
+    let held: Box<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Box::new(plus.clone());
+    let cell: Cell<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Cell::new(of_int());
+    *cell.0.value.write().unwrap() = plus.clone();
+    let lift: Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync> =
+        Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(30));
+    let lift_named = Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(31));
+    let give: Arc<dyn Fn() -> Arc<dyn Fn(i32) -> i32 + Send + Sync> + Send + Sync> = {
+        let plus = plus.clone();
+        Arc::new(move || plus.clone())
+    };
+    let ones: temper_core::List<i32> =
+        temper_core::listed::map(&ops, &(|f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| f(1)));
+    let mut total: i32 = 0;
+    {
+        let length = temper_core::ListedTrait::len(&ops);
+        let mut i: i32 = 0;
+        while i < length {
+            let f: Arc<dyn Fn(i32) -> i32 + Send + Sync> = temper_core::ListedTrait::get(&ops, i);
+            i = i.wrapping_add(1);
+            total = total.wrapping_add(f(2));
+        }
+    }
+    println!(
+        "nested {} {} {} {} {} {}",
+        temper_core::ListedTrait::get(&ops, 1)(20),
+        first(21),
+        lifted(temper_core::ListedTrait::get(&ops, 2), 22),
+        temper_core::MappedTrait::get_or(&by_name, Arc::new("plus".to_string()), of_int())(23),
+        fallback(24),
+        temper_core::ListedTrait::get(&from_list, 0)(25)
+    );
+    println!(
+        "nested {} {} {} {} {} {} {}",
+        or_less(maybe_int.clone(), 26),
+        or_less(none_int.clone(), 27),
+        or_less(mine.clone(), 28),
+        temper_core::ListedTrait::get(&pack.0.fs, 0)(29),
+        or_less(pack.last(), 30),
+        (held.0.value)(33),
+        lifted(held.0.value.clone(), 34)
+    );
+    println!(
+        "nested {} {} {} {} {total} {} {}",
+        lift(plus.clone()),
+        lift_named(plus.clone()),
+        give()(32),
+        temper_core::listed::join(
+            &ones,
+            Arc::new(",".to_string()),
+            &(|n: i32| Arc::new(n.to_string())),
+        ),
+        cell.value()(35),
+        temper_core::ListedTrait::get(&single(plus.clone()), 0)(40)
+    );
 }

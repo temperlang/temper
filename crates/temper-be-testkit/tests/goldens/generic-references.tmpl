@@ -1,281 +1,379 @@
 tmpl 1 model 1 library `generic-references` 0.0.0
 
-uses `temper-core`#15 0.0.0-alpha.0.0 {
-  class Pair#16<K#17, V#18> {
-    connected constructor constructor#101(key: K#17, value: V#18): Pair#16<K#17, V#18>;
-    let key#154: K#17;
-    let value#189: V#18;
+uses `temper-core`#20 0.0.0-alpha.0.0 {
+  class Pair#21<K#22, V#23> {
+    connected constructor constructor#119(key: K#22, value: V#23): Pair#21<K#22, V#23>;
+    let key#172: K#22;
+    let value#207: V#23;
   }
-  fun interface Mapper#21<T#22, R#23> {
-    method apply#24(item: T#22): R#23;
+  fun interface Mapper#26<T#27, R#28> {
+    method apply#29(item: T#27): R#28;
   }
-  class List#46<T#47> extends Listed#48<T#47> {
-    connected method get#155(index: Int32): T#47;
-    connected get length#156(): Int32;
+  class List#42<T#43> extends Listed#44<T#43> {
+    connected method get#173(index: Int32): T#43;
+    connected get length#174(): Int32;
   }
-  interface Listed#48<T#49> {
-    connected method join#173(separator: String, stringify: Mapper#21<T#49, String>): String;
+  interface Listed#44<T#45> {
+    connected method join#191(separator: String, stringify: Mapper#26<T#45, String>): String;
   }
-  fun interface Predicate#62<T#63> {
-    method apply#64(item: T#63): Boolean;
+  fun interface Predicate#73<T#74> {
+    method apply#75(item: T#74): Boolean;
   }
-  fun interface EntryMapper#66<K#67, V#68, R#69> {
-    method apply#70(key: K#67, value: V#68): R#69;
+  fun interface EntryMapper#77<K#78, V#79, R#80> {
+    method apply#81(key: K#78, value: V#79): R#80;
   }
-  fun interface Supplier#73<T#74> {
-    method apply#75(): T#74;
+  fun interface Supplier#84<T#85> {
+    method apply#86(): T#85;
   }
-  connected fn listedMap#126<T#127, O#128>(listed: Listed#48<T#127>, transform: Mapper#21<T#127, O#128>): List#46<O#128>;
-  interface Console#147 {
-    connected method log#148(message: String): Void;
+  connected fn listedMap#144<T#145, O#146>(listed: Listed#44<T#145>, transform: Mapper#26<T#145, O#146>): List#42<O#146>;
+  interface Console#165 {
+    connected method log#166(message: String): Void;
   }
-  class Int32#150 {
-    connected method toString#151(radix?: Int32): String;
+  class Int32#168 {
+    connected method toString#169(radix?: Int32): String;
   }
-  class Boolean#152 {
-    connected method toString#153(): String;
+  class Boolean#170 {
+    connected method toString#171(): String;
   }
-  class Float64#167 {
-    connected method toString#168(): String;
+  class Float64#185 {
+    connected method toString#186(): String;
   }
-  connected fn getConsole#192(name?: String): Console#147;
+  class Map#227<K#228 extends MapKey#230<K#228>, V#229> extends Mapped#232<K#228, V#229> {
+    connected constructor constructor#236(entries: List#42<Pair#21<K#228, V#229>>): Map#227<K#228, V#229>;
+  }
+  interface MapKey#230<EQ#231> {}
+  interface Mapped#232<K#233 extends MapKey#230<K#233>, V#234> {
+    connected method getOr#238(key: K#233, fallback: V#234): V#234;
+  }
+  connected fn getConsole#264(name?: String): Console#165;
 }
 
 module `generic-references`#0 {
-  let ~console#149: Console#147;
+  let ~console#167: Console#165;
 
-  export fn identity#37<T#38>(x#97: T#38): T#38 {
-    return x#97;
+  export fn identity#52<T#53>(x#115: T#53): T#53 {
+    return x#115;
   }
 
-  export fn isPresent#39<T#40>(x#98: T#40?): Boolean {
-    return %Boolean.not(isNull(x#98));
+  export fn isPresent#54<T#55>(x#116: T#55?): Boolean {
+    return %Boolean.not(isNull(x#116));
   }
 
-  fn pairOf#41<A#42, B#43>(a#99: A#42, b#100: B#43): Pair#16<A#42, B#43> {
-    return new constructor#101<A#42, B#43>(a#99, b#100);
+  fn pairOf#56<A#57, B#58>(a#117: A#57, b#118: B#58): Pair#21<A#57, B#58> {
+    return new constructor#119<A#57, B#58>(a#117, b#118);
   }
 
-  export fn single#44<T#45>(x#102: T#45): List#46<T#45> {
-    return (list(x#102)): List#46<T#45>;
+  export fn single#59<T#60>(x#120: T#60): List#42<T#60> {
+    return (list(x#120)): List#42<T#60>;
   }
 
-  export fn nothing#50<T#51>(): List#46<T#51> {
-    return (list()): List#46<T#51>;
+  export fn nothing#61<T#62>(): List#42<T#62> {
+    return (list()): List#42<T#62>;
   }
 
-  fun interface Same#1<T#7> {
-    abstract method apply#10(x#103: T#7): T#7;
+  fun interface Same#1<T#10> {
+    abstract method apply#15(x#121: T#10): T#10;
   }
 
   fun interface IntOp#2 {
-    abstract method apply#11(x#104: Int32): Int32;
+    abstract method apply#16(x#122: Int32): Int32;
   }
 
-  class Box#3<T#8> {
-    let value#12: T#8;
-    constructor constructor#28(value#111: T#8): Box#3<T#8> {
-      this.value#12 = value#111;
+  class Box#3<T#11> {
+    let value#17: T#11;
+    constructor constructor#33(value#129: T#11): Box#3<T#11> {
+      this.value#17 = value#129;
     }
-    method pairWith#13<U#14>(other#105: U#14): Pair#16<T#8, U#14> {
-      return new constructor#101<T#8, U#14>(this.value#12, other#105);
+    method pairWith#18<U#19>(other#123: U#19): Pair#21<T#11, U#19> {
+      return new constructor#119<T#11, U#19>(this.value#17, other#123);
     }
-    method mapped#19<R#20>(f#106: Mapper#21<T#8, R#20>): Box#3<R#20> {
-      return new constructor#28<R#20>(f#106(this.value#12));
+    method mapped#24<R#25>(f#124: Mapper#26<T#11, R#25>): Box#3<R#25> {
+      return new constructor#33<R#25>(f#124(this.value#17));
     }
-    method selfMapper#25(): Mapper#21<T#8, T#8> {
-      return (fn ~fn#107(~item#108: T#8): T#8 {
-        return identity#37<T#8>(~item#108);
-      }): Mapper#21<T#8, T#8>;
+    method selfMapper#30(): Mapper#26<T#11, T#11> {
+      return (fn ~fn#125(~item#126: T#11): T#11 {
+        return identity#52<T#11>(~item#126);
+      }): Mapper#26<T#11, T#11>;
     }
-    method pairer#26<U#27>(): Mapper#21<U#27, Pair#16<T#8, U#27>> {
-      return (fn ~fn#109(~item#110: U#27): Pair#16<T#8, U#27> {
-        return this.pairWith#13<U#27>(~item#110);
-      }): Mapper#21<U#27, Pair#16<T#8, U#27>>;
+    method pairer#31<U#32>(): Mapper#26<U#32, Pair#21<T#11, U#32>> {
+      return (fn ~fn#127(~item#128: U#32): Pair#21<T#11, U#32> {
+        return this.pairWith#18<U#32>(~item#128);
+      }): Mapper#26<U#32, Pair#21<T#11, U#32>>;
     }
   }
 
   class Boxes#4 {
-    constructor constructor#31(): Boxes#4 {}
-    static fn wrap#29<U#30>(x#112: U#30): Box#3<U#30> {
-      return new constructor#28<U#30>(x#112);
+    constructor constructor#36(): Boxes#4 {}
+    static fn wrap#34<U#35>(x#130: U#35): Box#3<U#35> {
+      return new constructor#33<U#35>(x#130);
     }
   }
 
   class Holder#5 {
-    let op#32: IntOp#2;
-    let same#33: Same#1<String>;
-    constructor constructor#34(op#113: IntOp#2, same#114: Same#1<String>): Holder#5 {
-      this.op#32 = op#113;
-      this.same#33 = same#114;
+    let op#37: IntOp#2;
+    let same#38: Same#1<String>;
+    constructor constructor#39(op#131: IntOp#2, same#132: Same#1<String>): Holder#5 {
+      this.op#37 = op#131;
+      this.same#38 = same#132;
     }
   }
 
-  class Twin#6<T#9> {
-    let f#35: Mapper#21<T#9, T#9>;
-    constructor constructor#36(f#115: Mapper#21<T#9, T#9>): Twin#6<T#9> {
-      this.f#35 = f#115;
+  class Twin#6<T#12> {
+    let f#40: Mapper#26<T#12, T#12>;
+    constructor constructor#41(f#133: Mapper#26<T#12, T#12>): Twin#6<T#12> {
+      this.f#40 = f#133;
     }
   }
 
-  fn apply#52(f#116: IntOp#2, x#117: Int32): Int32 {
-    return f#116(x#117);
+  fn apply#63(f#134: IntOp#2, x#135: Int32): Int32 {
+    return f#134(x#135);
   }
 
-  fn twice#53<T#54>(f#118: Mapper#21<T#54, T#54>, x#119: T#54): T#54 {
-    return f#118(f#118(x#119));
+  fn twice#64<T#65>(f#136: Mapper#26<T#65, T#65>, x#137: T#65): T#65 {
+    return f#136(f#136(x#137));
   }
 
-  fn sameOf#55<T#56>(): Mapper#21<T#56, T#56> {
-    return (fn ~fn#120(~item#121: T#56): T#56 {
-      return identity#37<T#56>(~item#121);
-    }): Mapper#21<T#56, T#56>;
+  fn sameOf#66<T#67>(): Mapper#26<T#67, T#67> {
+    return (fn ~fn#138(~item#139: T#67): T#67 {
+      return identity#52<T#67>(~item#139);
+    }): Mapper#26<T#67, T#67>;
   }
 
-  fn keepAll#57<T#58>(xs#122: List#46<T#58>): List#46<T#58> {
-    let f#123: Mapper#21<T#58, T#58> = (fn ~fn#124(~item#125: T#58): T#58 {
-      return identity#37<T#58>(~item#125);
-    }): Mapper#21<T#58, T#58>;
-    return listedMap#126<T#58, T#58>((upcast(xs#122)): Listed#48<T#58>, f#123);
+  fn keepAll#68<T#69>(xs#140: List#42<T#69>): List#42<T#69> {
+    let f#141: Mapper#26<T#69, T#69> = (fn ~fn#142(~item#143: T#69): T#69 {
+      return identity#52<T#69>(~item#143);
+    }): Mapper#26<T#69, T#69>;
+    return listedMap#144<T#69, T#69>((upcast(xs#140)): Listed#44<T#69>, f#141);
   }
 
-  fn orLess#59(f#129: Mapper#21<Int32, Int32>?, x#130: Int32): Int32 {
-    if (%Boolean.not(isNull(f#129))) {
-      return ((nonNull(f#129)): Mapper#21<Int32, Int32>)(x#130);
+  fn orLess#70(f#147: Mapper#26<Int32, Int32>?, x#148: Int32): Int32 {
+    if (%Boolean.not(isNull(f#147))) {
+      return ((nonNull(f#147)): Mapper#26<Int32, Int32>)(x#148);
     } else {
       return %Int32.neg(1);
     }
   }
 
-  let m#60: Mapper#21<String, String>;
+  let m#71: Mapper#26<String, String>;
 
-  let op#61: IntOp#2;
+  let op#72: IntOp#2;
 
-  let present#65: Predicate#62<Int32>;
+  let present#76: Predicate#73<Int32>;
 
-  let pairs2#71: EntryMapper#66<String, Int32, Pair#16<String, Int32>>;
+  let pairs2#82: EntryMapper#77<String, Int32, Pair#21<String, Int32>>;
 
-  let one#72: Mapper#21<Int32, List#46<Int32>>;
+  let one#83: Mapper#26<Int32, List#42<Int32>>;
 
-  let none#76: Supplier#73<List#46<String>>;
+  let none#87: Supplier#84<List#42<String>>;
 
-  let explicit#77: Mapper#21<Int32, Int32>;
+  let explicit#88: Mapper#26<Int32, Int32>;
 
-  let maybe#78: Mapper#21<Int32, Int32>?;
+  let maybe#89: Mapper#26<Int32, Int32>?;
 
-  let holder#79: Holder#5;
+  let holder#90: Holder#5;
 
-  let ops#80: List#46<IntOp#2>;
+  let ops#91: List#42<IntOp#2>;
 
-  let ofInt#81: Mapper#21<Int32, Int32>;
+  let ofInt#92: Mapper#26<Int32, Int32>;
 
-  let boxed#82: Mapper#21<Int32, Int32>;
+  let boxed#93: Mapper#26<Int32, Int32>;
 
-  let twin#83: Twin#6<Int32>;
+  let twin#94: Twin#6<Int32>;
 
-  let fromField#84: Mapper#21<Int32, Int32>;
+  let fromField#95: Mapper#26<Int32, Int32>;
 
-  let ns#85: List#46<Int32>;
+  let ns#96: List#42<Int32>;
 
-  let same#86: List#46<Int32>;
+  let same#97: List#42<Int32>;
 
-  let kept#87: List#46<String>;
+  let kept#98: List#42<String>;
 
-  let wrapped#88: List#46<Box#3<Int32>>;
+  let wrapped#99: List#42<Box#3<Int32>>;
 
-  let s#89: Same#1<String>;
+  let s#100: Same#1<String>;
 
-  let back#90: Mapper#21<String, String>;
+  let back#101: Mapper#26<String, String>;
 
-  let direct#91: Same#1<Int32>;
+  let direct#102: Same#1<Int32>;
 
-  let inferred#92: Same#1<Boolean>;
+  let inferred#103: Same#1<Boolean>;
 
-  let wrap#93: Mapper#21<Int32, Box#3<Int32>>;
+  let wrap#104: Mapper#26<Int32, Box#3<Int32>>;
 
-  let box#94: Box#3<String>;
+  let box#105: Box#3<String>;
 
-  let pairs#95: Mapper#21<Int32, Pair#16<String, Int32>>;
+  let pairs#106: Mapper#26<Int32, Pair#21<String, Int32>>;
 
-  let pairer#96: Mapper#21<Boolean, Pair#16<String, Boolean>>;
+  let pairer#107: Mapper#26<Boolean, Pair#21<String, Boolean>>;
+
+  fn incr#108(n#210: Int32): Int32 {
+    return %Int32.add(n#210, 1);
+  }
+
+  fn lifted#109(f#211: Mapper#26<Int32, Int32>, x#212: Int32): Int32 {
+    return f#211(x#212);
+  }
+
+  fn maybeOf#110<T#111>(keep#213: Boolean): Mapper#26<T#111, T#111>? {
+    if (keep#213) {
+      return (asNullable((fn ~fn#214(~item#215: T#111): T#111 {
+        return identity#52<T#111>(~item#215);
+      }): Mapper#26<T#111, T#111>)): Mapper#26<T#111, T#111>?;
+    } else {
+      return (null): Mapper#26<T#111, T#111>?;
+    }
+  }
+
+  fn allOf#112<T#113>(): List#42<Mapper#26<T#113, T#113>> {
+    return (list((fn ~fn#216(~item#217: T#113): T#113 {
+      return identity#52<T#113>(~item#217);
+    }): Mapper#26<T#113, T#113>, (fn ~fn#218(~item#219: T#113): T#113 {
+      return identity#52<T#113>(~item#219);
+    }): Mapper#26<T#113, T#113>)): List#42<Mapper#26<T#113, T#113>>;
+  }
+
+  class Pack#7<T#13> {
+    let fs#46: List#42<Mapper#26<T#13, T#13>>;
+    var last#47: Mapper#26<T#13, T#13>?;
+    constructor constructor#48(fs#220: List#42<Mapper#26<T#13, T#13>>, last#221: Mapper#26<T#13, T#13>?): Pack#7<T#13> {
+      this.fs#46 = fs#220;
+      this.last#47 = last#221;
+    }
+  }
+
+  class Cell#8<T#14> {
+    var value#49: T#14;
+    constructor constructor#50(value#222: T#14): Cell#8<T#14> {
+      this.value#49 = value#222;
+    }
+  }
+
+  fun interface IntLift#9 {
+    abstract method apply#51(f#223: Mapper#26<Int32, Int32>): Int32;
+  }
+
+  fn nestedRoles#114(): Void {
+    let plus#224: Mapper#26<Int32, Int32> = (ref(incr#108)): Mapper#26<Int32, Int32>;
+    let ops#225: List#42<Mapper#26<Int32, Int32>> = (list(plus#224, ofInt#92, (ref(incr#108)): Mapper#26<Int32, Int32>)): List#42<Mapper#26<Int32, Int32>>;
+    let first#226: Mapper#26<Int32, Int32> = ops#225.get#173(0);
+    let byName#235: Map#227<String, Mapper#26<Int32, Int32>> = new constructor#236<String, Mapper#26<Int32, Int32>>((list(new constructor#119<String, Mapper#26<Int32, Int32>>("plus", plus#224), new constructor#119<String, Mapper#26<Int32, Int32>>("same", ofInt#92))): List#42<Pair#21<String, Mapper#26<Int32, Int32>>>);
+    let fallback#237: Mapper#26<Int32, Int32> = byName#235.getOr#238("none", plus#224);
+    let fromList#239: List#42<Mapper#26<Int32, Int32>> = allOf#112<Int32>();
+    let maybeInt#240: Mapper#26<Int32, Int32>? = maybeOf#110<Int32>(true);
+    let noneInt#241: Mapper#26<Int32, Int32>? = maybeOf#110<Int32>(false);
+    let mine#242: Mapper#26<Int32, Int32>? = (asNullable(plus#224)): Mapper#26<Int32, Int32>?;
+    let pack#243: Pack#7<Int32> = new constructor#48<Int32>((list(plus#224)): List#42<Mapper#26<Int32, Int32>>, (null): Mapper#26<Int32, Int32>?);
+    pack#243.last#47 = (asNullable(plus#224)): Mapper#26<Int32, Int32>?;
+    let held#244: Box#3<Mapper#26<Int32, Int32>> = new constructor#33<Mapper#26<Int32, Int32>>(plus#224);
+    let cell#245: Cell#8<Mapper#26<Int32, Int32>> = new constructor#50<Mapper#26<Int32, Int32>>(ofInt#92);
+    cell#245.value#49 = plus#224;
+    let lift#246: Mapper#26<Mapper#26<Int32, Int32>, Int32> = (fn ~fn#247(f#248: Mapper#26<Int32, Int32>): Int32 {
+      return f#248(30);
+    }): Mapper#26<Mapper#26<Int32, Int32>, Int32>;
+    let liftNamed#249: IntLift#9 = (fn ~fn#250(f#251: Mapper#26<Int32, Int32>): Int32 {
+      return f#251(31);
+    }): IntLift#9;
+    let give#252: Supplier#84<Mapper#26<Int32, Int32>> = (fn ~fn#253(): Mapper#26<Int32, Int32> [plus#224] {
+      return plus#224;
+    }): Supplier#84<Mapper#26<Int32, Int32>>;
+    let ones#254: List#42<Int32> = listedMap#144<Mapper#26<Int32, Int32>, Int32>((upcast(ops#225)): Listed#44<Mapper#26<Int32, Int32>>, (fn ~fn#255(f#256: Mapper#26<Int32, Int32>): Int32 {
+      return f#256(1);
+    }): Mapper#26<Mapper#26<Int32, Int32>, Int32>);
+    var total#257: Int32 = 0;
+    {
+      let ~length#258: Int32 = ops#225.length#174();
+      var ~i#259: Int32 = 0;
+      ~loop#260: while (%Int32.lt(~i#259, ~length#258)) {
+        let f#261: Mapper#26<Int32, Int32> = ops#225.get#173(~i#259);
+        ~i#259 = %Int32.add(~i#259, 1);
+        total#257 = %Int32.add(total#257, f#261(2));
+      }
+    }
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("nested ", ops#225.get#173(1)(20).toString#169(omitted)), " "), first#226(21).toString#169(omitted)), " "), lifted#109(ops#225.get#173(2), 22).toString#169(omitted)), " "), byName#235.getOr#238("plus", ofInt#92)(23).toString#169(omitted)), " "), fallback#237(24).toString#169(omitted)), " "), fromList#239.get#173(0)(25).toString#169(omitted)));
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("nested ", orLess#70(maybeInt#240, 26).toString#169(omitted)), " "), orLess#70(noneInt#241, 27).toString#169(omitted)), " "), orLess#70(mine#242, 28).toString#169(omitted)), " "), pack#243.fs#46.get#173(0)(29).toString#169(omitted)), " "), orLess#70(pack#243.last#47, 30).toString#169(omitted)), " "), held#244.value#17(33).toString#169(omitted)), " "), lifted#109(held#244.value#17, 34).toString#169(omitted)));
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("nested ", lift#246(plus#224).toString#169(omitted)), " "), liftNamed#249(plus#224).toString#169(omitted)), " "), give#252()(32).toString#169(omitted)), " "), ones#254.join#191(",", (fn ~fn#262(n#263: Int32): String {
+      return n#263.toString#169(omitted);
+    }): Mapper#26<Int32, String>)), " "), total#257.toString#169(omitted)), " "), cell#245.value#49(35).toString#169(omitted)), " "), single#59<Mapper#26<Int32, Int32>>(plus#224).get#173(0)(40).toString#169(omitted)));
+  }
 
   init {
-    init ~console#149 = getConsole#192(omitted);
-    init m#60 = (fn ~fn#131(~item#132: String): String {
-      return identity#37<String>(~item#132);
-    }): Mapper#21<String, String>;
-    init op#61 = (fn ~fn#133(~x#134: Int32): Int32 {
-      return identity#37<Int32>(~x#134);
+    init ~console#167 = getConsole#264(omitted);
+    init m#71 = (fn ~fn#149(~item#150: String): String {
+      return identity#52<String>(~item#150);
+    }): Mapper#26<String, String>;
+    init op#72 = (fn ~fn#151(~x#152: Int32): Int32 {
+      return identity#52<Int32>(~x#152);
     }): IntOp#2;
-    init present#65 = (fn ~fn#135(~item#136: Int32): Boolean {
-      return isPresent#39<Int32>((asNullable(~item#136)): Int32?);
-    }): Predicate#62<Int32>;
-    init pairs2#71 = (fn ~fn#137(~key#138: String, ~value#139: Int32): Pair#16<String, Int32> {
-      return pairOf#41<String, Int32>(~key#138, ~value#139);
-    }): EntryMapper#66<String, Int32, Pair#16<String, Int32>>;
-    init one#72 = (fn ~fn#140(~item#141: Int32): List#46<Int32> {
-      return single#44<Int32>(~item#141);
-    }): Mapper#21<Int32, List#46<Int32>>;
-    init none#76 = (fn ~fn#142(): List#46<String> {
-      return nothing#50<String>();
-    }): Supplier#73<List#46<String>>;
-    init explicit#77 = (fn ~fn#143(~item#144: Int32): Int32 {
-      return identity#37<Int32>(~item#144);
-    }): Mapper#21<Int32, Int32>;
-    init maybe#78 = (asNullable((fn ~fn#145(~item#146: Int32): Int32 {
-      return identity#37<Int32>(~item#146);
-    }): Mapper#21<Int32, Int32>)): Mapper#21<Int32, Int32>?;
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("lets ", m#60("a")), " "), op#61(1).toString#151(omitted)), " "), present#65(2).toString#153()), " "), pairs2#71("k", 3).key#154), " "), one#72(4).get#155(0).toString#151(omitted)), " "), none#76().length#156().toString#151(omitted)), " "), explicit#77(5).toString#151(omitted)), " "), orLess#59(maybe#78, 6).toString#151(omitted)));
-    init holder#79 = new constructor#34((fn ~fn#157(~x#158: Int32): Int32 {
-      return identity#37<Int32>(~x#158);
-    }): IntOp#2, (fn ~fn#159(~x#160: String): String {
-      return identity#37<String>(~x#160);
+    init present#76 = (fn ~fn#153(~item#154: Int32): Boolean {
+      return isPresent#54<Int32>((asNullable(~item#154)): Int32?);
+    }): Predicate#73<Int32>;
+    init pairs2#82 = (fn ~fn#155(~key#156: String, ~value#157: Int32): Pair#21<String, Int32> {
+      return pairOf#56<String, Int32>(~key#156, ~value#157);
+    }): EntryMapper#77<String, Int32, Pair#21<String, Int32>>;
+    init one#83 = (fn ~fn#158(~item#159: Int32): List#42<Int32> {
+      return single#59<Int32>(~item#159);
+    }): Mapper#26<Int32, List#42<Int32>>;
+    init none#87 = (fn ~fn#160(): List#42<String> {
+      return nothing#61<String>();
+    }): Supplier#84<List#42<String>>;
+    init explicit#88 = (fn ~fn#161(~item#162: Int32): Int32 {
+      return identity#52<Int32>(~item#162);
+    }): Mapper#26<Int32, Int32>;
+    init maybe#89 = (asNullable((fn ~fn#163(~item#164: Int32): Int32 {
+      return identity#52<Int32>(~item#164);
+    }): Mapper#26<Int32, Int32>)): Mapper#26<Int32, Int32>?;
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("lets ", m#71("a")), " "), op#72(1).toString#169(omitted)), " "), present#76(2).toString#171()), " "), pairs2#82("k", 3).key#172), " "), one#83(4).get#173(0).toString#169(omitted)), " "), none#87().length#174().toString#169(omitted)), " "), explicit#88(5).toString#169(omitted)), " "), orLess#70(maybe#89, 6).toString#169(omitted)));
+    init holder#90 = new constructor#39((fn ~fn#175(~x#176: Int32): Int32 {
+      return identity#52<Int32>(~x#176);
+    }): IntOp#2, (fn ~fn#177(~x#178: String): String {
+      return identity#52<String>(~x#178);
     }): Same#1<String>);
-    init ops#80 = (list((fn ~fn#161(~x#162: Int32): Int32 {
-      return identity#37<Int32>(~x#162);
-    }): IntOp#2, op#61)): List#46<IntOp#2>;
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("places ", apply#52((fn ~fn#163(~x#164: Int32): Int32 {
-      return identity#37<Int32>(~x#164);
-    }): IntOp#2, 7).toString#151(omitted)), " "), holder#79.op#32(8).toString#151(omitted)), " "), holder#79.same#33("h")), " "), ops#80.get#155(0)(9).toString#151(omitted)), " "), sameOf#55<Int32>()(10).toString#151(omitted)), " "), twice#53<Int32>((fn ~fn#165(~item#166: Int32): Int32 {
-      return identity#37<Int32>(~item#166);
-    }): Mapper#21<Int32, Int32>, 11).toString#151(omitted)));
-    init ofInt#81 = sameOf#55<Int32>();
-    init boxed#82 = new constructor#28<Int32>(4).selfMapper#25();
-    init twin#83 = new constructor#36<Int32>(ofInt#81);
-    init fromField#84 = twin#83.f#35;
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("instantiated ", ofInt#81(13).toString#151(omitted)), " "), boxed#82(14).toString#151(omitted)), " "), twin#83.f#35(15).toString#151(omitted)), " "), fromField#84(16).toString#151(omitted)), " "), twice#53<Int32>(sameOf#55<Int32>(), 17).toString#151(omitted)), " "), new constructor#28<Float64>(2.5).selfMapper#25()(1.5).toString#168()));
-    init ns#85 = (list(1, 2, 3)): List#46<Int32>;
-    init same#86 = listedMap#126<Int32, Int32>((upcast(ns#85)): Listed#48<Int32>, (fn ~fn#169(~item#170: Int32): Int32 {
-      return identity#37<Int32>(~item#170);
-    }): Mapper#21<Int32, Int32>);
-    init kept#87 = keepAll#57<String>((list("x", "y")): List#46<String>);
-    init wrapped#88 = listedMap#126<Int32, Box#3<Int32>>((upcast(ns#85)): Listed#48<Int32>, (fn ~fn#171(~item#172: Int32): Box#3<Int32> {
-      return wrap#29<Int32>(~item#172);
-    }): Mapper#21<Int32, Box#3<Int32>>);
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("generic calls ", same#86.join#173(",", (fn ~fn#174(n#175: Int32): String {
-      return n#175.toString#151(omitted);
-    }): Mapper#21<Int32, String>)), " "), kept#87.join#173(",", (fn ~fn#176(s#177: String): String {
-      return s#177;
-    }): Mapper#21<String, String>)), " "), wrapped#88.get#155(2).value#12.toString#151(omitted)));
-    init s#89 = (fn ~fn#178(~x#179: String): String {
-      return identity#37<String>(~x#179);
+    init ops#91 = (list((fn ~fn#179(~x#180: Int32): Int32 {
+      return identity#52<Int32>(~x#180);
+    }): IntOp#2, op#72)): List#42<IntOp#2>;
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("places ", apply#63((fn ~fn#181(~x#182: Int32): Int32 {
+      return identity#52<Int32>(~x#182);
+    }): IntOp#2, 7).toString#169(omitted)), " "), holder#90.op#37(8).toString#169(omitted)), " "), holder#90.same#38("h")), " "), ops#91.get#173(0)(9).toString#169(omitted)), " "), sameOf#66<Int32>()(10).toString#169(omitted)), " "), twice#64<Int32>((fn ~fn#183(~item#184: Int32): Int32 {
+      return identity#52<Int32>(~item#184);
+    }): Mapper#26<Int32, Int32>, 11).toString#169(omitted)));
+    init ofInt#92 = sameOf#66<Int32>();
+    init boxed#93 = new constructor#33<Int32>(4).selfMapper#30();
+    init twin#94 = new constructor#41<Int32>(ofInt#92);
+    init fromField#95 = twin#94.f#40;
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("instantiated ", ofInt#92(13).toString#169(omitted)), " "), boxed#93(14).toString#169(omitted)), " "), twin#94.f#40(15).toString#169(omitted)), " "), fromField#95(16).toString#169(omitted)), " "), twice#64<Int32>(sameOf#66<Int32>(), 17).toString#169(omitted)), " "), new constructor#33<Float64>(2.5).selfMapper#30()(1.5).toString#186()));
+    init ns#96 = (list(1, 2, 3)): List#42<Int32>;
+    init same#97 = listedMap#144<Int32, Int32>((upcast(ns#96)): Listed#44<Int32>, (fn ~fn#187(~item#188: Int32): Int32 {
+      return identity#52<Int32>(~item#188);
+    }): Mapper#26<Int32, Int32>);
+    init kept#98 = keepAll#68<String>((list("x", "y")): List#42<String>);
+    init wrapped#99 = listedMap#144<Int32, Box#3<Int32>>((upcast(ns#96)): Listed#44<Int32>, (fn ~fn#189(~item#190: Int32): Box#3<Int32> {
+      return wrap#34<Int32>(~item#190);
+    }): Mapper#26<Int32, Box#3<Int32>>);
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("generic calls ", same#97.join#191(",", (fn ~fn#192(n#193: Int32): String {
+      return n#193.toString#169(omitted);
+    }): Mapper#26<Int32, String>)), " "), kept#98.join#191(",", (fn ~fn#194(s#195: String): String {
+      return s#195;
+    }): Mapper#26<String, String>)), " "), wrapped#99.get#173(2).value#17.toString#169(omitted)));
+    init s#100 = (fn ~fn#196(~x#197: String): String {
+      return identity#52<String>(~x#197);
     }): Same#1<String>;
-    init back#90 = (toFun((fromFun(s#89)): fn (String): String)): Mapper#21<String, String>;
-    init direct#91 = (fn ~fn#180(~arg0#181: Int32): Int32 {
-      return identity#37<Int32>(~arg0#181);
+    init back#101 = (toFun((fromFun(s#100)): fn (String): String)): Mapper#26<String, String>;
+    init direct#102 = (fn ~fn#198(~arg0#199: Int32): Int32 {
+      return identity#52<Int32>(~arg0#199);
     }): Same#1<Int32>;
-    init inferred#92 = (fn ~fn#182(~arg0#183: Boolean): Boolean {
-      return identity#37<Boolean>(~arg0#183);
+    init inferred#103 = (fn ~fn#200(~arg0#201: Boolean): Boolean {
+      return identity#52<Boolean>(~arg0#201);
     }): Same#1<Boolean>;
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("converted ", back#90("b")), " "), direct#91(12).toString#151(omitted)), " "), inferred#92(true).toString#153()));
-    init wrap#93 = (fn ~fn#184(~item#185: Int32): Box#3<Int32> {
-      return wrap#29<Int32>(~item#185);
-    }): Mapper#21<Int32, Box#3<Int32>>;
-    init box#94 = new constructor#28<String>("v");
-    init pairs#95 = (value { let ~receiver#186: Box#3<String> = box#94; (fn ~fn#187(~item#188: Int32): Pair#16<String, Int32> [~receiver#186] { return ~receiver#186.pairWith#13<Int32>(~item#188); }): Mapper#21<Int32, Pair#16<String, Int32>> }): Mapper#21<Int32, Pair#16<String, Int32>>;
-    init pairer#96 = box#94.pairer#26<Boolean>();
-    ~console#149.log#148(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("methods ", wrap#93(13).value#12.toString#151(omitted)), " "), wrap#29<Int32>(14).value#12.toString#151(omitted)), " "), pairs#95(15).key#154), pairs#95(15).value#189.toString#151(omitted)), " "), box#94.pairWith#13<Int32>(16).value#189.toString#151(omitted)), " "), box#94.mapped#19<String>((fn ~fn#190(~item#191: String): String {
-      return identity#37<String>(~item#191);
-    }): Mapper#21<String, String>).value#12), " "), box#94.selfMapper#25()("w")), " "), pairer#96(true).value#189.toString#153()));
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("converted ", back#101("b")), " "), direct#102(12).toString#169(omitted)), " "), inferred#103(true).toString#171()));
+    init wrap#104 = (fn ~fn#202(~item#203: Int32): Box#3<Int32> {
+      return wrap#34<Int32>(~item#203);
+    }): Mapper#26<Int32, Box#3<Int32>>;
+    init box#105 = new constructor#33<String>("v");
+    init pairs#106 = (value { let ~receiver#204: Box#3<String> = box#105; (fn ~fn#205(~item#206: Int32): Pair#21<String, Int32> [~receiver#204] { return ~receiver#204.pairWith#18<Int32>(~item#206); }): Mapper#26<Int32, Pair#21<String, Int32>> }): Mapper#26<Int32, Pair#21<String, Int32>>;
+    init pairer#107 = box#105.pairer#31<Boolean>();
+    ~console#167.log#166(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("methods ", wrap#104(13).value#17.toString#169(omitted)), " "), wrap#34<Int32>(14).value#17.toString#169(omitted)), " "), pairs#106(15).key#172), pairs#106(15).value#207.toString#169(omitted)), " "), box#105.pairWith#18<Int32>(16).value#207.toString#169(omitted)), " "), box#105.mapped#24<String>((fn ~fn#208(~item#209: String): String {
+      return identity#52<String>(~item#209);
+    }): Mapper#26<String, String>).value#17), " "), box#105.selfMapper#30()("w")), " "), pairer#107(true).value#207.toString#171()));
+    nestedRoles#114();
   }
 }

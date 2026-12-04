@@ -294,10 +294,20 @@ interfaces, as its own APIs use: `Mapper<Float64, Float64>` is
 `DoubleUnaryOperator`, `Mapper<T, Int>` `ToIntFunction<T>`,
 `Predicate<Int>` `IntPredicate`, `Supplier<Boolean>` `BooleanSupplier`,
 `Accumulator<Int, Int>` `IntBinaryOperator`, `EntryConsumer<K, Int>`
-`ObjIntConsumer<K>`; `Comparator` has none. Converting between names,
-`Step(f)`, is a method reference, `f::apply`, as is a generic function's
-result, `Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`),
-though not yet one inside another type, as `List<Mapper<T, T>>`.
+`ObjIntConsumer<K>`; `Comparator` has none. Only a value typed so
+directly (a parameter, result, local, or field) has a primitive
+interface; inside another type's type arguments (`List<Mapper<Int,
+Int>>` is `List<Function<Integer, Integer>>`, also in a map, a
+`Promise`, a generic class, or a role's own parameter or result), and
+nullable (`Mapper<Int, Int>?` is `@Nullable Function<Integer,
+Integer>`, as an `Int?` is an `Integer`), a role is always its generic
+interface, so no list or map is ever copied to convert it. Converting
+between names, `Step(f)`, is a method reference, `f::apply`, as is a
+value going between the two forms: an item read from such a list, given
+where an `IntUnaryOperator` is wanted (`Core.listGet(ops, 0)::apply`), or
+put into one (`plus::applyAsInt`), and a generic function's result,
+`Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`). Calling
+one calls its own method, `Core.listGet(ops, 0).apply(1)`.
 
 Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven

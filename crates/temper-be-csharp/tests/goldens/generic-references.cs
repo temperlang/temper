@@ -3,12 +3,16 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TemperLang.Core;
+using IntLift = System.Func<System.Func<int, int>, int>;
 using IntOp = System.Func<int, int>;
 
 namespace GenericReferences;
 
 public static class GenericReferencesGlobal
 {
+    internal static readonly ILoggingConsole console;
+    internal static readonly Func<int, int> ofInt;
+
     public static T Identity<T>(T x)
     {
         return x;
@@ -70,6 +74,70 @@ public static class GenericReferencesGlobal
         }
     }
 
+    internal static int Incr(int n)
+    {
+        return n + 1;
+    }
+
+    /// <param name="f"><c>int Mapper&lt;int, int&gt;(int item)</c></param>
+    internal static int Lifted(Func<int, int> f, int x)
+    {
+        return f(x);
+    }
+
+    internal static Func<T, T>? MaybeOf<T>(bool keep)
+    {
+        if (keep)
+        {
+            return (T item) => Identity(item);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static IReadOnlyList<Func<T, T>> AllOf<T>()
+    {
+        return Listed.CreateReadOnlyList<Func<T, T>>((T item) => Identity(item), (T item2) => Identity(item2));
+    }
+
+    internal static void NestedRoles()
+    {
+        Func<int, int> plus = Incr;
+        IReadOnlyList<Func<int, int>> ops = Listed.CreateReadOnlyList<Func<int, int>>(plus, ofInt, Incr);
+        Func<int, int> first = Listed.Get(ops, 0);
+        IReadOnlyDictionary<string, Func<int, int>> byName = global::TemperLang.Core.Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Func<int, int>>>(new KeyValuePair<string, Func<int, int>>("plus", plus), new KeyValuePair<string, Func<int, int>>("same", ofInt)));
+        Func<int, int> fallback = global::TemperLang.Core.Mapped.GetOrDefault(byName, "none", plus);
+        IReadOnlyList<Func<int, int>> fromList = AllOf<int>();
+        Func<int, int>? maybeInt = MaybeOf<int>(true);
+        Func<int, int>? noneInt = MaybeOf<int>(false);
+        Func<int, int>? mine = plus;
+        Pack<int> pack = new Pack<int>(Listed.CreateReadOnlyList<Func<int, int>>(plus), null);
+        pack.Last = plus;
+        Box<Func<int, int>> held = new Box<Func<int, int>>(plus);
+        Cell<Func<int, int>> cell = new Cell<Func<int, int>>(ofInt);
+        cell.Value = plus;
+        Func<Func<int, int>, int> lift = (Func<int, int> f) => f(30);
+        IntLift liftNamed = (Func<int, int> f2) => f2(31);
+        Func<Func<int, int>> give = () => plus;
+        IReadOnlyList<int> ones = Listed.ToReadOnlyList(Enumerable.Select(ops, (Func<int, int> f3) => f3(1)));
+        int total = 0;
+        {
+            int length = ops.Count;
+            int i = 0;
+            while (i < length)
+            {
+                Func<int, int> f4 = Listed.Get(ops, i);
+                i = i + 1;
+                total = total + f4(2);
+            }
+        }
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"nested {Listed.Get(ops, 1)(20)} {first(21)} {Lifted(Listed.Get(ops, 2), 22)} {(global::TemperLang.Core.Mapped.GetOrDefault(byName, "plus", ofInt)(23))} {fallback(24)} {Listed.Get(fromList, 0)(25)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"nested {OrLess(maybeInt, 26)} {OrLess(noneInt, 27)} {OrLess(mine, 28)} {Listed.Get(pack.Fs, 0)(29)} {OrLess(pack.Last, 30)} {held.Value(33)} {Lifted(held.Value, 34)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"nested {lift(plus)} {liftNamed(plus)} {give()(32)} {Listed.Join(ones, ",", (int n) => n.ToString(CultureInfo.InvariantCulture))} {total} {cell.Value(35)} {Listed.Get(Single(plus), 0)(40)}"));
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -90,7 +158,7 @@ public static class GenericReferencesGlobal
 
     static GenericReferencesGlobal()
     {
-        ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("GenericReferences");
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("GenericReferences");
         Func<string, string> m = (string item) => Identity(item);
         IntOp op = (int x) => Identity(x);
         Func<int, bool> present = (int item) => IsPresent(Optional.Of<int>(item));
@@ -103,7 +171,7 @@ public static class GenericReferencesGlobal
         Holder holder = new Holder((int x) => Identity(x), (string x) => Identity(x));
         IReadOnlyList<IntOp> ops = Listed.CreateReadOnlyList<IntOp>((int x) => Identity(x), op);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"places {Apply((int x) => Identity(x), 7)} {holder.Op(8)} {holder.Same("h")} {Listed.Get(ops, 0)(9)} {SameOf<int>()(10)} {Twice((int item) => Identity(item), 11)}"));
-        Func<int, int> ofInt = SameOf<int>();
+        ofInt = SameOf<int>();
         Func<int, int> boxed = new Box<int>(4).SelfMapper();
         Twin<int> twin = new Twin<int>(ofInt);
         Func<int, int> fromField = twin.F;
@@ -125,5 +193,6 @@ public static class GenericReferencesGlobal
         pairs = (int item) => receiver.PairWith(item);
         Func<bool, KeyValuePair<string, bool>> pairer = box.Pairer<bool>();
         console.Log(string.Create(CultureInfo.InvariantCulture, $"methods {wrap(13).Value} {Boxes.Wrap(14).Value} {pairs(15).Key}{pairs(15).Value} {box.PairWith(16).Value} {box.Mapped((string item) => Identity(item)).Value} {box.SelfMapper()("w")} {(pairer(true).Value ? "true" : "false")}"));
+        NestedRoles();
     }
 }

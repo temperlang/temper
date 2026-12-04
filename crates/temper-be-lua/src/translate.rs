@@ -600,8 +600,11 @@ impl<'a> Translator<'a> {
                     texts.push(self.ty(a)?);
                 }
                 match (self.qname(decl).as_str(), texts.as_slice()) {
+                    // A union's or function type's items in parentheses,
+                    // as `(fun(arg0: T): T)[]`, which would else be a
+                    // function of a list.
                     ("core.type List" | "core.type Listed" | "core.type ListBuilder", [t]) => {
-                        match t.contains('|') {
+                        match t.contains('|') || t.starts_with("fun(") {
                             true => format!("({t})[]"),
                             false => format!("{t}[]"),
                         }

@@ -3,6 +3,8 @@ import {
   listedGet,
   listedJoin,
   listedMap,
+  mapConstructor,
+  mappedGetOr,
   pairConstructor,
   type,
 } from "@temperlang/core";
@@ -107,6 +109,107 @@ function orLess(f, x) {
   } else {
     return -1;
   }
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function incr(n) {
+  return (n + 1) | 0;
+}
+
+/**
+ * @param {(arg0: number) => number} f
+ * @param {number} x
+ * @returns {number}
+ */
+function lifted(f, x) {
+  return f(x);
+}
+
+/**
+ * @template T
+ * @param {boolean} keep
+ * @returns {((arg0: T) => T) | null}
+ */
+function maybeOf(keep) {
+  if (keep) {
+    return (item) => identity(item);
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @template T
+ * @returns {readonly ((arg0: T) => T)[]}
+ */
+function allOf() {
+  return Object.freeze([((item) => identity(item)), ((item2) => identity(item2))]);
+}
+
+function nestedRoles() {
+  /** @type {(arg0: number) => number} */
+  const plus = incr;
+  /** @type {readonly ((arg0: number) => number)[]} */
+  const ops = Object.freeze([plus, ofInt, incr]);
+  /** @type {(arg0: number) => number} */
+  const first = listedGet(/** @type {((arg0: number) => number)[]} */ (ops), 0);
+  /** @type {Map<string, (arg0: number) => number>} */
+  const byName = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("plus", plus), pairConstructor("same", ofInt)])));
+  /** @type {(arg0: number) => number} */
+  const fallback = mappedGetOr(byName, "none", plus);
+  /** @type {readonly ((arg0: number) => number)[]} */
+  const fromList = allOf();
+  /** @type {((arg0: number) => number) | null} */
+  const maybeInt = maybeOf(true);
+  /** @type {((arg0: number) => number) | null} */
+  const noneInt = maybeOf(false);
+  /** @type {((arg0: number) => number) | null} */
+  const mine = plus;
+  /** @type {Pack<number>} */
+  const pack = new Pack(Object.freeze([plus]), null);
+  pack.last = plus;
+  /** @type {Box<(arg0: number) => number>} */
+  const held = new Box(plus);
+  /** @type {Cell<(arg0: number) => number>} */
+  const cell = new Cell(ofInt);
+  cell.value = plus;
+  /**
+   * @param {(arg0: number) => number} f
+   * @returns {number}
+   */
+  function lift(f) {
+    return f(30);
+  }
+  /**
+   * @param {(arg0: number) => number} f2
+   * @returns {number}
+   */
+  function liftNamed(f2) {
+    return f2(31);
+  }
+  /** @returns {(arg0: number) => number} */
+  function give() {
+    return plus;
+  }
+  /** @type {readonly number[]} */
+  const ones = listedMap(/** @type {((arg0: number) => number)[]} */ (ops), (f3) => f3(1));
+  let total = 0;
+  {
+    const length = ops.length;
+    let i = 0;
+    while (i < length) {
+      /** @type {(arg0: number) => number} */
+      const f4 = listedGet(/** @type {((arg0: number) => number)[]} */ (ops), i);
+      i = (i + 1) | 0;
+      total = (total + f4(2)) | 0;
+    }
+  }
+  console.log(`nested ${listedGet(/** @type {((arg0: number) => number)[]} */ (ops), 1)(20)} ${first(21)} ${lifted(listedGet(/** @type {((arg0: number) => number)[]} */ (ops), 2), 22)} ${mappedGetOr(byName, "plus", ofInt)(23)} ${fallback(24)} ${listedGet(/** @type {((arg0: number) => number)[]} */ (fromList), 0)(25)}`);
+  console.log(`nested ${orLess(maybeInt, 26)} ${orLess(noneInt, 27)} ${orLess(mine, 28)} ${listedGet(/** @type {((arg0: number) => number)[]} */ (pack.fs), 0)(29)} ${orLess(pack.last, 30)} ${held.value(33)} ${lifted(held.value, 34)}`);
+  console.log(`nested ${lift(plus)} ${liftNamed(plus)} ${give()(32)} ${listedJoin(/** @type {number[]} */ (ones), ",", (n) => n.toString())} ${total} ${cell.value(35)} ${listedGet(/** @type {((arg0: number) => number)[]} */ (single(plus)), 0)(40)}`);
 }
 
 /**
@@ -233,6 +336,76 @@ class Twin extends type() {
   }
 }
 
+/** @template T */
+class Pack extends type() {
+  /** @type {readonly ((arg0: T) => T)[]} */
+  #fs;
+  /** @type {((arg0: T) => T) | null} */
+  #last;
+
+  /**
+   * @template T
+   * @param {{ fs: readonly ((arg0: T) => T)[], last: ((arg0: T) => T) | null }} props
+   * @returns {Pack<T>}
+   */
+  static new(props) {
+    return new Pack(props.fs, props.last);
+  }
+
+  /**
+   * @param {readonly ((arg0: T) => T)[]} fs
+   * @param {((arg0: T) => T) | null} last
+   */
+  constructor(fs, last) {
+    super();
+    this.#fs = fs;
+    this.#last = last;
+  }
+
+  /** @returns {readonly ((arg0: T) => T)[]} */
+  get fs() {
+    return this.#fs;
+  }
+
+  /** @returns {((arg0: T) => T) | null} */
+  get last() {
+    return this.#last;
+  }
+
+  /** @param {((arg0: T) => T) | null} value */
+  set last(value) {
+    this.#last = value;
+  }
+}
+
+/** @template T */
+class Cell extends type() {
+  /** @type {T} */
+  #value;
+
+  /** @param {T} value */
+  constructor(value) {
+    super();
+    this.#value = value;
+  }
+
+  /** @returns {T} */
+  get value() {
+    return this.#value;
+  }
+
+  /** @param {T} value */
+  set value(value) {
+    this.#value = value;
+  }
+}
+
+/**
+ * @callback IntLift
+ * @param {(arg0: number) => number} f
+ * @returns {number}
+ */
+
 /** @type {(arg0: string) => string} */
 const m = (item) => identity(item);
 /** @type {IntOp} */
@@ -297,3 +470,4 @@ const pairs = t$0;
 /** @type {(arg0: boolean) => import("@temperlang/core/pair.js").Pair<string, boolean>} */
 const pairer = box.pairer();
 console.log(`methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${box.mapped((item) => identity(item)).value} ${box.selfMapper()("w")} ${pairer(true).value}`);
+nestedRoles();

@@ -384,6 +384,37 @@ function scaler(k) {
   return (x) => x * k;
 }
 
+/**
+ * @param {number} n
+ * @param {((arg0: number) => number) | null} [f]
+ * @returns {number}
+ */
+function bumpWith(n, f) {
+  f ??= addOne;
+  return f(n);
+}
+
+/**
+ * @param {((arg0: number) => boolean) | null} maybe
+ * @returns {(arg0: number) => boolean}
+ */
+function orNever(maybe) {
+  /**
+   * @param {number} x
+   * @returns {boolean}
+   */
+  function never(x) {
+    return false;
+  }
+  {
+    if (maybe == null) {
+      return never;
+    } else {
+      return maybe;
+    }
+  }
+}
+
 function primitiveRoles() {
   /** @type {(arg0: number) => number} */
   const incr = addOne;
@@ -477,6 +508,13 @@ function primitiveRoles() {
   const halves = halveAll(Object.freeze([1, 3]), (n4) => n4 * 0.5);
   console.log(`primitive ${float64ToString(listedGet(/** @type {number[]} */ (scaled), 2))} ${listedGet(/** @type {number[]} */ (sizes), 0)} ${listedGet(/** @type {string[]} */ (names), 1)} ${float64ToString(listedGet(/** @type {number[]} */ (halves), 1))} ${mapTwice(incr, 3)} ${float64ToString(mapTwice(doubleIt, 1.5))} ${applyTo(incr, 1)} ${wide(2n).toString()}`);
   console.log(`primitive ${listedFilter(/** @type {number[]} */ (floats), tiny).length} ${three()} ${float64ToString(half())} ${yes()} ${tally} ${float64ToString(listedReduceFrom(/** @type {number[]} */ (floats), 1.0, times))} ${listedGet(/** @type {number[]} */ (mappedToListWith(named, keyed)), 1)} ${notes}`);
+  /** @type {readonly ((arg0: number) => number)[]} */
+  const scalers = Object.freeze([doubleIt, scaler(3.0)]);
+  /** @type {((arg0: number) => boolean) | null} */
+  const maybeTiny = tiny;
+  /** @type {(arg0: number) => boolean} */
+  const tinyAgain = orNever(maybeTiny);
+  console.log(`held ${float64ToString(listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 1)(2.0))} ${float64ToString(listedGet(/** @type {number[]} */ (scaleAll(floats, listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 0))), 1))} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${listedFilter(/** @type {number[]} */ (floats), tinyAgain).length} ${orNever(null)(0.5)}`);
 }
 
 /**

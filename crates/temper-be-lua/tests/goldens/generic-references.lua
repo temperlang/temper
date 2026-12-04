@@ -1,5 +1,8 @@
 local temper = require("temper-core")
 
+---@type fun(arg0: integer): integer
+local ofInt
+
 ---@generic T
 ---@param x T
 ---@return T
@@ -174,6 +177,112 @@ local function orLess(f, x)
   end
 end
 
+---@param n integer
+---@return integer
+local function incr(n)
+  return temper.int32_add(n, 1)
+end
+
+---@param f fun(arg0: integer): integer
+---@param x integer
+---@return integer
+local function lifted(f, x)
+  return f(x)
+end
+
+---@generic T
+---@param keep boolean
+---@return (fun(arg0: T): T)|temper.Null
+local function maybeOf(keep)
+  if keep then
+    return function(item) return identity(item) end
+  else
+    return temper.null
+  end
+end
+
+---@generic T
+---@return (fun(arg0: T): T)[]
+local function allOf()
+  return { function(item) return identity(item) end, function(item2) return identity(item2) end }
+end
+
+---@class generic-references.Pack
+---@field fs (fun(arg0: any): any)[]
+---@field last (fun(arg0: any): any)|temper.Null
+
+---@class generic-references.Pack.type: temper.Type
+---@operator call: generic-references.Pack
+local Pack = temper.type("generic-references.Pack")
+
+---@param this generic-references.Pack
+---@param fs (fun(arg0: any): any)[]
+---@param last (fun(arg0: any): any)|temper.Null
+function Pack.constructor(this, fs, last)
+  this.fs = fs
+  this.last = last
+end
+
+---@class generic-references.Cell
+---@field value any
+
+---@class generic-references.Cell.type: temper.Type
+---@operator call: generic-references.Cell
+local Cell = temper.type("generic-references.Cell")
+
+---@param this generic-references.Cell
+---@param value any
+function Cell.constructor(this, value)
+  this.value = value
+end
+
+---@alias generic-references.IntLift fun(f: fun(arg0: integer): integer): integer
+
+local function nestedRoles()
+  local plus = incr
+  local ops = { plus, ofInt, incr }
+  local first = temper.list_get(ops, 0)
+  local byName = temper.map_constructor({ temper.pair_constructor("plus", plus), temper.pair_constructor("same", ofInt) })
+  local fallback = temper.mapped_getor(byName, "none", plus)
+  local fromList = allOf()
+  local maybeInt = maybeOf(true)
+  local noneInt = maybeOf(false)
+  local mine = plus
+  local pack = Pack({ plus }, temper.null)
+  pack.last = plus
+  local held = Box(plus)
+  local cell = Cell(ofInt)
+  cell.value = plus
+  ---@param f fun(arg0: integer): integer
+  ---@return integer
+  local function lift(f)
+    return f(30)
+  end
+  ---@param f2 fun(arg0: integer): integer
+  ---@return integer
+  local function liftNamed(f2)
+    return f2(31)
+  end
+  ---@return fun(arg0: integer): integer
+  local function give()
+    return plus
+  end
+  local ones = temper.listed_map(ops, function(f3) return f3(1) end)
+  local total = 0
+  do
+    local length = temper.list_length(ops)
+    local i = 0
+    while i < length do
+      local f4 = temper.list_get(ops, i)
+      i = temper.int32_add(i, 1)
+      total = temper.int32_add(total, f4(2))
+    end
+  end
+  temper.log("nested " .. temper.list_get(ops, 1)(20) .. " " .. first(21) .. " " .. lifted(temper.list_get(ops, 2), 22) .. " " .. temper.mapped_getor(byName, "plus", ofInt)(23) .. " " .. fallback(24) .. " " .. temper.list_get(fromList, 0)(25))
+  temper.log("nested " .. orLess(maybeInt, 26) .. " " .. orLess(noneInt, 27) .. " " .. orLess(mine, 28) .. " " .. temper.list_get(pack.fs, 0)(29) .. " " .. orLess(pack.last, 30) .. " " .. held.value(33) .. " " .. lifted(held.value, 34))
+  temper.log("nested " .. lift(plus) .. " " .. liftNamed(plus) .. " " .. give()(32) .. " " .. temper.listed_join(ones, ",", function(n) return tostring(n) end) .. " " .. total .. " " .. cell.value(35) .. " " .. temper.list_get(single(plus), 0)(40))
+end
+
 local m = function(item) return identity(item) end
 local op = function(x) return identity(x) end
 local present = function(item) return isPresent(item) end
@@ -186,7 +295,7 @@ temper.log("lets " .. m("a") .. " " .. op(1) .. " " .. tostring(present(2)) .. "
 local holder = Holder(function(x) return identity(x) end, function(x) return identity(x) end)
 local ops = { function(x) return identity(x) end, op }
 temper.log("places " .. apply(function(x) return identity(x) end, 7) .. " " .. holder.op(8) .. " " .. holder.same("h") .. " " .. temper.list_get(ops, 0)(9) .. " " .. sameOf()(10) .. " " .. twice(function(item) return identity(item) end, 11))
-local ofInt = sameOf()
+ofInt = sameOf()
 local boxed = Box(4):selfMapper()
 local twin = Twin(ofInt)
 local fromField = twin.f
@@ -207,6 +316,7 @@ local receiver = box
 local pairs_ = function(item) return receiver:pairWith(item) end
 local pairer = box:pairer()
 temper.log("methods " .. wrap(13).value .. " " .. Boxes.wrap(14).value .. " " .. pairs_(15).key .. pairs_(15).value .. " " .. box:pairWith(16).value .. " " .. box:mapped(function(item) return identity(item) end).value .. " " .. box:selfMapper()("w") .. " " .. tostring(pairer(true).value))
+nestedRoles()
 
 return {
   identity = identity,

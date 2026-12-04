@@ -316,6 +316,29 @@ public static class FunctionsGlobal
         return (double x) => x * k;
     }
 
+    /// <param name="f"><c>int Mapper&lt;int, int&gt;(int item)</c></param>
+    internal static int BumpWith(int n, Func<int, int>? f = null)
+    {
+        Func<int, int> f2 = f ?? AddOne;
+        return f2(n);
+    }
+
+    /// <param name="maybe"><c>bool Predicate&lt;double&gt;(double item)</c></param>
+    internal static Func<double, bool> OrNever(Func<double, bool>? maybe)
+    {
+        Func<double, bool> never = (double x) => false;
+        {
+            if (maybe == null)
+            {
+                return never;
+            }
+            else
+            {
+                return maybe;
+            }
+        }
+    }
+
     internal static void PrimitiveRoles()
     {
         Func<int, int> incr = AddOne;
@@ -366,6 +389,10 @@ public static class FunctionsGlobal
         IReadOnlyList<double> halves = HalveAll(Listed.CreateReadOnlyList<int>(1, 3), (int n4) => (double)n4 * 0.5);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"primitive {FormatFloat64(Listed.Get(scaled, 2))} {Listed.Get(sizes, 0)} {Listed.Get(names, 1)} {FormatFloat64(Listed.Get(halves, 1))} {MapTwice(incr, 3)} {FormatFloat64(MapTwice(doubleIt, 1.5))} {ApplyTo(incr, 1)} {wide(2L)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"primitive {Listed.ToReadOnlyList(Enumerable.Where(floats, tiny)).Count} {three()} {FormatFloat64(half())} {(yes() ? "true" : "false")} {tally} {FormatFloat64(Enumerable.Aggregate(floats, 1.0, times))} {Listed.Get(Mapped.ToListWith(named, keyed), 1)} {notes}"));
+        IReadOnlyList<Func<double, double>> scalers = Listed.CreateReadOnlyList<Func<double, double>>(doubleIt, Scaler(3.0));
+        Func<double, bool>? maybeTiny = tiny;
+        Func<double, bool> tinyAgain = OrNever(maybeTiny);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"held {FormatFloat64(Listed.Get(scalers, 1)(2.0))} {FormatFloat64(Listed.Get(ScaleAll(floats, Listed.Get(scalers, 0)), 1))} {BumpWith(1)} {BumpWith(2, incr)} {(tinyAgain(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, tinyAgain)).Count} {(OrNever(null)(0.5) ? "true" : "false")}"));
     }
 
     internal static string FormatFloat64(double d)

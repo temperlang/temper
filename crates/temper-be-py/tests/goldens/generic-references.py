@@ -4,9 +4,11 @@ from temper_core import (
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
     float64_to_string as _float64_to_string,
+    int_add as _int_add,
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
+    map_constructor as _map_constructor,
 )
 from typing import (
     Generic as _Generic,
@@ -135,6 +137,100 @@ def _or_less(f: _Callable[[int], int] | None, x: int, /) -> int:
         return -1
 
 
+def _incr(n: int, /) -> int:
+    return _int_add(n, 1)
+
+
+def _lifted(f: _Callable[[int], int], x: int, /) -> int:
+    return f(x)
+
+
+def _maybe_of(keep: bool, /) -> _Callable[[_T], _T] | None:
+    if keep:
+        return lambda item: identity(item)
+    else:
+        return None
+
+
+def _all_of() -> _Sequence[_Callable[[_T], _T]]:
+    return ((lambda item: identity(item)), (lambda item: identity(item)))
+
+
+class _Pack(_Generic[_T]):
+    __slots__ = ('_fs', '_last')
+    _fs: _Sequence[_Callable[[_T], _T]]
+    _last: _Callable[[_T], _T] | None
+
+    def __init__(self, /, fs: _Sequence[_Callable[[_T], _T]], last: _Callable[[_T], _T] | None) -> None:
+        self._fs = fs
+        self._last = last
+
+    @property
+    def fs(self, /) -> _Sequence[_Callable[[_T], _T]]:
+        return self._fs
+
+    @property
+    def last(self, /) -> _Callable[[_T], _T] | None:
+        return self._last
+
+    @last.setter
+    def last(self, value: _Callable[[_T], _T] | None, /) -> None:
+        self._last = value
+
+
+class _Cell(_Generic[_T]):
+    __slots__ = ('_value',)
+    _value: _T
+
+    def __init__(self, /, value: _T) -> None:
+        self._value = value
+
+    @property
+    def value(self, /) -> _T:
+        return self._value
+
+    @value.setter
+    def value(self, value: _T, /) -> None:
+        self._value = value
+
+
+_IntLift: _TypeAlias = _Callable[[_Callable[[int], int]], int]
+
+
+def _nested_roles() -> None:
+    plus = _incr
+    ops = (plus, _of_int, _incr)
+    first = _list_get(ops, 0)
+    by_name = _map_constructor((_Pair('plus', plus), _Pair('same', _of_int)))
+    fallback = by_name.get('none', plus)
+    from_list = _cast('_Sequence[_Callable[[int], int]]', _all_of())
+    maybe_int: _Callable[[int], int] | None = _cast('_Callable[[int], int] | None', _maybe_of(True))
+    none_int: _Callable[[int], int] | None = _cast('_Callable[[int], int] | None', _maybe_of(False))
+    mine: _Callable[[int], int] | None = plus
+    pack = _Pack((plus,), None)
+    pack.last = plus
+    held = _Box(plus)
+    cell = _Cell(_of_int)
+    cell.value = plus
+    def lift(f: _Callable[[int], int], /) -> int:
+        return f(30)
+    def lift_named(f: _Callable[[int], int], /) -> int:
+        return f(31)
+    def give() -> _Callable[[int], int]:
+        return plus
+    ones = _list_map(ops, lambda f: f(1))
+    total = 0
+    length = len(ops)
+    i = 0
+    while i < length:
+        f = _list_get(ops, i)
+        i = _int_add(i, 1)
+        total = _int_add(total, f(2))
+    _console.log(f"nested {_list_get(ops, 1)(20)} {first(21)} {_lifted(_list_get(ops, 2), 22)} {by_name.get('plus', _of_int)(23)} {fallback(24)} {_list_get(from_list, 0)(25)}")
+    _console.log(f'nested {_or_less(maybe_int, 26)} {_or_less(none_int, 27)} {_or_less(mine, 28)} {_list_get(pack.fs, 0)(29)} {_or_less(pack.last, 30)} {held.value(33)} {_lifted(held.value, 34)}')
+    _console.log(f"nested {lift(plus)} {lift_named(plus)} {give()(32)} {_list_join(ones, ',', lambda n: str(n))} {total} {cell.value(35)} {_list_get(single(plus), 0)(40)}")
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _m: _Callable[[str], str] = lambda item: identity(item)
 _op: _IntOp = lambda x: identity(x)
@@ -169,3 +265,4 @@ _receiver = _box
 _pairs: _Callable[[int], _Pair[str, int]] = lambda item: _receiver.pair_with(item)
 _pairer: _Callable[[bool], _Pair[str, bool]] = _cast('_Callable[[bool], _Pair[str, bool]]', _box.pairer())
 _console.log(f"methods {_wrap(13).value} {_Boxes.wrap(14).value} {_pairs(15).key}{_pairs(15).value} {_box.pair_with(16).value} {_box.mapped(lambda item: identity(item)).value} {_box.self_mapper()('w')} {_boolean_to_string(_pairer(True).value)}")
+_nested_roles()

@@ -302,6 +302,21 @@ def _scaler(k: float, /) -> _Callable[[float], float]:
     return lambda x: x * k
 
 
+def _bump_with(n: int, f: _Callable[[int], int] | None = None, /) -> int:
+    if f is None:
+        f = _add_one
+    return f(n)
+
+
+def _or_never(maybe: _Callable[[float], bool] | None, /) -> _Callable[[float], bool]:
+    def never(x: float, /) -> bool:
+        return False
+    if maybe is None:
+        return never
+    else:
+        return maybe
+
+
 def _primitive_roles() -> None:
     incr = _add_one
     double_it = _scaler(2.0)
@@ -347,6 +362,10 @@ def _primitive_roles() -> None:
     halves = _halve_all((1, 3), lambda n2: float(n2) * 0.5)
     _console.log(f'primitive {_float64_to_string(_list_get(scaled, 2))} {_list_get(sizes, 0)} {_list_get(names, 1)} {_float64_to_string(_list_get(halves, 1))} {_map_twice(incr, 3)} {_float64_to_string(_map_twice(double_it, 1.5))} {_apply_to(incr, 1)} {str(wide(2))}')
     _console.log(f'primitive {len(_list_filter(floats, tiny))} {three()} {_float64_to_string(half())} {_boolean_to_string(yes())} {tally} {_float64_to_string(_listed_reduce_from(floats, 1.0, times))} {_list_get(_mapped_to_list_with(_named, keyed), 1)} {notes}')
+    scalers = (double_it, _scaler(3.0))
+    maybe_tiny: _Callable[[float], bool] | None = tiny
+    tiny_again = _or_never(maybe_tiny)
+    _console.log(f'held {_float64_to_string(_list_get(scalers, 1)(2.0))} {_float64_to_string(_list_get(_scale_all(floats, _list_get(scalers, 0)), 1))} {_bump_with(1)} {_bump_with(2, incr)} {_boolean_to_string(tiny_again(0.5))} {len(_list_filter(floats, tiny_again))} {_boolean_to_string(_or_never(None)(0.5))}')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

@@ -400,6 +400,32 @@ local function scaler(k)
   return function(x) return x * k end
 end
 
+---@param n integer
+---@param f? (fun(arg0: integer): integer)|temper.Null
+---@return integer
+local function bumpWith(n, f)
+  if temper.is_null(f) then
+    f = addOne
+  end
+  ---@cast f fun(arg0: integer): integer
+  return f(n)
+end
+
+---@param maybe (fun(arg0: number): boolean)|temper.Null
+---@return fun(arg0: number): boolean
+local function orNever(maybe)
+  ---@param x number
+  ---@return boolean
+  local function never(x)
+    return false
+  end
+  if temper.is_null(maybe) then
+    return never
+  else
+    return maybe --[[@as fun(arg0: number): boolean]]
+  end
+end
+
 local function primitiveRoles()
   local incr = addOne
   local doubleIt = scaler(2.0)
@@ -474,6 +500,10 @@ local function primitiveRoles()
   local halves = halveAll({ 1, 3 }, function(n4) return temper.int32_tofloat64(n4) * 0.5 end)
   temper.log("primitive " .. temper.float64_tostring(temper.list_get(scaled, 2)) .. " " .. temper.list_get(sizes, 0) .. " " .. temper.list_get(names, 1) .. " " .. temper.float64_tostring(temper.list_get(halves, 1)) .. " " .. mapTwice(incr, 3) .. " " .. temper.float64_tostring(mapTwice(doubleIt, 1.5)) .. " " .. applyTo(incr, 1) .. " " .. temper.int64_tostring(wide(int64_2)))
   temper.log("primitive " .. temper.list_length(temper.listed_filter(floats, tiny)) .. " " .. three() .. " " .. temper.float64_tostring(half()) .. " " .. tostring(yes()) .. " " .. tally .. " " .. temper.float64_tostring(temper.listed_reducefrom(floats, 1.0, times)) .. " " .. temper.list_get(temper.mapped_tolistwith(named, keyed), 1) .. " " .. notes)
+  local scalers = { doubleIt, scaler(3.0) }
+  local maybeTiny = tiny
+  local tinyAgain = orNever(maybeTiny)
+  temper.log("held " .. temper.float64_tostring(temper.list_get(scalers, 1)(2.0)) .. " " .. temper.float64_tostring(temper.list_get(scaleAll(floats, temper.list_get(scalers, 0)), 1)) .. " " .. bumpWith(1) .. " " .. bumpWith(2, incr) .. " " .. tostring(tinyAgain(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, tinyAgain)) .. " " .. tostring(orNever(temper.null)(0.5)))
 end
 
 local counter = makeCounter(10)

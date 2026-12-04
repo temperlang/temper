@@ -23,6 +23,7 @@ import java.util.function.IntToDoubleFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.function.LongUnaryOperator;
 import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntBiFunction;
 import java.util.function.ToIntFunction;
@@ -272,6 +273,24 @@ public final class FunctionsGlobal {
         return x -> x * k;
     }
 
+    static int bumpWith(int n, @Nullable Function<Integer, Integer> f) {
+        IntUnaryOperator f2 = f != null ? f::apply : FunctionsGlobal::addOne;
+        return f2.applyAsInt(n);
+    }
+
+    static int bumpWith(int n) {
+        return bumpWith(n, null);
+    }
+
+    static DoublePredicate orNever(@Nullable Predicate<Double> maybe) {
+        DoublePredicate never = x -> false;
+        if (maybe == null) {
+            return never;
+        } else {
+            return maybe::test;
+        }
+    }
+
     static void primitiveRoles() {
         IntUnaryOperator incr = FunctionsGlobal::addOne;
         DoubleUnaryOperator doubleIt = scaler(2.0);
@@ -322,6 +341,10 @@ public final class FunctionsGlobal {
         List<Double> halves = halveAll(List.<Integer>of(1, 3), n4 -> (double) n4 * 0.5);
         console.log("primitive " + Core.float64ToString(Core.listGet(scaled, 2)) + " " + Core.listGet(sizes, 0) + " " + Core.listGet(names, 1) + " " + Core.float64ToString(Core.listGet(halves, 1)) + " " + mapTwice(incr::applyAsInt, 3) + " " + Core.float64ToString(mapTwice(doubleIt::applyAsDouble, 1.5)) + " " + applyTo(incr::applyAsInt, 1) + " " + Long.toString(wide.applyAsLong(2L)));
         console.log("primitive " + Core.listFilterDouble(floats, tiny).size() + " " + three.getAsInt() + " " + Core.float64ToString(half.getAsDouble()) + " " + yes.getAsBoolean() + " " + tally.value + " " + Core.float64ToString(Core.listedReduceDoubleToDouble(floats, 1.0, times)) + " " + Core.listGet(Core.mappedToListWith(named, keyed::applyAsInt), 1) + " " + notes.value);
+        List<Function<Double, Double>> scalers = List.<Function<Double, Double>>of(doubleIt::applyAsDouble, scaler(3.0)::applyAsDouble);
+        @Nullable Predicate<Double> maybeTiny = tiny::test;
+        DoublePredicate tinyAgain = orNever(maybeTiny);
+        console.log("held " + Core.float64ToString(Core.listGet(scalers, 1).apply(2.0)) + " " + Core.float64ToString(Core.listGet(scaleAll(floats, Core.listGet(scalers, 0)::apply), 1)) + " " + bumpWith(1) + " " + bumpWith(2, incr::applyAsInt) + " " + tinyAgain.test(0.5) + " " + Core.listFilterDouble(floats, tinyAgain).size() + " " + orNever(null).test(0.5));
     }
 
     static {

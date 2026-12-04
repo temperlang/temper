@@ -30,7 +30,8 @@ role names of primitive types (`Mapper<Float64, Float64>`,
 `Predicate<Float64>`, `Supplier<Boolean>`, `EntryConsumer<String, Int>`,
 …), which Java gives the JDK's primitive interfaces, such as
 `DoubleUnaryOperator`, called, passed to core's members, to a generic
-`Mapper<T, T>`, and converted to a `@fun` interface.
+`Mapper<T, T>`, and converted to a `@fun` interface, and held in a
+list, nullable, and as an optional parameter's default.
 The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -233,6 +234,11 @@ The log is what the interpreter gives.
     let halveAll(xs: List<Int>, f: Mapper<Int, Float64>): List<Float64> { xs.map(f) }
     let mapTwice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
     let scaler(k: Float64): Mapper<Float64, Float64> { fn (x: Float64): Float64 { x * k } }
+    let bumpWith(n: Int, f: Mapper<Int, Int> = addOne): Int { f(n) }
+    let orNever(maybe: Predicate<Float64>?): Predicate<Float64> {
+      let never: Predicate<Float64> = fn (x: Float64): Boolean { false };
+      maybe ?? never
+    }
     let primitiveRoles(): Void {
       let incr: Mapper<Int, Int> = addOne;
       let doubleIt = scaler(2.0);
@@ -256,6 +262,10 @@ The log is what the interpreter gives.
       let halves = halveAll([1, 3], fn (n: Int): Float64 { n.toFloat64() * 0.5 });
       console.log("primitive ${scaled[2]} ${sizes[0]} ${names[1]} ${halves[1]} ${mapTwice(incr, 3)} ${mapTwice(doubleIt, 1.5)} ${applyTo(IntOp(incr), 1)} ${wide(2i64)}");
       console.log("primitive ${floats.filter(tiny).length} ${three()} ${half()} ${yes()} ${tally} ${floats.reduceFrom(1.0, times)} ${named.toListWith(keyed)[1]} ${notes}");
+      let scalers: List<Mapper<Float64, Float64>> = [doubleIt, scaler(3.0)];
+      let maybeTiny: Predicate<Float64>? = tiny;
+      let tinyAgain = orNever(maybeTiny);
+      console.log("held ${scalers[1](2.0)} ${scaleAll(floats, scalers[0])[1]} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${floats.filter(tinyAgain).length} ${orNever(null)(0.5)}");
     }
     primitiveRoles();
 
@@ -285,4 +295,5 @@ roles 5,1 8 20 a1,b2 ab 1 8
 adapted 4 2 2
 primitive 4.0 2 n2 1.5 5 6.0 2 6
 primitive 1 3 0.5 true 20 1.5 20 a1b2
+held 6.0 3.0 2 3 true 1 false
 ```
