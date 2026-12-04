@@ -1146,3 +1146,33 @@ console.log("${same(1, 1)} ${same("a", "b")}");
 log hi
 log there
 log true false
+
+=== core marks ListBuilder.removeLast and splice, and MapBuilder.remove, @mayIgnoreResult
+// R9 (#698): what a remove removed may be dropped; other non-Void
+// results of core's members may not.
+let f(lb: ListBuilder<Int>, mb: MapBuilder<String, Int>): Void throws Bubble {
+  lb.add(1);
+  lb.removeLast();
+  lb.splice(0, 1);
+  mb.remove("a");
+  lb.toList();
+  mb.toMap();
+}
+--- settled
+(Block
+  (Let
+    ^f:0
+    (Fn
+      (Let ^lb:1 (Call <> ListBuilder Int))
+      (Let ^mb:2 (Call <> MapBuilder String Int))
+      (Call throws Void Bubble)
+      (Block
+        (Call (Call . lb:1 \add) 1)
+        (Call (Call . lb:1 \removeLast))
+        (Call (Call . lb:1 \splice) 0 1)
+        (Call (Call . mb:2 \remove) "a")
+        (Call (Call . lb:1 \toList))
+        (Call (Call . mb:2 \toMap))
+        #void))))
+error 255..266: The result of toList is unused; use it or write `_ = …`
+error 270..280: The result of toMap is unused; use it or write `_ = …`

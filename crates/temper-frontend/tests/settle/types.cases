@@ -3984,3 +3984,825 @@ error 8..12: Actual arguments do not match signature: (Int32, Int32) -> Int32 ex
 error 35..39: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Int32?]
 error 50..54: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+
+=== a call's unused non-Void result is an error
+// R8 (#698): a dropped call whose result isn't Void, and that doesn't
+// return Never, is an error unless its callee is @mayIgnoreResult or
+// it's written `_ = …`. Dropped: a block's statements, but the last of
+// a block whose value is used, as a loop's body's or a Void function
+// literal's; a module's statements, but its last. Operators, `as` and
+// `is`, indexing, and `new` count as calls; only a declaration's author
+// can mark it. A `?.` call's lowered `null` is no dropped value.
+let n(): Int { 1 }
+let b(): Boolean { true }
+let o(): Int? { null }
+let v(): Void {}
+let p(): Never<Int> { panic() }
+@mayIgnoreResult let r(): Int { 2 }
+class C {
+  public m(): Int { 3 }
+  @mayIgnoreResult public k(): Int { 4 }
+}
+@fun interface Act(): Void;
+@fun interface Get(): Int;
+let act(a: Act): Void { a() }
+let get(g: Get): Int { g() }
+let f(c: C, h: fn (): Int, ls: ListBuilder<Int>, a: AnyValue): Void {
+  n();
+  b();
+  o();
+  v();
+  p();
+  r();
+  c.m();
+  c.k();
+  h();
+  1 + 2;
+  c.m() == 3;
+  new C();
+  a is C;
+  ls[0];
+  ls.removeLast();
+  while (b()) { n() }
+  for (var i = 0; i < 1; i += 1) { n(); }
+  for (let e of ls.toList()) { n(); }
+  act { n() };
+  o()?.toString();
+  v()
+}
+n();
+// A declared Void function's last result is reported as before.
+let e(): Void { n() }
+// `as` is a call too, kept only for its check.
+let g(a: AnyValue): Void throws Bubble { a as C; }
+// Used: an initializer, an assigned value, `_ = …`, an argument, a
+// condition, a returned value, a used `if`'s branch, a used block's
+// last, a non-Void function's result, and a module's last statement.
+let u(c: C): Int {
+  let a = n();
+  var z = 0;
+  z = n();
+  _ = n();
+  _ = c.m();
+  console.log(n().toString());
+  if (b()) { v() }
+  if (n() == 1) { return n() }
+  let y = if (b()) { n() } else { o() ?? 7 };
+  v();
+  do { v(); n() } + y + z + a
+}
+let q(): Int { p() }
+let s(): Void { p(); }
+let w(c: Boolean): Int {
+  if (c) { 1 } else { n() }
+}
+let l(): Int { get { n() } }
+n()
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Let ^b:1 (Fn Boolean (Block true)))
+  (Let ^o:2 (Fn (Call ? Int) (Block null)))
+  (Let ^v:3 (Fn Void (Block)))
+  (Let ^p:4 (Fn (Call <> Never Int) (Block (Call panic))))
+  (Let ^r:5 (Fn Int (Block 2)))
+  (Class
+    ^C:6
+    (Method ^m:20 (Fn Int (Block 3)))
+    (Method ^k:21 (Fn Int (Block 4))))
+  (Interface ^Act:7 (Method ^apply:23 (Signature Void)))
+  (Interface ^Get:8 (Method ^apply:25 (Signature Int)))
+  (Let ^act:9 (Fn (Let ^a:26 Act:7) Void (Block (Call a:26))))
+  (Let ^get:10 (Fn (Let ^g:27 Get:8) Int (Block (Call g:27))))
+  (Let
+    ^f:11
+    (Fn
+      (Let ^c:28 C:6)
+      (Let ^h:29 (Call FnType Int))
+      (Let ^ls:30 (Call <> ListBuilder Int))
+      (Let ^a:31 AnyValue)
+      Void
+      (Block
+        (Call n:0)
+        (Call b:1)
+        (Call o:2)
+        (Call v:3)
+        (Call p:4)
+        (Call r:5)
+        (Call (Call . c:28 \m))
+        (Call (Call . c:28 \k))
+        (Call h:29)
+        (Call + 1 2)
+        (Call == (Call (Call . c:28 \m)) 3)
+        (Call new C:6)
+        (Call is a:31 C:6)
+        (Call [] ls:30 0)
+        (Call (Call . ls:30 \removeLast))
+        (Loop (If (Call b:1) (Block (Call n:0)) (Break @1050)))
+        (Block
+          (Var ^i:32 0)
+          (Loop
+            (If (Call < i:32 1) (Block (Call n:0) #void) (Break @1072))
+            (Assign i:32 (Call + i:32 1))))
+        (Loop
+          (Block
+            (Call
+              (Call . (Call (Call . ls:30 \toList)) \forEach)
+              (Fn (Let ^e:33) (Block (Call n:0) #void)))
+            (Break @1114)))
+        (Call act:9 (Fn (Block (Call n:0))))
+        (Block
+          (Let ^subject#34 (Call o:2))
+          (If
+            (Call == subject#34 #null)
+            #null
+            (Call (Call . subject#34 \toString))))
+        (Call v:3))))
+  (Call n:0)
+  (Let ^e:12 (Fn Void (Block (Call n:0))))
+  (Let
+    ^g:13
+    (Fn
+      (Let ^a:35 AnyValue)
+      (Call throws Void Bubble)
+      (Block (Call as a:35 C:6) #void)))
+  (Let
+    ^u:14
+    (Fn
+      (Let ^c:36 C:6)
+      Int
+      (Block
+        (Let ^a:37 (Call n:0))
+        (Var ^z:38 0)
+        (Assign z:38 (Call n:0))
+        (Call ignore (Call n:0))
+        (Call ignore (Call (Call . c:36 \m)))
+        (Call (Call . console \log) (Call (Call . (Call n:0) \toString)))
+        (If (Call b:1) (Block (Call v:3)) (Block))
+        (If (Call == (Call n:0) 1) (Block (Return @1592 (Call n:0))) (Block))
+        (Let
+          ^y:39
+          (If
+            (Call b:1)
+            (Block (Call n:0))
+            (Block
+              (Block
+                (Let ^subject#40 (Call o:2))
+                (If (Call == subject#40 #null) 7 subject#40)))))
+        (Call v:3)
+        (Call + (Call + (Call + (Block (Call v:3) (Call n:0)) y:39) z:38) a:37))))
+  (Let ^q:15 (Fn Int (Block (Call p:4))))
+  (Let ^s:16 (Fn Void (Block (Call p:4) #void)))
+  (Let
+    ^w:17
+    (Fn (Let ^c:41 Boolean) Int (Block (If c:41 (Block 1) (Block (Call n:0))))))
+  (Let ^l:18 (Fn Int (Block (Call get:10 (Fn (Block (Call n:0)))))))
+  (Call n:0))
+error 1278..1281: Cannot assign to Void from Int32
+error 911..914: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 918..921: The result of b is unused; use it or write `_ = …`; b's author can mark it `@mayIgnoreResult`
+error 925..928: The result of o is unused; use it or write `_ = …`; o's author can mark it `@mayIgnoreResult`
+error 953..958: The result of m is unused; use it or write `_ = …`; m's author can mark it `@mayIgnoreResult`
+error 971..974: The result of h is unused; use it or write `_ = …`
+error 978..983: The result of + is unused; use it or write `_ = …`
+error 987..997: The result of == is unused; use it or write `_ = …`
+error 1001..1008: The result of new is unused; use it or write `_ = …`
+error 1012..1018: The result of is is unused; use it or write `_ = …`
+error 1022..1027: The result of [] is unused; use it or write `_ = …`
+error 1064..1067: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 1105..1108: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 1143..1146: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 1158..1161: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 1167..1182: The result of toString is unused; use it or write `_ = …`
+error 1192..1195: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 1373..1379: The result of as is unused; use it or write `_ = …`
+
+=== a dropped name, literal, or list literal has no effect
+// R8 (#698): a dropped value that isn't a call, as a name, a literal, a
+// list literal, or a property's read, has no effect.
+class P(public x: Int) {}
+let f(i: Int, p: P): Void {
+  i;
+  1;
+  "s";
+  null;
+  [1, 2];
+  p.x;
+  f;
+  console.log("done");
+}
+--- settled
+(Block
+  (Class ^P:0 (Param ^x:3 Int))
+  (Let
+    ^f:1
+    (Fn
+      (Let ^i:4 Int)
+      (Let ^p:5 P:0)
+      Void
+      (Block
+        i:4
+        1
+        "s"
+        null
+        (Call list 1 2)
+        (Call . p:5 \x)
+        f:1
+        (Call (Call . console \log) "done")
+        #void))))
+error 183..184: This has no effect
+error 188..189: This has no effect
+error 193..196: This has no effect
+error 200..204: This has no effect
+error 208..214: This has no effect
+error 218..221: This has no effect
+error 225..226: This has no effect
+
+=== a dropped if passes unused to each branch: a non-Void call errs at the call
+// R1 and R8 (#698): a dropped `if`'s value isn't checked, but each
+// branch's last expression is dropped too, so the error is at the call,
+// and a pure value there has no effect. So too a dropped block's, a
+// dropped `do { }`'s, and both sides of a dropped `orelse`.
+let n(): Int { 1 }
+let v(): Void {}
+let t(): Int throws Bubble { bubble() }
+let f(c: Boolean): Void {
+  if (c) { n() } else { v() }
+  if (c) { v() } else if (!c) { n() } else { 2 }
+  if (c) { 1 } else { 2 }
+  do { v(); n() }
+  t() orelse 0;
+  t() orelse n();
+  v();
+}
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Let ^v:1 (Fn Void (Block)))
+  (Let ^t:2 (Fn (Call throws Int Bubble) (Block (Fail))))
+  (Let
+    ^f:3
+    (Fn
+      (Let ^c:4 Boolean)
+      Void
+      (Block
+        (If c:4 (Block (Call n:0)) (Block (Call v:1)))
+        (If
+          c:4
+          (Block (Call v:1))
+          (If (Call ! c:4) (Block (Call n:0)) (Block 2)))
+        (If c:4 (Block 1) (Block 2))
+        (Block (Call v:1) (Call n:0))
+        (Orelse (Call t:2) 0)
+        (Orelse (Call t:2) (Call n:0))
+        (Call v:1)
+        #void))))
+error 384..387: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 435..438: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 448..449: This has no effect
+error 463..464: This has no effect
+error 474..475: This has no effect
+error 490..493: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 498..501: The result of t is unused; use it or write `_ = …`; t's author can mark it `@mayIgnoreResult`
+error 509..510: This has no effect
+error 514..517: The result of t is unused; use it or write `_ = …`; t's author can mark it `@mayIgnoreResult`
+error 525..528: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== a dropped when with a pure value in an arm: has no effect, at the arm
+// R1 and R8 (#698): a dropped `when` drops each arm's value, so each is
+// checked where it is.
+let n(): Int { 1 }
+let v(): Void {}
+let f(k: Int): Void {
+  when (k) {
+    1 -> "one";
+    2 -> n();
+    3 -> do { v(); n() };
+    else -> v();
+  }
+  v();
+}
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Let ^v:1 (Fn Void (Block)))
+  (Let
+    ^f:2
+    (Fn
+      (Let ^k:3 Int)
+      Void
+      (Block
+        (Block
+          (If
+            (Call == k:3 1)
+            "one"
+            (If
+              (Call == k:3 2)
+              (Call n:0)
+              (If (Call == k:3 3) (Block (Call v:1) (Call n:0)) (Call v:1)))))
+        (Call v:1)
+        #void))))
+error 177..182: This has no effect
+error 193..196: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+error 217..220: The result of n is unused; use it or write `_ = …`; n's author can mark it `@mayIgnoreResult`
+
+=== a Void if/else and when need nothing
+// R8 (#698): an `if`, `when`, block, `do { }`, or `orelse` whose values
+// are all Void, or never return, needs no `_ =`.
+let n(): Int { 1 }
+let v(): Void {}
+let t(): Void throws Bubble { bubble() }
+let f(c: Boolean, k: Int): Int {
+  if (c) { v() } else { v() }
+  if (c) { v() } else if (k == 2) { return 2 } else { panic() }
+  if (c) { return n() }
+  when (k) {
+    1 -> v();
+    2 -> do { v(); };
+    3 -> return 3;
+    else -> panic();
+  }
+  do { v() }
+  t() orelse v();
+  t() orelse panic();
+  n()
+}
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Let ^v:1 (Fn Void (Block)))
+  (Let ^t:2 (Fn (Call throws Void Bubble) (Block (Fail))))
+  (Let
+    ^f:3
+    (Fn
+      (Let ^c:4 Boolean)
+      (Let ^k:5 Int)
+      Int
+      (Block
+        (If c:4 (Block (Call v:1)) (Block (Call v:1)))
+        (If
+          c:4
+          (Block (Call v:1))
+          (If (Call == k:5 2) (Block (Return @200 2)) (Block (Call panic))))
+        (If c:4 (Block (Return @200 (Call n:0))) (Block))
+        (Block
+          (If
+            (Call == k:5 1)
+            (Call v:1)
+            (If
+              (Call == k:5 2)
+              (Block (Call v:1) #void)
+              (If (Call == k:5 3) (Return @200 3) (Call panic)))))
+        (Block (Call v:1))
+        (Orelse (Call t:2) (Call v:1))
+        (Orelse (Call t:2) (Call panic))
+        (Call n:0)))))
+
+=== a marked trailing-block call as a statement
+// R9 (#698): the declaration a call resolves to decides, so a marked
+// method called with a trailing block may stand as a statement written
+// as a block; an unmarked one's result is unused there.
+class B {
+  @mayIgnoreResult public section(f: fn (): Void): B { f(); this }
+  public other(f: fn (): Void): B { f(); this }
+}
+let make(b: B, xs: List<Int>): Void {
+  b.section { console.log("a") }
+  b.section { console.log("b") };
+  b.other { console.log("c") };
+  xs.map { (x): Int => x + 1 };
+}
+--- settled
+(Block
+  (Class
+    ^B:0
+    (Method
+      ^section:3
+      (Fn (Let ^f:5 (Call FnType Void)) B:0 (Block (Call f:5) this#2)))
+    (Method
+      ^other:4
+      (Fn (Let ^f:6 (Call FnType Void)) B:0 (Block (Call f:6) this#2))))
+  (Let
+    ^make:1
+    (Fn
+      (Let ^b:7 B:0)
+      (Let ^xs:8 (Call <> List Int))
+      Void
+      (Block
+        (Call
+          (Call . b:7 \section)
+          (Fn (Block (Call (Call . console \log) "a"))))
+        (Call
+          (Call . b:7 \section)
+          (Fn (Block (Call (Call . console \log) "b"))))
+        (Call (Call . b:7 \other) (Fn (Block (Call (Call . console \log) "c"))))
+        (Call (Call . xs:8 \map) (Fn (Let ^x:9) Int (Block (Call + x:9 1))))
+        #void))))
+error 433..461: The result of other is unused; use it or write `_ = …`; other's author can mark it `@mayIgnoreResult`
+error 465..493: The result of map is unused; use it or write `_ = …`
+
+=== an override inherits @mayIgnoreResult, and can't remove it
+// R9 (#698): an override of a marked method is marked too, though it
+// doesn't say so, and so is every further override, so the same
+// object's result is droppable through every type.
+interface I { @mayIgnoreResult public i(): Int; }
+interface J extends I { public i(): Int { 2 } }
+class D extends J { public i(): Int { 3 } }
+let f(x: I, j: J, d: D): Void {
+  x.i();
+  j.i();
+  d.i();
+}
+--- settled
+(Block
+  (Interface ^I:0 (Method ^i:5 (Signature Int)))
+  (Interface ^J:1 I:0 (Method ^i:7 (Fn Int (Block 2))))
+  (Class ^D:2 J:1 (Method ^i:9 (Fn Int (Block 3))))
+  (Let
+    ^f:3
+    (Fn
+      (Let ^x:10 I:0)
+      (Let ^j:11 J:1)
+      (Let ^d:12 D:2)
+      Void
+      (Block
+        (Call (Call . x:10 \i))
+        (Call (Call . j:11 \i))
+        (Call (Call . d:12 \i))
+        #void))))
+
+=== an override may add @mayIgnoreResult, and one marked method is enough
+// R9 (#698): an override may add the mark, which says more about the
+// narrower type, and every further override inherits it; overriding
+// several methods, one marked is enough.
+interface K { public k(): Int; }
+interface L extends K { @mayIgnoreResult public k(): Int { 1 } }
+class H extends L { public k(): Int { 2 } }
+interface P { @mayIgnoreResult public p(): Int; }
+interface Q { public p(): Int; }
+class R extends P & Q { public p(): Int { 3 } }
+let f(k: K, l: L, h: H, r: R, q: Q): Void {
+  k.k();
+  l.k();
+  h.k();
+  r.p();
+  q.p();
+}
+--- settled
+(Block
+  (Interface ^K:0 (Method ^k:8 (Signature Int)))
+  (Interface ^L:1 K:0 (Method ^k:10 (Fn Int (Block 1))))
+  (Class ^H:2 L:1 (Method ^k:12 (Fn Int (Block 2))))
+  (Interface ^P:3 (Method ^p:14 (Signature Int)))
+  (Interface ^Q:4 (Method ^p:16 (Signature Int)))
+  (Class ^R:5 P:3 Q:4 (Method ^p:18 (Fn Int (Block 3))))
+  (Let
+    ^f:6
+    (Fn
+      (Let ^k:19 K:0)
+      (Let ^l:20 L:1)
+      (Let ^h:21 H:2)
+      (Let ^r:22 R:5)
+      (Let ^q:23 Q:4)
+      Void
+      (Block
+        (Call (Call . k:19 \k))
+        (Call (Call . l:20 \k))
+        (Call (Call . h:21 \k))
+        (Call (Call . r:22 \p))
+        (Call (Call . q:23 \p))
+        #void))))
+error 500..505: The result of k is unused; use it or write `_ = …`; k's author can mark it `@mayIgnoreResult`
+error 536..541: The result of p is unused; use it or write `_ = …`; p's author can mark it `@mayIgnoreResult`
+
+=== a call through a marked fun interface may be dropped
+// R9 (#698): a @fun interface's apply may be marked, and calls through
+// the type are checked against it; a function literal or reference
+// passed as one needs nothing.
+@fun interface Step { @mayIgnoreResult apply(): Int; }
+@fun interface Plain(): Int;
+let n(): Int { 1 }
+let run(s: Step, p: Plain): Void {
+  s();
+  p();
+}
+let go(): Void {
+  run(fn (): Int { n() }, fn (): Int { n() });
+  run(n, n);
+}
+--- settled
+(Block
+  (Interface ^Step:0 (Method ^apply:6 (Signature Int)))
+  (Interface ^Plain:1 (Method ^apply:8 (Signature Int)))
+  (Let ^n:2 (Fn Int (Block 1)))
+  (Let
+    ^run:3
+    (Fn
+      (Let ^s:9 Step:0)
+      (Let ^p:10 Plain:1)
+      Void
+      (Block (Call s:9) (Call p:10) #void)))
+  (Let
+    ^go:4
+    (Fn
+      Void
+      (Block
+        (Call run:3 (Fn Int (Block (Call n:2))) (Fn Int (Block (Call n:2))))
+        (Call run:3 n:2 n:2)
+        #void))))
+error 319..322: The result of p is unused; use it or write `_ = …`
+
+=== `_ = x` drops x's value, with no ignore of core's
+// R10 (#698): `_ = e` evaluates e and keeps nothing; a module may
+// declare its own `ignore`, since core has none.
+let n(): Int { 1 }
+class C { public m(): Int { 3 } }
+let f(c: C): Void {
+  _ = n();
+  _ = c.m();
+  _ = n() + 1;
+  _ = c;
+  let ignore(x: Int): Int { x }
+  _ = ignore(2);
+}
+--- settled
+(Block
+  (Let ^n:0 (Fn Int (Block 1)))
+  (Class ^C:1 (Method ^m:4 (Fn Int (Block 3))))
+  (Let
+    ^f:2
+    (Fn
+      (Let ^c:5 C:1)
+      Void
+      (Block
+        (Call ignore (Call n:0))
+        (Call ignore (Call (Call . c:5 \m)))
+        (Call ignore (Call + (Call n:0) 1))
+        (Call ignore c:5)
+        (Let ^ignore:6 (Fn (Let ^x:7 Int) Int (Block x:7)))
+        (Call ignore (Call ignore:6 2))
+        #void))))
+
+=== `_` is no name: reading it, declaring it, or compound assignment to it is an error
+// R10 (#698): `_` is reserved for `_ = …`.
+let f(_: Int): Int {
+  let _ = 1;
+  _ + 1
+}
+let g(): Int { _ }
+_ += 1;
+--- settled
+(Block
+  (Let ^f:0 (Fn (Let ^_:2 Int) Int (Block (Let ^_:3 1) (Call + _:3 1))))
+  (Let ^g:1 (Fn Int (Block (Error))))
+  (Assign (Error) (Call + (Error) 1))
+  #void)
+error 52..53: `_` isn't a name to declare; `_ = …` drops a value
+error 73..74: `_` isn't a name to declare; `_ = …` drops a value
+error 105..106: `_` isn't a value; `_ = …` drops one
+error 109..110: `_` isn't a value; `_ = …` drops one
+Failed: `_` isn't a value; `_ = …` drops one
+
+=== `_ = v()` for a Void v is an error
+// R10 (#698): `_ = e` needs a value, so a Void e is the usual error.
+let v(): Void {}
+let f(): Void {
+  _ = v();
+  _ = console.log("a");
+}
+--- settled
+(Block
+  (Let ^v:0 (Fn Void (Block)))
+  (Let
+    ^f:1
+    (Fn
+      Void
+      (Block
+        (Call ignore (Call v:0))
+        (Call ignore (Call (Call . console \log) "a"))
+        #void))))
+error 109..112: Void expressions cannot be used as values
+error 120..136: Void expressions cannot be used as values
+
+=== `_ = apply { 1 }` drops a generic value
+// R10 (#698): a generic call's value is never Void, so `_ =` of one is
+// fine.
+let apply<T>(f: fn (): T): T { f() }
+let f(): Void {
+  _ = apply { 1 };
+  _ = apply { "s" };
+  apply { 1 };
+}
+--- settled
+(Block
+  (Let
+    ^apply:0
+    (Fn (TypeParam ^T:2) (Let ^f:3 (Call FnType T:2)) T:2 (Block (Call f:3))))
+  (Let
+    ^f:1
+    (Fn
+      Void
+      (Block
+        (Call ignore (Call apply:0 (Fn (Block 1))))
+        (Call ignore (Call apply:0 (Fn (Block "s"))))
+        (Call apply:0 (Fn (Block 1)))
+        #void))))
+error 176..187: The result of apply is unused; use it or write `_ = …`; apply's author can mark it `@mayIgnoreResult`
+
+=== `ignore` isn't declared
+// R10 (#698): core has no `ignore`; `_ = …` drops a value.
+let f(): Void {
+  ignore(1);
+}
+--- settled
+(Block (Let ^f:0 (Fn Void (Block (Call (Error) 1) #void))))
+error 80..86: ignore has not been declared
+
+=== an assignment in statement position is a Void statement
+// R6 (#698): an assignment as a statement, the last of a block too, is
+// Void, and never an unused result, so it needs no `_ =`; a block whose
+// value is used never ends in one.
+var x = 0;
+let a = do { x = 1; };
+let b = do { x = 1 };
+let c(): Int { x = 2 }
+let y = if (x == 0) { x = 1 } else { x = 2 };
+let d(n: Int): Void {
+  var i = 0;
+  while (i < n) { i++; }
+  while (i > 0) { i-- }
+  for (var j = 0; j < n; j += 1) { x = j }
+  if (n > 0) { x = 1; } else { x = 2; }
+  if (n > 0) { x = 1 } else { x = 2 }
+  x = 3;
+  x += 1;
+  i++;
+  --i;
+}
+d(2);
+console.log(x.toString());
+--- settled
+(Block
+  (Var ^x:0 0)
+  (Let ^a:1 (Block (Assign x:0 1) #void))
+  (Let ^b:2 (Block (Assign x:0 1)))
+  (Let ^c:3 (Fn Int (Block (Assign x:0 2))))
+  (Let
+    ^d:5
+    (Fn
+      (Let ^n:6 Int)
+      Void
+      (Block
+        (Var ^i:7 0)
+        (Loop
+          (If
+            (Call < i:7 n:6)
+            (Block (Block (Let ^t#8 i:7) (Assign i:7 (Call + t#8 1)) t#8) #void)
+            (Break @343)))
+        (Loop
+          (If
+            (Call > i:7 0)
+            (Block (Block (Let ^t#9 i:7) (Assign i:7 (Call - t#9 1)) t#9))
+            (Break @368)))
+        (Block
+          (Var ^j:10 0)
+          (Loop
+            (If (Call < j:10 n:6) (Block (Assign x:0 j:10)) (Break @392))
+            (Assign j:10 (Call + j:10 1))))
+        (If
+          (Call > n:6 0)
+          (Block (Assign x:0 1) #void)
+          (Block (Assign x:0 2) #void))
+        (If (Call > n:6 0) (Block (Assign x:0 1)) (Block (Assign x:0 2)))
+        (Assign x:0 3)
+        (Assign x:0 (Call + x:0 1))
+        (Block (Let ^t#11 i:7) (Assign i:7 (Call + t#11 1)) t#11)
+        (Assign i:7 (Call - i:7 1))
+        #void)))
+  (Let ^y:4 (If (Call == x:0 0) (Block (Assign x:0 1)) (Block (Assign x:0 2))))
+  (Call d:5 2)
+  (Call (Call . console \log) (Call (Call . x:0 \toString)))
+  #void)
+error 200..213: Void expressions cannot be used as values
+error 223..235: Void expressions cannot be used as values
+error 252..257: Void expressions cannot be used as values
+error 268..304: Void expressions cannot be used as values
+log 4
+
+=== `(x = 2) orelse …;` as a statement is fine
+// R1 and R6 (#698): both sides of a dropped orelse are in statement
+// position, parentheses or not, so the assignment is a statement.
+let t(): Int throws Bubble { bubble() }
+var x = 0;
+(x = t()) orelse console.log("failed to set x");
+(x = 2) orelse void;
+console.log(x.toString());
+--- settled
+(Block
+  (Let ^t:0 (Fn (Call throws Int Bubble) (Block (Fail))))
+  (Var ^x:1 0)
+  (Orelse
+    (Assign x:1 (Call t:0))
+    (Call (Call . console \log) "failed to set x"))
+  (Orelse (Assign x:1 2) void)
+  (Call (Call . console \log) (Call (Call . x:1 \toString)))
+  #void)
+log failed to set x
+log 2
+
+=== `a = b = 42`, `ls[i++]`, and `--i >= 0` keep their values
+// R7 (#698): an assignment anywhere but statement position is the
+// assigned value. In a function, since top-level statements run in
+// dependency order.
+let f(): Void {
+  var a = 0;
+  var b = 0;
+  a = b = 42;
+  let ls = [10, 20, 30];
+  var i = 0;
+  let first = ls[i++];
+  let second = ls[i++];
+  let more = --i >= 0;
+  var k = 1;
+  let m = (k += 2) * 10;
+  console.log("${a} ${b} ${first} ${second} ${i} ${more} ${k} ${m}");
+}
+f();
+--- settled
+(Block
+  (Let
+    ^f:0
+    (Fn
+      Void
+      (Block
+        (Var ^a:1 0)
+        (Var ^b:2 0)
+        (Assign a:1 (Assign b:2 42))
+        (Let ^ls:3 (Call list 10 20 30))
+        (Var ^i:4 0)
+        (Let
+          ^first:5
+          (Call
+            []
+            ls:3
+            (Block (Let ^t#10 i:4) (Assign i:4 (Call + t#10 1)) t#10)))
+        (Let
+          ^second:6
+          (Call
+            []
+            ls:3
+            (Block (Let ^t#11 i:4) (Assign i:4 (Call + t#11 1)) t#11)))
+        (Let ^more:7 (Call >= (Assign i:4 (Call - i:4 1)) 0))
+        (Var ^k:8 1)
+        (Let ^m:9 (Call * (Assign k:8 (Call + k:8 2)) 10))
+        (Call
+          (Call . console \log)
+          (Call
+            cat
+            a:1
+            " "
+            b:2
+            " "
+            first:5
+            " "
+            second:6
+            " "
+            i:4
+            " "
+            more:7
+            " "
+            k:8
+            " "
+            m:9))
+        #void)))
+  (Call f:0)
+  #void)
+log 42 42 10 20 1 true 3 30
+
+=== `f(x = 2)` is the no-named-arguments error, and settles on
+// R7 (#698): a call argument is a value position, so a bare `=` there
+// needs parentheses; it isn't a named argument, which Temper doesn't
+// have, so f's own parameter `a` isn't one either.
+let f(a: Int): Int { a }
+var x = 0;
+let g(): Void {
+  _ = f(x = 2);
+  _ = f(a = 2);
+  _ = f((x = 3));
+}
+--- settled
+(Block
+  (Let ^f:0 (Fn (Let ^a:3 Int) Int (Block a:3)))
+  (Var ^x:1 0)
+  (Let
+    ^g:2
+    (Fn
+      Void
+      (Block
+        (Call ignore (Call f:0 (Assign x:1 2)))
+        (Call ignore (Call f:0 (Assign (Error) 2)))
+        (Call ignore (Call f:0 (Assign x:1 3)))
+        #void))))
+error 253..258: Temper has no named arguments; to assign here, write `(x = 2)`
+error 269..274: Temper has no named arguments; to assign here, write `(x = 2)`
+error 269..270: a has not been declared

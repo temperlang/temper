@@ -141,10 +141,8 @@ fn core_keeps_the_rules_it_sets() {
             .filter(|name| builtins.iter().any(|(n, _)| n == name))
             .collect();
         declared.sort();
-        assert_eq!(
-            declared,
-            ["console", "doneResult", "empty", "getConsole", "ignore"]
-        );
+        // No `ignore`: `_ = …` drops a value (#698, R10).
+        assert_eq!(declared, ["console", "doneResult", "empty", "getConsole"]);
     });
 }
 

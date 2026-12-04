@@ -4,6 +4,7 @@
 === results
 1 + 2
 1 + 2;
+_ = 1 + 2;
 "a\"b"
 [1, 2, 3].map { x => x * 2 }
 1.5 + 0.5
@@ -13,14 +14,18 @@ let x = 1
 x
 --- transcript
 interactive#0: 3
+interactive#1:1:1: error: The result of + is unused; use it or write `_ = …`
+    1 + 2;
+    ^^^^^
 interactive#1: void
-interactive#2: "a\"b"
-interactive#3: [2,4,6]
-interactive#4: 2.0
-interactive#5: null
-interactive#6: true
-interactive#7: void
-interactive#8: 1
+interactive#2: void
+interactive#3: "a\"b"
+interactive#4: [2,4,6]
+interactive#5: 2.0
+interactive#6: null
+interactive#7: true
+interactive#8: void
+interactive#9: 1
 
 === inputs span lines while brackets and multi-quoted strings are open
 let f(

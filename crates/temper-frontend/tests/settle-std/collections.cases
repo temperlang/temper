@@ -127,3 +127,16 @@ let { Deque, DenseBitVector } = import("std/collections");
 error 6..11: std/collections does not export symbol Deque; did you mean Queue?
 error 13..27: std/collections does not export symbol DenseBitVector; did you mean BitVector?
 Failed: std/collections does not export symbol Deque; did you mean Queue?
+
+=== std marks Queue.removeFirst @mayIgnoreResult
+// R9 (#698): what a remove removed may be dropped; Queue's other
+// non-Void results may not.
+let { Queue } = import("std/collections");
+let q = new Queue<String>();
+q.add("a"); q.add("b");
+q.removeFirst();
+q.isEmpty;
+console.log(q.removeFirst());
+--- settled
+error 208..217: This has no effect
+log b

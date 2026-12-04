@@ -86,3 +86,47 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== `_ = x` parses as an assignment to the name `_`, which settling makes a drop
+_ = f(x);
+_ = a.b(c) { d };
+let _ = y;
+--- tree
+(Semi
+  (Eq _ = (Paren f "(" x ")"))
+  ;
+  (Eq _ = (Curly (Paren (Dot a . b) "(" c ")") { d }))
+  ;
+  (Eq [let _] = y)
+  ;)
+
+=== `ls[(i = 2)]`, `f((i = 2))`, `if ((x = next()) != null)`, and `while ((n = read()) > 0)` parse
+ls[(i = 2)];
+f((i = 2));
+if ((x = next()) != null) { g(x); }
+while ((n = read()) > 0) { g(n); }
+--- tree
+(Semi
+  (Square ls "[" (ParenGroup "(" (Eq i = 2) ")") "]")
+  ;
+  (Paren f "(" (ParenGroup "(" (Eq i = 2) ")") ")")
+  ;
+  (Curly
+    (Paren
+      if
+      "("
+      (NotEq (ParenGroup "(" (Eq x = (Paren next "(" ")")) ")") != null)
+      ")")
+    {
+    (Semi (Paren g "(" x ")") ;)
+    })
+  ;
+  (Curly
+    (Paren
+      while
+      "("
+      (Gt (ParenGroup "(" (Eq n = (Paren read "(" ")")) ")") > 0)
+      ")")
+    {
+    (Semi (Paren g "(" n ")") ;)
+    }))

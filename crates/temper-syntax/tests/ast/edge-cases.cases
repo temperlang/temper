@@ -600,3 +600,114 @@ let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
   (Decl ^"a b" \init c)
   (Call #desugarOperation + "a b" (Call %. c \d))
   #void)
+
+=== assignments as values in parentheses: `ls[(i = 2)]`, `f((i = 2))`, conditions, and `return (x = 1)`
+ls[(i = 2)];
+f((i = 2));
+if ((x = next()) != null) { g(x); }
+while ((n = read()) > 0) { g(n); }
+return (x = 1);
+--- ast
+(Block
+  (Call %"[]" ls (Call #desugarOperation = i 2))
+  (Call f (Call #desugarOperation = i 2))
+  (Call
+    if
+    (Call #desugarOperation != (Call #desugarOperation = x (Call next)) null)
+    (Fun (Block (Call g x) #void)))
+  (Call
+    while
+    (Call #desugarOperation > (Call #desugarOperation = n (Call read)) 0)
+    (Fun (Block (Call g n) #void)))
+  (Call return (Call #desugarOperation = x 1))
+  #void)
+
+=== bare `ls[i = 2]` and `return x = 1` are errors
+ls[i = 2];
+return x = 1;
+--- ast
+(Block
+  (Call %"[]" ls (Call #desugarOperation = i 2))
+  (Call return (Call #desugarOperation = x 1))
+  #void)
+error 3..8: Use parentheses for an assignment as a value: `(x = y)`
+error 18..23: Use parentheses for an assignment as a value: `(x = y)`
+
+=== bare `f(i = 2)`, `if (x = y)`, and `while (x = y)` are the no-named-arguments error
+f(i = 2);
+g(1, i = 2) { h() };
+if (x = y) { g(x); }
+while (x = y) { g(x); }
+--- ast
+(Block
+  (Call f (Call #desugarOperation = i 2))
+  (Call g 1 (Call #desugarOperation = i 2) (Fun (Block (Call h))))
+  (Call if (Call #desugarOperation = x y) (Fun (Block (Call g x) #void)))
+  (Call while (Call #desugarOperation = x y) (Fun (Block (Call g x) #void))))
+error 2..7: Temper has no named arguments; to assign here, write `(x = 2)`
+error 15..20: Temper has no named arguments; to assign here, write `(x = 2)`
+error 35..40: Temper has no named arguments; to assign here, write `(x = 2)`
+error 59..64: Temper has no named arguments; to assign here, write `(x = 2)`
+
+=== `a = b = 42` and `let y = x = 5` need no parentheses
+a = b = 42;
+let y = x = 5;
+c.added = c.added = 2;
+--- ast
+(Block
+  (Call #desugarOperation = a (Call #desugarOperation = b 42))
+  (Decl ^y \init (Call #desugarOperation = x 5))
+  (Call
+    #desugarOperation
+    =
+    (Call %. c \added)
+    (Call #desugarOperation = (Call %. c \added) 2))
+  #void)
+
+=== `ls[i++]`, `x += 1` as an operand, and `--i >= 0` need none
+let a = ls[i++];
+let b = (x += 1) * 2;
+f(x += 1, i++, --i);
+let c = --i >= 0;
+--- ast
+(Block
+  (Decl ^a \init (Call %"[]" ls (Call #desugarOperation %_++ i)))
+  (Decl ^b \init (Call #desugarOperation * (Call #desugarOperation += x 1) 2))
+  (Call
+    f
+    (Call #desugarOperation += x 1)
+    (Call #desugarOperation %_++ i)
+    (Call #desugarOperation -- i))
+  (Decl ^c \init (Call #desugarOperation >= (Call #desugarOperation -- i) 0))
+  #void)
+
+=== a parameter's default, a for header's `=`, and statements' `=` need none
+let f(x: Int = 1, y: String = ""): Void { x = 2; }
+class C(public n: Int = 0) {}
+for (var i = 0; i < 3; i = i + 1) { x = i; }
+--- ast
+(Block
+  (Call
+    let
+    \word
+    ^f
+    (Block \_complexArg_ x \type Int \default 1)
+    (Block \_complexArg_ y \type String \default "")
+    \outType
+    Void
+    (Fun (Block (Call #desugarOperation = x 2) #void)))
+  (Call
+    class
+    \word
+    ^C
+    (Call @ public (Block \_complexArg_ n \type Int \default 0))
+    (Fun (Block)))
+  (Call
+    for
+    \__flowInit
+    (Call @ var (Decl ^i \init 0))
+    \cond
+    (Call #desugarOperation < i 3)
+    \incr
+    (Call #desugarOperation = i (Call #desugarOperation + i 1))
+    (Fun (Block (Call #desugarOperation = x i) #void))))
