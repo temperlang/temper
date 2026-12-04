@@ -206,7 +206,7 @@ the right side of the closest containing `orelse`.
     export let nym`await`;
 
 `yield` is called from the body of a generator function to pause the body and
-cause [snippet/type/Generator/method/next] to return: `yield(x)` with
+cause [snippet/type/Generator/method/next] to return: `yield x` with
 the value *x*, or a bare `yield` with the [snippet/type/Empty] value.
 
     @connected

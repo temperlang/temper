@@ -141,7 +141,7 @@ its generator's body, run to its next pause, which may bubble.
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
     class GeneratorFnWrapper<@out YIELD extends AnyValue>
-    extends Generator<YIELD> {
+        extends Generator<YIELD> {
       private let generatorFn: GeneratorStep<YIELD>;
       private var _done: Boolean = false;
 
@@ -175,7 +175,7 @@ its generator's body, run to its next pause, which may bubble.
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
     class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
-    extends SafeGenerator<YIELD> {
+        extends SafeGenerator<YIELD> {
       private let generatorFn: Supplier<GeneratorResult<YIELD>>;
       private var _done: Boolean = false;
 

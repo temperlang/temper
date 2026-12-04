@@ -98,11 +98,11 @@ The log is what the interpreter gives.
       for (var i = 0; i < 3; i += 1) {
         let j = i * 10;
         fs.add(fn (): Int { j });
-        yield();
+        yield;
         fs.add(fn (): Int { j + 1 });
       }
       console.log(fs.join(" ") { (c: Counter): String => "${c()}" });
-      yield();
+      yield;
     }
     let sumFrom(xs: List<Int>, least: Int): Int {
       var sum = 0;

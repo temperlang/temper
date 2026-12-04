@@ -592,3 +592,11 @@ let c = new C; let d = new ns.C;
 (Block (Decl ^c \init (Error)) (Decl ^d \init (Error)) #void)
 error 8..13: `new` takes a class then arguments, as `new C(x)`
 error 23..31: `new` takes a class then arguments, as `new C(x)`
+
+=== a quoted name after spaces is the compact one
+let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
+--- ast
+(Block
+  (Decl ^"a b" \init c)
+  (Call #desugarOperation + "a b" (Call %. c \d))
+  #void)

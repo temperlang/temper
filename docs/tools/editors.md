@@ -19,7 +19,9 @@ the language server for:
   (item: Int32): Boolean`;
 - go to definition, into the standard library too;
 - completion of names, members, and object literals' properties;
-- find references, rename, the outline, and signature help.
+- find references, rename, the outline, and signature help;
+- formatting, as [`temper fmt`](cli.md#fmt) does, on save by default
+  ([in editors](fmt.md#in-editors)).
 
 Blocks tagged `temper inert`, Temper that isn't compiled with its file,
 are highlighted too, tinted and labeled "inert" in the editor, the

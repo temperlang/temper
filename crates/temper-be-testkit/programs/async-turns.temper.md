@@ -28,7 +28,7 @@ fails, the generator is done.
       generated { (): GeneratorResult<Empty> extends GeneratorFn =>
         for (var i = 0; i < n; i += 1) {
           each(i);
-          yield();
+          yield;
         }
       }
     }
@@ -72,7 +72,7 @@ code loops over both with its own language's loop.
         var a = 0;
         var b = 1;
         while (true) {
-          yield(a);
+          yield a;
           let next = a + b;
           a = b;
           b = next;
@@ -84,7 +84,7 @@ code loops over both with its own language's loop.
       startedAt(start) { (first: Int): GeneratorResult<Int> extends GeneratorFn =>
         var n = first;
         while (true) {
-          yield(n);
+          yield n;
           if (n == 1) {
             break;
           }

@@ -28,8 +28,11 @@ gives.
     @fun export interface SameState(a: Boolean, b: Boolean): Boolean;
     let ignore(problem: String, isError: Boolean): Void { if (isError) { console.log(problem); } }
     export let propagateOver(
-      p: Propagator, before: Boolean, known: String?,
-      same: SameState, callout: Callout,
+      p: Propagator,
+      before: Boolean,
+      known: String?,
+      same: SameState,
+      callout: Callout,
     ): After {
       if (known == null) { return new After([], before); }
       if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
@@ -111,48 +114,48 @@ gives.
     // Branches whose contexts agree.
     let branch(c: Boolean, x: String): String {
       q"""
-        ~${x}
-        : if (c) {
+      ~${x}
+      :if (c) {
         ~''
-        : }
-        ~ '${x}'
+      :}
+      ~ '${x}'
     }
     console.log(branch(true, "a"));
     console.log(branch(false, "b"));
     // Loops whose passes end in the context they start in, with jumps.
     let each(xs: List<String>): String {
       q"""
-        : for (let x of xs) {
+      :for (let x of xs) {
         ~'${x}' ${x};
-        : }
+      :}
     }
     console.log(each(["c", "d"]));
     let counted(n: Int, x: String): String {
       q"""
-        : var i = 0;
-        : while (i < n) {
-        : i += 1;
-        : if (i == 2) { continue; }
+      :var i = 0;
+      :while (i < n) {
+        :i += 1;
+        :if (i == 2) { continue; }
         ~'${x}'
-        : if (i == 4) { break; }
+        :if (i == 4) { break; }
         ~${x},
-        : }
+      :}
     }
     console.log(counted(5, "e"));
     // A `return` inside quotes leaves the string; the other path folds.
     let attribute(c: Boolean, x: String): String {
       q"""
-        ~a='
-        : if (c) { return "none"; }
-        ~${x}'
+      ~a='
+      :if (c) { return "none"; }
+      ~${x}'
     }
     console.log("${attribute(false, "f")} ${attribute(true, "f")}");
     // A loop that opens a quote each pass propagates at run time.
     let opened(xs: List<String>): String {
       q"""
-        : for (let x of xs) {
+      :for (let x of xs) {
         ~'${x}
-        : }
+      :}
     }
     console.log(opened(["g", "h", "i"]));
 

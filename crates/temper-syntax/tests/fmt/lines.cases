@@ -1,0 +1,930 @@
+# `temper fmt` cases for line rules: continuation indent (twice in any
+# header, function literals' included, from the header's first line, and
+# in parentheses whose contents start on the `(` line, as conditions' do;
+# else once), and lines starting with `;` or `,` (blank lines:
+# blank-lines.cases).
+# Format and updating: see tests/fmt.rs.
+
+=== a trailing comment ending in `{` doesn't open a block
+class A {} // x {
+
+class B {}
+let c = 1; // (
+
+let d = 2;
+--- formatted
+class A {} // x {
+
+class B {}
+let c = 1; // (
+
+let d = 2;
+
+=== a declaration's header continued before its `{` indents twice
+class GeneratorFnWrapper<@out YIELD extends AnyValue>
+extends Generator<YIELD> {
+  private let generatorFn: Int;
+}
+interface Shape
+  extends Equatable {
+  area(): Float64;
+}
+export let parseAll(
+  text: String,
+  limit: Int,
+): List<Int>
+throws Bubble {
+  1
+}
+let f(): Int throws Bubble |
+  Other {
+  1
+}
+class Box {
+  public get(i: Int): Int
+  throws Bubble {
+    i
+  }
+}
+let g = fn (x: Int): Int
+throws Bubble {
+  x
+};
+--- formatted
+class GeneratorFnWrapper<@out YIELD extends AnyValue>
+    extends Generator<YIELD> {
+  private let generatorFn: Int;
+}
+interface Shape
+    extends Equatable {
+  area(): Float64;
+}
+export let parseAll(
+  text: String,
+  limit: Int,
+): List<Int>
+    throws Bubble {
+  1
+}
+let f(): Int throws Bubble |
+    Other {
+  1
+}
+class Box {
+  public get(i: Int): Int
+      throws Bubble {
+    i
+  }
+}
+let g = fn (x: Int): Int
+    throws Bubble {
+  x
+};
+
+=== a header without a body continues once, as no body follows it
+interface I {
+  let f(a: Int): Int
+      throws Bubble;
+}
+let g(): Int
+throws Bubble;
+--- formatted
+interface I {
+  let f(a: Int): Int
+    throws Bubble;
+}
+let g(): Int
+  throws Bubble;
+
+=== a header whose `{` starts a line of its own ends at its line break, so continues once
+let f(a: Int): Int throws Bubble
+{
+  a
+}
+export let g<T>(a: T): T
+throws Bubble
+{
+  a
+}
+--- formatted
+let f(a: Int): Int throws Bubble
+{
+  a
+}
+export let g<T>(a: T): T
+  throws Bubble
+{
+  a
+}
+
+=== function literals' headers in brackets indent twice too, from their first line
+let f(): Void {
+  run(fn (x: Int): Int
+    throws Bubble {
+    x
+  });
+  run(a, fn (x: Int): Int
+  throws Bubble {
+    x
+  }, b);
+  run(
+    fn (x: Int): Int
+    throws Bubble {
+      x
+    },
+  );
+  let fs = [fn (x: Int): Int
+  throws Bubble {
+    x
+  }];
+  run(fn (
+    x: Int,
+  ): Int
+  throws Bubble {
+    x
+  });
+}
+--- formatted
+let f(): Void {
+  run(fn (x: Int): Int
+      throws Bubble {
+    x
+  });
+  run(a, fn (x: Int): Int
+      throws Bubble {
+    x
+  }, b);
+  run(
+    fn (x: Int): Int
+        throws Bubble {
+      x
+    },
+  );
+  let fs = [fn (x: Int): Int
+      throws Bubble {
+    x
+  }];
+  run(fn (
+    x: Int,
+  ): Int
+      throws Bubble {
+    x
+  });
+}
+
+=== a block lambda's header continues once
+f { (x: Int): Int
+throws Bubble =>
+x
+}
+g { x, y
+=> x }
+--- formatted
+f { (x: Int): Int
+  throws Bubble =>
+  x
+}
+g { x, y
+  =>
+  x
+}
+
+=== a code line that would close its fence keeps its indentation (markdown)
+```
+let a = b
+    ```c`
+```
+
+--- formatted
+```
+let a = b
+    ```c`
+```
+
+=== a line starting a function literal continues its statement once
+let g =
+    fn (x: Int): Int { x };
+let h = f(x) ??
+fn (x: Int): Int { x };
+let k =
+fn (x: Int): Int
+throws Bubble {
+  x
+};
+--- formatted
+let g =
+  fn (x: Int): Int { x };
+let h = f(x) ??
+  fn (x: Int): Int { x };
+let k =
+  fn (x: Int): Int
+      throws Bubble {
+    x
+  };
+
+=== continuations in a header's own brackets: twice in `( )` whose contents start on its line, else once
+let f(x: Int
+    | Null): Int {
+  1
+}
+class C<T extends
+    Foo> {}
+let g(
+  cb: Mapper<Int, Int> =
+          fn (x: Int): Int { x },
+): Int {
+  1
+}
+--- formatted
+let f(x: Int
+    | Null): Int {
+  1
+}
+class C<T extends
+  Foo> {}
+let g(
+  cb: Mapper<Int, Int> =
+    fn (x: Int): Int { x },
+): Int {
+  1
+}
+
+=== other continuation lines indent once, before a word or operand too
+let n = new
+Foo(
+  a,
+);
+let m = await
+    g();
+let s = list
+[0];
+--- formatted
+let n = new
+  Foo(
+    a,
+  );
+let m = await
+  g();
+let s = list
+  [0];
+
+=== a break at a word operator indents once
+console.log(
+  do { f() }
+      orelse 0
+);
+let a = do { f() } orelse
+g();
+let b = do {
+  f()
+}
+orelse 0;
+let c = x is
+    Foo;
+let d = x
+as Foo;
+let e = k
+    in m;
+--- formatted
+console.log(
+  do { f() }
+    orelse 0
+);
+let a = do { f() } orelse
+  g();
+let b = do {
+  f()
+}
+  orelse 0;
+let c = x is
+  Foo;
+let d = x
+  as Foo;
+let e = k
+  in m;
+
+=== a break at an operator indents once
+let a =
+      first;
+let b = foo
+        .bar()
+  ?.baz();
+let c = x +
+    y -
+z;
+let d = x
+    + y
+        * z;
+let e = p &&
+q ||
+  r;
+when (s) {
+  1 ->
+      f();
+  else ->
+      g();
+}
+--- formatted
+let a =
+  first;
+let b = foo
+  .bar()
+  ?.baz();
+let c = x +
+  y -
+  z;
+let d = x
+  + y
+  * z;
+let e = p &&
+  q ||
+  r;
+when (s) {
+  1 ->
+    f();
+  else ->
+    g();
+}
+
+=== comments don't decide the break's kind
+let x = a && // why
+b;
+let f(): Int // =
+throws Bubble {
+  1
+}
+let y = a // and
+    && b;
+--- formatted
+let x = a && // why
+  b;
+let f(): Int // =
+    throws Bubble {
+  1
+}
+let y = a // and
+  && b;
+
+=== a condition with a line break after `if (`
+if (
+  1 <= month && month <= 12 &&
+  1 <= day && (
+  if (month != 2 || day != 29) {
+  day <= daysInMonth[month]
+  } else {
+  isLeapYear(year)
+  })
+) {
+  ok();
+}
+--- formatted
+if (
+  1 <= month && month <= 12 &&
+    1 <= day && (
+      if (month != 2 || day != 29) {
+        day <= daysInMonth[month]
+      } else {
+        isLeapYear(year)
+      }
+    )
+) {
+  ok();
+}
+
+=== the same condition without the line break after `if (`
+if (1 <= month && month <= 12 &&
+    1 <= day && (
+      if (month != 2 || day != 29) {
+        day <= daysInMonth[month]
+      } else {
+        isLeapYear(year)
+      })) {
+  ok();
+}
+--- formatted
+if (1 <= month && month <= 12 &&
+    1 <= day && (
+      if (month != 2 || day != 29) {
+        day <= daysInMonth[month]
+      } else {
+        isLeapYear(year)
+      }
+    )) {
+  ok();
+}
+
+=== a line starting with `;` or `,` lines up with what it ends
+let s = """
+    "abc
+      ;
+let f(): Void {
+  let t = """
+      "def
+      ; // done
+  g(
+    """
+      "ghi
+        ,
+    b,
+  );
+}
+--- formatted
+let s = """
+  "abc
+;
+let f(): Void {
+  let t = """
+    "def
+  ; // done
+  g(
+    """
+    "ghi
+    ,
+    b,
+  );
+}
+
+=== a comma in a header's supertype list continues the header, twice
+class C extends D,
+E {
+}
+interface I<T> extends A<T>,
+B<T> {}
+class Outer {
+  class Inner extends D,
+      E,
+  F {}
+}
+--- formatted
+class C extends D,
+    E {
+}
+interface I<T> extends A<T>,
+    B<T> {}
+class Outer {
+  class Inner extends D,
+      E,
+      F {}
+}
+
+=== a block on a line of its own after a whole statement starts a statement, as it parses
+f(a)
+  { x }
+let x = 1
+    { y }
+if (c) {
+  g()
+      { z }
+}
+f(a) {
+  x
+}
+--- formatted
+f(a)
+{ x }
+let x = 1
+{ y }
+if (c) {
+  g()
+  { z }
+}
+f(a) {
+  x
+}
+
+=== a label on its own line doesn't continue: its statement is next
+outer:
+for (;;) {
+  inner:
+    while (true) { break outer; }
+}
+--- formatted
+outer:
+for (;;) {
+  inner:
+  while (true) { break outer; }
+}
+
+=== `;;` ends a block's signature as `;` ends a statement
+f {
+  (x: Int): Int
+  ;;
+    x + 1
+}
+g { (x: Int): Int;;
+    x + 1
+}
+--- formatted
+f {
+  (x: Int): Int
+  ;;
+  x + 1
+}
+g { (x: Int): Int;;
+  x + 1
+}
+
+=== brackets opened on a condition's continuation line indent from that line
+class C {
+  let f(): Void {
+    if (1 <= month && month <= 12 &&
+      1 <= day && (
+        if (month != 2 || day != 29) {
+          day <= daysInMonth[month]
+        } else {
+          isLeapYear(year)
+        }
+      )) {
+      this.year = year;
+      this.month = month;
+      this.day = day;
+    } else {
+      bubble();
+    }
+  }
+}
+--- formatted
+class C {
+  let f(): Void {
+    if (1 <= month && month <= 12 &&
+        1 <= day && (
+          if (month != 2 || day != 29) {
+            day <= daysInMonth[month]
+          } else {
+            isLeapYear(year)
+          }
+        )) {
+      this.year = year;
+      this.month = month;
+      this.day = day;
+    } else {
+      bubble();
+    }
+  }
+}
+
+=== in any parentheses whose contents start on the `(` line, continuations indent twice
+if (a ||
+  b) {
+  f();
+}
+while (i < n &&
+  ok) {
+  i += 1;
+}
+for (var i = 0;
+  i < n;
+  i += 1) {
+  f(i);
+}
+for (let x of
+  xs) {
+  g(x);
+}
+when (a ||
+  b) {
+  true -> f();
+  else -> g();
+}
+if (a) {
+  f();
+} else if (b ||
+  c) {
+  g();
+} else if (check(d +
+  e)) {
+  h();
+} else {
+  k();
+}
+do {
+  f();
+} while (a ||
+  b);
+foo(a ||
+  b, c);
+let x = (first +
+  second) * 2;
+let y = list[first +
+  second];
+--- formatted
+if (a ||
+    b) {
+  f();
+}
+while (i < n &&
+    ok) {
+  i += 1;
+}
+for (var i = 0;
+    i < n;
+    i += 1) {
+  f(i);
+}
+for (let x of
+    xs) {
+  g(x);
+}
+when (a ||
+    b) {
+  true -> f();
+  else -> g();
+}
+if (a) {
+  f();
+} else if (b ||
+    c) {
+  g();
+} else if (check(d +
+    e)) {
+  h();
+} else {
+  k();
+}
+do {
+  f();
+} while (a ||
+    b);
+foo(a ||
+    b, c);
+let x = (first +
+    second) * 2;
+let y = list[first +
+  second];
+
+=== in a block written over several lines, each statement starts its own line
+let f(): Void {
+  a(); b();
+  c(); d(); e();
+  if (ok) {
+    g(); h() // after
+  }
+  let x = 1; /* x */ let y = 2;
+  k(); // a comment stays after its statement
+}
+let u = 1; let v = 2;
+--- formatted
+let f(): Void {
+  a();
+  b();
+  c();
+  d();
+  e();
+  if (ok) {
+    g();
+    h() // after
+  }
+  let x = 1;
+  /* x */ let y = 2;
+  k(); // a comment stays after its statement
+}
+let u = 1;
+let v = 2;
+
+=== one-line blocks stay on one line, inside multi-line ones too
+if (ok) { go() }
+let g = { x => x + 1 };
+let h(): Void { a(); b() }
+let k(): Void {
+  if (ok) { a(); b(); }
+}
+--- formatted
+if (ok) { go() }
+let g = { x => x + 1 };
+let h(): Void { a(); b() }
+let k(): Void {
+  if (ok) { a(); b(); }
+}
+
+=== a `for` header's `;`s, `;;` included, aren't statements' ends
+let f(): Void {
+  for (var i = 0; i < 3; ++i) { g(i) }
+  for (var i = 0;; ++i) { if (i > 2) { break } }
+  for (;;) {
+    break;
+  }
+}
+--- formatted
+let f(): Void {
+  for (var i = 0; i < 3; ++i) { g(i) }
+  for (var i = 0;; ++i) { if (i > 2) { break } }
+  for (;;) {
+    break;
+  }
+}
+
+=== a lambda's header stays on its `{` line, and its body starts on a line of its own
+let f(): Void {
+  run { x => a(); b()
+    c()
+  }
+  run { (x: Int): Void => a()
+  }
+  run { x =>
+    a() }
+}
+--- formatted
+let f(): Void {
+  run { x =>
+    a();
+    b()
+    c()
+  }
+  run { (x: Int): Void =>
+    a()
+  }
+  run { x =>
+    a()
+  }
+}
+
+=== a lambda whose header starts a line of its own doesn't hug: its body starts a line of its own too
+let f(): Void {
+  run {
+    x => a() }
+  run {
+    x => a(); b()
+  }
+}
+--- formatted
+let f(): Void {
+  run {
+    x =>
+    a()
+  }
+  run {
+    x =>
+    a();
+    b()
+  }
+}
+
+=== a block over several lines puts its contents on lines of their own
+let f(): Void {
+  a(); b(); }
+let g(): Void { a();
+  b() }
+let h(): Void { a()
+}
+let k(): Void {
+  a() }
+do { a();
+  b(); }
+--- formatted
+let f(): Void {
+  a();
+  b();
+}
+let g(): Void {
+  a();
+  b()
+}
+let h(): Void {
+  a()
+}
+let k(): Void {
+  a()
+}
+do {
+  a();
+  b();
+}
+
+=== a block's only statement, starting on the `{` line and ending on the `}` line, hugs its braces
+let f(s: String): StringIndexOption { do {
+  s.next(0)
+} orelse panic() }
+let g(): Void { run { x =>
+  x
+}; }
+run { x => list.map { y =>
+  y + x
+} }
+--- formatted
+let f(s: String): StringIndexOption { do {
+  s.next(0)
+} orelse panic() }
+let g(): Void { run { x =>
+  x
+}; }
+run { x => list.map { y =>
+  y + x
+} }
+
+=== blocks nest, each laid out by its own lines
+let f(): Void { if (ok) { a(); b() }
+  if (ok) { c();
+    d() } }
+let g(): Void { if (ok) {
+  c()
+} }
+--- formatted
+let f(): Void {
+  if (ok) { a(); b() }
+  if (ok) {
+    c();
+    d()
+  }
+}
+let g(): Void { if (ok) {
+  c()
+} }
+
+=== a line comment after `{` stays there; a block comment moves with its statement
+let f(): Void { // starts
+  a(); b()
+}
+let g(): Void { /* starts */ a()
+  b() /* ends */ }
+--- formatted
+let f(): Void { // starts
+  a();
+  b()
+}
+let g(): Void {
+  /* starts */ a()
+  b() /* ends */
+}
+
+=== `} else {` chains and blocks hugged by their call keep their shape
+if (a) { b()
+} else { c() }
+if (a) {
+  b()
+} else if (c) { d() } else {
+  e()
+}
+foo(fn {
+  a(); b()
+})
+--- formatted
+if (a) {
+  b()
+} else { c() }
+if (a) {
+  b()
+} else if (c) { d() } else {
+  e()
+}
+foo(fn {
+  a();
+  b()
+})
+
+=== a `<` after a `;` stays on its line, as space before it decides whether it's a bracket (not valid Temper: only the `<` and the lines matter, so the input is spaced as it comes out)
+let f(): Void {
+  a; <A | B > (c)
+  d()
+}
+--- formatted
+let f(): Void {
+  a; <A | B > (c)
+  d()
+}
+
+=== statements in a code block start their own lines (markdown)
+Prose; more prose.
+
+```temper
+let f(): Void { a();
+  b(); }
+let x = 1; let y = 2;
+```
+
+```temper
+let z = 1; let w = 2;
+```
+
+    let p = 1; let q = 2;
+    let r = 3;
+
+--- formatted
+Prose; more prose.
+
+```temper
+let f(): Void {
+  a();
+  b();
+}
+let x = 1;
+let y = 2;
+```
+
+```temper
+let z = 1; let w = 2;
+```
+
+    let p = 1;
+    let q = 2;
+    let r = 3;
+
+=== a block that a list's trailing comma takes over several lines splits its statements
+let f(): Void { g(a, b,); h() }
+--- formatted
+let f(): Void {
+  g(
+    a,
+    b,
+  );
+  h()
+}
