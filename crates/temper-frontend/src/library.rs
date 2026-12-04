@@ -314,6 +314,15 @@ pub enum Message {
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
+    /// Ours: a member of a `@fun` interface's value other than `apply`,
+    /// which hosts' functions don't share (F2): the type and the member.
+    FunMember(String, String),
+    /// Ours: `p.apply` not called, which is `p` itself (F2): `p` as
+    /// written.
+    FunApplyUncalled(String),
+    /// Ours: an operator on a `@fun` interface's value, which hosts'
+    /// functions don't share (F2): the type and the operator.
+    FunOperator(String, String),
     /// A user's `@connected` class's method with a default argument,
     /// which host code can't share: the method's name.
     ConnectedMethodDefaults(String),
@@ -381,6 +390,13 @@ pub enum FunRule {
     Json,
     /// `@fun` on a class, not an interface.
     NotInterface,
+    /// Ours: an optional parameter of `apply`, which hosts' function
+    /// types can't have: its name.
+    Optional(String),
+    /// Ours: `apply`'s signature names the interface itself, which hosts'
+    /// type aliases can't: the other `@fun` interface it does so through,
+    /// if one.
+    Recursive(Option<String>),
 }
 
 impl Message {
@@ -676,7 +692,29 @@ impl Message {
                 FunRule::NotInterface => {
                     format!("@fun may mark only an interface, not class {name}")
                 }
+                FunRule::Optional(param) => {
+                    format!(
+                        "@fun interface {name}'s apply may not have an optional parameter, {param}"
+                    )
+                }
+                FunRule::Recursive(via) => {
+                    let through = via
+                        .as_ref()
+                        .map_or(String::new(), |v| format!(" through {v}"));
+                    format!("@fun interface {name}'s signature may not name {name} itself{through}")
+                }
             },
+            Message::FunMember(t, member) => {
+                format!("{t} is a @fun interface, whose only member is apply, not {member}")
+            }
+            Message::FunApplyUncalled(p) => {
+                format!(
+                    "{p}.apply is only called, as {p}.apply(…); for the function itself, use `{p}`"
+                )
+            }
+            Message::FunOperator(t, op) => {
+                format!("{t} is a @fun interface, whose values don't support infix `{op}`")
+            }
             Message::ConnectedMethodDefaults(name) => format!(
                 "Method {name} of a connected class can't have default arguments, since host \
                  code implements it directly"

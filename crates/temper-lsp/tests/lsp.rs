@@ -468,6 +468,34 @@ fn hover_shows_fun_interface_shape() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// An untyped `let f = fn (…) { … }` declares a function, as `let g(…)
+/// { … }` does (F1): hover on a use shows the same, doc comment and
+/// all, and definition goes to its name.
+#[test]
+fn hover_and_definition_of_let_of_literal() {
+    let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-letfn", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = uri(&dir, "letfn.temper");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    let text = "/** Same. */\nlet f = fn (x: Int): Int { x };\n/** Same. */\nlet g(x: Int): Int { x }\n\
+let a = f(1) + g(2);\n";
+    open(&mut client, &file, text);
+    let hover_f = client.request("textDocument/hover", at(&file, 4, 8));
+    let hover_g = client.request("textDocument/hover", at(&file, 4, 15));
+    let value_f = str_at(&hover_f, &["contents", "value"]);
+    let value_g = str_at(&hover_g, &["contents", "value"]);
+    assert!(value_f.contains("Same."), "{value_f}");
+    assert_eq!(value_f.replace("f(", "g("), value_g);
+    let def = client.request("textDocument/definition", at(&file, 4, 8));
+    assert_eq!(num_at(&def, &["range", "start", "line"]), 1);
+    assert_eq!(num_at(&def, &["range", "start", "character"]), 4);
+    assert_eq!(client.diagnostics(&file), Vec::<Json>::new());
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A `.temper.md` file's prose documents what it declares: hover in
 /// another file shows the paragraphs, from the one starting with the
 /// name, as Kotlin Temper's convention has it.

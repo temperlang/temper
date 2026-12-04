@@ -43,6 +43,9 @@ public final class FunctionsGlobal {
     static final List<Integer> ns;
     static final Map<String, Integer> named;
     static String seen;
+    static int consumed;
+    static volatile Tally tallyNow;
+    static volatile int tallies;
 
     static Counter makeCounter(int start) {
         class CountCell {
@@ -350,6 +353,65 @@ public final class FunctionsGlobal {
         console.log("listed " + Core.listGet(checks, 0).test(0.5) + " " + Core.listFilterDouble(floats, Core.listGet(checks, 1)::test).size() + " " + Core.listGet(bumps, 0).applyAsInt(2));
     }
 
+    static <T> T applied(Function<T, T> f, T x) {
+        return f.apply(x);
+    }
+
+    static boolean tinyOrNot(@Nullable Predicate<Double> p) {
+        if (p != null) {
+            return p.test(0.5);
+        } else {
+            return false;
+        }
+    }
+
+    static void retally() {
+        tallyNow = new Tally(2);
+    }
+
+    static Tally nextTally() {
+        synchronized (FunctionsGlobal.class) {
+            tallies = tallies + 1;
+        }
+        return new Tally(tallies * 10);
+    }
+
+    static String boundLocal() {
+        Tally t = new Tally(3);
+        Tally receiver = t;
+        Counter g = () -> receiver.get();
+        t = new Tally(4);
+        return g.apply() + " " + t.get();
+    }
+
+    static int factorialOf(int n) {
+        if (n <= 1) {
+            return 1;
+        } else {
+            return n * factorialOf(n - 1);
+        }
+    }
+
+    public static int halfOf(int x) {
+        return x / 2;
+    }
+
+    static int untypedLocal() {
+        IntUnaryOperator thrice = x -> x * 3;
+        class CountDownGroup {
+            int countDown(int n) {
+                if (n <= 0) {
+                    return 0;
+                } else {
+                    return countDown(n - 1) + 2;
+                }
+            }
+        }
+        CountDownGroup countDownGroup = new CountDownGroup();
+        IntUnaryOperator countDown = countDownGroup::countDown;
+        return thrice.applyAsInt(2) + applyTo(thrice::applyAsInt, 3) + countDown.applyAsInt(2);
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -508,5 +570,32 @@ public final class FunctionsGlobal {
         console.log("roles " + Core.listJoinInt(odd, ",", n -> Integer.toString(n)) + " " + Core.listGet(down, 0) + " " + sum + " " + Core.listJoinObj(pairs, ",", e -> e) + " " + seen + " " + viaOrder.apply(1, 2) + " " + Core.listGet(back, 0));
         console.log("adapted " + orZero(4) + " " + orLess(maybeRef, 1) + " " + orLess(maybeVal, 2));
         primitiveRoles();
+        Pred positive = x -> x > 0;
+        IntOp doubler = x -> x * 2;
+        consumed = 0;
+        IntConsumer fn28 = n -> {
+            consumed = consumed + n;
+        };
+        IntConsumer consume = fn28;
+        @Nullable IntOp maybeDouble = positive.apply(1) ? doubler : null;
+        if (maybeDouble != null) {
+            console.log("module " + positive.apply(2) + " " + doubler.apply(3) + " " + maybeDouble.apply(4) + " " + maybeDouble.apply(5));
+        }
+        consume.accept(1);
+        consume.accept(2);
+        IntFunction<String> shownAs = n -> "n" + n;
+        IntUnaryOperator plusOne = FunctionsGlobal::addOne;
+        Comparator<Integer> cmp = (a, b) -> a - b;
+        console.log("applied " + positive.apply(-1) + " " + doubler.apply(6) + " " + consumed + " " + shownAs.apply(7) + " " + applied(plusOne::applyAsInt, 8) + " " + plusOne.applyAsInt(9) + " " + cmp.compare(1, 2) + " " + tinyOrNot(x -> Double.compare(x, 1.0) < 0));
+        tallyNow = new Tally(1);
+        Tally receiver = tallyNow;
+        Counter boundEarly = () -> receiver.get();
+        tallies = 0;
+        Tally receiver2 = nextTally();
+        Counter fromNext = () -> receiver2.get();
+        retally();
+        console.log("bound " + boundEarly.apply() + " " + tallyNow.get() + " " + boundLocal() + " " + tallies + " " + fromNext.apply() + " " + fromNext.apply() + " " + tallies);
+        int earlyFactorial = factorialOf(5);
+        console.log("declared " + earlyFactorial + " " + halfOf(9) + " " + applyTo(FunctionsGlobal::halfOf, 7) + " " + twice(FunctionsGlobal::factorialOf).apply(3) + " " + untypedLocal());
     }
 }

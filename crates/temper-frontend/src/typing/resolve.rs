@@ -219,11 +219,11 @@ impl Settle {
                     }
                     SymbolKind::TopLevel | SymbolKind::Local => {
                         let decl = symbol.decl?;
+                        if core::declared_fn(tree, decl).is_some() {
+                            return Some(Resolved::Decl(decl));
+                        }
                         let init = core::let_parts(tree, decl).2;
                         match init.map(|i| (i, tree.kind(i))) {
-                            Some((_, NodeKind::Fn)) if !symbol.mutable => {
-                                return Some(Resolved::Decl(decl));
-                            }
                             // Another name for a function, as an import
                             // makes. Another name for a value (`let f =
                             // field`) is called as the value it holds,
@@ -238,10 +238,7 @@ impl Settle {
                                 let found = self.resolve_callee_in(other, depth + 1);
                                 if let Some(Resolved::Decl(d)) = found {
                                     let tree = &self.lib.tree;
-                                    let init = (tree.kind(d) == NodeKind::Let)
-                                        .then(|| core::let_parts(tree, d).2)
-                                        .flatten()
-                                        .filter(|&i| tree.kind(i) == NodeKind::Fn);
+                                    let init = core::declared_fn(tree, d);
                                     let generic = init
                                         .is_some_and(|i| !core::type_params(tree, i).is_empty());
                                     if init.is_some() && !(typed && generic) {
@@ -359,8 +356,12 @@ impl Settle {
             TypeData::Unknown => Some("unknown type"),
             _ => None,
         };
-        // Mismatched final builtin types are an error already.
-        if final_name(a).is_some() && final_name(b).is_some() {
+        // Mismatched final builtin types are an error already, and a
+        // `@fun` interface's values have no `==` (F2).
+        if (final_name(a).is_some() && final_name(b).is_some())
+            || types.is_fun_interface(a)
+            || types.is_fun_interface(b)
+        {
             return None;
         }
         match why(a) {

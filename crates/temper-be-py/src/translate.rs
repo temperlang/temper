@@ -1850,6 +1850,12 @@ impl<'a> Translator<'a> {
                             // parameters' types only an annotation gives.
                             Node::ListLit { items } => (p.nodes.list(items).iter())
                                 .any(|&k| matches!(p.nodes.get(k), Node::FunctionLiteral { .. })),
+                            // Or a block's function literal, as a method
+                            // reference's adapter after its receiver, a
+                            // lambda that only an annotation types.
+                            Node::BlockValue { value, .. } => {
+                                matches!(p.nodes.get(value), Node::FunctionLiteral { .. })
+                            }
                             // Or a builder made from a list literal, which
                             // pyright may take for a list of its items'
                             // literal types (`list[Literal[0]]`).

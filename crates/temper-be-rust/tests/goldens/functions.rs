@@ -290,6 +290,85 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 or_less(maybe_val.clone(), 2)
             );
             primitive_roles();
+            let positive = Arc::new(move |x: i32| x > 0);
+            let doubler = Arc::new(move |x: i32| x.wrapping_mul(2));
+            *CONSUMED.write().unwrap() = Some(0);
+            let consume: Arc<dyn Fn(i32) + Send + Sync> = Arc::new(move |n: i32| {
+                crate::support::initialized(|| {
+                    let mut consumed = CONSUMED.write().unwrap();
+                    *consumed = Some((*consumed)?.wrapping_add(n));
+                    Some(())
+                });
+            });
+            let maybe_double = if positive(1) {
+                Some(doubler.clone())
+            } else {
+                None
+            };
+            if maybe_double.is_some() {
+                println!(
+                    "module {} {} {} {}",
+                    positive(2),
+                    doubler(3),
+                    maybe_double.as_ref().unwrap()(4),
+                    maybe_double.as_ref().unwrap()(5)
+                );
+            }
+            consume(1);
+            consume(2);
+            let shown_as: Arc<dyn Fn(i32) -> Arc<String> + Send + Sync> =
+                Arc::new(move |n: i32| Arc::new(format!("n{n}")));
+            let plus_one: Arc<dyn Fn(i32) -> i32 + Send + Sync> = Arc::new(add_one);
+            let cmp: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync> =
+                Arc::new(move |a: i32, b: i32| a.wrapping_sub(b));
+            println!(
+                "applied {} {} {} {} {} {} {} {}",
+                positive(-1),
+                doubler(6),
+                consumed(),
+                shown_as(7),
+                applied(plus_one.clone(), 8),
+                plus_one(9),
+                cmp(1, 2),
+                tiny_or_not(Some(
+                    Arc::new(move |x: f64| temper_core::float64::cmp(x, 1.0) < 0),
+                ))
+            );
+            *TALLY_NOW.write().unwrap() = Some(Tally::new(1));
+            let bound_early = {
+                let receiver = tally_now();
+                {
+                    let receiver = receiver.clone();
+                    Arc::new(move || receiver.get())
+                }
+            };
+            *TALLIES.write().unwrap() = Some(0);
+            let from_next = {
+                let receiver2 = next_tally();
+                {
+                    let receiver2 = receiver2.clone();
+                    Arc::new(move || receiver2.get())
+                }
+            };
+            retally();
+            println!(
+                "bound {} {} {} {} {} {} {}",
+                bound_early(),
+                tally_now().get(),
+                bound_local(),
+                tallies(),
+                from_next(),
+                from_next(),
+                tallies()
+            );
+            let early_factorial = factorial_of(5);
+            println!(
+                "declared {early_factorial} {} {} {} {}",
+                half_of(9),
+                apply_to(Arc::new(half_of), 7),
+                twice(Arc::new(factorial_of))(3),
+                untyped_local()
+            );
             Ok(())
         })
         .clone()
@@ -829,4 +908,116 @@ pub(crate) fn primitive_roles() {
         )),
         temper_core::ListedTrait::get(&bumps, 0)(2)
     );
+}
+
+#[allow(dead_code)]
+pub(crate) type Pred = Arc<dyn Fn(i32) -> bool + Send + Sync>;
+
+static CONSUMED: RwLock<Option<i32>> = RwLock::new(None);
+
+pub(crate) fn consumed() -> i32 {
+    crate::support::initialized(|| *CONSUMED.read().unwrap())
+}
+
+pub(crate) fn applied<T: Clone + Send + Sync + 'static>(
+    f: Arc<dyn Fn(T) -> T + Send + Sync>,
+    x: T,
+) -> T {
+    f(x.clone())
+}
+
+pub(crate) fn tiny_or_not(p: Option<Arc<dyn Fn(f64) -> bool + Send + Sync>>) -> bool {
+    if let Some(p) = &p {
+        p(0.5)
+    } else {
+        false
+    }
+}
+
+struct TallyStruct {
+    n: i32,
+}
+
+#[derive(Clone)]
+pub(crate) struct Tally(Arc<TallyStruct>);
+
+impl Tally {
+    pub fn new(n: i32) -> Tally {
+        Tally(Arc::new(TallyStruct { n }))
+    }
+
+    pub fn get(&self) -> i32 {
+        self.0.n
+    }
+}
+
+temper_core::impl_any_value_trait!(Tally, []);
+
+static TALLY_NOW: RwLock<Option<Tally>> = RwLock::new(None);
+
+pub(crate) fn tally_now() -> Tally {
+    crate::support::initialized(|| TALLY_NOW.read().unwrap().clone())
+}
+
+pub(crate) fn retally() {
+    *TALLY_NOW.write().unwrap() = Some(Tally::new(2));
+}
+
+static TALLIES: RwLock<Option<i32>> = RwLock::new(None);
+
+pub(crate) fn tallies() -> i32 {
+    crate::support::initialized(|| *TALLIES.read().unwrap())
+}
+
+pub(crate) fn next_tally() -> Tally {
+    crate::support::initialized(|| {
+        let mut tallies = TALLIES.write().unwrap();
+        *tallies = Some((*tallies)?.wrapping_add(1));
+        Some(())
+    });
+    Tally::new(tallies().wrapping_mul(10))
+}
+
+pub(crate) fn bound_local() -> Arc<String> {
+    let mut t = Tally::new(3);
+    let g = {
+        let receiver = t.clone();
+        {
+            let receiver = receiver.clone();
+            Arc::new(move || receiver.get())
+        }
+    };
+    t = Tally::new(4);
+    Arc::new(format!("{} {}", g(), t.get()))
+}
+
+pub(crate) fn factorial_of(n: i32) -> i32 {
+    if n <= 1 {
+        1
+    } else {
+        n.wrapping_mul(factorial_of(n.wrapping_sub(1)))
+    }
+}
+
+pub fn half_of(x: i32) -> i32 {
+    x.wrapping_div(2)
+}
+
+pub(crate) fn untyped_local() -> i32 {
+    let thrice = Arc::new(move |x: i32| x.wrapping_mul(3));
+    #[derive(Clone)]
+    struct CountDownGroup {}
+    impl CountDownGroup {
+        fn count_down(n: i32) -> i32 {
+            if n <= 0 {
+                0
+            } else {
+                CountDownGroup::count_down(n.wrapping_sub(1)).wrapping_add(2)
+            }
+        }
+    }
+    let count_down = Arc::new(move |a0: i32| CountDownGroup::count_down(a0));
+    thrice(2)
+        .wrapping_add(apply_to(thrice.clone(), 3))
+        .wrapping_add(count_down(2))
 }

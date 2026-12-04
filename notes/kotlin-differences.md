@@ -147,14 +147,19 @@ Language and frontend:
   type arguments from the interface wanted (F5), `id<String>` for a
   `Mapper<String, String>`, where Kotlin leaves them unsolved. A function fits only soundly (2026-12-02): `fn
   (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
-  accepts as an `AnyValue` may hold a `String`. A function literal or
-  reference that initializes a `let` without a type is an error too ("f
-  needs a declared type, such as a @fun interface, …"), which Kotlin
-  accepts. Kotlin's documented rules for declaring one (only an
+  accepts as an `AnyValue` may hold a `String`. A function literal that
+  initializes an untyped `var`, or a reference that initializes an
+  untyped `let` or `var`, is an error too ("f needs a declared type,
+  such as a @fun interface, …"), which Kotlin accepts; an untyped `let`
+  of a literal declares a function, as in Kotlin. Kotlin's documented rules for declaring one (only an
   interface, only `AnyValue` as a supertype, one `apply`, no other
   members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
   none but `apply`'s type parameters, and nothing may extend one
-  (2026-12-02), which Kotlin allows. Core declares `@fun` interfaces
+  (2026-12-02), which Kotlin allows. Ours too (2026-12-04): `apply` has
+  no optional parameters, its signature never names the interface
+  itself, and a `@fun` value's only member is `apply`, `p.apply(x)`
+  being `p(x)`, so `p.apply` uncalled, `p.toString()`, and `p == q` are
+  errors. Core declares `@fun` interfaces
   for its callbacks' roles (`Mapper`, `Predicate`, and six more), which
   Kotlin's core doesn't have, so a library naming them builds only with
   tempest.
@@ -164,8 +169,10 @@ Language and frontend:
   needs a type wanted", "a function reference needs a type wanted", "a
   @fun interface's name converts a function value to it", "@fun
   interfaces are invariant, and their names convert between their
-  instances", "a function fits a @fun interface only soundly", and
-  "core's role names are @fun interfaces"; core_capabilities.rs.
+  instances", "a function fits a @fun interface only soundly", "core's
+  role names are @fun interfaces", "apply has no optional parameters",
+  "a @fun interface's signature never reaches itself", "p.apply(x) is
+  p(x)", and "a @fun value has no other members"; core_capabilities.rs.
 - **`@fun` interfaces' names reach Java, and C#'s docs** (F9,
   2026-12-03): a `@fun` interface is a `@FunctionalInterface` Java
   interface of its name, its method `apply` with the parameters' names;

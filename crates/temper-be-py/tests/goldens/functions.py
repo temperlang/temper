@@ -14,6 +14,7 @@ from temper_core import (
     float_cmp as _float_cmp,
     int64_mul as _int64_mul,
     int_add as _int_add,
+    int_div as _int_div,
     int_mul as _int_mul,
     int_sub as _int_sub,
     list_filter as _list_filter,
@@ -37,7 +38,7 @@ from typing import (
     TypeVar as _TypeVar,
 )
 
-__all__ = ()
+__all__ = ('half_of',)
 
 _T = _TypeVar('_T')
 _O = _TypeVar('_O')
@@ -370,6 +371,76 @@ def _primitive_roles() -> None:
     _console.log(f'listed {_boolean_to_string(_list_get(checks, 0)(0.5))} {len(_list_filter(floats, _list_get(checks, 1)))} {_list_get(bumps, 0)(2)}')
 
 
+_Pred: _TypeAlias = _Callable[[int], bool]
+
+
+def _applied(f: _Callable[[_T], _T], x: _T, /) -> _T:
+    return f(x)
+
+
+def _tiny_or_not(p: _Callable[[float], bool] | None, /) -> bool:
+    if p is not None:
+        return p(0.5)
+    else:
+        return False
+
+
+class _Tally:
+    __slots__ = ('_n',)
+    _n: int
+
+    def __init__(self, /, n: int) -> None:
+        self._n = n
+
+    @property
+    def n(self, /) -> int:
+        return self._n
+
+    def get(self, /) -> int:
+        return self._n
+
+
+def _retally() -> None:
+    global _tally_now
+    _tally_now = _Tally(2)
+
+
+def _next_tally() -> _Tally:
+    global _tallies
+    _tallies = _int_add(_tallies, 1)
+    return _Tally(_int_mul(_tallies, 10))
+
+
+def _bound_local() -> str:
+    t = _Tally(3)
+    receiver = t
+    g: _Counter = lambda: receiver.get()
+    t = _Tally(4)
+    return f'{g()} {t.get()}'
+
+
+def _factorial_of(n: int, /) -> int:
+    if n <= 1:
+        return 1
+    else:
+        return _int_mul(n, _factorial_of(_int_sub(n, 1)))
+
+
+def half_of(x: int, /) -> int:
+    return _int_div(x, 2)
+
+
+def _untyped_local() -> int:
+    def thrice(x: int, /) -> int:
+        return _int_mul(x, 3)
+    def count_down(n: int, /) -> int:
+        if n <= 0:
+            return 0
+        else:
+            return _int_add(count_down(_int_sub(n, 1)), 2)
+    return _int_add(_int_add(thrice(2), _apply_to(thrice, 3)), count_down(2))
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -474,3 +545,33 @@ _visited(_named, _fn23)
 _console.log(f"roles {_list_join(_odd, ',', lambda n: str(n))} {_list_get(_down, 0)} {_sum} {_list_join(_pairs, ',', lambda e: e)} {_seen} {_via_order(1, 2)} {_list_get(_back, 0)}")
 _console.log(f'adapted {_or_zero(4)} {_or_less(_maybe_ref, 1)} {_or_less(_maybe_val, 2)}')
 _primitive_roles()
+_positive: _Pred = lambda x: x > 0
+_doubler: _IntOp = lambda x: _int_mul(x, 2)
+_consumed: int = 0
+
+
+def _fn28(n: int, /) -> None:
+    global _consumed
+    _consumed = _int_add(_consumed, n)
+
+
+_consume: _Callable[[int], None] = _fn28
+_maybe_double: _IntOp | None = _doubler if _positive(1) else None
+if _maybe_double is not None:
+    _console.log(f'module {_boolean_to_string(_positive(2))} {_doubler(3)} {_maybe_double(4)} {_maybe_double(5)}')
+_consume(1)
+_consume(2)
+_shown_as: _Callable[[int], str] = lambda n: f'n{n}'
+_plus_one: _Callable[[int], int] = _add_one
+_cmp: _Callable[[int, int], int] = lambda a, b: _int_sub(a, b)
+_console.log(f'applied {_boolean_to_string(_positive(-1))} {_doubler(6)} {_consumed} {_shown_as(7)} {_applied(_plus_one, 8)} {_plus_one(9)} {_cmp(1, 2)} {_boolean_to_string(_tiny_or_not(lambda x: _float_cmp(x, 1.0) < 0))}')
+_tally_now: _Tally = _Tally(1)
+_receiver = _tally_now
+_bound_early: _Counter = lambda: _receiver.get()
+_tallies: int = 0
+_receiver2 = _next_tally()
+_from_next: _Counter = lambda: _receiver2.get()
+_retally()
+_console.log(f'bound {_bound_early()} {_tally_now.get()} {_bound_local()} {_tallies} {_from_next()} {_from_next()} {_tallies}')
+_early_factorial: int = _factorial_of(5)
+_console.log(f'declared {_early_factorial} {half_of(9)} {_apply_to(half_of, 7)} {_twice(_factorial_of)(3)} {_untyped_local()}')

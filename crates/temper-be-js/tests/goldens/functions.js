@@ -518,6 +518,95 @@ function primitiveRoles() {
 }
 
 /**
+ * @template T
+ * @param {(arg0: T) => T} f
+ * @param {T} x
+ * @returns {T}
+ */
+function applied(f, x) {
+  return f(x);
+}
+
+/**
+ * @param {((arg0: number) => boolean) | null} p
+ * @returns {boolean}
+ */
+function tinyOrNot(p) {
+  if (p != null) {
+    return p(0.5);
+  } else {
+    return false;
+  }
+}
+
+function retally() {
+  tallyNow = new Tally(2);
+}
+
+/** @returns {Tally} */
+function nextTally() {
+  tallies = (tallies + 1) | 0;
+  return new Tally(Math.imul(tallies, 10));
+}
+
+/** @returns {string} */
+function boundLocal() {
+  let t = new Tally(3);
+  /** @type {Counter} */
+  let t$0;
+  {
+    const receiver = t;
+    t$0 = () => receiver.get();
+  }
+  const g = t$0;
+  t = new Tally(4);
+  return `${g()} ${t.get()}`;
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function factorialOf(n) {
+  if (n <= 1) {
+    return 1;
+  } else {
+    return Math.imul(n, factorialOf((n - 1) | 0));
+  }
+}
+
+/**
+ * @param {number} x
+ * @returns {number}
+ */
+export function halfOf(x) {
+  return (x / 2) | 0;
+}
+
+/** @returns {number} */
+function untypedLocal() {
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  function thrice(x) {
+    return Math.imul(x, 3);
+  }
+  /**
+   * @param {number} n
+   * @returns {number}
+   */
+  function countDown(n) {
+    if (n <= 0) {
+      return 0;
+    } else {
+      return (countDown((n - 1) | 0) + 2) | 0;
+    }
+  }
+  return (((thrice(2) + applyTo(thrice, 3)) | 0) + countDown(2)) | 0;
+}
+
+/**
  * @callback Counter
  * @returns {number}
  */
@@ -651,6 +740,33 @@ class Gate extends type() {
  * @returns {number | null}
  */
 
+/**
+ * @callback Pred
+ * @param {number} x
+ * @returns {boolean}
+ */
+
+class Tally extends type() {
+  /** @type {number} */
+  #n;
+
+  /** @param {number} n */
+  constructor(n) {
+    super();
+    this.#n = n;
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
+  }
+
+  /** @returns {number} */
+  get() {
+    return this.#n;
+  }
+}
+
 const counter = makeCounter(10);
 counter();
 console.log(`count ${counter()}`);
@@ -764,12 +880,12 @@ const widened = (x) => orZero(x);
 /** @type {MaybeInt} */
 const maybeRef = (n) => addOne(n);
 /** @type {MaybeInt} */
-let t$0;
+let t$1;
 {
   const f = widened;
-  t$0 = (n) => f(n);
+  t$1 = (n) => f(n);
 }
-const maybeVal = t$0;
+const maybeVal = t$1;
 let seen = "";
 
 /**
@@ -784,3 +900,49 @@ visited(named, fn23);
 console.log(`roles ${listedJoin(/** @type {number[]} */ (odd), ",", (n) => n.toString())} ${listedGet(/** @type {number[]} */ (down), 0)} ${sum} ${listedJoin(/** @type {string[]} */ (pairs), ",", (e) => e)} ${seen} ${viaOrder(1, 2)} ${listedGet(/** @type {number[]} */ (back), 0)}`);
 console.log(`adapted ${orZero(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}`);
 primitiveRoles();
+/** @type {Pred} */
+const positive = (x) => x > 0;
+/** @type {IntOp} */
+const doubler = (x) => Math.imul(x, 2);
+let consumed = 0;
+
+/** @param {number} n */
+function fn28(n) {
+  consumed = (consumed + n) | 0;
+}
+
+/** @type {(arg0: number) => void} */
+const consume = fn28;
+const maybeDouble = positive(1) ? doubler : null;
+if (maybeDouble != null) {
+  console.log(`module ${positive(2)} ${doubler(3)} ${maybeDouble(4)} ${maybeDouble(5)}`);
+}
+consume(1);
+consume(2);
+/** @type {(arg0: number) => string} */
+const shownAs = (n) => `n${n}`;
+/** @type {(arg0: number) => number} */
+const plusOne = addOne;
+/** @type {(arg0: number, arg1: number) => number} */
+const cmp = (a, b) => (a - b) | 0;
+console.log(`applied ${positive(-1)} ${doubler(6)} ${consumed} ${shownAs(7)} ${applied(plusOne, 8)} ${plusOne(9)} ${cmp(1, 2)} ${tinyOrNot((x) => cmpFloat64(x, 1.0) < 0)}`);
+let tallyNow = new Tally(1);
+/** @type {Counter} */
+let t$2;
+{
+  const receiver = tallyNow;
+  t$2 = () => receiver.get();
+}
+const boundEarly = t$2;
+let tallies = 0;
+/** @type {Counter} */
+let t$3;
+{
+  const receiver2 = nextTally();
+  t$3 = () => receiver2.get();
+}
+const fromNext = t$3;
+retally();
+console.log(`bound ${boundEarly()} ${tallyNow.get()} ${boundLocal()} ${tallies} ${fromNext()} ${fromNext()} ${tallies}`);
+const earlyFactorial = factorialOf(5);
+console.log(`declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twice(factorialOf)(3)} ${untypedLocal()}`);

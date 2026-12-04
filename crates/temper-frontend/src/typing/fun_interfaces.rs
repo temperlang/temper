@@ -9,12 +9,13 @@
 //! `FunDecorator.kt`), as is and as checks do.
 
 use crate::builtins::{Builtin, Function};
-use crate::core::{self, CLASS_FUN, LET_VAR, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
+use crate::core::{self, CLASS_FUN, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
 use crate::core::{ROLE_CONSTRUCTOR, ROLE_SETTER};
 use crate::library::{FunRule, Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
-use crate::settle::{Fact, Settle};
+use crate::settle::{Fact, Settle, Settled};
 use crate::types::{ANY_VALUE, TypeData, TypeId, UNKNOWN};
+use std::collections::HashSet;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// A reference to a generic function or method as a value
@@ -309,12 +310,7 @@ impl Settle {
                 return Ok(false);
             };
             return Ok(match symbol.kind {
-                SymbolKind::TopLevel | SymbolKind::Local => {
-                    tree.kind(decl) == NodeKind::Let
-                        && tree.data(decl) & LET_VAR == 0
-                        && (core::let_parts(tree, decl).2)
-                            .is_some_and(|init| tree.kind(init) == NodeKind::Fn)
-                }
+                SymbolKind::TopLevel | SymbolKind::Local => core::declared_fn(tree, decl).is_some(),
                 SymbolKind::Member => self.bare_member_decl(b).is_some_and(|m| self.is_method(m)),
                 _ => false,
             });
@@ -360,15 +356,51 @@ impl Settle {
         true
     }
 
-    /// Reports a function literal, `fn (…) { … }` or `{ x => … }`, or a
-    /// reference to a declared function or method, that initializes a
-    /// `let` or `var` without a declared type, `decl`: no type is wanted
-    /// there, so nothing gives it its interface. Not an import's binding,
-    /// `let { f } = import(…)`, whose value is the name it binds.
+    /// Reports a member of a `@fun` interface's value other than a call
+    /// of `apply` (F2), as `p.toString()`, or `p.apply` not called, which
+    /// is `p` itself.
+    pub(super) fn check_fun_member(&mut self, node: NodeId) {
+        let Some((object, key)) = self.dot_parts(node) else {
+            return;
+        };
+        let Some(name) = self.lib.symbol(key) else {
+            return;
+        };
+        let names_type = self.lib.tree.kind(object) == NodeKind::RightName
+            && (self.builtin_type_named(object).is_some()
+                || (self.scopes.resolved(object)).is_some_and(|b| self.type_decl(b).is_some()));
+        let t = self.known_type(object);
+        let t = self.non_null(t);
+        if names_type || !self.typing.types.is_fun_interface(t) {
+            return;
+        }
+        let tree = &self.lib.tree;
+        let callee = (self.typing.parent(node))
+            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
+        let member = self.lib.names.get(name).to_string();
+        let message = match (member == "apply", callee) {
+            (true, true) => return,
+            (true, false) => {
+                let text = self.lib.source_text(self.lib.tree.span(object));
+                Message::FunApplyUncalled(text.to_string())
+            }
+            _ => Message::FunMember(self.show(t), member),
+        };
+        let span = self.lib.tree.span(node);
+        self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports a function literal, `fn (…) { … }` or `{ x => … }`, that
+    /// initializes a `var` without a declared type, `decl`, or a reference
+    /// to a declared function or method that initializes a `let` or `var`
+    /// without one: no type is wanted there, so nothing gives it its
+    /// interface. An untyped `let` of a literal declares a function, as
+    /// `let f(…) { … }` does (F1; [`core::declared_fn`]). Not an import's
+    /// binding, `let { f } = import(…)`, whose value is the name it binds.
     pub(super) fn check_untyped_fun_literal(&mut self, decl: NodeId, init: NodeId) {
         let tree = &self.lib.tree;
         let what = if tree.kind(init) == NodeKind::Fn {
-            if !self.is_literal_syntax(init) {
+            if core::declared_fn(tree, decl).is_some() || !self.is_literal_syntax(init) {
                 return;
             }
             "literal"
@@ -446,6 +478,7 @@ impl Settle {
                 _ if data & MEMBER_STATIC != 0 => format!("static {member}"),
                 ROLE_METHOD if member == "apply" && !has_apply => {
                     has_apply = true;
+                    self.check_apply_params(&name, m);
                     continue;
                 }
                 ROLE_METHOD => format!("method {member}"),
@@ -462,6 +495,97 @@ impl Settle {
             let span = self.lib.tree.span(name_node);
             let message = Message::FunInterfaceRule(name, FunRule::NoApply);
             self.lib.report(Level::Error, message, span);
+            return;
         }
+        let Some(symbol) = self.class_symbol(class) else {
+            return;
+        };
+        let sig = (self.typing.types.class_info(symbol)).and_then(|c| c.fun_sig);
+        let Some(path) = sig.and_then(|sig| self.fun_path(sig, symbol, &mut HashSet::new())) else {
+            return;
+        };
+        let via = path.map(|s| self.lib.names.get(self.scopes.symbol(s).name).to_string());
+        let span = self.lib.tree.span(name_node);
+        let message = Message::FunInterfaceRule(name, FunRule::Recursive(via));
+        self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports an optional parameter of a `@fun` interface's `apply`,
+    /// `m`, which hosts' function types can't have.
+    fn check_apply_params(&mut self, name: &str, m: NodeId) {
+        let tree = &self.lib.tree;
+        let Some(f) = core::let_parts(tree, m)
+            .2
+            .filter(|&f| tree.kind(f) == NodeKind::Fn)
+        else {
+            return;
+        };
+        for p in core::fn_parts(tree, f).0 {
+            let tree = &self.lib.tree;
+            let (param, _, default) = core::let_parts(tree, p);
+            if default.is_none() {
+                continue;
+            }
+            let span = tree.span(param);
+            let written = self.lib.source_text(span).to_string();
+            let message = Message::FunInterfaceRule(name.to_string(), FunRule::Optional(written));
+            self.lib.report(Level::Error, message, span);
+        }
+    }
+
+    /// Whether `t`, in a `@fun` interface's signature, names `target`, the
+    /// interface, directly (`Some(None)`) or through another `@fun`
+    /// interface's signature (`Some(Some(it))`, the first on the way),
+    /// type arguments included, but not a class's members. `seen` holds
+    /// the interfaces already followed.
+    fn fun_path(
+        &self,
+        t: TypeId,
+        target: SymbolId,
+        seen: &mut HashSet<SymbolId>,
+    ) -> Option<Option<SymbolId>> {
+        let types = &self.typing.types;
+        match types.get(t) {
+            &TypeData::Class(s) if s == target => Some(None),
+            &TypeData::Class(s) => {
+                let sig = types.class_info(s).and_then(|c| c.fun_sig)?;
+                seen.insert(s).then_some(())?;
+                self.fun_path(sig, target, seen).map(|_| Some(s))
+            }
+            TypeData::Applied { base, args } => {
+                (std::iter::once(base).chain(args)).find_map(|&a| self.fun_path(a, target, seen))
+            }
+            &(TypeData::Nullable(inner) | TypeData::NeverOf(inner)) => {
+                self.fun_path(inner, target, seen)
+            }
+            TypeData::Fn { params, ret, .. } => (params.iter().map(|p| &p.ty))
+                .chain(std::iter::once(ret))
+                .find_map(|&a| self.fun_path(a, target, seen)),
+            _ => None,
+        }
+    }
+}
+
+impl Settled {
+    /// `p` in a call `p.apply(…)` of a `@fun` interface's value, which is
+    /// the call `p(…)` (F2), for tmpl and the interpreter.
+    pub fn applied_fun(&self, call: NodeId) -> Option<NodeId> {
+        let tree = &self.library.tree;
+        let &callee = tree.children(call).first()?;
+        if tree.kind(callee) != NodeKind::Call {
+            return None;
+        }
+        let [dot, object, name] = *tree.children(callee) else {
+            return None;
+        };
+        let applies = self.scopes.resolved_builtin(dot) == Some(Builtin::Function(Function::Dot))
+            && self.library.symbol(name).map(|n| self.library.names.get(n)) == Some("apply");
+        let t = self.typing.expr(object).filter(|_| applies)?;
+        let types = &self.typing.types;
+        let t = match *types.get(t) {
+            TypeData::Nullable(inner) => inner,
+            _ => t,
+        };
+        types.is_fun_interface(t).then_some(object)
     }
 }

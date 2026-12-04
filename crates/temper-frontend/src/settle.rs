@@ -31,7 +31,7 @@
 //! [`settle`] settles a library at once; [`Incremental`] settles one that
 //! grows a round at a time, as a REPL session's does.
 
-use crate::builtins::Builtin;
+use crate::builtins::{Builtin, Macro};
 use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
@@ -598,6 +598,7 @@ impl Settle {
                     return Ok(());
                 }
                 NodeKind::Let | NodeKind::Class => {
+                    self.expand_fn_init(statement, scope, forced)?;
                     self.declare(statement, scope);
                     self.visit(statement, scope);
                     return Ok(());
@@ -648,6 +649,49 @@ impl Settle {
                 }
             }
         }
+    }
+
+    /// Expands the `fn` literal that initializes an untyped `let`, `let f =
+    /// fn (…) { … }`, before `f` is declared, so the `let` has the form
+    /// `let f(…) { … }` gives and declares a function as that does
+    /// ([`core::declared_fn`], F1), visible all through its block.
+    fn expand_fn_init(
+        &mut self,
+        let_node: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<(), Fact> {
+        let tree = &self.lib.tree;
+        if tree.kind(let_node) != NodeKind::Let
+            || tree.data(let_node) & (core::LET_VAR | core::LET_TYPE) != 0
+        {
+            return Ok(());
+        }
+        let Some(init) = core::let_parts(tree, let_node).2 else {
+            return Ok(());
+        };
+        let callee = match tree.children(init).first() {
+            Some(&c)
+                if tree.kind(init) == NodeKind::Call && tree.kind(c) == NodeKind::RightName =>
+            {
+                c
+            }
+            _ => return Ok(()),
+        };
+        let fn_macro = Builtin::Macro(Macro::Fn);
+        let name = self.lib.name(callee).unwrap();
+        if self.lib.names.get(name) != fn_macro.name() {
+            return Ok(());
+        }
+        match self.lookup(scope, name, callee, true, forced) {
+            Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
+            Lookup::Found(b) if self.scopes.symbol(b).kind == SymbolKind::Builtin(fn_macro) => {
+                self.scopes.resolve(callee, b);
+                self.expand(init, scope, Macro::Fn);
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     /// Whether a top-level `Let` is core's `@connected` declaration

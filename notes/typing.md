@@ -843,17 +843,27 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   String> = id`, is a value, so `m(x)` calls it as one, not `id`. tmpl
   makes each an adapter, `fn (x) { id<String>(x) }`, and a method's
   binds its receiver, computed once (`to_tmpl_functions.rs`).
+- **Typed `let`s hold values:** `let p: Pred = fn (x) { x > 0 };` is a
+  `Pred` value, not a declared function, at any level: it isn't
+  hoisted, and calls of it are calls of a value (`core::declared_fn`
+  tells a declared function, untyped and not `var`, from it).
+- **An untyped `let` of a literal declares a function,** `let f = fn
+  (x: Int): Boolean { x > 0 };` exactly as `let f(x: Int): Boolean { …
+  }` does (F1, decided 2026-12-04, the short form's original intent):
+  settling expands its `fn` before declaring `f`, so both give one tree
+  (`Settle::expand_fn_init`), and it's visible through its block,
+  hoisted, exported, named `f` in hosts, needs the same types, and is a
+  value only by reference where a `@fun` interface is wanted. Kotlin's
+  `isFunctionDeclaration` treats it alike.
 - **A function literal or reference with no type wanted** is an error:
-  one that initializes a `let` or `var` without a declared type, as `let
-  f = fn (x: Int): Boolean { x > 0 };` or `let f = isPos;`, is "f needs
-  a declared type, such as a @fun interface, since a function literal
-  (or reference) takes its type from the type wanted". A declared
-  function, `let f(x: Int): Boolean { … }`, gives the same tree and is
-  told apart by its source text; an import's binding, `let { isPos } =
-  import(…)`, whose value is written where its name is, isn't a
-  reference. Only one stage test in Kotlin's repo has such a literal
-  (`syntax-macro/let-of-fn`, twice), none of the functional tests or
-  libraries (2026-10-29), nor such a reference (2026-12-02). Other
+  a literal that initializes a `var` without a declared type, as `var f
+  = fn (x: Int): Boolean { x > 0 };`, or a reference that initializes a
+  `let` or `var` without one, as `let f = isPos;`, is "f needs a
+  declared type, such as a @fun interface, since a function literal (or
+  reference) takes its type from the type wanted". A `var f(…) { … }`
+  isn't a literal, told apart by its source text; an import's binding,
+  `let { isPos } = import(…)`, whose value is written where its name
+  is, isn't a reference. Kotlin accepts these. Other
   places with no type wanted (a call with type arguments, as
   `ls.map<String> { … }`, or of an unknown callee) aren't errors: typing
   doesn't yet say what they want.
@@ -867,6 +877,16 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   interface with an `apply` method, and no function's type.
 - **Calls:** a `@fun` interface's value is called as the function it
   stands for, so `p(1)` is "Expected subtype of String, but got Int32".
+  `p.apply(1)` is the same call (F2): tmpl and the interpreter make it
+  `p(1)` (`Settled::applied_fun`), so Java calls the interface's own
+  method (`test`, `applyAsInt`, …) and others call the function.
+- **No other members** (F2), as hosts' functions share none: `p.toString()`
+  is "Pred is a @fun interface, whose only member is apply, not
+  toString"; `p.apply` not called is "p.apply is only called, as
+  p.apply(…); for the function itself, use `p`"; and `p == q` (or
+  another comparison) is "Pred is a @fun interface, whose values don't
+  support infix `==`", not an identity comparison
+  (`check_fun_member`, `check_fun_operator`).
 - **Function literals and trailing blocks:** where a `@fun` interface is
   wanted, a function literal takes its types from the function type it
   stands for, as from a function type ("Function literals and target
@@ -885,7 +905,13 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   Other"; "@fun interface Two may declare only an apply method, not
   method other" (or `property n`, `getter g`, `setter s`, `static k`);
   "@fun interface NoApply must declare an apply method"; and "@fun
-  interface Js may not be @json, which adds members". A type parameter
+  interface Js may not be @json, which adds members". Ours too, as
+  hosts' function types have no optional parameters and their type
+  aliases can't recurse: "@fun interface Opt's apply may not have an
+  optional parameter, y", and "@fun interface A's signature may not name
+  A itself through B", directly, through other `@fun` interfaces, or
+  through type arguments (`List<Rec>`), but not through a class's
+  members (`fun_path`). A type parameter
   of `apply` is Kotlin's error for any interface's method, "Illegal type
   parameter T. Overridable methods don't allow generics".
 - **No `is` or `as`:** `x is Pred` and `x as Pred` are "@fun interfaces

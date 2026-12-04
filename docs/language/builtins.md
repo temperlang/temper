@@ -1997,6 +1997,20 @@ console.log(f()); //!outputs "foo"
 // ✅
 ```
 
+An untyped `let` of a function literal declares a function just the
+same, with the same name, so it may call itself. With a declared type,
+as `let p: Pred = fn …`, it holds a function value instead, and a `var`
+of a function needs a declared type, such as a
+[`@fun` interface](types.md#function-types).
+
+```temper
+let countdown = fn (n: Int): String {
+  if (n <= 0) { "go" } else { "${n} ${countdown(n - 1)}" }
+};
+console.log(countdown(2)); //!outputs "2 1 go"
+// ✅
+```
+
 The syntax for function values is similar, but uses [`fn`](#fn) instead of `let`.
 A function value may have a name, so that it may recursively call itself, but that name is
 not visible outside the function expression.

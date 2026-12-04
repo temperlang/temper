@@ -33,7 +33,19 @@ role names of primitive types (`Mapper<Float64, Float64>`,
 `Mapper<T, T>`, and converted to a `@fun` interface, and held in a
 list, nullable, and as an optional parameter's default; and a function
 literal as `??`'s right operand, in a result, an argument, and a list
-of a role; and a list of function literals.
+of a role; and a list of function literals; and module-level function
+values: literals in typed `let`s (an untyped parameter's literal, a
+typed one, a `Consumer<Int>`), and a nullable one called after a null
+check; and `p.apply(x)`, which is `p(x)` (F2): of a library's
+interface, of core's roles at primitive types (which Java calls as
+`test`, `applyAsInt`, `accept`, `apply`, and `compare`), of a generic
+role, and of a narrowed nullable; and method references, which bind
+their receivers early (F5): a module `var` reassigned later by a
+function, a local `var` reassigned, and a receiver with a side effect,
+made once; and untyped `let`s of function literals, which declare
+functions as `let f(…)` does (F1): exported, called before their
+declaration (hoisted), recursive by name, at module level and in a
+function, and passed by reference where a `@fun` interface is wanted.
 The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -274,6 +286,51 @@ The log is what the interpreter gives.
     }
     primitiveRoles();
 
+    @fun interface Pred(x: Int): Boolean;
+    let positive: Pred = fn (x) { x > 0 };
+    let doubler: IntOp = fn (x: Int): Int { x * 2 };
+    var consumed = 0;
+    let consume: Consumer<Int> = fn (n) { consumed += n; };
+    let maybeDouble: IntOp? = if (positive(1)) { doubler } else { null };
+    if (maybeDouble != null) {
+      console.log("module ${positive(2)} ${doubler(3)} ${maybeDouble(4)} ${maybeDouble.apply(5)}");
+    }
+    consume(1);
+    consume.apply(2);
+    let shownAs: Mapper<Int, String> = fn (n) { "n${n}" };
+    let plusOne: Mapper<Int, Int> = addOne;
+    let cmp: Comparator<Int> = fn (a, b) { a - b };
+    let applied<T>(f: Mapper<T, T>, x: T): T { f.apply(x) }
+    let tinyOrNot(p: Predicate<Float64>?): Boolean {
+      if (p != null) { p.apply(0.5) } else { false }
+    }
+    console.log("applied ${positive.apply(-1)} ${doubler.apply(6)} ${consumed} ${shownAs.apply(7)} ${applied(plusOne, 8)} ${plusOne.apply(9)} ${cmp.apply(1, 2)} ${tinyOrNot(fn (x: Float64): Boolean { x < 1.0 })}");
+    class Tally(public n: Int) { public get(): Int { n } }
+    var tallyNow = new Tally(1);
+    let boundEarly: Counter = tallyNow.get;
+    let retally(): Void { tallyNow = new Tally(2); }
+    var tallies = 0;
+    let nextTally(): Tally { tallies += 1; new Tally(tallies * 10) }
+    let fromNext: Counter = nextTally().get;
+    let boundLocal(): String {
+      var t = new Tally(3);
+      let g: Counter = t.get;
+      t = new Tally(4);
+      "${g()} ${t.get()}"
+    }
+    retally();
+    console.log("bound ${boundEarly()} ${tallyNow.get()} ${boundLocal()} ${tallies} ${fromNext()} ${fromNext()} ${tallies}");
+
+    let earlyFactorial = factorialOf(5);
+    export let halfOf = fn (x: Int): Int { x / 2 };
+    let factorialOf = fn (n: Int): Int { if (n <= 1) { 1 } else { n * factorialOf(n - 1) } };
+    let untypedLocal(): Int {
+      let thrice = fn (x: Int): Int { x * 3 };
+      let countDown = fn (n: Int): Int { if (n <= 0) { 0 } else { countDown(n - 1) + 2 } };
+      thrice(2) + applyTo(thrice, 3) + countDown(2)
+    }
+    console.log("declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twice(factorialOf)(3)} ${untypedLocal()}");
+
 ```log
 count 12
 other 1 count 13
@@ -302,4 +359,8 @@ primitive 4.0 2 n2 1.5 5 6.0 2 6
 primitive 1 3 0.5 true 20 1.5 20 a1b2
 held 6.0 3.0 2 3 true 1 false 1
 listed true 1 3
+module true 6 8 10
+applied false 12 3 n7 9 10 -1 true
+bound 1 2 3 4 1 10 10 1
+declared 120 4 3 720 19
 ```

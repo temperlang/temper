@@ -354,7 +354,6 @@ error 645..650: Cannot bubble from a function without Bubble in its return type
 error 713..721: Cannot bubble from a function without Bubble in its return type
 error 783..788: Cannot bubble from a function without Bubble in its return type
 error 840..845: Cannot bubble from a function without Bubble in its return type
-error 827..847: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 error 892..897: Cannot bubble from a function without Bubble in its return type
 error 951..956: Cannot bubble from a function without Bubble in its return type
 error 1043..1048: Cannot bubble from a function without Bubble in its return type
@@ -439,7 +438,6 @@ console.log("${1 / (n - 2)}") orelse console.log("top level");
     (Call (Call . console \log) "top level"))
   #void)
 error 643..643: Explicit return type required
-error 640..655: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log top level
 
 === builtin types' methods have core's signatures

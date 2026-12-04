@@ -2127,8 +2127,8 @@ impl<'a> Translator<'a> {
                 Expr::path(format!("std::any::TypeId::of::<{of}>")).call(Vec::new())
             }
             Node::Local { local } if self.group_member(local) => {
-                let access = self.group.as_ref().unwrap().access.clone();
-                self.member_closure(local, &access, true)?
+                let here = self.group.clone().unwrap();
+                self.member_closure(local, &here, true)?
             }
             Node::Local { local } => self.read(local, ty, want),
             Node::GetModuleLet { target } => {

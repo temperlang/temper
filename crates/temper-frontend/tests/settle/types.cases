@@ -677,7 +677,6 @@ for (let x of [1, 2]) { console.log(x.toString()) }
 error 16..16: Explicit return type required
 error 61..61: Explicit return type required
 error 105..105: Explicit return type required
-error 93..110: lambda needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 error 189..189: Explicit return type required
 error 217..217: Explicit return type required
 log 1
@@ -2933,9 +2932,9 @@ error 897..906: @fun interfaces cannot be targeted with is or as runtime type ch
 
 === a function literal needs a type wanted
 // A function literal takes its type from the type wanted, so one that
-// initializes a `let` or `var` without a declared type is an error (f,
-// g, h); Kotlin Temper accepts these. A declared function (isPos, inner)
-// isn't a literal.
+// initializes a `var` without a declared type is an error (g); Kotlin
+// Temper accepts it. An untyped `let` of one (f, h) declares a function,
+// as `let isPos(…)` and `let inner(…)` do.
 @fun interface Pred(x: Int): Boolean;
 let isPos(x: Int): Boolean { x > 0 }
 let f = fn (x: Int): Boolean { x > 0 };
@@ -2971,10 +2970,83 @@ console.log("${f(1)} ${p(1)} ${outer()}");
     (Call . console \log)
     (Call cat (Call f:2 1) " " (Call p:3 1) " " (Call outer:4)))
   #void)
-error 320..350: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 431..461: g needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 473..503: h needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 458..488: g needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log true true false
+
+=== an untyped let of a literal declares a function
+// An untyped `let f = fn (…) { … }` declares a function, exactly as `let
+// f(…) { … }` does (F1): hoisted (used before it), recursive by its own
+// name, callable, and passed by reference where a @fun interface is
+// wanted, at top level (f, fact) and inside a function (g). It needs the
+// same types: `bad` and `badDecl` both lack a return type. An untyped
+// `var` of a literal is a value that may change, so it needs a type (v).
+@fun interface Pred(x: Int): Boolean;
+@fun interface Step(n: Int): Int;
+let check(p: Pred, x: Int): Boolean { p(x) }
+let early = fact(4);
+let f = fn (x: Int): Boolean { x > 0 };
+let fact = fn (n: Int): Int { if (n <= 1) { 1 } else { n * fact(n - 1) } };
+let bad = fn (x) { x };
+let badDecl(x) { x }
+var v = fn (x: Int): Int { x };
+let outer(): Boolean {
+  let g = fn (x: Int): Boolean { x > 1 };
+  let s: Step = fact;
+  check(f, 1) && check(g, 2) && g(3) && s(3) == 6
+}
+console.log("${early} ${f(1)} ${outer()} ${check(f, -1)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:11 (Signature (Let ^x:12 Int) Boolean)))
+  (Interface ^Step:1 (Method ^apply:14 (Signature (Let ^n:15 Int) Int)))
+  (Let
+    ^check:2
+    (Fn (Let ^p:16 Pred:0) (Let ^x:17 Int) Boolean (Block (Call p:16 x:17))))
+  (Let
+    ^fact:5
+    (Fn
+      (Let ^n:19 Int)
+      Int
+      (Block
+        (If
+          (Call <= n:19 1)
+          (Block 1)
+          (Block (Call * n:19 (Call fact:5 (Call - n:19 1))))))))
+  (Let ^early:3 (Call fact:5 4))
+  (Let ^f:4 (Fn (Let ^x:18 Int) Boolean (Block (Call > x:18 0))))
+  (Let ^bad:6 (Fn (Let ^x:20) (Block x:20)))
+  (Let ^badDecl:7 (Fn (Let ^x:21) (Block x:21)))
+  (Var ^v:8 (Fn (Let ^x:22 Int) Int (Block x:22)))
+  (Let
+    ^outer:9
+    (Fn
+      Boolean
+      (Block
+        (Let ^g:23 (Fn (Let ^x:25 Int) Boolean (Block (Call > x:25 1))))
+        (Let ^s:24 Step:1 fact:5)
+        (If
+          (Call check:2 f:4 1)
+          (If
+            (Call check:2 g:23 2)
+            (If (Call g:23 3) (Call == (Call s:24 3) 6) #false)
+            #false)
+          #false))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      early:3
+      " "
+      (Call f:4 1)
+      " "
+      (Call outer:9)
+      " "
+      (Call check:2 f:4 (Call - 1))))
+  #void)
+error 714..714: Explicit return type required
+error 736..736: Explicit return type required
+error 750..772: v needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+log 24 true true false
 
 === only an interface may be @fun
 // A function type is a `@fun interface`; `@fun` on a class is an error,
@@ -4783,8 +4855,8 @@ error 788..789: Cannot assign to a function of Int32 returning Int32 from Int32
 // `fn (…): R { … }` is a function literal wherever a value goes, as an
 // operator's right operand too (a, b, c, d, e), where the `: R` once went
 // with the whole operation. A function type still goes where a type does
-// (t, u), and is an error there. `!` of a function is a type error (d),
-// and fails when run.
+// (t, u), and is an error there. `==` of a function (c) is an error
+// (F2), and `!` of one a type error (d); c fails first when run.
 @fun interface Pred(x: Int): Boolean;
 let m: Pred? = null;
 let a: Pred = m ?? fn (x: Int): Boolean { x > 0 };
@@ -4821,9 +4893,244 @@ let u: List<fn (Int): Boolean> = [];
   (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
   (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
   #void)
-error 557..587: Expected subtype of Boolean, but got a function of Int32 returning Boolean
-error 654..672: `fn (Int): Boolean?` isn't a type; use a @fun interface
-error 675..679: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
-error 693..710: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 550..585: Pred is a @fun interface, whose values don't support infix `==`
+error 596..626: Expected subtype of Boolean, but got a function of Int32 returning Boolean
+error 693..711: `fn (Int): Boolean?` isn't a type; use a @fun interface
+error 714..718: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
+error 732..749: `fn (Int): Boolean` isn't a type; use a @fun interface
 log true
-Failed: Can't apply ! to these arguments
+Failed: Pred is a @fun interface, whose values don't support infix `==`
+
+=== apply has no optional parameters
+// A host's function type has no optional parameters, so a `@fun`
+// interface's `apply` has none (F1), short form or long. Kotlin Temper
+// accepts them, and tmpl stopped at a call that left one out.
+@fun interface Opt(x: Int, y: Int = 1): Int;
+@fun interface Long { apply(x: Int, y: Int = 2): Int; }
+--- settled
+(Block
+  (Interface
+    ^Opt:0
+    (Method ^apply:3 (Signature (Let ^x:4 Int) (Let ^y:5 Int 1) Int)))
+  (Interface
+    ^Long:1
+    (Method ^apply:7 (Signature (Let ^x:8 Int) (Let ^y:9 Int 2) Int))))
+error 228..229: @fun interface Opt's apply may not have an optional parameter, y
+error 282..283: @fun interface Long's apply may not have an optional parameter, y
+
+=== a @fun interface's signature never reaches itself
+// Hosts' function type aliases can't recurse, so a `@fun` interface's
+// signature never names the interface (F1): directly (Rec, Back),
+// through other `@fun` interfaces (A and B, each reported), or through
+// type arguments (Listed, Mapped); through a class it's fine
+// (ThroughClass).
+@fun interface Rec(r: Rec): Int;
+@fun interface Back(x: Int): Back?;
+@fun interface A(b: B): Int;
+@fun interface B(a: A): Int;
+@fun interface Listed(r: List<Listed>): Int;
+@fun interface Mapped(m: Mapper<Int, Mapped>): Int;
+class Box(public r: ThroughClass) {}
+@fun interface ThroughClass(b: Box): Int;
+--- settled
+(Block
+  (Interface ^Rec:0 (Method ^apply:9 (Signature (Let ^r:10 Rec:0) Int)))
+  (Interface
+    ^Back:1
+    (Method ^apply:12 (Signature (Let ^x:13 Int) (Call ? Back:1))))
+  (Interface ^B:3 (Method ^apply:18 (Signature (Let ^a:19 A:2) Int)))
+  (Interface ^A:2 (Method ^apply:15 (Signature (Let ^b:16 B:3) Int)))
+  (Interface
+    ^Listed:4
+    (Method ^apply:21 (Signature (Let ^r:22 (Call <> List Listed:4)) Int)))
+  (Interface
+    ^Mapped:5
+    (Method ^apply:24 (Signature (Let ^m:25 (Call <> Mapper Int Mapped:5)) Int)))
+  (Interface
+    ^ThroughClass:7
+    (Method ^apply:29 (Signature (Let ^b:30 Box:6) Int)))
+  (Class ^Box:6 (Param ^r:27 ThroughClass:7))
+  #void)
+error 306..309: @fun interface Rec's signature may not name Rec itself
+error 339..343: @fun interface Back's signature may not name Back itself
+error 375..376: @fun interface A's signature may not name A itself through B
+error 404..405: @fun interface B's signature may not name B itself through A
+error 433..439: @fun interface Listed's signature may not name Listed itself
+error 478..484: @fun interface Mapped's signature may not name Mapped itself
+
+=== p.apply(x) is p(x)
+// A `@fun` value's only member is `apply`, and calling it is calling the
+// value (F2): a parameter's, a narrowed nullable's, a generic role's, a
+// `Void` one's in statement position, and a module-level literal's.
+@fun interface Pred(x: Int): Boolean;
+let check(p: Pred, x: Int): Boolean { p.apply(x) }
+let maybe(p: Pred?): String {
+  if (p != null) { p.apply(2).toString() } else { "none" }
+}
+let firstOf<T>(f: Mapper<T, T>, x: T): T { f.apply(x) }
+let positive: Pred = fn (x) { x > 0 };
+let same: Mapper<String, String> = fn (s) { s };
+var seen = 0;
+let count: Consumer<Int> = fn (n) { seen += n; };
+count.apply(3);
+console.log("${check(positive, 1)} ${positive.apply(-1)} ${maybe(positive)} ${maybe(null)} ${firstOf(same, "a")} ${seen}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:9 (Signature (Let ^x:10 Int) Boolean)))
+  (Let
+    ^check:1
+    (Fn
+      (Let ^p:11 Pred:0)
+      (Let ^x:12 Int)
+      Boolean
+      (Block (Call (Call . p:11 \apply) x:12))))
+  (Let
+    ^maybe:2
+    (Fn
+      (Let ^p:13 (Call ? Pred:0))
+      String
+      (Block
+        (If
+          (Call != p:13 null)
+          (Block (Call (Call . (Call (Call . p:13 \apply) 2) \toString)))
+          (Block "none")))))
+  (Let
+    ^firstOf:3
+    (Fn
+      (TypeParam ^T:14)
+      (Let ^f:15 (Call <> Mapper T:14 T:14))
+      (Let ^x:16 T:14)
+      T:14
+      (Block (Call (Call . f:15 \apply) x:16))))
+  (Let ^positive:4 Pred:0 (Fn (Let ^x:17) (Block (Call > x:17 0))))
+  (Let ^same:5 (Call <> Mapper String String) (Fn (Let ^s:18) (Block s:18)))
+  (Var ^seen:6 0)
+  (Let
+    ^count:7
+    (Call <> Consumer Int)
+    (Fn (Let ^n:19) (Block (Assign seen:6 (Call + seen:6 n:19)) #void)))
+  (Call (Call . count:7 \apply) 3)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call check:1 positive:4 1)
+      " "
+      (Call (Call . positive:4 \apply) (Call - 1))
+      " "
+      (Call maybe:2 positive:4)
+      " "
+      (Call maybe:2 null)
+      " "
+      (Call firstOf:3 same:5 "a")
+      " "
+      seen:6))
+  #void)
+log true false true none a 3
+
+=== a @fun value has no other members
+// Hosts' functions share no members, so a `@fun` value has none but
+// `apply` (F2), and `apply` only called: `p.apply` uncalled is `p`.
+// `==` is no member either, and its error suggests no `@operator`
+// method. A core role's value (k) is the same.
+@fun interface Pred(x: Int): Boolean;
+let run(p: Pred, q: Pred, k: Predicate<Int>): Void {
+  let r: Pred = p.apply;
+  console.log(p.toString());
+  let same = p == q;
+  let also = k == k;
+  let n = p.size;
+  k.test(1);
+}
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:3 (Signature (Let ^x:4 Int) Boolean)))
+  (Let
+    ^run:1
+    (Fn
+      (Let ^p:5 Pred:0)
+      (Let ^q:6 Pred:0)
+      (Let ^k:7 (Call <> Predicate Int))
+      Void
+      (Block
+        (Let ^r:8 Pred:0 (Call . p:5 \apply))
+        (Call (Call . console \log) (Call (Call . p:5 \toString)))
+        (Let ^same:9 (Call == p:5 q:6))
+        (Let ^also:10 (Call == k:7 k:7))
+        (Let ^n:11 (Call . p:5 \size))
+        (Call (Call . k:7 \test) 1)
+        #void))))
+error 411..417: Pred is a @fun interface, whose values don't support infix `==`
+error 432..438: Predicate<Int32> is a @fun interface, whose values don't support infix `==`
+error 360..367: p.apply is only called, as p.apply(…); for the function itself, use `p`
+error 383..393: Pred is a @fun interface, whose only member is apply, not toString
+error 450..456: Pred is a @fun interface, whose only member is apply, not size
+error 460..466: Predicate<Int32> is a @fun interface, whose only member is apply, not test
+
+=== method references bind early
+// A method reference evaluates its receiver once, where it stands
+// (F5): a module `var` reassigned later (early), a local `var`
+// reassigned (g), and a receiver with a side effect (fromMade), made
+// once. Top-level statements run in dependency order (crate::order), so
+// the module `var` is reassigned in a function.
+class C(public n: Int) { public get(): Int { n } }
+@fun interface Sup(): Int;
+var c = new C(1);
+let early: Sup = c.get;
+let reassign(): Void { c = new C(2); }
+let local(): String {
+  var d = new C(3);
+  let g: Sup = d.get;
+  d = new C(4);
+  "${g()} ${d.get()}"
+}
+var made = 0;
+let make(): C { made += 1; new C(made * 10) }
+let fromMade: Sup = make().get;
+reassign();
+console.log("${early()} ${c.get()} ${local()} ${made} ${fromMade()} ${fromMade()} ${made}");
+--- settled
+(Block
+  (Class ^C:0 (Param ^n:10 Int) (Method ^get:11 (Fn Int (Block n:10))))
+  (Interface ^Sup:1 (Method ^apply:13 (Signature Int)))
+  (Var ^c:2 (Call new C:0 1))
+  (Let ^reassign:4 (Fn Void (Block (Assign c:2 (Call new C:0 2)) #void)))
+  (Let ^early:3 Sup:1 (Call . c:2 \get))
+  (Let
+    ^local:5
+    (Fn
+      String
+      (Block
+        (Var ^d:14 (Call new C:0 3))
+        (Let ^g:15 Sup:1 (Call . d:14 \get))
+        (Assign d:14 (Call new C:0 4))
+        (Call cat (Call g:15) " " (Call (Call . d:14 \get))))))
+  (Var ^made:6 0)
+  (Let
+    ^make:7
+    (Fn
+      C:0
+      (Block
+        (Assign made:6 (Call + made:6 1))
+        (Call new C:0 (Call * made:6 10)))))
+  (Let ^fromMade:8 Sup:1 (Call . (Call make:7) \get))
+  (Call reassign:4)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call early:3)
+      " "
+      (Call (Call . c:2 \get))
+      " "
+      (Call local:5)
+      " "
+      made:6
+      " "
+      (Call fromMade:8)
+      " "
+      (Call fromMade:8)
+      " "
+      made:6))
+  #void)
+log 1 2 3 4 1 10 10 1

@@ -1035,6 +1035,7 @@ impl Settle {
         }
         match self.lib.tree.kind(node) {
             NodeKind::Call => {
+                self.check_fun_member(node);
                 self.check_nullable_member(node);
                 self.check_member_access(node, classes);
                 self.check_private_new(node, classes);

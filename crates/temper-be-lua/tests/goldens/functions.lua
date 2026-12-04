@@ -8,6 +8,12 @@ local ns
 local named
 ---@type string
 local seen
+---@type integer
+local consumed
+---@type functions.Tally
+local tallyNow
+---@type integer
+local tallies
 
 ---@alias functions.Counter fun(): integer
 
@@ -505,6 +511,100 @@ local function primitiveRoles()
   temper.log("listed " .. tostring(temper.list_get(checks, 0)(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, temper.list_get(checks, 1))) .. " " .. temper.list_get(bumps, 0)(2))
 end
 
+---@alias functions.Pred fun(x: integer): boolean
+
+---@generic T
+---@param f fun(arg0: T): T
+---@param x T
+---@return T
+local function applied(f, x)
+  return f(x)
+end
+
+---@param p (fun(arg0: number): boolean)|temper.Null
+---@return boolean
+local function tinyOrNot(p)
+  if not temper.is_null(p) then
+    return (p --[[@as fun(arg0: number): boolean]])(0.5)
+  else
+    return false
+  end
+end
+
+---@class functions.Tally
+---@field n integer
+---@field get fun(self: functions.Tally): integer
+
+---@class functions.Tally.type: temper.Type
+---@operator call: functions.Tally
+local Tally = temper.type("functions.Tally")
+
+---@param this functions.Tally
+---@param n integer
+function Tally.constructor(this, n)
+  this.n = n
+end
+
+---@param this functions.Tally
+---@return integer
+function Tally.methods.get(this)
+  return this.n
+end
+
+local function retally()
+  tallyNow = Tally(2)
+end
+
+---@return functions.Tally
+local function nextTally()
+  tallies = temper.int32_add(tallies, 1)
+  return Tally(temper.int32_mul(tallies, 10))
+end
+
+---@return string
+local function boundLocal()
+  local t = Tally(3)
+  local receiver = t
+  local g = function() return receiver:get() end
+  t = Tally(4)
+  return g() .. " " .. t:get()
+end
+
+---@param n integer
+---@return integer
+local function factorialOf(n)
+  if n <= 1 then
+    return 1
+  else
+    return temper.int32_mul(n, factorialOf(temper.int32_sub(n, 1)))
+  end
+end
+
+---@param x integer
+---@return integer
+local function halfOf(x)
+  return temper.int32_div(x, 2)
+end
+
+---@return integer
+local function untypedLocal()
+  ---@param x integer
+  ---@return integer
+  local function thrice(x)
+    return temper.int32_mul(x, 3)
+  end
+  ---@param n integer
+  ---@return integer
+  local function countDown(n)
+    if n <= 0 then
+      return 0
+    else
+      return temper.int32_add(countDown(temper.int32_sub(n, 1)), 2)
+    end
+  end
+  return temper.int32_add(temper.int32_add(thrice(2), applyTo(thrice, 3)), countDown(2))
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -609,5 +709,35 @@ visited(named, fn23)
 temper.log("roles " .. temper.listed_join(odd, ",", function(n) return tostring(n) end) .. " " .. temper.list_get(down, 0) .. " " .. sum .. " " .. temper.listed_join(pairs_, ",", function(e) return e end) .. " " .. seen .. " " .. viaOrder(1, 2) .. " " .. temper.list_get(back, 0))
 temper.log("adapted " .. orZero(4) .. " " .. orLess(maybeRef, 1) .. " " .. orLess(maybeVal, 2))
 primitiveRoles()
+local positive = function(x) return x > 0 end
+local doubler = function(x) return temper.int32_mul(x, 2) end
+consumed = 0
 
-return {}
+---@param n integer
+local function fn28(n)
+  consumed = temper.int32_add(consumed, n)
+end
+
+local consume = fn28
+local maybeDouble = positive(1) and doubler or temper.null
+if not temper.is_null(maybeDouble) then
+  temper.log("module " .. tostring(positive(2)) .. " " .. doubler(3) .. " " .. (maybeDouble --[[@as functions.IntOp]])(4) .. " " .. (maybeDouble --[[@as functions.IntOp]])(5))
+end
+consume(1)
+consume(2)
+local shownAs = function(n) return "n" .. n end
+local plusOne = addOne
+local cmp = function(a, b) return temper.int32_sub(a, b) end
+temper.log("applied " .. tostring(positive(-1)) .. " " .. doubler(6) .. " " .. consumed .. " " .. shownAs(7) .. " " .. applied(plusOne, 8) .. " " .. plusOne(9) .. " " .. cmp(1, 2) .. " " .. tostring(tinyOrNot(function(x) return temper.float_cmp(x, 1.0) < 0 end)))
+tallyNow = Tally(1)
+local receiver = tallyNow
+local boundEarly = function() return receiver:get() end
+tallies = 0
+local receiver2 = nextTally()
+local fromNext = function() return receiver2:get() end
+retally()
+temper.log("bound " .. boundEarly() .. " " .. tallyNow:get() .. " " .. boundLocal() .. " " .. tallies .. " " .. fromNext() .. " " .. fromNext() .. " " .. tallies)
+local earlyFactorial = factorialOf(5)
+temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. untypedLocal())
+
+return { halfOf = halfOf }

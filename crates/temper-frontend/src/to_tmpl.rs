@@ -1051,10 +1051,10 @@ impl Translator<'_> {
             return Ok(None);
         };
         let owner = self.external_module(&library, &path);
-        let (name, _, init) = core::let_parts(&self.s.library.tree, decl);
+        let (name, ..) = core::let_parts(&self.s.library.tree, decl);
         let name = self.name_of(name).to_string();
         let var = self.data(decl) & LET_VAR != 0;
-        let d = match init.filter(|&i| self.kind(i) == NodeKind::Fn) {
+        let d = match core::declared_fn(&self.s.library.tree, decl) {
             Some(f) => {
                 // A generic one's type parameters first, which its
                 // signature names, as std's `listJsonAdapter<T>`.
@@ -1547,13 +1547,8 @@ impl Translator<'_> {
             self.bodiless.insert(node);
             return Ok(());
         }
-        let is_fn = init.is_some_and(|i| self.kind(i) == NodeKind::Fn);
         let name = self.name_of(name).to_string();
-        let decl = if is_fn {
-            if var {
-                return self.not_yet(node, "a function in a var");
-            }
-            let f = init.unwrap();
+        let decl = if let Some(f) = core::declared_fn(&self.s.library.tree, node) {
             let decl = self
                 .b
                 .declare(DeclKind::Function, &name, self.module, TypeId::NONE);
@@ -1934,13 +1929,7 @@ impl Translator<'_> {
     /// lets a run of function `let`s use each other, as a group
     /// ([`temper_tmpl::analysis::function_groups`]).
     fn predeclare_functions(&mut self, children: &[FNode]) -> Tx<()> {
-        let is_fn_let = |t: &Self, c: FNode| {
-            t.kind(c) == NodeKind::Let
-                && t.data(c) & LET_VAR == 0
-                && core::let_parts(&t.s.library.tree, c)
-                    .2
-                    .is_some_and(|i| t.kind(i) == NodeKind::Fn)
-        };
+        let is_fn_let = |t: &Self, c: FNode| core::declared_fn(&t.s.library.tree, c).is_some();
         let mut i = 0;
         while i < children.len() {
             let mut end = i;
@@ -1978,8 +1967,7 @@ impl Translator<'_> {
 
     fn let_stmt(&mut self, node: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, node).2;
-        if init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
-            && self.refers_to(init.unwrap(), node)
+        if (core::declared_fn(&self.s.library.tree, node)).is_some_and(|f| self.refers_to(f, node))
             && !self.decls.contains_key(&node)
         {
             return self.not_yet(node, "a local function that calls itself here");
@@ -2752,17 +2740,16 @@ impl Translator<'_> {
                 let Some(decl) = decl else {
                     return self.not_yet(node, "a name not declared here");
                 };
-                let made = match self.b.program().decls.get(decl).kind {
-                    DeclKind::Local | DeclKind::Param => {
-                        let read = self.b.local(decl);
-                        let read = self.own(read, node);
-                        return self.narrowed(read, node);
-                    }
+                // A null or `is` check may have narrowed a local's or a
+                // module `let`'s value.
+                let read = match self.b.program().decls.get(decl).kind {
+                    DeclKind::Local | DeclKind::Param => self.b.local(decl),
                     DeclKind::ModuleLet => self.b.get_module_let(decl),
                     DeclKind::Function => return self.function_ref(decl, node),
                     _ => return self.not_yet(node, "a function as a value"),
                 };
-                Ok(self.own(made, node))
+                let read = self.own(read, node);
+                self.narrowed(read, node)
             }
             NodeKind::Call => self.call(node),
             NodeKind::If => self.if_value(node),
@@ -3094,6 +3081,10 @@ impl Translator<'_> {
         if let (Some(Function::Angle), Some(&base)) = (f, args.first()) {
             return self.given_type_args(node, base);
         }
+        // `p.apply(…)` of a `@fun` interface's value is `p(…)`.
+        if let Some(value) = self.s.applied_fun(node) {
+            return self.call_value(node, value, args);
+        }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {
                 let d = self.chase(d);
@@ -3222,9 +3213,7 @@ impl Translator<'_> {
         let top = self
             .let_symbol(decl)
             .is_some_and(|s| self.module_of(s).is_some());
-        let init = core::let_parts(&self.s.library.tree, decl).2;
-        top && self.kind(decl) == NodeKind::Let
-            && init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
+        top && core::declared_fn(&self.s.library.tree, decl).is_some()
     }
 
     /// `object` in a callee `object.name`, if it's one.

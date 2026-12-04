@@ -100,12 +100,12 @@ impl Translator<'_> {
         for &c in p.decls.captures(decl) {
             if self.group_member(c) {
                 // A group's function, from the method it's in.
-                let access = self.group.as_ref().unwrap().access.clone();
+                let here = self.group.clone().unwrap();
                 clones.push(Stmt::Let {
                     name: self.name(c),
                     mutable: false,
                     ty: None,
-                    value: Some(self.member_closure(c, &access, true)?),
+                    value: Some(self.member_closure(c, &here, true)?),
                 });
             } else if self.is_cell(c) || !self.is_copy(p.decls.get(c).ty) {
                 let name = self.name(c);
@@ -305,8 +305,8 @@ impl Translator<'_> {
                 for &a in p.nodes.list(args) {
                     out.push(self.expr(a, Want::Owned)?);
                 }
-                let access = self.group.as_ref().unwrap().access.clone();
-                return Ok(Expr::path(access).method(self.name(local), out));
+                let here = self.group.clone().unwrap();
+                return Ok(self.member_call(&here, &here.access, local, out));
             }
         }
         let f = self.expr(callee, Want::Borrowed)?;

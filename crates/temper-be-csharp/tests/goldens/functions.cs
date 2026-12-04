@@ -7,6 +7,7 @@ using Counter = System.Func<int>;
 using IntOp = System.Func<int, int>;
 using IntOrder = System.Func<int, int, int>;
 using MaybeInt = System.Func<int, int?>;
+using Pred = System.Func<int, bool>;
 using Step = System.Func<int, int>;
 
 namespace Functions;
@@ -17,6 +18,9 @@ public static class FunctionsGlobal
     internal static readonly IReadOnlyList<int> ns;
     internal static readonly IReadOnlyDictionary<string, int> named;
     internal static string seen;
+    internal static int consumed;
+    internal static volatile Tally tallyNow;
+    internal static volatile int tallies;
     private static readonly object moduleLock = new();
 
     internal static Counter MakeCounter(int start)
@@ -398,6 +402,83 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"listed {(Listed.Get(checks, 0)(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, Listed.Get(checks, 1))).Count} {Listed.Get(bumps, 0)(2)}"));
     }
 
+    /// <param name="f"><c>T Mapper&lt;T, T&gt;(T item)</c></param>
+    internal static T Applied<T>(Func<T, T> f, T x)
+    {
+        return f(x);
+    }
+
+    /// <param name="p"><c>bool Predicate&lt;double&gt;(double item)</c></param>
+    internal static bool TinyOrNot(Func<double, bool>? p)
+    {
+        if (p != null)
+        {
+            return p(0.5);
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    internal static void Retally()
+    {
+        tallyNow = new Tally(2);
+    }
+
+    internal static Tally NextTally()
+    {
+        lock (moduleLock)
+        {
+            tallies = tallies + 1;
+        }
+        return new Tally(tallies * 10);
+    }
+
+    internal static string BoundLocal()
+    {
+        Tally t = new Tally(3);
+        Counter g;
+        Tally receiver = t;
+        g = () => receiver.Get();
+        t = new Tally(4);
+        return string.Create(CultureInfo.InvariantCulture, $"{g()} {t.Get()}");
+    }
+
+    internal static int FactorialOf(int n)
+    {
+        if (n <= 1)
+        {
+            return 1;
+        }
+        else
+        {
+            return n * FactorialOf(n - 1);
+        }
+    }
+
+    public static int HalfOf(int x)
+    {
+        return Core.DivSafe(x, 2);
+    }
+
+    internal static int UntypedLocal()
+    {
+        Func<int, int> thrice = (int x) => x * 3;
+        int countDown(int n)
+        {
+            if (n <= 0)
+            {
+                return 0;
+            }
+            else
+            {
+                return countDown(n - 1) + 2;
+            }
+        }
+        return thrice(2) + ApplyTo(thrice, 3) + countDown(2);
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -530,5 +611,39 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"roles {Listed.Join(odd, ",", (int n) => n.ToString(CultureInfo.InvariantCulture))} {Listed.Get(down, 0)} {sum} {Listed.Join(pairs, ",", (string e) => e)} {seen} {viaOrder(1, 2)} {Listed.Get(back, 0)}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"adapted {OrZero(4)} {OrLess(maybeRef, 1)} {OrLess(maybeVal, 2)}"));
         PrimitiveRoles();
+        Pred positive = (int x) => x > 0;
+        IntOp doubler = (int x) => x * 2;
+        consumed = 0;
+        void fn28(int n)
+        {
+            lock (moduleLock)
+            {
+                consumed = consumed + n;
+            }
+        }
+        Action<int> consume = fn28;
+        IntOp? maybeDouble = positive(1) ? doubler : null;
+        if (maybeDouble != null)
+        {
+            console.Log(string.Create(CultureInfo.InvariantCulture, $"module {(positive(2) ? "true" : "false")} {doubler(3)} {maybeDouble(4)} {maybeDouble(5)}"));
+        }
+        consume(1);
+        consume(2);
+        Func<int, string> shownAs = (int n) => "n" + n.ToString(CultureInfo.InvariantCulture);
+        Func<int, int> plusOne = AddOne;
+        Comparison<int> cmp = (int a, int b) => a - b;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"applied {(positive(-1) ? "true" : "false")} {doubler(6)} {consumed} {shownAs(7)} {Applied(plusOne, 8)} {plusOne(9)} {cmp(1, 2)} {(TinyOrNot((double x) => Float64.Compare(x, 1.0) < 0) ? "true" : "false")}"));
+        tallyNow = new Tally(1);
+        Counter boundEarly;
+        Tally receiver = tallyNow;
+        boundEarly = () => receiver.Get();
+        tallies = 0;
+        Counter fromNext;
+        Tally receiver2 = NextTally();
+        fromNext = () => receiver2.Get();
+        Retally();
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"bound {boundEarly()} {tallyNow.Get()} {BoundLocal()} {tallies} {fromNext()} {fromNext()} {tallies}"));
+        int earlyFactorial = FactorialOf(5);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"declared {earlyFactorial} {HalfOf(9)} {ApplyTo(HalfOf, 7)} {Twice(FactorialOf)(3)} {UntypedLocal()}"));
     }
 }
