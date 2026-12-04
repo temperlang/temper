@@ -452,6 +452,11 @@ static void primitiveRoles() {
   int32_t value16 = core::List::length<double>(core::List::filter(floats, tinyAgain));
   bool value17 = functions_program::orNever(nullptr)(0.5);
   core::Console::log(temper_globals::console.value, "held " + value11 + " " + value12 + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + core::Boolean::toString(value15) + " " + std::to_string(value16) + " " + core::Boolean::toString(value17) + " " + std::to_string(core::List::length<double>(kept)));
+  std::shared_ptr<std::vector<std::function<bool(double)>>> checks = core::List::make<std::function<bool(double)>>(maybeTiny == nullptr ? [](double) -> bool { return true; } : maybeTiny.value, tiny);
+  std::shared_ptr<std::vector<std::function<int32_t(int32_t)>>> bumps = core::List::make<std::function<int32_t(int32_t)>>([](int32_t x5) -> int32_t { return core::Int::add(x5, 1); });
+  bool value18 = core::List::get<std::function<bool(double)>>(checks, 0)(0.5);
+  int32_t value19 = core::List::length<double>(core::List::filter(floats, core::List::get<std::function<bool(double)>>(checks, 1)));
+  core::Console::log(temper_globals::console.value, "listed " + core::Boolean::toString(value18) + " " + std::to_string(value19) + " " + std::to_string(core::List::get<std::function<int32_t(int32_t)>>(bumps, 0)(2)));
 }
 
 void global_init_init() {

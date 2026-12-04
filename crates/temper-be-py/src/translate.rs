@@ -1828,7 +1828,8 @@ impl<'a> Translator<'a> {
                         // that leaves them to where it goes, as std's
                         // `Queue`'s (else `with_type_args` casts it), and
                         // casts, as `cast_by_type` gives its argument's type
-                        // where that's a supertype, also under `orelse`.
+                        // where that's a supertype, also under `orelse`, and
+                        // list literals of function literals.
                         let ty = p.decls.get(local).ty;
                         let mut value = init;
                         while let Node::OrElse { body, .. } = p.nodes.get(value) {
@@ -1845,6 +1846,10 @@ impl<'a> Translator<'a> {
                                     )
                             }
                             Node::As { .. } => true,
+                            // A list literal of function literals, whose
+                            // parameters' types only an annotation gives.
+                            Node::ListLit { items } => (p.nodes.list(items).iter())
+                                .any(|&k| matches!(p.nodes.get(k), Node::FunctionLiteral { .. })),
                             // Or a builder made from a list literal, which
                             // pyright may take for a list of its items'
                             // literal types (`list[Literal[0]]`).

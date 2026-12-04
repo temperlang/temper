@@ -32,7 +32,8 @@ role names of primitive types (`Mapper<Float64, Float64>`,
 `DoubleUnaryOperator`, called, passed to core's members, to a generic
 `Mapper<T, T>`, and converted to a `@fun` interface, and held in a
 list, nullable, and as an optional parameter's default; and a function
-literal as `??`'s right operand, in a result and an argument.
+literal as `??`'s right operand, in a result, an argument, and a list
+of a role; and a list of function literals.
 The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
@@ -267,6 +268,9 @@ The log is what the interpreter gives.
       let tinyAgain = orNever(maybeTiny);
       let kept = floats.filter(maybeTiny ?? fn (x: Float64): Boolean { true });
       console.log("held ${scalers[1](2.0)} ${scaleAll(floats, scalers[0])[1]} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${floats.filter(tinyAgain).length} ${orNever(null)(0.5)} ${kept.length}");
+      let checks: List<Predicate<Float64>> = [maybeTiny ?? fn (x: Float64): Boolean { true }, tiny];
+      let bumps = [fn (x: Int): Int { x + 1 }];
+      console.log("listed ${checks[0](0.5)} ${floats.filter(checks[1]).length} ${bumps[0](2)}");
     }
     primitiveRoles();
 
@@ -297,4 +301,5 @@ adapted 4 2 2
 primitive 4.0 2 n2 1.5 5 6.0 2 6
 primitive 1 3 0.5 true 20 1.5 20 a1b2
 held 6.0 3.0 2 3 true 1 false 1
+listed true 1 3
 ```

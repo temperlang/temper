@@ -50,7 +50,7 @@ uses `temper-core`#35 0.0.0-alpha.0.0 {
   }
   class Int32#154 {
     connected method toString#155(radix?: Int32): String;
-    connected method toFloat64#425(): Float64;
+    connected method toFloat64#424(): Float64;
   }
   interface Console#158 {
     connected method log#159(message: String): Void;
@@ -86,16 +86,16 @@ uses `temper-core`#35 0.0.0-alpha.0.0 {
     connected constructor constructor#293(key: K#291, value: V#292): Pair#290<K#291, V#292>;
   }
   connected fn mappedToListWith#294<K#295 extends MapKey#74<K#295>, V#296, T#297>(mapped: Mapped#76<K#295, V#296>, func: EntryMapper#109<K#295, V#296, T#297>): List#36<T#297>;
-  fun interface Consumer#391<T#392> {
-    method apply#393(item: T#392): Void;
+  fun interface Consumer#390<T#391> {
+    method apply#392(item: T#391): Void;
   }
-  class Float64#426 {
-    connected method toString#427(): String;
+  class Float64#425 {
+    connected method toString#426(): String;
   }
-  class Int64#428 {
-    connected method toString#429(radix?: Int32): String;
+  class Int64#427 {
+    connected method toString#428(radix?: Int32): String;
   }
-  connected fn getConsole#433(name?: String): Console#158;
+  connected fn getConsole#441(name?: String): Console#158;
 }
 
 module functions#0 {
@@ -463,12 +463,11 @@ module functions#0 {
   }
 
   fn orNever#141(maybe#372: Predicate#96<Float64>?): Predicate#96<Float64> {
-    let never#373: Predicate#96<Float64> = (fn ~fn#374(x#375: Float64): Boolean {
-      return false;
-    }): Predicate#96<Float64>;
     {
       if (isNull(maybe#372)) {
-        return never#373;
+        return (fn ~fn#373(x#374: Float64): Boolean {
+          return false;
+        }): Predicate#96<Float64>;
       } else {
         return (nonNull(maybe#372)): Predicate#96<Float64>;
       }
@@ -476,72 +475,82 @@ module functions#0 {
   }
 
   fn primitiveRoles#142(): Void {
-    let incr#376: Mapper#84<Int32, Int32> = (ref(addOne#31)): Mapper#84<Int32, Int32>;
-    let doubleIt#377: Mapper#84<Float64, Float64> = scaler#139(2.0);
-    let wide#378: Mapper#84<Int64, Int64> = (fn ~fn#379(n#380: Int64): Int64 {
-      return %Int64.mul(n#380, 3i64);
+    let incr#375: Mapper#84<Int32, Int32> = (ref(addOne#31)): Mapper#84<Int32, Int32>;
+    let doubleIt#376: Mapper#84<Float64, Float64> = scaler#139(2.0);
+    let wide#377: Mapper#84<Int64, Int64> = (fn ~fn#378(n#379: Int64): Int64 {
+      return %Int64.mul(n#379, 3i64);
     }): Mapper#84<Int64, Int64>;
-    let tiny#381: Predicate#96<Float64> = (fn ~fn#382(x#383: Float64): Boolean {
-      return %Float64.lt(x#383, 1.0);
+    let tiny#380: Predicate#96<Float64> = (fn ~fn#381(x#382: Float64): Boolean {
+      return %Float64.lt(x#382, 1.0);
     }): Predicate#96<Float64>;
-    let three#384: Supplier#50<Int32> = (fn ~fn#385(): Int32 {
+    let three#383: Supplier#50<Int32> = (fn ~fn#384(): Int32 {
       return 3;
     }): Supplier#50<Int32>;
-    let half#386: Supplier#50<Float64> = (fn ~fn#387(): Float64 {
+    let half#385: Supplier#50<Float64> = (fn ~fn#386(): Float64 {
       return 0.5;
     }): Supplier#50<Float64>;
-    let yes#388: Supplier#50<Boolean> = (fn ~fn#389(): Boolean {
+    let yes#387: Supplier#50<Boolean> = (fn ~fn#388(): Boolean {
       return true;
     }): Supplier#50<Boolean>;
-    var tally#390: Int32 = 0;
-    let count#394: Consumer#391<Int32> = (fn ~fn#395(n#396: Int32): Void [tally#390] {
-      tally#390 = %Int32.add(tally#390, n#396);
-    }): Consumer#391<Int32>;
-    let times#397: Accumulator#104<Float64, Float64> = (fn ~fn#398(a#399: Float64, x#400: Float64): Float64 {
-      return %Float64.mul(a#399, x#400);
+    var tally#389: Int32 = 0;
+    let count#393: Consumer#390<Int32> = (fn ~fn#394(n#395: Int32): Void [tally#389] {
+      tally#389 = %Int32.add(tally#389, n#395);
+    }): Consumer#390<Int32>;
+    let times#396: Accumulator#104<Float64, Float64> = (fn ~fn#397(a#398: Float64, x#399: Float64): Float64 {
+      return %Float64.mul(a#398, x#399);
     }): Accumulator#104<Float64, Float64>;
-    let keyed#401: EntryMapper#109<String, Int32, Int32> = (fn ~fn#402(k#403: String, v#404: Int32): Int32 {
-      return %Int32.mul(v#404, 10);
+    let keyed#400: EntryMapper#109<String, Int32, Int32> = (fn ~fn#401(k#402: String, v#403: Int32): Int32 {
+      return %Int32.mul(v#403, 10);
     }): EntryMapper#109<String, Int32, Int32>;
-    var notes#405: String = "";
-    let note#406: EntryConsumer#115<String, Int32> = (fn ~fn#407(k#408: String, v#409: Int32): Void [notes#405] {
-      notes#405 = %String.cat(%String.cat(notes#405, k#408), v#409.toString#155(omitted));
+    var notes#404: String = "";
+    let note#405: EntryConsumer#115<String, Int32> = (fn ~fn#406(k#407: String, v#408: Int32): Void [notes#404] {
+      notes#404 = %String.cat(%String.cat(notes#404, k#407), v#408.toString#155(omitted));
     }): EntryConsumer#115<String, Int32>;
-    let floats#410: List#36<Float64> = (list(0.5, 1.5, 2.0)): List#36<Float64>;
+    let floats#409: List#36<Float64> = (list(0.5, 1.5, 2.0)): List#36<Float64>;
     {
-      let ~length#411: Int32 = ns#40.length#178();
-      var ~i#412: Int32 = 0;
-      ~loop#413: while (%Int32.lt(~i#412, ~length#411)) {
-        let ~item#414: Int32 = ns#40.get#179(~i#412);
-        ~i#412 = %Int32.add(~i#412, 1);
-        count#394(~item#414);
+      let ~length#410: Int32 = ns#40.length#178();
+      var ~i#411: Int32 = 0;
+      ~loop#412: while (%Int32.lt(~i#411, ~length#410)) {
+        let ~item#413: Int32 = ns#40.get#179(~i#411);
+        ~i#411 = %Int32.add(~i#411, 1);
+        count#393(~item#413);
       }
     }
-    named#79.forEach#321(note#406);
-    let scaled#415: List#36<Float64> = scaleAll#133(floats#410, doubleIt#377);
-    let sizes#416: List#36<Int32> = sizeAll#134((list("ab", "c")): List#36<String>, (fn ~fn#417(s#418: String): Int32 {
-      if (%String.eq(s#418, "c")) {
+    named#79.forEach#321(note#405);
+    let scaled#414: List#36<Float64> = scaleAll#133(floats#409, doubleIt#376);
+    let sizes#415: List#36<Int32> = sizeAll#134((list("ab", "c")): List#36<String>, (fn ~fn#416(s#417: String): Int32 {
+      if (%String.eq(s#417, "c")) {
         return 1;
       } else {
         return 2;
       }
     }): Mapper#84<String, Int32>);
-    let names#419: List#36<String> = nameAll#135((list(1, 2)): List#36<Int32>, (fn ~fn#420(n#421: Int32): String {
-      return %String.cat("n", n#421.toString#155(omitted));
+    let names#418: List#36<String> = nameAll#135((list(1, 2)): List#36<Int32>, (fn ~fn#419(n#420: Int32): String {
+      return %String.cat("n", n#420.toString#155(omitted));
     }): Mapper#84<Int32, String>);
-    let halves#422: List#36<Float64> = halveAll#136((list(1, 3)): List#36<Int32>, (fn ~fn#423(n#424: Int32): Float64 {
-      return %Float64.mul(n#424.toFloat64#425(), 0.5);
+    let halves#421: List#36<Float64> = halveAll#136((list(1, 3)): List#36<Int32>, (fn ~fn#422(n#423: Int32): Float64 {
+      return %Float64.mul(n#423.toFloat64#424(), 0.5);
     }): Mapper#84<Int32, Float64>);
-    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", scaled#415.get#179(2).toString#427()), " "), sizes#416.get#179(0).toString#155(omitted)), " "), names#419.get#179(1)), " "), halves#422.get#179(1).toString#427()), " "), mapTwice#137<Int32>(incr#376, 3).toString#155(omitted)), " "), mapTwice#137<Float64>(doubleIt#377, 1.5).toString#427()), " "), applyTo#30((toFun((fromFun(incr#376)): fn (Int32): Int32)): IntOp#2, 1).toString#155(omitted)), " "), wide#378(2i64).toString#429(omitted)));
-    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", floats#410.filter#166(tiny#381).length#178().toString#155(omitted)), " "), three#384().toString#155(omitted)), " "), half#386().toString#427()), " "), yes#388().toString#260()), " "), tally#390.toString#155(omitted)), " "), listedReduceFrom#283<Float64, Float64>((upcast(floats#410)): Listed#38<Float64>, 1.0, times#397).toString#427()), " "), mappedToListWith#294<String, Int32, Int32>((upcast(named#79)): Mapped#76<String, Int32>, keyed#401).get#179(1).toString#155(omitted)), " "), notes#405));
-    let scalers#430: List#36<Mapper#84<Float64, Float64>> = (list(doubleIt#377, scaler#139(3.0))): List#36<Mapper#84<Float64, Float64>>;
-    let maybeTiny#431: Predicate#96<Float64>? = (asNullable(tiny#381)): Predicate#96<Float64>?;
-    let tinyAgain#432: Predicate#96<Float64> = orNever#141(maybeTiny#431);
-    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("held ", scalers#430.get#179(1)(2.0).toString#427()), " "), scaleAll#133(floats#410, scalers#430.get#179(0)).get#179(1).toString#427()), " "), bumpWith#140(1, omitted).toString#155(omitted)), " "), bumpWith#140(2, (asNullable(incr#376)): Mapper#84<Int32, Int32>?).toString#155(omitted)), " "), tinyAgain#432(0.5).toString#260()), " "), floats#410.filter#166(tinyAgain#432).length#178().toString#155(omitted)), " "), orNever#141((null): Predicate#96<Float64>?)(0.5).toString#260()));
+    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", scaled#414.get#179(2).toString#426()), " "), sizes#415.get#179(0).toString#155(omitted)), " "), names#418.get#179(1)), " "), halves#421.get#179(1).toString#426()), " "), mapTwice#137<Int32>(incr#375, 3).toString#155(omitted)), " "), mapTwice#137<Float64>(doubleIt#376, 1.5).toString#426()), " "), applyTo#30((toFun((fromFun(incr#375)): fn (Int32): Int32)): IntOp#2, 1).toString#155(omitted)), " "), wide#377(2i64).toString#428(omitted)));
+    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", floats#409.filter#166(tiny#380).length#178().toString#155(omitted)), " "), three#383().toString#155(omitted)), " "), half#385().toString#426()), " "), yes#387().toString#260()), " "), tally#389.toString#155(omitted)), " "), listedReduceFrom#283<Float64, Float64>((upcast(floats#409)): Listed#38<Float64>, 1.0, times#396).toString#426()), " "), mappedToListWith#294<String, Int32, Int32>((upcast(named#79)): Mapped#76<String, Int32>, keyed#400).get#179(1).toString#155(omitted)), " "), notes#404));
+    let scalers#429: List#36<Mapper#84<Float64, Float64>> = (list(doubleIt#376, scaler#139(3.0))): List#36<Mapper#84<Float64, Float64>>;
+    let maybeTiny#430: Predicate#96<Float64>? = (asNullable(tiny#380)): Predicate#96<Float64>?;
+    let tinyAgain#431: Predicate#96<Float64> = orNever#141(maybeTiny#430);
+    let kept#432: List#36<Float64> = floats#409.filter#166((if (isNull(maybeTiny#430)) (fn ~fn#433(x#434: Float64): Boolean {
+      return true;
+    }): Predicate#96<Float64> else (nonNull(maybeTiny#430)): Predicate#96<Float64>): Predicate#96<Float64>);
+    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("held ", scalers#429.get#179(1)(2.0).toString#426()), " "), scaleAll#133(floats#409, scalers#429.get#179(0)).get#179(1).toString#426()), " "), bumpWith#140(1, omitted).toString#155(omitted)), " "), bumpWith#140(2, (asNullable(incr#375)): Mapper#84<Int32, Int32>?).toString#155(omitted)), " "), tinyAgain#431(0.5).toString#260()), " "), floats#409.filter#166(tinyAgain#431).length#178().toString#155(omitted)), " "), orNever#141((null): Predicate#96<Float64>?)(0.5).toString#260()), " "), kept#432.length#178().toString#155(omitted)));
+    let checks#435: List#36<Predicate#96<Float64>> = (list((if (isNull(maybeTiny#430)) (fn ~fn#436(x#437: Float64): Boolean {
+      return true;
+    }): Predicate#96<Float64> else (nonNull(maybeTiny#430)): Predicate#96<Float64>): Predicate#96<Float64>, tiny#380)): List#36<Predicate#96<Float64>>;
+    let bumps#438: List#36<fn (Int32): Int32> = (list((fn ~fn#439(x#440: Int32): Int32 {
+      return %Int32.add(x#440, 1);
+    }): fn (Int32): Int32)): List#36<fn (Int32): Int32>;
+    ~console#160.log#159(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("listed ", checks#435.get#179(0)(0.5).toString#260()), " "), floats#409.filter#166(checks#435.get#179(1)).length#178().toString#155(omitted)), " "), bumps#438.get#179(0)(2).toString#155(omitted)));
   }
 
   init {
-    init ~console#160 = getConsole#433(omitted);
+    init ~console#160 = getConsole#441(omitted);
     init counter#32 = makeCounter#28(10);
     counter#32();
     ~console#160.log#159(%String.cat("count ", counter#32().toString#155(omitted)));

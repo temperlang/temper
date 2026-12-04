@@ -365,6 +365,9 @@ def _primitive_roles() -> None:
     tiny_again = _or_never(maybe_tiny)
     kept = _list_filter(floats, (lambda x: True) if maybe_tiny is None else maybe_tiny)
     _console.log(f'held {_float64_to_string(_list_get(scalers, 1)(2.0))} {_float64_to_string(_list_get(_scale_all(floats, _list_get(scalers, 0)), 1))} {_bump_with(1)} {_bump_with(2, incr)} {_boolean_to_string(tiny_again(0.5))} {len(_list_filter(floats, tiny_again))} {_boolean_to_string(_or_never(None)(0.5))} {len(kept)}')
+    checks = ((lambda x: True) if maybe_tiny is None else maybe_tiny, tiny)
+    bumps: _Sequence[_Callable[[int], int]] = ((lambda x2: _int_add(x2, 1)),)
+    _console.log(f'listed {_boolean_to_string(_list_get(checks, 0)(0.5))} {len(_list_filter(floats, _list_get(checks, 1)))} {_list_get(bumps, 0)(2)}')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)

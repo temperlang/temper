@@ -810,4 +810,23 @@ pub(crate) fn primitive_roles() {
         or_never(None)(0.5),
         temper_core::ListedTrait::len(&kept)
     );
+    let checks: temper_core::List<Arc<dyn Fn(f64) -> bool + Send + Sync>> = Arc::new(vec![
+        if let Some(maybe_tiny) = &maybe_tiny {
+            maybe_tiny.clone()
+        } else {
+            Arc::new(move |_x: f64| true)
+        },
+        tiny.clone(),
+    ]);
+    let bumps: temper_core::List<Arc<dyn Fn(i32) -> i32 + Send + Sync>> =
+        Arc::new(vec![Arc::new(move |x: i32| x.wrapping_add(1))]);
+    println!(
+        "listed {} {} {}",
+        temper_core::ListedTrait::get(&checks, 0)(0.5),
+        temper_core::ListedTrait::len(&temper_core::listed::filter(
+            &floats,
+            &*temper_core::ListedTrait::get(&checks, 1),
+        )),
+        temper_core::ListedTrait::get(&bumps, 0)(2)
+    );
 }

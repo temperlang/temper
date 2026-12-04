@@ -345,6 +345,9 @@ public final class FunctionsGlobal {
         DoublePredicate tinyAgain = orNever(maybeTiny);
         List<Double> kept = Core.listFilterDouble(floats, maybeTiny == null ? (x3 -> true) : maybeTiny::test);
         console.log("held " + Core.float64ToString(Core.listGet(scalers, 1).apply(2.0)) + " " + Core.float64ToString(Core.listGet(scaleAll(floats, Core.listGet(scalers, 0)::apply), 1)) + " " + bumpWith(1) + " " + bumpWith(2, incr::applyAsInt) + " " + tinyAgain.test(0.5) + " " + Core.listFilterDouble(floats, tinyAgain).size() + " " + orNever(null).test(0.5) + " " + kept.size());
+        List<Predicate<Double>> checks = List.<Predicate<Double>>of(maybeTiny == null ? (x4 -> true) : maybeTiny::test, tiny::test);
+        List<IntUnaryOperator> bumps = List.<IntUnaryOperator>of(x5 -> x5 + 1);
+        console.log("listed " + Core.listGet(checks, 0).test(0.5) + " " + Core.listFilterDouble(floats, Core.listGet(checks, 1)::test).size() + " " + Core.listGet(bumps, 0).applyAsInt(2));
     }
 
     static {

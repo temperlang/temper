@@ -339,10 +339,21 @@ impl Translator<'_> {
 
     /// A function value given where `want` is its interface: as it is if
     /// it's a lambda or method reference, which Java types by where it
-    /// goes, or if its own ([`Self::form`]) is the same; else adapted,
-    /// `f::applyAsInt`.
+    /// goes, or `null`, or if its own ([`Self::form`]) is the same; else
+    /// adapted, `f::applyAsInt`. A conditional's branches are adapted
+    /// each, as Java types a conditional of lambdas only by where it
+    /// goes, never as a method reference's receiver.
     pub(crate) fn adapt_to(&mut self, e: Expr, ty: TypeId, want: &Sam) -> R<Expr> {
-        if matches!(e, Expr::Lambda(..) | Expr::MethodRef(..)) || !self.is_fun(ty) {
+        if let Expr::Cond { cond, then, els } = e {
+            return Ok(Expr::Cond {
+                cond,
+                then: Box::new(self.adapt_to(*then, ty, want)?),
+                els: Box::new(self.adapt_to(*els, ty, want)?),
+            });
+        }
+        let fits = matches!(&e, Expr::Lambda(..) | Expr::MethodRef(..))
+            || matches!(&e, Expr::Name(n) if n == "null");
+        if fits || !self.is_fun(ty) {
             return Ok(e);
         }
         let have = self.probe(|t| t.form(ty))?;

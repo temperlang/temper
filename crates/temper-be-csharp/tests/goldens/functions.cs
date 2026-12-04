@@ -393,6 +393,9 @@ public static class FunctionsGlobal
         Func<double, bool> tinyAgain = OrNever(maybeTiny);
         IReadOnlyList<double> kept = Listed.ToReadOnlyList(Enumerable.Where(floats, maybeTiny == null ? ((double x3) => true) : maybeTiny));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"held {FormatFloat64(Listed.Get(scalers, 1)(2.0))} {FormatFloat64(Listed.Get(ScaleAll(floats, Listed.Get(scalers, 0)), 1))} {BumpWith(1)} {BumpWith(2, incr)} {(tinyAgain(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, tinyAgain)).Count} {(OrNever(null)(0.5) ? "true" : "false")} {kept.Count}"));
+        IReadOnlyList<Func<double, bool>> checks = Listed.CreateReadOnlyList<Func<double, bool>>(maybeTiny == null ? ((double x4) => true) : maybeTiny, tiny);
+        IReadOnlyList<Func<int, int>> bumps = Listed.CreateReadOnlyList<Func<int, int>>((int x5) => x5 + 1);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"listed {(Listed.Get(checks, 0)(0.5) ? "true" : "false")} {Listed.ToReadOnlyList(Enumerable.Where(floats, Listed.Get(checks, 1))).Count} {Listed.Get(bumps, 0)(2)}"));
     }
 
     internal static string FormatFloat64(double d)

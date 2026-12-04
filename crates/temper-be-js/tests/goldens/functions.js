@@ -510,6 +510,11 @@ function primitiveRoles() {
   /** @type {readonly number[]} */
   const kept = listedFilter(/** @type {number[]} */ (floats), maybeTiny == null ? ((x3) => true) : maybeTiny);
   console.log(`held ${float64ToString(listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 1)(2.0))} ${float64ToString(listedGet(/** @type {number[]} */ (scaleAll(floats, listedGet(/** @type {((arg0: number) => number)[]} */ (scalers), 0))), 1))} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${listedFilter(/** @type {number[]} */ (floats), tinyAgain).length} ${orNever(null)(0.5)} ${kept.length}`);
+  /** @type {readonly ((arg0: number) => boolean)[]} */
+  const checks = Object.freeze([maybeTiny == null ? ((x4) => true) : maybeTiny, tiny]);
+  /** @type {readonly ((arg0: number) => number)[]} */
+  const bumps = Object.freeze([((x5) => (x5 + 1) | 0)]);
+  console.log(`listed ${listedGet(/** @type {((arg0: number) => boolean)[]} */ (checks), 0)(0.5)} ${listedFilter(/** @type {number[]} */ (floats), listedGet(/** @type {((arg0: number) => boolean)[]} */ (checks), 1)).length} ${listedGet(/** @type {((arg0: number) => number)[]} */ (bumps), 0)(2)}`);
 }
 
 /**

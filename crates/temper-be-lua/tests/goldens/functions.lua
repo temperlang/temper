@@ -500,6 +500,9 @@ local function primitiveRoles()
   local tinyAgain = orNever(maybeTiny)
   local kept = temper.listed_filter(floats, temper.is_null(maybeTiny) and function(x3) return true end or (maybeTiny --[[@as fun(arg0: number): boolean]]))
   temper.log("held " .. temper.float64_tostring(temper.list_get(scalers, 1)(2.0)) .. " " .. temper.float64_tostring(temper.list_get(scaleAll(floats, temper.list_get(scalers, 0)), 1)) .. " " .. bumpWith(1) .. " " .. bumpWith(2, incr) .. " " .. tostring(tinyAgain(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, tinyAgain)) .. " " .. tostring(orNever(temper.null)(0.5)) .. " " .. temper.list_length(kept))
+  local checks = { temper.is_null(maybeTiny) and function(x4) return true end or (maybeTiny --[[@as fun(arg0: number): boolean]]), tiny }
+  local bumps = { function(x5) return temper.int32_add(x5, 1) end }
+  temper.log("listed " .. tostring(temper.list_get(checks, 0)(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, temper.list_get(checks, 1))) .. " " .. temper.list_get(bumps, 0)(2))
 end
 
 local counter = makeCounter(10)
