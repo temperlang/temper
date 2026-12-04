@@ -125,7 +125,9 @@ them by the connected rule, unless `@mayDowncastTo` or type arguments
 decide first. temper-driver's `host_types` test finds the core types
 each backend translates as host or runtime types by scanning its
 sources for `"core.type X"`, adds tmpl's value scalars, and checks each
-is `@connected`, naming the type and backend otherwise, so a host type
+is `@connected`, or `@fun` (Java's role names are the JDK's
+interfaces, C#'s `Comparator` is `Comparison`), which `is` and `as`
+never target, naming the type and backend otherwise, so a host type
 can't be left unmarked, and no list is kept by hand. It checks the std
 types backends name (`"std/collections.type Queue"`) the same way:
 std's `Queue` and `BitVector`, once core's `Deque` and `DenseBitVector`

@@ -89,7 +89,6 @@ public final class GenericReferencesGlobal {
         Box<String> receiver = box;
         Function<Integer, Entry<String, Integer>> pairs = item -> receiver.pairWith(item);
         Function<Boolean, Entry<String, Boolean>> pairer = box.pairer();
-        Box<String> mapped = box.mapped(item -> identity(item));
-        console.log("methods " + wrap.apply(13).value + " " + Boxes.wrap(14).value + " " + pairs.apply(15).getKey() + pairs.apply(15).getValue() + " " + box.pairWith(16).getValue() + " " + mapped.value + " " + box.selfMapper().apply("w") + " " + pairer.apply(true).getValue());
+        console.log("methods " + wrap.apply(13).value + " " + Boxes.wrap(14).value + " " + pairs.apply(15).getKey() + pairs.apply(15).getValue() + " " + box.pairWith(16).getValue() + " " + box.mapped(item -> identity(item)).value + " " + box.selfMapper().apply("w") + " " + pairer.apply(true).getValue());
     }
 }

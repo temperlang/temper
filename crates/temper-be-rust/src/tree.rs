@@ -987,16 +987,11 @@ enum Link<'a> {
 }
 
 impl Link<'_> {
-    /// Whether rustfmt keeps it on the line of the link before, `after`:
-    /// `?`, and a tuple's field (`.0`) unless after a `?`.
-    fn joins(self, after: Option<Link<'_>>) -> bool {
-        match self {
-            Link::Try => true,
-            Link::Field(name) => {
-                name.chars().all(|c| c.is_ascii_digit()) && !matches!(after, Some(Link::Try))
-            }
-            Link::Call(..) => false,
-        }
+    /// Whether rustfmt keeps it on the line of the link before: only `?`.
+    /// A tuple's field (`.0`) is a link as any other, on a line of its
+    /// own in a broken chain, and counted toward `chain_width`.
+    fn joins(self) -> bool {
+        matches!(self, Link::Try)
     }
 
     fn flat(self) -> Option<String> {
@@ -1033,10 +1028,9 @@ fn links(e: &Expr) -> (&Expr, Vec<Link<'_>>) {
     (base, out)
 }
 
-/// A chain's links as rustfmt groups them: those on the root's line (the
-/// links that join it, and while the root's line is no wider than an
-/// indent, the next one, as `s.0.text`), then each other link with those
-/// that join it.
+/// A chain's links as rustfmt groups them: those on the root's line (its
+/// `?`s, and while the root's line is no wider than an indent, the next
+/// link, as `s.0.text`), then each other link with its `?`s.
 fn chain_groups<'a>(root_width: usize, links: &[Link<'a>]) -> (Vec<Link<'a>>, Vec<Vec<Link<'a>>>) {
     let mut head = Vec::new();
     let mut rest = links.iter().copied().peekable();
@@ -1049,7 +1043,7 @@ fn chain_groups<'a>(root_width: usize, links: &[Link<'a>]) -> (Vec<Link<'a>>, Ve
         while width <= 4 {
             let Some(l) = rest.next() else { break };
             head.push(l);
-            while let Some(l) = rest.next_if(|l| l.joins(head.last().copied())) {
+            while let Some(l) = rest.next_if(|l| l.joins()) {
                 head.push(l);
             }
             width = (head.iter().map(|l| l.flat().map(|t| t.len())))
@@ -1060,7 +1054,7 @@ fn chain_groups<'a>(root_width: usize, links: &[Link<'a>]) -> (Vec<Link<'a>>, Ve
     let mut groups: Vec<Vec<Link>> = Vec::new();
     for l in rest {
         match groups.last_mut() {
-            Some(g) if l.joins(g.last().copied()) => g.push(l),
+            Some(g) if l.joins() => g.push(l),
             _ => groups.push(vec![l]),
         }
     }
@@ -2067,7 +2061,50 @@ fn expr_leaves(e: &Expr) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::quote;
+    use super::{Block, Expr, layout, quote};
+
+    /// A tuple's field after a call takes a line of its own in a chain
+    /// that's broken, and counts toward `chain_width` as rustfmt's other
+    /// links do (found by trying rustfmt 1.85.0).
+    #[test]
+    fn breaks_before_tuple_fields() {
+        let closure = Expr::Move(Box::new(Expr::Closure(
+            vec!["item: Arc<String>".into()],
+            Block::of(
+                Expr::path("identity").call(vec![Expr::path("item").method("clone", vec![])]),
+            ),
+        )));
+        let mapped = Expr::path("r#box")
+            .method("mapped", vec![Expr::path("Arc::new").call(vec![closure])])
+            .field("0");
+        assert_eq!(
+            layout(&mapped.clone().field("value"), 0, 0),
+            "r#box\n    .mapped(Arc::new(move |item: Arc<String>| identity(item.clone())))\n    .0\n    .value"
+        );
+        assert_eq!(
+            layout(&mapped, 0, 0),
+            "r#box\n    .mapped(Arc::new(move |item: Arc<String>| identity(item.clone())))\n    .0"
+        );
+        let args = vec![Expr::path("argument_one"), Expr::path("argument_two_long")];
+        let fits = Expr::path("abcdef")
+            .method("method_name_long", args.clone())
+            .field("0");
+        assert_eq!(
+            layout(&fits, 8, 8),
+            "abcdef.method_name_long(argument_one, argument_two_long).0"
+        );
+        let args = vec![
+            Expr::path("argument_one"),
+            Expr::path("argument_two_long_xyz"),
+        ];
+        let wide = Expr::path("abcdef")
+            .method("method_name_long", args)
+            .field("0");
+        assert_eq!(
+            layout(&wide, 8, 8),
+            "abcdef\n            .method_name_long(argument_one, argument_two_long_xyz)\n            .0"
+        );
+    }
 
     /// What rustc or clippy reject in a literal, escaped.
     #[test]

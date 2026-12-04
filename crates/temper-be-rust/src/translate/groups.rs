@@ -266,7 +266,7 @@ impl Translator<'_> {
     }
 
     /// Whether a type is or has a type parameter.
-    fn mentions_type_param(&self, ty: TypeId) -> bool {
+    pub(crate) fn mentions_type_param(&self, ty: TypeId) -> bool {
         let p = self.p;
         match p.types.get(ty) {
             TypeData::Never(t) => self.mentions_type_param(t),

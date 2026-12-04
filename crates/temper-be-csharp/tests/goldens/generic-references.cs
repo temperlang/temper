@@ -101,7 +101,6 @@ public static class GenericReferencesGlobal
         Box<string> receiver = box;
         pairs = (int item) => receiver.PairWith(item);
         Func<bool, KeyValuePair<string, bool>> pairer = box.Pairer<bool>();
-        Box<string> mapped = box.Mapped((string item) => Identity(item));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"methods {wrap(13).Value} {Boxes.Wrap(14).Value} {pairs(15).Key}{pairs(15).Value} {box.PairWith(16).Value} {mapped.Value} {box.SelfMapper()("w")} {(pairer(true).Value ? "true" : "false")}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"methods {wrap(13).Value} {Boxes.Wrap(14).Value} {pairs(15).Key}{pairs(15).Value} {box.PairWith(16).Value} {box.Mapped((string item) => Identity(item)).Value} {box.SelfMapper()("w")} {(pairer(true).Value ? "true" : "false")}"));
     }
 }

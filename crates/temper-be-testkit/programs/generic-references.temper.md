@@ -10,10 +10,11 @@ functions and to generic ones, which solve them with the call
 (`ns.map(identity)`); returned; converted between interfaces; given
 type arguments outright; and solved by a type parameter of the generic
 code around them. Generic statics are used as values and called
-directly, and instance methods are used as values, bound to their
-receivers, from outside their class and by bare name inside it. A
-reference whose parameter is wider than the interface's (`T?` for
-`Int`) goes through an adapter. The exported generic functions keep
+directly (a class's that isn't generic, as C# and C++ don't call a
+generic class's statics yet), and instance methods are used as values,
+bound to their receivers, from outside their class and by bare name
+inside it. A reference whose parameter is wider than the interface's
+(`T?` for `Int`) goes through an adapter. The exported generic functions keep
 their generic signatures (C#'s analyzers want an exported type
 parameter's name to start with `T`, so the others aren't exported).
 The log is what the interpreter gives.
@@ -81,8 +82,7 @@ The log is what the interpreter gives.
     let box = new Box("v");
     let pairs: Mapper<Int, Pair<String, Int>> = box.pairWith;
     let pairer = box.pairer<Boolean>();
-    let mapped = box.mapped(identity);
-    console.log("methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${mapped.value} ${box.selfMapper()("w")} ${pairer(true).value}");
+    console.log("methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${box.mapped(identity).value} ${box.selfMapper()("w")} ${pairer(true).value}");
 
 ```log
 lets a 1 true k 4 0 5 6

@@ -233,12 +233,12 @@ void global_init_init() {
     std::shared_ptr<Box<core::Str>> receiver = box;
     std::function<std::shared_ptr<core::Pair<core::Str, int32_t>>(int32_t)> pairs = [=](int32_t item) -> std::shared_ptr<core::Pair<core::Str, int32_t>> { return receiver->pairWith<int32_t>(item); };
     std::function<std::shared_ptr<core::Pair<core::Str, bool>>(bool)> pairer = box->pairer<bool>();
-    std::shared_ptr<Box<core::Str>> mapped = box->mapped<core::Str>([](core::Str item) -> core::Str { return generic_references::identity<core::Str>(item); });
     int32_t value12 = wrap(13)->value;
     core::Str value13 = pairs(15)->key;
     int32_t value14 = pairs(15)->value;
-    core::Str value15 = box->selfMapper()(TEMPER_STR("w"));
-    core::Console::log(console, "methods " + std::to_string(value12) + " " + std::to_string(Boxes::wrap<int32_t>(14)->value) + " " + value13 + std::to_string(value14) + " " + std::to_string(box->pairWith<int32_t>(16)->value) + " " + mapped->value + " " + value15 + " " + core::Boolean::toString(pairer(true)->value));
+    core::Str value15 = box->mapped<core::Str>([](core::Str item) -> core::Str { return generic_references::identity<core::Str>(item); })->value;
+    core::Str value16 = box->selfMapper()(TEMPER_STR("w"));
+    core::Console::log(console, "methods " + std::to_string(value12) + " " + std::to_string(Boxes::wrap<int32_t>(14)->value) + " " + value13 + std::to_string(value14) + " " + std::to_string(box->pairWith<int32_t>(16)->value) + " " + value15 + " " + value16 + " " + core::Boolean::toString(pairer(true)->value));
   });
 }
 

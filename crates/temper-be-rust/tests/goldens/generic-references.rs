@@ -90,8 +90,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
             };
             let pairer: Arc<dyn Fn(bool) -> (Arc<String>, bool) + Send + Sync> =
                 r#box.pairer::<bool>();
-            let mapped: Box<Arc<String>> =
-                r#box.mapped(Arc::new(move |item: Arc<String>| identity(item.clone())));
             println!(
                 "methods {} {} {}{} {} {} {} {}",
                 wrap(13).0.value,
@@ -99,7 +97,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 pairs(15).0,
                 pairs(15).1,
                 r#box.pair_with(16).1,
-                mapped.0.value,
+                r#box
+                    .mapped(Arc::new(move |item: Arc<String>| identity(item.clone())))
+                    .0
+                    .value,
                 r#box.self_mapper()(Arc::new("w".to_string())),
                 pairer(true).1
             );

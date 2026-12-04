@@ -269,6 +269,4 @@ let t$0;
 const pairs = t$0;
 /** @type {(arg0: boolean) => import("@temperlang/core/pair.js").Pair<string, boolean>} */
 const pairer = box.pairer();
-/** @type {Box<string>} */
-const mapped = box.mapped((item) => identity(item));
-console.log(`methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${mapped.value} ${box.selfMapper()("w")} ${pairer(true).value}`);
+console.log(`methods ${wrap(13).value} ${Boxes.wrap(14).value} ${pairs(15).key}${pairs(15).value} ${box.pairWith(16).value} ${box.mapped((item) => identity(item)).value} ${box.selfMapper()("w")} ${pairer(true).value}`);

@@ -5,7 +5,9 @@
 //! (`area()`), and setters (`set_doubled(…)`) as methods, a getter for each
 //! public field of an exported class (`w()`, and `set_count(…)` for a
 //! `var`), its statics as getters (`Rect::unit()`) over `OnceLock`s
-//! (`RECT__UNIT`), and its static functions as associated functions. An
+//! (`RECT__UNIT`), and its static functions as associated functions, a
+//! generic type's in an `impl` of their own (`impl Box<()>`), where Rust
+//! needn't infer type arguments they can't use. An
 //! exported class whose public constructor takes two or more arguments
 //! also gets a builder, `builders::RectBuilder { w, h }.build()`. An
 //! interface `Shape` is a trait, `ShapeTrait`, with its default methods,
@@ -200,6 +202,46 @@ impl<'a> Translator<'a> {
             static_name(&snake_case(self.p.name(owner))),
             static_name(&self.name(decl))
         )
+    }
+
+    /// The head of the `impl` that holds a generic type's statics, as
+    /// `Box<()>`, its type parameters given types that meet their
+    /// bounds ([`Self::bound_witness`]): statics can't use them, so
+    /// `impl<T> Box<T>` would leave `Box::wrap(14)` with no type for `T`
+    /// (E0283), where Rust picks the one `impl` that has `wrap`. None for
+    /// a type that isn't generic, or one whose parameters' bounds no
+    /// type here is known to meet, whose statics stay with its methods.
+    fn statics_head(&mut self, decl: DeclId) -> R<Option<String>> {
+        let params = self.p.decls.type_params(decl).to_vec();
+        if params.is_empty() {
+            return Ok(None);
+        }
+        let mut types = Vec::new();
+        for t in params {
+            let Some(ty) = self.bound_witness(t)? else {
+                return Ok(None);
+            };
+            types.push(ty);
+        }
+        Ok(Some(format!("{}<{}>", self.name(decl), types.join(", "))))
+    }
+
+    /// A type that meets a type parameter's bounds ([`Self::type_params`]):
+    /// `()` for none, an interface's handle for its trait, a class for
+    /// `Into` it, `i32` for `MapKey`'s `Eq + Hash`. None for several
+    /// bounds, or one that names a type parameter, as `Comparable<T>`.
+    fn bound_witness(&mut self, param: DeclId) -> R<Option<String>> {
+        let p = self.p;
+        match *p.decls.supers(param) {
+            [] => Ok(Some("()".into())),
+            [b] if self.mentions_type_param(b) => Ok(None),
+            [b] => match nominal_decl(p, b) {
+                Some(bd) if self.qname(bd) == "core.type MapKey" => Ok(Some("i32".into())),
+                Some(_) => self.ty(b).map(Some),
+                None => Ok(None),
+            },
+            _ => Ok(None),
+        }
     }
 
     /// Plans which fields' getters and setters a module needs: those of
@@ -507,10 +549,13 @@ impl<'a> Translator<'a> {
         let (gdecl, guse) = self.type_params(class)?;
         let where_ = self.extra_bounds(class)?;
         let phantoms = self.phantoms(class)?;
+        let statics_head = self.statics_head(class)?;
         self.uses.insert("std::sync::Arc");
         let mut fields = Vec::new();
         let mut statics = Vec::new();
         let mut members = Vec::new();
+        // Static getters and functions, where the class is generic.
+        let mut own_statics = Vec::new();
         let mut accessors = Vec::new();
         let mut eq_hook = None;
         let mut display = false;
@@ -594,7 +639,10 @@ impl<'a> Translator<'a> {
                 Node::StaticField { decl } => {
                     let (stat, getter) = self.static_field(decl)?;
                     statics.push(stat);
-                    members.push(getter);
+                    match statics_head {
+                        Some(_) => own_statics.push(getter),
+                        None => members.push(getter),
+                    }
                 }
                 Node::Method { decl, .. } if self.kind(decl) == DeclKind::Constructor => {
                     members.push(self.constructor(class, m)?);
@@ -621,7 +669,11 @@ impl<'a> Translator<'a> {
                     members.push(member);
                 }
                 Node::Function { .. } => {
-                    members.push(self.method_member(m, This::None, Params::Free)?);
+                    let member = self.method_member(m, This::None, Params::Free)?;
+                    match statics_head {
+                        Some(_) => own_statics.push(member),
+                        None => members.push(member),
+                    }
                 }
                 other => return not_yet(format!("a {} in a class", other.kind().name())),
             }
@@ -647,6 +699,12 @@ impl<'a> Translator<'a> {
             head: format!("{gdecl} {name}{guse}").trim_start().to_string(),
             items: members,
         });
+        if let Some(head) = statics_head.filter(|_| !own_statics.is_empty()) {
+            items.push(Item::Impl {
+                head,
+                items: own_statics,
+            });
+        }
         if display {
             items.push(Item::Impl {
                 head: format!("{gdecl} std::fmt::Display for {name}{guse}")
@@ -948,6 +1006,7 @@ impl<'a> Translator<'a> {
         let (gdecl, guse) = self.type_params(iface)?;
         let where_ = self.extra_bounds(iface)?;
         let name = format!("{bare}{guse}");
+        let statics_head = self.statics_head(iface)?;
         self.uses.insert("std::sync::Arc");
         let mut bounds: Vec<String> = [
             "temper_core::AsAnyValue",
@@ -977,6 +1036,8 @@ impl<'a> Translator<'a> {
             body: None,
         }];
         let mut statics = Vec::new();
+        // Static getters and functions, where the interface is generic.
+        let mut own_statics = Vec::new();
         let mut own = vec![Member::Fn {
             vis: if exported || self.wrapped.contains(&iface) {
                 "pub"
@@ -1008,10 +1069,17 @@ impl<'a> Translator<'a> {
                 Node::StaticField { decl } => {
                     let (stat, getter) = self.static_field(decl)?;
                     statics.push(stat);
-                    own.push(getter);
+                    match statics_head {
+                        Some(_) => own_statics.push(getter),
+                        None => own.push(getter),
+                    }
                 }
                 Node::Function { .. } => {
-                    own.push(self.method_member(m, This::None, Params::Free)?);
+                    let member = self.method_member(m, This::None, Params::Free)?;
+                    match statics_head {
+                        Some(_) => own_statics.push(member),
+                        None => own.push(member),
+                    }
                 }
                 other => return not_yet(format!("a {} in an interface", other.kind().name())),
             }
@@ -1035,6 +1103,12 @@ impl<'a> Translator<'a> {
             head: format!("{gdecl} {name}").trim_start().to_string(),
             items: own,
         });
+        if let Some(head) = statics_head.filter(|_| !own_statics.is_empty()) {
+            items.push(Item::Impl {
+                head,
+                items: own_statics,
+            });
+        }
         let mut traits = vec![iface];
         traits.extend(ancestors(p, iface));
         for t in traits {

@@ -150,5 +150,4 @@ _box: _Box[str] = _Box('v')
 _receiver = _box
 _pairs: _Callable[[int], _Pair[str, int]] = lambda item: _receiver.pair_with(item)
 _pairer: _Callable[[bool], _Pair[str, bool]] = _cast('_Callable[[bool], _Pair[str, bool]]', _box.pairer())
-_mapped: _Box[str] = _box.mapped(lambda item: identity(item))
-_console.log(f"methods {_wrap(13).value} {_Boxes.wrap(14).value} {_pairs(15).key}{_pairs(15).value} {_box.pair_with(16).value} {_mapped.value} {_box.self_mapper()('w')} {_boolean_to_string(_pairer(True).value)}")
+_console.log(f"methods {_wrap(13).value} {_Boxes.wrap(14).value} {_pairs(15).key}{_pairs(15).value} {_box.pair_with(16).value} {_box.mapped(lambda item: identity(item)).value} {_box.self_mapper()('w')} {_boolean_to_string(_pairer(True).value)}")

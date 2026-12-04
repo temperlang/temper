@@ -1,160 +1,158 @@
 # generated line:column -> source:line:column, and the text at each
-9:1 -> ../generic-references.temper.md:21:5  /** <- export let identity<T>(x: T)
-14:1 -> ../generic-references.temper.md:21:5  export function identity(x) <- export let identity<T>(x: T)
-14:17 -> ../generic-references.temper.md:21:16 (identity)  identity(x) { <- identity<T>(x: T): T { x }
-14:25 -> ../generic-references.temper.md:21:5  (x) { <- export let identity<T>(x: T)
-15:3 -> ../generic-references.temper.md:21:39  return x; <- x }
-18:1 -> ../generic-references.temper.md:22:5  /** <- export let isPresent<T>(x: T
-23:1 -> ../generic-references.temper.md:22:5  export function isPresent(x) <- export let isPresent<T>(x: T
-23:17 -> ../generic-references.temper.md:22:16 (isPresent)  isPresent(x) { <- isPresent<T>(x: T?): Boolean
-23:26 -> ../generic-references.temper.md:22:5  (x) { <- export let isPresent<T>(x: T
-24:3 -> ../generic-references.temper.md:22:47  return x != null; <- x != null }
-27:1 -> ../generic-references.temper.md:23:5  /** <- let pairOf<A, B>(a: A, b: B)
-34:1 -> ../generic-references.temper.md:23:5  function pairOf(a, b) { <- let pairOf<A, B>(a: A, b: B)
-34:10 -> ../generic-references.temper.md:23:9 (pairOf)  pairOf(a, b) { <- pairOf<A, B>(a: A, b: B): Pa
-34:16 -> ../generic-references.temper.md:23:5  (a, b) { <- let pairOf<A, B>(a: A, b: B)
-35:3 -> ../generic-references.temper.md:23:48  return pairConstructor(a, b) <- new Pair(a, b) }
-38:1 -> ../generic-references.temper.md:24:5  /** <- export let single<T>(x: T):
-43:1 -> ../generic-references.temper.md:24:5  export function single(x) { <- export let single<T>(x: T):
-43:17 -> ../generic-references.temper.md:24:16 (single)  single(x) { <- single<T>(x: T): List<T> { [
-43:23 -> ../generic-references.temper.md:24:5  (x) { <- export let single<T>(x: T):
-44:3 -> ../generic-references.temper.md:24:43  return Object.freeze([x]); <- [x] }
-47:1 -> ../generic-references.temper.md:25:5  /** <- export let nothing<T>(): Lis
-51:1 -> ../generic-references.temper.md:25:5  export function nothing() { <- export let nothing<T>(): Lis
-51:17 -> ../generic-references.temper.md:25:16 (nothing)  nothing() { <- nothing<T>(): List<T> { [] }
-51:24 -> ../generic-references.temper.md:25:5  () { <- export let nothing<T>(): Lis
-52:3 -> ../generic-references.temper.md:25:40  return Object.freeze([]); <- [] }
-55:1 -> ../generic-references.temper.md:43:5  /** <- let apply(f: IntOp, x: Int):
-60:1 -> ../generic-references.temper.md:43:5  function apply(f, x) { <- let apply(f: IntOp, x: Int):
-60:10 -> ../generic-references.temper.md:43:9 (apply)  apply(f, x) { <- apply(f: IntOp, x: Int): Int
-60:15 -> ../generic-references.temper.md:43:5  (f, x) { <- let apply(f: IntOp, x: Int):
-61:3 -> ../generic-references.temper.md:43:40  return f(x); <- f(x) }
-64:1 -> ../generic-references.temper.md:44:5  /** <- let twice<T>(f: Mapper<T, T>
-70:1 -> ../generic-references.temper.md:44:5  function twice(f, x) { <- let twice<T>(f: Mapper<T, T>
-70:10 -> ../generic-references.temper.md:44:9 (twice)  twice(f, x) { <- twice<T>(f: Mapper<T, T>, x:
-70:15 -> ../generic-references.temper.md:44:5  (f, x) { <- let twice<T>(f: Mapper<T, T>
-71:3 -> ../generic-references.temper.md:44:46  return f(f(x)); <- f(f(x)) }
-74:1 -> ../generic-references.temper.md:45:5  /** <- let sameOf<T>(): Mapper<T, T
-78:1 -> ../generic-references.temper.md:45:5  function sameOf() { <- let sameOf<T>(): Mapper<T, T
-78:10 -> ../generic-references.temper.md:45:9 (sameOf)  sameOf() { <- sameOf<T>(): Mapper<T, T> {
-78:16 -> ../generic-references.temper.md:45:5  () { <- let sameOf<T>(): Mapper<T, T
-79:3 -> ../generic-references.temper.md:45:37  return (item) => identity(it <- identity }
-82:1 -> ../generic-references.temper.md:46:5  /** <- let keepAll<T>(xs: List<T>):
-87:1 -> ../generic-references.temper.md:46:5  function keepAll(xs) { <- let keepAll<T>(xs: List<T>):
-87:10 -> ../generic-references.temper.md:46:9 (keepAll)  keepAll(xs) { <- keepAll<T>(xs: List<T>): Lis
-87:17 -> ../generic-references.temper.md:46:5  (xs) { <- let keepAll<T>(xs: List<T>):
-88:3 -> ../generic-references.temper.md:47:7  /** <- let f: Mapper<T, T> = identi
-92:3 -> ../generic-references.temper.md:47:7  function f(item) { <- let f: Mapper<T, T> = identi
-92:12 -> ../generic-references.temper.md:47:11 (f)  f(item) { <- f: Mapper<T, T> = identity;
-92:13 -> ../generic-references.temper.md:47:7  (item) { <- let f: Mapper<T, T> = identi
-93:5 -> ../generic-references.temper.md:47:29  return identity(item); <- identity;
-95:3 -> ../generic-references.temper.md:48:7  return listedMap(/** @type { <- xs.map(f)
-98:1 -> ../generic-references.temper.md:50:5  /** <- let orLess(f: Mapper<Int, In
-103:1 -> ../generic-references.temper.md:50:5  function orLess(f, x) { <- let orLess(f: Mapper<Int, In
-103:10 -> ../generic-references.temper.md:50:9 (orLess)  orLess(f, x) { <- orLess(f: Mapper<Int, Int>?,
-103:16 -> ../generic-references.temper.md:50:5  (f, x) { <- let orLess(f: Mapper<Int, In
-104:3 -> ../generic-references.temper.md:51:7  if (f != null) { <- if (f != null) { f(x) } else
-105:5 -> ../generic-references.temper.md:51:24  return f(x); <- f(x) } else { -1 }
-107:5 -> ../generic-references.temper.md:51:38  return -1; <- -1 }
-124:1 -> ../generic-references.temper.md:30:5  /** @template T */ <- class Box<T>(public value: T
-125:7 -> ../generic-references.temper.md:30:11 (Box)  Box extends type() { <- Box<T>(public value: T) {
-125:10 -> ../generic-references.temper.md:30:5   extends type() { <- class Box<T>(public value: T
-126:3 -> ../generic-references.temper.md:30:25  /** @type {T} */ <- value: T) {
-127:3 -> ../generic-references.temper.md:30:25  #value; <- value: T) {
-129:3 -> ../generic-references.temper.md:30:5  /** @param {T} value */ <- class Box<T>(public value: T
-130:3 -> ../generic-references.temper.md:30:5  constructor(value) { <- class Box<T>(public value: T
-132:5 -> ../generic-references.temper.md:30:25  this.#value = value; <- value: T) {
-135:3 -> ../generic-references.temper.md:30:25  /** @returns {T} */ <- value: T) {
-136:3 -> ../generic-references.temper.md:30:25  get value() { <- value: T) {
-136:7 -> ../generic-references.temper.md:30:25 (value)  value() { <- value: T) {
-140:3 -> ../generic-references.temper.md:31:14  /** <- pairWith<U>(other: U): Pair<
-145:3 -> ../generic-references.temper.md:31:14 (pairWith)  pairWith(other) { <- pairWith<U>(other: U): Pair<
-146:5 -> ../generic-references.temper.md:31:50  return pairConstructor(this. <- new Pair(value, other) }
-149:3 -> ../generic-references.temper.md:32:14  /** <- mapped<R>(f: Mapper<T, R>):
-154:3 -> ../generic-references.temper.md:32:14 (mapped)  mapped(f) { <- mapped<R>(f: Mapper<T, R>):
-155:5 -> ../generic-references.temper.md:32:51  return new Box(f(this.#value <- new Box(f(value)) }
-158:3 -> ../generic-references.temper.md:33:14  /** @returns {(arg0: T) => T <- selfMapper(): Mapper<T, T> {
-159:3 -> ../generic-references.temper.md:33:14 (selfMapper)  selfMapper() { <- selfMapper(): Mapper<T, T> {
-160:5 -> ../generic-references.temper.md:33:43  return (item) => identity(it <- identity }
-163:3 -> ../generic-references.temper.md:34:14  /** <- pairer<U>(): Mapper<U, Pair<
-167:3 -> ../generic-references.temper.md:34:14 (pairer)  pairer() { <- pairer<U>(): Mapper<U, Pair<
-168:5 -> ../generic-references.temper.md:34:51  return (item) => this.pairWi <- pairWith }
-172:1 -> ../generic-references.temper.md:37:5  class Boxes extends type() { <- class Boxes {
-172:7 -> ../generic-references.temper.md:37:11 (Boxes)  Boxes extends type() { <- Boxes {
-172:12 -> ../generic-references.temper.md:37:5   extends type() { <- class Boxes {
-173:3 -> ../generic-references.temper.md:38:21  /** <- wrap<U>(x: U): Box<U> { new
-178:3 -> ../generic-references.temper.md:38:21  static wrap(x) { <- wrap<U>(x: U): Box<U> { new
-178:10 -> ../generic-references.temper.md:38:21 (wrap)  wrap(x) { <- wrap<U>(x: U): Box<U> { new
-179:5 -> ../generic-references.temper.md:38:45  return new Box(x); <- new Box(x) }
-183:1 -> ../generic-references.temper.md:41:5  class Holder extends type() <- class Holder(public op: IntO
-183:7 -> ../generic-references.temper.md:41:11 (Holder)  Holder extends type() { <- Holder(public op: IntOp, pub
-183:13 -> ../generic-references.temper.md:41:5   extends type() { <- class Holder(public op: IntO
-184:3 -> ../generic-references.temper.md:41:25  /** @type {IntOp} */ <- op: IntOp, public same: Same
-185:3 -> ../generic-references.temper.md:41:25  #op; <- op: IntOp, public same: Same
-186:3 -> ../generic-references.temper.md:41:43  /** @type {Same<string>} */ <- same: Same<String>) {}
-187:3 -> ../generic-references.temper.md:41:43  #same; <- same: Same<String>) {}
-197:3 -> ../generic-references.temper.md:41:5  /** <- class Holder(public op: IntO
-201:3 -> ../generic-references.temper.md:41:5  constructor(op, same) { <- class Holder(public op: IntO
-203:5 -> ../generic-references.temper.md:41:25  this.#op = op; <- op: IntOp, public same: Same
-204:5 -> ../generic-references.temper.md:41:43  this.#same = same; <- same: Same<String>) {}
-207:3 -> ../generic-references.temper.md:41:25  /** @returns {IntOp} */ <- op: IntOp, public same: Same
-208:3 -> ../generic-references.temper.md:41:25  get op() { <- op: IntOp, public same: Same
-208:7 -> ../generic-references.temper.md:41:25 (op)  op() { <- op: IntOp, public same: Same
-212:3 -> ../generic-references.temper.md:41:43  /** @returns {Same<string>} <- same: Same<String>) {}
-213:3 -> ../generic-references.temper.md:41:43  get same() { <- same: Same<String>) {}
-213:7 -> ../generic-references.temper.md:41:43 (same)  same() { <- same: Same<String>) {}
-218:1 -> ../generic-references.temper.md:54:5  /** @type {(arg0: string) => <- let m: Mapper<String, String
-219:1 -> ../generic-references.temper.md:54:5  const m = (item) => identity <- let m: Mapper<String, String
-220:1 -> ../generic-references.temper.md:55:5  /** @type {IntOp} */ <- let op: IntOp = identity;
-221:1 -> ../generic-references.temper.md:55:5  const op = (x) => identity(x <- let op: IntOp = identity;
-222:1 -> ../generic-references.temper.md:56:5  /** @type {(arg0: number) => <- let present: Predicate<Int>
-223:1 -> ../generic-references.temper.md:56:5  const present = (item) => is <- let present: Predicate<Int>
-224:1 -> ../generic-references.temper.md:57:5  /** @type {(arg0: string, ar <- let pairs2: EntryMapper<Stri
-225:1 -> ../generic-references.temper.md:57:5  const pairs2 = (key, value) <- let pairs2: EntryMapper<Stri
-226:1 -> ../generic-references.temper.md:58:5  /** @type {(arg0: number) => <- let one: Mapper<Int, List<In
-227:1 -> ../generic-references.temper.md:58:5  const one = (item) => single <- let one: Mapper<Int, List<In
-228:1 -> ../generic-references.temper.md:59:5  /** @type {() => readonly st <- let none: Supplier<List<Stri
-229:1 -> ../generic-references.temper.md:59:5  const none = () => nothing() <- let none: Supplier<List<Stri
-230:1 -> ../generic-references.temper.md:60:5  /** @type {(arg0: number) => <- let explicit: Mapper<Int, In
-231:1 -> ../generic-references.temper.md:60:5  const explicit = (item) => i <- let explicit: Mapper<Int, In
-232:1 -> ../generic-references.temper.md:61:5  /** @type {((arg0: number) = <- let maybe: Mapper<Int, Int>?
-233:1 -> ../generic-references.temper.md:61:5  const maybe = (item) => iden <- let maybe: Mapper<Int, Int>?
-234:1 -> ../generic-references.temper.md:62:5  console.log(`lets ${m("a")} <- console.log("lets ${m("a")}
-235:1 -> ../generic-references.temper.md:64:5  const holder = new Holder((( <- let holder = new Holder(iden
-236:1 -> ../generic-references.temper.md:65:5  /** @type {readonly IntOp[]} <- let ops: List<IntOp> = [iden
-237:1 -> ../generic-references.temper.md:65:5  const ops = Object.freeze([( <- let ops: List<IntOp> = [iden
-238:1 -> ../generic-references.temper.md:66:5  console.log(`places ${apply( <- console.log("places ${apply(
-239:1 -> ../generic-references.temper.md:68:5  /** @type {readonly number[] <- let ns: List<Int> = [1, 2, 3
-240:1 -> ../generic-references.temper.md:68:5  const ns = Object.freeze([1, <- let ns: List<Int> = [1, 2, 3
-241:1 -> ../generic-references.temper.md:69:5  /** @type {readonly number[] <- let same = ns.map(identity);
-242:1 -> ../generic-references.temper.md:69:5  const same = listedMap(/** @ <- let same = ns.map(identity);
-243:1 -> ../generic-references.temper.md:70:5  /** @type {readonly string[] <- let kept = keepAll(["x", "y"
-244:1 -> ../generic-references.temper.md:70:5  const kept = keepAll(Object. <- let kept = keepAll(["x", "y"
-245:1 -> ../generic-references.temper.md:71:5  /** @type {readonly Box<numb <- let wrapped = ns.map(Boxes.w
-246:1 -> ../generic-references.temper.md:71:5  const wrapped = listedMap(/* <- let wrapped = ns.map(Boxes.w
-247:1 -> ../generic-references.temper.md:72:5  console.log(`generic calls $ <- console.log("generic calls $
-248:1 -> ../generic-references.temper.md:74:5  /** @type {Same<string>} */ <- let s: Same<String> = identi
-249:1 -> ../generic-references.temper.md:74:5  const s = (x) => identity(x) <- let s: Same<String> = identi
-250:1 -> ../generic-references.temper.md:75:5  /** @type {(arg0: string) => <- let back = Mapper<String, St
-251:1 -> ../generic-references.temper.md:75:5  const back = s; <- let back = Mapper<String, St
-252:1 -> ../generic-references.temper.md:76:5  /** @type {Same<number>} */ <- let direct = Same<Int>(ident
-253:1 -> ../generic-references.temper.md:76:5  const direct = (arg0) => ide <- let direct = Same<Int>(ident
-254:1 -> ../generic-references.temper.md:77:5  /** @type {Same<boolean>} */ <- let inferred: Same<Boolean>
-255:1 -> ../generic-references.temper.md:77:5  const inferred = (arg0) => i <- let inferred: Same<Boolean>
-256:1 -> ../generic-references.temper.md:78:5  console.log(`converted ${bac <- console.log("converted ${bac
-257:1 -> ../generic-references.temper.md:80:5  /** @type {(arg0: number) => <- let wrap: Mapper<Int, Box<In
-258:1 -> ../generic-references.temper.md:80:5  const wrap = (item) => Boxes <- let wrap: Mapper<Int, Box<In
-259:1 -> ../generic-references.temper.md:81:5  /** @type {Box<string>} */ <- let box = new Box("v");
-260:1 -> ../generic-references.temper.md:81:5  const box = new Box("v"); <- let box = new Box("v");
-261:1 -> ../generic-references.temper.md:82:5  /** @type {(arg0: number) => <- let pairs: Mapper<Int, Pair<
-262:1 -> ../generic-references.temper.md:82:5  let t$0; <- let pairs: Mapper<Int, Pair<
-263:1 -> ../generic-references.temper.md:82:5  { <- let pairs: Mapper<Int, Pair<
-264:3 -> ../generic-references.temper.md:82:49  /** @type {Box<string>} */ <- box.pairWith;
-265:3 -> ../generic-references.temper.md:82:49  const receiver = box; <- box.pairWith;
-268:1 -> ../generic-references.temper.md:82:5  /** @type {(arg0: number) => <- let pairs: Mapper<Int, Pair<
-269:1 -> ../generic-references.temper.md:82:5  const pairs = t$0; <- let pairs: Mapper<Int, Pair<
-270:1 -> ../generic-references.temper.md:83:5  /** @type {(arg0: boolean) = <- let pairer = box.pairer<Bool
-271:1 -> ../generic-references.temper.md:83:5  const pairer = box.pairer(); <- let pairer = box.pairer<Bool
-272:1 -> ../generic-references.temper.md:84:5  /** @type {Box<string>} */ <- let mapped = box.mapped(iden
-273:1 -> ../generic-references.temper.md:84:5  const mapped = box.mapped((i <- let mapped = box.mapped(iden
-274:1 -> ../generic-references.temper.md:85:5  console.log(`methods ${wrap( <- console.log("methods ${wrap(
+9:1 -> ../generic-references.temper.md:22:5  /** <- export let identity<T>(x: T)
+14:1 -> ../generic-references.temper.md:22:5  export function identity(x) <- export let identity<T>(x: T)
+14:17 -> ../generic-references.temper.md:22:16 (identity)  identity(x) { <- identity<T>(x: T): T { x }
+14:25 -> ../generic-references.temper.md:22:5  (x) { <- export let identity<T>(x: T)
+15:3 -> ../generic-references.temper.md:22:39  return x; <- x }
+18:1 -> ../generic-references.temper.md:23:5  /** <- export let isPresent<T>(x: T
+23:1 -> ../generic-references.temper.md:23:5  export function isPresent(x) <- export let isPresent<T>(x: T
+23:17 -> ../generic-references.temper.md:23:16 (isPresent)  isPresent(x) { <- isPresent<T>(x: T?): Boolean
+23:26 -> ../generic-references.temper.md:23:5  (x) { <- export let isPresent<T>(x: T
+24:3 -> ../generic-references.temper.md:23:47  return x != null; <- x != null }
+27:1 -> ../generic-references.temper.md:24:5  /** <- let pairOf<A, B>(a: A, b: B)
+34:1 -> ../generic-references.temper.md:24:5  function pairOf(a, b) { <- let pairOf<A, B>(a: A, b: B)
+34:10 -> ../generic-references.temper.md:24:9 (pairOf)  pairOf(a, b) { <- pairOf<A, B>(a: A, b: B): Pa
+34:16 -> ../generic-references.temper.md:24:5  (a, b) { <- let pairOf<A, B>(a: A, b: B)
+35:3 -> ../generic-references.temper.md:24:48  return pairConstructor(a, b) <- new Pair(a, b) }
+38:1 -> ../generic-references.temper.md:25:5  /** <- export let single<T>(x: T):
+43:1 -> ../generic-references.temper.md:25:5  export function single(x) { <- export let single<T>(x: T):
+43:17 -> ../generic-references.temper.md:25:16 (single)  single(x) { <- single<T>(x: T): List<T> { [
+43:23 -> ../generic-references.temper.md:25:5  (x) { <- export let single<T>(x: T):
+44:3 -> ../generic-references.temper.md:25:43  return Object.freeze([x]); <- [x] }
+47:1 -> ../generic-references.temper.md:26:5  /** <- export let nothing<T>(): Lis
+51:1 -> ../generic-references.temper.md:26:5  export function nothing() { <- export let nothing<T>(): Lis
+51:17 -> ../generic-references.temper.md:26:16 (nothing)  nothing() { <- nothing<T>(): List<T> { [] }
+51:24 -> ../generic-references.temper.md:26:5  () { <- export let nothing<T>(): Lis
+52:3 -> ../generic-references.temper.md:26:40  return Object.freeze([]); <- [] }
+55:1 -> ../generic-references.temper.md:44:5  /** <- let apply(f: IntOp, x: Int):
+60:1 -> ../generic-references.temper.md:44:5  function apply(f, x) { <- let apply(f: IntOp, x: Int):
+60:10 -> ../generic-references.temper.md:44:9 (apply)  apply(f, x) { <- apply(f: IntOp, x: Int): Int
+60:15 -> ../generic-references.temper.md:44:5  (f, x) { <- let apply(f: IntOp, x: Int):
+61:3 -> ../generic-references.temper.md:44:40  return f(x); <- f(x) }
+64:1 -> ../generic-references.temper.md:45:5  /** <- let twice<T>(f: Mapper<T, T>
+70:1 -> ../generic-references.temper.md:45:5  function twice(f, x) { <- let twice<T>(f: Mapper<T, T>
+70:10 -> ../generic-references.temper.md:45:9 (twice)  twice(f, x) { <- twice<T>(f: Mapper<T, T>, x:
+70:15 -> ../generic-references.temper.md:45:5  (f, x) { <- let twice<T>(f: Mapper<T, T>
+71:3 -> ../generic-references.temper.md:45:46  return f(f(x)); <- f(f(x)) }
+74:1 -> ../generic-references.temper.md:46:5  /** <- let sameOf<T>(): Mapper<T, T
+78:1 -> ../generic-references.temper.md:46:5  function sameOf() { <- let sameOf<T>(): Mapper<T, T
+78:10 -> ../generic-references.temper.md:46:9 (sameOf)  sameOf() { <- sameOf<T>(): Mapper<T, T> {
+78:16 -> ../generic-references.temper.md:46:5  () { <- let sameOf<T>(): Mapper<T, T
+79:3 -> ../generic-references.temper.md:46:37  return (item) => identity(it <- identity }
+82:1 -> ../generic-references.temper.md:47:5  /** <- let keepAll<T>(xs: List<T>):
+87:1 -> ../generic-references.temper.md:47:5  function keepAll(xs) { <- let keepAll<T>(xs: List<T>):
+87:10 -> ../generic-references.temper.md:47:9 (keepAll)  keepAll(xs) { <- keepAll<T>(xs: List<T>): Lis
+87:17 -> ../generic-references.temper.md:47:5  (xs) { <- let keepAll<T>(xs: List<T>):
+88:3 -> ../generic-references.temper.md:48:7  /** <- let f: Mapper<T, T> = identi
+92:3 -> ../generic-references.temper.md:48:7  function f(item) { <- let f: Mapper<T, T> = identi
+92:12 -> ../generic-references.temper.md:48:11 (f)  f(item) { <- f: Mapper<T, T> = identity;
+92:13 -> ../generic-references.temper.md:48:7  (item) { <- let f: Mapper<T, T> = identi
+93:5 -> ../generic-references.temper.md:48:29  return identity(item); <- identity;
+95:3 -> ../generic-references.temper.md:49:7  return listedMap(/** @type { <- xs.map(f)
+98:1 -> ../generic-references.temper.md:51:5  /** <- let orLess(f: Mapper<Int, In
+103:1 -> ../generic-references.temper.md:51:5  function orLess(f, x) { <- let orLess(f: Mapper<Int, In
+103:10 -> ../generic-references.temper.md:51:9 (orLess)  orLess(f, x) { <- orLess(f: Mapper<Int, Int>?,
+103:16 -> ../generic-references.temper.md:51:5  (f, x) { <- let orLess(f: Mapper<Int, In
+104:3 -> ../generic-references.temper.md:52:7  if (f != null) { <- if (f != null) { f(x) } else
+105:5 -> ../generic-references.temper.md:52:24  return f(x); <- f(x) } else { -1 }
+107:5 -> ../generic-references.temper.md:52:38  return -1; <- -1 }
+124:1 -> ../generic-references.temper.md:31:5  /** @template T */ <- class Box<T>(public value: T
+125:7 -> ../generic-references.temper.md:31:11 (Box)  Box extends type() { <- Box<T>(public value: T) {
+125:10 -> ../generic-references.temper.md:31:5   extends type() { <- class Box<T>(public value: T
+126:3 -> ../generic-references.temper.md:31:25  /** @type {T} */ <- value: T) {
+127:3 -> ../generic-references.temper.md:31:25  #value; <- value: T) {
+129:3 -> ../generic-references.temper.md:31:5  /** @param {T} value */ <- class Box<T>(public value: T
+130:3 -> ../generic-references.temper.md:31:5  constructor(value) { <- class Box<T>(public value: T
+132:5 -> ../generic-references.temper.md:31:25  this.#value = value; <- value: T) {
+135:3 -> ../generic-references.temper.md:31:25  /** @returns {T} */ <- value: T) {
+136:3 -> ../generic-references.temper.md:31:25  get value() { <- value: T) {
+136:7 -> ../generic-references.temper.md:31:25 (value)  value() { <- value: T) {
+140:3 -> ../generic-references.temper.md:32:14  /** <- pairWith<U>(other: U): Pair<
+145:3 -> ../generic-references.temper.md:32:14 (pairWith)  pairWith(other) { <- pairWith<U>(other: U): Pair<
+146:5 -> ../generic-references.temper.md:32:50  return pairConstructor(this. <- new Pair(value, other) }
+149:3 -> ../generic-references.temper.md:33:14  /** <- mapped<R>(f: Mapper<T, R>):
+154:3 -> ../generic-references.temper.md:33:14 (mapped)  mapped(f) { <- mapped<R>(f: Mapper<T, R>):
+155:5 -> ../generic-references.temper.md:33:51  return new Box(f(this.#value <- new Box(f(value)) }
+158:3 -> ../generic-references.temper.md:34:14  /** @returns {(arg0: T) => T <- selfMapper(): Mapper<T, T> {
+159:3 -> ../generic-references.temper.md:34:14 (selfMapper)  selfMapper() { <- selfMapper(): Mapper<T, T> {
+160:5 -> ../generic-references.temper.md:34:43  return (item) => identity(it <- identity }
+163:3 -> ../generic-references.temper.md:35:14  /** <- pairer<U>(): Mapper<U, Pair<
+167:3 -> ../generic-references.temper.md:35:14 (pairer)  pairer() { <- pairer<U>(): Mapper<U, Pair<
+168:5 -> ../generic-references.temper.md:35:51  return (item) => this.pairWi <- pairWith }
+172:1 -> ../generic-references.temper.md:38:5  class Boxes extends type() { <- class Boxes {
+172:7 -> ../generic-references.temper.md:38:11 (Boxes)  Boxes extends type() { <- Boxes {
+172:12 -> ../generic-references.temper.md:38:5   extends type() { <- class Boxes {
+173:3 -> ../generic-references.temper.md:39:21  /** <- wrap<U>(x: U): Box<U> { new
+178:3 -> ../generic-references.temper.md:39:21  static wrap(x) { <- wrap<U>(x: U): Box<U> { new
+178:10 -> ../generic-references.temper.md:39:21 (wrap)  wrap(x) { <- wrap<U>(x: U): Box<U> { new
+179:5 -> ../generic-references.temper.md:39:45  return new Box(x); <- new Box(x) }
+183:1 -> ../generic-references.temper.md:42:5  class Holder extends type() <- class Holder(public op: IntO
+183:7 -> ../generic-references.temper.md:42:11 (Holder)  Holder extends type() { <- Holder(public op: IntOp, pub
+183:13 -> ../generic-references.temper.md:42:5   extends type() { <- class Holder(public op: IntO
+184:3 -> ../generic-references.temper.md:42:25  /** @type {IntOp} */ <- op: IntOp, public same: Same
+185:3 -> ../generic-references.temper.md:42:25  #op; <- op: IntOp, public same: Same
+186:3 -> ../generic-references.temper.md:42:43  /** @type {Same<string>} */ <- same: Same<String>) {}
+187:3 -> ../generic-references.temper.md:42:43  #same; <- same: Same<String>) {}
+197:3 -> ../generic-references.temper.md:42:5  /** <- class Holder(public op: IntO
+201:3 -> ../generic-references.temper.md:42:5  constructor(op, same) { <- class Holder(public op: IntO
+203:5 -> ../generic-references.temper.md:42:25  this.#op = op; <- op: IntOp, public same: Same
+204:5 -> ../generic-references.temper.md:42:43  this.#same = same; <- same: Same<String>) {}
+207:3 -> ../generic-references.temper.md:42:25  /** @returns {IntOp} */ <- op: IntOp, public same: Same
+208:3 -> ../generic-references.temper.md:42:25  get op() { <- op: IntOp, public same: Same
+208:7 -> ../generic-references.temper.md:42:25 (op)  op() { <- op: IntOp, public same: Same
+212:3 -> ../generic-references.temper.md:42:43  /** @returns {Same<string>} <- same: Same<String>) {}
+213:3 -> ../generic-references.temper.md:42:43  get same() { <- same: Same<String>) {}
+213:7 -> ../generic-references.temper.md:42:43 (same)  same() { <- same: Same<String>) {}
+218:1 -> ../generic-references.temper.md:55:5  /** @type {(arg0: string) => <- let m: Mapper<String, String
+219:1 -> ../generic-references.temper.md:55:5  const m = (item) => identity <- let m: Mapper<String, String
+220:1 -> ../generic-references.temper.md:56:5  /** @type {IntOp} */ <- let op: IntOp = identity;
+221:1 -> ../generic-references.temper.md:56:5  const op = (x) => identity(x <- let op: IntOp = identity;
+222:1 -> ../generic-references.temper.md:57:5  /** @type {(arg0: number) => <- let present: Predicate<Int>
+223:1 -> ../generic-references.temper.md:57:5  const present = (item) => is <- let present: Predicate<Int>
+224:1 -> ../generic-references.temper.md:58:5  /** @type {(arg0: string, ar <- let pairs2: EntryMapper<Stri
+225:1 -> ../generic-references.temper.md:58:5  const pairs2 = (key, value) <- let pairs2: EntryMapper<Stri
+226:1 -> ../generic-references.temper.md:59:5  /** @type {(arg0: number) => <- let one: Mapper<Int, List<In
+227:1 -> ../generic-references.temper.md:59:5  const one = (item) => single <- let one: Mapper<Int, List<In
+228:1 -> ../generic-references.temper.md:60:5  /** @type {() => readonly st <- let none: Supplier<List<Stri
+229:1 -> ../generic-references.temper.md:60:5  const none = () => nothing() <- let none: Supplier<List<Stri
+230:1 -> ../generic-references.temper.md:61:5  /** @type {(arg0: number) => <- let explicit: Mapper<Int, In
+231:1 -> ../generic-references.temper.md:61:5  const explicit = (item) => i <- let explicit: Mapper<Int, In
+232:1 -> ../generic-references.temper.md:62:5  /** @type {((arg0: number) = <- let maybe: Mapper<Int, Int>?
+233:1 -> ../generic-references.temper.md:62:5  const maybe = (item) => iden <- let maybe: Mapper<Int, Int>?
+234:1 -> ../generic-references.temper.md:63:5  console.log(`lets ${m("a")} <- console.log("lets ${m("a")}
+235:1 -> ../generic-references.temper.md:65:5  const holder = new Holder((( <- let holder = new Holder(iden
+236:1 -> ../generic-references.temper.md:66:5  /** @type {readonly IntOp[]} <- let ops: List<IntOp> = [iden
+237:1 -> ../generic-references.temper.md:66:5  const ops = Object.freeze([( <- let ops: List<IntOp> = [iden
+238:1 -> ../generic-references.temper.md:67:5  console.log(`places ${apply( <- console.log("places ${apply(
+239:1 -> ../generic-references.temper.md:69:5  /** @type {readonly number[] <- let ns: List<Int> = [1, 2, 3
+240:1 -> ../generic-references.temper.md:69:5  const ns = Object.freeze([1, <- let ns: List<Int> = [1, 2, 3
+241:1 -> ../generic-references.temper.md:70:5  /** @type {readonly number[] <- let same = ns.map(identity);
+242:1 -> ../generic-references.temper.md:70:5  const same = listedMap(/** @ <- let same = ns.map(identity);
+243:1 -> ../generic-references.temper.md:71:5  /** @type {readonly string[] <- let kept = keepAll(["x", "y"
+244:1 -> ../generic-references.temper.md:71:5  const kept = keepAll(Object. <- let kept = keepAll(["x", "y"
+245:1 -> ../generic-references.temper.md:72:5  /** @type {readonly Box<numb <- let wrapped = ns.map(Boxes.w
+246:1 -> ../generic-references.temper.md:72:5  const wrapped = listedMap(/* <- let wrapped = ns.map(Boxes.w
+247:1 -> ../generic-references.temper.md:73:5  console.log(`generic calls $ <- console.log("generic calls $
+248:1 -> ../generic-references.temper.md:75:5  /** @type {Same<string>} */ <- let s: Same<String> = identi
+249:1 -> ../generic-references.temper.md:75:5  const s = (x) => identity(x) <- let s: Same<String> = identi
+250:1 -> ../generic-references.temper.md:76:5  /** @type {(arg0: string) => <- let back = Mapper<String, St
+251:1 -> ../generic-references.temper.md:76:5  const back = s; <- let back = Mapper<String, St
+252:1 -> ../generic-references.temper.md:77:5  /** @type {Same<number>} */ <- let direct = Same<Int>(ident
+253:1 -> ../generic-references.temper.md:77:5  const direct = (arg0) => ide <- let direct = Same<Int>(ident
+254:1 -> ../generic-references.temper.md:78:5  /** @type {Same<boolean>} */ <- let inferred: Same<Boolean>
+255:1 -> ../generic-references.temper.md:78:5  const inferred = (arg0) => i <- let inferred: Same<Boolean>
+256:1 -> ../generic-references.temper.md:79:5  console.log(`converted ${bac <- console.log("converted ${bac
+257:1 -> ../generic-references.temper.md:81:5  /** @type {(arg0: number) => <- let wrap: Mapper<Int, Box<In
+258:1 -> ../generic-references.temper.md:81:5  const wrap = (item) => Boxes <- let wrap: Mapper<Int, Box<In
+259:1 -> ../generic-references.temper.md:82:5  /** @type {Box<string>} */ <- let box = new Box("v");
+260:1 -> ../generic-references.temper.md:82:5  const box = new Box("v"); <- let box = new Box("v");
+261:1 -> ../generic-references.temper.md:83:5  /** @type {(arg0: number) => <- let pairs: Mapper<Int, Pair<
+262:1 -> ../generic-references.temper.md:83:5  let t$0; <- let pairs: Mapper<Int, Pair<
+263:1 -> ../generic-references.temper.md:83:5  { <- let pairs: Mapper<Int, Pair<
+264:3 -> ../generic-references.temper.md:83:49  /** @type {Box<string>} */ <- box.pairWith;
+265:3 -> ../generic-references.temper.md:83:49  const receiver = box; <- box.pairWith;
+268:1 -> ../generic-references.temper.md:83:5  /** @type {(arg0: number) => <- let pairs: Mapper<Int, Pair<
+269:1 -> ../generic-references.temper.md:83:5  const pairs = t$0; <- let pairs: Mapper<Int, Pair<
+270:1 -> ../generic-references.temper.md:84:5  /** @type {(arg0: boolean) = <- let pairer = box.pairer<Bool
+271:1 -> ../generic-references.temper.md:84:5  const pairer = box.pairer(); <- let pairer = box.pairer<Bool
+272:1 -> ../generic-references.temper.md:85:5  console.log(`methods ${wrap( <- console.log("methods ${wrap(

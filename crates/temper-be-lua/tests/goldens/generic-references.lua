@@ -188,8 +188,7 @@ local box = Box("v")
 local receiver = box
 local pairs_ = function(item) return receiver:pairWith(item) end
 local pairer = box:pairer()
-local mapped = box:mapped(function(item) return identity(item) end)
-temper.log("methods " .. wrap(13).value .. " " .. Boxes.wrap(14).value .. " " .. pairs_(15).key .. pairs_(15).value .. " " .. box:pairWith(16).value .. " " .. mapped.value .. " " .. box:selfMapper()("w") .. " " .. tostring(pairer(true).value))
+temper.log("methods " .. wrap(13).value .. " " .. Boxes.wrap(14).value .. " " .. pairs_(15).key .. pairs_(15).value .. " " .. box:pairWith(16).value .. " " .. box:mapped(function(item) return identity(item) end).value .. " " .. box:selfMapper()("w") .. " " .. tostring(pairer(true).value))
 
 return {
   identity = identity,
