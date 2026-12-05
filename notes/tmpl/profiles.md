@@ -659,20 +659,26 @@ debug builds. Subset A needs one pass for Python.
 
 Lowerings make blocks freely (`for` loops, `assert`s, `when`, content
 tags), since each swaps one node for one. `temper_tmpl::blocks::denest`,
-which each backend runs last, after naming, puts a block's statements in
-its parent's (a block's, or a block's value's) where no name changes
-meaning, so no name changes: one that's its parent block's only
-statement; one that declares no `let`s (its own, or its blocks' values');
-in a block, one whose `let`s each have an output name no other local or
-parameter of its function has (in a block's value, whose statements
-share the scope around it, and which C# hoists beside others, not); or
-any, where the backend says names may be declared again (`redeclares`:
-Rust, Python). Lua keeps blocks with `let`s
-(`keep_lets`), as `do … end` frees their slots toward its 200 locals. A
-`void` block's value standing as a statement becomes a block first.
-Loop bodies, branches, and case bodies stay, so locals are fresh each
-time round; labels, lock scopes, and `goto` targets are the backends'
-own. Each backend's rules are data (`names::BLOCKS`).
+run last, after naming, by each backend that writes blocks, puts a
+block's statements in its parent's (a block's or a block's value's)
+where no name changes meaning:
+
+- it's its parent block's only statement;
+- it declares nothing (no `let` or function literal, its own or its
+  blocks' values');
+- each name it declares is its function's alone (`UniqueNames`: C++,
+  C#, Java, JS); or
+- the backend may declare a name again (`Redeclares`: Rust).
+
+Lua (`KeepLets`) takes the first two only, as `do … end` frees its
+locals' slots toward 200. Unique names suffice because naming keeps a
+local off any module-level or imported name its function refers to
+anywhere (`referred`), and the names backends make (`temporary`,
+`fresh`) avoid every name in the function, not only those in scope.
+A `void` block's value standing as a statement is a block. Loop bodies,
+branches, and case bodies stay, so locals are fresh each time round.
+Python writes no blocks and skips the pass. Each backend's rule is
+`names::BLOCKS`.
 
 Not yet: the hoisting steps' block values (JS's `let t$1; { … }`), and
 Rust's `void` `orelse` fallbacks written as blocks.

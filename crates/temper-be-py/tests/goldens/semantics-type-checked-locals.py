@@ -30,13 +30,13 @@ def _i(x: int, /) -> int:
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log('Checkpoint 0')
 try:
-    _a: int  # pyright: ignore[reportUnusedVariable]
-    _a = '1'  # pyright: ignore[reportUnusedVariable]
+    _a: int
+    _a = '1'
     raise RuntimeError()
 except Exception:
     _yay()
 _console.log('Checkpoint 1')
-_a2 = 1  # pyright: ignore[reportUnusedVariable]
+_a2 = 1
 _yay()
 _console.log('Checkpoint 2')
 _a3 = 1
@@ -51,8 +51,8 @@ if _a3 == 1:
 else:
     _meh()
 _console.log('Checkpoint 3')
-_a4 = 1  # pyright: ignore[reportUnusedVariable]
-_a4 = 2  # pyright: ignore[reportUnusedVariable]
+_a4 = 1
+_a4 = 2
 _yay()
 _console.log('Checkpoint 4')
 try:

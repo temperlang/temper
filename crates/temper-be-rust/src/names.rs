@@ -96,10 +96,7 @@ pub const RULES: NamingRules = NamingRules {
 /// How blocks denest after naming (`temper_tmpl::blocks`): Rust may
 /// declare a name again in a block, and function-scoped naming never
 /// gives two locals alive at once one name, so all join.
-pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules {
-    redeclares: true,
-    keep_lets: false,
-};
+pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::Redeclares;
 
 /// The crate name cargo gives a package: dashes become underscores, as
 /// Kotlin's `PackageNaming.crateName` (`hello-world` gives

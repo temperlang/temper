@@ -1,9 +1,9 @@
 //! Denesting blocks ([`temper_tmpl::blocks::denest`]), text in, text
-//! out: each rule and flag, a `void` block's value standing alone, a
-//! block's value's statements, spans kept, a second run changing
-//! nothing, no two locals of one name in nesting scopes after (checked
-//! on every output, and on generated programs), and work linear in the
-//! program's size.
+//! out: each rule, a `void` block's value standing alone, a block's
+//! value's statements, spans kept, a second run changing nothing, no
+//! two locals of one name in nesting scopes after (checked on every
+//! output, and on generated programs), and work linear in the program's
+//! size.
 
 use std::collections::HashMap;
 
@@ -41,20 +41,11 @@ const NAMES: NamingRules = NamingRules {
     modules_share_names: false,
 };
 
-const JOINED: Rules = Rules {
-    redeclares: false,
-    keep_lets: false,
-};
+const JOINED: Rules = Rules::UniqueNames;
 
-const REDECLARES: Rules = Rules {
-    redeclares: true,
-    keep_lets: false,
-};
+const REDECLARES: Rules = Rules::Redeclares;
 
-const KEEP_LETS: Rules = Rules {
-    redeclares: false,
-    keep_lets: true,
-};
+const KEEP_LETS: Rules = Rules::KeepLets;
 
 /// A library of one module holding `items`, with an empty init.
 fn library(items: &str) -> String {
@@ -77,34 +68,34 @@ fn denested_text(input: &str, rules: Rules) -> String {
     let problems = validate(&program, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     let names = assign(&program, &NAMES);
-    if !rules.redeclares {
+    if rules != REDECLARES {
         assert_eq!(clashes(&program, &names), Vec::<String>::new(), "before");
     }
-    let Some(out) = denest(&program, &names, rules) else {
+    let out = denest(program.clone(), &names, rules);
+    if text::write(&out) == input {
         return input.to_string();
-    };
+    }
     let problems = validate(&out, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     assert_eq!(format!("{:?}", out.decls), format!("{:?}", program.decls));
-    if !rules.redeclares {
+    if rules != REDECLARES {
         let found = clashes(&out, &names);
         assert_eq!(found, Vec::<String>::new(), "\n{}", text::write(&out));
     }
     // A second run, by the same names, as naming gave them before the
     // first. (Naming the output afresh may number fewer names apart, so
     // that more could join.)
-    let again = denest(&out, &names, rules);
-    assert!(
-        again.is_none(),
-        "a second run changed\n{}",
-        text::write(&again.unwrap())
-    );
-    text::write(&out)
+    let out = text::write(&out);
+    let again = text::write(&denest(text::read(&out).unwrap(), &names, rules));
+    assert_eq!(again, out, "a second run changed");
+    out
 }
 
 /// The locals and parameters that share an output name (by `names`) with
 /// another in the same scope or one nesting it: a block's, a function's
-/// (its parameters, around its body), or a function literal's. A block's
+/// (its parameters, around its body), or a function literal's (its
+/// parameters; its own name is in the scope around it, as JS, C#, and C++
+/// write a named local function). A block's
 /// value's `let`s are in the scope around it, as naming sees them, and
 /// the test init continues the init's scope.
 fn clashes(p: &Program, names: &NameMap) -> Vec<String> {
@@ -119,6 +110,9 @@ fn clashes(p: &Program, names: &NameMap) -> Vec<String> {
         decls: &mut Vec<(DeclId, usize)>,
     ) {
         let node = p.nodes.get(id);
+        if let Node::FunctionLiteral { decl, .. } = node {
+            decls.push((decl, scope));
+        }
         let scope = match node {
             Node::Block { .. }
             | Node::Function { .. }
@@ -180,8 +174,10 @@ fn clashes(p: &Program, names: &NameMap) -> Vec<String> {
     found
 }
 
+/// The program denested by `rules`, where that changes it.
 fn run(p: &Program, rules: Rules) -> Option<Program> {
-    denest(p, &assign(p, &NAMES), rules)
+    let out = denest(p.clone(), &assign(p, &NAMES), rules);
+    (text::write(&out) != text::write(p)).then_some(out)
 }
 
 const DEEP: &str = "  fn deep#1(): Int32 {
@@ -201,7 +197,7 @@ const DEEP: &str = "  fn deep#1(): Int32 {
 ";
 
 /// Blocks without locals, three deep, and an empty one: their statements
-/// in their parents', under every flag.
+/// in their parents', under every rule.
 #[test]
 fn blocks_without_locals_join() {
     let want = library(
@@ -264,7 +260,7 @@ fn blocks_with_unique_names_join() {
 /// Where names may be declared again, every block joins; where a block's
 /// locals keep their own, none with locals does.
 #[test]
-fn flags_join_all_or_keep_locals() {
+fn rules_join_all_or_keep_locals() {
     let all = library(
         "  fn siblings#1(): Int32 {
     var total#2: Int32 = 0;
@@ -318,7 +314,7 @@ const ONLY: &str = "  fn only#1(n#2: Int32): Int32 {
 
 /// A block that's all its parent holds joins it, whatever it declares:
 /// in a function's body, an `if`'s branches (whose `a`s share a name), a
-/// loop's body, and a case's body; with `keep_lets` too.
+/// loop's body, and a case's body; under `KeepLets` too.
 #[test]
 fn only_children_join() {
     let want = library(
@@ -450,11 +446,12 @@ const VALUES: &str = "  fn values#1(): Int32 {
   }
 ";
 
-/// A block in a block's value joins its statements where it declares
-/// nothing, or where names may be declared again, but not as an only
-/// child, nor by its names: they share the scope around the value.
+/// A block in a block's value joins its statements by the rules a
+/// block's do, but not as an only child (`only_children_of_values_stay`):
+/// `z` is its function's alone, so where names may not be declared again
+/// its block joins too, but not where locals keep their blocks.
 #[test]
-fn blocks_in_values_join_without_locals() {
+fn blocks_in_values_join() {
     let want = library(
         "  fn values#1(): Int32 {
     var n#2: Int32 = 0;
@@ -462,7 +459,6 @@ fn blocks_in_values_join_without_locals() {
   }
 ",
     );
-    assert_eq!(denested(VALUES, JOINED), want);
     assert_eq!(denested(VALUES, KEEP_LETS), want);
     let all = library(
         "  fn values#1(): Int32 {
@@ -471,7 +467,9 @@ fn blocks_in_values_join_without_locals() {
   }
 ",
     );
-    assert_eq!(denested(VALUES, REDECLARES), all);
+    for rules in [JOINED, REDECLARES] {
+        assert_eq!(denested(VALUES, rules), all, "{rules:?}");
+    }
 }
 
 const LITERAL: &str = "  fn closure#1(): Int32 {
@@ -503,6 +501,27 @@ fn literals_names_count() {
 ",
     );
     assert_eq!(denested(LITERAL, REDECLARES), want);
+}
+
+const NAMED: &str = "  fn named#1(): Int32 {
+    {
+      let k#2: Int32 = 1;
+    }
+    {
+      let f#3: fn (): Int32 = (fn ~k#4(): Int32 {
+        return 2;
+      }): fn (): Int32;
+      return f#3();
+    }
+  }
+";
+
+/// A function literal's own name counts among its function's, as JS, C#,
+/// and C++ write a named local function: `k#2` shares `k` with the
+/// literal `k#4` in a sibling block, so both blocks stay.
+#[test]
+fn literals_own_names_count() {
+    assert_eq!(denested(NAMED, JOINED), library(NAMED));
 }
 
 const PARAM: &str = "  fn param#1(): Int32 {
@@ -564,12 +583,17 @@ fn values_lets_are_their_blocks() {
 
 const LONE_IN_VALUE: &str = "  fn lone#1(): Int32 {
     var n#2: Int32 = 0;
-    return (value { { let z#3: Int32 = 5; n#2 = z#3; } n#2 }): Int32;
+    {
+      let z#3: Int32 = 1;
+      n#2 = z#3;
+    }
+    return (value { { let z#4: Int32 = 5; n#2 = z#4; } n#2 }): Int32;
   }
 ";
 
 /// A block that's a block's value's only statement doesn't join it as an
-/// only child: the value's statements share the scope around it.
+/// only child: the value's statements share the scope around it, where
+/// `z` is another's too.
 #[test]
 fn only_children_of_values_stay() {
     for rules in [JOINED, KEEP_LETS] {
@@ -579,7 +603,9 @@ fn only_children_of_values_stay() {
     let all = library(
         "  fn lone#1(): Int32 {
     var n#2: Int32 = 0;
-    return (value { let z#3: Int32 = 5; n#2 = z#3; n#2 }): Int32;
+    let z#3: Int32 = 1;
+    n#2 = z#3;
+    return (value { let z#4: Int32 = 5; n#2 = z#4; n#2 }): Int32;
   }
 ",
     );
@@ -621,7 +647,7 @@ fn methods_count_names_apart() {
 }
 
 /// A block's value with a value standing as a statement stays, under
-/// every flag: only a `void` one is a block.
+/// every rule: only a `void` one is a block.
 #[test]
 fn valued_statements_stay() {
     let items = "  fn valued#1(): Int32 {
@@ -710,7 +736,7 @@ module denest#0 {
     assert!(run(&text::read(&library("")).unwrap(), JOINED).is_none());
 }
 
-/// Every node that stays keeps its span, under every flag: each node of
+/// Every node that stays keeps its span, under every rule: each node of
 /// the input given a span of its own, each node of the output has the
 /// span of an input node of its kind, but a voided statement now a block
 /// (`void_block_values_join`), each once, and the input nodes without
@@ -726,6 +752,7 @@ fn spans_are_kept() {
         VOIDED,
         VALUES,
         LITERAL,
+        NAMED,
         PARAM,
         IN_VALUE,
         LONE_IN_VALUE,
@@ -812,7 +839,7 @@ fn spans_are_kept() {
 fn clashes_are_found() {
     let program = text::read(&library(SIBLINGS)).unwrap();
     let names = assign(&program, &NAMES);
-    let out = denest(&program, &names, REDECLARES).unwrap();
+    let out = denest(program.clone(), &names, REDECLARES);
     assert_eq!(clashes(&out, &names).len(), 1);
     assert_eq!(clashes(&program, &names), Vec::<String>::new());
 }
@@ -822,7 +849,7 @@ fn clashes_are_found() {
 /// and in function literals, declaring a few names again and again. Each
 /// denests to valid tmpl, the same declarations, no two names nesting
 /// where the backend may not declare one again, and nothing more on a
-/// second run ([`denested`]), under every flag.
+/// second run ([`denested`]), under every rule.
 #[test]
 fn generated_programs_keep_names_apart() {
     for seed in 1..=100 {
@@ -1019,7 +1046,7 @@ fn work_is_linear() {
             let program = text::read(&library(&items)).unwrap();
             let names = assign(&program, &NAMES);
             let before = temper_tmpl::kids_read();
-            assert!(denest(&program, &names, JOINED).is_some());
+            denest(program, &names, JOINED);
             temper_tmpl::kids_read() - before
         };
         let (a, b, c) = (work(250), work(500), work(1000));

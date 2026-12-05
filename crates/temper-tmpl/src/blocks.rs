@@ -1,66 +1,85 @@
-//! Denesting blocks: a block standing as a statement in another block
-//! (or in a block's value) replaced by its statements where that changes
-//! no name's meaning, so output keeps braces only where they scope
-//! something (notes/tmpl/profiles.md, "Denesting blocks"). Lowerings make
-//! blocks freely, as `for` loops, `assert`s, and macros do, since each
-//! swaps one node for one.
+//! Denesting blocks: a block standing as a statement in another block,
+//! or in a block's value, replaced by its statements where no name
+//! changes meaning (notes/tmpl/profiles.md, "Denesting blocks").
+//! Lowerings make blocks freely, as `for` loops, `assert`s, and macros
+//! do, since each swaps one node for one.
 //!
-//! Each backend runs [`denest`] last, after naming, with its [`Rules`],
-//! so no name changes: naming has decided where names may repeat, and
-//! the blocks that let them stay. A block's statements join its parent's
-//! when:
+//! Each backend that writes blocks runs [`denest`] last, after naming,
+//! by its [`Rules`], and no name changes. A block's statements join its
+//! parent's when:
 //!
-//! 1. it's the only statement of its parent block, whose scope then
-//!    holds nothing else;
+//! 1. it's its parent block's only statement;
 //! 2. it declares nothing;
-//! 3. its parent is a block, and every local it declares has an output
-//!    name that no other local or parameter of its function has, nested
-//!    functions included; or
+//! 3. no other local, parameter, or function literal of its function
+//!    (nested ones included) has the output name of any it declares
+//!    ([`Rules::UniqueNames`]); or
 //! 4. the backend may declare a name again in one scope
-//!    ([`Rules::redeclares`]).
+//!    ([`Rules::Redeclares`]).
 //!
-//! A block's value's statements share the scope around the value, as
-//! naming sees them, and backends that write them before its statement
-//! put their locals beside others there (C# numbers those that share a
-//! name with any other), so a block with locals joins them by rule 4
-//! only.
+//! Lua's [`Rules::KeepLets`] takes rules 1 and 2 only. Rule 3 relies on
+//! two facts: naming keeps a local off any module-level or imported
+//! name its function refers to anywhere (`referred`), and the names
+//! backends make (`temporary`, `fresh`) avoid every name in the
+//! function, not only those in scope.
 //!
-//! What a block declares is the `let`s naming scopes to it: its own, and
-//! those of the blocks' values in its statements, which share its scope.
-//! (A function literal's parameters are its own; they count among the
-//! names, so a local that joins its parent's never meets one.) A `Void`
-//! block's value whose value is `void`, standing as a statement, becomes
-//! a block, denested as any is.
+//! A block's value's statements share the scope around it, so a block
+//! among them joins by rules 2 to 4, not 1. What a block declares is its
+//! `let`s and function literals (named local functions in JS, C#, and
+//! C++), with those of the blocks' values in its statements. A `void`
+//! block's value standing as a statement is a block.
 //!
 //! Loop bodies, branches, and case bodies are fields, never denested
 //! away, so locals stay fresh each time round. Labels, lock scopes, and
-//! `goto` targets aren't tmpl's: backends write those themselves. The
-//! pass is linear in the program's size: each statement is placed once.
+//! `goto` targets are the backends' own. The pass is linear in the
+//! program's size: each statement is placed once.
 
 use std::collections::{HashMap, HashSet};
 
-use crate::ids::NodeId;
+use crate::ids::{DeclId, NodeId};
 use crate::naming::NameMap;
 use crate::schema::{Kind, Node};
-use crate::{Builder, Program};
+use crate::{Builder, Program, TypeId};
 
 /// What a backend's scopes allow, for [`denest`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Rules {
-    /// Whether a name may be declared again in one scope, as Rust's and
-    /// Python's may, whose function-scoped naming keeps two locals of one
-    /// name from being alive at once: then every block's statements join
-    /// its parent's.
-    pub redeclares: bool,
-    /// Whether a block that declares locals keeps them, but where it's its
-    /// parent's only statement: as Lua's `do … end`, which frees their
-    /// slots toward its 200 locals alive at once.
-    pub keep_lets: bool,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rules {
+    /// A block joins its parent where every name it declares is its
+    /// function's alone, as a block's locals may not be declared twice in
+    /// one scope (C++, C#, Java, JS).
+    UniqueNames,
+    /// Every block joins, as a name may be declared again in one scope
+    /// (Rust), and function-scoped naming keeps two locals of one name
+    /// from being alive at once.
+    Redeclares,
+    /// A block that declares anything stays, as Lua's `do … end` frees
+    /// its locals' slots toward 200 alive at once.
+    KeepLets,
 }
 
 /// The program with blocks denested by `rules`, given the output names
-/// naming gave it; `None` where nothing changes.
-pub fn denest(p: &Program, names: &NameMap, rules: Rules) -> Option<Program> {
+/// naming gave it; built in place, and as it was where nothing changes.
+pub fn denest(p: Program, names: &NameMap, rules: Rules) -> Program {
+    let changes = changes(&p, names, rules);
+    if changes.is_empty() {
+        return p;
+    }
+    let mut b = Builder::from_program(p);
+    for (id, stmts, value) in changes {
+        let made = match value {
+            Some((ty, value)) => b.block_value(ty, &stmts, value),
+            None => b.block(&stmts),
+        };
+        b.replace_with(id, made);
+    }
+    b.renumber();
+    b.finish()
+}
+
+/// Each block or block's value that changes, with its statements after,
+/// and its type and value, if a block's value.
+type Change = (NodeId, Vec<NodeId>, Option<(TypeId, NodeId)>);
+
+fn changes(p: &Program, names: &NameMap, rules: Rules) -> Vec<Change> {
     let mut pass = Pass {
         p,
         names,
@@ -86,23 +105,19 @@ pub fn denest(p: &Program, names: &NameMap, rules: Rules) -> Option<Program> {
             pass.scope(&roots);
         }
     }
-    if pass.changed.is_empty() {
-        return None;
-    }
-    let mut b = Builder::from_program(p.clone());
-    let changed = std::mem::take(&mut pass.changed);
     // A block that joins its parent's goes with it.
-    for id in changed.into_iter().filter(|id| !pass.flat.contains(id)) {
-        let mut stmts = Vec::new();
-        pass.expand(pass.stmts(id), &mut stmts);
-        let made = match p.nodes.get(id) {
-            Node::BlockValue { value, .. } => b.block_value(p.nodes.ty(id), &stmts, value),
-            _ => b.block(&stmts),
-        };
-        b.replace_with(id, made);
-    }
-    b.renumber();
-    Some(b.finish())
+    (pass.changed.iter())
+        .filter(|id| !pass.flat.contains(id))
+        .map(|&id| {
+            let mut stmts = Vec::new();
+            pass.expand(pass.stmts(id), &mut stmts);
+            let value = match p.nodes.get(id) {
+                Node::BlockValue { value, .. } => Some((p.nodes.ty(id), value)),
+                _ => None,
+            };
+            (id, stmts, value)
+        })
+        .collect()
 }
 
 struct Pass<'p> {
@@ -142,7 +157,7 @@ impl<'p> Pass<'p> {
         self.counts.clear();
         for &root in roots {
             crate::analysis::walk(p, root, &mut |id| {
-                if let Node::Let { local: d, .. } | Node::Param { decl: d } = p.nodes.get(id) {
+                if let Some(d) = declared(p.nodes.get(id)) {
                     *self.counts.entry(self.names.get(d)).or_default() += 1;
                 }
             });
@@ -168,10 +183,11 @@ impl<'p> Pass<'p> {
                 here.unique &= inner.unique;
                 self.node(value, here);
             }
-            _ => {
-                if let Node::Let { local, .. } = p.nodes.get(id) {
+            node => {
+                // A parameter is its function's, not the block's.
+                if let Node::Let { local: d, .. } | Node::FunctionLiteral { decl: d, .. } = node {
                     here.declares = true;
-                    here.unique &= self.counts.get(self.names.get(local)) == Some(&1);
+                    here.unique &= self.counts.get(self.names.get(d)) == Some(&1);
                 }
                 for &kid in p.nodes.kids(id) {
                     self.node(kid, here);
@@ -197,17 +213,9 @@ impl<'p> Pass<'p> {
             };
             let own = self.block(s, inner, true);
             let joins = match self.rules {
-                Rules {
-                    keep_lets: true, ..
-                } => !own.declares,
-                Rules {
-                    redeclares: true, ..
-                } => true,
-                // A block's value's `let`s go beside those around it,
-                // where a backend may tell them apart by more than
-                // naming did (C#'s hoisted ones).
-                _ if !scope => !own.declares,
-                _ => own.unique,
+                Rules::UniqueNames => own.unique,
+                Rules::Redeclares => true,
+                Rules::KeepLets => !own.declares,
             };
             if joins {
                 self.flat.insert(s);
@@ -270,6 +278,17 @@ impl<'p> Pass<'p> {
                 false => out.push(s),
             }
         }
+    }
+}
+
+/// The name a node declares: a local's, a parameter's, or a function
+/// literal's own, which JS, C#, and C++ write as a named local function.
+fn declared(node: Node) -> Option<DeclId> {
+    match node {
+        Node::Let { local: d, .. }
+        | Node::Param { decl: d }
+        | Node::FunctionLiteral { decl: d, .. } => Some(d),
+        _ => None,
     }
 }
 

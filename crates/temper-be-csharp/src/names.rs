@@ -145,10 +145,7 @@ pub const RULES: NamingRules = NamingRules {
 /// How blocks denest after naming (`temper_tmpl::blocks`): a C# block's
 /// locals may not be declared twice in it or shadow another's, so one
 /// joins its parent's where its names let it.
-pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules {
-    redeclares: false,
-    keep_lets: false,
-};
+pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::UniqueNames;
 
 /// A library's root namespace, as Kotlin's `dashToPascal` makes it from
 /// a library's name in lowercase words: the words between `-`s and `_`s,

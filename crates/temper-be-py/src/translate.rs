@@ -369,9 +369,10 @@ impl<'a> Translator<'a> {
     /// Marks the statement `out` ends with, where it declares or assigns
     /// `local` and nothing reads that, as `whatIAm` in
     /// `classes/object-literals`, or a local set late in one branch only,
-    /// which pyright's strict mode reports.
+    /// which pyright's strict mode reports in functions (never at module
+    /// level).
     fn mark_unread(&mut self, local: DeclId, out: &mut [Stmt]) {
-        if self.is_read(local) {
+        if self.in_def == 0 || self.is_read(local) {
             return;
         }
         let name = self.name(local);

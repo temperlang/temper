@@ -147,69 +147,69 @@ while (i2 <= 10) {
   i2 = (i2 + 1) | 0;
 }
 console.log(`Outside fallback: ${listedGetOr(/** @type {number[]} */ (ls), ls.length, 123)}`);
-
-/**
- * @param {boolean} b
- * @returns {string}
- */
-function booleanToString(b) {
-  return b.toString();
-}
-
-/** @type {readonly boolean[]} */
-const ls2 = Object.freeze([true, false]);
-const joined = listedJoin(/** @type {boolean[]} */ (ls2), ", ", booleanToString);
-/** @type {readonly boolean[]} */
-const inverted = listedMap(/** @type {boolean[]} */ (ls2), (b) => !b);
-
-/**
- * @param {boolean} b
- * @returns {string}
- */
-function fn22(b) {
-  if (b) {
-    return "not false";
-  } else {
-    return "not true";
+{
+  /**
+   * @param {boolean} b
+   * @returns {string}
+   */
+  function booleanToString(b) {
+    return b.toString();
   }
-}
-
-const joinedAndInverted = listedJoin(/** @type {boolean[]} */ (inverted), ", ", fn22);
-console.log(`list = [${joined}]`);
-console.log(`list (each inverted) = [${joinedAndInverted}]`);
-/** @type {readonly boolean[]} */
-const onlyTrue = listedFilter(/** @type {boolean[]} */ (ls2), (b) => b);
-/** @type {readonly boolean[]} */
-const onlyFalse = listedFilter(/** @type {boolean[]} */ (ls2), (b) => !b);
-console.log(`list (== true only) = [${listedJoin(/** @type {boolean[]} */ (onlyTrue), ", ", booleanToString)}]`);
-console.log(`list (== false only) = [${listedJoin(/** @type {boolean[]} */ (onlyFalse), ", ", booleanToString)}]`);
-/** @type {readonly number[]} */
-const sizes = Object.freeze([0.25, 3.0]);
-
-/**
- * @param {number} f
- * @returns {string}
- */
-function fn12(f) {
-  if (cmpFloat64(f, 1.0) < 0) {
-    return "small";
-  } else {
-    return "big";
+  /** @type {readonly boolean[]} */
+  const ls2 = Object.freeze([true, false]);
+  const joined = listedJoin(/** @type {boolean[]} */ (ls2), ", ", booleanToString);
+  /** @type {readonly boolean[]} */
+  const inverted = listedMap(/** @type {boolean[]} */ (ls2), (b) => !b);
+  /**
+   * @param {boolean} b
+   * @returns {string}
+   */
+  function fn22(b) {
+    if (b) {
+      return "not false";
+    } else {
+      return "not true";
+    }
   }
+  const joinedAndInverted = listedJoin(/** @type {boolean[]} */ (inverted), ", ", fn22);
+  console.log(`list = [${joined}]`);
+  console.log(`list (each inverted) = [${joinedAndInverted}]`);
+  /** @type {readonly boolean[]} */
+  const onlyTrue = listedFilter(/** @type {boolean[]} */ (ls2), (b) => b);
+  /** @type {readonly boolean[]} */
+  const onlyFalse = listedFilter(/** @type {boolean[]} */ (ls2), (b) => !b);
+  console.log(`list (== true only) = [${listedJoin(/** @type {boolean[]} */ (onlyTrue), ", ", booleanToString)}]`);
+  console.log(`list (== false only) = [${listedJoin(/** @type {boolean[]} */ (onlyFalse), ", ", booleanToString)}]`);
 }
-
-/** @type {readonly string[]} */
-const labels = listedMap(/** @type {number[]} */ (sizes), fn12);
-console.log(`sizes = [${listedJoin(/** @type {string[]} */ (labels), ", ", (s) => s)}]`);
+{
+  /** @type {readonly number[]} */
+  const sizes = Object.freeze([0.25, 3.0]);
+  /**
+   * @param {number} f
+   * @returns {string}
+   */
+  function fn12(f) {
+    if (cmpFloat64(f, 1.0) < 0) {
+      return "small";
+    } else {
+      return "big";
+    }
+  }
+  /** @type {readonly string[]} */
+  const labels = listedMap(/** @type {number[]} */ (sizes), fn12);
+  console.log(`sizes = [${listedJoin(/** @type {string[]} */ (labels), ", ", (s) => s)}]`);
+}
 runSomething();
-/** @type {string[]} */
-const aListBuilder = [];
-aListBuilder.push("first");
-/** @type {readonly string[]} */
-const builtFirst = listBuilderToList(aListBuilder);
-aListBuilder.push("second");
-/** @type {readonly string[]} */
-const builtSecond = listedToList(aListBuilder);
-aListBuilder.push("third");
-console.log(`builtFirst has ${listedJoin(/** @type {string[]} */ (builtFirst), ", ", (s) => s)}`);
-console.log(`builtSecond has ${listedJoin(/** @type {string[]} */ (builtSecond), ", ", (s) => s)}`);
+{
+  /** @type {string[]} */
+  const aListBuilder = [];
+  aListBuilder.push("first");
+  /** @type {readonly string[]} */
+  const builtFirst = listBuilderToList(aListBuilder);
+  aListBuilder.push("second");
+  /** @type {readonly string[]} */
+  const builtSecond = listedToList(aListBuilder);
+  aListBuilder.push("third");
+  console.log(`builtFirst has ${listedJoin(/** @type {string[]} */ (builtFirst), ", ", (s) => s)}`);
+  console.log(`builtSecond has ${listedJoin(/** @type {string[]} */ (builtSecond), ", ", (s) => s)}`);
+}

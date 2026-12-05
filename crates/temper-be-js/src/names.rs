@@ -225,10 +225,7 @@ pub const RULES: NamingRules = NamingRules {
 /// How blocks denest after naming (`temper_tmpl::blocks`): a JS block's
 /// `let`s and `const`s may not be declared twice in it, so one joins its
 /// parent's where its names let it.
-pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules {
-    redeclares: false,
-    keep_lets: false,
-};
+pub const BLOCKS: temper_tmpl::blocks::Rules = temper_tmpl::blocks::Rules::UniqueNames;
 
 /// A module's file name, without `.js`: the library's name with `_` for
 /// `-` (`hello-world` gives `hello_world`), as Kotlin's.

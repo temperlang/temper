@@ -1946,7 +1946,12 @@ impl Settle {
                         // From the `if` of `else if`, the key's last
                         // word, as an `if`'s span starts at its `if`.
                         let span = Span {
-                            start: self.lib.tree.span(*key).end.saturating_sub(2),
+                            start: self
+                                .lib
+                                .tree
+                                .span(*key)
+                                .end
+                                .saturating_sub("if".len() as u32),
                             end: self.lib.tree.span(*delegate).end,
                         };
                         self.lib.add(NodeKind::If, span, 0, &parts, *delegate)
