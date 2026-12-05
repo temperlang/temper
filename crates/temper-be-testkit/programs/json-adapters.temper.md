@@ -84,8 +84,8 @@ The log is what the interpreter gives.
 
     let shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}") orelse panic();
     when (shape) {
-      is Rect -> console.log("rect ${shape.width}x${shape.height}");
-      else -> console.log("not a rect");
+      is Rect -> console.log("rect ${shape.width}x${shape.height}"),
+      else -> console.log("not a rect"),
     }
     let record = decode(
       Record.jsonAdapter(),

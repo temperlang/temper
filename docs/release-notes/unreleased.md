@@ -33,6 +33,7 @@
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
+- [🚨Breaking change: `,` between `when` arms](#breaking-change--between-when-arms)
 - [🆕 `temper fmt`](#-temper-fmt)
 
 ## 🚨Breaking change: backend settings are typed config values
@@ -631,9 +632,37 @@ one per CPU, four at most, by default.
 A missing `;` between two statements is now an error, "Expected `;`
 between statements", where Temper 0.6.0 accepted `f()` on one line and
 `g()` on the next. A line break is still enough after a `}`, as in
-`if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
-file, the prose between code blocks doesn't end a statement, so the
-last statement before it needs its `;` too.
+`if (c) { … }` then `g()`. In a `.temper.md` file, the prose between
+code blocks doesn't end a statement, so the last statement before it
+needs its `;` too.
+
+Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i++`,
+`_ = f()`) or a declaration with an initializer (`let o = { a: 1 }`, or
+a property's), also last in a block or module, in the REPL too, and
+after a `}`:
+
+```diff
+-if (c) { x = 1 } else { x = 2 }
++if (c) { x = 1; } else { x = 2; }
+```
+
+## 🚨Breaking change: `,` between `when` arms
+
+`when` arms are separated by `,`, not `;`, a trailing `,` allowed, and
+an arm whose body ends in `}` needs its `,` too. An arm's body is one
+expression: write an assignment as `-> do { x = 1; }`, and put a second
+`->` in parentheses.
+
+```diff
+ when (n) {
+-  0 -> "none";
+-  1, 2, 3 -> "few";
+-  else -> do { log(n); "many" }
++  0 -> "none",
++  1, 2, 3 -> "few",
++  else -> do { log(n); "many" },
+ }
+```
 
 ## 🆕 `temper fmt`
 

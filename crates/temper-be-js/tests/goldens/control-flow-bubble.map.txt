@@ -9,9 +9,9 @@
 22:10 -> ../bubble.temper.md:11:9 (something)  something(x) { <- something(x: String?): Strin
 22:19 -> ../bubble.temper.md:11:5  (x) { <- let something(x: String?): S
 23:3 -> ../bubble.temper.md:16:7  { <- when (x) {
-24:5 -> ../bubble.temper.md:17:22  if (x != null) { <- x;
-25:7 -> ../bubble.temper.md:17:22  return x; <- x;
-27:7 -> ../bubble.temper.md:18:17  bubble(); <- bubble();
+24:5 -> ../bubble.temper.md:17:22  if (x != null) { <- x,
+25:7 -> ../bubble.temper.md:17:22  return x; <- x,
+27:7 -> ../bubble.temper.md:18:17  bubble(); <- bubble(),
 32:1 -> ../bubble.temper.md:22:5  /** @param {string | null} x <- let report(x: String?): Void
 33:1 -> ../bubble.temper.md:22:5  function report(x) { <- let report(x: String?): Void
 33:10 -> ../bubble.temper.md:22:9 (report)  report(x) { <- report(x: String?): Void {

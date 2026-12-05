@@ -134,7 +134,7 @@ null. A branch that always leaves, by `return`, `break`,
 `continue`, or `bubble()`, counts as holding everything, so after `if (a
 == null) { return; }`, `a` isn't null. `panic()` doesn't count yet. Uses
 after a statement that always leaves aren't narrowed. `when` and `??`
-expand to `if` and `==`, so `when (a) { null -> …; else -> take(a) }`
+expand to `if` and `==`, so `when (a) { null -> …, else -> take(a) }`
 and `a ?? ""` narrow.
 
 **Loops and blocks.** A loop's body starts with the facts from before
@@ -956,7 +956,7 @@ that's below every other, with the same type arguments for both, as
 no such one, or two, it's unknown, a gap rather than a guess.
 
 With nothing wanted, a branch that's `[]` takes the other branch's list
-type, as Kotlin's solver finds it: `when (b) { is H -> b.kids; else ->
+type, as Kotlin's solver finds it: `when (b) { is H -> b.kids, else ->
 [] }` is a `List<Inline>`.
 
 A sealed interface's subtypes are the classes and interfaces of its

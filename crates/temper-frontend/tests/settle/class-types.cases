@@ -323,8 +323,8 @@ let a9(i: I, d: D): Boolean { if (i is D) { i == d } else { i == i } }
 let b1(p: P): Boolean { p == 1 }
 // Kotlin spans the subject to the case (b2), or reports the subject
 // (b3); tempest reports the value compared.
-let b2(k: K): Void { when (k) { k -> void; else -> void; } }
-let b3(k: K): Void { when (k) { 4 -> void; else -> void; } }
+let b2(k: K): Void { when (k) { k -> void, else -> void } }
+let b3(k: K): Void { when (k) { 4 -> void, else -> void } }
 console.log("${new H("a") == new H("a")} ${new H("a") != new H("a")} ${new H("a") == new H("b")}");
 console.log("${new C(1) < new C(2)} ${new C(1) >= new C(2)} ${(new C(3) <=> new C(2)).toString()}");
 console.log("${new K() == new K()} ${new P(1) == new P(1)}");
@@ -453,8 +453,8 @@ error 775..778: Actual arguments do not match signature: (C, C) -> Int32 expecte
 error 841..847: I does not support infix `==`; give it a method marked `@operator("==")`
 error 881..882: Actual arguments do not match signature: (P, P) -> Boolean expected [P, P], but got [P, Int32]
 error 1031..1032: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1092..1093: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1337..1355: K does not support infix `==`; give it a method marked `@operator("==")`
+error 1091..1092: K does not support infix `==`; give it a method marked `@operator("==")`
+error 1335..1353: K does not support infix `==`; give it a method marked `@operator("==")`
 log true false false
 log true false 1
 Failed: K does not support infix `==`; give it a method marked `@operator("==")`
@@ -922,7 +922,7 @@ let b5(i: I): Boolean { i is Int }
 let b6(i: I?): Boolean { i is J? }
 let b7(x: AnyValue): Boolean { x is Void }
 let b8(f: fn (Int): Int): Boolean { f is Int }
-let b9(i: I): Boolean { when (i) { is D -> true; is J -> false; else -> false } }
+let b9(i: I): Boolean { when (i) { is D -> true, is J -> false, else -> false } }
 // Final builtin types are @mayDowncastTo(false) in core.
 let c1(x: AnyValue): Boolean { x is String }
 let c2(x: AnyValue?): Boolean { x is Int }
@@ -1713,7 +1713,7 @@ interface I {}
 let a1(k: K): Boolean { k != k }
 let a2(k: K): Boolean { k >= k }
 let a3(i: I, j: I): Int { i <=> j }
-let a4(k: K): String { when (k) { k -> "k"; else -> "no"; } }
+let a4(k: K): String { when (k) { k -> "k", else -> "no" } }
 let a5(k: K?): Boolean { k == null }
 let a6(k: K): Boolean { 1 == k }
 class Box<T>(public t: T) {}
@@ -1766,9 +1766,9 @@ error 50..56: K does not support infix `!=`; give it a method marked `@operator(
 error 83..89: K does not support infix `>=`; give it a method marked `@operator("<=>")`
 error 118..125: I does not support infix `<=>`; give it a method marked `@operator("<=>")`
 error 162..163: K does not support infix `==`; give it a method marked `@operator("==")`
-error 256..257: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 411..417: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
-error 491..492: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
+error 255..256: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
+error 410..416: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
+error 490..491: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
 
 === a class's or interface's values don't fit core's MapKey bound
 // Beyond types.cases's "a bound naming its own type parameter is checked
@@ -1836,12 +1836,12 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void throws B
   r is DoneResult<Int>;
   r as ValueResult<Int>;
   when (i) {
-    is StringIndex -> void;
-    else -> void;
+    is StringIndex -> void,
+    else -> void,
   }
   when (a) {
-    is DoneResult<Int> -> void;
-    else -> void;
+    is DoneResult<Int> -> void,
+    else -> void,
   }
 }
 --- settled

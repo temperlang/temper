@@ -75,8 +75,8 @@ let safeCounter(n: Int): SafeGenerator<Int> {
 }
 let showResult(r: GeneratorResult<Int>): String {
   when (r) {
-    is ValueResult<Int> -> "value ${r.value.toString()}";
-    else -> "done";
+    is ValueResult<Int> -> "value ${r.value.toString()}",
+    else -> "done",
   }
 }
 "#;

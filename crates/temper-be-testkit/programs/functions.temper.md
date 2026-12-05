@@ -110,8 +110,8 @@ a function's. The log is what the interpreter gives.
         0 -> do {
           let down(n: Int): Int { if (n <= x) { 0 } else { down(n - 1) + 1 } }
           down(3)
-        }
-        else -> return -1;
+        },
+        else -> return -1,
       };
       d += 1;
       when (d) {
@@ -119,7 +119,7 @@ a function's. The log is what the interpreter gives.
           let top = d + 1;
           let up(n: Int): Int { if (n >= top) { n } else { up(n + 1) } }
           up(d)
-        }
+        },
         else -> d
       }
     }
@@ -159,7 +159,7 @@ a function's. The log is what the interpreter gives.
     @extension("padded")
     let stringPadded(s: String, n: Int, fill: String = "."): String {
       var out = s;
-      for (var i = 0; i < n; ++i) { out = "${out}${fill}" }
+      for (var i = 0; i < n; ++i) { out = "${out}${fill}"; }
       out
     }
     @extension("passed")

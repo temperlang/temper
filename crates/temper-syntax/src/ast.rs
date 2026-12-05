@@ -203,8 +203,21 @@ pub enum Message {
     MissingOperator(String, &'static str),
     /// Ours: statements side by side with no `;` between them.
     MissingSemicolon,
+    /// Ours: an assignment or a declaration with an initializer without
+    /// a written `;` after it, which RFC 698 requires, last in a block
+    /// and after a `}` too. Its template is `MissingSemicolon`'s.
+    MissingSemicolonAfterAssignment,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
+    /// Ours (RFC 698): a `;` between or after `when` arms.
+    SemicolonBetweenArms,
+    /// Ours (RFC 698): `when` arms side by side, or with only the `;`
+    /// that a line-ending `}` gets between them.
+    MissingArmComma,
+    /// Ours (RFC 698): a second top-level `->` in a `when` arm.
+    ArrowInArm,
+    /// Ours (RFC 698): an assignment as a `when` arm's body.
+    AssignmentArm,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -231,8 +244,14 @@ impl Message {
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
-            Message::MissingSemicolon => "MissingSemicolon",
+            Message::MissingSemicolon | Message::MissingSemicolonAfterAssignment => {
+                "MissingSemicolon"
+            }
             Message::NewWithoutArguments => "NewWithoutArguments",
+            Message::SemicolonBetweenArms => "SemicolonBetweenArms",
+            Message::MissingArmComma => "MissingArmComma",
+            Message::ArrowInArm => "ArrowInArm",
+            Message::AssignmentArm => "AssignmentArm",
         }
     }
 
@@ -282,9 +301,18 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::MissingSemicolon => "Expected `;` between statements".into(),
+            Message::MissingSemicolonAfterAssignment => {
+                "Expected `;` after an assignment or an initialized declaration".into()
+            }
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }
+            Message::SemicolonBetweenArms => "Use `,` between `when` arms, not `;`".into(),
+            Message::MissingArmComma => "Expected `,` between `when` arms".into(),
+            Message::ArrowInArm => {
+                "Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`".into()
+            }
+            Message::AssignmentArm => "Write an assignment arm as `-> do { x = 1; }`".into(),
         }
     }
 }
@@ -640,6 +668,15 @@ impl Lift {
             }
             Event::Leaf(_, at, part) => {
                 items.push(self.error(*at, node_of(g, *part)));
+                Some(i + 1)
+            }
+            Event::Report(message, first, last) => {
+                let (first, last) = (&g.parts[*first as usize], &g.parts[*last as usize]);
+                let span = Span {
+                    start: first.span.start,
+                    end: last.span.end,
+                };
+                self.report(Level::Error, message.clone(), span);
                 Some(i + 1)
             }
             Event::Error(message, first, last) => {

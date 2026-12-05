@@ -495,8 +495,8 @@ console.log(stringBuilder.toString()); //!outputs "Goodbye."
       public get end(): StringIndex {
         let substrings = this.substrings;
         when (substrings.length) {
-          0 -> String.begin;
-          1 -> substrings[0].end;
+          0 -> String.begin,
+          1 -> substrings[0].end,
           else -> do {
             // Compact and test
             // Ideal if these things happen atomically.

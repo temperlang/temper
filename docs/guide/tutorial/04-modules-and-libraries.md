@@ -62,13 +62,13 @@ And we can also export top-level functions.
 
     export let squaredExtent(shape: Shape): Float64 {
       when (shape) {
-        is Circle -> shape.radius * shape.radius;
+        is Circle -> shape.radius * shape.radius,
         is Rectangle -> do {
           let { width, height } = shape;
           (width * width + height * height) / 4.0
-        }
+        },
         // Because another type could be added later.
-        else -> NaN;
+        else -> NaN,
       }
     }
 ```
@@ -206,13 +206,13 @@ And to be explicit, here is a possible formatting for the content of
 // And we can also export top-level functions.
 export let squaredExtent(shape: Shape): Float64 {
   when (shape) {
-    is Circle -> shape.radius * shape.radius;
+    is Circle -> shape.radius * shape.radius,
     is Rectangle -> do {
       let { width, height } = shape;
       (width * width + height * height) / 4.0
-    }
+    },
     // Only need `else` here until we check exhaustiveness.
-    else -> NaN;
+    else -> NaN,
   }
 }
 ```

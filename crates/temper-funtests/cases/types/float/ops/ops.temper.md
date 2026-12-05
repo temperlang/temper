@@ -163,8 +163,8 @@ And get ready for convenient approximate testing.
 
     let near(label: String, actual: Float64, expected: Float64): Void {
       let result = when (actual.near(expected)) {
-        true -> "✅";
-        else -> "❌ wanted ${expected}, was ${actual}";
-      }
+        true -> "✅",
+        else -> "❌ wanted ${expected}, was ${actual}",
+      };
       console.log("${label}: ${result}");
     }

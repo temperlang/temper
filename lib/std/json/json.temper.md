@@ -395,12 +395,12 @@ JSON source text.
         let currentState = state();
         when (currentState) {
           JSON_STATE_OPEN_ARRAY ->
-            stack[stack.length - 1] = JSON_STATE_AFTER_ELEMENT;
-          JSON_STATE_AFTER_ELEMENT -> buffer.append(",");
+            do { stack[stack.length - 1] = JSON_STATE_AFTER_ELEMENT; },
+          JSON_STATE_AFTER_ELEMENT -> buffer.append(","),
           JSON_STATE_AFTER_KEY ->
-            stack[stack.length - 1] = JSON_STATE_AFTER_PROPERTY;
+            do { stack[stack.length - 1] = JSON_STATE_AFTER_PROPERTY; },
           JSON_STATE_NO_VALUE ->
-            stack[stack.length - 1] = JSON_STATE_ONE_VALUE;
+            do { stack[stack.length - 1] = JSON_STATE_ONE_VALUE; },
           JSON_STATE_ONE_VALUE, JSON_STATE_AFTER_PROPERTY ->
             do { wellFormed = false; }
         }
@@ -426,9 +426,9 @@ JSON source text.
       public objectKey(key: String): Void {
         let currentState = state();
         when (currentState) {
-          JSON_STATE_OPEN_OBJECT -> void;
-          JSON_STATE_AFTER_PROPERTY -> buffer.append(",");
-          else -> wellFormed = false;
+          JSON_STATE_OPEN_OBJECT -> void,
+          JSON_STATE_AFTER_PROPERTY -> buffer.append(","),
+          else -> do { wellFormed = false; },
         }
         encodeJsonString(key, buffer);
         buffer.append(":");
@@ -515,20 +515,20 @@ JSON source text.
 
         let cp = x[i];
         let replacement = when (cp) {
-          char'\b' -> "\\b";
-          char'\t' -> "\\t";
-          char'\n' -> "\\n";
-          char'\f' -> "\\f";
-          char'\r' -> "\\r";
-          char'"' -> "\\\"";
-          char'\\' -> "\\\\";
+          char'\b' -> "\\b",
+          char'\t' -> "\\t",
+          char'\n' -> "\\n",
+          char'\f' -> "\\f",
+          char'\r' -> "\\r",
+          char'"' -> "\\\"",
+          char'\\' -> "\\\\",
           else ->
             // Control characters and non-USV code-points.
             if (cp < 0x20 || 0xD800 <= cp && cp <= 0xDFFF) {
               "\\u"
             } else {
               ""
-            };
+            },
         };
 
         let nextI = x.next(i);
@@ -755,8 +755,8 @@ failed.
     let skipJsonSpaces(sourceText: String, var i: StringIndex): StringIndex {
       while (sourceText.hasIndex(i)) {
         when (sourceText[i]) {
-          0x9, 0xA, 0xD, 0x20 -> void;
-          else -> break;
+          0x9, 0xA, 0xD, 0x20 -> void,
+          else -> break,
         }
         i = sourceText.next(i);
       }
@@ -772,12 +772,12 @@ failed.
         return StringIndex.none
       }
       when (sourceText[i]) {
-        char'{' -> parseJsonObject(sourceText, i, out);
-        char'[' -> parseJsonArray(sourceText, i, out);
-        char'"' -> parseJsonString(sourceText, i, out);
-        char't', char'f' -> parseJsonBoolean(sourceText, i, out);
-        char'n' -> parseJsonNull(sourceText, i, out);
-        else -> parseJsonNumber(sourceText, i, out);
+        char'{' -> parseJsonObject(sourceText, i, out),
+        char'[' -> parseJsonArray(sourceText, i, out),
+        char'"' -> parseJsonString(sourceText, i, out),
+        char't', char'f' -> parseJsonBoolean(sourceText, i, out),
+        char'n' -> parseJsonNull(sourceText, i, out),
+        else -> parseJsonNumber(sourceText, i, out),
       }
     }
 
@@ -933,12 +933,12 @@ where such a distinction is not possible to represent.
           let esc0 = sourceText[iNext];
           iNext = sourceText.next(iNext);
           when (esc0) {
-            char'"', char'\\', char'/' -> esc0;
-            char'b' -> char'\b';
-            char'f' -> char'\f';
-            char'n' -> char'\n';
-            char'r' -> char'\r';
-            char't' -> char'\t';
+            char'"', char'\\', char'/' -> esc0,
+            char'b' -> char'\b',
+            char'f' -> char'\f',
+            char'n' -> char'\n',
+            char'r' -> char'\r',
+            char't' -> char'\t',
             char'u' -> do {
               let hex: Int = if (sourceText.hasAtLeast(iNext, end, 4)) {
                 let startHex = iNext;
@@ -955,7 +955,7 @@ where such a distinction is not possible to represent.
                 return StringIndex.none;
               }
               hex
-            }
+            },
             else -> do {
               expectedTokenError(sourceText, iNext, errOut, "escape sequence");
               return StringIndex.none;
@@ -1028,7 +1028,7 @@ where such a distinction is not possible to represent.
           cp - char'a' + 10
         } else {
           return -1;
-        }
+        };
         n = (n * 16) + digit;
         i = sourceText.next(i);
       }
@@ -1048,9 +1048,9 @@ where such a distinction is not possible to represent.
       let keyword: String?;
       let n: Int;
       when (ch0) {
-        char'f' -> do { keyword = "false"; n = 5 };
-        char't' -> do { keyword = "true"; n = 4 };
-        else -> do { keyword = null; n = 0 };
+        char'f' -> do { keyword = "false"; n = 5; },
+        char't' -> do { keyword = "true"; n = 4; },
+        else -> do { keyword = null; n = 0; },
       }
 
       if (keyword != null) {

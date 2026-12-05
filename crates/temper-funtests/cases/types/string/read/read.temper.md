@@ -158,8 +158,8 @@ Don't bother to check past limits for now, since limits vary by backend.
     let checkParse(string: String, radix: Int? = null): Void {
       let converted = when (radix) {
         // Allow either explicit radix or not for varied testing.
-        is Int -> string.toInt32(radix);
-        else -> string.toInt32();
+        is Int -> string.toInt32(radix),
+        else -> string.toInt32(),
       }.toString() orelse "failed";
       console.log("Parse ${string} -> ${converted}");
     }
@@ -264,7 +264,7 @@ a substring index.
           let before = haystack.slice(hay.prev(start), index);
           console.log("${label}: ${before}...");
           haystack.next(index) // for searching after
-        }
+        },
         else -> do {
           console.log("${label}: (nope)");
           String.begin // presumed unused
@@ -313,8 +313,8 @@ zero-width joiner (U+200D), still count, and only match themselves.
     ): Int {
       let index = haystack.indexOf(needle, start);
       when (index) {
-        is StringIndex -> haystack.countBetween(String.begin, index);
-        else -> -1;
+        is StringIndex -> haystack.countBetween(String.begin, index),
+        else -> -1,
       }
     }
 

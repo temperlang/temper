@@ -16,6 +16,8 @@ REASONS = {
     "missing-operator": "operands side by side with no operator keep their statement",
     "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
     "missing-semicolon": "statements side by side need a `;`, except after a `}`",
+    "assignment-semicolon": "assignments and initialized declarations end in a written `;`",
+    "when-commas": "`when` arms are separated by `,`, and `->` binds more tightly than `,`",
     "unclosed-fence": "fenced code that its container ends keeps its last line as code",
     "quoted-name": "only `nym` quotes a name, also before space and a backtick",
 }
@@ -37,22 +39,41 @@ def missing_operator(kotlin: list[str], rust: list[str]) -> bool:
 
 
 # What our grammar step output shows for statements with no `;` between:
-# an error, and an Error node with the same span.
+# an error, and an Error node with the same span; and for an assignment
+# with no written `;` after it, the error alone.
 MISSING_SEMICOLON = re.compile(r"E\t\w+\tMissingSemicolon\t(\d+\t\d+)$")
 ERROR_NODE = re.compile(r"X\t\d+\t(\d+\t\d+)$")
 
 
-def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
-    """Whether our output differs from Kotlin's only by reporting
-    statements with no `;` between them, which Kotlin accepts, apart from
-    positions (the "spans" deviation)."""
+def semicolon_reason(kotlin: list[str], rust: list[str]) -> str | None:
+    """Whether our output differs from Kotlin's only by reporting missing
+    `;`s, which Kotlin accepts, apart from positions (the "spans"
+    deviation): "missing-semicolon" between statements, or
+    "assignment-semicolon" if any is after an assignment."""
     spans = {m[1] for line in rust if (m := MISSING_SEMICOLON.match(line))}
+    nodes = {m[1] for line in rust if (m := ERROR_NODE.match(line))}
     rest = [
         line
         for line in rust
         if not ((m := MISSING_SEMICOLON.match(line) or ERROR_NODE.match(line)) and m[1] in spans)
     ]
-    return bool(spans) and strip_spans(rest) == strip_spans(kotlin)
+    if not spans or strip_spans(rest) != strip_spans(kotlin):
+        return None
+    return "missing-semicolon" if spans <= nodes else "assignment-semicolon"
+
+
+def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
+    """Whether [`semicolon_reason`] finds one."""
+    return semicolon_reason(kotlin, rust) is not None
+
+
+def when_commas(text: str) -> bool:
+    """Whether an input has `when` arms separated by `,`, which Kotlin
+    doesn't parse: a `,` after an arrow's body, on its line or after a
+    `}` that ends one."""
+    return bool(
+        re.search(r"->[^;\n]*,", text) or ("->" in text and re.search(r"^\s*\},", text, re.M))
+    )
 
 
 def recovered(rust: list[str]) -> bool:
@@ -75,6 +96,8 @@ KNOWN = {
     "multi-quoted.cases: *": "multi-quoted",
     "kotlin-lexer-tests.cases: multiSemis": "semi-semi",
     "kotlin-parse-tests.cases: colonsAroundFor": "semi-semi",
+    # Kept with Kotlin's `;`s between `when` arms, which we report.
+    "kotlin-parse-tests.cases: givenBlock": ("when-commas", "ast"),
     "edge-cases.cases: semicolon runs": "semi-semi",
     "edge-cases.cases: two semicolons side by side": "semi-semi",
     "metadata.cases: two semicolons before metadata": "semi-semi",
@@ -87,6 +110,8 @@ KNOWN = {
     "edge-cases.cases: nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it": "quoted-name",
     "edge-cases.cases: nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed": "quoted-name",
     "edge-cases.cases: a quoted name after spaces is the compact one": "quoted-name",
+    # Kotlin takes `1, 2, -> b` as an arm; we report it, as RFC 698 does.
+    "edge-cases.cases: a comma before a when arm's arrow doesn't parse": "when-commas",
 }
 
 
@@ -126,8 +151,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "brackets"
     if missing_operator(kotlin, rust):
         return "missing-operator"
-    if missing_semicolon(kotlin, rust):
-        return "missing-semicolon"
+    if reason := semicolon_reason(kotlin, rust):
+        return reason
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):
@@ -150,6 +175,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "multi-quoted"
     if overlaps(semi_semi_regions(text)):
         return "semi-semi"
+    if overlaps(arrow_regions(text)):
+        return "when-commas"
     return None
 
 
@@ -250,6 +277,19 @@ def semi_semi_regions(text: str) -> list[tuple[int, int]]:
     don't: all but runs of one or three."""
     data = text.encode("utf-8")
     return [(m.start(), m.end()) for m in re.finditer(rb";+", data) if len(m.group()) not in (1, 3)]
+
+
+def arrow_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges where `->`, `return`, `throw` and `yield` parse
+    differently, since they bind more tightly than `,` and `when` arms are
+    a comma list: the lines from one before each to one after."""
+    data = text.encode("utf-8")
+    starts = byte_offsets(text)
+    regions = []
+    for m in re.finditer(rb"->|\b(return|throw|yield)\b", data):
+        line = max(i for i, s in enumerate(starts) if s <= m.start())
+        regions.append((starts[max(line - 1, 0)], starts[min(line + 2, len(starts) - 1)]))
+    return regions
 
 
 def without_comments(lines: list[str]) -> list[str]:

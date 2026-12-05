@@ -320,9 +320,9 @@ q ||
   r;
 when (s) {
   1 ->
-      f();
+      f(),
   else ->
-      g();
+      g(),
 }
 --- formatted
 let a =
@@ -341,9 +341,9 @@ let e = p &&
   r;
 when (s) {
   1 ->
-    f();
+    f(),
   else ->
-    g();
+    g(),
 }
 
 === comments don't decide the break's kind
@@ -577,8 +577,8 @@ for (let x of
 }
 when (a ||
   b) {
-  true -> f();
-  else -> g();
+  true -> f(),
+  else -> g(),
 }
 if (a) {
   f();
@@ -621,8 +621,8 @@ for (let x of
 }
 when (a ||
     b) {
-  true -> f();
-  else -> g();
+  true -> f(),
+  else -> g(),
 }
 if (a) {
   f();

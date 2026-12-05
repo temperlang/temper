@@ -33,8 +33,8 @@ let t = parseJson("[{ \"meowCount\": 137 }, { \"hydrantsSniffed\": 1337 }]") ore
 let animals = List.jsonAdapter(Animal.jsonAdapter()).decodeFromJson(t, NullInterchangeContext.instance) orelse panic();
 for (let a of animals) {
   when (a) {
-    is Cat -> console.log("cat ${a.meowCount}");
-    is Dog -> console.log("dog ${a.hydrantsSniffed}");
+    is Cat -> console.log("cat ${a.meowCount}"),
+    is Dog -> console.log("dog ${a.hydrantsSniffed}"),
   }
 }
 --- settled
@@ -113,10 +113,10 @@ let encode(r: Req): String {
 let kind(s: String): String {
   let r = Req.jsonAdapter().decodeFromJson(parseJson(s) orelse panic(), NullInterchangeContext.instance) orelse null;
   when (r) {
-    is ReqV2 -> "v2 ${r.name}";
-    is ReqV1 -> "v1 ${r.name}";
-    is ReqV0 -> "v0 ${r.name}";
-    else -> "bubbled";
+    is ReqV2 -> "v2 ${r.name}",
+    is ReqV1 -> "v1 ${r.name}",
+    is ReqV0 -> "v0 ${r.name}",
+    else -> "bubbled",
   }
 }
 console.log(encode(new ReqV2("a")));

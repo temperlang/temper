@@ -77,7 +77,7 @@
 115:3 -> ../read.temper.md:315:7  { <- when (index) {
 116:5 -> ../read.temper.md:316:27  if (index >= 0) { <- haystack.countBetween(String
 117:7 -> ../read.temper.md:316:27  return stringCountBetween(ha <- haystack.countBetween(String
-119:7 -> ../read.temper.md:317:17  return -1; <- -1;
+119:7 -> ../read.temper.md:317:17  return -1; <- -1,
 124:1 -> ../read.temper.md:11:5  reportSliceInfo("κόσμε𐆊"); <- reportSliceInfo("κόσμε\u{101
 125:1 -> ../read.temper.md:75:5  reportSliceInfo("Hi"); <- reportSliceInfo("Hi");
 126:1 -> ../read.temper.md:108:5  compareEnds("Hi"); <- compareEnds("Hi");

@@ -118,7 +118,7 @@ implementation of testing within the interpreter.
         let test = new Test();
         // Actually call the test.
         var hadBubble = false;
-        fun(test) orelse do { hadBubble = true };
+        fun(test) orelse do { hadBubble = true; };
         // Now get the messages.
         let messages = test.messages();
         let failures: List<TestFailureMessage> = if (test.passing && !hadBubble) {
@@ -201,12 +201,12 @@ XML text node or attribute value.
       for (var i = String.begin; i < end; i = s.next(i)) {
         let c = s[i];
         let esc = when (c) {
-          char'&' -> "&amp;";
-          char'<' -> "&lt;";
-          char'>' -> "&gt;";
-          char"'" -> "&#39;";
-          char'"' -> "&#34;";
-          char'\n', char'\r', char'\t' -> continue;
+          char'&' -> "&amp;",
+          char'<' -> "&lt;",
+          char'>' -> "&gt;",
+          char"'" -> "&#39;",
+          char'"' -> "&#34;",
+          char'\n', char'\r', char'\t' -> continue,
           else -> if (c < char' ' || c == 0xFFFE || c == 0xFFFF) {
             // Illegal chars under XML 1.0, but also possibly trouble, so extra
             // escape them, in a way people aren't likely to accidentally
@@ -215,7 +215,7 @@ XML text node or attribute value.
           } else {
             continue;
           }
-        }
+        };
         sb.appendBetween(s, emitted, i);
         sb.append(esc);
         emitted = s.next(i);

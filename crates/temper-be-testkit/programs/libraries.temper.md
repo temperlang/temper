@@ -105,8 +105,8 @@ the interpreter gives.
 
     let shapeName(s: Shape): String {
       let name = when (s) {
-        is Dot -> "dot";
-        is Line -> "line";
+        is Dot -> "dot",
+        is Line -> "line",
       };
       name
     }
@@ -118,8 +118,8 @@ the interpreter gives.
 
     let sizes(s: Shape): List<Int> {
       let found = when (s) {
-        is Dot -> [s.size, s.size];
-        else -> [];
+        is Dot -> [s.size, s.size],
+        else -> [],
       };
       found
     }
@@ -342,18 +342,18 @@ the interpreter gives.
 
     let problem(n: Int): String? {
       let p: String? = when (n) {
-        0 -> null;
-        else -> panic();
+        0 -> null,
+        else -> panic(),
       };
       p
     }
 
     let message(n: Int): String? {
       let p = when (n) {
-        0 -> null;
-        1 -> "one";
-        2 -> null;
-        else -> panic();
+        0 -> null,
+        1 -> "one",
+        2 -> null,
+        else -> panic(),
       };
       p
     }

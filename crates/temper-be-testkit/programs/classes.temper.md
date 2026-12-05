@@ -108,8 +108,8 @@ interpreter gives.
     let loose = new Loose(2);
     console.log("${loose.mirrors(new Loose(-2))} ${maybeLoose(-2) == loose} ${loose == maybeLoose(0)} ${maybeLoose(0) != loose}");
     let matched = when (maybeLoose(-2)) {
-      loose -> "loose";
-      else -> "other";
+      loose -> "loose",
+      else -> "other",
     };
     console.log(matched);
     let b1 = new Boxed("x", 1);
@@ -189,12 +189,12 @@ it, as `Void.class` in Java.
 
     let typeNamed(n: Int): Type {
       when (n) {
-        0 -> Void;
-        1 -> Boolean;
-        2 -> Int;
-        3 -> Int64;
-        4 -> Float64;
-        else -> String;
+        0 -> Void,
+        1 -> Boolean,
+        2 -> Int,
+        3 -> Int64,
+        4 -> Float64,
+        else -> String,
       }
     }
     let same(t: Type): Type { t }

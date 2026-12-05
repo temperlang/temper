@@ -138,12 +138,12 @@ Or match on types instead of using virtual dispatch.
 ```temper
 export let area(shape: Shape): Float64 {
   when (shape) {
-    is Rectangle -> shape.width * shape.height;
+    is Rectangle -> shape.width * shape.height,
     is Circle -> do {
       let { radius } = shape;
       0.5 * tau * radius * radius
-    }
-    else -> NaN; // needed until exhaustiveness checks
+    },
+    else -> NaN, // needed until exhaustiveness checks
   }
 }
 ```

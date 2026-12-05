@@ -696,3 +696,71 @@ f(
 g(
   a, b
 );
+
+=== a `when` body over lines puts one arm per line, and never hugs
+when (x) {
+  0 -> a, 1 -> b,
+  else -> c }
+when (y) {
+  0 -> a, else -> b
+}
+when (z) { 0 -> a, else -> b }
+when (w) { 0 -> a, // first
+  else -> b }
+--- formatted
+when (x) {
+  0 -> a,
+  1 -> b,
+  else -> c
+}
+when (y) {
+  0 -> a,
+  else -> b
+}
+when (z) { 0 -> a, else -> b }
+when (w) {
+  0 -> a, // first
+  else -> b
+}
+
+=== a `when` arm's alternatives stay on its line, and wrap under the arm
+let f(x: Int): String {
+  when (x) {
+    1,
+    2, 3 -> "few", 4, 5 -> "more",
+      6, 7,
+        8 -> do {
+          "lots"
+        },
+    else ->
+    "many",
+  }
+}
+--- formatted
+let f(x: Int): String {
+  when (x) {
+    1,
+      2, 3 -> "few",
+    4, 5 -> "more",
+    6, 7,
+      8 -> do {
+        "lots"
+      },
+    else ->
+      "many",
+  }
+}
+
+=== a list of pairs keeps the list layouts
+let m = [
+  a -> b, c -> d
+];
+let n = [a -> b, c -> d,];
+--- formatted
+let m = [
+  a -> b, c -> d
+];
+let n = [
+  a -> b,
+  c -> d,
+];

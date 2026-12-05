@@ -10,7 +10,7 @@ let a2(a: String?): String { if (a == null) { "" } else { a } }
 let a3(a: String?): String { if (!(a == null)) { a } else { "" } }
 let a4(a: String?): Void { if (null != a) { take(a) } }
 let a5(a: String?): Void { if (a is String) { take(a) } }
-let a6(a: String?): Void { when (a) { null -> take("x"); else -> take(a) } }
+let a6(a: String?): Void { when (a) { null -> take("x"), else -> take(a) } }
 let a7(a: String?): String { a ?? "" }
 let a8(a: String?): Void { if (a != null) { let f(): String { a }; take(f()) } }
 let a9(a: String?): Void { let b = a; if (b != null) { take(b) } }
@@ -411,7 +411,7 @@ let a2(c: Counter?): Int { if (c != null) { c.n } else { 0 } }
 let a3(c: Counter?): Int { if (c == null) { return 0 }; c.n }
 let a4(c: Counter?): Int { if (c is Counter) { c.n } else { 0 } }
 let a5(c: Counter?): Int { (c ?? new Counter(0)).n }
-let a6(c: Counter?): Int { when (c) { null -> 0; else -> c.n } }
+let a6(c: Counter?): Int { when (c) { null -> 0, else -> c.n } }
 let a7(c: Counter?): Int { c?.n ?? 0 }
 let a8(c: Counter?): Void { c?.inc(); }
 let a9(c: Counter?): Void { if (c != null) { c.n = 3; c.inc() } }
@@ -598,7 +598,7 @@ let b1(i: I): Void { if (i is D) { let d: D = i; takeD(i); } }
 let b2(i: I): Int { if (i is D) { i.dm() } else { 0 } }
 let b3(i: I?): Void { if (i is D) { takeD(i); } }
 let b4(i: I): Void { if (!(i is D)) { takeI(i); } else { takeD(i); } }
-let b5(i: I): Void { when (i) { is D -> takeD(i); else -> void; } }
+let b5(i: I): Void { when (i) { is D -> takeD(i), else -> void } }
 let b6(i: I): D { if (i is D) { i } else { panic() } }
 let b7(i: I): Void { if (i is D) { let k = fn (): Void { takeD(i) }; k(); } }
 let b8(i: I, d: D): Boolean { if (i is D) { i == d } else { false } }
@@ -753,7 +753,7 @@ let e5(i: I?, b: Boolean): Void {
       (Block
         (If
           (Call ! (Call is i:51 D:1))
-          (Block (Return @1157 #void) #void)
+          (Block (Return @1156 #void) #void)
           (Block))
         (Call takeD:2 i:51)
         #void)))
@@ -769,12 +769,12 @@ let e5(i: I?, b: Boolean): Void {
           (Block
             (If
               (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Block (Return @1217 #void) #void)
               (Block)))
           (Block
             (If
               (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Block (Return @1217 #void) #void)
               (Block))))
         (Call takeD:2 i:52)
         #void)))
@@ -788,24 +788,24 @@ let e5(i: I?, b: Boolean): Void {
         (If
           b:55
           (Block
-            (If (Call == i:54 null) (Block (Return @1342 #void) #void) (Block)))
+            (If (Call == i:54 null) (Block (Return @1341 #void) #void) (Block)))
           (Block
             (If
               (Call ! (Call is i:54 D:1))
-              (Block (Return @1342 #void) #void)
+              (Block (Return @1341 #void) #void)
               (Block))))
         (Call takeI:3 i:54)
         (Call takeD:2 i:54)
         #void))))
-error 574..598: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 769..770: Expected subtype of D, but got I
-error 832..833: Expected subtype of D, but got I
-error 889..890: Expected subtype of D, but got I
-error 942..943: Expected subtype of D, but got I
-error 968..969: Cannot assign to D from I
-error 996..1002: I does not support infix `==`; give it a method marked `@operator("==")`
-hint 1063..1069: Unnecessary type check to I from expression with type D which is a subtype
-error 1473..1474: Expected subtype of D, but got I
+error 573..597: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 768..769: Expected subtype of D, but got I
+error 831..832: Expected subtype of D, but got I
+error 888..889: Expected subtype of D, but got I
+error 941..942: Expected subtype of D, but got I
+error 967..968: Cannot assign to D from I
+error 995..1001: I does not support infix `==`; give it a method marked `@operator("==")`
+hint 1062..1068: Unnecessary type check to I from expression with type D which is a subtype
+error 1472..1473: Expected subtype of D, but got I
 
 === locals read before they're assigned on some path, as Kotlin Temper's UseBeforeInit reports them
 // Kotlin also says where the paths that miss it are. An orelse's
@@ -843,7 +843,7 @@ let failing(b: Boolean, n: Int): Int {
   (s = n) orelse panic();
   let t;
   when (b) {
-    true -> t = 1;
+    true -> do { t = 1; },
   }
   q + r + s + t
 }
@@ -911,7 +911,7 @@ console.log("after");
         (Let ^s:20)
         (Orelse (Assign s:20 n:17) (Call panic))
         (Let ^t:21)
-        (Block (If (Call == b:16 true) (Assign t:21 1) (Block)))
+        (Block (If (Call == b:16 true) (Block (Assign t:21 1) #void) (Block)))
         (Call + (Call + (Call + q:18 r:19) s:20) t:21))))
   (Let
     ^once:4
@@ -933,10 +933,10 @@ error 346..347: x is not initialized along branches
 error 490..491: z is not initialized along branches
 error 500..501: w is not initialized along branches
 error 504..505: y is not initialized along branches
-error 683..684: q is not initialized along branches
-error 695..696: t is not initialized along branches
-error 927..928: v is not initialized along branches
-error 934..935: u is not initialized along branches
+error 691..692: q is not initialized along branches
+error 703..704: t is not initialized along branches
+error 935..936: v is not initialized along branches
+error 942..943: u is not initialized along branches
 Failed: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them
@@ -947,8 +947,8 @@ let branches(b: Boolean): Int {
   if (b) { y = 1; } else { return 0; }
   let z;
   when (b) {
-    true -> z = 1;
-    else -> z = 2;
+    true -> do { z = 1; },
+    else -> do { z = 2; },
   }
   let u;
   if (b) { u = 1; } else { panic(); }
@@ -1002,7 +1002,11 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (Let ^y:8)
         (If b:6 (Block (Assign y:8 1) #void) (Block (Return @0 0) #void))
         (Let ^z:9)
-        (Block (If (Call == b:6 true) (Assign z:9 1) (Assign z:9 2)))
+        (Block
+          (If
+            (Call == b:6 true)
+            (Block (Assign z:9 1) #void)
+            (Block (Assign z:9 2) #void)))
         (Let ^u:10)
         (If b:6 (Block (Assign u:10 1) #void) (Block (Call panic) #void))
         (Call + (Call + (Call + x:7 y:8) z:9) u:10))))
@@ -1024,13 +1028,13 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (Let ^x:14)
         (Loop
           (Block (Assign x:14 3) #void)
-          (If (Call < x:14 2) (Block) (Break @393)))
+          (If (Call < x:14 2) (Block) (Break @409)))
         (Var ^w:15)
-        (Loop (If true (Block (Assign w:15 1) (Break @433) #void) (Break @433)))
+        (Loop (If true (Block (Assign w:15 1) (Break @449) #void) (Break @449)))
         (Var ^n:16)
         (Block
           (Loop
-            (Block (If b:13 (Block (Assign n:16 1) (Break @475) #void) (Block)))))
+            (Block (If b:13 (Block (Assign n:16 1) (Break @491) #void) (Block)))))
         (Let ^k:17)
         (Block
           (Var ^i:18 0)
@@ -1038,8 +1042,8 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
             (If
               (Call < i:18 3)
               (Block
-                (If (Call == i:18 1) (Block (Continue @524) #void) (Block)))
-              (Break @524))
+                (If (Call == i:18 1) (Block (Continue @540) #void) (Block)))
+              (Break @540))
             (Assign i:18 (Call + i:18 1))))
         (Assign k:17 4)
         (Call + (Call + (Call + x:14 w:15) n:16) k:17))))
@@ -1104,17 +1108,17 @@ let p(s: String): Int throws Bubble { s.toInt32() }
 let plain(): Void {}
 let assigned(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { stop() }
+  if (b) { x = 1; } else { stop() }
   x
 }
 let assignedInt(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { stopInt() }
+  if (b) { x = 1; } else { stopInt() }
   x
 }
 let unassigned(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { plain() }
+  if (b) { x = 1; } else { plain() }
   x
 }
 let narrowed(s: String?): String {
@@ -1132,7 +1136,7 @@ let endsInt(b: Boolean): Int {
 }
 let orElseInt(s: String): Int { p(s) orelse stopInt() }
 let coalesced(s: String?): String { s ?? stopStr() }
-let whenInt(n: Int): Int { when (n) { 1 -> 2; else -> stopInt() } }
+let whenInt(n: Int): Int { when (n) { 1 -> 2, else -> stopInt() } }
 let after(): Int {
   stop();
   5
@@ -1151,7 +1155,7 @@ let endsVoid(b: Boolean): Int {
 }
 let orElseVoid(s: String): Int { p(s) orelse stop() }
 let coalescedVoid(s: String?): String { s ?? stop() }
-let whenVoid(n: Int): Int { when (n) { 1 -> 2; else -> stop() } }
+let whenVoid(n: Int): Int { when (n) { 1 -> 2, else -> stop() } }
 console.log("${assigned(true)} ${assignedInt(true)} ${narrowed("n")} ${narrowedByPanic("p")}");
 console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} ${inLoop(2)}");
 --- settled
@@ -1173,7 +1177,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:22 Int)
-        (If b:21 (Block (Assign x:22 1)) (Block (Call stop:0)))
+        (If b:21 (Block (Assign x:22 1) #void) (Block (Call stop:0)))
         x:22)))
   (Let
     ^assignedInt:6
@@ -1182,7 +1186,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:24 Int)
-        (If b:23 (Block (Assign x:24 1)) (Block (Call stopInt:1)))
+        (If b:23 (Block (Assign x:24 1) #void) (Block (Call stopInt:1)))
         x:24)))
   (Let
     ^unassigned:7
@@ -1191,7 +1195,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:26 Int)
-        (If b:25 (Block (Assign x:26 1)) (Block (Call plain:4)))
+        (If b:25 (Block (Assign x:26 1) #void) (Block (Call plain:4)))
         x:26)))
   (Let
     ^narrowed:8
@@ -1213,7 +1217,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
     (Fn
       (Let ^b:30 Boolean)
       Int
-      (Block (If b:30 (Block (Return @1178 1)) (Block)) (Call stopInt:1))))
+      (Block (If b:30 (Block (Return @1181 1)) (Block)) (Call stopInt:1))))
   (Let
     ^orElseInt:11
     (Fn
@@ -1247,14 +1251,14 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
               (If (Call > i:35 3) (Block (Call stop:0)) (Block))
               (Assign i:35 (Call + i:35 1))
               #void)
-            (Break @1498)))
+            (Break @1501)))
         i:35)))
   (Let
     ^endsVoid:16
     (Fn
       (Let ^b:36 Boolean)
       Int
-      (Block (If b:36 (Block (Return @1562 1)) (Block)) (Call stop:0))))
+      (Block (If b:36 (Block (Return @1565 1)) (Block)) (Call stop:0))))
   (Let
     ^orElseVoid:17
     (Fn (Let ^s:37 String) Int (Block (Orelse (Call p:3 s:37) (Call stop:0)))))
@@ -1295,10 +1299,10 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       " "
       (Call inLoop:15 2)))
   #void)
-error 1618..1624: Cannot assign to Int32 from Void
-error 1672..1678: Cannot assign to Int32 from Void
-error 1726..1732: Cannot assign to String from Void
-error 1790..1796: Cannot assign to Int32 from Void
-error 1007..1008: x is not initialized along branches
+error 1621..1627: Cannot assign to Int32 from Void
+error 1675..1681: Cannot assign to Int32 from Void
+error 1729..1735: Cannot assign to String from Void
+error 1793..1799: Cannot assign to Int32 from Void
+error 1010..1011: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2

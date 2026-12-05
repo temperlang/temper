@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from deviations import REASONS, known, known_file, missing_operator, missing_semicolon, recovered
+from deviations import REASONS, known, known_file, missing_operator, recovered, semicolon_reason, when_commas
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -56,6 +56,14 @@ def main() -> int:
     return 1 if differ else 0
 
 
+def input_text(path: str) -> str:
+    """An input's text, for deviations that depend on it."""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
 def compare(files: list[str], kotlin: dict, rust: dict, verbose: bool, check: str = "lex") -> int:
     """Reports differences except deliberate ones. Returns how many inputs
     differ, counting deliberate differences as matching."""
@@ -68,8 +76,10 @@ def compare(files: list[str], kotlin: dict, rust: dict, verbose: bool, check: st
             reason = "brackets"
         if theirs != ours and not reason and missing_operator(theirs, ours):
             reason = "missing-operator"
-        if theirs != ours and not reason and missing_semicolon(theirs, ours):
-            reason = "missing-semicolon"
+        if theirs != ours and not reason:
+            reason = semicolon_reason(theirs, ours)
+        if theirs != ours and not reason and when_commas(input_text(path)):
+            reason = "when-commas"
         if theirs == ours:
             # Whole files of cases may hold some that match.
             if reason and not known_file(CASE_NAMES.get(path, path)):

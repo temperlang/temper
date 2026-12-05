@@ -487,14 +487,14 @@ log c
 === when, as Kotlin lowers it: if chains on a temporary
 let name(x: Int): String {
   when (x * 1) {
-    0 -> "zero";
-    1, 2 -> "small";
-    else -> "lots";
+    0 -> "zero",
+    1, 2 -> "small",
+    else -> "lots",
   }
 }
 class A {}
-let kind(x: AnyValue): String { when (x) { is A -> "A"; is Int -> "Int"; else -> "?" } }
-let nothing(x: Int): Void { when (x) { 0 -> console.log("zero"); } }
+let kind(x: AnyValue): String { when (x) { is A -> "A", is Int -> "Int", else -> "?" } }
+let nothing(x: Int): Void { when (x) { 0 -> console.log("zero") } }
 nothing(1);
 console.log("${name(0)} ${name(2)} ${name(9)} ${kind(new A())} ${kind(1)} ${kind("s")}");
 --- settled
@@ -2115,8 +2115,8 @@ log f2 false
 let make(body: fn (Int): SafeGenerator<Int>): SafeGenerator<Int> { body(3) }
 let show(r: GeneratorResult<Int>): String {
   when (r) {
-    is ValueResult<Int> -> "value ${r.value}";
-    else -> "done";
+    is ValueResult<Int> -> "value ${r.value}",
+    else -> "done",
   }
 }
 let it = make { (n: Int): GeneratorResult<Int> extends GeneratorFn =>

@@ -31,7 +31,7 @@ pub enum Macro {
     And,
     Or,
     Orelse,
-    /// `when (x) { 0 -> a; is T -> b; else -> c }`.
+    /// `when (x) { 0 -> a, is T -> b, else -> c }`.
     When,
     /// `a ?? b`: `b` if `a` is null.
     Coalesce,

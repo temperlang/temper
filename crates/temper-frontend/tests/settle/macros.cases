@@ -455,7 +455,7 @@ class C(
   private helper(i: Int): Int { i + y }
   public greet(): Void { this.z = helper(z); }
   public get name(): String { x }
-  public set name(v: String): Void { x = v }
+  public set name(v: String): Void { x = v; }
 }
 let c = new C("Hello");
 c.greet();
@@ -478,7 +478,7 @@ c.greet();
       ^greet:11
       (Fn Void (Block (Assign (Call . this#6 \z) (Call helper:10 z:9)) #void)))
     (Get ^name:12 (Fn String (Block x:7)))
-    (Set ^name:13 (Fn (Let ^v:15 String) Void (Block (Assign x:7 v:15)))))
+    (Set ^name:13 (Fn (Let ^v:15 String) Void (Block (Assign x:7 v:15) #void))))
   (Let ^c:2 (Call new C:1 "Hello"))
   (Call (Call . c:2 \greet))
   #void)
@@ -633,9 +633,9 @@ Failed: Void expressions cannot be used as values
 === when with case patterns, which need types, and invalid cases
 let f(x: Int): String {
   when (x) {
-    0 -> "zero";
-    case word(1), 2 -> "pattern";
-    else -> "other";
+    0 -> "zero",
+    case word(1), 2 -> "pattern",
+    else -> "other",
   }
 }
 console.log(f(0));
@@ -659,6 +659,50 @@ console.log(f(1));
 error 58..70: Not supported yet: case patterns, which need types
 log zero
 Failed: Not supported yet: case patterns, which need types
+
+=== a trailing pattern with no arrow is a missing case value
+let f(x: Int): String {
+  when (x) { 0 -> "zero", 1 }
+}
+--- settled
+(Block
+  (Let
+    ^f:0
+    (Fn
+      (Let ^x:1 Int)
+      String
+      (Block (Block (If (Call == x:1 0) "zero" (Block)))))))
+error 50..50: Missing case value
+error 54..55: Cannot assign to String from Void
+
+=== an assignment arm written as a do block
+var ok = true;
+let check(x: Int): Void {
+  when (x) {
+    0 -> do { ok = false; },
+    else -> do { console.log("fine"); },
+  }
+}
+check(0);
+console.log(ok.toString());
+--- settled
+(Block
+  (Var ^ok:0 true)
+  (Let
+    ^check:1
+    (Fn
+      (Let ^x:2 Int)
+      Void
+      (Block
+        (Block
+          (If
+            (Call == x:2 0)
+            (Block (Assign ok:0 false) #void)
+            (Block (Call (Call . console \log) "fine") #void))))))
+  (Call check:1 0)
+  (Call (Call . console \log) (Call (Call . ok:0 \toString)))
+  #void)
+log false
 
 === statements in strings, appended to a StringBuilder, as Kotlin's StringExprMacro
 let guests = ["Hilo, HI", "you"];

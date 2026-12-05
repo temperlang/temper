@@ -997,48 +997,56 @@ f() orelse g() orelse h()
 
 === whenBlock
 when (x) {
-  pattern0, pattern1                  -> consequent1();
-  pattern2, pattern3 given condition1 -> consequent2();
-  pattern4                            -> consequent3();
-  given condition2                    -> consequent4();
-  else                                -> consequent5();
+  pattern0, pattern1                  -> consequent1(),
+  pattern2, pattern3 given condition1 -> consequent2(),
+  pattern4                            -> consequent3(),
+  given condition2                    -> consequent4(),
+  else                                -> consequent5(),
 }
 --- tree
 (Curly
   (Paren when "(" x ")")
   {
-  (Semi
-    (ThinArrow (Comma pattern0 , pattern1) -> (Paren consequent1 "(" ")"))
-    ;
-    (ThinArrow
-      (InfixGiven (Comma pattern2 , pattern3) given condition1)
-      ->
-      (Paren consequent2 "(" ")"))
-    ;
-    (ThinArrow pattern4 -> (Paren consequent3 "(" ")"))
-    ;
-    (ThinArrow (PrefixGiven given condition2) -> (Paren consequent4 "(" ")"))
-    ;
-    (ThinArrow else -> (Paren consequent5 "(" ")"))
-    ;)
+  (InfixGiven
+    (InfixGiven
+      (Comma
+        pattern0
+        ,
+        (ThinArrow pattern1 -> (Paren consequent1 "(" ")"))
+        ,
+        pattern2
+        ,
+        pattern3)
+      given
+      (Comma
+        (ThinArrow condition1 -> (Paren consequent2 "(" ")"))
+        ,
+        (ThinArrow pattern4 -> (Paren consequent3 "(" ")"))
+        ,))
+    given
+    (Comma
+      (ThinArrow condition2 -> (Paren consequent4 "(" ")"))
+      ,
+      (ThinArrow else -> (Paren consequent5 "(" ")"))
+      ,))
   })
 
 === whenCurlyIs
 when (x) {
   apple -> do {
     banana
-  }
-  is Cherry -> durian;
+  },
+  is Cherry -> durian,
 }
 --- tree
 (Curly
   (Paren when "(" x ")")
   {
-  (Semi
+  (Comma
     (ThinArrow apple -> (Curly do { banana }))
-    ;
+    ,
     (ThinArrow (PreIs is Cherry) -> durian)
-    ;)
+    ,)
   })
 
 === angleBracketConfusion
@@ -1129,24 +1137,20 @@ a.is
 
 === caseInArrow
 match {
-  case a -> f(1);
-  case b(), case c() -> ...;
+  case a -> f(1),
+  case b(), case c() -> ...,
 }
 --- tree
 (Curly
   match
   {
-  (Semi
+  (Comma
     (ThinArrow (PreCase case a) -> (Paren f "(" 1 ")"))
-    ;
-    (ThinArrow
-      (Comma
-        (PreCase case (Paren b "(" ")"))
-        ,
-        (PreCase case (Paren c "(" ")")))
-      ->
-      (Ellipsis ...))
-    ;)
+    ,
+    (PreCase case (Paren b "(" ")"))
+    ,
+    (ThinArrow (PreCase case (Paren c "(" ")")) -> (Ellipsis ...))
+    ,)
   })
 
 === postfixColon

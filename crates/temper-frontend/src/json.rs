@@ -1163,7 +1163,7 @@ impl Settle {
                                     depth + 2,
                                 )?;
                             }
-                            writeln!(out, "{indent}  }};").unwrap();
+                            writeln!(out, "{indent}  }},").unwrap();
                             continue;
                         }
                         writeln!(out, "{indent}  is {ty_ph} -> when ({local}.content) {{").unwrap();
@@ -1171,9 +1171,9 @@ impl Settle {
                             let v = g.ph(Sub::Value((*v).clone()));
                             writeln!(out, "{indent}    {v} -> do {{").unwrap();
                             self.plant_tree(g, sub, subtypes, class_text, names, out, depth + 3)?;
-                            writeln!(out, "{indent}    }};").unwrap();
+                            writeln!(out, "{indent}    }},").unwrap();
                         }
-                        writeln!(out, "{indent}  }};").unwrap();
+                        writeln!(out, "{indent}  }},").unwrap();
                     }
                     writeln!(out, "{indent}  else ->").unwrap();
                     checks(g, names, out, depth + 2)?;

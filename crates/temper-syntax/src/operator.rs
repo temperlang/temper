@@ -163,19 +163,21 @@ use Spacing::{After, AsWritten, Spaced, Tight};
 // tried first, as `Angle` before `Lt`.
 operators! {
     Root = op(i32::MIN, "", Prefix).arity(0, MANY),
-    SemiSemiSemi = op(-6, ";;;", Separator).right(),
-    Arrow = op(-5, "=>", Separator).right().spacing(Spaced),
-    Semi = op(-4, ";", Separator).right().spacing(After),
+    SemiSemiSemi = op(-8, ";;;", Separator).right(),
+    Arrow = op(-7, "=>", Separator).right().spacing(Spaced),
+    Semi = op(-6, ";", Separator).right().spacing(After),
     // Only for markers like `mixin("name"):` between statements.
-    SelectivePostColon = op(-3, ":", Postfix).fixed().spacing(AsWritten),
+    SelectivePostColon = op(-5, ":", Postfix).fixed().spacing(AsWritten),
+    InfixGiven = op(-4, "given", Infix),
+    PrefixGiven = op(-4, "given", Prefix),
+    Of = op(-4, "of", Infix).right(),
+    Comma = op(-3, ",", Separator).right().spacing(After),
+    // Just above `,`, so `when` arms are a comma list, with a `return`,
+    // `throw` or `yield` body ending at the next `,` too (RFC 698).
     ThinArrow = op(-2, "->", Infix).right(),
-    InfixGiven = op(-1, "given", Infix),
-    PrefixGiven = op(-1, "given", Prefix),
     Return = op(-1, "return", Prefix).min(0),
     Throw = op(-1, "throw", Prefix),
     Yield = op(-1, "yield", Prefix).min(0),
-    Of = op(-1, "of", Infix).right(),
-    Comma = op(0, ",", Separator).right().spacing(After),
     // `label: stmt`, below comma so `{ a: b, c: d }` works as a bag.
     LowColon = op(1, ":", Infix).fixed().spacing(After),
     PreCase = op(1, "case", Prefix),

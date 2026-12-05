@@ -2002,7 +2002,7 @@ impl Translator<'_> {
 
     /// Whether a `let`'s initializer is an `if` (or a `when`, which is
     /// one) with a branch that jumps, as std's `escapeXml` has:
-    /// `let esc = when (c) { … -> continue; else -> "…" }`.
+    /// `let esc = when (c) { … -> continue, else -> "…" }`.
     fn jumps_in_init(&self, node: FNode) -> bool {
         let init = core::let_parts(&self.s.library.tree, node).2;
         init.is_some_and(|i| {

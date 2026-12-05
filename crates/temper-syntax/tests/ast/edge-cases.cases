@@ -260,11 +260,11 @@ k { x => y }
 
 === match
 when (x) {
-  0 -> a;
-  1, 2, -> b;
-  is T -> c;
-  case (q) -> d;
-  else -> e;
+  0 -> a,
+  1, 2 -> b,
+  is T -> c,
+  case (q) -> d,
+  else -> e,
 }
 --- ast
 (Call
@@ -287,8 +287,7 @@ when (x) {
       (Call #postponedCase (Call #list "(" \q ")"))
       d
       \default
-      e
-      #void)))
+      e)))
 
 === objects and blocks
 let o = { a: 1, b, class: C };
@@ -895,10 +894,10 @@ g()
 error 12..13: Expected `;` between statements
 
 === no semicolon needed after an object literal's close
-let o = { a: 1 }
+return { a: 1 }
 f();
 --- ast
-(Block (Decl ^o \init (Call new #void \a 1)) (Call f) #void)
+(Block (Call return (Call new #void \a 1)) (Call f) #void)
 
 === for headers with empty parts
 for (var i = 0;;) {}
@@ -987,3 +986,369 @@ let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
   (Decl ^"a b" \init c)
   (Call #desugarOperation + "a b" (Call %. c \d))
   #void)
+
+=== missing semicolon after a block-final assignment
+if (c) { x = 1 }
+if (c) { i += 1 }
+if (c) { i++ }
+if (c) { _ = f() }
+--- ast
+(Block
+  (Call if c (Fun (Block (Call #desugarOperation = x 1))))
+  (Call if c (Fun (Block (Call #desugarOperation += i 1))))
+  (Call if c (Fun (Block (Call #desugarOperation %_++ i))))
+  (Call if c (Fun (Block (Call #desugarOperation = _ (Call f))))))
+error 13..14: Expected `;` after an assignment or an initialized declaration
+error 31..32: Expected `;` after an assignment or an initialized declaration
+error 45..47: Expected `;` after an assignment or an initialized declaration
+error 65..66: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a block-final assignment in a block lambda
+xs.forEach { (x): Void => count += 1 };
+--- ast
+(Block
+  (Call
+    (Call %. xs \forEach)
+    (Fun
+      (Block \_complexArg_ x)
+      \outType
+      Void
+      (Block (Call #desugarOperation += count 1))))
+  #void)
+error 35..36: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after an assignment ending in a block, and after `_ =` of a trailing-block call
+x = if (c) {
+  1
+} else {
+  2
+}
+_ = xs.map { (x): Int => x + 1 }
+f();
+--- ast
+(Block
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Call
+    #desugarOperation
+    =
+    _
+    (Call
+      (Call %. xs \map)
+      (Fun
+        (Block \_complexArg_ x)
+        \outType
+        Int
+        (Block (Call #desugarOperation + x 1)))))
+  (Call f)
+  #void)
+error 30..31: Expected `;` after an assignment or an initialized declaration
+error 63..64: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a let initialized by if, when, or a trailing-block call
+let a = if (c) {
+  1
+} else {
+  2
+}
+let b = when (k) {
+  1 -> "a",
+  else -> "b",
+}
+var c = apply { 1 }
+--- ast
+(Block
+  (Decl ^a \init (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Decl ^b \init (Call when k (Fun (Block \case 1 "a" \default "b"))))
+  (Call @ var (Decl ^c \init (Call apply (Fun (Block 1))))))
+error 34..35: Expected `;` after an assignment or an initialized declaration
+error 82..83: Expected `;` after an assignment or an initialized declaration
+error 102..103: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a property initializer, last in its class too
+class C {
+  public static flag: P = doPure { 1 }
+  public y: Int = 2
+}
+--- ast
+(Call
+  class
+  \word
+  ^C
+  (Fun
+    (Block
+      (Call
+        @
+        public
+        (Call
+          @
+          static
+          (Call
+            #desugarOperation
+            =
+            (Call : flag P)
+            (Call doPure (Fun (Block 1))))))
+      (Call @ public (Call #desugarOperation = (Call : y Int) 2)))))
+error 47..48: Expected `;` after an assignment or an initialized declaration
+error 67..68: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a module's last assignment
+f();
+x = 1
+--- ast
+(Block (Call f) (Call #desugarOperation = x 1))
+error 9..10: Expected `;` after an assignment or an initialized declaration
+
+=== no semicolon needed after a function declaration, in a for header, or after other block-final statements
+let f(): Int { 1 }
+for (var i = 0; i < 2; i += 1) { g(i) }
+let h(x: Int): Int { return x }
+class D { public z(): Int { 2 } }
+do { f() }
+let s = 1;
+--- ast
+(Block
+  (Call let \word ^f \outType Int (Fun (Block 1)))
+  (Call
+    for
+    \__flowInit
+    (Call @ var (Decl ^i \init 0))
+    \cond
+    (Call #desugarOperation < i 2)
+    \incr
+    (Call #desugarOperation += i 1)
+    (Fun (Block (Call g i))))
+  (Call
+    let
+    \word
+    ^h
+    (Block \_complexArg_ x \type Int)
+    \outType
+    Int
+    (Fun (Block (Call return x))))
+  (Call
+    class
+    \word
+    ^D
+    (Fun (Block (Call @ public (Call z \outType Int (Fun (Block 2)))))))
+  (Call do (Fun (Block (Call f))))
+  (Decl ^s \init 1)
+  #void)
+
+=== assignments and initialized declarations ending in a written semicolon
+if (c) { x = 1; } else { x = 2; }
+xs.forEach { (x): Void => count += 1; };
+x = if (c) { 1 } else { 2 };
+_ = xs.map { (x): Int => x + 1 };
+let y = when (k) { 1 -> "a", else -> "b" };
+public static flag: ParamKind = doPure { new ParamKind("flag") };
+--- ast
+(Block
+  (Call
+    if
+    c
+    (Fun (Block (Call #desugarOperation = x 1) #void))
+    \callJoin:
+    \else
+    (Fun (Block (Call #desugarOperation = x 2) #void)))
+  (Call
+    (Call %. xs \forEach)
+    (Fun
+      (Block \_complexArg_ x)
+      \outType
+      Void
+      (Block (Call #desugarOperation += count 1) #void)))
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Call
+    #desugarOperation
+    =
+    _
+    (Call
+      (Call %. xs \map)
+      (Fun
+        (Block \_complexArg_ x)
+        \outType
+        Int
+        (Block (Call #desugarOperation + x 1)))))
+  (Decl ^y \init (Call when k (Fun (Block \case 1 "a" \default "b"))))
+  (Call
+    @
+    public
+    (Call
+      @
+      static
+      (Call
+        #desugarOperation
+        =
+        (Call : flag ParamKind)
+        (Call doPure (Fun (Block (Call new ParamKind "flag")))))))
+  #void)
+
+=== when arms separated by commas, with a trailing comma
+when (x) {
+  0 -> a,
+  is T -> c,
+  case (q) -> d,
+  else -> e,
+}
+when (y) { 0 -> a, else -> b }
+--- ast
+(Block
+  (Call
+    when
+    x
+    (Fun
+      (Block
+        \case
+        0
+        a
+        \case_is
+        T
+        c
+        \case_case
+        (Call #postponedCase (Call #list "(" \q ")"))
+        d
+        \default
+        e)))
+  (Call when y (Fun (Block \case 0 a \default b))))
+
+=== when alternatives join the next arm
+when (x) { 1, 2, 3 -> "few", is A, is B -> f(a, b), else -> "many" }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      1
+      \case
+      2
+      \case
+      3
+      "few"
+      \case_is
+      A
+      \case_is
+      B
+      (Call f a b)
+      \default
+      "many")))
+
+=== a when arm's body ends at a comma, after return, throw, and yield too
+when (x) { 0 -> return a, 1 -> throw b, 2 -> yield, else -> return }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      0
+      (Call return a)
+      \case
+      1
+      (Call throw b)
+      \case
+      2
+      (Call yield)
+      \default
+      (Call return))))
+
+=== a semicolon between when arms is an error, and both arms parse
+when (x) {
+  0 -> a;
+  1 -> b,
+}
+--- ast
+(Call when x (Fun (Block \case 0 a \case 1 b)))
+error 19..20: Use `,` between `when` arms, not `;`
+
+=== a trailing semicolon after the last when arm is an error
+when (x) { 0 -> a, else -> b; }
+--- ast
+(Call when x (Fun (Block \case 0 a \default b)))
+error 28..29: Use `,` between `when` arms, not `;`
+
+=== a missing comma between when arms on one line, and after a close brace that ends a line
+when (x) { 0 -> a 1 -> b }
+when (y) {
+  0 -> do {
+    f();
+  }
+  else -> c,
+}
+--- ast
+(Block
+  (Call when x (Fun (Block \case 0 a \case 1 b)))
+  (Call
+    when
+    y
+    (Fun (Block \case 0 (Call do (Fun (Block (Call f) #void))) \default c))))
+error 16..17: Expected `,` between `when` arms
+error 61..62: Expected `,` between `when` arms
+
+=== a comma before a when arm's arrow doesn't parse
+when (x) { 1, 2, -> b }
+--- ast
+(Call when x (Fun (Block (Call #, 1 2 (Error)))))
+error 17..21: Expected a ListElement here
+
+=== a second arrow in a when arm needs parentheses
+when (x) { 0 -> a -> b, 1 -> (a -> b), (c -> d) -> e }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      0
+      (Call #desugarOperation -> a b)
+      \case
+      1
+      (Call #desugarOperation -> a b)
+      \case
+      (Call #desugarOperation -> c d)
+      e)))
+error 18..20: Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`
+
+=== an assignment as a when arm's body is an error, but not in a do block
+when (x) {
+  0 -> ok = false,
+  1 -> i++,
+  2 -> _ = f(),
+  3 -> (y = 1),
+  else -> do { ok = false; },
+}
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      0
+      (Call #desugarOperation = ok false)
+      \case
+      1
+      (Call #desugarOperation %_++ i)
+      \case
+      2
+      (Call #desugarOperation = _ (Call f))
+      \case
+      3
+      (Call #desugarOperation = y 1)
+      \default
+      (Call do (Fun (Block (Call #desugarOperation = ok false) #void))))))
+error 18..28: Write an assignment arm as `-> do { x = 1; }`
+error 37..40: Write an assignment arm as `-> do { x = 1; }`
+error 49..56: Write an assignment arm as `-> do { x = 1; }`
+error 65..72: Write an assignment arm as `-> do { x = 1; }`

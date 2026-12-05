@@ -151,7 +151,7 @@ the only way to make one.
         this._done = true; // GeneratorFns are not re-entrant.
         let result: GeneratorResult<YIELD> = generatorFn();
         when (result) {
-          is ValueResult<YIELD> -> do { this._done = false }
+          is ValueResult<YIELD> -> do { this._done = false; },
           is DoneResult<YIELD> -> void
         }
         return result;
@@ -185,7 +185,7 @@ the only way to make one.
         this._done = true; // GeneratorFns are not re-entrant.
         let result: GeneratorResult<YIELD> = generatorFn();
         when (result) {
-          is ValueResult<YIELD> -> do { this._done = false }
+          is ValueResult<YIELD> -> do { this._done = false; },
           is DoneResult<YIELD> -> void
         }
         return result;

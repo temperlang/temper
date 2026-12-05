@@ -48,6 +48,7 @@ do { 789 };
 ++x
 --- ast
 (Call #desugarOperation ++ x)
+error 2..3: Expected `;` after an assignment or an initialized declaration
 
 === noPrefixInfixAmbiguityExpr (from Expr)
 x - -y
@@ -62,6 +63,7 @@ x = a + b * c
   =
   x
   (Call #desugarOperation + a (Call #desugarOperation * b c)))
+error 12..13: Expected `;` after an assignment or an initialized declaration
 
 === bracketsContainingThings
 do { foo(1); bar(); baz(x,++y); }
@@ -115,33 +117,34 @@ if (a) { x++; } else if (b) { y++; } else { z--; }
 
 === whenBlock
 let x = when (thing) {
-  is SomeType -> thing.blah;
+  is SomeType -> thing.blah,
   someValue, other,
-    is SomeOtherType -> 2;
-  else -> 3;
-}
+    is SomeOtherType -> 2,
+  else -> 3,
+};
 --- ast
-(Decl
-  ^x
-  \init
-  (Call
-    when
-    thing
-    (Fun
-      (Block
-        \case_is
-        SomeType
-        (Call %. thing \blah)
-        \case
-        someValue
-        \case
-        other
-        \case_is
-        SomeOtherType
-        2
-        \default
-        3
-        #void))))
+(Block
+  (Decl
+    ^x
+    \init
+    (Call
+      when
+      thing
+      (Fun
+        (Block
+          \case_is
+          SomeType
+          (Call %. thing \blah)
+          \case
+          someValue
+          \case
+          other
+          \case_is
+          SomeOtherType
+          2
+          \default
+          3))))
+  #void)
 
 === postfixQuestionMarkForNullableType
 let f(x: T?): T? {
@@ -182,6 +185,7 @@ x += (y * ) + 3
 --- ast
 (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
 error 6..9: Expected a Expression here
+error 14..15: Expected `;` after an assignment or an initialized declaration
 
 === errorDoesNotEscapeFunctionBody
 function f(x) { return x + ; }
@@ -210,6 +214,7 @@ let x;
 let x = 1
 --- ast
 (Decl ^x \init 1)
+error 8..9: Expected `;` after an assignment or an initialized declaration
 
 === declarationWithType
 let x : number
@@ -220,6 +225,7 @@ let x : number
 let x : number = 1
 --- ast
 (Decl ^x \type number \init 1)
+error 17..18: Expected `;` after an assignment or an initialized declaration
 
 === multiDeclaration
 let x : number, y = 1;
@@ -240,6 +246,7 @@ let x : T<A, B> | false = a < b && new T()
   (Call #desugarOperation | (Call #<> T A B) false)
   \init
   (Call #desugarOperation && (Call #desugarOperation < a b) (Call new T)))
+error 41..42: Expected `;` after an assignment or an initialized declaration
 
 === constructorExpressionOfParameterizedType
 x = new T<u>(a < b, (c > d))
@@ -253,6 +260,7 @@ x = new T<u>(a < b, (c > d))
     (Call #<> T u)
     (Call #desugarOperation < a b)
     (Call #desugarOperation > c d)))
+error 27..28: Expected `;` after an assignment or an initialized declaration
 
 === declarationInForHeader
 for (var i = 0; cond; incr) { body }
@@ -611,6 +619,7 @@ let blockParseTreeData = \{ f(${ x }); }
       (Call %unhole (Fun x))
       (Call %quasiLeaf ")"))
     (Call %quasiLeaf ";")))
+error 39..40: Expected `;` after an assignment or an initialized declaration
 
 === parenthesizedQuasi
 let ifAst = \( if (${ x }) { f(${ x }) } )
@@ -623,6 +632,7 @@ let ifAst = \( if (${ x }) { f(${ x }) } )
       if
       (Call %unhole (Fun x))
       (Fun (Block (Call f (Call %unhole (Fun x))))))))
+error 41..42: Expected `;` after an assignment or an initialized declaration
 
 === expressionCanMissSemisAtEndOfBlockOrFile
 do {foo()}
@@ -762,6 +772,7 @@ do { f() }
 let nym`=` = "="
 --- ast
 (Decl ^= \init "=")
+error 15..16: Expected `;` after an assignment or an initialized declaration
 
 === emptyQuotedIdentifierDisallowed
  nym`` 
@@ -772,6 +783,7 @@ let nym`=` = "="
 @(S..T) let x : T = 123
 --- ast
 (Call @ (Call #desugarOperation .. S T) (Decl ^x \type T \init 123))
+error 20..23: Expected `;` after an assignment or an initialized declaration
 
 === controlFlowWithLifespan
 @(S..T) fn () { }
@@ -817,31 +829,37 @@ foo: until (x) { stuff(); }
 [a, b] = f()
 --- ast
 (Call #desugarOperation = (Call #list a b) (Call f))
+error 11..12: Expected `;` after an assignment or an initialized declaration
 
 === multiLet
 let [a, b, c is T] = f()
 --- ast
 (Decl (Call #, ^a ^b ^c \type T) \init (Call f))
+error 23..24: Expected `;` after an assignment or an initialized declaration
 
 === multiLetInFirstPosition
 let [a] = f(), b = g()
 --- ast
 (Block (Decl (Call #, ^a) \init (Call f)) (Decl ^b \init (Call g)))
+error 21..22: Expected `;` after an assignment or an initialized declaration
 
 === multiLetInSecondPosition
 let a: T, [b] = f()
 --- ast
 (Block (Decl ^a \type T) (Decl (Call #, ^b) \init (Call f)))
+error 18..19: Expected `;` after an assignment or an initialized declaration
 
 === letDotDotDot
 let [...] = import("thing")
 --- ast
 (Decl (Call #, \...) \init (Call import "thing"))
+error 26..27: Expected `;` after an assignment or an initialized declaration
 
 === multiLetNamed
 let { a is S, b, c as d is T } = f()
 --- ast
 (Decl (Call %{} ^a \type S ^b ^c \as ^d \type T) \init (Call f))
+error 35..36: Expected `;` after an assignment or an initialized declaration
 
 === multiLetNamedTrailingCommaMultiPos
 let { a } = o, { b, } = p;
@@ -852,6 +870,7 @@ let { a } = o, { b, } = p;
 let { a: { b }, c: { d, e } } = f()
 --- ast
 (Decl (Call %{} ^a \as (Call %{} ^b) ^c \as (Call %{} ^d ^e)) \init (Call f))
+error 34..35: Expected `;` after an assignment or an initialized declaration
 
 === blockLambdaEmptyArgumentListNoInit
 f { () =>
@@ -1182,6 +1201,7 @@ public static let x
 export let x = 1
 --- ast
 (Call @ export (Decl ^x \init 1))
+error 15..16: Expected `;` after an assignment or an initialized declaration
 
 === explicitPublicStaticAnnotation
 @public @static let x
@@ -1197,11 +1217,13 @@ let f(@Foo bar: T) {}
 const one = 1
 --- ast
 (Call @ const (Decl ^one \init 1))
+error 12..13: Expected `;` after an assignment or an initialized declaration
 
 === varDecl
 var x = 1
 --- ast
 (Call @ var (Decl ^x \init 1))
+error 8..9: Expected `;` after an assignment or an initialized declaration
 
 === varMultiDecl
 var x, y
@@ -1244,6 +1266,7 @@ f(@D() (fn {}))
 @Decorator(arg) let [x, y] = 1
 --- ast
 (Call @ (Call Decorator arg) (Decl (Call #, ^x ^y) \init 1))
+error 29..30: Expected `;` after an assignment or an initialized declaration
 
 === arrowWithExprBody
 hi { x: T => x + x }
@@ -1264,6 +1287,7 @@ label : do { a = b } while ( c = d )
     \callJoin:
     \while
     (Block \_complexArg_ c \default d)))
+error 17..18: Expected `;` after an assignment or an initialized declaration
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}
@@ -1461,29 +1485,22 @@ yield();
 
 === caseKeywordWhenCases
 when (x) {
-  case foo(bar) -> y;
+  case foo(bar) -> y,
 }
 --- ast
 (Call
   when
   x
   (Fun
-    (Block
-      \case_case
-      (Call #postponedCase (Call #list \foo "(" \bar ")"))
-      y
-      #void)))
+    (Block \case_case (Call #postponedCase (Call #list \foo "(" \bar ")")) y)))
 
 === whenCaseBreaks
 when (x) {
-  foo, bar -> f();
-  else -> break;
+  foo, bar -> f(),
+  else -> break,
 }
 --- ast
-(Call
-  when
-  x
-  (Fun (Block \case foo \case bar (Call f) \default (Call break) #void)))
+(Call when x (Fun (Block \case foo \case bar (Call f) \default (Call break))))
 
 === abnormalQuotedIdentifier
 let nym`ϓ`, nym`\u03D3` = "ϓ";

@@ -74,11 +74,11 @@ one keeps it, so `let s = "${s}!"` reads the earlier `s`:
 
 <!-- repl: restart -->
 ```console
-$ let s = "first"
+$ let s = "first";
 interactive#0: void
 $ let shout(): String { "${s}!" }
 interactive#1: void
-$ let s = "${s} and second"
+$ let s = "${s} and second";
 interactive#2: void
 $ s
 interactive#3: "first and second"
@@ -102,9 +102,9 @@ line with the span marked:
 
 <!-- repl: restart -->
 ```console
-$ let total: Int = "many"
+$ let total: Int = "many";
 interactive#0:1:18: error: Cannot assign to Int32 from String
-    let total: Int = "many"
+    let total: Int = "many";
                      ^^^^^^
 interactive#0: void
 $ total + nope
@@ -119,7 +119,7 @@ the session goes on. A declaration whose input failed stays declared,
 and a later read of it fails, saying why:
 
 ```console
-$ let half = 1 / 0
+$ let half = 1 / 0;
 interactive#2: fail
 $ half + 1
 Failed: half has no value: interactive#2 failed
@@ -156,7 +156,7 @@ when a later input resolves it:
 ```console
 $ let reply = new PromiseBuilder<String>();
 interactive#0: void
-$ let answer = await reply.promise
+$ let answer = await reply.promise;
 1 promise is unresolved.
 interactive#1: fail
 $ reply.complete("yes");
@@ -204,11 +204,11 @@ translate it, put it in an `async` block.
 
 <!-- repl: restart -->
 ```console
-$ let x = 1
+$ let x = 1;
 interactive#0: void
-$ let x = x + 1
+$ let x = x + 1;
 interactive#1: void
-$ let unused = 0
+$ let unused = 0;
 interactive#2: void
 $ x * 10
 interactive#3: 20

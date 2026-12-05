@@ -1300,6 +1300,29 @@ to report those inputs as expected.
   `missing-semicolon`. Our funtests differ from Kotlin's copies by the
   `;`s this added (in `limits`, `defaulting`, `sorting`, and seven
   more), which Kotlin accepts too, as it does those in `lib/std`.
+- **Assignments and initialized declarations end in a written `;`**
+  (RFC 698's R3, decided by Tom 2026-12-04): `x = 1`, `i++`, `_ = f()`
+  and `let x = 1` (a property's too) without a `;` after them, also
+  last in a block or a module, in the REPL too, or after a `}` (where
+  the token adapter's `;` doesn't count), are a `MissingSemicolon`
+  error, "Expected `;` after an assignment or an initialized
+  declaration", at the statement's last token, with no `Error` node, so
+  the statement still lifts as written. `deviations.py` excuses such
+  inputs as `assignment-semicolon`, as it does `missing-semicolon`.
+- **`when` arms are separated by `,`** (RFC 698's R11 and R12, decided
+  by Tom 2026-12-04), where Kotlin makes each arm a statement ending in
+  `;`. `->` binds just more tightly than `,`, and `return`, `throw` and
+  `yield` more tightly than `->`, so a body ends at the next `,`;
+  `1, 2 -> b` groups alternatives with the next arm, as the grammar's
+  `MatchList` lifts them, to the same flat `\case` list Kotlin's
+  `MatchBranch`es give. A `;` between or after arms is an error ("Use `,`
+  between `when` arms, not `;`"), as is a missing `,` (a block body's
+  too), a second top-level `->` in an arm, and an assignment as its
+  body. `[a -> b, c -> d]` is two arrows, and `(a -> b)` an operation,
+  not a lifted arm. `given` guards, unsupported, parse differently.
+  Kotlin can't parse the new form, so our funtests, testkit and
+  `lib/std` no longer build with it; `deviations.py` excuses inputs
+  with comma-separated arms as `when-commas`.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

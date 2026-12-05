@@ -230,10 +230,11 @@ impl Formatter<'_> {
             .role(previous)
             .is_some_and(|r| r.1 == Operator::LowColon);
         // A comma between supertypes (`extends A,\n B`) continues the
-        // header.
+        // header, and one between a `when` arm's alternatives the arm.
         let supertypes = self
             .role(previous)
-            .is_some_and(|r| r.1 == Operator::ExtendsComma);
+            .is_some_and(|r| r.1 == Operator::ExtendsComma)
+            || self.arm_commas.alternatives.contains(&previous.start);
         let ends = match self.stack.last() {
             Some(o) if o.round => text == "," || (text == ";" && o.contents_own_line),
             _ => label || matches!(text, ";" | "{" | "}" | "=>") || (text == "," && !supertypes),

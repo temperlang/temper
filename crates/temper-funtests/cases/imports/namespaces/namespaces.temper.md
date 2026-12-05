@@ -32,8 +32,8 @@ A class here may extend an interface there, and `is` checks its classes:
     let mixed: List<shapes.Shape> = [new Circle(2), new shapes.Square(2)];
     for (let s of mixed) {
       when (s) {
-        is shapes.Square -> console.log("a square of ${s.area()}");
-        else -> console.log("something else of ${s.area()}");
+        is shapes.Square -> console.log("a square of ${s.area()}"),
+        else -> console.log("something else of ${s.area()}"),
       }
     }
 

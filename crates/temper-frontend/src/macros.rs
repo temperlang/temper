@@ -981,7 +981,7 @@ impl Settle {
         self.rewrite(call, NodeKind::Block, 0, &statements);
     }
 
-    /// `when (x) { 0, 1 -> a; is T -> b; else -> c }` is, as in Kotlin
+    /// `when (x) { 0, 1 -> a, is T -> b, else -> c }` is, as in Kotlin
     /// Temper, `do { let t = x; if (t == 0 || t == 1) { a } else if (t is
     /// T) { b } else { c } }`, with no temporary if `x` is a name. Without
     /// `else`, it's void when nothing matches. A `case` pattern, `case

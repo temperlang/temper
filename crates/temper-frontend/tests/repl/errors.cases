@@ -1,15 +1,15 @@
 # REPL sessions: errors, failures, and Kotlin's REPL bugs, fixed.
 === bad code reports, and the session goes on
-let = 3
+let = 3;
 1 +
 2
 nope()
 1 + 2
 --- transcript
 interactive#0:1:1: error: Cannot assign to let, which is not a var
-    let = 3
+    let = 3;
     ^^^
-interactive#0: 3
+interactive#0: void
 interactive#1:1:1: error: Expected a TopLevel here
     1 +
     ^^^
@@ -22,11 +22,11 @@ interactive#3: fail
 interactive#4: 3
 
 === a type error still runs
-let t: Int = "s"
+let t: Int = "s";
 t
 --- transcript
 interactive#0:1:14: error: Cannot assign to Int32 from String
-    let t: Int = "s"
+    let t: Int = "s";
                  ^^^
 interactive#0: void
 interactive#1: "s"
@@ -53,9 +53,9 @@ interactive#2: fail
 interactive#3: 2
 
 === a declaration whose input failed fails when read, saying why
-let z = 1 / 0
+let z = 1 / 0;
 z
-let w = z + 1
+let w = z + 1;
 --- transcript
 interactive#0: fail
 Failed: z has no value: interactive#0 failed
@@ -75,7 +75,7 @@ Failed: missing has not been declared
 interactive#1: fail
 
 === reassigning a let from a later input names its own input (Kotlin names the wrong one)
-let h = 1
+let h = 1;
 h = 2;
 h
 --- transcript
@@ -88,10 +88,10 @@ interactive#2: 1
 
 === a cyclic value prints (Kotlin's REPL overflowed and ended)
 class Node(public var next: Node?) {}
-let n = new Node(null)
+let n = new Node(null);
 n.next = n;
 n
-let lb = new ListBuilder<AnyValue>()
+let lb = new ListBuilder<AnyValue>();
 lb.add(lb);
 lb
 --- transcript

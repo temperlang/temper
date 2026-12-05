@@ -134,3 +134,8 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== `[a -> b, c -> d]` is two arrows
+[a -> b, c -> d]
+--- tree
+(SquareGroup "[" (Comma (ThinArrow a -> b) , (ThinArrow c -> d)) "]")

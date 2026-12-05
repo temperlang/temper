@@ -38,17 +38,17 @@
 63:10 -> ../classes.temper.md:190:9 (typeNamed)  typeNamed(n) { <- typeNamed(n: Int): Type {
 63:19 -> ../classes.temper.md:190:5  (n) { <- let typeNamed(n: Int): Type
 64:3 -> ../classes.temper.md:191:7  { <- when (n) {
-65:5 -> ../classes.temper.md:192:14  if (n === 0) { <- Void;
-66:7 -> ../classes.temper.md:192:14  return "undefined"; <- Void;
-67:12 -> ../classes.temper.md:193:14  if (n === 1) { <- Boolean;
-68:7 -> ../classes.temper.md:193:14  return "boolean"; <- Boolean;
-69:12 -> ../classes.temper.md:194:14  if (n === 2) { <- Int;
-70:7 -> ../classes.temper.md:194:14  return "number"; <- Int;
-71:12 -> ../classes.temper.md:195:14  if (n === 3) { <- Int64;
-72:7 -> ../classes.temper.md:195:14  return "bigint"; <- Int64;
-73:12 -> ../classes.temper.md:196:14  if (n === 4) { <- Float64;
-74:7 -> ../classes.temper.md:196:14  return "number"; <- Float64;
-76:7 -> ../classes.temper.md:197:17  return "string"; <- String;
+65:5 -> ../classes.temper.md:192:14  if (n === 0) { <- Void,
+66:7 -> ../classes.temper.md:192:14  return "undefined"; <- Void,
+67:12 -> ../classes.temper.md:193:14  if (n === 1) { <- Boolean,
+68:7 -> ../classes.temper.md:193:14  return "boolean"; <- Boolean,
+69:12 -> ../classes.temper.md:194:14  if (n === 2) { <- Int,
+70:7 -> ../classes.temper.md:194:14  return "number"; <- Int,
+71:12 -> ../classes.temper.md:195:14  if (n === 3) { <- Int64,
+72:7 -> ../classes.temper.md:195:14  return "bigint"; <- Int64,
+73:12 -> ../classes.temper.md:196:14  if (n === 4) { <- Float64,
+74:7 -> ../classes.temper.md:196:14  return "number"; <- Float64,
+76:7 -> ../classes.temper.md:197:17  return "string"; <- String,
 81:1 -> ../classes.temper.md:200:5  /** <- let same(t: Type): Type { t
 85:1 -> ../classes.temper.md:200:5  function same(t) { <- let same(t: Type): Type { t
 85:10 -> ../classes.temper.md:200:9 (same)  same(t) { <- same(t: Type): Type { t }

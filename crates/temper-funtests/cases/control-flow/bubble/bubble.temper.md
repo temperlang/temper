@@ -14,8 +14,8 @@ Code here is a bit silly, because `x as String` achieves the same effect, but
 this form exercises more constructs, unless we optimize it out at some point.
 
       when (x) {
-        is String -> x;
-        else -> bubble();
+        is String -> x,
+        else -> bubble(),
       }
     }
 
@@ -175,15 +175,15 @@ Lua was dropping match branches after the 2nd and before the `else` at the end.
     let branch(a: Int, b: Int): Void {
       let c = when (a) {
         0 -> when (b) {
-          0 -> "00";
-          1 -> "01";
-          2 -> "02";
-          else -> "0x";
-        }
-        1 -> "1x";
-        2 -> "2x";
-        3 -> "3x";
-        else -> "xx";
+          0 -> "00",
+          1 -> "01",
+          2 -> "02",
+          else -> "0x",
+        },
+        1 -> "1x",
+        2 -> "2x",
+        3 -> "3x",
+        else -> "xx",
       };
       console.log("branch(${a}, ${b}) -> ${c}");
     }

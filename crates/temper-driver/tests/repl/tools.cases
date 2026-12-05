@@ -64,8 +64,8 @@ function or type, as `help(greet)`, its signature and docs.
 interactive#7: void
 
 === translate shows an input with what it uses, names renamed
-let x = 1
-let x = x + 1
+let x = 1;
+let x = x + 1;
 let twice(n: Int): Int { n * 2 }
 twice(x)
 translate(3, "py")
@@ -107,7 +107,7 @@ Failed: translate: the language is cpp, csharp, java, js, lua, py, or rust
 interactive#6: fail
 
 === translate into each language
-let answer = 42
+let answer = 42;
 translate(0)
 --- transcript
 interactive#0: void
@@ -184,13 +184,13 @@ interactive#1: void
 class Point(public x: Int, public y: Int) {
   public sum(): Int { x + y }
 }
-let p = new Point(1, 2)
-let total = p.sum() + 1
+let p = new Point(1, 2);
+let total = p.sum() + 1;
 translate(2, "java")
 translate(2, "cpp")
 translate(2, "rust")
 translate(2, "csharp")
-let more = p.sum() + missing
+let more = p.sum() + missing;
 translate(7, "java")
 --- transcript
 interactive#0: Point
@@ -415,7 +415,7 @@ internal class Point
 }
 interactive#6: void
 interactive#7:1:22: error: missing has not been declared
-    let more = p.sum() + missing
+    let more = p.sum() + missing;
                          ^^^^^^^
 interactive#7: fail
 Failed: translate: the module has errors, so it isn't translated:
@@ -439,9 +439,9 @@ module interactive#0 {
 interactive#1: void
 
 === the REPL page's example (docs/tools/repl.md)
-let x = 1
-let x = x + 1
-let unused = 0
+let x = 1;
+let x = x + 1;
+let unused = 0;
 x * 10
 describe(1, "types")
 describe(3, "module")
@@ -472,11 +472,11 @@ interactive#6: void
 
 === translate shows the module's errors rather than code
 let q = new PromiseBuilder<Int>();
-let got = await q.promise
+let got = await q.promise;
 translate(1, "py")
 translate(1)
 describe(1, "tmpl")
-let bad: Int = "many"
+let bad: Int = "many";
 translate(5, "js")
 --- transcript
 interactive#0: void
@@ -495,7 +495,7 @@ interactive.temper:4:11: error: await outside generator function body
 A top-level await runs only in the REPL; to translate it, put it in an async block, as async { (): GeneratorResult<Empty> extends GeneratorFn => … }
 interactive#4: fail
 interactive#5:1:16: error: Cannot assign to Int32 from String
-    let bad: Int = "many"
+    let bad: Int = "many";
                    ^^^^^^
 interactive#5: void
 Failed: translate: the module has errors, so it isn't translated:
@@ -503,13 +503,13 @@ interactive.temper:2:16: error: Cannot assign to Int32 from String
 interactive#6: fail
 
 === translate takes earlier changes and drops imports repeated
-var v = 1
+var v = 1;
 v = 2;
 v
 translate(2, "py")
-let { Date } = import("std/temporal")
-let d1 = new Date(2020, 1, 2)
-let { Date } = import("std/temporal")
+let { Date } = import("std/temporal");
+let d1 = new Date(2020, 1, 2);
+let { Date } = import("std/temporal");
 "${d1.toString()} ${new Date(2021, 3, 4).toString()}"
 translate(7, "py")
 --- transcript

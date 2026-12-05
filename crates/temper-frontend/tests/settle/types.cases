@@ -367,8 +367,8 @@ error 8..20: No member isEmpty in null
 Failed: No member isEmpty in null
 
 === function results
-let count(): Void { var n = 0; n += 1 }
-let bump(): Void { var n = 0; n++ }
+let count(): Void { var n = 0; n += 1; }
+let bump(): Void { var n = 0; n++; }
 let one(): Int { 1 }
 let ignored(): Void { one() }
 let dropped(): Void { one(); }
@@ -376,21 +376,24 @@ let pick(c: Boolean): Int { if (c) { 1 } else { "x" } }
 let early(c: Boolean): Int { if (c) { return 1 }; return "y" }
 let nothing(): Int { return }
 let either(c: Boolean): String { do { 1 } orelse "z" }
-let cases(c: Boolean): Int { when (c) { true -> 1; else -> "w" } }
+let cases(c: Boolean): Int { when (c) { true -> 1, else -> "w" } }
 let loops(): Int { while (true) { return 1 } }
 let stops(): Int { panic() }
 let fine(x: Int): Boolean { x == 1 || x > 3 }
 let fallback(x: Int?): Int { x ?? 1 }
 --- settled
 (Block
-  (Let ^count:0 (Fn Void (Block (Var ^n:14 0) (Assign n:14 (Call + n:14 1)))))
+  (Let
+    ^count:0
+    (Fn Void (Block (Var ^n:14 0) (Assign n:14 (Call + n:14 1)) #void)))
   (Let
     ^bump:1
     (Fn
       Void
       (Block
         (Var ^n:15 0)
-        (Block (Let ^t#16 n:15) (Assign n:15 (Call + t#16 1)) t#16))))
+        (Block (Let ^t#16 n:15) (Assign n:15 (Call + t#16 1)) t#16)
+        #void)))
   (Let ^one:2 (Fn Int (Block 1)))
   (Let ^ignored:3 (Fn Void (Block (Call one:2))))
   (Let ^dropped:4 (Fn Void (Block (Call one:2) #void)))
@@ -402,15 +405,15 @@ let fallback(x: Int?): Int { x ?? 1 }
     (Fn
       (Let ^c:18 Boolean)
       Int
-      (Block (If c:18 (Block (Return @214 1)) (Block)) (Return @214 "y"))))
-  (Let ^nothing:7 (Fn Int (Block (Return @277 #void))))
+      (Block (If c:18 (Block (Return @216 1)) (Block)) (Return @216 "y"))))
+  (Let ^nothing:7 (Fn Int (Block (Return @279 #void))))
   (Let ^either:8 (Fn (Let ^c:19 Boolean) String (Block (Orelse (Block 1) "z"))))
   (Let
     ^cases:9
     (Fn (Let ^c:20 Boolean) Int (Block (Block (If (Call == c:20 true) 1 "w")))))
   (Let
     ^loops:10
-    (Fn Int (Block (Loop (If true (Block (Return @429 1)) (Break @448))))))
+    (Fn Int (Block (Loop (If true (Block (Return @431 1)) (Break @450))))))
   (Let ^stops:11 (Fn Int (Block (Call panic))))
   (Let
     ^fine:12
@@ -424,14 +427,12 @@ let fallback(x: Int?): Int { x ?? 1 }
       (Let ^x:22 (Call ? Int))
       Int
       (Block (Block (If (Call == x:22 #null) 1 x:22))))))
-error 31..37: Cannot assign to Void from Int32
-error 70..71: Cannot assign to Void from Int32
-error 119..124: Cannot assign to Void from Int32
-error 206..209: Cannot assign to Int32 from String
-error 264..274: Cannot assign to Int32 from String
-error 298..304: Cannot assign to Int32 from Void
-error 345..346: Cannot assign to String from Int32
-error 421..424: Cannot assign to Int32 from String
+error 121..126: Cannot assign to Void from Int32
+error 208..211: Cannot assign to Int32 from String
+error 266..276: Cannot assign to Int32 from String
+error 300..306: Cannot assign to Int32 from Void
+error 347..348: Cannot assign to String from Int32
+error 423..426: Cannot assign to Int32 from String
 
 === if and orelse values whose branches have no common type
 // Each branch is assigned on its own, as Kotlin Temper does (Kotlin: at
@@ -686,14 +687,14 @@ log 2
 === conditions are Boolean
 if (1) { console.log("no") }
 var n = 2;
-while (n) { n -= 1 }
+while (n) { n -= 1; }
 let b = n == 1;
 if (b) { console.log("yes") }
 --- settled
 (Block
   (If 1 (Block (Call (Call . console \log) "no")) (Block))
   (Var ^n:0 2)
-  (Loop (If n:0 (Block (Assign n:0 (Call - n:0 1))) (Break @40)))
+  (Loop (If n:0 (Block (Assign n:0 (Call - n:0 1)) #void) (Break @40)))
   (Let ^b:1 (Call == n:0 1))
   (If b:1 (Block (Call (Call . console \log) "yes")) (Block)))
 error 4..5: Expected value of type Boolean not Int32
@@ -752,7 +753,7 @@ c(void);
 let f(): Void {
   let x = b();
   var y: Int = 1;
-  let z = do { y += 1 } while (y < 3);
+  let z = do { y += 1; } while (y < 3);
   let g(n: Int): Int { n }
   g(b());
 }
@@ -777,7 +778,7 @@ let k2(): Void { let x: Void = void; }
 let m2(): Void { void }
 let n2(): Void { let u = i(); u; }
 let p2(): Void { let w = do { b() } orelse do { b() }; }
-let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
+let q2(x: Int): Void { let v = when (x) { 1 -> b(), else -> b() }; }
 --- settled
 (Block
   (Let ^b:1 (Fn Void (Block (Call (Call . console \log) "hi") #void)))
@@ -795,13 +796,13 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
         (Let
           ^z:22
           (Loop
-            (Block (Assign y:21 (Call + y:21 1)))
+            (Block (Assign y:21 (Call + y:21 1)) #void)
             (If (Call < y:21 3) (Block) (Break @166))))
         (Let ^g:23 (Fn (Let ^n:24 Int) Int (Block n:24)))
         (Call g:23 (Call b:1))
         #void)))
   (Let ^h:5 (Fn (Let ^x:25 Void) Boolean (Block (Call is x:25 Int))))
-  (Let ^k:6 (Fn Void (Block (Return @271 (Call b:1)) #void)))
+  (Let ^k:6 (Fn Void (Block (Return @272 (Call b:1)) #void)))
   (Let ^m:7 (Fn Void (Block (Call b:1))))
   (Let ^n:8 (Fn Int (Block (Let ^q:26 Void (Call b:1)) 1)))
   (Let
@@ -828,7 +829,7 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
         (Let ^l:31 (Call list 1 (Call b:1)))
         (Let ^t:32 (Call + (Call i:11) (Call b:1)))
         #void)))
-  (Let ^g2:13 (Fn Int (Block (Return @631 (Call b:1)) #void)))
+  (Let ^g2:13 (Fn Int (Block (Return @632 (Call b:1)) #void)))
   (Let ^k2:14 (Fn Void (Block (Let ^x:33 Void void) #void)))
   (Let ^m2:15 (Fn Void (Block void)))
   (Let ^n2:16 (Fn Void (Block (Let ^u:34 (Call i:11)) u:34 #void)))
@@ -850,27 +851,27 @@ error 61..65: Void is only what a function returns, as f(): Void or fn (): Void;
 error 89..96: Void expressions cannot be used as values
 error 100..104: Void expressions cannot be used as values
 error 133..136: Void expressions cannot be used as values
-error 166..193: Void expressions cannot be used as values
-error 226..229: Expected subtype of Int32, but got Void
-error 243..247: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 260..261: Expected subtype of AnyValue?, but got Void
-error 260..268: Runtime type check from Void to Int32 can never succeed
-error 345..349: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 352..355: Void expressions cannot be used as values
-error 441..471: Void expressions cannot be used as values
-error 521..525: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 528..532: Void expressions cannot be used as values
-error 536..543: Void expressions cannot be used as values
-error 559..562: Expected subtype of String, but got Void
-error 576..579: Void expressions cannot be used as values
-error 583..586: Void expressions cannot be used as values
-error 602..605: Void expressions cannot be used as values
-error 624..627: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
-error 647..657: Cannot assign to Int32 from Void
-error 685..689: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 692..696: Void expressions cannot be used as values
-error 784..812: Void expressions cannot be used as values
-error 847..881: Void expressions cannot be used as values
+error 166..194: Void expressions cannot be used as values
+error 227..230: Expected subtype of Int32, but got Void
+error 244..248: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 261..262: Expected subtype of AnyValue?, but got Void
+error 261..269: Runtime type check from Void to Int32 can never succeed
+error 346..350: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 353..356: Void expressions cannot be used as values
+error 442..472: Void expressions cannot be used as values
+error 522..526: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 529..533: Void expressions cannot be used as values
+error 537..544: Void expressions cannot be used as values
+error 560..563: Expected subtype of String, but got Void
+error 577..580: Void expressions cannot be used as values
+error 584..587: Void expressions cannot be used as values
+error 603..606: Void expressions cannot be used as values
+error 625..628: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
+error 648..658: Cannot assign to Int32 from Void
+error 686..690: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 693..697: Void expressions cannot be used as values
+error 785..813: Void expressions cannot be used as values
+error 848..882: Void expressions cannot be used as values
 Failed: Void expressions cannot be used as values
 
 === generic types and type parameters, as Kotlin Temper reports them

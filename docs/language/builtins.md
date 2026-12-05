@@ -228,8 +228,8 @@ class C {
     console.log("Assigned ${newValue}.");
   }
 }
-(new C()).p = "a value" //!outputs "Assigned a value."
-// ✅ "a value"
+(new C()).p = "a value"; //!outputs "Assigned a value."
+// ✅
 ```
 
 ## Functions
@@ -2142,7 +2142,11 @@ test("something important") {
 ```
 
 ### `when`
-You can check when an expression matches types or values.
+You can check when an expression matches types or values. Arms are
+separated by `,`, a trailing one allowed, also after an arm whose body
+ends in `}`. Cases joined by `,` share the next arm's body
+(`1, 2, 3 -> "little"`). A body is one expression: an assignment goes
+in a `do` block, as `-> do { x = 1; }`.
 
 ```temper
 interface I {}
@@ -2153,8 +2157,8 @@ class D extends I {}
 
 let nameOfI(x: I): String {
   when (x) {
-    is A -> "A ${x.message}"; // Auto cast for single `is` type.
-    is B, is C -> "B or C";
+    is A -> "A ${x.message}", // Auto cast for single `is` type.
+    is B, is C -> "B or C",
     else -> do {
       let a = nameOfI(new A("at all"));
       let b = nameOfI(new B());
@@ -2169,9 +2173,9 @@ console.log(nameOfI(new D())); //!outputs "not A at all or B or C"
 
 console.log(
   when (2) {
-    0 -> "none";
-    1, 2, 3 -> "little";
-    else -> "lots or negative";
+    0 -> "none",
+    1, 2, 3 -> "little",
+    else -> "lots or negative",
   }
 ); //!outputs "little"
 // ✅

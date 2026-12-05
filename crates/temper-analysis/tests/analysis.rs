@@ -987,7 +987,7 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ),
     (
         "when",
-        "let w = when (1) { 1 -> \"a\"; else -> \"b\" };",
+        "let w = when (1) { 1 -> \"a\", else -> \"b\" };",
         "when",
     ),
     ("??", "let n: Int? = null; let m = n ?? 1;", "??"),

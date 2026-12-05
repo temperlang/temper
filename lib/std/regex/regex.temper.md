@@ -516,23 +516,23 @@ class RegexFormatter {
   private pushRegex(regex: RegexNode): Void {
     when (regex) {
       // Aggregate types.
-      is Capture -> pushCapture(regex);
-      is CodePoints -> pushCodePoints(regex, false);
-      is CodeRange -> pushCodeRange(regex);
-      is CodeSet -> pushCodeSet(regex);
-      is Or -> pushOr(regex);
-      is Repeat -> pushRepeat(regex);
-      is Sequence -> pushSequence(regex);
+      is Capture -> pushCapture(regex),
+      is CodePoints -> pushCodePoints(regex, false),
+      is CodeRange -> pushCodeRange(regex),
+      is CodeSet -> pushCodeSet(regex),
+      is Or -> pushOr(regex),
+      is Repeat -> pushRepeat(regex),
+      is Sequence -> pushSequence(regex),
       // Specials.
       // Some of these will need to be customized on future backends.
-      Begin -> out.append("^");
-      Dot -> out.append(".");
-      End -> out.append("$");
-      WordBoundary -> out.append("\\b");
+      Begin -> out.append("^"),
+      Dot -> out.append("."),
+      End -> out.append("$"),
+      WordBoundary -> out.append("\\b"),
       // Special sets.
-      Digit -> out.append("\\d");
-      Space -> out.append("\\s");
-      Word -> out.append("\\w");
+      Digit -> out.append("\\d"),
+      Space -> out.append("\\s"),
+      Word -> out.append("\\w"),
       // ...
     }
   }
@@ -557,10 +557,10 @@ class RegexFormatter {
     // Goal here is to be pretty where commonly accepted by regex dialects.
     // Start with pretty escapes to avoid needing numeric escapes.
     let specialEscape = when (code) {
-      Codes.carriageReturn -> "r";
-      Codes.newline -> "n";
-      Codes.tab -> "t";
-      else -> "";
+      Codes.carriageReturn -> "r",
+      Codes.newline -> "n",
+      Codes.tab -> "t",
+      else -> "",
     };
     if (specialEscape != "") {
       out.append("\\");
@@ -649,8 +649,8 @@ class RegexFormatter {
           }
           out.append("]");
         }
-      }
-      else -> pushRegex(adjusted);
+      },
+      else -> pushRegex(adjusted),
     }
   }
 
@@ -659,9 +659,9 @@ class RegexFormatter {
 
   private pushCodeSetItem(codePart: CodePart): Void {
     when (codePart) {
-      is CodePoints -> pushCodePoints(codePart, true);
-      is CodeRange -> pushCodeRangeUnwrapped(codePart);
-      is SpecialSet -> pushRegex(codePart);
+      is CodePoints -> pushCodePoints(codePart, true),
+      is CodeRange -> pushCodeRangeUnwrapped(codePart),
+      is SpecialSet -> pushRegex(codePart),
     }
   }
 
@@ -740,14 +740,14 @@ class RegexFormatter {
           }
           max
         }
-      }
+      },
       // Others below are easy for now.
-      is CodeRange -> codePart.max;
-      Digit -> Codes.digit9;
-      Space -> Codes.space;
-      Word -> Codes.lowerZ;
+      is CodeRange -> codePart.max,
+      Digit -> Codes.digit9,
+      Space -> Codes.space,
+      Word -> Codes.lowerZ,
       // Actually unexpected, ever, but eh.
-      else -> null;
+      else -> null,
     }
   }
 }

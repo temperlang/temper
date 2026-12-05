@@ -77,6 +77,16 @@ next, are an error: "Expected `;` between statements". In a
 `.temper.md` file, the prose between code blocks doesn't end a
 statement either.
 
+Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i +=
+1`, `i++`, `_ = f()`) or a declaration with an initializer (`let x =
+1`, or a property's), also as a block's or module's last statement,
+and after a `}`, where an inserted `;` doesn't count:
+
+```temper
+if (c) { x = 1; } else { x = 2; }
+let y = when (k) { 1 -> "a", else -> "b" };
+```
+
 ### Syntax for *TopLevel*
 
 ```ebnf
@@ -116,7 +126,7 @@ Trailing semicolons are never [inserted](#automatic-semicolon-insertion).
 ### Syntax for *Stmt*
 
 ```ebnf
-Stmt := LabeledStmt | MatchBranch | StmtBlock | CommaExpr
+Stmt := LabeledStmt | MatchList | StmtBlock | CommaExpr
 ```
 
 Statements are not a large syntactic category, but include labeled
@@ -916,13 +926,23 @@ ListHole := ","
 Literal := Number
 ```
 
-#### Syntax for *MatchBranch*
+#### Syntax for *MatchList*
 
 ```ebnf
-MatchBranch := "else" "-\u003e" Expr | MatchCase "-\u003e" Expr | MatchCase ("," MatchCase)* ","? "-\u003e" Expr
+MatchList := MatchItem ("," MatchItem)* ","?
+MatchItem := MatchArm | MatchCase
+MatchArm := ("else" | MatchCase) "-\u003e" Expr
 ```
 
-Relates a match case, e.g., a pattern, to a consequence of matching that pattern.
+A `when` body's arms, separated by `,`, with a trailing `,` allowed. An
+arm relates a match case, e.g., a pattern, to a consequence of matching
+that pattern. An item without `->` is another case of the next arm, so
+`1, 2, 3 -> "few"` is one arm with three cases. `->` binds just more
+tightly than `,`, and `return`, `throw` and `yield` more tightly than
+`->`, so an arm's body ends at the next `,`. It's one expression: a
+second `->` in an arm needs parentheses, and an assignment goes in a
+`do` block (`-> do { x = 1; }`). A `;` between arms is an error, as is
+a missing `,`, after a body that ends in `}` too.
 
 #### Syntax for *MatchCase*
 

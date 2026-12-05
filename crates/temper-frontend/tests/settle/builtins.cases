@@ -80,7 +80,7 @@ let a5(x: Int?): Boolean { x <= 1 }
 let a6(): Boolean { "a" == 1 }
 let a7(x: Int): Boolean { x != 1.0 }
 let a8(s: String): Boolean { !(s == 1) }
-let a9(x: Int): Int { when (x) { "a" -> 1; else -> 2 } }
+let a9(x: Int): Int { when (x) { "a" -> 1, else -> 2 } }
 let b1(x: String): Int { x & 1 }
 let b2(x: String): Int { 1 | x }
 let b3(x: Float64): Int { ~x }

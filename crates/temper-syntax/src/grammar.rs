@@ -96,6 +96,9 @@ pub(crate) enum Event {
     ShiftLeft,
     /// Parts from `first` to `last` inclusive don't parse.
     Error(Message, u32, u32),
+    /// A diagnostic over parts from `first` to `last` inclusive, which
+    /// parse anyway, so no error node stands in for them.
+    Report(Message, u32, u32),
 }
 
 /// A comment, with what doc comments need.
@@ -167,6 +170,28 @@ const EXTENDS_IMPLEMENTS: &[Operator] = &[
 const FORBIDS: &[Operator] = &[O::ForbidsComma, O::ForbidsNoComma];
 const SUPPORTS: &[Operator] = &[O::SupportsComma, O::SupportsNoComma];
 const INFIX_COLONS: &[Operator] = &[O::LowColon, O::HighColon];
+/// Assignment operators: `=` (with declarations' too), the compound ones,
+/// and `++` and `--`.
+const ASSIGNMENTS: &[Operator] = &[
+    O::Eq,
+    O::PlusEq,
+    O::DashEq,
+    O::StarEq,
+    O::SlashEq,
+    O::PctEq,
+    O::AmpEq,
+    O::CaretEq,
+    O::BarEq,
+    O::AmpAmpEq,
+    O::BarBarEq,
+    O::LtLtEq,
+    O::GtGtEq,
+    O::GtGtGtEq,
+    O::PreIncr,
+    O::PreDecr,
+    O::PostIncr,
+    O::PostDecr,
+];
 
 /// Tries alternatives in order, each from the same position, dropping what
 /// a failed one emitted.
@@ -796,21 +821,107 @@ impl Grammar {
                 Grammar::top_level,
             )?;
             g.semicolon_before(start, p, mark);
+            // A `Semi` node checks its own statements.
+            if !g.is(p, O::Semi) {
+                g.semicolon_after(p, q, mark);
+            }
             Some(q)
         })
     }
 
     /// TopLevelsInSemi := any(any(Nop) y TopLevel) y TrailingSemi
+    ///
+    /// But after `when` arms, a `;` is an error, and no `#void`.
     fn top_levels_in_semi(&mut self, p: usize) -> usize {
         let start = p;
+        let last = std::cell::Cell::new(None);
         let p = self.any(p, |g, p| {
             let p = g.any(p, Grammar::nop);
             let mark = g.events.len();
             let q = g.top_level(p)?;
             g.semicolon_before(start, p, mark);
+            g.semicolon_after(p, q, mark);
+            last.set(Some(p));
             Some(q)
         });
-        self.trailing_semi(p)
+        match last.get() {
+            Some(arms) if self.is_match_list(arms) && self.tok(p, ";").is_some() => {
+                self.any(p + 1, Grammar::nop)
+            }
+            _ => self.trailing_semi(p),
+        }
+    }
+
+    /// Tempest's own, for RFC 698: an error unless the statement from `p`
+    /// to `q`, whose events start at `mark`, is followed by a written `;`,
+    /// if it's an assignment or a declaration with an initializer
+    /// ([`takes_written_semi`](Self::takes_written_semi)). One that
+    /// doesn't parse has its own error.
+    fn semicolon_after(&mut self, p: usize, q: usize, mark: usize) {
+        let written = self.tok(q, ";").is_some() && !self.is_synthetic(q);
+        if self.is_match_list(p) && self.tok(q, ";").is_some() {
+            // `when` arms take `,` instead (RFC 698), and R4's `;` after a
+            // `}` stands in for none.
+            if written {
+                let report = Event::Report(Message::SemicolonBetweenArms, q as u32, q as u32);
+                self.events.push(report);
+            } else {
+                self.missing_arm_comma(q);
+            }
+            return;
+        }
+        if written
+            || !self.takes_written_semi(p)
+            || matches!(self.events.get(mark), Some(Event::Error(..)))
+        {
+            return;
+        }
+        let last = (p..q)
+            .rev()
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic);
+        if let Some(last) = last {
+            let at = last as u32;
+            let report = Event::Report(Message::MissingSemicolonAfterAssignment, at, at);
+            self.events.push(report);
+        }
+    }
+
+    /// Whether the statement at `p` is an assignment (`=`, a compound
+    /// assignment, or `++` or `--`) or a declaration with an initializer,
+    /// decorated or not, or a comma list ending in one, as in `let a = 1,
+    /// b = 2`: what RFC 698 ends in a written `;`.
+    fn takes_written_semi(&self, mut p: usize) -> bool {
+        loop {
+            let Some(part) = self.part(p).filter(|part| part.kind == PartKind::Open) else {
+                return false;
+            };
+            match part.op {
+                O::At | O::Comma => {
+                    // The decorated statement, or the last item.
+                    let close = part.close as usize;
+                    let mut child = p + 1;
+                    while self.next_sibling(child) < close {
+                        child = self.next_sibling(child);
+                    }
+                    if child >= close {
+                        return false;
+                    }
+                    p = child;
+                }
+                _ => return self.is_assignment(p),
+            }
+        }
+    }
+
+    /// Whether the node at `p` is an assignment: `=`, a compound
+    /// assignment, or `++` or `--`, but not the synthetic `+++` around a
+    /// string's parts.
+    fn is_assignment(&self, p: usize) -> bool {
+        self.part(p).is_some_and(|part| {
+            part.kind == PartKind::Open
+                && ASSIGNMENTS.contains(&part.op)
+                && !(part.op == O::PreIncr && self.is_synthetic(p + 1))
+        })
     }
 
     /// Tempest's own: for the statement at `p`, whose events start at
@@ -889,13 +1000,13 @@ impl Grammar {
         self.tok(p, ";")
     }
 
-    /// Stmt := LabeledStmt / MatchBranch / StmtBlock / StringGroupSynthetic / CommaExpr
+    /// Stmt := LabeledStmt / MatchList / StmtBlock / StringGroupSynthetic / CommaExpr
     fn stmt(&mut self, p: usize) -> R {
         first!(
             self,
             p,
             Grammar::labeled_stmt,
-            Grammar::match_branch,
+            Grammar::match_list,
             Grammar::stmt_block,
             Grammar::string_group_synthetic,
             Grammar::comma_expr,
@@ -1143,45 +1254,143 @@ impl Grammar {
         self.tok(p, ")")
     }
 
-    /// MatchBranch := (ThinArrow y ( y Leaf y ( y "else".asSymbol(default) y ) y "->" y Expr y ))
-    ///   / (ThinArrow y ( y MatchCase y "->" y Expr y ))
-    ///   / (ThinArrow y ( y Comma y ( y MatchCase y any("," y MatchCase) y opt(",") y ) y
-    ///     "->" y Expr y ))
-    fn match_branch(&mut self, p: usize) -> R {
+    /// Tempest's own, for RFC 698's `when` arms, which Kotlin separates
+    /// with `;` as statements:
+    ///
+    /// MatchList := (Comma y ( y MatchItem y any("," y MatchItem) y opt(",") y ))
+    ///   / MatchArm, where some item is an arm
+    ///
+    /// MatchItem := MatchArm / MatchCase
+    ///
+    /// A block's statement, lifted into it as a flat sequence: each arm's
+    /// cases, then its body, as `\case 1 \case 2 b \default c` for `1, 2
+    /// -> b, else -> c`. An item with no `->` is a case of the next arm; a
+    /// last one, a case with no body, which the `when` macro reports.
+    fn match_list(&mut self, p: usize) -> R {
+        let p = self.check(p, self.is_match_list(p))?;
         first!(
             self,
             p,
             |g, p| {
-                let p = g.open_op(p, O::ThinArrow)?;
+                let p = g.open_op(p, O::Comma)?;
+                let p = g.separated(p, Grammar::match_item)?;
+                g.close(p)
+            },
+            Grammar::match_arm,
+        )
+    }
+
+    /// Whether the statement at `p` is a [`match_list`](Self::match_list):
+    /// an arm, or a comma list with one among its items.
+    fn is_match_list(&self, p: usize) -> bool {
+        if self.is(p, O::ThinArrow) {
+            return true;
+        }
+        if !self.is(p, O::Comma) {
+            return false;
+        }
+        let close = self.parts[p].close as usize;
+        let mut child = p + 1;
+        while child < close {
+            if self.is(child, O::ThinArrow) {
+                return true;
+            }
+            child = self.next_sibling(child);
+        }
+        false
+    }
+
+    fn match_item(&mut self, p: usize) -> R {
+        first!(self, p, Grammar::match_arm, Grammar::match_case)
+    }
+
+    /// MatchArm := ThinArrow y ( y ((Leaf y ( y "else".asSymbol(default) y )) / MatchCase) y
+    ///   "->" y ArmBody y )
+    fn match_arm(&mut self, p: usize) -> R {
+        let close = self.part(p)?.close as usize;
+        let p = self.open_op(p, O::ThinArrow)?;
+        let p = first!(
+            self,
+            p,
+            |g, p| {
                 let p = g.open_op(p, O::Leaf)?;
                 let p = g.as_symbol(p, "else", g.sym.default)?;
-                let p = g.close(p)?;
-                let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
                 g.close(p)
             },
-            |g, p| {
-                let p = g.open_op(p, O::ThinArrow)?;
-                let p = g.match_case(p)?;
-                let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
-                g.close(p)
-            },
-            |g, p| {
-                let p = g.open_op(p, O::ThinArrow)?;
-                let p = g.open_op(p, O::Comma)?;
-                let p = g.match_case(p)?;
-                let p = g.any(p, |g, p| {
-                    let p = g.tok(p, ",")?;
-                    g.match_case(p)
-                });
-                let p = g.opt(p, |g, p| g.tok(p, ","));
-                let p = g.close(p)?;
-                let p = g.tok(p, "->")?;
-                let p = g.expr(p)?;
-                g.close(p)
-            },
-        )
+            Grammar::match_case,
+        )?;
+        self.arm_rest(p, close)
+    }
+
+    /// An arm from its `->`, to the `close` part of its node. Operands
+    /// side by side with its body, as in `0 -> f() 1 -> b`, are arms
+    /// missing a `,` between them.
+    fn arm_rest(&mut self, p: usize, close: usize) -> R {
+        let p = self.tok(p, "->")?;
+        let mut p = first!(self, p, Grammar::juxtaposed_arm, Grammar::arm_body)?;
+        while p < close {
+            self.missing_arm_comma(p);
+            p = self.match_item(p)?;
+        }
+        self.close(p)
+    }
+
+    /// An arm's body: one expression (RFC 698), so neither an assignment,
+    /// which would end in `;`, nor a `->`, which may come to build pairs:
+    /// each an error, though it lifts as written.
+    fn arm_body(&mut self, p: usize) -> R {
+        let close = self.next_sibling(p).saturating_sub(1) as u32;
+        if self.is(p, O::ThinArrow) {
+            let arrow = self.next_sibling(p + 1) as u32;
+            let report = Event::Report(Message::ArrowInArm, arrow, arrow);
+            self.events.push(report);
+        } else if self.is_assignment_body(p) {
+            let report = Event::Report(Message::AssignmentArm, p as u32, close);
+            self.events.push(report);
+        }
+        self.expr(p)
+    }
+
+    /// Whether the body at `p` is an assignment, parenthesized or not.
+    fn is_assignment_body(&self, mut p: usize) -> bool {
+        while self.is(p, O::ParenGroup) && self.tok(p + 1, "(").is_some() {
+            p += 2;
+        }
+        self.is_assignment(p)
+    }
+
+    /// A body and the next arm's case side by side in one leaf, as in `0
+    /// -> a 1 -> b`, which parses as `0 -> ([a 1] -> b)`: two arms, with
+    /// the missing `,` an error.
+    fn juxtaposed_arm(&mut self, p: usize) -> R {
+        let close = self.part(p)?.close as usize;
+        let leaf = self.open_op(p, O::ThinArrow)?;
+        let first = self.open_op(leaf, O::Leaf)?;
+        let (second, leaf_close) = (first + 1, self.parts[leaf].close as usize);
+        self.check(
+            p,
+            leaf_close == first + 2 && self.tok(first, "let").is_none(),
+        )?;
+        let q = self.expr(first)?;
+        self.check(q, q == second)?;
+        self.missing_arm_comma(second);
+        let q = self.implied_value(second, Value::Symbol(self.sym.case), false)?;
+        let q = self.expr(q)?;
+        let q = self.close(self.check(q, q == leaf_close)?)?;
+        self.arm_rest(q, close)
+    }
+
+    /// The error for a missing `,` between arms, at the end of the arm
+    /// before the statement or operand at `p`.
+    fn missing_arm_comma(&mut self, p: usize) {
+        let last = (0..p)
+            .rev()
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic);
+        if let Some(last) = last {
+            let at = last as u32;
+            self.events
+                .push(Event::Report(Message::MissingArmComma, at, at));
+        }
     }
 
     /// MatchCase := (PreIs y ( y "is".asSymbol(caseIs) y Expr y ))
@@ -2149,8 +2358,13 @@ impl Grammar {
             self,
             p,
             |g, p| {
-                let p = g.check(p, !g.is(p, O::Comma))?;
+                let p = g.check(p, !g.is(p, O::Comma) && !g.is(p, O::ThinArrow))?;
                 g.top_level_no_garbage_no_comment(p)
+            },
+            // `(a -> b)` is an operation, not a `when` arm.
+            |g, p| {
+                let p = g.check(p, g.is(p, O::ThinArrow))?;
+                g.expr(p)
             },
             |g, p| {
                 let p = g.check(p, g.is(p, O::Comma))?;

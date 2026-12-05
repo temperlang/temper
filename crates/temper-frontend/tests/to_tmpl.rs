@@ -657,8 +657,8 @@ fn joins_and_sealed_whens() {
     export class B(public n: Int) extends E {}
     export let name(e: E): String {
       let s = when (e) {
-        is A -> \"a\";
-        is B -> \"b\";
+        is A -> \"a\",
+        is B -> \"b\",
       };
       s
     }
@@ -668,8 +668,8 @@ fn joins_and_sealed_whens() {
     }
     export let parts(e: E): List<Int> {
       let xs = when (e) {
-        is A -> [e.n];
-        else -> [];
+        is A -> [e.n],
+        else -> [],
       };
       xs
     }

@@ -84,7 +84,7 @@ let areaPerPerimeter(shape: Shape): Float64 {
 // This version just doesn't carry the name metadata on the function object.
 let areaPerPerimeter = fn (shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
-}
+};
 ```
 
 You can also call back to function parameters in your own functions:
@@ -226,16 +226,17 @@ shapes.map { (shape): String =>
 // Result: ["small","large"]
 ```
 
-In place of `switch`, Temper has `when` blocks:
+In place of `switch`, Temper has `when` blocks, with arms separated by
+`,`:
 
 <!-- repl: paste -->
 ```temper
 let lengthSuffix(length: Int): String {
   when (length) {
-    1 -> "";
-    0, 2 -> "s";
+    1 -> "",
+    0, 2 -> "s",
     // Numbers less than 0 or greater than 2 exist?
-    else -> "s???";
+    else -> "s???",
   }
 }
 "I have ${shapes.length} shape${lengthSuffix(shapes.length)}"
@@ -250,14 +251,14 @@ checking):
 let squaredExtent(shape: Shape): Float64 {
   when (shape) {
     // On the right side of `->`, the `shape` variable is auto downcast.
-    is Circle -> shape.radius * shape.radius;
+    is Circle -> shape.radius * shape.radius,
     // Use a `do` block for multiple statements in the result expression.
     is Rectangle -> do {
       let { width, height } = shape;
       (width * width + height * height) / 4.0 orelse panic()
-    }
+    },
     // Because another type could be added later.
-    else -> NaN;
+    else -> NaN,
   }
 }
 shapes.map { (shape): Float64 => squaredExtent(shape) }
@@ -314,10 +315,10 @@ suffix function from earlier:
 // Note the `throws Bubble` on the type here.
 let lengthSuffix(length: Int): String throws Bubble {
   when (length) {
-    1 -> "";
-    0, 2 -> "s";
+    1 -> "",
+    0, 2 -> "s",
     // Just weird out because we're expecting lengths here.
-    else -> bubble();
+    else -> bubble(),
   }
 }
 [0, 1, 2, -1].map { (n): String => lengthSuffix(n) }

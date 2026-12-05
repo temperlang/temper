@@ -23,7 +23,8 @@ from a Kotlin Temper checkout. A local web server answers as Kotlin's
     uv run compat/check_functional.py [--verbose] [--temper DIR] [TEST ...]
 
 TEST filters by path, as `algos/fibonacci` or `fibonacci`. --verbose shows
-diagnostics and a diff for failing tests. A test in KNOWN_GAPS still runs,
+diagnostics and a diff for failing tests. A test in KNOWN_GAPS (with
+--temper, KOTLIN_COPY_GAPS too) still runs,
 but failing it doesn't fail the check, while passing it does, so the list
 stays current.
 """
@@ -48,6 +49,28 @@ STD = ROOT / "lib" / "std"
 # `interp` run in its FunctionalTestStatus.kt, or is listed in
 # notes/testing-and-milestones.md.
 KNOWN_GAPS: dict[str, str] = {}
+# With --temper, also Kotlin's copies in Kotlin's syntax, which we no longer
+# take since RFC 698 (#701 and its `when` commas); these close when Kotlin's
+# copies and std are migrated.
+KOTLIN_COPY_GAPS: dict[str, str] = {
+    "algos/fibonacci": "RFC 698 R3: Kotlin's copy has an assignment or initialized declaration with no written `;`",
+    "algos/hello-world-object": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "algos/myers-diff": "RFC 698 R11: Kotlin's copy separates `when` arms with `;`, and R3",
+    "classes/setters": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "control-flow/loop-reenterable": "RFC 698 R3: Kotlin's copy has an assignment or initialized declaration with no written `;`",
+    "functions/as-values": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "functions/defaulting": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "regex/code-sets": "RFC 698 R11: Kotlin's std/regex separates `when` arms with `;`",
+    "regex/match": "RFC 698 R11: Kotlin's std/regex separates `when` arms with `;`",
+    "regex/zero-advance": "RFC 698 R11: Kotlin's std/regex separates `when` arms with `;`",
+    "testing/asserts": "RFC 698 R11: Kotlin's copy separates `when` arms with `;`, and R3",
+    "types/float/basics": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "types/int/limits": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "types/json-syntax-tree": "RFC 698 R11: Kotlin's copy separates `when` arms with `;`, and R3",
+    "types/list/operations": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "types/list/sorting": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+    "types/netresponse": "RFC 698 R2: Kotlin's copy has statements side by side with no `;`",
+}
 START = re.compile(r"^[ \t]*```log((?:[ \t]+~?[A-Za-z0-9_-]+)*)[ \t]*$")
 RUN_NAMES = {"interp"}
 END = re.compile(r"^[ \t]*```[ \t]*$")
@@ -159,6 +182,7 @@ def main() -> int:
         global SUITE, STD
         SUITE = args.temper / "functional-test-suite/src/commonMain/resources"
         STD = args.temper / "frontend/src/commonMain/resources/std"
+        KNOWN_GAPS.update(KOTLIN_COPY_GAPS)
 
     subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "temper-frontend"], cwd=ROOT, check=True)
     runner = ROOT / "target/release/run-temper"

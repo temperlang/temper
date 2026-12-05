@@ -196,6 +196,62 @@ pub(super) fn juxtaposed(parsed: &Parsed, firsts: &[Option<u32>]) -> HashSet<u32
     starts
 }
 
+/// The `,`s in `when` bodies, by where they start: a `{ }` block whose
+/// statement is a comma list holding a `->` (RFC 698). Each `,` after an
+/// arm ends it; the rest join alternatives to the next arm (`1, 2 ->
+/// b`), so a line after one continues the arm.
+#[derive(Debug, Default)]
+pub(super) struct ArmCommas {
+    pub(super) ends: HashSet<u32>,
+    pub(super) alternatives: HashSet<u32>,
+}
+
+pub(super) fn arm_commas(parsed: &Parsed) -> ArmCommas {
+    use Operator::*;
+    let tree = parsed.tree();
+    let mut commas = ArmCommas::default();
+    for id in nodes(parsed) {
+        let Some(list) = arm_list(parsed, id) else {
+            continue;
+        };
+        let mut arm = false;
+        for &c in tree.children(list) {
+            match parsed.token(c) {
+                Some(t) if !t.synthetic && parsed.token_text(t) == "," => {
+                    let set = match arm {
+                        true => &mut commas.ends,
+                        false => &mut commas.alternatives,
+                    };
+                    set.insert(t.start);
+                }
+                Some(_) => {}
+                None => arm = tree.kind(c) == NodeKind::Op(ThinArrow),
+            }
+        }
+    }
+    commas
+}
+
+/// The comma list of `when` arms that a `{ }` block holds, if it's one.
+pub(super) fn arm_list(parsed: &Parsed, id: NodeId) -> Option<NodeId> {
+    use Operator::*;
+    let tree = parsed.tree();
+    if tree.kind(id) != NodeKind::Op(Curly) {
+        return None;
+    }
+    let children = tree.children(id);
+    let brace = |c: &NodeId| {
+        parsed
+            .token(*c)
+            .is_some_and(|t| parsed.token_text(t) == "{")
+    };
+    let open = children.iter().position(brace)?;
+    let (&list, rest) = children[open + 1..].split_first()?;
+    let arms = tree.kind(list) == NodeKind::Op(Comma)
+        && (tree.children(list).iter()).any(|&c| tree.kind(c) == NodeKind::Op(ThinArrow));
+    (arms && rest.len() == 1).then_some(list)
+}
+
 /// Where each node's first token as written starts, by node index, found
 /// for all nodes at once, children before parents, so a long chain of
 /// calls each holding the ones before it costs no more per call.

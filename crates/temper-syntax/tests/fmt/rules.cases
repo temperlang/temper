@@ -78,11 +78,11 @@ let w = x! is T;
 
 === `while`, `when` and `catch` get a space before `(`
 while(a){f()}
-when(x){ 1 -> f(); else -> g() }
+when(x){ 1 -> f(), else -> g() }
 catch(e)
 --- formatted
 while (a) { f() }
-when (x) { 1 -> f(); else -> g() }
+when (x) { 1 -> f(), else -> g() }
 catch (e)
 
 === no space around `..` and `::`, after `...`, or before a postfix operator
@@ -113,7 +113,7 @@ let n = await(p);
 let o = new(C);
 let p(): Void { throw(e) }
 when (x) {
-  is(T) -> 1;
+  is(T) -> 1,
 }
 --- formatted
 let f(): Int { return x }
@@ -128,7 +128,7 @@ let n = await (p);
 let o = new (C);
 let p(): Void { throw (e) }
 when (x) {
-  is (T) -> 1;
+  is (T) -> 1,
 }
 
 === `yield` spaces as `return` does, before punctuation too

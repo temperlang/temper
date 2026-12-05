@@ -424,7 +424,7 @@
 719:1 -> ../json-adapters.temper.md:86:5  { <- when (shape) {
 720:3 -> ../json-adapters.temper.md:87:18  if (shape instanceof Rect) { <- console.log("rect ${shape.wi
 721:5 -> ../json-adapters.temper.md:87:18  console.log(`rect ${/** @typ <- console.log("rect ${shape.wi
-723:5 -> ../json-adapters.temper.md:88:15  console.log("not a rect"); <- console.log("not a rect");
+723:5 -> ../json-adapters.temper.md:88:15  console.log("not a rect"); <- console.log("not a rect"),
 726:1 -> ../json-adapters.temper.md:90:5  /** @type {Record} */ <- let record = decode(
 727:1 -> ../json-adapters.temper.md:90:5  let record; <- let record = decode(
 728:1 -> ../json-adapters.temper.md:90:5  try { <- let record = decode(

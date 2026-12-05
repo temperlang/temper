@@ -2,7 +2,7 @@
 //! the line.
 
 use super::comments::starts_comment;
-use super::facts::nodes;
+use super::facts::{arm_list, nodes};
 use super::formatter::Formatter;
 use crate::lex::TokenKind;
 use crate::operator::Operator;
@@ -309,7 +309,22 @@ impl Formatter<'_> {
                     body = parts[a + 1..].iter().chain(&items[1..]).copied().collect();
                 }
             }
-            let (count, gaps) = statements(&body);
+            let (mut count, mut gaps) = statements(&body);
+            // `when` arms go one per line, as statements do.
+            if let Some(list) = arm_list(parsed, id) {
+                let items = tree.children(list);
+                count = (items.iter())
+                    .filter(|&&c| tree.kind(c) == NodeKind::Op(ThinArrow))
+                    .count();
+                let ends = (items.iter().filter_map(|&c| at(c)))
+                    .map(|(i, _)| i)
+                    .filter(|&i| self.arm_commas.ends.contains(&self.tokens[i].start));
+                let next = |i: usize| self.next_code[i + 1];
+                gaps.extend(
+                    ends.filter(|&i| next(i) < close && lines[next(i)] == lines[i])
+                        .map(|i| i + 1),
+                );
+            }
             // Its only statement hugs if it starts on the `{` line, after
             // the header if any, and ends on the `}` line.
             let first = self.next_code[header + 1];

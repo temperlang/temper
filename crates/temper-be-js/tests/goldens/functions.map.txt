@@ -80,7 +80,7 @@
 130:9 -> ../functions.temper.md:111:49  return 0; <- 0 } else { down(n - 1) + 1 }
 132:9 -> ../functions.temper.md:111:60  return (down((n - 1) | 0) + <- down(n - 1) + 1 } }
 135:5 -> ../functions.temper.md:112:11  d = down(3); <- down(3)
-137:5 -> ../functions.temper.md:114:17  return -1; <- return -1;
+137:5 -> ../functions.temper.md:114:17  return -1; <- return -1,
 139:3 -> ../functions.temper.md:116:7  d = (d + 1) | 0; <- d += 1;
 140:3 -> ../functions.temper.md:117:7  { <- when (d) {
 141:5 -> ../functions.temper.md:118:14  if (d === 4) { <- do {
@@ -130,7 +130,7 @@
 215:3 -> ../functions.temper.md:162:7  { <- for (var i = 0; i < n; ++i)
 216:5 -> ../functions.temper.md:162:12  let i = 0; <- var i = 0; i < n; ++i) { out
 217:5 -> ../functions.temper.md:162:7  while (i < n) { <- for (var i = 0; i < n; ++i)
-218:7 -> ../functions.temper.md:162:37  out = out + fill; <- out = "${out}${fill}" }
+218:7 -> ../functions.temper.md:162:37  out = out + fill; <- out = "${out}${fill}"; }
 219:7 -> ../functions.temper.md:162:30  i = (i + 1) | 0; <- ++i) { out = "${out}${fill}"
 222:3 -> ../functions.temper.md:163:7  return out; <- out
 225:1 -> ../functions.temper.md:165:5  /** <- @extension("passed")
