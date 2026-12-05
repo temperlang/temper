@@ -15,6 +15,8 @@
 //! - `net_tests_translate_alike_each_run`: those tests' tmpl, and so
 //!   every backend's code for them, names a port from a fixed few, the
 //!   same each run, so build caches such as ccache hit.
+//! - `errors_fail_a_case_unless_allowed`: a case whose build reports
+//!   errors fails, unless its `allowedErrors` name them.
 
 use temper_be_testkit::{self as kit};
 
@@ -144,5 +146,26 @@ fn huge_logs_as_the_interpreter_does() {
             let (failure, output) = kit::interpret(&case);
             assert_eq!((failure, output), (None, case.expected), "{}", case.key);
         }
+    });
+}
+
+/// A case whose build reports errors fails, as tempest keeps on
+/// trucking past them and its goldens could hold the broken code, unless
+/// its `allowedErrors` name them.
+#[test]
+fn errors_fail_a_case_unless_allowed() {
+    kit::with_stack(|| {
+        let text = "console.log(nope);\n";
+        let broken = kit::Case::inline("broken", "broken.temper", text, Vec::new());
+        let translated = std::panic::catch_unwind(|| kit::program(&broken));
+        assert!(translated.is_err(), "translated past an error");
+        let interpreted = std::panic::catch_unwind(|| kit::interpret(&broken));
+        assert!(interpreted.is_err(), "interpreted past an error");
+        let allowed = kit::Case {
+            allowed_errors: vec!["UndeclaredName".into()],
+            ..broken
+        };
+        kit::program(&allowed);
+        kit::interpret(&allowed);
     });
 }

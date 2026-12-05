@@ -9,13 +9,14 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class OperationsGlobal {
     private OperationsGlobal() {}
 
     static final Console console;
 
-    static <T> void reportLength(List<T> list) {
+    static <T extends @Nullable Object> void reportLength(List<T> list) {
         console.log("Length: " + list.size());
     }
 

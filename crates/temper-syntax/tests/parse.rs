@@ -12,6 +12,9 @@
 //!   text. Set `PARSE_FUZZ_SEED` and `PARSE_FUZZ_ROUNDS` (edits per case) to
 //!   vary it.
 //!
+//! `tests/linear_time.rs` times parsing, in a binary of its own, apart
+//! from these.
+//!
 //! `compat/check_parse.py` checks the same inputs against Kotlin Temper, and
 //! `compat/fuzz_parse.py` compares edited copies against it.
 

@@ -11,7 +11,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
-import temper.core.Nullable;
+import temper.core.LateInit;
 
 public final class AsyncGlobal {
     private AsyncGlobal() {}
@@ -27,105 +27,91 @@ public final class AsyncGlobal {
             final CaseIndex2Cell caseIndex2 = new CaseIndex2Cell();
             caseIndex2.value = 0;
             class BCell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final BCell b = new BCell();
-            b.value = null;
             class B2Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final B2Cell b2 = new B2Cell();
-            b2.value = null;
             class B3Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final B3Cell b3 = new B3Cell();
-            b3.value = null;
             class B4Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final B4Cell b4 = new B4Cell();
-            b4.value = null;
             class ACell {
-                @Nullable CompletableFuture<Optional<?>> value;
+                @LateInit CompletableFuture<Optional<?>> value;
             }
             final ACell a = new ACell();
-            a.value = null;
             class B5Cell {
-                @Nullable CompletableFuture<Optional<?>> value;
+                @LateInit CompletableFuture<Optional<?>> value;
             }
             final B5Cell b5 = new B5Cell();
-            b5.value = null;
             class B6Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final B6Cell b6 = new B6Cell();
-            b6.value = null;
             class TCell {
-                String value;
+                @LateInit String value;
             }
             final TCell t = new TCell();
             t.value = "";
             class Awaited2Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class T2Cell {
-                String value;
+                @LateInit String value;
             }
             final T2Cell t2 = new T2Cell();
             t2.value = "";
             class Awaited3Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             class T3Cell {
-                String value;
+                @LateInit String value;
             }
             final T3Cell t3 = new T3Cell();
             t3.value = "";
             class Awaited4Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited4Cell awaited4 = new Awaited4Cell();
-            awaited4.value = null;
             class T4Cell {
-                String value;
+                @LateInit String value;
             }
             final T4Cell t4 = new T4Cell();
             t4.value = "";
             class Awaited5Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited5Cell awaited5 = new Awaited5Cell();
-            awaited5.value = null;
             class T5Cell {
-                String value;
+                @LateInit String value;
             }
             final T5Cell t5 = new T5Cell();
             t5.value = "";
             class Awaited6Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited6Cell awaited6 = new Awaited6Cell();
-            awaited6.value = null;
             class Awaited7Cell {
-                @Nullable CompletableFuture<Optional<?>> value;
+                @LateInit CompletableFuture<Optional<?>> value;
             }
             final Awaited7Cell awaited7 = new Awaited7Cell();
-            awaited7.value = null;
             class T6Cell {
-                String value;
+                @LateInit String value;
             }
             final T6Cell t6 = new T6Cell();
             t6.value = "";
             class Awaited8Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited8Cell awaited8 = new Awaited8Cell();
-            awaited8.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine2 = generator2 -> {
                 while (true) {
                     int caseIndexLocal2 = caseIndex2.value;
@@ -252,10 +238,9 @@ public final class AsyncGlobal {
                                     final CaseIndexCell caseIndex = new CaseIndexCell();
                                     caseIndex.value = 0;
                                     class AwaitedCell {
-                                        @Nullable CompletableFuture<Optional<?>> value;
+                                        @LateInit CompletableFuture<Optional<?>> value;
                                     }
                                     final AwaitedCell awaited = new AwaitedCell();
-                                    awaited.value = null;
                                     Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                                         while (true) {
                                             int caseIndexLocal = caseIndex.value;

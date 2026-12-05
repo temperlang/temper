@@ -200,6 +200,8 @@ patches that made them (other docs cite these numbers):
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0030 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |
+| Java | 0033 | `@Nullable` where the runtime takes or keeps null (`float64Near`'s tolerances, `listSplice`'s optional arguments, `throwAssertionError`'s message, `NextIterator`'s element), so NullAway passes on it |
+| Java | 0035 | `@LateInit`, for fields the compiler sets after construction; type parameters take nullable types (`<E extends @Nullable Object>`, but maps' keys), so NullAway's JSpecify mode passes on the runtime and its callers |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
@@ -508,6 +510,14 @@ runs of the real libraries: then a warning in std, a library, or its
 tests fails them, as in the backends' own tests (the C# runtime's
 nullable warnings, Kotlin's, aside). All five libraries compile
 without one (2026-11-10).
+
+With `TEMPER_NULLAWAY=1`, `-b java` also runs NullAway's null checks
+in each javac, the runtime's too (`tools::nullaway_jars`; [Java
+nullness](../../contributing/README.md#java-nullness)), failing without
+its jars in Maven's local repository or javac 21.0.8 or later. Without
+it, users' builds run no checker, as on other backends; the backend's
+own tests run NullAway wherever it can, and CI requires it. The six
+libraries pass it (2026-12-03).
 
 Every command a backend's tools start goes through `temper_tmpl::tools`'s
 `output` and `program` ([`children.rs`](../../../crates/temper-tmpl/src/children.rs)):

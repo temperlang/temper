@@ -7,11 +7,12 @@ import java.util.Map.Entry;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class JavaLongLiteralsGlobal {
     private JavaLongLiteralsGlobal() {}
 
-    static <T> List<T> one(T x) {
+    static <T extends @Nullable Object> List<T> one(T x) {
         return Core.<T>listOf(x);
     }
 

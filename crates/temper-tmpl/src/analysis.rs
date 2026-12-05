@@ -644,7 +644,7 @@ pub const PURE_CORE: &[&str] = &[
 ];
 
 /// The declarations of core's that [`PURE_CORE`] names.
-pub(crate) fn pure_core(p: &Program) -> HashSet<DeclId> {
+pub fn pure_core(p: &Program) -> HashSet<DeclId> {
     let qnames = QNames::derive(p);
     (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && is_external(p, d))
@@ -709,10 +709,11 @@ pub struct Effects {
 }
 
 impl Effects {
-    /// The effects of `module`'s functions, its test items' included.
-    pub fn of(p: &Program, module: &Module) -> Effects {
+    /// The effects of `module`'s functions, its test items' included,
+    /// given the program's [`pure_core`], found once for every module.
+    pub fn of(p: &Program, module: &Module, pure: &HashSet<DeclId>) -> Effects {
         let mut effects = Effects {
-            pure: pure_core(p),
+            pure: pure.clone(),
             ..Effects::default()
         };
         let mut functions = Vec::new();
@@ -1057,6 +1058,19 @@ pub fn members(p: &Program, class: NodeId) -> Vec<DeclId> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// Each class's or interface's node, by its declaration, from every
+/// module's items and test items, the first where one appears twice:
+/// one map for a backend to build once, not a scan per question.
+pub fn type_nodes(p: &Program) -> HashMap<DeclId, NodeId> {
+    let mut nodes = HashMap::new();
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
+            nodes.entry(decl).or_insert(item);
+        }
+    }
+    nodes
 }
 
 /// A class's or interface's supertypes, theirs, and so on, breadth-first,

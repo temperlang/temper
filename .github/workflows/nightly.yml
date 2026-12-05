@@ -285,7 +285,7 @@ jobs:
       # toolchains action installs them.
       - name: Checkers for generated code, and Mocha
         run: uv run .github/ci-tools/install.py
-      # Java 21 and JUnit, as the toolchains action has them.
+      # Java 21, JUnit, and NullAway, as the toolchains action has them.
       - uses: ./.github/actions/java
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:

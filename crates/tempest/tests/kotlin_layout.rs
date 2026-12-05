@@ -145,6 +145,12 @@ const ALLOWED: &[(&str, &str, Side, &str)] = &[
         "a class whose statics Kotlin inlines and then leaves out; tempest keeps it",
     ),
     (
+        "java",
+        "temper-core/src/main/java/temper/core/LateInit.java",
+        Side::Tempest,
+        "the runtime's @LateInit, marking fields set after construction for null checkers like NullAway",
+    ),
+    (
         "py",
         "types/types/__init__.py",
         Side::Kotlin,

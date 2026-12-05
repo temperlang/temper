@@ -26,7 +26,7 @@ request; with no base to compare with, every job runs.
 | `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts, drawn from the `stats` branch's data, and the tests of the scripts that write its rows and commit them, with stats.yml's permissions; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included (temper-syntax's once, as it has no features); and, by that build, `temper fmt --check` on the repository's Temper code and the docs' examples (after the script's self-test) |
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
 | `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own; and the version's spellings, sorted by each ecosystem's comparator |
-| `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
+| `java, csharp, cpp` | those backends' tests, with Java 21, JUnit, and NullAway, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
 
 `cli` and `release, playground` check out the whole history and its
@@ -174,7 +174,7 @@ last step, `temper`'s tests with backends, builds without, as
 | Node | 24 | 24 | 24 | 24 |
 | Lua | 5.4.6 and LuaSocket, Ubuntu's | Homebrew's, no LuaSocket | MSYS2's, no LuaSocket | **none** |
 | LuaLS | **skipped** | **skipped** | **skipped** | **none** |
-| Java, JUnit | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 |
+| Java, JUnit, NullAway | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 | 21, 5.9.2, 0.14.4 |
 | .NET | 6 | 6 | 6 | 6 |
 | C++ | g++ 13, sanitized, and `strict` by g++ 12 and 14 and clang++ | Apple's clang, through CMake | MSVC, through CMake (Ninja) | MSVC, through CMake (Ninja) |
 | Rust | 1.85.0 | 1.85.0 | 1.85.0 | 1.85.0 |
@@ -338,8 +338,9 @@ the image has, updates from Ubuntu's own sources only, and retries each
 download three times with a 30-second timeout, so a dead mirror fails
 in minutes; Playwright's Chromium is installed without `--with-deps`
 (which runs apt), as the image has Chrome's libraries; VS Code is cached
-(`actions/cache`, keyed on its version); JUnit's jars, the only things
-CI fetches from Maven Central, are cached in Maven's local repository
+(`actions/cache`, keyed on its version); JUnit's and NullAway's jars,
+the only things CI fetches from Maven Central, are cached in Maven's
+local repository
 by the [java action](../../.github/actions/java/action.yml), which on
 a miss tries each fetch three times; and
 [test/run.ts](../../editors/vscode/test/run.ts) tries a failed download
@@ -430,6 +431,10 @@ baseline says.
   [install.py](../../.github/ci-tools/install.py); each hash is
   `sha256sum` of that platform's asset from LuaLS's release, as
   `lua-language-server-<version>-linux-x64.tar.gz`.
+- **Error Prone, NullAway:** `NULLAWAY_JARS` in
+  `crates/temper-be-java/src/tools.rs` (with the dataflow jar's version
+  that Error Prone's pom names), and the artifacts in
+  [the java action](../../.github/actions/java/action.yml).
 
 A checker bump comes with any goldens or backend fixes it needs, after
 the nightly job for it has passed.

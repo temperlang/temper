@@ -66,7 +66,7 @@ public final class ClassesGlobal {
         return t;
     }
 
-    static <T> T orFail(boolean ok, T x, Failing<T> f) {
+    static <T extends @Nullable Object> T orFail(boolean ok, T x, Failing<T> f) {
         if (ok) {
             return x;
         } else {

@@ -9,7 +9,7 @@ import temper.core.Nullable;
 public final class NullableGenericsGlobal {
     private NullableGenericsGlobal() {}
 
-    public static <T> @Nullable T firstOrNull(List<T> ls) {
+    public static <T extends @Nullable Object> @Nullable T firstOrNull(List<T> ls) {
         if (ls.isEmpty()) {
             return null;
         } else {
@@ -17,13 +17,13 @@ public final class NullableGenericsGlobal {
         }
     }
 
-    public static <T> T withDefault(T x, @Nullable T y) {
+    public static <T extends @Nullable Object> T withDefault(T x, @Nullable T y) {
         T y2 = y != null ? y : x;
         return y2;
     }
 
-    public static <T> T withDefault(T x) {
-        return withDefault(x, null);
+    public static <T extends @Nullable Object> T withDefault(T x) {
+        return NullableGenericsGlobal.<T>withDefault(x, null);
     }
 
     static {

@@ -6,9 +6,8 @@ This tests how illegal assignments are handled on backends.
 
 ```text
 @meta:arg allowedErrors = setOf(
-@meta:arg     MessageTemplate.ExpectedSubType.name,
-@meta:arg     MessageTemplate.IllegalAssignment.name,
-@meta:arg     MessageTemplate.ExpectedFunctionType.name,
+@meta:arg     "CannotAssign",
+@meta:arg     "ExpectedSubType",
 @meta:arg ),
 ```
 

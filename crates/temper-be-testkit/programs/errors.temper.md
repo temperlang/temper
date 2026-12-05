@@ -88,3 +88,17 @@ The type-only errors, which run on where ill-typed code runs:
 ```log cpp csharp java rust
 caught -1 -1 dropped
 ```
+
+Its errors are the point, so its build may report them:
+
+```text
+@meta:arg allowedErrors = setOf(
+@meta:arg     "ArityMismatch",
+@meta:arg     "CannotAssign",
+@meta:arg     "ExpectedSubType",
+@meta:arg     "MissingCloseBracket",
+@meta:arg     "MissingOperator",
+@meta:arg     "NoMember",
+@meta:arg     "UndeclaredName",
+@meta:arg ),
+```
