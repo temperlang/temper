@@ -1470,8 +1470,9 @@ it.
 
 What tempest reports, as Kotlin Temper's `TypeChecker` does: a `Void`
 value, as `b()` for `b(): Void`, `void`, a `Void` parameter, a loop
-(`do … while`), or an `if`, `when` or `orelse` whose branches are all
-`Void`, stored or passed is "Void expressions cannot be used as values":
+(`do … while`), an assignment in statement position, or an `if`, `when`
+or `orelse` whose branches are all `Void`, stored or passed is "Void
+expressions cannot be used as values":
 
 - a declaration's initializer, local or top-level, typed or not (`let x
   = b()`, `let q: Void = b()`), at the initializer;
@@ -1489,6 +1490,17 @@ a parameter, local, or field (`x: Void`), a type argument (`List<Void>`,
 be a function's result type, a function type's, or `Never<Void>`'s
 argument, each maybe with `throws`; where it names a class (`new
 Void()`, `extends Void`, `is Void`) those report their own errors.
+
+An assignment in statement position (#698's R6) is a statement:
+`Void`, whether plain, compound, `++`/`--`, or in parentheses. That's
+a block's statement, the last included, a `for` header's last part, or
+a side of a dropped `orelse` (`Typing::is_assignment_statement`; an
+operator's lowering, as `x++`'s `{ let t = x; x = t + 1; t }`, is
+marked `BLOCK_STEP`). So `do { x = 1 }`, an `if` whose branches end in
+assignments, and a non-`Void` function body ending in one have no
+value, and a `Void` function may end in one. Elsewhere an assignment's
+value is the assigned one (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`).
+`when` arms keep their values until R12.
 
 Not where an error is reported at the same span already, as "Expected
 subtype of Int32, but got Void" for `g(b())`, since Kotlin reports one

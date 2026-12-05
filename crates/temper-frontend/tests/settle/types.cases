@@ -424,8 +424,6 @@ let fallback(x: Int?): Int { x ?? 1 }
       (Let ^x:22 (Call ? Int))
       Int
       (Block (Block (If (Call == x:22 #null) 1 x:22))))))
-error 31..37: Cannot assign to Void from Int32
-error 70..71: Cannot assign to Void from Int32
 error 119..124: Cannot assign to Void from Int32
 error 206..209: Cannot assign to Int32 from String
 error 264..274: Cannot assign to Int32 from String

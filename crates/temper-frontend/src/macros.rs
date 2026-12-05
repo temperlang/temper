@@ -10,8 +10,9 @@
 
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
-    FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE, LET_VAR, LOOP_EACH,
-    LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAM_VARIANT, TYPE_PARAMS_SHIFT,
+    BLOCK_STEP, FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE,
+    LET_VAR, LOOP_EACH, LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAM_VARIANT,
+    TYPE_PARAMS_SHIFT,
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
@@ -654,7 +655,12 @@ impl Settle {
             // The result is the old `x`, where type errors about it go.
             let x_span = self.lib.tree.span(target);
             let t_result = self.lib.add_name(NodeKind::RightName, t, x_span, call);
-            self.rewrite(call, NodeKind::Block, 0, &[t_let, assign, t_result]);
+            self.rewrite(
+                call,
+                NodeKind::Block,
+                BLOCK_STEP,
+                &[t_let, assign, t_result],
+            );
         } else {
             let sum = self
                 .lib
@@ -733,7 +739,7 @@ impl Settle {
             let t = self.lib.name(old).unwrap();
             statements.push(self.lib.add_name(NodeKind::RightName, t, span, call));
         }
-        self.rewrite(call, NodeKind::Block, 0, &statements);
+        self.rewrite(call, NodeKind::Block, BLOCK_STEP, &statements);
     }
 
     /// `ls[i] += v`, `ls[i]++`, `++ls[i]` and the like, evaluating `ls`
@@ -844,7 +850,7 @@ impl Settle {
         if let Some(t) = held_result {
             statements.push(self.lib.add_name(NodeKind::RightName, t, span, call));
         }
-        self.rewrite(call, NodeKind::Block, 0, &statements);
+        self.rewrite(call, NodeKind::Block, BLOCK_STEP, &statements);
     }
 
     /// The receiver of `obj.name += v` or `obj[i] += v`, or the index,

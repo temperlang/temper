@@ -397,6 +397,7 @@ impl Settle {
         if let Some(t) = self.typing.expr(node) {
             return Ok(t);
         }
+        let statement = self.is_assignment_statement(node);
         let tree = &self.lib.tree;
         let children = tree.children(node);
         let (first, last) = (children.first().copied(), children.last().copied());
@@ -413,6 +414,10 @@ impl Settle {
                 _ => UNKNOWN,
             },
             NodeKind::RightName => self.name_type(node, forced)?,
+            // An assignment in statement position is a statement, `Void`,
+            // as is `x++` there (RFC 698 R6), so a block whose value is
+            // used can't end in one: `do { x = 1 }` is no value.
+            NodeKind::Assign | NodeKind::Block if statement => VOID,
             // One that jumps away before its end never completes, as `{
             // return -1; }`, whose last statement is a `void`.
             NodeKind::Block if children.iter().any(|&c| self.jumps_from(c, node)) => NEVER,
@@ -1488,7 +1493,9 @@ impl Settle {
             return;
         };
         let mut result = body;
-        while self.lib.tree.kind(result) == NodeKind::Block {
+        while self.lib.tree.kind(result) == NodeKind::Block
+            && self.lib.tree.data(result) & core::BLOCK_STEP == 0
+        {
             match self.lib.tree.children(result).last() {
                 Some(&last) => result = last,
                 None => break,
@@ -1563,7 +1570,8 @@ impl Settle {
     fn results(&self, node: NodeId, out: &mut Vec<NodeId>) {
         let children = self.lib.tree.children(node);
         match self.lib.tree.kind(node) {
-            NodeKind::Block => {
+            // But `x++` and the like, which is one assignment.
+            NodeKind::Block if self.lib.tree.data(node) & core::BLOCK_STEP == 0 => {
                 if let Some(&last) = children.last() {
                     self.results(last, out);
                 }
@@ -1780,6 +1788,50 @@ impl Settle {
         }
         let message = Message::NoMember(name, self.show(t));
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Whether `node` is an assignment, or an assignment operator's
+    /// lowering ([`core::BLOCK_STEP`]), in statement position (RFC 698
+    /// R1): a block's statement, the last included, a `for` header's last
+    /// part, or a side of a dropped `orelse` ([`Self::dropped`]).
+    fn is_assignment_statement(&mut self, node: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let assignment = match tree.kind(node) {
+            NodeKind::Assign => true,
+            NodeKind::Block => tree.data(node) & core::BLOCK_STEP != 0,
+            _ => false,
+        };
+        assignment
+            && self
+                .typing
+                .parent(node)
+                .is_some_and(|p| match self.lib.tree.kind(p) {
+                    NodeKind::Block | NodeKind::Loop => true,
+                    NodeKind::Orelse => self.dropped(p),
+                    _ => false,
+                })
+    }
+
+    /// Whether `node`'s value is dropped by where it is, as far as the
+    /// tree and declared types say: a block's statement but the last, the
+    /// last of a dropped block, a loop's part, a branch of a dropped `if`
+    /// or `orelse`, or a declared `Void` function's body. A function
+    /// literal's inferred result isn't read, so its body's value counts as
+    /// used.
+    fn dropped(&mut self, node: NodeId) -> bool {
+        let Some(parent) = self.typing.parent(node) else {
+            return false;
+        };
+        let tree = &self.lib.tree;
+        let children = tree.children(parent);
+        match tree.kind(parent) {
+            NodeKind::Block => children.last() != Some(&node) || self.dropped(parent),
+            NodeKind::If => children.first() != Some(&node) && self.dropped(parent),
+            NodeKind::Orelse => self.dropped(parent),
+            NodeKind::Loop => true,
+            NodeKind::Fn => self.declared_result(parent) == Some(VOID),
+            _ => false,
+        }
     }
 
     /// Whether an assignment's value is used, as an initializer's, an

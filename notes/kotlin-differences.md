@@ -131,6 +131,14 @@ Language and frontend:
   types").
   Test: settle/types.cases, "Void is never a value" and "type arguments
   fit their bounds, in calls and in annotations"; core_capabilities.rs.
+- **An assignment in statement position is `Void`** (#698's R6):
+  `let count(): Void { n += 1 }` and `{ n++ }` are fine, where Kotlin
+  reports "Cannot assign to Void from Int32"; `do { x = 1 }`, `if (c) {
+  x = 1 } else { x = 2 }` as a value, and `let c(): Int { x = 2 }` are
+  "Void expressions cannot be used as values", where Kotlin uses the
+  assigned value ([typing.md](typing.md), "`Void` as a value").
+  Test: settle/types.cases, "function results" and "an assignment in
+  statement position is a Void statement".
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
