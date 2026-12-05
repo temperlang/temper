@@ -814,7 +814,7 @@ error 1300..1331: Cannot assign to Int32 from String
 error 1368..1370: Actual arguments do not match signature: <T extends AnyValue>(Mapped<String, Int32>, EntryMapper<String, Int32, T>) -> List<T> expected [Mapped<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, a function of String and Int32 returning String]
 error 1389..1413: Cannot assign to Int32 from ListBuilder<String>
 error 1460..1461: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, Int32]
-error 1466..1482: No callee matches inputs [List<Int32>, a function of Int32 returning String, Int32] among [<O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O>]
+error 1466..1482: No callee matches inputs [List<Int32>, Mapper<Int32, String>, Int32] among [<O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O>]
 error 1516..1520: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, a function of String and Int32 returning String]
 error 1542..1590: Cannot assign to String from Int32
 error 1608..1642: Cannot assign to Int32 from List<String>

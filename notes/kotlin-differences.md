@@ -1369,8 +1369,11 @@ to report those inputs as expected.
   Kotlin fails at run time.
 - **Named `@fun` interfaces are nominal** (`tests/settle/types.cases`):
   a `Pred` isn't a `Check` even where their signatures match, with an
-  error suggesting the adapter; a function literal that initializes a
-  `let` without a type is an error; and Kotlin's documented rules for
+  error suggesting the conversion, `Check(p)`; a function literal or
+  reference where no `@fun` interface is wanted (`AnyValue`, an untyped
+  list or `var`, a bare `T` nothing else solves) is an error, and
+  `@overload`s differing only in `@fun` interfaces are too (F4, F5);
+  and Kotlin's documented rules for
   declaring one, and against `is` and `as` on one, are checked. Kotlin
   accepts all of these. Newly rejected in the sources scanned: only the
   stage test `syntax-macro/let-of-fn` (two literals), already an error
@@ -3250,6 +3253,12 @@ copied Kotlin's:
     `Arc::new(Scaler::triple)`, `Scaler::triple` (a method reference), and
     `Scaler::triple`.
     Test: programs/functions.temper.md (`Scaler.triple`).
+  - **Rust: a generic class's statics** are in an `impl` of their own,
+    its type parameters given types that meet their bounds, `impl
+    Box<()>`, so `Box::wrap(14)` compiles, where `impl<T> Box<T>` would
+    leave `T` unknown (E0283). Host code that wrote `Box::<i32>::wrap`
+    now writes `Box::wrap`.
+    Test: programs/class-edges.temper.md (a bounded generic's statics).
   - **Java:** a function value whose interface differs from the
     parameter's (`Float64Float64Int32` where `ToIntBiFunction<Double,
     Double>` is wanted) is adapted by a method reference, as Kotlin's,

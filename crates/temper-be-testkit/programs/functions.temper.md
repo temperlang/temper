@@ -45,8 +45,11 @@ function, a local `var` reassigned, and a receiver with a side effect,
 made once; and untyped `let`s of function literals, which declare
 functions as `let f(…)` does (F1): exported, called before their
 declaration (hoisted), recursive by name, at module level and in a
-function, and passed by reference where a `@fun` interface is wanted.
-The log is what the interpreter gives.
+function, and passed by reference where a `@fun` interface is wanted;
+and a generic call's result type solved from a literal's body (F5), and
+a literal typed by a call's explicit type arguments; and an exported
+`@fun` interface of 17 parameters, past C#'s `Func`, which C# declares
+as a `delegate`. The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
     @fun interface IntOp(x: Int): Int;
@@ -281,7 +284,7 @@ The log is what the interpreter gives.
       let kept = floats.filter(maybeTiny ?? fn (x: Float64): Boolean { true });
       console.log("held ${scalers[1](2.0)} ${scaleAll(floats, scalers[0])[1]} ${bumpWith(1)} ${bumpWith(2, incr)} ${tinyAgain(0.5)} ${floats.filter(tinyAgain).length} ${orNever(null)(0.5)} ${kept.length}");
       let checks: List<Predicate<Float64>> = [maybeTiny ?? fn (x: Float64): Boolean { true }, tiny];
-      let bumps = [fn (x: Int): Int { x + 1 }];
+      let bumps: List<Mapper<Int, Int>> = [fn (x: Int): Int { x + 1 }];
       console.log("listed ${checks[0](0.5)} ${floats.filter(checks[1]).length} ${bumps[0](2)}");
     }
     primitiveRoles();
@@ -331,6 +334,18 @@ The log is what the interpreter gives.
     }
     console.log("declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twice(factorialOf)(3)} ${untypedLocal()}");
 
+    let solvedShown = [1, 22].map { n => n.toString() };
+    let solvedLocal(): Int {
+      let doubled = [1, 2, 3].map { n => n * 2 };
+      doubled[2]
+    }
+    let marked = [3, 4].map<String> { x => "${x}!" };
+    export @fun interface Wide(a1: Int, a2: Int, a3: Int, a4: Int, a5: Int, a6: Int, a7: Int, a8: Int, a9: Int, a10: Int, a11: Int, a12: Int, a13: Int, a14: Int, a15: Int, a16: Int, a17: Int): Int;
+    export let wideSum: Wide = fn (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) {
+      a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17
+    };
+    console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}");
+
 ```log
 count 12
 other 1 count 13
@@ -363,4 +378,5 @@ module true 6 8 10
 applied false 12 3 n7 9 10 -1 true
 bound 1 2 3 4 1 10 10 1
 declared 120 4 3 720 19
+solved 22 6 3! 153
 ```

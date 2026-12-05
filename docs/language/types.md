@@ -1755,8 +1755,10 @@ The keyword `fn` denotes function values, as `fn (x: Int): Int { x + 1 }`.
 Function types are named: each is a
 [functional interface](#functional-interface), as core's `Mapper<Int,
 Int>` for a function that takes an *Int* and returns an *Int*. A bare
-function type, as `fn (Int): Int`, is an error that suggests core's
-name for its shape, where one fits, or a `@fun` interface of your own.
+function type, as `fn (Int): Int`, is an error: name it with core's
+`@fun` interface or your own. A function literal or a function's name
+takes the interface its place wants, as `let f: Mapper<Int, Int> = fn
+(x) { x + 1 };`, and one where no interface is wanted is an error.
 
 ## *interface Function*
 

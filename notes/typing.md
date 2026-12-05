@@ -561,15 +561,16 @@ milestone 4's target typing slice; status in
   (Int32): Int32` is wanted is "Actual arguments do not match signature:
   (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32,
   String]", as for any `+`.
-- **A literal's result never binds** a generic callee's type parameter:
-  as Kotlin, one that nothing else binds (other arguments, type
-  arguments, or the type the call's place wants) binds to its bound, so
-  `let m = ls.map { x => x * 2 }` is a `List<AnyValue>`, the literal a
-  `fn (Int32): AnyValue`, and `.filter { n => n > 2 }` after it an
-  error (2026-11-06; before, tempest left it unknown). Binding it from
-  the literal's result, as Kotlin's comments plan, would reject
-  programs Kotlin accepts, as type parameters are invariant (`let ys:
-  List<AnyValue> = m`), so it waits for Kotlin.
+- **A literal's result binds** a generic callee's type parameter that
+  only it gives (F5, 2026-12-04): its body is typed, its parameters
+  from the rest of the call, and its type binds the parameter's result,
+  so `let s = ls.map { x => x.toString() }` is a `List<String>`
+  (`literal_results`, with `Typing::solving_literals` against the
+  cycle). Not one its parameters name too, nor where the body gives no
+  value's type (`Void`, `null`, a jump): that one binds to its bound, as
+  Kotlin binds every one, so `ls.map { x => console.log(x) }` maps to
+  `AnyValue`s. Kotlin's `let m = ls.map { x => x * 2 }` is a
+  `List<AnyValue>`; tempest's a `List<Int32>`.
 - **Errors,** in Kotlin's words and at its positions: a literal without
   a declared return type whose result isn't the one wanted is "Expected
   subtype of Int32, but got String", at the result, where Kotlin's
@@ -855,18 +856,33 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   hoisted, exported, named `f` in hosts, needs the same types, and is a
   value only by reference where a `@fun` interface is wanted. Kotlin's
   `isFunctionDeclaration` treats it alike.
-- **A function literal or reference with no type wanted** is an error:
-  a literal that initializes a `var` without a declared type, as `var f
-  = fn (x: Int): Boolean { x > 0 };`, or a reference that initializes a
-  `let` or `var` without one, as `let f = isPos;`, is "f needs a
-  declared type, such as a @fun interface, since a function literal (or
-  reference) takes its type from the type wanted". A `var f(…) { … }`
-  isn't a literal, told apart by its source text; an import's binding,
-  `let { isPos } = import(…)`, whose value is written where its name
-  is, isn't a reference. Kotlin accepts these. Other
-  places with no type wanted (a call with type arguments, as
-  `ls.map<String> { … }`, or of an unknown callee) aren't errors: typing
-  doesn't yet say what they want.
+- **A function literal or reference with no interface wanted** is an
+  error (F5): a literal that initializes a `var` without a declared
+  type, as `var f = fn (x: Int): Boolean { x > 0 };`, or a reference that
+  initializes a `let` or `var` without one, as `let f = isPos;`, is "f
+  needs a declared type, such as a @fun interface, since a function
+  literal (or reference) takes its type from the type wanted". A `var
+  f(…) { … }` isn't a literal, told apart by its source text; an
+  import's binding, `let { isPos } = import(…)`, whose value is written
+  where its name is, isn't a reference. Elsewhere (`check_fun_wanted`),
+  one where `AnyValue` is wanted, in an untyped list literal, or for a
+  generic call's bare `T` that nothing else solves, as `keep(isPos)`, is
+  "A function literal (or isPos) needs a @fun interface wanted where it
+  stands, not AnyValue" (or "such as a declared type"). Not a builtin's
+  block (`doPure { … }`), a test's body, a conversion's argument, a call
+  already in error, nor where another type is wanted, which reports the
+  mismatch. A generic call given type arguments, `ls.map<String> { x =>
+  … }` or `keep<Pred>(isPos)`, wants what they make its parameters for
+  every argument, and isn't folded (`solve_call`). Kotlin accepts these.
+- **`??` and branches:** a value whose branches have no common type is
+  checked branch by branch, through the block `p ?? q` makes, so `let w:
+  Step = p ?? inc` for `p: Pred?` is "Cannot assign to Step … from
+  Pred …" (t1496).
+- **Overloads** (F4): `@overload` methods of one name whose parameters
+  differ only in `@fun` interfaces' types, alike nullable, are an error
+  at the later one, "countC and countP, both @overload("count"), differ
+  only in @fun interfaces' types, which a host may see as one function
+  type" (`check_fun_overloads`), as a literal fits either.
 - **Other classes:** a function is no other class's or interface's
   value, nor theirs a function. No class or interface may extend a
   `@fun` interface, as hosts' function types have no subtypes (decided

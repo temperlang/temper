@@ -530,10 +530,12 @@ impl<'a> Translator<'a> {
     }
 
     /// A class's or interface's simple name: an interface's with `I`
-    /// before it, as Kotlin's (`IShape`).
+    /// before it, as Kotlin's (`IShape`), but a `@fun` interface's
+    /// `delegate`'s.
     fn simple_type_name(&self, decl: DeclId) -> String {
         let name = self.name(decl);
-        if self.p.decls.get(decl).kind == DeclKind::Interface {
+        let decl = self.p.decls.get(decl);
+        if decl.kind == DeclKind::Interface && !decl.facts.contains(Facts::FUN) {
             format!("I{name}")
         } else {
             name
@@ -661,8 +663,11 @@ impl<'a> Translator<'a> {
             }
             .to_string(),
             // A `@fun` interface is its function type's delegate, or its
-            // alias of it.
-            TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
+            // alias of it; past `Func`'s parameters, its own `delegate`,
+            // named as a class is.
+            TypeData::Nominal { decl, .. }
+                if self.p.decls.get(decl).facts.contains(Facts::FUN) && !self.wide_fun(decl) =>
+            {
                 self.fun_type(decl, ty)?
             }
             TypeData::Nominal { decl, args } => {
@@ -990,8 +995,12 @@ impl<'a> Translator<'a> {
         for &item in items {
             if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
                 // A `@fun` interface is only its signature's `Func` or
-                // `Action`.
+                // `Action`, or past their parameters, a `delegate`.
                 if p.decls.get(decl).facts.contains(Facts::FUN) {
+                    if self.wide_fun(decl) {
+                        let t = self.delegate_decl(decl)?;
+                        self.types.push(t);
+                    }
                     continue;
                 }
                 // A std class connected to a .NET type (`Date`, as
@@ -1271,6 +1280,7 @@ impl<'a> Translator<'a> {
             constraints: generics?.1,
             bases: bases?,
             members: translated?,
+            delegate: None,
         })
     }
 

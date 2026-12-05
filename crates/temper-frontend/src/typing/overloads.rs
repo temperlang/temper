@@ -12,6 +12,7 @@
 use super::members::Receiver;
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, MEMBER_STATIC, ROLE_MASK, ROLE_METHOD};
+use crate::library::{Level, Message};
 use crate::settle::{Fact, Settle};
 use crate::types::{Param, TypeData, TypeId};
 use temper_syntax::ast::Value;
@@ -91,6 +92,71 @@ impl Settle {
         // Anything typed through the old name is typed again.
         self.typing.unset_expr(callee);
         Ok(())
+    }
+
+    /// Reports each `@overload` method of `class` whose parameters differ
+    /// from an earlier one's of the same name only in `@fun` interfaces'
+    /// types, as `count(p: Pred)` and `count(c: Check)` (F4): a host may
+    /// see one function type for both, and a literal fits either.
+    pub(super) fn check_fun_overloads(&mut self, class: NodeId) {
+        let members = core::class_parts(&self.lib.tree, class).2.to_vec();
+        let marked: Vec<NodeId> = (members.into_iter())
+            .filter(|m| self.overloads.contains_key(m))
+            .collect();
+        for (i, &later) in marked.iter().enumerate() {
+            for &earlier in &marked[..i] {
+                let names = &self.overloads[&later];
+                let Some(&name) = names.iter().find(|n| self.overloads[&earlier].contains(n))
+                else {
+                    continue;
+                };
+                if !self.differ_in_funs_only(earlier, later) {
+                    continue;
+                }
+                let message = Message::FunOverloads(
+                    self.member_text(later).to_string(),
+                    self.member_text(earlier).to_string(),
+                    self.lib.names.get(name).to_string(),
+                );
+                let span = self.lib.tree.span(self.lib.tree.children(later)[0]);
+                self.lib.report(Level::Error, message, span);
+                break;
+            }
+        }
+    }
+
+    /// Whether methods `a` and `b` take as many parameters, of the same
+    /// types but at least one pair of different `@fun` interfaces, alike
+    /// nullable.
+    fn differ_in_funs_only(&mut self, a: NodeId, b: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let (Some(f), Some(g)) = (core::let_parts(tree, a).2, core::let_parts(tree, b).2) else {
+            return false;
+        };
+        let (fa, fb) = (self.fn_type(f), self.fn_type(g));
+        let types = &self.typing.types;
+        let (TypeData::Fn { params: xs, .. }, TypeData::Fn { params: ys, .. }) =
+            (types.get(fa).clone(), types.get(fb).clone())
+        else {
+            return false;
+        };
+        if xs.len() != ys.len() {
+            return false;
+        }
+        let mut differ = false;
+        for (x, y) in xs.iter().zip(&ys) {
+            if x.ty == y.ty {
+                continue;
+            }
+            let nullable = |t| matches!(types.get(t), TypeData::Nullable(_));
+            let (nx, ny) = (self.non_null(x.ty), self.non_null(y.ty));
+            let funs = types.is_fun_interface(nx) && types.is_fun_interface(ny);
+            if !funs || nullable(x.ty) != nullable(y.ty) {
+                return false;
+            }
+            differ = true;
+        }
+        differ
     }
 
     /// The class whose members `object.name` reads, as

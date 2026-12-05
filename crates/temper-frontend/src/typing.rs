@@ -110,6 +110,9 @@ pub struct Typing {
     /// Calls being solved for a list literal argument's wanted type,
     /// against cycles, as `g([f([])])` ([`targets`]).
     pub(crate) solving_for_lists: Vec<NodeId>,
+    /// Calls whose function literal arguments' bodies are being typed to
+    /// solve their results, against cycles ([`generic_calls`]).
+    pub(crate) solving_literals: Vec<NodeId>,
     /// Declarations that are assigned after they're declared.
     pub(crate) assigned: HashSet<NodeId>,
     /// Builtin types' generic methods' own type parameters, as `O` in
@@ -467,6 +470,17 @@ impl Settle {
             self.typing.set_expr(node, t);
         }
         Ok(t)
+    }
+
+    /// A function reference's own type, before its place targets it
+    /// ([`Settle::target_fun`]), as a generic call it's passed to binds
+    /// by.
+    pub(super) fn reference_type(&mut self, node: NodeId, forced: bool) -> Result<TypeId, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::RightName => self.name_type(node, forced),
+            NodeKind::Call => self.call_type(node, forced),
+            _ => self.expr_type(node, forced),
+        }
     }
 
     /// [`never_returns`] here.
@@ -1284,6 +1298,7 @@ impl Settle {
                 self.check_bare_never(node);
                 self.check_void_type(node);
                 self.check_generic_reference(node);
+                self.check_fun_wanted(node);
             }
             (NodeKind::Let, ..) => self.check_let(node),
             (NodeKind::Assign, Some(target), Some(value)) if count == 2 => {
@@ -1332,6 +1347,7 @@ impl Settle {
                     }
                 }
                 self.check_literal_result(node);
+                self.check_fun_wanted(node);
                 if self.may_not_bubble(node) {
                     self.check_bubbles(node);
                 }
@@ -1339,6 +1355,7 @@ impl Settle {
             (NodeKind::Call, ..) => {
                 self.check_call(node);
                 self.check_generic_reference(node);
+                self.check_fun_wanted(node);
                 self.check_bare_fn_type(node);
                 self.check_type_args(node);
                 self.record_trailing_block(node);
@@ -1357,6 +1374,7 @@ impl Settle {
                 self.check_builtin_supertypes(node);
                 self.check_overrides(node);
                 self.check_fun_interface(node);
+                self.check_fun_overloads(node);
                 self.check_connected_class(node);
             }
             (NodeKind::If, Some(condition), _) => {
@@ -2056,6 +2074,12 @@ impl Settle {
     /// each one's type is known, as `p()` and `false` in `p() orelse
     /// false` for `p(): Int64`.
     fn unjoined_leaves(&mut self, value: NodeId, t: TypeId) -> Option<Vec<NodeId>> {
+        // A block's value is its last statement's, as `p ?? q`'s, which
+        // is a block around an `if`.
+        let mut value = value;
+        while self.lib.tree.kind(value) == NodeKind::Block {
+            value = *self.lib.tree.children(value).last()?;
+        }
         if t != UNKNOWN || !matches!(self.lib.tree.kind(value), NodeKind::If | NodeKind::Orelse) {
             return None;
         }

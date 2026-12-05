@@ -369,6 +369,43 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 twice(Arc::new(factorial_of))(3),
                 untyped_local()
             );
+            let solved_shown: temper_core::List<Arc<String>> = temper_core::listed::map(
+                &Arc::new(vec![1, 22]),
+                &(|n: i32| Arc::new(n.to_string())),
+            );
+            let marked: temper_core::List<Arc<String>> = temper_core::listed::map(
+                &Arc::new(vec![3, 4]),
+                &(|x: i32| Arc::new(format!("{x}!"))),
+            );
+            WIDE_SUM
+                .set(Arc::new(
+                    move |a1: i32, a2: i32, a3: i32, a4: i32, a5: i32, a6: i32, a7: i32, a8: i32, a9: i32, a10: i32, a11: i32, a12: i32, a13: i32, a14: i32, a15: i32, a16: i32, a17: i32| {
+                        a1.wrapping_add(a2)
+                            .wrapping_add(a3)
+                            .wrapping_add(a4)
+                            .wrapping_add(a5)
+                            .wrapping_add(a6)
+                            .wrapping_add(a7)
+                            .wrapping_add(a8)
+                            .wrapping_add(a9)
+                            .wrapping_add(a10)
+                            .wrapping_add(a11)
+                            .wrapping_add(a12)
+                            .wrapping_add(a13)
+                            .wrapping_add(a14)
+                            .wrapping_add(a15)
+                            .wrapping_add(a16)
+                            .wrapping_add(a17)
+                    },
+                ))
+                .unwrap_or_else(|_| panic!());
+            println!(
+                "solved {} {} {} {}",
+                temper_core::ListedTrait::get(&solved_shown, 1),
+                solved_local(),
+                temper_core::ListedTrait::get(&marked, 0),
+                wide_sum()(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+            );
             Ok(())
         })
         .clone()
@@ -1020,4 +1057,19 @@ pub(crate) fn untyped_local() -> i32 {
     thrice(2)
         .wrapping_add(apply_to(thrice.clone(), 3))
         .wrapping_add(count_down(2))
+}
+
+pub(crate) fn solved_local() -> i32 {
+    let doubled: temper_core::List<i32> =
+        temper_core::listed::map(&Arc::new(vec![1, 2, 3]), &(|n: i32| n.wrapping_mul(2)));
+    temper_core::ListedTrait::get(&doubled, 2)
+}
+
+pub type Wide =
+    Arc<dyn Fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32 + Send + Sync>;
+
+static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
+
+pub fn wide_sum() -> Wide {
+    crate::support::initialized(|| WIDE_SUM.get()).clone()
 }

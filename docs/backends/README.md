@@ -426,3 +426,8 @@ closure in an `Arc`. One with a type parameter its signature doesn't
 name, which a Rust alias can't have, and core's role names are the
 function type itself.
 
+A generic class's statics are in an `impl` of their own, its type
+parameters given types that meet their bounds, `impl Box<()>`, so host
+code calls `Box::wrap(14)` with no type arguments, which Rust couldn't
+infer (E0283); `Box::<i32>::wrap(14)` doesn't compile.
+

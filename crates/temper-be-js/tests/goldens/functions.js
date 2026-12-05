@@ -606,6 +606,13 @@ function untypedLocal() {
   return (((thrice(2) + applyTo(thrice, 3)) | 0) + countDown(2)) | 0;
 }
 
+/** @returns {number} */
+function solvedLocal() {
+  /** @type {readonly number[]} */
+  const doubled = listedMap(/** @type {number[]} */ (Object.freeze([1, 2, 3])), (n) => Math.imul(n, 2));
+  return listedGet(/** @type {number[]} */ (doubled), 2);
+}
+
 /**
  * @callback Counter
  * @returns {number}
@@ -766,6 +773,28 @@ class Tally extends type() {
     return this.#n;
   }
 }
+
+/**
+ * @callback Wide
+ * @param {number} a1
+ * @param {number} a2
+ * @param {number} a3
+ * @param {number} a4
+ * @param {number} a5
+ * @param {number} a6
+ * @param {number} a7
+ * @param {number} a8
+ * @param {number} a9
+ * @param {number} a10
+ * @param {number} a11
+ * @param {number} a12
+ * @param {number} a13
+ * @param {number} a14
+ * @param {number} a15
+ * @param {number} a16
+ * @param {number} a17
+ * @returns {number}
+ */
 
 const counter = makeCounter(10);
 counter();
@@ -946,3 +975,10 @@ retally();
 console.log(`bound ${boundEarly()} ${tallyNow.get()} ${boundLocal()} ${tallies} ${fromNext()} ${fromNext()} ${tallies}`);
 const earlyFactorial = factorialOf(5);
 console.log(`declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twice(factorialOf)(3)} ${untypedLocal()}`);
+/** @type {readonly string[]} */
+const solvedShown = listedMap(/** @type {number[]} */ (Object.freeze([1, 22])), (n) => n.toString());
+/** @type {readonly string[]} */
+const marked = listedMap(/** @type {number[]} */ (Object.freeze([3, 4])), (x) => `${x}!`);
+/** @type {Wide} */
+export const wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) => (((((((((((((((((((((((((((((((a1 + a2) | 0) + a3) | 0) + a4) | 0) + a5) | 0) + a6) | 0) + a7) | 0) + a8) | 0) + a9) | 0) + a10) | 0) + a11) | 0) + a12) | 0) + a13) | 0) + a14) | 0) + a15) | 0) + a16) | 0) + a17) | 0;
+console.log(`solved ${listedGet(/** @type {string[]} */ (solvedShown), 1)} ${solvedLocal()} ${listedGet(/** @type {string[]} */ (marked), 0)} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}`);

@@ -46,6 +46,7 @@ public final class FunctionsGlobal {
     static int consumed;
     static volatile Tally tallyNow;
     static volatile int tallies;
+    public static final Wide wideSum;
 
     static Counter makeCounter(int start) {
         class CountCell {
@@ -349,8 +350,8 @@ public final class FunctionsGlobal {
         List<Double> kept = Core.listFilterDouble(floats, maybeTiny == null ? (x3 -> true) : maybeTiny::test);
         console.log("held " + Core.float64ToString(Core.listGet(scalers, 1).apply(2.0)) + " " + Core.float64ToString(Core.listGet(scaleAll(floats, Core.listGet(scalers, 0)::apply), 1)) + " " + bumpWith(1) + " " + bumpWith(2, incr::applyAsInt) + " " + tinyAgain.test(0.5) + " " + Core.listFilterDouble(floats, tinyAgain).size() + " " + orNever(null).test(0.5) + " " + kept.size());
         List<Predicate<Double>> checks = List.<Predicate<Double>>of(maybeTiny == null ? (x4 -> true) : maybeTiny::test, tiny::test);
-        List<IntUnaryOperator> bumps = List.<IntUnaryOperator>of(x5 -> x5 + 1);
-        console.log("listed " + Core.listGet(checks, 0).test(0.5) + " " + Core.listFilterDouble(floats, Core.listGet(checks, 1)::test).size() + " " + Core.listGet(bumps, 0).applyAsInt(2));
+        List<Function<Integer, Integer>> bumps = List.<Function<Integer, Integer>>of(x5 -> x5 + 1);
+        console.log("listed " + Core.listGet(checks, 0).test(0.5) + " " + Core.listFilterDouble(floats, Core.listGet(checks, 1)::test).size() + " " + Core.listGet(bumps, 0).apply(2));
     }
 
     static <T> T applied(Function<T, T> f, T x) {
@@ -410,6 +411,11 @@ public final class FunctionsGlobal {
         CountDownGroup countDownGroup = new CountDownGroup();
         IntUnaryOperator countDown = countDownGroup::countDown;
         return thrice.applyAsInt(2) + applyTo(thrice::applyAsInt, 3) + countDown.applyAsInt(2);
+    }
+
+    static int solvedLocal() {
+        List<Integer> doubled = Core.listMapIntToInt(List.<Integer>of(1, 2, 3), n -> n * 2);
+        return Core.listGet(doubled, 2);
     }
 
     static {
@@ -597,5 +603,9 @@ public final class FunctionsGlobal {
         console.log("bound " + boundEarly.apply() + " " + tallyNow.get() + " " + boundLocal() + " " + tallies + " " + fromNext.apply() + " " + fromNext.apply() + " " + tallies);
         int earlyFactorial = factorialOf(5);
         console.log("declared " + earlyFactorial + " " + halfOf(9) + " " + applyTo(FunctionsGlobal::halfOf, 7) + " " + twice(FunctionsGlobal::factorialOf).apply(3) + " " + untypedLocal());
+        List<String> solvedShown = Core.listMapIntToObj(List.<Integer>of(1, 22), n -> Integer.toString(n));
+        List<String> marked = Core.listMapIntToObj(List.<Integer>of(3, 4), x -> x + "!");
+        wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) -> a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
+        console.log("solved " + Core.listGet(solvedShown, 1) + " " + solvedLocal() + " " + Core.listGet(marked, 0) + " " + wideSum.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17));
     }
 }

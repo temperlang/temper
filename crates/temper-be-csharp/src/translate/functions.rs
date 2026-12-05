@@ -9,8 +9,10 @@
 //! IntOp = System.Func<int, int>;`, where nothing else of that name
 //! would clash ([`fun_aliases`]). An alias is only a file's, so callers
 //! still see `Func<int, int>`; a generic one is its delegate, as C#'s
-//! aliases take no type parameters. `Func` and `Action` take at most 16 parameters, so a signature
-//! with more isn't translated yet. A literal is a lambda,
+//! aliases take no type parameters. `Func` and `Action` take at most 16
+//! parameters, so an interface with more is a `delegate` of its own,
+//! `public delegate int Wide(int a1, …, int a17);`, in a file of its own
+//! as a class is ([`Translator::delegate_decl`]). A literal is a lambda,
 //! `(int x) => f(f(x))`, or with statements, a local function declared
 //! before the statement it's in; a reference to a function is its method
 //! group; a call of a value invokes it; and a value of one delegate where
@@ -74,6 +76,7 @@ pub(super) fn fun_aliases(
             decl.kind == DeclKind::Interface
                 && decl.facts.contains(Facts::FUN)
                 && p.decls.type_params(d).is_empty()
+                && !wide_fun(p, d)
         })
         .filter_map(|d| {
             let name = names.get(d);
@@ -83,7 +86,64 @@ pub(super) fn fun_aliases(
         .collect()
 }
 
+/// Whether `@fun` interface `decl`'s `apply` takes more parameters than
+/// `Func` and `Action` do, so it's a `delegate` of its own.
+fn wide_fun(p: &Program, decl: DeclId) -> bool {
+    let apply = temper_tmpl::analysis::fun_apply(p, decl);
+    (apply.and_then(|a| p.signature(a))).is_some_and(|s| s.params.len() > MOST_PARAMS)
+}
+
 impl Translator<'_> {
+    /// Whether `@fun` interface `decl` is a `delegate` of its own
+    /// ([`wide_fun`]).
+    pub(crate) fn wide_fun(&self, decl: DeclId) -> bool {
+        wide_fun(self.p, decl)
+    }
+
+    /// The `delegate` declaration of a `@fun` interface past `Func`'s and
+    /// `Action`'s parameters, with its type parameters, and its
+    /// `apply`'s parameters' names: `public delegate int Wide(int a1, …,
+    /// int a17);`.
+    pub(crate) fn delegate_decl(&mut self, decl: DeclId) -> R<crate::tree::TypeDecl> {
+        let p = self.p;
+        let Some(apply) = temper_tmpl::analysis::fun_apply(p, decl) else {
+            return not_yet("a @fun interface without apply");
+        };
+        let Some(sig) = p.signature(apply) else {
+            return not_yet("a @fun interface's apply without a signature");
+        };
+        let usings = std::mem::take(&mut self.usings);
+        let names = temper_tmpl::analysis::param_names(p, apply);
+        let made = (|| -> R<_> {
+            let mut params = Vec::new();
+            for (&t, n) in sig.params.iter().zip(names) {
+                params.push((self.ty(t)?, raw_name(&n)));
+            }
+            let result = match sig.result == TypeId::VOID {
+                true => "void".to_string(),
+                false => self.ty(sig.result)?,
+            };
+            Ok((result, params, self.type_params(decl)?))
+        })();
+        let own = std::mem::replace(&mut self.usings, usings);
+        let (result, params, (generics, constraints)) = made?;
+        Ok(crate::tree::TypeDecl {
+            usings: own.into_iter().collect(),
+            namespace: self.namespace.clone(),
+            access: match self.exported(decl) {
+                true => crate::tree::Access::Public,
+                false => crate::tree::Access::Internal,
+            },
+            interface: false,
+            name: self.simple_type_name(decl),
+            generics,
+            constraints,
+            bases: Vec::new(),
+            members: Vec::new(),
+            delegate: Some((result, params)),
+        })
+    }
+
     /// A `@fun` interface type, `decl`'s: its alias, which the file then
     /// declares, where it has one ([`fun_aliases`]); else its delegate.
     pub(crate) fn fun_type(&mut self, decl: DeclId, ty: TypeId) -> R<String> {
@@ -111,6 +171,11 @@ impl Translator<'_> {
     /// [`ROLES`] that delegate.
     pub(crate) fn delegate(&mut self, ty: TypeId) -> R<String> {
         let p = self.p;
+        if let TypeData::Nominal { decl, .. } = p.types.get(ty) {
+            if self.wide_fun(decl) {
+                return self.ty(ty);
+            }
+        }
         if let TypeData::Nominal { decl, args } = p.types.get(ty) {
             let qname = self.qname(decl);
             if let Some(&(_, name)) = ROLES.iter().find(|r| r.0 == qname) {

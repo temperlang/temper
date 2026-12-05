@@ -605,6 +605,14 @@ local function untypedLocal()
   return temper.int32_add(temper.int32_add(thrice(2), applyTo(thrice, 3)), countDown(2))
 end
 
+---@return integer
+local function solvedLocal()
+  local doubled = temper.listed_map({ 1, 2, 3 }, function(n) return temper.int32_mul(n, 2) end)
+  return temper.list_get(doubled, 2)
+end
+
+---@alias functions.Wide fun(a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer): integer
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -739,5 +747,9 @@ retally()
 temper.log("bound " .. boundEarly() .. " " .. tallyNow:get() .. " " .. boundLocal() .. " " .. tallies .. " " .. fromNext() .. " " .. fromNext() .. " " .. tallies)
 local earlyFactorial = factorialOf(5)
 temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. untypedLocal())
+local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
+local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
+local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
+temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0) .. " " .. wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
 
-return { halfOf = halfOf }
+return { halfOf = halfOf, wideSum = wideSum }

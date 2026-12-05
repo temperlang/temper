@@ -38,7 +38,7 @@ from typing import (
     TypeVar as _TypeVar,
 )
 
-__all__ = ('half_of',)
+__all__ = ('half_of', 'Wide', 'wide_sum')
 
 _T = _TypeVar('_T')
 _O = _TypeVar('_O')
@@ -441,6 +441,12 @@ def _untyped_local() -> int:
     return _int_add(_int_add(thrice(2), _apply_to(thrice, 3)), count_down(2))
 
 
+def _solved_local() -> int:
+    doubled = _list_map((1, 2, 3), lambda n: _int_mul(n, 2))
+    return _list_get(doubled, 2)
+
+
+Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -575,3 +581,7 @@ _retally()
 _console.log(f'bound {_bound_early()} {_tally_now.get()} {_bound_local()} {_tallies} {_from_next()} {_from_next()} {_tallies}')
 _early_factorial: int = _factorial_of(5)
 _console.log(f'declared {_early_factorial} {half_of(9)} {_apply_to(half_of, 7)} {_twice(_factorial_of)(3)} {_untyped_local()}')
+_solved_shown: _Sequence[str] = _list_map((1, 22), lambda n: str(n))
+_marked: _Sequence[str] = _list_map((3, 4), lambda x: f'{x}!')
+wide_sum: Wide = lambda a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17: _int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17)
+_console.log(f'solved {_list_get(_solved_shown, 1)} {_solved_local()} {_list_get(_marked, 0)} {wide_sum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}')

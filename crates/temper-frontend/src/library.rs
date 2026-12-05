@@ -303,6 +303,14 @@ pub enum Message {
     /// nothing gives it its interface: the `let`'s name, and `literal` or
     /// `reference`.
     UntypedFunLiteral(String, &'static str),
+    /// Ours: a function literal or reference where no `@fun` interface is
+    /// wanted (F5): "A function literal" or the reference as written, and
+    /// the type wanted instead, if one is.
+    FunUnwanted(String, Option<String>),
+    /// Ours: two `@overload` methods whose parameters differ only in
+    /// `@fun` interfaces' types (F4): the later, the earlier, and the
+    /// name they answer to.
+    FunOverloads(String, String, String),
     /// Ours: a reference to a generic function as a value whose type
     /// parameter the `@fun` interface wanted doesn't solve (F5): the
     /// interface, the reference as written, and the type parameter.
@@ -670,6 +678,18 @@ impl Message {
             Message::UntypedFunLiteral(name, what) => format!(
                 "{name} needs a declared type, such as a @fun interface, since a function \
                  {what} takes its type from the type wanted"
+            ),
+            Message::FunUnwanted(what, wanted) => match wanted {
+                Some(wanted) => {
+                    format!("{what} needs a @fun interface wanted where it stands, not {wanted}")
+                }
+                None => format!(
+                    "{what} needs a @fun interface wanted where it stands, such as a declared type"
+                ),
+            },
+            Message::FunOverloads(later, earlier, name) => format!(
+                "{later} and {earlier}, both @overload(\"{name}\"), differ only in @fun \
+                 interfaces' types, which a host may see as one function type"
             ),
             Message::FunRefUnsolved(wanted, name, param) => format!(
                 "{wanted} doesn't determine {name}'s type parameter {param}; give its type \

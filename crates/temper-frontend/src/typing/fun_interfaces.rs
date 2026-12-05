@@ -1,12 +1,11 @@
 //! Named `@fun` interfaces as nominal types (notes/typing.md, "Fun
 //! interfaces"): a function literal, or a reference to a declared
 //! function or method, takes the interface its place wants, as Java types
-//! a lambda or a method reference; a value of one `@fun` interface where
-//! another is wanted is an error that suggests the function literal that
-//! adapts it; a function literal that initializes a `let` without a type
-//! is an error, as nothing gives it an interface; and a `@fun` interface's
-//! declaration keeps to the rules Kotlin Temper documents for one (its
-//! `FunDecorator.kt`), as is and as checks do.
+//! a lambda or a method reference, and one where no interface is wanted
+//! is an error (F5); a value of one `@fun` interface where another is
+//! wanted is an error that suggests the conversion, `Check(p)` (F4, F6);
+//! and a `@fun` interface's declaration keeps to the rules Kotlin Temper
+//! documents for one (its `FunDecorator.kt`), as is and as checks do.
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
@@ -293,7 +292,7 @@ impl Settle {
     /// Whether `node` reads a declared function, as `isPos` for `let
     /// isPos(x: Int): Boolean { … }`, or a method, as `c.m` or a bare `m`
     /// in its class, but not a callee.
-    fn is_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+    pub(super) fn is_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
         let parent = self.typing.parent(node);
         let tree = &self.lib.tree;
         if (parent.filter(|&p| tree.kind(p) == NodeKind::Call))
@@ -414,6 +413,107 @@ impl Settle {
         let name = self.member_text(decl).to_string();
         let span = self.lib.tree.span(init);
         let message = Message::UntypedFunLiteral(name, what);
+        self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports a function literal, or a reference to a declared function
+    /// or method, where no `@fun` interface is wanted, which would give it
+    /// its type (F5): where `AnyValue` is wanted, in an untyped list
+    /// literal, or for a type parameter nothing else solves, as `keep(f)`
+    /// for `keep<T>(x: T)`. Not a conversion's argument, a callee, a
+    /// builtin's block, as `doPure { … }`, a test's body, a declared
+    /// function, a generator's factory, an untyped `let`'s or `var`'s
+    /// value, which [`Settle::check_untyped_fun_literal`] reports by name,
+    /// nor where an interface or another type it can't be is wanted, as a
+    /// mismatch there is reported as one.
+    pub(super) fn check_fun_wanted(&mut self, node: NodeId) {
+        let parent = self.typing.parent(node);
+        let what = match self.lib.tree.kind(node) {
+            NodeKind::Fn => {
+                let tree = &self.lib.tree;
+                let declared = parent.is_some_and(|p| core::declared_fn(tree, p) == Some(node));
+                if declared
+                    || !self.is_literal_syntax(node)
+                    || !core::fn_supers(tree, node).is_empty()
+                {
+                    return;
+                }
+                "A function literal".to_string()
+            }
+            NodeKind::RightName | NodeKind::Call => {
+                let generic = matches!(self.generic_reference(node, true), Ok(Some(_)));
+                if !generic && !self.is_fn_reference(node, true).unwrap_or(false) {
+                    return;
+                }
+                self.lib.source_text(self.lib.tree.span(node)).to_string()
+            }
+            _ => return,
+        };
+        let tree = &self.lib.tree;
+        let Some(parent) = parent else {
+            return;
+        };
+        let in_call = tree.kind(parent) == NodeKind::Call;
+        let callee = in_call && tree.children(parent)[0] == node;
+        // A builtin's block, as `doPure { … }`'s, but not a list's element
+        // or a constructor's argument.
+        let builtin = match self.scopes.resolved_builtin(tree.children(parent)[0]) {
+            _ if !in_call => false,
+            Some(Builtin::Function(Function::List | Function::New)) | None => false,
+            Some(_) => true,
+        };
+        let untyped_let = tree.kind(parent) == NodeKind::Let && {
+            let (_, ty, init) = core::let_parts(tree, parent);
+            ty.is_none() && init == Some(node)
+        };
+        // A call that's an error already, as `new Predicate<Int>(f)`.
+        let erroneous =
+            in_call && (tree.children(parent).iter()).any(|&c| tree.kind(c) == NodeKind::Error);
+        // A test's body, in the `Pair` that `test(…) { … }` makes, which
+        // std's runner takes as a `TestFun` (`testing`).
+        let test = (self.typing.parent(parent)).is_some_and(|p| {
+            tree.kind(p) == NodeKind::Let
+                && (self.tests.iter()).any(|&(_, name)| tree.children(p).first() == Some(&name))
+        });
+        if callee || builtin || untyped_let || erroneous || test {
+            return;
+        }
+        let t = self.known_type(node);
+        if !matches!(self.typing.types.get(t), TypeData::Fn { .. }) {
+            return;
+        }
+        // A conversion's argument, as `Check(isPos)`, need only fit.
+        let converts = in_call
+            && (self.is_conversion(parent)
+                || matches!(self.builtin_conversion_type(parent, true), Ok(Some(_))));
+        if converts {
+            return;
+        }
+        let wanted = self.wanted_type(node, true).unwrap_or(None);
+        let wanted = wanted.map(|w| self.non_null(w));
+        let types = &mut self.typing.types;
+        let shown = match wanted {
+            // A mismatch there is reported as one.
+            Some(w) if types.is_fun_interface(w) || types.is_subtype(t, w) == Some(false) => {
+                return;
+            }
+            Some(w) if types.is_known(w) && !matches!(types.get(w), TypeData::Fn { .. }) => {
+                Some(self.show(w))
+            }
+            _ => None,
+        };
+        // An argument whose parameter wants no interface: only a generic
+        // call's, for a bare type parameter, as `keep(f)`; a function type
+        // there is an internal one, as a macro's call has.
+        if shown.is_none()
+            && in_call
+            && !self.is_list_literal(parent)
+            && !matches!(self.solve_call(parent, true), Ok(Some(_)))
+        {
+            return;
+        }
+        let span = self.lib.tree.span(node);
+        let message = Message::FunUnwanted(what, shown);
         self.lib.report(Level::Error, message, span);
     }
 

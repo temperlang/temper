@@ -2736,7 +2736,7 @@ Failed: A Pred isn't a Pred2; to convert it, write `Pred2(p1)`
 === named @fun interfaces are nominal
 // A value of one `@fun` interface isn't another's, even where their
 // `apply`s' signatures match (c, l2, p2, r2, r6, ret, mapped), and the
-// error suggests the function literal that adapts it (c2, r3). A
+// error suggests the conversion, `Check(p)` (c2, r3). A
 // function literal or a trailing block takes its interface from the type
 // wanted, as does a reference to a declared function or method (p, l,
 // r1, r5, pick, p4), as Java's method references do. `Long` is declared
@@ -2847,13 +2847,13 @@ console.log("${k.pick()(10)} ${p4(3)}");
     (Call . console \log)
     (Call cat (Call (Call (Call . k:25 \pick)) 10) " " (Call p4:26 3)))
   #void)
-error 1131..1132: A Pred isn't a Check; to convert it, write `Check(p)`
-error 1203..1204: A Pred isn't a Long; to convert it, write `Long(p)`
-error 1222..1224: A Check isn't a Pred; to convert it, write `Pred(c2)`
-error 1266..1267: A Pred isn't a Check; to convert it, write `Check(p)`
-error 1406..1407: A Pred isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(p)`
-error 1463..1464: A Pred isn't a Check; to convert it, write `Check(p)`
-error 1502..1503: A Long isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(l)`
+error 1122..1123: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1194..1195: A Pred isn't a Long; to convert it, write `Long(p)`
+error 1213..1215: A Check isn't a Pred; to convert it, write `Pred(c2)`
+error 1257..1258: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1397..1398: A Pred isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(p)`
+error 1454..1455: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1493..1494: A Long isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(l)`
 Failed: A Pred isn't a Check; to convert it, write `Check(p)`
 
 === @fun interfaces keep Kotlin Temper's rules for them
@@ -4856,7 +4856,8 @@ error 788..789: Cannot assign to a function of Int32 returning Int32 from Int32
 // operator's right operand too (a, b, c, d, e), where the `: R` once went
 // with the whole operation. A function type still goes where a type does
 // (t, u), and is an error there. `==` of a function (c) is an error
-// (F2), and `!` of one a type error (d); c fails first when run.
+// (F2), and `!` of one a type error (d); b's literal has no @fun
+// interface wanted (F5); c fails first when run.
 @fun interface Pred(x: Int): Boolean;
 let m: Pred? = null;
 let a: Pred = m ?? fn (x: Int): Boolean { x > 0 };
@@ -4893,11 +4894,12 @@ let u: List<fn (Int): Boolean> = [];
   (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
   (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
   #void)
-error 550..585: Pred is a @fun interface, whose values don't support infix `==`
-error 596..626: Expected subtype of Boolean, but got a function of Int32 returning Boolean
-error 693..711: `fn (Int): Boolean?` isn't a type; use a @fun interface
-error 714..718: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
-error 732..749: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 560..590: A function literal needs a @fun interface wanted where it stands, such as a declared type
+error 600..635: Pred is a @fun interface, whose values don't support infix `==`
+error 646..676: Expected subtype of Boolean, but got a function of Int32 returning Boolean
+error 743..761: `fn (Int): Boolean?` isn't a type; use a @fun interface
+error 764..768: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
+error 782..799: `fn (Int): Boolean` isn't a type; use a @fun interface
 log true
 Failed: Pred is a @fun interface, whose values don't support infix `==`
 
@@ -5134,3 +5136,294 @@ console.log("${early()} ${c.get()} ${local()} ${made} ${fromMade()} ${fromMade()
       made:6))
   #void)
 log 1 2 3 4 1 10 10 1
+
+=== a function value needs a @fun interface wanted
+// A function literal or reference takes the @fun interface its place
+// wants (F5), so one where none is wanted is an error: where AnyValue is
+// wanted (a, b), in an untyped list literal (c), as an untyped `var`'s
+// value (v), and as an argument for a bare type parameter that nothing
+// else solves (d, e). A typed list (ok1), explicit type arguments (ok2,
+// ok3), and a call's other arguments (ok4) give one. Kotlin Temper
+// accepts all of these.
+@fun interface Step(n: Int): Int;
+let inc(x: Int): Int { x + 1 }
+let keep<T>(x: T): T { x }
+let twice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
+let good(): String {
+  let ok1: List<Step> = [fn (x) { x * 3 }, inc];
+  let ok2 = keep<Step>(inc);
+  let ok3 = [1, 22].map<String> { x => x.toString() };
+  let ok4 = twice(inc, 1);
+  "${ok1[0](1)} ${ok2(1)} ${ok3[1]} ${ok4}"
+}
+console.log(good());
+let bad(): Void {
+  let a: AnyValue = fn (x: Int): Int { x };
+  let b: AnyValue = inc;
+  let c = [fn (x: Int): Int { x }, inc];
+  var v = fn (x: Int): Int { x };
+  let d = keep(inc);
+  let e = keep(fn (x: Int): Int { x });
+}
+--- settled
+(Block
+  (Interface ^Step:0 (Method ^apply:7 (Signature (Let ^n:8 Int) Int)))
+  (Let ^inc:1 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 1))))
+  (Let ^keep:2 (Fn (TypeParam ^T:10) (Let ^x:11 T:10) T:10 (Block x:11)))
+  (Let
+    ^twice:3
+    (Fn
+      (TypeParam ^T:12)
+      (Let ^f:13 (Call <> Mapper T:12 T:12))
+      (Let ^x:14 T:12)
+      T:12
+      (Block (Call f:13 (Call f:13 x:14)))))
+  (Let
+    ^good:4
+    (Fn
+      String
+      (Block
+        (Let
+          ^ok1:15
+          (Call <> List Step:0)
+          (Call list (Fn (Let ^x:19) (Block (Call * x:19 3))) inc:1))
+        (Let ^ok2:16 (Call keep:2 \typeArg Step:0 inc:1))
+        (Let
+          ^ok3:17
+          (Call
+            (Call . (Call list 1 22) \map)
+            \typeArg
+            String
+            (Fn (Let ^x:20) (Block (Call (Call . x:20 \toString))))))
+        (Let ^ok4:18 (Call twice:3 inc:1 1))
+        (Call
+          cat
+          (Call (Call [] ok1:15 0) 1)
+          " "
+          (Call ok2:16 1)
+          " "
+          (Call [] ok3:17 1)
+          " "
+          ok4:18))))
+  (Call (Call . console \log) (Call good:4))
+  (Let
+    ^bad:5
+    (Fn
+      Void
+      (Block
+        (Let ^a:21 AnyValue (Fn (Let ^x:27 Int) Int (Block x:27)))
+        (Let ^b:22 AnyValue inc:1)
+        (Let ^c:23 (Call list (Fn (Let ^x:28 Int) Int (Block x:28)) inc:1))
+        (Var ^v:24 (Fn (Let ^x:29 Int) Int (Block x:29)))
+        (Let ^d:25 (Call keep:2 inc:1))
+        (Let ^e:26 (Call keep:2 (Fn (Let ^x:30 Int) Int (Block x:30))))
+        #void))))
+error 883..905: A function literal needs a @fun interface wanted where it stands, not AnyValue
+error 927..930: inc needs a @fun interface wanted where it stands, not AnyValue
+error 943..965: A function literal needs a @fun interface wanted where it stands, such as a declared type
+error 967..970: inc needs a @fun interface wanted where it stands, such as a declared type
+error 983..1005: v needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 1022..1025: inc needs a @fun interface wanted where it stands, such as a declared type
+error 1043..1065: A function literal needs a @fun interface wanted where it stands, such as a declared type
+log 3 2 22 3
+
+=== R solved from a literal's body and a reference's result
+// A generic call's type parameter that only a function literal's
+// result binds is solved from the literal's body, its parameters typed
+// by the rest of the call (F5): `map`'s result type here, at module
+// level and in a function, as a reference's declared result solves it
+// (s3). So each list's elements have that type, and `bad` is an error.
+let ls = [1, 2, 3];
+let show(x: Int): String { "<${x}>" }
+let s1 = ls.map { x => x.toString() };
+let s3 = ls.map(show);
+let outer(): Int {
+  let s2 = ls.map { x => x * 2 };
+  let n: Int = s2[2];
+  let bad: String = s2[0];
+  n
+}
+let first: String = s1[0];
+let third: String = s3[2];
+console.log("${first} ${third} ${outer()}");
+--- settled
+(Block
+  (Let ^ls:0 (Call list 1 2 3))
+  (Let ^show:1 (Fn (Let ^x:7 Int) String (Block (Call cat "<" x:7 ">"))))
+  (Let
+    ^s1:2
+    (Call
+      (Call . ls:0 \map)
+      (Fn (Let ^x:8) (Block (Call (Call . x:8 \toString))))))
+  (Let ^s3:3 (Call (Call . ls:0 \map) show:1))
+  (Let
+    ^outer:4
+    (Fn
+      Int
+      (Block
+        (Let
+          ^s2:9
+          (Call (Call . ls:0 \map) (Fn (Let ^x:12) (Block (Call * x:12 2)))))
+        (Let ^n:10 Int (Call [] s2:9 2))
+        (Let ^bad:11 String (Call [] s2:9 0))
+        n:10)))
+  (Let ^first:5 String (Call [] s1:2 0))
+  (Let ^third:6 String (Call [] s3:3 2))
+  (Call (Call . console \log) (Call cat first:5 " " third:6 " " (Call outer:4)))
+  #void)
+error 565..570: Cannot assign to String from Int32
+log 1 <3> 6
+
+=== targets through when, Pred?, and ??
+// A function literal or reference takes the @fun interface wanted
+// through `when`'s branches (w1), where a `Step?` is wanted (opt), and
+// as either operand of `??` (w1's else, w3, w4). Each operand of `??` is
+// checked against the interface wanted: a `Pred?` where a `Step` is
+// wanted is an error beside a literal (bad1) or a reference (bad2) as it
+// is beside another `Pred` (bad3).
+@fun interface Pred(x: Int): Boolean;
+@fun interface Step(n: Int): Int;
+let inc(x: Int): Int { x + 1 }
+let pick(k: Int, s: Step?): Step {
+  let w1: Step = when (k) { 0 -> inc; 1 -> fn (x) { x * 2 }; else -> s ?? inc };
+  w1
+}
+let opt(k: Int): Step? { if (k > 0) { fn (x) { x - k } } else { null } }
+let run(p: Pred?, q: Pred): Int {
+  let bad1: Step = p ?? fn (x: Int): Int { x };
+  let bad2: Step = p ?? inc;
+  let bad3: Step = p ?? q;
+  1
+}
+let w3: Step = opt(0) ?? fn (x) { x + 10 };
+let w4: Step = opt(5) ?? inc;
+console.log("${pick(0, null)(1)} ${pick(1, null)(1)} ${pick(2, w3)(1)} ${w3(1)} ${w4(1)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:9 (Signature (Let ^x:10 Int) Boolean)))
+  (Interface ^Step:1 (Method ^apply:12 (Signature (Let ^n:13 Int) Int)))
+  (Let ^inc:2 (Fn (Let ^x:14 Int) Int (Block (Call + x:14 1))))
+  (Let
+    ^pick:3
+    (Fn
+      (Let ^k:15 Int)
+      (Let ^s:16 (Call ? Step:1))
+      Step:1
+      (Block
+        (Let
+          ^w1:17
+          Step:1
+          (Block
+            (If
+              (Call == k:15 0)
+              inc:2
+              (If
+                (Call == k:15 1)
+                (Fn (Let ^x:18) (Block (Call * x:18 2)))
+                (Block (If (Call == s:16 #null) inc:2 s:16))))))
+        w1:17)))
+  (Let
+    ^opt:4
+    (Fn
+      (Let ^k:19 Int)
+      (Call ? Step:1)
+      (Block
+        (If
+          (Call > k:19 0)
+          (Block (Fn (Let ^x:20) (Block (Call - x:20 k:19))))
+          (Block null)))))
+  (Let
+    ^run:5
+    (Fn
+      (Let ^p:21 (Call ? Pred:0))
+      (Let ^q:22 Pred:0)
+      Int
+      (Block
+        (Let
+          ^bad1:23
+          Step:1
+          (Block
+            (If (Call == p:21 #null) (Fn (Let ^x:26 Int) Int (Block x:26)) p:21)))
+        (Let ^bad2:24 Step:1 (Block (If (Call == p:21 #null) inc:2 p:21)))
+        (Let ^bad3:25 Step:1 (Block (If (Call == p:21 #null) q:22 p:21)))
+        1)))
+  (Let
+    ^w3:6
+    Step:1
+    (Block
+      (Let ^subject#27 (Call opt:4 0))
+      (If
+        (Call == subject#27 #null)
+        (Fn (Let ^x:28) (Block (Call + x:28 10)))
+        subject#27)))
+  (Let
+    ^w4:7
+    Step:1
+    (Block
+      (Let ^subject#29 (Call opt:4 5))
+      (If (Call == subject#29 #null) inc:2 subject#29)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call pick:3 0 null) 1)
+      " "
+      (Call (Call pick:3 1 null) 1)
+      " "
+      (Call (Call pick:3 2 w3:6) 1)
+      " "
+      (Call w3:6 1)
+      " "
+      (Call w4:7 1)))
+  #void)
+error 744..771: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+error 792..800: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+error 821..827: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+log 2 2 11 11 -4
+
+=== overloads differing only in @fun interfaces
+// Members of an @overload set whose parameters differ only in @fun
+// interfaces' types are an error at the declaration (F4), since a host
+// may see one function type for both: countC beside countP, and countM
+// beside countQ, with another parameter. Other differences are fine
+// (countN). Kotlin Temper accepts them.
+@fun interface Pred(x: Int): Boolean;
+@fun interface Check(y: Int): Boolean;
+class K {
+  @overload("count") public countP(p: Pred): Int { 1 }
+  @overload("count") public countC(c: Check): Int { 2 }
+  @overload("count") public countN(n: Int): Int { 3 }
+  @overload("count") public countQ(p: Pred, s: String): Int { 4 }
+  @overload("count") public countM(m: Mapper<Int, Boolean>, s: String): Int { 5 }
+}
+let k = new K();
+console.log("${k.count(3)} ${k.countP(fn (x) { x > 0 })}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:5 (Signature (Let ^x:6 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:8 (Signature (Let ^y:9 Int) Boolean)))
+  (Class
+    ^K:2
+    (Method ^countP:11 (Fn (Let ^p:16 Pred:0) Int (Block 1)))
+    (Method ^countC:12 (Fn (Let ^c:17 Check:1) Int (Block 2)))
+    (Method ^countN:13 (Fn (Let ^n:18 Int) Int (Block 3)))
+    (Method ^countQ:14 (Fn (Let ^p:19 Pred:0) (Let ^s:20 String) Int (Block 4)))
+    (Method
+      ^countM:15
+      (Fn
+        (Let ^m:21 (Call <> Mapper Int Boolean))
+        (Let ^s:22 String)
+        Int
+        (Block 5))))
+  (Let ^k:3 (Call new K:2))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call . k:3 \countN) 3)
+      " "
+      (Call (Call . k:3 \countP) (Fn (Let ^x:23) (Block (Call > x:23 0))))))
+  #void)
+error 492..498: countC and countP, both @overload("count"), differ only in @fun interfaces' types, which a host may see as one function type
+error 668..674: countM and countQ, both @overload("count"), differ only in @fun interfaces' types, which a host may see as one function type
+log 3 1

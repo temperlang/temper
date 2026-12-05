@@ -21,6 +21,7 @@ public static class FunctionsGlobal
     internal static int consumed;
     internal static volatile Tally tallyNow;
     internal static volatile int tallies;
+    public static readonly Wide WideSum;
     private static readonly object moduleLock = new();
 
     internal static Counter MakeCounter(int start)
@@ -479,6 +480,12 @@ public static class FunctionsGlobal
         return thrice(2) + ApplyTo(thrice, 3) + countDown(2);
     }
 
+    internal static int SolvedLocal()
+    {
+        IReadOnlyList<int> doubled = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(1, 2, 3), (int n) => n * 2));
+        return Listed.Get(doubled, 2);
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -645,5 +652,9 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"bound {boundEarly()} {tallyNow.Get()} {BoundLocal()} {tallies} {fromNext()} {fromNext()} {tallies}"));
         int earlyFactorial = FactorialOf(5);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"declared {earlyFactorial} {HalfOf(9)} {ApplyTo(HalfOf, 7)} {Twice(FactorialOf)(3)} {UntypedLocal()}"));
+        IReadOnlyList<string> solvedShown = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(1, 22), (int n) => n.ToString(CultureInfo.InvariantCulture)));
+        IReadOnlyList<string> marked = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(3, 4), (int x) => x.ToString(CultureInfo.InvariantCulture) + "!"));
+        WideSum = (int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17) => a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"solved {Listed.Get(solvedShown, 1)} {SolvedLocal()} {Listed.Get(marked, 0)} {WideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}"));
     }
 }

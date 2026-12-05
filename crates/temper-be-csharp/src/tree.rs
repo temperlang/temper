@@ -797,6 +797,10 @@ pub struct TypeDecl {
     /// The interfaces it implements or extends.
     pub bases: Vec<String>,
     pub members: Vec<Member>,
+    /// For a `@fun` interface past `Func`'s and `Action`'s parameters, a
+    /// `delegate` of this result type and these parameters, instead of
+    /// an interface.
+    pub delegate: Option<(String, Vec<(String, String)>)>,
 }
 
 /// A member of a class or interface.
@@ -863,6 +867,21 @@ fn params_text(params: &[(String, String)]) -> String {
 pub fn type_decl(t: &TypeDecl) -> String {
     let mut out = usings(&t.usings);
     let _ = writeln!(out, "namespace {};\n", t.namespace);
+    if let Some((result, params)) = &t.delegate {
+        let _ = write!(
+            out,
+            "{}delegate {result} {}{}({})",
+            t.access.text(),
+            t.name,
+            t.generics,
+            params_text(params)
+        );
+        for c in &t.constraints {
+            let _ = write!(out, "\n    {c}");
+        }
+        out.push_str(";\n");
+        return out;
+    }
     let kind = if t.interface { "interface" } else { "class" };
     let _ = write!(out, "{}{kind} {}{}", t.access.text(), t.name, t.generics);
     if !t.bases.is_empty() {

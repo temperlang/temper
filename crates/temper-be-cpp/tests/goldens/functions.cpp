@@ -3,6 +3,7 @@
 
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -27,6 +28,7 @@ using Mapping = std::function<B(A)>;
 using IntOrder = std::function<int32_t(int32_t, int32_t)>;
 using MaybeInt = std::function<temper::core::NullableParam<int32_t>(int32_t)>;
 using Pred = std::function<bool(int32_t)>;
+using Wide = std::function<int32_t(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t)>;
 
 struct Scaler : public std::enable_shared_from_this<Scaler> {
   static std::shared_ptr<Scaler> make();
@@ -57,6 +59,14 @@ struct Tally : public std::enable_shared_from_this<Tally> {
   int32_t get_n() const;
 };
 
+// Storage, which the library reads and its init sets; read values
+// through the accessors below.
+namespace temper_globals {
+extern temper::core::GlobalSlot<Wide> wideSum;
+}  // namespace temper_globals
+
+Wide const & wideSum();
+
 int32_t halfOf(int32_t x);
 
 }  // namespace functions_program
@@ -67,7 +77,6 @@ int32_t halfOf(int32_t x);
 #include <temper-core/pair.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
-#include <temper-core/module_init.hpp>
 #include <temper-core/compare.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
@@ -97,6 +106,7 @@ static core::GlobalSlot<core::Str> seen;
 static core::GlobalSlot<int32_t> consumed;
 static core::GlobalSlot<std::shared_ptr<Tally>> tallyNow;
 static core::GlobalSlot<int32_t> tallies;
+core::GlobalSlot<Wide> wideSum;
 
 }  // namespace temper_globals
 
@@ -114,6 +124,11 @@ template <class T, class V>
 static void store(T &variable, V &&value) {
   std::lock_guard<std::mutex> lock(moduleMutex);
   variable = std::forward<V>(value);
+}
+
+Wide const & wideSum() {
+  global_init_init();
+  return temper_globals::wideSum.value;
 }
 
 static Counter makeCounter(int32_t start) {
@@ -569,6 +584,11 @@ static int32_t untypedLocal() {
   return core::Int::add(value, countDown(2));
 }
 
+static int32_t solvedLocal() {
+  std::shared_ptr<std::vector<int32_t>> doubled = core::List::map(core::List::make<int32_t>(1, 2, 3), [](int32_t n) -> int32_t { return core::Int::mul(n, 2); });
+  return core::List::get<int32_t>(doubled, 2);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -578,6 +598,7 @@ void global_init_init() {
     temper_globals::consumed.construct();
     temper_globals::tallyNow.construct();
     temper_globals::tallies.construct();
+    temper_globals::wideSum.construct();
     temper_globals::console.value = core::Console::get_console();
     Counter counter = makeCounter(10);
     counter();
@@ -770,6 +791,13 @@ void global_init_init() {
     int32_t value34 = functions_program::applyTo(halfOf, 7);
     int32_t value35 = functions_program::twice(factorialOf)(3);
     core::Console::log(temper_globals::console.value, "declared " + std::to_string(earlyFactorial) + " " + std::to_string(halfOf(9)) + " " + std::to_string(value34) + " " + std::to_string(value35) + " " + std::to_string(untypedLocal()));
+    std::shared_ptr<std::vector<core::Str>> solvedShown = core::List::map(core::List::make<int32_t>(1, 22), [](int32_t n) -> core::Str { return std::to_string(n); });
+    std::shared_ptr<std::vector<core::Str>> marked = core::List::map(core::List::make<int32_t>(3, 4), [](int32_t x) -> core::Str { return std::to_string(x) + "!"; });
+    temper_globals::wideSum.value = [](int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, int32_t a7, int32_t a8, int32_t a9, int32_t a10, int32_t a11, int32_t a12, int32_t a13, int32_t a14, int32_t a15, int32_t a16, int32_t a17) -> int32_t { return core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17); };
+    core::Str value36 = core::List::get<core::Str>(solvedShown, 1);
+    int32_t value37 = solvedLocal();
+    core::Str value38 = core::List::get<core::Str>(marked, 0);
+    core::Console::log(temper_globals::console.value, "solved " + value36 + " " + std::to_string(value37) + " " + value38 + " " + std::to_string(temper_globals::wideSum.value(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)));
   });
 }
 

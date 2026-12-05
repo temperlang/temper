@@ -79,8 +79,9 @@ its own where none fits:
  | `@fun interface Visit(node: Node, depth: Int): Void;` | A library's own, named for what it's for |
 
 A function literal, `fn (x: Int): Int { x + 1 }` or a trailing block,
-takes the type its place wants. Writing `fn (Int): Int` as a type is an
-error that suggests a name.
+takes the type its place wants, so it needs one: `let f: Mapper<Int,
+Int> = fn (x) { x + 1 };`, or a parameter's type. Writing `fn (Int):
+Int` as a type is an error; use one of these names.
 
 ## Numeric types
 

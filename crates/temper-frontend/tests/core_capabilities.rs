@@ -257,8 +257,8 @@ const OTHERS: &[(&str, &[&str])] = &[
     ),
     (
         "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         let f(): Int { 1 }\nlet a = same(f, f);",
-        &["Type formal <T extends Equatable<T>> cannot bind to"],
+         @fun interface Ints(): Int;\nlet f: Ints = fn () { 1 };\nlet a = same(f, f);",
+        &["Type formal <T extends Equatable<T>> cannot bind to Ints"],
     ),
     (
         "let k: Equatable<String> = 1;",
