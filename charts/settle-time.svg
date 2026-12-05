@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Settling every Temper file (ms)</title>
-<desc id="d">local: 126–136 ms at first, 220–226 ms latest (06a7e0a); GitHub: 85.1 ms at first, 105 ms latest (9672d64).</desc>
+<desc id="d">local: 126–136 ms at first, 220–226 ms latest (06a7e0a); GitHub: 85.1 ms at first, 103 ms latest (edad115).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,82 +29,84 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">400</text>
 <text x="56.0" y="276" text-anchor="middle">10-22</text>
-<text x="69.9" y="276" text-anchor="middle">10-27</text>
-<text x="97.8" y="276" text-anchor="middle">10-28</text>
-<text x="348.8" y="276" text-anchor="middle">10-29</text>
-<text x="502.1" y="276" text-anchor="middle">10-30</text>
-<text x="516.1" y="276" text-anchor="middle">11-24</text>
-<text x="530.0" y="276" text-anchor="middle">12-01</text>
+<text x="69.5" y="276" text-anchor="middle">10-27</text>
+<text x="96.6" y="276" text-anchor="middle">10-28</text>
+<text x="340.4" y="276" text-anchor="middle">10-29</text>
+<text x="489.4" y="276" text-anchor="middle">10-30</text>
+<text x="502.9" y="276" text-anchor="middle">11-24</text>
+<text x="516.5" y="276" text-anchor="middle">12-01</text>
+<text x="530.0" y="276" text-anchor="middle">12-05</text>
 <line x1="56.0" x2="56.0" y1="198.0" y2="193.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="69.9" x2="69.9" y1="148.5" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="83.9" x2="83.9" y1="143.4" y2="131.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="97.8" x2="97.8" y1="148.9" y2="135.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="111.8" x2="111.8" y1="149.2" y2="136.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="125.7" x2="125.7" y1="165.5" y2="158.8" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="139.6" x2="139.6" y1="163.3" y2="160.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="153.6" x2="153.6" y1="145.3" y2="140.8" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="167.5" x2="167.5" y1="144.1" y2="138.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="181.5" x2="181.5" y1="167.0" y2="158.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="195.4" x2="195.4" y1="164.9" y2="157.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="209.4" x2="209.4" y1="166.5" y2="160.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="223.3" x2="223.3" y1="164.6" y2="159.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="237.2" x2="237.2" y1="165.6" y2="160.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="251.2" x2="251.2" y1="165.5" y2="160.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="265.1" x2="265.1" y1="165.6" y2="134.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="279.1" x2="279.1" y1="167.1" y2="129.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="293.0" x2="293.0" y1="158.3" y2="154.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="306.9" x2="306.9" y1="160.7" y2="154.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="320.9" x2="320.9" y1="155.2" y2="122.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="334.8" x2="334.8" y1="126.6" y2="93.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="348.8" x2="348.8" y1="157.5" y2="150.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="362.7" x2="362.7" y1="158.1" y2="154.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="376.6" x2="376.6" y1="156.5" y2="151.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="390.6" x2="390.6" y1="160.7" y2="153.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="404.5" x2="404.5" y1="164.1" y2="157.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="418.5" x2="418.5" y1="159.9" y2="151.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="432.4" x2="432.4" y1="158.2" y2="153.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="446.4" x2="446.4" y1="159.8" y2="152.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="460.3" x2="460.3" y1="153.1" y2="148.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="474.2" x2="474.2" y1="150.8" y2="145.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="488.2" x2="488.2" y1="129.4" y2="108.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<line x1="502.1" x2="502.1" y1="154.8" y2="151.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-<path d="M56.0,195.7 L69.9,136.0 L83.9,137.4 L97.8,142.3 L111.8,142.8 L125.7,162.2 L139.6,161.6 L153.6,143.1 L167.5,141.1 L181.5,162.5 L195.4,160.9 L209.4,163.3 L223.3,162.0 L237.2,162.8 L251.2,163.2 L265.1,150.1 L279.1,148.4 L293.0,156.3 L306.9,157.6 L320.9,138.7 L334.8,109.8 L348.8,154.0 L362.7,156.0 L376.6,153.9 L390.6,157.2 L404.5,160.7 L418.5,155.8 L432.4,155.6 L446.4,156.3 L460.3,150.9 L474.2,148.2 L488.2,119.0 L502.1,153.4" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<line x1="69.5" x2="69.5" y1="148.5" y2="123.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="83.1" x2="83.1" y1="143.4" y2="131.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="96.6" x2="96.6" y1="148.9" y2="135.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="110.2" x2="110.2" y1="149.2" y2="136.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="123.7" x2="123.7" y1="165.5" y2="158.8" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="137.3" x2="137.3" y1="163.3" y2="160.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="150.8" x2="150.8" y1="145.3" y2="140.8" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="164.3" x2="164.3" y1="144.1" y2="138.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="177.9" x2="177.9" y1="167.0" y2="158.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="191.4" x2="191.4" y1="164.9" y2="157.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="205.0" x2="205.0" y1="166.5" y2="160.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="218.5" x2="218.5" y1="164.6" y2="159.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="232.1" x2="232.1" y1="165.6" y2="160.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="245.6" x2="245.6" y1="165.5" y2="160.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="259.1" x2="259.1" y1="165.6" y2="134.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="272.7" x2="272.7" y1="167.1" y2="129.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="286.2" x2="286.2" y1="158.3" y2="154.2" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="299.8" x2="299.8" y1="160.7" y2="154.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="313.3" x2="313.3" y1="155.2" y2="122.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="326.9" x2="326.9" y1="126.6" y2="93.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="340.4" x2="340.4" y1="157.5" y2="150.5" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="353.9" x2="353.9" y1="158.1" y2="154.0" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="367.5" x2="367.5" y1="156.5" y2="151.3" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="381.0" x2="381.0" y1="160.7" y2="153.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="394.6" x2="394.6" y1="164.1" y2="157.4" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="408.1" x2="408.1" y1="159.9" y2="151.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="421.7" x2="421.7" y1="158.2" y2="153.1" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="435.2" x2="435.2" y1="159.8" y2="152.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="448.7" x2="448.7" y1="153.1" y2="148.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="462.3" x2="462.3" y1="150.8" y2="145.7" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="475.8" x2="475.8" y1="129.4" y2="108.6" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<line x1="489.4" x2="489.4" y1="154.8" y2="151.9" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+<path d="M56.0,195.7 L69.5,136.0 L83.1,137.4 L96.6,142.3 L110.2,142.8 L123.7,162.2 L137.3,161.6 L150.8,143.1 L164.3,141.1 L177.9,162.5 L191.4,160.9 L205.0,163.3 L218.5,162.0 L232.1,162.8 L245.6,163.2 L259.1,150.1 L272.7,148.4 L286.2,156.3 L299.8,157.6 L313.3,138.7 L326.9,109.8 L340.4,154.0 L353.9,156.0 L367.5,153.9 L381.0,157.2 L394.6,160.7 L408.1,155.8 L421.7,155.6 L435.2,156.3 L448.7,150.9 L462.3,148.2 L475.8,119.0 L489.4,153.4" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="195.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cd8a59b with changes (2026-10-22): 126–136 ms</title></circle>
-<circle cx="69.9" cy="136.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 518fd73 (2026-10-27): 234–288 ms</title></circle>
-<circle cx="83.9" cy="137.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, aa2d723 (2026-10-27): 245–271 ms</title></circle>
-<circle cx="97.8" cy="142.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac (2026-10-28): 233–262 ms</title></circle>
-<circle cx="111.8" cy="142.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac with changes (2026-10-28): 232–260 ms</title></circle>
-<circle cx="125.7" cy="162.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 (2026-10-28): 197–211 ms</title></circle>
-<circle cx="139.6" cy="161.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 with changes (2026-10-28): 202–209 ms</title></circle>
-<circle cx="153.6" cy="143.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b (2026-10-28): 241–250 ms</title></circle>
-<circle cx="167.5" cy="141.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b with changes (2026-10-28): 243–256 ms</title></circle>
-<circle cx="181.5" cy="162.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d (2026-10-28): 194–213 ms</title></circle>
-<circle cx="195.4" cy="160.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d with changes (2026-10-28): 198–215 ms</title></circle>
-<circle cx="209.4" cy="163.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 (2026-10-28): 194–208 ms</title></circle>
-<circle cx="223.3" cy="162.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 with changes (2026-10-28): 199–210 ms</title></circle>
-<circle cx="237.2" cy="162.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f (2026-10-28): 197–209 ms</title></circle>
-<circle cx="251.2" cy="163.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f with changes (2026-10-28): 197–207 ms</title></circle>
-<circle cx="265.1" cy="150.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff (2026-10-28): 196–264 ms</title></circle>
-<circle cx="279.1" cy="148.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff with changes (2026-10-28): 193–275 ms</title></circle>
-<circle cx="293.0" cy="156.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 (2026-10-28): 212–221 ms</title></circle>
-<circle cx="306.9" cy="157.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 with changes (2026-10-28): 207–220 ms</title></circle>
-<circle cx="320.9" cy="138.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, fddb24a with changes (2026-10-28): 219–291 ms</title></circle>
-<circle cx="334.8" cy="109.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2e17cb0 with changes (2026-10-28): 281–354 ms</title></circle>
-<circle cx="348.8" cy="154.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cdec4c9 with changes (2026-10-29): 214–229 ms</title></circle>
-<circle cx="362.7" cy="156.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 51acb11 with changes (2026-10-29): 213–222 ms</title></circle>
-<circle cx="376.6" cy="153.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, ed9faa9 with changes (2026-10-29): 216–228 ms</title></circle>
-<circle cx="390.6" cy="157.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 273ee31 with changes (2026-10-29): 207–222 ms</title></circle>
-<circle cx="404.5" cy="160.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 86bc92c with changes (2026-10-29): 200–214 ms</title></circle>
-<circle cx="418.5" cy="155.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 17af4d6 with changes (2026-10-29): 209–227 ms</title></circle>
-<circle cx="432.4" cy="155.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 218c44e with changes (2026-10-29): 213–224 ms</title></circle>
-<circle cx="446.4" cy="156.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2fc1955 with changes (2026-10-29): 209–224 ms</title></circle>
-<circle cx="460.3" cy="150.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 173262a with changes (2026-10-29): 224–233 ms</title></circle>
-<circle cx="474.2" cy="148.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0e7260f with changes (2026-10-29): 229–240 ms</title></circle>
-<circle cx="488.2" cy="119.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d106e3b with changes (2026-10-29): 275–320 ms</title></circle>
-<circle cx="502.1" cy="153.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 06a7e0a (2026-10-30): 220–226 ms</title></circle>
-<path d="M516.1,216.9 L530.0,207.9" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="516.1" cy="216.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 85.1 ms</title></circle>
-<circle cx="530.0" cy="207.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 105 ms</title></circle>
+<circle cx="69.5" cy="136.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 518fd73 (2026-10-27): 234–288 ms</title></circle>
+<circle cx="83.1" cy="137.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, aa2d723 (2026-10-27): 245–271 ms</title></circle>
+<circle cx="96.6" cy="142.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac (2026-10-28): 233–262 ms</title></circle>
+<circle cx="110.2" cy="142.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, b19d7ac with changes (2026-10-28): 232–260 ms</title></circle>
+<circle cx="123.7" cy="162.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 (2026-10-28): 197–211 ms</title></circle>
+<circle cx="137.3" cy="161.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0faea27 with changes (2026-10-28): 202–209 ms</title></circle>
+<circle cx="150.8" cy="143.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b (2026-10-28): 241–250 ms</title></circle>
+<circle cx="164.3" cy="141.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, a52d64b with changes (2026-10-28): 243–256 ms</title></circle>
+<circle cx="177.9" cy="162.5" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d (2026-10-28): 194–213 ms</title></circle>
+<circle cx="191.4" cy="160.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, e550a2d with changes (2026-10-28): 198–215 ms</title></circle>
+<circle cx="205.0" cy="163.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 (2026-10-28): 194–208 ms</title></circle>
+<circle cx="218.5" cy="162.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 3e29f54 with changes (2026-10-28): 199–210 ms</title></circle>
+<circle cx="232.1" cy="162.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f (2026-10-28): 197–209 ms</title></circle>
+<circle cx="245.6" cy="163.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 09fbc5f with changes (2026-10-28): 197–207 ms</title></circle>
+<circle cx="259.1" cy="150.1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff (2026-10-28): 196–264 ms</title></circle>
+<circle cx="272.7" cy="148.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 96267ff with changes (2026-10-28): 193–275 ms</title></circle>
+<circle cx="286.2" cy="156.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 (2026-10-28): 212–221 ms</title></circle>
+<circle cx="299.8" cy="157.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, c74b270 with changes (2026-10-28): 207–220 ms</title></circle>
+<circle cx="313.3" cy="138.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, fddb24a with changes (2026-10-28): 219–291 ms</title></circle>
+<circle cx="326.9" cy="109.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2e17cb0 with changes (2026-10-28): 281–354 ms</title></circle>
+<circle cx="340.4" cy="154.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, cdec4c9 with changes (2026-10-29): 214–229 ms</title></circle>
+<circle cx="353.9" cy="156.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 51acb11 with changes (2026-10-29): 213–222 ms</title></circle>
+<circle cx="367.5" cy="153.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, ed9faa9 with changes (2026-10-29): 216–228 ms</title></circle>
+<circle cx="381.0" cy="157.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 273ee31 with changes (2026-10-29): 207–222 ms</title></circle>
+<circle cx="394.6" cy="160.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 86bc92c with changes (2026-10-29): 200–214 ms</title></circle>
+<circle cx="408.1" cy="155.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 17af4d6 with changes (2026-10-29): 209–227 ms</title></circle>
+<circle cx="421.7" cy="155.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 218c44e with changes (2026-10-29): 213–224 ms</title></circle>
+<circle cx="435.2" cy="156.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 2fc1955 with changes (2026-10-29): 209–224 ms</title></circle>
+<circle cx="448.7" cy="150.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 173262a with changes (2026-10-29): 224–233 ms</title></circle>
+<circle cx="462.3" cy="148.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 0e7260f with changes (2026-10-29): 229–240 ms</title></circle>
+<circle cx="475.8" cy="119.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, d106e3b with changes (2026-10-29): 275–320 ms</title></circle>
+<circle cx="489.4" cy="153.4" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>local, 06a7e0a (2026-10-30): 220–226 ms</title></circle>
+<path d="M502.9,216.9 L516.5,207.9 L530.0,208.6" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="502.9" cy="216.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, f0f0715 (2026-11-24): 85.1 ms</title></circle>
+<circle cx="516.5" cy="207.9" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, 9672d64 (2026-12-01): 105 ms</title></circle>
+<circle cx="530.0" cy="208.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>GitHub, edad115 (2026-12-05): 103 ms</title></circle>
 <text class="label" x="542" y="157.4">local: 223</text>
-<text class="label" x="542" y="211.9">GitHub: 105</text>
+<text class="label" x="542" y="212.6">GitHub: 103</text>
 </svg>

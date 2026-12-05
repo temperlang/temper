@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Build and lint times (s)</title>
-<desc id="d">release, clean: 67 s at first, 72.7 s latest (9672d64); release, incremental: 21.1 s at first, 24.1 s latest (9672d64); clippy: 15.7 s at first, 20.3 s latest (9672d64); wasm (small): 23.1 s at first, 27.2 s latest (9672d64).</desc>
+<desc id="d">release, clean: 67 s at first, 72.8 s latest (edad115); release, incremental: 21.1 s at first, 23.5 s latest (edad115); clippy: 15.7 s at first, 20.1 s latest (edad115); wasm (small): 23.1 s at first, 26.1 s latest (edad115).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,25 +29,30 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">80</text>
 <text x="56.0" y="276" text-anchor="middle">11-24</text>
-<text x="530.0" y="276" text-anchor="middle">12-01</text>
-<polygon points="56.0,88.8 530.0,88.8 530.0,101.9 56.0,101.9" fill="var(--s1)" opacity="0.15"/>
-<path d="M56.0,95.3 L530.0,95.3" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<text x="293.0" y="276" text-anchor="middle">12-01</text>
+<text x="530.0" y="276" text-anchor="middle">12-05</text>
+<polygon points="56.0,88.6 293.0,88.6 530.0,88.6 530.0,89.0 293.0,89.0 56.0,89.0" fill="var(--s1)" opacity="0.15"/>
+<path d="M56.0,88.8 L293.0,88.8 L530.0,88.8" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="101.9" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, f0f0715 (2026-11-24): 67 s</title></circle>
-<circle cx="530.0" cy="88.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 9672d64 (2026-12-01): 72.7 s</title></circle>
-<polygon points="56.0,200.6 530.0,200.6 530.0,207.5 56.0,207.5" fill="var(--s2)" opacity="0.15"/>
-<path d="M56.0,204.0 L530.0,204.0" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="293.0" cy="88.8" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 9672d64 (2026-12-01): 72.7 s</title></circle>
+<circle cx="530.0" cy="88.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, edad115 (2026-12-05): 72.8 s</title></circle>
+<polygon points="56.0,200.6 293.0,200.6 530.0,200.6 530.0,203.3 293.0,203.3 56.0,203.3" fill="var(--s2)" opacity="0.15"/>
+<path d="M56.0,202.0 L293.0,202.0 L530.0,202.0" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="207.5" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, f0f0715 (2026-11-24): 21.1 s</title></circle>
-<circle cx="530.0" cy="200.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 9672d64 (2026-12-01): 24.1 s</title></circle>
-<polygon points="56.0,209.3 530.0,209.3 530.0,219.9 56.0,219.9" fill="var(--s3)" opacity="0.15"/>
-<path d="M56.0,214.6 L530.0,214.6" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="293.0" cy="200.6" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 9672d64 (2026-12-01): 24.1 s</title></circle>
+<circle cx="530.0" cy="202.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, edad115 (2026-12-05): 23.5 s</title></circle>
+<polygon points="56.0,209.3 293.0,209.3 530.0,209.3 530.0,210.2 293.0,210.2 56.0,210.2" fill="var(--s3)" opacity="0.15"/>
+<path d="M56.0,209.8 L293.0,209.8 L530.0,209.8" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="219.9" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, f0f0715 (2026-11-24): 15.7 s</title></circle>
-<circle cx="530.0" cy="209.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 9672d64 (2026-12-01): 20.3 s</title></circle>
-<polygon points="56.0,193.4 530.0,193.4 530.0,202.9 56.0,202.9" fill="var(--s4)" opacity="0.15"/>
-<path d="M56.0,198.2 L530.0,198.2" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="293.0" cy="209.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 9672d64 (2026-12-01): 20.3 s</title></circle>
+<circle cx="530.0" cy="209.8" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, edad115 (2026-12-05): 20.1 s</title></circle>
+<polygon points="56.0,193.4 293.0,193.4 530.0,193.4 530.0,198.5 293.0,198.5 56.0,198.5" fill="var(--s4)" opacity="0.15"/>
+<path d="M56.0,196.0 L293.0,196.0 L530.0,196.0" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="202.9" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), f0f0715 (2026-11-24): 23.1 s</title></circle>
-<circle cx="530.0" cy="193.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 9672d64 (2026-12-01): 27.2 s</title></circle>
-<text class="label" x="542" y="92.8">release, clean: 72.7</text>
-<text class="label" x="542" y="197.4">wasm (small): 27.2</text>
-<text class="label" x="542" y="213.4">release, incremental: 24.1</text>
-<text class="label" x="542" y="229.4">clippy: 20.3</text>
+<circle cx="293.0" cy="193.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 9672d64 (2026-12-01): 27.2 s</title></circle>
+<circle cx="530.0" cy="196.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), edad115 (2026-12-05): 26.1 s</title></circle>
+<text class="label" x="542" y="92.6">release, clean: 72.8</text>
+<text class="label" x="542" y="200.0">wasm (small): 26.1</text>
+<text class="label" x="542" y="216.0">release, incremental: 23.5</text>
+<text class="label" x="542" y="232.0">clippy: 20.1</text>
 </svg>
