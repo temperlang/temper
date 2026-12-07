@@ -124,3 +124,28 @@ interactive#1:1:1: error: Import of ./nowhere failed
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 interactive#1: fail
 interactive#2: 3
+
+=== an assignment or initialized declaration without a written semicolon doesn't run, and the session goes on
+let x = 1
+let s = "abc"
+var v = 1;
+v = 2
+v
+s
+--- transcript
+interactive#0:1:9: error: Expected `;` after an assignment or an initialized declaration
+    let x = 1
+            ^
+interactive#0: fail
+interactive#1:1:13: error: Expected `;` after an assignment or an initialized declaration
+    let s = "abc"
+                ^
+interactive#1: fail
+interactive#2: void
+interactive#3:1:5: error: Expected `;` after an assignment or an initialized declaration
+    v = 2
+        ^
+interactive#3: fail
+interactive#4: 1
+Failed: s has no value: interactive#1 failed
+interactive#5: fail

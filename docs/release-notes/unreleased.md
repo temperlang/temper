@@ -638,8 +638,9 @@ needs its `;` too.
 
 Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i++`,
 `_ = f()`) or a declaration with an initializer (`let o = { a: 1 }`, or
-a property's), also last in a block or module, in the REPL too, and
-after a `}`:
+a property's), also last in a block or module, and after a `}`. In
+the REPL, an input missing one, like any input with a syntax error,
+doesn't run:
 
 ```diff
 -if (c) { x = 1 } else { x = 2 }

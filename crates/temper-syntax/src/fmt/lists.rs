@@ -8,12 +8,14 @@ use crate::lex::TokenKind;
 use crate::operator::Operator;
 use crate::parse::Parsed;
 use crate::tree::{NodeId, NodeKind};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A bracketed list: arguments, parameters, a list or object literal, or
 /// type arguments, of two or more items or with a trailing comma; or a
 /// single item in `( )`, `[ ]` or `< >` (in `{ }`, it may be a block's
-/// statement); quasi-quotes' `\( )` and `\{ }` as `( )` and `{ }`. Its fields are indices in [`Formatter`]'s tokens.
+/// statement); quasi-quotes' `\( )` and `\{ }` as `( )` and `{ }`; and
+/// a `when` body's arms, whose commas are those that end an arm. Its
+/// fields are indices in [`Formatter`]'s tokens.
 #[derive(Debug)]
 pub(super) struct List {
     open: usize,
@@ -22,6 +24,9 @@ pub(super) struct List {
     /// Whether a comma ends it, which puts one item per line, or keeps
     /// items written over several lines as written.
     trailing_comma: bool,
+    /// Whether it's a `when` body's arms, which never hug and go one per
+    /// line when written over lines.
+    arms: bool,
 }
 
 /// Where a list may break: the gap after its open bracket, before or
@@ -64,55 +69,83 @@ impl Layout {
     }
 }
 
-/// The source's lists, given each token's index by its start.
-fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
+/// The source's lists, given each token's index by its start, and the
+/// `,`s that join a `when` arm's alternatives, which aren't the list's.
+fn find_lists(
+    parsed: &Parsed,
+    index: &HashMap<u32, usize>,
+    alternatives: &HashSet<u32>,
+) -> Vec<List> {
     use Operator::*;
     let tree = parsed.tree();
     let mut lists = Vec::new();
     for id in nodes(parsed) {
         let children = tree.children(id);
+        let arms = arm_list(parsed, id).is_some();
         let NodeKind::Op(
             Paren | ParenGroup | EscParen | Square | SquareGroup | CurlyGroup | EscCurly | Angle,
         ) = tree.kind(id)
         else {
+            if !arms {
+                continue;
+            }
+            // A `when` body: the `{ }` after its header.
+            let open = children
+                .iter()
+                .position(|&c| parsed.token(c).is_some_and(|t| parsed.token_text(t) == "{"));
+            if let Some(list) =
+                open.and_then(|o| find_list(parsed, index, alternatives, &children[o..]))
+            {
+                lists.push(List { arms, ..list });
+            }
             continue;
         };
         for w in children.windows(3) {
-            let (Some(open), Some(close)) = (parsed.token(w[0]), parsed.token(w[2])) else {
-                continue;
-            };
-            let brackets = (parsed.token_text(open), parsed.token_text(close));
-            let list = match tree.kind(w[1]) {
-                NodeKind::Op(Comma) => matches!(
-                    brackets,
-                    ("(" | "\\(", ")") | ("[", "]") | ("{" | "\\{", "}") | ("<", ">")
-                ),
-                NodeKind::Token => false,
-                _ => matches!(brackets, ("(" | "\\(", ")") | ("[", "]") | ("<", ">")),
-            };
-            if !list || open.synthetic || close.synthetic {
-                continue;
-            }
-            let (Some(&open), Some(&close)) = (index.get(&open.start), index.get(&close.start))
-            else {
-                continue;
-            };
-            let single = tree.kind(w[1]) != NodeKind::Op(Comma);
-            let items = if single { &[][..] } else { tree.children(w[1]) };
-            let commas: Vec<usize> = (items.iter())
-                .filter_map(|&c| parsed.token(c))
-                .filter(|t| !t.synthetic && parsed.token_text(*t) == ",")
-                .filter_map(|t| index.get(&t.start).copied())
-                .collect();
-            lists.push(List {
-                open,
-                close,
-                trailing_comma: commas.last() == Some(&(close - 1)),
-                commas,
-            });
+            lists.extend(find_list(parsed, index, alternatives, w));
         }
     }
     lists
+}
+
+/// The list that `w`, an open bracket, an item or a comma list, and a
+/// close bracket, makes, if it's one.
+fn find_list(
+    parsed: &Parsed,
+    index: &HashMap<u32, usize>,
+    alternatives: &HashSet<u32>,
+    w: &[NodeId],
+) -> Option<List> {
+    use Operator::*;
+    let tree = parsed.tree();
+    let (open, close) = (parsed.token(*w.first()?)?, parsed.token(*w.get(2)?)?);
+    let brackets = (parsed.token_text(open), parsed.token_text(close));
+    let list = match tree.kind(w[1]) {
+        NodeKind::Op(Comma) => matches!(
+            brackets,
+            ("(" | "\\(", ")") | ("[", "]") | ("{" | "\\{", "}") | ("<", ">")
+        ),
+        NodeKind::Token => false,
+        _ => matches!(brackets, ("(" | "\\(", ")") | ("[", "]") | ("<", ">")),
+    };
+    if !list || open.synthetic || close.synthetic {
+        return None;
+    }
+    let (&open, &close) = (index.get(&open.start)?, index.get(&close.start)?);
+    let single = tree.kind(w[1]) != NodeKind::Op(Comma);
+    let items = if single { &[][..] } else { tree.children(w[1]) };
+    let commas: Vec<usize> = (items.iter())
+        .filter_map(|&c| parsed.token(c))
+        .filter(|t| !t.synthetic && parsed.token_text(*t) == ",")
+        .filter(|t| !alternatives.contains(&t.start))
+        .filter_map(|t| index.get(&t.start).copied())
+        .collect();
+    Some(List {
+        open,
+        close,
+        trailing_comma: commas.last() == Some(&(close - 1)),
+        commas,
+        arms: false,
+    })
 }
 
 impl Formatter<'_> {
@@ -124,7 +157,7 @@ impl Formatter<'_> {
         let index: HashMap<u32, usize> = (self.tokens.iter().enumerate())
             .map(|(i, t)| (t.start, i))
             .collect();
-        self.lists = find_lists(parsed, &index);
+        self.lists = find_lists(parsed, &index, &self.alternatives);
         self.places = vec![None; n + 1];
         for (id, list) in self.lists.iter().enumerate() {
             // Before a comma first: an empty item's gap, also after the
@@ -198,7 +231,12 @@ impl Formatter<'_> {
             // line break around a comma between them) stay as written.
             let between = list.commas.split_last().map_or(&[][..], |(_, c)| c);
             let spread = || between.iter().any(|&c| newlines[c] || newlines[c + 1]);
-            let layout = if kept || (list.trailing_comma && spread()) {
+            let layout = if kept {
+                Layout::Kept
+            } else if list.arms && (list.trailing_comma || newlines[list.open + 1] || spread()) {
+                // Arms written over lines go one per line, never hugging.
+                Layout::Tall
+            } else if list.trailing_comma && spread() {
                 Layout::Kept
             } else if list.trailing_comma {
                 Layout::Tall
@@ -295,7 +333,9 @@ impl Formatter<'_> {
             // An object literal's items are a list's.
             let object = kind != NodeKind::Op(Curly)
                 && matches!(items, [c] if matches!(tree.kind(*c), NodeKind::Op(Comma | LowColon)));
-            if object || in_string[open] || lines[close] == lines[open] {
+            // So are a `when` body's arms.
+            let arms = arm_list(parsed, id).is_some();
+            if object || arms || in_string[open] || lines[close] == lines[open] {
                 continue;
             }
             // A function literal's statements follow its header's `=>`.
@@ -309,22 +349,7 @@ impl Formatter<'_> {
                     body = parts[a + 1..].iter().chain(&items[1..]).copied().collect();
                 }
             }
-            let (mut count, mut gaps) = statements(&body);
-            // `when` arms go one per line, as statements do.
-            if let Some(list) = arm_list(parsed, id) {
-                let items = tree.children(list);
-                count = (items.iter())
-                    .filter(|&&c| tree.kind(c) == NodeKind::Op(ThinArrow))
-                    .count();
-                let ends = (items.iter().filter_map(|&c| at(c)))
-                    .map(|(i, _)| i)
-                    .filter(|&i| self.arm_commas.ends.contains(&self.tokens[i].start));
-                let next = |i: usize| self.next_code[i + 1];
-                gaps.extend(
-                    ends.filter(|&i| next(i) < close && lines[next(i)] == lines[i])
-                        .map(|i| i + 1),
-                );
-            }
+            let (count, gaps) = statements(&body);
             // Its only statement hugs if it starts on the `{` line, after
             // the header if any, and ends on the `}` line.
             let first = self.next_code[header + 1];

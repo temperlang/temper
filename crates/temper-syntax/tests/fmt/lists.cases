@@ -697,7 +697,7 @@ g(
   a, b
 );
 
-=== a `when` body over lines puts one arm per line, and never hugs
+=== a `when` body over lines puts one arm per line, and never hugs, but with comments between arms keeps its lines, as lists do
 when (x) {
   0 -> a, 1 -> b,
   else -> c }
@@ -707,6 +707,12 @@ when (y) {
 when (z) { 0 -> a, else -> b }
 when (w) { 0 -> a, // first
   else -> b }
+when (v) {
+  0 -> a, 1 -> b }
+when (u) { 0 -> a,
+  1 -> do {
+    f()
+  }, }
 --- formatted
 when (x) {
   0 -> a,
@@ -718,9 +724,17 @@ when (y) {
   else -> b
 }
 when (z) { 0 -> a, else -> b }
-when (w) {
-  0 -> a, // first
-  else -> b
+when (w) { 0 -> a, // first
+  else -> b }
+when (v) {
+  0 -> a,
+  1 -> b
+}
+when (u) {
+  0 -> a,
+  1 -> do {
+    f()
+  },
 }
 
 === a `when` arm's alternatives stay on its line, and wrap under the arm

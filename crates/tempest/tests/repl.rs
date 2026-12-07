@@ -78,7 +78,7 @@ fn prompts() {
     assert_eq!((code, out.as_str()), (0, "interactive#0: 1\n"));
 }
 
-/// Input that ends partway still runs, as Ctrl-D runs what's pending.
+/// Input that ends partway is still fed, as Ctrl-D feeds what's pending.
 #[test]
 fn the_end_of_input_runs_what_is_pending() {
     let (code, out, _) = repl(&[], None, "[1,\n2]");
@@ -86,7 +86,8 @@ fn the_end_of_input_runs_what_is_pending() {
     assert_eq!(out, "interactive#0: [1,2]\n");
     let (code, out, _) = repl(&[], None, "[1,\n2");
     assert_eq!(code, 0);
-    assert!(out.ends_with("interactive#0: 2\n"), "{out}");
+    // With a syntax error, it doesn't run.
+    assert!(out.ends_with("interactive#0: fail\n"), "{out}");
 }
 
 /// `-e` runs inputs first; `--separator` chooses what ends an input.
@@ -574,18 +575,16 @@ fn edits_lines_on_a_terminal() {
         let at = wait_for(at, &["interactive#1: \"hi you\"", "$ "]);
         // A multi-quoted string, ended by Enter on the line Enter
         // indented, is what it would be piped: no space at its end.
-        send_keys("let s = \"\"\"\r");
+        send_keys("\"\"\"\r");
         let at = wait_for(at, &["\"\"\"\n  "]);
         send_keys("\"two\r");
         let at = wait_for(at, &["\"two\n  "]);
         send_keys("\r");
-        let at = wait_for(at, &["interactive#2: void", "$ "]);
-        send_keys("s\r");
-        let at = wait_for(at, &["interactive#3: \"two\"", "$ "]);
+        let at = wait_for(at, &["interactive#2: \"two\"", "$ "]);
         // What's logged is escaped on a terminal.
         let raw = at;
         send_keys("console.log(\"\\u{1b}]52;c;SGVsbG8=\\u{7}after\")\r");
-        wait_for(at, &["interactive#4: void", "$ "]);
+        wait_for(at, &["interactive#3: void", "$ "]);
         let logged = String::from_utf8_lossy(&out[raw..]).to_string();
         assert!(!logged.contains("\x1b]52"), "{logged:?}");
         assert!(

@@ -195,10 +195,12 @@ item, as is an index in brackets, as in `items[i]`. Your line breaks and trailin
  ];
 ```
 
-A `when` body over several lines isn't a list: it gets one arm per
-line, as a block gets one statement per line, with an arm's cases
-(`1, 2, 3 -> "few",`) together on its line, or, if written over lines,
-indented under the arm's start.
+A `when` body's arms are a list too, but one written over several
+lines, with or without a trailing comma, gets one arm per line, rather
+than keeping its line breaks or putting the arms together on one line.
+An arm's cases (`1, 2, 3 -> "few",`) stay together on its line, or, if
+written over lines, indented under the arm's start. With comments between arms, it keeps
+its line breaks, as other lists do.
 
 Blank lines between items go when the items join onto one line; those
 before the first item and after the last stay. An empty list keeps its

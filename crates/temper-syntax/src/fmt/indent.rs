@@ -234,7 +234,7 @@ impl Formatter<'_> {
         let supertypes = self
             .role(previous)
             .is_some_and(|r| r.1 == Operator::ExtendsComma)
-            || self.arm_commas.alternatives.contains(&previous.start);
+            || self.alternatives.contains(&previous.start);
         let ends = match self.stack.last() {
             Some(o) if o.round => text == "," || (text == ";" && o.contents_own_line),
             _ => label || matches!(text, ";" | "{" | "}" | "=>") || (text == "," && !supertypes),

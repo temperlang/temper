@@ -384,6 +384,14 @@ impl ReplSession {
         self.segments.insert(round.input.scope, input);
         (self.specials.borrow_mut().inputs).push(Some((file, round.input.scope)));
         let errors = self.report_diagnostics(input, diagnostics_before);
+        // An input with a syntax error doesn't run at all, so what it
+        // declares has no value, whatever runs before the error.
+        let lib = self.settle.library();
+        let unparsed = (lib.diagnostics[diagnostics_before..].iter()).any(|d| {
+            d.level == Level::Error
+                && matches!(d.message, Message::Syntax(_))
+                && lib.locate(d.span.start).0 == file
+        });
         self.note_late_declarations(input, round.input.scope);
         if input == 0 && round.input.tests.is_some() {
             self.test_source = Some(self.tests_only(file, &round.input.test_cases));
@@ -440,7 +448,10 @@ impl ReplSession {
                     }
                 }
             }
-            let outcome = runner.run_input(s, &round.input, root, keep, input);
+            let outcome = match unparsed {
+                true => Outcome::Failed("Failed".into()),
+                false => runner.run_input(s, &round.input, root, keep, input),
+            };
             resumed(runner, s);
             let label = |class| class_label(s, segments, latest, class);
             match outcome {

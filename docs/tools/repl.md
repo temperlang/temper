@@ -115,7 +115,8 @@ interactive#1: fail
 ```
 
 As in a library, an input with errors still runs as far as it can, and
-the session goes on. A declaration whose input failed stays declared,
+the session goes on; but one with a syntax error, such as `let x = 1`
+without its `;`, doesn't run at all. A declaration whose input failed stays declared,
 and a later read of it fails, saying why:
 
 ```console

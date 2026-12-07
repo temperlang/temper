@@ -196,20 +196,14 @@ pub(super) fn juxtaposed(parsed: &Parsed, firsts: &[Option<u32>]) -> HashSet<u32
     starts
 }
 
-/// The `,`s in `when` bodies, by where they start: a `{ }` block whose
-/// statement is a comma list holding a `->` (RFC 698). Each `,` after an
-/// arm ends it; the rest join alternatives to the next arm (`1, 2 ->
-/// b`), so a line after one continues the arm.
-#[derive(Debug, Default)]
-pub(super) struct ArmCommas {
-    pub(super) ends: HashSet<u32>,
-    pub(super) alternatives: HashSet<u32>,
-}
-
-pub(super) fn arm_commas(parsed: &Parsed) -> ArmCommas {
+/// Where the `,`s that join a `when` arm's alternatives start: those in
+/// a `{ }` block whose statement is a comma list holding a `->` (RFC
+/// 698), after an item with no `->` (`1, 2 -> b`). A line after one
+/// continues the arm, and the arms' list ([`arm_list`]) leaves them be.
+pub(super) fn alternative_commas(parsed: &Parsed) -> HashSet<u32> {
     use Operator::*;
     let tree = parsed.tree();
-    let mut commas = ArmCommas::default();
+    let mut commas = HashSet::new();
     for id in nodes(parsed) {
         let Some(list) = arm_list(parsed, id) else {
             continue;
@@ -218,11 +212,9 @@ pub(super) fn arm_commas(parsed: &Parsed) -> ArmCommas {
         for &c in tree.children(list) {
             match parsed.token(c) {
                 Some(t) if !t.synthetic && parsed.token_text(t) == "," => {
-                    let set = match arm {
-                        true => &mut commas.ends,
-                        false => &mut commas.alternatives,
-                    };
-                    set.insert(t.start);
+                    if !arm {
+                        commas.insert(t.start);
+                    }
                 }
                 Some(_) => {}
                 None => arm = tree.kind(c) == NodeKind::Op(ThinArrow),
