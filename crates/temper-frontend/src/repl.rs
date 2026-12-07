@@ -384,6 +384,14 @@ impl ReplSession {
         self.segments.insert(round.input.scope, input);
         (self.specials.borrow_mut().inputs).push(Some((file, round.input.scope)));
         let errors = self.report_diagnostics(input, diagnostics_before);
+        // An input with a syntax error doesn't run at all, so what it
+        // declares has no value, whatever runs before the error.
+        let lib = self.settle.library();
+        let unparsed = (lib.diagnostics()[diagnostics_before..].iter()).any(|d| {
+            d.level == Level::Error
+                && matches!(d.message, Message::Syntax(_))
+                && lib.locate(d.span.start).0 == file
+        });
         self.note_late_declarations(input, round.input.scope);
         if input == 0 && round.input.tests.is_some() {
             self.test_source = Some(self.tests_only(file, &round.input.test_cases));
@@ -440,7 +448,10 @@ impl ReplSession {
                     }
                 }
             }
-            let outcome = runner.run_input(s, &round.input, root, keep, input);
+            let outcome = match unparsed {
+                true => Outcome::Failed("Failed".into()),
+                false => runner.run_input(s, &round.input, root, keep, input),
+            };
             resumed(runner, s);
             let label = |class| class_label(s, segments, latest, class);
             match outcome {
@@ -1306,7 +1317,7 @@ mod tests {
         let seen = events.clone();
         let sink = Box::new(move |e: &ReplEvent| seen.borrow_mut().push(e.text()));
         let mut session = ReplSession::new(ReplOptions::default(), sink);
-        session.feed("let x = 1");
+        session.feed("let x = 1;");
         session.panic_next = true;
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
@@ -1333,20 +1344,20 @@ mod tests {
         let seen = events.clone();
         let sink = Box::new(move |e: &ReplEvent| seen.borrow_mut().push(e.text()));
         let mut session = ReplSession::new(ReplOptions::default(), sink);
-        session.feed("let x = 1");
+        session.feed("let x = 1;");
         session.settle.panic_next = true;
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
-        session.feed("let { Date } = import(\"std/temporal\"); let y = 2");
+        session.feed("let { Date } = import(\"std/temporal\"); let y = 2;");
         std::panic::set_hook(hook);
         for input in [
             "x + 2",
             "describe(2, \"module\")",
             "describe(1)",
             "y",
-            "let { Date } = import(\"std/temporal\")",
+            "let { Date } = import(\"std/temporal\");",
             "new Date(2020, 1, 2)",
-            "let z = x * 3",
+            "let z = x * 3;",
             "z",
         ] {
             session.feed(input);
@@ -1419,7 +1430,7 @@ mod tests {
             ..ReplOptions::default()
         };
         let mut session = ReplSession::new(options, sink);
-        session.feed("let x = 1");
+        session.feed("let x = 1;");
         session.feed("translate(0)");
         flag.store(false, std::sync::atomic::Ordering::Relaxed);
         flag.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1453,17 +1464,17 @@ mod tests {
             inputs.extend(chunker.finish());
             inputs
         };
-        let typed = lines("let s = \"\"\"\n  \"two\n  \ns\n");
-        let piped = lines("let s = \"\"\"\n  \"two\n\ns\n");
+        let typed = lines("\"\"\"\n  \"two\n  \n1\n");
+        let piped = lines("\"\"\"\n  \"two\n\n1\n");
         assert_eq!(typed, piped);
         let inputs: Vec<&str> = typed.iter().map(String::as_str).collect();
-        assert_eq!(transcript(&inputs)[1], "interactive#1: \"two\"");
+        assert_eq!(transcript(&inputs)[0], "interactive#0: \"two\"");
     }
 
     #[test]
     fn names_carry_over_and_shadow() {
         assert_eq!(
-            transcript(&["let x = 1", "x + 1", "let x = \"${x}!\"", "x"]),
+            transcript(&["let x = 1;", "x + 1", "let x = \"${x}!\";", "x"]),
             [
                 "interactive#0: void",
                 "interactive#1: 2",

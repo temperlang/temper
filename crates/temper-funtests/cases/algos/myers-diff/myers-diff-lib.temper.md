@@ -131,7 +131,7 @@ Unroll the linked-list that's in reverse order onto an array.
           for (var pathElement: DiffPath? = diffPath; pathElement != null;) {
             let path = pathElement as DiffPath;
             pathElements.add(path);
-            pathElement = path.previous
+            pathElement = path.previous;
           }
           pathElements.reverse();
 
@@ -238,7 +238,7 @@ Once you've got a diff you can format it.
           ChangeTypeAddition -> "+";
           ChangeTypeDeletion -> "-";
           else -> " ";
-        }
+        };
         let nItems = items.length;
         for (var j: Int = 0; j < nItems; ++j) {
           let item = items.get(j);

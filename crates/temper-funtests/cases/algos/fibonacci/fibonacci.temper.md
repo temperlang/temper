@@ -9,7 +9,7 @@ A straightforward implementation of the fibonacci series.
         let c = a + b;
         a = b;
         b = c;
-        i -= 1
+        i -= 1;
       }
       a
     };

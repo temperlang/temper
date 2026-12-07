@@ -78,7 +78,7 @@ fn prompts() {
     assert_eq!((code, out.as_str()), (0, "interactive#0: 1\n"));
 }
 
-/// Input that ends partway still runs, as Ctrl-D runs what's pending.
+/// Input that ends partway is still fed, as Ctrl-D feeds what's pending.
 #[test]
 fn the_end_of_input_runs_what_is_pending() {
     let (code, out, _) = repl(&[], None, "[1,\n2]");
@@ -86,14 +86,15 @@ fn the_end_of_input_runs_what_is_pending() {
     assert_eq!(out, "interactive#0: [1,2]\n");
     let (code, out, _) = repl(&[], None, "[1,\n2");
     assert_eq!(code, 0);
-    assert!(out.ends_with("interactive#0: 2\n"), "{out}");
+    // With a syntax error, it doesn't run.
+    assert!(out.ends_with("interactive#0: fail\n"), "{out}");
 }
 
 /// `-e` runs inputs first; `--separator` chooses what ends an input.
 #[test]
 fn flags() {
     let (_, out, _) = repl(
-        &["-e", "let x = 2", "--exec-before", "let y = 3"],
+        &["-e", "let x = 2;", "--exec-before", "let y = 3;"],
         None,
         "x * y\n",
     );
@@ -130,12 +131,12 @@ fn flags() {
 /// no console code page (Windows') converts them.
 #[test]
 fn utf8_input() {
-    let input = "let näme = \"😀 e\u{301} 日本\"\nnäme\nnäme.split(\" \").length\n\
-                 let 名前 = \"👋🏽 e\u{301} 日本語\"\n\
-                 let café = 名前.split(\" \")\n\
+    let input = "let näme = \"😀 e\u{301} 日本\";\nnäme\nnäme.split(\" \").length\n\
+                 let 名前 = \"👋🏽 e\u{301} 日本語\";\n\
+                 let café = 名前.split(\" \");\n\
                  café.length\n\
                  名前\n\
-                 let x = 名前 + nope\n";
+                 let x = 名前 + nope;\n";
     let mut child = Command::new(env!("CARGO_BIN_EXE_temper"))
         .arg("repl")
         .stdin(Stdio::piped())
@@ -155,7 +156,7 @@ fn utf8_input() {
                     interactive#5: 3\n\
                     interactive#6: \"👋🏽 e\u{301} 日本語\"\n\
                     interactive#7:1:14: error: nope has not been declared\n    \
-                    let x = 名前 + nope\n    \
+                    let x = 名前 + nope;\n    \
                     \x20            ^^^^\n\
                     interactive#7: fail\n";
     // Bytes, not text, so a stray conversion can't be decoded away.
@@ -226,12 +227,12 @@ fn relative_imports_from_the_current_directory() {
         );
         write("-repl-/shapes/shapes.temper", "export let sides = 99;\n");
         write("work/inner.temper", "export let inner = 2;\n");
-        let input = "let { sides } = import(\"./shapes\")\nsides\n";
+        let input = "let { sides } = import(\"./shapes\");\nsides\n";
         let (code, out, err) = repl(&[], Some(dir), input);
         assert_eq!((code, err.as_str()), (0, ""));
         assert_eq!(out, "ran shapes\ninteractive#0: void\ninteractive#1: 4\n");
         // From a directory below, `..` goes up from the current one.
-        let input = "let { sides } = import(\"../shapes\")\nlet { inner } = import(\"./\")\nsides + inner\n";
+        let input = "let { sides } = import(\"../shapes\");\nlet { inner } = import(\"./\");\nsides + inner\n";
         let (_, out, _) = repl(&[], Some(&dir.join("work")), input);
         assert!(out.ends_with("interactive#2: 6\n"), "{out}");
     });
@@ -271,7 +272,7 @@ fn ctrl_c_stops_the_input_not_the_session() {
     }
     out.clear();
     stdin
-        .write_all(b"var i = 0; while (true) { i += 1 }\n")
+        .write_all(b"var i = 0; while (true) { i += 1; }\n")
         .unwrap();
     stdin.flush().unwrap();
     std::thread::sleep(Duration::from_millis(200));
@@ -354,7 +355,7 @@ fn ctrl_break_stops_the_input_not_the_session() {
     // Sent once the loop has begun, and only once, as a second press
     // before the first is handled ends tempest.
     stdin
-        .write_all(b"console.log(\"looping\"); var i = 0; while (true) { i += 1 }\n")
+        .write_all(b"console.log(\"looping\"); var i = 0; while (true) { i += 1; }\n")
         .unwrap();
     stdin.flush().unwrap();
     wait_for("looping\n", &mut out);
@@ -416,7 +417,7 @@ fn color() {
 /// declarations nothing else uses too, as later inputs may.
 #[test]
 fn own_functions() {
-    let input = "help()\nlet x = 1\ntranslate(1, \"py\")\nlet sq(n: Int): Int { n * n }\ntranslate(3, \"py\")\n";
+    let input = "help()\nlet x = 1;\ntranslate(1, \"py\")\nlet sq(n: Int): Int { n * n }\ntranslate(3, \"py\")\n";
     let (code, out, _) = repl(&[], None, input);
     assert_eq!(code, 0);
     assert!(
@@ -574,18 +575,16 @@ fn edits_lines_on_a_terminal() {
         let at = wait_for(at, &["interactive#1: \"hi you\"", "$ "]);
         // A multi-quoted string, ended by Enter on the line Enter
         // indented, is what it would be piped: no space at its end.
-        send_keys("let s = \"\"\"\r");
+        send_keys("\"\"\"\r");
         let at = wait_for(at, &["\"\"\"\n  "]);
         send_keys("\"two\r");
         let at = wait_for(at, &["\"two\n  "]);
         send_keys("\r");
-        let at = wait_for(at, &["interactive#2: void", "$ "]);
-        send_keys("s\r");
-        let at = wait_for(at, &["interactive#3: \"two\"", "$ "]);
+        let at = wait_for(at, &["interactive#2: \"two\"", "$ "]);
         // What's logged is escaped on a terminal.
         let raw = at;
         send_keys("console.log(\"\\u{1b}]52;c;SGVsbG8=\\u{7}after\")\r");
-        wait_for(at, &["interactive#4: void", "$ "]);
+        wait_for(at, &["interactive#3: void", "$ "]);
         let logged = String::from_utf8_lossy(&out[raw..]).to_string();
         assert!(!logged.contains("\x1b]52"), "{logged:?}");
         assert!(

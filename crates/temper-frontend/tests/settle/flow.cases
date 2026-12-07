@@ -1104,17 +1104,17 @@ let p(s: String): Int throws Bubble { s.toInt32() }
 let plain(): Void {}
 let assigned(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { stop() }
+  if (b) { x = 1; } else { stop() }
   x
 }
 let assignedInt(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { stopInt() }
+  if (b) { x = 1; } else { stopInt() }
   x
 }
 let unassigned(b: Boolean): Int {
   let x: Int;
-  if (b) { x = 1 } else { plain() }
+  if (b) { x = 1; } else { plain() }
   x
 }
 let narrowed(s: String?): String {
@@ -1173,7 +1173,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:22 Int)
-        (If b:21 (Block (Assign x:22 1)) (Block (Call stop:0)))
+        (If b:21 (Block (Assign x:22 1) #void) (Block (Call stop:0)))
         x:22)))
   (Let
     ^assignedInt:6
@@ -1182,7 +1182,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:24 Int)
-        (If b:23 (Block (Assign x:24 1)) (Block (Call stopInt:1)))
+        (If b:23 (Block (Assign x:24 1) #void) (Block (Call stopInt:1)))
         x:24)))
   (Let
     ^unassigned:7
@@ -1191,7 +1191,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       Int
       (Block
         (Let ^x:26 Int)
-        (If b:25 (Block (Assign x:26 1)) (Block (Call plain:4)))
+        (If b:25 (Block (Assign x:26 1) #void) (Block (Call plain:4)))
         x:26)))
   (Let
     ^narrowed:8
@@ -1213,7 +1213,7 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
     (Fn
       (Let ^b:30 Boolean)
       Int
-      (Block (If b:30 (Block (Return @1178 1)) (Block)) (Call stopInt:1))))
+      (Block (If b:30 (Block (Return @1181 1)) (Block)) (Call stopInt:1))))
   (Let
     ^orElseInt:11
     (Fn
@@ -1247,14 +1247,14 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
               (If (Call > i:35 3) (Block (Call stop:0)) (Block))
               (Assign i:35 (Call + i:35 1))
               #void)
-            (Break @1498)))
+            (Break @1501)))
         i:35)))
   (Let
     ^endsVoid:16
     (Fn
       (Let ^b:36 Boolean)
       Int
-      (Block (If b:36 (Block (Return @1562 1)) (Block)) (Call stop:0))))
+      (Block (If b:36 (Block (Return @1565 1)) (Block)) (Call stop:0))))
   (Let
     ^orElseVoid:17
     (Fn (Let ^s:37 String) Int (Block (Orelse (Call p:3 s:37) (Call stop:0)))))
@@ -1295,10 +1295,10 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       " "
       (Call inLoop:15 2)))
   #void)
-error 1618..1624: Cannot assign to Int32 from Void
-error 1672..1678: Cannot assign to Int32 from Void
-error 1726..1732: Cannot assign to String from Void
-error 1790..1796: Cannot assign to Int32 from Void
-error 1007..1008: x is not initialized along branches
+error 1621..1627: Cannot assign to Int32 from Void
+error 1675..1681: Cannot assign to Int32 from Void
+error 1729..1735: Cannot assign to String from Void
+error 1793..1799: Cannot assign to Int32 from Void
+error 1010..1011: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2

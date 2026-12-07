@@ -455,7 +455,7 @@ class C(
   private helper(i: Int): Int { i + y }
   public greet(): Void { this.z = helper(z); }
   public get name(): String { x }
-  public set name(v: String): Void { x = v }
+  public set name(v: String): Void { x = v; }
 }
 let c = new C("Hello");
 c.greet();
@@ -478,7 +478,7 @@ c.greet();
       ^greet:11
       (Fn Void (Block (Assign (Call . this#6 \z) (Call helper:10 z:9)) #void)))
     (Get ^name:12 (Fn String (Block x:7)))
-    (Set ^name:13 (Fn (Let ^v:15 String) Void (Block (Assign x:7 v:15)))))
+    (Set ^name:13 (Fn (Let ^v:15 String) Void (Block (Assign x:7 v:15) #void))))
   (Let ^c:2 (Call new C:1 "Hello"))
   (Call (Call . c:2 \greet))
   #void)

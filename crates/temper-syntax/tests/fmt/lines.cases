@@ -192,13 +192,13 @@ g { x, y
 === a code line that would close its fence keeps its indentation (markdown)
 ```
 let a = b
-    ```c`
+    ```c`;
 ```
 
 --- formatted
 ```
 let a = b
-    ```c`
+    ```c`;
 ```
 
 === a line starting a function literal continues its statement once
@@ -470,7 +470,7 @@ class Outer {
 === a block on a line of its own after a whole statement starts a statement, as it parses
 f(a)
   { x }
-let x = 1
+let x = 1;
     { y }
 if (c) {
   g()
@@ -482,7 +482,7 @@ f(a) {
 --- formatted
 f(a)
 { x }
-let x = 1
+let x = 1;
 { y }
 if (c) {
   g()

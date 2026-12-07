@@ -170,6 +170,28 @@ const EXTENDS_IMPLEMENTS: &[Operator] = &[
 const FORBIDS: &[Operator] = &[O::ForbidsComma, O::ForbidsNoComma];
 const SUPPORTS: &[Operator] = &[O::SupportsComma, O::SupportsNoComma];
 const INFIX_COLONS: &[Operator] = &[O::LowColon, O::HighColon];
+/// Assignment operators: `=` (with declarations' too), the compound ones,
+/// and `++` and `--`.
+const ASSIGNMENTS: &[Operator] = &[
+    O::Eq,
+    O::PlusEq,
+    O::DashEq,
+    O::StarEq,
+    O::SlashEq,
+    O::PctEq,
+    O::AmpEq,
+    O::CaretEq,
+    O::BarEq,
+    O::AmpAmpEq,
+    O::BarBarEq,
+    O::LtLtEq,
+    O::GtGtEq,
+    O::GtGtGtEq,
+    O::PreIncr,
+    O::PreDecr,
+    O::PostIncr,
+    O::PostDecr,
+];
 
 /// Tries alternatives in order, each from the same position, dropping what
 /// a failed one emitted.
@@ -815,6 +837,10 @@ impl Grammar {
                 Grammar::top_level,
             )?;
             g.semicolon_before(start, p, mark);
+            // A `Semi` node checks its own statements.
+            if !g.is(p, O::Semi) {
+                g.semicolon_after(p, q, mark);
+            }
             Some(q)
         })
     }
@@ -827,9 +853,72 @@ impl Grammar {
             let mark = g.events.len();
             let q = g.top_level(p)?;
             g.semicolon_before(start, p, mark);
+            g.semicolon_after(p, q, mark);
             Some(q)
         });
         self.trailing_semi(p)
+    }
+
+    /// Tempest's own, for RFC 698: an error unless the statement from `p`
+    /// to `q`, whose events start at `mark`, is followed by a written `;`,
+    /// if it's an assignment or a declaration with an initializer
+    /// ([`takes_written_semi`](Self::takes_written_semi)). One that
+    /// doesn't parse has its own error.
+    fn semicolon_after(&mut self, p: usize, q: usize, mark: usize) {
+        let written = self.tok(q, ";").is_some() && !self.is_synthetic(q);
+        // As with the missing `;` between statements, one that doesn't
+        // parse says enough.
+        if written
+            || !self.takes_written_semi(p)
+            || self.events[mark..]
+                .iter()
+                .any(|e| matches!(e, Event::Error(..)))
+        {
+            return;
+        }
+        let last = (p..q)
+            .rev()
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic);
+        if let Some(last) = last {
+            let at = last as u32;
+            let report = Event::Report(Message::MissingSemicolonAfterAssignment, at, at);
+            self.events.push(report);
+        }
+    }
+
+    /// Whether the statement at `p` is an assignment (`=`, a compound
+    /// assignment, or `++` or `--`) or a declaration with an initializer,
+    /// decorated or not, or a comma list with one among its items, as in
+    /// `let a = 1, b`: what RFC 698 ends in a written `;`.
+    fn takes_written_semi(&self, p: usize) -> bool {
+        match self.part(p) {
+            // The decorated statement is the last child.
+            Some(part) if part.kind == PartKind::Open && part.op == O::At => {
+                (self.children(p).last()).is_some_and(|child| self.takes_written_semi(child))
+            }
+            Some(part) if part.kind == PartKind::Open && part.op == O::Comma => {
+                self.children(p).any(|child| self.takes_written_semi(child))
+            }
+            _ => self.is_assignment(p),
+        }
+    }
+
+    /// Whether the node at `p` is an assignment: `=`, a compound
+    /// assignment, or `++` or `--`, but not the synthetic `+++` around a
+    /// string's parts.
+    fn is_assignment(&self, p: usize) -> bool {
+        self.part(p).is_some_and(|part| {
+            part.kind == PartKind::Open
+                && ASSIGNMENTS.contains(&part.op)
+                && !(part.op == O::PreIncr && self.is_synthetic(p + 1))
+        })
+    }
+
+    /// The children of the node opened at `p`, by part index.
+    fn children(&self, p: usize) -> impl Iterator<Item = usize> + '_ {
+        let close = self.parts[p].close as usize;
+        std::iter::successors(Some(p + 1), |&child| Some(self.next_sibling(child)))
+            .take_while(move |&child| child < close)
     }
 
     /// Tempest's own: for the statement at `p`, whose events start at

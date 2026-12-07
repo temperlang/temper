@@ -640,9 +640,20 @@ one per CPU, four at most, by default.
 A missing `;` between two statements is now an error, "Expected `;`
 between statements", where Temper 0.6.0 accepted `f()` on one line and
 `g()` on the next. A line break is still enough after a `}`, as in
-`if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
-file, the prose between code blocks doesn't end a statement, so the
-last statement before it needs its `;` too.
+`if (c) { … }` then `g()`. In a `.temper.md` file, the prose between
+code blocks doesn't end a statement, so the last statement before it
+needs its `;` too.
+
+Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i++`,
+`_ = f()`) or a declaration with an initializer (`let o = { a: 1 }`, or
+a property's), also last in a block or module, and after a `}`. In
+the REPL, an input missing one, like any input with a syntax error,
+doesn't run:
+
+```diff
+-if (c) { x = 1 } else { x = 2 }
++if (c) { x = 1; } else { x = 2; }
+```
 
 ## 🆕 `temper fmt`
 

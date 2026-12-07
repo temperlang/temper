@@ -130,7 +130,7 @@
 215:3 -> ../functions.temper.md:162:7  { <- for (var i = 0; i < n; ++i)
 216:5 -> ../functions.temper.md:162:12  let i = 0; <- var i = 0; i < n; ++i) { out
 217:5 -> ../functions.temper.md:162:7  while (i < n) { <- for (var i = 0; i < n; ++i)
-218:7 -> ../functions.temper.md:162:37  out = out + fill; <- out = "${out}${fill}" }
+218:7 -> ../functions.temper.md:162:37  out = out + fill; <- out = "${out}${fill}"; }
 219:7 -> ../functions.temper.md:162:30  i = (i + 1) | 0; <- ++i) { out = "${out}${fill}"
 222:3 -> ../functions.temper.md:163:7  return out; <- out
 225:1 -> ../functions.temper.md:165:5  /** <- @extension("passed")

@@ -779,7 +779,7 @@ fn runaway_tests_fail_alone() {
             (
                 "src/a.temper",
                 "test(\"before\") { assert(1 + 1 == 2) }\n\
-                 test(\"loops\") { var i = 0; while (i >= 0) { i = (i + 1) % 10 } }\n\
+                 test(\"loops\") { var i = 0; while (i >= 0) { i = (i + 1) % 10; } }\n\
                  test(\"after\") {\n  var i = 0;\n  while (i < 1000) { i += 1; }\n  assert(i == 1000);\n}\n",
             ),
         ],

@@ -159,7 +159,7 @@ a function's. The log is what the interpreter gives.
     @extension("padded")
     let stringPadded(s: String, n: Int, fill: String = "."): String {
       var out = s;
-      for (var i = 0; i < n; ++i) { out = "${out}${fill}" }
+      for (var i = 0; i < n; ++i) { out = "${out}${fill}"; }
       out
     }
     @extension("passed")

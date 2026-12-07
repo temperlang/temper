@@ -1028,7 +1028,7 @@ where such a distinction is not possible to represent.
           cp - char'a' + 10
         } else {
           return -1;
-        }
+        };
         n = (n * 16) + digit;
         i = sourceText.next(i);
       }
@@ -1048,9 +1048,9 @@ where such a distinction is not possible to represent.
       let keyword: String?;
       let n: Int;
       when (ch0) {
-        char'f' -> do { keyword = "false"; n = 5 };
-        char't' -> do { keyword = "true"; n = 4 };
-        else -> do { keyword = null; n = 0 };
+        char'f' -> do { keyword = "false"; n = 5; };
+        char't' -> do { keyword = "true"; n = 4; };
+        else -> do { keyword = null; n = 0; };
       }
 
       if (keyword != null) {

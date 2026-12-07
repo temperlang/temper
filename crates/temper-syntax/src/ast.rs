@@ -203,6 +203,10 @@ pub enum Message {
     MissingOperator(String, &'static str),
     /// Ours: statements side by side with no `;` between them.
     MissingSemicolon,
+    /// Ours: an assignment or a declaration with an initializer without
+    /// a written `;` after it, which RFC 698 requires, last in a block
+    /// and after a `}` too. Its template is `MissingSemicolon`'s.
+    MissingSemicolonAfterAssignment,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
     /// Ours (#698's R7): a bare `=` as a value, as in `ls[i = 2]`.
@@ -236,7 +240,9 @@ impl Message {
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
-            Message::MissingSemicolon => "MissingSemicolon",
+            Message::MissingSemicolon | Message::MissingSemicolonAfterAssignment => {
+                "MissingSemicolon"
+            }
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::AssignmentAsValue => "AssignmentAsValue",
             Message::NoNamedArguments => "NoNamedArguments",
@@ -289,6 +295,9 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::MissingSemicolon => "Expected `;` between statements".into(),
+            Message::MissingSemicolonAfterAssignment => {
+                "Expected `;` after an assignment or an initialized declaration".into()
+            }
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }

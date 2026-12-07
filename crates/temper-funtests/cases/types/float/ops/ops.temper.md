@@ -165,6 +165,6 @@ And get ready for convenient approximate testing.
       let result = when (actual.near(expected)) {
         true -> "✅";
         else -> "❌ wanted ${expected}, was ${actual}";
-      }
+      };
       console.log("${label}: ${result}");
     }

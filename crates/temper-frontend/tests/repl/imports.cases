@@ -53,7 +53,7 @@ let p = new PromiseBuilder<String>();
 p.complete("ready");
 await p.promise
 let q = new PromiseBuilder<String>();
-let got = await q.promise
+let got = await q.promise;
 q.complete("later");
 got
 --- transcript
@@ -68,9 +68,9 @@ interactive#6: "later"
 
 === UTF-8 in strings and names
 "héllo wörld 😀 e\u{301}"
-let café = "e\u{301}"
+let café = "e\u{301}";
 café.countBetween(String.begin, café.end)
-let 名前 = "😀🎉"
+let 名前 = "😀🎉";
 名前
 "${名前}!"
 --- transcript
@@ -83,11 +83,11 @@ interactive#5: "😀🎉!"
 
 === an input that fails when resumed says so, tagged with its number
 let r = new PromiseBuilder<Int>();
-let g2 = (await r.promise) / 0
+let g2 = (await r.promise) / 0;
 r.complete(1);
 g2
 let s = new PromiseBuilder<Int>();
-let g3 = (await s.promise) + 1
+let g3 = (await s.promise) + 1;
 s.complete(2);
 g3
 --- transcript

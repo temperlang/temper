@@ -84,7 +84,7 @@ let areaPerPerimeter(shape: Shape): Float64 {
 // This version just doesn't carry the name metadata on the function object.
 let areaPerPerimeter = fn (shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
-}
+};
 ```
 
 You can also call back to function parameters in your own functions:

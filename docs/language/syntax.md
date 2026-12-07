@@ -77,6 +77,16 @@ next, are an error: "Expected `;` between statements". In a
 `.temper.md` file, the prose between code blocks doesn't end a
 statement either.
 
+Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i +=
+1`, `i++`, `_ = f()`) or a declaration with an initializer (`let x =
+1`, or a property's), also as a block's or module's last statement,
+and after a `}`, where an inserted `;` doesn't count:
+
+```temper
+if (c) { x = 1; } else { x = 2; }
+let y = when (k) { 1 -> "a"; else -> "b" };
+```
+
 ### Syntax for *TopLevel*
 
 ```ebnf

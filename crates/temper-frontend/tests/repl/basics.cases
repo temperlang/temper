@@ -10,7 +10,7 @@ _ = 1 + 2;
 1.5 + 0.5
 null
 true
-let x = 1
+let x = 1;
 x
 --- transcript
 interactive#0: 3
@@ -38,11 +38,11 @@ f(1,
   2)
 let s = """
   "two
-  "lines
-
+  ~lines
+;
 s
 // A comment waits for what it documents.
-let y = 4
+let y = 4;
 y
 --- transcript
 interactive#0: void
@@ -95,13 +95,13 @@ interactive#16: void
 interactive#17: 44
 
 === redefinition shadows, earlier code keeping the old
-let s = "before"
+let s = "before";
 let show(): String { s }
-let s = "${s} then after"
+let s = "${s} then after";
 s
 show()
 class Rectangle(public width: Float64) {}
-let old = new Rectangle(1.0)
+let old = new Rectangle(1.0);
 class Rectangle(public width: Float64, public height: Float64) {}
 new Rectangle(2.0, 3.0)
 old
@@ -120,28 +120,28 @@ interactive#9: {class: interactive#5.Rectangle, width: 1.0}
 interactive#10: {class: Rectangle, width: 4.0, height: 5.0}
 
 === top-level vars carry over and stay typed
-var v = 1
-v = v + 1
+var v = 1;
+v = v + 1;
 v
-v = "two"
+v = "two";
 v
-let k = 1
-k = 2
+let k = 1;
+k = 2;
 k
 --- transcript
 interactive#0: void
-interactive#1: 2
+interactive#1: void
 interactive#2: 2
 interactive#3:1:1: error: Cannot assign to Int32 from String
-    v = "two"
+    v = "two";
     ^^^^^^^^^
-interactive#3: "two"
+interactive#3: void
 interactive#4: "two"
 interactive#5: void
 interactive#6:1:1: error: Cannot assign to k, which is not a var
-    k = 2
+    k = 2;
     ^
-interactive#6: 2
+interactive#6: void
 interactive#7: 1
 
 === a forward reference to a later input fails; one input can recurse

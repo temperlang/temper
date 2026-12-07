@@ -6,7 +6,7 @@ Tests that a loop's lexical scope can be reentered.
     while (i < 2) {
       let x = i;
       console.log("${x}");
-      i += 1
+      i += 1;
     }
 
 Expected output:

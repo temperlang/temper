@@ -2,7 +2,7 @@
 # hover's text, tmpl, and the backends need (temper-driver's tests
 # cover those).
 === describe shows an input at the compiler's steps
-let x = 1
+let x = 1;
 let twice(n: Int): Int { n * 2 }
 twice(x) + 1
 describe(2, "parsed")
@@ -37,11 +37,11 @@ Failed: describe: the step is "parsed", "settled", "types", "module", or "tmpl"
 interactive#9: fail
 
 === the module renames names declared again
-let x = 1
-let x = x + 1
-let x = x * 10
+let x = 1;
+let x = x + 1;
+let x = x * 10;
 class P(public a: Int) {}
-let p = new P(x)
+let p = new P(x);
 class P(public b: String) {}
 new P("${p.a}")
 describe(6, "module")
@@ -85,7 +85,7 @@ interactive#8: void
 help(1)
 help("nope")
 help("x")
-let x = 5
+let x = 5;
 help("x")
 --- transcript
 Failed: help takes a name, as help("greet"), or a function or type, as help(greet), not an Int
@@ -163,25 +163,25 @@ Tests passed: 0 of 1 (1 not run)
 interactive#0: fail
 
 === control characters are escaped in diagnostics and values
-let a = "[2J‮" + nope
+let a = "[2J‮" + nope;
 "a\u{1b}[31mb\u{202e}c\u{9b}"
 --- transcript
 interactive#0:1:19: error: nope has not been declared
-    let a = "\u{1b}[2J\u{202e}" + nope
+    let a = "\u{1b}[2J\u{202e}" + nope;
                                   ^^^^
 interactive#0: fail
 interactive#1: "a\u{1b}[31mb\u{202e}c\u{9b}"
 
 === the module has what an input uses: vars it assigns, imports, and object literals' classes
-var count = 0
-let { Date } = import("std/temporal")
+var count = 0;
+let { Date } = import("std/temporal");
 class Point(public x: Int, public y: Int) {}
-let unused = 1
+let unused = 1;
 count = count + 1;
 describe(4, "module")
 let d = Date.today();
 describe(6, "module")
-let p: Point = { x: 1, y: 2 }
+let p: Point = { x: 1, y: 2 };
 describe(8, "module")
 [{ x: 3, y: 4 }].length
 describe(10, "module")
@@ -216,7 +216,7 @@ class Point(public x: Int, public y: Int) {};
 interactive#11: void
 
 === the module includes earlier inputs that change what it uses
-var v = 1
+var v = 1;
 v = 2;
 let lb = new ListBuilder<Int>();
 lb.add(3);
@@ -255,19 +255,19 @@ v = 2;
 interactive#9: void
 
 === the module drops an import repeated, rather than renaming it
-let { Date } = import("std/temporal")
-let d1 = new Date(2020, 1, 2)
-let { Date } = import("std/temporal")
+let { Date } = import("std/temporal");
+let d1 = new Date(2020, 1, 2);
+let { Date } = import("std/temporal");
 let d2(): Date { new Date(2021, 3, 4) orelse panic() }
 "${d2().toString()} ${d1.toString()}"
 describe(4, "module")
-let { CodePoints } = import("std/regex")
-let cp = new CodePoints("a")
-let { Capture, CodePoints } = import("std/regex")
+let { CodePoints } = import("std/regex");
+let cp = new CodePoints("a");
+let { Capture, CodePoints } = import("std/regex");
 "${new Capture("x", new CodePoints("b")).name}${cp.value}"
 describe(9, "module")
 class Date(public x: Int) {}
-let { Date } = import("std/temporal")
+let { Date } = import("std/temporal");
 new Date(2022, 5, 6).toString()
 describe(13, "module")
 --- transcript

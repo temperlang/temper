@@ -303,7 +303,7 @@ $ let nums2 = do {
     builder.addAll(nums);
     builder.add(40);
     builder.toList()
-  }
+  };
 interactive#4: void
 $ nums2
 interactive#5: [10,20,30,40]

@@ -45,9 +45,9 @@ do { 789 };
 (Call #desugarOperation + 1 2)
 
 === prefixExpr (from Expr)
-++x
+++x;
 --- ast
-(Call #desugarOperation ++ x)
+(Block (Call #desugarOperation ++ x) #void)
 
 === noPrefixInfixAmbiguityExpr (from Expr)
 x - -y
@@ -55,13 +55,15 @@ x - -y
 (Call #desugarOperation - x (Call #desugarOperation - y))
 
 === mixedPrecedenceInfix
-x = a + b * c
+x = a + b * c;
 --- ast
-(Call
-  #desugarOperation
-  =
-  x
-  (Call #desugarOperation + a (Call #desugarOperation * b c)))
+(Block
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call #desugarOperation + a (Call #desugarOperation * b c)))
+  #void)
 
 === bracketsContainingThings
 do { foo(1); bar(); baz(x,++y); }
@@ -119,29 +121,31 @@ let x = when (thing) {
   someValue, other,
     is SomeOtherType -> 2;
   else -> 3;
-}
+};
 --- ast
-(Decl
-  ^x
-  \init
-  (Call
-    when
-    thing
-    (Fun
-      (Block
-        \case_is
-        SomeType
-        (Call %. thing \blah)
-        \case
-        someValue
-        \case
-        other
-        \case_is
-        SomeOtherType
-        2
-        \default
-        3
-        #void))))
+(Block
+  (Decl
+    ^x
+    \init
+    (Call
+      when
+      thing
+      (Fun
+        (Block
+          \case_is
+          SomeType
+          (Call %. thing \blah)
+          \case
+          someValue
+          \case
+          other
+          \case_is
+          SomeOtherType
+          2
+          \default
+          3
+          #void))))
+  #void)
 
 === postfixQuestionMarkForNullableType
 let f(x: T?): T? {
@@ -207,9 +211,9 @@ let x;
 (Block (Decl ^x) #void)
 
 === declarationWithInitializer
-let x = 1
+let x = 1;
 --- ast
-(Decl ^x \init 1)
+(Block (Decl ^x \init 1) #void)
 
 === declarationWithType
 let x : number
@@ -217,9 +221,9 @@ let x : number
 (Decl ^x \type number)
 
 === declarationWithBellsAndWhistles
-let x : number = 1
+let x : number = 1;
 --- ast
-(Decl ^x \type number \init 1)
+(Block (Decl ^x \type number \init 1) #void)
 
 === multiDeclaration
 let x : number, y = 1;
@@ -232,27 +236,31 @@ let x, y: T, z;
 (Block (Decl ^x) (Decl ^y \type T) (Decl ^z) #void)
 
 === complexTypeInDeclaration
-let x : T<A, B> | false = a < b && new T()
+let x : T<A, B> | false = a < b && new T();
 --- ast
-(Decl
-  ^x
-  \type
-  (Call #desugarOperation | (Call #<> T A B) false)
-  \init
-  (Call #desugarOperation && (Call #desugarOperation < a b) (Call new T)))
+(Block
+  (Decl
+    ^x
+    \type
+    (Call #desugarOperation | (Call #<> T A B) false)
+    \init
+    (Call #desugarOperation && (Call #desugarOperation < a b) (Call new T)))
+  #void)
 
 === constructorExpressionOfParameterizedType
-x = new T<u>(a < b, (c > d))
+x = new T<u>(a < b, (c > d));
 --- ast
-(Call
-  #desugarOperation
-  =
-  x
+(Block
   (Call
-    new
-    (Call #<> T u)
-    (Call #desugarOperation < a b)
-    (Call #desugarOperation > c d)))
+    #desugarOperation
+    =
+    x
+    (Call
+      new
+      (Call #<> T u)
+      (Call #desugarOperation < a b)
+      (Call #desugarOperation > c d)))
+  #void)
 
 === declarationInForHeader
 for (var i = 0; cond; incr) { body }
@@ -597,32 +605,36 @@ f<T> {}
   (Call do (Fun (Block))))
 
 === curlyQuasi
-let blockParseTreeData = \{ f(${ x }); }
+let blockParseTreeData = \{ f(${ x }); };
 --- ast
-(Decl
-  ^blockParseTreeData
-  \init
-  (Call
-    %quasiInner
+(Block
+  (Decl
+    ^blockParseTreeData
+    \init
     (Call
       %quasiInner
-      (Call %quasiInner (Call %quasiLeaf \f))
-      (Call %quasiLeaf "(")
-      (Call %unhole (Fun x))
-      (Call %quasiLeaf ")"))
-    (Call %quasiLeaf ";")))
+      (Call
+        %quasiInner
+        (Call %quasiInner (Call %quasiLeaf \f))
+        (Call %quasiLeaf "(")
+        (Call %unhole (Fun x))
+        (Call %quasiLeaf ")"))
+      (Call %quasiLeaf ";")))
+  #void)
 
 === parenthesizedQuasi
-let ifAst = \( if (${ x }) { f(${ x }) } )
+let ifAst = \( if (${ x }) { f(${ x }) } );
 --- ast
-(Decl
-  ^ifAst
-  \init
-  (Esc
-    (Call
-      if
-      (Call %unhole (Fun x))
-      (Fun (Block (Call f (Call %unhole (Fun x))))))))
+(Block
+  (Decl
+    ^ifAst
+    \init
+    (Esc
+      (Call
+        if
+        (Call %unhole (Fun x))
+        (Fun (Block (Call f (Call %unhole (Fun x))))))))
+  #void)
 
 === expressionCanMissSemisAtEndOfBlockOrFile
 do {foo()}
@@ -759,9 +771,9 @@ do { f() }
 (Call #list \type Foo a (Call %hole) c)
 
 === quotedIdentifiers
-let nym`=` = "="
+let nym`=` = "=";
 --- ast
-(Decl ^= \init "=")
+(Block (Decl ^= \init "=") #void)
 
 === emptyQuotedIdentifierDisallowed
  nym`` 
@@ -769,9 +781,11 @@ let nym`=` = "="
 (Error)
 
 === letDeclWithLifespan
-@(S..T) let x : T = 123
+@(S..T) let x : T = 123;
 --- ast
-(Call @ (Call #desugarOperation .. S T) (Decl ^x \type T \init 123))
+(Block
+  (Call @ (Call #desugarOperation .. S T) (Decl ^x \type T \init 123))
+  #void)
 
 === controlFlowWithLifespan
 @(S..T) fn () { }
@@ -814,34 +828,34 @@ foo: until (x) { stuff(); }
 (Block \label ^foo (Call until x (Fun (Block (Call stuff) #void))))
 
 === multiAssign
-[a, b] = f()
+[a, b] = f();
 --- ast
-(Call #desugarOperation = (Call #list a b) (Call f))
+(Block (Call #desugarOperation = (Call #list a b) (Call f)) #void)
 
 === multiLet
-let [a, b, c is T] = f()
+let [a, b, c is T] = f();
 --- ast
-(Decl (Call #, ^a ^b ^c \type T) \init (Call f))
+(Block (Decl (Call #, ^a ^b ^c \type T) \init (Call f)) #void)
 
 === multiLetInFirstPosition
-let [a] = f(), b = g()
+let [a] = f(), b = g();
 --- ast
-(Block (Decl (Call #, ^a) \init (Call f)) (Decl ^b \init (Call g)))
+(Block (Decl (Call #, ^a) \init (Call f)) (Decl ^b \init (Call g)) #void)
 
 === multiLetInSecondPosition
-let a: T, [b] = f()
+let a: T, [b] = f();
 --- ast
-(Block (Decl ^a \type T) (Decl (Call #, ^b) \init (Call f)))
+(Block (Decl ^a \type T) (Decl (Call #, ^b) \init (Call f)) #void)
 
 === letDotDotDot
-let [...] = import("thing")
+let [...] = import("thing");
 --- ast
-(Decl (Call #, \...) \init (Call import "thing"))
+(Block (Decl (Call #, \...) \init (Call import "thing")) #void)
 
 === multiLetNamed
-let { a is S, b, c as d is T } = f()
+let { a is S, b, c as d is T } = f();
 --- ast
-(Decl (Call %{} ^a \type S ^b ^c \as ^d \type T) \init (Call f))
+(Block (Decl (Call %{} ^a \type S ^b ^c \as ^d \type T) \init (Call f)) #void)
 
 === multiLetNamedTrailingCommaMultiPos
 let { a } = o, { b, } = p;
@@ -849,9 +863,11 @@ let { a } = o, { b, } = p;
 (Block (Decl (Call %{} ^a) \init o) (Decl (Call %{} ^b) \init p) #void)
 
 === multiLetNamedNested
-let { a: { b }, c: { d, e } } = f()
+let { a: { b }, c: { d, e } } = f();
 --- ast
-(Decl (Call %{} ^a \as (Call %{} ^b) ^c \as (Call %{} ^d ^e)) \init (Call f))
+(Block
+  (Decl (Call %{} ^a \as (Call %{} ^b) ^c \as (Call %{} ^d ^e)) \init (Call f))
+  #void)
 
 === blockLambdaEmptyArgumentListNoInit
 f { () =>
@@ -1179,9 +1195,9 @@ public static let x
 (Call @ public (Call @ static (Decl ^x)))
 
 === exportDeclaration
-export let x = 1
+export let x = 1;
 --- ast
-(Call @ export (Decl ^x \init 1))
+(Block (Call @ export (Decl ^x \init 1)) #void)
 
 === explicitPublicStaticAnnotation
 @public @static let x
@@ -1194,14 +1210,14 @@ let f(@Foo bar: T) {}
 (Call let \word ^f (Call @ Foo (Block \_complexArg_ bar \type T)) (Fun (Block)))
 
 === constDecl
-const one = 1
+const one = 1;
 --- ast
-(Call @ const (Decl ^one \init 1))
+(Block (Call @ const (Decl ^one \init 1)) #void)
 
 === varDecl
-var x = 1
+var x = 1;
 --- ast
-(Call @ var (Decl ^x \init 1))
+(Block (Call @ var (Decl ^x \init 1)) #void)
 
 === varMultiDecl
 var x, y
@@ -1241,9 +1257,9 @@ f(@D() (fn {}))
 (Call f (Call @ (Call D) (Call fn (Fun (Block)))))
 
 === decorationWithArgumentOverComplicatedLet
-@Decorator(arg) let [x, y] = 1
+@Decorator(arg) let [x, y] = 1;
 --- ast
-(Call @ (Call Decorator arg) (Decl (Call #, ^x ^y) \init 1))
+(Block (Call @ (Call Decorator arg) (Decl (Call #, ^x ^y) \init 1)) #void)
 
 === arrowWithExprBody
 hi { x: T => x + x }
@@ -1253,18 +1269,18 @@ hi { x: T => x + x }
   (Fun (Block \_complexArg_ x \type T) (Block (Call #desugarOperation + x x))))
 
 === labeledDoWhile
-label : do { a = b } while ( c = d )
+label : do { a = b; } while ( c = d )
 --- ast
 (Block
   \label
   ^label
   (Call
     do
-    (Fun (Block (Call #desugarOperation = a b)))
+    (Fun (Block (Call #desugarOperation = a b) #void))
     \callJoin:
     \while
     (Call #desugarOperation = c d)))
-error 29..34: Temper has no named arguments; to assign here, write `(x = 2)`
+error 30..35: Temper has no named arguments; to assign here, write `(x = 2)`
 
 === multilineStringIndentation
 /* some stuff */ $${"\"\"\""}

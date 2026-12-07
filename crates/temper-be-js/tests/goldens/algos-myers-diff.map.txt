@@ -51,7 +51,7 @@
 78:9 -> ../myers-diff-lib.temper.md:131:11  while (pathElement != null) <- for (var pathElement: DiffPa
 79:11 -> ../myers-diff-lib.temper.md:132:13  const path = requireNotNull( <- let path = pathElement as Di
 80:11 -> ../myers-diff-lib.temper.md:133:13  pathElements.push(path); <- pathElements.add(path);
-81:11 -> ../myers-diff-lib.temper.md:134:13  pathElement = path.previous; <- pathElement = path.previous
+81:11 -> ../myers-diff-lib.temper.md:134:13  pathElement = path.previous; <- pathElement = path.previous;
 84:7 -> ../myers-diff-lib.temper.md:136:11  listBuilderReverse(pathEleme <- pathElements.reverse();
 85:7 -> ../myers-diff-lib.temper.md:140:11  let leftPatchIndex = 0; <- var leftPatchIndex: Int = 0;
 86:7 -> ../myers-diff-lib.temper.md:141:11  let rightPatchIndex = 0; <- var rightPatchIndex: Int = 0

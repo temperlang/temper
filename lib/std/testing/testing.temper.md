@@ -118,7 +118,7 @@ implementation of testing within the interpreter.
         let test = new Test();
         // Actually call the test.
         var hadBubble = false;
-        fun(test) orelse do { hadBubble = true };
+        fun(test) orelse do { hadBubble = true; };
         // Now get the messages.
         let messages = test.messages();
         let failures: List<TestFailureMessage> = if (test.passing && !hadBubble) {
@@ -215,7 +215,7 @@ XML text node or attribute value.
           } else {
             continue;
           }
-        }
+        };
         sb.appendBetween(s, emitted, i);
         sb.append(esc);
         emitted = s.next(i);

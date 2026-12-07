@@ -895,10 +895,10 @@ g()
 error 12..13: Expected `;` between statements
 
 === no semicolon needed after an object literal's close
-let o = { a: 1 }
+return { a: 1 }
 f();
 --- ast
-(Block (Decl ^o \init (Call new #void \a 1)) (Call f) #void)
+(Block (Call return (Call new #void \a 1)) (Call f) #void)
 
 === for headers with empty parts
 for (var i = 0;;) {}
@@ -909,6 +909,244 @@ for (; c;) {}
   (Call for \__flowInit (Call @ var (Decl ^i \init 0)) (Fun (Block)))
   (Call for \incr (Call #desugarOperation ++ i) (Fun (Block)))
   (Call for \cond c (Fun (Block))))
+
+=== missing semicolon after a block-final assignment
+if (c) { x = 1 }
+if (c) { i += 1 }
+if (c) { i++ }
+if (c) { _ = f() }
+--- ast
+(Block
+  (Call if c (Fun (Block (Call #desugarOperation = x 1))))
+  (Call if c (Fun (Block (Call #desugarOperation += i 1))))
+  (Call if c (Fun (Block (Call #desugarOperation %_++ i))))
+  (Call if c (Fun (Block (Call #desugarOperation = _ (Call f))))))
+error 13..14: Expected `;` after an assignment or an initialized declaration
+error 31..32: Expected `;` after an assignment or an initialized declaration
+error 45..47: Expected `;` after an assignment or an initialized declaration
+error 65..66: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a block-final assignment in a block lambda
+xs.forEach { (x): Void => count += 1 };
+--- ast
+(Block
+  (Call
+    (Call %. xs \forEach)
+    (Fun
+      (Block \_complexArg_ x)
+      \outType
+      Void
+      (Block (Call #desugarOperation += count 1))))
+  #void)
+error 35..36: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after an assignment ending in a block, and after `_ =` of a trailing-block call
+x = if (c) {
+  1
+} else {
+  2
+}
+_ = xs.map { (x): Int => x + 1 }
+f();
+--- ast
+(Block
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Call
+    #desugarOperation
+    =
+    _
+    (Call
+      (Call %. xs \map)
+      (Fun
+        (Block \_complexArg_ x)
+        \outType
+        Int
+        (Block (Call #desugarOperation + x 1)))))
+  (Call f)
+  #void)
+error 30..31: Expected `;` after an assignment or an initialized declaration
+error 63..64: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a let initialized by if, when, or a trailing-block call
+let a = if (c) {
+  1
+} else {
+  2
+}
+let b = when (k) {
+  1 -> "a";
+  else -> "b";
+}
+var c = apply { 1 }
+--- ast
+(Block
+  (Decl ^a \init (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Decl ^b \init (Call when k (Fun (Block \case 1 "a" \default "b" #void))))
+  (Call @ var (Decl ^c \init (Call apply (Fun (Block 1))))))
+error 34..35: Expected `;` after an assignment or an initialized declaration
+error 82..83: Expected `;` after an assignment or an initialized declaration
+error 102..103: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a property initializer, last in its class too
+class C {
+  public static flag: P = doPure { 1 }
+  public y: Int = 2
+}
+--- ast
+(Call
+  class
+  \word
+  ^C
+  (Fun
+    (Block
+      (Call
+        @
+        public
+        (Call
+          @
+          static
+          (Call
+            #desugarOperation
+            =
+            (Call : flag P)
+            (Call doPure (Fun (Block 1))))))
+      (Call @ public (Call #desugarOperation = (Call : y Int) 2)))))
+error 47..48: Expected `;` after an assignment or an initialized declaration
+error 67..68: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after a module's last assignment
+f();
+x = 1
+--- ast
+(Block (Call f) (Call #desugarOperation = x 1))
+error 9..10: Expected `;` after an assignment or an initialized declaration
+
+=== no semicolon needed after a function declaration, in a for header, or after other block-final statements
+let f(): Int { 1 }
+for (var i = 0; i < 2; i += 1) { g(i) }
+let h(x: Int): Int { return x }
+class D { public z(): Int { 2 } }
+do { f() }
+let s = 1;
+--- ast
+(Block
+  (Call let \word ^f \outType Int (Fun (Block 1)))
+  (Call
+    for
+    \__flowInit
+    (Call @ var (Decl ^i \init 0))
+    \cond
+    (Call #desugarOperation < i 2)
+    \incr
+    (Call #desugarOperation += i 1)
+    (Fun (Block (Call g i))))
+  (Call
+    let
+    \word
+    ^h
+    (Block \_complexArg_ x \type Int)
+    \outType
+    Int
+    (Fun (Block (Call return x))))
+  (Call
+    class
+    \word
+    ^D
+    (Fun (Block (Call @ public (Call z \outType Int (Fun (Block 2)))))))
+  (Call do (Fun (Block (Call f))))
+  (Decl ^s \init 1)
+  #void)
+
+=== assignments and initialized declarations ending in a written semicolon
+if (c) { x = 1; } else { x = 2; }
+xs.forEach { (x): Void => count += 1; };
+x = if (c) { 1 } else { 2 };
+_ = xs.map { (x): Int => x + 1 };
+let y = when (k) { 1 -> "a"; else -> "b" };
+public static flag: ParamKind = doPure { new ParamKind("flag") };
+--- ast
+(Block
+  (Call
+    if
+    c
+    (Fun (Block (Call #desugarOperation = x 1) #void))
+    \callJoin:
+    \else
+    (Fun (Block (Call #desugarOperation = x 2) #void)))
+  (Call
+    (Call %. xs \forEach)
+    (Fun
+      (Block \_complexArg_ x)
+      \outType
+      Void
+      (Block (Call #desugarOperation += count 1) #void)))
+  (Call
+    #desugarOperation
+    =
+    x
+    (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2))))
+  (Call
+    #desugarOperation
+    =
+    _
+    (Call
+      (Call %. xs \map)
+      (Fun
+        (Block \_complexArg_ x)
+        \outType
+        Int
+        (Block (Call #desugarOperation + x 1)))))
+  (Decl ^y \init (Call when k (Fun (Block \case 1 "a" \default "b"))))
+  (Call
+    @
+    public
+    (Call
+      @
+      static
+      (Call
+        #desugarOperation
+        =
+        (Call : flag ParamKind)
+        (Call doPure (Fun (Block (Call new ParamKind "flag")))))))
+  #void)
+
+=== missing semicolon after a declaration list with an initializer anywhere
+if (c) { let a = 1, b }
+if (c) { var d, e = 1 }
+--- ast
+(Block
+  (Call if c (Fun (Block (Decl ^a \init 1) (Decl ^b))))
+  (Call if c (Fun (Block (Call @ var (Call #, (Decl ^d) (Decl ^e \init 1)))))))
+error 20..21: Expected `;` after an assignment or an initialized declaration
+error 44..45: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after an object literal initializer, and before a line-starting brace
+let o = { a: 1 }
+f();
+let x = y
+{ a: 1 }
+for (i = 0; i < 2; ++i) {}
+--- ast
+(Block
+  (Decl ^o \init (Call new #void \a 1))
+  (Call f)
+  (Decl ^x \init y)
+  (Call new #void \a 1)
+  (Call
+    for
+    \__flowInit
+    (Call #desugarOperation = i 0)
+    \cond
+    (Call #desugarOperation < i 2)
+    \incr
+    (Call #desugarOperation ++ i)
+    (Fun (Block))))
+error 15..16: Expected `;` after an assignment or an initialized declaration
+error 30..31: Expected `;` after an assignment or an initialized declaration
 
 === missing semicolon across fenced code blocks (markdown)
 Prose.
