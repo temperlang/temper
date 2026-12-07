@@ -819,6 +819,35 @@ fn console_first_used_in_a_test() {
     });
 }
 
+/// An assignment as a used `orelse`'s body is the assigned value, as
+/// typing says (RFC 698 R1 and R7; t1535): only a dropped `orelse`'s
+/// sides are statements, whose value is `Void`. tmpl took every such body
+/// as a statement, so a function's result was `void` ("T3: the returned
+/// value is Void"). A module's `var` assigned as a value, as `return (g =
+/// 6)`, is read back after, as a local is.
+#[test]
+fn a_used_orelse_assignment_is_its_value() {
+    with_stack(|| {
+        let source = "
+    var g = 0;
+    export let f(): Int { (g = 3) orelse 0 }
+    export let h(): Int {
+      var n = 0;
+      let m: Int = (n = 4) orelse 0;
+      m + n
+    }
+    export let k(): Void { (g = 5) orelse void; }
+    export let r(): Int { return (g = 6); }
+";
+        let program = translate_source("orelse_assign", source);
+        let written = text::write(&program);
+        // The assigned value where used, `void` where dropped.
+        assert!(!written.contains("= 3; void"), "{written}");
+        assert!(!written.contains("= 4; void"), "{written}");
+        assert!(written.contains("= 5; void"), "{written}");
+    });
+}
+
 /// A string's runs of text and escapes are one literal each, so a
 /// template joins only its interpolations: the backends fold `String.cat`
 /// chains a level at a time, and one link per escape made translating long

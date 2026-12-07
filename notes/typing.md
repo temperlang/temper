@@ -1482,7 +1482,10 @@ expressions cannot be used as values":
   argument.
 
 Decided (t854, Tom): `Void` is never a value. So a non-`Void` function's
-`Void` result (`let h(): AnyValue { b() }`) is reported likewise, `Void`
+`Void` result (`let h(): AnyValue { b() }`) is reported likewise, as is
+a function literal's without a result type where its place wants a
+value (`apply { x => n = x }` for `fn (Int): Int`, or `gen { b() }`,
+whose result binds to the bound), at the body's last statement, `Void`
 is no other type's subtype, not even `AnyValue`'s, and naming `Void`
 where a value's type goes is "Void is only what a function returns":
 a parameter, local, or field (`x: Void`), a type argument (`List<Void>`,
@@ -1499,7 +1502,8 @@ operator's lowering, as `x++`'s `{ let t = x; x = t + 1; t }`, is
 marked `BLOCK_STEP`). So `do { x = 1 }`, an `if` whose branches end in
 assignments, and a non-`Void` function body ending in one have no
 value, and a `Void` function may end in one. Elsewhere an assignment's
-value is the assigned one (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`).
+value is the assigned one (R7: `a = b = 42`, `f((x = 2))`, `ls[i++]`,
+and a used `orelse`'s body, `(x = 2) orelse 0`).
 `when` arms keep their values until R12.
 
 Not where an error is reported at the same span already, as "Expected

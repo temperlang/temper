@@ -1482,8 +1482,10 @@ impl Settle {
     /// result is the body's last expression, as one value, so an `if`'s
     /// branches are joined. Not where `Void` is wanted, which
     /// Kotlin reports but for some builtin methods, as `forEach`, nor for
-    /// a result that's null, `Void` or never returns, which it reports
-    /// with odd types.
+    /// a result that's null or never returns, which it reports with odd
+    /// types. A `Void` result, as `{ x => console.log("") }`'s or `{ x =>
+    /// n = x }`'s (RFC 698 R6), where a value is wanted, is one used as a
+    /// value (t854), as in a function that declares its result.
     fn check_literal_result(&mut self, f: NodeId) {
         let (_, out_type, body) = core::fn_parts(&self.lib.tree, f);
         let (None, Some(body)) = (out_type, body) else {
@@ -1493,16 +1495,29 @@ impl Settle {
             return;
         };
         let mut result = body;
+        // The statement before the result, where a `Void` one is a
+        // block's `void`, as `{ x => n = x; }`'s.
+        let mut before = None;
         while self.lib.tree.kind(result) == NodeKind::Block
             && self.lib.tree.data(result) & core::BLOCK_STEP == 0
         {
-            match self.lib.tree.children(result).last() {
-                Some(&last) => result = last,
-                None => break,
+            match *self.lib.tree.children(result) {
+                [.., previous, last] => (before, result) = (Some(previous), last),
+                [last] => (before, result) = (None, last),
+                [] => break,
             }
         }
         let s = self.known_type(result);
-        if t == VOID || matches!(s, NULL | VOID | NEVER) || !self.misfits(s, t, result) {
+        if s == VOID {
+            let wanted = t != VOID && self.typing.types.is_known(t);
+            let is_loop = self.lib.tree.kind(result) == NodeKind::Loop;
+            if wanted && !is_loop && self.known_type(body) != NEVER {
+                let site = before.filter(|_| self.is_void_value(result));
+                self.check_not_void(result, site.unwrap_or(result));
+            }
+            return;
+        }
+        if t == VOID || matches!(s, NULL | NEVER) || !self.misfits(s, t, result) {
             return;
         }
         let message = Message::ExpectedSubType(self.show(t), self.show(s));

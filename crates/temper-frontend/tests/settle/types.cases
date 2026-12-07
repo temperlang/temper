@@ -4708,6 +4708,107 @@ console.log(x.toString());
 log failed to set x
 log 2
 
+=== a used orelse's assignment is the assigned value
+// R1 and R7 (#698): only a dropped orelse's sides are in statement
+// position; a used one's body is an operand, so an assignment there is
+// the assigned value, as `(x = e)` anywhere else (t1535).
+var g = 0;
+let f(): Int { (g = 3) orelse 0 }
+let h(): Int {
+  var n = 0;
+  let m: Int = (n = 4) orelse 0;
+  m + n
+}
+console.log(f().toString());
+console.log(h().toString());
+--- settled
+(Block
+  (Var ^g:0 0)
+  (Let ^f:1 (Fn Int (Block (Orelse (Assign g:0 3) 0))))
+  (Let
+    ^h:2
+    (Fn
+      Int
+      (Block
+        (Var ^n:3 0)
+        (Let ^m:4 Int (Orelse (Assign n:3 4) 0))
+        (Call + m:4 n:3))))
+  (Call (Call . console \log) (Call (Call . (Call f:1) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call h:2) \toString)))
+  #void)
+log 3
+log 8
+
+=== a block lambda's Void body where a value is wanted
+// R6 (#698) and t854: a function literal without a result type whose
+// body ends in a Void call or an assignment statement gives no value, so
+// where its place wants a value, as `fn (Int): Int` or a `@fun`
+// interface returning `Int` does, it's the usual Void-as-value error, at
+// the body's last statement (t1534), also where a generic result binds
+// to its bound (t1488). Where `Void` is wanted, or the body never
+// completes, it's fine.
+@fun interface Step(x: Int): Int;
+let apply(f: fn (Int): Int): Int { 0 }
+let step(s: Step): Int { 0 }
+let each(f: fn (Int): Void): Void {}
+let gen<R>(f: fn (): R): R { f() }
+var count = 0;
+let a = apply { x => console.log("") };
+let b = apply { x => count = x };
+let c = apply { x => count += x };
+let d = step { x => count++ };
+let e = step(fn (x) { count = x; });
+let g = gen { console.log("") };
+let ok1 = apply { x => x + 1 };
+let ok2 = apply { x => panic() };
+each { x => count = x };
+each { x => console.log("") };
+--- settled
+(Block
+  (Interface ^Step:0 (Method ^apply:15 (Signature (Let ^x:16 Int) Int)))
+  (Let ^apply:1 (Fn (Let ^f:17 (Call FnType Int Int)) Int (Block 0)))
+  (Let ^step:2 (Fn (Let ^s:18 Step:0) Int (Block 0)))
+  (Let ^each:3 (Fn (Let ^f:19 (Call FnType Int Void)) Void (Block)))
+  (Let
+    ^gen:4
+    (Fn
+      (TypeParam ^R:20)
+      (Let ^f:21 (Call FnType R:20))
+      R:20
+      (Block (Call f:21))))
+  (Var ^count:5 0)
+  (Let
+    ^a:6
+    (Call apply:1 (Fn (Let ^x:22) (Block (Call (Call . console \log) "")))))
+  (Let ^b:7 (Call apply:1 (Fn (Let ^x:23) (Block (Assign count:5 x:23)))))
+  (Let ^e:10 (Call step:2 (Fn (Let ^x:27) (Block (Assign count:5 x:27) #void))))
+  (Call each:3 (Fn (Let ^x:30) (Block (Assign count:5 x:30))))
+  (Let
+    ^d:9
+    (Call
+      step:2
+      (Fn
+        (Let ^x:25)
+        (Block
+          (Block (Let ^t#26 count:5) (Assign count:5 (Call + t#26 1)) t#26)))))
+  (Let
+    ^c:8
+    (Call
+      apply:1
+      (Fn (Let ^x:24) (Block (Assign count:5 (Call + count:5 x:24))))))
+  (Let ^g:11 (Call gen:4 (Fn (Block (Call (Call . console \log) "")))))
+  (Let ^ok1:12 (Call apply:1 (Fn (Let ^x:28) (Block (Call + x:28 1)))))
+  (Let ^ok2:13 (Call apply:1 (Fn (Let ^x:29) (Block (Call panic)))))
+  (Call each:3 (Fn (Let ^x:31) (Block (Call (Call . console \log) ""))))
+  #void)
+error 657..672: Void expressions cannot be used as values
+error 697..706: Void expressions cannot be used as values
+error 731..741: Void expressions cannot be used as values
+error 765..772: Void expressions cannot be used as values
+error 798..807: Void expressions cannot be used as values
+error 827..842: Void expressions cannot be used as values
+Failed: Void expressions cannot be used as values
+
 === `a = b = 42`, `ls[i++]`, and `--i >= 0` keep their values
 // R7 (#698): an assignment anywhere but statement position is the
 // assigned value. In a function, since top-level statements run in

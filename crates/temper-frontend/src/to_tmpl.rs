@@ -2772,7 +2772,7 @@ impl Translator<'_> {
                 Ok(self.own(made, node))
             }
             // `x = v` as a value, as `--i` in `for (…; --i >= 0;)`: the
-            // assignment, then `x`.
+            // assignment, then `x`, a local or a module's `var`.
             NodeKind::Assign => {
                 let target = self.children(node)[0];
                 let local = match self.kind(target) {
@@ -2781,17 +2781,21 @@ impl Translator<'_> {
                     }
                     _ => None,
                 };
-                let Some(&local) = local.filter(|&&d| {
-                    matches!(
-                        self.b.program().decls.get(d).kind,
-                        DeclKind::Local | DeclKind::Param
-                    )
-                }) else {
+                let kind = local.map(|&d| self.b.program().decls.get(d).kind);
+                let (
+                    Some(&local),
+                    Some(kind @ (DeclKind::Local | DeclKind::Param | DeclKind::ModuleLet)),
+                ) = (local, kind)
+                else {
                     return self.member_assignment_value(node);
                 };
                 let mut stmts = Vec::new();
                 self.stmt(node, &mut stmts)?;
-                let read = self.b.local(local);
+                let read = if kind == DeclKind::ModuleLet {
+                    self.b.get_module_let(local)
+                } else {
+                    self.b.local(local)
+                };
                 let read = self.made(read, node);
                 let ty = self.b.program().decls.get(local).ty;
                 let made = self.b.block_value(ty, &stmts, read);
@@ -2927,9 +2931,11 @@ impl Translator<'_> {
 
     /// A block's value: its last part's, after its statements.
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
-        if self.kind(node) == NodeKind::Assign {
-            // An assignment's value, as `(x = 1) orelse …`'s: the
-            // assignment, then `void`.
+        // An assignment as a statement, as a dropped `(x = 1) orelse …`'s
+        // body (RFC 698 R6): the assignment, then `void`. A used one's is
+        // the assigned value (R7), as typing says.
+        let statement = ty == TypeId::VOID || self.s.typing.expr(node) == Some(ft::VOID);
+        if self.kind(node) == NodeKind::Assign && statement {
             let mut stmts = Vec::new();
             self.stmt(node, &mut stmts)?;
             let value = self.b.void();
