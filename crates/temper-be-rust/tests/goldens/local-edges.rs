@@ -26,6 +26,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{} {}", sign(5), sign(-5));
             println!("{}{}", or_none(None::<Arc<String>>), or_none(Some("v")));
+            println!("{} {}", or_zero(None), or_zero(Some(4)));
             println!("{} {} {} {}", pick(0), pick(1), pick(3), pick(9));
             shadowed(true);
             shadowed(false);
@@ -41,7 +42,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
 }
 
 pub(crate) fn digit_value(cp: i32) -> i32 {
-    let digit: i32 = if cp >= 97 {
+    let digit = if cp >= 97 {
         cp.wrapping_sub(97).wrapping_add(10)
     } else if cp >= 48 {
         cp.wrapping_sub(48)
@@ -63,7 +64,7 @@ pub(crate) fn bumped(b: bool) -> i32 {
 }
 
 pub(crate) fn nested(a: bool, b: bool) -> Arc<String> {
-    let s: Arc<String> = if a {
+    let s = if a {
         if b {
             Arc::new("ab".to_string())
         } else {
@@ -86,7 +87,7 @@ pub(crate) fn sign(n: i32) -> i32 {
 
 pub(crate) fn or_none(n: Option<impl ToArcString>) -> Arc<String> {
     let n = n.map(|x| x.to_arc_string());
-    let s: Arc<String> = if let Some(n) = &n {
+    let s = if let Some(n) = &n {
         n.clone()
     } else {
         Arc::new("none".to_string())
@@ -94,8 +95,12 @@ pub(crate) fn or_none(n: Option<impl ToArcString>) -> Arc<String> {
     s.clone()
 }
 
+pub(crate) fn or_zero(n: Option<i32>) -> i32 {
+    n.unwrap_or(0)
+}
+
 pub(crate) fn pick(n: i32) -> Arc<String> {
-    let s: Arc<String> = if n == 0 {
+    let s = if n == 0 {
         Arc::new("zero".to_string())
     } else if n == 1 {
         println!("one!");

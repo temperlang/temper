@@ -50,7 +50,7 @@ use crate::NotYet;
 use crate::connected::{self, Connection, TypeConnection};
 use crate::names::{RAW_KEYWORDS, static_name};
 use crate::ops::{self, Spelling};
-use crate::tree::{Bin, Block, Expr, Init, Item, Stmt, Unary};
+use crate::tree::{Bin, Block, Expr, Item, Stmt, Unary};
 use classes::This;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{home, module_refs, module_state, reads_only_itself, walk};
@@ -1185,9 +1185,7 @@ impl<'a> Translator<'a> {
                 }
             }
         }
-        if let Some(tail) = &mut tail {
-            tail_returns(tail);
-        }
+        tail = tail.map(tail_returns);
         if self.bubbles {
             result = Some(format!(
                 "temper_core::Result<{}>",
@@ -1244,18 +1242,16 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether `id` assigns a local, or a module `var` that's a local of
-    /// the init, its own value (`a = a;`), which does nothing, so it's
-    /// left out, as newer rustc's `dead_code` wants.
+    /// the init ([`Translator::plain_local`]), its own value (`a = a;`),
+    /// which does nothing, so it's left out, as newer rustc's `dead_code`
+    /// wants.
     fn self_assignment(&self, id: NodeId) -> bool {
-        let p = self.p;
-        match p.nodes.get(id) {
-            Node::Assign { local, value } => {
-                matches!(p.nodes.get(value), Node::Local { local: l } if l == local)
+        match self.p.nodes.get(id) {
+            Node::Assign {
+                local: target,
+                value,
             }
-            Node::SetModuleLet { target, value } => {
-                !self.statics.contains(&target)
-                    && matches!(p.nodes.get(value), Node::GetModuleLet { target: t } if t == target)
-            }
+            | Node::SetModuleLet { target, value } => self.plain_local(value) == Some(target),
             _ => false,
         }
     }
@@ -1379,16 +1375,9 @@ impl<'a> Translator<'a> {
                         i += 1;
                         continue;
                     }
-                    if let Some(value) = stmts.get(i + 1).and_then(|&n| self.late_init(stmts[i], n))
+                    if let Some(&next) = stmts.get(i + 1).filter(|&&n| self.late_init(stmts[i], n))
                     {
-                        self.late_let(stmts[i], value, out)?;
-                        i += 2;
-                        continue;
-                    }
-                    if let Some((next, init)) =
-                        (stmts.get(i + 1)).and_then(|&n| Some((n, self.late_if(stmts[i], n)?)))
-                    {
-                        self.late_let_if(stmts[i], next, &init, out)?;
+                        self.late_let(stmts[i], next, out)?;
                         i += 2;
                         continue;
                     }
@@ -1407,73 +1396,27 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// The value of an assignment, `next`, that initializes the local
-    /// `stmt` declares without a value, right after it, and doesn't read
-    /// it: `let c: i32; c = 1;` is `let c: i32 = 1;`, as clippy's
-    /// `needless_late_init` wants.
-    fn late_init(&self, stmt: NodeId, next: NodeId) -> Option<NodeId> {
-        let p = self.p;
-        let Node::Let { local, init: None } = p.nodes.get(stmt) else {
-            return None;
-        };
-        let Node::Assign {
-            local: target,
-            value,
-        } = p.nodes.get(next)
-        else {
-            return None;
-        };
-        if target != local || self.is_cell(local) {
-            return None;
-        }
-        let mut reads = false;
-        temper_tmpl::analysis::walk(p, value, &mut |n| {
-            reads |= matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
-        });
-        (!reads).then_some(value)
-    }
-
-    /// A local declared with its late initializer's value
-    /// ([`Translator::late_init`]), `mut` only if it's assigned again.
-    fn late_let(&mut self, stmt: NodeId, value: NodeId, out: &mut Vec<Stmt>) -> R<()> {
-        let p = self.p;
-        let Node::Let { local, .. } = p.nodes.get(stmt) else {
-            unreachable!()
-        };
-        let value = self.expr(value, Want::Owned)?;
-        let ty = p.decls.get(local).ty;
-        let annotate = self.has_args(ty) || numeric_value(&value) || open_option(&value);
-        let ty = if annotate { Some(self.ty(ty)?) } else { None };
-        out.push(Stmt::Let {
-            name: self.name(local),
-            mutable: self.is_mut(local, false),
-            ty,
-            value: Some(value),
-        });
-        Ok(())
-    }
-
-    /// How `next`, an `if` right after `stmt`, which declares a local
-    /// without a value, initializes it ([`Translator::init_of`]), if each
-    /// branch ends by assigning it, or holds such an `if`, or doesn't name
-    /// it, so it can be declared with the `if`'s value, as clippy's
-    /// `needless_late_init` wants ([`Translator::late_let_if`]).
-    fn late_if(&self, stmt: NodeId, next: NodeId) -> Option<Init> {
+    /// Whether `next`, right after `stmt`, which declares a local without
+    /// a value, initializes it, so it can be declared with that value, as
+    /// clippy's `needless_late_init` wants ([`Translator::late_let`]):
+    /// `next` assigns it, or is an `if` whose branches each end by
+    /// assigning it, or in such an `if`, or don't name it; naming it
+    /// nowhere else ([`Translator::inits`]).
+    fn late_init(&self, stmt: NodeId, next: NodeId) -> bool {
         let Node::Let { local, init: None } = self.p.nodes.get(stmt) else {
-            return None;
+            return false;
         };
-        if self.is_cell(local) {
-            return None;
-        }
-        let init = self.init_of(local, next)?;
-        matches!(init, Init::Branches(..)).then_some(init)
+        !self.is_cell(local) && self.inits(local, &self.name(local), next) == Some(true)
     }
 
-    /// How `id` initializes `local` ([`Init`]), or `None` if it names it
-    /// otherwise: an assignment of it, a block ending in one, or an `if`
-    /// whose branches each end so or don't name it. One pass, each node
-    /// looked at once, so a long `else if` chain takes linear work.
-    fn init_of(&self, local: DeclId, id: NodeId) -> Option<Init> {
+    /// Whether `id` initializes `local`, named `name`: `Some(true)` if
+    /// it's an assignment of it, a block ending in one, or an `if` whose
+    /// branches each end so or don't name it; `Some(false)` if it doesn't
+    /// name it; else `None`, as where a block on the way declares another
+    /// local of its name, which an assignment after would be of in Rust.
+    /// One pass, each node looked at once, so a long `else if` chain
+    /// takes linear work.
+    fn inits(&self, local: DeclId, name: &str, id: NodeId) -> Option<bool> {
         let p = self.p;
         let untouched = |n: NodeId| {
             let mut found = false;
@@ -1481,62 +1424,61 @@ impl<'a> Translator<'a> {
                 found |= matches!(p.nodes.get(k),
                     Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
             });
-            (!found).then_some(Init::Untouched)
+            (!found).then_some(false)
         };
         match p.nodes.get(id) {
-            Node::Assign { local: l, value } if l == local => {
-                untouched(value).map(|_| Init::Assigns)
-            }
+            Node::Assign { local: l, value } if l == local => untouched(value).map(|_| true),
             Node::Block { stmts } => match p.nodes.list(stmts).split_last() {
                 Some((&last, rest)) => {
                     for &s in rest {
                         untouched(s)?;
+                        if matches!(p.nodes.get(s), Node::Let { local: l, .. } if self.name(l) == name)
+                        {
+                            return None;
+                        }
                     }
-                    self.init_of(local, last)
+                    self.inits(local, name, last)
                 }
-                None => Some(Init::Untouched),
+                None => Some(false),
             },
             Node::If { cond, then, els } => {
                 untouched(cond)?;
-                let then = self.init_of(local, then)?;
-                let els = match els {
-                    Some(els) => Some(self.init_of(local, els)?),
-                    None => None,
-                };
-                match (then, els) {
-                    (Init::Untouched, None | Some(Init::Untouched)) => Some(Init::Untouched),
-                    (_, None) => None,
-                    (then, Some(els)) => Some(Init::Branches(Box::new(then), Box::new(els))),
+                let then = self.inits(local, name, then)?;
+                match els {
+                    Some(els) => Some(then | self.inits(local, name, els)?),
+                    None => (!then).then_some(false),
                 }
             }
             _ => untouched(id),
         }
     }
 
-    /// A local declared with the value of the `if` that initializes it
-    /// ([`Translator::late_if`]), as `let x = if c { a } else { b };`,
-    /// or as it was where the translated `if` doesn't fit
-    /// ([`crate::tree::if_value`]).
-    fn late_let_if(
-        &mut self,
-        stmt: NodeId,
-        next: NodeId,
-        init: &Init,
-        out: &mut Vec<Stmt>,
-    ) -> R<()> {
-        let mut decl = Vec::new();
-        self.stmt(stmt, &mut decl)?;
+    /// A local declared with the value that the statement after
+    /// initializes it with ([`Translator::late_init`]), `let c = 1;` for
+    /// `let c: i32; c = 1;`, or `let x = if c { a } else { b };`
+    /// ([`crate::tree::if_value`]); or both as they were where the
+    /// translation doesn't fit. Annotated where the value leaves its type
+    /// open, `mut` only if it's assigned again.
+    fn late_let(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+        let Node::Let { local, .. } = self.p.nodes.get(stmt) else {
+            unreachable!()
+        };
         let mut chain = Vec::new();
         self.stmt(next, &mut chain)?;
-        if let ([Stmt::Let { name, value, .. }], [chain_if]) = (&mut decl[..], &chain[..]) {
-            if let Some(v) = crate::tree::if_value(chain_if, name, init) {
-                *value = Some(v);
-                out.append(&mut decl);
-                return Ok(());
-            }
-        }
-        out.append(&mut decl);
-        out.append(&mut chain);
+        let name = self.name(local);
+        let Some(value) = crate::tree::if_value(&mut chain, &name) else {
+            self.stmt(stmt, out)?;
+            out.append(&mut chain);
+            return Ok(());
+        };
+        let ty = self.p.decls.get(local).ty;
+        let annotate = self.has_args(ty) || numeric_value(&value) || open_option(&value);
+        out.push(Stmt::Let {
+            name,
+            mutable: self.is_mut(local, false),
+            ty: if annotate { Some(self.ty(ty)?) } else { None },
+            value: Some(value),
+        });
         Ok(())
     }
 
@@ -2690,12 +2632,15 @@ pub(crate) fn numeric_literal(e: &Expr) -> bool {
     matches!(e, Expr::Lit(text) if text.trim_start_matches('-').starts_with(|c: char| c.is_ascii_digit()))
 }
 
-/// [`numeric_literal`], or an `if`'s value whose first branch gives
-/// one, whose type Rust leaves open too (`let n = if c { 4 } else { 7
-/// };`), so a local it initializes is annotated.
+/// [`numeric_literal`], or an `if`'s value whose first branch with a
+/// value (not one that diverges) gives one, whose type Rust leaves open
+/// too (`let n = if c { 4 } else { 7 };`), so a local it initializes is
+/// annotated.
 pub(crate) fn numeric_value(e: &Expr) -> bool {
     match e {
-        Expr::If(_, then, _) => then.tail.as_deref().is_some_and(numeric_value),
+        Expr::If(_, then, els) => (then.tail.as_deref())
+            .or(els.tail.as_deref())
+            .is_some_and(numeric_value),
         e => numeric_literal(e),
     }
 }
@@ -2709,12 +2654,13 @@ fn open_option(e: &Expr) -> bool {
             matches!(&**f, Expr::Path(p) if p == "Some") && args.iter().all(numeric_literal)
         }
         // `if c { None } else { panic!() }`, as a `when`'s value of only
-        // `null` and `panic()` is: each branch open, or never done.
+        // `null` and `panic()` is, or `{ return; }`: each branch open, or
+        // never done.
         Expr::If(_, then, els) => {
             let open = |b: &Block| {
                 b.tail
                     .as_deref()
-                    .is_some_and(|t| open_option(t) || panics(t))
+                    .is_none_or(|t| open_option(t) || panics(t))
             };
             open(then) && open(els)
         }
@@ -2773,16 +2719,19 @@ fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
 
 /// A function's value: in an `if`, as `let x = if …; x` gives, each
 /// branch's last `return v;` as its value `v` ([`tail_of`]), as clippy's
-/// `needless_return` wants.
-fn tail_returns(e: &mut Expr) {
-    if let Expr::If(_, then, els) = e {
-        for b in [then, els] {
-            match &mut b.tail {
-                Some(tail) => tail_returns(tail),
-                None => b.tail = tail_of(&mut b.stmts).map(Box::new),
-            }
-        }
+/// `needless_return` wants, and then, as there, an `if let` that's
+/// `unwrap_or` as that ([`nullables::unwrap_or`]).
+fn tail_returns(e: Expr) -> Expr {
+    let Expr::If(cond, mut then, mut els) = e else {
+        return e;
+    };
+    for b in [&mut then, &mut els] {
+        b.tail = match b.tail.take() {
+            Some(tail) => Some(Box::new(tail_returns(*tail))),
+            None => tail_of(&mut b.stmts).map(Box::new),
+        };
     }
+    nullables::unwrap_or(Expr::If(cond, then, els))
 }
 
 /// Whether a loop has a `continue` of its own.

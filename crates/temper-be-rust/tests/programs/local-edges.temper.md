@@ -7,9 +7,9 @@ gives, with a branch that returns instead, declared with that value
 that's assigned again after, so `mut`, whose branch logs first; and
 one an `if` nested in a branch assigns. Then such a local that's the
 function's value right after its `if`, so the `if` is (`sign`), a null
-check as the `if` (`orNone`), a long chain whose last branch holds an
-`if` (`pick`), an inner local of the same name that isn't it
-(`shadowed`), and ones that stay assigned in branches: not set on every
+check as the `if` (`orNone`), or with a branch that returns (`orZero`),
+a long chain whose last branch holds an `if` (`pick`), an inner local
+of the same name that isn't it (`shadowed`), and ones that stay assigned in branches: not set on every
 path (`partial`), read in a branch (`reads`), set before a branch ends
 (`thenAssign`), or set again in a loop (`looped`). And assignments of a
 value to itself, which aren't written, but for an index's, whose index
@@ -63,6 +63,12 @@ interpreter gives.
     let orNone(n: String?): String {
       let s: String;
       if (n == null) { s = "none"; } else { s = n; }
+      s
+    }
+
+    let orZero(n: Int?): Int {
+      let s: Int;
+      if (n != null) { s = n; } else { return 0; }
       s
     }
 
@@ -138,6 +144,7 @@ interpreter gives.
 
     console.log("${sign(5)} ${sign(-5)}");
     console.log("${orNone(null)}${orNone("v")}");
+    console.log("${orZero(null)} ${orZero(4)}");
     console.log("${pick(0)} ${pick(1)} ${pick(3)} ${pick(9)}");
     shadowed(true);
     shadowed(false);
@@ -156,6 +163,7 @@ zero
 non-positive
 1 -1
 nonev
+0 4
 one!
 many
 many

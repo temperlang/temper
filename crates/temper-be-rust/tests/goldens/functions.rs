@@ -345,7 +345,7 @@ pub(crate) fn doubles(s: impl ToArcString) -> i32 {
 }
 
 pub(crate) fn climb(x: i32) -> i32 {
-    let mut d: i32 = if x == 0 {
+    let mut d = if x == 0 {
         #[derive(Clone)]
         struct DownGroup {
             x: i32,

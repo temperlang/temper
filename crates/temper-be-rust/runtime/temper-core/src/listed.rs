@@ -87,7 +87,7 @@ where
 }
 
 // Use a submodule for source grouping, but still just expose the content.
-pub use ufcs::*;
+pub use listed::*;
 
 // TODO Just switch to using <ListedTrait<_>>::whatever calls where needed?
 //
@@ -95,7 +95,10 @@ pub use ufcs::*;
 // copies only a builder's), as the interpreter does, holding no lock
 // while the callback runs, so a callback may read or change a builder it
 // walks without deadlocking or reading past its end.
-mod ufcs {
+//
+// Named as its file, which is fine: `pub use` above takes its content.
+#[allow(clippy::module_inception)]
+mod listed {
     use super::{List, ListedTrait};
     use crate::ToArcString;
     use std::{cell::RefCell, sync::Arc};

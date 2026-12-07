@@ -846,7 +846,7 @@ fn split_shape() {
 }
 
 /// A local that a long `else if` chain initializes, declared with the
-/// chain's value (`Translator::late_if`), takes work linear in its
+/// chain's value (`Translator::late_init`), takes work linear in its
 /// branches, counted, not timed: checking each level's whole rest of the
 /// chain again made it quadratic.
 #[test]

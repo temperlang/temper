@@ -1887,55 +1887,60 @@ fn stmt(s: &Stmt, indent: usize) -> String {
     }
 }
 
-/// How an `if` right after a local's declaration initializes it, as
-/// the translator finds in its template, for [`if_value`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Init {
-    /// Doesn't name it: a branch that diverges.
-    Untouched,
-    /// Ends by assigning it, naming it nowhere else.
-    Assigns,
-    /// An `if` whose branches each initialize it so, or diverge.
-    Branches(Box<Init>, Box<Init>),
+/// `x = a;` as the value `a`, and `if c { …; x = a; } else { …; x = b;
+/// }` as `if c { …; a } else { …; b }`, for `let x = …;`, as clippy's
+/// `needless_late_init` wants: each branch ends by assigning `name`, or
+/// in such an `if`, or diverges, as it stays. Taken from `stmts` where
+/// they're just that one statement; else they stay as they are. Which
+/// `name` that is the translator checks in its template
+/// (`Translator::inits`).
+pub fn if_value(stmts: &mut Vec<Stmt>, name: &str) -> Option<Expr> {
+    let [stmt] = &stmts[..] else {
+        return None;
+    };
+    if !assigns(stmt, name) {
+        return None;
+    }
+    stmts.pop().map(value_of)
 }
 
-/// `if c { …; x = a; } else { …; x = b; }` as the value `if c { …; a }
-/// else { …; b }`, for `let x = …;`, as clippy's `needless_late_init`
-/// wants, following `init`: each branch ends by assigning `name`
-/// ([`Init::Assigns`]), or in an `if` whose branches do, or diverges;
-/// `None` where the translated `if` doesn't fit.
-pub fn if_value(stmt: &Stmt, name: &str, init: &Init) -> Option<Expr> {
-    let (
+/// Whether `stmt` fits [`if_value`]. Only an `if` that doesn't end its
+/// branch is checked for [`diverges`], so the work is linear.
+fn assigns(stmt: &Stmt, name: &str) -> bool {
+    match stmt {
+        Stmt::Assign(Expr::Path(p), _) => p == name,
+        Stmt::If {
+            then,
+            els: Some(els),
+            ..
+        } => [then, els].into_iter().all(|b| {
+            b.tail.is_none()
+                && match b.stmts.last() {
+                    Some(last @ (Stmt::Assign(..) | Stmt::If { .. })) => assigns(last, name),
+                    _ => diverges(&b.stmts),
+                }
+        }),
+        _ => false,
+    }
+}
+
+/// [`if_value`]'s value of a `stmt` that fits ([`assigns`]).
+fn value_of(stmt: Stmt) -> Expr {
+    let branch = |mut b: Block| {
+        if let Some(Stmt::Assign(..) | Stmt::If { .. }) = b.stmts.last() {
+            b.tail = b.stmts.pop().map(|last| Box::new(value_of(last)));
+        }
+        b
+    };
+    match stmt {
+        Stmt::Assign(_, v) => v,
         Stmt::If {
             cond,
             then,
             els: Some(els),
-        },
-        Init::Branches(then_init, els_init),
-    ) = (stmt, init)
-    else {
-        return None;
-    };
-    let branch = |b: &Block, init: &Init| -> Option<Block> {
-        if b.tail.is_some() {
-            return None;
-        }
-        match (init, b.stmts.split_last()) {
-            (Init::Untouched, _) => diverges(&b.stmts).then(|| b.clone()),
-            (Init::Assigns, Some((Stmt::Assign(Expr::Path(p), v), rest))) if p == name => {
-                Some(Block::new(rest.to_vec(), Some(v.clone())))
-            }
-            (Init::Branches(..), Some((last, rest))) => {
-                Some(Block::new(rest.to_vec(), Some(if_value(last, name, init)?)))
-            }
-            _ => None,
-        }
-    };
-    Some(Expr::If(
-        Box::new(cond.clone()),
-        branch(then, then_init)?,
-        branch(els, els_init)?,
-    ))
+        } => Expr::If(Box::new(cond), branch(then), branch(els)),
+        _ => unreachable!("checked by `assigns`"),
+    }
 }
 
 /// Whether statements never finish normally: they end in a `return`,

@@ -428,10 +428,12 @@ baseline says.
     `rust-version` together;
   - the lint toolchain, 1.100.1, `newer-lints`' clippy: pinned, never
     `stable`, so a new release's lints arrive in a change of their own.
-    Bump its SHA and the job's name, then fix what the new clippy finds
-    in the workspace, generated Rust (or, where a test does it on
-    purpose, allow it in the backend's tests' `ALLOWED_LINTS`), and the
-    runtime, which must stay clean on both versions;
+    Bump its SHA and every `1.100.1` in ci.yml (the job's name, its
+    `toolchain:`, the check that it's the default, and the comments) and
+    in the docs, then fix what the new clippy finds in the workspace,
+    generated Rust (or, where a test does it on purpose, allow it in the
+    backend's tests' `ALLOWED_LINTS`), and the runtime, which must stay
+    clean on both versions;
   - generated Rust's floor, 1.71.1, the `rust-version` that generated
     crates (`rust_version` in crates/temper-be-rust/src/lib.rs) and the
     runtime (its `Cargo.toml`) declare. `newer-lints` checks the runtime

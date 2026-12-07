@@ -635,15 +635,14 @@ impl Translator<'_> {
 
     /// The local `n` reads: a local's, or a module's `let` written as a
     /// local, as a library's top level's are where only its init reads
-    /// them (not a static, nor another module's, nor guarded).
+    /// them (not a static, nor another module's).
     pub(crate) fn plain_local(&self, n: NodeId) -> Option<DeclId> {
         match self.p.nodes.get(n) {
             Node::Local { local } => Some(local),
             Node::GetModuleLet { target }
                 if !self.statics.contains(&target)
                     && !self.erased.contains(&target)
-                    && !self.elsewhere(target)
-                    && !matches!(&self.guard, Some((g, _)) if *g == target) =>
+                    && !self.elsewhere(target) =>
             {
                 Some(target)
             }
