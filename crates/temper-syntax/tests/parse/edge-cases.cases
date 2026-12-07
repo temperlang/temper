@@ -92,11 +92,65 @@ if (a) { b </ } c
 --- tree
 (CallJoin (Curly (Paren if "(" a ")") { (Angle b </) }) callJoin: c)
 
-=== a closer at the end closes past a `<` left open, where Kotlin takes it as an operand
+=== a closer added at the end closes a `<` left open with a `>` first, as `)` does
 f(a<b, c
 --- tree
-(Paren f "(" (Angle a < (Comma b , c)) ")")
+(Paren f "(" (Angle a < (Comma b , c) >) ")")
+bracket 3..4: UnclosedAngle(Some("a < b"))
 bracket 8..8: Unclosed { open: "(", close: ")", line: 1 }
+
+=== a `]` added at the end closes a `<` left open too
+[a<b, c
+--- tree
+(SquareGroup "[" (Angle a < (Comma b , c) >) "]")
+bracket 2..3: UnclosedAngle(Some("a < b"))
+bracket 7..7: Unclosed { open: "[", close: "]", line: 1 }
+
+=== a closer closing past a `[` left open also closes the `<` under it
+f(a<[b)
+--- tree
+(Paren f "(" (Angle a < (SquareGroup "[" b "]") >) ")")
+bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
+bracket 3..4: UnclosedAngle(None)
+
+=== a `<` open at the end gets a `>`, as before `;`
+a<b
+--- tree
+(Angle a < b >)
+bracket 1..2: UnclosedAngle(Some("a < b"))
+
+=== a `)` left out in a block closes before the `}`, and the next line stays apart
+if (x) {
+  f(a<b, c
+}
+g(d)
+--- tree
+(Semi
+  (Curly (Paren if "(" x ")") { (Paren f "(" (Angle a < (Comma b , c) >) ")") })
+  ;
+  (Paren g "(" d ")"))
+bracket 14..15: UnclosedAngle(Some("a < b"))
+bracket 19..19: Unclosed { open: "(", close: ")", line: 2 }
+
+=== a `>` in parentheses doesn't close the `<` around them
+Class<T where (T > U)>
+--- tree
+(Angle Class < (Paren [T where] "(" (Gt T > U) ")") >)
+
+=== a `>` in a call's arguments doesn't close the `<` around them
+x = List<f(a > b)>
+--- tree
+(Eq x = (Angle List < (Paren f "(" (Gt a > b) ")") >))
+
+=== `>`s in a call's arguments, whether or not the lexer took them for closers, don't close the `<`
+List<f(a>b, c > d)>
+--- tree
+(Angle List < (Paren f "(" (Comma (Gt a > b) , (Gt c > d)) ")") >)
+
+=== spaced `<` and `>` are comparisons
+a < b > c
+--- tree
+(Gt (Lt a < b) > c)
 
 === a `${` after a line break is counted once by semicolon insertion, which Kotlin counts twice
 if (a) {
@@ -114,3 +168,11 @@ d()
     })
   ;
   (Paren d "(" ")"))
+
+=== a `{` on its own line in a `${` is counted once, so the last `}` ends the hole
+${ a
+{ b }
+}
+c
+--- tree
+(CallJoin (DollarCurly ${ (Semi a ; (CurlyGroup { b })) }) callJoin: c)

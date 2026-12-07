@@ -587,11 +587,13 @@ impl Parser {
                 self.commit_to(j + 1);
                 return true;
             }
-            // Other closers look past open brackets, as the `)` recovery
-            // adds to `f(a<b, c` does, but a `>` may be greater-than, so
-            // it closes only the innermost: in `Class<T where (T > U)>` it
-            // doesn't close the `<`. Kotlin means this too but stops at
-            // the innermost for any closer.
+            // Other closers look past open brackets, as the `}` in
+            // `{ b </ }` does, but a `>` closes only the innermost: in
+            // `List<f(a>b, c > d)>` neither inner `>` closes the `<`. Its
+            // `may_bracket` can't tell: the lexer sets it by a count of
+            // open `<`s, blind to other brackets, so there only the first
+            // `>` has it, and recovery demotes that one. Kotlin means to
+            // look past for other closers too, but stops at the innermost.
             if text == ">" {
                 break;
             }

@@ -63,6 +63,18 @@ error 35..42: missing has not been declared
 log before
 Failed: missing has not been declared
 
+=== a name not in NFKC is an error at the name, naming the code point not allowed
+let µs = 1;
+console.log(µs.toString());
+--- settled
+(Block
+  (Let ^µs:0 1)
+  (Call (Call . console \log) (Call (Call . µs:0 \toString)))
+  #void)
+error 4..7: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
+error 25..28: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
+Failed: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
+
 === std's collections, and core's old names for them, say the import to add
 let q: Deque<Int> = new Deque<Int>();
 let v = new DenseBitVector(8);

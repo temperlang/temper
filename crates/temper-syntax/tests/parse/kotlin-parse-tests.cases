@@ -66,7 +66,8 @@ a && b || c == d
 === simpleLessThanOperationAtTopLevel
 a<b
 --- tree
-(Angle a < b)
+(Angle a < b >)
+bracket 1..2: UnclosedAngle(Some("a < b"))
 
 === angleFollowedByCloserTreatedAsAngleBrackets
 f(a<b, c>)

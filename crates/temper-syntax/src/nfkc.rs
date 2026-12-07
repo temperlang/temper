@@ -11,6 +11,8 @@
 //! by a generator since removed with the Kotlin comparison tools; the
 //! tables and tests/nfkc.txt are now kept as source.
 //!
+//! [`first_unnormalized`] finds the code point to name in the error.
+//!
 //! Covered: all of Unicode as the JDK knows it ([`UNICODE_VERSION`]),
 //! checked against the JDK on the cases in tests/nfkc.txt (and once on
 //! 200,000 random ones). Like Kotlin, not covered: TR 31's NFKC
@@ -46,6 +48,15 @@ pub fn is_nfkc(text: &str) -> bool {
         last_ccc = ccc;
     }
     !maybe || nfc(text).eq(text.chars())
+}
+
+/// Where the first code point is, as a byte offset, that keeps `text`
+/// from being in NFKC: the end of its shortest prefix that isn't. For the
+/// error at a word, which names it.
+pub fn first_unnormalized(text: &str) -> Option<usize> {
+    (text.char_indices())
+        .find(|&(i, c)| !is_nfkc(&text[..i + c.len_utf8()]))
+        .map(|(i, _)| i)
 }
 
 /// The canonical combining class of `c`.
@@ -155,7 +166,7 @@ const S_COUNT: u32 = L_COUNT * V_COUNT * T_COUNT;
 
 #[cfg(test)]
 mod tests {
-    use super::is_nfkc;
+    use super::{first_unnormalized, is_nfkc};
 
     #[test]
     fn examples() {
@@ -172,5 +183,15 @@ mod tests {
         assert!(is_nfkc("\u{d55c}"));
         assert!(!is_nfkc("\u{1112}\u{1161}\u{11ab}"));
         assert!(!is_nfkc("\u{fb01}"));
+    }
+
+    #[test]
+    fn first_unnormalized_code_points() {
+        assert_eq!(first_unnormalized("\u{b5}s"), Some(0));
+        assert_eq!(first_unnormalized("x\u{b5}"), Some(1));
+        assert_eq!(first_unnormalized("ab\u{fb01}\u{aa}"), Some(2));
+        assert_eq!(first_unnormalized("cafe\u{301}"), Some(4));
+        assert_eq!(first_unnormalized("\u{1112}\u{1161}"), Some(3));
+        assert_eq!(first_unnormalized("caf\u{e9}"), None);
     }
 }

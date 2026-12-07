@@ -67,7 +67,7 @@ pub enum LexError {
     BadEmoji,
     InvalidIdentifier,
     MalformedNumber,
-    /// A word not in Unicode NFKC.
+    /// A word not in Unicode NFKC, which stays a `Word` token.
     UnnormalizedIdentifier,
     UnmatchedBracket,
     UnrecognizedStringEscape,
@@ -585,10 +585,12 @@ impl Lexer {
                 self.end += c.len_utf8();
                 self.word_end();
                 // Every word past ASCII, Latin-1 too, as `ª` (NFKC `a`).
-                // Kotlin checks only words past Latin-1.
+                // Kotlin checks only words past Latin-1. The token stays a
+                // word, so what's around it parses, and the error is
+                // reported at it alone.
                 let word = &self.text[self.start..self.end];
                 if self.kind == Some(TokenKind::Word) && !word.is_ascii() && !nfkc::is_nfkc(word) {
-                    self.fail(LexError::UnnormalizedIdentifier);
+                    self.error = Some(LexError::UnnormalizedIdentifier);
                 }
                 self.quoted_name();
             }
