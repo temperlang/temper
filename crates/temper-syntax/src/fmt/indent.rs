@@ -230,11 +230,10 @@ impl Formatter<'_> {
             .role(previous)
             .is_some_and(|r| r.1 == Operator::LowColon);
         // A comma between supertypes (`extends A,\n B`) continues the
-        // header, and one between a `when` arm's alternatives the arm.
+        // header.
         let supertypes = self
             .role(previous)
-            .is_some_and(|r| r.1 == Operator::ExtendsComma)
-            || self.alternatives.contains(&previous.start);
+            .is_some_and(|r| r.1 == Operator::ExtendsComma);
         let ends = match self.stack.last() {
             Some(o) if o.round => text == "," || (text == ";" && o.contents_own_line),
             _ => label || matches!(text, ";" | "{" | "}" | "=>") || (text == "," && !supertypes),
@@ -247,14 +246,14 @@ impl Formatter<'_> {
 
     /// Whether a code token is an operator or punctuation other than a
     /// bracket, like `=`, `&&`, `.`, `->` or `,`, or a word operator in
-    /// an expression, like `orelse`, `is` or `as`: a line starting with
+    /// an expression, like `orelse`, `is`, `as` or `or`: a line starting with
     /// an infix one continues the statement. Comments never count.
     fn is_operator(&self, token: Token) -> bool {
         use Operator::*;
         let text = self.text(token);
         if token.kind == TokenKind::Word {
             return self.role(token).is_some_and(|r| {
-                r.0 == Role::Infix && matches!(r.1, OrElse | In | Instanceof | Is | As)
+                r.0 == Role::Infix && matches!(r.1, OrElse | In | Instanceof | Is | As | Or)
             });
         }
         token.kind == TokenKind::Punctuation

@@ -234,7 +234,7 @@ In place of `switch`, Temper has `when` blocks, with arms separated by
 let lengthSuffix(length: Int): String {
   when (length) {
     1 -> "",
-    0, 2 -> "s",
+    0 or 2 -> "s",
     // Numbers less than 0 or greater than 2 exist?
     else -> "s???",
   }
@@ -316,7 +316,7 @@ suffix function from earlier:
 let lengthSuffix(length: Int): String throws Bubble {
   when (length) {
     1 -> "",
-    0, 2 -> "s",
+    0 or 2 -> "s",
     // Just weird out because we're expecting lengths here.
     else -> bubble(),
   }

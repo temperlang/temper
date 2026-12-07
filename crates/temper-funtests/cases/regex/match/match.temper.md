@@ -170,13 +170,13 @@ This still doesn't test everything, but it tests at least some things.
 We also have convenience methods on uncompiled regex data. They require
 inefficient compiling on the fly, but they should still work.
 
-    let or = /ab|bc/.data;
+    let either = /ab|bc/.data;
     let option1 = "ab";
     let option2 = "bc";
     let optionNone = "cb";
-    console.log("or option 1: ${or.found(option1)}");
-    console.log("or option 2: ${or.found(option2)}");
-    console.log("or option none: ${or.found(optionNone)}");
+    console.log("or option 1: ${either.found(option1)}");
+    console.log("or option 2: ${either.found(option2)}");
+    console.log("or option none: ${either.found(optionNone)}");
 
 ```log
 or option 1: true

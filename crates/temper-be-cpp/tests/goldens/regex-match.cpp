@@ -118,13 +118,13 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, "No match says " + noMatch);
     std::shared_ptr<temper_std::RegexNode> value6 = core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("ab")));
-    std::shared_ptr<temper_std::RegexNode> or_ = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value6, core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("bc")))))->compiled()->data;
+    std::shared_ptr<temper_std::RegexNode> either = temper_std::Or::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(value6, core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("bc")))))->compiled()->data;
     core::Str option1 = TEMPER_STR("ab");
     core::Str option2 = TEMPER_STR("bc");
     core::Str optionNone = TEMPER_STR("cb");
-    core::Console::log(temper_globals::console.value, "or option 1: " + core::Boolean::toString(or_->found(option1)));
-    core::Console::log(temper_globals::console.value, "or option 2: " + core::Boolean::toString(or_->found(option2)));
-    core::Console::log(temper_globals::console.value, "or option none: " + core::Boolean::toString(or_->found(optionNone)));
+    core::Console::log(temper_globals::console.value, "or option 1: " + core::Boolean::toString(either->found(option1)));
+    core::Console::log(temper_globals::console.value, "or option 2: " + core::Boolean::toString(either->found(option2)));
+    core::Console::log(temper_globals::console.value, "or option none: " + core::Boolean::toString(either->found(optionNone)));
     std::shared_ptr<temper_std::Regex> begin = temper_std::Sequence::make(core::List::make<std::shared_ptr<temper_std::RegexNode>>(core::to_base<temper_std::RegexNode>(temper_std::temper_globals::Begin.value), core::to_base<temper_std::RegexNode>(temper_std::CodePoints::make(TEMPER_STR("a")))))->compiled();
     core::Str beginsWithATrue = TEMPER_STR("ab");
     core::Str beginsWithAFalse = TEMPER_STR("bab");

@@ -7,7 +7,7 @@ import { StreamLanguage, type StreamParser, type StringStream } from "@codemirro
 const KEYWORDS = new Set([
   "as", "assert", "async", "await", "break", "bubble", "case", "class", "const",
   "continue", "do", "else", "export", "extends", "fn", "for", "get", "if", "import",
-  "in", "interface", "is", "let", "new", "of", "orelse", "panic", "private",
+  "in", "interface", "is", "let", "new", "of", "or", "orelse", "panic", "private",
   "protected", "public", "return", "sealed", "set", "static", "super", "test",
   "this", "throws", "var", "when", "while", "yield",
 ]);

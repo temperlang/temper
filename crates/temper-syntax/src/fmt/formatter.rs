@@ -4,9 +4,7 @@
 use super::comments::{
     comment_move, doc_frame, fmt_marker, moved_lines, push_trimmed, starts_comment,
 };
-use super::facts::{
-    Role, alternative_commas, closes, first_tokens, headers, juxtaposed, opens, roles,
-};
+use super::facts::{Role, closes, first_tokens, headers, juxtaposed, opens, roles};
 use super::indent::{Indent, Open};
 use super::lists::{Layout, List, Place};
 use super::{CodeRange, FmtError, UNIT, columns};
@@ -82,8 +80,6 @@ pub(super) struct Formatter<'a> {
     pub(super) roles: HashMap<u32, (Role, Operator)>,
     /// Where statements without a `;` before them start.
     pub(super) juxtaposed: HashSet<u32>,
-    /// Where the `,`s between a `when` arm's alternatives start.
-    pub(super) alternatives: HashSet<u32>,
     /// Where headers' tokens start, with their header's first token.
     pub(super) headers: HashMap<u32, u32>,
     /// Where each header's body's `{` starts, by the header's first token.
@@ -186,7 +182,6 @@ impl<'a> Formatter<'a> {
             }),
             roles: roles(parsed),
             juxtaposed: HashSet::new(),
-            alternatives: HashSet::new(),
             headers: HashMap::new(),
             bodies: HashMap::new(),
             header_lines: HashMap::new(),
@@ -220,7 +215,6 @@ impl<'a> Formatter<'a> {
         (formatter.kept, formatter.region_ends) = formatter.off_regions();
         let firsts = first_tokens(parsed);
         formatter.juxtaposed = juxtaposed(parsed, &firsts);
-        formatter.alternatives = alternative_commas(parsed);
         (formatter.headers, formatter.bodies) = headers(parsed, &firsts, &formatter.tokens);
         formatter.header_lines = formatter.headers.values().map(|&h| (h, None)).collect();
         formatter.plan(parsed, &in_string);

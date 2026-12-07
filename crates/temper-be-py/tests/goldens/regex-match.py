@@ -87,13 +87,13 @@ try:
 except Exception:
     _no_match = 'sorry'
 _console.log(f'No match says {_no_match}')
-_or: _RegexNode = _Or((_CodePoints('ab'), _CodePoints('bc'))).compiled().data
+_either: _RegexNode = _Or((_CodePoints('ab'), _CodePoints('bc'))).compiled().data
 _option1: str = 'ab'
 _option2: str = 'bc'
 _option_none: str = 'cb'
-_console.log(f'or option 1: {_boolean_to_string(_or.found(_option1))}')
-_console.log(f'or option 2: {_boolean_to_string(_or.found(_option2))}')
-_console.log(f'or option none: {_boolean_to_string(_or.found(_option_none))}')
+_console.log(f'or option 1: {_boolean_to_string(_either.found(_option1))}')
+_console.log(f'or option 2: {_boolean_to_string(_either.found(_option2))}')
+_console.log(f'or option none: {_boolean_to_string(_either.found(_option_none))}')
 _begin: _Regex = _Sequence((_begin_, _CodePoints('a'))).compiled()
 _begins_with_a_true: str = 'ab'
 _begins_with_a_false: str = 'bab'

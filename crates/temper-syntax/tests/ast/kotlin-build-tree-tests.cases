@@ -118,8 +118,8 @@ if (a) { x++; } else if (b) { y++; } else { z--; }
 === whenBlock
 let x = when (thing) {
   is SomeType -> thing.blah,
-  someValue, other,
-    is SomeOtherType -> 2,
+  someValue or other
+    or is SomeOtherType -> 2,
   else -> 3,
 };
 --- ast
@@ -1495,7 +1495,7 @@ when (x) {
 
 === whenCaseBreaks
 when (x) {
-  foo, bar -> f(),
+  foo or bar -> f(),
   else -> break,
 }
 --- ast

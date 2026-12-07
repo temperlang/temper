@@ -161,7 +161,7 @@ let take(s: String?): String { s ?? "none" }
 let give(c: Boolean): Int? { if (c) { 1 } else { null } }
 let back(): String? { return null }
 let id<T>(x: T): T { x }
-let or<T>(x: T?, d: T): T { x ?? d }
+let fallback<T>(x: T?, d: T): T { x ?? d }
 let n: Int? = null;
 var m: Int? = 1;
 m = null;
@@ -171,7 +171,7 @@ let b = new Box(null);
 let g: String? = id<String?>(null);
 let h: Int? = give(true) ?? null;
 console.log("${take(null)} ${give(false) == null} ${back() == null} ${n == null} ${null == m}");
-console.log("${xs[1] == null} ${ys[0] == null} ${b.v == null} ${g ?? "g"} ${or(null, 3)} ${h ?? 0}");
+console.log("${xs[1] == null} ${ys[0] == null} ${b.v == null} ${g ?? "g"} ${fallback(null, 3)} ${h ?? 0}");
 --- settled
 (Block
   (Class ^Box:0 (Param ^v:14 (Call ? String)))
@@ -190,7 +190,7 @@ console.log("${xs[1] == null} ${ys[0] == null} ${b.v == null} ${g ?? "g"} ${or(n
   (Let ^back:3 (Fn (Call ? String) (Block (Return @375 null))))
   (Let ^id:4 (Fn (TypeParam ^T:17) (Let ^x:18 T:17) T:17 (Block x:18)))
   (Let
-    ^or:5
+    ^fallback:5
     (Fn
       (TypeParam ^T:19)
       (Let ^x:20 (Call ? T:19))
@@ -235,7 +235,7 @@ console.log("${xs[1] == null} ${ys[0] == null} ${b.v == null} ${g ?? "g"} ${or(n
       " "
       (Block (If (Call == g:11 #null) "g" g:11))
       " "
-      (Call or:5 null 3)
+      (Call fallback:5 null 3)
       " "
       (Block (If (Call == h:12 #null) 0 h:12))))
   #void)

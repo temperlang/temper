@@ -2144,8 +2144,10 @@ test("something important") {
 ### `when`
 You can check when an expression matches types or values. Arms are
 separated by `,`, a trailing one allowed, also after an arm whose body
-ends in `}`. Cases joined by `,` share the next arm's body
-(`1, 2, 3 -> "little"`). A body is one expression: an assignment goes
+ends in `}`. An arm's cases are joined by `or`, as in `1 or 2 or 3 ->
+"little"`; `or` binds more loosely than any operator in them, so `x > 0
+or x < -5 -> …` is two comparisons, and it means nothing outside an
+arm's cases. A body is one expression: an assignment goes
 in a `do` block, as `-> do { x = 1; }`.
 
 ```temper
@@ -2158,7 +2160,7 @@ class D extends I {}
 let nameOfI(x: I): String {
   when (x) {
     is A -> "A ${x.message}", // Auto cast for single `is` type.
-    is B, is C -> "B or C",
+    is B or is C -> "B or C",
     else -> do {
       let a = nameOfI(new A("at all"));
       let b = nameOfI(new B());
@@ -2174,7 +2176,7 @@ console.log(nameOfI(new D())); //!outputs "not A at all or B or C"
 console.log(
   when (2) {
     0 -> "none",
-    1, 2, 3 -> "little",
+    1 or 2 or 3 -> "little",
     else -> "lots or negative",
   }
 ); //!outputs "little"

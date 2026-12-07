@@ -93,13 +93,13 @@ try {
   noMatch = "sorry";
 }
 console.log(`No match says ${noMatch}`);
-const or = /** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("ab"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("bc")))])))).compiled().data;
+const either = /** @type {RegexNode} */ (/** @type {unknown} */ (new Or(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("ab"))), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("bc")))])))).compiled().data;
 const option1 = "ab";
 const option2 = "bc";
 const optionNone = "cb";
-console.log(`or option 1: ${or.found(option1)}`);
-console.log(`or option 2: ${or.found(option2)}`);
-console.log(`or option none: ${or.found(optionNone)}`);
+console.log(`or option 1: ${either.found(option1)}`);
+console.log(`or option 2: ${either.found(option2)}`);
+console.log(`or option none: ${either.found(optionNone)}`);
 const begin = /** @type {RegexNode} */ (/** @type {unknown} */ (new Sequence(Object.freeze([/** @type {RegexNode} */ (/** @type {unknown} */ (Begin)), /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("a")))])))).compiled();
 const beginsWithATrue = "ab";
 const beginsWithAFalse = "bab";

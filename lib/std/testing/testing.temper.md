@@ -206,7 +206,7 @@ XML text node or attribute value.
           char'>' -> "&gt;",
           char"'" -> "&#39;",
           char'"' -> "&#34;",
-          char'\n', char'\r', char'\t' -> continue,
+          char'\n' or char'\r' or char'\t' -> continue,
           else -> if (c < char' ' || c == 0xFFFE || c == 0xFFFF) {
             // Illegal chars under XML 1.0, but also possibly trouble, so extra
             // escape them, in a way people aren't likely to accidentally

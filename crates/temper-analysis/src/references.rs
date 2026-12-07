@@ -47,6 +47,7 @@ pub const KEYWORDS: &[&str] = &[
     "new",
     "null",
     "of",
+    "or",
     "orelse",
     "panic",
     "private",

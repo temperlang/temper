@@ -154,7 +154,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 (|| Ok::<_, temper_core::Error>(catcher.find("not here", None)?.full().value()))()
                     .unwrap_or_else(|_| Arc::new("sorry".to_string()));
             println!("No match says {no_match}");
-            let or = temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Or::new(
+            let either = temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::Or::new(
                 Arc::new(vec![
                     temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("ab")),
                     temper_std::regex::RegexNode::new(temper_std::regex::CodePoints::new("bc")),
@@ -166,15 +166,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let option_none = Arc::new("cb".to_string());
             println!(
                 "or option 1: {}",
-                temper_std::regex::RegexNodeTrait::found(&or, option1.clone())
+                temper_std::regex::RegexNodeTrait::found(&either, option1.clone())
             );
             println!(
                 "or option 2: {}",
-                temper_std::regex::RegexNodeTrait::found(&or, option2.clone())
+                temper_std::regex::RegexNodeTrait::found(&either, option2.clone())
             );
             println!(
                 "or option none: {}",
-                temper_std::regex::RegexNodeTrait::found(&or, option_none.clone())
+                temper_std::regex::RegexNodeTrait::found(&either, option_none.clone())
             );
             let begin2 = temper_std::regex::RegexNodeTrait::compiled(
                 &temper_std::regex::Sequence::new(Arc::new(vec![

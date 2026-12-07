@@ -634,7 +634,7 @@ Failed: Void expressions cannot be used as values
 let f(x: Int): String {
   when (x) {
     0 -> "zero",
-    case word(1), 2 -> "pattern",
+    case word(1) or 2 -> "pattern",
     else -> "other",
   }
 }

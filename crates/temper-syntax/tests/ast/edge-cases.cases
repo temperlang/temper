@@ -261,7 +261,7 @@ k { x => y }
 === match
 when (x) {
   0 -> a,
-  1, 2 -> b,
+  1 or 2 -> b,
   is T -> c,
   case (q) -> d,
   else -> e,
@@ -1219,8 +1219,8 @@ when (y) { 0 -> a, else -> b }
         e)))
   (Call when y (Fun (Block \case 0 a \default b))))
 
-=== when alternatives join the next arm
-when (x) { 1, 2, 3 -> "few", is A, is B -> f(a, b), else -> "many" }
+=== when alternatives joined by or: values, is types, mixed, and else
+when (x) { 1 or 2 or 3 -> "few", is A or is B -> f(a, b), 0 or is C -> g, else -> "many" }
 --- ast
 (Call
   when
@@ -1239,8 +1239,90 @@ when (x) { 1, 2, 3 -> "few", is A, is B -> f(a, b), else -> "many" }
       \case_is
       B
       (Call f a b)
+      \case
+      0
+      \case_is
+      C
+      g
       \default
       "many")))
+
+=== or binds more loosely than any operator in a when arm's patterns
+when (x) { x > 0 or x < -5 -> a, a || b or c && d -> b, is A or c ?? d -> c }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      (Call #desugarOperation > x 0)
+      \case
+      (Call #desugarOperation < x (Call #desugarOperation - 5))
+      a
+      \case
+      (Call #desugarOperation || a b)
+      \case
+      (Call #desugarOperation && c d)
+      b
+      \case_is
+      A
+      \case
+      (Call #desugarOperation ?? c d)
+      c)))
+
+=== when alternatives over lines, with or starting or ending a line
+when (x) {
+  1
+    or 2 -> a,
+  3 or
+    4 -> b,
+}
+--- ast
+(Call when x (Fun (Block \case 1 \case 2 a \case 3 \case 4 b)))
+
+=== or outside a when arm's patterns is an error, lifting as its left operand
+let y = a or b;
+f(a or b);
+when (x) { 0 -> a or b, else -> c }
+return a or b
+--- ast
+(Block
+  (Decl ^y \init a)
+  (Call f a)
+  (Call when x (Fun (Block \case 0 a \default c)))
+  (Call return a))
+error 10..12: `or` separates a `when` arm's alternatives
+error 20..22: `or` separates a `when` arm's alternatives
+error 45..47: `or` separates a `when` arm's alternatives
+error 72..74: `or` separates a `when` arm's alternatives
+
+=== or as a name in arguments, parameters, and member access, but not in a let
+f(or);
+g { (or: Or): Void => or.found(); };
+x.or(y);
+let or = 1;
+--- ast
+(Block
+  (Call f or)
+  (Call
+    g
+    (Fun
+      (Block \_complexArg_ or \type Or)
+      \outType
+      Void
+      (Block (Call (Call %. or \found)) #void)))
+  (Call (Call %. x \or) y)
+  let
+  #void)
+error 57..59: `or` separates a `when` arm's alternatives
+
+=== a comma between when alternatives is an error that suggests or, and the arm parses
+when (x) { 1, 2 -> a, is A, is B -> b, else -> c }
+--- ast
+(Call when x (Fun (Block \case 1 \case 2 a \case_is A \case_is B b \default c)))
+error 12..13: Use `or` between a `when` arm's alternatives, not `,`
+error 26..27: Use `or` between a `when` arm's alternatives, not `,`
 
 === a when arm's body ends at a comma, after return, throw, and yield too
 when (x) { 0 -> return a, 1 -> throw b, 2 -> yield, else -> return }
@@ -1296,10 +1378,11 @@ error 16..17: Expected `,` between `when` arms
 error 61..62: Expected `,` between `when` arms
 
 === a comma before a when arm's arrow doesn't parse
-when (x) { 1, 2, -> b }
+when (x) { 1 or 2, -> b }
 --- ast
-(Call when x (Fun (Block (Call #, 1 2 (Error)))))
-error 17..21: Expected a ListElement here
+(Call when x (Fun (Block (Call #, 1 (Error)))))
+error 13..15: `or` separates a `when` arm's alternatives
+error 19..23: Expected a ListElement here
 
 === a second arrow in a when arm needs parentheses
 when (x) { 0 -> a -> b, 1 -> (a -> b), (c -> d) -> e }
@@ -1556,3 +1639,46 @@ when (x) { 0 -> a -> b -> c }
       0
       (Call #desugarOperation -> a (Call #desugarOperation -> b c)))))
 error 18..20: Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`
+
+=== or as a name after an operator that needs an operand
+let f(or: Or): Void { if (!or.isEmpty) { g(i < or.length, -or, a + or); } }
+--- ast
+(Call
+  let
+  \word
+  ^f
+  (Block \_complexArg_ or \type Or)
+  \outType
+  Void
+  (Fun
+    (Block
+      (Call
+        if
+        (Call #desugarOperation ! (Call %. or \isEmpty))
+        (Fun
+          (Block
+            (Call
+              g
+              (Call #desugarOperation < i (Call %. or \length))
+              (Call #desugarOperation - or)
+              (Call #desugarOperation + a or))
+            #void))))))
+
+=== a case pattern as a when arm's alternative, before or after or
+when (x) { case f(1) or 2 -> a, 3 or case (q) -> b }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case_case
+      (Call #postponedCase (Call #list \f "(" 1 ")"))
+      \case
+      2
+      a
+      \case
+      3
+      \case_case
+      (Call #postponedCase (Call #list "(" \q ")"))
+      b)))

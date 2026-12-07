@@ -488,7 +488,7 @@ log c
 let name(x: Int): String {
   when (x * 1) {
     0 -> "zero",
-    1, 2 -> "small",
+    1 or 2 -> "small",
     else -> "lots",
   }
 }
@@ -546,7 +546,7 @@ console.log("${name(0)} ${name(2)} ${name(9)} ${kind(new A())} ${kind(1)} ${kind
       " "
       (Call kind:2 "s")))
   #void)
-error 178..181: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 180..183: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 Failed: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 
 === ?? and ?. evaluate their subject once

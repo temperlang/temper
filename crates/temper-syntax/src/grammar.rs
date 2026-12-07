@@ -975,10 +975,14 @@ impl Grammar {
     }
 
     /// TopLevelNoGarbageNoComment := DecoratedTopLevel / Let / Stmt / QuasiHole
+    ///
+    /// Ours: or a stray `or` ([`stray_or`](Self::stray_or)), as in `let y
+    /// = a or b`, which is `(let y = a) or b`.
     fn top_level_no_garbage_no_comment(&mut self, p: usize) -> R {
         first!(
             self,
             p,
+            |g, p| g.stray_or(p, Grammar::top_level_no_garbage_no_comment),
             Grammar::decorated_top_level,
             Grammar::let_,
             Grammar::stmt,
@@ -1280,6 +1284,7 @@ impl Grammar {
             },
             Grammar::match_arm,
         )?;
+        self.commas_between_alternatives(p);
         if !self.when_body {
             let last = (q - 1) as u32;
             let report = Event::Report(Message::ArmOutsideWhen, p as u32, last);
@@ -1305,7 +1310,7 @@ impl Grammar {
     }
 
     fn match_item(&mut self, p: usize) -> R {
-        first!(self, p, Grammar::match_arm, Grammar::match_case)
+        first!(self, p, Grammar::match_arm, Grammar::alternatives)
     }
 
     /// MatchArm := ThinArrow y ( y ((Leaf y ( y "else".asSymbol(default) y )) / MatchCase) y
@@ -1321,9 +1326,64 @@ impl Grammar {
                 let p = g.as_symbol(p, "else", g.sym.default)?;
                 g.close(p)
             },
-            Grammar::match_case,
+            Grammar::alternatives,
         )?;
         self.arm_rest(p, close)
+    }
+
+    /// An arm's patterns, its alternatives joined by `or`, which binds
+    /// more loosely than any operator in them (RFC 698):
+    ///
+    /// Alternatives := (Or y ( y Alternatives y "or" y MatchCase y )) / MatchCase
+    ///
+    /// Each lifts as a case of the arm, `\case 1 \case 2` for `1 or 2`.
+    fn alternatives(&mut self, p: usize) -> R {
+        first!(
+            self,
+            p,
+            |g, p| {
+                let p = g.open_op(p, O::Or)?;
+                let p = g.alternatives(p)?;
+                let p = g.tok(p, "or")?;
+                let p = g.match_case(p)?;
+                g.close(p)
+            },
+            Grammar::match_case,
+        )
+    }
+
+    /// An `or` anywhere but between an arm's alternatives: an error,
+    /// lifting as its left operand, parsed by `operand` as the `or` would
+    /// have been. Its right operand is dropped.
+    fn stray_or(&mut self, p: usize, operand: fn(&mut Grammar, usize) -> R) -> R {
+        let close = self.part(p)?.close as usize;
+        let q = self.open_op(p, O::Or)?;
+        let q = operand(self, q)?;
+        let at = q as u32;
+        self.events
+            .push(Event::Report(Message::OrOutsideArm, at, at));
+        self.close(close)
+    }
+
+    /// The error for `,` between an arm's alternatives, `1, 2 -> a`,
+    /// at each `,` after an item with no `->` that an arm follows in the
+    /// comma list opened at `p`. The items still lift as one arm's cases.
+    fn commas_between_alternatives(&mut self, p: usize) {
+        if !self.when_body || !self.is(p, O::Comma) {
+            return;
+        }
+        let items: Vec<usize> = self.children(p).collect();
+        for (i, &item) in items.iter().enumerate() {
+            let arm_follows = items[i + 1..].iter().any(|&c| self.is(c, O::ThinArrow));
+            if !self.is(item, O::ThinArrow) && self.tok(item, ",").is_none() && arm_follows {
+                let comma = self.next_sibling(item) as u32;
+                self.events.push(Event::Report(
+                    Message::CommaBetweenAlternatives,
+                    comma,
+                    comma,
+                ));
+            }
+        }
     }
 
     /// An arm from its `->`, to the `close` part of its node. Operands
@@ -2423,6 +2483,7 @@ impl Grammar {
         first!(
             self,
             p,
+            |g, p| g.stray_or(p, Grammar::expr),
             Grammar::quasi_tree,
             Grammar::quasi_ast,
             Grammar::quasi_hole,

@@ -175,6 +175,9 @@ operators! {
     // Just above `,`, so `when` arms are a comma list, with a `return`,
     // `throw` or `yield` body ending at the next `,` too (RFC 698).
     ThinArrow = op(-2, "->", Infix).right(),
+    // Between a `when` arm's alternatives, as `1 or 2 -> a`: the loosest
+    // operator in its patterns, and an error anywhere else (RFC 698).
+    Or = op(-1, "or", Infix),
     Return = op(-1, "return", Prefix).min(0),
     Throw = op(-1, "throw", Prefix),
     Yield = op(-1, "yield", Prefix).min(0),
@@ -598,6 +601,7 @@ mod tests {
             O::Semi => "a«OP»b;\n",
             O::SelectivePostColon => "mixin(\"a\")«OP\ng();\n",
             O::ThinArrow => "when (s) {\n  1«OP»f();\n}\n",
+            O::Or => "when (s) {\n  (1)«OP»(2) -> f(),\n}\n",
             O::PrefixGiven => "x(OP»(y));\n",
             O::Comma => "f(a«OP»b);\n",
             O::LowColon => "outer«OP»for (;;) { f() }\n",

@@ -137,7 +137,7 @@ module match#0 {
 
   let noMatch#25: String;
 
-  let or#27: RegexNode#26;
+  let either#27: RegexNode#26;
 
   let option1#28: String;
 
@@ -226,13 +226,13 @@ module match#0 {
     ~console#76.log#75(%String.cat("not replaced: ", notReplaced#24));
     init noMatch#25 = (orelse(catcher#12.find#93("not here", omitted)^.full#110.value#98, "sorry")): String;
     ~console#76.log#75(%String.cat("No match says ", noMatch#25));
-    init or#27 = ((upcast(new constructor#90((list((upcast(new constructor#65("ab"))): RegexNode#26, (upcast(new constructor#65("bc"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().data#67;
+    init either#27 = ((upcast(new constructor#90((list((upcast(new constructor#65("ab"))): RegexNode#26, (upcast(new constructor#65("bc"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().data#67;
     init option1#28 = "ab";
     init option2#29 = "bc";
     init optionNone#30 = "cb";
-    ~console#76.log#75(%String.cat("or option 1: ", or#27.found#134(option1#28).toString#79()));
-    ~console#76.log#75(%String.cat("or option 2: ", or#27.found#134(option2#29).toString#79()));
-    ~console#76.log#75(%String.cat("or option none: ", or#27.found#134(optionNone#30).toString#79()));
+    ~console#76.log#75(%String.cat("or option 1: ", either#27.found#134(option1#28).toString#79()));
+    ~console#76.log#75(%String.cat("or option 2: ", either#27.found#134(option2#29).toString#79()));
+    ~console#76.log#75(%String.cat("or option none: ", either#27.found#134(optionNone#30).toString#79()));
     init begin#31 = ((upcast(new constructor#55((list((upcast(Begin#136)): RegexNode#26, (upcast(new constructor#65("a"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
     init beginsWithATrue#32 = "ab";
     init beginsWithAFalse#33 = "bab";

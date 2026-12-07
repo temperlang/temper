@@ -196,34 +196,6 @@ pub(super) fn juxtaposed(parsed: &Parsed, firsts: &[Option<u32>]) -> HashSet<u32
     starts
 }
 
-/// Where the `,`s that join a `when` arm's alternatives start: those in
-/// a `{ }` block whose statement is a comma list holding a `->` (RFC
-/// 698), after an item with no `->` (`1, 2 -> b`). A line after one
-/// continues the arm, and the arms' list ([`arm_list`]) leaves them be.
-pub(super) fn alternative_commas(parsed: &Parsed) -> HashSet<u32> {
-    use Operator::*;
-    let tree = parsed.tree();
-    let mut commas = HashSet::new();
-    for id in nodes(parsed) {
-        let Some(list) = arm_list(parsed, id) else {
-            continue;
-        };
-        let mut arm = false;
-        for &c in tree.children(list) {
-            match parsed.token(c) {
-                Some(t) if !t.synthetic && parsed.token_text(t) == "," => {
-                    if !arm {
-                        commas.insert(t.start);
-                    }
-                }
-                Some(_) => {}
-                None => arm = tree.kind(c) == NodeKind::Op(ThinArrow),
-            }
-        }
-    }
-    commas
-}
-
 /// The comma list of `when` arms that a `{ }` block holds, if it's one.
 pub(super) fn arm_list(parsed: &Parsed, id: NodeId) -> Option<NodeId> {
     use Operator::*;

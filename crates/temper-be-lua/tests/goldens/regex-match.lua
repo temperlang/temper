@@ -93,13 +93,13 @@ end) then
   noMatch = "sorry"
 end
 temper.log("No match says " .. noMatch)
-local or_ = Or({ CodePoints("ab"), CodePoints("bc") }):compiled().data
+local either = Or({ CodePoints("ab"), CodePoints("bc") }):compiled().data
 local option1 = "ab"
 local option2 = "bc"
 local optionNone = "cb"
-temper.log("or option 1: " .. tostring(or_:found(option1)))
-temper.log("or option 2: " .. tostring(or_:found(option2)))
-temper.log("or option none: " .. tostring(or_:found(optionNone)))
+temper.log("or option 1: " .. tostring(either:found(option1)))
+temper.log("or option 2: " .. tostring(either:found(option2)))
+temper.log("or option none: " .. tostring(either:found(optionNone)))
 local begin = Sequence({ Begin, CodePoints("a") }):compiled()
 local beginsWithATrue = "ab"
 local beginsWithAFalse = "bab"

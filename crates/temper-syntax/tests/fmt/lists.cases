@@ -737,12 +737,12 @@ when (u) {
   },
 }
 
-=== a `when` arm's alternatives stay on its line, and wrap under the arm
+=== a `when` arm's alternatives stay on its line, and lines starting or ending with `or` indent under the arm
 let f(x: Int): String {
   when (x) {
-    1,
-    2, 3 -> "few", 4, 5 -> "more",
-      6, 7,
+    1
+    or 2 or 3 -> "few", 4 or 5 -> "more",
+      6 or 7 or
         8 -> do {
           "lots"
         },
@@ -753,10 +753,10 @@ let f(x: Int): String {
 --- formatted
 let f(x: Int): String {
   when (x) {
-    1,
-      2, 3 -> "few",
-    4, 5 -> "more",
-    6, 7,
+    1
+      or 2 or 3 -> "few",
+    4 or 5 -> "more",
+    6 or 7 or
       8 -> do {
         "lots"
       },
@@ -765,19 +765,10 @@ let f(x: Int): String {
   }
 }
 
-=== a list of pairs keeps the list layouts
-let m = [
-  a -> b, c -> d
-];
-let n = [a -> b, c -> d,];
+=== `or` gets a space on each side
+when (x) { 1  or   2->a, is A or(b) -> c }
 --- formatted
-let m = [
-  a -> b, c -> d
-];
-let n = [
-  a -> b,
-  c -> d,
-];
+when (x) { 1 or 2 -> a, is A or (b) -> c }
 
 === a nested `when` over lines in an arm indents under its arm
 when (x) {
@@ -798,15 +789,15 @@ when (x) {
 
 === a comment between a `when` arm's alternatives stays with them
 when (x) {
-  1, // one
-  2 -> a,
-  3, /* three */ 4 -> b,
+  1 // one
+  or 2 -> a,
+  3 or /* three */ 4 -> b,
   else -> c,
 }
 --- formatted
 when (x) {
-  1, // one
-    2 -> a,
-  3, /* three */ 4 -> b,
+  1 // one
+    or 2 -> a,
+  3 or /* three */ 4 -> b,
   else -> c,
 }

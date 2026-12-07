@@ -220,6 +220,12 @@ pub enum Message {
     AssignmentArm,
     /// Ours (RFC 698): `when` arms outside a `when` body.
     ArmOutsideWhen,
+    /// Ours (RFC 698): `or` anywhere but between a `when` arm's
+    /// alternatives.
+    OrOutsideArm,
+    /// Ours (RFC 698): `,` between a `when` arm's alternatives, as in `1,
+    /// 2 -> a`.
+    CommaBetweenAlternatives,
     /// Ours (RFC 698): `return`, `throw`, or `yield` before a `,`, as in
     /// `return a, b`, which is `(return a), b`.
     JumpBeforeComma(&'static str),
@@ -258,6 +264,8 @@ impl Message {
             Message::ArrowInArm => "ArrowInArm",
             Message::AssignmentArm => "AssignmentArm",
             Message::ArmOutsideWhen => "ArmOutsideWhen",
+            Message::OrOutsideArm => "OrOutsideArm",
+            Message::CommaBetweenAlternatives => "CommaBetweenAlternatives",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
         }
     }
@@ -321,6 +329,10 @@ impl Message {
             }
             Message::AssignmentArm => "Write an assignment arm as `-> do { x = 1; }`".into(),
             Message::ArmOutsideWhen => "`when` arms (`a -> b`) belong only in a `when` body".into(),
+            Message::OrOutsideArm => "`or` separates a `when` arm's alternatives".into(),
+            Message::CommaBetweenAlternatives => {
+                "Use `or` between a `when` arm's alternatives, not `,`".into()
+            }
             Message::JumpBeforeComma(keyword) => {
                 format!("`{keyword}` takes one value, not a `,` list")
             }

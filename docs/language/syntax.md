@@ -931,15 +931,19 @@ Literal := Number
 ```ebnf
 MatchList := MatchItem ("," MatchItem)* ","?
 MatchItem := MatchArm | MatchCase
-MatchArm := ("else" | MatchCase) "-\u003e" Expr
+MatchArm := ("else" | Alternatives) "-\u003e" Expr
+Alternatives := Alternatives "or" MatchCase | MatchCase
 ```
 
 A `when` body's arms, separated by `,`, with a trailing `,` allowed. An
 arm relates a match case, e.g., a pattern, to a consequence of matching
-that pattern. An item without `->` is another case of the next arm, so
-`1, 2, 3 -> "few"` is one arm with three cases. `->` binds just more
-tightly than `,`, and `return`, `throw` and `yield` more tightly than
-`->`, so an arm's body ends at the next `,`. It's one expression: a
+that pattern. An arm's cases are joined by `or`, so `1 or 2 or 3 -> "few"`
+is one arm with three cases. `->` binds just more tightly than `,`, and
+`or`, `return`, `throw` and `yield` more tightly than `->`, so an arm's
+body ends at the next `,`, and `or` is the loosest operator in its
+cases (`x > 0 or x < -5 -> …` is two comparisons). `or` anywhere else
+is an error, so it can't be a declared name, though `f(or)` and
+`x.or` still work; so is `,` between cases (`1, 2 -> …`). It's one expression: a
 second `->` in an arm needs parentheses, and an assignment goes in a
 `do` block (`-> do { x = 1; }`). A `;` between arms is an error, as is
 a missing `,`, after a body that ends in `}` too, and arms anywhere but

@@ -507,6 +507,17 @@ impl Parser {
         }
 
         let mut may_infix = token.may_infix;
+        let top = self.stack.len() - 1;
+        if may_infix
+            && token.kind == TokenKind::Word
+            && !self.stack[top].op.closer()
+            && self.needs_operand(top)
+        {
+            // A word where an operator's operand must go is a name, as
+            // `or` in `!or` or `i < or.length`, not an infix operator
+            // missing its left operand.
+            may_infix = false;
+        }
         if may_infix && !prefixes.is_empty() {
             // Prefer a prefix operator that would complete the top, so in
             // `x - -y` the second `-` is a negation.
@@ -1044,10 +1055,10 @@ fn can_nest(bracket: Option<Shape>, grand: Option<Shape>, parent: Shape, child: 
     if p == O::SelectivePostColon {
         return false;
     }
-    // `case` in a match block, or left of `->`.
+    // `case` in a match block, left of `->`, or as an arm's alternative.
     if c == O::PreCase {
         return match p {
-            O::Curly | O::Comma => true,
+            O::Curly | O::Comma | O::Or => true,
             O::Semi => grand.is_some_and(|g| g.op == O::Curly),
             O::ThinArrow => parent.count == 0,
             _ => false,

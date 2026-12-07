@@ -102,7 +102,7 @@ let take(s: String?): String { s ?? "none" }
 let give(c: Boolean): Int? { if (c) { 1 } else { null } }
 let back(): String? { return null }
 let id<T>(x: T): T { x }
-let or<T>(x: T?, d: T): T { x ?? d }
+let fallback<T>(x: T?, d: T): T { x ?? d }
 let n: Int? = null;
 var m: Int? = 1;
 m = null;
@@ -113,7 +113,7 @@ let g: String? = id<String?>(null);
 let h: Int? = give(true) ?? null;
 let e = if (n == null) { 1 } else { null };
 let k = give(true) ?? null;
-let o = or(null, 3);
+let o = fallback(null, 3);
 let a = null;
 let f(): Void { let z = null; console.log("${z == null}"); }
 class C { public var x = null; }

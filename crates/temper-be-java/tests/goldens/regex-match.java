@@ -92,13 +92,13 @@ public final class MatchGlobal {
             noMatch = "sorry";
         }
         console.log("No match says " + noMatch);
-        RegexNode or = new Or(List.<RegexNode>of(new CodePoints("ab"), new CodePoints("bc"))).compiled().data;
+        RegexNode either = new Or(List.<RegexNode>of(new CodePoints("ab"), new CodePoints("bc"))).compiled().data;
         String option1 = "ab";
         String option2 = "bc";
         String optionNone = "cb";
-        console.log("or option 1: " + or.found(option1));
-        console.log("or option 2: " + or.found(option2));
-        console.log("or option none: " + or.found(optionNone));
+        console.log("or option 1: " + either.found(option1));
+        console.log("or option 2: " + either.found(option2));
+        console.log("or option none: " + either.found(optionNone));
         Regex begin = new Sequence(List.<RegexNode>of(RegexGlobal.Begin, new CodePoints("a"))).compiled();
         String beginsWithATrue = "ab";
         String beginsWithAFalse = "bab";

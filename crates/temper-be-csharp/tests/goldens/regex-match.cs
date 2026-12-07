@@ -89,13 +89,13 @@ public static class MatchGlobal
             noMatch = "sorry";
         }
         console.Log("No match says " + noMatch);
-        IRegexNode or = ((IRegexNode)new Or(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("ab"), new CodePoints("bc")))).Compiled().Data;
+        IRegexNode either = ((IRegexNode)new Or(Listed.CreateReadOnlyList<IRegexNode>(new CodePoints("ab"), new CodePoints("bc")))).Compiled().Data;
         string option1 = "ab";
         string option2 = "bc";
         string optionNone = "cb";
-        console.Log("or option 1: " + (or.Found(option1) ? "true" : "false"));
-        console.Log("or option 2: " + (or.Found(option2) ? "true" : "false"));
-        console.Log("or option none: " + (or.Found(optionNone) ? "true" : "false"));
+        console.Log("or option 1: " + (either.Found(option1) ? "true" : "false"));
+        console.Log("or option 2: " + (either.Found(option2) ? "true" : "false"));
+        console.Log("or option none: " + (either.Found(optionNone) ? "true" : "false"));
         Regex begin = ((IRegexNode)new Sequence(Listed.CreateReadOnlyList<IRegexNode>(RegexGlobal.Begin, new CodePoints("a")))).Compiled();
         string beginsWithATrue = "ab";
         string beginsWithAFalse = "bab";

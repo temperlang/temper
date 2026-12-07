@@ -8,7 +8,7 @@ use crate::lex::TokenKind;
 use crate::operator::Operator;
 use crate::parse::Parsed;
 use crate::tree::{NodeId, NodeKind};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// A bracketed list: arguments, parameters, a list or object literal, or
 /// type arguments, of two or more items or with a trailing comma; or a
@@ -69,13 +69,8 @@ impl Layout {
     }
 }
 
-/// The source's lists, given each token's index by its start, and the
-/// `,`s that join a `when` arm's alternatives, which aren't the list's.
-fn find_lists(
-    parsed: &Parsed,
-    index: &HashMap<u32, usize>,
-    alternatives: &HashSet<u32>,
-) -> Vec<List> {
+/// The source's lists, given each token's index by its start.
+fn find_lists(parsed: &Parsed, index: &HashMap<u32, usize>) -> Vec<List> {
     use Operator::*;
     let tree = parsed.tree();
     let mut lists = Vec::new();
@@ -93,15 +88,13 @@ fn find_lists(
             let open = children
                 .iter()
                 .position(|&c| parsed.token(c).is_some_and(|t| parsed.token_text(t) == "{"));
-            if let Some(list) =
-                open.and_then(|o| find_list(parsed, index, alternatives, &children[o..]))
-            {
+            if let Some(list) = open.and_then(|o| find_list(parsed, index, &children[o..])) {
                 lists.push(List { arms, ..list });
             }
             continue;
         };
         for w in children.windows(3) {
-            lists.extend(find_list(parsed, index, alternatives, w));
+            lists.extend(find_list(parsed, index, w));
         }
     }
     lists
@@ -109,12 +102,7 @@ fn find_lists(
 
 /// The list that `w`, an open bracket, an item or a comma list, and a
 /// close bracket, makes, if it's one.
-fn find_list(
-    parsed: &Parsed,
-    index: &HashMap<u32, usize>,
-    alternatives: &HashSet<u32>,
-    w: &[NodeId],
-) -> Option<List> {
+fn find_list(parsed: &Parsed, index: &HashMap<u32, usize>, w: &[NodeId]) -> Option<List> {
     use Operator::*;
     let tree = parsed.tree();
     let (open, close) = (parsed.token(*w.first()?)?, parsed.token(*w.get(2)?)?);
@@ -136,7 +124,6 @@ fn find_list(
     let commas: Vec<usize> = (items.iter())
         .filter_map(|&c| parsed.token(c))
         .filter(|t| !t.synthetic && parsed.token_text(*t) == ",")
-        .filter(|t| !alternatives.contains(&t.start))
         .filter_map(|t| index.get(&t.start).copied())
         .collect();
     Some(List {
@@ -157,7 +144,7 @@ impl Formatter<'_> {
         let index: HashMap<u32, usize> = (self.tokens.iter().enumerate())
             .map(|(i, t)| (t.start, i))
             .collect();
-        self.lists = find_lists(parsed, &index, &self.alternatives);
+        self.lists = find_lists(parsed, &index);
         self.places = vec![None; n + 1];
         for (id, list) in self.lists.iter().enumerate() {
             // Before a comma first: an empty item's gap, also after the

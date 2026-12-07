@@ -54,7 +54,7 @@
 89:1 -> ../match.temper.md:153:5  let noMatch; <- let noMatch = catcher.find("
 90:1 -> ../match.temper.md:153:5  try { <- let noMatch = catcher.find("
 95:1 -> ../match.temper.md:154:5  console.log(`No match says $ <- console.log("No match says $
-96:1 -> ../match.temper.md:173:5  const or = /** @type {RegexN <- let or = /ab|bc/.data;
+96:1 -> ../match.temper.md:173:5  const either = /** @type {Re <- let either = /ab|bc/.data;
 97:1 -> ../match.temper.md:174:5  const option1 = "ab"; <- let option1 = "ab";
 98:1 -> ../match.temper.md:175:5  const option2 = "bc"; <- let option2 = "bc";
 99:1 -> ../match.temper.md:176:5  const optionNone = "cb"; <- let optionNone = "cb";

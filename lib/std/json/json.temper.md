@@ -401,7 +401,7 @@ JSON source text.
             do { stack[stack.length - 1] = JSON_STATE_AFTER_PROPERTY; },
           JSON_STATE_NO_VALUE ->
             do { stack[stack.length - 1] = JSON_STATE_ONE_VALUE; },
-          JSON_STATE_ONE_VALUE, JSON_STATE_AFTER_PROPERTY ->
+          JSON_STATE_ONE_VALUE or JSON_STATE_AFTER_PROPERTY ->
             do { wellFormed = false; }
         }
       }
@@ -755,7 +755,7 @@ failed.
     let skipJsonSpaces(sourceText: String, var i: StringIndex): StringIndex {
       while (sourceText.hasIndex(i)) {
         when (sourceText[i]) {
-          0x9, 0xA, 0xD, 0x20 -> void,
+          0x9 or 0xA or 0xD or 0x20 -> void,
           else -> break,
         }
         i = sourceText.next(i);
@@ -775,7 +775,7 @@ failed.
         char'{' -> parseJsonObject(sourceText, i, out),
         char'[' -> parseJsonArray(sourceText, i, out),
         char'"' -> parseJsonString(sourceText, i, out),
-        char't', char'f' -> parseJsonBoolean(sourceText, i, out),
+        char't' or char'f' -> parseJsonBoolean(sourceText, i, out),
         char'n' -> parseJsonNull(sourceText, i, out),
         else -> parseJsonNumber(sourceText, i, out),
       }
@@ -933,7 +933,7 @@ where such a distinction is not possible to represent.
           let esc0 = sourceText[iNext];
           iNext = sourceText.next(iNext);
           when (esc0) {
-            char'"', char'\\', char'/' -> esc0,
+            char'"' or char'\\' or char'/' -> esc0,
             char'b' -> char'\b',
             char'f' -> char'\f',
             char'n' -> char'\n',
