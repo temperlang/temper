@@ -257,7 +257,7 @@ fn read_extensions(type_name: &str) -> Vec<CoreMember> {
 
 /// Where core declares a builtin by name, as a byte offset of its name
 /// in [`crate::corelib::TEXT`]: a type (`String`, `Listed`, `Console`),
-/// a function or value (`ignore`, `console`, `Int`), or a builtin that
+/// a function or value (`getConsole`, `console`, `Int`), or a builtin that
 /// only a bodiless `@connected` declaration documents (`if`, `panic`,
 /// ``nym`true` ``, whose offset is the `nym`'s). None for a builtin core
 /// doesn't declare, as `+` or `return`.
@@ -1270,7 +1270,13 @@ mod tests {
         assert!(core_member_declarations("Console", "nope").is_empty());
         assert!(core_member_declarations("Nope", "log").is_empty());
         for name in [
-            "String", "Listed", "Console", "ignore", "console", "Int", "MapKey",
+            "String",
+            "Listed",
+            "Console",
+            "getConsole",
+            "console",
+            "Int",
+            "MapKey",
         ] {
             let at = core_declaration(name).expect(name);
             assert!(named(at, name), "{name}");
@@ -1318,7 +1324,7 @@ mod tests {
         assert!(!shape("AnyValue").connected && !shape("MapKey").connected);
         assert!(shape("StringBuilder").public_constructor);
         assert!(!shape("Empty").public_constructor);
-        assert_eq!(core_shape("ignore"), None);
+        assert_eq!(core_shape("getConsole"), None);
         assert_eq!(core_shape("Nope"), None);
         // Core's no longer: null has no type of its own, and std has
         // `Queue` and `BitVector`.

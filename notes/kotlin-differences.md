@@ -139,6 +139,15 @@ Language and frontend:
   assigned value ([typing.md](typing.md), "`Void` as a value").
   Test: settle/types.cases, "function results" and "an assignment in
   statement position is a Void statement".
+- **`_ = e` drops a value; core has no `ignore`** (#698's R10): both
+  parse `_ = e` as an assignment, but settling makes it the internal
+  `Ignore` call that Kotlin's `ignore(e)` is, so trees and backends are
+  unchanged; Kotlin fails it ("Missing type info for _") and accepts
+  `let _ = 2`. Reading `_`, declaring it (`let _`, a parameter `_`), or
+  `_ += 1` is an error, and `ignore(e)`
+  is "ignore has not been declared" unless a module declares its own.
+  Test: settle/types.cases, the four `_` cases and "`ignore` isn't
+  declared"; settle.rs, `core_keeps_the_rules_it_sets`.
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests

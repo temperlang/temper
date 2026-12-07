@@ -1,22 +1,14 @@
 # Language builtins
 
-The builtin values, functions, and keywords of the language itself: values
-like `true` and `null`, control flow like `if` and `orelse`, declarations
-like `let` and `class`, and tests. Most have no Temper body; their
-declarations here document them.
-
-Ignore any value.
-
-    @connected
-    export let ignore(value: AnyValue): Void {}
-
-The rest are builtins that the compiler provides: values, functions,
-and macros. Each is `@connected` without a body: the compiler supplies
-it, so in core the declaration declares nothing, and core's own code
-still names the builtin. Each is here for its docs. Words the parser
-treats specially are quoted, as ``nym`true` ``. Operators and jumps
-(`return`, `break`, `continue`) aren't declared here: operators wait on
-the operator design, and jumps are syntax, neither values nor macros.
+The builtin values, functions, and keywords of the language itself:
+values like `true` and `null`, control flow like `if` and `orelse`,
+declarations like `let` and `class`, and tests. The compiler provides
+them. Each is `@connected` without a body: the compiler supplies it, so
+in core the declaration declares nothing, and core's own code still
+names the builtin. Each is here for its docs. Words the parser treats
+specially are quoted, as ``nym`true` ``. Operators and jumps (`return`,
+`break`, `continue`) aren't declared here: operators wait on the
+operator design, and jumps are syntax, neither values nor macros.
 
 ## Values
 

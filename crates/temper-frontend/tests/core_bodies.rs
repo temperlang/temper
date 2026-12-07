@@ -242,7 +242,6 @@ Float64.pi Float64.pi.toString()
 # Empty, generators, and other functions
 Empty.eq showBool(empty() == empty())
 empty let e: Empty? = empty(); showBool(e != null)
-ignore ignore(5); "ignored"
 doneResult showResult(doneResult<Int>())
 ValueResult.constructor showResult(new ValueResult<Int>(4))
 SafeGenerator.next let g = safeCounter(2); let a = showResult(g.next()); let b = showResult(g.next()); let c = showResult(g.next()); "${a} ${b} ${c}"

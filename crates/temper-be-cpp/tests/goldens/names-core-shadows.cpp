@@ -118,6 +118,7 @@ void global_init_init();
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -130,6 +131,20 @@ static int32_t bump(int32_t console) {
   return core::Int::add(console, 1);
 }
 
+static int32_t drops() {
+  std::shared_ptr<int32_t> n = std::make_shared<int32_t>(0);
+  auto fn = [=]() -> int32_t {
+    *n = core::Int::add((*n), 1);
+    return (*n);
+  };
+  std::function<int32_t()> counted = fn;
+  counted();
+  core::Int::add(counted(), 1);
+  static_cast<void>(counted() == 3);
+  core::List::make<int32_t>(counted(), 4);
+  return (*n);
+}
+
 void global_init_init() {
   core::init_once([] {
     global_init_mine();
@@ -140,6 +155,7 @@ void global_init_init() {
     std::shared_ptr<std::vector<int32_t>> xs = core::List::make<int32_t>(1, 2);
     core::Console::log(console, std::to_string(core::List::length<int32_t>(xs)));
     core::Console::log(console, std::to_string(bump(5)));
+    core::Console::log(console, std::to_string(drops()));
   });
 }
 

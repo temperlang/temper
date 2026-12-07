@@ -226,6 +226,17 @@ a == 42
 // ✅
 ```
 
+`_ = x;` evaluates `x` and drops its value. `x` must be a value, so `_ =
+v();` for a `Void` function `v` is an error. `_` is no name otherwise:
+reading it, declaring it (`let _`, a parameter `_`), or `_ += 1` is an
+error.
+
+```temper
+let next(): Int { console.log("next"); 1 }
+_ = next(); //!outputs "next"
+// ✅
+```
+
 Assignment to a property with a setter is really a method call, under the hood.
 
 ```temper
@@ -234,8 +245,8 @@ class C {
     console.log("Assigned ${newValue}.");
   }
 }
-(new C()).p = "a value" //!outputs "Assigned a value."
-// ✅ "a value"
+(new C()).p = "a value"; //!outputs "Assigned a value."
+// ✅
 ```
 
 ## Functions
@@ -292,9 +303,6 @@ char'a' == 97
 Access or make a console for the given name. If name is unspecified, use the
 idiomatic backend library or module name for logging purposes. The default of
 empty string is merely a placeholder.
-
-### `ignore`
-Ignore any value.
 
 ### `is`
 The `is` operator allows runtime type-checking.

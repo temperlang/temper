@@ -46,10 +46,27 @@
 7:10 -> ../core-shadows.temper.md:18:9 (bump)  bump(console_) { <- bump(console: Int): Int { co
 7:14 -> ../core-shadows.temper.md:18:5  (console_) { <- let bump(console: Int): Int
 8:3 -> ../core-shadows.temper.md:18:35  return (console_ + 1) | 0; <- console + 1 }
-11:1 -> ../core-shadows.temper.md:7:5  console.log(summary().toStri <- console.log(summary().toStri
-12:1 -> ../core-shadows.temper.md:11:5  const s = "core's string"; <- let s: String = "core's stri
-13:1 -> ../core-shadows.temper.md:12:5  console.log(s); <- console.log(s);
-14:1 -> ../core-shadows.temper.md:13:5  /** @type {readonly number[] <- let xs: List<Int> = [1, 2];
-15:1 -> ../core-shadows.temper.md:13:5  const xs = Object.freeze([1, <- let xs: List<Int> = [1, 2];
-16:1 -> ../core-shadows.temper.md:14:5  console.log(xs.length.toStri <- console.log(xs.length.toStri
-17:1 -> ../core-shadows.temper.md:19:5  console.log(bump(5).toString <- console.log(bump(5).toString
+11:1 -> ../core-shadows.temper.md:24:5  /** @returns {number} */ <- let drops(): Int {
+12:1 -> ../core-shadows.temper.md:24:5  function drops() { <- let drops(): Int {
+12:10 -> ../core-shadows.temper.md:24:9 (drops)  drops() { <- drops(): Int {
+12:15 -> ../core-shadows.temper.md:24:5  () { <- let drops(): Int {
+13:3 -> ../core-shadows.temper.md:25:7  let n = 0; <- var n = 0;
+14:3 -> ../core-shadows.temper.md:26:7  /** @returns {number} */ <- let counted(): Int { n += 1;
+15:3 -> ../core-shadows.temper.md:26:7  function counted() { <- let counted(): Int { n += 1;
+15:12 -> ../core-shadows.temper.md:26:11 (counted)  counted() { <- counted(): Int { n += 1; n }
+15:19 -> ../core-shadows.temper.md:26:7  () { <- let counted(): Int { n += 1;
+16:5 -> ../core-shadows.temper.md:26:28  n = (n + 1) | 0; <- n += 1; n }
+17:5 -> ../core-shadows.temper.md:26:36  return n; <- n }
+19:3 -> ../core-shadows.temper.md:27:11  counted(); <- counted();
+20:3 -> ../core-shadows.temper.md:28:11  (counted() + 1) | 0; <- counted() + 1;
+21:3 -> ../core-shadows.temper.md:29:11  counted() === 3; <- counted() == 3;
+22:3 -> ../core-shadows.temper.md:30:11  Object.freeze([counted(), 4] <- [counted(), 4];
+23:3 -> ../core-shadows.temper.md:32:7  return n; <- n
+26:1 -> ../core-shadows.temper.md:7:5  console.log(summary().toStri <- console.log(summary().toStri
+27:1 -> ../core-shadows.temper.md:11:5  const s = "core's string"; <- let s: String = "core's stri
+28:1 -> ../core-shadows.temper.md:12:5  console.log(s); <- console.log(s);
+29:1 -> ../core-shadows.temper.md:13:5  /** @type {readonly number[] <- let xs: List<Int> = [1, 2];
+30:1 -> ../core-shadows.temper.md:13:5  const xs = Object.freeze([1, <- let xs: List<Int> = [1, 2];
+31:1 -> ../core-shadows.temper.md:14:5  console.log(xs.length.toStri <- console.log(xs.length.toStri
+32:1 -> ../core-shadows.temper.md:19:5  console.log(bump(5).toString <- console.log(bump(5).toString
+33:1 -> ../core-shadows.temper.md:34:5  console.log(drops().toString <- console.log(drops().toString

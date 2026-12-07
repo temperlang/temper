@@ -322,7 +322,7 @@ impl<'a> Translator<'a> {
         // read by what the backend writes for it, as forwarders.
         let d = self.p.decls.get(decl);
         // A module `let` nothing reads is a local of the init too
-        // (`types/list/operations`' `typed`, read only by `ignore`).
+        // (`types/list/operations`' `typed`, read only by `_ =`).
         let local = d.kind == DeclKind::Local
             || (d.kind == DeclKind::ModuleLet
                 && !d.facts.contains(Facts::EXPORTED)
@@ -1717,6 +1717,20 @@ impl<'a> Translator<'a> {
                 }
                 match self.expr(expr, Want::Owned)? {
                     Expr::Return(e) => out.push(Stmt::Return(e.map(|e| *e))),
+                    // A value dropped that isn't a call's, as `_ = a + b`
+                    // or `_ = a == b`, is `let _ = …;`, which neither
+                    // `unused_must_use` nor `no_effect` flags.
+                    e if !is_call(p, expr)
+                        && p.nodes.ty(expr) != TypeId::VOID
+                        && !p.types.is_never(p.nodes.ty(expr)) =>
+                    {
+                        out.push(Stmt::Let {
+                            name: "_".into(),
+                            mutable: false,
+                            ty: None,
+                            value: Some(e),
+                        })
+                    }
                     e => out.push(Stmt::Expr(e)),
                 }
             }
@@ -2792,4 +2806,25 @@ fn test_name(text: &str, used: &mut BTreeSet<String>) -> String {
 pub(crate) fn borrowed_unwrap(e: &Expr) -> bool {
     matches!(e, Expr::Method(inner, unwrap, _)
         if unwrap == "unwrap" && matches!(&**inner, Expr::Method(_, r, _) if r == "as_ref"))
+}
+
+/// Whether a value is a call's, as Temper writes one, through casts that
+/// add nothing: a function's, method's, function value's, or
+/// constructor's, an `as` check, or an `await`. Dropped, one stands
+/// alone; any other value dropped is `let _ = …;`.
+fn is_call(p: &Program, mut expr: NodeId) -> bool {
+    loop {
+        match p.nodes.get(expr) {
+            Node::Upcast { value } | Node::NonNull { value } | Node::AsNullable { value } => {
+                expr = value
+            }
+            Node::CallFunction { .. }
+            | Node::CallMethod { .. }
+            | Node::CallValue { .. }
+            | Node::New { .. }
+            | Node::As { .. }
+            | Node::Await { .. } => return true,
+            _ => return false,
+        }
+    }
 }

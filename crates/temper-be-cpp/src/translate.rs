@@ -2313,13 +2313,12 @@ impl<'a> Translator<'a> {
                         expr = value;
                     }
                     let e = self.expr(expr)?;
-                    if !e.is_statement() {
-                        return not_yet(format!(
-                            "an expression statement that isn't a call, `{}`",
-                            tree::expr(&e, 0)
-                        ));
+                    match e.is_statement() {
+                        true => Stmt::Expr(e),
+                        // Another value dropped, as `_ = a + b`, is cast to
+                        // `void`, which no unused-value warning flags.
+                        false => Stmt::Expr(Expr::name("static_cast<void>").call(vec![e])),
                     }
-                    Stmt::Expr(e)
                 }
             }
             other => return not_yet(format!("a {} statement", other.kind().name())),

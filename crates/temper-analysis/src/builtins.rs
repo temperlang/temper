@@ -159,8 +159,8 @@ pub(crate) struct Syntax {
 
 /// A builtin function's or value's type as core's declaration at byte
 /// `at` of its text writes it: a function's signature with its name, as
-/// `ignore(value: AnyValue): Void`, or a value's type, as `Console`; None
-/// for a declaration with neither, as `export let if;`.
+/// `getConsole(name: String = ""): Console`, or a value's type, as
+/// `Console`; None for a declaration with neither, as `export let if;`.
 pub(crate) fn core_signature(at: usize, name: &str) -> Option<String> {
     let rest = &corelib::code()[at..];
     let rest = match rest.strip_prefix("nym`") {

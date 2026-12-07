@@ -754,7 +754,8 @@ let empty = frozen.isEmpty;
 let count = frozen.length;
 let blank = "".isEmpty;
 let letter = String.fromCodePoint(97);
-ignore(count);
+let mine = getConsole("mine");
+_ = count;
 console.log("hi");
 if (blank) { panic(); }
 "#;
@@ -809,9 +810,9 @@ fn definition_into_core() {
     let (line, _) = found("fromCodePoint", 0, 0);
     assert!(line.starts_with("public static fromCodePoint("), "{line}");
     // Builtin functions and values, and a member of `console`.
-    let (line, _) = found("ignore(", 0, 0);
+    let (line, _) = found("getConsole(", 0, 0);
     assert!(
-        line.starts_with("export let ignore(value: AnyValue)"),
+        line.starts_with("export let getConsole(name: String"),
         "{line}"
     );
     let (line, _) = found("log(", 0, 0);
@@ -822,7 +823,7 @@ fn definition_into_core() {
     let (line, _) = found("panic", 0, 0);
     assert_eq!(line, "export let panic;");
     // Nothing for what's not a builtin.
-    assert_eq!(core_at(&a, "count);", 0, 0), None);
+    assert_eq!(core_at(&a, "count;", 0, 0), None);
     assert_eq!(a.definition(MAIN, at(BUILTINS, "add(\"a\")", 0, 0)), None);
 }
 
@@ -844,7 +845,7 @@ fn hover_core_docs() {
     );
     let log = a.hover(MAIN, at(BUILTINS, "log(", 0, 0)).unwrap();
     assert_eq!(log.headline(), "method log(message: String): Void");
-    assert!(doc("ignore(", 0, 0).is_some());
+    assert!(doc("getConsole(", 0, 0).is_some());
     assert!(doc("fromCodePoint", 0, 0).is_some());
     assert_eq!(
         doc("isEmpty;", 0, 0).as_deref(),
@@ -965,10 +966,10 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("let", "let x = 1;", "let"),
     ("@", "@connected let f(): Int { 1 }", "@"),
     ("fn", "let f = fn (x: Int): Int { x };", "fn"),
-    ("if", "if (true) { ignore(1); }", "if"),
-    ("while", "while (false) { ignore(1); }", "while"),
-    ("for", "for (let x of [1]) { ignore(x); }", "for"),
-    ("do", "do { ignore(1); }", "do"),
+    ("if", "if (true) { _ = 1; }", "if"),
+    ("while", "while (false) { _ = 1; }", "while"),
+    ("for", "for (let x of [1]) { _ = x; }", "for"),
+    ("do", "do { _ = 1; }", "do"),
     ("return", "let f(): Int { return 1; }", "return"),
     ("break", "while (true) { break; }", "break"),
     ("continue", "while (false) { continue; }", "continue"),
@@ -1036,7 +1037,6 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("as", "let a = (1 as Int) orelse 0;", "as"),
     ("is", "let a = 1 is Int;", "is"),
     ("<=>", "let a = 1 <=> 2;", "<=>"),
-    ("ignore", "ignore(1);", "ignore"),
     ("char", "let a = char'a';", "char"),
     ("raw", "let a = raw\"a\\b\";", "raw"),
     ("empty", "let a = empty();", "empty"),
@@ -1045,7 +1045,7 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("getConsole", "let a = getConsole(\"mine\");", "getConsole"),
     (
         "async",
-        "async { (): GeneratorResult<Empty> extends GeneratorFn => ignore(1); }",
+        "async { (): GeneratorResult<Empty> extends GeneratorFn => _ = 1; }",
         "async",
     ),
     ("rgx", "let a = rgx\"a\";", "rgx"),
@@ -1183,7 +1183,11 @@ fn core_prose_docs() {
         .doc
         .unwrap();
     assert!(int.starts_with("*Int32* is the default"), "{int}");
-    assert_eq!(doc(BUILTINS, "ignore("), "Ignore any value.");
+    let get_console = doc(BUILTINS, "getConsole(");
+    assert!(
+        get_console.starts_with("`getConsole` accesses"),
+        "{get_console}"
+    );
     // An extension method's, documented by its function's name.
     let source = "let n = [1, 2].reduceFrom(0, ";
     let help = analyze(source)

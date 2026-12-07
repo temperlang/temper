@@ -2,16 +2,16 @@ tmpl 1 model 1 library `core-shadows` 0.0.0
 
 uses `temper-core`#18 0.0.0-alpha.0.0 {
   class List#19<T#20> extends Listed#21<T#20> {
-    connected get length#30(): Int32;
+    connected get length#31(): Int32;
   }
   interface Listed#21<T#22> {}
-  interface Console#25 {
-    connected method log#26(message: String): Void;
+  interface Console#26 {
+    connected method log#27(message: String): Void;
   }
-  class Int32#28 {
-    connected method toString#29(radix?: Int32): String;
+  class Int32#29 {
+    connected method toString#30(radix?: Int32): String;
   }
-  connected fn getConsole#32(name?: String): Console#25;
+  connected fn getConsole#36(name?: String): Console#26;
 }
 
 module mine#0 in "mine" {
@@ -50,23 +50,37 @@ module mine#0 in "mine" {
 }
 
 module `core-shadows`#1 {
-  let ~console#27: Console#25;
+  let ~console#28: Console#26;
 
   let s#17: String;
 
   let xs#23: List#19<Int32>;
 
-  fn bump#24(console#31: Int32): Int32 {
-    return %Int32.add(console#31, 1);
+  fn bump#24(console#32: Int32): Int32 {
+    return %Int32.add(console#32, 1);
+  }
+
+  fn drops#25(): Int32 {
+    var n#33: Int32 = 0;
+    let counted#34: fn (): Int32 = (fn ~fn#35(): Int32 [n#33] {
+      n#33 = %Int32.add(n#33, 1);
+      return n#33;
+    }): fn (): Int32;
+    counted#34();
+    %Int32.add(counted#34(), 1);
+    %Int32.eq(counted#34(), 3);
+    (list(counted#34(), 4)): List#19<Int32>;
+    return n#33;
   }
 
   init {
-    init ~console#27 = getConsole#32(omitted);
-    ~console#27.log#26(summary#11().toString#29(omitted));
+    init ~console#28 = getConsole#36(omitted);
+    ~console#28.log#27(summary#11().toString#30(omitted));
     init s#17 = "core's string";
-    ~console#27.log#26(s#17);
+    ~console#28.log#27(s#17);
     init xs#23 = (list(1, 2)): List#19<Int32>;
-    ~console#27.log#26(xs#23.length#30().toString#29(omitted));
-    ~console#27.log#26(bump#24(5).toString#29(omitted));
+    ~console#28.log#27(xs#23.length#31().toString#30(omitted));
+    ~console#28.log#27(bump#24(5).toString#30(omitted));
+    ~console#28.log#27(drops#25().toString#30(omitted));
   }
 }

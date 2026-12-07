@@ -571,7 +571,7 @@ fn definition_and_hover_into_core() {
         "names.add(\"a\");",
         "let frozen: List<String> = names.toList();",
         "let blank = \"\".isEmpty;",
-        "ignore(frozen.length);",
+        "_ = frozen.length;",
         "console.log(\"hi\");",
         "let shout(s: String): Int { 1 }",
         "if (blank) { panic(); }",
@@ -606,16 +606,14 @@ fn definition_and_hover_into_core() {
     // `add` on a `ListBuilder<String>`.
     let (line, _) = core_line(1, 7);
     assert!(line.starts_with("public add(newValue: T"), "{line}");
-    // `isEmpty` on a string, `ignore`, `length` on a `List<String>`, and
+    // `isEmpty` on a string, `length` on a `List<String>`, and
     // `console.log`.
     let (line, _) = core_line(3, 17);
     assert!(
         line.starts_with("public get isEmpty(): Boolean { this"),
         "{line}"
     );
-    let (line, _) = core_line(4, 2);
-    assert!(line.starts_with("export let ignore("), "{line}");
-    let (line, _) = core_line(4, 16);
+    let (line, _) = core_line(4, 13);
     assert_eq!(line, "public get length(): Int;");
     let (line, _) = core_line(5, 9);
     assert_eq!(line, "public log(message: String): Void;");

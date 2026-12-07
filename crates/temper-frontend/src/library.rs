@@ -75,6 +75,9 @@ pub enum Message {
     /// From the grammar step.
     Syntax(ast::Message),
     UndeclaredName(String),
+    /// `_`, which only `_ = …` uses, to drop a value: read as a value,
+    /// or declared (true).
+    Underscore(bool),
     /// A builtin used in a way it doesn't support, by its name.
     MalformedSpecial(String),
     MalformedDeclaration,
@@ -395,6 +398,10 @@ impl Message {
                 Some(hint) => format!("{n} has not been declared; {hint}"),
                 None => format!("{n} has not been declared"),
             },
+            Message::Underscore(false) => "`_` isn't a value; `_ = …` drops one".into(),
+            Message::Underscore(true) => {
+                "`_` isn't a name to declare; `_ = …` drops a value".into()
+            }
             Message::MalformedSpecial(n) => format!("Use of builtin {n} is malformed"),
             Message::MalformedDeclaration => "Declaration is malformed".into(),
             Message::MalformedFunction => "Function is malformed".into(),
@@ -1162,13 +1169,18 @@ impl Library {
         self.add(kind, span, name.0, &[], like)
     }
 
-    /// Reports a problem.
+    /// Reports a problem, once: the same one again, as for both copies
+    /// of `x` in `x += 1`, is the first one's.
     pub fn report(&mut self, level: Level, message: Message, span: Span) -> u32 {
-        self.diagnostics.push(Diagnostic {
+        let diagnostic = Diagnostic {
             level,
             message,
             span,
-        });
+        };
+        if let Some(i) = self.diagnostics.iter().rposition(|d| *d == diagnostic) {
+            return i as u32;
+        }
+        self.diagnostics.push(diagnostic);
         self.diagnostics.len() as u32 - 1
     }
 

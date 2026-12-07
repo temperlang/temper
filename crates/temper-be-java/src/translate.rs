@@ -1246,7 +1246,16 @@ impl<'a> Translator<'a> {
                     // A value alone does nothing; what it needed runs.
                     out.append(&mut self.pre);
                 } else {
-                    return not_yet("an expression statement that isn't a call");
+                    // Java has no statement for another value dropped, as
+                    // `_ = a + b`, so a local nothing reads holds it.
+                    let ty = self.ty(p.nodes.ty(value))?;
+                    let name = self.fresh("ignored");
+                    let local = Stmt::Local {
+                        ty,
+                        name,
+                        value: Some(e),
+                    };
+                    self.emit(out, local);
                 }
                 Ok(())
             }

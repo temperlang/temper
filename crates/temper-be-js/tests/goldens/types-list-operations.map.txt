@@ -94,10 +94,10 @@
 135:1 -> ../operations.temper.md:298:5  const nextLast = listBuilder <- let nextLast = copyThat.spli
 136:1 -> ../operations.temper.md:299:5  /** @type {readonly string[] <- let oldWords = copyThat.spli
 137:1 -> ../operations.temper.md:299:5  const oldWords = listBuilder <- let oldWords = copyThat.spli
-138:1 -> ../operations.temper.md:300:12  listBuilderSplice(copyThat, <- copyThat.splice(null, 0, old
-139:1 -> ../operations.temper.md:301:12  listBuilderSplice(copyThat, <- copyThat.splice(copyThat.len
+138:1 -> ../operations.temper.md:300:9  listBuilderSplice(copyThat, <- copyThat.splice(null, 0, old
+139:1 -> ../operations.temper.md:301:9  listBuilderSplice(copyThat, <- copyThat.splice(copyThat.len
 140:1 -> ../operations.temper.md:302:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
-141:1 -> ../operations.temper.md:303:12  listBuilderSplice(copyThat, <- copyThat.splice(null, null,
+141:1 -> ../operations.temper.md:303:9  listBuilderSplice(copyThat, <- copyThat.splice(null, null,
 142:1 -> ../operations.temper.md:304:5  console.log(listedJoin(copyT <- console.log(copyThat.join("
 143:1 -> ../operations.temper.md:312:5  listBuilderClear(messageBuil <- messageBuilder.clear();
 144:1 -> ../operations.temper.md:313:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye")

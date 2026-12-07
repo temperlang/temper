@@ -1630,7 +1630,26 @@ impl<'a> Translator<'a> {
                     Sink::Return => out.push(Stmt::Return(Some(value))),
                     Sink::Assign(target, ann) => out.push(Stmt::Assign { target, ann, value }),
                     Sink::Discard if is_simple(&value) => {}
-                    Sink::Discard => out.push(Stmt::Expr(value)),
+                    // What pyright's `reportUnusedExpression` allows alone:
+                    // a call, an attribute, a string.
+                    Sink::Discard
+                        if matches!(
+                            value,
+                            Expr::Call(..)
+                                | Expr::Attr(..)
+                                | Expr::FString(..)
+                                | Expr::Yield(..)
+                                | Expr::Ignored(..)
+                        ) =>
+                    {
+                        out.push(Stmt::Expr(value))
+                    }
+                    // Another value dropped, as `_ = a == b`, is `_ = …`.
+                    Sink::Discard => out.push(Stmt::Assign {
+                        target: Expr::name("_"),
+                        ann: None,
+                        value,
+                    }),
                 }
             }
         }

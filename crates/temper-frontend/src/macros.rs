@@ -76,6 +76,15 @@ impl Settle {
                 true
             }
             Macro::Assign => match *args {
+                // `_ = x` drops `x`'s value: the hidden `Ignore` builtin's
+                // call, which source can't name.
+                [target, value] if self.is_underscore(target) => {
+                    let span = self.lib.tree.span(target);
+                    let ignore = self.scopes.hidden(Builtin::Function(Function::Ignore));
+                    let ignore = self.builtin_name(ignore, span, target);
+                    self.rewrite(call, NodeKind::Call, 0, &[ignore, value]);
+                    true
+                }
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
                     true

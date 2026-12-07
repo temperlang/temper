@@ -280,7 +280,7 @@ Finally, just check that we track the type correctly. Had a bug in Lua with
 this:
 
     let typed: ListBuilder<String> = messageBuilder;
-    ignore(typed);
+    _ = typed;
 
 Also exercise methods to remove values.
 
@@ -297,10 +297,10 @@ Take some out, and put others in. Try different variations of missing args.
 
     let nextLast = copyThat.splice(copyThat.length - 1, 1);
     let oldWords = copyThat.splice(4, 3, nextLast);
-    ignore(copyThat.splice(null, 0, oldWords));
-    ignore(copyThat.splice(copyThat.length, null, ["and", "the", "end"]));
+    _ = copyThat.splice(null, 0, oldWords);
+    _ = copyThat.splice(copyThat.length, null, ["and", "the", "end"]);
     console.log(copyThat.join(" ") { x => x });
-    ignore(copyThat.splice(null, null, ["gone"]));
+    _ = copyThat.splice(null, null, ["gone"]);
     console.log(copyThat.join(" ") { x => x });
 
 ```log

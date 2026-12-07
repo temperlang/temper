@@ -179,6 +179,7 @@ impl Scopes {
             Function::FnType,
             Function::Angle,
             Function::List,
+            Function::Ignore,
         ] {
             let builtin = Builtin::Function(function);
             let name = names.intern(builtin.name());

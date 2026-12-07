@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: `_ = x` replaces `ignore(x)`](#breaking-change-_--x-replaces-ignorex)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
@@ -33,6 +34,14 @@
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🆕 `temper fmt`](#-temper-fmt)
+
+## 🚨Breaking change: `_ = x` replaces `ignore(x)`
+
+`_ = x;` evaluates `x` and drops its value; core's `ignore` is gone, so
+write `_ = f();` for `ignore(f());`. A module may declare its own
+`ignore`. `_` is no name otherwise: reading it, declaring it (`let _`,
+a parameter `_`), or `_ += 1` is an error, and `x` must be a value, so
+`_ = v();` for a `Void` function `v` is an error too.
 
 ## 🚨Breaking change: backend settings are typed config values
 

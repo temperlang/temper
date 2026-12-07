@@ -1769,7 +1769,7 @@ impl Translator<'_> {
             // type alias, which typing reads where it's used.
             NodeKind::Value | NodeKind::RightName => return Ok(()),
             NodeKind::Let if self.is_type_alias(node) => return Ok(()),
-            // `ignore(x)` is `x` alone, its value dropped.
+            // `_ = x`, the `Ignore` call, is `x` alone, its value dropped.
             NodeKind::Call
                 if children.len() == 2
                     && self.function_of(children[0]) == Some(Function::Ignore) =>

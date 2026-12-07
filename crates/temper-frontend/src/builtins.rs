@@ -107,7 +107,7 @@ pub enum Function {
     Is,
     /// `a <=> b`: -1, 0 or 1.
     Cmp,
-    /// `ignore(x)`: evaluates `x` for its effects.
+    /// `_ = x`: evaluates `x` for its effects. Source can't name it.
     Ignore,
     /// `char'a'`, a tagged string's tag: the one code point in it.
     Char,
@@ -240,7 +240,6 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("as", F(Function::As)),
         ("is", F(Function::Is)),
         ("<=>", F(Function::Cmp)),
-        ("ignore", F(Function::Ignore)),
         ("char", F(Function::Char)),
         ("raw", F(Function::Raw)),
         ("empty", F(Function::Empty)),
@@ -284,6 +283,7 @@ impl Builtin {
             Builtin::Function(Function::FnType) => "FnType",
             Builtin::Function(Function::Angle) => "<>",
             Builtin::Function(Function::List) => "list",
+            Builtin::Function(Function::Ignore) => "ignore",
             Builtin::Value(Constant::TestServerPort(_)) => "testServerPort",
             b => BUILTINS
                 .iter()

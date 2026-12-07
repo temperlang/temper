@@ -1125,7 +1125,7 @@ arity doesn't count `this`. `Int.m` is `Int32.m`, as core's `Int` is
   receiver's (`xs.length` for `xs: List<Int>?`, where Kotlin says "No
   member length in AnyValue"), and other builtin types' members.
 - **Other builtins:** `console.log(…)` is `Void`, `char'a'` an `Int32`,
-  `raw"…"` a `String`, `empty()` an `Empty`, `ignore(x)` `Void`, and
+  `raw"…"` a `String`, `empty()` an `Empty`, `_ = x` `Void`, and
   `doPure { … }` its block's result; and `new T(…)` of a builtin type
   with a constructor, as `new StringBuilder()`, a `T` ("Generic calls",
   above, for generic ones).
