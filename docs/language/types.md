@@ -60,6 +60,7 @@ of confusion.
 // ✅ 0
 ```
 
+<!-- fmt: off -->
 ```temper
 let hundred = 100;
 let ten     = 010; // <!-- No
@@ -70,6 +71,7 @@ let one     = 001; // <!-- Still no
 You can't use commas in a number literal to make large numbers readable,
 but you can use an underscore to separate digit groups.
 
+<!-- fmt: off -->
 ```temper
 let commas =      [123,456,789];  // Commas separate list elements
 let underscores = [123_456_789];  // Underscores make long numbers easier to read
@@ -91,6 +93,7 @@ Exponential notation is fine for floating point values, but not for integers.
 And feel free to use a base like hexadecimal or binary when that fits what you're
 modeling.
 
+<!-- fmt: off -->
 ```temper
 0x10 == 16 && // Hex
 0b10 ==  2 && // Binary
@@ -191,16 +194,12 @@ If outside bounds, returns a backend-dependent value. Use fuzz testing.
 `:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
 
 Bubbles if the result isn't within bounds.
-TODO Should this panic instead since this is an easy check?
-TODO But many others cost more to check the panic on fail.
 
 #### `Int64.toInt32Unsafe`
 
 `:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32)
 
 If outside bounds, returns a backend-dependent value. Use fuzz testing.
-TODO Ensure wrapping here since we do that elsewhere?
-TODO For symmetry, define consistent semantics for all lossy conversions?
 
 #### `Int64.toString`
 
@@ -264,12 +263,13 @@ The exponent follows the letter 'e', either upper or lower-case.
 
 ```temper
 123e2 == 12_300.0 &&
-123e2 == 123E2
+  123e2 == 123E2
 // ✅
 ```
 
 Exponents may have a sign.
 
+<!-- fmt: off -->
 ```temper
 125e+2     == 12_500.0 &&
 1.25e+2    == 125.0 &&
@@ -282,19 +282,18 @@ An integer-like number with a decimal suffix is a Float64.
 
 ```temper
 1F64 == 1.0 &&
-1f64 == 1.0
+  1f64 == 1.0
 // ✅
 ```
 
 Unlike in C, digits are required after a decimal point.
 
-<!-- known: I10 -->
 ```temper
 1.
 // ❌ Operator Dot expects at least 2 operands but got 1!
 ```
 
-> **Note:** Temper accepts `1.`, as a number followed by a dot ([inconsistencies](../inconsistencies.md#i10-examples-that-dont-run-as-marked)).
+> **Note:** Temper reads `1.` as a number followed by a dot, so it fails as it runs ("Malformed member access"), not as it's compiled.
 
 Which allows Temper to more flexibly combine numbers with class-use syntax.
 
@@ -424,7 +423,8 @@ Result is NaN if either is NaN.
 
 `:` `fn(`[*Float64*](#class-float64), [*Float64*](#class-float64), [*Float64*](#class-float64)&#63; \= \.\.\., [*Float64*](#class-float64)&#63; \= \.\.\.`):` [*Boolean*](#class-boolean)
 
-Matches semantics of Python's *math.isclose*.
+Like Python's *math.isclose*, except NaN is near NaN, since Temper's
+`==` treats NaN as equal to itself.
 
 #### `Float64.round`
 
@@ -517,8 +517,22 @@ The allowed margin characters are:
 // ✅
 ```
 
-When a non-blank line doesn't start with a margin-quote, the
-multi-quoted string ends.
+When a line that isn't blank or a comment doesn't start with a
+margin character, the multi-quoted string ends. Blank lines and
+comments (`//`, `/* */`, even over several lines) between its lines
+don't end it, and add nothing to it.
+
+```temper
+"Line 1\nLine 2\n" ==
+  """
+  "Line 1
+  // A comment doesn't end the string,
+
+  /* nor does a blank line
+     or a block comment. */
+  "Line 2
+// ✅
+```
 
 Quotes can be embedded inside multi-quoted strings.
 
@@ -552,7 +566,7 @@ Multi-quoted string content lines may be split across multiple lines.
 ~does not have a line feed at the end, until finally we get
 "to a line with a double-quote character in the margin, Phew!
 ;
-// ✅ null
+// ✅
 ```
 
 Statement fragment lines, which start with colon (`:`) allow
@@ -569,10 +583,10 @@ let action = "count";
 
 let a = """
   ~I am the Count who loves to ${action}!
-  : for (let number of numbers) {
-      ~ ${number}! Ha HA ha.
-  : }
-  ;
+  :for (let number of numbers) {
+    ~ ${number}! Ha HA ha.
+  :}
+;
 
 let b = do {
   let sb = new StringBuilder();
@@ -649,22 +663,24 @@ interpolation `${...}`, or hole `${}` contributes
 
 ```temper
 """
-  "Line 1
-  "Line 2
-  ~Line 3 without LF at end
-== "Line 1\nLine 2\nLine 3 without LF at end"
+"Line 1
+"Line 2
+~Line 3 without LF at end
+  == "Line 1\nLine 2\nLine 3 without LF at end"
 // ✅
 ```
 
 Each content line is stripped up to and including the margin character.
-It's good style to line up the margin characters, but not necessary.
+It's good style to line up the margin characters, but not necessary
+(`temper fmt` lines them up).
 
+<!-- fmt: off -->
 ```temper
 """
     " Line 1
    "  Line 2
     "   Line 3
-== " Line 1\n  Line 2\n   Line 3\n"
+  == " Line 1\n  Line 2\n   Line 3\n"
 // ✅
 ```
 
@@ -685,10 +701,10 @@ interpolation or hole:
 
 ```temper
 """
-    "Line 1  ${"interpolation"}
-    "Line 2  ${/*hole*/}
-    ~Line 3
-    == "Line 1  interpolation\nLine 2  \nLine 3"
+"Line 1  ${"interpolation"}
+"Line 2  ${/*hole*/}
+~Line 3
+  == "Line 1  interpolation\nLine 2  \nLine 3"
 // ✅
 ```
 
@@ -724,7 +740,7 @@ content from the expression, and the content after.
 
 ```temper
 "foo ${"bar"} baz"
-== "foo bar baz"
+  == "foo bar baz"
 // ✅
 ```
 
@@ -736,7 +752,7 @@ such as *Int*.
 ```temper
 let two = 2;
 "one ${two} three"
-== "one 2 three"
+  == "one 2 three"
 // ✅
 ```
 
@@ -760,7 +776,7 @@ easier.
 "A very long string ${
   // Breaking this string across multiple lines.
 }that runs on and on"
-== "A very long string that runs on and on"
+  == "A very long string that runs on and on"
 // ✅
 ```
 
@@ -771,7 +787,7 @@ the end of a line in a multi-quoted string.
 """
 "Line 1
 ~Line 2 ${}
-== "Line 1\nLine 2 "
+  == "Line 1\nLine 2 "
 // ✅
 ```
 
@@ -798,6 +814,7 @@ True iff this string has no code-points.
 
 The index at the end of this string, just past the last character if any.
 
+<!-- fmt: off -->
 ```temper
 // An empty string's end is the same as its start.
    "".end.compareTo(String.begin) == 0 &&
@@ -906,6 +923,7 @@ requires no counting.
 At no point is it worse than O(min(n, minCount)) where n is the actual
 count between begin and end.
 
+<!-- fmt: off -->
 ```temper
 let s = "abcdefghijklmnopqrstuvwxyz";
 let i = s.next(String.begin); // Points at 'b'
@@ -1307,7 +1325,8 @@ Panics for `at` less than 0 or greater than `length`.
 
 `:` `fn(`[*ListBuilder*](#class-listbuilder)&lt;[*T*](#listbuildert)&gt;, [*Listed*](#interface-listed)&lt;[*T*](#listbuildert)&gt;, [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Void*](#class-void)
 
-Panics for `at` less than 0 or greater than `length`.
+Panics for `at` less than 0 or greater than `length`. Given this
+builder, adds a copy of its values.
 
 #### `ListBuilder.clear`
 
@@ -1338,7 +1357,8 @@ Panics on index out of bounds.
 
 `:` `fn(`[*ListBuilder*](#class-listbuilder)&lt;[*T*](#listbuildert)&gt;, `fn(`[*T*](#listbuildert), [*T*](#listbuildert)`):` [*Int32*](#class-int32)`):` [*Void*](#class-void)
 
-Sorts in place. Uses stable sorting.
+Sorts in place. Uses stable sorting. Panics if `compare` adds or
+removes values.
 
 #### `ListBuilder.splice`
 
@@ -1346,7 +1366,8 @@ Sorts in place. Uses stable sorting.
 
 Removes `removeCount` items starting at `index`, or until the end of the
 current items. Returns the removed items, and `newValues` are put in their
-place. The `index` is clamped to current bounds.
+place, as they were before the call if they're this builder. The `index`
+is clamped to current bounds.
 
 #### `ListBuilder.toList`
 
@@ -1408,7 +1429,7 @@ True if this contains no elements.
 
 `:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*Int32*](#class-int32)`):` [*T*](#listedt)
 
-The i<sup>th</sup> element, or [*Bubble*](builtins.md#bubble-1) if *i* is outside the range \[0, [length]\).
+The i<sup>th</sup> element; panics if *i* is outside the range \[0, [length]\).
 
 ```temper
 let ls = ["a", "b", "c"]; // List of length 3
@@ -1419,7 +1440,8 @@ console.log(ls[1]); //!outputs "b"
 // ✅
 ```
 
-Out of bounds results in panic. Check in advance when handling indices of
+Out of bounds results in panic, "index 3 out of bounds for length 3"
+on every backend. Check in advance when handling indices of
 uncertain origin. Panics can't be handled by code in Temper, although some
 backend languages can handle their particular implementations of panic.
 
@@ -1458,6 +1480,8 @@ Always creates a new object and backing buffer even if this is already a
 
 `:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt)`):` *O*`):` [*List*](#class-list)&lt;*O*&gt;
 
+An [instance extension](builtins.md#extension-decorator), core's `listedMap`, as an interface's methods can't be generic.
+
 Maps elements using [transform].
 
 #### `Listed.filter`
@@ -1475,11 +1499,15 @@ Panic if empty.
 
 `:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, `fn(`*O*, [*T*](#listedt)`):` *O*`):` *O*
 
+An [instance extension](builtins.md#extension-decorator), core's `listedReduceFrom`, as an interface's methods can't be generic.
+
 Reduce to a single value, starting from the given initial value.
 
 #### `Listed.reduceFromIndex`
 
 `:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, [*Int32*](#class-int32), `fn(`*O*, [*T*](#listedt)`):` *O*`):` *O*
+
+An [instance extension](builtins.md#extension-decorator), core's `listedReduceFromIndex`, as an interface's methods can't be generic.
 
 #### `Listed.join`
 
@@ -1649,6 +1677,8 @@ for each key and value in the [*Mapped*](#interface-mapped).
 
 `:` `fn<`*T*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T*`):` [*List*](#class-list)&lt;*T*&gt;
 
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`, as an interface's methods can't be generic.
+
 Similar to [`Mapped.toListBuilderWith`](#mappedtolistbuilderwith).
 
 Calls [func] on each key and value in the [*Mapped*](#interface-mapped).
@@ -1656,6 +1686,8 @@ Calls [func] on each key and value in the [*Mapped*](#interface-mapped).
 #### `Mapped.toListBuilderWith`
 
 `:` `fn<`*T*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt;
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`, as an interface's methods can't be generic.
 
 Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
 
@@ -1712,98 +1744,10 @@ user-implementable in the future.
 
 `extends` [*AnyValue*](#interface-anyvalue)
 
-## *class Deque*
+## Queues and bit vectors
 
-A *Deque* or double-ended queue allows for breadth-first processing via
-efficient adds at the end and efficient removal from the front.
-
-```temper
-let deque = new Deque<String>();
-deque.add("a");
-deque.add("b");
-
-console.log(deque.removeFirst()); //!outputs "a"
-
-deque.add("c");
-deque.add("d");
-
-while (!deque.isEmpty) {
-  console.log(deque.removeFirst()); //!outputs ["b", "c", "d"]
-}
-// ✅
-```
-
-*Deque* `<`[*T*](#dequet)`>` `extends` [*AnyValue*](#interface-anyvalue)
-
-### typeFormals
-
-#### `Deque.<T>`
-
-`extends` [*AnyValue*](#interface-anyvalue)
-
-### properties
-
-#### `Deque.isEmpty`
-
-`:` [*Boolean*](#class-boolean)
-
-True if this contains no elements.
-
-### methods
-
-#### `Deque.constructor`
-
-`:` `fn(`[*Deque*](#class-deque)&lt;[*T*](#dequet)&gt;`):` [*Void*](#class-void)
-
-#### `Deque.add`
-
-`:` `fn(`[*Deque*](#class-deque)&lt;[*T*](#dequet)&gt;, [*T*](#dequet)`):` [*Void*](#class-void)
-
-Add an element at the end.
-
-#### `Deque.removeFirst`
-
-`:` `fn(`[*Deque*](#class-deque)&lt;[*T*](#dequet)&gt;`):` [*T*](#dequet)
-
-Removes and returns the first element. Panics if empty.
-
-## *class DenseBitVector*
-
-A bit vector where the probability of any bit with index in \[0, capacity\]
-is high.  This does not assume that the probability of a bit being set
-depends on the probability of an adjacent bit being set.
-
-*DenseBitVector* `extends` [*AnyValue*](#interface-anyvalue)
-
-### methods
-
-#### `DenseBitVector.constructor`
-
-`:` `fn(`[*DenseBitVector*](#class-densebitvector), [*Int32*](#class-int32)`):` [*Void*](#class-void)
-
-#### `DenseBitVector.get`
-
-`:` `fn(`[*DenseBitVector*](#class-densebitvector), [*Int32*](#class-int32)`):` [*Boolean*](#class-boolean)
-
-The bit at the given [index].  If a bit has not previously been set then
-it is assumed to be [*false*](builtins.md#false).
-
-#### `DenseBitVector.set`
-
-`:` `fn(`[*DenseBitVector*](#class-densebitvector), [*Int32*](#class-int32), [*Boolean*](#class-boolean)`):` [*Void*](#class-void)
-
-Sets the bit at [index] to [newValue].
-After this, [get],  given [index], will return [newValue].
-
-```temper
-let bitVector = new DenseBitVector(16);
-console.log(bitVector.get(3).toString()); //!outputs "false"
-bitVector.set(3, true);
-console.log(bitVector.get(3).toString()); //!outputs "true"
-bitVector.set(3, false);
-console.log(bitVector.get(3).toString()); //!outputs "false"
-// ✅
-```
+`Queue` and `BitVector`, once core's `Deque` and `DenseBitVector`, are
+in std: see [`std/collections`](../std/collections.md).
 
 ## Function Types
 
@@ -1811,7 +1755,7 @@ The keyword `fn` is used to denote function values and types.
 
 | Example | Means |
 | ------- | ----- |
-| `fn (): Void` | Type for a function that takes no arguments and returns the `void` value |
+| `fn (): Void` | Type for a function that takes no arguments and returns no value |
 | `fn (Int): Int` | Type for a function that takes one integer and returns an integer |
 | `fn<T> (T): List<T>` | Type for a generic function with a type parameter `<T>` |
 | `fn (...Int): Boolean` | Type for a function that takes any number of integers |
@@ -1853,19 +1797,6 @@ this in the future.
 
 `:` `fn(`[*Equatable*](#interface-equatable)&lt;[*EQ*](#equatableeq)&gt;, [*EQ*](#equatableeq)`):` [*Boolean*](#class-boolean)
 
-## *class Null*
-
-The singleton [*null*](builtins.md#null) value represents
-the absence of a value of another type.
-
-In Temper, *null* is a valid value of any nullable type,
-any regular type followed by `?`.
-
-*String?* is a valid type for a local variable or function
-input that might refer to either *null* or a string value.
-
-*Null* `extends` [*AnyValue*](#interface-anyvalue)
-
 ## *class Empty*
 
 *Empty* is the type for a stateless singleton value which may be used
@@ -1874,7 +1805,7 @@ judiciously to work around some problems in generic programming.
 When not solving generic programming problems, prefer [*Void*](#class-void).
 *Void* translates to the idiomatic no-usable-result concept which for many
 typed functional languages is the same as *Empty* but for many dynamic
-languages is the same as [*Null*](#class-null).
+languages is the same as [*null*](builtins.md#null).
 
 *Empty* differs from [*Void*](#class-void) in that it can be used as the type
 of a function input and of a local variable.
@@ -1884,7 +1815,7 @@ languages; a function may be effectively *Void* but can instead return
 *Empty* allowing its return type to bind to agree with a type parameter.
 
 As seen below, the empty value may be retrieved by calling the `empty()`
-function, and is distinct from [*Null*](#class-null).
+function, and is distinct from [*null*](builtins.md#null).
 
 ```temper
 let e: Empty? = empty();
@@ -1926,8 +1857,8 @@ let applyAndNegate<T>(x: T, predicate: Predicate<T>): Boolean {
 let s = "abcd";
 //!outputs: "Is 'abcd' empty? The answer is NOT: true."
 console.log("Is '${s}' empty? The answer is NOT: ${
-    applyAndNegate(s) { x => x.empty }
-    //                ^^^^^^^^^^^^^^^^ That block is-a Predicate<String>
+  applyAndNegate(s) { x => x.empty }
+  //                ^^^^^^^^^^^^^^^^ That block is-a Predicate<String>
 }.");
 // ⏸️
 ```
@@ -1937,6 +1868,7 @@ abbreviated method-like syntax.
 
 The parts of an abbreviated functional interface declaration are shown below.
 
+<!-- fmt: off -->
 ```temper
 // other decorators
 @fun
@@ -1973,7 +1905,7 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 ### *interface GeneratorFn*
 
 A marker interface for functions that may yield control to their caller even
-if they do not lexically mention the [# `yield()` builtin](builtins.md#yield)
+if they do not lexically mention the [# `yield` builtin](builtins.md#yield)
 pseudo-control-flow instruction.
 
 *GeneratorFn* `extends` [*AnyValue*](#interface-anyvalue), [*Function*](#interface-function)
@@ -2034,7 +1966,7 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield()` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
+[# `yield` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
 next propagates it.
 
 ##### `Generator.close`
@@ -2077,7 +2009,7 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield()` builtin](builtins.md#yield).
+[# `yield` builtin](builtins.md#yield).
 
 ##### `SafeGenerator.nextSafe`
 
@@ -2291,6 +2223,7 @@ constraints here, however. `Void | Bubble` makes sense, but
 In the middle are *NominalType*s.  These are types declared with a name
 and parameters.  *NominalTypes* include all these:
 
+<!-- fmt: off -->
 ```temper
 Boolean         // A builtin type
 List<T?>        // A parameterized type

@@ -14,8 +14,15 @@
 //!   name = "chromarite";`), or else its config's first line as a slug
 //!   (`# Hi There!` gives `hi-there`), or else its root's path under the
 //!   work root, with `-` between directories, or else `unnamed`, as
-//!   Kotlin's `libraryNameFor` decides ([`Config`]). Two libraries of one
-//!   name are an error, as in Kotlin.
+//!   Kotlin's `libraryNameFor` decides ([`Config`]). Configs are settled
+//!   as Temper, all of a work root's at once, as libraries are found
+//!   ([`settle_configs`]); a configured name that isn't a dashed
+//!   identifier is a config error there, since it names directories, and
+//!   the library keeps the name it would have without one. Two libraries
+//!   of one name are an error, as in Kotlin, and so is a library named
+//!   `temper-core`, core's name, or `std`, std's, but for that library in
+//!   the compiler's own Temper checkout ([`is_checkout`]), or the copy of
+//!   the built-in one that editors write, which they open.
 //! - An import's path may start with a library's name, as
 //!   `import("other-lib/sub")`, naming that library's `sub` directory,
 //!   as Kotlin resolves it; the library's modules then build with the
@@ -59,43 +66,28 @@ pub struct LibrarySources {
     pub config: Config,
 }
 
-/// What a library's config file says, as far as tempest reads it: the
-/// string values it exports, `export let KEY = "VALUE";` a line, in
-/// order, and the library's name. Kotlin runs the config as Temper; this
-/// reads only such lines, which is all that the libraries we know of
-/// write.
+/// What a library's config file says, settled as Temper with a build's
+/// config classes ([`settle_configs`], [`crate::config`]): the string
+/// values it exports, in order; its values for each config class, by
+/// key; its problems; where each export's name is; and the library's
+/// name.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Config {
     /// The library's name (see the module docs).
     pub name: String,
     pub exports: Vec<(String, String)>,
+    pub configs: Vec<(String, Vec<(String, temper_tmpl::ConfigValue)>)>,
+    pub problems: Vec<crate::config::Problem>,
+    pub keys: Vec<(String, temper_syntax::tree::Span)>,
+    /// Its text, which spans are in.
+    pub text: String,
 }
 
 impl Config {
-    /// Reads a config file's text, for a library whose root is `path`
-    /// under the work root (as `a/b`, or empty for the work root).
-    pub fn read(text: &str, path: &str) -> Config {
-        let mut exports = Vec::new();
-        for line in text.lines() {
-            let Some(rest) = line.trim().strip_prefix("export let ") else {
-                continue;
-            };
-            let Some((key, value)) = rest.split_once('=') else {
-                continue;
-            };
-            let key = key.trim();
-            let value = value.trim().trim_end_matches(';').trim_end();
-            let Some(value) = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) else {
-                continue;
-            };
-            let simple = |s: &str| !s.contains(['"', '\\']);
-            if key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && simple(value) {
-                exports.push((key.to_string(), value.to_string()));
-            }
-        }
-        let configured = (exports.iter())
-            .find(|(k, v)| k == "name" && !v.trim().is_empty())
-            .map(|(_, v)| v.clone());
+    /// A config file's text, not yet settled, for a library whose root is
+    /// `path` under the work root (as `a/b`, or empty for the work root),
+    /// named as if it exported no `name`.
+    pub fn new(text: &str, path: &str) -> Config {
         let from_path = || {
             let joined = (path.split('/'))
                 .filter(|p| !p.is_empty() && *p != ".")
@@ -103,11 +95,43 @@ impl Config {
                 .join("-");
             dashed(&joined)
         };
-        let name = configured
-            .or_else(|| text.lines().next().and_then(|l| dashed(&slug(l))))
+        let name = (text.lines().next().and_then(|l| dashed(&slug(l))))
             .or_else(from_path)
             .unwrap_or_else(|| "unnamed".to_string());
-        Config { name, exports }
+        Config {
+            name,
+            text: text.to_string(),
+            ..Config::default()
+        }
+    }
+
+    /// A config file's text settled alone, without config classes, as
+    /// std's is.
+    pub fn read(text: &str, path: &str) -> Config {
+        let mut config = Config::new(text, path);
+        settle_configs([&mut config], &crate::config::Classes::default());
+        config
+    }
+
+    /// What it says, for package files: its string exports, and its
+    /// values for each backend's config class.
+    pub fn metadata(&self) -> temper_tmpl::Metadata {
+        temper_tmpl::Metadata {
+            exports: self.exports.clone(),
+            configs: self.configs.clone(),
+        }
+    }
+
+    /// Where a problem with what it sets for a config class goes: at its
+    /// export of that class, or else of its name, or else at the start.
+    fn span_for(&self, key: &str) -> temper_syntax::tree::Span {
+        let at = |key: &str| {
+            self.keys
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|&(_, span)| span)
+        };
+        (at(key).or_else(|| at("name"))).unwrap_or_default()
     }
 
     /// A string the config exports, if it does.
@@ -120,6 +144,102 @@ impl Config {
     /// The library's version, or Kotlin's default, `0.0.1`.
     pub fn version_or_default(&self) -> &str {
         self.get("version").unwrap_or("0.0.1")
+    }
+}
+
+/// Settles the configs of a build's libraries with its config classes,
+/// all at once ([`crate::config::settle_configs`]), keeping what each
+/// says, and its name, if it exports one; then checks them against each
+/// other, as their packages meet in one place (`PYTHONPATH`,
+/// `node_modules`, a Cargo workspace). Two libraries taking one name for
+/// a backend ([`temper_tmpl::ConfigType::names`], case folded), or a
+/// `dependencies` item naming a library's package, std's, or the
+/// runtime's (`temper-core`), is a problem in each config concerned. A
+/// library named `std` or `temper-core` takes theirs, as only std and
+/// core may have those names ([`load_library`]).
+pub fn settle_configs<'a>(
+    configs: impl IntoIterator<Item = &'a mut Config>,
+    classes: &crate::config::Classes,
+) {
+    use temper_tmpl::{ConfigKind, ConfigValue};
+    let mut configs: Vec<&mut Config> = configs.into_iter().collect();
+    let texts: Vec<&str> = configs.iter().map(|c| c.text.as_str()).collect();
+    let said = crate::config::settle_configs(&texts, classes);
+    for (config, said) in configs.iter_mut().zip(said) {
+        if let Some((_, name)) =
+            (said.exports.iter()).find(|(k, v)| k == "name" && !v.trim().is_empty())
+        {
+            config.name = name.clone();
+        }
+        config.exports = said.exports;
+        config.configs = said.configs;
+        config.problems = said.problems;
+        config.keys = said.keys;
+    }
+    let metadata: Vec<temper_tmpl::Metadata> = configs.iter().map(|c| c.metadata()).collect();
+    for t in &classes.types {
+        let library = |name: &str| format!("library `{name}`");
+        // Each name with what takes it: the runtime, std, then each
+        // library, by its place.
+        let mut taken: Vec<(String, String, Option<usize>)> = (t.runtime.iter())
+            .map(|n| (n.to_string(), "the runtime, `temper-core`".into(), None))
+            .collect();
+        let std = (t.names)("std", &temper_tmpl::Metadata::default());
+        taken.extend(std.into_iter().map(|n| (n, "std".into(), None)));
+        for (i, config) in configs.iter().enumerate() {
+            // A library named std's or core's is that library, as
+            // `load_library` holds it to be, so takes their names.
+            if [STD_NAME, crate::corelib::NAME].contains(&config.name.as_str()) {
+                continue;
+            }
+            let names = (t.names)(&config.name, &metadata[i]);
+            taken.extend(
+                names
+                    .into_iter()
+                    .map(|n| (n, library(&config.name), Some(i))),
+            );
+        }
+        let mut found: Vec<(usize, String)> = Vec::new();
+        for (name, _, at) in &taken {
+            let Some(i) = *at else { continue };
+            let other = taken
+                .iter()
+                .find(|(n, _, there)| n == name && *there != Some(i));
+            if let Some((_, who, _)) = other {
+                let message = format!("{} names this library `{name}`, as it names {who}", t.class);
+                found.push((i, message));
+            }
+        }
+        for (i, config) in configs.iter().enumerate() {
+            let lists = (config.configs.iter())
+                .filter(|(key, _)| key == t.key)
+                .flat_map(|(_, values)| values);
+            for (property, value) in lists {
+                let Some(ConfigKind::Strings { package, .. }) = (t.properties.iter())
+                    .find(|p| p.name == property)
+                    .map(|p| p.kind)
+                else {
+                    continue;
+                };
+                let ConfigValue::Strings(items) = value else {
+                    continue;
+                };
+                for p in items.iter().filter_map(|item| package(item)) {
+                    if let Some((_, whose, _)) = taken.iter().find(|(n, _, _)| *n == p) {
+                        let message = format!(
+                            "{}'s `{property}` lists `{p}`, which names {whose}",
+                            t.class
+                        );
+                        found.push((i, message));
+                    }
+                }
+            }
+        }
+        for (i, message) in found {
+            let span = configs[i].span_for(t.key);
+            let problem = crate::config::Problem::new(span, &message);
+            configs[i].problems.push(problem);
+        }
     }
 }
 
@@ -194,7 +314,7 @@ pub fn dashed_from(text: &str) -> Option<String> {
 /// A name, if it's a dashed identifier as Kotlin's `DashedIdentifier`
 /// allows: ASCII letters, digits, and `-` or `_` between them, starting
 /// with a letter.
-fn dashed(name: &str) -> Option<String> {
+pub(crate) fn dashed(name: &str) -> Option<String> {
     let name = name.to_ascii_lowercase();
     let ok = name.starts_with(|c: char| c.is_ascii_lowercase())
         && !name.ends_with(['-', '_'])
@@ -227,10 +347,14 @@ pub fn work_root(sources: &Sources, dir: &str) -> String {
     ancestor(up.unwrap_or(0))
 }
 
-/// The libraries under a work root, in path order, each with its config
-/// read.
-pub fn find_libraries(sources: &Sources, root: &str) -> Vec<LibrarySources> {
-    find_libraries_ignoring(sources, root, None)
+/// The libraries under a work root, in path order, with their configs
+/// settled with a build's config classes ([`settle_configs`]).
+pub fn find_libraries(
+    sources: &Sources,
+    root: &str,
+    classes: &crate::config::Classes,
+) -> Vec<LibrarySources> {
+    find_libraries_ignoring(sources, root, None, classes)
 }
 
 /// The libraries under a work root, as [`find_libraries`] finds them,
@@ -240,6 +364,7 @@ pub fn find_libraries_ignoring(
     sources: &Sources,
     root: &str,
     extra: Option<&IgnoreFile>,
+    classes: &crate::config::Classes,
 ) -> Vec<LibrarySources> {
     let root = normalize(&slashed(root));
     let mut libraries = Vec::new();
@@ -257,8 +382,9 @@ pub fn find_libraries_ignoring(
         let path = (library.root.strip_prefix(&root))
             .unwrap_or(&library.root)
             .trim_start_matches('/');
-        library.config = Config::read(&text.unwrap_or_default(), path);
+        library.config = Config::new(&text.unwrap_or_default(), path);
     }
+    settle_configs(libraries.iter_mut().map(|l| &mut l.config), classes);
     libraries
 }
 
@@ -289,7 +415,7 @@ pub fn duplicate_names(libraries: &[LibrarySources]) -> Vec<&str> {
 
 /// The ignore files' names, in the order a directory's are read, so a
 /// `.temperignore` has the last word over a `.gitignore` beside it.
-const IGNORE_FILES: [&str; 2] = [".gitignore", ".temperignore"];
+pub const IGNORE_FILES: &[&str] = &[".gitignore", ".temperignore"];
 
 /// An ignore file named on the command line, as Kotlin's `--ignorefile`
 /// takes one: its patterns apply relative to its own directory, as in
@@ -329,10 +455,61 @@ pub fn ignore_file(sources: &Sources, root: &str, path: &str) -> Result<IgnoreFi
     Ok(IgnoreFile::parse("", scanned(&root), ""))
 }
 
+/// Whether the ignore file at `path` (`--ignorefile`'s) lists the
+/// directory `dir` itself, as a scan of its parent would see it. The
+/// ignore file's own directory is never listed, as its patterns start
+/// there. The error says why the file can't be read.
+pub fn ignore_file_lists(sources: &Sources, path: &str, dir: &str) -> Result<bool, String> {
+    let Ok(absolute) = std::path::absolute(slashed(dir)) else {
+        return Ok(false);
+    };
+    let absolute = normalize(&slashed(&absolute.to_string_lossy()));
+    let absolute = absolute.trim_end_matches('/');
+    let Some((parent, _)) = absolute.rsplit_once('/').filter(|(p, _)| !p.is_empty()) else {
+        return Ok(false);
+    };
+    let file = ignore_file(sources, parent, path)?;
+    Ok(file.decides(absolute, true) == Some(true))
+}
+
+/// Whether ignore files say to skip `path`, as a scan names it: `extra`
+/// (`--ignorefile`'s) has the last word, then `ignores`, outermost first.
+pub fn skipped(
+    ignores: &[IgnoreFile],
+    extra: Option<&IgnoreFile>,
+    path: &str,
+    is_dir: bool,
+) -> bool {
+    (extra.and_then(|f| f.decides(path, is_dir)))
+        .unwrap_or_else(|| ignore::ignored(ignores, path, is_dir))
+}
+
+/// Whether a scan goes into a directory by its name: not hidden ones,
+/// `temper.out` or `temper.keep`.
+pub fn scanned_dir(name: &str) -> bool {
+    !(name.starts_with('.') || name == "temper.out" || name == "temper.keep")
+}
+
+/// The ignore files of a directory with these entries, as a scan from
+/// `start` names it ([`scan_start`]), in [`IGNORE_FILES`]' order.
+pub fn dir_ignores(
+    sources: &Sources,
+    dir: &str,
+    start: &str,
+    entries: &[Entry],
+) -> Vec<IgnoreFile> {
+    (IGNORE_FILES.iter())
+        .filter(|&&name| entries.iter().any(|e| e.name == name && !e.is_dir))
+        .filter_map(|name| sources.read(&format!("{dir}/{name}")).ok())
+        .map(|text| IgnoreFile::parse(&text, start, ""))
+        .collect()
+}
+
 /// The ignore files above the work root, outermost first, up to its git
 /// repository's root, the nearest directory holding `.git`: none outside
 /// one, or for a work root that is one.
-fn ignores_above(sources: &Sources, root: &str) -> Vec<IgnoreFile> {
+pub fn ignores_above(sources: &Sources, root: &str) -> Vec<IgnoreFile> {
+    let root = &normalize(&slashed(root));
     let has = |dir: &str, name: &str| {
         (sources.list(dir).unwrap_or_default().iter()).any(|e| e.name == name)
     };
@@ -367,6 +544,12 @@ fn ignores_above(sources: &Sources, root: &str) -> Vec<IgnoreFile> {
     Vec::new()
 }
 
+/// A directory as a scan from it names what's under it, and as
+/// [`ignore_file`] sees it: `a/./b/` is `a/b`, and `.` is nothing.
+pub fn scan_start(dir: &str) -> String {
+    scanned(&normalize(&slashed(dir))).to_string()
+}
+
 /// A directory as the scan's paths start with it: nothing for `.`.
 fn scanned(dir: &str) -> &str {
     if dir == "." { "" } else { dir }
@@ -390,27 +573,15 @@ impl Scan<'_> {
     fn scan(&mut self, dir: &str, library: Option<usize>) {
         let sources = self.sources;
         let mut entries = sources.list(dir).unwrap_or_default();
-        let mut own = 0;
-        for name in IGNORE_FILES {
-            if entries.iter().any(|e| e.name == name && !e.is_dir) {
-                if let Ok(text) = sources.read(&format!("{dir}/{name}")) {
-                    self.ignores
-                        .push(IgnoreFile::parse(&text, scanned(dir), ""));
-                    own += 1;
-                }
-            }
-        }
+        let found = dir_ignores(sources, dir, scanned(dir), &entries);
+        let own = found.len();
+        self.ignores.extend(found);
         let path_of = |name: &str| match dir {
             "." => name.to_string(),
             _ => format!("{dir}/{name}"),
         };
         let (ignores, extra) = (&*self.ignores, self.extra);
-        entries.retain(|e| {
-            let path = path_of(&e.name);
-            let skip = (extra.and_then(|f| f.decides(&path, e.is_dir)))
-                .unwrap_or_else(|| ignore::ignored(ignores, &path, e.is_dir));
-            !skip
-        });
+        entries.retain(|e| !skipped(ignores, extra, &path_of(&e.name), e.is_dir));
         let library = if (entries.iter()).any(|e| e.name == CONFIG_FILE && !e.is_dir) {
             self.libraries.push(LibrarySources {
                 root: dir.to_string(),
@@ -425,7 +596,7 @@ impl Scan<'_> {
         for Entry { name, is_dir } in entries {
             let path = path_of(&name);
             if is_dir {
-                if !(name.starts_with('.') || name == "temper.out" || name == "temper.keep") {
+                if scanned_dir(&name) {
                     self.scan(&path, library);
                 }
             } else if let Some(i) = library {
@@ -445,13 +616,36 @@ impl Scan<'_> {
 
 /// Reads a library's sources and the modules they import, from std, and
 /// from the libraries in `all` (those of its work root), which imports
-/// name by their names. The error names a file that can't be read.
+/// name by their names. The error names a file that can't be read, or a
+/// library that takes core's name, [`crate::corelib::NAME`], or std's,
+/// `std`, but isn't that library in the compiler's own Temper checkout
+/// ([`is_checkout`]) or a copy of the built-in one, as editors write. Std from either is
+/// std: its root is [`Library::std_root`].
 pub fn load_library(
     sources: &Sources,
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
     let mut loaded = Library::new();
+    let root = &library.root;
+    let reserved =
+        |name: &str, what: &str| format!("{root}: {name} is reserved for Temper's {what}");
+    if library.config.name == crate::corelib::NAME {
+        if is_checkout(root, "core") {
+            loaded.core_root = Some(root.clone());
+        } else if !is_copy(sources, library, crate::corelib::SOURCES) {
+            return Err(reserved(crate::corelib::NAME, "core library"));
+        }
+    }
+    if library.config.name == STD_NAME {
+        let std_sources: Vec<(&str, &str)> = (crate::stdlib::FILES.iter().copied())
+            .filter(|&(path, _)| path != "config.temper.md")
+            .collect();
+        if !is_checkout(root, "std") && !is_copy(sources, library, &std_sources) {
+            return Err(reserved(STD_NAME, "std library"));
+        }
+        loaded.std_dir = Some(root.clone());
+    }
     loaded.libraries = (all.iter())
         .map(|l| (l.config.name.clone(), l.root.clone()))
         .collect();
@@ -461,6 +655,51 @@ pub fn load_library(
     }
     load_imports(sources, &mut loaded);
     Ok(loaded)
+}
+
+/// std's name, which only std may take ([`load_library`]).
+const STD_NAME: &str = "std";
+
+/// Whether a library's root is `lib/DIR` in this compiler's own Temper
+/// checkout, the one it was built from (by `CARGO_MANIFEST_DIR`): core's
+/// sources there are core's whatever their text ([`Library::in_core`]),
+/// as std's are std's. Only the build's own path counts, so no library
+/// gains core's powers by copying a checkout's layout; a compiler built
+/// from another checkout, or a release, sees none, and its editors use
+/// the copy of the built-in one they write.
+pub fn is_checkout(root: &str, dir: &str) -> bool {
+    let own = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../lib")
+        .join(dir);
+    let root = Path::new(root);
+    // As written, `..` and all, or else through links, as on disk.
+    let lexical = |path: &Path| {
+        let path = std::path::absolute(path).ok()?;
+        Some(normalize(&slashed(&path.to_string_lossy())))
+    };
+    let canonical = |path: &Path| std::fs::canonicalize(path).ok();
+    let lexical_root = lexical(root);
+    let canonical_root = canonical(root);
+    (lexical_root.is_some() && lexical_root == lexical(&own))
+        || (canonical_root.is_some() && canonical_root == canonical(&own))
+}
+
+/// Whether a library is a copy of built-in core's or std's `files`, as
+/// editors write for going to their definitions: its source files are
+/// those, by path from its root, each with the built-in text.
+fn is_copy(sources: &Sources, library: &LibrarySources, files: &[(&str, &str)]) -> bool {
+    library.files.len() == files.len()
+        && (library.files.iter()).all(|file| {
+            let rest = match library.root.as_str() {
+                "." => Some(Path::new(file)),
+                root => Path::new(file).strip_prefix(root).ok(),
+            };
+            let built_in = rest.and_then(|rest| {
+                let rest = slashed(&rest.to_string_lossy());
+                files.iter().find(|(path, _)| *path == rest)
+            });
+            built_in.is_some_and(|(_, text)| sources.read(file).is_ok_and(|read| read == *text))
+        })
 }
 
 /// Adds the files of each module that an `import` names, and of those
@@ -478,11 +717,8 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             return;
         }
         for dir in missing {
-            // The module's files, sorted, leaving out those that can't
-            // be read.
-            let entries = sources.list(&dir).unwrap_or_default();
-            for entry in entries.iter().filter(|e| !e.is_dir && is_source(&e.name)) {
-                let path = format!("{dir}/{}", entry.name);
+            // Leaving out files that can't be read.
+            for path in module_files(sources, &dir) {
                 if let Ok(text) = sources.read(&path) {
                     library.add_file(&path, &text, source_kind(&path));
                 }
@@ -492,9 +728,27 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
     }
 }
 
+/// The source files of a module's directory, as an import loads them:
+/// sorted, as listed, without a config, which is a module of its own, as
+/// a library's own files leave it out ([`find_libraries`]); none if it
+/// can't be listed.
+fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
+    let entries = sources.list(dir).unwrap_or_default();
+    (entries.iter())
+        .filter(|e| !e.is_dir && is_source(&e.name) && e.name != CONFIG_FILE)
+        .map(|e| format!("{dir}/{}", e.name))
+        .collect()
+}
+
 /// Whether a file name is a Temper source's.
 pub fn is_source(name: &str) -> bool {
     name.ends_with(".temper") || name.ends_with(".temper.md")
+}
+
+/// A file's kind by its name if it's a Temper source, as `temper fmt` and
+/// the language server's formatting decide, else `None`.
+pub fn file_kind(path: &str) -> Option<SourceKind> {
+    is_source(path).then(|| source_kind(path))
 }
 
 /// How to read a source: literate markdown, or plain Temper.

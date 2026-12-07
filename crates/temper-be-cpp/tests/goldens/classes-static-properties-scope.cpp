@@ -1,7 +1,9 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/core.hpp>
+#include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
+#include <memory>
 
 namespace static_properties_scope {
 
@@ -13,10 +15,14 @@ void global_init_init();
 struct Simple;
 
 struct Simple : public std::enable_shared_from_this<Simple> {
+ private:
   struct temper_statics {
     static temper::core::GlobalSlot<temper::core::Str> value;
     static temper::core::GlobalSlot<temper::core::Str> other;
   };
+  friend void global_init_init();
+
+ public:
   static temper::core::Str const & value();
   static temper::core::Str const & other();
   static std::shared_ptr<Simple> make();
@@ -26,6 +32,8 @@ struct Simple : public std::enable_shared_from_this<Simple> {
 
 // init.cpp
 #include <static-properties-scope/init.hpp>
+
+#include <temper-core/console.hpp>
 
 namespace static_properties_scope {
 
@@ -51,11 +59,11 @@ std::shared_ptr<Simple> Simple::make() {
 }
 
 static core::Str readSimpleValue() {
-  return Simple::temper_statics::value.value;
+  return Simple::value();
 }
 
 static core::Str readSimpleOther() {
-  return Simple::temper_statics::other.value;
+  return Simple::other();
 }
 
 void global_init_init() {

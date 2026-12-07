@@ -13,6 +13,7 @@ what isn't available yet says so.
 | [`run`](#run) | Builds the work root, then runs a library's top level with a backend's language |
 | [`repl`](repl.md) | An interactive shell for Temper (a backend language's own, with `-b`, isn't available yet) |
 | [`init`](#init) | Creates a new library: a `config.temper.md` and a first source file |
+| [`fmt`](#fmt) | Lays out Temper source in the standard style |
 | [`serve`](#serve-or-lsp) | Starts the language server for an editor, over standard input and output; `lsp` is the same |
 | [`version`](#version-license-and-licenses), `license`, `licenses` | About the tool itself |
 | [`help`](#help) | The commands, or one command's options |
@@ -31,7 +32,7 @@ the same wherever they're taken:
 | Option | Taken by | Meaning |
 |---|---|---|
 | `-w DIR`, `--workroot DIR` | `build`, `test`, `run`, `repl` | The [work root](#the-work-root) |
-| `-ign FILE`, `--ignorefile FILE` | `build`, `test`, `run`, `repl` | An [ignore file](#ignore-files) with the last word |
+| `-ign FILE`, `--ignorefile FILE` | `build`, `test`, `run`, `repl`, `fmt` | An [ignore file](#ignore-files) with the last word |
 | `-b BACKEND`, `--backend BACKEND` | `build`, `test`, `run` | A backend: `cpp`, `csharp`, `java`, `js`, `lua`, `py`, or `rust` ([target languages](../backends/README.md)), or `interp`, the interpreter, for `test` and `run`. `build` and `test` take it more than once |
 | `--no-connected` | `build`, `test`, `run` | Use the Temper bodies of `@connected` functions, where they have them, instead of each language's own code |
 | `-v`, `--verbose` | `build`, `test`, `run` | Say more: what was written, every test's result, what the code logs, and [hints](#diagnostics) |
@@ -89,12 +90,26 @@ releases also build their `data` backend). With `-o DIR`, it writes
 `DIR/BACKEND/LIBRARY/` instead, leaving `temper.out` alone: to look at
 one language's code, `temper build -b py -o /tmp/py`.
 
+It writes only files whose text changed, so the others keep their
+times and each language's build skips them. A generated file edited by
+hand is written again, saying `… was edited; regenerated` once. A file
+it generated before but no longer does, as for a module removed, is
+removed, unless it was edited since: then it's kept, saying so once.
+Files it never wrote are left alone, and it writes and removes nothing
+through a symbolic link: a link in `temper.out/BACKEND` fails that
+library's build. What it wrote is listed in
+`temper.out/BACKEND/.temper-manifest`; without it (or if it doesn't
+read), nothing is removed or warned of, so a module removed meanwhile
+leaves its files, which Java's and C#'s builds still compile; removing
+`temper.out/BACKEND` starts afresh. Earlier releases empty each
+library's directory first.
+
 Errors don't stop it: each is reported, every backend's code is still
 written, failing where it runs, and the exit status is 1.
 
 ## `test`
 
-    temper test -b BACKEND... [-w DIR] [-ign FILE] [--library NAME] [--no-connected] [-v] [--logformat text|json]
+    temper test -b BACKEND... [-w DIR] [-ign FILE] [--library NAME] [--no-connected] [--clean] [-v] [--logformat text|json]
     temper test [-b BACKEND|interp]... [-w DIR | DIR] [same] [--fuel N|none] [--timeout S|none] [--std DIR]
 
 Builds the libraries and runs their tests with each backend's own tools
@@ -132,10 +147,25 @@ interpreter with `-b interp`. It prints the tests that failed, or with
   the others' results still count. Earlier releases have no limit.
 - **Errors in an imported library** are reported once, under it, not
   again for each library importing it.
+- **Builds are incremental.** C++, Rust, Java, and C# keep their
+  builds in `temper.out/BACKEND` from run to run, so a second run
+  rebuilds only what changed: CMake, Cargo, and MSBuild go by files'
+  times, and javac compiles a library again when its sources, what
+  it uses, the packages configs list, or how it's compiled changes. A
+  change of compiler or its settings (`CXX`, `CXXFLAGS`,
+  `CMAKE_GENERATOR` and other CMake
+  variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache,
+  `TEMPER_STRICT_WARNINGS`) builds afresh. **`--clean`** builds everything afresh: it removes the
+  backend's build directories before writing any code (C++'s `.build` and
+  `LIBRARY/build`, Rust's `target`, Java's `.build` and
+  `LIBRARY/target/temper`, C#'s `bin` and `obj`), not generated files
+  that a missing manifest left behind; removing `temper.out/BACKEND`
+  drops those too. Earlier releases
+  build afresh each run.
 
 ## `run`
 
-    temper run --library NAME -b BACKEND [-w DIR] [--no-connected] [-v] [--logformat text|json]
+    temper run --library NAME -b BACKEND [-w DIR] [--no-connected] [--clean] [-v] [--logformat text|json]
     temper run [same] [-ign FILE] [-o DIR] [--timeout S|none] [--std DIR]
 
 Builds the work root for the backend, then runs the library's top
@@ -143,7 +173,9 @@ level with that language: Python imports its package, Node imports its
 module, Lua runs its `init.lua`, and Rust, C++, Java, and C# build its
 program quietly and run it. What it prints goes to standard output as
 it runs. With `-b interp`, it runs on the interpreter, writing no
-files. Errors fail the run, as in `build`, but don't stop it.
+files. Errors fail the run, as in `build`, but don't stop it. Its
+builds are incremental, and `--clean` builds afresh, as for
+[`test`](#test).
 
 What the program prints streams to standard output, once, as it runs,
 on the interpreter too (earlier releases print it after it finishes, on
@@ -176,6 +208,10 @@ What `test -b` and `run -b` start (`lua`, `python3`, Node and Mocha,
   which counts memory written, not address space reserved, which the
   JVM, .NET, and Node reserve far more of than they use, so they, and
   the compilers, have none.
+- **Parallel C++ compiles.** CMake runs `TEMPER_CXX_JOBS` compiles at
+  once, else one per CPU, four at most, which keeps a small machine's
+  memory free for other work; a value that isn't a whole number above
+  0 fails the build, saying so.
 
 Python runs in UTF-8 mode (`PYTHONUTF8=1`), so what it logs reads the
 same on every system.
@@ -195,6 +231,39 @@ Creates a library in `DIR`, by default the current directory, with a
 directory's name, dashed (`MyProj` gives `my-proj`), byte for byte as
 earlier releases write them. It fails, writing nothing, if `DIR`
 already has a `src` directory or a `config.temper.md`.
+
+## `fmt`
+
+    temper fmt [--check] [-ign FILE] [PATH]...
+
+Lays out each `.temper` and `.temper.md` file named, or under each
+directory named (the current one by default, skipping `temper.out`,
+`temper.keep`, hidden directories, symbolic links and other entries
+that aren't regular files, and what [ignore files](#ignore-files)
+list), in the standard style, rewriting
+only the files that change, each whole or not at all. In `.temper.md`
+files, only Temper code blocks change; prose is left exactly as
+written. With `--check`, it changes nothing, lists the files that need
+formatting, says how many files it checked, and exits with 1 if any
+need formatting, for CI.
+
+It has no style options and no line width: it sets spacing,
+indentation, and blank lines, keeps line breaks as written except in
+bracketed lists (laid out by their trailing commas and line breaks)
+and blocks over several lines (one statement per line), and never
+changes strings or prose, or comments' text beyond trailing space and
+their lines' indentation.
+[Formatting rules](fmt.md) has each rule, with examples.
+
+Code that doesn't parse is left as written, with an error and exit
+status 1, and it checks its own work: if formatting would change a
+file's tokens, comments, or parse tree, it leaves the file alone and
+says so.
+
+`--ignorefile FILE` skips more under the directories named, as for
+`build`, with each directory named in place of the work root, and a
+directory named that it lists; files named are formatted all the same.
+[Formatting rules](fmt.md#what-it-leaves-out) has an example.
 
 ## `serve`, or `lsp`
 
@@ -289,7 +358,7 @@ unchanged.
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Failure: errors in the code, a test that failed or didn't run, a library that didn't build, or a backend this build of `temper` was built without |
+| 1 | Failure: errors in the code, a test that failed or didn't run, a library that didn't build, a backend this build of `temper` was built without, or a file `fmt` couldn't format (or, with `--check`, that needs formatting) |
 | 2 | A usage error: an unknown command or option, a missing value, or a backend that doesn't exist |
 | 3 | Not available yet: `watch`, `doc`, `repl -b`, a backend of earlier releases, or `serve --port` |
 | 101 | A bug in Temper: it panicked, saying where on standard error. Please report it with what you ran |

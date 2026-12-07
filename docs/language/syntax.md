@@ -376,6 +376,11 @@ Ruby-style block functions (`f { ... }`) and flow-control like
 New := "new" Type "(" Args? ")"
 ```
 
+The dots and type arguments after `new` belong to its type, so
+`new ns.Box<Int>(x).m()` means `(new (ns.Box<Int>)(x)).m()`. Only a
+module namespace may qualify the class (`let ns = import(…)`); `new`
+without arguments, as `new C` or `new { k: v }`, is an error.
+
 ### Syntax for *StringExpr*
 
 ```ebnf
@@ -401,14 +406,15 @@ the function type wholly or partially.
 It may be followed by an `extends` clause that specifies marker interfaces
 that are super-types for the produced function value.
 
-The signature is followed by the double-semicolon token (`;;`) which is
-distinct from two, space-separated semicolons (`; ;`).
+The signature is followed by `=>`. (Before Temper 0.6.0 it was `;;`,
+which is now an error.)
 
+<!-- fmt: off -->
 ```temper
 someFunction /* <- callee */ {
   (x): ReturnType               // <- Optional signature
   extends SomeInterfaceType     // <- super types
-  ;;                            // <- double semicolon separator
+  =>                            // <- separator
 
   body
 }
@@ -465,7 +471,7 @@ A block lambda signature line like `(x: Int): ReturnType` or just
 `(x)` to take advantage of the more aggressive type inference for block
 lambdas than for declared functions.
 
-This is often followed by `;;` as it is part of
+It is followed by `=>`, maybe after supers, as it is part of
 [BlockLambdaSignatureAndSupers Syntax](#syntax-for-blocklambdasignatureandsupers).
 
 These syntactic constructs are interpreted as if preceded by
@@ -1020,13 +1026,13 @@ RegularDot := Expr ("." | "?.") SymbolValue?
 #### Syntax for *ReservedWord*
 
 ```ebnf
-ReservedWord := "nym" | "builtins" | "this" | "super"
+ReservedWord := "nym" | "this" | "super"
 ```
 
 #### Syntax for *SpecialDot*
 
 ```ebnf
-SpecialDot := "builtins" "." BuiltinName | "this" | (Lookahead: "super") Garbage
+SpecialDot := "this" | (Lookahead: "super") Garbage
 ```
 
 #### Syntax for *Specialize*
@@ -1075,7 +1081,7 @@ content from the expression, and the content after.
 
 ```temper
 "foo ${"bar"} baz"
-== "foo bar baz"
+  == "foo bar baz"
 // ✅
 ```
 
@@ -1087,7 +1093,7 @@ such as *Int*.
 ```temper
 let two = 2;
 "one ${two} three"
-== "one 2 three"
+  == "one 2 three"
 // ✅
 ```
 
@@ -1111,7 +1117,7 @@ easier.
 "A very long string ${
   // Breaking this string across multiple lines.
 }that runs on and on"
-== "A very long string that runs on and on"
+  == "A very long string that runs on and on"
 // ✅
 ```
 
@@ -1122,7 +1128,7 @@ the end of a line in a multi-quoted string.
 """
 "Line 1
 ~Line 2 ${}
-== "Line 1\nLine 2 "
+  == "Line 1\nLine 2 "
 // ✅
 ```
 

@@ -12,7 +12,10 @@
 //! - **Units:** a document belongs to the library around it, found as
 //!   `temper build` finds libraries (the nearest `config.temper.md`
 //!   above it, under its work root), or else stands alone. Each unit is
-//!   settled as one [`Analysis`], which answers for all its files.
+//!   settled as one [`Analysis`], which answers for all its files. A
+//!   library's `config.temper.md` stands alone too, and its problems are
+//!   those `temper build` reports: its exports checked against the config
+//!   classes [`serve`] is given ([`config_diagnostics`]).
 //! - **Staying current:** a change marks the document stale. Stale units
 //!   are analyzed again once typing pauses (a debounce), and their
 //!   diagnostics published; a question about a stale document analyzes
@@ -22,6 +25,17 @@
 //! - **std:** going to a definition in std writes std's sources, once,
 //!   to a directory in the system's temporary directory, for the editor
 //!   to open, as built-in std has no files of its own.
+//! - **Formatting** (`temper fmt`'s, for the whole document or the lines
+//!   of a range) answers from the open text alone, without analysis,
+//!   reusing its unit's parse when that's current. Its edits are the runs
+//!   of changed lines ([`line_edits`]), or for a range, the pieces of the
+//!   change within its lines, widened to whole comments and strings
+//!   ([`range_edits`]), checked as formatting checks its own result
+//!   ([`check_same`]). A document formatting refuses gets no edits and no
+//!   error. If it doesn't parse, that's all, as its syntax error is
+//!   already a diagnostic; otherwise (a lone `\r`, or, a bug, the result
+//!   would change the code) a `window/showMessage` warning says why, once
+//!   for each version of the document, so saving again doesn't nag.
 //! - **Panics,** bugs in tempest, don't end the server: each request and
 //!   each analysis runs under `catch_unwind`. A request that panics gets
 //!   an error response, an analysis that panics an "internal error"
@@ -35,16 +49,22 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 use temper_analysis::{Analysis, DeclKind, Position, byte_offset};
+use temper_frontend::config::Classes;
 use temper_frontend::library::{FileId, Level, Library};
-use temper_frontend::project::{find_libraries, library_of, load_imports, load_library, work_root};
+use temper_frontend::project::{
+    CONFIG_FILE, Config, find_libraries, library_of, load_imports, load_library, work_root,
+};
 use temper_frontend::settle::settle;
 use temper_frontend::sources::{Source, Sources};
 use temper_frontend::{corelib, stdlib};
+use temper_syntax::fmt::{FmtError, check_same, format_parsed};
+use temper_syntax::lex::{SourceKind, Token, TokenKind, lex};
 
 /// How long typing must pause before stale documents are analyzed again.
 const DEBOUNCE: Duration = Duration::from_millis(250);
@@ -88,19 +108,28 @@ pub fn write_message(out: &mut impl Write, body: &Value) -> io::Result<()> {
 
 /// Serves an editor over `input` and `output` until it says `exit`,
 /// returning the exit code: 0 after a `shutdown`, else 1. `std_dir`
-/// reads std from a directory rather than the built-in copy.
-pub fn serve(input: impl Read + Send + 'static, output: impl Write, std_dir: Option<String>) -> u8 {
-    serve_with_hook(input, output, std_dir, None)
+/// reads std from a directory rather than the built-in copy;
+/// `config_classes` are the config classes that libraries' configs are
+/// checked against, as `temper build` checks them (each backend's).
+pub fn serve(
+    input: impl Read + Send + 'static,
+    output: impl Write,
+    std_dir: Option<String>,
+    config_classes: Classes,
+) -> u8 {
+    serve_with_hook(input, output, std_dir, config_classes, None)
 }
 
 /// [`serve`], for tests, with a hook that makes a panic: an analysis of
 /// a unit whose open documents contain `panic_on` panics, as does the
-/// request `tempest/testPanic`.
+/// request `tempest/testPanic`; and with it, the request
+/// `tempest/testStats` answers with counts of the server's work.
 #[doc(hidden)]
 pub fn serve_with_hook(
     input: impl Read + Send + 'static,
     output: impl Write,
     std_dir: Option<String>,
+    config_classes: Classes,
     panic_on: Option<String>,
 ) -> u8 {
     let (send, receive) = mpsc::channel();
@@ -122,6 +151,7 @@ pub fn serve_with_hook(
     let mut server = Server {
         out: output,
         std_dir,
+        config_classes,
         docs: Vec::new(),
         units: Vec::new(),
         stale: HashSet::new(),
@@ -129,7 +159,10 @@ pub fn serve_with_hook(
         initialized: false,
         shut_down: false,
         std_copy: None,
-        panic_on,
+        hook: panic_on.map(|panic_on| Hook {
+            panic_on,
+            format_parses_reused: 0,
+        }),
     };
     loop {
         let message = match server.deadline {
@@ -165,6 +198,10 @@ struct Doc {
     path: String,
     uri: String,
     text: String,
+    /// Its version, the editor's count of its changes.
+    version: i32,
+    /// The version formatting last warned about, if any, so it warns once.
+    format_warned: Option<i32>,
 }
 
 /// What's analyzed together: a library, or a file on its own.
@@ -182,6 +219,8 @@ struct Unit {
 struct Server<W: Write> {
     out: W,
     std_dir: Option<String>,
+    /// The config classes configs are checked against.
+    config_classes: Classes,
     docs: Vec<Doc>,
     units: Vec<Unit>,
     /// Paths of documents changed since their unit was analyzed.
@@ -192,8 +231,16 @@ struct Server<W: Write> {
     shut_down: bool,
     /// Where std's sources were written for the editor, once they were.
     std_copy: Option<PathBuf>,
-    /// The test hook's text ([`serve_with_hook`]).
-    panic_on: Option<String>,
+    /// The test hook, only in tests ([`serve_with_hook`]).
+    hook: Option<Hook>,
+}
+
+/// The test hook ([`serve_with_hook`]): its text, and counts of the
+/// server's work for `tempest/testStats`.
+struct Hook {
+    panic_on: String,
+    /// How many formatting requests reused their unit's parse.
+    format_parses_reused: usize,
 }
 
 /// A panic's message, from its payload.
@@ -283,6 +330,8 @@ impl<W: Write> Server<W> {
                     path: path.clone(),
                     uri,
                     text: p.text_document.text,
+                    version: p.text_document.version,
+                    format_warned: None,
                 });
                 self.touch(path);
                 // Opening shows a document's problems at once.
@@ -295,6 +344,7 @@ impl<W: Write> Server<W> {
                 };
                 let path = uri_to_path(p.text_document.uri.as_str());
                 if let Some(doc) = self.docs.iter_mut().find(|d| d.path == path) {
+                    doc.version = p.text_document.version;
                     // Incremental sync: each change replaces a range, or,
                     // without one, the whole text.
                     for change in p.content_changes {
@@ -369,7 +419,24 @@ impl<W: Write> Server<W> {
         let sources = self.sources();
         let dir = parent(path);
         let root = work_root(&sources, &dir);
-        let libraries = find_libraries(&sources, &root);
+        // Finding libraries settles their configs, so it's under
+        // `catch_unwind` too.
+        let found = catch_unwind(AssertUnwindSafe(|| {
+            find_libraries(&sources, &root, &self.config_classes)
+        }));
+        let libraries = found.unwrap_or_else(|payload| {
+            let why = internal_error(
+                &format!("reading configs under {root}"),
+                &panic_message(&*payload),
+            );
+            eprintln!("temper lsp: {why}");
+            Vec::new()
+        });
+        // A library's config, whose problems are its config's
+        // ([`config_diagnostics`]), not its analysis's.
+        let config = (library_of(&libraries, &dir))
+            .filter(|lib| format!("{}/{CONFIG_FILE}", lib.root) == path)
+            .map(|lib| &lib.config);
         let (key, files, lib) = match library_of(&libraries, &dir) {
             Some(lib) if lib.files.iter().any(|f| f == path) => {
                 (lib.root.clone(), lib.files.clone(), Some(lib))
@@ -390,7 +457,7 @@ impl<W: Write> Server<W> {
         for file in &files {
             self.stale.remove(file);
         }
-        let hooked = (self.panic_on.as_deref()).filter(|marker| {
+        let hooked = (self.hook.as_ref().map(|h| h.panic_on.as_str())).filter(|marker| {
             (self.docs.iter()).any(|d| files.contains(&d.path) && d.text.contains(marker))
         });
         let analyzed = catch_unwind(AssertUnwindSafe(|| {
@@ -398,7 +465,13 @@ impl<W: Write> Server<W> {
                 panic!("test hook: a document contains {marker}");
             }
             let analysis = Analysis::new(settle(load()?));
-            let by_file = diagnostics_by_file(&analysis, &files);
+            let by_file = match config {
+                Some(config) => {
+                    let found = config_diagnostics(config);
+                    vec![(path.to_string(), found)]
+                }
+                None => diagnostics_by_file(&analysis, &files),
+            };
             Some((analysis, by_file))
         }));
         let (analysis, by_file) = match analyzed {
@@ -629,9 +702,106 @@ impl<W: Write> Server<W> {
                 });
                 answer(found.flatten())
             }
-            "tempest/testPanic" if self.panic_on.is_some() => panic!("test hook: {method}"),
+            "textDocument/formatting" => {
+                let p: lsp::DocumentFormattingParams = params(p)?;
+                answer(self.format(&uri_to_path(p.text_document.uri.as_str()), None))
+            }
+            "textDocument/rangeFormatting" => {
+                let p: lsp::DocumentRangeFormattingParams = params(p)?;
+                let path = uri_to_path(p.text_document.uri.as_str());
+                answer(self.format(&path, Some(p.range)))
+            }
+            "tempest/testPanic" if self.hook.is_some() => panic!("test hook: {method}"),
+            "tempest/testStats" if self.hook.is_some() => answer(json!({
+                "formatParsesReused": self.hook.as_ref().map_or(0, |h| h.format_parses_reused),
+            })),
             _ => Err((-32601, format!("no method {method}"))),
         }
+    }
+
+    /// The edits formatting an open document, or those of its lines in
+    /// `range`: none if formatting refuses it, with a warning saying why,
+    /// once for each version of the document, unless it doesn't parse
+    /// (a diagnostic already says so). A
+    /// range's last line is left out if it ends at the line's start, as a
+    /// selection of whole lines does. Each edit is a run of changed lines
+    /// ([`line_edits`]), or the range's pieces of the change, widened to
+    /// whole comments and strings ([`range_edits`]), their result checked
+    /// as formatting checks its own ([`check_same`]).
+    fn format(&mut self, path: &str, range: Option<lsp::Range>) -> Vec<lsp::TextEdit> {
+        let Some(i) = self.docs.iter().position(|d| d.path == path) else {
+            return Vec::new();
+        };
+        let Some(kind) = temper_frontend::project::file_kind(path) else {
+            return Vec::new();
+        };
+        let doc = &self.docs[i];
+        // Its unit's parse, if that's of this text.
+        let reused = (self.units.iter())
+            .flat_map(|u| &u.analysis.settled.library.files)
+            .find(|f| f.path == path && f.parsed.source() == doc.text)
+            .map(|f| &f.parsed);
+        if let (Some(hook), Some(_)) = (&mut self.hook, reused) {
+            hook.format_parses_reused += 1;
+        }
+        let own;
+        let parsed = match reused {
+            Some(parsed) => parsed,
+            None => {
+                own = temper_syntax::parse::parse(&doc.text, kind);
+                &own
+            }
+        };
+        let wanted = range.map(|r| {
+            let whole_lines = r.end.character == 0 && r.end.line > r.start.line;
+            let last = (r.end.line - u32::from(whole_lines)).max(r.start.line);
+            r.start.line as usize..last as usize + 1
+        });
+        let old = &doc.text;
+        let edits = format_parsed(parsed, kind).and_then(|text| match wanted {
+            None => Ok(line_edits(old, &text, kind)),
+            Some(wanted) => {
+                let edits = range_edits(old, &text, kind, wanted);
+                check_same(parsed, &apply_edits(old, &edits), kind).map(|()| edits)
+            }
+        });
+        let edits = match edits {
+            Ok(edits) => edits,
+            Err(why) => {
+                if matches!(why, FmtError::Unsafe(_)) {
+                    eprintln!("temper lsp: formatting {path}: {why}");
+                }
+                // Not parsing is already a diagnostic: no warning for it.
+                let doc = &mut self.docs[i];
+                let quiet = matches!(why, FmtError::Unparseable(_));
+                if !quiet && doc.format_warned != Some(doc.version) {
+                    doc.format_warned = Some(doc.version);
+                    let name = path.rsplit('/').next().unwrap_or(path);
+                    let message = format!("temper fmt: {name}: {why}");
+                    self.send(&json!({
+                        "jsonrpc": "2.0",
+                        "method": "window/showMessage",
+                        "params": {"type": 2, "message": message},
+                    }));
+                }
+                return Vec::new();
+            }
+        };
+        let old = &self.docs[i].text;
+        // Edits start at line starts, so most positions are a line's start;
+        // only the end of a last line without a line break needs counting.
+        let lines = 1 + old.matches('\n').count();
+        let end = std::cell::OnceCell::new();
+        let at = |line: usize| match line < lines {
+            true => lsp::Position::new(line as u32, 0),
+            false => *end.get_or_init(|| position(old, old.len() as u32)),
+        };
+        (edits.into_iter())
+            .map(|e| lsp::TextEdit {
+                range: lsp::Range::new(at(e.old.start), at(e.old.end)),
+                new_text: e.new_text,
+            })
+            .collect()
     }
 
     /// Runs a query at a position in a document, against its unit's
@@ -699,6 +869,21 @@ fn diagnostics_by_file(
         });
     }
     by_file
+}
+
+/// A library config's problems, as `temper build` reports them, found
+/// settling it with the config classes, as its own module, beside its
+/// work root's other configs; not its library's analysis's.
+fn config_diagnostics(config: &Config) -> Vec<lsp::Diagnostic> {
+    (config.problems.iter().cloned())
+        .map(|problem| lsp::Diagnostic {
+            range: range(&config.text, problem.span.start, problem.span.end),
+            severity: Some(lsp::DiagnosticSeverity::ERROR),
+            source: Some("temper".to_string()),
+            message: problem.message,
+            ..Default::default()
+        })
+        .collect()
 }
 
 /// A document's path and a position in it.
@@ -793,6 +978,7 @@ fn doc_symbol(source: &str, s: &temper_analysis::DocSymbol) -> lsp::DocumentSymb
         DeclKind::Function => K::FUNCTION,
         DeclKind::Let | DeclKind::Var | DeclKind::Parameter | DeclKind::Builtin => K::VARIABLE,
         DeclKind::TypeParameter => K::TYPE_PARAMETER,
+        DeclKind::Namespace => K::NAMESPACE,
     };
     lsp::DocumentSymbol {
         name: s.name.clone(),
@@ -829,6 +1015,8 @@ fn initialize_result() -> lsp::InitializeResult {
                 work_done_progress_options: Default::default(),
             })),
             document_symbol_provider: Some(lsp::OneOf::Left(true)),
+            document_formatting_provider: Some(lsp::OneOf::Left(true)),
+            document_range_formatting_provider: Some(lsp::OneOf::Left(true)),
             signature_help_provider: Some(lsp::SignatureHelpOptions {
                 trigger_characters: Some(vec!["(".to_string(), ",".to_string()]),
                 ..Default::default()
@@ -885,7 +1073,170 @@ fn completion_kind(kind: DeclKind) -> lsp::CompletionItemKind {
         DeclKind::Getter | DeclKind::Setter => K::PROPERTY,
         DeclKind::Builtin => K::VALUE,
         DeclKind::TypeParameter => K::TYPE_PARAMETER,
+        DeclKind::Namespace => K::MODULE,
     }
+}
+
+/// A run of changed lines: the old text's lines `old` (from 0, the end
+/// excluded) become `new_text`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct LineEdit {
+    pub old: std::ops::Range<usize>,
+    pub new_text: String,
+}
+
+/// The edits formatting `old` as `new` makes in the lines `wanted` (as a
+/// range of line numbers): the [`pieces`] of the change within them, once
+/// they're widened to take in whole every comment and string over
+/// several lines that they touch, as those move as a unit.
+pub fn range_edits(old: &str, new: &str, kind: SourceKind, wanted: Range<usize>) -> Vec<LineEdit> {
+    let tokens = token_lines(old, kind);
+    // Each comment's lines, and each string's, nested ones too.
+    let mut spans = Vec::new();
+    let mut opens = Vec::new();
+    for (t, lines) in &tokens {
+        match t.kind {
+            TokenKind::Comment => spans.push(lines.clone()),
+            TokenKind::LeftDelimiter => opens.push(lines.start),
+            TokenKind::RightDelimiter => {
+                if let Some(start) = opens.pop() {
+                    spans.push(start..lines.end);
+                }
+            }
+            _ => {}
+        }
+    }
+    spans.retain(|s| s.len() > 1);
+    // Overlapping spans merged, so taking in one can't bring in another.
+    spans.sort_by_key(|s| s.start);
+    let mut merged: Vec<Range<usize>> = Vec::new();
+    for s in spans {
+        match merged.last_mut() {
+            Some(last) if s.start < last.end => last.end = last.end.max(s.end),
+            _ => merged.push(s),
+        }
+    }
+    let mut wanted = wanted;
+    for s in &merged {
+        if s.start < wanted.end && wanted.start < s.end {
+            wanted = wanted.start.min(s.start)..wanted.end.max(s.end);
+        }
+    }
+    (pieces(old, new, &tokens, &token_lines(new, kind)).into_iter())
+        .filter(|e| wanted.start <= e.old.start && e.old.end <= wanted.end)
+        .collect()
+}
+
+/// `old` with `edits` made, as runs of its lines in order.
+pub fn apply_edits(old: &str, edits: &[LineEdit]) -> String {
+    let mut lines: Vec<&str> = old.split_inclusive('\n').collect();
+    for e in edits.iter().rev() {
+        lines.splice(e.old.clone(), [e.new_text.as_str()]);
+    }
+    lines.concat()
+}
+
+/// The runs of lines that differ between `old` and `new`, its formatted
+/// text, so an editor's cursor and folds stay where nothing changed: the
+/// [`pieces`] of the change, those next to each other joined. A line's
+/// break counts as part of it.
+pub fn line_edits(old: &str, new: &str, kind: SourceKind) -> Vec<LineEdit> {
+    let mut edits: Vec<LineEdit> = Vec::new();
+    for piece in pieces(old, new, &token_lines(old, kind), &token_lines(new, kind)) {
+        match edits.last_mut() {
+            Some(last) if last.old.end == piece.old.start => {
+                last.old.end = piece.old.end;
+                last.new_text += &piece.new_text;
+            }
+            _ => edits.push(piece),
+        }
+    }
+    edits
+}
+
+/// Each token of `text` with its lines (from 0, the end excluded), space
+/// aside. A token's last line is its last character's (a line comment's
+/// ends with its line break), or an empty one's its line (a multi-quoted
+/// string's close quote is at the start of the line after its last).
+fn token_lines(text: &str, kind: SourceKind) -> Vec<(Token, Range<usize>)> {
+    let breaks: Vec<usize> = (text.match_indices('\n')).map(|(i, _)| i).collect();
+    let line = |at: u32| breaks.partition_point(|&b| b < at as usize);
+    (lex(text, kind).into_iter())
+        .filter(|t| t.kind != TokenKind::Space)
+        .map(|t| {
+            let lines = line(t.start)..line(t.end.max(t.start + 1) - 1) + 1;
+            (t, lines)
+        })
+        .collect()
+}
+
+/// The smallest pieces in which `old` and `new` differ, each some lines
+/// of `old` and those of `new` that hold the same tokens (`old_tokens`
+/// and `new_tokens`, by [`token_lines`]), as formatting, which changes only
+/// space, keeps them: a line respaced, lines joined or split, a comment
+/// moved; and between those, blank lines respaced, removed or added.
+/// Texts whose tokens differ in number (no formatting's) are one piece,
+/// their lines that differ.
+fn pieces(
+    old: &str,
+    new: &str,
+    old_tokens: &[(Token, Range<usize>)],
+    new_tokens: &[(Token, Range<usize>)],
+) -> Vec<LineEdit> {
+    let a: Vec<&str> = old.split_inclusive('\n').collect();
+    let b: Vec<&str> = new.split_inclusive('\n').collect();
+    let real = |tokens: &[(Token, Range<usize>)]| -> Vec<Range<usize>> {
+        (tokens.iter())
+            .filter(|(t, _)| t.synthetic.is_none())
+            .map(|(_, lines)| lines.clone())
+            .collect()
+    };
+    let (ta, tb) = (real(old_tokens), real(new_tokens));
+    // Each piece's lines in `old` and in `new`.
+    let mut pairs = Vec::new();
+    if ta.len() == tb.len() {
+        // Blank lines between pieces: respaced one for one, the rest
+        // removed or added.
+        let blanks = |pairs: &mut Vec<_>, old: Range<usize>, new: Range<usize>| {
+            let n = old.len().min(new.len());
+            for k in 0..n {
+                pairs.push((
+                    old.start + k..old.start + k + 1,
+                    new.start + k..new.start + k + 1,
+                ));
+            }
+            pairs.push((old.start + n..old.end, new.start + n..new.end));
+        };
+        // The next lines of each not in a piece yet, and the next token.
+        let (mut i, mut j, mut k) = (0, 0, 0);
+        while k < ta.len() {
+            let (i0, j0) = (ta[k].start, tb[k].start);
+            blanks(&mut pairs, i..i0, j..j0);
+            // The tokens starting on the piece's lines on either side.
+            (i, j) = (ta[k].end, tb[k].end);
+            k += 1;
+            while k < ta.len() && (ta[k].start < i || tb[k].start < j) {
+                (i, j) = (i.max(ta[k].end), j.max(tb[k].end));
+                k += 1;
+            }
+            pairs.push((i0..i, j0..j));
+        }
+        blanks(&mut pairs, i..a.len(), j..b.len());
+    } else {
+        let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let rest = (a[same..].iter().rev())
+            .zip(b[same..].iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
+        pairs.push((same..a.len() - rest, same..b.len() - rest));
+    }
+    (pairs.into_iter())
+        .filter(|(old, new)| a[old.clone()] != b[new.clone()])
+        .map(|(old, new)| LineEdit {
+            old,
+            new_text: b[new].concat(),
+        })
+        .collect()
 }
 
 /// An LSP position: a line from 0 and a UTF-16 character in it.
@@ -1062,6 +1413,65 @@ mod tests {
         // Without a range, the whole text.
         apply_change(&mut text, change(None, "x"));
         assert_eq!(text, "x");
+    }
+
+    #[test]
+    fn line_edits_are_runs_of_changed_lines() {
+        // A line respaced, one split, and blank lines removed.
+        let old = "a\nb\nc\n\n\nd\ne f\ng\n";
+        let new = "a\n  b\nc\n\nd\ne\nf\ng\n";
+        let edits = line_edits(old, new, SourceKind::Standalone);
+        assert_eq!(
+            edits,
+            [
+                LineEdit {
+                    old: 1..2,
+                    new_text: "  b\n".to_string()
+                },
+                LineEdit {
+                    old: 4..5,
+                    new_text: String::new()
+                },
+                LineEdit {
+                    old: 6..7,
+                    new_text: "e\nf\n".to_string()
+                },
+            ]
+        );
+        assert_eq!(apply_edits(old, &edits), new);
+        // Insertions, deletions, a last line without a break, and nothing.
+        for (old, new) in [
+            ("a\nb\n", "a\nx\nb\n"),
+            ("a\nx\nb\n", "a\nb\n"),
+            ("a\nb", "a\nc"),
+            ("", "a\n"),
+            ("a\n", ""),
+            ("x\ny\nz\n", "z\ny\nx\n"),
+            ("same\n", "same\n"),
+        ] {
+            let edits = line_edits(old, new, SourceKind::Standalone);
+            assert_eq!(apply_edits(old, &edits), new, "{old:?} to {new:?}");
+        }
+        // Random texts of a few distinct lines.
+        let mut seed: u64 = 1;
+        let mut text = || {
+            let mut out = String::new();
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            for i in 0..(seed >> 60) {
+                out.push_str(["a\n", "b\n", "c"][((seed >> (i * 2 + 20)) % 3) as usize]);
+            }
+            out
+        };
+        for _ in 0..500 {
+            let (old, new) = (text(), text());
+            assert_eq!(
+                apply_edits(&old, &line_edits(&old, &new, SourceKind::Standalone)),
+                new,
+                "{old:?} to {new:?}"
+            );
+        }
     }
 
     #[test]

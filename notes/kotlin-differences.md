@@ -64,10 +64,73 @@ Language and frontend:
   makes a `Mark` and says "Cannot assign to A from Mark", at the same
   position. Kotlin also reports "Void expressions cannot be used as
   values" after "No signature matches" for an object literal no class
-  fits, a follow-on error tempest doesn't report.
+  fits, a follow-on error tempest doesn't report. Where the class
+  wanted, or named with `class:`, doesn't take a property, tempest says
+  so at the property, with what was likely meant ("Point has no
+  property `yy`; did you mean `y`?"), where Kotlin says "No signature
+  matches" of the whole literal (2026-11-25); and where the declared or
+  named class isn't declared, tempest reports only that, where Kotlin
+  also guesses a class from the names, as "Multiple types have matching
+  constructors".
   Test: settle/types.cases, "list literals typed from the type wanted",
-  "function literals typed from the type wanted", and "object literals
-  take their class from the type wanted".
+  "function literals typed from the type wanted", "object literals
+  take their class from the type wanted", and "object literals say
+  which property the class wanted lacks, and guess no class for an
+  undeclared type".
+- **`Deque` and `DenseBitVector` are std's `Queue` and `BitVector`**
+  (2026-11-23, RFC #671): both moved from core to a new std module,
+  `std/collections`, renamed, still `@connected` to the host types
+  Kotlin's backends use, which `is` and `as` can't target. Kotlin-era
+  code adds `let { Queue, BitVector } = import("std/collections");`
+  once (Kotlin Temper has no such module, so one source can't build on
+  both); without it, the undeclared name's error says the import to
+  add. Their Temper bodies run in the interpreter, which had them
+  built in. Backends' connection keys are
+  `std/collections.type Queue…` and `…BitVector…`, and the runtimes'
+  types named for them are renamed (Python's `temper_core.BitVector`,
+  Rust's `temper_core::Queue` and `BitVector`, Lua's `temper.Queue`
+  and `temper.BitVector` with `queue_*` and `bitvector_*` helpers, as
+  Lua spells std keys; C++'s `Queue::` and `BitVector::` helpers);
+  helpers named otherwise keep their names. Every backend agrees with
+  the body at the edges, where Kotlin's differed: `get` at a negative
+  index is `false` (Java, C#, and Rust threw; Lua could read a stored
+  one), `set` at one panics (JS ignored it, Lua stored it), a negative
+  capacity is none (Python, Java, C#, C++, and Rust threw or failed to
+  allocate), and JS's `set` far past the end grows enough (it grew by
+  doubling once, dropping the bit).
+  Test: funtests types/queue and types/bit-vector (ending on a
+  negative `set`) and algos/myers-diff on every backend;
+  settle/names.cases and settle-std/collections.cases.
+- **Module namespaces, and no `builtins`** (2026-11-20, RFC #671):
+  `let rx = import("std/regex")` binds a compile-time namespace, so
+  `rx.Regex` names that module's export, in code and types; Kotlin has
+  destructuring imports only. Using `rx` as a value, an unknown or
+  private member (with a suggestion for a near miss, as destructuring
+  now gives too), and exporting, typing, or `var` on a namespace are
+  errors. Tempest also drops Kotlin's `builtins.X` syntax and its
+  reserved word `builtins`: core's names stay in scope unqualified, and
+  code that must qualify one (where its module declares the same name)
+  imports core as a namespace, `let core = import("core")`, under any
+  name. A user's own `core` or `builtins`, as a module or a variable, is
+  an ordinary name. `new ns.C(x)` parses as `new (ns.C)(x)` (Kotlin's
+  parser takes `(new ns).C(x)`, an error), and only a namespace may qualify the class;
+  `new` without arguments, as `new { k: v }`, is its own error.
+  Test: settle-std/namespaces.cases; temper-syntax parse and ast
+  edge-cases.cases, "qualified new"; funtest imports/namespaces in
+  kit::GENERICS; to_tmpl.rs, `namespaces_translate_as_destructured_imports`;
+  funtests names/core-named and names/core-shadows in kit::NAMES;
+  temper-syntax/tests/ast/kotlin-build-tree-tests.cases,
+  "builtins".
+- **`Void` is never a value, and bounds are checked as types** (t854,
+  t853, 2026-11-21): `x: Void`, `List<Void>`, `Void?`, and a `Void`
+  result where a value is wanted are errors, where Kotlin lets some pass
+  or reports them at odd positions. A type argument's bound is checked
+  wherever the type is written (Kotlin: calls), `AnyValue` fits only
+  `AnyValue` there, and a parameter without `@out` or `@in` compares
+  arguments invariantly, as Kotlin does ([typing.md](typing.md), "Generic
+  types").
+  Test: settle/types.cases, "Void is never a value" and "type arguments
+  fit their bounds, in calls and in annotations"; core_capabilities.rs.
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
@@ -125,9 +188,21 @@ Language and frontend:
 - **One type representation** (`types.rs`), where Kotlin has `type/` and
   `type2/` bridged by `hackMapOldStyleToNew`. Done.
 - **Core's generic interface methods** (`Listed.map<O>`, `reduceFrom<O>`,
-  `reduceFromIndex<O>`, `Mapped.toListWith<T>`) as `@extension`
-  functions, so core needs no exemption from "overridable methods don't
-  allow generics". Planned ([typing.md](typing.md), "To explore later").
+  `reduceFromIndex<O>`, `Mapped.toListWith<T>`, `toListBuilderWith<T>`)
+  are `@extension` functions in tempest's core (`listedMap`,
+  `listedReduceFrom`, `listedReduceFromIndex`, `mappedToListWith`,
+  `mappedToListBuilderWith`), so core needs no exemption from
+  "Overridable methods don't allow generics", which Kotlin gives it
+  (2026-11-18). Calls read the same, `xs.map { … }` and `xs.map<Int> {
+  … }`; tmpl calls the functions, so backends' connection keys are
+  `core.listedMap()` and the like, and the generated code is the same
+  runtime helpers' calls as before. Unlike a library's extensions,
+  core's aren't yet callable by name, nor given all their type
+  arguments (`xs.map<Int, String>`): typing reads them as their types'
+  members.
+  Test: temper-frontend tests/settle.rs,
+  `core_declares_no_generic_interface_methods`; programs/functions, on
+  every backend.
 - **Generic overrides matched by position.** Kotlin compares methods'
   type parameters by identity, so an override of a generic method, as
   `h<U>(x: U): U` for an interface's `h<T>(x: T): T`, always differs
@@ -258,6 +333,13 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 ## Bugs in Kotlin Temper
 
 ### Language and types
+
+- **A type parameter can't be made or extended** (2026-11-21). Kotlin
+  reports `new T()` as "Malformed type reference", and crashes on
+  `interface I<T> extends T {}` (a `ClassCastException` in
+  `checkSealedExtension`). Temper reports "Cannot instantiate type
+  parameter T" and "Cannot extend type parameter T", in core too.
+  Test: temper-frontend/tests/settle/classes.cases.
 
 - **An undeclared name in a branch that never runs,** `if (DEBUG) {
   console.log("${missing}"); }` with `let DEBUG = false;`, isn't
@@ -429,9 +511,15 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   tempest also reports, 2026-11-13, connecting it as without a list); and a
   connected class can be the target of `is` or `as` only from a sealed
   supertype ("Connected types cannot be targeted with is or as runtime
-  type checks …"). Tempest treats them as ordinary classes for now and
-  reports none of these ([milestone-4.md](history/milestone-4.md), "`is` and
-  `as` checks"). Since Kotlin's #642 (connected fallback types), a
+  type checks …"), which tempest checks too (2026-11-23), for core's
+  connected types as well, whose `is` JS wrote wrongly (`x >= 0` for `x
+  is StringIndex` of any value); test: settle/class-types.cases,
+  "connected types are targeted only through sealed supertypes". Core
+  marks every type a backend supplies `@connected`, `Pair`, `Listed`,
+  `Mapped`, `SafeGenerator`, and `Console` too, which Kotlin's core
+  didn't, as std does `Queue` and `BitVector` (temper-driver's
+  `host_types` test, which checks std's types the backends name too).
+  Tempest doesn't report a user connecting an interface yet. Since Kotlin's #642 (connected fallback types), a
   connected class may have a complete Temper implementation, a body for
   every method, which the interpreter, backends not in its
   `@connected([...])` list, and `--no-connected` use. Tempest matches
@@ -445,10 +533,14 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   @connected function that lists backends needs a Temper body …"), at
   its name where Kotlin's position is empty, after its signature. Kotlin reports these only while generating code; tempest
   reports them while typing, in every module, skipping std's
-  connected classes and core-style ones that connect members. A bodiless
-  method of a user's connected class fails in the interpreter as "No
-  connected implementation of Counter.add", where it said "Abstract
-  method". Every backend reads a library's host files and chooses host
+  connected classes and core-style ones that connect members. A user's
+  connected class without a Temper implementation, every method bodiless,
+  takes host code on every backend, under `--no-connected` too, as
+  Kotlin's `TypeDeclChecker` counts its methods implemented (2026-11-20).
+  A bodiless method of a user's connected class, or a bodiless connected
+  function, panics in the interpreter as "No connected implementation of
+  Counter.add", as Kotlin's `AbstractPanic` does, so `temper test` reports
+  that rather than a bubble; tempest once failed with it instead. Every backend reads a library's host files and chooses host
   code or the Temper implementation as Kotlin's `ConnectedChoice.kt`
   does, with `--no-connected`, and Java and C# leave out a replaced
   `Counter.java` or `Counter.cs`. Where a backend needs host code that
@@ -460,7 +552,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   defaults either", and "connected functions that list backends need
   a body, as Kotlin's connected-backends"; each backend's
   `missing_host_code` and `kit::CONNECTED` runs, as is and under
-  `--no-connected`.
+  `--no-connected`; to_tmpl.rs `connected_class_without_temper_implementation`;
+  cli.rs `connecteds_*`.
 - **Declaration errors' positions** (2026-11-13): tempest reports
   Kotlin's "Constructor input s specified but there is already a
   constructor" without the constructors' positions Kotlin appends ("at
@@ -750,10 +843,17 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   quietly calls the first; tempest reports "No callee matches", as for
   several that don't fit. `x.name` read alone is "No member" in both;
   tempest hid that error where an extension was visible before.
-  `x.name<T>(…)` with explicit type arguments isn't an extension call
-  in tempest yet. Core's generic list methods (`Listed.map<O>` and its
-  kin) can become such extensions later ([typing.md](typing.md), "To
-  explore later"); they're still core's methods.
+  `x.name<T>(…)` with explicit type arguments is an extension call in
+  both, `f<T>(x, …)`, as Kotlin looks through them (2026-11-18); its
+  type arguments give all the extension's type parameters, in order,
+  as for a call of it by name (Kotlin's reading), or in tempest also
+  only those the receiver's
+  parameter's type doesn't name, as a method's own:
+  `[3].firstThrough<String> { … }` for `listFirstThrough<T, O>(ls:
+  List<T>, f: fn (T): O): O`. Core's generic list and map methods are
+  such extensions (above, "Core's generic interface methods").
+  Test: programs/functions (`firstThrough<String>`, `firstOr<Int>`), on
+  every backend.
   Test: settle/run.cases, "instance extensions, as Kotlin Temper's tests
   use them"; settle/types.cases, "instance extensions' errors, as
   Kotlin Temper reports them"; programs/functions and programs/modules,
@@ -799,6 +899,122 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 
 ### Interpreter, core and std
 
+- **Core's types enable only what core declares** (2026-11-19;
+  [core-capabilities.md](core-capabilities.md)). Kotlin gives every
+  class without a constructor a public one, core's too, so its typer
+  takes `new Int32()`, `new String()`, `new Void()` or `new List<Int>()`,
+  and it doesn't enforce private constructors, so `new Empty()` passes
+  too. Temper refuses `new` on a builtin class without a public
+  constructor ("Int32 is not a concrete type with a public
+  constructor", adapted from Kotlin's interpreter message), and every
+  class core exports now declares its constructor. Both refuse
+  extending a builtin class ("Cannot extend concrete type(s) String"),
+  which Temper previously let through to tmpl. Temper checks the type a
+  name evaluates to, so an alias, as `let I = Int32;`, is checked as
+  `Int32`. A sealed interface may be extended only in its own module,
+  as Kotlin's `checkSealedExtension` checks ("Cannot extend sealed type
+  S from C. C is not declared in the same module.", where Kotlin names
+  where `S` is declared in place of the first `S`); Kotlin's check
+  compares documents, one per module. The docs said "source file", but
+  Wherewith extends one from another file of its module. A static member core
+  doesn't declare, as `Int32.zzz`, is "No member zzz in Int32", as for a
+  class's, where both let it fail at run time. A user's class named as
+  a builtin type, as `class Int32`, is the user's own; typing took it
+  for the builtin.
+  Test: temper-frontend/tests/core_capabilities.rs.
+
+- **Private constructors are enforced per class** (2026-11-23, t856):
+  `new C()` outside `C` (and classes inside it), where `C`'s constructor
+  is private, is "C is not a concrete type with a public constructor",
+  as for core's classes, through an alias or an object literal too.
+  Stricter than Kotlin, which doesn't check, and consistent with private
+  methods, which both enforce per class. Core's own code still makes
+  its classes' values (`doneResult()`, `empty()`); `DoneResult`'s
+  constructor is now private, as `Promise`'s and `Empty`'s. Host-side
+  visibility (C#'s public constructors) is t838/t911's. Code that made
+  such a class elsewhere in its module (Kelpto's `SafeHtml`, made by a
+  top-level `sanitizeTree`) must move that into the class.
+  Test: settle/classes.cases, "private constructors are their class's
+  own", "a private constructor is its class's own"; core_capabilities.rs
+  (from another module, by name, namespace, and alias, and by an object
+  literal).
+
+- **A static and an instance member of one name** (2026-11-23, t922)
+  are an error: "Static property x and property x of C share a name;
+  a static and an instance member need different names", at the later
+  one, for properties, methods, getters, and setters, in classes and
+  interfaces. A static can't share an inherited instance member's name
+  either ("Static method x of C and method x of I share a name"), as
+  Java's static can't hide one; an interface's static isn't inherited,
+  so a class's instance member may share its name, as Java allows.
+  Kotlin groups members by kind and doesn't check, and its Java output
+  renames the static (`x2`).
+  Test: settle/classes.cases, "a static member and an instance member
+  can't share a name", "… with an inherited instance member".
+
+- **`Console`, `getConsole` and `Equatable` are nameable**
+  (2026-11-23), as Kotlin's core, the prelude, made them; Temper refused
+  them ("Console has not been declared"). `Equatable` stays sealed, so
+  it's a type and a bound (`T extends Equatable<T>`), with `Int32`,
+  `String`, `Boolean`, `Int64`, `Float64`, `Empty`, and
+  `StringIndexOption` its subtypes, as core declares. `console` is a
+  `Console`. tmpl doesn't translate an `Equatable` bound or a class
+  extending `Console` yet, nor JS, Lua and Rust a `Console` as a value.
+  Test: core_capabilities.rs; settle/builtins.cases, "Console,
+  getConsole, and Equatable are core's".
+
+- **No `Null` type** (t955, 2026-11-23). Kotlin's core exported `class
+  Null`, null's type, which code could name (`let n: Null = null;`).
+  Temper's core has none: null takes the nullable type its place wants,
+  and is `Never?` inside typing where it has none ([typing.md](typing.md),
+  "Null"). So `Null` is an undeclared name, free for a user's own
+  class, and a declaration given only null, as `let a = null;`, is an
+  error asking for a type, where Kotlin typed it `Null` or from later
+  uses. Programs that otherwise type-check behave the same. The
+  interpreter calls null "null" in its messages ("null is not a
+  function").
+  Test: core_capabilities.rs (`Null` undeclared, a user's `class Null`);
+  settle/types.cases, "null takes its type from where it goes" and
+  "null alone gives a declaration no type", "null alone, in a
+  function and a class, and its legal neighbors", and "a value that's
+  only null has no members and is no condition" (Kotlin: "No type for
+  subject of .isEmpty", "Expected value of type Boolean not Empty?"); analysis.rs,
+  hover_on_null_shows_its_place and hover_on_null_never_shows_never.
+
+- **`Bubble` isn't an `AnyValue`, and `Never<T>` has no values**, as
+  core's docs say (2026-11-19). Temper refuses `x is Bubble` and `x as
+  Bubble` ("Unrelated types cannot be targeted …") and a `Bubble` used
+  as an `AnyValue` ("Cannot assign to AnyValue from Bubble"), and
+  reports `x is Never<Int>` as "Runtime type check from AnyValue to
+  Never<Int32> can never succeed". Kotlin's run-time check rules
+  (`TypeFuns.kt`, `problems`) have no rule for either target, and skip
+  a `Never<T>` target's value type, so it likely takes both (not run
+  against Kotlin). `Bubble`, `Empty`, `GeneratorFn` and `Type` aren't
+  `MapKey`s, so they can't be map keys.
+  Test: temper-frontend/tests/core_capabilities.rs.
+
+- **`temper-core` is core's name** (2026-11-19). Kotlin builds core
+  from `lib/core` in its own tree. Temper builds core in, and takes a
+  library as core only as the `lib/core` of the checkout the compiler
+  was built from (its build path, not a layout any library could copy),
+  which editors open, whatever its text, or the built-in core's copy
+  editors write, file for file; building
+  any other library named `temper-core` is an error, so none gets core's
+  powers (as naming `_listify`) or writes over core's output.
+  Test: temper-frontend/tests/library_tests.rs,
+  `temper_core_is_reserved`. Likewise `std` (2026-11-21): the
+  compiler's own checkout's `lib/std`, or the copy of the built-in std that editors
+  write, builds and settles as std, its `@json` code and `@connected`
+  members its own, rather than beside the built-in std (whose
+  `JsonProducer` it took for another), and any other library named
+  `std` is an error. Test: `std_is_reserved`.
+
+- **Core's classes have no representation-only fields** (2026-11-21).
+  Kotlin's core declares a `private let content` on each builtin
+  class, which only backends' code sets, and its fields-initialized
+  check exempts them; Temper's core has none, its bodies read `this`
+  instead, so the exemption is gone (notes/core-bodies.md, "Fields").
+
 - **`Float64.toString` cuts at 16 digits** in the interpreter
   (`FormatDouble.kt`), so `0.30000000000000004` prints as
   `0.3000000000000000`, which doesn't read back; the Python and JS
@@ -829,6 +1045,27 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   does.
   Test: settle/run.cases, "a string index past the end panics, as
   String.get's docs say".
+- **Lists and strings out of bounds** (`ls[i]`, `set`, `add` and
+  `addAll` at an index, `removeLast` and `reduce` when empty, `s[i]` at
+  the end) panic on every backend and the interpreter, as core's docs
+  say, with one message, "index 3 out of bounds for length 3"
+  (2026-11-24). Kotlin's runtimes raised host exceptions or bubbled,
+  which `orelse` could catch (Python's `IndexError`, C++'s and Lua's
+  bubbles, JS's `ReferenceError` for an unimported `bubble`), and JS
+  and Lua let `set` at a negative index pass. A string's index and
+  length are in the backend's own units (UTF-8 bytes on Rust, C++, Lua,
+  and the interpreter; UTF-16 on JS, Java, and C#; code points on
+  Python), so only an ASCII string's message is the same everywhere.
+  JS's and Lua's `orelse` still catches these panics, as it does
+  `panic()` (see "Nullables in the backends"). Python's `removeLast` is
+  a runtime call rather than `.pop()`, about 60 ns more, the price of a
+  panic `orelse` can't catch. std's `Queue.removeFirst` when empty and
+  `BitVector.set` at a negative index panic the same way, a bit vector
+  giving length 0, since it has none.
+  Test: funtests types/list/index-past-end, builder-set-negative,
+  remove-last-empty, reduce-empty, types/string/index-at-end,
+  types/queue-empty, and types/bit-vector, whose ```panic blocks give the
+  whole message each backend's run must end in.
 - **`Int.toString(radix)`** fails outside 2 to 36, but core declares no
   `throws Bubble`. Tempest fails the same way; decide with builtin
   types' methods' signatures (history/milestone-4.md, slice 3).
@@ -846,6 +1083,35 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   Tempest reports the first failure.
   Test: settle/run.cases, "a failing async block doesn't stop the
   others".
+- **Builders changed by their own calls.** Kotlin's runtimes deadlock,
+  read freed memory, or lose data when a builder is added or spliced
+  into itself, or a callback changes the builder or map it walks:
+  Rust's `addAll(self)`, `splice(self)`, and any `sort` whose
+  comparison reads the builder deadlock (a lock held across the
+  call), and its `map` and `reduce` panic if the callback shrinks the
+  builder; C++'s `reduceFrom`, `map`, `filter`, `reduce`, `join`,
+  `sort`, and `Mapped`'s `forEach` and `toListWith` read freed or
+  destroyed items, and `splice(self)` inserts a vector's range into
+  itself; JS's `filter` keeping everything freezes the builder it was
+  given; Java, C#, and Lua splice in the builder as the removal left
+  it, and Lua's `addAll(self, at)` inserts values already moved.
+  Here, `addAll` and `splice` add the builder's values as they were
+  before the call, as Python's do; Rust's and C++'s callbacks walk a
+  snapshot, as the interpreter does (Rust's `MapBuilder.forEach` still
+  stops where the map shrinks, safely); JS's `filter` copies a
+  builder. A `sort` whose comparison adds or removes values panics on
+  every backend (decided 2026-11-19), where Kotlin's interpreter, C#,
+  JS, and Lua drop or keep what it added, and Java and Python throw
+  exceptions that `orelse` catches. Every backend sorts a copy, so a
+  comparison that changes the builder but not its length, as by setting
+  an item, has its change replaced by the sorted copy (2026-11-23; Python
+  failed with an `IndexError`, and Java and Lua kept the change). Which
+  values other callbacks see when they change what they walk is open
+  ([#671](https://github.com/temperlang/temper/issues/671)): the
+  interpreter, Rust, and C++ walk a snapshot, Python and Java the live
+  builder, and C# and Java throw their own exceptions for some.
+  Test: programs/callback-changes, which C++ runs under
+  AddressSanitizer.
 - **temper-regex-parser drops the code before a trailing dash** in a set:
   `/[a-]/` parses as `[-]`. Tempest keeps both (`regex.rs`).
   Test: temper-frontend/src/regex.rs, `parses_the_dialect`.
@@ -873,6 +1139,22 @@ ast/edge-cases.cases ("… which crashes Kotlin"), checked again under
 edits by `mutated_inputs_keep_parser_properties`; the stack overflow and
 exponential time in parse.rs, `deep_and_nested_inputs_parse`; the
 unclosed fence and `"\` in temper-syntax/tests/edge-cases.cases.
+
+**Quoted names after space** (2026-12-03; `lex.rs`, `quoted_name`).
+`nym`, then spaces or tabs, then a closed backtick string with no
+`${…}` lexes as one quoted name, as `` nym`a` `` does, its text the
+compact form (`Token::text`), so `` nym `a` `` and `` nym`a` `` are the
+same name, and `temper fmt` writes the compact form. Kotlin joins only
+the compact form, and the spaced one had no meaning, `nym` being
+reserved. Only `nym` itself joins: Kotlin joins any word starting with
+`nym` (`` nymph`x` `` became the word `` nymph`x` ``, not a tagged
+string). Recommended for Kotlin (`Lexer.kt`, the `quotedNamePrefix`
+check), or dropped once we no longer compare. The `quoted-name`
+deviation in `compat/deviations.py`.
+Test: temper-syntax/tests/edge-cases.cases, "nym quotes a name after
+spaces too…" and "nym and identifiers…"; ast/edge-cases.cases, "a quoted
+name after spaces is the compact one"; fmt/rules.cases, "a quoted name
+hugs its `nym`…".
 
 **Bracket recovery** (ours, 2026-11-06; `temper-syntax/src/balance.rs`).
 In Kotlin, one missing `)` or `]`, a stray `}`, or `a<b` without spaces
@@ -1074,6 +1356,33 @@ Other differences we won't copy:
 
 ## Later (backends and tooling)
 
+- **Doc strings from prose** (2026-11-20): as Kotlin's
+  `pickCommentToAttach`, a `/** … */` before a declaration documents
+  it; otherwise, in a `.temper.md` file, the first paragraph whose first
+  word is its name (ignoring case and `` ` `` or `*`), with what follows
+  it up to the declaration. Kotlin keeps the result as
+  `@docString(brief, long, location)` metadata on the tree; tempest
+  keeps each statement's run of doc comments and paragraphs on the
+  library and picks on request (`Library::doc_string`,
+  temper-frontend/src/docs.rs), with a span for the location. Both stay
+  Markdown (Kotlin's `docStringSymbol` doc says markup is removed; its
+  code doesn't remove it either). Where prose has only paragraphs, brief
+  and long match Kotlin's. Otherwise they differ (t890): the naming
+  paragraph must be top-level, and the doc is the Markdown from it to
+  the declaration as written, so lists keep their markers (Kotlin took
+  each item's paragraph alone), and block quotes, example fences, and
+  link reference definitions come along (Kotlin dropped them). HTML
+  blocks are left out, and a heading or thematic break ends a doc
+  (Kotlin went past them). The brief is the naming paragraph. Editors
+  and the REPL's `help` show prose docs where there's no `/** */`,
+  whose own rules hover keeps unchanged. Not yet: backends' doc comments
+  (Kotlin's Python doc strings and Javadoc). Test:
+  temper-frontend/src/docs.rs's unit tests;
+  temper-frontend/tests/settle.rs, `doc_strings_from_comments_and_prose`
+  and `rich_prose_docs_by_place_and_settled`;
+  temper-analysis/tests/analysis.rs, `hover_on_prose_docs`,
+  `signature_help_shows_prose_docs`, and `hover_core_prose_blocks`;
+  temper-lsp/tests/lsp.rs, `hover_shows_prose_docs`.
 - **Reachability** (2026-11-17): tmpl's `reach` pass marks what the
   library needs, what only tests do, and what nothing does, as Kotlin's
   `ReachabilityTracer` does in its frontend
@@ -1183,6 +1492,28 @@ Other differences we won't copy:
   lists every library under `dependencies`. Lua's rockspec lists them
   under `test_dependencies`, as Kotlin's does. Test: Python's
   tests/functional.rs, `test_only_libraries_grouped`.
+- **Generated files that would be one** (2026-11-20): a declaration
+  named like a file a backend generates (a class `AGlobal` in a module
+  whose functions Java and C# put in `AGlobal`, or a class `Logging`
+  beside C#'s `Logging.cs`), or two named alike but for case, which a
+  case-insensitive file system takes as one, is an error naming the
+  file (`temper_tmpl::clashing_paths`, which `temper_driver::translate`
+  checks for every backend). Kotlin's writes both, and the last
+  silently replaces the other, dropping the module's functions.
+  Test: tempest's tests/cli.rs, `generated_name_clashes_are_errors`.
+- **Python's `py.typed`** (2026-11-20): each library's package, std's
+  too, has an empty `py.typed` (PEP 561), as the runtime's always had,
+  so mypy and pyright read an installed library's annotations; Kotlin's
+  libraries have none, so checkers treat them as `Any`. Test: Python's
+  tests/functional.rs, `packages_marked_typed`.
+- **Lua's rockspecs install their modules** (2026-11-20): each rockspec,
+  the runtime's too, lists its modules in `build.modules` by the names
+  `require` takes (`fibonacci.helpers.deep`), and installs no tests;
+  Kotlin's lists none and copies the directory into the rock's own,
+  where `require` doesn't look, so `luarocks make` installed nothing
+  usable. Test: Lua's tests/functional.rs, `rockspecs_install` (where
+  LuaRocks is installed), and tests/tables.rs,
+  `runtime_rockspec_lists_each_module`.
 - **`@keepTest` in C++** (2026-11-17): a function marked `@keepTest`,
   kept for tests' host code, and the private functions only it and tests
   call, are defined, and it's declared in the header, only where
@@ -1262,12 +1593,53 @@ Other differences we won't copy:
   repository, which also goes in `RepositoryUrl` (Kotlin's is the
   repository). The rockspec's homepage, as the pom's URL, falls back to
   the repository. CMakeLists.txt's `project` has the description, where
-  Kotlin writes none. Each backend's names for a library (`pyName`,
-  `jsName`, `rustName`, `javaName`, `javaPackage`, `javaGroup`,
-  `javaArtifact`, and `csharpRootNamespace`) name its package and what
-  code that uses it imports, as Kotlin's, but an empty `javaPackage`,
-  which Kotlin takes as no package at all, counts as unset.
-  Test: crates/temper-driver/tests/metadata.rs.
+  Kotlin writes none. Each backend's names for a library, in its config
+  class (`PyConfig`'s `name`, `JavaConfig`'s `package`, …), name its
+  package and what code that uses it imports, as Kotlin's, but an empty
+  Java package, which Kotlin takes as no package at all, counts as
+  unset. Kotlin writes the version and metadata into package files as
+  given; tempest escapes them for each format (MSBuild's `$(…)`, `@(…)`,
+  `;`, `'`, and `%` too, as `%XX`), and a `version` that isn't SemVer
+  (`1.2.3`, `1.2.3-beta.1`, …), or config text holding control
+  characters other than tabs and line breaks, is a config error. Tests:
+  crates/temper-driver/tests/metadata.rs, crates/temper-frontend/src/config.rs,
+  and `hostile_versions_and_metadata_are_errors` in
+  crates/tempest/tests/cli.rs.
+
+- **Backend config classes** (2026-11-20, settled since 2026-11-25):
+  each backend gives its config class (`CSharpConfig`, `JavaConfig`,
+  …) as Temper source, with Kotlin's names and properties, and
+  `CppConfig` and `LuaConfig` with none, as Kotlin's placeholders.
+  Configs are settled and run as Temper, as Kotlin's are, so values may
+  be computed, but all of a build's at once, with the classes in one
+  shared module that each config imports unseen, where Kotlin plants
+  them in each config module; a config's own `import(…)`s are errors
+  for now (Kotlin's include modules, and tempest includes every module
+  anyway), and a `name` that isn't a dashed identifier is an error. The object takes its class from the declared type
+  (`export let java: JavaConfig = { … }`), as Kotlin's target typing
+  does, or names it (`class:`); mistakes are ordinary type errors. `dependencies` lists packages for host code, as Kotlin's,
+  in the same spellings, and malformed ones are errors where Kotlin
+  printed one and skipped them; npm names may be scoped
+  (`"@scope/name@1.0.0"`), which Kotlin's split at `@` rejected. Where
+  Kotlin's tools always fetch packages, tempest's fetch only those
+  listed: pip into `temper.out/py/.deps`, npm into `temper.out/js/.deps`
+  linked into `node_modules`, Cargo then not `--offline`, and Maven's
+  dependency plugin for Java's class path (no Maven otherwise).
+  Kotlin also read the older flat keys (`pyName`, `javaPackage`, …) where
+  a config class didn't set a value; tempest doesn't, so they're
+  ordinary values. An instance under another backend's name, a class
+  set twice, or a value not in its backend's form (each backend checks
+  its own) is a config error at its place in the file, where Kotlin
+  printed a console error and went on, or dropped the value. A config
+  file's code is only its code blocks, as in Kotlin; tempest once also
+  read `export let` lines in its prose. Tests:
+  crates/temper-frontend/src/config.rs,
+  crates/temper-driver/tests/config_classes.rs, crates/tempest/tests/cli.rs
+  (`typed_config_*`, `config_dependencies_in_package_files`, and
+  `connecteds_*`, Kotlin's `connecteds` test with real packages, as
+  written, each checking the generated code defines Bitset once, in host
+  code using the package; they fetch packages, so they run only with
+  `TEMPER_NETWORK_TESTS` set, as nightly.yml does).
 
 - **Ignore files** (2026-11-06): Kotlin reads one, the nearest
   `.temperignore` or `.gitignore` at or above where it starts (its
@@ -1701,8 +2073,10 @@ Other differences we won't copy:
     in. Host code plugs in its own with `temper.set_net_client` or
     `temper::core::net::set_client`.
   - **Test server:** one in the testkit, answering as Kotlin's
-    `TestWebServer`, on any free port, as Kotlin's suite picks one;
-    the net tests' goldens read it as 28461.
+    `TestWebServer`, on the first free port of 28461 to 28464, so the
+    generated code is the same each run and build caches hit, or else
+    any free one, as Kotlin's suite picks; the net tests' goldens read
+    it as 28461.
   Test: funtests `types/netresponse` and `netresponse-not-found` on
   every backend (C++'s logs, and Lua's where no Lua loads LuaSocket,
   are what a broken promise gives, as Kotlin's suite expects them to
@@ -1807,13 +2181,14 @@ copied Kotlin's:
   `n` under one lock and writes it under another, so two threads can
   both write the same value. Safe in Rust's sense, but not what a
   counter wants. Tempest's Rust backend reads and writes such an update
-  under one write lock (done 2026-10-30; [tmpl/profiles.md](tmpl/profiles.md#as-built-rust)).
+  under one write lock (done 2026-10-30; [tmpl/profiles.md](tmpl/profiles.md#as-built-rust)),
+  and a class `var`'s, `count += n` (2026-11-21).
   Kotlin's Rust output also fails clippy's deny-level
   `self_assignment` on `zero = zero` despite its `#![allow(warnings)]`,
   which allows only warn-level lints; tempest's too, being faithful,
   so its test allows that lint.
   Test: temper-be-rust/tests/functional.rs, `runs_and_lints`
-  (`THREADS`).
+  (`THREADS`, and `host-interop`'s tally).
 - **JS source maps that tools don't find:** Kotlin writes a `.js.map`
   beside each module but no `//# sourceMappingURL=` comment, so Node's
   `--enable-source-maps` and browsers never load it; its `sourceRoot`
@@ -2111,11 +2486,17 @@ copied Kotlin's:
   doesn't parse; tempest reserves it. And Kotlin says it supports Lua
   5.1 (its docs, and `lua >= 5.1` in its rockspecs, which tempest keeps
   for compatibility), but its output uses `goto` for every early return
-  and loop exit, which 5.1 can't parse (LuaJIT can). Tempest's uses
-  `goto` only for `continue` and for leaving an outer loop, so a program
-  without those parses on 5.1 too.
+  and loop exit, which 5.1 can't parse (LuaJIT can), and starts some
+  lines with `;`, which 5.1 takes only after a statement. Tempest's
+  parses on 5.1 (2026-11-20): no `goto` (a `continue`'s loop body is in
+  a `repeat … until true` that it leaves by `break`, and a jump leaving
+  more than one loop sets a flag, the module docs' "Jumps"), and a
+  statement starting with `(` in a `do … end`; the runtime's powersort
+  returns where it had `goto`s. On PUC 5.1, async code still fails (5.1
+  can't yield across `pcall`), as do negative zero and a few parses.
   Test: temper-be-lua/tests/functional.rs, `HIDING` (`end(goto: Int)`),
-  for the name; Lua 5.1 isn't tested.
+  for the name, and `parses_on_lua51`, where Lua 5.1's `luac` is
+  installed.
 - **Lua names hiding standard globals:** Kotlin's Lua escapes only
   keywords, so a local, parameter, or module value named `string`,
   `table`, `type`, `error`, or another of Lua's standard globals hides
@@ -2149,19 +2530,22 @@ copied Kotlin's:
   Test: temper-be-lua/tests/goldens/ (`types-int-shifty`),
   functional.rs, `runs` (`locals`, for the table).
 - **Stale files in `temper.out`** after renames break builds; record the
-  files each backend writes and delete only those no longer written. Tempest empties a library's directory before writing it
-  (2026-10-30), which also drops what builds and test runs left there.
-  Test: tempest/tests/cli.rs, `build_writes_temper_out`.
+  files each backend writes and delete only those no longer written.
+  Tempest does just that (2026-11-20; it emptied a library's directory
+  from 2026-10-30): `temper.out/BACKEND/.temper-manifest` lists what it
+  wrote, with hashes, so it removes what it no longer generates, warns
+  of generated files edited by hand (and writes them again), and leaves
+  everything else, such as builds, alone; it writes only files whose
+  text changed, so the tools' incremental builds work.
+  Test: tempest/tests/cli.rs, `build_writes_only_what_changed`.
 - **`tempest build` and `temper.out` (2026-10-30):** the same layout,
   `temper.out/BACKEND/LIBRARY/…`, package files, and runtime copy
   (`temper-core`, without its dotfiles and own tests, Lua's rockspec named
   for the version), checked against Kotlin's for the functional tests
   (`crates/tempest/tests/kotlin_layout.rs`). Intended differences: source
-  maps only for JS's modules so far; no zip for LuaRocks; no
-  `powersort/` in Lua's runtime, whose `init.lua` merge sorts (2026-11-26); a
-  `CMakeLists.txt` per C++ library (decided 2026-10-30); a library's
-  directory emptied before it's written, so no stale file survives (the
-  bug above); and no `data` backend, so the default backends are
+  maps only for JS's modules so far; no zip for LuaRocks; a
+  `CMakeLists.txt` per C++ library (decided 2026-10-30); a manifest of
+  what it wrote, so no stale file survives (the bug above); and no `data` backend, so the default backends are
   Kotlin's but that one. A library's config is read for its `export let
   KEY = "VALUE";` lines only, where Kotlin runs it as Temper.
   Test: tempest/tests/kotlin_layout.rs.
@@ -2294,7 +2678,13 @@ copied Kotlin's:
     `BaseException`, Java an `AssertionError`, C# `Environment.FailFast`,
     C++ the runtime's `panic()`, and Rust `panic!()`, none of which
     `orelse` catches. Not yet in JS and Lua, which still match Kotlin's
-    (their runtimes' panic is their bubble).
+    (their runtimes' panic is their bubble), and whose `orelse` also
+    catches a list's or string's index out of bounds, which panics
+    everywhere else. To fix (to-do t607): Lua's `temper.pcall` rethrows
+    what isn't a bubble (`error(err, 0)`, after checking no runtime path
+    uses a raw `error()` as a bubble); JS throws a `Panic` subclass,
+    which `orelse`'s `catch` rethrows; and `programs/nullables` gains an
+    `orelse` around an index out of bounds.
     Test: each backend's nullables golden (`checked`).
   - **`(do { panic(); 1 }) orelse 2`** fails Kotlin's build ("does not
     export symbol return__3"); tempest translates it, Rust leaving out
@@ -2424,7 +2814,9 @@ copied Kotlin's:
     makes NaN 0, and Python's rounds half to even; on LuaJIT and Lua
     5.1, Kotlin's Lua runtime misparses (`tonumber(s, 10)` takes
     `"2.0"`) and lets `float64_max` miss a NaN, so `types/string/read`
-    and `types/float/ops` run only on Lua 5.3 or later. (Its miscount
+    and `types/float/ops` run only on Lua 5.3 or later (`float64_max`
+    and `min` fixed since, runtime change 0025, so `types/float/ops`
+    runs everywhere). (Its miscount
     there, `countBetween` of the whole string without `utf8`, tempest's
     runtime fixes.)
 - **Divisions that can't fail, and maps, in the backends** (2026-11-03):
@@ -2726,6 +3118,21 @@ copied Kotlin's:
   - **Lua** bounds `---@generic IT: lib.I`, and types a local of a
     function's type parameter `any`, since LuaLS knows the `---@generic`
     name only in the function's own annotations.
+- **Type parameters bound to nullable types** (2026-11-23):
+  `firstOrNull<T>(ls: List<T>): T?` on a `List<String?>` holding
+  `null` gives null everywhere, where Rust's and C++'s `T?` nested
+  (`Some(None)`, which isn't null, and a `NullableParam` of one, which
+  threw when read): Rust flattens at the call, C++'s runtime flattens
+  the type (notes/tmpl/nodes.md, "Nullable type parameters"). A
+  parameter of type `T` with a default compiles on Rust, C#
+  (`Optional<T> y = default`), and C++ (its overload names `<T>`). A
+  null check on a bare `T` compiles on C# (`x == null`) and C++
+  (`core::is_null`); Rust refuses it, as it can't make it, where it was
+  always false. A lone `null` in a list literal no longer passes a null
+  `params`/varargs array (C#, Java). Not yet: inside a generic function,
+  Rust's `T?` of a nullable `T` still nests (RFC 684 would rule it out).
+  Test: programs/nullable-generics.temper.md and
+  generic-null-checks.temper.md.
 - **Parameters' defaults in the backends** (2026-11-01):
   Kotlin's surface for optional parameters (nullable, defaulting to null
   where the language can say so, overloads in Java and C++), with

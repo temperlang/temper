@@ -124,14 +124,14 @@ export async function run(): Promise<void> {
     const [first] = found;
     const [uri, range] = first && "uri" in first ? [first.uri, first.range] : [first?.targetUri, first?.targetSelectionRange ?? first?.targetRange];
     assert.ok(uri && range, "a location");
-    assert.match(uri.path, /\/temper-std-[0-9a-f]+\/core\/core\.temper$/);
+    assert.match(uri.path, /\/temper-std-[0-9a-f]+\/core\/numbers\.temper\.md$/);
     // Read-only on disk, and to VS Code, as the extension marks it
     // (readonly.ts).
     assert.equal((statSync(uri.fsPath).mode & 0o222), 0, "no write permission");
     const editor = await vscode.window.showTextDocument(uri, { selection: range });
     const core = editor.document;
-    assert.equal(core.languageId, "temper");
-    assert.match(core.lineAt(range.start.line).text, /^export let Int = Int32;/);
+    assert.equal(core.languageId, "temper-markdown");
+    assert.match(core.lineAt(range.start.line).text, /^\s*export let Int = Int32;/);
     assert.equal(core.getText(range), "Int");
     assert.equal(editor.selection.start.line, range.start.line);
     // A read-only editor drops edits made in it (though `edit` still
@@ -167,6 +167,30 @@ export async function run(): Promise<void> {
       return uri.toString();
     });
     assert.deepEqual(files.sort(), [shapes.toString(), uses.toString()].sort());
+  });
+
+  test("formatting on save, by default", async () => {
+    const tidy = vscode.Uri.joinPath(folder, "tidy.temper");
+    const doc = await vscode.workspace.openTextDocument(tidy);
+    await vscode.window.showTextDocument(doc);
+    const editor = vscode.workspace.getConfiguration("editor", { languageId: "temper" });
+    assert.equal(editor.get("formatOnSave"), true);
+    // The server formats once it has the document.
+    for (let tries = 0; ; tries++) {
+      const edits = await vscode.commands.executeCommand<vscode.TextEdit[] | undefined>(
+        "vscode.executeFormatDocumentProvider",
+        tidy,
+        { tabSize: 2, insertSpaces: true },
+      );
+      if ((edits?.length ?? 0) > 0) break;
+      assert.ok(tries < 600, "formatting edits");
+      await sleep(50);
+    }
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(tidy, new vscode.Position(2, 0), "let  d = c;\n");
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    assert.ok(await doc.save());
+    assert.equal(doc.getText(), "let c = f(a, b);\nlet d = c;\n");
   });
 
   const notes = vscode.Uri.joinPath(folder, "notes.temper.md");

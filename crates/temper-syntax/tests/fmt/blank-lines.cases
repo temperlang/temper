@@ -1,0 +1,98 @@
+# `temper fmt` cases for blank lines: the author's, but at most one in a
+# row, none at a file's start, and at a code block's edges.
+# Format and updating: see tests/fmt.rs.
+
+=== blank lines are the author's, but runs collapse to one
+class A {
+
+  let x: Int;
+
+
+
+  let y: Int;
+
+}
+let f(): Void {
+  g(
+
+    a,
+
+  );
+}
+--- formatted
+class A {
+
+  let x: Int;
+
+  let y: Int;
+
+}
+let f(): Void {
+  g(
+
+    a,
+
+  );
+}
+
+=== blank lines at the end of a file collapse to its one line break
+let x = 1;
+
+
+
+--- formatted
+let x = 1;
+
+=== blank lines at a code block's edges collapse to one (markdown)
+```temper
+
+
+
+let x=1;
+
+
+```
+
+```temper
+let y=2;
+  
+```
+
+--- formatted
+```temper
+
+let x = 1;
+
+```
+
+```temper
+let y = 2;
+
+```
+
+=== blank lines collapse, but stay at block edges; none at file start
+
+
+let a = 1;
+
+
+
+let b = 2;
+let f(): Void {
+
+  g();
+
+  h();
+
+}
+--- formatted
+let a = 1;
+
+let b = 2;
+let f(): Void {
+
+  g();
+
+  h();
+
+}

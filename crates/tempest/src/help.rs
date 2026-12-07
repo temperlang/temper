@@ -4,7 +4,7 @@
 
 /// Each command, alphabetically, with its line in `temper help`, and
 /// whether tempest has it yet.
-pub const COMMANDS: [(&str, &str, bool); 13] = [
+pub const COMMANDS: [(&str, &str, bool); 14] = [
     (
         "build",
         "Brings Temper libraries under the work root up to date.",
@@ -14,6 +14,11 @@ pub const COMMANDS: [(&str, &str, bool); 13] = [
         "doc",
         "Generates documentation for Temper libraries (not available yet).",
         false,
+    ),
+    (
+        "fmt",
+        "Lays out Temper source files in the standard style.",
+        true,
     ),
     ("help", "Prints help text for a command and exits.", true),
     (
@@ -113,6 +118,13 @@ const TIMEOUT: &str = "    --timeout S|none
             if it runs over; as TEMPER_TIMEOUT. none for no limit.
 ";
 
+const CLEAN: &str = "    --clean
+            On a backend, build everything afresh: remove its build
+            directories (CMake's, Cargo's target, MSBuild's bin and obj,
+            javac's classes) first, rather than rebuilding only what
+            changed.
+";
+
 const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
@@ -156,7 +168,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\
@@ -176,7 +188,7 @@ pub fn command(name: &str) -> Option<String> {
              {TIMEOUT}\
              \x20           The program itself has none by default; each step that\n\
              \x20           builds it, 600.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
         ),
         "init" => "usage: temper init [-o DIR]\n\
              \n\
@@ -202,6 +214,34 @@ pub fn command(name: &str) -> Option<String> {
              \x20           Semantic tokens; none are sent yet, so all\n\
              \x20           three are as none.\n\
              {STD}"
+        ),
+        "fmt" => format!(
+            "usage: temper fmt [--check] [-ign FILE] [PATH]...\n\
+             \n\
+             Lays out Temper source in the standard style, rewriting each .temper\n\
+             and .temper.md file that needs it; in .temper.md files, only Temper\n\
+             code blocks. A directory means the files under it, skipping\n\
+             temper.out, temper.keep, hidden directories, symbolic links and\n\
+             other entries that aren't regular files, and what .gitignore and\n\
+             .temperignore files (those above it too, up to its git repository's\n\
+             root), and --ignorefile's, list; no PATH means the current directory. Files and links named are formatted all the\n\
+             same. Each file is written whole or not at all.\n\
+             \n\
+             It sets spacing, indentation, and blank lines, and keeps line breaks\n\
+             as written except in bracketed lists, which its trailing commas and\n\
+             line breaks lay out, and blocks over several lines, which get one\n\
+             statement per line. Strings never change, and comments' text only\n\
+             loses trailing space and moves with its lines (a doc comment gets a\n\
+             `*` gutter, lined up). Code that doesn't parse, has a carriage return\n\
+             without a line feed, or that formatting would change the meaning of,\n\
+             is left as written, with an error. Exits with 1 if a file couldn't\n\
+             be formatted.\n\
+             \n\
+             Options:\n\
+             \x20   --check\n\
+             \x20           Change nothing; list the files that need formatting,\n\
+             \x20           and exit with 1 if there are any.\n\
+             {IGNOREFILE}"
         ),
         "help" => "usage: temper help [COMMAND]\n\
              \n\
