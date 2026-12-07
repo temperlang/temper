@@ -63,7 +63,7 @@ error 35..42: missing has not been declared
 log before
 Failed: missing has not been declared
 
-=== a name not in NFKC is an error at the name, naming the code point not allowed
+=== a name not in NFKC is an error at the name, naming the code point where NFKC stops
 let µs = 1;
 console.log(µs.toString());
 --- settled
@@ -71,9 +71,9 @@ console.log(µs.toString());
   (Let ^µs:0 1)
   (Call (Call . console \log) (Call (Call . µs:0 \toString)))
   #void)
-error 4..7: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
-error 25..28: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
-Failed: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
+error 4..7: `µs` isn't in NFKC form from U+00B5 on
+error 25..28: `µs` isn't in NFKC form from U+00B5 on
+Failed: `µs` isn't in NFKC form from U+00B5 on
 
 === std's collections, and core's old names for them, say the import to add
 let q: Deque<Int> = new Deque<Int>();

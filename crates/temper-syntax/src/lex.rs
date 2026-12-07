@@ -171,7 +171,7 @@ pub fn lex(text: &str, kind: SourceKind) -> Vec<Token> {
         line_kind: None,
         pre_div: false,
         last_kind: None,
-        open_angles: 0,
+        angles: Angles::default(),
         kind: None,
         error: None,
         blocks: if markdown {
@@ -426,8 +426,7 @@ struct Lexer {
     /// Whether a `/` here means division rather than a regex.
     pre_div: bool,
     last_kind: Option<TokenKind>,
-    /// How many `<` angle brackets are open, so `>>` can close two.
-    open_angles: u32,
+    angles: Angles,
     /// Kind and error of the token being scanned.
     kind: Option<TokenKind>,
     error: Option<LexError>,
@@ -435,6 +434,42 @@ struct Lexer {
     blocks: Vec<Block>,
     block_index: usize,
     tokens: Vec<Token>,
+}
+
+/// How many `<` angle brackets are open inside the innermost other
+/// bracket, so `>>` can close two, but `>` in `List<f(a > b)>` none.
+#[derive(Default)]
+struct Angles {
+    open: u32,
+    /// The counts for the brackets around, as bracket recovery pairs them:
+    /// quotes too, and a `{` or `;` closes the `<`s open before it.
+    outer: Vec<u32>,
+}
+
+impl Angles {
+    /// Saves or restores the count of open `<`s at brackets other than
+    /// angles, returning whether `text` is one.
+    fn count_brackets(&mut self, kind: TokenKind, text: &str) -> bool {
+        match (kind, text) {
+            (TokenKind::LeftDelimiter, _) | (TokenKind::Punctuation, "(" | "[" | "\\(") => {
+                self.outer.push(self.open);
+                self.open = 0;
+            }
+            (TokenKind::Punctuation, "{" | "${" | "\\{" | "\\u{") => {
+                self.outer.push(0);
+                self.open = 0;
+            }
+            (TokenKind::RightDelimiter, _) | (TokenKind::Punctuation, ")" | "]" | "}") => {
+                self.open = self.outer.pop().unwrap_or(0);
+            }
+            (TokenKind::Punctuation, ";") => {
+                self.open = 0;
+                return false;
+            }
+            _ => return false,
+        }
+        true
+    }
 }
 
 impl Lexer {
@@ -546,19 +581,21 @@ impl Lexer {
                 // `<` right after a value, as in `List<`, may open angle brackets.
                 "<" => {
                     let after_value = self.last_kind.is_some_and(|k| !k.is_ignorable());
-                    self.open_angles += after_value as u32;
+                    self.angles.open += after_value as u32;
                     after_value
                 }
                 ">" => {
-                    let closes = self.open_angles != 0;
-                    self.open_angles -= closes as u32;
+                    let closes = self.angles.open != 0;
+                    self.angles.open -= closes as u32;
                     closes
                 }
-                "(" | ")" | "{" | "}" | "[" | "]" | "</" | "\\(" | "\\{" | "${" | "\\u{" => true,
-                _ => false,
+                "</" => {
+                    self.angles.open += 1;
+                    true
+                }
+                _ => self.angles.count_brackets(kind, text),
             },
-            TokenKind::LeftDelimiter | TokenKind::RightDelimiter => true,
-            _ => false,
+            _ => self.angles.count_brackets(kind, text),
         };
         let error = self.error;
         self.tokens.push(Token {
@@ -663,7 +700,7 @@ impl Lexer {
                     let continues = match c {
                         '<' => matches!(after, b'<' | b'=' | b'/'),
                         // Split `>>` when closing angle brackets.
-                        '>' => self.open_angles == 0,
+                        '>' => self.angles.open == 0,
                         _ => true,
                     };
                     if continues {
@@ -1035,7 +1072,7 @@ impl Lexer {
                     // `<` only joins `<<`, `<=` and the like.
                     '<' => !matches!(before, b'=' | b'<') && !matches!(after, b'=' | b'<'),
                     // `>` only joins arrows and comparisons, so `x>` stays an angle bracket.
-                    '>' => self.open_angles > 0 || !matches!(before, b'-' | b'=' | b'>' | b'<'),
+                    '>' => self.angles.open > 0 || !matches!(before, b'-' | b'=' | b'>' | b'<'),
                     _ => false,
                 },
                 CharKind::Dot => after.is_ascii_digit(),
@@ -1299,6 +1336,7 @@ impl Lexer {
     }
 
     fn synthetic(&mut self, pos: usize, synthetic: Synthetic, kind: TokenKind, may_bracket: bool) {
+        self.angles.count_brackets(kind, synthetic.text());
         let pos = pos as u32;
         self.tokens.push(Token {
             kind,

@@ -54,9 +54,11 @@ pub fn is_nfkc(text: &str) -> bool {
 /// from being in NFKC: the end of its shortest prefix that isn't. For the
 /// error at a word, which names it.
 pub fn first_unnormalized(text: &str) -> Option<usize> {
-    (text.char_indices())
-        .find(|&(i, c)| !is_nfkc(&text[..i + c.len_utf8()]))
-        .map(|(i, _)| i)
+    // Every prefix of NFKC text is NFKC too, so a binary search finds the
+    // shortest that isn't, in O(n log n) rather than checking each.
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let n = chars.partition_point(|&(i, c)| is_nfkc(&text[..i + c.len_utf8()]));
+    chars.get(n).map(|&(i, _)| i)
 }
 
 /// The canonical combining class of `c`.
@@ -193,5 +195,24 @@ mod tests {
         assert_eq!(first_unnormalized("cafe\u{301}"), Some(4));
         assert_eq!(first_unnormalized("\u{1112}\u{1161}"), Some(3));
         assert_eq!(first_unnormalized("caf\u{e9}"), None);
+    }
+
+    #[test]
+    fn first_unnormalized_in_long_words_is_quick() {
+        let started = std::time::Instant::now();
+        // Precomposed letters, then marks that may compose but don't.
+        let letters = "\u{e9}".repeat(20_000);
+        let marks = format!("\u{e1}{}", "\u{301}".repeat(20_000));
+        for word in [&letters, &marks] {
+            assert_eq!(first_unnormalized(word), None);
+            let bad = format!("{word}\u{b5}");
+            assert_eq!(first_unnormalized(&bad), Some(word.len()));
+        }
+        // Under a second unloaded; checking each prefix took minutes.
+        assert!(
+            started.elapsed().as_secs() < 10,
+            "took {:?}",
+            started.elapsed()
+        );
     }
 }

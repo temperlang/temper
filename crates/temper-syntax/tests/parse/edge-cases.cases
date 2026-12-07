@@ -87,10 +87,22 @@ x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
 
-=== a close bracket closes past an open `</`, where Kotlin takes it as an operand
+=== an open `</` gets a `>` before the `}`, with its error at the `</`
 if (a) { b </ } c
 --- tree
-(CallJoin (Curly (Paren if "(" a ")") { (Angle b </) }) callJoin: c)
+(CallJoin (Curly (Paren if "(" a ")") { (Angle b </ >) }) callJoin: c)
+bracket 11..13: UnclosedAngle(None)
+
+=== an open `</` in parentheses gets a `>` before the `)`
+f(a </ b);
+--- tree
+(Semi (Paren f "(" (Angle a </ b >) ")") ;)
+bracket 4..6: UnclosedAngle(None)
+
+=== a `>` closes a `</`
+f(a </ b > c)
+--- tree
+(Paren f "(" (Angle a </ b >) c ")")
 
 === a closer added at the end closes a `<` left open with a `>` first, as `)` does
 f(a<b, c
@@ -110,8 +122,8 @@ bracket 7..7: Unclosed { open: "[", close: "]", line: 1 }
 f(a<[b)
 --- tree
 (Paren f "(" (Angle a < (SquareGroup "[" b "]") >) ")")
-bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
 bracket 3..4: UnclosedAngle(None)
+bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
 
 === a `<` open at the end gets a `>`, as before `;`
 a<b
@@ -142,10 +154,60 @@ x = List<f(a > b)>
 --- tree
 (Eq x = (Angle List < (Paren f "(" (Gt a > b) ")") >))
 
-=== `>`s in a call's arguments, whether or not the lexer took them for closers, don't close the `<`
+=== `>`s in a call's arguments don't close the `<`, spaced or not
 List<f(a>b, c > d)>
 --- tree
 (Angle List < (Paren f "(" (Comma (Gt a > b) , (Gt c > d)) ")") >)
+
+=== operators starting with `>` stay whole in brackets inside a `<`
+x = List<f(a >= b, c >> d, e -> g, [h >>= i], { j => k })>
+--- tree
+(Eq
+  x
+  =
+  (Angle
+    List
+    <
+    (Paren
+      f
+      "("
+      (ThinArrow
+        (Comma (Ge a >= b) , (GtGt c >> d) , e)
+        ->
+        (Comma
+          g
+          ,
+          (SquareGroup "[" (GtGtEq h >>= i) "]")
+          ,
+          (CurlyGroup { (Arrow j => k) })))
+      ")")
+    >))
+
+=== a `<` closed by recovery at `;` leaves the `>=` after it whole
+a<b; c >= d
+--- tree
+(Semi (Angle a < b >) ; (Ge c >= d))
+bracket 1..2: UnclosedAngle(Some("a < b"))
+
+=== a `>` in a string's hole doesn't close the `<` outside
+f<T>("${a > b}", "${c >= d}")
+--- tree
+(Paren
+  (Angle f < T >)
+  "("
+  (Comma
+    (ParenGroup "(" (QuotedGroup "\"" (DollarCurly ${ (Gt a > b) }) "\"") ")")
+    ,
+    (ParenGroup "(" (QuotedGroup "\"" (DollarCurly ${ (Ge c >= d) }) "\"") ")"))
+  ")")
+
+=== a `>>` closes two `<`s, and a `>>=` after them stays whole
+let b: A<B<C>> = d; e >>= 1
+--- tree
+(Semi
+  (Eq (HighColon [let b] : (Angle A < (Angle B < C >) >)) = d)
+  ;
+  (GtGtEq e >>= 1))
 
 === spaced `<` and `>` are comparisons
 a < b > c

@@ -3,8 +3,7 @@
 //! so one missing or extra bracket stays one local error instead of
 //! swallowing the rest of the file.
 //!
-//! Tokens that already balance are left alone, but for `>`s below, so
-//! code that's well formed parses as in Kotlin. Otherwise:
+//! Tokens that already balance are left alone. Otherwise:
 //!
 //! - An unclosed `(` or `[` gets a synthetic closer at the nearest
 //!   plausible place among its own tokens: before a line indented at or
@@ -17,12 +16,11 @@
 //!   its `}`, which goes before its first line at or left of its own.
 //! - Brackets left open at the end close where they should, as above,
 //!   replacing the lexer's closers at the end.
-//! - A `<` still open at a close bracket, real or added, at `;` or `{`,
-//!   or at the end gets a synthetic `>` too, at the same kind of place,
-//!   with its error at the `<`. A `>` with no `<` to close is
-//!   greater-than, even in tokens that otherwise balance; any `>` closes
-//!   a `<` open innermost, though the lexer, counting `<`s blind to other
-//!   brackets, may not mark it, as the last in `List<f(a>b)>`.
+//! - A `<` or `</` still open at a close bracket, real or added, at `;`
+//!   or `{`, or at the end gets a synthetic `>` too, at the same kind of
+//!   place, with its error at the `<`. The lexer marks a `>` as a closer
+//!   when a `<` is open inside the innermost other bracket, counting as
+//!   this does; other `>`s are greater-than.
 //!
 //! Quotes and string holes are kept as the lexer paired them: `)` and `]`
 //! never close past them.
@@ -58,7 +56,8 @@ pub(crate) struct Fixes {
     /// Synthetic closers to put after the token at an index, in order.
     pub inserts: Vec<(usize, &'static str)>,
     pub deleted: Vec<bool>,
-    /// `<` and `>` to treat as comparisons.
+    /// `>`s to treat as greater-than: ones the lexer took for closers
+    /// where recovery leaves no `<` open.
     pub demoted: Vec<bool>,
     pub errors: Vec<BracketError>,
 }
@@ -92,14 +91,11 @@ struct Entry {
     token: usize,
 }
 
-/// Fixes for `tokens`, or `None` when their brackets balance and no `>`
-/// is greater-than where the lexer took it for a bracket.
+/// Fixes for `tokens`, or `None` when their brackets balance.
 pub(crate) fn balance(text: &str, source_len: u32, tokens: &[PToken]) -> Option<Fixes> {
     let fixes = Balancer::new(text, source_len, tokens, false).run();
     if fixes.errors.is_empty() && !fixes.deleted.iter().any(|&d| d) {
-        // Only demotions, as of the `>` in `List<f(a>b)>`, which the
-        // lexer's count of open `<`s takes for a closer.
-        return fixes.demoted.iter().any(|&d| d).then_some(fixes);
+        return None;
     }
     Some(Balancer::new(text, source_len, tokens, true).run())
 }
@@ -158,14 +154,12 @@ impl<'a> Balancer<'a> {
                 "[" => Class::Open(Kind::Square, false),
                 "{" => Class::Open(Kind::Curly, false),
                 "${" | "\\{" | "\\u{" => Class::Open(Kind::Curly, true),
-                "<" if token.may_bracket => Class::Open(Kind::Angle, false),
+                "<" | "</" if token.may_bracket => Class::Open(Kind::Angle, false),
                 ")" => Class::Close(Kind::Paren),
                 "]" => Class::Close(Kind::Square),
                 "}" if token.synthetic && token.start == self.source_len => Class::EndCurly,
                 "}" => Class::Close(Kind::Curly),
-                // Whatever the lexer's count of `<`s says, as the parser
-                // closes a `<` with any `>`.
-                ">" => Class::Close(Kind::Angle),
+                ">" if token.may_bracket => Class::Close(Kind::Angle),
                 ";" => Class::Semi,
                 _ => Class::Other,
             },
@@ -238,7 +232,7 @@ impl<'a> Balancer<'a> {
                     if self.stack.last().is_some_and(|e| e.kind == Kind::Angle) {
                         let e = self.stack.pop().unwrap();
                         self.after[e.token] = i + 1;
-                    } else if self.tokens[i].may_bracket {
+                    } else {
                         self.fixes.demoted[i] = true;
                     }
                 }
@@ -252,13 +246,14 @@ impl<'a> Balancer<'a> {
                 Class::Other => {}
             }
         }
-        // A `<` still open at the end is less-than, as at any closer.
+        // A `<` still open at the end gets a `>`, as at any closer.
         let end = self.tokens.len();
         while let Some(e) = self.stack.pop() {
             self.unclosed(e, end);
         }
         // Stable, so inner closers stay first.
         self.fixes.inserts.sort_by_key(|&(after, _)| after);
+        self.fixes.errors.sort_by_key(|e| e.span.start);
         self.fixes
     }
 
@@ -290,6 +285,9 @@ impl<'a> Balancer<'a> {
 
     /// `a < b` for `a<b` between a value and an operand, with no spaces.
     fn comparison_hint(&self, lt: usize) -> Option<String> {
+        if self.text_of(lt) != "<" {
+            return None;
+        }
         let (before, after) = (self.prev(lt)?, self.next(lt + 1)?);
         let (b, a) = (self.tokens[before], self.tokens[after]);
         let t = self.tokens[lt];
@@ -499,7 +497,7 @@ mod tests {
     #[test]
     fn balanced_brackets_are_left_alone() {
         assert!(errors("let f(a: List<Int>): Int { g(a[0], fn { 1 }) }").is_empty());
-        // A `<` open at the end is less-than, as before `;`.
+        // A `<` open at the end gets a `>`, as before `;`.
         assert_eq!(errors("a<b"), [r#"UnclosedAngle(Some("a < b")) at 1..2"#]);
     }
 

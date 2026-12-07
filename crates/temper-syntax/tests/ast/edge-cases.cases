@@ -625,14 +625,27 @@ g(d);
 error 14..15: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
 error 19..19: Expected `)` to close the `(` on line 2
 
-=== a word not in NFKC is an error at the word, naming its first code point not allowed; the rest parses
+=== an open `</` is closed too, its error at the `</`, with no less-than to suggest
+f(a</b);
+--- ast
+(Block (Call f (Error)) #void)
+error 3..5: `</` isn't closed: add `>`
+error 2..6: Expected a Argument here
+
+=== a combining mark after a letter it could compose with is named by code point
+let café = 1;
+--- ast
+(Block (Decl ^café \init 1) #void)
+error 4..10: `café` isn't in NFKC form from U+0301 on
+
+=== a word not in NFKC is an error at the word, naming the code point where NFKC stops; the rest parses
 let µs = 1; let ﬁx = 2; let xµ = ºx;
 --- ast
 (Block (Decl ^µs \init 1) (Decl ^ﬁx \init 2) (Decl ^xµ \init ºx) #void)
-error 4..7: `µs` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
-error 17..21: `ﬁx` isn't in NFKC form: `ﬁ` (U+FB01) isn't allowed in words
-error 31..34: `xµ` isn't in NFKC form: `µ` (U+00B5) isn't allowed in words
-error 37..40: `ºx` isn't in NFKC form: `º` (U+00BA) isn't allowed in words
+error 4..7: `µs` isn't in NFKC form from U+00B5 on
+error 17..21: `ﬁx` isn't in NFKC form from U+FB01 on
+error 31..34: `xµ` isn't in NFKC form from U+00B5 on
+error 37..40: `ºx` isn't in NFKC form from U+00BA on
 
 === words in NFKC past ASCII, and strings and comments, are fine
 let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = "µs ª"; // µs ºx

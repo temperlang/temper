@@ -196,9 +196,9 @@ pub enum Message {
     },
     /// As Kotlin's lexer words it, for close brackets it marks as errors.
     UnmatchedCloseBracket,
-    /// Ours: a `<` with no `>`, which recovery closes, and maybe the
-    /// comparison it could be, spaced.
-    UnclosedAngle(Option<String>),
+    /// Ours: a `<` or `</` with no `>`, which recovery closes, and maybe
+    /// the comparison it could be, spaced.
+    UnclosedAngle(&'static str, Option<String>),
     /// Ours: operands side by side with no operator between them, as in
     /// `cents 100`; the text of the first one that's stray, and what else
     /// could have gone before it, `;` or `,`.
@@ -232,7 +232,7 @@ impl Message {
             Message::NestedTooDeeply => "NestedTooDeeply",
             Message::MissingCloseBracket { .. } => "MissingCloseBracket",
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
-            Message::UnclosedAngle(_) => "UnclosedAngle",
+            Message::UnclosedAngle(..) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
@@ -278,9 +278,11 @@ impl Message {
                 format!("Expected `{close}` to close the `{open}` on line {line}")
             }
             Message::UnmatchedCloseBracket => "Close bracket matches no open bracket".into(),
-            Message::UnclosedAngle(None) => "`<` isn't closed: add `>`".into(),
-            Message::UnclosedAngle(Some(meant)) => {
-                format!("`<` isn't closed: add `>`, or write `{meant}` with spaces for less-than")
+            Message::UnclosedAngle(open, None) => format!("`{open}` isn't closed: add `>`"),
+            Message::UnclosedAngle(open, Some(meant)) => {
+                format!(
+                    "`{open}` isn't closed: add `>`, or write `{meant}` with spaces for less-than"
+                )
             }
             Message::MissingOperator(stray, separator) => {
                 format!("Expected an operator or `{separator}` before `{stray}`")
@@ -288,10 +290,9 @@ impl Message {
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }
-            Message::UnnormalizedIdentifier(word, c) => format!(
-                "`{word}` isn't in NFKC form: `{c}` (U+{:04X}) isn't allowed in words",
-                *c as u32
-            ),
+            Message::UnnormalizedIdentifier(word, c) => {
+                format!("`{word}` isn't in NFKC form from U+{:04X} on", *c as u32)
+            }
         }
     }
 }
@@ -310,7 +311,15 @@ pub fn build(parsed: &Parsed) -> Ast {
                     line: *line,
                 },
                 BracketErrorKind::Unmatched => Message::UnmatchedCloseBracket,
-                BracketErrorKind::UnclosedAngle(meant) => Message::UnclosedAngle(meant.clone()),
+                BracketErrorKind::UnclosedAngle(meant) => {
+                    let at = e.span.start as usize..e.span.end as usize;
+                    let open = if &parsed.source()[at] == "</" {
+                        "</"
+                    } else {
+                        "<"
+                    };
+                    Message::UnclosedAngle(open, meant.clone())
+                }
             },
             span: e.span,
         })

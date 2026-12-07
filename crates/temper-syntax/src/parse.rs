@@ -488,7 +488,9 @@ impl Parser {
                 | TokenKind::LeftDelimiter
                 | TokenKind::RightDelimiter
         );
-        if is_close_bracket(text) && grammatical && self.try_close(text) {
+        // A `>` closes a `<` only if the lexer took it for a bracket.
+        let closer = text != ">" || token.may_bracket;
+        if is_close_bracket(text) && grammatical && closer && self.try_close(text) {
             return;
         }
 
@@ -573,32 +575,21 @@ impl Parser {
         false
     }
 
-    /// A close bracket for the innermost open bracket it partners.
+    /// A close bracket for the innermost open bracket, if it's that one's
+    /// partner: recovery has balanced the brackets, so none further out
+    /// can be.
     fn try_close(&mut self, text: &str) -> bool {
-        for j in (0..self.stack.len()).rev() {
-            let Some(partner) = self.stack[j].op.partner() else {
-                continue;
-            };
-            if !self.element_needs_close(j) {
-                // Closed elements stay, in case they're a left operand.
-                continue;
-            }
-            if partner == text {
+        // Closed elements stay, in case they're a left operand.
+        let open = (0..self.stack.len())
+            .rev()
+            .find(|&j| self.stack[j].op.partner().is_some() && self.element_needs_close(j));
+        match open {
+            Some(j) if self.stack[j].op.partner() == Some(text) => {
                 self.commit_to(j + 1);
-                return true;
+                true
             }
-            // Other closers look past open brackets, as the `}` in
-            // `{ b </ }` does, but a `>` closes only the innermost: in
-            // `List<f(a>b, c > d)>` neither inner `>` closes the `<`. Its
-            // `may_bracket` can't tell: the lexer sets it by a count of
-            // open `<`s, blind to other brackets, so there only the first
-            // `>` has it, and recovery demotes that one. Kotlin means to
-            // look past for other closers too, but stops at the innermost.
-            if text == ">" {
-                break;
-            }
+            _ => false,
         }
-        false
     }
 
     /// A close quote for the innermost quoted group, past anything without

@@ -562,8 +562,6 @@ impl Adapter {
             }
             line_break = false;
             if let (Some(last), true) = (last, insert) {
-                // Kotlin counts the token's brackets again here, so a `}`
-                // could be taken for the end of a `${`, or not.
                 out.push(self.semicolon(last.end, false));
             }
             out.push(token);

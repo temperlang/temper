@@ -202,13 +202,15 @@ adapter step of this compiler's own. Only when brackets don't balance, it
 closes an unclosed `(` or `[` at the nearest plausible place (a line at
 or left of the opener's, a `{` that starts a body, a `;` outside
 `for (...)`), drops an unmatched closer, matches a `}` by indentation
-when an inner one is missing, and closes a `<` still open at a close
-bracket (real or added), `;`, `{`, or the end with a `>`, its error at
-the `<` suggesting `a < b`. Even when brackets balance, a `>` whose
-innermost open bracket isn't a `<` is greater-than, as in
-`List<f(a>b)>`. Each fix is a
+when an inner one is missing, and closes a `<` or `</` still open at a
+close bracket (real or added), `;`, `{`, or the end with a `>`. A `<`
+touching the word on its left opens an angle bracket, never less-than.
+The lexer marks a `>` as a closer when a `<` is open inside the
+innermost other bracket, so the `>` in `List<f(a > b)>` is greater-than
+and `>=` there stays whole. Each fix is a
 [`BracketError`](../../../crates/temper-syntax/src/balance.rs), which the
-grammar step turns into a diagnostic at the gap.
+grammar step turns into a diagnostic: at the `<` for an angle,
+suggesting `a < b` for `a<b`, and at the gap otherwise.
 
 **Alternatives:** none, as in Kotlin, where one missing `)` makes the
 rest of the file one "Expected a TopLevel here"; or error productions
@@ -217,7 +219,7 @@ in the grammar.
 **Pros:** one bad bracket stays one local error, so the rest of the
 file still parses, types, and runs, which matters most while typing in
 an editor. Balanced input is untouched, so it can't change a correct
-program, and the compat checks still match exactly.
+program.
 
 **Cons:** heuristics. A guess can be wrong (the closer goes in the wrong
 place), and then the follow-on errors are odd. There's no fuzzer
@@ -336,9 +338,9 @@ is a small CommonMark block scanner of this compiler's own, giving the same
 ranges as Kotlin's commonmark-java. [`nfkc`](../../../crates/temper-syntax/src/nfkc.rs)
 checks identifiers against tables generated from the JDK (Unicode
 15.0.0 for Java 21), now kept as source. A word that isn't in NFKC stays
-a word, so what's around it parses, with an error at it naming the
-first code point that keeps it out, with its code point: no table of
-NFKC forms to suggest one, which would cost about 30 KB.
+a word, so what's around it parses, with an error at it naming, as
+U+XXXX, the code point from which it isn't NFKC: no table of NFKC forms
+to suggest one, which would cost about 30 KB.
 
 **Pros:** no dependencies, so the crate builds anywhere, wasm included,
 and stays small. Kotlin's exact behavior, quirks included, where a crate
