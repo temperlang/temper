@@ -1352,3 +1352,207 @@ error 18..28: Write an assignment arm as `-> do { x = 1; }`
 error 37..40: Write an assignment arm as `-> do { x = 1; }`
 error 49..56: Write an assignment arm as `-> do { x = 1; }`
 error 65..72: Write an assignment arm as `-> do { x = 1; }`
+
+=== a missing comma after a block body on the same line, before else or a pattern
+when (x) { 0 -> do { 1 } else -> 2 }
+when (x) { 0 -> do { 1 } 1 -> 2 }
+when (x) { 0 -> if (c) { 1 } else { 2 } else -> 3 }
+--- ast
+(Block
+  (Call when x (Fun (Block \case 0 (Call do (Fun (Block 1))) \default 2)))
+  (Call when x (Fun (Block \case 0 (Call do (Fun (Block 1))) \case 1 2)))
+  (Call
+    when
+    x
+    (Fun
+      (Block
+        \case
+        0
+        (Call if c (Fun (Block 1)) \callJoin: \else (Fun (Block 2)))
+        \default
+        3))))
+error 23..24: Expected `,` between `when` arms
+error 60..61: Expected `,` between `when` arms
+error 109..110: Expected `,` between `when` arms
+
+=== a missing comma before else or an is pattern
+when (x) { 0 -> 1 else -> 3 }
+when (x) { 0 -> 1 is Int -> 3 }
+when (x) { 0 -> do { 1 } is Int -> 3 }
+--- ast
+(Block
+  (Call when x (Fun (Block \case 0 1 \default 3)))
+  (Call when x (Fun (Block \case 0 1 \case_is Int 3)))
+  (Call when x (Fun (Block \case 0 (Call do (Fun (Block 1))) \case_is Int 3))))
+error 16..17: Expected `,` between `when` arms
+error 46..47: Expected `,` between `when` arms
+error 85..86: Expected `,` between `when` arms
+
+=== an arm body that doesn't parse is an error alone, and the arms around it parse
+when (x) { 0 -> { (): Int => 1 } 1 -> 2 }
+when (x) { 0 -> { (): Int => 1 }, else -> 2 }
+--- ast
+(Block
+  (Call when x (Fun (Block \case 0 (Error) \case 1 2)))
+  (Call when x (Fun (Block \case 0 (Error) \default 2))))
+error 16..32: Expected a Expression here
+error 31..32: Expected `,` between `when` arms
+error 58..74: Expected a Expression here
+
+=== when arms outside a when body are an error
+let f(a: Int, b: Int): Int { a -> b, 1 -> 2 }
+let g(a: Int): Int { a -> 3; }
+when (x) { 0 -> do { 1 -> 2 }, else -> 3 }
+--- ast
+(Block
+  (Call
+    let
+    \word
+    ^f
+    (Block \_complexArg_ a \type Int)
+    (Block \_complexArg_ b \type Int)
+    \outType
+    Int
+    (Fun (Block \case a b \case 1 2)))
+  (Call
+    let
+    \word
+    ^g
+    (Block \_complexArg_ a \type Int)
+    \outType
+    Int
+    (Fun (Block \case a 3)))
+  (Call
+    when
+    x
+    (Fun (Block \case 0 (Call do (Fun (Block \case 1 2))) \default 3))))
+error 29..43: `when` arms (`a -> b`) belong only in a `when` body
+error 67..73: `when` arms (`a -> b`) belong only in a `when` body
+error 98..104: `when` arms (`a -> b`) belong only in a `when` body
+
+=== return, throw, or yield before a comma is an error
+return a, b;
+f(throw e, 2);
+[yield x, 1];
+f((return a), 2);
+when (x) { 0 -> return a, else -> b }
+--- ast
+(Block
+  (Call #, (Call return a) b)
+  (Call f (Call throw e) 2)
+  (Call #list (Call yield x) 1)
+  (Call f (Call return a) 2)
+  (Call when x (Fun (Block \case 0 (Call return a) \default b))))
+error 8..9: `return` takes one value, not a `,` list
+error 22..23: `throw` takes one value, not a `,` list
+error 36..37: `yield` takes one value, not a `,` list
+
+=== a given guard in a when arm is an error
+when (x) { 0 given c -> 1, else -> 2 }
+--- ast
+(Call when x (Fun (Block (Error))))
+error 11..36: Expected a TopLevel here
+
+=== missing semicolon after a declaration list with an initializer anywhere
+if (c) { let a = 1, b }
+if (c) { var d, e = 1 }
+--- ast
+(Block
+  (Call if c (Fun (Block (Decl ^a \init 1) (Decl ^b))))
+  (Call if c (Fun (Block (Call @ var (Call #, (Decl ^d) (Decl ^e \init 1)))))))
+error 20..21: Expected `;` after an assignment or an initialized declaration
+error 44..45: Expected `;` after an assignment or an initialized declaration
+
+=== missing semicolon after an object literal initializer, and before a line-starting brace
+let o = { a: 1 }
+f();
+let x = y
+{ a: 1 }
+for (i = 0; i < 2; ++i) {}
+--- ast
+(Block
+  (Decl ^o \init (Call new #void \a 1))
+  (Call f)
+  (Decl ^x \init y)
+  (Call new #void \a 1)
+  (Call
+    for
+    \__flowInit
+    (Call #desugarOperation = i 0)
+    \cond
+    (Call #desugarOperation < i 2)
+    \incr
+    (Call #desugarOperation ++ i)
+    (Fun (Block))))
+error 15..16: Expected `;` after an assignment or an initialized declaration
+error 30..31: Expected `;` after an assignment or an initialized declaration
+
+=== comments between when arms
+when (x) {
+  0 -> a, // zero
+  // one
+  1 -> b,
+  /* else */ else -> c,
+}
+--- ast
+(Call when x (Fun (Block \case 0 a \case 1 b \default c)))
+
+=== a when nested in an arm, and a when in a string hole
+when (x) { 0 -> when (y) { 1 -> a, else -> b }, else -> c }
+"${when (x) { 0 -> ", ", else -> "a, b" }}";
+--- ast
+(Block
+  (Call
+    when
+    x
+    (Fun
+      (Block
+        \case
+        0
+        (Call when y (Fun (Block \case 1 a \default b)))
+        \default
+        c)))
+  (Call
+    #stringExpr
+    #null
+    #false
+    (Call when x (Fun (Block \case 0 ", " \default "a, b"))))
+  #void)
+
+=== more assignments as when arm bodies are errors
+when (x) { 0 -> x += 1, 1 -> --x, 2 -> ((x = 1)), 3 -> x = y = 1 }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      0
+      (Call #desugarOperation += x 1)
+      \case
+      1
+      (Call #desugarOperation -- x)
+      \case
+      2
+      (Call #desugarOperation = x 1)
+      \case
+      3
+      (Call #desugarOperation = x (Call #desugarOperation = y 1)))))
+error 16..22: Write an assignment arm as `-> do { x = 1; }`
+error 29..32: Write an assignment arm as `-> do { x = 1; }`
+error 39..48: Write an assignment arm as `-> do { x = 1; }`
+error 55..64: Write an assignment arm as `-> do { x = 1; }`
+
+=== several arrows in a when arm are one error
+when (x) { 0 -> a -> b -> c }
+--- ast
+(Call
+  when
+  x
+  (Fun
+    (Block
+      \case
+      0
+      (Call #desugarOperation -> a (Call #desugarOperation -> b c)))))
+error 18..20: Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`

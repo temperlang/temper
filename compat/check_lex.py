@@ -78,7 +78,7 @@ def compare(files: list[str], kotlin: dict, rust: dict, verbose: bool, check: st
             reason = "missing-operator"
         if theirs != ours and not reason:
             reason = semicolon_reason(theirs, ours)
-        if theirs != ours and not reason and when_commas(input_text(path)):
+        if theirs != ours and not reason and when_commas(input_text(path), theirs, ours):
             reason = "when-commas"
         if theirs == ours:
             # Whole files of cases may hold some that match.

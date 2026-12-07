@@ -218,6 +218,11 @@ pub enum Message {
     ArrowInArm,
     /// Ours (RFC 698): an assignment as a `when` arm's body.
     AssignmentArm,
+    /// Ours (RFC 698): `when` arms outside a `when` body.
+    ArmOutsideWhen,
+    /// Ours (RFC 698): `return`, `throw`, or `yield` before a `,`, as in
+    /// `return a, b`, which is `(return a), b`.
+    JumpBeforeComma(&'static str),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -252,6 +257,8 @@ impl Message {
             Message::MissingArmComma => "MissingArmComma",
             Message::ArrowInArm => "ArrowInArm",
             Message::AssignmentArm => "AssignmentArm",
+            Message::ArmOutsideWhen => "ArmOutsideWhen",
+            Message::JumpBeforeComma(_) => "JumpBeforeComma",
         }
     }
 
@@ -313,6 +320,10 @@ impl Message {
                 "Use parentheses around `->` inside a `when` arm: `1 -> (a -> b)`".into()
             }
             Message::AssignmentArm => "Write an assignment arm as `-> do { x = 1; }`".into(),
+            Message::ArmOutsideWhen => "`when` arms (`a -> b`) belong only in a `when` body".into(),
+            Message::JumpBeforeComma(keyword) => {
+                format!("`{keyword}` takes one value, not a `,` list")
+            }
         }
     }
 }

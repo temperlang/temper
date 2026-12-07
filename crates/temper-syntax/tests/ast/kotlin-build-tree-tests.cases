@@ -185,7 +185,6 @@ x += (y * ) + 3
 --- ast
 (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
 error 6..9: Expected a Expression here
-error 14..15: Expected `;` after an assignment or an initialized declaration
 
 === errorDoesNotEscapeFunctionBody
 function f(x) { return x + ; }

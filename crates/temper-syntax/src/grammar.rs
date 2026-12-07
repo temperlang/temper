@@ -217,6 +217,9 @@ pub(crate) struct Grammar {
     counters: Vec<u32>,
     /// How many `Expr`s are being matched, to stay within the stack.
     depth: u32,
+    /// Whether the statements being matched are a `when` body's, the one
+    /// place `when` arms go.
+    when_body: bool,
     sym: Symbols,
 }
 
@@ -287,6 +290,7 @@ impl Grammar {
             comments,
             counters: Vec::new(),
             depth: 0,
+            when_body: false,
             sym,
         }
     }
@@ -859,7 +863,7 @@ impl Grammar {
     /// doesn't parse has its own error.
     fn semicolon_after(&mut self, p: usize, q: usize, mark: usize) {
         let written = self.tok(q, ";").is_some() && !self.is_synthetic(q);
-        if self.is_match_list(p) && self.tok(q, ";").is_some() {
+        if self.when_body && self.is_match_list(p) && self.tok(q, ";").is_some() {
             // `when` arms take `,` instead (RFC 698), and R4's `;` after a
             // `}` stands in for none.
             if written {
@@ -870,9 +874,12 @@ impl Grammar {
             }
             return;
         }
+        // As with R2's error, one that doesn't parse says enough.
         if written
             || !self.takes_written_semi(p)
-            || matches!(self.events.get(mark), Some(Event::Error(..)))
+            || self.events[mark..]
+                .iter()
+                .any(|e| matches!(e, Event::Error(..)))
         {
             return;
         }
@@ -888,28 +895,18 @@ impl Grammar {
 
     /// Whether the statement at `p` is an assignment (`=`, a compound
     /// assignment, or `++` or `--`) or a declaration with an initializer,
-    /// decorated or not, or a comma list ending in one, as in `let a = 1,
-    /// b = 2`: what RFC 698 ends in a written `;`.
-    fn takes_written_semi(&self, mut p: usize) -> bool {
-        loop {
-            let Some(part) = self.part(p).filter(|part| part.kind == PartKind::Open) else {
-                return false;
-            };
-            match part.op {
-                O::At | O::Comma => {
-                    // The decorated statement, or the last item.
-                    let close = part.close as usize;
-                    let mut child = p + 1;
-                    while self.next_sibling(child) < close {
-                        child = self.next_sibling(child);
-                    }
-                    if child >= close {
-                        return false;
-                    }
-                    p = child;
-                }
-                _ => return self.is_assignment(p),
+    /// decorated or not, or a comma list with one among its items, as in
+    /// `let a = 1, b`: what RFC 698 ends in a written `;`.
+    fn takes_written_semi(&self, p: usize) -> bool {
+        match self.part(p) {
+            // The decorated statement is the last child.
+            Some(part) if part.kind == PartKind::Open && part.op == O::At => {
+                (self.children(p).last()).is_some_and(|child| self.takes_written_semi(child))
             }
+            Some(part) if part.kind == PartKind::Open && part.op == O::Comma => {
+                self.children(p).any(|child| self.takes_written_semi(child))
+            }
+            _ => self.is_assignment(p),
         }
     }
 
@@ -1073,8 +1070,13 @@ impl Grammar {
             p,
             |g, p| {
                 let p = g.open_op(p, O::Curly)?;
+                // `when (x) { … }`, with `when` maybe in a leaf of its own.
+                let callee = g.parts[p..]
+                    .iter()
+                    .position(|part| part.kind == PartKind::Token);
+                let when = g.is(p, O::Paren) && callee.and_then(|i| g.tok(p + i, "when")).is_some();
                 let p = g.callee_and_args(p)?;
-                let p = g.block_lambda(p)?;
+                let p = g.block_lambda_of(p, when)?;
                 g.close(p)
             },
             |g, p| {
@@ -1268,7 +1270,7 @@ impl Grammar {
     /// last one, a case with no body, which the `when` macro reports.
     fn match_list(&mut self, p: usize) -> R {
         let p = self.check(p, self.is_match_list(p))?;
-        first!(
+        let q = first!(
             self,
             p,
             |g, p| {
@@ -1277,7 +1279,13 @@ impl Grammar {
                 g.close(p)
             },
             Grammar::match_arm,
-        )
+        )?;
+        if !self.when_body {
+            let last = (q - 1) as u32;
+            let report = Event::Report(Message::ArmOutsideWhen, p as u32, last);
+            self.events.push(report);
+        }
+        Some(q)
     }
 
     /// Whether the statement at `p` is a [`match_list`](Self::match_list):
@@ -1286,18 +1294,14 @@ impl Grammar {
         if self.is(p, O::ThinArrow) {
             return true;
         }
-        if !self.is(p, O::Comma) {
-            return false;
-        }
+        self.is(p, O::Comma) && self.children(p).any(|child| self.is(child, O::ThinArrow))
+    }
+
+    /// The children of the node opened at `p`, by part index.
+    fn children(&self, p: usize) -> impl Iterator<Item = usize> + '_ {
         let close = self.parts[p].close as usize;
-        let mut child = p + 1;
-        while child < close {
-            if self.is(child, O::ThinArrow) {
-                return true;
-            }
-            child = self.next_sibling(child);
-        }
-        false
+        std::iter::successors(Some(p + 1), |&child| Some(self.next_sibling(child)))
+            .take_while(move |&child| child < close)
     }
 
     fn match_item(&mut self, p: usize) -> R {
@@ -1327,7 +1331,7 @@ impl Grammar {
     /// missing a `,` between them.
     fn arm_rest(&mut self, p: usize, close: usize) -> R {
         let p = self.tok(p, "->")?;
-        let mut p = first!(self, p, Grammar::juxtaposed_arm, Grammar::arm_body)?;
+        let mut p = first!(self, p, Grammar::run_on_arm, Grammar::arm_body)?;
         while p < close {
             self.missing_arm_comma(p);
             p = self.match_item(p)?;
@@ -1337,18 +1341,24 @@ impl Grammar {
 
     /// An arm's body: one expression (RFC 698), so neither an assignment,
     /// which would end in `;`, nor a `->`, which may come to build pairs:
-    /// each an error, though it lifts as written.
+    /// each an error, though it lifts as written. A body that doesn't
+    /// parse is an error alone, so the arms around it still parse.
     fn arm_body(&mut self, p: usize) -> R {
-        let close = self.next_sibling(p).saturating_sub(1) as u32;
+        let end = self.next_sibling(p);
         if self.is(p, O::ThinArrow) {
             let arrow = self.next_sibling(p + 1) as u32;
             let report = Event::Report(Message::ArrowInArm, arrow, arrow);
             self.events.push(report);
         } else if self.is_assignment_body(p) {
-            let report = Event::Report(Message::AssignmentArm, p as u32, close);
+            let report = Event::Report(Message::AssignmentArm, p as u32, end as u32 - 1);
             self.events.push(report);
         }
-        self.expr(p)
+        first!(self, p, Grammar::expr, |g, p| {
+            let p = g.check(p, g.part(p)?.kind != PartKind::Close)?;
+            let error = Event::Error(Message::Unparsable("Expression"), p as u32, end as u32 - 1);
+            g.events.push(error);
+            Some(end)
+        })
     }
 
     /// Whether the body at `p` is an assignment, parenthesized or not.
@@ -1359,30 +1369,108 @@ impl Grammar {
         self.is_assignment(p)
     }
 
-    /// A body and the next arm's case side by side in one leaf, as in `0
-    /// -> a 1 -> b`, which parses as `0 -> ([a 1] -> b)`: two arms, with
-    /// the missing `,` an error.
-    fn juxtaposed_arm(&mut self, p: usize) -> R {
+    /// A body run into the next arm with no `,` between them, which
+    /// parses as one arm whose body is another, `0 -> a 1 -> b` as `0 ->
+    /// ([a 1] -> b)`: two arms, with the missing `,` an error. The
+    /// body's end is where a new operand starts with no operator before
+    /// it ([`juxtaposed_case`](Self::juxtaposed_case)), at an `is`
+    /// ([`is_case_after`](Self::is_case_after)), or before a lone `else`
+    /// joined to a call ([`else_after_call`](Self::else_after_call)).
+    fn run_on_arm(&mut self, p: usize) -> R {
         let close = self.part(p)?.close as usize;
-        let leaf = self.open_op(p, O::ThinArrow)?;
-        let first = self.open_op(leaf, O::Leaf)?;
-        let (second, leaf_close) = (first + 1, self.parts[leaf].close as usize);
-        self.check(
+        let p = self.open_op(p, O::ThinArrow)?;
+        let p = first!(
+            self,
             p,
-            leaf_close == first + 2 && self.tok(first, "let").is_none(),
+            Grammar::juxtaposed_case,
+            Grammar::is_case_after,
+            Grammar::else_after_call,
         )?;
-        let q = self.expr(first)?;
+        self.arm_rest(p, close)
+    }
+
+    /// A body and the next arm's case side by side in one leaf, as in
+    /// `a 1` or `a else`.
+    fn juxtaposed_case(&mut self, p: usize) -> R {
+        let first = self.open_op(p, O::Leaf)?;
+        let (second, close) = (first + 1, self.parts[p].close as usize);
+        self.check(p, close == first + 2 && self.tok(first, "let").is_none())?;
+        let q = self.arm_body(first)?;
         self.check(q, q == second)?;
         self.missing_arm_comma(second);
-        let q = self.implied_value(second, Value::Symbol(self.sym.case), false)?;
-        let q = self.expr(q)?;
-        let q = self.close(self.check(q, q == leaf_close)?)?;
-        self.arm_rest(q, close)
+        let q = self.else_or_case(second)?;
+        self.close(self.check(q, q == close)?)
+    }
+
+    /// `else`, or a case: what starts an arm after a missing `,`.
+    fn else_or_case(&mut self, p: usize) -> R {
+        first!(
+            self,
+            p,
+            |g, p| g.as_symbol(p, "else", g.sym.default),
+            Grammar::match_case,
+        )
+    }
+
+    /// A body, then an `is` case, as in `a is T`.
+    fn is_case_after(&mut self, p: usize) -> R {
+        let p = self.open_op(p, O::Is)?;
+        let p = self.arm_body(p)?;
+        self.missing_arm_comma(p);
+        let p = self.as_symbol(p, "is", self.sym.case_is)?;
+        let p = self.expr(p)?;
+        self.close(p)
+    }
+
+    /// A call whose last join is a lone `else`, as in `do { a } else`
+    /// or `if (c) { a } else { b } else`: the call, then `else`.
+    fn else_after_call(&mut self, p: usize) -> R {
+        let mark = self.events.len();
+        self.start_split(p);
+        let joined = self.open_op(p, O::CallJoin).and_then(|q| {
+            let q = self.call_head(q)?;
+            self.tail_before_else(q)
+        });
+        let Some((q, join)) = joined else {
+            self.events.truncate(mark);
+            return None;
+        };
+        self.events.push(Event::Finish(self.after(join), Fin::Call));
+        self.missing_arm_comma(join);
+        // The `else` in its leaf.
+        self.as_symbol(join + 2, "else", self.sym.default)?;
+        Some(q)
+    }
+
+    /// For [`else_after_call`](Self::else_after_call), from a
+    /// `callJoin:` at `p`: the joins before a lone `else`, to the end of
+    /// the `CallJoin` node holding it, and where that `callJoin:` is.
+    fn tail_before_else(&mut self, p: usize) -> Option<(usize, usize)> {
+        let q = self.tok(p, "callJoin:")?;
+        let lone_else = self
+            .open_op(q, O::Leaf)
+            .and_then(|q| self.tok(q, "else"))
+            .and_then(|q| self.close(q));
+        if let Some(q) = lone_else {
+            return Some((self.close(q)?, p));
+        }
+        let q = self.as_symbol(p, "callJoin:", self.sym.call_join)?;
+        let q = self.open_op(q, O::CallJoin)?;
+        let q = self.open_op(q, O::Curly)?;
+        let q = self.joining_words_and_args(q)?;
+        let q = self.block_lambda(q)?;
+        let q = self.close(q)?;
+        let (q, join) = self.tail_before_else(q)?;
+        Some((self.close(q)?, join))
     }
 
     /// The error for a missing `,` between arms, at the end of the arm
-    /// before the statement or operand at `p`.
+    /// before the statement or operand at `p`. Outside a `when` body,
+    /// the arms' own error says enough.
     fn missing_arm_comma(&mut self, p: usize) {
+        if !self.when_body {
+            return;
+        }
         let last = (0..p)
             .rev()
             .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic);
@@ -1485,7 +1573,7 @@ impl Grammar {
             p,
             self.is_any(p, &[O::Await, O::Return, O::Throw, O::Yield]),
         )?;
-        self.tree(p, Fin::Call, |g, p| {
+        let q = self.tree(p, Fin::Call, |g, p| {
             let p = g.open(p)?;
             let p = first!(
                 g,
@@ -1505,7 +1593,20 @@ impl Grammar {
                 ))
             });
             g.close(p)
-        })
+        })?;
+        // `return a, b` is `(return a), b` since `->` went between `,` and
+        // `return` (RFC 698), for `when` arms' `0 -> return a, 1 -> b`.
+        let keyword = match self.parts[p].op {
+            O::Return => "return",
+            O::Throw => "throw",
+            O::Yield => "yield",
+            _ => return Some(q),
+        };
+        if self.tok(q, ",").is_some() {
+            let report = Event::Report(Message::JumpBeforeComma(keyword), q as u32, q as u32);
+            self.events.push(report);
+        }
+        Some(q)
     }
 
     /// Jump := callTree(( y (name("break") / name("continue")) y opt(LabelOrHole) y ))
@@ -1550,6 +1651,11 @@ impl Grammar {
     ///   / ("{" y Arrow y ( y Formals y "=>" y BlockLambdaBody y ) y "}")
     ///   / RawBlock)
     fn block_lambda(&mut self, p: usize) -> R {
+        self.block_lambda_of(p, false)
+    }
+
+    /// A block lambda, `when` a `when`'s, whose block holds its arms.
+    fn block_lambda_of(&mut self, p: usize, when: bool) -> R {
         let p = self.check(p, !self.is_bag_preceder(p))?;
         self.tree(p, Fin::Fun, |g, p| {
             first!(
@@ -1557,7 +1663,7 @@ impl Grammar {
                 p,
                 |g, p| g.block_lambda_with(p, Grammar::block_lambda_signature_and_supers),
                 |g, p| g.block_lambda_with(p, Grammar::formals),
-                Grammar::raw_block,
+                |g, p| g.raw_block_of(p, when),
             )
         })
     }
@@ -1654,26 +1760,41 @@ impl Grammar {
     /// BlockLambdaBody := blockTree((Semi y ( y TopLevelsInSemi y )) / TopLevels)
     fn block_lambda_body(&mut self, p: usize) -> R {
         self.tree(p, Fin::Block, |g, p| {
-            first!(
-                g,
-                p,
-                |g, p| {
-                    let p = g.open_op(p, O::Semi)?;
-                    let p = g.top_levels_in_semi(p);
-                    g.close(p)
-                },
-                |g, p| Some(g.top_levels(p)),
-            )
+            g.in_body(false, |g| {
+                first!(
+                    g,
+                    p,
+                    |g, p| {
+                        let p = g.open_op(p, O::Semi)?;
+                        let p = g.top_levels_in_semi(p);
+                        g.close(p)
+                    },
+                    |g, p| Some(g.top_levels(p)),
+                )
+            })
         })
+    }
+
+    /// Runs `f` on a body's statements, which are a `when`'s arms if `when`.
+    fn in_body<T>(&mut self, when: bool, f: impl FnOnce(&mut Grammar) -> T) -> T {
+        let outer = std::mem::replace(&mut self.when_body, when);
+        let result = f(self);
+        self.when_body = outer;
+        result
     }
 
     /// RawBlock := blockPreceder y blockTree("{" y !QuotedGroup y TopLevels y "}")
     fn raw_block(&mut self, p: usize) -> R {
+        self.raw_block_of(p, false)
+    }
+
+    /// A raw block, `when` a `when`'s, whose block holds its arms.
+    fn raw_block_of(&mut self, p: usize, when: bool) -> R {
         let p = self.check(p, !self.is_bag_preceder(p))?;
         self.tree(p, Fin::Block, |g, p| {
             let p = g.tok(p, "{")?;
             let p = g.check(p, !g.is(p, O::QuotedGroup))?;
-            let p = g.top_levels(p);
+            let p = g.in_body(when, |g| g.top_levels(p));
             g.tok(p, "}")
         })
     }

@@ -223,6 +223,10 @@ jobs:
         run: |
           uv run compat/test_size_speed.py
           uv run .github/ci-tools/test_commit_stats.py
+      # The compat scripts' classifiers of deliberate Kotlin differences.
+      - name: Kotlin deviations' tests
+        if: ${{ !cancelled() }}
+        run: uv run compat/test_deviations.py
       # Which tags release.yml takes (.github/ci-tools/release.py).
       - name: Release tags' rules
         if: ${{ !cancelled() }}

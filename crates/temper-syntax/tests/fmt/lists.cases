@@ -764,3 +764,35 @@ let n = [
   a -> b,
   c -> d,
 ];
+
+=== a nested `when` over lines in an arm indents under its arm
+when (x) {
+  0 -> when (y) {
+  1 -> a,
+  else -> b
+  },
+  else -> c,
+}
+--- formatted
+when (x) {
+  0 -> when (y) {
+    1 -> a,
+    else -> b
+  },
+  else -> c,
+}
+
+=== a comment between a `when` arm's alternatives stays with them
+when (x) {
+  1, // one
+  2 -> a,
+  3, /* three */ 4 -> b,
+  else -> c,
+}
+--- formatted
+when (x) {
+  1, // one
+    2 -> a,
+  3, /* three */ 4 -> b,
+  else -> c,
+}

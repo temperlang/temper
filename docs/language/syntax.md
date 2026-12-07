@@ -942,7 +942,9 @@ tightly than `,`, and `return`, `throw` and `yield` more tightly than
 `->`, so an arm's body ends at the next `,`. It's one expression: a
 second `->` in an arm needs parentheses, and an assignment goes in a
 `do` block (`-> do { x = 1; }`). A `;` between arms is an error, as is
-a missing `,`, after a body that ends in `}` too.
+a missing `,`, after a body that ends in `}` too, and arms anywhere but
+a `when` body. Before a `,` elsewhere, `return`, `throw` and `yield`
+are an error, since `return a, b` would be `(return a), b`.
 
 #### Syntax for *MatchCase*
 

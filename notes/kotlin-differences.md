@@ -1307,7 +1307,8 @@ to report those inputs as expected.
   the token adapter's `;` doesn't count), are a `MissingSemicolon`
   error, "Expected `;` after an assignment or an initialized
   declaration", at the statement's last token, with no `Error` node, so
-  the statement still lifts as written. `deviations.py` excuses such
+  the statement still lifts as written; none for a statement that
+  doesn't parse, which has its own error. `deviations.py` excuses such
   inputs as `assignment-semicolon`, as it does `missing-semicolon`.
 - **`when` arms are separated by `,`** (RFC 698's R11 and R12, decided
   by Tom 2026-12-04), where Kotlin makes each arm a statement ending in
@@ -1317,12 +1318,19 @@ to report those inputs as expected.
   `MatchList` lifts them, to the same flat `\case` list Kotlin's
   `MatchBranch`es give. A `;` between or after arms is an error ("Use `,`
   between `when` arms, not `;`"), as is a missing `,` (a block body's
-  too), a second top-level `->` in an arm, and an assignment as its
-  body. `[a -> b, c -> d]` is two arrows, and `(a -> b)` an operation,
-  not a lifted arm. `given` guards, unsupported, parse differently.
+  too), a second top-level `->` in an arm, an assignment as its
+  body, and arms outside a `when` body ("`when` arms (`a -> b`) belong
+  only in a `when` body", where Kotlin lifts them anywhere and they
+  fail at run time). A body that doesn't parse is an error alone, so
+  the arms around it still parse. Since `return a, b` is now `(return
+  a), b`, `return`, `throw` and `yield` before a `,` are an error
+  ("`return` takes one value, not a `,` list"), outside an arm. `[a ->
+  b, c -> d]` is two arrows, and `(a -> b)` an operation, not a lifted
+  arm. `given` guards, unsupported, parse differently.
   Kotlin can't parse the new form, so our funtests, testkit and
   `lib/std` no longer build with it; `deviations.py` excuses inputs
-  with comma-separated arms as `when-commas`.
+  as `when-commas` where they first differ near a `->`, or near a
+  `return`, `throw` or `yield` before a `,`.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

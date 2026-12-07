@@ -67,13 +67,16 @@ def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
     return semicolon_reason(kotlin, rust) is not None
 
 
-def when_commas(text: str) -> bool:
-    """Whether an input has `when` arms separated by `,`, which Kotlin
-    doesn't parse: a `,` after an arrow's body, on its line or after a
-    `}` that ends one."""
-    return bool(
-        re.search(r"->[^;\n]*,", text) or ("->" in text and re.search(r"^\s*\},", text, re.M))
-    )
+def when_commas(text: str, kotlin: list[str], rust: list[str]) -> bool:
+    """Whether the outputs first differ where `->`, `return`, `throw`, or
+    `yield` parses differently ([`arrow_regions`]), as [`classify`]
+    excuses its region-based deviations."""
+    return overlaps(arrow_regions(text), *first_difference(text, kotlin, rust))
+
+
+def overlaps(regions: list[tuple[int, int]], first: int, last: int) -> bool:
+    """Whether a span from `first` to `last` overlaps any of `regions`."""
+    return any(start <= last and first <= end for start, end in regions)
 
 
 def recovered(rust: list[str]) -> bool:
@@ -161,21 +164,21 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         # before the separator there.
         return "spans"
     first, last = first_difference(text, kotlin, rust)
-    overlaps = lambda regions: any(start <= last and first <= end for start, end in regions)
+    at = lambda regions: overlaps(regions, first, last)
     for a, b in zip(kotlin, kotlin[1:]):
         if re.match(r"(T\t\d+\t)?Error\t", a) and a.endswith("\t$") and "{" in b.split("\t")[-1]:
             span = offsets(a)
             if span is not None and last >= span[0]:
                 return "nested-hole"
-    if markdown and overlaps(quoted_regions(text)):
+    if markdown and at(quoted_regions(text)):
         return "quoted-code"
-    if markdown and overlaps(unclosed_fence_regions(text)):
+    if markdown and at(unclosed_fence_regions(text)):
         return "unclosed-fence"
-    if overlaps(multi_quoted_regions(text)):
+    if at(multi_quoted_regions(text)):
         return "multi-quoted"
-    if overlaps(semi_semi_regions(text)):
+    if at(semi_semi_regions(text)):
         return "semi-semi"
-    if overlaps(arrow_regions(text)):
+    if at(arrow_regions(text)):
         return "when-commas"
     return None
 
@@ -280,13 +283,14 @@ def semi_semi_regions(text: str) -> list[tuple[int, int]]:
 
 
 def arrow_regions(text: str) -> list[tuple[int, int]]:
-    """Byte ranges where `->`, `return`, `throw` and `yield` parse
-    differently, since they bind more tightly than `,` and `when` arms are
-    a comma list: the lines from one before each to one after."""
+    """Byte ranges where `->` parses differently, since it binds more
+    tightly than `,` and `when` arms are a comma list, and so do `return`,
+    `throw` and `yield` before a `,` on their line: the lines from one
+    before each to one after."""
     data = text.encode("utf-8")
     starts = byte_offsets(text)
     regions = []
-    for m in re.finditer(rb"->|\b(return|throw|yield)\b", data):
+    for m in re.finditer(rb"->|\b(return|throw|yield)\b[^;\n]*,", data):
         line = max(i for i, s in enumerate(starts) if s <= m.start())
         regions.append((starts[max(line - 1, 0)], starts[min(line + 2, len(starts) - 1)]))
     return regions

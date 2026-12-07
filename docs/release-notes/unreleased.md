@@ -651,7 +651,8 @@ after a `}`:
 `when` arms are separated by `,`, not `;`, a trailing `,` allowed, and
 an arm whose body ends in `}` needs its `,` too. An arm's body is one
 expression: write an assignment as `-> do { x = 1; }`, and put a second
-`->` in parentheses.
+`->` in parentheses. Arms outside a `when` body are an error, and so is
+`return`, `throw`, or `yield` before a `,`, as in `f(throw e, 2)`.
 
 ```diff
  when (n) {
