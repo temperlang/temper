@@ -50,7 +50,7 @@ use crate::NotYet;
 use crate::connected::{self, Connection, TypeConnection};
 use crate::names::{RAW_KEYWORDS, static_name};
 use crate::ops::{self, Spelling};
-use crate::tree::{Bin, Block, Expr, Item, Stmt, Unary};
+use crate::tree::{Bin, Block, Expr, Init, Item, Stmt, Unary};
 use classes::This;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{home, module_refs, module_state, reads_only_itself, walk};
@@ -1185,6 +1185,9 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        if let Some(tail) = &mut tail {
+            tail_returns(tail);
+        }
         if self.bubbles {
             result = Some(format!(
                 "temper_core::Result<{}>",
@@ -1382,8 +1385,10 @@ impl<'a> Translator<'a> {
                         i += 2;
                         continue;
                     }
-                    if let Some(&next) = stmts.get(i + 1).filter(|&&n| self.late_if(stmts[i], n)) {
-                        self.late_let_if(stmts[i], next, out)?;
+                    if let Some((next, init)) =
+                        (stmts.get(i + 1)).and_then(|&n| Some((n, self.late_if(stmts[i], n)?)))
+                    {
+                        self.late_let_if(stmts[i], next, &init, out)?;
                         i += 2;
                         continue;
                     }
@@ -1448,50 +1453,63 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// Whether `next` is an `if` that initializes the local `stmt`
-    /// declares without a value, right after it: each branch ends by
-    /// assigning it ([`Translator::ends_assigning`]) or doesn't name it,
-    /// so it can be declared with the `if`'s value, as clippy's
+    /// How `next`, an `if` right after `stmt`, which declares a local
+    /// without a value, initializes it ([`Translator::init_of`]), if each
+    /// branch ends by assigning it, or holds such an `if`, or doesn't name
+    /// it, so it can be declared with the `if`'s value, as clippy's
     /// `needless_late_init` wants ([`Translator::late_let_if`]).
-    fn late_if(&self, stmt: NodeId, next: NodeId) -> bool {
+    fn late_if(&self, stmt: NodeId, next: NodeId) -> Option<Init> {
         let Node::Let { local, init: None } = self.p.nodes.get(stmt) else {
-            return false;
+            return None;
         };
-        matches!(self.p.nodes.get(next), Node::If { .. })
-            && !self.is_cell(local)
-            && self.ends_assigning(local, next)
+        if self.is_cell(local) {
+            return None;
+        }
+        let init = self.init_of(local, next)?;
+        matches!(init, Init::Branches(..)).then_some(init)
     }
 
-    /// Whether `id` ends by assigning `local` and names it nowhere else:
-    /// an assignment, a block ending in one, or an `if` with an `else`
-    /// whose branches each end so or don't name it, one at least naming it.
-    fn ends_assigning(&self, local: DeclId, id: NodeId) -> bool {
+    /// How `id` initializes `local` ([`Init`]), or `None` if it names it
+    /// otherwise: an assignment of it, a block ending in one, or an `if`
+    /// whose branches each end so or don't name it. One pass, each node
+    /// looked at once, so a long `else if` chain takes linear work.
+    fn init_of(&self, local: DeclId, id: NodeId) -> Option<Init> {
         let p = self.p;
-        let names = |n: NodeId| {
+        let untouched = |n: NodeId| {
             let mut found = false;
             walk(p, n, &mut |k| {
                 found |= matches!(p.nodes.get(k),
                     Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
             });
-            found
+            (!found).then_some(Init::Untouched)
         };
         match p.nodes.get(id) {
-            Node::Assign { local: l, value } => l == local && !names(value),
+            Node::Assign { local: l, value } if l == local => {
+                untouched(value).map(|_| Init::Assigns)
+            }
             Node::Block { stmts } => match p.nodes.list(stmts).split_last() {
                 Some((&last, rest)) => {
-                    !rest.iter().any(|&s| names(s)) && self.ends_assigning(local, last)
+                    for &s in rest {
+                        untouched(s)?;
+                    }
+                    self.init_of(local, last)
                 }
-                None => false,
+                None => Some(Init::Untouched),
             },
-            Node::If {
-                cond,
-                then,
-                els: Some(els),
-            } => {
-                let branch = |b: NodeId| !names(b) || self.ends_assigning(local, b);
-                !names(cond) && branch(then) && branch(els) && names(id)
+            Node::If { cond, then, els } => {
+                untouched(cond)?;
+                let then = self.init_of(local, then)?;
+                let els = match els {
+                    Some(els) => Some(self.init_of(local, els)?),
+                    None => None,
+                };
+                match (then, els) {
+                    (Init::Untouched, None | Some(Init::Untouched)) => Some(Init::Untouched),
+                    (_, None) => None,
+                    (then, Some(els)) => Some(Init::Branches(Box::new(then), Box::new(els))),
+                }
             }
-            _ => false,
+            _ => untouched(id),
         }
     }
 
@@ -1499,13 +1517,19 @@ impl<'a> Translator<'a> {
     /// ([`Translator::late_if`]), as `let x = if c { a } else { b };`,
     /// or as it was where the translated `if` doesn't fit
     /// ([`crate::tree::if_value`]).
-    fn late_let_if(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+    fn late_let_if(
+        &mut self,
+        stmt: NodeId,
+        next: NodeId,
+        init: &Init,
+        out: &mut Vec<Stmt>,
+    ) -> R<()> {
         let mut decl = Vec::new();
         self.stmt(stmt, &mut decl)?;
         let mut chain = Vec::new();
         self.stmt(next, &mut chain)?;
         if let ([Stmt::Let { name, value, .. }], [chain_if]) = (&mut decl[..], &chain[..]) {
-            if let Some(v) = crate::tree::if_value(chain_if, name) {
+            if let Some(v) = crate::tree::if_value(chain_if, name, init) {
                 *value = Some(v);
                 out.append(&mut decl);
                 return Ok(());
@@ -2744,6 +2768,20 @@ fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
             Some(nullables::unwrap_or(Expr::If(Box::new(cond), then, els)))
         }
         _ => None,
+    }
+}
+
+/// A function's value: in an `if`, as `let x = if …; x` gives, each
+/// branch's last `return v;` as its value `v` ([`tail_of`]), as clippy's
+/// `needless_return` wants.
+fn tail_returns(e: &mut Expr) {
+    if let Expr::If(_, then, els) = e {
+        for b in [then, els] {
+            match &mut b.tail {
+                Some(tail) => tail_returns(tail),
+                None => b.tail = tail_of(&mut b.stmts).map(Box::new),
+            }
+        }
     }
 }
 

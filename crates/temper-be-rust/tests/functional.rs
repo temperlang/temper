@@ -845,6 +845,36 @@ fn split_shape() {
     });
 }
 
+/// A local that a long `else if` chain initializes, declared with the
+/// chain's value (`Translator::late_if`), takes work linear in its
+/// branches, counted, not timed: checking each level's whole rest of the
+/// chain again made it quadratic.
+#[test]
+fn late_if_work_is_linear() {
+    kit::with_stack(|| {
+        let source = |n: usize| {
+            let mut chain = String::new();
+            for i in 0..n {
+                chain.push_str(&format!(" else if (n == {i}) {{ s = {i}; }}"));
+            }
+            format!(
+                "    export let f(n: Int): Int {{\n      let s: Int;\n      \
+                 if (n < 0) {{ s = -1; }}{chain} else {{ s = 0; }}\n      s\n    }}\n"
+            )
+        };
+        let growth = kit::work_growth(
+            source,
+            |case| kit::program_for(case, &RUST.rules),
+            |program| {
+                let files = translate(program, &RUST).unwrap();
+                let text: String = files.iter().map(|f| f.text.as_str()).collect();
+                assert!(!text.contains("s = "), "{text}");
+            },
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
+    });
+}
+
 /// The huge program (`kit::huge`) in parts: its list literals' items in
 /// closures, and its top level's long run of statements in groups,
 /// each `temper_core::part(|| …)`, so rustc compiles it in seconds,

@@ -27,7 +27,7 @@ request; with no base to compare with, every job runs.
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
 | `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
 | `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
-| `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime |
+| `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it first checks that 1.100.1 is the default |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
 
 `cli` and `release, playground` check out the whole history and its
@@ -276,8 +276,8 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
 - **Actions,** GitHub's own and third parties', by full commit SHA with
   the version in a comment (`uses: actions/checkout@<sha> # v4.4.0`).
   `dtolnay/rust-toolchain` is pinned to the commit of a version's
-  branch (`1.85.0`, and `1.100.1` for the newer lints), which names the
-  toolchain; it has no version tags.
+  branch (`1.85.0`, and `1.100` and `1.71.1` for the newer lints),
+  which names the toolchain; it has no version tags.
 - **Tokens:** every workflow's token is read-only (`permissions:
   contents: read`) except where a job needs more: the `release` and
   `nightly` job in [binaries.yml](../../.github/workflows/binaries.yml)
@@ -434,9 +434,10 @@ baseline says.
     runtime, which must stay clean on both versions;
   - generated Rust's floor, 1.71.1, the `rust-version` that generated
     crates (`rust_version` in crates/temper-be-rust/src/lib.rs) and the
-    runtime (its `Cargo.toml`) declare. No job builds with it, so
-    neither may use what's newer (clippy's `incompatible_msrv` catches
-    newer std APIs); raising it changes what users need.
+    runtime (its `Cargo.toml`) declare. `newer-lints` checks the runtime
+    on it; generated code isn't built with it, so it mustn't use what's
+    newer (clippy's `incompatible_msrv` catches newer std APIs); raising
+    it changes what users need.
 - **uv:** `version:` and `checksum:` in each workflow and in
   [the toolchains action](../../.github/actions/toolchains/action.yml);
   the checksum for `x86_64-unknown-linux-gnu-<version>` is in setup-uv's
