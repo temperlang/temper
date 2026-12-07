@@ -331,7 +331,7 @@ impl Settle {
             return false;
         }
         let first_new = self.lib.tree.len() as u32;
-        let diagnostics = self.lib.diagnostics.len();
+        let diagnostics = self.lib.diagnostics().len();
         let statements = self.lib.tree.children(u.block).to_vec();
         let (decl, read) = (statements[u.first], statements[u.end]);
         // What changes, to undo it.

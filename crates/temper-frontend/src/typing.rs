@@ -957,7 +957,7 @@ impl Settle {
             self.note_parents_under(c);
         }
         let errors = |s: &Settle| {
-            (s.lib.diagnostics.iter())
+            (s.lib.diagnostics().iter())
                 .filter(|d| d.level == Level::Error)
                 .count()
         };
@@ -1064,7 +1064,7 @@ impl Settle {
         let overlaps = |d: &crate::library::Diagnostic| {
             d.level == Level::Error && d.span.start < span.end && span.start < d.span.end
         };
-        if self.lib.diagnostics.iter().any(overlaps) {
+        if self.lib.diagnostics().iter().any(overlaps) {
             return;
         }
         // A builtin type's static member that core doesn't declare, as
@@ -1205,7 +1205,7 @@ impl Settle {
         }
         let span = self.lib.tree.span(node);
         // Once, where `count += 1` reads and assigns it.
-        let reported = (self.lib.diagnostics.iter())
+        let reported = (self.lib.diagnostics().iter())
             .any(|d| d.span == span && d.message == Message::StaticNeedsTypeName);
         if !reported {
             self.lib
@@ -1713,7 +1713,7 @@ impl Settle {
         let overlaps = |d: &crate::library::Diagnostic| {
             d.level == Level::Error && d.span.start < span.end && span.start < d.span.end
         };
-        if self.lib.diagnostics.iter().any(overlaps) {
+        if self.lib.diagnostics().iter().any(overlaps) {
             return;
         }
         let shown = if only_null {
@@ -1777,7 +1777,7 @@ impl Settle {
         let callee = (self.typing.parent(node))
             .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
         if !known
-            || self.lib.diagnostics.iter().any(overlaps)
+            || self.lib.diagnostics().iter().any(overlaps)
             || (callee && self.extension_visible(scope, name, node))
         {
             return;
@@ -2021,7 +2021,7 @@ impl Settle {
         }
         let span = self.lib.tree.span(site);
         let reported =
-            (self.lib.diagnostics.iter()).any(|d| d.level == Level::Error && d.span == span);
+            (self.lib.diagnostics().iter()).any(|d| d.level == Level::Error && d.span == span);
         if !reported {
             self.lib.report(Level::Error, Message::VoidAsValue, span);
         }

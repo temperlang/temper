@@ -277,7 +277,7 @@ fn diagnostics(source: &str) -> Vec<String> {
     let mut library = Library::new();
     library.add_file("test.temper", source, SourceKind::Standalone);
     let settled = settle(library);
-    (settled.library.diagnostics.iter())
+    (settled.library.diagnostics().iter())
         .filter(|d| !matches!(d.message, Message::OutOfSteps(_)))
         .filter(|d| d.level != temper_frontend::library::Level::Hint)
         .map(|d| d.message.text())
@@ -632,7 +632,7 @@ fn module_errors(main: &str) -> Vec<String> {
     library.add_file("app/lib/b.temper", LIB_B, SourceKind::Standalone);
     library.add_file("app/main.temper", main, SourceKind::Standalone);
     let settled = settle(library);
-    (settled.library.diagnostics.iter())
+    (settled.library.diagnostics().iter())
         .filter(|d| d.level == temper_frontend::library::Level::Error)
         .map(|d| d.message.text())
         .collect()

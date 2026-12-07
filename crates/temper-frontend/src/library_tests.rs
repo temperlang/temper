@@ -298,7 +298,7 @@ pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {
     write_located_diagnostics(settled, &mut diagnostics);
     let mut json_diagnostics = String::new();
     write_json_diagnostics(settled, &mut json_diagnostics);
-    let errors = (settled.library.diagnostics.iter())
+    let errors = (settled.library.diagnostics().iter())
         .filter(|d| d.level == Level::Error)
         .count();
     let defined = settled
@@ -378,7 +378,7 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
 /// Diagnostics as `path:line:column: level: message`, a line each, with
 /// the column in characters, both from 1.
 pub fn write_located_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
+    for d in s.library.diagnostics() {
         write_located_diagnostic(s, d, out);
     }
 }
@@ -438,7 +438,7 @@ impl Reported {
     ) -> String {
         let mut text = self.config_problems(library, log);
         let lib = &settled.library;
-        for d in &lib.diagnostics {
+        for d in lib.diagnostics() {
             if d.level == Level::Hint && !self.hints {
                 continue;
             }

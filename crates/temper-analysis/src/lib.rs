@@ -255,7 +255,7 @@ impl Analysis<'_> {
     /// Every diagnostic, in the order found, with its span in its file.
     pub fn diagnostics(&self) -> Vec<Problem> {
         let library = &self.settled.library;
-        (library.diagnostics.iter())
+        (library.diagnostics().iter())
             .map(|d| {
                 // "No member" and "not publicly accessible" span
                 // `obj.name`, as Kotlin's do; editors underline just the

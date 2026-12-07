@@ -231,7 +231,7 @@ fn translate(
     // Type-only errors keep the value as written, which dynamically
     // typed targets run.
     let errors = |type_only: bool| {
-        (lib.diagnostics.iter())
+        (lib.diagnostics().iter())
             .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
             .map(|d| ((d.span.start, d.span.end), d.message.text()))
             .collect()

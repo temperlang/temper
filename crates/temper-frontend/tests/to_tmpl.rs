@@ -522,7 +522,7 @@ fn constant_divisors_fold_as_typing_does() {
         library.add_file("divisors.temper.md", source, SourceKind::Markdown);
         load_imports(&Sources::standard(), &mut library);
         let settled = settle(library);
-        let errors: Vec<String> = (settled.library.diagnostics.iter())
+        let errors: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| d.message.text())
             .collect();
         assert_eq!(
@@ -628,7 +628,7 @@ fn translate_with_errors(name: &str, source: &str) -> (Program, Vec<String>) {
     library.add_file(&format!("{name}.temper.md"), source, SourceKind::Markdown);
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
-    let errors: Vec<String> = (settled.library.diagnostics.iter())
+    let errors: Vec<String> = (settled.library.diagnostics().iter())
         .filter(|d| d.level == temper_frontend::library::Level::Error)
         .map(|d| d.message.text())
         .collect();
@@ -784,7 +784,7 @@ let { Date } = import(\"std/temporal\");",
             library.add_file("lib/shapes/shapes.temper", shapes, SourceKind::Standalone);
             load_imports(&Sources::standard(), &mut library);
             let settled = settle(library);
-            let errors: Vec<String> = (settled.library.diagnostics.iter())
+            let errors: Vec<String> = (settled.library.diagnostics().iter())
                 .filter(|d| d.level == temper_frontend::library::Level::Error)
                 .map(|d| d.message.text())
                 .collect();

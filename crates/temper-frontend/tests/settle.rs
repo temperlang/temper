@@ -41,7 +41,7 @@ fn settled(input: &str, kind: SourceKind, fuel: u64) -> (String, bool) {
     let settled = settle(library);
     let out_of_steps = settled
         .library
-        .diagnostics
+        .diagnostics()
         .iter()
         .any(|d| matches!(d.message, Message::OutOfSteps(_)));
     let mut text = String::new();
@@ -125,7 +125,7 @@ fn core_keeps_the_rules_it_sets() {
             library.add_file(&format!("core/{path}"), text, source_kind(path));
         }
         let settled = settle(library);
-        let found: Vec<String> = (settled.library.diagnostics.iter())
+        let found: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| {
                 let (file, at) = settled.library.locate(d.span.start);
                 let file = &settled.library.files[file.0 as usize];
@@ -163,7 +163,7 @@ fn core_connects_only_builtins() {
             library.add_file(&format!("lib/core/{path}"), &text, source_kind(path));
         }
         let settled = settle(library);
-        let found: Vec<String> = (settled.library.diagnostics.iter())
+        let found: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| d.message.text())
             .collect();
         assert_eq!(
@@ -190,7 +190,7 @@ fn imports_across_modules() {
         let settled = settle(library);
         let messages: Vec<String> = settled
             .library
-            .diagnostics
+            .diagnostics()
             .iter()
             .map(|d| d.message.text())
             .collect();
@@ -228,7 +228,7 @@ fn namespaces_across_modules() {
         let main = "let a = import(\"./a\");\nlet h = a.hidden;\nlet g = a.fa();";
         library.add_file("app/main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
-        let messages: Vec<String> = (settled.library.diagnostics.iter())
+        let messages: Vec<String> = (settled.library.diagnostics().iter())
             .filter(|d| d.level == temper_frontend::library::Level::Error)
             .map(|d| d.message.text())
             .collect();
@@ -269,7 +269,7 @@ fn imported_extensions_called_where_imported() {
         let other = "let g(s: String): Boolean { s.isPal() }";
         library.add_file("app/other/other.temper", other, SourceKind::Standalone);
         let settled = settle(library);
-        let errors: Vec<(String, String)> = (settled.library.diagnostics.iter())
+        let errors: Vec<(String, String)> = (settled.library.diagnostics().iter())
             .filter(|d| d.level == Level::Error)
             .map(|d| {
                 let file = settled.library.locate(d.span.start).0;
@@ -326,7 +326,7 @@ fn bodiless_generic_functions_across_modules() {
                 .mount("", Source::memory(&app));
             load_imports(&sources, &mut library);
             let settled = settle(library);
-            (settled.library.diagnostics.iter())
+            (settled.library.diagnostics().iter())
                 .map(|d| {
                     let file = settled.library.locate(d.span.start).0;
                     let path = &settled.library.files[file.0 as usize].path;
@@ -371,7 +371,7 @@ fn std_imports_and_spread() {
         load_imports(&sources, &mut library);
         assert!(library.missing_imports().is_empty());
         let settled = settle(library);
-        assert!(settled.library.diagnostics.is_empty());
+        assert!(settled.library.diagnostics().is_empty());
         // `a` is std/m's, as n's is named and renamed.
         let run = run(&settled, Some(1_000_000));
         assert_eq!(
@@ -389,7 +389,7 @@ fn std_imports_and_spread() {
         load_imports(&Sources::memory(&[]), &mut library);
         let messages: Vec<String> = settle(library)
             .library
-            .diagnostics
+            .diagnostics()
             .iter()
             .map(|d| d.message.text())
             .collect();
@@ -422,7 +422,7 @@ fn tests_and_asserts() {
         let settled = settle(library);
         let messages: Vec<String> = settled
             .library
-            .diagnostics
+            .diagnostics()
             .iter()
             .map(|d| d.message.text())
             .collect();
@@ -464,7 +464,7 @@ fn regex_literals() {
         let settled = settle(library);
         let messages: Vec<String> = settled
             .library
-            .diagnostics
+            .diagnostics()
             .iter()
             .map(|d| d.message.text())
             .collect();
@@ -506,7 +506,7 @@ fn fun_values_take_their_interface() {
                     let h: fn (String): Boolean = fn (x) { x == \"\" };";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
-        let messages: Vec<String> = (settled.library.diagnostics.iter())
+        let messages: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| d.message.text())
             .collect();
         assert_eq!(messages, Vec::<String>::new());
@@ -578,7 +578,7 @@ fn calls_resolve_to_what_they_call() {
                     console.log(\"${ls[0]} ${ls.length} ${\"x\".toInt32() orelse 0} ${apply { x => x }}\");";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
-        let messages: Vec<String> = (settled.library.diagnostics.iter())
+        let messages: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| d.message.text())
             .collect();
         assert_eq!(messages, Vec::<String>::new());
@@ -688,7 +688,7 @@ fn every_expression_is_typed() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         load_imports(&Sources::standard(), &mut library);
         let settled = settle(library);
-        let messages: Vec<String> = (settled.library.diagnostics.iter())
+        let messages: Vec<String> = (settled.library.diagnostics().iter())
             .map(|d| d.message.text())
             .collect();
         assert_eq!(messages, Vec::<String>::new());
@@ -740,7 +740,7 @@ fn net_requests() {
         let settled = settle(library);
         // Typing knows what `await p` gives, so `r is NetResponse` is
         // only informed of, as Kotlin Temper does.
-        let messages: Vec<&Message> = (settled.library.diagnostics.iter())
+        let messages: Vec<&Message> = (settled.library.diagnostics().iter())
             .map(|d| &d.message)
             .collect();
         assert_eq!(
@@ -932,7 +932,7 @@ fn bracket_recovery_stays_local() {
         let mut library = Library::new();
         library.add_file("test.temper", &source, SourceKind::Standalone);
         let settled = settle(library);
-        let found: Vec<(usize, String)> = (settled.library.diagnostics.iter())
+        let found: Vec<(usize, String)> = (settled.library.diagnostics().iter())
             .map(|d| {
                 let line = 1 + source[..d.span.start as usize].matches('\n').count();
                 (line, d.message.text())
@@ -953,7 +953,7 @@ fn bracket_recovery_stays_local() {
             "later declaration not typed: {context}"
         );
         assert!(
-            (settled.library.diagnostics.iter()).all(|d| d.level == Level::Error),
+            (settled.library.diagnostics().iter()).all(|d| d.level == Level::Error),
             "{context}"
         );
     }
@@ -1020,7 +1020,7 @@ fn missing_operator_keeps_the_statement() {
         let mut library = Library::new();
         library.add_file("test.temper", source, SourceKind::Standalone);
         let settled = settle(library);
-        let found: Vec<(&str, String)> = (settled.library.diagnostics.iter())
+        let found: Vec<(&str, String)> = (settled.library.diagnostics().iter())
             .map(|d| {
                 let span = d.span.start as usize..d.span.end as usize;
                 (&source[span], d.message.text())
@@ -1033,7 +1033,7 @@ fn missing_operator_keeps_the_statement() {
     let mut library = Library::new();
     library.add_file("test.temper", source, SourceKind::Standalone);
     let settled = settle(library);
-    let found: Vec<String> = (settled.library.diagnostics.iter())
+    let found: Vec<String> = (settled.library.diagnostics().iter())
         .map(|d| d.message.text())
         .collect();
     assert_eq!(
@@ -1197,7 +1197,7 @@ fn content_tags_reach_nothing_at_compile_time() {
             collections.as_str(),
         );
         let (folded, settled) = toy_settled(hook, &[file]);
-        let errors: Vec<String> = (settled.library.diagnostics.iter())
+        let errors: Vec<String> = (settled.library.diagnostics().iter())
             .filter(|d| d.level == Level::Error)
             .map(|d| d.message.text())
             .collect();
@@ -1238,7 +1238,7 @@ fn content_tags_reach_nothing_at_compile_time() {
             let (folded, settled) = toy_settled(&hook, &files);
             assert!(!folded, "{what}: folded");
             // Left to run time for what it reaches, not for an error.
-            let errors: Vec<String> = (settled.library.diagnostics.iter())
+            let errors: Vec<String> = (settled.library.diagnostics().iter())
                 .filter(|d| d.level == Level::Error)
                 .map(|d| d.message.text())
                 .collect();

@@ -677,7 +677,7 @@ fn settled_errors(library: temper_frontend::library::Library) -> Vec<String> {
         .stack_size(64 << 20)
         .spawn(move || {
             let settled = temper_frontend::settle::settle(library);
-            (settled.library.diagnostics.iter())
+            (settled.library.diagnostics().iter())
                 .filter(|d| d.level == temper_frontend::library::Level::Error)
                 .map(|d| d.message.text())
                 .collect()
@@ -736,7 +736,7 @@ fn std_is_reserved() {
                     assert!(library.in_std(file.base), "{}", file.path);
                 }
                 let settled = temper_frontend::settle::settle(library);
-                let errors: Vec<String> = (settled.library.diagnostics.iter())
+                let errors: Vec<String> = (settled.library.diagnostics().iter())
                     .filter(|d| d.level == temper_frontend::library::Level::Error)
                     .map(|d| d.message.text())
                     .collect();

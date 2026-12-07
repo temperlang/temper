@@ -165,7 +165,7 @@ pub fn template(message: &Message) -> String {
 
 /// A settled library's diagnostics as JSON records, a line each.
 pub fn write_json_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
+    for d in s.library.diagnostics() {
         write_json_diagnostic(s, d, out);
     }
 }

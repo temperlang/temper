@@ -91,7 +91,7 @@ impl Settle {
     fn is_undeclared_name(&self, node: NodeId) -> bool {
         let tree = &self.lib.tree;
         tree.kind(node) == NodeKind::Error
-            && (self.lib.diagnostics.get(tree.data(node) as usize))
+            && (self.lib.diagnostics().get(tree.data(node) as usize))
                 .is_some_and(|d| matches!(d.message, Message::UndeclaredName(_)))
     }
 

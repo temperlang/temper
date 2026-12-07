@@ -707,7 +707,7 @@ pub struct Library {
     /// Written only through [`Library::report`],
     /// [`Library::push_diagnostic`], and
     /// [`Library::truncate_diagnostics`], which keep `reported` in step.
-    pub diagnostics: Vec<Diagnostic>,
+    diagnostics: Vec<Diagnostic>,
     /// Each diagnostic's index, by hash, for [`Library::report`] to find
     /// an earlier equal one.
     reported: std::collections::HashMap<u64, Vec<u32>>,
@@ -1191,6 +1191,11 @@ impl Library {
             return i;
         }
         self.push_diagnostic(diagnostic)
+    }
+
+    /// The problems found so far, in the order reported.
+    pub fn diagnostics(&self) -> &[Diagnostic] {
+        &self.diagnostics
     }
 
     /// Adds a diagnostic, even if an equal one is already there, and

@@ -371,7 +371,7 @@ impl ReplSession {
     fn feed_input(&mut self, input: usize, text: &str) -> Option<String> {
         let path = format!("{DIR}/interactive#{input}");
         let library = self.settle.library_mut();
-        let diagnostics_before = library.diagnostics.len();
+        let diagnostics_before = library.diagnostics().len();
         let file = library.add_file(&path, text, SourceKind::Standalone);
         load_imports(&self.specials.borrow().sources, library);
         #[cfg(test)]
@@ -522,7 +522,7 @@ impl ReplSession {
         let scopes_before = self.settle.scopes().scopes.len();
         let settled = catch_unwind(AssertUnwindSafe(|| {
             let library = self.settle.library_mut();
-            let before = library.diagnostics.len();
+            let before = library.diagnostics().len();
             let path = format!("{DIR}/interactive#0");
             let file = library.add_file(&path, &source, SourceKind::Standalone);
             self.settle.allow_tests(true);
@@ -643,7 +643,7 @@ impl ReplSession {
         let mut undeclared = Vec::new();
         let mut seen = HashSet::new();
         let mut errors = HashSet::new();
-        for d in &lib.diagnostics[before..] {
+        for d in &lib.diagnostics()[before..] {
             if d.level == Level::Hint && !self.hints {
                 continue;
             }

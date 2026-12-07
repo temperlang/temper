@@ -57,7 +57,7 @@ fn errors(settled: &Settled) -> Result<(), String> {
     let library = &settled.library;
     let mut out = String::new();
     let mut awaits = false;
-    for d in (library.diagnostics.iter()).filter(|d| d.level == Level::Error) {
+    for d in (library.diagnostics().iter()).filter(|d| d.level == Level::Error) {
         let (file, start) = library.locate(d.span.start);
         let file = &library.files[file.0 as usize];
         let source = file.parsed.source();

@@ -337,7 +337,7 @@ fn settled() -> temper_frontend::settle::Settled {
     library.add_file("cases/cases.temper", &source, SourceKind::Standalone);
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
-    let errors: Vec<String> = (settled.library.diagnostics.iter())
+    let errors: Vec<String> = (settled.library.diagnostics().iter())
         .filter(|d| d.level == Level::Error)
         .map(|d| {
             let (file, at) = settled.library.locate(d.span.start);

@@ -211,7 +211,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
     };
     let errors = || {
         s.library
-            .diagnostics
+            .diagnostics()
             .iter()
             .filter(|d| d.level == Level::Error)
     };
