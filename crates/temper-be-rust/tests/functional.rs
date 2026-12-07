@@ -47,10 +47,10 @@
 //!   (`testing/asserts`, and the shared `reach`) runs by `cargo test`, its failures
 //!   compared with its `expectedFailures`, as Kotlin's `RunRust` reads
 //!   them ([`cargo_test_failures`]). Skipped, with a message, without cargo
-//!   or clippy, or if `temper-core`'s one dependency, `indexmap`, isn't
-//!   in cargo's cache (`cargo fetch` in `temper-core` puts
-//!   it there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any of
-//!   those fails it instead.
+//!   or clippy, or if the crates they need aren't in cargo's cache:
+//!   `temper-core`'s `indexmap`, and std's `regex` and `ureq` ([`FETCH`]
+//!   puts them there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any
+//!   of those fails it instead.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -614,6 +614,14 @@ fn cargo_test_failures(stdout: &str) -> Option<Vec<kit::TestFailure>> {
     ran.then_some(found)
 }
 
+/// What puts the crates generated crates need in cargo's cache, from
+/// the repository's root, as CI's toolchains action does: `temper-core`'s
+/// (`indexmap`), std's `regex` (compat/rust-std-deps), and std `net`'s
+/// `ureq`, an optional dependency of the workspace's.
+const FETCH: &str = "`cargo fetch --locked`, then with `--manifest-path` \
+    crates/temper-be-rust/runtime/temper-core/Cargo.toml and \
+    compat/rust-std-deps/Cargo.toml";
+
 /// Cargo, in the workspace, offline, with its own target directory.
 fn cargo(root: &Path, args: &[&str]) -> Output {
     let (command, rest) = args.split_first().unwrap();
@@ -711,8 +719,8 @@ fn runs_and_lints() {
         };
         if !fetch.status.success() {
             kit::missing(&format!(
-                "temper-core's dependencies aren't in cargo's cache (`cargo fetch` in \
-                 crates/temper-be-rust/runtime/temper-core gets them):\n{}",
+                "generated crates' dependencies aren't in cargo's cache ({FETCH} gets \
+                 them):\n{}",
                 String::from_utf8_lossy(&fetch.stderr)
             ));
             return;

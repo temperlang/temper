@@ -27,7 +27,7 @@ request; with no base to compare with, every job runs.
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
 | `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
 | `java, csharp, cpp` | those backends' tests, with Java 21 and JUnit, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
-| `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it first checks that 1.100.1 is the default |
+| `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it checks that 1.100.1 is the default, and checks the runtime in a copy outside the repository, as cargo 1.71.1 can't parse the repository's workspace above it |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
 
 `cli` and `release, playground` check out the whole history and its
@@ -275,9 +275,11 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
 
 - **Actions,** GitHub's own and third parties', by full commit SHA with
   the version in a comment (`uses: actions/checkout@<sha> # v4.4.0`).
-  `dtolnay/rust-toolchain` is pinned to the commit of a version's
-  branch (`1.85.0`, and `1.100` and `1.71.1` for the newer lints),
-  which names the toolchain; it has no version tags.
+  `dtolnay/rust-toolchain` has no version tags: it's pinned to the
+  commit of a version's branch, which installs that version and
+  ignores `toolchain:` (`1.85.0`, and `1.71.1` for the newer lints), or,
+  for a version with no branch (1.100.1), of `master`, which installs
+  the `toolchain:` given.
 - **Tokens:** every workflow's token is read-only (`permissions:
   contents: read`) except where a job needs more: the `release` and
   `nightly` job in [binaries.yml](../../.github/workflows/binaries.yml)
@@ -422,13 +424,15 @@ baseline says.
 - **VS Code:** `VSCODE_VERSION` in build.py; CI's cache key follows it.
 - **Rust,** three versions, each moved on its own, by the SHA of the
   version's `dtolnay/rust-toolchain` branch (`git ls-remote
-  https://github.com/dtolnay/rust-toolchain refs/heads/<version>`):
+  https://github.com/dtolnay/rust-toolchain refs/heads/<version>`;
+  `<major>.<minor>` branches install `.0`), or `master`'s with
+  `toolchain:` where there's none:
   - the compiler's MSRV, 1.85.0, the workspace's `rust-version`, which
     every job builds and tests with: bump the SHA everywhere and the
     `rust-version` together;
   - the lint toolchain, 1.100.1, `newer-lints`' clippy: pinned, never
     `stable`, so a new release's lints arrive in a change of their own.
-    Bump its SHA and every `1.100.1` in ci.yml (the job's name, its
+    Bump every `1.100.1` in ci.yml (the job's name, its
     `toolchain:`, the check that it's the default, and the comments) and
     in the docs, then fix what the new clippy finds in the workspace,
     generated Rust (or, where a test does it on purpose, allow it in the

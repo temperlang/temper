@@ -465,18 +465,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # The runtime's declared floor, for `Rust runtime on 1.71.1`;
-      # installed first, so the next makes 1.100.1 the default.
+      # installed first, so the next makes 1.100.1 the default. A
+      # version's branch installs the version it's named for and takes
+      # no `toolchain:`.
       - uses: dtolnay/rust-toolchain@977b123586fd31dc79c17933e4090199c9dfbe8c # 1.71.1 branch, 2026-12-07
-        with:
-          toolchain: 1.71.1
-      # The action has no 1.100.1 branch; its 1.100 branch with an
-      # explicit toolchain pins the exact patch release.
-      - uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100 branch, 2026-12-04
+      # The action has no 1.100.1 branch (its 1.100 branch installs
+      # 1.100.0, whatever `toolchain:` says), so master, which installs
+      # the `toolchain:` given.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-12-07
         with:
           toolchain: 1.100.1
           components: rustfmt, clippy
-      - name: Toolchain
-        run: rustc --version | grep -F 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -484,6 +483,10 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: rust
+      # After the setup, so a wrong default fails here, not as missing
+      # crates in the steps that run anyway.
+      - name: Toolchain
+        run: rustc --version | grep -F 1.100.1
       - name: Lints
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Lints without default features
@@ -498,9 +501,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo clippy --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime --all-targets -- -D warnings
       # The runtime's `rust-version`, which generated crates declare too.
+      # Checked in a copy outside the repository, as users get it: in
+      # place, cargo 1.71.1 would read the repository's workspace above
+      # it, whose `resolver = "3"` it can't parse.
       - name: Rust runtime on 1.71.1
         if: ${{ !cancelled() }}
-        run: cargo +1.71.1 check --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+        run: |
+          cp -r crates/temper-be-rust/runtime/temper-core "$RUNNER_TEMP/"
+          cargo +1.71.1 check --locked --manifest-path "$RUNNER_TEMP/temper-core/Cargo.toml" --target-dir target/rust-runtime
 
   # `temper`'s release build (the small profile, as released), and what
   # runs on it; and the wasm build, with every backend, as released, and
