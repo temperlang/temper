@@ -86,3 +86,31 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== a close bracket closes past an open `</`, where Kotlin takes it as an operand
+if (a) { b </ } c
+--- tree
+(CallJoin (Curly (Paren if "(" a ")") { (Angle b </) }) callJoin: c)
+
+=== a closer at the end closes past a `<` left open, where Kotlin takes it as an operand
+f(a<b, c
+--- tree
+(Paren f "(" (Angle a < (Comma b , c)) ")")
+bracket 8..8: Unclosed { open: "(", close: ")", line: 1 }
+
+=== a `${` after a line break is counted once by semicolon insertion, which Kotlin counts twice
+if (a) {
+  if (b) {
+  }
+  ${ c }
+}
+d()
+--- tree
+(Semi
+  (Curly
+    (Paren if "(" a ")")
+    {
+    (Semi (Curly (Paren if "(" b ")") { }) ; (DollarCurly ${ c }))
+    })
+  ;
+  (Paren d "(" ")"))

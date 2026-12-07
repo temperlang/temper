@@ -584,13 +584,10 @@ impl Lexer {
                 self.kind = Some(TokenKind::Word);
                 self.end += c.len_utf8();
                 self.word_end();
-                // As Kotlin, only words with a code point past Latin-1 are
-                // checked, so `ª` (NFKC `a`) passes.
+                // Every word past ASCII, Latin-1 too, as `ª` (NFKC `a`).
+                // Kotlin checks only words past Latin-1.
                 let word = &self.text[self.start..self.end];
-                if self.kind == Some(TokenKind::Word)
-                    && word.chars().any(|c| c > '\u{ff}')
-                    && !nfkc::is_nfkc(word)
-                {
+                if self.kind == Some(TokenKind::Word) && !word.is_ascii() && !nfkc::is_nfkc(word) {
                     self.fail(LexError::UnnormalizedIdentifier);
                 }
                 self.quoted_name();

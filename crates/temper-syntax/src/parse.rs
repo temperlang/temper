@@ -573,7 +573,7 @@ impl Parser {
         false
     }
 
-    /// A close bracket for the innermost open bracket.
+    /// A close bracket for the innermost open bracket it partners.
     fn try_close(&mut self, text: &str) -> bool {
         for j in (0..self.stack.len()).rev() {
             let Some(partner) = self.stack[j].op.partner() else {
@@ -587,10 +587,14 @@ impl Parser {
                 self.commit_to(j + 1);
                 return true;
             }
-            // Kotlin means to look past other open brackets for closers
-            // other than `>`, as for the `}` in `{ f(x; }`, but it stops at
-            // the innermost. A bug, kept for now so comparisons stay exact.
-            break;
+            // Other closers look past open brackets, as the `)` recovery
+            // adds to `f(a<b, c` does, but a `>` may be greater-than, so
+            // it closes only the innermost: in `Class<T where (T > U)>` it
+            // doesn't close the `<`. Kotlin means this too but stops at
+            // the innermost for any closer.
+            if text == ">" {
+                break;
+            }
         }
         false
     }

@@ -256,7 +256,10 @@ Language and frontend:
   ([milestone-3.md](history/milestone-3.md), "Top-level order").
 - **NFKC for every non-ASCII word.** Kotlin checks only words with a code
   point past Latin-1, so `ªb` and `ab` are different names. Tempest
-  matches for now ("Lexer and parser", below, "NFKC, as Kotlin").
+  checks them all, so `ªb`, `µs` (micro sign) and `ºx` are errors, as
+  `ﬁx` is. Done 2026-12-07 ("Lexer and parser", below, "NFKC").
+  Test: temper-syntax/tests/edge-cases.cases, "words not in NFKC are
+  errors, Latin-1 ones too".
 - **Types that may bubble written as in Temper's syntax,** `Int32
   throws Bubble`, in every message. Kotlin writes its internal types,
   `Result<Int32, Bubble>` in operators' and overrides' signatures and
@@ -1131,12 +1134,14 @@ crashes on several malformed inputs (`Parse.kt`, `StringFixer`,
 `buildTaggedRange`, `Lift.kt`), stack overflow at about 300 nested calls,
 exponential time on nesting, odd spans from `Tree.replace`, an unclosed
 fence at the end of a file losing its last line, and `"\` splitting a
-surrogate pair. It copies, until the comparisons with Kotlin end, two
-that affect only broken input: close brackets that can't look past
-others, and semicolon insertion counting a `{` twice.
+surrogate pair. Since the comparisons with Kotlin ended, it also fixes
+two it had copied, which affect only broken input: close brackets that
+can't look past others, and semicolon insertion counting a `{` twice.
 Test: the crashes in temper-syntax/tests/parse/edge-cases.cases and
 ast/edge-cases.cases ("… which crashes Kotlin"), checked again under
-edits by `mutated_inputs_keep_parser_properties`; the stack overflow and
+edits by `mutated_inputs_keep_parser_properties`; the two once copied
+in temper-syntax/tests/parse/edge-cases.cases ("… where Kotlin takes it
+as an operand", "… which Kotlin counts twice"); the stack overflow and
 exponential time in parse.rs, `deep_and_nested_inputs_parse`; the
 unclosed fence and `"\` in temper-syntax/tests/edge-cases.cases.
 
@@ -1287,24 +1292,26 @@ of these excused, until Kotlin Temper was replaced (dropped 2026-12-07).
   accepts all of these. Newly rejected in the sources scanned: only the
   stage test `syntax-macro/let-of-fn` (two literals), already an error
   there for their missing return types (typing.md, "Fun interfaces").
-- **NFKC, as Kotlin:** words and quoted names not in Unicode NFKC are
+- **NFKC:** words and quoted names not in Unicode NFKC are
   errors (`temper_syntax::nfkc`, with tables generated from the JDK,
-  Unicode 15.0.0 for Java 21). Kotlin's lexer only
+  Unicode 15.0.0 for Java 21), as in Kotlin. Kotlin's lexer only
   checks words with a code point past Latin-1, so `ªb` (NFKC `ab`) passes
-  and is a different name from `ab`; we match that, though it looks
-  accidental. Quoted names are always checked.
+  and is a different name from `ab`; ours checks every word past ASCII
+  (2026-12-07). Quoted names are always checked.
 
 #### Kotlin bugs found
 
-Copied to keep comparisons quiet, since they only affect broken input;
-the comparisons ended on 2026-12-07, so they can be fixed now:
+Copied to keep comparisons quiet, since they only affect broken input,
+and fixed once the comparisons ended (2026-12-07):
 
 - A close bracket only closes the innermost open bracket. Kotlin means to
   look past others for closers other than `>` (`isAmbiguousCloser` in
-  `BracketPartners.kt`), but its check matches every closer.
-- Semicolon insertion counts a `{` twice when it inserts a `;` before it
-  (`AutomaticSemicolonInserter` reprocesses the pushed-back token), so
-  later `}`s may be taken for the end of a `${` hole.
+  `BracketPartners.kt`), but its check matches every closer. Bracket
+  recovery balances the rest, so only a `<` or `</` left open shows it:
+  `f(a<b, c` took the `)` as an operand.
+- Semicolon insertion counts a `{` or `${` twice when it inserts a `;`
+  before it (`AutomaticSemicolonInserter` reprocesses the pushed-back
+  token), so later `}`s may be taken for the end of a `${` hole, or not.
 
 Crashes, which we don't copy (found by fuzzing against Kotlin):
 

@@ -90,9 +90,9 @@ without being rediscovered.
 
 **Cons:** size. The crate is about 12.7k lines against the 4–6k
 planned, and the grammar step alone is a third of it. It parses twice,
-operator tree then grammar, as Kotlin does. And it copies Kotlin's
-decisions along with its bugs, so two of those are kept on purpose until
-the comparisons end ([below](#known-weaknesses-and-planned-changes)).
+operator tree then grammar, as Kotlin does. And it copied Kotlin's
+decisions along with its bugs; the two kept on purpose for the
+comparisons were fixed once those ended.
 
 **Why:** compatibility is the first requirement, and a faithful port is
 the cheapest way to prove it. The grammar can be simplified later, once
@@ -340,7 +340,7 @@ would differ.
 
 **Cons:** two specs' worth of edge cases to keep right by hand. Code in
 a block quote is prose here (Kotlin agreed in #632); NFKC is checked
-only past Latin-1, as in Kotlin, which looks accidental.
+for every word past ASCII, where Kotlin skips Latin-1 ones.
 
 ## The steps, type by type
 
@@ -474,13 +474,6 @@ output, to be reviewed as a diff.
 
 ## Known weaknesses and planned changes
 
-- **Two Kotlin bugs copied on purpose,** only for broken input, back
-  when comparisons with Kotlin had to stay quiet: a close bracket closes
-  only the innermost open bracket, and semicolon insertion counts a `{`
-  twice when it inserts a `;` before it ([`insert_semicolons`](../../../crates/temper-syntax/src/adapt.rs)
-  says so). Those comparisons are gone, so both can go
-  ([notes/kotlin-differences.md](../../../notes/kotlin-differences.md),
-  "Kotlin bugs found").
 - **Speed is untuned.** The grammar step is a straight port of Kotlin's
   combinators, trying alternatives in turn, and costs about as much as
   the parser. Ideas, in notes/size-and-speed.md: dispatch on the next

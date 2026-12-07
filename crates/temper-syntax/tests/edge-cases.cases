@@ -821,7 +821,7 @@ Comment	0	14	-	-	1. a\n   b\n2. c
 Comment	3	10	s	-	/**?\n * a\n *    b\n?*/
 Comment	13	14	s	-	/**?\n * c\n?*/
 
-=== words not in NFKC are errors, unless all Latin-1
+=== words not in NFKC are errors, Latin-1 ones too
 let ﬁx = 1; let café = 2; let café = 3; let ªb = 4;
 --- tokens
 Word	0	3	-	-	let
@@ -853,7 +853,7 @@ Punctuation	43	44	-	-	;
 Space	44	45	-	-	 
 Word	45	48	-	-	let
 Space	48	49	-	-	 
-Word	49	52	-	-	ªb
+Error	49	52	-	UnnormalizedIdentifier	ªb
 Space	52	53	-	-	 
 Punctuation	53	54	-	-	=
 Space	54	55	-	-	 
