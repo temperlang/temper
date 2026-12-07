@@ -43,7 +43,7 @@ role, and of a narrowed nullable; and method references, which bind
 their receivers early (F5): a module `var` reassigned later by a
 function, a local `var` reassigned, and a receiver with a side effect,
 made once; and untyped `let`s of function literals, which declare
-functions as `let f(…)` does (F1): exported, called before their
+functions as `let f(…)` does (F6): exported, called before their
 declaration (hoisted), recursive by name, at module level and in a
 function, and passed by reference where a `@fun` interface is wanted;
 and a generic call's result type solved from a literal's body (F5), and
@@ -53,7 +53,11 @@ as a `delegate`; and typed `let`s whose literals call themselves by the
 `let`'s name, at module level (one, and two calling each other, which
 Java reads through their class) and in functions (capturing a local,
 of a role, and passing itself on), which hosts write as local
-functions. The log is what the interpreter gives.
+functions; and conversions of an `if` whose branches are literals, at
+module level and in a function, and of a nullable role's value `??` a
+literal, and a generic call's bare
+type parameter solved from the type wanted, for a literal and a
+reference. The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
     @fun interface IntOp(x: Int): Int;
@@ -362,6 +366,18 @@ functions. The log is what the interpreter gives.
     }
     console.log("itself ${selfCalled(4)} ${selfCalled(3)} ${evenAtTop(4)} ${oddAtTop(3)} ${selfReferring()}");
 
+    @fun interface IntCheck(n: Int): Boolean;
+    let checkOf(maybe: Predicate<Int>?): IntCheck { IntCheck(maybe ?? fn (n) { n > 5 }) }
+    let picked = IntCheck(if (checkOf(null)(6)) { fn (n: Int): Boolean { n < 0 } } else { fn (n) { n > 0 } });
+    let same<T>(x: T): T { x }
+    let sameLiteral: IntOp = same(fn (x) { x + 2 });
+    let sameRef: IntOp = same(addOne);
+    let pickedHere(c: Boolean): Boolean {
+      let held = IntCheck(if (c) { fn (n: Int): Boolean { n < 0 } } else { fn (n) { n > 0 } });
+      held(-1)
+    }
+    console.log("branches ${checkOf(null)(6)} ${checkOf(selfCalled)(3)} ${picked(-1)} ${sameLiteral(1)} ${sameRef(1)} ${pickedHere(false)}");
+
 ```log
 count 12
 other 1 count 13
@@ -396,4 +412,5 @@ bound 1 2 3 4 1 10 10 1
 declared 120 4 3 720 19
 solved 22 6 3! 153
 itself true false true true true false 321. 1
+branches true false true 3 2 false
 ```

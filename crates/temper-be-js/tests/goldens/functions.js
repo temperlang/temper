@@ -649,6 +649,33 @@ function selfReferring() {
 }
 
 /**
+ * @param {((arg0: number) => boolean) | null} maybe
+ * @returns {IntCheck}
+ */
+function checkOf(maybe) {
+  return maybe == null ? ((n) => n > 5) : maybe;
+}
+
+/**
+ * @template T
+ * @param {T} x
+ * @returns {T}
+ */
+function same(x) {
+  return x;
+}
+
+/**
+ * @param {boolean} c
+ * @returns {boolean}
+ */
+function pickedHere(c) {
+  /** @type {IntCheck} */
+  const held = c ? ((n) => n < 0) : ((n2) => n2 > 0);
+  return held(-1);
+}
+
+/**
  * @callback Counter
  * @returns {number}
  */
@@ -829,6 +856,12 @@ class Tally extends type() {
  * @param {number} a16
  * @param {number} a17
  * @returns {number}
+ */
+
+/**
+ * @callback IntCheck
+ * @param {number} n
+ * @returns {boolean}
  */
 
 const counter = makeCounter(10);
@@ -1024,3 +1057,8 @@ const oddAtTop = (n) => n !== 0 && evenAtTop((n - 1) | 0);
 /** @type {(arg0: number) => boolean} */
 const evenAtTop = (n) => n === 0 || oddAtTop((n - 1) | 0);
 console.log(`itself ${selfCalled(4)} ${selfCalled(3)} ${evenAtTop(4)} ${oddAtTop(3)} ${selfReferring()}`);
+/** @type {IntCheck} */
+const picked = checkOf(null)(6) ? ((n) => n < 0) : ((n) => n > 0);
+const sameLiteral = same(/** @type {IntOp} */ ((x) => (x + 2) | 0));
+const sameRef = same(addOne);
+console.log(`branches ${checkOf(null)(6)} ${checkOf(selfCalled)(3)} ${picked(-1)} ${sameLiteral(1)} ${sameRef(1)} ${pickedHere(false)}`);

@@ -175,6 +175,33 @@ fn core_connects_only_builtins() {
     });
 }
 
+/// An imported function passed where a `@fun` interface is wanted, as
+/// `filter`'s `Predicate<Int>`, is a reference like a local one (F5), so
+/// it takes that interface; held untyped, it's an import's binding.
+#[test]
+fn imported_function_passed_to_filter() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { isPos } = import(\"./lib/\");\n\
+                    let kept = [1, -2, 3].filter(isPos);\n\
+                    let p: Predicate<Int> = isPos;\n\
+                    console.log(\"${kept.length} ${p(-1)}\");";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let isPos(x: Int): Boolean { x > 0 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let settled = settle(library);
+        let messages: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(messages, Vec::<String>::new());
+        let run = run(&settled, Some(1_000_000));
+        assert_eq!(
+            (run.output, run.failure),
+            (vec!["2 false".to_string()], None)
+        );
+    });
+}
+
 /// Imports between modules, which the cases' single files can't show.
 #[test]
 fn imports_across_modules() {

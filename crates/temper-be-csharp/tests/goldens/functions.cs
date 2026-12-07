@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using TemperLang.Core;
 using Counter = System.Func<int>;
+using IntCheck = System.Func<int, bool>;
 using IntOp = System.Func<int, int>;
 using IntOrder = System.Func<int, int, int>;
 using MaybeInt = System.Func<int, int?>;
@@ -521,6 +522,23 @@ public static class FunctionsGlobal
         return (evenly(6) ? "true" : "false") + " " + (evenly(3) ? "true" : "false") + " " + sizes(3) + " " + passed(7).ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <param name="maybe"><c>bool Predicate&lt;int&gt;(int item)</c></param>
+    internal static IntCheck CheckOf(Func<int, bool>? maybe)
+    {
+        return maybe == null ? ((int n) => n > 5) : maybe;
+    }
+
+    internal static T Same<T>(T x)
+    {
+        return x;
+    }
+
+    internal static bool PickedHere(bool c)
+    {
+        IntCheck held = c ? ((int n) => n < 0) : ((int n2) => n2 > 0);
+        return held(-1);
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -695,5 +713,9 @@ public static class FunctionsGlobal
         oddAtTop = (int n) => n != 0 && evenAtTop!(n - 1);
         evenAtTop = (int n) => n == 0 || oddAtTop(n - 1);
         console.Log("itself " + (selfCalled(4) ? "true" : "false") + " " + (selfCalled(3) ? "true" : "false") + " " + (evenAtTop(4) ? "true" : "false") + " " + (oddAtTop(3) ? "true" : "false") + " " + SelfReferring());
+        IntCheck picked = CheckOf(null)(6) ? ((int n) => n < 0) : ((int n) => n > 0);
+        IntOp sameLiteral = Same((int x) => x + 2);
+        IntOp sameRef = Same((IntOp)AddOne);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"branches {(CheckOf(null)(6) ? "true" : "false")} {(CheckOf(selfCalled)(3) ? "true" : "false")} {(picked(-1) ? "true" : "false")} {sameLiteral(1)} {sameRef(1)} {(PickedHere(false) ? "true" : "false")}"));
     }
 }

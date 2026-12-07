@@ -455,6 +455,19 @@ public final class FunctionsGlobal {
         return evenly.test(6) + " " + evenly.test(3) + " " + sizes.apply(3) + " " + passed.apply(7);
     }
 
+    static IntCheck checkOf(@Nullable Predicate<Integer> maybe) {
+        return maybe == null ? (n -> n > 5) : maybe::test;
+    }
+
+    static <T> T same(T x) {
+        return x;
+    }
+
+    static boolean pickedHere(boolean c) {
+        IntCheck held = c ? (n -> n < 0) : (n2 -> n2 > 0);
+        return held.apply(-1);
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -648,5 +661,9 @@ public final class FunctionsGlobal {
         oddAtTop = n -> n != 0 && FunctionsGlobal.evenAtTop.test(n - 1);
         evenAtTop = n -> n == 0 || oddAtTop.test(n - 1);
         console.log("itself " + selfCalled.test(4) + " " + selfCalled.test(3) + " " + evenAtTop.test(4) + " " + oddAtTop.test(3) + " " + selfReferring());
+        IntCheck picked = checkOf(null).apply(6) ? (n -> n < 0) : (n -> n > 0);
+        IntOp sameLiteral = same(x -> x + 2);
+        IntOp sameRef = same(FunctionsGlobal::addOne);
+        console.log("branches " + checkOf(null).apply(6) + " " + checkOf(selfCalled::test).apply(3) + " " + picked.apply(-1) + " " + sameLiteral.apply(1) + " " + sameRef.apply(1) + " " + pickedHere(false));
     }
 }

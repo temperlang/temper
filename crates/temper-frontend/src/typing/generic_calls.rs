@@ -202,6 +202,21 @@ impl Settle {
                         continue;
                     }
                 }
+                // A function value has no type of its own (F5): where the
+                // call has a type wanted, that binds a bare type parameter,
+                // as `T` in `keep<T>(x: T)`, as it does for `[]` and
+                // `null`, not the value.
+                let bare = matches!(
+                    self.typing.types.get(self.non_null(param.ty)),
+                    TypeData::Param(_)
+                );
+                if bare
+                    && (self.lib.tree.kind(arg) == NodeKind::Fn
+                        || self.is_fn_reference(arg, forced)?)
+                    && self.wanted_type(call, forced)?.is_some()
+                {
+                    continue;
+                }
                 // A function literal binds only by what it declares: its
                 // result, and its parameters' types, if any.
                 let t = match self.lib.tree.kind(arg) {

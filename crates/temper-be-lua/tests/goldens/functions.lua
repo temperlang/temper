@@ -648,6 +648,28 @@ local function selfReferring()
   return tostring(evenly(6)) .. " " .. tostring(evenly(3)) .. " " .. sizes(3) .. " " .. passed(7)
 end
 
+---@alias functions.IntCheck fun(n: integer): boolean
+
+---@param maybe (fun(arg0: integer): boolean)|temper.Null
+---@return functions.IntCheck
+local function checkOf(maybe)
+  return temper.is_null(maybe) and function(n) return n > 5 end or (maybe --[[@as fun(arg0: integer): boolean]])
+end
+
+---@generic T
+---@param x T
+---@return T
+local function same(x)
+  return x
+end
+
+---@param c boolean
+---@return boolean
+local function pickedHere(c)
+  local held = c and function(n) return n < 0 end or function(n2) return n2 > 0 end
+  return held(-1)
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -790,5 +812,9 @@ selfCalled = function(n) return n <= 0 or not selfCalled(temper.int32_sub(n, 1))
 oddAtTop = function(n) return n ~= 0 and evenAtTop(temper.int32_sub(n, 1)) end
 evenAtTop = function(n) return n == 0 or oddAtTop(temper.int32_sub(n, 1)) end
 temper.log("itself " .. tostring(selfCalled(4)) .. " " .. tostring(selfCalled(3)) .. " " .. tostring(evenAtTop(4)) .. " " .. tostring(oddAtTop(3)) .. " " .. selfReferring())
+local picked = checkOf(temper.null)(6) and function(n) return n < 0 end or function(n) return n > 0 end
+local sameLiteral = same(function(x) return temper.int32_add(x, 2) end)
+local sameRef = same(addOne)
+temper.log("branches " .. tostring(checkOf(temper.null)(6)) .. " " .. tostring(checkOf(selfCalled)(3)) .. " " .. tostring(picked(-1)) .. " " .. sameLiteral(1) .. " " .. sameRef(1) .. " " .. tostring(pickedHere(false)))
 
 return { halfOf = halfOf, wideSum = wideSum }

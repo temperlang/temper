@@ -1022,6 +1022,17 @@ impl<'a> Translator<'a> {
         self.bindings.rebound.get(&self.name(local)).copied()
     }
 
+    /// Whether a value is a function literal, or may be one as an `if`'s
+    /// branch, a lambda whose parameters only an annotation types.
+    fn holds_literal(&self, value: NodeId) -> bool {
+        match self.p.nodes.get(value) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { then, els, .. } => self.holds_literal(then) || self.holds_literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.holds_literal(value),
+            _ => false,
+        }
+    }
+
     /// Whether a type is core's `ListBuilder`'s or `MapBuilder`'s, or
     /// std's `Queue`'s, whose element types are invariant.
     fn mutable_collection(&self, ty: TypeId) -> bool {
@@ -1856,6 +1867,8 @@ impl<'a> Translator<'a> {
                             Node::BlockValue { value, .. } => {
                                 matches!(p.nodes.get(value), Node::FunctionLiteral { .. })
                             }
+                            // Or an `if`'s branch's, as a conversion's.
+                            Node::IfValue { .. } | Node::ToFun { .. } => self.holds_literal(value),
                             // Or a builder made from a list literal, which
                             // pyright may take for a list of its items'
                             // literal types (`list[Literal[0]]`).

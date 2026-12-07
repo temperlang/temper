@@ -613,6 +613,25 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// Whether a value is an `if` with a function literal for a branch,
+    /// whose closures differ in type unless the `let` gives the one
+    /// they coerce to, `Arc<dyn Fn…>`.
+    fn branch_literals(&self, value: NodeId) -> bool {
+        let p = self.p;
+        let literal = |id: NodeId| match p.nodes.get(id) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { .. } | Node::ToFun { .. } | Node::FromFun { .. } => {
+                self.branch_literals(id)
+            }
+            _ => false,
+        };
+        match p.nodes.get(value) {
+            Node::IfValue { then, els, .. } => literal(then) || literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.branch_literals(value),
+            _ => false,
+        }
+    }
+
     /// Whether a type is one of core's with type arguments, or a generic
     /// class's or interface's, whose `let`s Rust may need annotated.
     pub(crate) fn has_args(&self, ty: TypeId) -> bool {
@@ -1584,6 +1603,7 @@ impl<'a> Translator<'a> {
                 let value = init.map(|v| self.expr(v, Want::Owned)).transpose()?;
                 let ty = p.decls.get(local).ty;
                 let annotate = self.has_args(ty)
+                    || init.is_some_and(|v| self.branch_literals(v))
                     || value
                         .as_ref()
                         .is_none_or(|v| numeric_value(v) || open_option(v));
@@ -1624,7 +1644,10 @@ impl<'a> Translator<'a> {
                     }
                 } else if !self.statics.contains(&target) {
                     let v = self.expr(value, Want::Owned)?;
-                    let ty = if numeric_value(&v) || self.has_args(p.decls.get(target).ty) {
+                    let ty = if numeric_value(&v)
+                        || self.has_args(p.decls.get(target).ty)
+                        || self.branch_literals(value)
+                    {
                         Some(self.ty(p.decls.get(target).ty)?)
                     } else {
                         None

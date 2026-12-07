@@ -307,6 +307,10 @@ pub enum Message {
     /// wanted (F5): "A function literal" or the reference as written, and
     /// the type wanted instead, if one is.
     FunUnwanted(String, Option<String>),
+    /// Ours: a generic function literal, `fn<T> (…) { … }`, anywhere but
+    /// as an untyped `let`'s value, where it declares a generic function
+    /// (F6): no function value is generic.
+    FunGenericLiteral,
     /// Ours: two `@overload` methods whose parameters differ only in
     /// `@fun` interfaces' types (F4): the later, the earlier, and the
     /// name they answer to.
@@ -401,6 +405,9 @@ pub enum FunRule {
     /// Ours: an optional parameter of `apply`, which hosts' function
     /// types can't have: its name.
     Optional(String),
+    /// Ours: a body on `apply`, which is abstract, as a host's function
+    /// type has no default.
+    Body,
     /// Ours: `apply`'s signature names the interface itself, which hosts'
     /// type aliases can't: the other `@fun` interface it does so through,
     /// if one.
@@ -679,6 +686,10 @@ impl Message {
                 "{name} needs a declared @fun interface type, since a function {what} has no \
                  type of its own"
             ),
+            Message::FunGenericLiteral => {
+                "A generic function literal can't be a value; give apply's types instead"
+                    .to_string()
+            }
             Message::FunUnwanted(what, wanted) => match wanted {
                 Some(wanted) => format!("{what} needs a @fun interface type here, not {wanted}"),
                 None => format!(
@@ -715,6 +726,9 @@ impl Message {
                     format!(
                         "@fun interface {name}'s apply may not have an optional parameter, {param}"
                     )
+                }
+                FunRule::Body => {
+                    format!("@fun interface {name}'s apply is abstract, so it can't have a body")
                 }
                 FunRule::Recursive(via) => {
                     let through = via

@@ -466,6 +466,22 @@ def _self_referring() -> str:
     return f'{_boolean_to_string(evenly(6))} {_boolean_to_string(evenly(3))} {sizes(3)} {passed(7)}'
 
 
+_IntCheck: _TypeAlias = _Callable[[int], bool]
+
+
+def _check_of(maybe: _Callable[[int], bool] | None, /) -> _IntCheck:
+    return (lambda n: n > 5) if maybe is None else maybe
+
+
+def _same(x: _T, /) -> _T:
+    return x
+
+
+def _picked_here(c: bool, /) -> bool:
+    held: _IntCheck = (lambda n: n < 0) if c else (lambda n: n > 0)
+    return held(-1)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -608,3 +624,7 @@ _self_called: _Callable[[int], bool] = lambda n: n <= 0 or not _self_called(_int
 _odd_at_top: _Callable[[int], bool] = lambda n: n != 0 and _even_at_top(_int_sub(n, 1))
 _even_at_top: _Callable[[int], bool] = lambda n: n == 0 or _odd_at_top(_int_sub(n, 1))
 _console.log(f'itself {_boolean_to_string(_self_called(4))} {_boolean_to_string(_self_called(3))} {_boolean_to_string(_even_at_top(4))} {_boolean_to_string(_odd_at_top(3))} {_self_referring()}')
+_picked: _IntCheck = (lambda n: n < 0) if _check_of(None)(6) else (lambda n: n > 0)
+_same_literal: _IntOp = _same(lambda x: _int_add(x, 2))
+_same_ref: _IntOp = _same(_add_one)
+_console.log(f'branches {_boolean_to_string(_check_of(None)(6))} {_boolean_to_string(_check_of(_self_called)(3))} {_boolean_to_string(_picked(-1))} {_same_literal(1)} {_same_ref(1)} {_boolean_to_string(_picked_here(False))}')

@@ -851,7 +851,10 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   literal sees the `let`'s name, so `let r: Pred = fn (x) { … r(x - 1)
   … }` calls itself (`Settle::declare` makes a local visible from its
   literal on, not only after its `let`); nothing before the `let` does,
-  nor a `var`'s literal, since the `var` may hold another value by then.
+  nor a `var`'s literal, since the `var` may hold another value by then:
+  a local `var` is hidden until its declaration ends, and a module's in
+  its own initializer (`Symbol::hidden`), so either is "v has not been
+  declared" there.
   tmpl needs nothing new: a non-`var` `let` of a literal is a local
   function there, whatever its type, and one naming itself is a group
   (`analysis::function_groups`), which Java and Rust write as a local
@@ -860,12 +863,15 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   the class, `Global.r`, since javac checks only simple names.
 - **An untyped `let` of a literal declares a function,** `let f = fn
   (x: Int): Boolean { x > 0 };` exactly as `let f(x: Int): Boolean { …
-  }` does (F1, decided 2026-12-04, the short form's original intent):
+  }` does (F6, decided 2026-12-04, the short form's original intent):
   settling expands its `fn` before declaring `f`, so both give one tree
   (`Settle::expand_fn_init`), and it's visible through its block,
   hoisted, exported, named `f` in hosts, needs the same types, and is a
   value only by reference where a `@fun` interface is wanted. Kotlin's
-  `isFunctionDeclaration` treats it alike.
+  `isFunctionDeclaration` treats it alike. Only there may a literal be
+  generic, `let id = fn<T> (x: T): T { x }`, as no function value is;
+  anywhere else, "A generic function literal can't be a value; give
+  apply's types instead" (`check_fun_wanted`).
 - **A function literal or reference with no interface wanted** is an
   error (F5): a literal that initializes a `var` without a declared
   type, as `var f = fn (x: Int): Boolean { x > 0 };`, or a reference that
@@ -879,8 +885,11 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   generic call's bare `T` that nothing else solves, as `keep(isPos)`, is
   "A function literal (or isPos) needs a @fun interface type here, not
   AnyValue" (or, where nothing is wanted, "…here: give it one, as in
-  `let p: Predicate<Int> = …`"). Not a builtin's
-  block (`doPure { … }`), a test's body, a conversion's argument, a call
+  `let p: Predicate<Int> = …`"). A call's own type wanted binds a bare
+  `T` before a function value would, so `let p: Pred = keep(isPos)`
+  passes `isPos` as a `Pred`, as `[]` and `null` take theirs
+  (`solve_call`). Not a builtin's block (`doPure { … }`), a test's body,
+  a conversion's argument, through branches too (`value_place`), a call
   already in error, nor where another type is wanted, which reports the
   mismatch. A generic call given type arguments, `ls.map<String> { x =>
   … }` or `keep<Pred>(isPos)`, wants what they make its parameters for
@@ -888,7 +897,11 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **`??` and branches:** a value whose branches have no common type is
   checked branch by branch, through the block `p ?? q` makes, so `let w:
   Step = p ?? inc` for `p: Pred?` is "Cannot assign to Step … from
-  Pred …" (t1496).
+  Pred …" at `p` (t1496), and where another interface's value would
+  convert, as a `Pred` where a `Check` is wanted, its error suggests the
+  conversion there (`check_branch_adapters`). Where a conversion wants
+  its function type, branches with no common type that each fit it are
+  that type, so `Check(p ?? fn (x) { … })` converts either branch.
 - **Overloads** (F4): `@overload` methods of one name whose parameters
   differ only in `@fun` interfaces' types, alike nullable, are an error
   at the later one, "countC and countP, both @overload("count"), differ
@@ -933,9 +946,10 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   method other" (or `property n`, `getter g`, `setter s`, `static k`);
   "@fun interface NoApply must declare an apply method"; and "@fun
   interface Js may not be @json, which adds members". Ours too, as
-  hosts' function types have no optional parameters and their type
-  aliases can't recurse: "@fun interface Opt's apply may not have an
-  optional parameter, y", and "@fun interface A's signature may not name
+  hosts' function types have no defaults or optional parameters and
+  their type aliases can't recurse: "@fun interface Body's apply is
+  abstract, so it can't have a body", "@fun interface Opt's apply may
+  not have an optional parameter, y", and "@fun interface A's signature may not name
   A itself through B", directly, through other `@fun` interfaces, or
   through type arguments (`List<Rec>`), but not through a class's
   members (`fun_path`). A type parameter

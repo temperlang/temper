@@ -664,7 +664,7 @@ impl Analysis<'_> {
             for &(name, symbol) in s.names.iter().rev() {
                 let sym = scopes.symbol(symbol);
                 let text = self.settled.library.names.get(name);
-                let visible = sym.visible_from <= pos || id == BUILTINS;
+                let visible = sym.visible_at(pos) || id == BUILTINS;
                 if !visible
                     || self.settled.library.names.is_temporary(name)
                     || text.is_empty()

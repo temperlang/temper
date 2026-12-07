@@ -654,7 +654,7 @@ impl Settle {
     /// Expands the `fn` literal that initializes a `let`, before its name
     /// is declared. An untyped one, `let f = fn (…) { … }`, then has the
     /// form `let f(…) { … }` gives and declares a function as that does
-    /// ([`core::declared_fn`], F1), visible all through its block; a
+    /// ([`core::declared_fn`], F6), visible all through its block; a
     /// typed one's name is visible from its literal on ([`Self::declare`]).
     fn expand_fn_init(
         &mut self,
@@ -753,8 +753,8 @@ impl Settle {
         let block_like = kind == SymbolKind::Local
             && self.scopes.get(scope).kind == ScopeKind::Block
             || kind == SymbolKind::TopLevel && self.repl_scopes.contains(&scope);
+        let tree = &self.lib.tree;
         if block_like && is_let {
-            let tree = &self.lib.tree;
             let (_, ty, init) = core::let_parts(tree, let_node);
             let literal = init.filter(|&i| matches!(tree.kind(i), NodeKind::Fn | NodeKind::Fun));
             // A typed `let`'s literal sees the `let`, so it may call itself
@@ -765,8 +765,14 @@ impl Settle {
                 (Some(literal), Some(_)) if !mutable => Some(tree.span(literal).start),
                 _ => Some(tree.span(let_node).end),
             };
-            if let Some(from) = from {
-                self.scopes.set_visible_from(b, from);
+            if let Some(end) = from {
+                self.scopes.hide(b, Span { start: 0, end });
+            }
+        } else if kind == SymbolKind::TopLevel && mutable {
+            // Nor does a module's `var`'s initializer, which runs before
+            // the `var` holds anything, as a local `var`'s doesn't.
+            if let Some(init) = core::let_parts(tree, let_node).2 {
+                self.scopes.hide(b, tree.span(init));
             }
         }
         self.scopes.resolve(name_node, b);
@@ -779,8 +785,10 @@ impl Settle {
             .filter(|(s, n, _)| *s == scope && *n == name)
             .map(|&(_, _, span)| span)
             .collect();
-        let visible_from = self.scopes.symbol(b).visible_from;
-        let uses = uses.into_iter().filter(|span| span.start >= visible_from);
+        let symbol = *self.scopes.symbol(b);
+        let uses = uses
+            .into_iter()
+            .filter(|span| symbol.visible_at(span.start));
         for span in uses {
             let text = self.lib.names.get(name).to_string();
             self.lib

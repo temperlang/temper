@@ -29,6 +29,7 @@ using IntOrder = std::function<int32_t(int32_t, int32_t)>;
 using MaybeInt = std::function<temper::core::NullableParam<int32_t>(int32_t)>;
 using Pred = std::function<bool(int32_t)>;
 using Wide = std::function<int32_t(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t)>;
+using IntCheck = std::function<bool(int32_t)>;
 
 struct Scaler : public std::enable_shared_from_this<Scaler> {
   static std::shared_ptr<Scaler> make();
@@ -630,6 +631,20 @@ static core::Str selfReferring() {
   return core::Boolean::toString(boolean) + " " + core::Boolean::toString(value) + " " + string + " " + std::to_string(passed(7));
 }
 
+static IntCheck checkOf(core::NullableParam<std::function<bool(int32_t)>> maybe) {
+  return maybe == nullptr ? [](int32_t n) -> bool { return n > 5; } : maybe.value;
+}
+
+template <class T>
+static T same(T x) {
+  return x;
+}
+
+static bool pickedHere(bool c) {
+  IntCheck held = c ? [](int32_t n) -> bool { return n < 0; } : [](int32_t n2) -> bool { return n2 > 0; };
+  return held(-1);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -850,6 +865,15 @@ void global_init_init() {
     bool value41 = temper_globals::evenAtTop.value(4);
     bool value42 = temper_globals::oddAtTop.value(3);
     core::Console::log(temper_globals::console.value, "itself " + core::Boolean::toString(value39) + " " + core::Boolean::toString(value40) + " " + core::Boolean::toString(value41) + " " + core::Boolean::toString(value42) + " " + selfReferring());
+    IntCheck picked = functions_program::checkOf(nullptr)(6) ? [](int32_t n) -> bool { return n < 0; } : [](int32_t n) -> bool { return n > 0; };
+    IntOp sameLiteral = functions_program::same<IntOp>([](int32_t x) -> int32_t { return core::Int::add(x, 2); });
+    IntOp sameRef = functions_program::same<IntOp>(addOne);
+    bool value43 = functions_program::checkOf(nullptr)(6);
+    bool value44 = functions_program::checkOf(temper_globals::selfCalled.value)(3);
+    bool value45 = picked(-1);
+    int32_t value46 = sameLiteral(1);
+    int32_t value47 = sameRef(1);
+    core::Console::log(temper_globals::console.value, "branches " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + core::Boolean::toString(value45) + " " + std::to_string(value46) + " " + std::to_string(value47) + " " + core::Boolean::toString(pickedHere(false)));
   });
 }
 

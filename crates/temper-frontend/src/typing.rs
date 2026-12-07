@@ -429,7 +429,28 @@ impl Settle {
                 (Some(a), Some(b)) => {
                     let a = self.expr_type(a, forced)?;
                     let b = self.expr_type(b, forced)?;
-                    self.typing.types.join(a, b)
+                    let joined = self.typing.types.join(a, b);
+                    // Where a conversion wants a function, branches with
+                    // no common type, as a `Pred` and a literal in
+                    // `Check(p ?? fn (x) { … })`, are that function, if
+                    // both fit it.
+                    let wanted = match joined {
+                        UNKNOWN => self.wanted_type(node, forced)?,
+                        _ => None,
+                    };
+                    let types = &mut self.typing.types;
+                    match wanted {
+                        Some(w)
+                            if matches!(types.get(w), TypeData::Fn { .. })
+                                && types.is_known(w)
+                                && [a, b].iter().all(|&t| {
+                                    types.is_known(t) && types.is_subtype(t, w) != Some(false)
+                                }) =>
+                        {
+                            w
+                        }
+                        _ => joined,
+                    }
                 }
                 _ => UNKNOWN,
             },
@@ -2004,7 +2025,7 @@ impl Settle {
                 for leaf in leaves {
                     self.check_value(t, leaf, Site::Init);
                 }
-            } else if !self.leaves_fit(&leaves, t) {
+            } else if !self.leaves_fit(&leaves, t) && !self.check_branch_adapters(t, value) {
                 let joined = self.unjoined_type(&leaves);
                 let (to, from) = self.show_mismatch(t, joined);
                 let span = self.lib.tree.span(value);
@@ -2048,7 +2069,13 @@ impl Settle {
             Site::Assign(n) | Site::Return(n) => self.lib.tree.span(n),
             _ => value_span,
         };
-        if self.check_fun_adapter(s, t, value, span) {
+        let branches = matches!(
+            self.lib.tree.kind(value),
+            NodeKind::Block | NodeKind::If | NodeKind::Orelse
+        );
+        if (branches && self.check_branch_adapters(t, value))
+            || self.check_fun_adapter(s, t, value, span)
+        {
             return;
         }
         // A `Never<Void>` is shown as the `Void` it stands for, as Kotlin
@@ -2067,6 +2094,28 @@ impl Settle {
             Site::Arg | Site::Field => (Message::ExpectedSubType(to, from), value_span),
         };
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports each branch of `value`, through blocks, `if`s, and
+    /// `orelse`s, that's a `@fun` interface's value where another's, `t`,
+    /// is wanted, as `p` in `use(p ?? fn …)`, as it would be alone, with
+    /// its conversion; returns whether it did.
+    fn check_branch_adapters(&mut self, t: TypeId, value: NodeId) -> bool {
+        let children = self.lib.tree.children(value).to_vec();
+        let branches = match (self.lib.tree.kind(value), &children[..]) {
+            (NodeKind::Block, [.., last]) => vec![*last],
+            (NodeKind::If, [_, a, b]) | (NodeKind::Orelse, [a, b]) => vec![*a, *b],
+            _ => {
+                let s = self.known_type(value);
+                let span = self.lib.tree.span(value);
+                return self.is_mismatch(s, t) && self.check_fun_adapter(s, t, value, span);
+            }
+        };
+        let mut reported = false;
+        for branch in branches {
+            reported |= self.check_branch_adapters(t, branch);
+        }
+        reported
     }
 
     /// The branches of an `if` or `orelse` value of type `t`, through

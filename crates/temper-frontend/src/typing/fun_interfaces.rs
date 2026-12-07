@@ -3,7 +3,7 @@
 //! function or method, takes the interface its place wants, as Java types
 //! a lambda or a method reference, and one where no interface is wanted
 //! is an error (F5); a value of one `@fun` interface where another is
-//! wanted is an error that suggests the conversion, `Check(p)` (F4, F6);
+//! wanted is an error that suggests the conversion, `Check(p)` (F4, F7);
 //! and a `@fun` interface's declaration keeps to the rules Kotlin Temper
 //! documents for one (its `FunDecorator.kt`), as is and as checks do.
 
@@ -394,7 +394,7 @@ impl Settle {
     /// to a declared function or method that initializes a `let` or `var`
     /// without one: no type is wanted there, so nothing gives it its
     /// interface. An untyped `let` of a literal declares a function, as
-    /// `let f(…) { … }` does (F1; [`core::declared_fn`]). Not an import's
+    /// `let f(…) { … }` does (F6; [`core::declared_fn`]). Not an import's
     /// binding, `let { f } = import(…)`, whose value is the name it binds.
     pub(super) fn check_untyped_fun_literal(&mut self, decl: NodeId, init: NodeId) {
         let tree = &self.lib.tree;
@@ -416,7 +416,10 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
-    /// Reports a function literal, or a reference to a declared function
+    /// Reports a generic function literal, `fn<T> (…) { … }`, anywhere
+    /// but as an untyped `let`'s value, where it declares a generic
+    /// function (F6), since no function value is generic. Reports a
+    /// function literal, or a reference to a declared function
     /// or method, where no `@fun` interface is wanted, which would give it
     /// its type (F5): where `AnyValue` is wanted, in an untyped list
     /// literal, or for a type parameter nothing else solves, as `keep(f)`
@@ -436,6 +439,13 @@ impl Settle {
                     || !self.is_literal_syntax(node)
                     || !core::fn_supers(tree, node).is_empty()
                 {
+                    return;
+                }
+                // Only an untyped `let`'s, which declares a function.
+                if !core::type_params(tree, node).is_empty() {
+                    let span = tree.span(node);
+                    self.lib
+                        .report(Level::Error, Message::FunGenericLiteral, span);
                     return;
                 }
                 "A function literal".to_string()
@@ -482,10 +492,12 @@ impl Settle {
         if !matches!(self.typing.types.get(t), TypeData::Fn { .. }) {
             return;
         }
-        // A conversion's argument, as `Check(isPos)`, need only fit.
-        let converts = in_call
-            && (self.is_conversion(parent)
-                || matches!(self.builtin_conversion_type(parent, true), Ok(Some(_))));
+        // A conversion's argument, as `Check(isPos)`, through branches
+        // too, need only fit.
+        let place = self.value_place(node);
+        let converts = self.lib.tree.kind(place) == NodeKind::Call
+            && (self.is_conversion(place)
+                || matches!(self.builtin_conversion_type(place, true), Ok(Some(_))));
         if converts {
             return;
         }
@@ -515,6 +527,28 @@ impl Settle {
         let span = self.lib.tree.span(node);
         let message = Message::FunUnwanted(what, shown);
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Where `node`'s value goes: the node it becomes a child's value of,
+    /// through blocks' last statements, `if`s' branches, and `orelse`s,
+    /// as a conversion `Check(if (c) { f } else { g })` takes `f`'s.
+    fn value_place(&self, node: NodeId) -> NodeId {
+        let mut child = node;
+        while let Some(parent) = self.typing.parent(child) {
+            let tree = &self.lib.tree;
+            let children = tree.children(parent);
+            let passes = match tree.kind(parent) {
+                NodeKind::Block => children.last() == Some(&child),
+                NodeKind::If => children.len() == 3 && children[0] != child,
+                NodeKind::Orelse => true,
+                _ => false,
+            };
+            if !passes {
+                return parent;
+            }
+            child = parent;
+        }
+        child
     }
 
     /// Whether a function is written as a literal, `fn (…) { … }` or a
@@ -578,7 +612,7 @@ impl Settle {
                 _ if data & MEMBER_STATIC != 0 => format!("static {member}"),
                 ROLE_METHOD if member == "apply" && !has_apply => {
                     has_apply = true;
-                    self.check_apply_params(&name, m);
+                    self.check_apply(&name, m);
                     continue;
                 }
                 ROLE_METHOD => format!("method {member}"),
@@ -610,9 +644,16 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
-    /// Reports an optional parameter of a `@fun` interface's `apply`,
-    /// `m`, which hosts' function types can't have.
-    fn check_apply_params(&mut self, name: &str, m: NodeId) {
+    /// Reports a body on a `@fun` interface's `apply`, `m`, which is
+    /// abstract, and each optional parameter of it, which hosts' function
+    /// types can't have.
+    fn check_apply(&mut self, name: &str, m: NodeId) {
+        let tree = &self.lib.tree;
+        if core::member_fn(tree, m).is_some() {
+            let span = tree.span(tree.children(m)[0]);
+            let message = Message::FunInterfaceRule(name.to_string(), FunRule::Body);
+            self.lib.report(Level::Error, message, span);
+        }
         let tree = &self.lib.tree;
         let Some(f) = core::let_parts(tree, m)
             .2

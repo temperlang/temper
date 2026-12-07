@@ -156,7 +156,7 @@ Language and frontend:
   members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
   none but `apply`'s type parameters, and nothing may extend one
   (2026-12-02), which Kotlin allows. Ours too (2026-12-04): `apply` has
-  no optional parameters, its signature never names the interface
+  no body and no optional parameters, its signature never names the interface
   itself, and a `@fun` value's only member is `apply`, `p.apply(x)`
   being `p(x)`, so `p.apply` uncalled, `p.toString()`, and `p == q` are
   errors. Core declares `@fun` interfaces
@@ -173,7 +173,7 @@ Language and frontend:
   role names are @fun interfaces", "apply has no optional parameters",
   "a @fun interface's signature never reaches itself", "p.apply(x) is
   p(x)", and "a @fun value has no other members"; core_capabilities.rs.
-- **`@fun` interfaces' names reach Java, and C#'s docs** (F9,
+- **`@fun` interfaces' names reach Java, and C#'s docs** (F10,
   2026-12-03): a `@fun` interface is a `@FunctionalInterface` Java
   interface of its name, its method `apply` with the parameters' names;
   core's role names are the JDK's of the same meaning (`Function`,
@@ -191,7 +191,7 @@ Language and frontend:
   async-turns.temper.md (`Tick`, `passing`); tests/host/Interop.java
   and Interop.cs pass a library's interface and a core role name from
   host code.
-- **`@fun` interfaces' names reach structural hosts as aliases** (F9,
+- **`@fun` interfaces' names reach structural hosts as aliases** (F10,
   2026-12-03): JS declares a JSDoc `@callback` per interface, with its
   parameters' names, which its public module `@typedef`s again and
   other modules and libraries name as `import("…").Tick`; Python a
@@ -1371,7 +1371,8 @@ to report those inputs as expected.
   a `Pred` isn't a `Check` even where their signatures match, with an
   error suggesting the conversion, `Check(p)`; a function literal or
   reference where no `@fun` interface is wanted (`AnyValue`, an untyped
-  list or `var`, a bare `T` nothing else solves) is an error, and
+  list or `var`, a bare `T` nothing else solves) is an error, as is a
+  generic literal anywhere but an untyped `let`'s value, and
   `@overload`s differing only in `@fun` interfaces are too (F4, F5);
   and Kotlin's documented rules for
   declaring one, and against `is` and `as` on one, are checked. Kotlin

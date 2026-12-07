@@ -429,6 +429,22 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 odd_at_top()(3),
                 self_referring()
             );
+            let picked: IntCheck = if check_of(None)(6) {
+                Arc::new(move |n: i32| n < 0)
+            } else {
+                Arc::new(move |n: i32| n > 0)
+            };
+            let same_literal = same(Arc::new(move |x: i32| x.wrapping_add(2)));
+            let same_ref = same(Arc::new(add_one));
+            println!(
+                "branches {} {} {} {} {} {}",
+                check_of(None)(6),
+                check_of(Some(self_called()))(3),
+                picked(-1),
+                same_literal(1),
+                same_ref(1),
+                picked_here(false)
+            );
             Ok(())
         })
         .clone()
@@ -1163,4 +1179,28 @@ pub(crate) fn self_referring() -> Arc<String> {
         sizes(3),
         passed(7)
     ))
+}
+
+#[allow(dead_code)]
+pub(crate) type IntCheck = Arc<dyn Fn(i32) -> bool + Send + Sync>;
+
+pub(crate) fn check_of(maybe: Option<Arc<dyn Fn(i32) -> bool + Send + Sync>>) -> IntCheck {
+    if let Some(maybe) = &maybe {
+        maybe.clone()
+    } else {
+        Arc::new(move |n: i32| n > 5)
+    }
+}
+
+pub(crate) fn same<T: Clone + Send + Sync + 'static>(x: T) -> T {
+    x.clone()
+}
+
+pub(crate) fn picked_here(c: bool) -> bool {
+    let held: IntCheck = if c {
+        Arc::new(move |n: i32| n < 0)
+    } else {
+        Arc::new(move |n: i32| n > 0)
+    };
+    held(-1)
 }

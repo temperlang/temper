@@ -1882,7 +1882,8 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 
 - Only an interface may be `@fun`, not a class.
 - Their only allowed supertype is [type/AnyValue].
-- They may declare only one method, named *apply*.
+- They may declare only one method, named *apply*, which is abstract
+  (no body) and has no optional parameters.
 - The interface may declare type parameters but the method may not.
 - They may not declare properties, getters, setters, or statics.
   This includes members implicitly added by macros like `@json`.

@@ -300,6 +300,18 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// Whether a value is a function literal, or may be one as an `if`'s
+    /// branch, whose parameters have no types but its declaration's,
+    /// which TypeScript needs.
+    fn holds_literal(&self, value: NodeId) -> bool {
+        match self.p.nodes.get(value) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { then, els, .. } => self.holds_literal(then) || self.holds_literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.holds_literal(value),
+            _ => false,
+        }
+    }
+
     /// Imports `name` from another package, as `strict` from `assert`.
     pub(crate) fn import_from(&mut self, specifier: &str, name: &str) {
         let names = self.from.entry(specifier.to_string()).or_default();
@@ -692,10 +704,7 @@ impl<'a> Translator<'a> {
                                 body.push(made.spanned(span));
                                 continue;
                             }
-                            // A literal's parameters have no types but
-                            // its `let`'s, which TypeScript needs.
-                            let literal =
-                                matches!(p.nodes.get(value), Node::FunctionLiteral { .. });
+                            let literal = self.holds_literal(value);
                             let saved = std::mem::take(&mut self.pre);
                             let value = self.expr(value)?;
                             let pre = std::mem::replace(&mut self.pre, saved);
@@ -1298,11 +1307,14 @@ impl<'a> Translator<'a> {
                             Keyword::Const
                         },
                         name,
-                        // `null` alone says too little of the type, and
-                        // `[]` or `new Map()` of their type arguments.
+                        // `null` alone says too little of the type, `[]`
+                        // or `new Map()` of their type arguments, and a
+                        // literal of its parameters' types.
                         ty: match p.nodes.get(init) {
                             Node::Null {} => Some(self.ty(p.decls.get(local).ty)?),
-                            _ if self.has_args(p.decls.get(local).ty) => {
+                            _ if self.has_args(p.decls.get(local).ty)
+                                || self.holds_literal(init) =>
+                            {
                                 Some(self.ty(p.decls.get(local).ty)?)
                             }
                             _ => None,
@@ -1719,6 +1731,28 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A call's arguments ([`Self::args`]), each function literal for a
+    /// parameter of a type parameter's type, as `x` in `keep<T>(x: T)`,
+    /// cast to its interface, which TypeScript takes its parameters'
+    /// types from, as the call's `@template` gives none.
+    fn literal_args_typed(&mut self, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
+        let p = self.p;
+        let mut out = self.args(args)?;
+        let TypeData::Function { params, .. } = p.types.get(p.decls.get(callee).ty) else {
+            return Ok(out);
+        };
+        let params = p.types.list(params);
+        for (i, (e, &arg)) in out.iter_mut().zip(args).enumerate() {
+            let generic = (params.get(i))
+                .is_some_and(|&t| matches!(p.types.get(t), TypeData::TypeParam { .. }));
+            if generic && self.holds_literal(arg) {
+                let ty = self.ty(p.nodes.ty(arg))?;
+                *e = Expr::Cast(ty, Box::new(std::mem::replace(e, Expr::Undefined)));
+            }
+        }
+        Ok(out)
+    }
+
     /// Arguments: those `Omitted` at the end left out, as Kotlin's, and
     /// any before one given `undefined`, either way the parameter's
     /// default.
@@ -1777,7 +1811,7 @@ impl<'a> Translator<'a> {
                 {
                     return self.connected(callee, args);
                 }
-                let args = self.args(args)?;
+                let args = self.literal_args_typed(callee, args)?;
                 let owner = p.decls.get(callee).owner;
                 if matches!(
                     p.decls.get(owner).kind,

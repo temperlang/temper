@@ -134,7 +134,9 @@ impl Settle {
                         self.subject(a, "subject", call)
                     };
                     let null_check = self.null_check(name, span, call);
-                    let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
+                    // `a` again, where errors about it point.
+                    let a_span = self.lib.tree.span(a);
+                    let reread = self.lib.add_name(NodeKind::RightName, name, a_span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,
                         span,
