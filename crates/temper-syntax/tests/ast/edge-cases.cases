@@ -1,5 +1,5 @@
 # Edge cases of our own for the grammar step: input, then the tree in the
-# form of print::write_ast. compat/check_ast.py checks these against Kotlin.
+# form of print::write_ast.
 === numbers
 0; 1_000; 0x7fffffff; 0xFFFFFFFF; 2147483648; 0x1_0000_0000; 99999999999999999999; 1i64; 9223372036854775808i64; 0xffffffffffffffffi64; 1.5; 1e3; 2f64; 0b1f64; 010; 00; 1.5f; 1e; 0x; 1i32;
 --- ast

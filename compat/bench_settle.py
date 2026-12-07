@@ -6,8 +6,7 @@
 Alternates two passes over all files: up to the end of the module step
 (`ast-tree --module --bench`), and the same plus copying into a library
 arena and settling (`run-temper --bench`). The difference is the settle
-loop's cost. There's no Kotlin side: its frontend stages don't map onto
-ours, and this compares nothing it could run alone.
+loop's cost.
 
     uv run compat/bench_settle.py [--runs N] [--rounds N] [--record] [--csv FILE] [DIR ...]
 
@@ -25,9 +24,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bench_lex import bench, spread
-from check_lex import DEFAULT_DIRS, ROOT, temper_files
 import record_times
+
+ROOT = record_times.ROOT
+# The Temper files measured by default; measure_size.py uses them too.
+DEFAULT_DIRS = [
+    ROOT.parent / "temper",
+    ROOT.parent / "chromarite",
+    ROOT.parent / "ordable",
+]
+SKIP_PARTS = {"build", "node_modules", "temper.out"}
 
 
 def main() -> int:
@@ -69,6 +75,33 @@ def main() -> int:
             for what, side in (("lex-parse-module-ms", "module step"), ("lex-parse-module-settle-ms", "settled"))
         ], args.csv)
     return 0
+
+
+def temper_files(dirs: list[Path]) -> list[str]:
+    """All .temper and .temper.md files under the directories, sorted."""
+    return sorted(
+        str(path)
+        for directory in dirs
+        for pattern in ("*.temper", "*.temper.md")
+        for path in directory.rglob(pattern)
+        if path.is_file() and not SKIP_PARTS & set(path.parts)
+    )
+
+
+def bench(command: list[str], warmup: int, rounds: int, files: list[str]) -> tuple[str, list[float]]:
+    """Runs a `--bench` command, returning its header line and timed rounds in ms."""
+    total = warmup + rounds
+    output = subprocess.run(
+        command + ["--bench", str(total)] + files, check=True, capture_output=True, text=True
+    ).stdout
+    lines = output.splitlines()
+    times = [float(line.split("\t")[0]) for line in lines[1:]]
+    return lines[0], times[warmup:]
+
+
+def spread(values: list[float], unit: str = "") -> str:
+    low, high = min(values), max(values)
+    return f"{low:.1f}{unit}" if f"{low:.1f}" == f"{high:.1f}" else f"{low:.1f}–{high:.1f}{unit}"
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
 #   toolchain, and the small wasm build, a step each, wall and CPU
 #   seconds; with no build cache, so each night starts from the same
 #   place;
-# - sizes (compat/measure_size.py --no-kotlin): the binaries (`temper`
+# - sizes (compat/measure_size.py): the binaries (`temper`
 #   as released, the `small` profile, and as `release`), the wasm, raw
 #   and gzipped, and peak memory over this repository's Temper files;
 #   on Sundays and by hand, each backend's share too (`--shares`);
@@ -129,7 +129,7 @@ jobs:
         run: |
           shares=
           if [ "$EVENT" != schedule ] || [ "$(date -u +%u)" = 7 ]; then shares=--shares; fi
-          uv run compat/measure_size.py --no-kotlin $shares --record --csv "$ROWS" lib crates
+          uv run compat/measure_size.py $shares --record --csv "$ROWS" lib crates
       - name: Settle time
         if: ${{ !cancelled() }}
         timeout-minutes: 20

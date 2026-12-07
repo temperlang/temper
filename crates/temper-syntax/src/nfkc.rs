@@ -7,15 +7,16 @@
 //! none of those, NFKC is NFC, and NFC's quick check settles the rest
 //! unless a mark that may compose with what precedes it appears. Only then
 //! does it normalize, to NFC, and compare. The tables, in `nfkc_tables`,
-//! come from the JDK, as Kotlin Temper's answers do; see
-//! compat/gen_nfkc.py for regenerating them.
+//! were generated from the JDK, as Kotlin Temper's answers come from it,
+//! by a generator since removed with the Kotlin comparison tools; the
+//! tables and tests/nfkc.txt are now kept as source.
 //!
 //! Covered: all of Unicode as the JDK knows it ([`UNICODE_VERSION`]),
 //! checked against the JDK on the cases in tests/nfkc.txt (and once on
 //! 200,000 random ones). Like Kotlin, not covered: TR 31's NFKC
 //! modifications for identifiers, and code points newer than the JDK's
-//! Unicode, which count as unchanged. A newer JDK may answer differently;
-//! regenerate the tables when Kotlin Temper's JDK moves.
+//! Unicode, which count as unchanged. Moving to a newer Unicode needs a
+//! new generator, say from the Unicode Character Database.
 
 use crate::id_parts;
 use crate::nfkc_tables::{CCC_STARTS, CCC_VALUES, COMPOSITES, NOT_NFKC, SECONDS};

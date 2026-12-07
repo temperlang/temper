@@ -1149,8 +1149,7 @@ the compact form, and the spaced one had no meaning, `nym` being
 reserved. Only `nym` itself joins: Kotlin joins any word starting with
 `nym` (`` nymph`x` `` became the word `` nymph`x` ``, not a tagged
 string). Recommended for Kotlin (`Lexer.kt`, the `quotedNamePrefix`
-check), or dropped once we no longer compare. The `quoted-name`
-deviation in `compat/deviations.py`.
+check).
 Test: temper-syntax/tests/edge-cases.cases, "nym quotes a name after
 spaces too…" and "nym and identifiers…"; ast/edge-cases.cases, "a quoted
 name after spaces is the compact one"; fmt/rules.cases, "a quoted name
@@ -1170,8 +1169,8 @@ Kotlin's lexer wording "Close bracket matches no open bracket", or
 "Expected `>` to close `<`, or did you mean `a < b`?", so code Kotlin
 rejects still fails, but later declarations parse and type-check. A `<`
 open at the end of input stays an angle, as in Kotlin. Balanced input
-parses exactly as before (check_parse.py and check_ast.py match);
-fuzzed inputs that recover are the `brackets` deviation. Kotlin also
+parses exactly as before (it matched Kotlin's parser and grammar step
+when we still compared them). Kotlin also
 reports "Close bracket matches no open bracket" for a `{` left open at
 the end; tempest says which `}` is missing instead. Recommended for
 Kotlin's parser too.
@@ -1199,8 +1198,8 @@ top-level error later `let`s are now declared but not initialized, as
 later statements were already left out. Not after `a<b, c>` (`or(a< 2, a > 0)`), where `<` and `>`
 were likely comparisons, nor in a `let`'s name or a formal's
 (`let f(x Int)` still loses `f`, as in Kotlin). Correct input parses
-exactly as before (check_ast.py: the only new differences are 81 stage
-test dumps under `expect/`, the `missing-operator` deviation).
+exactly as before (compared with Kotlin's grammar step then, the only
+new differences were 81 stage test dumps under `expect/`).
 Recommended for Kotlin's grammar too.
 Test: temper-frontend/tests/settle.rs,
 `missing_operator_keeps_the_statement`; temper-syntax
@@ -1211,20 +1210,17 @@ backend.
 
 #### Deliberate deviations in the lexer and parser
 
-Each has cases in temper-syntax's `tests/*.cases` or `tests/parse/*.cases`,
-and is listed in `compat/deviations.py`, which the comparison scripts use
-to report those inputs as expected.
+Each has cases in temper-syntax's `tests/*.cases` or `tests/parse/*.cases`.
+Scripts compared our lexer, parser, and grammar step with Kotlin's, each
+of these excused, until Kotlin Temper was replaced (dropped 2026-12-07).
 
 - **Code in markdown block quotes is prose,** like an `inert` block.
   Kotlin counted it as code only because commonmark visits code blocks at
   any depth, and it couldn't work past one line, since the `>` markers on
   later lines lex as operators. Nothing uses it. Code in list items stays
   code. Kotlin agrees since #632: with its CLI built from main (0db80cc8),
-  the three cases that showed it (`edge-cases.cases`) match in
-  `check_lex.py`, `check_parse.py`, and `check_ast.py`, so they're no
-  longer listed (2026-10-31); `deviations.py` still excuses fuzzed
-  inputs whose differences start in a block quote, until a fuzz run
-  shows Kotlin agrees there too.
+  the three cases that showed it (`edge-cases.cases`) matched Kotlin's
+  lexer, parser, and grammar step (2026-10-31).
 - **Multi-quoted strings** (`tests/parse/multi-quoted.cases`):
   - Blocks a scriptlet line leaves open are kept per string, and come back
     in order at the next scriptlet line. Kotlin reverses them, and its stash
@@ -1257,13 +1253,10 @@ to report those inputs as expected.
   closers inserted, unmatched ones dropped, and a `<` left open before a
   close bracket, `;`, or `{` read as less-than, each with an error
   ([kotlin-differences.md](kotlin-differences.md), "Bracket recovery").
-  Balanced input is untouched; `deviations.py` excuses inputs whose
-  output shows recovery (`B` lines, or its diagnostics), as `brackets`.
+  Balanced input is untouched.
 - **Operands with no operator between them keep their statement**
   (`operand`): the first operand is kept and the rest are one
-  `MissingOperator` error ("Missing operators", above). `deviations.py`
-  excuses inputs whose output shows one where Kotlin's has an error, as
-  `missing-operator`.
+  `MissingOperator` error ("Missing operators", above).
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a
@@ -1279,8 +1272,7 @@ to report those inputs as expected.
   after the join's symbol. Kotlin's `Tree.replace` passes an inclusive end
   to `spanningPosition`, which takes an exclusive one, so its function
   spans all but the last of them (just the start of a lone block) and the
-  call and name get odd spans from that. `check_ast.py --module` masks
-  those three spans; the declaration's are compared.
+  call and name get odd spans from that.
 - **Operands nested over 1000 deep are an error** (`NestedTooDeeply`),
   where Kotlin overflows its stack, already at about 300 nested calls or
   a 1000-term `a+a+...`.
@@ -1296,16 +1288,16 @@ to report those inputs as expected.
   stage test `syntax-macro/let-of-fn` (two literals), already an error
   there for their missing return types (typing.md, "Fun interfaces").
 - **NFKC, as Kotlin:** words and quoted names not in Unicode NFKC are
-  errors (`temper_syntax::nfkc`, with tables generated from the JDK by
-  `compat/gen_nfkc.py`, Unicode 15.0.0 for Java 21). Kotlin's lexer only
+  errors (`temper_syntax::nfkc`, with tables generated from the JDK,
+  Unicode 15.0.0 for Java 21). Kotlin's lexer only
   checks words with a code point past Latin-1, so `ªb` (NFKC `ab`) passes
   and is a different name from `ab`; we match that, though it looks
   accidental. Quoted names are always checked.
 
 #### Kotlin bugs found
 
-Copied for now, to keep comparisons quiet, since they only affect broken
-input; to fix when the comparisons end:
+Copied to keep comparisons quiet, since they only affect broken input;
+the comparisons ended on 2026-12-07, so they can be fixed now:
 
 - A close bracket only closes the innermost open bracket. Kotlin means to
   look past others for closers other than `>` (`isAmbiguousCloser` in
@@ -1314,7 +1306,7 @@ input; to fix when the comparisons end:
   (`AutomaticSemicolonInserter` reprocesses the pushed-back token), so
   later `}`s may be taken for the end of a `${` hole.
 
-Crashes, which we don't copy (inputs in the fuzzers' `found/` directories):
+Crashes, which we don't copy (found by fuzzing against Kotlin):
 
 - `Parse.kt` throws `IndexOutOfBoundsException` on input starting with `,`
   or `|`: the follower check reads `child(-1)` of the empty root.
@@ -2542,13 +2534,12 @@ copied Kotlin's:
   `temper.out/BACKEND/LIBRARY/…`, package files, and runtime copy
   (`temper-core`, without its dotfiles and own tests, Lua's rockspec named
   for the version), checked against Kotlin's for the functional tests
-  (`crates/tempest/tests/kotlin_layout.rs`). Intended differences: source
+  until 2026-12-07. Intended differences: source
   maps only for JS's modules so far; no zip for LuaRocks; a
   `CMakeLists.txt` per C++ library (decided 2026-10-30); a manifest of
   what it wrote, so no stale file survives (the bug above); and no `data` backend, so the default backends are
   Kotlin's but that one. A library's config is read for its `export let
   KEY = "VALUE";` lines only, where Kotlin runs it as Temper.
-  Test: tempest/tests/kotlin_layout.rs.
 - **An imported `var` that its module writes later** (2026-10-30):
   Kotlin's backends disagree on what the importer reads, Python a copy
   made at import (as the interpreter's `let` gives), JS the current
@@ -2778,8 +2769,6 @@ copied Kotlin's:
     2026-11-10.
     Test: programs/generics.temper.md (`tagged`, `countOf`, `tally`)
     on every backend.
-  - **Not compared:** the Kotlin layout test (`kotlin_layout.rs`)
-    doesn't cover the generics tests yet.
 - **Core's other types in the backends** (2026-11-02):
   Kotlin's surface for string indices, `StringBuilder`, `Empty`,
   `Deque`, `DenseBitVector`, and more of `String`'s and `Float64`'s

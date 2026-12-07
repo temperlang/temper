@@ -1,17 +1,17 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Measures tempest binary size and peak memory, with Kotlin's for reference.
+"""Measures tempest binary size and peak memory.
 
 Sizes are for the `small` profile (size-optimized, LTO, stripped) and the
 plain release profile, plus `temper-wasm` built for wasm32 (`small-wasm`, the
 same but aborting on panic), raw and gzipped. Peak memory is the maximum resident set size of one
 `--bench 1` run over all Temper files (read everything, then lex and parse it
 all once, and also build grammar trees for it all, and also settle each
-file as a library), for our binaries and for Kotlin's oracles on the JVM.
+file as a library).
 Its rows say what they read: `files=N;lines=N;tokens=N`.
 
-    uv run compat/measure_size.py [--record] [--csv FILE] [--shares] [--no-kotlin] [DIR ...]
+    uv run compat/measure_size.py [--record] [--csv FILE] [--shares] [DIR ...]
 
 DIR defaults to the Temper, Chromarite, and Ordable checkouts beside this
 repository. `--record` also appends the results as rows to the CSV (the
@@ -20,8 +20,6 @@ date, the commit, and `tree=dirty` if the work tree has changes, through
 record_times.py, which says what else it adds in GitHub Actions; redraw
 the charts after with size_speed_charts.py. Explain them in
 notes/size-and-speed.md only where rows can't.
-`--no-kotlin` leaves out Kotlin's peak memory, which needs a Kotlin
-Temper install (check_lex.py), as the nightly stats workflow does.
 `--shares` also measures each backend's share of the small `tempest` and
 of wasm: the build with every backend less the build without that one
 (`backend-<name>-small`, `backend-<name>-wasm`), and what any one brings
@@ -45,9 +43,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from check_lex import DEFAULT_DIRS, ROOT, temper_files
-from check_ast import commands as ast_commands
-from check_parse import commands
+from bench_settle import DEFAULT_DIRS, ROOT, temper_files
 import record_times
 
 BINARIES = ["lex-tokens", "parse-tree", "ast-tree", "run-temper", "tempest"]
@@ -66,7 +62,6 @@ def main() -> int:
     parser.add_argument("--record", action="store_true", help="append results to the CSV")
     parser.add_argument("--csv", type=Path, default=record_times.CSV, help="the CSV (default stats/size-and-speed.csv)")
     parser.add_argument("--shares", action="store_true", help="also measure each backend's share")
-    parser.add_argument("--no-kotlin", action="store_true", help="leave out Kotlin's peak memory")
     args = parser.parse_args()
     if args.record:
         record_times.check_csv(args.csv)
@@ -75,7 +70,6 @@ def main() -> int:
     if args.shares:
         rows += shares()
 
-    kotlin, kotlin_ast = ([], []) if args.no_kotlin else (commands()[0], ast_commands()[0])
     subprocess.run(["cargo", "build", "-q", "--release", "-p", "temper-syntax", "-p", "temper-frontend", "-p", "tempest"],
                    cwd=ROOT, check=True)
     subprocess.run(
@@ -105,17 +99,13 @@ def main() -> int:
     print(f"{len(files)} files, {kib(total)}")
     count = ";".join(record_times.corpus(files, [str(record_times.LEX_TOKENS)]))
     print(count.replace(";", ", "))
-    for what, metric, printer, oracle in (
-        ("lex and parse", "peak-memory-parse-all", "parse-tree", kotlin),
-        ("lex, parse and build trees for", "peak-memory-ast-all", "ast-tree", kotlin_ast),
+    for what, metric, printer in (
+        ("lex and parse", "peak-memory-parse-all", "parse-tree"),
+        ("lex, parse and build trees for", "peak-memory-ast-all", "ast-tree"),
     ):
         rust = peak_kib([str(ROOT / "target/small" / printer), "--bench", "1", *files])
         print(f"peak memory, {what} all: rust {rust / 1024:.1f} MiB")
         rows.append((metric, mib(rust), "MiB", f"run=rust;{count}"))
-        if oracle:
-            jvm = peak_kib(oracle + ["--bench", "1", *files])
-            print(f"peak memory, {what} all: kotlin (JVM) {jvm / 1024:.1f} MiB")
-            rows.append((metric, mib(jvm), "MiB", f"run=kotlin-jvm;{count}"))
     rust = peak_kib([str(ROOT / "target/small/run-temper"), "--bench", "1", *files])
     print(f"peak memory, lex, parse, build trees for and settle all: rust {rust / 1024:.1f} MiB")
     rows.append(("peak-memory-settle-all", mib(rust), "MiB", f"run=rust;{count}"))

@@ -1,31 +1,26 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Runs Kotlin Temper's functional tests on our settle loop and interpreter.
+"""Runs the functional tests on the settle loop and interpreter.
 
-Each test is a directory under functional-test-suite/src/commonMain/resources
-whose main file is named after it (`fibonacci/fibonacci.temper.md`). The
-directory's own .temper and .temper.md files are built as one library with
-crates/temper-frontend's `run-temper`, and what it logs is compared with the
-expected output: the main file's ```log blocks that apply to Kotlin's
-`interp` run (a block may name runs, or exclude them with `~`), joined, as Kotlin's
-MarkdownFileBasedFunctionalTestBase reads them. A test without any passes
-only if it builds without errors and runs without failing, or, if its
-metadata says `expectRunFailure = true`, fails. A test whose metadata says
-`runAsTest = true` instead runs its `test` cases, and passes if the ones
-that fail are those its `expectedFailures` names, each failure's message
-containing the expected text, as Kotlin's `assertTestingTestFromJunit`
-checks. Doesn't run Kotlin Temper. The tests and `std` come from this
-repository's crates/temper-funtests/cases/ and lib/std/, or, with --temper,
-from a Kotlin Temper checkout. A local web server answers as Kotlin's
-`TestWebServer` does, at the port each test gets as `testServerPort`.
+Each test is a directory under crates/temper-funtests/cases/ whose main
+file is named after it (`fibonacci/fibonacci.temper.md`). The directory's
+own .temper and .temper.md files are built as one library, with lib/std/
+as std, by crates/temper-frontend's `run-temper`, and what it logs is
+compared with the expected output: the main file's ```log blocks that
+apply to the `interp` run (a block may name runs, or exclude them with
+`~`), joined. A test without any passes only if it builds without errors
+and runs without failing, or, if its metadata says `expectRunFailure =
+true`, fails. A test whose metadata says `runAsTest = true` instead runs
+its `test` cases, and passes if the ones that fail are those its
+`expectedFailures` names, each failure's message containing the expected
+text. A local web server answers as temper-be-testkit's does, at the port
+each test gets as `testServerPort`.
 
-    uv run compat/check_functional.py [--verbose] [--temper DIR] [TEST ...]
+    uv run compat/check_functional.py [--verbose] [TEST ...]
 
 TEST filters by path, as `algos/fibonacci` or `fibonacci`. --verbose shows
-diagnostics and a diff for failing tests. A test in KNOWN_GAPS still runs,
-but failing it doesn't fail the check, while passing it does, so the list
-stays current.
+diagnostics and a diff for failing tests.
 """
 
 import argparse
@@ -39,15 +34,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# This repository's by default; --temper points both at a checkout instead.
 SUITE = ROOT / "crates" / "temper-funtests" / "cases"
 STD = ROOT / "lib" / "std"
 # A log block may name the runs it applies to, ```log interp, or exclude
-# them, ```log ~interp; ours is Kotlin's `interp` run.
-# Tests we don't pass yet, and why: each is also skipped for Kotlin's
-# `interp` run in its FunctionalTestStatus.kt, or is listed in
-# notes/testing-and-milestones.md.
-KNOWN_GAPS: dict[str, str] = {}
+# them, ```log ~interp; ours is the `interp` run.
 START = re.compile(r"^[ \t]*```log((?:[ \t]+~?[A-Za-z0-9_-]+)*)[ \t]*$")
 RUN_NAMES = {"interp"}
 END = re.compile(r"^[ \t]*```[ \t]*$")
@@ -56,8 +46,7 @@ FAILURE = re.compile(r'"((?:[^"\\]|\\.)*)"\s+to\s+(?:"""(.*?)"""|"((?:[^"\\]|\\.
 
 
 def applies(names: str) -> bool:
-    """Whether a log block naming `names` applies to our run, as Kotlin's
-    `logBlockApplies` decides."""
+    """Whether a log block naming `names` applies to our run."""
     words = names.split()
     includes = [w for w in words if not w.startswith("~")]
     excludes = [w[1:] for w in words if w.startswith("~")]
@@ -106,7 +95,7 @@ def test_results_ok(stdout: list[str], expected: dict[str, str]) -> bool:
 
 
 class TestWebHandler(BaseHTTPRequestHandler):
-    """As Kotlin Temper's `TestWebServer`: `{"method": "POST", "json":
+    """As temper-be-testkit's test server: `{"method": "POST", "json":
     true}`, say, as JSON for any path, saying whether the request's
     Content-Type was JSON, but 404 and "not here" as text for paths
     starting `/missing`."""
@@ -153,18 +142,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tests", nargs="*")
     parser.add_argument("--verbose", action="store_true")
-    parser.add_argument("--temper", type=Path, help="use this Temper checkout's tests and std")
     args = parser.parse_args()
-    if args.temper:
-        global SUITE, STD
-        SUITE = args.temper / "functional-test-suite/src/commonMain/resources"
-        STD = args.temper / "frontend/src/commonMain/resources/std"
 
     subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "temper-frontend"], cwd=ROOT, check=True)
     runner = ROOT / "target/release/run-temper"
     server = start_test_server()
     port = ["--test-server-port", str(server.server_address[1])]
-    passed, failed, gaps, stale = [], [], [], []
+    passed, failed = [], []
     for name, directory in tests():
         if args.tests and not any(t in name for t in args.tests):
             continue
@@ -185,14 +169,8 @@ def main() -> int:
             ok = clean and test_results_ok(actual, expected_failures(main_text))
         else:
             ok = actual == expected and (expected or clean != expect_failure)
-        if ok and name in KNOWN_GAPS:
-            stale.append(name)
-            continue
         if ok:
             passed.append(name)
-            continue
-        if name in KNOWN_GAPS:
-            gaps.append(name)
             continue
         failed.append(name)
         if args.verbose:
@@ -201,24 +179,16 @@ def main() -> int:
             for line in difflib.unified_diff(expected, actual, "expected", "actual", lineterm="", n=1):
                 print(line)
     server.shutdown()
-    total = len(passed) + len(failed) + len(gaps) + len(stale)
-    print(f"{len(passed) + len(stale)} of {total} functional tests pass:")
+    total = len(passed) + len(failed)
+    print(f"{len(passed)} of {total} functional tests pass:")
     for name in passed:
         print(f"  {name}")
-    if gaps:
-        print(f"{len(gaps)} known {'gap' if len(gaps) == 1 else 'gaps'} (KNOWN_GAPS):")
-        for name in gaps:
-            print(f"  {name}: {KNOWN_GAPS[name]}")
-    if stale:
-        print(f"{len(stale)} in KNOWN_GAPS now pass; take them out:")
-        for name in stale:
-            print(f"  {name}")
     if failed:
         print(f"{len(failed)} failed:")
         for name in failed:
             print(f"  {name}")
-    # Nonzero on any failure or stale gap, so CI notices.
-    return 1 if failed or stale else 0
+    # Nonzero on any failure, so CI notices.
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

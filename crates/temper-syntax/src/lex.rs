@@ -1398,8 +1398,7 @@ pub(crate) fn doc_comment(paragraph: &str) -> Option<String> {
 /// Appends one line per token: kind, byte start, byte end, flags, error and
 /// text, separated by tabs. Flags are `s` for synthetic and `b` for may
 /// bracket, or `-` for neither. Text is escaped to fit on one line. This is
-/// the format of the expected tokens in `tests/*.cases` and of
-/// `compat/oracle/LexTokens.java`.
+/// the format of the expected tokens in `tests/*.cases`.
 pub fn write_token_lines(source: &str, tokens: &[Token], out: &mut String) {
     use std::fmt::Write;
     for &token in tokens {

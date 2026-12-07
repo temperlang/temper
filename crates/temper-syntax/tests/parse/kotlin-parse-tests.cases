@@ -1,6 +1,6 @@
 # Inputs from Kotlin Temper's parser/src/commonTest/kotlin/lang/temper/parser/ParseTest.kt
-# and PostProcessCstTest.kt, named by test function. Expected trees are ours, checked against Kotlin's
-# by compat/check_parse.py. Format and updating: see tests/parse.rs.
+# and PostProcessCstTest.kt, named by test function. Expected trees are ours.
+# Format and updating: see tests/parse.rs.
 
 === simpleValues
 123

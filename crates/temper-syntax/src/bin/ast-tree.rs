@@ -1,6 +1,5 @@
-//! Prints the trees `temper_syntax::ast::build` makes from parse trees, in
-//! the format of `compat/oracle/AstTree.java`, for comparison with Kotlin
-//! Temper.
+//! Prints the trees `temper_syntax::ast::build` makes from parse trees, as
+//! lines (`print::write_ast_lines`).
 //!
 //!     ast-tree [--pretty] [--module | --docs] FILE...
 //!     ast-tree [--module | --docs] --bench ROUNDS FILE...

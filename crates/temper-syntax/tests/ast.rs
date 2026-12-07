@@ -12,8 +12,6 @@
 //!   copies of these cases and the parser's, and checks properties that
 //!   hold for any text. Set `AST_FUZZ_SEED` and `AST_FUZZ_ROUNDS` (edits per
 //!   case) to vary it.
-//!
-//! `compat/check_ast.py` checks the same inputs against Kotlin Temper.
 
 mod common;
 

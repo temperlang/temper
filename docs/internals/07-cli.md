@@ -192,7 +192,7 @@ Tests passed: 1 of 2
 - [`test_libraries`](../../crates/temper-frontend/src/library_tests.rs), [`test_library`](../../crates/temper-frontend/src/library_tests.rs), and [`Tally`](../../crates/temper-frontend/src/library_tests.rs): tests on the interpreter, and the summary; [`log`](../../crates/temper-frontend/src/log.rs): JSON records.
 - [`work_root`](../../crates/temper-frontend/src/project.rs), [`find_libraries_ignoring`](../../crates/temper-frontend/src/project.rs), [`ignore_file`](../../crates/temper-frontend/src/project.rs), and [`load_library`](../../crates/temper-frontend/src/project.rs): finding and loading libraries.
 - [`program`](../../crates/temper-frontend/src/stdlib.rs) in `stdlib`: std, built in, as its own library.
-- Tests: `crates/tempest/tests/` (the CLI, the layout of `temper.out`, and `licenses`' currency); [all the tests](detail/07-cli.md#tests).
+- Tests: `crates/tempest/tests/` (the CLI, the REPL, and `licenses`' currency); [all the tests](detail/07-cli.md#tests).
 
 ## Dynamic backends (future work)
 

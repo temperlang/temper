@@ -69,7 +69,7 @@ projects.
 Helper and compatibility scripts are Python, run with `uv run`, with inline
 metadata declaring `requires-python = ">=3.11"` (the version Temper's Python
 backend targets), and no third-party packages unless needed. Example:
-`compat/check_literate.py`.
+`compat/check_anchors.py`.
 
 If scripts ever need third-party packages, the repo gets one uv project,
 shared by all its scripts, at the top level (`pyproject.toml` with

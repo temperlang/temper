@@ -1,8 +1,7 @@
 # Call joins rewritten for a library, as Kotlin's rewriteCallJoins: what
 # follows each `\callJoin:` and its symbol becomes a function that passes
 # it to its argument. Input, then the tree from module::build_module in the
-# form of print::write_ast. compat/check_ast.py --module checks these
-# against Kotlin.
+# form of print::write_ast.
 === if, else if and else, from Kotlin's stage test call-join-rewrite
 if (a) { b } else if (c) { d } else { e }
 --- module

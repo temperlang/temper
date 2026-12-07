@@ -1,6 +1,6 @@
 //! Text forms of parse trees and the grammar step's trees: a readable one
-//! for tests, and a line-based one for comparing with Kotlin Temper
-//! (`compat/oracle/ParseTree.java` and `AstTree.java`).
+//! for tests, and a line-based one, exact about positions, that tests
+//! compare runs with and the `parse-tree` and `ast-tree` tools print.
 
 use crate::ast::{Ast, Level, Value};
 use crate::lex::escape_into;
@@ -20,7 +20,18 @@ fn top(parsed: &Parsed) -> NodeId {
 }
 
 /// Appends the tree as lines, one per node in pre-order, then errors and
-/// comments, as described in `compat/oracle/ParseTree.java`.
+/// comments, fields separated by tabs:
+///
+/// ```text
+/// N  depth  operator
+/// T  depth  token type  start  end  flags  text
+/// E  template  values...  start  end
+/// C  comment type  start  end
+/// ```
+///
+/// Offsets are UTF-8 byte offsets with exclusive ends. Flags are `s` for a
+/// synthetic token or `-`. Text is escaped as in `lex::write_token_lines`.
+/// Node spans aren't printed: they're checked through error positions.
 pub fn write_tree_lines(parsed: &Parsed, out: &mut String) {
     let mut stack = vec![(top(parsed), 0)];
     while let Some((id, depth)) = stack.pop() {
@@ -153,7 +164,23 @@ fn write_token(text: &str, out: &mut String) {
 }
 
 /// Appends the grammar step's tree as lines, one per node in pre-order,
-/// then its diagnostics, as described in `compat/oracle/AstTree.java`.
+/// then its diagnostics, fields separated by tabs:
+///
+/// ```text
+/// N  depth  Block|Call|Decl|Esc|Fun  start  end
+/// L  depth  LeftName|RightName|BuiltinName  start  end  name
+/// V  depth  start  end  type  content...
+/// X  depth  start  end
+/// M                                   (metadata follows)
+/// E  level  template  values...  start  end
+/// J  json                             (after the module step)
+/// ```
+///
+/// `X` is an error tree, whose contents aren't printed. Values print as
+/// their type and content: `Float64` as the hex of its bits, functions by
+/// name, lists as a count and escaped strings. Offsets are UTF-8 byte
+/// offsets, ends at least starts. Temporary names print as their hint,
+/// `#`, and their index in order of first appearance, as `f#0`.
 pub fn write_ast_lines(ast: &Ast, out: &mut String) {
     let mut temporaries = Vec::new();
     write_ast_node_lines(ast, ast.root(), &mut temporaries, out);
@@ -259,8 +286,7 @@ fn name_text(ast: &Ast, name: NameId, temporaries: &mut Vec<NameId>) -> String {
 }
 
 /// Appends JSON on one line, numbers as `1` or a double's bits in hex as
-/// `d:3ff8000000000000`, strings quoted with `\\` and `\"` escaped, as
-/// `compat/oracle/AstTree.java` does.
+/// `d:3ff8000000000000`, strings quoted with `\\` and `\"` escaped.
 pub fn write_json(json: &Json, out: &mut String) {
     match json {
         Json::Null => out.push_str("null"),
