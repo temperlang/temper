@@ -1,63 +1,13 @@
 # Functions
 
-Function values: a closure counter that writes a captured `var`, a
-`@fun` interface passed and returned, a static method's reference,
+Function values, loops, extensions, and the ways each backend writes
+them, a section at a time. Each section's log is what the interpreter
+gives.
+
+Closures and `@fun` values: a counter that writes a captured `var`, a
+`@fun` interface passed and returned, a static method's reference, and
 core's list members that take functions (`map`, `filter`, `join`, and
-`sorted` with a comparator), a closure stored in a class's field, and
-closures made in a loop, each capturing that time round's `let`, in a
-function and in a generator, which is stepped once past its end; and
-loops: `continue` in a `for … of`, and a `for` whose second
-declaration reads the first; a local function that calls itself, in a
-block that's a `let`'s value and in one that's a function's; and a
-nullable `@fun` value held in a local and called after a null check;
-and instance extensions, functions marked `@extension("name")` that
-`x.name(…)` calls with `x` first, of a builtin type, a generic one, a
-nullable one, and a class, whose own method of that name wins where its
-parameters fit; and calls with explicit type arguments, of core's
-generic list and map extensions (`map<String>`, `reduceFrom<String>`,
-`toListWith<String>`) and of a library's own, given the type
-parameters its receiver doesn't name, as a method's, or all of them, as
-a function's; and conversions, `Step(f)`, between `@fun` interfaces
-of the same shape, from a reference, and of a generic one, its type
-arguments wanted or given; and core's role names as parameters' types,
-each value passed on to core's member that takes it, which hosts with
-their own functional types (Java, C#) adapt where a helper's differs,
-and one converted from and back to a `Comparator`, which C# names apart
-from its other function types; and adapters, where a reference or a
-value only fits a `@fun` interface, taking a wider parameter
-(`Int?` for `Int`) or giving a narrower result (`Int` for `Int?`); and
-role names of primitive types (`Mapper<Float64, Float64>`,
-`Predicate<Float64>`, `Supplier<Boolean>`, `EntryConsumer<String, Int>`,
-…), which Java gives the JDK's primitive interfaces, such as
-`DoubleUnaryOperator`, called, passed to core's members, to a generic
-`Mapper<T, T>`, and converted to a `@fun` interface, and held in a
-list, nullable, and as an optional parameter's default; and a function
-literal as `??`'s right operand, in a result, an argument, and a list
-of a role; and a list of function literals; and module-level function
-values: literals in typed `let`s (an untyped parameter's literal, a
-typed one, a `Consumer<Int>`), and a nullable one called after a null
-check; and `p.apply(x)`, which is `p(x)` (F2): of a library's
-interface, of core's roles at primitive types (which Java calls as
-`test`, `applyAsInt`, `accept`, `apply`, and `compare`), of a generic
-role, and of a narrowed nullable; and method references, which bind
-their receivers early (F5): a module `var` reassigned later by a
-function, a local `var` reassigned, and a receiver with a side effect,
-made once; and untyped `let`s of function literals, which declare
-functions as `let f(…)` does (F6): exported, called before their
-declaration (hoisted), recursive by name, at module level and in a
-function, and passed by reference where a `@fun` interface is wanted;
-and a generic call's result type solved from a literal's body (F5), and
-a literal typed by a call's explicit type arguments; and an exported
-`@fun` interface of 17 parameters, past C#'s `Func`, which C# declares
-as a `delegate`; and typed `let`s whose literals call themselves by the
-`let`'s name, at module level (one, and two calling each other, which
-Java reads through their class) and in functions (capturing a local,
-of a role, and passing itself on), which hosts write as local
-functions; and conversions of an `if` whose branches are literals, at
-module level and in a function, and of a nullable role's value `??` a
-literal, and a generic call's bare
-type parameter solved from the type wanted, for a literal and a
-reference. The log is what the interpreter gives.
+`sorted` with a comparator).
 
     @fun interface Counter(): Int;
     @fun interface IntOp(x: Int): Int;
@@ -103,6 +53,21 @@ reference. The log is what the interpreter gives.
     var total = 0;
     ns.forEach { (n: Int): Void => total += n; };
     console.log("total ${total}");
+
+```log
+count 12
+other 1 count 13
+twice 7 2
+triple 12 18
+10, 16, 8
+1 2 4 5 8
+total 20
+```
+
+A closure stored in a class's field, and closures made in a loop, each
+capturing that time round's `let`, in a function and in a generator,
+which is stepped once past its end.
+
     let button = new Button("hits", makeCounter(0));
     button.press();
     console.log(button.press());
@@ -127,6 +92,16 @@ reference. The log is what the interpreter gives.
       console.log(fs.join(" ") { (c: Counter): String => "${c()}" });
       yield;
     }
+
+```log
+hits 2
+0 10 20
+0 1 10 11 20 21
+```
+
+Loops: `continue` in a `for … of`, and a `for` whose second declaration
+reads the first.
+
     let sumFrom(xs: List<Int>, least: Int): Int {
       var sum = 0;
       for (let x of xs) {
@@ -145,6 +120,14 @@ reference. The log is what the interpreter gives.
       n
     }
     console.log("sum ${sumFrom(ns, 4)} doubles ${doubles("bookkeeper")}");
+
+```log
+sum 17 doubles 3
+```
+
+A local function that calls itself, in a block that's a `let`'s value
+and in one that's a function's.
+
     let climb(x: Int): Int {
       var d = when (x) {
         0 -> do {
@@ -164,6 +147,13 @@ reference. The log is what the interpreter gives.
       }
     }
     console.log("climb ${climb(0)} ${climb(1)}");
+
+```log
+climb 5 -1
+```
+
+A nullable `@fun` value held in a local and called after a null check.
+
     class Gate() {
       public var check: IntOp? = null;
       public allows(n: Int): Boolean {
@@ -179,6 +169,16 @@ reference. The log is what the interpreter gives.
     console.log("gate ${gate.allows(0)} ${gate.passed(4)}");
     gate.check = fn (x: Int): Int { x - 1 };
     console.log("gate ${gate.allows(1)} ${gate.allows(2)} ${gate.passed(4)}");
+
+```log
+gate true 4
+gate false true 3
+```
+
+Instance extensions, functions marked `@extension("name")` that
+`x.name(…)` calls with `x` first: of a builtin type, a generic one, a
+nullable one, and a class, whose own method of that name wins where its
+parameters fit.
 
     @extension("isPalindrome")
     let stringIsPalindrome(s: String): Boolean {
@@ -209,6 +209,19 @@ reference. The log is what the interpreter gives.
     console.log("${none.orZero()} ${[4, 5].firstOr(0)} ${["x"].firstOr("-")}");
     console.log("${"ab".padded(2)} ${"ab".padded(1, "*")}");
     console.log("${gate.passed(4)} ${gate.passed("gate")}");
+
+```log
+true false
+0 4 x
+ab.. ab*
+3 gate false
+```
+
+Calls with explicit type arguments, of core's generic list and map
+extensions (`map<String>`, `reduceFrom<String>`, `toListWith<String>`)
+and of a library's own, given the type parameters its receiver doesn't
+name, as a method's, or all of them, as a function's.
+
     let tags = ns.map<String> { (n: Int): String => "<${n}>" };
     let digits = ns.reduceFrom<String>("") { (s: String, n: Int): String => "${s}${n}" };
     let named = new Map([new Pair("a", 1), new Pair("b", 2)]);
@@ -219,6 +232,16 @@ reference. The log is what the interpreter gives.
     let hashed = [3].firstThrough<String> { (n: Int): String => "#${n}" };
     let bumped = [3].firstThrough<Int, Int> { (n: Int): Int => n + 1 };
     console.log("${hashed} ${bumped} ${[4, 5].firstOr<Int>(0)}");
+
+```log
+<5><4> 52814 a=1,b=2
+#3 4 4
+```
+
+Conversions, `Step(f)`, between `@fun` interfaces of the same shape,
+from a reference, and of a generic one, its type arguments wanted or
+given.
+
     @fun interface Step(n: Int): Int;
     @fun interface Mapping<A, B>(a: A): B;
     let viaStep = Step(addTwo);
@@ -227,6 +250,19 @@ reference. The log is what the interpreter gives.
     let mapping: Mapping<Int, Int> = Mapping(stepRef);
     let explicit = Mapping<Int, Int>(viaStep);
     console.log("converted ${viaStep(1)} ${backToOp(2)} ${applyTo(IntOp(stepRef), 4)} ${mapping(5)} ${explicit(6)}");
+
+```log
+converted 3 4 5 6 8
+```
+
+Core's role names as parameters' types, each value passed on to core's
+member that takes it, which hosts with their own functional types (Java,
+C#) adapt where a helper's differs, and one converted from and back to a
+`Comparator`, which C# names apart from its other function types; and
+adapters, where a reference or a value only fits a `@fun` interface,
+taking a wider parameter (`Int?` for `Int`) or giving a narrower result
+(`Int` for `Int?`).
+
     let kept(xs: List<Int>, keep: Predicate<Int>): List<Int> { xs.filter(keep) }
     let ordered(xs: List<Int>, order: Comparator<Int>): List<Int> { xs.sorted(order) }
     let summed(xs: List<Int>, add: Accumulator<Int, Int>): Int { xs.reduceFrom(0, add) }
@@ -253,6 +289,21 @@ reference. The log is what the interpreter gives.
     console.log("roles ${odd.join(",") { (n: Int): String => n.toString() }} ${down[0]} ${sum} ${pairs.join(",") { (e: String): String => e }} ${seen} ${viaOrder(1, 2)} ${back[0]}");
     let orLess(m: MaybeInt, n: Int): Int { m(n) ?? -1 }
     console.log("adapted ${widened(4)} ${orLess(maybeRef, 1)} ${orLess(maybeVal, 2)}");
+
+```log
+roles 5,1 8 20 a1,b2 ab 1 8
+adapted 4 2 2
+```
+
+Role names of primitive types (`Mapper<Float64, Float64>`,
+`Predicate<Float64>`, `Supplier<Boolean>`, `EntryConsumer<String, Int>`,
+…), which Java gives the JDK's primitive interfaces, such as
+`DoubleUnaryOperator`: called, passed to core's members, to a generic
+`Mapper<T, T>`, and converted to a `@fun` interface, and held in a list,
+nullable, and as an optional parameter's default; a function literal as
+`??`'s right operand, in a result, an argument, and a list of a role;
+and a list of function literals.
+
     let scaleAll(xs: List<Float64>, f: Mapper<Float64, Float64>): List<Float64> { xs.map(f) }
     let sizeAll(xs: List<String>, f: Mapper<String, Int>): List<Int> { xs.map(f) }
     let nameAll(xs: List<Int>, f: Mapper<Int, String>): List<String> { xs.map(f) }
@@ -297,6 +348,20 @@ reference. The log is what the interpreter gives.
     }
     primitiveRoles();
 
+```log
+primitive 4.0 2 n2 1.5 5 6.0 2 6
+primitive 1 3 0.5 true 20 1.5 20 a1b2
+held 6.0 3.0 2 3 true 1 false 1
+listed true 1 3
+```
+
+Module-level function values: literals in typed `let`s (an untyped
+parameter's literal, a typed one, a `Consumer<Int>`), and a nullable one
+called after a null check; and `p.apply(x)`, which is `p(x)` (F2): of a
+library's interface, of core's roles at primitive types (which Java
+calls as `test`, `applyAsInt`, `accept`, `apply`, and `compare`), of a
+generic role, and of a narrowed nullable.
+
     @fun interface Pred(x: Int): Boolean;
     let positive: Pred = fn (x) { x > 0 };
     let doubler: IntOp = fn (x: Int): Int { x * 2 };
@@ -316,6 +381,16 @@ reference. The log is what the interpreter gives.
       if (p != null) { p.apply(0.5) } else { false }
     }
     console.log("applied ${positive.apply(-1)} ${doubler.apply(6)} ${consumed} ${shownAs.apply(7)} ${applied(plusOne, 8)} ${plusOne.apply(9)} ${cmp.apply(1, 2)} ${tinyOrNot(fn (x: Float64): Boolean { x < 1.0 })}");
+
+```log
+module true 6 8 10
+applied false 12 3 n7 9 10 -1 true
+```
+
+Method references bind their receivers early (F5): a module `var`
+reassigned later by a function, a local `var` reassigned, and a receiver
+with a side effect, made once.
+
     class Tally(public n: Int) { public get(): Int { n } }
     var tallyNow = new Tally(1);
     let boundEarly: Counter = tallyNow.get;
@@ -332,6 +407,15 @@ reference. The log is what the interpreter gives.
     retally();
     console.log("bound ${boundEarly()} ${tallyNow.get()} ${boundLocal()} ${tallies} ${fromNext()} ${fromNext()} ${tallies}");
 
+```log
+bound 1 2 3 4 1 10 10 1
+```
+
+Untyped `let`s of function literals declare functions as `let f(…)`
+does (F6): exported, called before their declaration (hoisted),
+recursive by name, at module level and in a function, and passed by
+reference where a `@fun` interface is wanted.
+
     let earlyFactorial = factorialOf(5);
     export let halfOf = fn (x: Int): Int { x / 2 };
     let factorialOf = fn (n: Int): Int { if (n <= 1) { 1 } else { n * factorialOf(n - 1) } };
@@ -341,6 +425,15 @@ reference. The log is what the interpreter gives.
       thrice(2) + applyTo(thrice, 3) + countDown(2)
     }
     console.log("declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twice(factorialOf)(3)} ${untypedLocal()}");
+
+```log
+declared 120 4 3 720 19
+```
+
+A generic call's result type solved from a literal's body (F5), and a
+literal typed by a call's explicit type arguments; and an exported
+`@fun` interface of 17 parameters, past C#'s `Func`, which C# declares
+as a `delegate`.
 
     let solvedShown = [1, 22].map { n => n.toString() };
     let solvedLocal(): Int {
@@ -354,6 +447,15 @@ reference. The log is what the interpreter gives.
     };
     console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}");
 
+```log
+solved 22 6 3! 153
+```
+
+Typed `let`s whose literals call themselves by the `let`'s name, at
+module level (one, and two calling each other, which Java reads through
+their class) and in functions (capturing a local, of a role, and passing
+itself on), which hosts write as local functions.
+
     let selfCalled: Predicate<Int> = fn (n) { n <= 0 || !selfCalled(n - 1) };
     let evenAtTop: Predicate<Int> = fn (n) { n == 0 || oddAtTop(n - 1) };
     let oddAtTop: Predicate<Int> = fn (n) { n != 0 && evenAtTop(n - 1) };
@@ -365,6 +467,15 @@ reference. The log is what the interpreter gives.
       "${evenly(6)} ${evenly(3)} ${sizes(3)} ${passed(7)}"
     }
     console.log("itself ${selfCalled(4)} ${selfCalled(3)} ${evenAtTop(4)} ${oddAtTop(3)} ${selfReferring()}");
+
+```log
+itself true false true true true false 321. 1
+```
+
+Conversions of an `if` whose branches are literals, at module level and
+in a function, and of a nullable role's value `??` a literal; and a
+generic call's bare type parameter solved from the type wanted, for a
+literal and a reference.
 
     @fun interface IntCheck(n: Int): Boolean;
     let checkOf(maybe: Predicate<Int>?): IntCheck { IntCheck(maybe ?? fn (n) { n > 5 }) }
@@ -379,38 +490,5 @@ reference. The log is what the interpreter gives.
     console.log("branches ${checkOf(null)(6)} ${checkOf(selfCalled)(3)} ${picked(-1)} ${sameLiteral(1)} ${sameRef(1)} ${pickedHere(false)}");
 
 ```log
-count 12
-other 1 count 13
-twice 7 2
-triple 12 18
-10, 16, 8
-1 2 4 5 8
-total 20
-hits 2
-0 10 20
-0 1 10 11 20 21
-sum 17 doubles 3
-climb 5 -1
-gate true 4
-gate false true 3
-true false
-0 4 x
-ab.. ab*
-3 gate false
-<5><4> 52814 a=1,b=2
-#3 4 4
-converted 3 4 5 6 8
-roles 5,1 8 20 a1,b2 ab 1 8
-adapted 4 2 2
-primitive 4.0 2 n2 1.5 5 6.0 2 6
-primitive 1 3 0.5 true 20 1.5 20 a1b2
-held 6.0 3.0 2 3 true 1 false 1
-listed true 1 3
-module true 6 8 10
-applied false 12 3 n7 9 10 -1 true
-bound 1 2 3 4 1 10 10 1
-declared 120 4 3 720 19
-solved 22 6 3! 153
-itself true false true true true false 321. 1
 branches true false true 3 2 false
 ```
