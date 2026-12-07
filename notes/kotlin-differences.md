@@ -1,5 +1,9 @@
 # Differences from Kotlin Temper
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). Where tempest deliberately differs
 from Kotlin Temper as it is today, and the bugs we know of in Kotlin
 Temper, with what tempest does about each. Details live in the linked

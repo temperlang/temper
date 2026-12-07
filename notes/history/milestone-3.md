@@ -1,5 +1,9 @@
 # Milestone 3 plan: the settle loop
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](../README.md). It settles what the rest depends
 on: the core constructs every macro reduces to, the tree's layout, names,
 and how waiting work wakes up. What's built so far, and where it differs,

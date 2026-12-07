@@ -1,5 +1,9 @@
 # Code style and dependencies
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). The goal is code that people can read
 and change easily, so these rules favor clarity over cleverness.
 
