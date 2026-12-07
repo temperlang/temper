@@ -26,8 +26,9 @@ and every kind of node is declared once, in a table in
 [`schema`](../../crates/temper-tmpl/src/schema.rs), from which the
 Rust types are generated. tmpl also has a text form that reads back
 exactly ([`write`](../../crates/temper-tmpl/src/text/write.rs) and
-[`read`](../../crates/temper-tmpl/src/text/read.rs)), which the goldens
-use, and a [`validate`](../../crates/temper-tmpl/src/validate.rs)
+[`read`](../../crates/temper-tmpl/src/text/read.rs)), which goldens
+show without ids ([`view`](../../crates/temper-tmpl/src/text/write.rs)),
+and a [`validate`](../../crates/temper-tmpl/src/validate.rs)
 that checks a program's rules, each problem with its code. Why
 columns, a text form, and coded rules:
 [decisions, in detail](detail/05-tmpl.md#decisions).
@@ -74,8 +75,11 @@ module triple#0 {
 - `init`: the module's top-level code, in the order it runs.
 - `omitted`: an optional argument left out.
 
-This is [`triple.tmpl`](../../crates/temper-be-testkit/tests/goldens/triple.tmpl),
-the testkit's golden. The functional tests' tmpl goldens are in
+The testkit's golden, [`triple.tmpl`](../../crates/temper-be-testkit/tests/goldens/triple.tmpl),
+shows the same program without ids, so an edit doesn't renumber the
+rest: a name goes bare unless another declaration has it too, then
+`~2`, `~3`, … in order (`fn triple~2`, as the module is `triple`). The
+functional tests' tmpl goldens are in
 [`tests/to_tmpl/`](../../crates/temper-frontend/tests/to_tmpl/).
 
 ## From the frontend: `to_tmpl`

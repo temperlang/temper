@@ -1,211 +1,211 @@
 tmpl 1 model 1 library `property-members` 0.0.0
 
-uses `temper-core`#31 0.0.0-alpha.0.0 {
-  class List#32<T#33> extends Listed#34<T#33> {
-    connected method get#88(index: Int32): T#33;
-    connected get length#98(): Int32;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+    connected get length(): Int32;
   }
-  interface Listed#34<T#35> {}
-  class Pair#72<K#73, V#74> {
-    connected constructor constructor#97(key: K#73, value: V#74): Pair#72<K#73, V#74>;
-    let key#103: K#73;
-    let value#104: V#74;
+  interface Listed<T~2> {}
+  class Pair<K, V> {
+    connected constructor constructor(key: K, value: V): Pair<K, V>;
+    let key: K;
+    let value: V;
   }
-  interface Console#79 {
-    connected method log#80(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#90 {
-    connected method toString#91(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#105 {
-    connected method toString#106(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#107(name?: String): Console#79;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `property-members`#0 {
-  let ~console#81: Console#79;
+module `property-members` {
+  let ~console: Console;
 
-  export interface I#1 {
-    abstract get x#22(): String;
+  export interface I {
+    abstract get x(): String;
   }
 
-  export interface J#2 extends I#1 {}
+  export interface J extends I {}
 
-  fn leastX#54<IT#55 extends I#1>(a#76: IT#55, b#77: IT#55): IT#55 {
-    if (%String.lt(((upcast(a#76)): I#1).x#22(), ((upcast(b#77)): I#1).x#22())) {
-      return a#76;
+  fn leastX<IT extends I>(a: IT, b: IT): IT {
+    if (%String.lt(((upcast(a)): I).x(), ((upcast(b)): I).x())) {
+      return a;
     } else {
-      return b#77;
+      return b;
     }
   }
 
-  class C#3 extends J#2 {
-    var x#23: String;
-    constructor constructor#24(x#78: String): C#3 {
-      this.x#23 = x#78;
+  class C extends J {
+    var x~2: String;
+    constructor constructor~2(x~3: String): C {
+      this.x~2 = x~3;
     }
   }
 
-  let a#56: C#3;
+  let a~2: C;
 
-  let b#57: C#3;
+  let b~2: C;
 
-  let i#58: I#1;
+  let i: I;
 
-  class D#4<T#16 extends I#1> {
-    let thing#25: T#16;
-    constructor constructor#26(thing#82: T#16): D#4<T#16> {
-      this.thing#25 = thing#82;
+  class D<T~3 extends I> {
+    let thing: T~3;
+    constructor constructor~3(thing~2: T~3): D<T~3> {
+      this.thing = thing~2;
     }
   }
 
-  let di#59: D#4<I#1>;
+  let di: D<I>;
 
-  let dj#60: D#4<J#2>;
+  let dj: D<J>;
 
-  export interface SI#5<T#17 extends I#1> {
-    abstract get thing#27(): T#17;
+  export interface SI<T~4 extends I> {
+    abstract get thing~3(): T~4;
   }
 
-  class SSub#6<T#18 extends I#1> extends SI#5<T#18> {
-    let thing#28: T#18;
-    constructor constructor#29(thing#83: T#18): SSub#6<T#18> {
-      this.thing#28 = thing#83;
+  class SSub<T~5 extends I> extends SI<T~5> {
+    let thing~4: T~5;
+    constructor constructor~4(thing~5: T~5): SSub<T~5> {
+      this.thing~4 = thing~5;
     }
   }
 
-  let si#61: SI#5<C#3>;
+  let si: SI<C>;
 
-  interface Holder#7<T#19> {
-    abstract get held#30(): T#19;
-    method heldAnd#36(other#84: T#19): List#32<T#19> {
-      return (list(this.held#30(), other#84)): List#32<T#19>;
+  interface Holder<T~6> {
+    abstract get held(): T~6;
+    method heldAnd(other: T~6): List<T~6> {
+      return (list(this.held(), other)): List<T~6>;
     }
   }
 
-  interface Labeled#8<L#20, T#21> extends Holder#7<T#21> {
-    abstract method label#37(l#85: L#20): String;
+  interface Labeled<L, T~7> extends Holder<T~7> {
+    abstract method label(l: L): String;
   }
 
-  class LabeledSub#9 extends Labeled#8<String, C#3> {
-    let held#38: C#3;
-    constructor constructor#40(held#87: C#3): LabeledSub#9 {
-      this.held#38 = held#87;
+  class LabeledSub extends Labeled<String, C> {
+    let held~2: C;
+    constructor constructor~5(held~3: C): LabeledSub {
+      this.held~2 = held~3;
     }
-    method label#39(l#86: String): String {
-      return %String.cat(%String.cat(l#86, ": "), this.held#38.x#23);
+    method label~2(l~2: String): String {
+      return %String.cat(%String.cat(l~2, ": "), this.held~2.x~2);
     }
   }
 
-  let labeled#62: Labeled#8<String, C#3>;
+  let labeled: Labeled<String, C>;
 
-  let heldAnd#63: List#32<C#3>;
+  let heldAnd~2: List<C>;
 
-  interface AllAlone#10 extends I#1 {}
+  interface AllAlone extends I {}
 
-  interface High#11 {
-    abstract method toString#41(): String;
-    auto operator("==") abstract method eq#42(other#89: High#11): Boolean;
+  interface High {
+    abstract method toString~3(): String;
+    auto operator("==") abstract method eq(other~2: High): Boolean;
   }
 
-  class Low1#12 extends High#11 {
-    let i#43: Int32;
-    constructor constructor#46(i#93: Int32): Low1#12 {
-      this.i#43 = i#93;
+  class Low1 extends High {
+    let i~2: Int32;
+    constructor constructor~6(i~3: Int32): Low1 {
+      this.i~2 = i~3;
     }
-    method toString#44(): String {
-      return %String.cat(%String.cat("Low1(", this.i#43.toString#91(omitted)), ")");
+    method toString~4(): String {
+      return %String.cat(%String.cat("Low1(", this.i~2.toString(omitted)), ")");
     }
-    auto operator("==") method eq#45(other#92: High#11): Boolean {
-      if (is(other#92, Low1#12)) {
-        return %Int32.eq(this.i#43, ((downcast(other#92)): Low1#12).i#43);
+    auto operator("==") method eq~2(other~3: High): Boolean {
+      if (is(other~3, Low1)) {
+        return %Int32.eq(this.i~2, ((downcast(other~3)): Low1).i~2);
       } else {
         return false;
       }
     }
   }
 
-  interface Mid#13 extends High#11 {}
+  interface Mid extends High {}
 
-  class Low2#14 extends Mid#13 {
-    let s#47: String;
-    constructor constructor#50(s#95: String): Low2#14 {
-      this.s#47 = s#95;
+  class Low2 extends Mid {
+    let s: String;
+    constructor constructor~7(s~2: String): Low2 {
+      this.s = s~2;
     }
-    method toString#48(): String {
-      return %String.cat(%String.cat("Low2(", this.s#47), ")");
+    method toString~5(): String {
+      return %String.cat(%String.cat("Low2(", this.s), ")");
     }
-    auto operator("==") method eq#49(other#94: High#11): Boolean {
-      if (is(other#94, Low2#14)) {
-        return %String.eq(this.s#47, ((downcast(other#94)): Low2#14).s#47);
+    auto operator("==") method eq~3(other~4: High): Boolean {
+      if (is(other~4, Low2)) {
+        return %String.eq(this.s, ((downcast(other~4)): Low2).s);
       } else {
         return false;
       }
     }
   }
 
-  class Low3#15 extends Mid#13 {
-    constructor constructor#53(): Low3#15 {}
-    method toString#51(): String {
+  class Low3 extends Mid {
+    constructor constructor~8(): Low3 {}
+    method toString~6(): String {
       return "Low3";
     }
-    auto operator("==") method eq#52(other#96: High#11): Boolean {
-      return is(other#96, Low3#15);
+    auto operator("==") method eq~4(other~5: High): Boolean {
+      return is(other~5, Low3);
     }
   }
 
-  let high1#64: High#11;
+  let high1: High;
 
-  let high1b#65: High#11;
+  let high1b: High;
 
-  let high1c#66: High#11;
+  let high1c: High;
 
-  let high2#67: High#11;
+  let high2: High;
 
-  let high2b#68: High#11;
+  let high2b: High;
 
-  let high2c#69: High#11;
+  let high2c: High;
 
-  let high3#70: High#11;
+  let high3: High;
 
-  let high3b#71: High#11;
+  let high3b: High;
 
-  let pairs#75: List#32<Pair#72<High#11, High#11>>;
+  let pairs: List<Pair<High, High>>;
 
   init {
-    init ~console#81 = getConsole#107(omitted);
-    init a#56 = new constructor#24("foo");
-    init b#57 = new constructor#24("bar");
-    ~console#81.log#80(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("leastX of ", a#56.x#23), " and "), b#57.x#23), " is "), leastX#54<C#3>(a#56, b#57).x#23), "."));
-    init i#58 = (upcast(a#56)): I#1;
-    ~console#81.log#80(%String.cat(%String.cat("As an I, a.x is ", i#58.x#22()), "."));
-    init di#59 = new constructor#26<I#1>((upcast(a#56)): I#1);
-    init dj#60 = new constructor#26<J#2>((upcast(a#56)): J#2);
-    ~console#81.log#80(%String.cat(%String.cat("Generically, x is ", di#59.thing#25.x#22()), "."));
-    ~console#81.log#80(%String.cat(%String.cat("Genericallier, x is still ", ((upcast(dj#60.thing#25)): I#1).x#22()), "."));
-    init si#61 = (upcast(new constructor#29<C#3>(a#56))): SI#5<C#3>;
-    ~console#81.log#80(%String.cat(%String.cat("Sealed thing is ", si#61.thing#27().x#23), "."));
-    init labeled#62 = (upcast(new constructor#40(a#56))): Labeled#8<String, C#3>;
-    init heldAnd#63 = labeled#62.heldAnd#36(b#57);
-    ~console#81.log#80(%String.cat(%String.cat("Labeled thing is ", labeled#62.label#37("first")), "."));
-    ~console#81.log#80(%String.cat(%String.cat(%String.cat(%String.cat("Held are ", labeled#62.held#30().x#23), " and "), heldAnd#63.get#88(1).x#23), "."));
-    init high1#64 = (upcast(new constructor#46(11))): High#11;
-    init high1b#65 = (upcast(new constructor#46(12))): High#11;
-    init high1c#66 = (upcast(new constructor#46(12))): High#11;
-    init high2#67 = (upcast(new constructor#50("two"))): High#11;
-    init high2b#68 = (upcast(new constructor#50("to be"))): High#11;
-    init high2c#69 = (upcast(new constructor#50("to be"))): High#11;
-    init high3#70 = (upcast(new constructor#53())): High#11;
-    init high3b#71 = (upcast(new constructor#53())): High#11;
-    init pairs#75 = (list(new constructor#97<High#11, High#11>(high1#64, high1b#65), new constructor#97<High#11, High#11>(high1b#65, high1c#66), new constructor#97<High#11, High#11>(high1#64, high2#67), new constructor#97<High#11, High#11>(high2#67, high2b#68), new constructor#97<High#11, High#11>(high2b#68, high2c#69), new constructor#97<High#11, High#11>(high1#64, high3#70), new constructor#97<High#11, High#11>(high3#70, high3b#71))): List#32<Pair#72<High#11, High#11>>;
+    init ~console = getConsole(omitted);
+    init a~2 = new constructor~2("foo");
+    init b~2 = new constructor~2("bar");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("leastX of ", a~2.x~2), " and "), b~2.x~2), " is "), leastX<C>(a~2, b~2).x~2), "."));
+    init i = (upcast(a~2)): I;
+    ~console.log(%String.cat(%String.cat("As an I, a.x is ", i.x()), "."));
+    init di = new constructor~3<I>((upcast(a~2)): I);
+    init dj = new constructor~3<J>((upcast(a~2)): J);
+    ~console.log(%String.cat(%String.cat("Generically, x is ", di.thing.x()), "."));
+    ~console.log(%String.cat(%String.cat("Genericallier, x is still ", ((upcast(dj.thing)): I).x()), "."));
+    init si = (upcast(new constructor~4<C>(a~2))): SI<C>;
+    ~console.log(%String.cat(%String.cat("Sealed thing is ", si.thing~3().x~2), "."));
+    init labeled = (upcast(new constructor~5(a~2))): Labeled<String, C>;
+    init heldAnd~2 = labeled.heldAnd(b~2);
+    ~console.log(%String.cat(%String.cat("Labeled thing is ", labeled.label("first")), "."));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat("Held are ", labeled.held().x~2), " and "), heldAnd~2.get(1).x~2), "."));
+    init high1 = (upcast(new constructor~6(11))): High;
+    init high1b = (upcast(new constructor~6(12))): High;
+    init high1c = (upcast(new constructor~6(12))): High;
+    init high2 = (upcast(new constructor~7("two"))): High;
+    init high2b = (upcast(new constructor~7("to be"))): High;
+    init high2c = (upcast(new constructor~7("to be"))): High;
+    init high3 = (upcast(new constructor~8())): High;
+    init high3b = (upcast(new constructor~8())): High;
+    init pairs = (list(new constructor<High, High>(high1, high1b), new constructor<High, High>(high1b, high1c), new constructor<High, High>(high1, high2), new constructor<High, High>(high2, high2b), new constructor<High, High>(high2b, high2c), new constructor<High, High>(high1, high3), new constructor<High, High>(high3, high3b))): List<Pair<High, High>>;
     {
-      let ~length#99: Int32 = pairs#75.length#98();
-      var ~i#100: Int32 = 0;
-      ~loop#101: while (%Int32.lt(~i#100, ~length#99)) {
-        let pair#102: Pair#72<High#11, High#11> = pairs#75.get#88(~i#100);
-        ~i#100 = %Int32.add(~i#100, 1);
-        ~console#81.log#80(%String.cat(%String.cat(%String.cat(%String.cat(pair#102.key#103.toString#41(), " == "), pair#102.value#104.toString#41()), ": "), pair#102.key#103.eq#42(pair#102.value#104).toString#106()));
+      let ~length: Int32 = pairs.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let pair: Pair<High, High> = pairs.get(~i);
+        ~i = %Int32.add(~i, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(pair.key.toString~3(), " == "), pair.value.toString~3()), ": "), pair.key.eq(pair.value).toString~2()));
       }
     }
   }

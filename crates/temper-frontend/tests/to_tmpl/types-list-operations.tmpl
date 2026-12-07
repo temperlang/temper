@@ -1,280 +1,280 @@
 tmpl 1 model 1 library operations 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Listed#4<T#5> {
-    connected get length#28(): Int32;
-    connected method sorted#31(compare: fn (T#5, T#5): Int32): List#6<T#5>;
-    connected method join#35(separator: String, stringify: fn (T#5): String): String;
-    connected method filter#38(predicate: fn (T#5): Boolean): List#6<T#5>;
-    connected method toList#58(): List#6<T#5>;
-    connected method get#83(index: Int32): T#5;
-    connected method slice#119(begin: Int32, end: Int32): List#6<T#5>;
-    connected method getOr#122(index: Int32, fallback: T#5): T#5;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Listed<T> {
+    connected get length(): Int32;
+    connected method sorted(compare: fn (T, T): Int32): List<T>;
+    connected method join(separator: String, stringify: fn (T): String): String;
+    connected method filter(predicate: fn (T): Boolean): List<T>;
+    connected method toList(): List<T>;
+    connected method get(index: Int32): T;
+    connected method slice(begin: Int32, end: Int32): List<T>;
+    connected method getOr(index: Int32, fallback: T): T;
   }
-  class List#6<T#7> extends Listed#4<T#7> {
-    connected get length#59(): Int32;
-    connected method get#62(index: Int32): T#7;
-    connected method toListBuilder#71(): ListBuilder#13<T#7>;
+  class List<T~2> extends Listed<T~2> {
+    connected get length~2(): Int32;
+    connected method get~2(index: Int32): T~2;
+    connected method toListBuilder(): ListBuilder<T~2>;
   }
-  class ListBuilder#13<T#14> extends Listed#4<T#14> {
-    connected method sort#75(compare: fn (T#14, T#14): Int32): Void;
-    connected get length#81(): Int32;
-    connected method reverse#86(): Void;
-    connected constructor constructor#92(): ListBuilder#13<T#14>;
-    connected method add#93(newValue: T#14, at?: Int32): Void;
-    connected method set#94(index: Int32, newValue: T#14): Void;
-    connected method addAll#95(newValues: Listed#4<T#14>, at?: Int32): Void;
-    connected method toListBuilder#96(): ListBuilder#13<T#14>;
-    connected method removeLast#106(): T#14;
-    connected method splice#109(index?: Int32, removeCount?: Int32, newValues?: Listed#4<T#14>): List#6<T#14>;
-    connected method clear#114(): Void;
-    connected method toList#155(): List#6<T#14>;
+  class ListBuilder<T~3> extends Listed<T~3> {
+    connected method sort(compare: fn (T~3, T~3): Int32): Void;
+    connected get length~3(): Int32;
+    connected method reverse(): Void;
+    connected constructor constructor(): ListBuilder<T~3>;
+    connected method add(newValue: T~3, at?: Int32): Void;
+    connected method set(index: Int32, newValue: T~3): Void;
+    connected method addAll(newValues: Listed<T~3>, at?: Int32): Void;
+    connected method toListBuilder~2(): ListBuilder<T~3>;
+    connected method removeLast(): T~3;
+    connected method splice(index?: Int32, removeCount?: Int32, newValues?: Listed<T~3>): List<T~3>;
+    connected method clear(): Void;
+    connected method toList~2(): List<T~3>;
   }
-  interface Console#25 {
-    connected method log#26(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#29 {
-    connected method toString#30(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn listedMap#47<T#48, O#49>(listed: Listed#4<T#48>, transform: fn (T#48): O#49): List#6<O#49>;
-  class String#66 {
-    connected method split#67(separator: String): List#6<String>;
+  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: fn (T~4): O): List<O>;
+  class String {
+    connected method split(separator: String): List<String>;
   }
-  class Boolean#126 {
-    connected method toString#127(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#161(name?: String): Console#25;
+  connected fn getConsole(name?: String): Console;
 }
 
-module operations#0 {
-  let ~console#27: Console#25;
+module operations {
+  let ~console: Console;
 
-  fn reportLength#1<T#2>(list#24: Listed#4<T#2>): Void {
-    ~console#27.log#26(%String.cat("Length: ", list#24.length#28().toString#30(omitted)));
+  fn reportLength<T~5>(list: Listed<T~5>): Void {
+    ~console.log(%String.cat("Length: ", list.length().toString(omitted)));
   }
 
-  let ls#8: List#6<Int32>;
+  let ls: List<Int32>;
 
-  let listed#9: Listed#4<Int32>;
+  let listed: Listed<Int32>;
 
-  let listedList#10: List#6<Int32>;
+  let listedList: List<Int32>;
 
-  let n#11: Int32;
+  let n: Int32;
 
-  fn reportSplit#12(string#63: String, sep#64: String): Void {
-    let strings#65: List#6<String> = string#63.split#67(sep#64);
-    let len#68: String = strings#65.length#59().toString#30(omitted);
-    ~console#27.log#26(%String.cat(%String.cat(%String.cat("Split ", strings#65.join#35(", ", (fn ~fn#69(x#70: String): String {
-      return x#70;
-    }): fn (String): String)), " - "), len#68));
+  fn reportSplit(string: String, sep: String): Void {
+    let strings: List<String> = string.split(sep);
+    let len: String = strings.length~2().toString(omitted);
+    ~console.log(%String.cat(%String.cat(%String.cat("Split ", strings.join(", ", (fn ~fn(x: String): String {
+      return x;
+    }): fn (String): String)), " - "), len));
   }
 
-  let triangleOfFooBar#15: ListBuilder#13<ListBuilder#13<String>>;
+  let triangleOfFooBar: ListBuilder<ListBuilder<String>>;
 
-  let messageBuilder#16: ListBuilder#13<String>;
+  let messageBuilder: ListBuilder<String>;
 
-  let copyThat#17: ListBuilder#13<String>;
+  let copyThat: ListBuilder<String>;
 
-  let typed#18: ListBuilder#13<String>;
+  let typed: ListBuilder<String>;
 
-  let oldLast#19: String;
+  let oldLast: String;
 
-  let nextLast#20: List#6<String>;
+  let nextLast: List<String>;
 
-  let oldWords#21: List#6<String>;
+  let oldWords: List<String>;
 
-  fn something#22(callback#148: fn (Listed#4<String>): Void): Void {
-    callback#148((upcast((list("Called", "with", "listed.")): List#6<String>)): Listed#4<String>);
+  fn something(callback: fn (Listed<String>): Void): Void {
+    callback((upcast((list("Called", "with", "listed.")): List<String>)): Listed<String>);
   }
 
-  fn runSomething#23(): Void {
-    something#22((fn ~fn#149(words#150: Listed#4<String>): Void {
-      ~console#27.log#26(words#150.join#35(" ", (fn ~fn#151(word#152: String): String {
-        return word#152;
+  fn runSomething(): Void {
+    something((fn ~fn~2(words: Listed<String>): Void {
+      ~console.log(words.join(" ", (fn ~fn~3(word: String): String {
+        return word;
       }): fn (String): String));
-    }): fn (Listed#4<String>): Void);
+    }): fn (Listed<String>): Void);
   }
 
   init {
-    init ~console#27 = getConsole#161(omitted);
-    reportLength#1<AnyValue>((upcast((list((upcast(4)): AnyValue, (upcast(5)): AnyValue, (upcast(6)): AnyValue)): List#6<AnyValue>)): Listed#4<AnyValue>);
-    init ls#8 = ((list(5, 6, 7, 8, 9, 0, 1, 2, 3, 4)): List#6<Int32>).sorted#31((fn ~fn#32(i#33: Int32, j#34: Int32): Int32 {
-      return %Int32.sub(i#33, j#34);
+    init ~console = getConsole(omitted);
+    reportLength<AnyValue>((upcast((list((upcast(4)): AnyValue, (upcast(5)): AnyValue, (upcast(6)): AnyValue)): List<AnyValue>)): Listed<AnyValue>);
+    init ls = ((list(5, 6, 7, 8, 9, 0, 1, 2, 3, 4)): List<Int32>).sorted((fn ~fn~4(i: Int32, j: Int32): Int32 {
+      return %Int32.sub(i, j);
     }): fn (Int32, Int32): Int32);
-    ~console#27.log#26(%String.cat("All  ", ls#8.join#35(", ", (fn ~fn#36(x#37: Int32): String {
-      return x#37.toString#30(omitted);
+    ~console.log(%String.cat("All  ", ls.join(", ", (fn ~fn~5(x~2: Int32): String {
+      return x~2.toString(omitted);
     }): fn (Int32): String)));
-    ~console#27.log#26(%String.cat("Even ", ls#8.filter#38((fn ~fn#39(x#40: Int32): Boolean {
-      return %Int32.eq(%Int32.bitAnd(x#40, 1), 0);
-    }): fn (Int32): Boolean).join#35(", ", (fn ~fn#41(x#42: Int32): String {
-      return x#42.toString#30(omitted);
+    ~console.log(%String.cat("Even ", ls.filter((fn ~fn~6(x~3: Int32): Boolean {
+      return %Int32.eq(%Int32.bitAnd(x~3, 1), 0);
+    }): fn (Int32): Boolean).join(", ", (fn ~fn~7(x~4: Int32): String {
+      return x~4.toString(omitted);
     }): fn (Int32): String)));
-    ~console#27.log#26(%String.cat("Odd  ", ls#8.filter#38((fn ~fn#43(x#44: Int32): Boolean {
-      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#44, 1), 0));
-    }): fn (Int32): Boolean).join#35(", ", (fn ~fn#45(x#46: Int32): String {
-      return x#46.toString#30(omitted);
+    ~console.log(%String.cat("Odd  ", ls.filter((fn ~fn~8(x~5: Int32): Boolean {
+      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x~5, 1), 0));
+    }): fn (Int32): Boolean).join(", ", (fn ~fn~9(x~6: Int32): String {
+      return x~6.toString(omitted);
     }): fn (Int32): String)));
-    ~console#27.log#26(%String.cat("Neg  ", listedMap#47<Int32, Int32>((upcast(ls#8)): Listed#4<Int32>, (fn ~fn#50(x#51: Int32): Int32 {
-      return %Int32.neg(x#51);
-    }): fn (Int32): Int32).join#35(", ", (fn ~fn#52(x#53: Int32): String {
-      return x#53.toString#30(omitted);
+    ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>((upcast(ls)): Listed<Int32>, (fn ~fn~10(x~7: Int32): Int32 {
+      return %Int32.neg(x~7);
+    }): fn (Int32): Int32).join(", ", (fn ~fn~11(x~8: Int32): String {
+      return x~8.toString(omitted);
     }): fn (Int32): String)));
-    init listed#9 = (upcast(ls#8)): Listed#4<Int32>;
-    ~console#27.log#26(%String.cat("Neg  ", listedMap#47<Int32, Int32>(listed#9, (fn ~fn#54(x#55: Int32): Int32 {
-      return %Int32.neg(x#55);
-    }): fn (Int32): Int32).join#35(", ", (fn ~fn#56(x#57: Int32): String {
-      return x#57.toString#30(omitted);
+    init listed = (upcast(ls)): Listed<Int32>;
+    ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>(listed, (fn ~fn~12(x~9: Int32): Int32 {
+      return %Int32.neg(x~9);
+    }): fn (Int32): Int32).join(", ", (fn ~fn~13(x~10: Int32): String {
+      return x~10.toString(omitted);
     }): fn (Int32): String)));
-    init listedList#10 = listed#9.toList#58();
-    ~console#27.log#26(%String.cat("Listed list length is ", listedList#10.length#59().toString#30(omitted)));
-    ~console#27.log#26("Looping");
-    init n#11 = ls#8.length#59();
+    init listedList = listed.toList();
+    ~console.log(%String.cat("Listed list length is ", listedList.length~2().toString(omitted)));
+    ~console.log("Looping");
+    init n = ls.length~2();
     {
-      var i#60: Int32 = 0;
-      ~loop#61: while (%Int32.lt(i#60, n#11)) {
-        ~console#27.log#26(%String.cat("  ", ls#8.get#62(i#60).toString#30(omitted)));
-        i#60 = %Int32.add(i#60, 1);
+      var i~2: Int32 = 0;
+      ~loop: while (%Int32.lt(i~2, n)) {
+        ~console.log(%String.cat("  ", ls.get~2(i~2).toString(omitted)));
+        i~2 = %Int32.add(i~2, 1);
       }
     }
-    reportSplit#12("a ; b ; c", " ; ");
-    reportSplit#12("def", "");
-    reportSplit#12(" g  h i", " ");
-    reportSplit#12(" ", " ");
-    reportSplit#12("", " ");
-    reportSplit#12("", "");
-    reportSplit#12("🌍", "");
-    init triangleOfFooBar#15 = listedMap#47<List#6<String>, ListBuilder#13<String>>((upcast((list((list()): List#6<String>, (list("bar")): List#6<String>, (list("bar", "baz")): List#6<String>, (list("bar", "baz", "boo")): List#6<String>, (list("bar", "baz", "boo", "far")): List#6<String>, (list("bar", "baz", "boo", "far", "faz")): List#6<String>, (list("far", "faz", "foo", "bar", "baz", "boo")): List#6<String>)): List#6<List#6<String>>)): Listed#4<List#6<String>>, (fn ~fn#72(list#73: List#6<String>): ListBuilder#13<String> {
-      let builder#74: ListBuilder#13<String> = list#73.toListBuilder#71();
-      builder#74.sort#75((fn ~fn#76(a#77: String, b#78: String): Int32 {
-        return %String.cmp(a#77, b#78);
+    reportSplit("a ; b ; c", " ; ");
+    reportSplit("def", "");
+    reportSplit(" g  h i", " ");
+    reportSplit(" ", " ");
+    reportSplit("", " ");
+    reportSplit("", "");
+    reportSplit("🌍", "");
+    init triangleOfFooBar = listedMap<List<String>, ListBuilder<String>>((upcast((list((list()): List<String>, (list("bar")): List<String>, (list("bar", "baz")): List<String>, (list("bar", "baz", "boo")): List<String>, (list("bar", "baz", "boo", "far")): List<String>, (list("bar", "baz", "boo", "far", "faz")): List<String>, (list("far", "faz", "foo", "bar", "baz", "boo")): List<String>)): List<List<String>>)): Listed<List<String>>, (fn ~fn~14(list~2: List<String>): ListBuilder<String> {
+      let builder: ListBuilder<String> = list~2.toListBuilder();
+      builder.sort((fn ~fn~15(a: String, b: String): Int32 {
+        return %String.cmp(a, b);
       }): fn (String, String): Int32);
-      return builder#74;
-    }): fn (List#6<String>): ListBuilder#13<String>).toListBuilder#71();
+      return builder;
+    }): fn (List<String>): ListBuilder<String>).toListBuilder();
     {
-      var j#79: Int32 = 0;
-      ~loop#80: while (%Int32.lt(j#79, triangleOfFooBar#15.length#81())) {
-        let row#82: ListBuilder#13<String> = triangleOfFooBar#15.get#83(j#79);
-        ~console#27.log#26(%String.cat(%String.cat("Fwd  [", row#82.join#35(" ", (fn ~fn#84(x#85: String): String {
-          return x#85;
+      var j~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(j~2, triangleOfFooBar.length~3())) {
+        let row: ListBuilder<String> = triangleOfFooBar.get(j~2);
+        ~console.log(%String.cat(%String.cat("Fwd  [", row.join(" ", (fn ~fn~16(x~11: String): String {
+          return x~11;
         }): fn (String): String)), "]"));
-        row#82.reverse#86();
-        j#79 = %Int32.add(j#79, 1);
+        row.reverse();
+        j~2 = %Int32.add(j~2, 1);
       }
     }
-    triangleOfFooBar#15.reverse#86();
+    triangleOfFooBar.reverse();
     {
-      var j#87: Int32 = 0;
-      ~loop#88: while (%Int32.lt(j#87, triangleOfFooBar#15.length#81())) {
-        let row#89: ListBuilder#13<String> = triangleOfFooBar#15.get#83(j#87);
-        ~console#27.log#26(%String.cat(%String.cat("Back [", row#89.join#35(" ", (fn ~fn#90(x#91: String): String {
-          return x#91;
+      var j~3: Int32 = 0;
+      ~loop~3: while (%Int32.lt(j~3, triangleOfFooBar.length~3())) {
+        let row~2: ListBuilder<String> = triangleOfFooBar.get(j~3);
+        ~console.log(%String.cat(%String.cat("Back [", row~2.join(" ", (fn ~fn~17(x~12: String): String {
+          return x~12;
         }): fn (String): String)), "]"));
-        j#87 = %Int32.add(j#87, 1);
+        j~3 = %Int32.add(j~3, 1);
       }
     }
-    init messageBuilder#16 = new constructor#92<String>();
-    messageBuilder#16.add#93("hello", omitted);
-    messageBuilder#16.set#94(0, "hi");
-    messageBuilder#16.addAll#95((upcast((list("there", "y'all")): List#6<String>)): Listed#4<String>, omitted);
-    messageBuilder#16.add#93("say", 0);
-    init copyThat#17 = messageBuilder#16.toListBuilder#96();
-    messageBuilder#16.addAll#95((upcast((list("more", "than")): List#6<String>)): Listed#4<String>, 1);
-    copyThat#17.addAll#95((upcast(messageBuilder#16)): Listed#4<String>, omitted);
-    ~console#27.log#26(messageBuilder#16.join#35(" ", (fn ~fn#97(x#98: String): String {
-      return x#98;
+    init messageBuilder = new constructor<String>();
+    messageBuilder.add("hello", omitted);
+    messageBuilder.set(0, "hi");
+    messageBuilder.addAll((upcast((list("there", "y'all")): List<String>)): Listed<String>, omitted);
+    messageBuilder.add("say", 0);
+    init copyThat = messageBuilder.toListBuilder~2();
+    messageBuilder.addAll((upcast((list("more", "than")): List<String>)): Listed<String>, 1);
+    copyThat.addAll((upcast(messageBuilder)): Listed<String>, omitted);
+    ~console.log(messageBuilder.join(" ", (fn ~fn~18(x~13: String): String {
+      return x~13;
     }): fn (String): String));
-    ~console#27.log#26(copyThat#17.sorted#31((fn ~fn#99(a#100: String, b#101: String): Int32 {
-      return %String.cmp(b#101, a#100);
-    }): fn (String, String): Int32).join#35(" ", (fn ~fn#102(x#103: String): String {
-      return x#103;
+    ~console.log(copyThat.sorted((fn ~fn~19(a~2: String, b~2: String): Int32 {
+      return %String.cmp(b~2, a~2);
+    }): fn (String, String): Int32).join(" ", (fn ~fn~20(x~14: String): String {
+      return x~14;
     }): fn (String): String));
-    ~console#27.log#26(copyThat#17.join#35(" ", (fn ~fn#104(x#105: String): String {
-      return x#105;
+    ~console.log(copyThat.join(" ", (fn ~fn~21(x~15: String): String {
+      return x~15;
     }): fn (String): String));
-    init typed#18 = messageBuilder#16;
-    init oldLast#19 = copyThat#17.removeLast#106();
-    ~console#27.log#26(%String.cat(%String.cat(%String.cat("Removed ", oldLast#19), " so "), copyThat#17.join#35(" ", (fn ~fn#107(x#108: String): String {
-      return x#108;
+    init typed = messageBuilder;
+    init oldLast = copyThat.removeLast();
+    ~console.log(%String.cat(%String.cat(%String.cat("Removed ", oldLast), " so "), copyThat.join(" ", (fn ~fn~22(x~16: String): String {
+      return x~16;
     }): fn (String): String)));
-    init nextLast#20 = copyThat#17.splice#109(%Int32.sub(copyThat#17.length#81(), 1), 1, omitted);
-    init oldWords#21 = copyThat#17.splice#109(4, 3, (upcast(nextLast#20)): Listed#4<String>);
-    copyThat#17.splice#109(omitted, 0, (upcast(oldWords#21)): Listed#4<String>);
-    copyThat#17.splice#109(copyThat#17.length#81(), omitted, (upcast((list("and", "the", "end")): List#6<String>)): Listed#4<String>);
-    ~console#27.log#26(copyThat#17.join#35(" ", (fn ~fn#110(x#111: String): String {
-      return x#111;
+    init nextLast = copyThat.splice(%Int32.sub(copyThat.length~3(), 1), 1, omitted);
+    init oldWords = copyThat.splice(4, 3, (upcast(nextLast)): Listed<String>);
+    copyThat.splice(omitted, 0, (upcast(oldWords)): Listed<String>);
+    copyThat.splice(copyThat.length~3(), omitted, (upcast((list("and", "the", "end")): List<String>)): Listed<String>);
+    ~console.log(copyThat.join(" ", (fn ~fn~23(x~17: String): String {
+      return x~17;
     }): fn (String): String));
-    copyThat#17.splice#109(omitted, omitted, (upcast((list("gone")): List#6<String>)): Listed#4<String>);
-    ~console#27.log#26(copyThat#17.join#35(" ", (fn ~fn#112(x#113: String): String {
-      return x#113;
+    copyThat.splice(omitted, omitted, (upcast((list("gone")): List<String>)): Listed<String>);
+    ~console.log(copyThat.join(" ", (fn ~fn~24(x~18: String): String {
+      return x~18;
     }): fn (String): String));
-    messageBuilder#16.clear#114();
-    messageBuilder#16.add#93("Bye", omitted);
-    ~console#27.log#26(messageBuilder#16.join#35(" ", (fn ~fn#115(x#116: String): String {
-      return x#116;
+    messageBuilder.clear();
+    messageBuilder.add("Bye", omitted);
+    ~console.log(messageBuilder.join(" ", (fn ~fn~25(x~19: String): String {
+      return x~19;
     }): fn (String): String));
     {
-      var i#117: Int32 = %Int32.neg(2);
-      ~loop#118: while (%Int32.le(i#117, 10)) {
-        ~console#27.log#26(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Slice(", i#117.toString#30(omitted)), ", "), %Int32.add(i#117, 2).toString#30(omitted)), "): ["), ls#8.slice#119(i#117, %Int32.add(i#117, 2)).join#35(", ", (fn ~fn#120(x#121: Int32): String {
-          return x#121.toString#30(omitted);
+      var i~3: Int32 = %Int32.neg(2);
+      ~loop~4: while (%Int32.le(i~3, 10)) {
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Slice(", i~3.toString(omitted)), ", "), %Int32.add(i~3, 2).toString(omitted)), "): ["), ls.slice(i~3, %Int32.add(i~3, 2)).join(", ", (fn ~fn~26(x~20: Int32): String {
+          return x~20.toString(omitted);
         }): fn (Int32): String)), "]"));
-        i#117 = %Int32.add(i#117, 1);
+        i~3 = %Int32.add(i~3, 1);
       }
     }
-    ~console#27.log#26(%String.cat("Outside fallback: ", ls#8.getOr#122(ls#8.length#59(), 123).toString#30(omitted)));
+    ~console.log(%String.cat("Outside fallback: ", ls.getOr(ls.length~2(), 123).toString(omitted)));
     {
-      let booleanToString#123: fn (Boolean): String = (fn ~fn#124(b#125: Boolean): String {
-        return b#125.toString#127();
+      let booleanToString: fn (Boolean): String = (fn ~fn~27(b~3: Boolean): String {
+        return b~3.toString~2();
       }): fn (Boolean): String;
-      var ls#128: List#6<Boolean> = (list(true, false)): List#6<Boolean>;
-      var joined#129: String = ls#128.join#35(", ", booleanToString#123);
-      var inverted#130: List#6<Boolean> = listedMap#47<Boolean, Boolean>((upcast(ls#128)): Listed#4<Boolean>, (fn ~fn#131(b#132: Boolean): Boolean {
-        return %Boolean.not(b#132);
+      var ls~2: List<Boolean> = (list(true, false)): List<Boolean>;
+      var joined: String = ls~2.join(", ", booleanToString);
+      var inverted: List<Boolean> = listedMap<Boolean, Boolean>((upcast(ls~2)): Listed<Boolean>, (fn ~fn~28(b~4: Boolean): Boolean {
+        return %Boolean.not(b~4);
       }): fn (Boolean): Boolean);
-      var joinedAndInverted#133: String = inverted#130.join#35(", ", (fn ~fn#134(b#135: Boolean): String {
-        if (b#135) {
+      var joinedAndInverted: String = inverted.join(", ", (fn ~fn~29(b~5: Boolean): String {
+        if (b~5) {
           return "not false";
         } else {
           return "not true";
         }
       }): fn (Boolean): String);
-      ~console#27.log#26(%String.cat(%String.cat("list = [", joined#129), "]"));
-      ~console#27.log#26(%String.cat(%String.cat("list (each inverted) = [", joinedAndInverted#133), "]"));
-      var onlyTrue#136: List#6<Boolean> = ls#128.filter#38((fn ~fn#137(b#138: Boolean): Boolean {
-        return b#138;
+      ~console.log(%String.cat(%String.cat("list = [", joined), "]"));
+      ~console.log(%String.cat(%String.cat("list (each inverted) = [", joinedAndInverted), "]"));
+      var onlyTrue: List<Boolean> = ls~2.filter((fn ~fn~30(b~6: Boolean): Boolean {
+        return b~6;
       }): fn (Boolean): Boolean);
-      var onlyFalse#139: List#6<Boolean> = ls#128.filter#38((fn ~fn#140(b#141: Boolean): Boolean {
-        return %Boolean.not(b#141);
+      var onlyFalse: List<Boolean> = ls~2.filter((fn ~fn~31(b~7: Boolean): Boolean {
+        return %Boolean.not(b~7);
       }): fn (Boolean): Boolean);
-      ~console#27.log#26(%String.cat(%String.cat("list (== true only) = [", onlyTrue#136.join#35(", ", booleanToString#123)), "]"));
-      ~console#27.log#26(%String.cat(%String.cat("list (== false only) = [", onlyFalse#139.join#35(", ", booleanToString#123)), "]"));
+      ~console.log(%String.cat(%String.cat("list (== true only) = [", onlyTrue.join(", ", booleanToString)), "]"));
+      ~console.log(%String.cat(%String.cat("list (== false only) = [", onlyFalse.join(", ", booleanToString)), "]"));
     }
     {
-      let sizes#142: List#6<Float64> = (list(0.25, 3.0)): List#6<Float64>;
-      let labels#143: List#6<String> = listedMap#47<Float64, String>((upcast(sizes#142)): Listed#4<Float64>, (fn ~fn#144(f#145: Float64): String {
-        if (%Float64.lt(f#145, 1.0)) {
+      let sizes: List<Float64> = (list(0.25, 3.0)): List<Float64>;
+      let labels: List<String> = listedMap<Float64, String>((upcast(sizes)): Listed<Float64>, (fn ~fn~32(f: Float64): String {
+        if (%Float64.lt(f, 1.0)) {
           return "small";
         } else {
           return "big";
         }
       }): fn (Float64): String);
-      ~console#27.log#26(%String.cat(%String.cat("sizes = [", labels#143.join#35(", ", (fn ~fn#146(s#147: String): String {
-        return s#147;
+      ~console.log(%String.cat(%String.cat("sizes = [", labels.join(", ", (fn ~fn~33(s: String): String {
+        return s;
       }): fn (String): String)), "]"));
     }
-    runSomething#23();
+    runSomething();
     {
-      let aListBuilder#153: ListBuilder#13<String> = new constructor#92<String>();
-      aListBuilder#153.add#93("first", omitted);
-      let builtFirst#154: List#6<String> = aListBuilder#153.toList#155();
-      aListBuilder#153.add#93("second", omitted);
-      let builtSecond#156: List#6<String> = ((upcast(aListBuilder#153)): Listed#4<String>).toList#58();
-      aListBuilder#153.add#93("third", omitted);
-      ~console#27.log#26(%String.cat("builtFirst has ", builtFirst#154.join#35(", ", (fn ~fn#157(s#158: String): String {
-        return s#158;
+      let aListBuilder: ListBuilder<String> = new constructor<String>();
+      aListBuilder.add("first", omitted);
+      let builtFirst: List<String> = aListBuilder.toList~2();
+      aListBuilder.add("second", omitted);
+      let builtSecond: List<String> = ((upcast(aListBuilder)): Listed<String>).toList();
+      aListBuilder.add("third", omitted);
+      ~console.log(%String.cat("builtFirst has ", builtFirst.join(", ", (fn ~fn~34(s~2: String): String {
+        return s~2;
       }): fn (String): String)));
-      ~console#27.log#26(%String.cat("builtSecond has ", builtSecond#156.join#35(", ", (fn ~fn#159(s#160: String): String {
-        return s#160;
+      ~console.log(%String.cat("builtSecond has ", builtSecond.join(", ", (fn ~fn~35(s~3: String): String {
+        return s~3;
       }): fn (String): String)));
     }
   }

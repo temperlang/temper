@@ -1,143 +1,143 @@
 tmpl 1 model 1 library ops 0.0.0
 
-uses `temper-core`#20 0.0.0-alpha.0.0 {
-  class Float64#21 {
-    connected method near#22(other: Float64, relTol?: Float64, absTol?: Float64): Boolean;
-    connected method toString#23(): String;
-    connected method abs#27(): Float64;
-    connected method acos#28(): Float64;
-    connected static let pi#29: Float64;
-    connected method asin#30(): Float64;
-    connected method atan#31(): Float64;
-    connected method atan2#32(x: Float64): Float64;
-    connected method ceil#33(): Float64;
-    connected method cos#34(): Float64;
-    connected static let e#35: Float64;
-    connected method cosh#36(): Float64;
-    connected method exp#37(): Float64;
-    connected method sqrt#38(): Float64;
-    connected method expm1#39(): Float64;
-    connected method floor#40(): Float64;
-    connected method log#41(): Float64;
-    connected method log10#42(): Float64;
-    connected method log1p#43(): Float64;
-    connected method max#54(other: Float64): Float64;
-    connected method min#55(other: Float64): Float64;
-    connected method round#58(): Float64;
-    connected method sign#59(): Float64;
-    connected method sin#60(): Float64;
-    connected method sinh#61(): Float64;
-    connected method tan#62(): Float64;
-    connected method tanh#63(): Float64;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Float64 {
+    connected method near(other: Float64, relTol?: Float64, absTol?: Float64): Boolean;
+    connected method toString(): String;
+    connected method abs(): Float64;
+    connected method acos(): Float64;
+    connected static let pi: Float64;
+    connected method asin(): Float64;
+    connected method atan(): Float64;
+    connected method atan2(x: Float64): Float64;
+    connected method ceil(): Float64;
+    connected method cos(): Float64;
+    connected static let e: Float64;
+    connected method cosh(): Float64;
+    connected method exp(): Float64;
+    connected method sqrt(): Float64;
+    connected method expm1(): Float64;
+    connected method floor(): Float64;
+    connected method log(): Float64;
+    connected method log10(): Float64;
+    connected method log1p(): Float64;
+    connected method max(other: Float64): Float64;
+    connected method min(other: Float64): Float64;
+    connected method round(): Float64;
+    connected method sign(): Float64;
+    connected method sin(): Float64;
+    connected method sinh(): Float64;
+    connected method tan(): Float64;
+    connected method tanh(): Float64;
   }
-  interface Console#24 {
-    connected method log#25(message: String): Void;
+  interface Console {
+    connected method log~2(message: String): Void;
   }
-  interface Listed#44<T#45> {
-    connected method join#46(separator: String, stringify: fn (T#45): String): String;
+  interface Listed<T> {
+    connected method join(separator: String, stringify: fn (T): String): String;
   }
-  class List#47<T#48> extends Listed#44<T#48> {}
-  class Boolean#64 {
-    connected method toString#65(): String;
+  class List<T~2> extends Listed<T~2> {}
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#66(name?: String): Console#24;
+  connected fn getConsole(name?: String): Console;
 }
 
-module ops#0 {
-  let ~console#26: Console#24;
+module ops {
+  let ~console: Console;
 
-  fn near#1(label#15: String, actual#16: Float64, expected#17: Float64): Void {
-    let result#18: String = (value { let subject#19: Boolean = actual#16.near#22(expected#17, omitted, omitted); (if (%Boolean.eq(subject#19, true)) "✅" else %String.cat(%String.cat(%String.cat("❌ wanted ", expected#17.toString#23()), ", was "), actual#16.toString#23())): String }): String;
-    ~console#26.log#25(%String.cat(%String.cat(label#15, ": "), result#18));
+  fn near~2(label: String, actual: Float64, expected: Float64): Void {
+    let result: String = (value { let subject: Boolean = actual.near(expected, omitted, omitted); (if (%Boolean.eq(subject, true)) "✅" else %String.cat(%String.cat(%String.cat("❌ wanted ", expected.toString()), ", was "), actual.toString())): String }): String;
+    ~console.log~2(%String.cat(%String.cat(label, ": "), result));
   }
 
-  var one#2: Float64;
+  var one: Float64;
 
-  let two#3: Float64;
+  let two: Float64;
 
-  let half#4: Float64;
+  let half: Float64;
 
-  let three#5: Float64;
+  let three: Float64;
 
-  let pi#6: Float64;
+  let pi~2: Float64;
 
-  let six#7: Float64;
+  let six: Float64;
 
-  let four#8: Float64;
+  let four: Float64;
 
-  let e#9: Float64;
+  let e~2: Float64;
 
-  let five#10: Float64;
+  let five: Float64;
 
-  let ten#11: Float64;
+  let ten: Float64;
 
-  let maxMinCombos#12: String;
+  let maxMinCombos: String;
 
-  let quarter#13: Float64;
+  let quarter: Float64;
 
-  let zero#14: Float64;
+  let zero: Float64;
 
   init {
-    init ~console#26 = getConsole#66(omitted);
-    init one#2 = 1.0;
-    one#2 = one#2;
-    init two#3 = %Float64.add(one#2, one#2);
-    init half#4 = %Float64.div(one#2, two#3)^;
-    near#1("half.abs()", half#4.abs#27(), half#4);
-    near#1("(-half).abs()", %Float64.neg(half#4).abs#27(), half#4);
-    init three#5 = %Float64.add(one#2, two#3);
-    near#1("half.acos()", half#4.acos#28(), %Float64.div(pi#29, three#5)^);
-    init pi#6 = pi#29;
-    init six#7 = %Float64.mul(two#3, three#5);
-    near#1("half.asin()", half#4.asin#30(), %Float64.div(pi#6, six#7)^);
-    init four#8 = %Float64.mul(two#3, two#3);
-    near#1("(-one).atan()", %Float64.neg(one#2).atan#31(), %Float64.div(%Float64.neg(pi#6), four#8)^);
-    near#1("one.atan2(-one)", one#2.atan2#32(%Float64.neg(one#2)), %Float64.div(%Float64.mul(three#5, pi#6), four#8)^);
-    near#1("(four / three).ceil()", %Float64.div(four#8, three#5)^.ceil#33(), two#3);
-    near#1("(-four / three).ceil()", %Float64.div(%Float64.neg(four#8), three#5)^.ceil#33(), %Float64.neg(one#2));
-    near#1("(pi / three).cos()", %Float64.div(pi#6, three#5)^.cos#34(), half#4);
-    init e#9 = e#35;
-    near#1("one.cosh()", one#2.cosh#36(), %Float64.div(%Float64.add(e#9, %Float64.div(one#2, e#9)^), two#3)^);
-    near#1("half.exp() == e.sqrt()", half#4.exp#37(), e#9.sqrt#38());
-    near#1("half.expm1()", half#4.expm1#39(), %Float64.sub(e#9.sqrt#38(), one#2));
-    near#1("(four / three).floor()", %Float64.div(four#8, three#5)^.floor#40(), one#2);
-    near#1("(-four / three).floor()", %Float64.div(%Float64.neg(four#8), three#5)^.floor#40(), %Float64.neg(two#3));
-    near#1("e.log()", e#35.log#41(), one#2);
-    init five#10 = %Float64.add(one#2, four#8);
-    init ten#11 = %Float64.mul(two#3, five#10);
-    near#1("ten.log10()", ten#11.log10#42(), one#2);
-    near#1("(e - one).log1p()", %Float64.sub(e#9, one#2).log1p#43(), one#2);
-    init maxMinCombos#12 = ((list(nan, one#2)): List#47<Float64>).join#46(", ", (fn ~fn#49(x#50: Float64): String {
-      return ((list(nan, two#3)): List#47<Float64>).join#46(", ", (fn ~fn#51(y#52: Float64): String [x#50] {
-        let pair#53: String = ((list(x#50.max#54(y#52), x#50.min#55(y#52))): List#47<Float64>).join#46(", ", (fn ~fn#56(z#57: Float64): String {
-          return z#57.toString#23();
+    init ~console = getConsole(omitted);
+    init one = 1.0;
+    one = one;
+    init two = %Float64.add(one, one);
+    init half = %Float64.div(one, two)^;
+    near~2("half.abs()", half.abs(), half);
+    near~2("(-half).abs()", %Float64.neg(half).abs(), half);
+    init three = %Float64.add(one, two);
+    near~2("half.acos()", half.acos(), %Float64.div(pi, three)^);
+    init pi~2 = pi;
+    init six = %Float64.mul(two, three);
+    near~2("half.asin()", half.asin(), %Float64.div(pi~2, six)^);
+    init four = %Float64.mul(two, two);
+    near~2("(-one).atan()", %Float64.neg(one).atan(), %Float64.div(%Float64.neg(pi~2), four)^);
+    near~2("one.atan2(-one)", one.atan2(%Float64.neg(one)), %Float64.div(%Float64.mul(three, pi~2), four)^);
+    near~2("(four / three).ceil()", %Float64.div(four, three)^.ceil(), two);
+    near~2("(-four / three).ceil()", %Float64.div(%Float64.neg(four), three)^.ceil(), %Float64.neg(one));
+    near~2("(pi / three).cos()", %Float64.div(pi~2, three)^.cos(), half);
+    init e~2 = e;
+    near~2("one.cosh()", one.cosh(), %Float64.div(%Float64.add(e~2, %Float64.div(one, e~2)^), two)^);
+    near~2("half.exp() == e.sqrt()", half.exp(), e~2.sqrt());
+    near~2("half.expm1()", half.expm1(), %Float64.sub(e~2.sqrt(), one));
+    near~2("(four / three).floor()", %Float64.div(four, three)^.floor(), one);
+    near~2("(-four / three).floor()", %Float64.div(%Float64.neg(four), three)^.floor(), %Float64.neg(two));
+    near~2("e.log()", e.log(), one);
+    init five = %Float64.add(one, four);
+    init ten = %Float64.mul(two, five);
+    near~2("ten.log10()", ten.log10(), one);
+    near~2("(e - one).log1p()", %Float64.sub(e~2, one).log1p(), one);
+    init maxMinCombos = ((list(nan, one)): List<Float64>).join(", ", (fn ~fn(x: Float64): String {
+      return ((list(nan, two)): List<Float64>).join(", ", (fn ~fn~2(y: Float64): String [x] {
+        let pair: String = ((list(x.max(y), x.min(y))): List<Float64>).join(", ", (fn ~fn~3(z: Float64): String {
+          return z.toString();
         }): fn (Float64): String);
-        return %String.cat(%String.cat("(", pair#53), ")");
+        return %String.cat(%String.cat("(", pair), ")");
       }): fn (Float64): String);
     }): fn (Float64): String);
-    ~console#26.log#25(%String.cat("maxMinCombos: ", maxMinCombos#12));
-    init quarter#13 = %Float64.div(half#4, two#3)^;
-    near#1("2.25 % 2.0", %Float64.mod(%Float64.add(two#3, quarter#13), two#3)^, 0.25);
-    near#1("2.25 % -2.0", %Float64.mod(%Float64.add(two#3, quarter#13), %Float64.neg(two#3))^, 0.25);
-    near#1("-2.25 % 2.0", %Float64.mod(%Float64.neg(%Float64.add(two#3, quarter#13)), two#3)^, %Float64.neg(0.25));
-    near#1("-2.25 % -2.0", %Float64.mod(%Float64.neg(%Float64.add(two#3, quarter#13)), %Float64.neg(two#3))^, %Float64.neg(0.25));
-    near#1("pi.round()", pi#6.round#58(), three#5);
-    near#1("(-pi).round()", %Float64.neg(pi#6).round#58(), %Float64.neg(three#5));
-    near#1("pi.sign()", pi#6.sign#59(), one#2);
-    near#1("(-pi).sign()", %Float64.neg(pi#6).sign#59(), %Float64.neg(one#2));
-    init zero#14 = %Float64.sub(one#2, one#2);
-    ~console#26.log#25(%String.cat("zero.sign(): ", zero#14.sign#59().toString#23()));
-    ~console#26.log#25(%String.cat("(-zero).sign(): ", %Float64.neg(zero#14).sign#59().toString#23()));
-    near#1("(pi / six).sin()", %Float64.div(pi#6, six#7)^.sin#60(), half#4);
-    near#1("one.sinh()", one#2.sinh#61(), %Float64.div(%Float64.sub(e#9, %Float64.div(one#2, e#9)^), two#3)^);
-    near#1("(-pi / four).tan()", %Float64.div(%Float64.neg(pi#6), four#8)^.tan#62(), %Float64.neg(one#2));
-    near#1("(three * pi / four).tan()", %Float64.div(%Float64.mul(three#5, pi#6), four#8)^.tan#62(), %Float64.neg(one#2));
-    near#1("one.tanh()", one#2.tanh#63(), %Float64.div(%Float64.sub(%Float64.pow(e#9, 2.0), 1.0), %Float64.add(%Float64.pow(e#9, 2.0), 1.0))^);
-    ~console#26.log#25(%String.cat("one.near(one + 0.1): ", one#2.near#22(%Float64.add(one#2, 0.1), omitted, omitted).toString#65()));
-    ~console#26.log#25(%String.cat("one.near(one + 0.25, absTol = 0.25): ", one#2.near#22(%Float64.add(one#2, 0.25), omitted, 0.25).toString#65()));
-    ~console#26.log#25(%String.cat("one.near(one + 0.1 + 1e-9, absTol = 0.1): ", one#2.near#22(%Float64.add(%Float64.add(one#2, 0.1), 1.0e-9), omitted, 0.1).toString#65()));
-    ~console#26.log#25(%String.cat("one.near(one - 0.1, absTol = 0.11): ", one#2.near#22(%Float64.sub(one#2, 0.1), omitted, 0.11).toString#65()));
-    ~console#26.log#25(%String.cat("ten.near(ten + 0.1, absTol = 0.011): ", ten#11.near#22(%Float64.add(ten#11, 0.1), omitted, 0.011).toString#65()));
-    ~console#26.log#25(%String.cat("ten.near(ten + 0.1, relTol = 0.011): ", ten#11.near#22(%Float64.add(ten#11, 0.1), 0.011, omitted).toString#65()));
+    ~console.log~2(%String.cat("maxMinCombos: ", maxMinCombos));
+    init quarter = %Float64.div(half, two)^;
+    near~2("2.25 % 2.0", %Float64.mod(%Float64.add(two, quarter), two)^, 0.25);
+    near~2("2.25 % -2.0", %Float64.mod(%Float64.add(two, quarter), %Float64.neg(two))^, 0.25);
+    near~2("-2.25 % 2.0", %Float64.mod(%Float64.neg(%Float64.add(two, quarter)), two)^, %Float64.neg(0.25));
+    near~2("-2.25 % -2.0", %Float64.mod(%Float64.neg(%Float64.add(two, quarter)), %Float64.neg(two))^, %Float64.neg(0.25));
+    near~2("pi.round()", pi~2.round(), three);
+    near~2("(-pi).round()", %Float64.neg(pi~2).round(), %Float64.neg(three));
+    near~2("pi.sign()", pi~2.sign(), one);
+    near~2("(-pi).sign()", %Float64.neg(pi~2).sign(), %Float64.neg(one));
+    init zero = %Float64.sub(one, one);
+    ~console.log~2(%String.cat("zero.sign(): ", zero.sign().toString()));
+    ~console.log~2(%String.cat("(-zero).sign(): ", %Float64.neg(zero).sign().toString()));
+    near~2("(pi / six).sin()", %Float64.div(pi~2, six)^.sin(), half);
+    near~2("one.sinh()", one.sinh(), %Float64.div(%Float64.sub(e~2, %Float64.div(one, e~2)^), two)^);
+    near~2("(-pi / four).tan()", %Float64.div(%Float64.neg(pi~2), four)^.tan(), %Float64.neg(one));
+    near~2("(three * pi / four).tan()", %Float64.div(%Float64.mul(three, pi~2), four)^.tan(), %Float64.neg(one));
+    near~2("one.tanh()", one.tanh(), %Float64.div(%Float64.sub(%Float64.pow(e~2, 2.0), 1.0), %Float64.add(%Float64.pow(e~2, 2.0), 1.0))^);
+    ~console.log~2(%String.cat("one.near(one + 0.1): ", one.near(%Float64.add(one, 0.1), omitted, omitted).toString~2()));
+    ~console.log~2(%String.cat("one.near(one + 0.25, absTol = 0.25): ", one.near(%Float64.add(one, 0.25), omitted, 0.25).toString~2()));
+    ~console.log~2(%String.cat("one.near(one + 0.1 + 1e-9, absTol = 0.1): ", one.near(%Float64.add(%Float64.add(one, 0.1), 1.0e-9), omitted, 0.1).toString~2()));
+    ~console.log~2(%String.cat("one.near(one - 0.1, absTol = 0.11): ", one.near(%Float64.sub(one, 0.1), omitted, 0.11).toString~2()));
+    ~console.log~2(%String.cat("ten.near(ten + 0.1, absTol = 0.011): ", ten.near(%Float64.add(ten, 0.1), omitted, 0.011).toString~2()));
+    ~console.log~2(%String.cat("ten.near(ten + 0.1, relTol = 0.011): ", ten.near(%Float64.add(ten, 0.1), 0.011, omitted).toString~2()));
   }
 }

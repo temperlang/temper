@@ -1,67 +1,67 @@
 tmpl 1 model 1 library `generic-default` 0.0.0
 
-uses `temper-core`#26 0.0.0-alpha.0.0 {
-  interface Console#27 {
-    connected method log#28(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Boolean#32 {
-    connected method toString#33(): String;
+  class Boolean {
+    connected method toString(): String;
   }
-  connected fn getConsole#34(name?: String): Console#27;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `generic-default`#0 {
-  let ~console#29: Console#27;
+module `generic-default` {
+  let ~console: Console;
 
-  interface Box#1<T#4> {
-    abstract get item#6(): T#4;
-    method describe#7(prefix#20: String): String {
-      return %String.cat(%String.cat(prefix#20, ": "), this.show#9(this.item#6()));
+  interface Box<T> {
+    abstract get item(): T;
+    method describe(prefix: String): String {
+      return %String.cat(%String.cat(prefix, ": "), this.show(this.item()));
     }
-    get label#8(): String {
-      return this.describe#7("box");
+    get label(): String {
+      return this.describe("box");
     }
-    abstract method show#9(x#21: T#4): String;
+    abstract method show(x: T): String;
   }
 
-  class TextBox#2 extends Box#1<String> {
-    constructor constructor#12(): TextBox#2 {}
-    get item#10(): String {
+  class TextBox extends Box<String> {
+    constructor constructor(): TextBox {}
+    get item~2(): String {
       return "text";
     }
-    method show#11(x#22: String): String {
-      return %String.cat(%String.cat("'", x#22), "'");
+    method show~2(x~2: String): String {
+      return %String.cat(%String.cat("'", x~2), "'");
     }
   }
 
-  class NamedBox#3<T#5> extends Box#1<T#5> {
-    private let value#13: T#5;
-    private let render#14: fn (T#5): String;
-    constructor constructor#17(value#24: T#5, render#25: fn (T#5): String): NamedBox#3<T#5> {
-      this.value#13 = value#24;
-      this.render#14 = render#25;
+  class NamedBox<T~2> extends Box<T~2> {
+    private let value: T~2;
+    private let render: fn (T~2): String;
+    constructor constructor~2(value~2: T~2, render~2: fn (T~2): String): NamedBox<T~2> {
+      this.value = value~2;
+      this.render = render~2;
     }
-    get item#15(): T#5 {
-      return this.value#13;
+    get item~3(): T~2 {
+      return this.value;
     }
-    method show#16(x#23: T#5): String {
-      return %String.cat("named ", this.render#14(x#23));
+    method show~3(x~3: T~2): String {
+      return %String.cat("named ", this.render(x~3));
     }
   }
 
-  let named#18: NamedBox#3<Boolean>;
+  let named: NamedBox<Boolean>;
 
-  let box#19: Box#1<Boolean>;
+  let box: Box<Boolean>;
 
   init {
-    init ~console#29 = getConsole#34(omitted);
-    ~console#29.log#28(new constructor#12().describe#7("string"));
-    ~console#29.log#28(new constructor#12().label#8());
-    init named#18 = new constructor#17<Boolean>(true, (fn ~fn#30(b#31: Boolean): String {
-      return b#31.toString#33();
+    init ~console = getConsole(omitted);
+    ~console.log(new constructor().describe("string"));
+    ~console.log(new constructor().label());
+    init named = new constructor~2<Boolean>(true, (fn ~fn(b: Boolean): String {
+      return b.toString();
     }): fn (Boolean): String);
-    ~console#29.log#28(named#18.describe#7("bool"));
-    init box#19 = (upcast(named#18)): Box#1<Boolean>;
-    ~console#29.log#28(box#19.label#8());
+    ~console.log(named.describe("bool"));
+    init box = (upcast(named)): Box<Boolean>;
+    ~console.log(box.label());
   }
 }

@@ -6,41 +6,42 @@ use crate::ids::{DeclId, NodeId, Span, TypeId};
 use crate::nodes::{Flags, Kids};
 use crate::schema::{Kind, Node};
 use crate::{Module, Program, Uses};
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 /// Writes a program as canonical text, with its spans section if it has
 /// spans. Expects a structurally sound program (the validator's S rules).
 pub fn write(p: &Program) -> String {
-    let mut w = Writer {
-        out: String::new(),
-        indent: 0,
-        flat: false,
-        this: TypeId::NONE,
-    };
-    let _ = write!(
-        w.out,
-        "tmpl {FORMAT_VERSION} model {MODEL_VERSION} library {} {}",
-        name(&p.library.name),
-        p.library.version
-    );
-    if let Some(profile) = &p.profile {
-        let _ = write!(w.out, " profile {}", name(profile));
+    Writer::new(Vec::new()).program(p)
+}
+
+/// Writes a program as canonical text with no ids: each declaration goes
+/// by its name, bare if no other declaration in the program has it, else
+/// followed by `~2`, `~3`, … in the order the text defines them
+/// (compiler-made names count apart, as `~loop`, `~loop~2`). Unrelated
+/// changes don't renumber them, so goldens use this view. It doesn't read
+/// back: canonical text does.
+pub fn view(p: &Program) -> String {
+    let mut first = Writer::new(Vec::new());
+    first.program(p);
+    let ordinals = ordinals(p, &first.defined);
+    Writer::new(ordinals).program(p)
+}
+
+/// Each declaration's place among those of its name, from 1, by id: for
+/// those the text defines in that order, then any others in id order.
+fn ordinals(p: &Program, defined: &[DeclId]) -> Vec<u32> {
+    let mut ordinals = vec![0; p.decls.len()];
+    let mut counts: HashMap<(bool, &str), u32> = HashMap::new();
+    for decl in defined.iter().copied().chain(p.decls.ids()) {
+        if ordinals[decl.index()] == 0 {
+            let made = p.decls.get(decl).facts.contains(Facts::COMPILER_MADE);
+            let count = counts.entry((made, p.name(decl))).or_insert(0);
+            *count += 1;
+            ordinals[decl.index()] = *count;
+        }
     }
-    w.out.push('\n');
-    let members = members(p);
-    for uses in &p.uses {
-        w.out.push('\n');
-        w.uses(p, uses, &members);
-    }
-    for module in &p.modules {
-        w.out.push('\n');
-        w.module(p, module);
-    }
-    if p.has_spans {
-        w.out.push('\n');
-        write_spans(p, &mut w.out);
-    }
-    w.out
+    ordinals
 }
 
 struct Writer {
@@ -51,9 +52,79 @@ struct Writer {
     /// In a method's body, its class's type, which `this` has unless
     /// written otherwise; `NONE` elsewhere.
     this: TypeId,
+    /// [`view`]'s ordinals, by declaration; empty for canonical text.
+    ordinals: Vec<u32>,
+    /// Declarations in the order the text defines them.
+    defined: Vec<DeclId>,
 }
 
 impl Writer {
+    fn new(ordinals: Vec<u32>) -> Writer {
+        Writer {
+            out: String::new(),
+            indent: 0,
+            flat: false,
+            this: TypeId::NONE,
+            ordinals,
+            defined: Vec::new(),
+        }
+    }
+
+    fn program(&mut self, p: &Program) -> String {
+        let _ = write!(
+            self.out,
+            "tmpl {FORMAT_VERSION} model {MODEL_VERSION} library {} {}",
+            name(&p.library.name),
+            p.library.version
+        );
+        if let Some(profile) = &p.profile {
+            let _ = write!(self.out, " profile {}", name(profile));
+        }
+        self.out.push('\n');
+        let members = members(p);
+        for uses in &p.uses {
+            self.out.push('\n');
+            self.uses(p, uses, &members);
+        }
+        for module in &p.modules {
+            self.out.push('\n');
+            self.module(p, module);
+        }
+        if p.has_spans {
+            self.out.push('\n');
+            // Canonical text keys declarations by id alone.
+            let mut spans = String::new();
+            if self.ordinals.is_empty() {
+                write_spans(p, &|d| format!("#{}", d.0), &mut spans);
+            } else {
+                write_spans(p, &|d| self.label(p, d), &mut spans);
+            }
+            self.out.push_str(&spans);
+        }
+        std::mem::take(&mut self.out)
+    }
+
+    /// What follows a declaration's name: `#id` in canonical text; in a
+    /// view, nothing or `~2`, `~3`, ….
+    fn suffix(&self, decl: DeclId) -> String {
+        match self.ordinals.get(decl.index()) {
+            None => format!("#{}", decl.0),
+            Some(1) => String::new(),
+            Some(n) => format!("~{n}"),
+        }
+    }
+
+    /// A declaration in text: `name#id`, or `~hint#id` if compiler-made.
+    fn label(&self, p: &Program, decl: DeclId) -> String {
+        if !p.decls.contains(decl) {
+            // Only in an invalid program (the validator's S rules).
+            return format!("#{}", decl.0);
+        }
+        let made = p.decls.get(decl).facts.contains(Facts::COMPILER_MADE);
+        let tilde = if made { "~" } else { "" };
+        format!("{tilde}{}{}", name(p.name(decl)), self.suffix(decl))
+    }
+
     /// Starts a new line, or in flat mode, separates with a space.
     fn line(&mut self) {
         if self.flat {
@@ -485,6 +556,7 @@ impl Writer {
     /// A declaration where it's defined: `name#id`, or `~hint|alt#id` if
     /// compiler-made.
     fn decl(&mut self, p: &Program, decl: DeclId) {
+        self.defined.push(decl);
         let d = p.decls.get(decl);
         if d.facts.contains(Facts::COMPILER_MADE) {
             self.out.push('~');
@@ -493,7 +565,8 @@ impl Writer {
                 self.out.push('|');
                 self.out.push_str(&name(p.strings.get(alt)));
             }
-            let _ = write!(self.out, "#{}", decl.0);
+            let suffix = self.suffix(decl);
+            self.out.push_str(&suffix);
         } else {
             self.reference(p, decl);
         }
@@ -507,14 +580,13 @@ impl Writer {
 
     /// A use of a declaration: `name#id`, or `~hint#id`.
     fn reference(&mut self, p: &Program, decl: DeclId) {
-        if p.decls.get(decl).facts.contains(Facts::COMPILER_MADE) {
-            self.out.push('~');
-        }
-        let _ = write!(self.out, "{}#{}", name(p.name(decl)), decl.0);
+        let label = self.label(p, decl);
+        self.out.push_str(&label);
     }
 
     fn ty(&mut self, p: &Program, ty: TypeId) {
-        self.out.push_str(&p.show_type(ty));
+        let shown = p.types.show_with(ty, &|d| self.label(p, d));
+        self.out.push_str(&shown);
     }
 
     fn block(&mut self, p: &Program, block: NodeId) {
@@ -1088,7 +1160,7 @@ fn quote(text: &str, out: &mut String) {
 
 /// The trailing section: files, then declarations' spans by id, then
 /// nodes' by writing order.
-fn write_spans(p: &Program, out: &mut String) {
+fn write_spans(p: &Program, key: &dyn Fn(DeclId) -> String, out: &mut String) {
     out.push_str("spans {\n");
     for (i, file) in p.files.iter().enumerate() {
         let _ = write!(out, "  file {i} ");
@@ -1104,7 +1176,7 @@ fn write_spans(p: &Program, out: &mut String) {
         if d.kind == DeclKind::Removed || !(d.span.is_known() || d.name_span.is_known()) {
             continue;
         }
-        let _ = write!(out, "  #{}", decl.0);
+        let _ = write!(out, "  {}", key(decl));
         span(d.span, out);
         if d.name_span.is_known() {
             out.push_str(" name");

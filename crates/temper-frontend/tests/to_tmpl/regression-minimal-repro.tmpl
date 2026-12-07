@@ -1,55 +1,55 @@
 tmpl 1 model 1 library `minimal-repro` 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  class List#2<T#3> extends Listed#4<T#3> {}
-  interface Listed#4<T#5> {
-    connected method join#11(separator: String, stringify: fn (T#5): String): String;
-    connected method filter#16(predicate: fn (T#5): Boolean): List#2<T#5>;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {
+    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
   }
-  interface Console#8 {
-    connected method log#9(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#14 {
-    connected method toString#15(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn listedMap#25<T#26, O#27>(listed: Listed#4<T#26>, transform: fn (T#26): O#27): List#2<O#27>;
-  class String#32 {
-    connected method split#33(separator: String): List#2<String>;
+  connected fn listedMap<T~3, O>(listed: Listed<T~3>, transform: fn (T~3): O): List<O>;
+  class String {
+    connected method split(separator: String): List<String>;
   }
-  connected fn getConsole#36(name?: String): Console#8;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `minimal-repro`#0 {
-  let ~console#10: Console#8;
+module `minimal-repro` {
+  let ~console: Console;
 
-  let ls#6: List#2<Int32>;
+  let ls: List<Int32>;
 
-  let strs#7: List#2<String>;
+  let strs: List<String>;
 
   init {
-    init ~console#10 = getConsole#36(omitted);
-    init ls#6 = (list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)): List#2<Int32>;
-    ~console#10.log#9(%String.cat("All  ", ls#6.join#11(", ", (fn ~fn#12(x#13: Int32): String {
-      return x#13.toString#15(omitted);
+    init ~console = getConsole(omitted);
+    init ls = (list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)): List<Int32>;
+    ~console.log(%String.cat("All  ", ls.join(", ", (fn ~fn(x: Int32): String {
+      return x.toString(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Even ", ls#6.filter#16((fn ~fn#17(x#18: Int32): Boolean {
-      return %Int32.eq(%Int32.bitAnd(x#18, 1), 0);
-    }): fn (Int32): Boolean).join#11(", ", (fn ~fn#19(x#20: Int32): String {
-      return x#20.toString#15(omitted);
+    ~console.log(%String.cat("Even ", ls.filter((fn ~fn~2(x~2: Int32): Boolean {
+      return %Int32.eq(%Int32.bitAnd(x~2, 1), 0);
+    }): fn (Int32): Boolean).join(", ", (fn ~fn~3(x~3: Int32): String {
+      return x~3.toString(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Odd  ", ls#6.filter#16((fn ~fn#21(x#22: Int32): Boolean {
-      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#22, 1), 0));
-    }): fn (Int32): Boolean).join#11(", ", (fn ~fn#23(x#24: Int32): String {
-      return x#24.toString#15(omitted);
+    ~console.log(%String.cat("Odd  ", ls.filter((fn ~fn~4(x~4: Int32): Boolean {
+      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x~4, 1), 0));
+    }): fn (Int32): Boolean).join(", ", (fn ~fn~5(x~5: Int32): String {
+      return x~5.toString(omitted);
     }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Neg  ", listedMap#25<Int32, Int32>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#28(x#29: Int32): Int32 {
-      return %Int32.neg(x#29);
-    }): fn (Int32): Int32).join#11(", ", (fn ~fn#30(x#31: Int32): String {
-      return x#31.toString#15(omitted);
+    ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>((upcast(ls)): Listed<Int32>, (fn ~fn~6(x~6: Int32): Int32 {
+      return %Int32.neg(x~6);
+    }): fn (Int32): Int32).join(", ", (fn ~fn~7(x~7: Int32): String {
+      return x~7.toString(omitted);
     }): fn (Int32): String)));
-    init strs#7 = "1 ; 2 ; 3".split#33(" ; ");
-    ~console#10.log#9(%String.cat("Splt ", strs#7.join#11(", ", (fn ~fn#34(x#35: String): String {
-      return x#35;
+    init strs = "1 ; 2 ; 3".split(" ; ");
+    ~console.log(%String.cat("Splt ", strs.join(", ", (fn ~fn~8(x~8: String): String {
+      return x~8;
     }): fn (String): String)));
   }
 }

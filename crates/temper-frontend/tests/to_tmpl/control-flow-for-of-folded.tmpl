@@ -1,93 +1,93 @@
 tmpl 1 model 1 library `for-of-folded` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  class List#3<T#4> extends Listed#5<T#4> {
-    connected get length#13(): Int32;
-    connected method get#14(index: Int32): T#4;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#5<T#6> {
-    connected method filter#27(predicate: fn (T#6): Boolean): List#3<T#6>;
+  interface Listed<T~2> {
+    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
   }
-  interface Console#46 {
-    connected method log#47(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#49 {
-    connected method toString#50(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#51(name?: String): Console#46;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `for-of-folded`#0 {
-  let ~console#48: Console#46;
+module `for-of-folded` {
+  let ~console: Console;
 
-  fn total#1(xs#11: List#3<Int32>): Int32 {
-    var t#12: Int32 = 0;
+  fn total(xs: List<Int32>): Int32 {
+    var t: Int32 = 0;
     {
-      let ~length#15: Int32 = xs#11.length#13();
-      var ~i#16: Int32 = 0;
-      ~loop#17: while (%Int32.lt(~i#16, ~length#15)) {
-        let x#18: Int32 = xs#11.get#14(~i#16);
-        ~i#16 = %Int32.add(~i#16, 1);
-        t#12 = %Int32.add(t#12, x#18);
+      let ~length: Int32 = xs.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let x: Int32 = xs.get(~i);
+        ~i = %Int32.add(~i, 1);
+        t = %Int32.add(t, x);
       }
     }
-    return t#12;
+    return t;
   }
 
-  fn totalForEach#7(xs#19: List#3<Int32>): Int32 {
-    var t#20: Int32 = 0;
+  fn totalForEach(xs~2: List<Int32>): Int32 {
+    var t~2: Int32 = 0;
     {
-      let ~length#21: Int32 = xs#19.length#13();
-      var ~i#22: Int32 = 0;
-      ~loop#23: while (%Int32.lt(~i#22, ~length#21)) {
-        let x#24: Int32 = xs#19.get#14(~i#22);
-        ~i#22 = %Int32.add(~i#22, 1);
-        t#20 = %Int32.add(t#20, x#24);
+      let ~length~2: Int32 = xs~2.length();
+      var ~i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+        let x~2: Int32 = xs~2.get(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
+        t~2 = %Int32.add(t~2, x~2);
       }
     }
-    return t#20;
+    return t~2;
   }
 
-  fn totalFiltered#8(xs#25: List#3<Int32>): Int32 {
-    var t#26: Int32 = 0;
-    xs#25.filter#27((fn ~fn#28(x#29: Int32): Boolean [t#26] {
-      t#26 = %Int32.add(t#26, x#29);
+  fn totalFiltered(xs~3: List<Int32>): Int32 {
+    var t~3: Int32 = 0;
+    xs~3.filter((fn ~fn(x~3: Int32): Boolean [t~3] {
+      t~3 = %Int32.add(t~3, x~3);
       return true;
     }): fn (Int32): Boolean);
-    return t#26;
+    return t~3;
   }
 
-  fn totalNested#9(xss#30: List#3<List#3<Int32>>): Int32 {
-    var t#31: Int32 = 0;
+  fn totalNested(xss: List<List<Int32>>): Int32 {
+    var t~4: Int32 = 0;
     {
-      let ~length#32: Int32 = xss#30.length#13();
-      var ~i#33: Int32 = 0;
-      ~loop#34: while (%Int32.lt(~i#33, ~length#32)) {
-        let xs#35: List#3<Int32> = xss#30.get#14(~i#33);
-        ~i#33 = %Int32.add(~i#33, 1);
+      let ~length~3: Int32 = xss.length();
+      var ~i~3: Int32 = 0;
+      ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
+        let xs~4: List<Int32> = xss.get(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
         {
-          let ~length#36: Int32 = xs#35.length#13();
-          var ~i#37: Int32 = 0;
-          ~loop#38: while (%Int32.lt(~i#37, ~length#36)) {
-            let x#39: Int32 = xs#35.get#14(~i#37);
-            ~i#37 = %Int32.add(~i#37, 1);
-            t#31 = %Int32.add(t#31, x#39);
+          let ~length~4: Int32 = xs~4.length();
+          var ~i~4: Int32 = 0;
+          ~loop~4: while (%Int32.lt(~i~4, ~length~4)) {
+            let x~4: Int32 = xs~4.get(~i~4);
+            ~i~4 = %Int32.add(~i~4, 1);
+            t~4 = %Int32.add(t~4, x~4);
           }
         }
       }
     }
-    return t#31;
+    return t~4;
   }
 
-  fn firstOver#10(xs#40: List#3<Int32>, n#41: Int32): Int32 {
+  fn firstOver(xs~5: List<Int32>, n: Int32): Int32 {
     {
-      let ~length#42: Int32 = xs#40.length#13();
-      var ~i#43: Int32 = 0;
-      ~loop#44: while (%Int32.lt(~i#43, ~length#42)) {
-        let x#45: Int32 = xs#40.get#14(~i#43);
-        ~i#43 = %Int32.add(~i#43, 1);
-        if (%Int32.gt(x#45, n#41)) {
-          return x#45;
+      let ~length~5: Int32 = xs~5.length();
+      var ~i~5: Int32 = 0;
+      ~loop~5: while (%Int32.lt(~i~5, ~length~5)) {
+        let x~5: Int32 = xs~5.get(~i~5);
+        ~i~5 = %Int32.add(~i~5, 1);
+        if (%Int32.gt(x~5, n)) {
+          return x~5;
         }
       }
     }
@@ -95,11 +95,11 @@ module `for-of-folded`#0 {
   }
 
   init {
-    init ~console#48 = getConsole#51(omitted);
-    ~console#48.log#47(%String.cat("total ", total#1((list(1, 2, 3)): List#3<Int32>).toString#50(omitted)));
-    ~console#48.log#47(%String.cat("forEach ", totalForEach#7((list(1, 2, 3)): List#3<Int32>).toString#50(omitted)));
-    ~console#48.log#47(%String.cat("filter ", totalFiltered#8((list(1, 2, 3)): List#3<Int32>).toString#50(omitted)));
-    ~console#48.log#47(%String.cat("nested ", totalNested#9((list((list(1, 2)): List#3<Int32>, (list(3)): List#3<Int32>, (list()): List#3<Int32>)): List#3<List#3<Int32>>).toString#50(omitted)));
-    ~console#48.log#47(%String.cat(%String.cat(%String.cat("firstOver ", firstOver#10((list(1, 2, 3)): List#3<Int32>, 1).toString#50(omitted)), " "), firstOver#10((list(1, 2, 3)): List#3<Int32>, 5).toString#50(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log(%String.cat("total ", total((list(1, 2, 3)): List<Int32>).toString(omitted)));
+    ~console.log(%String.cat("forEach ", totalForEach((list(1, 2, 3)): List<Int32>).toString(omitted)));
+    ~console.log(%String.cat("filter ", totalFiltered((list(1, 2, 3)): List<Int32>).toString(omitted)));
+    ~console.log(%String.cat("nested ", totalNested((list((list(1, 2)): List<Int32>, (list(3)): List<Int32>, (list()): List<Int32>)): List<List<Int32>>).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("firstOver ", firstOver((list(1, 2, 3)): List<Int32>, 1).toString(omitted)), " "), firstOver((list(1, 2, 3)): List<Int32>, 5).toString(omitted)));
   }
 }

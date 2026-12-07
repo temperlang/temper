@@ -1,78 +1,78 @@
 tmpl 1 model 1 library `angle-call` 0.0.0
 
-uses `temper-core`#12 0.0.0-alpha.0.0 {
-  class List#13<T#14> extends Listed#15<T#14> {
-    connected method get#36(index: Int32): T#14;
-    connected get length#42(): Int32;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+    connected get length(): Int32;
   }
-  interface Listed#15<T#16> {}
-  interface Console#31 {
-    connected method log#32(message: String): Void;
+  interface Listed<T~2> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#44(name?: String): Console#31;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `angle-call`#0 {
-  let ~console#33: Console#31;
+module `angle-call` {
+  let ~console: Console;
 
-  class Blah#1<T#5> {
-    constructor constructor#6(): Blah#1<T#5> {}
+  class Blah<T~3> {
+    constructor constructor(): Blah<T~3> {}
   }
 
-  class Hi#2 {
-    let thing#7: Blah#1<String>;
-    constructor constructor#8(thing#29: Blah#1<String>): Hi#2 {
-      this.thing#7 = thing#29;
+  class Hi {
+    let thing: Blah<String>;
+    constructor constructor~2(thing~2: Blah<String>): Hi {
+      this.thing = thing~2;
     }
   }
 
-  fn whatever#23(n#30: Int32): Type {
-    if (%Int32.eq(n#30, 0)) {
-      ~console#33.log#32("0");
+  fn whatever(n: Int32): Type {
+    if (%Int32.eq(n, 0)) {
+      ~console.log("0");
     }
     return typeValue(Void);
   }
 
-  class Classy#3 {
-    let index#9: Int32;
-    constructor constructor#19(index#39: Int32): Classy#3 {
-      this.index#9 = index#39;
+  class Classy {
+    let index: Int32;
+    constructor constructor~3(index~2: Int32): Classy {
+      this.index = index~2;
     }
-    static fn first#10<T#11>(things#34: List#13<T#11>): T#11 {
-      let thing#35: T#11 = things#34.get#36(0);
-      return thing#35;
+    static fn first<T~4>(things: List<T~4>): T~4 {
+      let thing~3: T~4 = things.get(0);
+      return thing~3;
     }
-    method indexed#17<T#18>(things#37: List#13<T#18>): T#18 {
-      let thing#38: T#18 = things#37.get#36(this.index#9);
-      return thing#38;
+    method indexed<T~5>(things~2: List<T~5>): T~5 {
+      let thing~4: T~5 = things~2.get(this.index);
+      return thing~4;
     }
   }
 
-  let someThings#24: List#13<String>;
+  let someThings: List<String>;
 
-  let first#25: String;
+  let first~2: String;
 
-  let second#26: String;
+  let second: String;
 
-  fn lastOf#27<T#28>(things#40: List#13<T#28>): T#28 {
-    let thing#41: T#28 = things#40.get#36(%Int32.sub(things#40.length#42(), 1));
-    return thing#41;
+  fn lastOf<T~6>(things~3: List<T~6>): T~6 {
+    let thing~5: T~6 = things~3.get(%Int32.sub(things~3.length(), 1));
+    return thing~5;
   }
 
-  class Picker#4 {
-    constructor constructor#22(): Picker#4 {}
-    method pick#20<T#21>(things#43: List#13<T#21>): T#21 {
-      return lastOf#27<T#21>(things#43);
+  class Picker {
+    constructor constructor~4(): Picker {}
+    method pick<T~7>(things~4: List<T~7>): T~7 {
+      return lastOf<T~7>(things~4);
     }
   }
 
   init {
-    init ~console#33 = getConsole#44(omitted);
-    whatever#23(1);
-    init someThings#24 = (list("a", "b")): List#13<String>;
-    init first#25 = first#10<String>(someThings#24);
-    init second#26 = new constructor#19(1).indexed#17<String>(someThings#24);
-    ~console#33.log#32(%String.cat(%String.cat(%String.cat("Some things: ", first#25), ", "), second#26));
-    ~console#33.log#32(%String.cat("Picked: ", new constructor#22().pick#20<String>(someThings#24)));
+    init ~console = getConsole(omitted);
+    whatever(1);
+    init someThings = (list("a", "b")): List<String>;
+    init first~2 = first<String>(someThings);
+    init second = new constructor~3(1).indexed<String>(someThings);
+    ~console.log(%String.cat(%String.cat(%String.cat("Some things: ", first~2), ", "), second));
+    ~console.log(%String.cat("Picked: ", new constructor~4().pick<String>(someThings)));
   }
 }

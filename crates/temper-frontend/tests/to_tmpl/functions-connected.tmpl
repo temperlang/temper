@@ -1,86 +1,86 @@
 tmpl 1 model 1 library connected 0.0.0
 
-uses `temper-core`#25 0.0.0-alpha.0.0 {
-  class String#26 {
-    connected method countBetween#27(begin: StringIndex#28, end: StringIndex#28): Int32;
-    connected static let begin#30: StringIndex#28;
-    connected get end#31(): StringIndex#28;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class String {
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
   }
-  class StringIndex#28 extends StringIndexOption#29 {}
-  interface StringIndexOption#29 {}
-  interface Console#32 {
-    connected method log#33(message: String): Void;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#35 {
-    connected method toString#36(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#44(name?: String): Console#32;
+  connected fn getConsole(name?: String): Console;
 }
 
-module connected#0 {
-  let ~console#34: Console#32;
+module connected {
+  let ~console: Console;
 
-  keep fn sumOf3#9(a#16: Int32, b#17: Int32, c#18: Int32): Int32 {
-    return %Int32.add(%Int32.add(a#16, b#17), c#18);
+  keep fn sumOf3(a: Int32, b: Int32, c: Int32): Int32 {
+    return %Int32.add(%Int32.add(a, b), c);
   }
 
-  connected export fn sum#10(i#19: Int32, j#20: Int32, bonus#21?: Int32?): Int32 {
-    let bonus#22: Int32 = (coalesce(bonus#21, 0)): Int32;
-    return %Int32.add(sumOf3#9(i#19, j#20, bonus#22), 1000);
+  connected export fn sum(i: Int32, j: Int32, bonus?: Int32?): Int32 {
+    let bonus~2: Int32 = (coalesce(bonus, 0)): Int32;
+    return %Int32.add(sumOf3(i, j, bonus~2), 1000);
   }
 
-  connected("cpp", "csharp", "java", "js", "lua", "py", "rust") export fn length#11(string#23?: String?): Int32 {
-    let string#24: String? = (coalesce(string#23, (null): String?)): String?;
-    if (isNull(string#24)) {
+  connected("cpp", "csharp", "java", "js", "lua", "py", "rust") export fn length(string?: String?): Int32 {
+    let string~2: String? = (coalesce(string, (null): String?)): String?;
+    if (isNull(string~2)) {
       return 999;
     } else {
-      return %Int32.add(((nonNull(string#24)): String).countBetween#27(begin#30, ((nonNull(string#24)): String).end#31()), 1000);
+      return %Int32.add(((nonNull(string~2)): String).countBetween(begin, ((nonNull(string~2)): String).end()), 1000);
     }
   }
 
-  connected("cpp", "csharp", "java", "js", "py", "rust") export fn twice#12(i#37: Int32): Int32 {
-    return %Int32.add(%Int32.mul(i#37, 2), 1000);
+  connected("cpp", "csharp", "java", "js", "py", "rust") export fn twice(i~2: Int32): Int32 {
+    return %Int32.add(%Int32.mul(i~2, 2), 1000);
   }
 
-  class Hidden#1 {
-    let i#3: Int32;
-    constructor constructor#4(i#38: Int32): Hidden#1 {
-      this.i#3 = i#38;
-    }
-  }
-
-  connected fn prod#13(hidden#39: Hidden#1, j#40: Int32): Int32;
-
-  let isConnected#14: Boolean;
-
-  export class Hider#2 {
-    private let hidden#5: Hidden#1;
-    constructor constructor#8(i#43: Int32): Hider#2 {
-      this.hidden#5 = new constructor#4(i#43);
-    }
-    method plus#6(j#41: Int32): Int32 {
-      return sum#10(this.hidden#5.i#3, j#41, omitted);
-    }
-    method times#7(j#42: Int32): Int32 {
-      return prod#13(this.hidden#5, j#42);
+  class Hidden {
+    let i~3: Int32;
+    constructor constructor(i~4: Int32): Hidden {
+      this.i~3 = i~4;
     }
   }
 
-  let hider#15: Hider#2;
+  connected fn prod(hidden: Hidden, j~2: Int32): Int32;
+
+  let isConnected: Boolean;
+
+  export class Hider {
+    private let hidden~2: Hidden;
+    constructor constructor~2(i~5: Int32): Hider {
+      this.hidden~2 = new constructor(i~5);
+    }
+    method plus(j~3: Int32): Int32 {
+      return sum(this.hidden~2.i~3, j~3, omitted);
+    }
+    method times(j~4: Int32): Int32 {
+      return prod(this.hidden~2, j~4);
+    }
+  }
+
+  let hider: Hider;
 
   init {
-    init ~console#34 = getConsole#44(omitted);
-    ~console#34.log#33(%String.cat("sum(1, 2): ", sum#10(1, 2, omitted).toString#36(omitted)));
-    ~console#34.log#33(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("length \"\" vs null vs (): ", length#11((asNullable("")): String?).toString#36(omitted)), " vs "), length#11((null): String?).toString#36(omitted)), " vs "), length#11(omitted).toString#36(omitted)));
-    ~console#34.log#33(%String.cat("twice(5): ", twice#12(5).toString#36(omitted)));
-    init isConnected#14 = %Int32.eq(sum#10(1, 2, omitted), 3);
-    if (isConnected#14) {
-      ~console#34.log#33(%String.cat("prod(new Hidden(1), 2): ", prod#13(new constructor#4(1), 2).toString#36(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log(%String.cat("sum(1, 2): ", sum(1, 2, omitted).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("length \"\" vs null vs (): ", length((asNullable("")): String?).toString(omitted)), " vs "), length((null): String?).toString(omitted)), " vs "), length(omitted).toString(omitted)));
+    ~console.log(%String.cat("twice(5): ", twice(5).toString(omitted)));
+    init isConnected = %Int32.eq(sum(1, 2, omitted), 3);
+    if (isConnected) {
+      ~console.log(%String.cat("prod(new Hidden(1), 2): ", prod(new constructor(1), 2).toString(omitted)));
     }
-    init hider#15 = new constructor#8(3);
-    ~console#34.log#33(%String.cat("new Hider(3).plus(4): ", hider#15.plus#6(4).toString#36(omitted)));
-    if (isConnected#14) {
-      ~console#34.log#33(%String.cat("new Hider(3).times(4): ", hider#15.times#7(4).toString#36(omitted)));
+    init hider = new constructor~2(3);
+    ~console.log(%String.cat("new Hider(3).plus(4): ", hider.plus(4).toString(omitted)));
+    if (isConnected) {
+      ~console.log(%String.cat("new Hider(3).times(4): ", hider.times(4).toString(omitted)));
     }
   }
 }

@@ -1,68 +1,68 @@
 tmpl 1 model 1 library `pure-virtual` 0.0.0
 
-uses `temper-core`#21 0.0.0-alpha.0.0 {
-  interface Console#22 {
-    connected method log#23(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#29 {
-    connected method toString#30(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#31(name?: String): Console#22;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `pure-virtual`#0 {
-  let ~console#24: Console#22;
+module `pure-virtual` {
+  let ~console: Console;
 
-  interface Greeter#1 {
-    abstract method greet#8(): Void;
+  interface Greeter {
+    abstract method greet(): Void;
   }
 
-  class HiGreeter#2 extends Greeter#1 {
-    constructor constructor#10(): HiGreeter#2 {}
-    method greet#9(): Void {
-      ~console#24.log#23("Hi, virtually!");
+  class HiGreeter extends Greeter {
+    constructor constructor(): HiGreeter {}
+    method greet~2(): Void {
+      ~console.log("Hi, virtually!");
     }
   }
 
-  let greeter#18: Greeter#1;
+  let greeter: Greeter;
 
-  interface Wrapper#3<T#7> {
-    abstract method wrap#11(item#25: T#7): T#7;
+  interface Wrapper<T> {
+    abstract method wrap(item: T): T;
   }
 
-  class Box#4 {
-    let label#12: String;
-    constructor constructor#13(label#26: String): Box#4 {
-      this.label#12 = label#26;
+  class Box {
+    let label: String;
+    constructor constructor~2(label~2: String): Box {
+      this.label = label~2;
     }
   }
 
-  class BoxWrapper#5 extends Wrapper#3<Box#4> {
-    constructor constructor#15(): BoxWrapper#5 {}
-    method wrap#14(var item#27: Box#4): Box#4 {
-      item#27 = new constructor#13(%String.cat(%String.cat("[", item#27.label#12), "]"));
-      return item#27;
+  class BoxWrapper extends Wrapper<Box> {
+    constructor constructor~3(): BoxWrapper {}
+    method wrap~2(var item~2: Box): Box {
+      item~2 = new constructor~2(%String.cat(%String.cat("[", item~2.label), "]"));
+      return item~2;
     }
   }
 
-  class IntWrapper#6 extends Wrapper#3<Int32> {
-    constructor constructor#17(): IntWrapper#6 {}
-    method wrap#16(item#28: Int32): Int32 {
-      return %Int32.add(item#28, 1);
+  class IntWrapper extends Wrapper<Int32> {
+    constructor constructor~4(): IntWrapper {}
+    method wrap~3(item~3: Int32): Int32 {
+      return %Int32.add(item~3, 1);
     }
   }
 
-  let boxWrapper#19: Wrapper#3<Box#4>;
+  let boxWrapper: Wrapper<Box>;
 
-  let intWrapper#20: Wrapper#3<Int32>;
+  let intWrapper: Wrapper<Int32>;
 
   init {
-    init ~console#24 = getConsole#31(omitted);
-    init greeter#18 = (upcast(new constructor#10())): Greeter#1;
-    greeter#18.greet#8();
-    init boxWrapper#19 = (upcast(new constructor#15())): Wrapper#3<Box#4>;
-    init intWrapper#20 = (upcast(new constructor#17())): Wrapper#3<Int32>;
-    ~console#24.log#23(boxWrapper#19.wrap#11(new constructor#13("box")).label#12);
-    ~console#24.log#23(intWrapper#20.wrap#11(41).toString#30(omitted));
+    init ~console = getConsole(omitted);
+    init greeter = (upcast(new constructor())): Greeter;
+    greeter.greet();
+    init boxWrapper = (upcast(new constructor~3())): Wrapper<Box>;
+    init intWrapper = (upcast(new constructor~4())): Wrapper<Int32>;
+    ~console.log(boxWrapper.wrap(new constructor~2("box")).label);
+    ~console.log(intWrapper.wrap(41).toString(omitted));
   }
 }

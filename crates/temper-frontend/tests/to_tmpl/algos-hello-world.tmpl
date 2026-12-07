@@ -1,17 +1,17 @@
 tmpl 1 model 1 library `hello-world` 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  interface Console#2 {
-    connected method log#3(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#5(name?: String): Console#2;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `hello-world`#0 {
-  let ~console#4: Console#2;
+module `hello-world` {
+  let ~console: Console;
 
   init {
-    init ~console#4 = getConsole#5(omitted);
-    ~console#4.log#3("Hello, World!");
+    init ~console = getConsole(omitted);
+    ~console.log("Hello, World!");
   }
 }

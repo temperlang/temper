@@ -110,8 +110,8 @@ fn net_tests_translate_alike_each_run() {
 }
 
 /// Each Temper program translates to valid tmpl, which matches its golden
-/// (`tests/goldens/NAME.tmpl`, without spans), so what backends start
-/// from shows in review.
+/// (`tests/goldens/NAME.tmpl`, viewed without ids or spans), so what
+/// backends start from shows in review.
 #[test]
 fn programs_translate_to_tmpl() {
     kit::with_stack(|| {
@@ -125,7 +125,7 @@ fn programs_translate_to_tmpl() {
             program.has_spans = false;
             goldens.check(
                 &format!("{}.tmpl", case.key),
-                &temper_tmpl::text::write(&program),
+                &temper_tmpl::text::view(&program),
             );
         }
         goldens.finish();

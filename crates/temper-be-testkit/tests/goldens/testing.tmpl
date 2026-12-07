@@ -1,57 +1,57 @@
 tmpl 1 model 1 library testing 0.0.0
 
-uses `temper-core`#5 0.0.0-alpha.0.0 {
-  interface Console#6 {
-    connected method log#7(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#9 {
-    connected method toString#10(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#24(name?: String): Console#6;
+  connected fn getConsole(name?: String): Console;
 }
 
-uses std#11 0.0.0-alpha.0.0 {
-  module testing#12 {
-    class Test#13 {}
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {}
   }
 }
 
-module testing#0 {
-  let ~console#8: Console#6;
+module testing~2 {
+  let ~console: Console;
 
-  export fn twice#1(n#4: Int32): Int32 {
-    return %Int32.mul(n#4, 2);
+  export fn twice(n: Int32): Int32 {
+    return %Int32.mul(n, 2);
   }
 
-  var runs#2: Int32;
+  var runs: Int32;
 
-  let base#3: Int32;
+  let base: Int32;
 
   init {
-    init ~console#8 = getConsole#24(omitted);
-    init runs#2 = 0;
-    init base#3 = 10;
-    ~console#8.log#7(%String.cat("init ", twice#1(1).toString#10(omitted)));
+    init ~console = getConsole(omitted);
+    init runs = 0;
+    init base = 10;
+    ~console.log(%String.cat("init ", twice(1).toString(omitted)));
   }
 
-  test "twice works" ~test#14(test#15: Test#13): Void throws Bubble {
-    let x#16: Int32 = twice#1(2);
-    runs#2 = %Int32.add(%Int32.add(runs#2, x#16), base#3);
+  test "twice works" ~test(test: Test): Void throws Bubble {
+    let x: Int32 = twice(2);
+    runs = %Int32.add(%Int32.add(runs, x), base);
   }
 
-  test "names: punctuation, 'quotes', and ünïcode" ~test#17(t#18: Test#13): Void throws Bubble {
-    twice#1(runs#2);
+  test "names: punctuation, 'quotes', and ünïcode" ~test~2(t: Test): Void throws Bubble {
+    twice(runs);
   }
 
-  test "locals a test assigns" ~test#19(test#20: Test#13): Void throws Bubble {
-    var n#21: Int32 = 0;
+  test "locals a test assigns" ~test~3(test~2: Test): Void throws Bubble {
+    var n~2: Int32 = 0;
     {
-      var i#22: Int32 = 0;
-      ~loop#23: while (%Int32.lt(i#22, 3)) {
-        n#21 = %Int32.add(n#21, twice#1(i#22));
-        i#22 = %Int32.add(i#22, 1);
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, 3)) {
+        n~2 = %Int32.add(n~2, twice(i));
+        i = %Int32.add(i, 1);
       }
     }
-    runs#2 = n#21;
+    runs = n~2;
   }
 }

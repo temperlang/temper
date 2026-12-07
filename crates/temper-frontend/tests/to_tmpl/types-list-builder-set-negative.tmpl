@@ -1,43 +1,43 @@
 tmpl 1 model 1 library `builder-set-negative` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  class ListBuilder#3<T#4> extends Listed#5<T#4> {
-    connected method set#11(index: Int32, newValue: T#4): Void;
-    connected constructor constructor#12(): ListBuilder#3<T#4>;
-    connected method add#13(newValue: T#4, at?: Int32): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class ListBuilder<T> extends Listed<T> {
+    connected method set(index: Int32, newValue: T): Void;
+    connected constructor constructor(): ListBuilder<T>;
+    connected method add(newValue: T, at?: Int32): Void;
   }
-  interface Listed#5<T#6> {
-    connected method join#17(separator: String, stringify: fn (T#6): String): String;
+  interface Listed<T~2> {
+    connected method join(separator: String, stringify: fn (T~2): String): String;
   }
-  interface Console#14 {
-    connected method log#15(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#20 {
-    connected method toString#21(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#22(name?: String): Console#14;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `builder-set-negative`#0 {
-  let ~console#16: Console#14;
+module `builder-set-negative` {
+  let ~console: Console;
 
-  fn put#1(builder#8: ListBuilder#3<Int32>, i#9: Int32, value#10: Int32): Void {
-    builder#8.set#11(i#9, value#10);
+  fn put(builder: ListBuilder<Int32>, i: Int32, value: Int32): Void {
+    builder.set(i, value);
   }
 
-  let builder#7: ListBuilder#3<Int32>;
+  let builder~2: ListBuilder<Int32>;
 
   init {
-    init ~console#16 = getConsole#22(omitted);
-    init builder#7 = new constructor#12<Int32>();
-    builder#7.add#13(1, omitted);
-    builder#7.add#13(2, omitted);
-    put#1(builder#7, 1, 5);
-    ~console#16.log#15(builder#7.join#17(", ", (fn ~fn#18(n#19: Int32): String {
-      return n#19.toString#21(omitted);
+    init ~console = getConsole(omitted);
+    init builder~2 = new constructor<Int32>();
+    builder~2.add(1, omitted);
+    builder~2.add(2, omitted);
+    put(builder~2, 1, 5);
+    ~console.log(builder~2.join(", ", (fn ~fn(n: Int32): String {
+      return n.toString(omitted);
     }): fn (Int32): String));
-    ~console#16.log#15("before");
-    put#1(builder#7, %Int32.neg(1), 0);
-    ~console#16.log#15("not reached");
+    ~console.log("before");
+    put(builder~2, %Int32.neg(1), 0);
+    ~console.log("not reached");
   }
 }
