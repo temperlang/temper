@@ -519,7 +519,7 @@ x: while (1) {}
 === colonsAroundFor
 x: for (;;) {}
 --- tree
-(LowColon x : (Curly (Paren for "(" (SemiSemi ;;) ")") { }))
+(LowColon x : (Curly (Paren for "(" (Semi ; ;) ")") { }))
 
 === colonsAroundDoWhile
 x: do {} while (c)

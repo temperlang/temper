@@ -23,7 +23,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from deviations import REASONS, assignment_value, known, known_file, missing_operator, recovered
+from deviations import (
+    REASONS,
+    assignment_value,
+    known,
+    known_file,
+    missing_operator,
+    missing_semicolon,
+    recovered,
+)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -68,6 +76,8 @@ def compare(files: list[str], kotlin: dict, rust: dict, verbose: bool, check: st
             reason = "brackets"
         if theirs != ours and not reason and missing_operator(theirs, ours):
             reason = "missing-operator"
+        if theirs != ours and not reason and missing_semicolon(theirs, ours):
+            reason = "missing-semicolon"
         if theirs != ours and not reason and assignment_value(ours):
             reason = "assignment-value"
         if theirs == ours:

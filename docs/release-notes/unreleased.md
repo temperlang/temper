@@ -33,6 +33,7 @@
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+- [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 
 ## 🚨Breaking change: `_ = x` replaces `ignore(x)`
@@ -571,6 +572,9 @@ writes them, or from a release's packages
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the
   module from being translated.
+- In a `.temper.md` file, fenced code that a list item or block quote
+  ends without a closing fence keeps its last line as code; that line
+  was silently skipped.
 
 ## Classes' `==`
 
@@ -630,6 +634,15 @@ one per CPU, four at most, by default.
   code page.
 - `temper build`'s JavaScript source maps name sources on another drive
   than `temper.out` by `file:` URL.
+
+## 🚨Breaking change: `;` between statements
+
+A missing `;` between two statements is now an error, "Expected `;`
+between statements", where Temper 0.6.0 accepted `f()` on one line and
+`g()` on the next. A line break is still enough after a `}`, as in
+`if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
+file, the prose between code blocks doesn't end a statement, so the
+last statement before it needs its `;` too.
 
 ## 🆕 `temper fmt`
 
