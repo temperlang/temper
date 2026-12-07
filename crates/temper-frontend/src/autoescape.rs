@@ -447,7 +447,7 @@ impl Settle {
                 Some(t) => self.typing.decls.insert(decl, t),
                 None => self.typing.decls.remove(&decl),
             };
-            self.lib.diagnostics.truncate(diagnostics);
+            self.lib.truncate_diagnostics(diagnostics);
             return false;
         }
         true

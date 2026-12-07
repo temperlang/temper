@@ -53,7 +53,7 @@ pub struct File {
 /// what genuinely isn't a mistake; a hint (Kotlin's info) is advice
 /// about correct code, for editors: the LSP and the playground show it,
 /// the CLI only with `-v`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Level {
     Hint,
     Warn,
@@ -61,7 +61,7 @@ pub enum Level {
 }
 
 /// A problem found while building, at a library-wide span.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Hash)]
 pub struct Diagnostic {
     pub level: Level,
     pub message: Message,
@@ -70,7 +70,7 @@ pub struct Diagnostic {
 
 /// What a diagnostic says, named as Kotlin Temper's message templates
 /// where there's one.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Hash)]
 pub enum Message {
     /// From the grammar step.
     Syntax(ast::Message),
@@ -327,7 +327,7 @@ pub enum Message {
 }
 
 /// Why a run-time type check, `x is T` or `x as T`, isn't allowed.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Hash)]
 pub enum RttiProblem {
     /// Neither type is a subtype of the other. Kotlin's
     /// `IllegalRttiCheckUpDown`.
@@ -352,7 +352,7 @@ pub enum RttiProblem {
 /// one (its `FunDecorator.kt`), which let backends make it either a named
 /// interface or a plain function type. A type parameter of its `apply`
 /// is Kotlin's error for any interface's method.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Hash)]
 pub enum FunRule {
     /// A supertype other than `AnyValue`, as written.
     Supertype(String),
@@ -704,7 +704,13 @@ pub struct Library {
     origins: Vec<NodeId>,
     pub files: Vec<File>,
     pub modules: Vec<Module>,
+    /// Written only through [`Library::report`],
+    /// [`Library::push_diagnostic`], and
+    /// [`Library::truncate_diagnostics`], which keep `reported` in step.
     pub diagnostics: Vec<Diagnostic>,
+    /// Each diagnostic's index, by hash, for [`Library::report`] to find
+    /// an earlier equal one.
+    reported: std::collections::HashMap<u64, Vec<u32>>,
     /// Declares `testServerPort` with this value, as Kotlin Temper does
     /// for its functional tests.
     pub test_server_port: Option<i32>,
@@ -829,7 +835,9 @@ impl Library {
                 start: d.span.start + base,
                 end: d.span.end + base,
             };
-            self.diagnostics.push(Diagnostic {
+            // Pushed even if equal to an earlier one: error nodes point at
+            // them in order.
+            self.push_diagnostic(Diagnostic {
                 level,
                 message: Message::Syntax(d.message.clone()),
                 span,
@@ -1177,11 +1185,35 @@ impl Library {
             message,
             span,
         };
-        if let Some(i) = self.diagnostics.iter().rposition(|d| *d == diagnostic) {
-            return i as u32;
+        let earlier = self.reported.get(&diagnostic_hash(&diagnostic));
+        let mut indices = earlier.into_iter().flatten();
+        if let Some(&i) = indices.find(|&&i| self.diagnostics[i as usize] == diagnostic) {
+            return i;
         }
+        self.push_diagnostic(diagnostic)
+    }
+
+    /// Adds a diagnostic, even if an equal one is already there, and
+    /// returns its index.
+    pub fn push_diagnostic(&mut self, diagnostic: Diagnostic) -> u32 {
+        let index = self.diagnostics.len() as u32;
+        let hash = diagnostic_hash(&diagnostic);
+        self.reported.entry(hash).or_default().push(index);
         self.diagnostics.push(diagnostic);
-        self.diagnostics.len() as u32 - 1
+        index
+    }
+
+    /// Drops the diagnostics from `len` on, as when undoing a rewrite.
+    pub fn truncate_diagnostics(&mut self, len: usize) {
+        for diagnostic in self.diagnostics.drain(len.min(self.diagnostics.len())..) {
+            let hash = diagnostic_hash(&diagnostic);
+            if let Some(indices) = self.reported.get_mut(&hash) {
+                indices.retain(|&i| (i as usize) < len);
+                if indices.is_empty() {
+                    self.reported.remove(&hash);
+                }
+            }
+        }
     }
 
     /// Rewrites a node into an error node, reporting why.
@@ -1197,6 +1229,11 @@ impl Library {
             None => "Malformed code".to_string(),
         }
     }
+}
+
+fn diagnostic_hash(diagnostic: &Diagnostic) -> u64 {
+    use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
+    BuildHasherDefault::<DefaultHasher>::default().hash_one(diagnostic)
 }
 
 /// Copying a generated fragment's tree into a library's
@@ -1277,5 +1314,66 @@ pub(crate) fn normalize(path: &str) -> String {
         (true, _) => format!("/{}", parts.join("/")),
         (false, true) => ".".to_string(),
         (false, false) => parts.join("/"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn undeclared(name: &str) -> Message {
+        Message::UndeclaredName(name.to_string())
+    }
+
+    fn at(start: u32) -> Span {
+        Span {
+            start,
+            end: start + 1,
+        }
+    }
+
+    #[test]
+    fn report_keeps_the_first_of_equal_diagnostics() {
+        let mut lib = Library::default();
+        assert_eq!(lib.report(Level::Error, undeclared("x"), at(0)), 0);
+        // Equal only when level, message, and span all are.
+        assert_eq!(lib.report(Level::Warn, undeclared("x"), at(0)), 1);
+        assert_eq!(lib.report(Level::Error, undeclared("y"), at(0)), 2);
+        assert_eq!(lib.report(Level::Error, undeclared("x"), at(1)), 3);
+        assert_eq!(lib.report(Level::Error, undeclared("x"), at(0)), 0);
+        assert_eq!(lib.diagnostics.len(), 4);
+        // Pushed even if equal, as a file's syntax errors are, and
+        // rolled back, as autoescape does.
+        let z = Diagnostic {
+            level: Level::Error,
+            message: undeclared("z"),
+            span: at(0),
+        };
+        assert_eq!(lib.push_diagnostic(z.clone()), 4);
+        assert_eq!(lib.push_diagnostic(z), 5);
+        assert_eq!(lib.report(Level::Error, undeclared("z"), at(0)), 4);
+        lib.truncate_diagnostics(2);
+        assert_eq!(lib.report(Level::Error, undeclared("y"), at(0)), 2);
+        assert_eq!(lib.report(Level::Error, undeclared("z"), at(0)), 3);
+        assert_eq!(lib.report(Level::Error, undeclared("x"), at(0)), 0);
+        assert_eq!(lib.diagnostics.len(), 4);
+    }
+
+    /// Many errors stay cheap to report: each looks for an earlier equal
+    /// one by hash, not by scanning all of them (which took minutes here).
+    #[test]
+    fn report_is_linear_in_diagnostics() {
+        let mut lib = Library::default();
+        let count = 100_000u32;
+        let begin = std::time::Instant::now();
+        for round in 0..2 {
+            for i in 0..count {
+                let index = lib.report(Level::Error, undeclared("x"), at(i));
+                assert_eq!(index, i, "round {round}");
+            }
+        }
+        assert_eq!(lib.diagnostics.len(), count as usize);
+        let seconds = begin.elapsed().as_secs_f64();
+        assert!(seconds < 10.0, "{seconds} s to report {count} twice");
     }
 }

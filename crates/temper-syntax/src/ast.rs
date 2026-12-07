@@ -170,7 +170,7 @@ pub enum Level {
 }
 
 /// What a diagnostic says, named as Kotlin Temper's message templates.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Message {
     /// Expected a production, by its name.
     Unparsable(&'static str),
