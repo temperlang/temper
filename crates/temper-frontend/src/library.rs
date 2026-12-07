@@ -676,15 +676,14 @@ impl Message {
                 format!("{kind} {name} may not extend @fun interface {fun}, a function type")
             }
             Message::UntypedFunLiteral(name, what) => format!(
-                "{name} needs a declared type, such as a @fun interface, since a function \
-                 {what} takes its type from the type wanted"
+                "{name} needs a declared @fun interface type, since a function {what} has no \
+                 type of its own"
             ),
             Message::FunUnwanted(what, wanted) => match wanted {
-                Some(wanted) => {
-                    format!("{what} needs a @fun interface wanted where it stands, not {wanted}")
-                }
+                Some(wanted) => format!("{what} needs a @fun interface type here, not {wanted}"),
                 None => format!(
-                    "{what} needs a @fun interface wanted where it stands, such as a declared type"
+                    "{what} needs a @fun interface type here: give it one, as in `let p: \
+                     Predicate<Int> = …`"
                 ),
             },
             Message::FunOverloads(later, earlier, name) => format!(

@@ -1,623 +1,655 @@
 # generated line:column -> source:line:column, and the text at each
-23:1 -> ../functions.temper.md:57:5  /** <- let makeCounter(start: Int):
-27:1 -> ../functions.temper.md:57:5  function makeCounter(start) <- let makeCounter(start: Int):
-27:10 -> ../functions.temper.md:57:9 (makeCounter)  makeCounter(start) { <- makeCounter(start: Int): Cou
-27:21 -> ../functions.temper.md:57:5  (start) { <- let makeCounter(start: Int):
-28:3 -> ../functions.temper.md:58:7  let count = start; <- var count = start;
-29:3 -> ../functions.temper.md:59:7  /** @returns {number} */ <- fn (): Int {
-30:3 -> ../functions.temper.md:59:7  function fn() { <- fn (): Int {
-31:5 -> ../functions.temper.md:60:9  count = (count + 1) | 0; <- count += 1;
-32:5 -> ../functions.temper.md:61:9  return count; <- count
-34:3 -> ../functions.temper.md:59:7  return fn; <- fn (): Int {
-37:1 -> ../functions.temper.md:65:5  /** <- let twice(f: IntOp): IntOp {
-41:1 -> ../functions.temper.md:65:5  function twice(f) { <- let twice(f: IntOp): IntOp {
-41:10 -> ../functions.temper.md:65:9 (twice)  twice(f) { <- twice(f: IntOp): IntOp {
-41:15 -> ../functions.temper.md:65:5  (f) { <- let twice(f: IntOp): IntOp {
-42:3 -> ../functions.temper.md:66:7  return (x) => f(f(x)); <- fn (x: Int): Int { f(f(x)) }
-45:1 -> ../functions.temper.md:69:5  /** <- let applyTo(f: IntOp, x: Int
-50:1 -> ../functions.temper.md:69:5  function applyTo(f, x) { <- let applyTo(f: IntOp, x: Int
-50:10 -> ../functions.temper.md:69:9 (applyTo)  applyTo(f, x) { <- applyTo(f: IntOp, x: Int): I
-50:17 -> ../functions.temper.md:69:5  (f, x) { <- let applyTo(f: IntOp, x: Int
-51:3 -> ../functions.temper.md:69:42  return f(x); <- f(x) }
-54:1 -> ../functions.temper.md:71:5  /** <- let addOne(x: Int): Int { x
-58:1 -> ../functions.temper.md:71:5  function addOne(x) { <- let addOne(x: Int): Int { x
-58:10 -> ../functions.temper.md:71:9 (addOne)  addOne(x) { <- addOne(x: Int): Int { x + 1
-58:16 -> ../functions.temper.md:71:5  (x) { <- let addOne(x: Int): Int { x
-59:3 -> ../functions.temper.md:71:31  return (x + 1) | 0; <- x + 1 }
-62:1 -> ../functions.temper.md:107:5  /** <- let drive(steps: Int, body:
-66:1 -> ../functions.temper.md:107:5  function drive(steps, body) <- let drive(steps: Int, body:
-66:10 -> ../functions.temper.md:107:9 (drive)  drive(steps, body) { <- drive(steps: Int, body: Supp
-66:15 -> ../functions.temper.md:107:5  (steps, body) { <- let drive(steps: Int, body:
-67:3 -> ../functions.temper.md:108:7  /** @type {Generator<{}>} */ <- let g = body();
-68:3 -> ../functions.temper.md:108:7  const g = body(); <- let g = body();
-69:3 -> ../functions.temper.md:109:7  { <- for (var s = 0; s < steps; s
-70:5 -> ../functions.temper.md:109:12  let s = 0; <- var s = 0; s < steps; s += 1
-71:5 -> ../functions.temper.md:109:7  while (s < steps) { <- for (var s = 0; s < steps; s
-72:7 -> ../functions.temper.md:109:44  g.next(); <- g.nextSafe(); }
-73:7 -> ../functions.temper.md:109:34  s = (s + 1) | 0; <- s += 1) { g.nextSafe(); }
-78:1 -> ../functions.temper.md:122:5  /** <- let sumFrom(xs: List<Int>, l
-83:1 -> ../functions.temper.md:122:5  function sumFrom(xs, least) <- let sumFrom(xs: List<Int>, l
-83:10 -> ../functions.temper.md:122:9 (sumFrom)  sumFrom(xs, least) { <- sumFrom(xs: List<Int>, least
-83:17 -> ../functions.temper.md:122:5  (xs, least) { <- let sumFrom(xs: List<Int>, l
-84:3 -> ../functions.temper.md:123:7  let sum = 0; <- var sum = 0;
-85:3 -> ../functions.temper.md:124:7  { <- for (let x of xs) {
-86:5 -> ../functions.temper.md:124:7  const length = xs.length; <- for (let x of xs) {
-87:5 -> ../functions.temper.md:124:7  let i = 0; <- for (let x of xs) {
-88:5 -> ../functions.temper.md:124:7  while (i < length) { <- for (let x of xs) {
-89:7 -> ../functions.temper.md:124:7  const x = listedGet(/** @typ <- for (let x of xs) {
-90:7 -> ../functions.temper.md:124:7  i = (i + 1) | 0; <- for (let x of xs) {
-91:7 -> ../functions.temper.md:125:9  if (x < least) { <- if (x < least) { continue; }
-92:9 -> ../functions.temper.md:125:26  continue; <- continue; }
-94:7 -> ../functions.temper.md:126:9  sum = (sum + x) | 0; <- sum += x;
-97:3 -> ../functions.temper.md:128:7  return sum; <- sum
-100:1 -> ../functions.temper.md:130:5  /** <- let doubles(s: String): Int
-104:1 -> ../functions.temper.md:130:5  function doubles(s) { <- let doubles(s: String): Int
-104:10 -> ../functions.temper.md:130:9 (doubles)  doubles(s) { <- doubles(s: String): Int {
-104:17 -> ../functions.temper.md:130:5  (s) { <- let doubles(s: String): Int
-105:3 -> ../functions.temper.md:131:7  let n = 0; <- var n = 0;
-106:3 -> ../functions.temper.md:132:7  const end = s.length; <- let end = s.end;
-107:3 -> ../functions.temper.md:133:7  { <- for (var i = String.begin, p
-108:5 -> ../functions.temper.md:133:12  let i = 0; <- var i = String.begin, prev =
-109:5 -> ../functions.temper.md:133:12  let prev = i; <- var i = String.begin, prev =
-110:5 -> ../functions.temper.md:133:7  while (i - end < 0) { <- for (var i = String.begin, p
-111:7 -> ../functions.temper.md:134:9  if (prev - i < 0 && stringGe <- if (prev < i && s[prev] == s
-112:9 -> ../functions.temper.md:134:44  n = (n + 1) | 0; <- n += 1; }
-114:7 -> ../functions.temper.md:135:9  prev = i; <- prev = i;
-115:7 -> ../functions.temper.md:133:53  i = stringNext(s, i); <- i = s.next(i)) {
-118:3 -> ../functions.temper.md:137:7  return n; <- n
-121:1 -> ../functions.temper.md:140:5  /** <- let climb(x: Int): Int {
-125:1 -> ../functions.temper.md:140:5  function climb(x) { <- let climb(x: Int): Int {
-125:10 -> ../functions.temper.md:140:9 (climb)  climb(x) { <- climb(x: Int): Int {
-125:15 -> ../functions.temper.md:140:5  (x) { <- let climb(x: Int): Int {
-126:3 -> ../functions.temper.md:141:7  /** @type {number} */ <- var d = when (x) {
-127:3 -> ../functions.temper.md:141:7  let d; <- var d = when (x) {
-128:3 -> ../functions.temper.md:142:14  if (x === 0) { <- do {
-129:5 -> ../functions.temper.md:143:11  /** <- let down(n: Int): Int { if (
-133:5 -> ../functions.temper.md:143:11  function down(n) { <- let down(n: Int): Int { if (
-133:14 -> ../functions.temper.md:143:15 (down)  down(n) { <- down(n: Int): Int { if (n <=
-133:18 -> ../functions.temper.md:143:11  (n) { <- let down(n: Int): Int { if (
-134:7 -> ../functions.temper.md:143:35  if (n <= x) { <- if (n <= x) { 0 } else { dow
-135:9 -> ../functions.temper.md:143:49  return 0; <- 0 } else { down(n - 1) + 1 }
-137:9 -> ../functions.temper.md:143:60  return (down((n - 1) | 0) + <- down(n - 1) + 1 } }
-140:5 -> ../functions.temper.md:144:11  d = down(3); <- down(3)
-142:5 -> ../functions.temper.md:146:17  return -1; <- return -1;
-144:3 -> ../functions.temper.md:148:7  d = (d + 1) | 0; <- d += 1;
-145:3 -> ../functions.temper.md:149:7  { <- when (d) {
-146:5 -> ../functions.temper.md:150:14  if (d === 4) { <- do {
-147:7 -> ../functions.temper.md:151:11  const top = (d + 1) | 0; <- let top = d + 1;
-148:7 -> ../functions.temper.md:152:11  /** <- let up(n: Int): Int { if (n
-152:7 -> ../functions.temper.md:152:11  function up(n) { <- let up(n: Int): Int { if (n
-152:16 -> ../functions.temper.md:152:15 (up)  up(n) { <- up(n: Int): Int { if (n >= t
-152:18 -> ../functions.temper.md:152:11  (n) { <- let up(n: Int): Int { if (n
-153:9 -> ../functions.temper.md:152:33  if (n >= top) { <- if (n >= top) { n } else { u
-154:11 -> ../functions.temper.md:152:49  return n; <- n } else { up(n + 1) } }
-156:11 -> ../functions.temper.md:152:60  return up((n + 1) | 0); <- up(n + 1) } }
-159:7 -> ../functions.temper.md:153:11  return up(d); <- up(d)
-161:7 -> ../functions.temper.md:155:17  return d; <- d
-166:1 -> ../functions.temper.md:175:5  /** <- @extension("isPalindrome")
-170:1 -> ../functions.temper.md:175:5  function stringIsPalindrome( <- @extension("isPalindrome")
-170:10 -> ../functions.temper.md:176:9 (stringIsPalindrome)  stringIsPalindrome(s) { <- stringIsPalindrome(s: String
-170:28 -> ../functions.temper.md:175:5  (s) { <- @extension("isPalindrome")
-171:3 -> ../functions.temper.md:177:7  let i = 0; <- var i = String.begin;
-172:3 -> ../functions.temper.md:178:7  let j = s.length; <- var j = s.end;
-173:3 -> ../functions.temper.md:179:7  while (i - j < 0) { <- while (i < j) {
-174:5 -> ../functions.temper.md:180:9  j = stringPrev(s, j); <- j = s.prev(j);
-175:5 -> ../functions.temper.md:181:9  if (stringGet(s, i) !== stri <- if (s[i] != s[j]) { return f
-176:7 -> ../functions.temper.md:181:29  return false; <- return false }
-178:5 -> ../functions.temper.md:182:9  i = stringNext(s, i); <- i = s.next(i);
-180:3 -> ../functions.temper.md:184:7  return true; <- return true
-183:1 -> ../functions.temper.md:186:5  /** <- @extension("orZero") let int
-187:1 -> ../functions.temper.md:186:5  function intOrZero(n) { <- @extension("orZero") let int
-187:10 -> ../functions.temper.md:186:30 (intOrZero)  intOrZero(n) { <- intOrZero(n: Int?): Int { n
-187:19 -> ../functions.temper.md:186:5  (n) { <- @extension("orZero") let int
-188:3 -> ../functions.temper.md:186:56  { <- n ?? 0 }
-189:5 -> ../functions.temper.md:186:56  if (n == null) { <- n ?? 0 }
-190:7 -> ../functions.temper.md:186:61  return 0; <- 0 }
-192:7 -> ../functions.temper.md:186:56  return n; <- n ?? 0 }
-197:1 -> ../functions.temper.md:187:5  /** <- @extension("firstOr")
-203:1 -> ../functions.temper.md:187:5  function listFirstOr(ls, d) <- @extension("firstOr")
-203:10 -> ../functions.temper.md:188:9 (listFirstOr)  listFirstOr(ls, d) { <- listFirstOr<T>(ls: List<T>,
-203:21 -> ../functions.temper.md:187:5  (ls, d) { <- @extension("firstOr")
-204:3 -> ../functions.temper.md:189:7  if (!ls.length) { <- if (ls.isEmpty) { d } else {
-205:5 -> ../functions.temper.md:189:25  return d; <- d } else { ls[0] }
-207:5 -> ../functions.temper.md:189:36  return listedGet(/** @type { <- ls[0] }
-211:1 -> ../functions.temper.md:191:5  /** <- @extension("padded")
-217:1 -> ../functions.temper.md:191:5  function stringPadded(s, n, <- @extension("padded")
-217:10 -> ../functions.temper.md:192:9 (stringPadded)  stringPadded(s, n, fill) { <- stringPadded(s: String, n: I
-217:22 -> ../functions.temper.md:191:5  (s, n, fill) { <- @extension("padded")
-218:3 -> ../functions.temper.md:192:41  fill ??= "."; <- fill: String = "."): String
-219:3 -> ../functions.temper.md:193:7  let out = s; <- var out = s;
-220:3 -> ../functions.temper.md:194:7  { <- for (var i = 0; i < n; ++i)
-221:5 -> ../functions.temper.md:194:12  let i = 0; <- var i = 0; i < n; ++i) { out
-222:5 -> ../functions.temper.md:194:7  while (i < n) { <- for (var i = 0; i < n; ++i)
-223:7 -> ../functions.temper.md:194:37  out = out + fill; <- out = "${out}${fill}" }
-224:7 -> ../functions.temper.md:194:30  i = (i + 1) | 0; <- ++i) { out = "${out}${fill}"
-227:3 -> ../functions.temper.md:195:7  return out; <- out
-230:1 -> ../functions.temper.md:197:5  /** <- @extension("passed")
-235:1 -> ../functions.temper.md:197:5  function gatePassed(g, s) { <- @extension("passed")
-235:10 -> ../functions.temper.md:198:9 (gatePassed)  gatePassed(g, s) { <- gatePassed(g: Gate, s: Strin
-235:20 -> ../functions.temper.md:197:5  (g, s) { <- @extension("passed")
-236:3 -> ../functions.temper.md:198:50  return `${s} ${g.allows(1)}` <- "${s} ${g.allows(1)}" }
-239:1 -> ../functions.temper.md:209:5  /** <- @extension("firstThrough")
-246:1 -> ../functions.temper.md:209:5  function listFirstThrough(ls <- @extension("firstThrough")
-246:10 -> ../functions.temper.md:210:9 (listFirstThrough)  listFirstThrough(ls, f) { <- listFirstThrough<T, O>(ls: L
-246:26 -> ../functions.temper.md:209:5  (ls, f) { <- @extension("firstThrough")
-247:3 -> ../functions.temper.md:210:67  return f(listedGet(/** @type <- f(ls[0]) }
-250:1 -> ../functions.temper.md:222:5  /** <- let kept(xs: List<Int>, keep
-255:1 -> ../functions.temper.md:222:5  function kept(xs, keep) { <- let kept(xs: List<Int>, keep
-255:10 -> ../functions.temper.md:222:9 (kept)  kept(xs, keep) { <- kept(xs: List<Int>, keep: Pr
-255:14 -> ../functions.temper.md:222:5  (xs, keep) { <- let kept(xs: List<Int>, keep
-256:3 -> ../functions.temper.md:222:64  return listedFilter(/** @typ <- xs.filter(keep) }
-259:1 -> ../functions.temper.md:223:5  /** <- let ordered(xs: List<Int>, o
-264:1 -> ../functions.temper.md:223:5  function ordered(xs, order) <- let ordered(xs: List<Int>, o
-264:10 -> ../functions.temper.md:223:9 (ordered)  ordered(xs, order) { <- ordered(xs: List<Int>, order
-264:17 -> ../functions.temper.md:223:5  (xs, order) { <- let ordered(xs: List<Int>, o
-265:3 -> ../functions.temper.md:223:69  return listedSorted(/** @typ <- xs.sorted(order) }
-268:1 -> ../functions.temper.md:224:5  /** <- let summed(xs: List<Int>, ad
-273:1 -> ../functions.temper.md:224:5  function summed(xs, add) { <- let summed(xs: List<Int>, ad
-273:10 -> ../functions.temper.md:224:9 (summed)  summed(xs, add) { <- summed(xs: List<Int>, add: A
-273:16 -> ../functions.temper.md:224:5  (xs, add) { <- let summed(xs: List<Int>, ad
-274:3 -> ../functions.temper.md:224:66  return listedReduceFrom(/** <- xs.reduceFrom(0, add) }
-277:1 -> ../functions.temper.md:225:5  /** <- let shown(m: Map<String, Int
-282:1 -> ../functions.temper.md:225:5  function shown(m, show) { <- let shown(m: Map<String, Int
-282:10 -> ../functions.temper.md:225:9 (shown)  shown(m, show) { <- shown(m: Map<String, Int>, s
-282:15 -> ../functions.temper.md:225:5  (m, show) { <- let shown(m: Map<String, Int
-283:3 -> ../functions.temper.md:226:7  return mappedToListWith(m, s <- m.toListWith(show)
-286:1 -> ../functions.temper.md:228:5  /** <- let visited(m: Map<String, I
-290:1 -> ../functions.temper.md:228:5  function visited(m, see) { <- let visited(m: Map<String, I
-290:10 -> ../functions.temper.md:228:9 (visited)  visited(m, see) { <- visited(m: Map<String, Int>,
-290:17 -> ../functions.temper.md:228:5  (m, see) { <- let visited(m: Map<String, I
-291:3 -> ../functions.temper.md:228:79  mappedForEach(m, see); <- m.forEach(see) }
-294:1 -> ../functions.temper.md:234:5  /** <- let backwards(a: Int, b: Int
-299:1 -> ../functions.temper.md:234:5  function backwards(a, b) { <- let backwards(a: Int, b: Int
-299:10 -> ../functions.temper.md:234:9 (backwards)  backwards(a, b) { <- backwards(a: Int, b: Int): I
-299:19 -> ../functions.temper.md:234:5  (a, b) { <- let backwards(a: Int, b: Int
-300:3 -> ../functions.temper.md:234:42  return (b - a) | 0; <- b - a }
-303:1 -> ../functions.temper.md:239:5  /** <- let orZero(n: Int?): Int { n
-307:1 -> ../functions.temper.md:239:5  function orZero(n) { <- let orZero(n: Int?): Int { n
-307:10 -> ../functions.temper.md:239:9 (orZero)  orZero(n) { <- orZero(n: Int?): Int { n ??
-307:16 -> ../functions.temper.md:239:5  (n) { <- let orZero(n: Int?): Int { n
-308:3 -> ../functions.temper.md:239:32  { <- n ?? 0 }
-309:5 -> ../functions.temper.md:239:32  if (n == null) { <- n ?? 0 }
-310:7 -> ../functions.temper.md:239:37  return 0; <- 0 }
-312:7 -> ../functions.temper.md:239:32  return n; <- n ?? 0 }
-317:1 -> ../functions.temper.md:246:5  /** <- let orLess(m: MaybeInt, n: I
-322:1 -> ../functions.temper.md:246:5  function orLess(m, n) { <- let orLess(m: MaybeInt, n: I
-322:10 -> ../functions.temper.md:246:9 (orLess)  orLess(m, n) { <- orLess(m: MaybeInt, n: Int):
-322:16 -> ../functions.temper.md:246:5  (m, n) { <- let orLess(m: MaybeInt, n: I
-323:3 -> ../functions.temper.md:246:44  { <- m(n) ?? -1 }
-324:5 -> ../functions.temper.md:246:44  const subject = m(n); <- m(n) ?? -1 }
-325:5 -> ../functions.temper.md:246:44  if (subject == null) { <- m(n) ?? -1 }
-326:7 -> ../functions.temper.md:246:52  return -1; <- -1 }
-328:7 -> ../functions.temper.md:246:44  return subject; <- m(n) ?? -1 }
-333:1 -> ../functions.temper.md:248:5  /** <- let scaleAll(xs: List<Float6
-338:1 -> ../functions.temper.md:248:5  function scaleAll(xs, f) { <- let scaleAll(xs: List<Float6
-338:10 -> ../functions.temper.md:248:9 (scaleAll)  scaleAll(xs, f) { <- scaleAll(xs: List<Float64>,
-338:18 -> ../functions.temper.md:248:5  (xs, f) { <- let scaleAll(xs: List<Float6
-339:3 -> ../functions.temper.md:248:83  return listedMap(/** @type { <- xs.map(f) }
-342:1 -> ../functions.temper.md:249:5  /** <- let sizeAll(xs: List<String>
-347:1 -> ../functions.temper.md:249:5  function sizeAll(xs, f) { <- let sizeAll(xs: List<String>
-347:10 -> ../functions.temper.md:249:9 (sizeAll)  sizeAll(xs, f) { <- sizeAll(xs: List<String>, f:
-347:17 -> ../functions.temper.md:249:5  (xs, f) { <- let sizeAll(xs: List<String>
-348:3 -> ../functions.temper.md:249:72  return listedMap(/** @type { <- xs.map(f) }
-351:1 -> ../functions.temper.md:250:5  /** <- let nameAll(xs: List<Int>, f
-356:1 -> ../functions.temper.md:250:5  function nameAll(xs, f) { <- let nameAll(xs: List<Int>, f
-356:10 -> ../functions.temper.md:250:9 (nameAll)  nameAll(xs, f) { <- nameAll(xs: List<Int>, f: Ma
-356:17 -> ../functions.temper.md:250:5  (xs, f) { <- let nameAll(xs: List<Int>, f
-357:3 -> ../functions.temper.md:250:72  return listedMap(/** @type { <- xs.map(f) }
-360:1 -> ../functions.temper.md:251:5  /** <- let halveAll(xs: List<Int>,
-365:1 -> ../functions.temper.md:251:5  function halveAll(xs, f) { <- let halveAll(xs: List<Int>,
-365:10 -> ../functions.temper.md:251:9 (halveAll)  halveAll(xs, f) { <- halveAll(xs: List<Int>, f: M
-365:18 -> ../functions.temper.md:251:5  (xs, f) { <- let halveAll(xs: List<Int>,
-366:3 -> ../functions.temper.md:251:75  return listedMap(/** @type { <- xs.map(f) }
-369:1 -> ../functions.temper.md:252:5  /** <- let mapTwice<T>(f: Mapper<T,
-375:1 -> ../functions.temper.md:252:5  function mapTwice(f, x) { <- let mapTwice<T>(f: Mapper<T,
-375:10 -> ../functions.temper.md:252:9 (mapTwice)  mapTwice(f, x) { <- mapTwice<T>(f: Mapper<T, T>,
-375:18 -> ../functions.temper.md:252:5  (f, x) { <- let mapTwice<T>(f: Mapper<T,
-376:3 -> ../functions.temper.md:252:49  return f(f(x)); <- f(f(x)) }
-379:1 -> ../functions.temper.md:253:5  /** <- let scaler(k: Float64): Mapp
-383:1 -> ../functions.temper.md:253:5  function scaler(k) { <- let scaler(k: Float64): Mapp
-383:10 -> ../functions.temper.md:253:9 (scaler)  scaler(k) { <- scaler(k: Float64): Mapper<F
-383:16 -> ../functions.temper.md:253:5  (k) { <- let scaler(k: Float64): Mapp
-384:3 -> ../functions.temper.md:253:56  return (x) => x * k; <- fn (x: Float64): Float64 { x
-387:1 -> ../functions.temper.md:254:5  /** <- let bumpWith(n: Int, f: Mapp
-392:1 -> ../functions.temper.md:254:5  function bumpWith(n, f) { <- let bumpWith(n: Int, f: Mapp
-392:10 -> ../functions.temper.md:254:9 (bumpWith)  bumpWith(n, f) { <- bumpWith(n: Int, f: Mapper<I
-392:18 -> ../functions.temper.md:254:5  (n, f) { <- let bumpWith(n: Int, f: Mapp
-393:3 -> ../functions.temper.md:254:26  f ??= addOne; <- f: Mapper<Int, Int> = addOne
-394:3 -> ../functions.temper.md:254:63  return f(n); <- f(n) }
-397:1 -> ../functions.temper.md:255:5  /** <- let orNever(maybe: Predicate
-401:1 -> ../functions.temper.md:255:5  function orNever(maybe) { <- let orNever(maybe: Predicate
-401:10 -> ../functions.temper.md:255:9 (orNever)  orNever(maybe) { <- orNever(maybe: Predicate<Flo
-401:17 -> ../functions.temper.md:255:5  (maybe) { <- let orNever(maybe: Predicate
-402:3 -> ../functions.temper.md:256:7  { <- maybe ?? fn (x: Float64): Bo
-403:5 -> ../functions.temper.md:256:7  if (maybe == null) { <- maybe ?? fn (x: Float64): Bo
-404:7 -> ../functions.temper.md:256:16  return (x) => false; <- fn (x: Float64): Boolean { f
-406:7 -> ../functions.temper.md:256:7  return maybe; <- maybe ?? fn (x: Float64): Bo
-411:1 -> ../functions.temper.md:258:5  function primitiveRoles() { <- let primitiveRoles(): Void {
-411:10 -> ../functions.temper.md:258:9 (primitiveRoles)  primitiveRoles() { <- primitiveRoles(): Void {
-411:24 -> ../functions.temper.md:258:5  () { <- let primitiveRoles(): Void {
-412:3 -> ../functions.temper.md:259:7  /** @type {(arg0: number) => <- let incr: Mapper<Int, Int> =
-413:3 -> ../functions.temper.md:259:7  const incr = addOne; <- let incr: Mapper<Int, Int> =
-414:3 -> ../functions.temper.md:260:7  /** @type {(arg0: number) => <- let doubleIt = scaler(2.0);
-415:3 -> ../functions.temper.md:260:7  const doubleIt = scaler(2.0) <- let doubleIt = scaler(2.0);
-416:3 -> ../functions.temper.md:261:7  /** <- let wide: Mapper<Int64, Int6
-420:3 -> ../functions.temper.md:261:7  function wide(n) { <- let wide: Mapper<Int64, Int6
-420:12 -> ../functions.temper.md:261:11 (wide)  wide(n) { <- wide: Mapper<Int64, Int64> =
-420:16 -> ../functions.temper.md:261:7  (n) { <- let wide: Mapper<Int64, Int6
-421:5 -> ../functions.temper.md:261:63  return clampInt64(n * 3n); <- n * 3i64 };
-423:3 -> ../functions.temper.md:262:7  /** <- let tiny: Predicate<Float64>
-427:3 -> ../functions.temper.md:262:7  function tiny(x) { <- let tiny: Predicate<Float64>
-427:12 -> ../functions.temper.md:262:11 (tiny)  tiny(x) { <- tiny: Predicate<Float64> = f
-427:16 -> ../functions.temper.md:262:7  (x) { <- let tiny: Predicate<Float64>
-428:5 -> ../functions.temper.md:262:65  return cmpFloat64(x, 1.0) < <- x < 1.0 };
-430:3 -> ../functions.temper.md:263:7  /** @returns {number} */ <- let three: Supplier<Int> = f
-431:3 -> ../functions.temper.md:263:7  function three() { <- let three: Supplier<Int> = f
-431:12 -> ../functions.temper.md:263:11 (three)  three() { <- three: Supplier<Int> = fn ()
-431:17 -> ../functions.temper.md:263:7  () { <- let three: Supplier<Int> = f
-432:5 -> ../functions.temper.md:263:47  return 3; <- 3 };
-434:3 -> ../functions.temper.md:264:7  /** @returns {number} */ <- let half: Supplier<Float64>
-435:3 -> ../functions.temper.md:264:7  function half() { <- let half: Supplier<Float64>
-435:12 -> ../functions.temper.md:264:11 (half)  half() { <- half: Supplier<Float64> = fn
-435:16 -> ../functions.temper.md:264:7  () { <- let half: Supplier<Float64>
-436:5 -> ../functions.temper.md:264:54  return 0.5; <- 0.5 };
-438:3 -> ../functions.temper.md:265:7  /** @returns {boolean} */ <- let yes: Supplier<Boolean> =
-439:3 -> ../functions.temper.md:265:7  function yes() { <- let yes: Supplier<Boolean> =
-439:12 -> ../functions.temper.md:265:11 (yes)  yes() { <- yes: Supplier<Boolean> = fn
-439:15 -> ../functions.temper.md:265:7  () { <- let yes: Supplier<Boolean> =
-440:5 -> ../functions.temper.md:265:53  return true; <- true };
-442:3 -> ../functions.temper.md:266:7  let tally = 0; <- var tally = 0;
-443:3 -> ../functions.temper.md:267:7  /** @param {number} n2 */ <- let count: Consumer<Int> = f
-444:3 -> ../functions.temper.md:267:7  function count(n2) { <- let count: Consumer<Int> = f
-444:12 -> ../functions.temper.md:267:11 (count)  count(n2) { <- count: Consumer<Int> = fn (n
-444:17 -> ../functions.temper.md:267:7  (n2) { <- let count: Consumer<Int> = f
-445:5 -> ../functions.temper.md:267:54  tally = (tally + n2) | 0; <- tally += n; };
-447:3 -> ../functions.temper.md:268:7  /** <- let times: Accumulator<Float
-452:3 -> ../functions.temper.md:268:7  function times(a, x2) { <- let times: Accumulator<Float
-452:12 -> ../functions.temper.md:268:11 (times)  times(a, x2) { <- times: Accumulator<Float64,
-452:17 -> ../functions.temper.md:268:7  (a, x2) { <- let times: Accumulator<Float
-453:5 -> ../functions.temper.md:268:89  return a * x2; <- a * x };
-455:3 -> ../functions.temper.md:269:7  /** <- let keyed: EntryMapper<Strin
-460:3 -> ../functions.temper.md:269:7  function keyed(k, v) { <- let keyed: EntryMapper<Strin
-460:12 -> ../functions.temper.md:269:11 (keyed)  keyed(k, v) { <- keyed: EntryMapper<String, I
-460:17 -> ../functions.temper.md:269:7  (k, v) { <- let keyed: EntryMapper<Strin
-461:5 -> ../functions.temper.md:269:80  return Math.imul(v, 10); <- v * 10 };
-463:3 -> ../functions.temper.md:270:7  let notes = ""; <- var notes = "";
-464:3 -> ../functions.temper.md:271:7  /** <- let note: EntryConsumer<Stri
-468:3 -> ../functions.temper.md:271:7  function note(k2, v2) { <- let note: EntryConsumer<Stri
-468:12 -> ../functions.temper.md:271:11 (note)  note(k2, v2) { <- note: EntryConsumer<String,
-468:16 -> ../functions.temper.md:271:7  (k2, v2) { <- let note: EntryConsumer<Stri
-469:5 -> ../functions.temper.md:271:77  notes = `${notes}${k2}${v2}` <- notes = "${notes}${k}${v}";
-471:3 -> ../functions.temper.md:272:7  /** @type {readonly number[] <- let floats = [0.5, 1.5, 2.0]
-472:3 -> ../functions.temper.md:272:7  const floats = Object.freeze <- let floats = [0.5, 1.5, 2.0]
-473:3 -> ../functions.temper.md:273:7  { <- ns.forEach(count);
-474:5 -> ../functions.temper.md:273:7  const length = ns.length; <- ns.forEach(count);
-475:5 -> ../functions.temper.md:273:7  let i = 0; <- ns.forEach(count);
-476:5 -> ../functions.temper.md:273:7  while (i < length) { <- ns.forEach(count);
-477:7 -> ../functions.temper.md:273:7  const item = listedGet(/** @ <- ns.forEach(count);
-478:7 -> ../functions.temper.md:273:7  i = (i + 1) | 0; <- ns.forEach(count);
-479:7 -> ../functions.temper.md:273:18  count(item); <- count);
-482:3 -> ../functions.temper.md:274:7  mappedForEach(named, note); <- named.forEach(note);
-483:3 -> ../functions.temper.md:275:7  /** @type {readonly number[] <- let scaled = scaleAll(floats
-484:3 -> ../functions.temper.md:275:7  const scaled = scaleAll(floa <- let scaled = scaleAll(floats
-485:3 -> ../functions.temper.md:276:40  /** <- { (s: String): Int => if (s
-489:3 -> ../functions.temper.md:276:40  function fn10(s) { <- { (s: String): Int => if (s
-490:5 -> ../functions.temper.md:276:62  if (s === "c") { <- if (s == "c") { 1 } else { 2
-491:7 -> ../functions.temper.md:276:78  return 1; <- 1 } else { 2 } };
-493:7 -> ../functions.temper.md:276:89  return 2; <- 2 } };
-496:3 -> ../functions.temper.md:276:7  /** @type {readonly number[] <- let sizes = sizeAll(["ab", "
-497:3 -> ../functions.temper.md:276:7  const sizes = sizeAll(Object <- let sizes = sizeAll(["ab", "
-498:3 -> ../functions.temper.md:277:7  /** @type {readonly string[] <- let names = nameAll([1, 2])
-499:3 -> ../functions.temper.md:277:7  const names = nameAll(Object <- let names = nameAll([1, 2])
-500:3 -> ../functions.temper.md:278:7  /** @type {readonly number[] <- let halves = halveAll([1, 3]
-501:3 -> ../functions.temper.md:278:7  const halves = halveAll(Obje <- let halves = halveAll([1, 3]
-502:3 -> ../functions.temper.md:279:7  console.log(`primitive ${flo <- console.log("primitive ${sca
-503:3 -> ../functions.temper.md:280:7  console.log(`primitive ${lis <- console.log("primitive ${flo
-504:3 -> ../functions.temper.md:281:7  /** @type {readonly ((arg0: <- let scalers: List<Mapper<Flo
-505:3 -> ../functions.temper.md:281:7  const scalers = Object.freez <- let scalers: List<Mapper<Flo
-506:3 -> ../functions.temper.md:282:7  /** @type {((arg0: number) = <- let maybeTiny: Predicate<Flo
-507:3 -> ../functions.temper.md:282:7  const maybeTiny = tiny; <- let maybeTiny: Predicate<Flo
-508:3 -> ../functions.temper.md:283:7  /** @type {(arg0: number) => <- let tinyAgain = orNever(mayb
-509:3 -> ../functions.temper.md:283:7  const tinyAgain = orNever(ma <- let tinyAgain = orNever(mayb
-510:3 -> ../functions.temper.md:284:7  /** @type {readonly number[] <- let kept = floats.filter(may
-511:3 -> ../functions.temper.md:284:7  const kept = listedFilter(/* <- let kept = floats.filter(may
-512:3 -> ../functions.temper.md:285:7  console.log(`held ${float64T <- console.log("held ${scalers[
-513:3 -> ../functions.temper.md:286:7  /** @type {readonly ((arg0: <- let checks: List<Predicate<F
-514:3 -> ../functions.temper.md:286:7  const checks = Object.freeze <- let checks: List<Predicate<F
-515:3 -> ../functions.temper.md:287:7  /** @type {readonly ((arg0: <- let bumps: List<Mapper<Int,
-516:3 -> ../functions.temper.md:287:7  const bumps = Object.freeze( <- let bumps: List<Mapper<Int,
-517:3 -> ../functions.temper.md:288:7  console.log(`listed ${listed <- console.log("listed ${checks
-520:1 -> ../functions.temper.md:306:5  /** <- let applied<T>(f: Mapper<T,
-526:1 -> ../functions.temper.md:306:5  function applied(f, x) { <- let applied<T>(f: Mapper<T,
-526:10 -> ../functions.temper.md:306:9 (applied)  applied(f, x) { <- applied<T>(f: Mapper<T, T>,
-526:17 -> ../functions.temper.md:306:5  (f, x) { <- let applied<T>(f: Mapper<T,
-527:3 -> ../functions.temper.md:306:48  return f(x); <- f.apply(x) }
-530:1 -> ../functions.temper.md:307:5  /** <- let tinyOrNot(p: Predicate<F
-534:1 -> ../functions.temper.md:307:5  function tinyOrNot(p) { <- let tinyOrNot(p: Predicate<F
-534:10 -> ../functions.temper.md:307:9 (tinyOrNot)  tinyOrNot(p) { <- tinyOrNot(p: Predicate<Float
-534:19 -> ../functions.temper.md:307:5  (p) { <- let tinyOrNot(p: Predicate<F
-535:3 -> ../functions.temper.md:308:7  if (p != null) { <- if (p != null) { p.apply(0.5
-536:5 -> ../functions.temper.md:308:24  return p(0.5); <- p.apply(0.5) } else { false
-538:5 -> ../functions.temper.md:308:46  return false; <- false }
-542:1 -> ../functions.temper.md:314:5  function retally() { <- let retally(): Void { tallyN
-542:10 -> ../functions.temper.md:314:9 (retally)  retally() { <- retally(): Void { tallyNow =
-542:17 -> ../functions.temper.md:314:5  () { <- let retally(): Void { tallyN
-543:3 -> ../functions.temper.md:314:27  tallyNow = new Tally(2); <- tallyNow = new Tally(2); }
-546:1 -> ../functions.temper.md:316:5  /** @returns {Tally} */ <- let nextTally(): Tally { tal
-547:1 -> ../functions.temper.md:316:5  function nextTally() { <- let nextTally(): Tally { tal
-547:10 -> ../functions.temper.md:316:9 (nextTally)  nextTally() { <- nextTally(): Tally { tallies
-547:19 -> ../functions.temper.md:316:5  () { <- let nextTally(): Tally { tal
-548:3 -> ../functions.temper.md:316:30  tallies = (tallies + 1) | 0; <- tallies += 1; new Tally(tall
-549:3 -> ../functions.temper.md:316:44  return new Tally(Math.imul(t <- new Tally(tallies * 10) }
-552:1 -> ../functions.temper.md:318:5  /** @returns {string} */ <- let boundLocal(): String {
-553:1 -> ../functions.temper.md:318:5  function boundLocal() { <- let boundLocal(): String {
-553:10 -> ../functions.temper.md:318:9 (boundLocal)  boundLocal() { <- boundLocal(): String {
-553:20 -> ../functions.temper.md:318:5  () { <- let boundLocal(): String {
-554:3 -> ../functions.temper.md:319:7  let t = new Tally(3); <- var t = new Tally(3);
-555:3 -> ../functions.temper.md:320:7  /** @type {Counter} */ <- let g: Counter = t.get;
-556:3 -> ../functions.temper.md:320:7  let t$0; <- let g: Counter = t.get;
-557:3 -> ../functions.temper.md:320:7  { <- let g: Counter = t.get;
-558:5 -> ../functions.temper.md:320:24  const receiver = t; <- t.get;
-561:3 -> ../functions.temper.md:320:7  const g = t$0; <- let g: Counter = t.get;
-562:3 -> ../functions.temper.md:321:7  t = new Tally(4); <- t = new Tally(4);
-563:3 -> ../functions.temper.md:322:7  return `${g()} ${t.get()}`; <- "${g()} ${t.get()}"
-566:1 -> ../functions.temper.md:329:5  /** <- let factorialOf = fn (n: Int
-570:1 -> ../functions.temper.md:329:5  function factorialOf(n) { <- let factorialOf = fn (n: Int
-570:10 -> ../functions.temper.md:329:9 (factorialOf)  factorialOf(n) { <- factorialOf = fn (n: Int): I
-570:21 -> ../functions.temper.md:329:5  (n) { <- let factorialOf = fn (n: Int
-571:3 -> ../functions.temper.md:329:42  if (n <= 1) { <- if (n <= 1) { 1 } else { n *
-572:5 -> ../functions.temper.md:329:56  return 1; <- 1 } else { n * factorialOf(n
-574:5 -> ../functions.temper.md:329:67  return Math.imul(n, factoria <- n * factorialOf(n - 1) } };
-578:1 -> ../functions.temper.md:328:5  /** <- export let halfOf = fn (x: I
-582:1 -> ../functions.temper.md:328:5  export function halfOf(x) { <- export let halfOf = fn (x: I
-582:17 -> ../functions.temper.md:328:16 (halfOf)  halfOf(x) { <- halfOf = fn (x: Int): Int {
-582:23 -> ../functions.temper.md:328:5  (x) { <- export let halfOf = fn (x: I
-583:3 -> ../functions.temper.md:328:44  return (x / 2) | 0; <- x / 2 };
-586:1 -> ../functions.temper.md:330:5  /** @returns {number} */ <- let untypedLocal(): Int {
-587:1 -> ../functions.temper.md:330:5  function untypedLocal() { <- let untypedLocal(): Int {
-587:10 -> ../functions.temper.md:330:9 (untypedLocal)  untypedLocal() { <- untypedLocal(): Int {
-587:22 -> ../functions.temper.md:330:5  () { <- let untypedLocal(): Int {
-588:3 -> ../functions.temper.md:331:7  /** <- let thrice = fn (x: Int): In
-592:3 -> ../functions.temper.md:331:7  function thrice(x) { <- let thrice = fn (x: Int): In
-592:12 -> ../functions.temper.md:331:11 (thrice)  thrice(x) { <- thrice = fn (x: Int): Int {
-592:18 -> ../functions.temper.md:331:7  (x) { <- let thrice = fn (x: Int): In
-593:5 -> ../functions.temper.md:331:39  return Math.imul(x, 3); <- x * 3 };
-595:3 -> ../functions.temper.md:332:7  /** <- let countDown = fn (n: Int):
-599:3 -> ../functions.temper.md:332:7  function countDown(n) { <- let countDown = fn (n: Int):
-599:12 -> ../functions.temper.md:332:11 (countDown)  countDown(n) { <- countDown = fn (n: Int): Int
-599:21 -> ../functions.temper.md:332:7  (n) { <- let countDown = fn (n: Int):
-600:5 -> ../functions.temper.md:332:42  if (n <= 0) { <- if (n <= 0) { 0 } else { cou
-601:7 -> ../functions.temper.md:332:56  return 0; <- 0 } else { countDown(n - 1)
-603:7 -> ../functions.temper.md:332:67  return (countDown((n - 1) | <- countDown(n - 1) + 2 } };
-606:3 -> ../functions.temper.md:333:7  return (((thrice(2) + applyT <- thrice(2) + applyTo(thrice,
-609:1 -> ../functions.temper.md:338:5  /** @returns {number} */ <- let solvedLocal(): Int {
-610:1 -> ../functions.temper.md:338:5  function solvedLocal() { <- let solvedLocal(): Int {
-610:10 -> ../functions.temper.md:338:9 (solvedLocal)  solvedLocal() { <- solvedLocal(): Int {
-610:21 -> ../functions.temper.md:338:5  () { <- let solvedLocal(): Int {
-611:3 -> ../functions.temper.md:339:7  /** @type {readonly number[] <- let doubled = [1, 2, 3].map
-612:3 -> ../functions.temper.md:339:7  const doubled = listedMap(/* <- let doubled = [1, 2, 3].map
-613:3 -> ../functions.temper.md:340:7  return listedGet(/** @type { <- doubled[2]
-627:1 -> ../functions.temper.md:73:5  class Scaler extends type() <- class Scaler {
-627:7 -> ../functions.temper.md:73:11 (Scaler)  Scaler extends type() { <- Scaler {
-627:13 -> ../functions.temper.md:73:5   extends type() { <- class Scaler {
-628:3 -> ../functions.temper.md:74:21  /** <- triple(x: Int): Int { x * 3
-632:3 -> ../functions.temper.md:74:21  static triple(x) { <- triple(x: Int): Int { x * 3
-632:10 -> ../functions.temper.md:74:21 (triple)  triple(x) { <- triple(x: Int): Int { x * 3
-633:5 -> ../functions.temper.md:74:43  return Math.imul(x, 3); <- x * 3 }
-637:1 -> ../functions.temper.md:77:5  class Button extends type() <- class Button(public label: S
-637:7 -> ../functions.temper.md:77:11 (Button)  Button extends type() { <- Button(public label: String,
-637:13 -> ../functions.temper.md:77:5   extends type() { <- class Button(public label: S
-638:3 -> ../functions.temper.md:77:25  /** @type {string} */ <- label: String, public onPres
-639:3 -> ../functions.temper.md:77:25  #label; <- label: String, public onPres
-640:3 -> ../functions.temper.md:77:47  /** @type {Counter} */ <- onPress: Counter) {
-641:3 -> ../functions.temper.md:77:47  #onPress; <- onPress: Counter) {
-651:3 -> ../functions.temper.md:77:5  /** <- class Button(public label: S
-655:3 -> ../functions.temper.md:77:5  constructor(label, onPress) <- class Button(public label: S
-657:5 -> ../functions.temper.md:77:25  this.#label = label; <- label: String, public onPres
-658:5 -> ../functions.temper.md:77:47  this.#onPress = onPress; <- onPress: Counter) {
-661:3 -> ../functions.temper.md:77:25  /** @returns {string} */ <- label: String, public onPres
-662:3 -> ../functions.temper.md:77:25  get label() { <- label: String, public onPres
-662:7 -> ../functions.temper.md:77:25 (label)  label() { <- label: String, public onPres
-666:3 -> ../functions.temper.md:77:47  /** @returns {Counter} */ <- onPress: Counter) {
-667:3 -> ../functions.temper.md:77:47  get onPress() { <- onPress: Counter) {
-667:7 -> ../functions.temper.md:77:47 (onPress)  onPress() { <- onPress: Counter) {
-671:3 -> ../functions.temper.md:78:14  /** @returns {string} */ <- press(): String { "${label}
-672:3 -> ../functions.temper.md:78:14 (press)  press() { <- press(): String { "${label}
-673:5 -> ../functions.temper.md:78:32  return `${this.#label} ${thi <- "${label} ${onPress()}" }
-677:1 -> ../functions.temper.md:159:5  class Gate extends type() { <- class Gate() {
-677:7 -> ../functions.temper.md:159:11 (Gate)  Gate extends type() { <- Gate() {
-677:11 -> ../functions.temper.md:159:5   extends type() { <- class Gate() {
-678:3 -> ../functions.temper.md:160:17  /** @type {IntOp | null} */ <-  check: IntOp? = null;
-679:3 -> ../functions.temper.md:160:17  #check; <-  check: IntOp? = null;
-681:3 -> ../functions.temper.md:159:5  constructor() { <- class Gate() {
-683:5 -> ../functions.temper.md:160:17  this.#check = null; <-  check: IntOp? = null;
-686:3 -> ../functions.temper.md:160:17  /** @returns {IntOp | null} <-  check: IntOp? = null;
-687:3 -> ../functions.temper.md:160:17  get check() { <-  check: IntOp? = null;
-687:7 -> ../functions.temper.md:160:18 (check)  check() { <- check: IntOp? = null;
-691:3 -> ../functions.temper.md:160:17  /** @param {IntOp | null} va <-  check: IntOp? = null;
-692:3 -> ../functions.temper.md:160:17  set check(value) { <-  check: IntOp? = null;
-692:7 -> ../functions.temper.md:160:18 (check)  check(value) { <- check: IntOp? = null;
-696:3 -> ../functions.temper.md:161:14  /** <- allows(n: Int): Boolean {
-700:3 -> ../functions.temper.md:161:14 (allows)  allows(n) { <- allows(n: Int): Boolean {
-701:5 -> ../functions.temper.md:162:9  const c = this.#check; <- let c = check;
-702:5 -> ../functions.temper.md:163:9  if (c == null) { <- c == null || c(n) > 0
-703:7 -> ../functions.temper.md:163:9  return true; <- c == null || c(n) > 0
-705:7 -> ../functions.temper.md:163:22  return c(n) > 0; <- c(n) > 0
-709:3 -> ../functions.temper.md:165:14  /** <- passed(n: Int): Int {
-713:3 -> ../functions.temper.md:165:14 (passed)  passed(n) { <- passed(n: Int): Int {
-714:5 -> ../functions.temper.md:166:9  const c = this.#check; <- let c = check;
-715:5 -> ../functions.temper.md:167:9  if (c != null) { <- if (c != null) { c(n) } else
-716:7 -> ../functions.temper.md:167:26  return c(n); <- c(n) } else { n }
-718:7 -> ../functions.temper.md:167:40  return n; <- n }
-756:1 -> ../functions.temper.md:311:5  class Tally extends type() { <- class Tally(public n: Int) {
-756:7 -> ../functions.temper.md:311:11 (Tally)  Tally extends type() { <- Tally(public n: Int) { publi
-756:12 -> ../functions.temper.md:311:5   extends type() { <- class Tally(public n: Int) {
-757:3 -> ../functions.temper.md:311:24  /** @type {number} */ <- n: Int) { public get(): Int
-758:3 -> ../functions.temper.md:311:24  #n; <- n: Int) { public get(): Int
-760:3 -> ../functions.temper.md:311:5  /** @param {number} n */ <- class Tally(public n: Int) {
-761:3 -> ../functions.temper.md:311:5  constructor(n) { <- class Tally(public n: Int) {
-763:5 -> ../functions.temper.md:311:24  this.#n = n; <- n: Int) { public get(): Int
-766:3 -> ../functions.temper.md:311:24  /** @returns {number} */ <- n: Int) { public get(): Int
-767:3 -> ../functions.temper.md:311:24  get n() { <- n: Int) { public get(): Int
-767:7 -> ../functions.temper.md:311:24 (n)  n() { <- n: Int) { public get(): Int
-771:3 -> ../functions.temper.md:311:41  /** @returns {number} */ <- get(): Int { n } }
-772:3 -> ../functions.temper.md:311:41 (get)  get() { <- get(): Int { n } }
-773:5 -> ../functions.temper.md:311:54  return this.#n; <- n } }
-799:1 -> ../functions.temper.md:81:5  const counter = makeCounter( <- let counter = makeCounter(10
-800:1 -> ../functions.temper.md:82:5  counter(); <- counter();
-801:1 -> ../functions.temper.md:83:5  console.log(`count ${counter <- console.log("count ${counter
-802:1 -> ../functions.temper.md:84:5  const other = makeCounter(0) <- let other = makeCounter(0);
-803:1 -> ../functions.temper.md:85:5  console.log(`other ${other() <- console.log("other ${other()
-804:1 -> ../functions.temper.md:86:5  const addTwo = twice(addOne) <- let addTwo = twice(addOne);
-805:1 -> ../functions.temper.md:87:5  console.log(`twice ${addTwo( <- console.log("twice ${addTwo(
-806:1 -> ../functions.temper.md:88:5  console.log(`triple ${applyT <- console.log("triple ${applyT
-807:1 -> ../functions.temper.md:89:5  /** @type {readonly number[] <- let ns: List<Int> = [5, 2, 8
-808:1 -> ../functions.temper.md:89:5  const ns = Object.freeze([5, <- let ns: List<Int> = [5, 2, 8
-809:1 -> ../functions.temper.md:90:5  /** @type {readonly number[] <- let doubled = ns.map { (n: I
-810:1 -> ../functions.temper.md:90:5  const doubled = listedMap(/* <- let doubled = ns.map { (n: I
-811:1 -> ../functions.temper.md:91:5  /** @type {readonly number[] <- let big = doubled.filter { (
-812:1 -> ../functions.temper.md:91:5  const big = listedFilter(/** <- let big = doubled.filter { (
-813:1 -> ../functions.temper.md:92:5  console.log(listedJoin(/** @ <- console.log(big.join(", ") {
-814:1 -> ../functions.temper.md:93:5  /** @type {readonly number[] <- let order = ns.sorted { (a:
-815:1 -> ../functions.temper.md:93:5  const order = listedSorted(/ <- let order = ns.sorted { (a:
-816:1 -> ../functions.temper.md:94:5  console.log(listedJoin(/** @ <- console.log(order.join(" ")
-817:1 -> ../functions.temper.md:95:5  let total = 0; <- var total = 0;
-818:1 -> ../functions.temper.md:96:5  { <- ns.forEach { (n: Int): Void
-819:3 -> ../functions.temper.md:96:5  const length = ns.length; <- ns.forEach { (n: Int): Void
-820:3 -> ../functions.temper.md:96:5  let i2 = 0; <- ns.forEach { (n: Int): Void
-821:3 -> ../functions.temper.md:96:5  while (i2 < length) { <- ns.forEach { (n: Int): Void
-822:5 -> ../functions.temper.md:96:5  const n = listedGet(/** @typ <- ns.forEach { (n: Int): Void
-823:5 -> ../functions.temper.md:96:5  i2 = (i2 + 1) | 0; <- ns.forEach { (n: Int): Void
-824:5 -> ../functions.temper.md:96:36  total = (total + n) | 0; <- total += n; };
-827:1 -> ../functions.temper.md:97:5  console.log(`total ${total}` <- console.log("total ${total}"
-828:1 -> ../functions.temper.md:98:5  const button = new Button("h <- let button = new Button("hit
-829:1 -> ../functions.temper.md:99:5  button.press(); <- button.press();
-830:1 -> ../functions.temper.md:100:5  console.log(button.press()); <- console.log(button.press());
-831:1 -> ../functions.temper.md:101:5  /** @type {Counter[]} */ <- let makers = new ListBuilder
-832:1 -> ../functions.temper.md:101:5  const makers = []; <- let makers = new ListBuilder
-833:1 -> ../functions.temper.md:102:5  { <- for (var i = 0; i < 3; i +=
-834:3 -> ../functions.temper.md:102:10  let i = 0; <- var i = 0; i < 3; i += 1) {
-835:3 -> ../functions.temper.md:102:5  while (i < 3) { <- for (var i = 0; i < 3; i +=
-836:5 -> ../functions.temper.md:103:7  const k = Math.imul(i, 10); <- let k = i * 10;
-837:5 -> ../functions.temper.md:104:7  makers.push(() => k); <- makers.add(fn (): Int { k })
-838:5 -> ../functions.temper.md:102:28  i = (i + 1) | 0; <- i += 1) {
-841:1 -> ../functions.temper.md:106:5  console.log(listedJoin(maker <- console.log(makers.join(" ")
-843:1 -> ../functions.temper.md:111:14  /** <- { (): GeneratorResult<Empty>
-847:1 -> ../functions.temper.md:111:14  function* fn8(doAwait) { <- { (): GeneratorResult<Empty>
-848:3 -> ../functions.temper.md:112:7  /** @type {Counter[]} */ <- let fs = new ListBuilder<Cou
-849:3 -> ../functions.temper.md:112:7  const fs = []; <- let fs = new ListBuilder<Cou
-850:3 -> ../functions.temper.md:113:7  { <- for (var i = 0; i < 3; i +=
-851:5 -> ../functions.temper.md:113:12  let i = 0; <- var i = 0; i < 3; i += 1) {
-852:5 -> ../functions.temper.md:113:7  while (i < 3) { <- for (var i = 0; i < 3; i +=
-853:7 -> ../functions.temper.md:114:9  const j = Math.imul(i, 10); <- let j = i * 10;
-854:7 -> ../functions.temper.md:115:9  fs.push(() => j); <- fs.add(fn (): Int { j });
-855:7 -> ../functions.temper.md:116:9  yield; <- yield;
-856:7 -> ../functions.temper.md:117:9  fs.push(() => (j + 1) | 0); <- fs.add(fn (): Int { j + 1 })
-857:7 -> ../functions.temper.md:113:30  i = (i + 1) | 0; <- i += 1) {
-860:3 -> ../functions.temper.md:119:7  console.log(listedJoin(fs, " <- console.log(fs.join(" ") { (
-861:3 -> ../functions.temper.md:120:7  yield; <- yield;
-864:1 -> ../functions.temper.md:111:5  drive(5, adaptAwaiter(fn8)); <- drive(5) { (): GeneratorResu
-865:1 -> ../functions.temper.md:139:5  console.log(`sum ${sumFrom(n <- console.log("sum ${sumFrom(n
-866:1 -> ../functions.temper.md:158:5  console.log(`climb ${climb(0 <- console.log("climb ${climb(0
-867:1 -> ../functions.temper.md:170:5  const gate = new Gate(); <- let gate = new Gate();
-868:1 -> ../functions.temper.md:171:5  console.log(`gate ${gate.all <- console.log("gate ${gate.all
-869:1 -> ../functions.temper.md:172:5  gate.check = (x) => (x - 1) <- gate.check = fn (x: Int): In
-870:1 -> ../functions.temper.md:173:5  console.log(`gate ${gate.all <- console.log("gate ${gate.all
-871:1 -> ../functions.temper.md:199:5  const none = gate.allows(0) <- let none: Int? = if (gate.al
-872:1 -> ../functions.temper.md:200:5  console.log(`${stringIsPalin <- console.log("${"step on no p
-873:1 -> ../functions.temper.md:201:5  console.log(`${intOrZero(non <- console.log("${none.orZero()
-874:1 -> ../functions.temper.md:202:5  console.log(`${stringPadded( <- console.log("${"ab".padded(2
-875:1 -> ../functions.temper.md:203:5  console.log(`${gate.passed(4 <- console.log("${gate.passed(4
-876:1 -> ../functions.temper.md:204:5  /** @type {readonly string[] <- let tags = ns.map<String> {
-877:1 -> ../functions.temper.md:204:5  const tags = listedMap(/** @ <- let tags = ns.map<String> {
-878:1 -> ../functions.temper.md:205:5  const digits = listedReduceF <- let digits = ns.reduceFrom<S
-879:1 -> ../functions.temper.md:206:5  /** @type {Map<string, numbe <- let named = new Map([new Pai
-880:1 -> ../functions.temper.md:206:5  const named = mapConstructor <- let named = new Map([new Pai
-881:1 -> ../functions.temper.md:207:5  /** @type {readonly string[] <- let entries = named.toListWi
-882:1 -> ../functions.temper.md:207:5  const entries = mappedToList <- let entries = named.toListWi
-883:1 -> ../functions.temper.md:208:5  console.log(`${listedGet(/** <- console.log("${tags[0]}${tag
-884:1 -> ../functions.temper.md:211:5  const hashed = listFirstThro <- let hashed = [3].firstThroug
-885:1 -> ../functions.temper.md:212:5  const bumped = listFirstThro <- let bumped = [3].firstThroug
-886:1 -> ../functions.temper.md:213:5  console.log(`${hashed} ${bum <- console.log("${hashed} ${bum
-887:1 -> ../functions.temper.md:216:5  const viaStep = addTwo; <- let viaStep = Step(addTwo);
-888:1 -> ../functions.temper.md:217:5  const backToOp = viaStep; <- let backToOp = IntOp(viaStep
-889:1 -> ../functions.temper.md:218:5  const stepRef = addOne; <- let stepRef = Step(addOne);
-890:1 -> ../functions.temper.md:219:5  /** @type {Mapping<number, n <- let mapping: Mapping<Int, In
-891:1 -> ../functions.temper.md:219:5  const mapping = stepRef; <- let mapping: Mapping<Int, In
-892:1 -> ../functions.temper.md:220:5  /** @type {Mapping<number, n <- let explicit = Mapping<Int,
-893:1 -> ../functions.temper.md:220:5  const explicit = viaStep; <- let explicit = Mapping<Int,
-894:1 -> ../functions.temper.md:221:5  console.log(`converted ${via <- console.log("converted ${via
-895:1 -> ../functions.temper.md:229:5  /** @type {readonly number[] <- let odd = kept(ns) { (n: Int
-896:1 -> ../functions.temper.md:229:5  const odd = kept(ns, (n) => <- let odd = kept(ns) { (n: Int
-897:1 -> ../functions.temper.md:230:5  /** @type {readonly number[] <- let down = ordered(ns) { (a:
-898:1 -> ../functions.temper.md:230:5  const down = ordered(ns, (a, <- let down = ordered(ns) { (a:
-899:1 -> ../functions.temper.md:231:5  const sum = summed(ns, (a, n <- let sum = summed(ns) { (a: I
-900:1 -> ../functions.temper.md:232:5  /** @type {readonly string[] <- let pairs = shown(named) { (
-901:1 -> ../functions.temper.md:232:5  const pairs = shown(named, ( <- let pairs = shown(named) { (
-902:1 -> ../functions.temper.md:235:5  /** @type {(arg0: number, ar <- let reversed: Comparator<Int
-903:1 -> ../functions.temper.md:235:5  const reversed = backwards; <- let reversed: Comparator<Int
-904:1 -> ../functions.temper.md:236:5  const viaOrder = reversed; <- let viaOrder = IntOrder(reve
-905:1 -> ../functions.temper.md:237:5  /** @type {readonly number[] <- let back = ordered(ns, Compa
-906:1 -> ../functions.temper.md:237:5  const back = ordered(ns, via <- let back = ordered(ns, Compa
-907:1 -> ../functions.temper.md:240:5  /** @type {IntOp} */ <- let widened: IntOp = orZero;
-908:1 -> ../functions.temper.md:240:5  const widened = (x) => orZer <- let widened: IntOp = orZero;
-909:1 -> ../functions.temper.md:241:5  /** @type {MaybeInt} */ <- let maybeRef: MaybeInt = add
-910:1 -> ../functions.temper.md:241:5  const maybeRef = (n) => addO <- let maybeRef: MaybeInt = add
-911:1 -> ../functions.temper.md:242:5  /** @type {MaybeInt} */ <- let maybeVal = MaybeInt(wide
-912:1 -> ../functions.temper.md:242:5  let t$1; <- let maybeVal = MaybeInt(wide
-913:1 -> ../functions.temper.md:242:5  { <- let maybeVal = MaybeInt(wide
-914:3 -> ../functions.temper.md:242:29  const f = widened; <- widened);
-917:1 -> ../functions.temper.md:242:5  const maybeVal = t$1; <- let maybeVal = MaybeInt(wide
-918:1 -> ../functions.temper.md:243:5  let seen = ""; <- var seen = "";
-920:1 -> ../functions.temper.md:244:20  /** <- { (k: String, v: Int): Void
-924:1 -> ../functions.temper.md:244:20  function fn23(k, v) { <- { (k: String, v: Int): Void
-925:3 -> ../functions.temper.md:244:51  seen = seen + k; <- seen = "${seen}${k}"; };
-928:1 -> ../functions.temper.md:244:5  visited(named, fn23); <- visited(named) { (k: String,
-929:1 -> ../functions.temper.md:245:5  console.log(`roles ${listedJ <- console.log("roles ${odd.joi
-930:1 -> ../functions.temper.md:247:5  console.log(`adapted ${orZer <- console.log("adapted ${widen
-931:1 -> ../functions.temper.md:290:5  primitiveRoles(); <- primitiveRoles();
-932:1 -> ../functions.temper.md:293:5  /** @type {Pred} */ <- let positive: Pred = fn (x)
-933:1 -> ../functions.temper.md:293:5  const positive = (x) => x > <- let positive: Pred = fn (x)
-934:1 -> ../functions.temper.md:294:5  /** @type {IntOp} */ <- let doubler: IntOp = fn (x:
-935:1 -> ../functions.temper.md:294:5  const doubler = (x) => Math. <- let doubler: IntOp = fn (x:
-936:1 -> ../functions.temper.md:295:5  let consumed = 0; <- var consumed = 0;
-938:1 -> ../functions.temper.md:296:34  /** @param {number} n */ <- fn (n) { consumed += n; };
-939:1 -> ../functions.temper.md:296:34  function fn28(n) { <- fn (n) { consumed += n; };
-940:3 -> ../functions.temper.md:296:43  consumed = (consumed + n) | <- consumed += n; };
-943:1 -> ../functions.temper.md:296:5  /** @type {(arg0: number) => <- let consume: Consumer<Int> =
-944:1 -> ../functions.temper.md:296:5  const consume = fn28; <- let consume: Consumer<Int> =
-945:1 -> ../functions.temper.md:297:5  const maybeDouble = positive <- let maybeDouble: IntOp? = if
-946:1 -> ../functions.temper.md:298:5  if (maybeDouble != null) { <- if (maybeDouble != null) {
-947:3 -> ../functions.temper.md:299:7  console.log(`module ${positi <- console.log("module ${positi
-949:1 -> ../functions.temper.md:301:5  consume(1); <- consume(1);
-950:1 -> ../functions.temper.md:302:5  consume(2); <- consume.apply(2);
-951:1 -> ../functions.temper.md:303:5  /** @type {(arg0: number) => <- let shownAs: Mapper<Int, Str
-952:1 -> ../functions.temper.md:303:5  const shownAs = (n) => `n${n <- let shownAs: Mapper<Int, Str
-953:1 -> ../functions.temper.md:304:5  /** @type {(arg0: number) => <- let plusOne: Mapper<Int, Int
-954:1 -> ../functions.temper.md:304:5  const plusOne = addOne; <- let plusOne: Mapper<Int, Int
-955:1 -> ../functions.temper.md:305:5  /** @type {(arg0: number, ar <- let cmp: Comparator<Int> = f
-956:1 -> ../functions.temper.md:305:5  const cmp = (a, b) => (a - b <- let cmp: Comparator<Int> = f
-957:1 -> ../functions.temper.md:310:5  console.log(`applied ${posit <- console.log("applied ${posit
-958:1 -> ../functions.temper.md:312:5  let tallyNow = new Tally(1); <- var tallyNow = new Tally(1);
-959:1 -> ../functions.temper.md:313:5  /** @type {Counter} */ <- let boundEarly: Counter = ta
-960:1 -> ../functions.temper.md:313:5  let t$2; <- let boundEarly: Counter = ta
-961:1 -> ../functions.temper.md:313:5  { <- let boundEarly: Counter = ta
-962:3 -> ../functions.temper.md:313:31  const receiver = tallyNow; <- tallyNow.get;
-965:1 -> ../functions.temper.md:313:5  const boundEarly = t$2; <- let boundEarly: Counter = ta
-966:1 -> ../functions.temper.md:315:5  let tallies = 0; <- var tallies = 0;
-967:1 -> ../functions.temper.md:317:5  /** @type {Counter} */ <- let fromNext: Counter = next
-968:1 -> ../functions.temper.md:317:5  let t$3; <- let fromNext: Counter = next
-969:1 -> ../functions.temper.md:317:5  { <- let fromNext: Counter = next
-970:3 -> ../functions.temper.md:317:29  const receiver2 = nextTally( <- nextTally().get;
-973:1 -> ../functions.temper.md:317:5  const fromNext = t$3; <- let fromNext: Counter = next
-974:1 -> ../functions.temper.md:324:5  retally(); <- retally();
-975:1 -> ../functions.temper.md:325:5  console.log(`bound ${boundEa <- console.log("bound ${boundEa
-976:1 -> ../functions.temper.md:327:5  const earlyFactorial = facto <- let earlyFactorial = factori
-977:1 -> ../functions.temper.md:335:5  console.log(`declared ${earl <- console.log("declared ${earl
-978:1 -> ../functions.temper.md:337:5  /** @type {readonly string[] <- let solvedShown = [1, 22].ma
-979:1 -> ../functions.temper.md:337:5  const solvedShown = listedMa <- let solvedShown = [1, 22].ma
-980:1 -> ../functions.temper.md:342:5  /** @type {readonly string[] <- let marked = [3, 4].map<Stri
-981:1 -> ../functions.temper.md:342:5  const marked = listedMap(/** <- let marked = [3, 4].map<Stri
-982:1 -> ../functions.temper.md:344:5  /** @type {Wide} */ <- export let wideSum: Wide = f
-983:1 -> ../functions.temper.md:344:5  export const wideSum = (a1, <- export let wideSum: Wide = f
-984:1 -> ../functions.temper.md:347:5  console.log(`solved ${listed <- console.log("solved ${solved
+23:1 -> ../functions.temper.md:61:5  /** <- let makeCounter(start: Int):
+27:1 -> ../functions.temper.md:61:5  function makeCounter(start) <- let makeCounter(start: Int):
+27:10 -> ../functions.temper.md:61:9 (makeCounter)  makeCounter(start) { <- makeCounter(start: Int): Cou
+27:21 -> ../functions.temper.md:61:5  (start) { <- let makeCounter(start: Int):
+28:3 -> ../functions.temper.md:62:7  let count = start; <- var count = start;
+29:3 -> ../functions.temper.md:63:7  /** @returns {number} */ <- fn (): Int {
+30:3 -> ../functions.temper.md:63:7  function fn() { <- fn (): Int {
+31:5 -> ../functions.temper.md:64:9  count = (count + 1) | 0; <- count += 1;
+32:5 -> ../functions.temper.md:65:9  return count; <- count
+34:3 -> ../functions.temper.md:63:7  return fn; <- fn (): Int {
+37:1 -> ../functions.temper.md:69:5  /** <- let twice(f: IntOp): IntOp {
+41:1 -> ../functions.temper.md:69:5  function twice(f) { <- let twice(f: IntOp): IntOp {
+41:10 -> ../functions.temper.md:69:9 (twice)  twice(f) { <- twice(f: IntOp): IntOp {
+41:15 -> ../functions.temper.md:69:5  (f) { <- let twice(f: IntOp): IntOp {
+42:3 -> ../functions.temper.md:70:7  return (x) => f(f(x)); <- fn (x: Int): Int { f(f(x)) }
+45:1 -> ../functions.temper.md:73:5  /** <- let applyTo(f: IntOp, x: Int
+50:1 -> ../functions.temper.md:73:5  function applyTo(f, x) { <- let applyTo(f: IntOp, x: Int
+50:10 -> ../functions.temper.md:73:9 (applyTo)  applyTo(f, x) { <- applyTo(f: IntOp, x: Int): I
+50:17 -> ../functions.temper.md:73:5  (f, x) { <- let applyTo(f: IntOp, x: Int
+51:3 -> ../functions.temper.md:73:42  return f(x); <- f(x) }
+54:1 -> ../functions.temper.md:75:5  /** <- let addOne(x: Int): Int { x
+58:1 -> ../functions.temper.md:75:5  function addOne(x) { <- let addOne(x: Int): Int { x
+58:10 -> ../functions.temper.md:75:9 (addOne)  addOne(x) { <- addOne(x: Int): Int { x + 1
+58:16 -> ../functions.temper.md:75:5  (x) { <- let addOne(x: Int): Int { x
+59:3 -> ../functions.temper.md:75:31  return (x + 1) | 0; <- x + 1 }
+62:1 -> ../functions.temper.md:111:5  /** <- let drive(steps: Int, body:
+66:1 -> ../functions.temper.md:111:5  function drive(steps, body) <- let drive(steps: Int, body:
+66:10 -> ../functions.temper.md:111:9 (drive)  drive(steps, body) { <- drive(steps: Int, body: Supp
+66:15 -> ../functions.temper.md:111:5  (steps, body) { <- let drive(steps: Int, body:
+67:3 -> ../functions.temper.md:112:7  /** @type {Generator<{}>} */ <- let g = body();
+68:3 -> ../functions.temper.md:112:7  const g = body(); <- let g = body();
+69:3 -> ../functions.temper.md:113:7  { <- for (var s = 0; s < steps; s
+70:5 -> ../functions.temper.md:113:12  let s = 0; <- var s = 0; s < steps; s += 1
+71:5 -> ../functions.temper.md:113:7  while (s < steps) { <- for (var s = 0; s < steps; s
+72:7 -> ../functions.temper.md:113:44  g.next(); <- g.nextSafe(); }
+73:7 -> ../functions.temper.md:113:34  s = (s + 1) | 0; <- s += 1) { g.nextSafe(); }
+78:1 -> ../functions.temper.md:126:5  /** <- let sumFrom(xs: List<Int>, l
+83:1 -> ../functions.temper.md:126:5  function sumFrom(xs, least) <- let sumFrom(xs: List<Int>, l
+83:10 -> ../functions.temper.md:126:9 (sumFrom)  sumFrom(xs, least) { <- sumFrom(xs: List<Int>, least
+83:17 -> ../functions.temper.md:126:5  (xs, least) { <- let sumFrom(xs: List<Int>, l
+84:3 -> ../functions.temper.md:127:7  let sum = 0; <- var sum = 0;
+85:3 -> ../functions.temper.md:128:7  { <- for (let x of xs) {
+86:5 -> ../functions.temper.md:128:7  const length = xs.length; <- for (let x of xs) {
+87:5 -> ../functions.temper.md:128:7  let i = 0; <- for (let x of xs) {
+88:5 -> ../functions.temper.md:128:7  while (i < length) { <- for (let x of xs) {
+89:7 -> ../functions.temper.md:128:7  const x = listedGet(/** @typ <- for (let x of xs) {
+90:7 -> ../functions.temper.md:128:7  i = (i + 1) | 0; <- for (let x of xs) {
+91:7 -> ../functions.temper.md:129:9  if (x < least) { <- if (x < least) { continue; }
+92:9 -> ../functions.temper.md:129:26  continue; <- continue; }
+94:7 -> ../functions.temper.md:130:9  sum = (sum + x) | 0; <- sum += x;
+97:3 -> ../functions.temper.md:132:7  return sum; <- sum
+100:1 -> ../functions.temper.md:134:5  /** <- let doubles(s: String): Int
+104:1 -> ../functions.temper.md:134:5  function doubles(s) { <- let doubles(s: String): Int
+104:10 -> ../functions.temper.md:134:9 (doubles)  doubles(s) { <- doubles(s: String): Int {
+104:17 -> ../functions.temper.md:134:5  (s) { <- let doubles(s: String): Int
+105:3 -> ../functions.temper.md:135:7  let n = 0; <- var n = 0;
+106:3 -> ../functions.temper.md:136:7  const end = s.length; <- let end = s.end;
+107:3 -> ../functions.temper.md:137:7  { <- for (var i = String.begin, p
+108:5 -> ../functions.temper.md:137:12  let i = 0; <- var i = String.begin, prev =
+109:5 -> ../functions.temper.md:137:12  let prev = i; <- var i = String.begin, prev =
+110:5 -> ../functions.temper.md:137:7  while (i - end < 0) { <- for (var i = String.begin, p
+111:7 -> ../functions.temper.md:138:9  if (prev - i < 0 && stringGe <- if (prev < i && s[prev] == s
+112:9 -> ../functions.temper.md:138:44  n = (n + 1) | 0; <- n += 1; }
+114:7 -> ../functions.temper.md:139:9  prev = i; <- prev = i;
+115:7 -> ../functions.temper.md:137:53  i = stringNext(s, i); <- i = s.next(i)) {
+118:3 -> ../functions.temper.md:141:7  return n; <- n
+121:1 -> ../functions.temper.md:144:5  /** <- let climb(x: Int): Int {
+125:1 -> ../functions.temper.md:144:5  function climb(x) { <- let climb(x: Int): Int {
+125:10 -> ../functions.temper.md:144:9 (climb)  climb(x) { <- climb(x: Int): Int {
+125:15 -> ../functions.temper.md:144:5  (x) { <- let climb(x: Int): Int {
+126:3 -> ../functions.temper.md:145:7  /** @type {number} */ <- var d = when (x) {
+127:3 -> ../functions.temper.md:145:7  let d; <- var d = when (x) {
+128:3 -> ../functions.temper.md:146:14  if (x === 0) { <- do {
+129:5 -> ../functions.temper.md:147:11  /** <- let down(n: Int): Int { if (
+133:5 -> ../functions.temper.md:147:11  function down(n) { <- let down(n: Int): Int { if (
+133:14 -> ../functions.temper.md:147:15 (down)  down(n) { <- down(n: Int): Int { if (n <=
+133:18 -> ../functions.temper.md:147:11  (n) { <- let down(n: Int): Int { if (
+134:7 -> ../functions.temper.md:147:35  if (n <= x) { <- if (n <= x) { 0 } else { dow
+135:9 -> ../functions.temper.md:147:49  return 0; <- 0 } else { down(n - 1) + 1 }
+137:9 -> ../functions.temper.md:147:60  return (down((n - 1) | 0) + <- down(n - 1) + 1 } }
+140:5 -> ../functions.temper.md:148:11  d = down(3); <- down(3)
+142:5 -> ../functions.temper.md:150:17  return -1; <- return -1;
+144:3 -> ../functions.temper.md:152:7  d = (d + 1) | 0; <- d += 1;
+145:3 -> ../functions.temper.md:153:7  { <- when (d) {
+146:5 -> ../functions.temper.md:154:14  if (d === 4) { <- do {
+147:7 -> ../functions.temper.md:155:11  const top = (d + 1) | 0; <- let top = d + 1;
+148:7 -> ../functions.temper.md:156:11  /** <- let up(n: Int): Int { if (n
+152:7 -> ../functions.temper.md:156:11  function up(n) { <- let up(n: Int): Int { if (n
+152:16 -> ../functions.temper.md:156:15 (up)  up(n) { <- up(n: Int): Int { if (n >= t
+152:18 -> ../functions.temper.md:156:11  (n) { <- let up(n: Int): Int { if (n
+153:9 -> ../functions.temper.md:156:33  if (n >= top) { <- if (n >= top) { n } else { u
+154:11 -> ../functions.temper.md:156:49  return n; <- n } else { up(n + 1) } }
+156:11 -> ../functions.temper.md:156:60  return up((n + 1) | 0); <- up(n + 1) } }
+159:7 -> ../functions.temper.md:157:11  return up(d); <- up(d)
+161:7 -> ../functions.temper.md:159:17  return d; <- d
+166:1 -> ../functions.temper.md:179:5  /** <- @extension("isPalindrome")
+170:1 -> ../functions.temper.md:179:5  function stringIsPalindrome( <- @extension("isPalindrome")
+170:10 -> ../functions.temper.md:180:9 (stringIsPalindrome)  stringIsPalindrome(s) { <- stringIsPalindrome(s: String
+170:28 -> ../functions.temper.md:179:5  (s) { <- @extension("isPalindrome")
+171:3 -> ../functions.temper.md:181:7  let i = 0; <- var i = String.begin;
+172:3 -> ../functions.temper.md:182:7  let j = s.length; <- var j = s.end;
+173:3 -> ../functions.temper.md:183:7  while (i - j < 0) { <- while (i < j) {
+174:5 -> ../functions.temper.md:184:9  j = stringPrev(s, j); <- j = s.prev(j);
+175:5 -> ../functions.temper.md:185:9  if (stringGet(s, i) !== stri <- if (s[i] != s[j]) { return f
+176:7 -> ../functions.temper.md:185:29  return false; <- return false }
+178:5 -> ../functions.temper.md:186:9  i = stringNext(s, i); <- i = s.next(i);
+180:3 -> ../functions.temper.md:188:7  return true; <- return true
+183:1 -> ../functions.temper.md:190:5  /** <- @extension("orZero") let int
+187:1 -> ../functions.temper.md:190:5  function intOrZero(n) { <- @extension("orZero") let int
+187:10 -> ../functions.temper.md:190:30 (intOrZero)  intOrZero(n) { <- intOrZero(n: Int?): Int { n
+187:19 -> ../functions.temper.md:190:5  (n) { <- @extension("orZero") let int
+188:3 -> ../functions.temper.md:190:56  { <- n ?? 0 }
+189:5 -> ../functions.temper.md:190:56  if (n == null) { <- n ?? 0 }
+190:7 -> ../functions.temper.md:190:61  return 0; <- 0 }
+192:7 -> ../functions.temper.md:190:56  return n; <- n ?? 0 }
+197:1 -> ../functions.temper.md:191:5  /** <- @extension("firstOr")
+203:1 -> ../functions.temper.md:191:5  function listFirstOr(ls, d) <- @extension("firstOr")
+203:10 -> ../functions.temper.md:192:9 (listFirstOr)  listFirstOr(ls, d) { <- listFirstOr<T>(ls: List<T>,
+203:21 -> ../functions.temper.md:191:5  (ls, d) { <- @extension("firstOr")
+204:3 -> ../functions.temper.md:193:7  if (!ls.length) { <- if (ls.isEmpty) { d } else {
+205:5 -> ../functions.temper.md:193:25  return d; <- d } else { ls[0] }
+207:5 -> ../functions.temper.md:193:36  return listedGet(/** @type { <- ls[0] }
+211:1 -> ../functions.temper.md:195:5  /** <- @extension("padded")
+217:1 -> ../functions.temper.md:195:5  function stringPadded(s, n, <- @extension("padded")
+217:10 -> ../functions.temper.md:196:9 (stringPadded)  stringPadded(s, n, fill) { <- stringPadded(s: String, n: I
+217:22 -> ../functions.temper.md:195:5  (s, n, fill) { <- @extension("padded")
+218:3 -> ../functions.temper.md:196:41  fill ??= "."; <- fill: String = "."): String
+219:3 -> ../functions.temper.md:197:7  let out = s; <- var out = s;
+220:3 -> ../functions.temper.md:198:7  { <- for (var i = 0; i < n; ++i)
+221:5 -> ../functions.temper.md:198:12  let i = 0; <- var i = 0; i < n; ++i) { out
+222:5 -> ../functions.temper.md:198:7  while (i < n) { <- for (var i = 0; i < n; ++i)
+223:7 -> ../functions.temper.md:198:37  out = out + fill; <- out = "${out}${fill}" }
+224:7 -> ../functions.temper.md:198:30  i = (i + 1) | 0; <- ++i) { out = "${out}${fill}"
+227:3 -> ../functions.temper.md:199:7  return out; <- out
+230:1 -> ../functions.temper.md:201:5  /** <- @extension("passed")
+235:1 -> ../functions.temper.md:201:5  function gatePassed(g, s) { <- @extension("passed")
+235:10 -> ../functions.temper.md:202:9 (gatePassed)  gatePassed(g, s) { <- gatePassed(g: Gate, s: Strin
+235:20 -> ../functions.temper.md:201:5  (g, s) { <- @extension("passed")
+236:3 -> ../functions.temper.md:202:50  return `${s} ${g.allows(1)}` <- "${s} ${g.allows(1)}" }
+239:1 -> ../functions.temper.md:213:5  /** <- @extension("firstThrough")
+246:1 -> ../functions.temper.md:213:5  function listFirstThrough(ls <- @extension("firstThrough")
+246:10 -> ../functions.temper.md:214:9 (listFirstThrough)  listFirstThrough(ls, f) { <- listFirstThrough<T, O>(ls: L
+246:26 -> ../functions.temper.md:213:5  (ls, f) { <- @extension("firstThrough")
+247:3 -> ../functions.temper.md:214:67  return f(listedGet(/** @type <- f(ls[0]) }
+250:1 -> ../functions.temper.md:226:5  /** <- let kept(xs: List<Int>, keep
+255:1 -> ../functions.temper.md:226:5  function kept(xs, keep) { <- let kept(xs: List<Int>, keep
+255:10 -> ../functions.temper.md:226:9 (kept)  kept(xs, keep) { <- kept(xs: List<Int>, keep: Pr
+255:14 -> ../functions.temper.md:226:5  (xs, keep) { <- let kept(xs: List<Int>, keep
+256:3 -> ../functions.temper.md:226:64  return listedFilter(/** @typ <- xs.filter(keep) }
+259:1 -> ../functions.temper.md:227:5  /** <- let ordered(xs: List<Int>, o
+264:1 -> ../functions.temper.md:227:5  function ordered(xs, order) <- let ordered(xs: List<Int>, o
+264:10 -> ../functions.temper.md:227:9 (ordered)  ordered(xs, order) { <- ordered(xs: List<Int>, order
+264:17 -> ../functions.temper.md:227:5  (xs, order) { <- let ordered(xs: List<Int>, o
+265:3 -> ../functions.temper.md:227:69  return listedSorted(/** @typ <- xs.sorted(order) }
+268:1 -> ../functions.temper.md:228:5  /** <- let summed(xs: List<Int>, ad
+273:1 -> ../functions.temper.md:228:5  function summed(xs, add) { <- let summed(xs: List<Int>, ad
+273:10 -> ../functions.temper.md:228:9 (summed)  summed(xs, add) { <- summed(xs: List<Int>, add: A
+273:16 -> ../functions.temper.md:228:5  (xs, add) { <- let summed(xs: List<Int>, ad
+274:3 -> ../functions.temper.md:228:66  return listedReduceFrom(/** <- xs.reduceFrom(0, add) }
+277:1 -> ../functions.temper.md:229:5  /** <- let shown(m: Map<String, Int
+282:1 -> ../functions.temper.md:229:5  function shown(m, show) { <- let shown(m: Map<String, Int
+282:10 -> ../functions.temper.md:229:9 (shown)  shown(m, show) { <- shown(m: Map<String, Int>, s
+282:15 -> ../functions.temper.md:229:5  (m, show) { <- let shown(m: Map<String, Int
+283:3 -> ../functions.temper.md:230:7  return mappedToListWith(m, s <- m.toListWith(show)
+286:1 -> ../functions.temper.md:232:5  /** <- let visited(m: Map<String, I
+290:1 -> ../functions.temper.md:232:5  function visited(m, see) { <- let visited(m: Map<String, I
+290:10 -> ../functions.temper.md:232:9 (visited)  visited(m, see) { <- visited(m: Map<String, Int>,
+290:17 -> ../functions.temper.md:232:5  (m, see) { <- let visited(m: Map<String, I
+291:3 -> ../functions.temper.md:232:79  mappedForEach(m, see); <- m.forEach(see) }
+294:1 -> ../functions.temper.md:238:5  /** <- let backwards(a: Int, b: Int
+299:1 -> ../functions.temper.md:238:5  function backwards(a, b) { <- let backwards(a: Int, b: Int
+299:10 -> ../functions.temper.md:238:9 (backwards)  backwards(a, b) { <- backwards(a: Int, b: Int): I
+299:19 -> ../functions.temper.md:238:5  (a, b) { <- let backwards(a: Int, b: Int
+300:3 -> ../functions.temper.md:238:42  return (b - a) | 0; <- b - a }
+303:1 -> ../functions.temper.md:243:5  /** <- let orZero(n: Int?): Int { n
+307:1 -> ../functions.temper.md:243:5  function orZero(n) { <- let orZero(n: Int?): Int { n
+307:10 -> ../functions.temper.md:243:9 (orZero)  orZero(n) { <- orZero(n: Int?): Int { n ??
+307:16 -> ../functions.temper.md:243:5  (n) { <- let orZero(n: Int?): Int { n
+308:3 -> ../functions.temper.md:243:32  { <- n ?? 0 }
+309:5 -> ../functions.temper.md:243:32  if (n == null) { <- n ?? 0 }
+310:7 -> ../functions.temper.md:243:37  return 0; <- 0 }
+312:7 -> ../functions.temper.md:243:32  return n; <- n ?? 0 }
+317:1 -> ../functions.temper.md:250:5  /** <- let orLess(m: MaybeInt, n: I
+322:1 -> ../functions.temper.md:250:5  function orLess(m, n) { <- let orLess(m: MaybeInt, n: I
+322:10 -> ../functions.temper.md:250:9 (orLess)  orLess(m, n) { <- orLess(m: MaybeInt, n: Int):
+322:16 -> ../functions.temper.md:250:5  (m, n) { <- let orLess(m: MaybeInt, n: I
+323:3 -> ../functions.temper.md:250:44  { <- m(n) ?? -1 }
+324:5 -> ../functions.temper.md:250:44  const subject = m(n); <- m(n) ?? -1 }
+325:5 -> ../functions.temper.md:250:44  if (subject == null) { <- m(n) ?? -1 }
+326:7 -> ../functions.temper.md:250:52  return -1; <- -1 }
+328:7 -> ../functions.temper.md:250:44  return subject; <- m(n) ?? -1 }
+333:1 -> ../functions.temper.md:252:5  /** <- let scaleAll(xs: List<Float6
+338:1 -> ../functions.temper.md:252:5  function scaleAll(xs, f) { <- let scaleAll(xs: List<Float6
+338:10 -> ../functions.temper.md:252:9 (scaleAll)  scaleAll(xs, f) { <- scaleAll(xs: List<Float64>,
+338:18 -> ../functions.temper.md:252:5  (xs, f) { <- let scaleAll(xs: List<Float6
+339:3 -> ../functions.temper.md:252:83  return listedMap(/** @type { <- xs.map(f) }
+342:1 -> ../functions.temper.md:253:5  /** <- let sizeAll(xs: List<String>
+347:1 -> ../functions.temper.md:253:5  function sizeAll(xs, f) { <- let sizeAll(xs: List<String>
+347:10 -> ../functions.temper.md:253:9 (sizeAll)  sizeAll(xs, f) { <- sizeAll(xs: List<String>, f:
+347:17 -> ../functions.temper.md:253:5  (xs, f) { <- let sizeAll(xs: List<String>
+348:3 -> ../functions.temper.md:253:72  return listedMap(/** @type { <- xs.map(f) }
+351:1 -> ../functions.temper.md:254:5  /** <- let nameAll(xs: List<Int>, f
+356:1 -> ../functions.temper.md:254:5  function nameAll(xs, f) { <- let nameAll(xs: List<Int>, f
+356:10 -> ../functions.temper.md:254:9 (nameAll)  nameAll(xs, f) { <- nameAll(xs: List<Int>, f: Ma
+356:17 -> ../functions.temper.md:254:5  (xs, f) { <- let nameAll(xs: List<Int>, f
+357:3 -> ../functions.temper.md:254:72  return listedMap(/** @type { <- xs.map(f) }
+360:1 -> ../functions.temper.md:255:5  /** <- let halveAll(xs: List<Int>,
+365:1 -> ../functions.temper.md:255:5  function halveAll(xs, f) { <- let halveAll(xs: List<Int>,
+365:10 -> ../functions.temper.md:255:9 (halveAll)  halveAll(xs, f) { <- halveAll(xs: List<Int>, f: M
+365:18 -> ../functions.temper.md:255:5  (xs, f) { <- let halveAll(xs: List<Int>,
+366:3 -> ../functions.temper.md:255:75  return listedMap(/** @type { <- xs.map(f) }
+369:1 -> ../functions.temper.md:256:5  /** <- let mapTwice<T>(f: Mapper<T,
+375:1 -> ../functions.temper.md:256:5  function mapTwice(f, x) { <- let mapTwice<T>(f: Mapper<T,
+375:10 -> ../functions.temper.md:256:9 (mapTwice)  mapTwice(f, x) { <- mapTwice<T>(f: Mapper<T, T>,
+375:18 -> ../functions.temper.md:256:5  (f, x) { <- let mapTwice<T>(f: Mapper<T,
+376:3 -> ../functions.temper.md:256:49  return f(f(x)); <- f(f(x)) }
+379:1 -> ../functions.temper.md:257:5  /** <- let scaler(k: Float64): Mapp
+383:1 -> ../functions.temper.md:257:5  function scaler(k) { <- let scaler(k: Float64): Mapp
+383:10 -> ../functions.temper.md:257:9 (scaler)  scaler(k) { <- scaler(k: Float64): Mapper<F
+383:16 -> ../functions.temper.md:257:5  (k) { <- let scaler(k: Float64): Mapp
+384:3 -> ../functions.temper.md:257:56  return (x) => x * k; <- fn (x: Float64): Float64 { x
+387:1 -> ../functions.temper.md:258:5  /** <- let bumpWith(n: Int, f: Mapp
+392:1 -> ../functions.temper.md:258:5  function bumpWith(n, f) { <- let bumpWith(n: Int, f: Mapp
+392:10 -> ../functions.temper.md:258:9 (bumpWith)  bumpWith(n, f) { <- bumpWith(n: Int, f: Mapper<I
+392:18 -> ../functions.temper.md:258:5  (n, f) { <- let bumpWith(n: Int, f: Mapp
+393:3 -> ../functions.temper.md:258:26  f ??= addOne; <- f: Mapper<Int, Int> = addOne
+394:3 -> ../functions.temper.md:258:63  return f(n); <- f(n) }
+397:1 -> ../functions.temper.md:259:5  /** <- let orNever(maybe: Predicate
+401:1 -> ../functions.temper.md:259:5  function orNever(maybe) { <- let orNever(maybe: Predicate
+401:10 -> ../functions.temper.md:259:9 (orNever)  orNever(maybe) { <- orNever(maybe: Predicate<Flo
+401:17 -> ../functions.temper.md:259:5  (maybe) { <- let orNever(maybe: Predicate
+402:3 -> ../functions.temper.md:260:7  { <- maybe ?? fn (x: Float64): Bo
+403:5 -> ../functions.temper.md:260:7  if (maybe == null) { <- maybe ?? fn (x: Float64): Bo
+404:7 -> ../functions.temper.md:260:16  return (x) => false; <- fn (x: Float64): Boolean { f
+406:7 -> ../functions.temper.md:260:7  return maybe; <- maybe ?? fn (x: Float64): Bo
+411:1 -> ../functions.temper.md:262:5  function primitiveRoles() { <- let primitiveRoles(): Void {
+411:10 -> ../functions.temper.md:262:9 (primitiveRoles)  primitiveRoles() { <- primitiveRoles(): Void {
+411:24 -> ../functions.temper.md:262:5  () { <- let primitiveRoles(): Void {
+412:3 -> ../functions.temper.md:263:7  /** @type {(arg0: number) => <- let incr: Mapper<Int, Int> =
+413:3 -> ../functions.temper.md:263:7  const incr = addOne; <- let incr: Mapper<Int, Int> =
+414:3 -> ../functions.temper.md:264:7  /** @type {(arg0: number) => <- let doubleIt = scaler(2.0);
+415:3 -> ../functions.temper.md:264:7  const doubleIt = scaler(2.0) <- let doubleIt = scaler(2.0);
+416:3 -> ../functions.temper.md:265:7  /** <- let wide: Mapper<Int64, Int6
+420:3 -> ../functions.temper.md:265:7  function wide(n) { <- let wide: Mapper<Int64, Int6
+420:12 -> ../functions.temper.md:265:11 (wide)  wide(n) { <- wide: Mapper<Int64, Int64> =
+420:16 -> ../functions.temper.md:265:7  (n) { <- let wide: Mapper<Int64, Int6
+421:5 -> ../functions.temper.md:265:63  return clampInt64(n * 3n); <- n * 3i64 };
+423:3 -> ../functions.temper.md:266:7  /** <- let tiny: Predicate<Float64>
+427:3 -> ../functions.temper.md:266:7  function tiny(x) { <- let tiny: Predicate<Float64>
+427:12 -> ../functions.temper.md:266:11 (tiny)  tiny(x) { <- tiny: Predicate<Float64> = f
+427:16 -> ../functions.temper.md:266:7  (x) { <- let tiny: Predicate<Float64>
+428:5 -> ../functions.temper.md:266:65  return cmpFloat64(x, 1.0) < <- x < 1.0 };
+430:3 -> ../functions.temper.md:267:7  /** @returns {number} */ <- let three: Supplier<Int> = f
+431:3 -> ../functions.temper.md:267:7  function three() { <- let three: Supplier<Int> = f
+431:12 -> ../functions.temper.md:267:11 (three)  three() { <- three: Supplier<Int> = fn ()
+431:17 -> ../functions.temper.md:267:7  () { <- let three: Supplier<Int> = f
+432:5 -> ../functions.temper.md:267:47  return 3; <- 3 };
+434:3 -> ../functions.temper.md:268:7  /** @returns {number} */ <- let half: Supplier<Float64>
+435:3 -> ../functions.temper.md:268:7  function half() { <- let half: Supplier<Float64>
+435:12 -> ../functions.temper.md:268:11 (half)  half() { <- half: Supplier<Float64> = fn
+435:16 -> ../functions.temper.md:268:7  () { <- let half: Supplier<Float64>
+436:5 -> ../functions.temper.md:268:54  return 0.5; <- 0.5 };
+438:3 -> ../functions.temper.md:269:7  /** @returns {boolean} */ <- let yes: Supplier<Boolean> =
+439:3 -> ../functions.temper.md:269:7  function yes() { <- let yes: Supplier<Boolean> =
+439:12 -> ../functions.temper.md:269:11 (yes)  yes() { <- yes: Supplier<Boolean> = fn
+439:15 -> ../functions.temper.md:269:7  () { <- let yes: Supplier<Boolean> =
+440:5 -> ../functions.temper.md:269:53  return true; <- true };
+442:3 -> ../functions.temper.md:270:7  let tally = 0; <- var tally = 0;
+443:3 -> ../functions.temper.md:271:7  /** @param {number} n2 */ <- let count: Consumer<Int> = f
+444:3 -> ../functions.temper.md:271:7  function count(n2) { <- let count: Consumer<Int> = f
+444:12 -> ../functions.temper.md:271:11 (count)  count(n2) { <- count: Consumer<Int> = fn (n
+444:17 -> ../functions.temper.md:271:7  (n2) { <- let count: Consumer<Int> = f
+445:5 -> ../functions.temper.md:271:54  tally = (tally + n2) | 0; <- tally += n; };
+447:3 -> ../functions.temper.md:272:7  /** <- let times: Accumulator<Float
+452:3 -> ../functions.temper.md:272:7  function times(a, x2) { <- let times: Accumulator<Float
+452:12 -> ../functions.temper.md:272:11 (times)  times(a, x2) { <- times: Accumulator<Float64,
+452:17 -> ../functions.temper.md:272:7  (a, x2) { <- let times: Accumulator<Float
+453:5 -> ../functions.temper.md:272:89  return a * x2; <- a * x };
+455:3 -> ../functions.temper.md:273:7  /** <- let keyed: EntryMapper<Strin
+460:3 -> ../functions.temper.md:273:7  function keyed(k, v) { <- let keyed: EntryMapper<Strin
+460:12 -> ../functions.temper.md:273:11 (keyed)  keyed(k, v) { <- keyed: EntryMapper<String, I
+460:17 -> ../functions.temper.md:273:7  (k, v) { <- let keyed: EntryMapper<Strin
+461:5 -> ../functions.temper.md:273:80  return Math.imul(v, 10); <- v * 10 };
+463:3 -> ../functions.temper.md:274:7  let notes = ""; <- var notes = "";
+464:3 -> ../functions.temper.md:275:7  /** <- let note: EntryConsumer<Stri
+468:3 -> ../functions.temper.md:275:7  function note(k2, v2) { <- let note: EntryConsumer<Stri
+468:12 -> ../functions.temper.md:275:11 (note)  note(k2, v2) { <- note: EntryConsumer<String,
+468:16 -> ../functions.temper.md:275:7  (k2, v2) { <- let note: EntryConsumer<Stri
+469:5 -> ../functions.temper.md:275:77  notes = `${notes}${k2}${v2}` <- notes = "${notes}${k}${v}";
+471:3 -> ../functions.temper.md:276:7  /** @type {readonly number[] <- let floats = [0.5, 1.5, 2.0]
+472:3 -> ../functions.temper.md:276:7  const floats = Object.freeze <- let floats = [0.5, 1.5, 2.0]
+473:3 -> ../functions.temper.md:277:7  { <- ns.forEach(count);
+474:5 -> ../functions.temper.md:277:7  const length = ns.length; <- ns.forEach(count);
+475:5 -> ../functions.temper.md:277:7  let i = 0; <- ns.forEach(count);
+476:5 -> ../functions.temper.md:277:7  while (i < length) { <- ns.forEach(count);
+477:7 -> ../functions.temper.md:277:7  const item = listedGet(/** @ <- ns.forEach(count);
+478:7 -> ../functions.temper.md:277:7  i = (i + 1) | 0; <- ns.forEach(count);
+479:7 -> ../functions.temper.md:277:18  count(item); <- count);
+482:3 -> ../functions.temper.md:278:7  mappedForEach(named, note); <- named.forEach(note);
+483:3 -> ../functions.temper.md:279:7  /** @type {readonly number[] <- let scaled = scaleAll(floats
+484:3 -> ../functions.temper.md:279:7  const scaled = scaleAll(floa <- let scaled = scaleAll(floats
+485:3 -> ../functions.temper.md:280:40  /** <- { (s: String): Int => if (s
+489:3 -> ../functions.temper.md:280:40  function fn10(s) { <- { (s: String): Int => if (s
+490:5 -> ../functions.temper.md:280:62  if (s === "c") { <- if (s == "c") { 1 } else { 2
+491:7 -> ../functions.temper.md:280:78  return 1; <- 1 } else { 2 } };
+493:7 -> ../functions.temper.md:280:89  return 2; <- 2 } };
+496:3 -> ../functions.temper.md:280:7  /** @type {readonly number[] <- let sizes = sizeAll(["ab", "
+497:3 -> ../functions.temper.md:280:7  const sizes = sizeAll(Object <- let sizes = sizeAll(["ab", "
+498:3 -> ../functions.temper.md:281:7  /** @type {readonly string[] <- let names = nameAll([1, 2])
+499:3 -> ../functions.temper.md:281:7  const names = nameAll(Object <- let names = nameAll([1, 2])
+500:3 -> ../functions.temper.md:282:7  /** @type {readonly number[] <- let halves = halveAll([1, 3]
+501:3 -> ../functions.temper.md:282:7  const halves = halveAll(Obje <- let halves = halveAll([1, 3]
+502:3 -> ../functions.temper.md:283:7  console.log(`primitive ${flo <- console.log("primitive ${sca
+503:3 -> ../functions.temper.md:284:7  console.log(`primitive ${lis <- console.log("primitive ${flo
+504:3 -> ../functions.temper.md:285:7  /** @type {readonly ((arg0: <- let scalers: List<Mapper<Flo
+505:3 -> ../functions.temper.md:285:7  const scalers = Object.freez <- let scalers: List<Mapper<Flo
+506:3 -> ../functions.temper.md:286:7  /** @type {((arg0: number) = <- let maybeTiny: Predicate<Flo
+507:3 -> ../functions.temper.md:286:7  const maybeTiny = tiny; <- let maybeTiny: Predicate<Flo
+508:3 -> ../functions.temper.md:287:7  /** @type {(arg0: number) => <- let tinyAgain = orNever(mayb
+509:3 -> ../functions.temper.md:287:7  const tinyAgain = orNever(ma <- let tinyAgain = orNever(mayb
+510:3 -> ../functions.temper.md:288:7  /** @type {readonly number[] <- let kept = floats.filter(may
+511:3 -> ../functions.temper.md:288:7  const kept = listedFilter(/* <- let kept = floats.filter(may
+512:3 -> ../functions.temper.md:289:7  console.log(`held ${float64T <- console.log("held ${scalers[
+513:3 -> ../functions.temper.md:290:7  /** @type {readonly ((arg0: <- let checks: List<Predicate<F
+514:3 -> ../functions.temper.md:290:7  const checks = Object.freeze <- let checks: List<Predicate<F
+515:3 -> ../functions.temper.md:291:7  /** @type {readonly ((arg0: <- let bumps: List<Mapper<Int,
+516:3 -> ../functions.temper.md:291:7  const bumps = Object.freeze( <- let bumps: List<Mapper<Int,
+517:3 -> ../functions.temper.md:292:7  console.log(`listed ${listed <- console.log("listed ${checks
+520:1 -> ../functions.temper.md:310:5  /** <- let applied<T>(f: Mapper<T,
+526:1 -> ../functions.temper.md:310:5  function applied(f, x) { <- let applied<T>(f: Mapper<T,
+526:10 -> ../functions.temper.md:310:9 (applied)  applied(f, x) { <- applied<T>(f: Mapper<T, T>,
+526:17 -> ../functions.temper.md:310:5  (f, x) { <- let applied<T>(f: Mapper<T,
+527:3 -> ../functions.temper.md:310:48  return f(x); <- f.apply(x) }
+530:1 -> ../functions.temper.md:311:5  /** <- let tinyOrNot(p: Predicate<F
+534:1 -> ../functions.temper.md:311:5  function tinyOrNot(p) { <- let tinyOrNot(p: Predicate<F
+534:10 -> ../functions.temper.md:311:9 (tinyOrNot)  tinyOrNot(p) { <- tinyOrNot(p: Predicate<Float
+534:19 -> ../functions.temper.md:311:5  (p) { <- let tinyOrNot(p: Predicate<F
+535:3 -> ../functions.temper.md:312:7  if (p != null) { <- if (p != null) { p.apply(0.5
+536:5 -> ../functions.temper.md:312:24  return p(0.5); <- p.apply(0.5) } else { false
+538:5 -> ../functions.temper.md:312:46  return false; <- false }
+542:1 -> ../functions.temper.md:318:5  function retally() { <- let retally(): Void { tallyN
+542:10 -> ../functions.temper.md:318:9 (retally)  retally() { <- retally(): Void { tallyNow =
+542:17 -> ../functions.temper.md:318:5  () { <- let retally(): Void { tallyN
+543:3 -> ../functions.temper.md:318:27  tallyNow = new Tally(2); <- tallyNow = new Tally(2); }
+546:1 -> ../functions.temper.md:320:5  /** @returns {Tally} */ <- let nextTally(): Tally { tal
+547:1 -> ../functions.temper.md:320:5  function nextTally() { <- let nextTally(): Tally { tal
+547:10 -> ../functions.temper.md:320:9 (nextTally)  nextTally() { <- nextTally(): Tally { tallies
+547:19 -> ../functions.temper.md:320:5  () { <- let nextTally(): Tally { tal
+548:3 -> ../functions.temper.md:320:30  tallies = (tallies + 1) | 0; <- tallies += 1; new Tally(tall
+549:3 -> ../functions.temper.md:320:44  return new Tally(Math.imul(t <- new Tally(tallies * 10) }
+552:1 -> ../functions.temper.md:322:5  /** @returns {string} */ <- let boundLocal(): String {
+553:1 -> ../functions.temper.md:322:5  function boundLocal() { <- let boundLocal(): String {
+553:10 -> ../functions.temper.md:322:9 (boundLocal)  boundLocal() { <- boundLocal(): String {
+553:20 -> ../functions.temper.md:322:5  () { <- let boundLocal(): String {
+554:3 -> ../functions.temper.md:323:7  let t = new Tally(3); <- var t = new Tally(3);
+555:3 -> ../functions.temper.md:324:7  /** @type {Counter} */ <- let g: Counter = t.get;
+556:3 -> ../functions.temper.md:324:7  let t$0; <- let g: Counter = t.get;
+557:3 -> ../functions.temper.md:324:7  { <- let g: Counter = t.get;
+558:5 -> ../functions.temper.md:324:24  const receiver = t; <- t.get;
+561:3 -> ../functions.temper.md:324:7  const g = t$0; <- let g: Counter = t.get;
+562:3 -> ../functions.temper.md:325:7  t = new Tally(4); <- t = new Tally(4);
+563:3 -> ../functions.temper.md:326:7  return `${g()} ${t.get()}`; <- "${g()} ${t.get()}"
+566:1 -> ../functions.temper.md:333:5  /** <- let factorialOf = fn (n: Int
+570:1 -> ../functions.temper.md:333:5  function factorialOf(n) { <- let factorialOf = fn (n: Int
+570:10 -> ../functions.temper.md:333:9 (factorialOf)  factorialOf(n) { <- factorialOf = fn (n: Int): I
+570:21 -> ../functions.temper.md:333:5  (n) { <- let factorialOf = fn (n: Int
+571:3 -> ../functions.temper.md:333:42  if (n <= 1) { <- if (n <= 1) { 1 } else { n *
+572:5 -> ../functions.temper.md:333:56  return 1; <- 1 } else { n * factorialOf(n
+574:5 -> ../functions.temper.md:333:67  return Math.imul(n, factoria <- n * factorialOf(n - 1) } };
+578:1 -> ../functions.temper.md:332:5  /** <- export let halfOf = fn (x: I
+582:1 -> ../functions.temper.md:332:5  export function halfOf(x) { <- export let halfOf = fn (x: I
+582:17 -> ../functions.temper.md:332:16 (halfOf)  halfOf(x) { <- halfOf = fn (x: Int): Int {
+582:23 -> ../functions.temper.md:332:5  (x) { <- export let halfOf = fn (x: I
+583:3 -> ../functions.temper.md:332:44  return (x / 2) | 0; <- x / 2 };
+586:1 -> ../functions.temper.md:334:5  /** @returns {number} */ <- let untypedLocal(): Int {
+587:1 -> ../functions.temper.md:334:5  function untypedLocal() { <- let untypedLocal(): Int {
+587:10 -> ../functions.temper.md:334:9 (untypedLocal)  untypedLocal() { <- untypedLocal(): Int {
+587:22 -> ../functions.temper.md:334:5  () { <- let untypedLocal(): Int {
+588:3 -> ../functions.temper.md:335:7  /** <- let thrice = fn (x: Int): In
+592:3 -> ../functions.temper.md:335:7  function thrice(x) { <- let thrice = fn (x: Int): In
+592:12 -> ../functions.temper.md:335:11 (thrice)  thrice(x) { <- thrice = fn (x: Int): Int {
+592:18 -> ../functions.temper.md:335:7  (x) { <- let thrice = fn (x: Int): In
+593:5 -> ../functions.temper.md:335:39  return Math.imul(x, 3); <- x * 3 };
+595:3 -> ../functions.temper.md:336:7  /** <- let countDown = fn (n: Int):
+599:3 -> ../functions.temper.md:336:7  function countDown(n) { <- let countDown = fn (n: Int):
+599:12 -> ../functions.temper.md:336:11 (countDown)  countDown(n) { <- countDown = fn (n: Int): Int
+599:21 -> ../functions.temper.md:336:7  (n) { <- let countDown = fn (n: Int):
+600:5 -> ../functions.temper.md:336:42  if (n <= 0) { <- if (n <= 0) { 0 } else { cou
+601:7 -> ../functions.temper.md:336:56  return 0; <- 0 } else { countDown(n - 1)
+603:7 -> ../functions.temper.md:336:67  return (countDown((n - 1) | <- countDown(n - 1) + 2 } };
+606:3 -> ../functions.temper.md:337:7  return (((thrice(2) + applyT <- thrice(2) + applyTo(thrice,
+609:1 -> ../functions.temper.md:342:5  /** @returns {number} */ <- let solvedLocal(): Int {
+610:1 -> ../functions.temper.md:342:5  function solvedLocal() { <- let solvedLocal(): Int {
+610:10 -> ../functions.temper.md:342:9 (solvedLocal)  solvedLocal() { <- solvedLocal(): Int {
+610:21 -> ../functions.temper.md:342:5  () { <- let solvedLocal(): Int {
+611:3 -> ../functions.temper.md:343:7  /** @type {readonly number[] <- let doubled = [1, 2, 3].map
+612:3 -> ../functions.temper.md:343:7  const doubled = listedMap(/* <- let doubled = [1, 2, 3].map
+613:3 -> ../functions.temper.md:344:7  return listedGet(/** @type { <- doubled[2]
+616:1 -> ../functions.temper.md:356:5  /** @returns {string} */ <- let selfReferring(): String
+617:1 -> ../functions.temper.md:356:5  function selfReferring() { <- let selfReferring(): String
+617:10 -> ../functions.temper.md:356:9 (selfReferring)  selfReferring() { <- selfReferring(): String {
+617:23 -> ../functions.temper.md:356:5  () { <- let selfReferring(): String
+618:3 -> ../functions.temper.md:357:7  const step = 2; <- let step = 2;
+619:3 -> ../functions.temper.md:358:7  /** <- let evenly: Predicate<Int> =
+623:3 -> ../functions.temper.md:358:7  function evenly(n) { <- let evenly: Predicate<Int> =
+623:12 -> ../functions.temper.md:358:11 (evenly)  evenly(n) { <- evenly: Predicate<Int> = fn
+623:18 -> ../functions.temper.md:358:7  (n) { <- let evenly: Predicate<Int> =
+624:5 -> ../functions.temper.md:358:45  return n === 0 || (n > 0 && <- n == 0 || n > 0 && evenly(n
+626:3 -> ../functions.temper.md:359:7  /** <- let sizes: Mapper<Int, Strin
+630:3 -> ../functions.temper.md:359:7  function sizes(n2) { <- let sizes: Mapper<Int, Strin
+630:12 -> ../functions.temper.md:359:11 (sizes)  sizes(n2) { <- sizes: Mapper<Int, String> =
+630:17 -> ../functions.temper.md:359:7  (n2) { <- let sizes: Mapper<Int, Strin
+631:5 -> ../functions.temper.md:359:49  if (n2 <= 0) { <- if (n <= 0) { "." } else { "
+632:7 -> ../functions.temper.md:359:63  return "."; <- "." } else { "${n}${sizes(n
+634:7 -> ../functions.temper.md:359:76  return `${n2}${sizes((n2 - 1 <- "${n}${sizes(n - 1)}" } };
+637:3 -> ../functions.temper.md:360:7  /** <- let passed: IntOp = fn (x) {
+641:3 -> ../functions.temper.md:360:7  function passed(x) { <- let passed: IntOp = fn (x) {
+641:12 -> ../functions.temper.md:360:11 (passed)  passed(x) { <- passed: IntOp = fn (x) { if
+641:18 -> ../functions.temper.md:360:7  (x) { <- let passed: IntOp = fn (x) {
+642:5 -> ../functions.temper.md:360:36  if (x <= 1) { <- if (x <= 1) { x } else { app
+643:7 -> ../functions.temper.md:360:50  return x; <- x } else { applyTo(passed, x
+645:7 -> ../functions.temper.md:360:61  return applyTo(passed, (x - <- applyTo(passed, x - 2) } };
+648:3 -> ../functions.temper.md:361:7  return `${evenly(6)} ${evenl <- "${evenly(6)} ${evenly(3)} $
+662:1 -> ../functions.temper.md:77:5  class Scaler extends type() <- class Scaler {
+662:7 -> ../functions.temper.md:77:11 (Scaler)  Scaler extends type() { <- Scaler {
+662:13 -> ../functions.temper.md:77:5   extends type() { <- class Scaler {
+663:3 -> ../functions.temper.md:78:21  /** <- triple(x: Int): Int { x * 3
+667:3 -> ../functions.temper.md:78:21  static triple(x) { <- triple(x: Int): Int { x * 3
+667:10 -> ../functions.temper.md:78:21 (triple)  triple(x) { <- triple(x: Int): Int { x * 3
+668:5 -> ../functions.temper.md:78:43  return Math.imul(x, 3); <- x * 3 }
+672:1 -> ../functions.temper.md:81:5  class Button extends type() <- class Button(public label: S
+672:7 -> ../functions.temper.md:81:11 (Button)  Button extends type() { <- Button(public label: String,
+672:13 -> ../functions.temper.md:81:5   extends type() { <- class Button(public label: S
+673:3 -> ../functions.temper.md:81:25  /** @type {string} */ <- label: String, public onPres
+674:3 -> ../functions.temper.md:81:25  #label; <- label: String, public onPres
+675:3 -> ../functions.temper.md:81:47  /** @type {Counter} */ <- onPress: Counter) {
+676:3 -> ../functions.temper.md:81:47  #onPress; <- onPress: Counter) {
+686:3 -> ../functions.temper.md:81:5  /** <- class Button(public label: S
+690:3 -> ../functions.temper.md:81:5  constructor(label, onPress) <- class Button(public label: S
+692:5 -> ../functions.temper.md:81:25  this.#label = label; <- label: String, public onPres
+693:5 -> ../functions.temper.md:81:47  this.#onPress = onPress; <- onPress: Counter) {
+696:3 -> ../functions.temper.md:81:25  /** @returns {string} */ <- label: String, public onPres
+697:3 -> ../functions.temper.md:81:25  get label() { <- label: String, public onPres
+697:7 -> ../functions.temper.md:81:25 (label)  label() { <- label: String, public onPres
+701:3 -> ../functions.temper.md:81:47  /** @returns {Counter} */ <- onPress: Counter) {
+702:3 -> ../functions.temper.md:81:47  get onPress() { <- onPress: Counter) {
+702:7 -> ../functions.temper.md:81:47 (onPress)  onPress() { <- onPress: Counter) {
+706:3 -> ../functions.temper.md:82:14  /** @returns {string} */ <- press(): String { "${label}
+707:3 -> ../functions.temper.md:82:14 (press)  press() { <- press(): String { "${label}
+708:5 -> ../functions.temper.md:82:32  return `${this.#label} ${thi <- "${label} ${onPress()}" }
+712:1 -> ../functions.temper.md:163:5  class Gate extends type() { <- class Gate() {
+712:7 -> ../functions.temper.md:163:11 (Gate)  Gate extends type() { <- Gate() {
+712:11 -> ../functions.temper.md:163:5   extends type() { <- class Gate() {
+713:3 -> ../functions.temper.md:164:17  /** @type {IntOp | null} */ <-  check: IntOp? = null;
+714:3 -> ../functions.temper.md:164:17  #check; <-  check: IntOp? = null;
+716:3 -> ../functions.temper.md:163:5  constructor() { <- class Gate() {
+718:5 -> ../functions.temper.md:164:17  this.#check = null; <-  check: IntOp? = null;
+721:3 -> ../functions.temper.md:164:17  /** @returns {IntOp | null} <-  check: IntOp? = null;
+722:3 -> ../functions.temper.md:164:17  get check() { <-  check: IntOp? = null;
+722:7 -> ../functions.temper.md:164:18 (check)  check() { <- check: IntOp? = null;
+726:3 -> ../functions.temper.md:164:17  /** @param {IntOp | null} va <-  check: IntOp? = null;
+727:3 -> ../functions.temper.md:164:17  set check(value) { <-  check: IntOp? = null;
+727:7 -> ../functions.temper.md:164:18 (check)  check(value) { <- check: IntOp? = null;
+731:3 -> ../functions.temper.md:165:14  /** <- allows(n: Int): Boolean {
+735:3 -> ../functions.temper.md:165:14 (allows)  allows(n) { <- allows(n: Int): Boolean {
+736:5 -> ../functions.temper.md:166:9  const c = this.#check; <- let c = check;
+737:5 -> ../functions.temper.md:167:9  if (c == null) { <- c == null || c(n) > 0
+738:7 -> ../functions.temper.md:167:9  return true; <- c == null || c(n) > 0
+740:7 -> ../functions.temper.md:167:22  return c(n) > 0; <- c(n) > 0
+744:3 -> ../functions.temper.md:169:14  /** <- passed(n: Int): Int {
+748:3 -> ../functions.temper.md:169:14 (passed)  passed(n) { <- passed(n: Int): Int {
+749:5 -> ../functions.temper.md:170:9  const c = this.#check; <- let c = check;
+750:5 -> ../functions.temper.md:171:9  if (c != null) { <- if (c != null) { c(n) } else
+751:7 -> ../functions.temper.md:171:26  return c(n); <- c(n) } else { n }
+753:7 -> ../functions.temper.md:171:40  return n; <- n }
+791:1 -> ../functions.temper.md:315:5  class Tally extends type() { <- class Tally(public n: Int) {
+791:7 -> ../functions.temper.md:315:11 (Tally)  Tally extends type() { <- Tally(public n: Int) { publi
+791:12 -> ../functions.temper.md:315:5   extends type() { <- class Tally(public n: Int) {
+792:3 -> ../functions.temper.md:315:24  /** @type {number} */ <- n: Int) { public get(): Int
+793:3 -> ../functions.temper.md:315:24  #n; <- n: Int) { public get(): Int
+795:3 -> ../functions.temper.md:315:5  /** @param {number} n */ <- class Tally(public n: Int) {
+796:3 -> ../functions.temper.md:315:5  constructor(n) { <- class Tally(public n: Int) {
+798:5 -> ../functions.temper.md:315:24  this.#n = n; <- n: Int) { public get(): Int
+801:3 -> ../functions.temper.md:315:24  /** @returns {number} */ <- n: Int) { public get(): Int
+802:3 -> ../functions.temper.md:315:24  get n() { <- n: Int) { public get(): Int
+802:7 -> ../functions.temper.md:315:24 (n)  n() { <- n: Int) { public get(): Int
+806:3 -> ../functions.temper.md:315:41  /** @returns {number} */ <- get(): Int { n } }
+807:3 -> ../functions.temper.md:315:41 (get)  get() { <- get(): Int { n } }
+808:5 -> ../functions.temper.md:315:54  return this.#n; <- n } }
+834:1 -> ../functions.temper.md:85:5  const counter = makeCounter( <- let counter = makeCounter(10
+835:1 -> ../functions.temper.md:86:5  counter(); <- counter();
+836:1 -> ../functions.temper.md:87:5  console.log(`count ${counter <- console.log("count ${counter
+837:1 -> ../functions.temper.md:88:5  const other = makeCounter(0) <- let other = makeCounter(0);
+838:1 -> ../functions.temper.md:89:5  console.log(`other ${other() <- console.log("other ${other()
+839:1 -> ../functions.temper.md:90:5  const addTwo = twice(addOne) <- let addTwo = twice(addOne);
+840:1 -> ../functions.temper.md:91:5  console.log(`twice ${addTwo( <- console.log("twice ${addTwo(
+841:1 -> ../functions.temper.md:92:5  console.log(`triple ${applyT <- console.log("triple ${applyT
+842:1 -> ../functions.temper.md:93:5  /** @type {readonly number[] <- let ns: List<Int> = [5, 2, 8
+843:1 -> ../functions.temper.md:93:5  const ns = Object.freeze([5, <- let ns: List<Int> = [5, 2, 8
+844:1 -> ../functions.temper.md:94:5  /** @type {readonly number[] <- let doubled = ns.map { (n: I
+845:1 -> ../functions.temper.md:94:5  const doubled = listedMap(/* <- let doubled = ns.map { (n: I
+846:1 -> ../functions.temper.md:95:5  /** @type {readonly number[] <- let big = doubled.filter { (
+847:1 -> ../functions.temper.md:95:5  const big = listedFilter(/** <- let big = doubled.filter { (
+848:1 -> ../functions.temper.md:96:5  console.log(listedJoin(/** @ <- console.log(big.join(", ") {
+849:1 -> ../functions.temper.md:97:5  /** @type {readonly number[] <- let order = ns.sorted { (a:
+850:1 -> ../functions.temper.md:97:5  const order = listedSorted(/ <- let order = ns.sorted { (a:
+851:1 -> ../functions.temper.md:98:5  console.log(listedJoin(/** @ <- console.log(order.join(" ")
+852:1 -> ../functions.temper.md:99:5  let total = 0; <- var total = 0;
+853:1 -> ../functions.temper.md:100:5  { <- ns.forEach { (n: Int): Void
+854:3 -> ../functions.temper.md:100:5  const length = ns.length; <- ns.forEach { (n: Int): Void
+855:3 -> ../functions.temper.md:100:5  let i2 = 0; <- ns.forEach { (n: Int): Void
+856:3 -> ../functions.temper.md:100:5  while (i2 < length) { <- ns.forEach { (n: Int): Void
+857:5 -> ../functions.temper.md:100:5  const n = listedGet(/** @typ <- ns.forEach { (n: Int): Void
+858:5 -> ../functions.temper.md:100:5  i2 = (i2 + 1) | 0; <- ns.forEach { (n: Int): Void
+859:5 -> ../functions.temper.md:100:36  total = (total + n) | 0; <- total += n; };
+862:1 -> ../functions.temper.md:101:5  console.log(`total ${total}` <- console.log("total ${total}"
+863:1 -> ../functions.temper.md:102:5  const button = new Button("h <- let button = new Button("hit
+864:1 -> ../functions.temper.md:103:5  button.press(); <- button.press();
+865:1 -> ../functions.temper.md:104:5  console.log(button.press()); <- console.log(button.press());
+866:1 -> ../functions.temper.md:105:5  /** @type {Counter[]} */ <- let makers = new ListBuilder
+867:1 -> ../functions.temper.md:105:5  const makers = []; <- let makers = new ListBuilder
+868:1 -> ../functions.temper.md:106:5  { <- for (var i = 0; i < 3; i +=
+869:3 -> ../functions.temper.md:106:10  let i = 0; <- var i = 0; i < 3; i += 1) {
+870:3 -> ../functions.temper.md:106:5  while (i < 3) { <- for (var i = 0; i < 3; i +=
+871:5 -> ../functions.temper.md:107:7  const k = Math.imul(i, 10); <- let k = i * 10;
+872:5 -> ../functions.temper.md:108:7  makers.push(() => k); <- makers.add(fn (): Int { k })
+873:5 -> ../functions.temper.md:106:28  i = (i + 1) | 0; <- i += 1) {
+876:1 -> ../functions.temper.md:110:5  console.log(listedJoin(maker <- console.log(makers.join(" ")
+878:1 -> ../functions.temper.md:115:14  /** <- { (): GeneratorResult<Empty>
+882:1 -> ../functions.temper.md:115:14  function* fn8(doAwait) { <- { (): GeneratorResult<Empty>
+883:3 -> ../functions.temper.md:116:7  /** @type {Counter[]} */ <- let fs = new ListBuilder<Cou
+884:3 -> ../functions.temper.md:116:7  const fs = []; <- let fs = new ListBuilder<Cou
+885:3 -> ../functions.temper.md:117:7  { <- for (var i = 0; i < 3; i +=
+886:5 -> ../functions.temper.md:117:12  let i = 0; <- var i = 0; i < 3; i += 1) {
+887:5 -> ../functions.temper.md:117:7  while (i < 3) { <- for (var i = 0; i < 3; i +=
+888:7 -> ../functions.temper.md:118:9  const j = Math.imul(i, 10); <- let j = i * 10;
+889:7 -> ../functions.temper.md:119:9  fs.push(() => j); <- fs.add(fn (): Int { j });
+890:7 -> ../functions.temper.md:120:9  yield; <- yield;
+891:7 -> ../functions.temper.md:121:9  fs.push(() => (j + 1) | 0); <- fs.add(fn (): Int { j + 1 })
+892:7 -> ../functions.temper.md:117:30  i = (i + 1) | 0; <- i += 1) {
+895:3 -> ../functions.temper.md:123:7  console.log(listedJoin(fs, " <- console.log(fs.join(" ") { (
+896:3 -> ../functions.temper.md:124:7  yield; <- yield;
+899:1 -> ../functions.temper.md:115:5  drive(5, adaptAwaiter(fn8)); <- drive(5) { (): GeneratorResu
+900:1 -> ../functions.temper.md:143:5  console.log(`sum ${sumFrom(n <- console.log("sum ${sumFrom(n
+901:1 -> ../functions.temper.md:162:5  console.log(`climb ${climb(0 <- console.log("climb ${climb(0
+902:1 -> ../functions.temper.md:174:5  const gate = new Gate(); <- let gate = new Gate();
+903:1 -> ../functions.temper.md:175:5  console.log(`gate ${gate.all <- console.log("gate ${gate.all
+904:1 -> ../functions.temper.md:176:5  gate.check = (x) => (x - 1) <- gate.check = fn (x: Int): In
+905:1 -> ../functions.temper.md:177:5  console.log(`gate ${gate.all <- console.log("gate ${gate.all
+906:1 -> ../functions.temper.md:203:5  const none = gate.allows(0) <- let none: Int? = if (gate.al
+907:1 -> ../functions.temper.md:204:5  console.log(`${stringIsPalin <- console.log("${"step on no p
+908:1 -> ../functions.temper.md:205:5  console.log(`${intOrZero(non <- console.log("${none.orZero()
+909:1 -> ../functions.temper.md:206:5  console.log(`${stringPadded( <- console.log("${"ab".padded(2
+910:1 -> ../functions.temper.md:207:5  console.log(`${gate.passed(4 <- console.log("${gate.passed(4
+911:1 -> ../functions.temper.md:208:5  /** @type {readonly string[] <- let tags = ns.map<String> {
+912:1 -> ../functions.temper.md:208:5  const tags = listedMap(/** @ <- let tags = ns.map<String> {
+913:1 -> ../functions.temper.md:209:5  const digits = listedReduceF <- let digits = ns.reduceFrom<S
+914:1 -> ../functions.temper.md:210:5  /** @type {Map<string, numbe <- let named = new Map([new Pai
+915:1 -> ../functions.temper.md:210:5  const named = mapConstructor <- let named = new Map([new Pai
+916:1 -> ../functions.temper.md:211:5  /** @type {readonly string[] <- let entries = named.toListWi
+917:1 -> ../functions.temper.md:211:5  const entries = mappedToList <- let entries = named.toListWi
+918:1 -> ../functions.temper.md:212:5  console.log(`${listedGet(/** <- console.log("${tags[0]}${tag
+919:1 -> ../functions.temper.md:215:5  const hashed = listFirstThro <- let hashed = [3].firstThroug
+920:1 -> ../functions.temper.md:216:5  const bumped = listFirstThro <- let bumped = [3].firstThroug
+921:1 -> ../functions.temper.md:217:5  console.log(`${hashed} ${bum <- console.log("${hashed} ${bum
+922:1 -> ../functions.temper.md:220:5  const viaStep = addTwo; <- let viaStep = Step(addTwo);
+923:1 -> ../functions.temper.md:221:5  const backToOp = viaStep; <- let backToOp = IntOp(viaStep
+924:1 -> ../functions.temper.md:222:5  const stepRef = addOne; <- let stepRef = Step(addOne);
+925:1 -> ../functions.temper.md:223:5  /** @type {Mapping<number, n <- let mapping: Mapping<Int, In
+926:1 -> ../functions.temper.md:223:5  const mapping = stepRef; <- let mapping: Mapping<Int, In
+927:1 -> ../functions.temper.md:224:5  /** @type {Mapping<number, n <- let explicit = Mapping<Int,
+928:1 -> ../functions.temper.md:224:5  const explicit = viaStep; <- let explicit = Mapping<Int,
+929:1 -> ../functions.temper.md:225:5  console.log(`converted ${via <- console.log("converted ${via
+930:1 -> ../functions.temper.md:233:5  /** @type {readonly number[] <- let odd = kept(ns) { (n: Int
+931:1 -> ../functions.temper.md:233:5  const odd = kept(ns, (n) => <- let odd = kept(ns) { (n: Int
+932:1 -> ../functions.temper.md:234:5  /** @type {readonly number[] <- let down = ordered(ns) { (a:
+933:1 -> ../functions.temper.md:234:5  const down = ordered(ns, (a, <- let down = ordered(ns) { (a:
+934:1 -> ../functions.temper.md:235:5  const sum = summed(ns, (a, n <- let sum = summed(ns) { (a: I
+935:1 -> ../functions.temper.md:236:5  /** @type {readonly string[] <- let pairs = shown(named) { (
+936:1 -> ../functions.temper.md:236:5  const pairs = shown(named, ( <- let pairs = shown(named) { (
+937:1 -> ../functions.temper.md:239:5  /** @type {(arg0: number, ar <- let reversed: Comparator<Int
+938:1 -> ../functions.temper.md:239:5  const reversed = backwards; <- let reversed: Comparator<Int
+939:1 -> ../functions.temper.md:240:5  const viaOrder = reversed; <- let viaOrder = IntOrder(reve
+940:1 -> ../functions.temper.md:241:5  /** @type {readonly number[] <- let back = ordered(ns, Compa
+941:1 -> ../functions.temper.md:241:5  const back = ordered(ns, via <- let back = ordered(ns, Compa
+942:1 -> ../functions.temper.md:244:5  /** @type {IntOp} */ <- let widened: IntOp = orZero;
+943:1 -> ../functions.temper.md:244:5  const widened = (x) => orZer <- let widened: IntOp = orZero;
+944:1 -> ../functions.temper.md:245:5  /** @type {MaybeInt} */ <- let maybeRef: MaybeInt = add
+945:1 -> ../functions.temper.md:245:5  const maybeRef = (n) => addO <- let maybeRef: MaybeInt = add
+946:1 -> ../functions.temper.md:246:5  /** @type {MaybeInt} */ <- let maybeVal = MaybeInt(wide
+947:1 -> ../functions.temper.md:246:5  let t$1; <- let maybeVal = MaybeInt(wide
+948:1 -> ../functions.temper.md:246:5  { <- let maybeVal = MaybeInt(wide
+949:3 -> ../functions.temper.md:246:29  const f = widened; <- widened);
+952:1 -> ../functions.temper.md:246:5  const maybeVal = t$1; <- let maybeVal = MaybeInt(wide
+953:1 -> ../functions.temper.md:247:5  let seen = ""; <- var seen = "";
+955:1 -> ../functions.temper.md:248:20  /** <- { (k: String, v: Int): Void
+959:1 -> ../functions.temper.md:248:20  function fn23(k, v) { <- { (k: String, v: Int): Void
+960:3 -> ../functions.temper.md:248:51  seen = seen + k; <- seen = "${seen}${k}"; };
+963:1 -> ../functions.temper.md:248:5  visited(named, fn23); <- visited(named) { (k: String,
+964:1 -> ../functions.temper.md:249:5  console.log(`roles ${listedJ <- console.log("roles ${odd.joi
+965:1 -> ../functions.temper.md:251:5  console.log(`adapted ${orZer <- console.log("adapted ${widen
+966:1 -> ../functions.temper.md:294:5  primitiveRoles(); <- primitiveRoles();
+967:1 -> ../functions.temper.md:297:5  /** @type {Pred} */ <- let positive: Pred = fn (x)
+968:1 -> ../functions.temper.md:297:5  const positive = (x) => x > <- let positive: Pred = fn (x)
+969:1 -> ../functions.temper.md:298:5  /** @type {IntOp} */ <- let doubler: IntOp = fn (x:
+970:1 -> ../functions.temper.md:298:5  const doubler = (x) => Math. <- let doubler: IntOp = fn (x:
+971:1 -> ../functions.temper.md:299:5  let consumed = 0; <- var consumed = 0;
+973:1 -> ../functions.temper.md:300:34  /** @param {number} n */ <- fn (n) { consumed += n; };
+974:1 -> ../functions.temper.md:300:34  function fn28(n) { <- fn (n) { consumed += n; };
+975:3 -> ../functions.temper.md:300:43  consumed = (consumed + n) | <- consumed += n; };
+978:1 -> ../functions.temper.md:300:5  /** @type {(arg0: number) => <- let consume: Consumer<Int> =
+979:1 -> ../functions.temper.md:300:5  const consume = fn28; <- let consume: Consumer<Int> =
+980:1 -> ../functions.temper.md:301:5  const maybeDouble = positive <- let maybeDouble: IntOp? = if
+981:1 -> ../functions.temper.md:302:5  if (maybeDouble != null) { <- if (maybeDouble != null) {
+982:3 -> ../functions.temper.md:303:7  console.log(`module ${positi <- console.log("module ${positi
+984:1 -> ../functions.temper.md:305:5  consume(1); <- consume(1);
+985:1 -> ../functions.temper.md:306:5  consume(2); <- consume.apply(2);
+986:1 -> ../functions.temper.md:307:5  /** @type {(arg0: number) => <- let shownAs: Mapper<Int, Str
+987:1 -> ../functions.temper.md:307:5  const shownAs = (n) => `n${n <- let shownAs: Mapper<Int, Str
+988:1 -> ../functions.temper.md:308:5  /** @type {(arg0: number) => <- let plusOne: Mapper<Int, Int
+989:1 -> ../functions.temper.md:308:5  const plusOne = addOne; <- let plusOne: Mapper<Int, Int
+990:1 -> ../functions.temper.md:309:5  /** @type {(arg0: number, ar <- let cmp: Comparator<Int> = f
+991:1 -> ../functions.temper.md:309:5  const cmp = (a, b) => (a - b <- let cmp: Comparator<Int> = f
+992:1 -> ../functions.temper.md:314:5  console.log(`applied ${posit <- console.log("applied ${posit
+993:1 -> ../functions.temper.md:316:5  let tallyNow = new Tally(1); <- var tallyNow = new Tally(1);
+994:1 -> ../functions.temper.md:317:5  /** @type {Counter} */ <- let boundEarly: Counter = ta
+995:1 -> ../functions.temper.md:317:5  let t$2; <- let boundEarly: Counter = ta
+996:1 -> ../functions.temper.md:317:5  { <- let boundEarly: Counter = ta
+997:3 -> ../functions.temper.md:317:31  const receiver = tallyNow; <- tallyNow.get;
+1000:1 -> ../functions.temper.md:317:5  const boundEarly = t$2; <- let boundEarly: Counter = ta
+1001:1 -> ../functions.temper.md:319:5  let tallies = 0; <- var tallies = 0;
+1002:1 -> ../functions.temper.md:321:5  /** @type {Counter} */ <- let fromNext: Counter = next
+1003:1 -> ../functions.temper.md:321:5  let t$3; <- let fromNext: Counter = next
+1004:1 -> ../functions.temper.md:321:5  { <- let fromNext: Counter = next
+1005:3 -> ../functions.temper.md:321:29  const receiver2 = nextTally( <- nextTally().get;
+1008:1 -> ../functions.temper.md:321:5  const fromNext = t$3; <- let fromNext: Counter = next
+1009:1 -> ../functions.temper.md:328:5  retally(); <- retally();
+1010:1 -> ../functions.temper.md:329:5  console.log(`bound ${boundEa <- console.log("bound ${boundEa
+1011:1 -> ../functions.temper.md:331:5  const earlyFactorial = facto <- let earlyFactorial = factori
+1012:1 -> ../functions.temper.md:339:5  console.log(`declared ${earl <- console.log("declared ${earl
+1013:1 -> ../functions.temper.md:341:5  /** @type {readonly string[] <- let solvedShown = [1, 22].ma
+1014:1 -> ../functions.temper.md:341:5  const solvedShown = listedMa <- let solvedShown = [1, 22].ma
+1015:1 -> ../functions.temper.md:346:5  /** @type {readonly string[] <- let marked = [3, 4].map<Stri
+1016:1 -> ../functions.temper.md:346:5  const marked = listedMap(/** <- let marked = [3, 4].map<Stri
+1017:1 -> ../functions.temper.md:348:5  /** @type {Wide} */ <- export let wideSum: Wide = f
+1018:1 -> ../functions.temper.md:348:5  export const wideSum = (a1, <- export let wideSum: Wide = f
+1019:1 -> ../functions.temper.md:351:5  console.log(`solved ${listed <- console.log("solved ${solved
+1020:1 -> ../functions.temper.md:353:5  /** @type {(arg0: number) => <- let selfCalled: Predicate<In
+1021:1 -> ../functions.temper.md:353:5  const selfCalled = (n) => n <- let selfCalled: Predicate<In
+1022:1 -> ../functions.temper.md:355:5  /** @type {(arg0: number) => <- let oddAtTop: Predicate<Int>
+1023:1 -> ../functions.temper.md:355:5  const oddAtTop = (n) => n != <- let oddAtTop: Predicate<Int>
+1024:1 -> ../functions.temper.md:354:5  /** @type {(arg0: number) => <- let evenAtTop: Predicate<Int
+1025:1 -> ../functions.temper.md:354:5  const evenAtTop = (n) => n = <- let evenAtTop: Predicate<Int
+1026:1 -> ../functions.temper.md:363:5  console.log(`itself ${selfCa <- console.log("itself ${selfCa

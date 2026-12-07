@@ -156,6 +156,12 @@ pub struct Translator<'a> {
     returns: Option<functions::Sam>,
     /// Function values that go to type parameters ([`Self::expr`]).
     type_arg_values: HashSet<NodeId>,
+    /// The module class's `final` statics that its static initializer,
+    /// being translated, hasn't assigned yet. A lambda there reads one
+    /// through the class, `RecGlobal.r`, as `let r: Pred = fn (x) { …
+    /// r(x - 1) … }` does, since Java checks definite assignment only of
+    /// simple names (JLS 16).
+    unassigned: HashSet<DeclId>,
 }
 
 /// Where a value goes: into a target, out of the function, into a new
@@ -230,6 +236,7 @@ impl<'a> Translator<'a> {
             held: HashMap::new(),
             returns: None,
             type_arg_values: HashSet::new(),
+            unassigned: HashSet::new(),
         }
     }
 
@@ -554,6 +561,7 @@ impl<'a> Translator<'a> {
             }
         }
         let mut fields = Vec::new();
+        let mut finals = Vec::new();
         let mut init_locals = Vec::new();
         for &item in items {
             if let Node::ModuleLet { decl } = p.nodes.get(item) {
@@ -564,11 +572,15 @@ impl<'a> Translator<'a> {
                     || outside.contains(&decl)
                 {
                     self.statics.insert(decl);
+                    let is_final = !var
+                        && state.initialized_at_top.contains(&decl)
+                        && !retried.contains(&decl);
+                    if is_final {
+                        finals.push(decl);
+                    }
                     fields.push(tree::Field {
                         public: self.exported(decl),
-                        is_final: !var
-                            && state.initialized_at_top.contains(&decl)
-                            && !retried.contains(&decl),
+                        is_final,
                         volatile: var && written.contains(&decl),
                         ty: self.ty(d.ty)?,
                         name: self.name(decl),
@@ -633,6 +645,7 @@ impl<'a> Translator<'a> {
         }
         if let Some(init) = init {
             self.begin(init);
+            self.unassigned = finals.into_iter().collect();
             for &s in &stmts {
                 match p.nodes.get(s) {
                     Node::InitLet { target, value } if !self.statics.contains(&target) => {
@@ -642,8 +655,12 @@ impl<'a> Translator<'a> {
                     }
                     _ => self.stmt(s, &mut body)?,
                 }
+                if let Node::InitLet { target, .. } = p.nodes.get(s) {
+                    self.unassigned.remove(&target);
+                }
             }
         }
+        self.unassigned.clear();
         Ok(tree::Class {
             package: self.package.clone(),
             imports: self.imports.iter().cloned().collect(),
@@ -1647,6 +1664,9 @@ impl<'a> Translator<'a> {
             Node::Local { local: decl } => Expr::name(self.name(decl)),
             Node::GetModuleLet { target } => match self.owner_class(target) {
                 Some(class) => Expr::name(class).member(self.name(target)),
+                None if self.unassigned.contains(&target) => {
+                    Expr::name(self.class.clone()).member(self.name(target))
+                }
                 None => Expr::name(self.name(target)),
             },
             Node::CallFunction { callee, args, .. } => {

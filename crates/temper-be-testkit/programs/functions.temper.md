@@ -49,7 +49,11 @@ function, and passed by reference where a `@fun` interface is wanted;
 and a generic call's result type solved from a literal's body (F5), and
 a literal typed by a call's explicit type arguments; and an exported
 `@fun` interface of 17 parameters, past C#'s `Func`, which C# declares
-as a `delegate`. The log is what the interpreter gives.
+as a `delegate`; and typed `let`s whose literals call themselves by the
+`let`'s name, at module level (one, and two calling each other, which
+Java reads through their class) and in functions (capturing a local,
+of a role, and passing itself on), which hosts write as local
+functions. The log is what the interpreter gives.
 
     @fun interface Counter(): Int;
     @fun interface IntOp(x: Int): Int;
@@ -346,6 +350,18 @@ as a `delegate`. The log is what the interpreter gives.
     };
     console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}");
 
+    let selfCalled: Predicate<Int> = fn (n) { n <= 0 || !selfCalled(n - 1) };
+    let evenAtTop: Predicate<Int> = fn (n) { n == 0 || oddAtTop(n - 1) };
+    let oddAtTop: Predicate<Int> = fn (n) { n != 0 && evenAtTop(n - 1) };
+    let selfReferring(): String {
+      let step = 2;
+      let evenly: Predicate<Int> = fn (n) { n == 0 || n > 0 && evenly(n - step) };
+      let sizes: Mapper<Int, String> = fn (n) { if (n <= 0) { "." } else { "${n}${sizes(n - 1)}" } };
+      let passed: IntOp = fn (x) { if (x <= 1) { x } else { applyTo(passed, x - 2) } };
+      "${evenly(6)} ${evenly(3)} ${sizes(3)} ${passed(7)}"
+    }
+    console.log("itself ${selfCalled(4)} ${selfCalled(3)} ${evenAtTop(4)} ${oddAtTop(3)} ${selfReferring()}");
+
 ```log
 count 12
 other 1 count 13
@@ -379,4 +395,5 @@ applied false 12 3 n7 9 10 -1 true
 bound 1 2 3 4 1 10 10 1
 declared 120 4 3 720 19
 solved 22 6 3! 153
+itself true false true true true false 321. 1
 ```

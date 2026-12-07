@@ -72,9 +72,6 @@ interactive#6: ["Rectangle of size 1.5 x 0.5","Circle of radius 2.0"]
 
 And top-level `let` function definitions are also shorthand for `fn` assignment:
 
-> **Note:** Temper now wants a declared type for the second form
-> ([inconsistencies](../../inconsistencies.md#i24-tutorial-examples-that-dont-run)).
-
 <!-- repl: skip -->
 ```temper
 // These two forms are roughly equivalent.

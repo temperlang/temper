@@ -202,6 +202,11 @@ pub struct Translator<'a> {
     /// Names that differ from the naming pass's where they're used: a
     /// setter's parameter, C#'s `value`.
     renamed: HashMap<DeclId, String>,
+    /// The module class's statics of reference types that its static
+    /// constructor, being translated, hasn't assigned yet. A lambda there
+    /// reads one as not null, `r!`, as `let r: Pred = fn (x) { … r(x - 1)
+    /// … }` does, where C#'s nullable analysis would see it unassigned.
+    unassigned: HashSet<DeclId>,
     /// Each static field of the module's classes and interfaces, by the
     /// name of the module class's field that holds it.
     static_storage: HashMap<DeclId, String>,
@@ -320,6 +325,7 @@ impl<'a> Translator<'a> {
             this_name: "this",
             type_args: HashMap::new(),
             renamed,
+            unassigned: HashSet::new(),
             static_storage: HashMap::new(),
             lock_shared: false,
             read_lets: None,
@@ -882,6 +888,7 @@ impl<'a> Translator<'a> {
             None => Vec::new(),
         };
         let mut fields = Vec::new();
+        let mut pending = Vec::new();
         let mut init_locals = Vec::new();
         // Static fields initialized directly in the init block.
         let mut statics_at_top = HashSet::new();
@@ -929,6 +936,11 @@ impl<'a> Translator<'a> {
                     || outside.contains(&decl)
                 {
                     self.statics.insert(decl);
+                    if state.initialized_at_top.contains(&decl)
+                        && !matches!(p.types.get(d.ty), TypeData::Scalar(_))
+                    {
+                        pending.push(decl);
+                    }
                     let ty = self.ty(d.ty)?;
                     // C# has no `volatile` `long` or `double`.
                     let volatile = var && written.contains(&decl) && ty != "long" && ty != "double";
@@ -1039,7 +1051,14 @@ impl<'a> Translator<'a> {
         if let Some(init) = init {
             self.begin(init);
         }
-        for &s in &stmts {
+        self.unassigned = pending.into_iter().collect();
+        for (i, &s) in stmts.iter().enumerate() {
+            // What the statement before assigned is assigned by now.
+            if let Some(Node::InitLet { target, .. }) =
+                i.checked_sub(1).map(|j| p.nodes.get(stmts[j]))
+            {
+                self.unassigned.remove(&target);
+            }
             match p.nodes.get(s) {
                 // A module `let` that's never read, holding a
                 // literal, as the functional tests' unused
@@ -1075,6 +1094,7 @@ impl<'a> Translator<'a> {
                 _ => self.stmt(s, &mut body)?,
             }
         }
+        self.unassigned.clear();
         // A test class's lock and helpers wait for its tests, which may
         // use them too ([`Self::tests`]).
         if self.in_tests {
@@ -2450,13 +2470,14 @@ impl<'a> Translator<'a> {
             // A block inside a block keeps its braces: its locals may
             // share names with another block's (names::RULES).
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
-            // A local function with statements, as a local function.
+            // A local function with statements, or one that names itself
+            // (a lambda can't: CS0165), as a local function.
             Node::Let {
                 local,
                 init: Some(init),
             } if !p.decls.get(local).facts.contains(Facts::VAR)
-                && matches!(p.nodes.get(init), Node::FunctionLiteral { body, .. }
-                    if !single_value(p, body)) =>
+                && matches!(p.nodes.get(init), Node::FunctionLiteral { decl, body, .. }
+                    if !single_value(p, body) || p.decls.captures(decl).contains(&local)) =>
             {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
@@ -2962,6 +2983,9 @@ impl<'a> Translator<'a> {
                 _ => return not_yet("this type as a value"),
             }),
             Node::Local { local: decl } => Expr::name(self.name(decl)),
+            Node::GetModuleLet { target } if self.unassigned.contains(&target) => {
+                Expr::NotNull(Box::new(self.top_name(target)))
+            }
             Node::GetModuleLet { target } => self.top_name(target),
             Node::CallFunction {
                 callee,

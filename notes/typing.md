@@ -847,7 +847,17 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **Typed `let`s hold values:** `let p: Pred = fn (x) { x > 0 };` is a
   `Pred` value, not a declared function, at any level: it isn't
   hoisted, and calls of it are calls of a value (`core::declared_fn`
-  tells a declared function, untyped and not `var`, from it).
+  tells a declared function, untyped and not `var`, from it). Its
+  literal sees the `let`'s name, so `let r: Pred = fn (x) { … r(x - 1)
+  … }` calls itself (`Settle::declare` makes a local visible from its
+  literal on, not only after its `let`); nothing before the `let` does,
+  nor a `var`'s literal, since the `var` may hold another value by then.
+  tmpl needs nothing new: a non-`var` `let` of a literal is a local
+  function there, whatever its type, and one naming itself is a group
+  (`analysis::function_groups`), which Java and Rust write as a local
+  class or struct and C# as a local function. At module level, Java
+  reads a `final` static its initializer hasn't assigned yet through
+  the class, `Global.r`, since javac checks only simple names.
 - **An untyped `let` of a literal declares a function,** `let f = fn
   (x: Int): Boolean { x > 0 };` exactly as `let f(x: Int): Boolean { …
   }` does (F1, decided 2026-12-04, the short form's original intent):
@@ -860,15 +870,16 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   error (F5): a literal that initializes a `var` without a declared
   type, as `var f = fn (x: Int): Boolean { x > 0 };`, or a reference that
   initializes a `let` or `var` without one, as `let f = isPos;`, is "f
-  needs a declared type, such as a @fun interface, since a function
-  literal (or reference) takes its type from the type wanted". A `var
+  needs a declared @fun interface type, since a function literal (or
+  reference) has no type of its own". A `var
   f(…) { … }` isn't a literal, told apart by its source text; an
   import's binding, `let { isPos } = import(…)`, whose value is written
   where its name is, isn't a reference. Elsewhere (`check_fun_wanted`),
   one where `AnyValue` is wanted, in an untyped list literal, or for a
   generic call's bare `T` that nothing else solves, as `keep(isPos)`, is
-  "A function literal (or isPos) needs a @fun interface wanted where it
-  stands, not AnyValue" (or "such as a declared type"). Not a builtin's
+  "A function literal (or isPos) needs a @fun interface type here, not
+  AnyValue" (or, where nothing is wanted, "…here: give it one, as in
+  `let p: Predicate<Int> = …`"). Not a builtin's
   block (`doPure { … }`), a test's body, a conversion's argument, a call
   already in error, nor where another type is wanted, which reports the
   mismatch. A generic call given type arguments, `ls.map<String> { x =>

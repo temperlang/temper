@@ -406,6 +406,29 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::get(&marked, 0),
                 wide_sum()(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
             );
+            SELF_CALLED
+                .set(
+                    Arc::new(move |n: i32| n <= 0 || !self_called()(n.wrapping_sub(1))),
+                )
+                .unwrap_or_else(|_| panic!());
+            ODD_AT_TOP
+                .set(
+                    Arc::new(move |n: i32| n != 0 && even_at_top()(n.wrapping_sub(1))),
+                )
+                .unwrap_or_else(|_| panic!());
+            EVEN_AT_TOP
+                .set(
+                    Arc::new(move |n: i32| n == 0 || odd_at_top()(n.wrapping_sub(1))),
+                )
+                .unwrap_or_else(|_| panic!());
+            println!(
+                "itself {} {} {} {} {}",
+                self_called()(4),
+                self_called()(3),
+                even_at_top()(4),
+                odd_at_top()(3),
+                self_referring()
+            );
             Ok(())
         })
         .clone()
@@ -1072,4 +1095,72 @@ static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
 
 pub fn wide_sum() -> Wide {
     crate::support::initialized(|| WIDE_SUM.get()).clone()
+}
+
+static SELF_CALLED: OnceLock<Arc<dyn Fn(i32) -> bool + Send + Sync>> = OnceLock::new();
+
+pub(crate) fn self_called() -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
+    crate::support::initialized(|| SELF_CALLED.get()).clone()
+}
+
+static ODD_AT_TOP: OnceLock<Arc<dyn Fn(i32) -> bool + Send + Sync>> = OnceLock::new();
+
+pub(crate) fn odd_at_top() -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
+    crate::support::initialized(|| ODD_AT_TOP.get()).clone()
+}
+
+static EVEN_AT_TOP: OnceLock<Arc<dyn Fn(i32) -> bool + Send + Sync>> = OnceLock::new();
+
+pub(crate) fn even_at_top() -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
+    crate::support::initialized(|| EVEN_AT_TOP.get()).clone()
+}
+
+pub(crate) fn self_referring() -> Arc<String> {
+    let step: i32 = 2;
+    #[derive(Clone)]
+    struct EvenlyGroup {
+        step: i32,
+    }
+    impl EvenlyGroup {
+        fn evenly(&self, n: i32) -> bool {
+            let step = self.step;
+            n == 0 || n > 0 && self.evenly(n.wrapping_sub(step))
+        }
+    }
+    let evenly_group = EvenlyGroup { step };
+    let evenly = Arc::new(move |a0: i32| evenly_group.evenly(a0));
+    #[derive(Clone)]
+    struct SizesGroup {}
+    impl SizesGroup {
+        fn sizes(n: i32) -> Arc<String> {
+            if n <= 0 {
+                Arc::new(".".to_string())
+            } else {
+                Arc::new(format!("{n}{}", SizesGroup::sizes(n.wrapping_sub(1))))
+            }
+        }
+    }
+    let sizes = Arc::new(move |a0: i32| SizesGroup::sizes(a0));
+    #[derive(Clone)]
+    struct PassedGroup {}
+    impl PassedGroup {
+        fn passed(x: i32) -> i32 {
+            if x <= 1 {
+                x
+            } else {
+                apply_to(
+                    Arc::new(move |a0: i32| PassedGroup::passed(a0)),
+                    x.wrapping_sub(2),
+                )
+            }
+        }
+    }
+    let passed = Arc::new(move |a0: i32| PassedGroup::passed(a0));
+    Arc::new(format!(
+        "{} {} {} {}",
+        evenly(6),
+        evenly(3),
+        sizes(3),
+        passed(7)
+    ))
 }

@@ -651,10 +651,11 @@ impl Settle {
         }
     }
 
-    /// Expands the `fn` literal that initializes an untyped `let`, `let f =
-    /// fn (…) { … }`, before `f` is declared, so the `let` has the form
-    /// `let f(…) { … }` gives and declares a function as that does
-    /// ([`core::declared_fn`], F1), visible all through its block.
+    /// Expands the `fn` literal that initializes a `let`, before its name
+    /// is declared. An untyped one, `let f = fn (…) { … }`, then has the
+    /// form `let f(…) { … }` gives and declares a function as that does
+    /// ([`core::declared_fn`], F1), visible all through its block; a
+    /// typed one's name is visible from its literal on ([`Self::declare`]).
     fn expand_fn_init(
         &mut self,
         let_node: NodeId,
@@ -662,9 +663,7 @@ impl Settle {
         forced: bool,
     ) -> Result<(), Fact> {
         let tree = &self.lib.tree;
-        if tree.kind(let_node) != NodeKind::Let
-            || tree.data(let_node) & (core::LET_VAR | core::LET_TYPE) != 0
-        {
+        if tree.kind(let_node) != NodeKind::Let || tree.data(let_node) & core::LET_VAR != 0 {
             return Ok(());
         }
         let Some(init) = core::let_parts(tree, let_node).2 else {
@@ -755,11 +754,19 @@ impl Settle {
             && self.scopes.get(scope).kind == ScopeKind::Block
             || kind == SymbolKind::TopLevel && self.repl_scopes.contains(&scope);
         if block_like && is_let {
-            let init = core::let_parts(&self.lib.tree, let_node).2;
-            if !init.is_some_and(|i| matches!(self.lib.tree.kind(i), NodeKind::Fn | NodeKind::Fun))
-            {
-                self.scopes
-                    .set_visible_from(b, self.lib.tree.span(let_node).end);
+            let tree = &self.lib.tree;
+            let (_, ty, init) = core::let_parts(tree, let_node);
+            let literal = init.filter(|&i| matches!(tree.kind(i), NodeKind::Fn | NodeKind::Fun));
+            // A typed `let`'s literal sees the `let`, so it may call itself
+            // (`let r: Pred = fn (x) { … r(x - 1) … }`), but nothing before
+            // it does; a `var`'s doesn't, since it may later hold another.
+            let from = match (literal, ty) {
+                (Some(_), None) => None,
+                (Some(literal), Some(_)) if !mutable => Some(tree.span(literal).start),
+                _ => Some(tree.span(let_node).end),
+            };
+            if let Some(from) = from {
+                self.scopes.set_visible_from(b, from);
             }
         }
         self.scopes.resolve(name_node, b);

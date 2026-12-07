@@ -1999,9 +1999,10 @@ console.log(f()); //!outputs "foo"
 
 An untyped `let` of a function literal declares a function just the
 same, with the same name, so it may call itself. With a declared type,
-as `let p: Pred = fn …`, it holds a function value instead, and a `var`
-of a function needs a declared type, such as a
-[`@fun` interface](types.md#function-types).
+as `let p: Pred = fn …`, it holds a function value instead, which may
+call itself by `p` too. A `var` of a function needs a declared type, a
+[`@fun` interface](types.md#function-types), and its literal can't name
+the `var`, which may hold another function by then.
 
 ```temper
 let countdown = fn (n: Int): String {

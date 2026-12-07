@@ -14,6 +14,12 @@ local consumed
 local tallyNow
 ---@type integer
 local tallies
+---@type fun(arg0: integer): boolean
+local selfCalled
+---@type fun(arg0: integer): boolean
+local oddAtTop
+---@type fun(arg0: integer): boolean
+local evenAtTop
 
 ---@alias functions.Counter fun(): integer
 
@@ -613,6 +619,35 @@ end
 
 ---@alias functions.Wide fun(a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer): integer
 
+---@return string
+local function selfReferring()
+  local step = 2
+  ---@param n integer
+  ---@return boolean
+  local function evenly(n)
+    return n == 0 or n > 0 and evenly(temper.int32_sub(n, step))
+  end
+  ---@param n2 integer
+  ---@return string
+  local function sizes(n2)
+    if n2 <= 0 then
+      return "."
+    else
+      return n2 .. sizes(temper.int32_sub(n2, 1))
+    end
+  end
+  ---@param x integer
+  ---@return integer
+  local function passed(x)
+    if x <= 1 then
+      return x
+    else
+      return applyTo(passed, temper.int32_sub(x, 2))
+    end
+  end
+  return tostring(evenly(6)) .. " " .. tostring(evenly(3)) .. " " .. sizes(3) .. " " .. passed(7)
+end
+
 local counter = makeCounter(10)
 counter()
 temper.log("count " .. counter())
@@ -751,5 +786,9 @@ local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) 
 local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
 local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
 temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0) .. " " .. wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
+selfCalled = function(n) return n <= 0 or not selfCalled(temper.int32_sub(n, 1)) end
+oddAtTop = function(n) return n ~= 0 and evenAtTop(temper.int32_sub(n, 1)) end
+evenAtTop = function(n) return n == 0 or oddAtTop(temper.int32_sub(n, 1)) end
+temper.log("itself " .. tostring(selfCalled(4)) .. " " .. tostring(selfCalled(3)) .. " " .. tostring(evenAtTop(4)) .. " " .. tostring(oddAtTop(3)) .. " " .. selfReferring())
 
 return { halfOf = halfOf, wideSum = wideSum }

@@ -47,6 +47,9 @@ public final class FunctionsGlobal {
     static volatile Tally tallyNow;
     static volatile int tallies;
     public static final Wide wideSum;
+    static final IntPredicate selfCalled;
+    static final IntPredicate oddAtTop;
+    static final IntPredicate evenAtTop;
 
     static Counter makeCounter(int start) {
         class CountCell {
@@ -418,6 +421,40 @@ public final class FunctionsGlobal {
         return Core.listGet(doubled, 2);
     }
 
+    static String selfReferring() {
+        int step = 2;
+        class EvenlyGroup {
+            boolean evenly(int n) {
+                return n == 0 || (n > 0 && evenly(n - step));
+            }
+        }
+        EvenlyGroup evenlyGroup = new EvenlyGroup();
+        IntPredicate evenly = evenlyGroup::evenly;
+        class SizesGroup {
+            String sizes(int n2) {
+                if (n2 <= 0) {
+                    return ".";
+                } else {
+                    return n2 + sizes(n2 - 1);
+                }
+            }
+        }
+        SizesGroup sizesGroup = new SizesGroup();
+        IntFunction<String> sizes = sizesGroup::sizes;
+        class PassedGroup {
+            int passed(int x) {
+                if (x <= 1) {
+                    return x;
+                } else {
+                    return applyTo(PassedGroup.this::passed, x - 2);
+                }
+            }
+        }
+        PassedGroup passedGroup = new PassedGroup();
+        IntOp passed = passedGroup::passed;
+        return evenly.test(6) + " " + evenly.test(3) + " " + sizes.apply(3) + " " + passed.apply(7);
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("functions"));
         Counter counter = makeCounter(10);
@@ -607,5 +644,9 @@ public final class FunctionsGlobal {
         List<String> marked = Core.listMapIntToObj(List.<Integer>of(3, 4), x -> x + "!");
         wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) -> a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
         console.log("solved " + Core.listGet(solvedShown, 1) + " " + solvedLocal() + " " + Core.listGet(marked, 0) + " " + wideSum.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17));
+        selfCalled = n -> n <= 0 || !FunctionsGlobal.selfCalled.test(n - 1);
+        oddAtTop = n -> n != 0 && FunctionsGlobal.evenAtTop.test(n - 1);
+        evenAtTop = n -> n == 0 || oddAtTop.test(n - 1);
+        console.log("itself " + selfCalled.test(4) + " " + selfCalled.test(3) + " " + evenAtTop.test(4) + " " + oddAtTop.test(3) + " " + selfReferring());
     }
 }

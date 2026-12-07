@@ -2970,7 +2970,7 @@ console.log("${f(1)} ${p(1)} ${outer()}");
     (Call . console \log)
     (Call cat (Call f:2 1) " " (Call p:3 1) " " (Call outer:4)))
   #void)
-error 458..488: g needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 458..488: g needs a declared @fun interface type, since a function literal has no type of its own
 log true true false
 
 === an untyped let of a literal declares a function
@@ -3045,8 +3045,123 @@ console.log("${early} ${f(1)} ${outer()} ${check(f, -1)}");
   #void)
 error 714..714: Explicit return type required
 error 736..736: Explicit return type required
-error 750..772: v needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 750..772: v needs a declared @fun interface type, since a function literal has no type of its own
 log 24 true true false
+
+=== a typed literal calls itself by its let's name
+// A typed `let`'s literal sees the `let`'s own name, so it may call
+// itself, locally (r, b) and at top level (m), and pass itself on (r);
+// nothing before the `let` sees it (z's use). A `var`'s literal doesn't
+// (v), since the `var` may hold another value by then, nor does an
+// earlier `let`'s literal (a's use of c). In a generic function, its
+// interface may name the function's type parameters (from).
+@fun interface Pred(x: Int): Boolean;
+let check(p: Pred, x: Int): Boolean { p(x) }
+let m: Pred = fn (x: Int): Boolean { x <= 0 || m(x - 1) };
+let lengthOf<T>(xs: List<T>): Int {
+  let from: EntryMapper<List<T>, Int, Int> = fn (ys, i) { if (i >= ys.length) { i } else { from(ys, i + 1) } };
+  from(xs, 0)
+}
+let outer(): String {
+  let r: Pred = fn (x) { x <= 0 || check(r, x - 2) };
+  let b: Pred = fn (x) { x == 0 || !b(x - 1) };
+  "${m(2)} ${r(3)} ${b(3)} ${lengthOf(["a", "b"])}"
+}
+let errors(): Void {
+  console.log("${z(1)}");
+  let z: Pred = fn (x) { x > 0 };
+  var v: Pred = fn (x) { x <= 0 || v(x - 1) };
+  let a: Pred = fn (x) { x <= 0 || c(x - 1) };
+  let c: Pred = fn (x) { a(x) };
+}
+console.log(outer());
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:7 (Signature (Let ^x:8 Int) Boolean)))
+  (Let
+    ^check:1
+    (Fn (Let ^p:9 Pred:0) (Let ^x:10 Int) Boolean (Block (Call p:9 x:10))))
+  (Let
+    ^m:2
+    Pred:0
+    (Fn
+      (Let ^x:11 Int)
+      Boolean
+      (Block (If (Call <= x:11 0) #true (Call m:2 (Call - x:11 1))))))
+  (Let
+    ^lengthOf:3
+    (Fn
+      (TypeParam ^T:12)
+      (Let ^xs:13 (Call <> List T:12))
+      Int
+      (Block
+        (Let
+          ^from:14
+          (Call <> EntryMapper (Call <> List T:12) Int Int)
+          (Fn
+            (Let ^ys:15)
+            (Let ^i:16)
+            (Block
+              (If
+                (Call >= i:16 (Call . ys:15 \length))
+                (Block i:16)
+                (Block (Call from:14 ys:15 (Call + i:16 1)))))))
+        (Call from:14 xs:13 0))))
+  (Let
+    ^outer:4
+    (Fn
+      String
+      (Block
+        (Let
+          ^r:17
+          Pred:0
+          (Fn
+            (Let ^x:19)
+            (Block
+              (If (Call <= x:19 0) #true (Call check:1 r:17 (Call - x:19 2))))))
+        (Let
+          ^b:18
+          Pred:0
+          (Fn
+            (Let ^x:20)
+            (Block
+              (If (Call == x:20 0) #true (Call ! (Call b:18 (Call - x:20 1)))))))
+        (Call
+          cat
+          (Call m:2 2)
+          " "
+          (Call r:17 3)
+          " "
+          (Call b:18 3)
+          " "
+          (Call lengthOf:3 (Call list "a" "b"))))))
+  (Let
+    ^errors:5
+    (Fn
+      Void
+      (Block
+        (Call (Call . console \log) (Call cat (Call (Error) 1)))
+        (Let ^z:21 Pred:0 (Fn (Let ^x:25) (Block (Call > x:25 0))))
+        (Var
+          ^v:22
+          Pred:0
+          (Fn
+            (Let ^x:26)
+            (Block (If (Call <= x:26 0) #true (Call (Error) (Call - x:26 1))))))
+        (Let
+          ^a:23
+          Pred:0
+          (Fn
+            (Let ^x:27)
+            (Block (If (Call <= x:27 0) #true (Call (Error) (Call - x:27 1))))))
+        (Let ^c:24 Pred:0 (Fn (Let ^x:28) (Block (Call a:23 x:28))))
+        #void)))
+  (Call (Call . console \log) (Call outer:4))
+  #void)
+error 935..936: z has not been declared
+error 1013..1014: v has not been declared
+error 1060..1061: c has not been declared
+log true true false 2
 
 === only an interface may be @fun
 // A function type is a `@fun interface`; `@fun` on a class is an error,
@@ -3124,11 +3239,11 @@ console.log("${p(1)} ${q(10)} ${outer()}");
     (Call . console \log)
     (Call cat (Call p:7 1) " " (Call q:8 10) " " (Call outer:9)))
   #void)
-error 468..473: f needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
-error 483..488: g needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
-error 498..505: h needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
-error 584..589: i needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
-Failed: f needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 468..473: f needs a declared @fun interface type, since a function reference has no type of its own
+error 483..488: g needs a declared @fun interface type, since a function reference has no type of its own
+error 498..505: h needs a declared @fun interface type, since a function reference has no type of its own
+error 584..589: i needs a declared @fun interface type, since a function reference has no type of its own
+Failed: f needs a declared @fun interface type, since a function reference has no type of its own
 
 === function literals and references take the @fun interface each place wants
 // An argument, a typed `let` (above), a result or `return`, a
@@ -3669,7 +3784,7 @@ error 635..638: Consumer<Int32> doesn't determine nop's type parameter U; give i
 error 672..674: Cannot assign to Mapper<Int32, String> (apply(item: Int32): String) from a function of Int32 returning Int32
 error 705..715: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32) from a function of String returning String
 error 746..749: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
-error 762..764: bad5 needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 762..764: bad5 needs a declared @fun interface type, since a function reference has no type of its own
 Failed: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
 
 === core's role names are @fun interfaces
@@ -4894,7 +5009,7 @@ let u: List<fn (Int): Boolean> = [];
   (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
   (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
   #void)
-error 560..590: A function literal needs a @fun interface wanted where it stands, such as a declared type
+error 560..590: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
 error 600..635: Pred is a @fun interface, whose values don't support infix `==`
 error 646..676: Expected subtype of Boolean, but got a function of Int32 returning Boolean
 error 743..761: `fn (Int): Boolean?` isn't a type; use a @fun interface
@@ -5218,13 +5333,13 @@ let bad(): Void {
         (Let ^d:25 (Call keep:2 inc:1))
         (Let ^e:26 (Call keep:2 (Fn (Let ^x:30 Int) Int (Block x:30))))
         #void))))
-error 883..905: A function literal needs a @fun interface wanted where it stands, not AnyValue
-error 927..930: inc needs a @fun interface wanted where it stands, not AnyValue
-error 943..965: A function literal needs a @fun interface wanted where it stands, such as a declared type
-error 967..970: inc needs a @fun interface wanted where it stands, such as a declared type
-error 983..1005: v needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 1022..1025: inc needs a @fun interface wanted where it stands, such as a declared type
-error 1043..1065: A function literal needs a @fun interface wanted where it stands, such as a declared type
+error 883..905: A function literal needs a @fun interface type here, not AnyValue
+error 927..930: inc needs a @fun interface type here, not AnyValue
+error 943..965: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 967..970: inc needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 983..1005: v needs a declared @fun interface type, since a function literal has no type of its own
+error 1022..1025: inc needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 1043..1065: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
 log 3 2 22 3
 
 === R solved from a literal's body and a reference's result

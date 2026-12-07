@@ -22,6 +22,9 @@ public static class FunctionsGlobal
     internal static volatile Tally tallyNow;
     internal static volatile int tallies;
     public static readonly Wide WideSum;
+    internal static readonly Func<int, bool> selfCalled;
+    internal static readonly Func<int, bool> oddAtTop;
+    internal static readonly Func<int, bool> evenAtTop;
     private static readonly object moduleLock = new();
 
     internal static Counter MakeCounter(int start)
@@ -486,6 +489,38 @@ public static class FunctionsGlobal
         return Listed.Get(doubled, 2);
     }
 
+    internal static string SelfReferring()
+    {
+        int step = 2;
+        bool evenly(int n)
+        {
+            return n == 0 || (n > 0 && evenly(n - step));
+        }
+        string sizes(int n2)
+        {
+            if (n2 <= 0)
+            {
+                return ".";
+            }
+            else
+            {
+                return n2.ToString(CultureInfo.InvariantCulture) + sizes(n2 - 1);
+            }
+        }
+        int passed(int x)
+        {
+            if (x <= 1)
+            {
+                return x;
+            }
+            else
+            {
+                return ApplyTo(passed, x - 2);
+            }
+        }
+        return (evenly(6) ? "true" : "false") + " " + (evenly(3) ? "true" : "false") + " " + sizes(3) + " " + passed(7).ToString(CultureInfo.InvariantCulture);
+    }
+
     internal static string FormatFloat64(double d)
     {
         if (double.IsInfinity(d))
@@ -656,5 +691,9 @@ public static class FunctionsGlobal
         IReadOnlyList<string> marked = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(3, 4), (int x) => x.ToString(CultureInfo.InvariantCulture) + "!"));
         WideSum = (int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17) => a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"solved {Listed.Get(solvedShown, 1)} {SolvedLocal()} {Listed.Get(marked, 0)} {WideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}"));
+        selfCalled = (int n) => n <= 0 || !selfCalled!(n - 1);
+        oddAtTop = (int n) => n != 0 && evenAtTop!(n - 1);
+        evenAtTop = (int n) => n == 0 || oddAtTop(n - 1);
+        console.Log("itself " + (selfCalled(4) ? "true" : "false") + " " + (selfCalled(3) ? "true" : "false") + " " + (evenAtTop(4) ? "true" : "false") + " " + (oddAtTop(3) ? "true" : "false") + " " + SelfReferring());
     }
 }

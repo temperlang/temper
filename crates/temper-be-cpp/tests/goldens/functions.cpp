@@ -107,6 +107,9 @@ static core::GlobalSlot<int32_t> consumed;
 static core::GlobalSlot<std::shared_ptr<Tally>> tallyNow;
 static core::GlobalSlot<int32_t> tallies;
 core::GlobalSlot<Wide> wideSum;
+static core::GlobalSlot<std::function<bool(int32_t)>> selfCalled;
+static core::GlobalSlot<std::function<bool(int32_t)>> oddAtTop;
+static core::GlobalSlot<std::function<bool(int32_t)>> evenAtTop;
 
 }  // namespace temper_globals
 
@@ -589,6 +592,44 @@ static int32_t solvedLocal() {
   return core::List::get<int32_t>(doubled, 2);
 }
 
+static core::Str selfReferring() {
+  int32_t step = 2;
+  struct EvenlyGroup {
+    int32_t step;
+    bool evenly(int32_t n) const {
+      return n == 0 || (n > 0 && evenly(core::Int::sub(n, step)));
+    }
+  };
+  EvenlyGroup const evenly_group = EvenlyGroup{step};
+  std::function<bool(int32_t)> evenly = [=](int32_t a0) -> bool { return evenly_group.evenly(a0); };
+  struct SizesGroup {
+    core::Str sizes(int32_t n2) const {
+      if (n2 <= 0) {
+        return TEMPER_STR(".");
+      } else {
+        return std::to_string(n2) + sizes(core::Int::sub(n2, 1));
+      }
+    }
+  };
+  SizesGroup const sizes_group = SizesGroup{};
+  std::function<core::Str(int32_t)> sizes = [=](int32_t a0) -> core::Str { return sizes_group.sizes(a0); };
+  struct PassedGroup {
+    int32_t passed(int32_t x) const {
+      if (x <= 1) {
+        return x;
+      } else {
+        return functions_program::applyTo([passed_group = *this](int32_t a0) -> int32_t { return passed_group.passed(a0); }, core::Int::sub(x, 2));
+      }
+    }
+  };
+  PassedGroup const passed_group = PassedGroup{};
+  std::function<int32_t(int32_t)> passed = [=](int32_t a0) -> int32_t { return passed_group.passed(a0); };
+  bool boolean = evenly(6);
+  bool value = evenly(3);
+  core::Str string = sizes(3);
+  return core::Boolean::toString(boolean) + " " + core::Boolean::toString(value) + " " + string + " " + std::to_string(passed(7));
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -599,6 +640,9 @@ void global_init_init() {
     temper_globals::tallyNow.construct();
     temper_globals::tallies.construct();
     temper_globals::wideSum.construct();
+    temper_globals::selfCalled.construct();
+    temper_globals::oddAtTop.construct();
+    temper_globals::evenAtTop.construct();
     temper_globals::console.value = core::Console::get_console();
     Counter counter = makeCounter(10);
     counter();
@@ -798,6 +842,14 @@ void global_init_init() {
     int32_t value37 = solvedLocal();
     core::Str value38 = core::List::get<core::Str>(marked, 0);
     core::Console::log(temper_globals::console.value, "solved " + value36 + " " + std::to_string(value37) + " " + value38 + " " + std::to_string(temper_globals::wideSum.value(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)));
+    temper_globals::selfCalled.value = [](int32_t n) -> bool { return n <= 0 || !temper_globals::selfCalled.value(core::Int::sub(n, 1)); };
+    temper_globals::oddAtTop.value = [](int32_t n) -> bool { return n != 0 && temper_globals::evenAtTop.value(core::Int::sub(n, 1)); };
+    temper_globals::evenAtTop.value = [](int32_t n) -> bool { return n == 0 || temper_globals::oddAtTop.value(core::Int::sub(n, 1)); };
+    bool value39 = temper_globals::selfCalled.value(4);
+    bool value40 = temper_globals::selfCalled.value(3);
+    bool value41 = temper_globals::evenAtTop.value(4);
+    bool value42 = temper_globals::oddAtTop.value(3);
+    core::Console::log(temper_globals::console.value, "itself " + core::Boolean::toString(value39) + " " + core::Boolean::toString(value40) + " " + core::Boolean::toString(value41) + " " + core::Boolean::toString(value42) + " " + selfReferring());
   });
 }
 

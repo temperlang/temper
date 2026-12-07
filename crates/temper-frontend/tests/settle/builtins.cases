@@ -341,7 +341,7 @@ error 162..170: Cannot bubble from a function without Bubble in its return type
 error 209..217: Cannot bubble from a function without Bubble in its return type
 error 243..247: Cannot bubble from a function without Bubble in its return type
 error 279..283: Cannot bubble from a function without Bubble in its return type
-error 316..317: k needs a declared type, such as a @fun interface, since a function reference takes its type from the type wanted
+error 316..317: k needs a declared @fun interface type, since a function reference has no type of its own
 error 319..323: Cannot bubble from a function without Bubble in its return type
 error 356..361: Cannot bubble from a function without Bubble in its return type
 error 386..391: Cannot bubble from a function without Bubble in its return type

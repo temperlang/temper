@@ -447,6 +447,25 @@ def _solved_local() -> int:
 
 
 Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
+
+
+def _self_referring() -> str:
+    step = 2
+    def evenly(n: int, /) -> bool:
+        return n == 0 or n > 0 and evenly(_int_sub(n, step))
+    def sizes(n: int, /) -> str:
+        if n <= 0:
+            return '.'
+        else:
+            return str(n) + sizes(_int_sub(n, 1))
+    def passed(x: int, /) -> int:
+        if x <= 1:
+            return x
+        else:
+            return _apply_to(passed, _int_sub(x, 2))
+    return f'{_boolean_to_string(evenly(6))} {_boolean_to_string(evenly(3))} {sizes(3)} {passed(7)}'
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _counter: _Counter = _make_counter(10)
 _counter()
@@ -585,3 +604,7 @@ _solved_shown: _Sequence[str] = _list_map((1, 22), lambda n: str(n))
 _marked: _Sequence[str] = _list_map((3, 4), lambda x: f'{x}!')
 wide_sum: Wide = lambda a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17: _int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17)
 _console.log(f'solved {_list_get(_solved_shown, 1)} {_solved_local()} {_list_get(_marked, 0)} {wide_sum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}')
+_self_called: _Callable[[int], bool] = lambda n: n <= 0 or not _self_called(_int_sub(n, 1))
+_odd_at_top: _Callable[[int], bool] = lambda n: n != 0 and _even_at_top(_int_sub(n, 1))
+_even_at_top: _Callable[[int], bool] = lambda n: n == 0 or _odd_at_top(_int_sub(n, 1))
+_console.log(f'itself {_boolean_to_string(_self_called(4))} {_boolean_to_string(_self_called(3))} {_boolean_to_string(_even_at_top(4))} {_boolean_to_string(_odd_at_top(3))} {_self_referring()}')

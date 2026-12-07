@@ -613,6 +613,41 @@ function solvedLocal() {
   return listedGet(/** @type {number[]} */ (doubled), 2);
 }
 
+/** @returns {string} */
+function selfReferring() {
+  const step = 2;
+  /**
+   * @param {number} n
+   * @returns {boolean}
+   */
+  function evenly(n) {
+    return n === 0 || (n > 0 && evenly((n - step) | 0));
+  }
+  /**
+   * @param {number} n2
+   * @returns {string}
+   */
+  function sizes(n2) {
+    if (n2 <= 0) {
+      return ".";
+    } else {
+      return `${n2}${sizes((n2 - 1) | 0)}`;
+    }
+  }
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  function passed(x) {
+    if (x <= 1) {
+      return x;
+    } else {
+      return applyTo(passed, (x - 2) | 0);
+    }
+  }
+  return `${evenly(6)} ${evenly(3)} ${sizes(3)} ${passed(7)}`;
+}
+
 /**
  * @callback Counter
  * @returns {number}
@@ -982,3 +1017,10 @@ const marked = listedMap(/** @type {number[]} */ (Object.freeze([3, 4])), (x) =>
 /** @type {Wide} */
 export const wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) => (((((((((((((((((((((((((((((((a1 + a2) | 0) + a3) | 0) + a4) | 0) + a5) | 0) + a6) | 0) + a7) | 0) + a8) | 0) + a9) | 0) + a10) | 0) + a11) | 0) + a12) | 0) + a13) | 0) + a14) | 0) + a15) | 0) + a16) | 0) + a17) | 0;
 console.log(`solved ${listedGet(/** @type {string[]} */ (solvedShown), 1)} ${solvedLocal()} ${listedGet(/** @type {string[]} */ (marked), 0)} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}`);
+/** @type {(arg0: number) => boolean} */
+const selfCalled = (n) => n <= 0 || !selfCalled((n - 1) | 0);
+/** @type {(arg0: number) => boolean} */
+const oddAtTop = (n) => n !== 0 && evenAtTop((n - 1) | 0);
+/** @type {(arg0: number) => boolean} */
+const evenAtTop = (n) => n === 0 || oddAtTop((n - 1) | 0);
+console.log(`itself ${selfCalled(4)} ${selfCalled(3)} ${evenAtTop(4)} ${oddAtTop(3)} ${selfReferring()}`);

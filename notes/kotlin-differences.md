@@ -149,8 +149,8 @@ Language and frontend:
   (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
   accepts as an `AnyValue` may hold a `String`. A function literal that
   initializes an untyped `var`, or a reference that initializes an
-  untyped `let` or `var`, is an error too ("f needs a declared type,
-  such as a @fun interface, …"), which Kotlin accepts; an untyped `let`
+  untyped `let` or `var`, is an error too ("f needs a declared @fun
+  interface type, …"), which Kotlin accepts; an untyped `let`
   of a literal declares a function, as in Kotlin. Kotlin's documented rules for declaring one (only an
   interface, only `AnyValue` as a supertype, one `apply`, no other
   members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
