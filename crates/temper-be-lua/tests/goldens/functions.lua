@@ -1,6 +1,12 @@
 local temper = require("temper-core")
 local int64_3 = temper.int64_constructor(3)
 local int64_2 = temper.int64_constructor(2)
+local int64_1 = temper.int64_constructor(1)
+local int64_9 = temper.int64_constructor(9)
+local int64_4 = temper.int64_constructor(4)
+local int64_5 = temper.int64_constructor(5)
+local int64_7 = temper.int64_constructor(7)
+local module = {}
 
 ---@type integer[]
 local ns
@@ -14,12 +20,6 @@ local consumed
 local tallyNow
 ---@type integer
 local tallies
----@type fun(arg0: integer): boolean
-local selfCalled
----@type fun(arg0: integer): boolean
-local oddAtTop
----@type fun(arg0: integer): boolean
-local evenAtTop
 
 ---@alias functions.Counter fun(): integer
 
@@ -619,8 +619,14 @@ end
 
 ---@alias functions.Wide fun(a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer): integer
 
+---@param f functions.Wide
+---@return integer
+function module.wideApplied(f)
+  return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+end
+
 ---@return string
-local function selfReferring()
+function module.selfReferring()
   local step = 2
   ---@param n integer
   ---@return boolean
@@ -652,22 +658,429 @@ end
 
 ---@param maybe (fun(arg0: integer): boolean)|temper.Null
 ---@return functions.IntCheck
-local function checkOf(maybe)
+function module.checkOf(maybe)
   return temper.is_null(maybe) and function(n) return n > 5 end or (maybe --[[@as fun(arg0: integer): boolean]])
 end
 
 ---@generic T
 ---@param x T
 ---@return T
-local function same(x)
+function module.same(x)
   return x
 end
 
 ---@param c boolean
 ---@return boolean
-local function pickedHere(c)
+function module.pickedHere(c)
   local held = c and function(n) return n < 0 end or function(n2) return n2 > 0 end
   return held(-1)
+end
+
+---@class functions.Climber
+---@field limit integer
+---@field scaled fun(self: functions.Climber, x: integer): integer
+---@field evens fun(self: functions.Climber): string
+---@field odds fun(self: functions.Climber, from: integer): integer
+---@field ping fun(self: functions.Climber, k: integer): integer
+
+---@class functions.Climber.type: temper.Type
+---@operator call: functions.Climber
+module.Climber = temper.type("functions.Climber")
+
+---@param this functions.Climber
+---@param limit integer
+function module.Climber.constructor(this, limit)
+  this.limit = limit
+end
+
+---@param this functions.Climber
+---@param x integer
+---@return integer
+function module.Climber.methods.scaled(this, x)
+  return temper.int32_mul(x, this.limit)
+end
+
+---@param this functions.Climber
+---@return string
+function module.Climber.methods.evens(this)
+  ---@param n integer
+  ---@return integer
+  local function descend(n)
+    if n <= this.limit then
+      return 0
+    else
+      return temper.int32_add(descend(temper.int32_sub(n, 2)), 1)
+    end
+  end
+  return descend(10) .. " " .. temper.listed_join(temper.listed_map({ 5, 7 }, descend), ",", function(n2) return tostring(n2) end)
+end
+
+---@param this functions.Climber
+---@param from integer
+---@return integer
+function module.Climber.methods.odds(this, from)
+  ---@param n integer
+  ---@return integer
+  local function ascend(n)
+    if n >= this.limit then
+      return n
+    else
+      return ascend(temper.int32_add(n, 2))
+    end
+  end
+  return ascend(from)
+end
+
+---@param this functions.Climber
+---@param k integer
+---@return integer
+function module.Climber.methods.ping(this, k)
+  ---@type fun(arg0: integer): integer
+  local ponged
+  ---@param j integer
+  ---@return integer
+  local function pinged(j)
+    if j <= 0 then
+      return this.limit
+    else
+      return ponged(temper.int32_sub(j, 1))
+    end
+  end
+  ---@param j2 integer
+  ---@return integer
+  function ponged(j2)
+    return temper.int32_add(pinged(temper.int32_sub(j2, 1)), temper.list_get(temper.listed_map({ 1 }, function(x) return this:scaled(x) end), 0))
+  end
+  return pinged(k)
+end
+
+---@param n integer
+---@return integer
+function module.bumpedBy(n)
+  module.voided = temper.int32_add(module.voided, n)
+  return n
+end
+
+---@class functions.Named
+---@field name string
+
+---@class functions.Named.type: temper.Type
+module.Named = temper.type("functions.Named")
+
+---@class functions.Dog: functions.Named
+---@field name string
+
+---@class functions.Dog.type: temper.Type
+---@operator call: functions.Dog
+module.Dog = temper.type("functions.Dog", module.Named)
+
+---@param this functions.Dog
+---@param name string
+function module.Dog.constructor(this, name)
+  this.name = name
+end
+
+---@alias functions.Flip<A, B> fun(b: B): A
+
+---@alias functions.Tagged<T> fun(x: integer): integer
+
+---@alias functions.Namer<T> fun(x: T): string
+
+---@param f functions.Flip<integer, string>
+---@return integer
+function module.flipped(f)
+  return f("abc")
+end
+
+---@generic T
+---@param t functions.Tagged<T>
+---@return integer
+function module.tagged(t)
+  return t(1)
+end
+
+---@generic T: functions.Named
+---@param n functions.Namer<T>
+---@param x T
+---@return string
+function module.nameWith(n, x)
+  return n(x) .. "/" .. x.name
+end
+
+---@class functions.TagBox
+---@field run fun(self: functions.TagBox, t: functions.Tagged<any>): integer
+
+---@class functions.TagBox.type: temper.Type
+---@operator call: functions.TagBox
+module.TagBox = temper.type("functions.TagBox")
+
+---@param this functions.TagBox
+function module.TagBox.constructor(this)
+end
+
+---@param this functions.TagBox
+---@param t functions.Tagged<any>
+---@return integer
+function module.TagBox.methods.run(this, t)
+  return t(2)
+end
+
+function module.specialized()
+  local longs = { int64_1, int64_2, int64_3 }
+  local halves = { 0.5, 1.5 }
+  local counts = { 3, 1, 2 }
+  local byFloat = temper.map_constructor({ temper.pair_constructor("a", 1.5), temper.pair_constructor("b", 2.5) })
+  local byLong = temper.map_constructor({ temper.pair_constructor("a", int64_1) })
+  local byInt = temper.map_constructor({ temper.pair_constructor(1, 2) })
+  ---@param a number
+  ---@param x number
+  ---@return number
+  local function addD(a, x)
+    return a + x
+  end
+  ---@param a2 integer
+  ---@param x2 integer
+  ---@return integer
+  local function addI(a2, x2)
+    return temper.int32_add(a2, x2)
+  end
+  ---@param a3 integer
+  ---@param x3 integer
+  ---@return integer
+  local function addL(a3, x3)
+    return a3 + x3
+  end
+  ---@param a4 integer
+  ---@param b integer
+  ---@return integer
+  local function downL(a4, b)
+    if a4 < b then
+      return 1
+    elseif a4 > b then
+      return -1
+    else
+      return 0
+    end
+  end
+  temper.log("accumulated " .. temper.float64_tostring(temper.listed_reducefrom(halves, 1.0, addD)) .. " " .. temper.listed_reducefrom(counts, 0, addI) .. " " .. temper.int64_tostring(temper.listed_reduce(longs, addL)) .. " " .. temper.float64_tostring(addD(1.0, 2.0)) .. " " .. addI(1, 2) .. " " .. temper.int64_tostring(addL(int64_1, int64_2)) .. " " .. temper.int64_tostring(temper.list_get(temper.listed_sorted(longs, downL), 0)) .. " " .. downL(int64_1, int64_2))
+  local sunk = ""
+  ---@param x4 number
+  local function sinkD(x4)
+    sunk = sunk .. " d" .. temper.float64_tostring(x4)
+  end
+  ---@param x5 integer
+  local function sinkI(x5)
+    sunk = sunk .. " i" .. x5
+  end
+  ---@param x6 integer
+  local function sinkL(x6)
+    sunk = sunk .. " l" .. temper.int64_tostring(x6)
+  end
+  ---@param k string
+  ---@param v number
+  local function seeD(k, v)
+    sunk = sunk .. " " .. k .. temper.float64_tostring(v)
+  end
+  ---@param k2 integer
+  ---@param v2 integer
+  local function seeI(k2, v2)
+    sunk = sunk .. " " .. k2 .. ":" .. v2
+  end
+  ---@param k3 string
+  ---@param v3 integer
+  local function seeL(k3, v3)
+    sunk = sunk .. " " .. k3 .. temper.int64_tostring(v3)
+  end
+  do
+    local length = temper.list_length(halves)
+    local i = 0
+    while i < length do
+      local item = temper.list_get(halves, i)
+      i = temper.int32_add(i, 1)
+      sinkD(item)
+    end
+  end
+  do
+    local length = temper.list_length(counts)
+    local i = 0
+    while i < length do
+      local item = temper.list_get(counts, i)
+      i = temper.int32_add(i, 1)
+      sinkI(item)
+    end
+  end
+  do
+    local length = temper.list_length(longs)
+    local i = 0
+    while i < length do
+      local item = temper.list_get(longs, i)
+      i = temper.int32_add(i, 1)
+      sinkL(item)
+    end
+  end
+  temper.mapped_foreach(byFloat, seeD)
+  temper.mapped_foreach(byInt, seeI)
+  temper.mapped_foreach(byLong, seeL)
+  sinkD(9.5)
+  sinkI(9)
+  sinkL(int64_9)
+  seeD("z", 0.5)
+  seeI(7, 8)
+  seeL("y", int64_4)
+  temper.log("consumed" .. sunk)
+  ---@param k4 number
+  ---@param v4 number
+  ---@return number
+  local function mixD(k4, v4)
+    return k4 * v4
+  end
+  ---@param k5 integer
+  ---@param v5 integer
+  ---@return integer
+  local function mixI(k5, v5)
+    return temper.int32_add(k5, v5)
+  end
+  ---@param k6 integer
+  ---@param v6 integer
+  ---@return integer
+  local function mixL(k6, v6)
+    return k6 - v6
+  end
+  ---@param k7 string
+  ---@param v7 number
+  ---@return number
+  local function toD(k7, v7)
+    return v7 * 2.0
+  end
+  ---@param k8 string
+  ---@param v8 integer
+  ---@return integer
+  local function toI(k8, v8)
+    return 7
+  end
+  ---@param k9 string
+  ---@param v9 integer
+  ---@return integer
+  local function toL(k9, v9)
+    return v9 + int64_1
+  end
+  temper.log("entries " .. temper.float64_tostring(mixD(2.0, 1.5)) .. " " .. mixI(1, 2) .. " " .. temper.int64_tostring(mixL(int64_5, int64_2)) .. " " .. temper.list_get(temper.mapped_tolistwith(byInt, mixI), 0) .. " " .. temper.float64_tostring(temper.list_get(temper.mapped_tolistwith(byFloat, toD), 1)) .. " " .. temper.list_get(temper.mapped_tolistwith(byLong, toI), 0) .. " " .. temper.int64_tostring(temper.list_get(temper.mapped_tolistwith(byLong, toL), 0)) .. " " .. temper.float64_tostring(toD("k", 1.0)) .. " " .. toI("k", int64_1) .. " " .. temper.int64_tostring(toL("k", int64_1)))
+  ---@param x7 number
+  ---@return number
+  local function mDD(x7)
+    return x7 * 2.0
+  end
+  ---@param x8 number
+  ---@return integer
+  local function mDI(x8)
+    if temper.float_cmp(x8, 1.0) > 0 then
+      return 1
+    else
+      return 0
+    end
+  end
+  ---@param x9 number
+  ---@return integer
+  local function mDL(x9)
+    return int64_2
+  end
+  ---@param x10 integer
+  ---@return number
+  local function mID(x10)
+    return temper.int32_tofloat64(x10) * 0.25
+  end
+  ---@param x11 integer
+  ---@return integer
+  local function mII(x11)
+    return temper.int32_mul(x11, 10)
+  end
+  ---@param x12 integer
+  ---@return integer
+  local function mIL(x12)
+    return temper.int32_toint64(x12)
+  end
+  ---@param x13 integer
+  ---@return number
+  local function mLD(x13)
+    return 0.25
+  end
+  ---@param x14 integer
+  ---@return integer
+  local function mLI(x14)
+    return 4
+  end
+  ---@param x15 integer
+  ---@return integer
+  local function mLL(x15)
+    return x15 * int64_3
+  end
+  ---@param x16 number
+  ---@return string
+  local function mDO(x16)
+    return "d" .. temper.float64_tostring(x16)
+  end
+  ---@param x17 integer
+  ---@return string
+  local function mIO(x17)
+    return "i" .. x17
+  end
+  ---@param x18 integer
+  ---@return string
+  local function mLO(x18)
+    return "l" .. temper.int64_tostring(x18)
+  end
+  ---@param s string
+  ---@return number
+  local function mOD(s)
+    return 1.0
+  end
+  ---@param s2 string
+  ---@return integer
+  local function mOI(s2)
+    return 5
+  end
+  ---@param s3 string
+  ---@return integer
+  local function mOL(s3)
+    return int64_9
+  end
+  temper.log("mapped " .. temper.float64_tostring(temper.list_get(temper.listed_map(halves, mDD), 1)) .. " " .. temper.list_get(temper.listed_map(halves, mDI), 1) .. " " .. temper.int64_tostring(temper.list_get(temper.listed_map(halves, mDL), 0)) .. " " .. temper.float64_tostring(temper.list_get(temper.listed_map(counts, mID), 0)) .. " " .. temper.list_get(temper.listed_map(counts, mII), 1) .. " " .. temper.int64_tostring(temper.list_get(temper.listed_map(counts, mIL), 2)) .. " " .. temper.float64_tostring(temper.list_get(temper.listed_map(longs, mLD), 0)) .. " " .. temper.list_get(temper.listed_map(longs, mLI), 0) .. " " .. temper.int64_tostring(temper.list_get(temper.listed_map(longs, mLL), 2)))
+  temper.log("mapped " .. temper.list_get(temper.listed_map(halves, mDO), 0) .. " " .. temper.list_get(temper.listed_map(counts, mIO), 0) .. " " .. temper.list_get(temper.listed_map(longs, mLO), 0) .. " " .. temper.float64_tostring(temper.list_get(temper.listed_map({ "s" }, mOD), 0)) .. " " .. temper.list_get(temper.listed_map({ "s" }, mOI), 0) .. " " .. temper.int64_tostring(temper.list_get(temper.listed_map({ "s" }, mOL), 0)))
+  temper.log("mapped " .. temper.float64_tostring(mDD(1.0)) .. " " .. mDI(0.5) .. " " .. temper.int64_tostring(mDL(0.5)) .. " " .. temper.float64_tostring(mID(2)) .. " " .. mII(2) .. " " .. temper.int64_tostring(mIL(2)) .. " " .. temper.float64_tostring(mLD(int64_1)) .. " " .. mLI(int64_1) .. " " .. temper.int64_tostring(mLL(int64_2)) .. " " .. mDO(1.5) .. " " .. mIO(2) .. " " .. mLO(int64_3) .. " " .. temper.float64_tostring(mOD("s")) .. " " .. mOI("s") .. " " .. temper.int64_tostring(mOL("s")))
+  ---@param x19 number
+  ---@return boolean
+  local function pD(x19)
+    return temper.float_cmp(x19, 1.0) < 0
+  end
+  ---@param x20 integer
+  ---@return boolean
+  local function pI(x20)
+    return x20 > 1
+  end
+  ---@param n integer
+  ---@return boolean
+  local function pL(n)
+    return n > int64_1
+  end
+  ---@return boolean
+  local function sB()
+    return true
+  end
+  ---@return number
+  local function sD()
+    return 0.5
+  end
+  ---@return integer
+  local function sI()
+    return 3
+  end
+  ---@return integer
+  local function sL()
+    return int64_7
+  end
+  local maybeL = pL
+  local noL = temper.null
+  temper.log("tested " .. temper.list_length(temper.listed_filter(halves, pD)) .. " " .. temper.list_length(temper.listed_filter(counts, pI)) .. " " .. temper.list_length(temper.listed_filter(longs, pL)) .. " " .. tostring(pD(0.5)) .. " " .. tostring(pI(1)) .. " " .. tostring(pL(int64_2)) .. " " .. tostring(sB()) .. " " .. temper.float64_tostring(sD()) .. " " .. sI() .. " " .. temper.int64_tostring(sL()) .. " " .. temper.list_length(temper.listed_filter(longs, temper.is_null(maybeL) and function(n2) return true end or (maybeL --[[@as fun(arg0: integer): boolean]]))) .. " " .. temper.list_length(temper.listed_filter(longs, temper.is_null(noL) and function(n3) return true end or (noL --[[@as fun(arg0: integer): boolean]]))))
 end
 
 local counter = makeCounter(10)
@@ -806,15 +1219,110 @@ local earlyFactorial = factorialOf(5)
 temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. untypedLocal())
 local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
 local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
-local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
-temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0) .. " " .. wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
-selfCalled = function(n) return n <= 0 or not selfCalled(temper.int32_sub(n, 1)) end
-oddAtTop = function(n) return n ~= 0 and evenAtTop(temper.int32_sub(n, 1)) end
-evenAtTop = function(n) return n == 0 or oddAtTop(temper.int32_sub(n, 1)) end
-temper.log("itself " .. tostring(selfCalled(4)) .. " " .. tostring(selfCalled(3)) .. " " .. tostring(evenAtTop(4)) .. " " .. tostring(oddAtTop(3)) .. " " .. selfReferring())
-local picked = checkOf(temper.null)(6) and function(n) return n < 0 end or function(n) return n > 0 end
-local sameLiteral = same(function(x) return temper.int32_add(x, 2) end)
-local sameRef = same(addOne)
-temper.log("branches " .. tostring(checkOf(temper.null)(6)) .. " " .. tostring(checkOf(selfCalled)(3)) .. " " .. tostring(picked(-1)) .. " " .. sameLiteral(1) .. " " .. sameRef(1) .. " " .. tostring(pickedHere(false)))
+module.wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
+temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0) .. " " .. module.wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
+module.selfCalled = function(n) return n <= 0 or not module.selfCalled(temper.int32_sub(n, 1)) end
+module.oddAtTop = function(n) return n ~= 0 and module.evenAtTop(temper.int32_sub(n, 1)) end
+module.evenAtTop = function(n) return n == 0 or module.oddAtTop(temper.int32_sub(n, 1)) end
+temper.log("itself " .. tostring(module.selfCalled(4)) .. " " .. tostring(module.selfCalled(3)) .. " " .. tostring(module.evenAtTop(4)) .. " " .. tostring(module.oddAtTop(3)) .. " " .. module.selfReferring())
+module.picked = module.checkOf(temper.null)(6) and function(n) return n < 0 end or function(n) return n > 0 end
+module.sameLiteral = module.same(function(x) return temper.int32_add(x, 2) end)
+module.sameRef = module.same(addOne)
+temper.log("branches " .. tostring(module.checkOf(temper.null)(6)) .. " " .. tostring(module.checkOf(module.selfCalled)(3)) .. " " .. tostring(module.picked(-1)) .. " " .. module.sameLiteral(1) .. " " .. module.sameRef(1) .. " " .. tostring(module.pickedHere(false)))
+module.climber = module.Climber(3)
+temper.log("this " .. module.climber:evens() .. " " .. module.climber:odds(1) .. " " .. module.climber:ping(3))
+module.voided = 0
 
-return { halfOf = halfOf, wideSum = wideSum }
+---@param n integer
+local function fn43(n)
+  module.voided = temper.int32_add(module.voided, n)
+end
+
+module.pureLast = fn43
+
+---@param s string
+local function fn44(s)
+end
+
+module.compared = fn44
+
+---@param k string
+---@param v integer
+local function fn45(k, v)
+end
+
+module.emptyKey = fn45
+module.calledLast = function(n) module.bumpedBy(n) end
+
+---@param n integer
+local function fn47(n)
+  if n > 0 then
+    module.bumpedBy(n)
+  end
+end
+
+module.shortCut = fn47
+
+---@param n integer
+local function fn48(n)
+  if n > 0 then
+    module.bumpedBy(n)
+  end
+end
+
+module.branchedLast = fn48
+module.pureLast(1)
+module.compared("x")
+module.emptyKey("", 1)
+module.calledLast(10)
+module.shortCut(-1)
+module.shortCut(100)
+module.branchedLast(1000)
+do
+  local list = { 1, 2 }
+  local length2 = temper.list_length(list)
+  local i3 = 0
+  while i3 < length2 do
+    local n2 = temper.list_get(list, i3)
+    i3 = temper.int32_add(i3, 1)
+  end
+end
+do
+  local list2 = { 20000, 0 }
+  local length3 = temper.list_length(list2)
+  local i4 = 0
+  while i4 < length3 do
+    local n3 = temper.list_get(list2, i4)
+    i4 = temper.int32_add(i4, 1)
+    module.bumpedBy(n3)
+  end
+end
+temper.log("voided " .. module.voided)
+module.anyPositive = positive
+module.mixed = { positive, 1, "two", doubler }
+module.anyMap = temper.map_constructor({ temper.pair_constructor("p", module.anyPositive) })
+module.maybeAny = maybeDouble
+temper.log("any " .. temper.list_length(module.mixed) .. " " .. temper.mapped_length(module.anyMap) .. " " .. tostring(not temper.is_null(module.maybeAny)))
+
+---@param s string
+---@return integer
+local function fn49(s)
+  if s == "abc" then
+    return 3
+  else
+    return 0
+  end
+end
+
+module.flip = fn49
+module.tag = function(x) return temper.int32_add(x, 1) end
+module.namer = function(d) return "<" .. d.name .. ">" end
+module.shownInt = function(i) return tostring(i) end
+temper.log("shapes " .. module.flipped(module.flip) .. " " .. module.tagged(module.tag) .. " " .. module.tagged(function(x) return temper.int32_mul(x, 5) end) .. " " .. module.TagBox():run(module.tag) .. " " .. module.nameWith(module.namer, module.Dog("rex")) .. " " .. module.shownInt(5))
+module.specialized()
+
+return {
+  halfOf = halfOf,
+  wideSum = module.wideSum,
+  wideApplied = module.wideApplied,
+}

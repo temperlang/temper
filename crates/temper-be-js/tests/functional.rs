@@ -771,6 +771,8 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
             [
                 "await 2",
                 "for…of 0,1,2",
+                "passing 2,3",
+                "guarded 6 -1",
                 "failed step",
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",

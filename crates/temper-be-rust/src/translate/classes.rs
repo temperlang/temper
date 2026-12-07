@@ -2011,6 +2011,16 @@ impl<'a> Translator<'a> {
         }
         // Anything as an `AnyValue`, as Kotlin's: `v.as_any_value()`, or
         // for an option, `v.map(|it| it.as_any_value())`.
+        // A function value, by the runtime's `fun_any_value`.
+        let fun = temper_tmpl::analysis::fun_signature(p, p.types.non_null(from)).is_some();
+        if p.types.non_null(to) == TypeId::ANY_VALUE && fun {
+            let v = self.expr(value, Want::Owned)?;
+            let wrap = Expr::path("temper_core::fun_any_value");
+            return Ok(match p.types.is_nullable(from) {
+                false => wrap.call(vec![v]),
+                true => v.method("map", vec![wrap]),
+            });
+        }
         if p.types.non_null(to) == TypeId::ANY_VALUE {
             self.uses.insert("temper_core::AsAnyValue");
             let v = self.expr(value, Want::Owned)?;

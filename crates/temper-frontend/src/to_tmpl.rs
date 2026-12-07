@@ -1874,6 +1874,16 @@ impl Translator<'_> {
             }
             NodeKind::Call => {
                 let call = self.expr(node)?;
+                // A value alone runs only what may do something, as a `Void`
+                // literal's last value (`fn (n) { f(n) * 2 }` runs `f(n)`).
+                let ran = temper_tmpl::analysis::discarded(self.b.program(), call);
+                if ran != [call] {
+                    for value in ran {
+                        let stmt = self.b.expr_statement(value);
+                        out.push(self.made(stmt, node));
+                    }
+                    return Ok(());
+                }
                 // `panic()` alone, typed by its place.
                 let call = self.fit(call, TypeId::VOID);
                 self.b.expr_statement(call)

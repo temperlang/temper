@@ -1021,9 +1021,15 @@ fn runs() {
         // turn, which fails clearly, and
         // loops over a generated generator with `foreach`, passing an
         // `Action<int>` for the library's fun interface, passes a
-        // `Func<int, bool>` for core's `Predicate`, and a failed step
-        // leaves a generator done.
-        if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
+        // `Func<int, bool>` for core's `Predicate`, a `Comparison<int>`,
+        // a lambda for a 17-parameter delegate, calls a role Temper made,
+        // shows that `orelse` catches a host callback's exception, and a
+        // failed step leaves a generator done.
+        // It uses `functions`' 17-parameter `Wide` too.
+        let with_functions = cases.iter().any(|c| c.key == "functions");
+        if let Some(case) =
+            (cases.iter().find(|c| c.key == "async-turns")).filter(|_| with_functions)
+        {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
             let options = [
@@ -1033,21 +1039,47 @@ fn runs() {
                 "-warnaserror+".into(),
                 format!("-out:{}", interop.display()),
             ];
-            let build = dotnet.csc(&options, &references, &[source]);
+            // `functions`' `Wide` and globals, by the names Interop uses,
+            // as its library's name may be taken (`Functions2`).
+            let mut found = Vec::new();
+            kit::files_with(&out.join("src/functions"), "cs", &mut found);
+            let wide = found.iter().find(|p| p.ends_with("Wide.cs")).unwrap();
+            let text = fs::read_to_string(wide).unwrap();
+            let namespace = (text.lines())
+                .find_map(|l| l.strip_prefix("namespace ")?.strip_suffix(';'))
+                .unwrap();
+            let usings = out.join("InteropUsings.cs");
+            fs::write(
+                &usings,
+                format!(
+                    "global using Wide = {namespace}.Wide;\n\
+                     global using FunctionsGlobal = {namespace}.{namespace}Global;\n"
+                ),
+            )
+            .unwrap();
+            let build = dotnet.csc(&options, &references, &[source, usings]);
             assert!(
                 build.status.success(),
                 "csc, tests/host/Interop.cs:\n{}",
                 String::from_utf8_lossy(&build.stdout)
             );
             fs::write(bin.join("Interop.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            // `functions`' init logs as Interop first reaches its globals.
+            let functions = cases.iter().find(|c| c.key == "functions").unwrap();
+            let lines = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
             let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(lines(&[
+                    "await 2, in a turn False",
+                    "runner 6 True",
+                    "in a turn: True",
+                    "foreach 0,1,2",
+                    "passing 2,3 2",
+                ]))
+                .chain(functions.expected.iter().cloned())
                 .chain(
                     [
-                        "await 2, in a turn False",
-                        "runner 6 True",
-                        "in a turn: True",
-                        "foreach 0,1,2",
-                        "passing 2,3 2",
+                        "shapes 3,2,1 #1,#2 3 18 17 True",
+                        "guarded 6 -1",
                         "failed step",
                         "then done True",
                         "fibonacci 0,1,1,2,3,5,8,13",

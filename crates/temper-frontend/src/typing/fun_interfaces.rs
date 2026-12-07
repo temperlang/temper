@@ -365,28 +365,41 @@ impl Settle {
         let Some(name) = self.lib.symbol(key) else {
             return;
         };
+        let tree = &self.lib.tree;
+        let callee = (self.typing.parent(node))
+            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
+        self.check_fun_member_of(object, name, callee, self.lib.tree.span(node));
+    }
+
+    /// [`Settle::check_fun_member`] for `object.name`, called if
+    /// `callee`, reported at `span`; returns whether `object` is a `@fun`
+    /// value.
+    pub(super) fn check_fun_member_of(
+        &mut self,
+        object: NodeId,
+        name: temper_syntax::names::NameId,
+        callee: bool,
+        span: Span,
+    ) -> bool {
         let names_type = self.lib.tree.kind(object) == NodeKind::RightName
             && (self.builtin_type_named(object).is_some()
                 || (self.scopes.resolved(object)).is_some_and(|b| self.type_decl(b).is_some()));
         let t = self.known_type(object);
         let t = self.non_null(t);
         if names_type || !self.typing.types.is_fun_interface(t) {
-            return;
+            return false;
         }
-        let tree = &self.lib.tree;
-        let callee = (self.typing.parent(node))
-            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
         let member = self.lib.names.get(name).to_string();
         let message = match (member == "apply", callee) {
-            (true, true) => return,
+            (true, true) => return true,
             (true, false) => {
                 let text = self.lib.source_text(self.lib.tree.span(object));
                 Message::FunApplyUncalled(text.to_string())
             }
             _ => Message::FunMember(self.show(t), member),
         };
-        let span = self.lib.tree.span(node);
         self.lib.report(Level::Error, message, span);
+        true
     }
 
     /// Reports a function literal, `fn (…) { … }` or `{ x => … }`, that
@@ -472,6 +485,10 @@ impl Settle {
             Some(Builtin::Function(Function::List | Function::New)) | None => false,
             Some(_) => true,
         };
+        // The REPL's own functions' arguments, as `help(greet)`'s.
+        let repl_special = in_call
+            && (self.scopes.resolved(tree.children(parent)[0]))
+                .is_some_and(|s| Some(self.scopes.symbol(s).owner) == self.repl_prelude);
         let untyped_let = tree.kind(parent) == NodeKind::Let && {
             let (_, ty, init) = core::let_parts(tree, parent);
             ty.is_none() && init == Some(node)
@@ -485,7 +502,7 @@ impl Settle {
             tree.kind(p) == NodeKind::Let
                 && (self.tests.iter()).any(|&(_, name)| tree.children(p).first() == Some(&name))
         });
-        if callee || builtin || untyped_let || erroneous || test {
+        if callee || builtin || repl_special || untyped_let || erroneous || test {
             return;
         }
         let t = self.known_type(node);
@@ -509,6 +526,9 @@ impl Settle {
             Some(w) if types.is_fun_interface(w) || types.is_subtype(t, w) == Some(false) => {
                 return;
             }
+            // A bare function type written, an error already (F1), as a
+            // result's `fn (Int): Int`.
+            Some(w) if matches!(types.get(w), TypeData::Fn { .. }) => return,
             Some(w) if types.is_known(w) && !matches!(types.get(w), TypeData::Fn { .. }) => {
                 Some(self.show(w))
             }

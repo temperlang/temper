@@ -26,6 +26,7 @@ public static class FunctionsGlobal
     internal static readonly Func<int, bool> selfCalled;
     internal static readonly Func<int, bool> oddAtTop;
     internal static readonly Func<int, bool> evenAtTop;
+    internal static volatile int voided;
     private static readonly object moduleLock = new();
 
     internal static Counter MakeCounter(int start)
@@ -490,6 +491,12 @@ public static class FunctionsGlobal
         return Listed.Get(doubled, 2);
     }
 
+    /// <param name="f"><c>int Wide(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17)</c></param>
+    public static int WideApplied(Wide f)
+    {
+        return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+    }
+
     internal static string SelfReferring()
     {
         int step = 2;
@@ -537,6 +544,173 @@ public static class FunctionsGlobal
     {
         IntCheck held = c ? ((int n) => n < 0) : ((int n2) => n2 > 0);
         return held(-1);
+    }
+
+    internal static int BumpedBy(int n)
+    {
+        lock (moduleLock)
+        {
+            voided = voided + n;
+        }
+        return n;
+    }
+
+    /// <param name="f"><c>int Flip&lt;int, string&gt;(string b)</c></param>
+    internal static int Flipped(Func<string, int> f)
+    {
+        return f("abc");
+    }
+
+    /// <param name="t"><c>int Tagged&lt;T&gt;(int x)</c></param>
+    internal static int Tagged<T>(Func<int, int> t)
+    {
+        return t(1);
+    }
+
+    /// <param name="n"><c>string Namer&lt;T&gt;(T x)</c></param>
+    internal static string NameWith<T>(Func<T, string> n, T x)
+        where T : INamed
+    {
+        return n(x) + "/" + ((INamed)x).Name;
+    }
+
+    internal static void Specialized()
+    {
+        IReadOnlyList<long> longs = Listed.CreateReadOnlyList<long>(1L, 2L, 3L);
+        IReadOnlyList<double> halves = Listed.CreateReadOnlyList<double>(0.5, 1.5);
+        IReadOnlyList<int> counts = Listed.CreateReadOnlyList<int>(3, 1, 2);
+        IReadOnlyDictionary<string, double> byFloat = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, double>>(new KeyValuePair<string, double>("a", 1.5), new KeyValuePair<string, double>("b", 2.5)));
+        IReadOnlyDictionary<string, long> byLong = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, long>>(new KeyValuePair<string, long>("a", 1L)));
+        IReadOnlyDictionary<int, int> byInt = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<int, int>>(new KeyValuePair<int, int>(1, 2)));
+        Func<double, double, double> addD = (double a, double x) => a + x;
+        Func<int, int, int> addI = (int a2, int x2) => a2 + x2;
+        Func<long, long, long> addL = (long a3, long x3) => a3 + x3;
+        int downL(long a4, long b)
+        {
+            if (a4 < b)
+            {
+                return 1;
+            }
+            else if (a4 > b)
+            {
+                return -1;
+            }
+            else
+            {
+                return 0;
+            }
+        }
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"accumulated {FormatFloat64(Enumerable.Aggregate(halves, 1.0, addD))} {Enumerable.Aggregate(counts, 0, addI)} {Listed.Reduce(longs, addL)} {FormatFloat64(addD(1.0, 2.0))} {addI(1, 2)} {addL(1L, 2L)} {Listed.Get(Listed.Sorted(longs, downL), 0)} {downL(1L, 2L)}"));
+        string sunk = "";
+        void sinkD(double x4)
+        {
+            sunk = sunk + " d" + FormatFloat64(x4);
+        }
+        void sinkI(int x5)
+        {
+            sunk = sunk + " i" + x5.ToString(CultureInfo.InvariantCulture);
+        }
+        void sinkL(long x6)
+        {
+            sunk = sunk + " l" + x6.ToString(CultureInfo.InvariantCulture);
+        }
+        void seeD(string k, double v)
+        {
+            sunk = sunk + " " + k + FormatFloat64(v);
+        }
+        void seeI(int k2, int v2)
+        {
+            sunk = string.Create(CultureInfo.InvariantCulture, $"{sunk} {k2}:{v2}");
+        }
+        void seeL(string k3, long v3)
+        {
+            sunk = sunk + " " + k3 + v3.ToString(CultureInfo.InvariantCulture);
+        }
+        {
+            int length = halves.Count;
+            int i = 0;
+            while (i < length)
+            {
+                double item = Listed.Get(halves, i);
+                i = i + 1;
+                sinkD(item);
+            }
+        }
+        {
+            int length = counts.Count;
+            int i = 0;
+            while (i < length)
+            {
+                int item = Listed.Get(counts, i);
+                i = i + 1;
+                sinkI(item);
+            }
+        }
+        {
+            int length = longs.Count;
+            int i = 0;
+            while (i < length)
+            {
+                long item = Listed.Get(longs, i);
+                i = i + 1;
+                sinkL(item);
+            }
+        }
+        Mapped.ForEach(byFloat, seeD);
+        Mapped.ForEach(byInt, seeI);
+        Mapped.ForEach(byLong, seeL);
+        sinkD(9.5);
+        sinkI(9);
+        sinkL(9L);
+        seeD("z", 0.5);
+        seeI(7, 8);
+        seeL("y", 4L);
+        console.Log("consumed" + sunk);
+        Func<double, double, double> mixD = (double k4, double v4) => k4 * v4;
+        Func<int, int, int> mixI = (int k5, int v5) => k5 + v5;
+        Func<long, long, long> mixL = (long k6, long v6) => k6 - v6;
+        Func<string, double, double> toD = (string k7, double v7) => v7 * 2.0;
+        Func<string, long, int> toI = (string k8, long v8) => 7;
+        Func<string, long, long> toL = (string k9, long v9) => v9 + 1L;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"entries {FormatFloat64(mixD(2.0, 1.5))} {mixI(1, 2)} {mixL(5L, 2L)} {Listed.Get(Mapped.ToListWith(byInt, mixI), 0)} {FormatFloat64(Listed.Get(Mapped.ToListWith(byFloat, toD), 1))} {Listed.Get(Mapped.ToListWith(byLong, toI), 0)} {Listed.Get(Mapped.ToListWith(byLong, toL), 0)} {FormatFloat64(toD("k", 1.0))} {toI("k", 1L)} {toL("k", 1L)}"));
+        Func<double, double> mDD = (double x7) => x7 * 2.0;
+        int mDI(double x8)
+        {
+            if (Float64.Compare(x8, 1.0) > 0)
+            {
+                return 1;
+            }
+            else
+            {
+                return 0;
+            }
+        }
+        Func<double, long> mDL = (double x9) => 2L;
+        Func<int, double> mID = (int x10) => (double)x10 * 0.25;
+        Func<int, int> mII = (int x11) => x11 * 10;
+        Func<int, long> mIL = (int x12) => (long)x12;
+        Func<long, double> mLD = (long x13) => 0.25;
+        Func<long, int> mLI = (long x14) => 4;
+        Func<long, long> mLL = (long x15) => x15 * 3L;
+        Func<double, string> mDO = (double x16) => "d" + FormatFloat64(x16);
+        Func<int, string> mIO = (int x17) => "i" + x17.ToString(CultureInfo.InvariantCulture);
+        Func<long, string> mLO = (long x18) => "l" + x18.ToString(CultureInfo.InvariantCulture);
+        Func<string, double> mOD = (string s) => 1.0;
+        Func<string, int> mOI = (string s2) => 5;
+        Func<string, long> mOL = (string s3) => 9L;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"mapped {FormatFloat64(Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(halves, mDD)), 1))} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(halves, mDI)), 1)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(halves, mDL)), 0)} {FormatFloat64(Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(counts, mID)), 0))} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(counts, mII)), 1)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(counts, mIL)), 2)} {FormatFloat64(Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(longs, mLD)), 0))} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(longs, mLI)), 0)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(longs, mLL)), 2)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"mapped {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(halves, mDO)), 0)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(counts, mIO)), 0)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(longs, mLO)), 0)} {FormatFloat64(Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("s"), mOD)), 0))} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("s"), mOI)), 0)} {Listed.Get(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("s"), mOL)), 0)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"mapped {FormatFloat64(mDD(1.0))} {mDI(0.5)} {mDL(0.5)} {FormatFloat64(mID(2))} {mII(2)} {mIL(2)} {FormatFloat64(mLD(1L))} {mLI(1L)} {mLL(2L)} {mDO(1.5)} {mIO(2)} {mLO(3L)} {FormatFloat64(mOD("s"))} {mOI("s")} {mOL("s")}"));
+        Func<double, bool> pD = (double x19) => Float64.Compare(x19, 1.0) < 0;
+        Func<int, bool> pI = (int x20) => x20 > 1;
+        Func<long, bool> pL = (long n) => n > 1L;
+        Func<bool> sB = () => true;
+        Func<double> sD = () => 0.5;
+        Func<int> sI = () => 3;
+        Func<long> sL = () => 7L;
+        Func<long, bool>? maybeL = pL;
+        Func<long, bool>? noL = null;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"tested {Listed.ToReadOnlyList(Enumerable.Where(halves, pD)).Count} {Listed.ToReadOnlyList(Enumerable.Where(counts, pI)).Count} {Listed.ToReadOnlyList(Enumerable.Where(longs, pL)).Count} {(pD(0.5) ? "true" : "false")} {(pI(1) ? "true" : "false")} {(pL(2L) ? "true" : "false")} {(sB() ? "true" : "false")} {FormatFloat64(sD())} {sI()} {sL()} {Listed.ToReadOnlyList(Enumerable.Where(longs, maybeL == null ? ((long n2) => true) : maybeL)).Count} {Listed.ToReadOnlyList(Enumerable.Where(longs, noL == null ? ((long n3) => true) : noL)).Count}"));
     }
 
     internal static string FormatFloat64(double d)
@@ -717,5 +891,92 @@ public static class FunctionsGlobal
         IntOp sameLiteral = Same((int x) => x + 2);
         IntOp sameRef = Same((IntOp)AddOne);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"branches {(CheckOf(null)(6) ? "true" : "false")} {(CheckOf(selfCalled)(3) ? "true" : "false")} {(picked(-1) ? "true" : "false")} {sameLiteral(1)} {sameRef(1)} {(PickedHere(false) ? "true" : "false")}"));
+        Climber climber = new Climber(3);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"this {climber.Evens()} {climber.Odds(1)} {climber.Ping(3)}"));
+        voided = 0;
+        void fn43(int n)
+        {
+            lock (moduleLock)
+            {
+                voided = voided + n;
+            }
+        }
+        Action<int> pureLast = fn43;
+        void fn44(string s)
+        {
+        }
+        Action<string> compared = fn44;
+        void fn45(string k, int v)
+        {
+        }
+        Action<string, int> emptyKey = fn45;
+        Action<int> calledLast = (int n) => BumpedBy(n);
+        void fn47(int n)
+        {
+            if (n > 0)
+            {
+                BumpedBy(n);
+            }
+        }
+        Action<int> shortCut = fn47;
+        void fn48(int n)
+        {
+            if (n > 0)
+            {
+                BumpedBy(n);
+            }
+        }
+        Action<int> branchedLast = fn48;
+        pureLast(1);
+        compared("x");
+        emptyKey("", 1);
+        calledLast(10);
+        shortCut(-1);
+        shortCut(100);
+        branchedLast(1000);
+        {
+            IReadOnlyList<int> list = Listed.CreateReadOnlyList<int>(1, 2);
+            int length2 = list.Count;
+            int i3 = 0;
+            while (i3 < length2)
+            {
+                int n2 = Listed.Get(list, i3);
+                i3 = i3 + 1;
+            }
+        }
+        {
+            IReadOnlyList<int> list2 = Listed.CreateReadOnlyList<int>(20000, 0);
+            int length3 = list2.Count;
+            int i4 = 0;
+            while (i4 < length3)
+            {
+                int n3 = Listed.Get(list2, i4);
+                i4 = i4 + 1;
+                BumpedBy(n3);
+            }
+        }
+        console.Log("voided " + voided.ToString(CultureInfo.InvariantCulture));
+        object anyPositive = positive;
+        IReadOnlyList<object> mixed = Listed.CreateReadOnlyList<object>(positive, 1, "two", doubler);
+        IReadOnlyDictionary<string, object> anyMap = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, object>>(new KeyValuePair<string, object>("p", anyPositive)));
+        object? maybeAny = maybeDouble;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"any {mixed.Count} {anyMap.Count} {(maybeAny != null ? "true" : "false")}"));
+        int fn49(string s)
+        {
+            if (s == "abc")
+            {
+                return 3;
+            }
+            else
+            {
+                return 0;
+            }
+        }
+        Func<string, int> flip = fn49;
+        Func<int, int> tag = (int x) => x + 1;
+        Func<Dog, string> namer = (Dog d) => "<" + d.Name + ">";
+        Func<int, string> shownInt = (int i) => i.ToString(CultureInfo.InvariantCulture);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"shapes {Flipped(flip)} {Tagged<bool>(tag)} {Tagged<string>((int x) => x * 5)} {new TagBox().Run<bool>(tag)} {NameWith(namer, new Dog("rex"))} {shownInt(5)}"));
+        Specialized();
     }
 }

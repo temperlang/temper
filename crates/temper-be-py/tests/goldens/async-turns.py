@@ -14,8 +14,12 @@ from temper_core import (
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
+    int_sub as _int_sub,
     list_filter as _list_filter,
+    list_get as _list_get,
     list_join as _list_join,
+    list_map as _list_map,
+    listed_sorted as _listed_sorted,
     new_unbound_promise as _new_unbound_promise,
 )
 from typing import (
@@ -25,9 +29,24 @@ from typing import (
     TypeVar as _TypeVar,
 )
 
-__all__ = ('later', 'Tick', 'ticks', 'passing', 'fibonacci', 'collatz')
+__all__ = (
+    'later',
+    'Tick',
+    'ticks',
+    'passing',
+    'kept_or',
+    'ordered_by',
+    'mapped_all',
+    'above',
+    'Risky',
+    'guarded',
+    'fibonacci',
+    'collatz',
+)
 
 _T = _TypeVar('_T')
+_TIn = _TypeVar('_TIn')
+_TOut = _TypeVar('_TOut')
 
 
 def later(n: int, /) -> _TemperFuture[int]:
@@ -61,6 +80,35 @@ def ticks(n: int, each: Tick, /) -> _Generator[_Any, _Any, None]:
 
 def passing(items: _Sequence[int], test: _Callable[[int], bool], /) -> _Sequence[int]:
     return _list_filter(items, test)
+
+
+def kept_or(items: _Sequence[int], test: _Callable[[int], bool] | None, /) -> _Sequence[int]:
+    if test is not None:
+        return _list_filter(items, test)
+    else:
+        return items
+
+
+def ordered_by(items: _Sequence[int], order: _Callable[[int, int], int], /) -> _Sequence[int]:
+    return _listed_sorted(items, order)
+
+
+def mapped_all(items: _Sequence[_TIn], f: _Callable[[_TIn], _TOut], /) -> _Sequence[_TOut]:
+    return _list_map(items, f)
+
+
+def above(n: int, /) -> _Callable[[int], bool]:
+    return lambda i: i > n
+
+
+Risky: _TypeAlias = _Callable[[int], int]
+
+
+def guarded(f: Risky, n: int, /) -> int:
+    try:
+        return f(n)
+    except Exception:
+        return -1
 
 
 def _started_at(start: int, make: _Callable[[int], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
@@ -148,6 +196,19 @@ next(_t, None)
 next(_t, None)
 _passed: _Sequence[int] = passing((1, 2, 3), lambda i: i != 2)
 _console.log(f'passing {len(_passed)}')
+
+
+def _fn3(n: int, /) -> int:
+    if n > 0:
+        return _int_mul(n, 2)
+    else:
+        raise RuntimeError()
+
+
+_risky: Risky = _fn3
+_down: _Sequence[int] = ordered_by((2, 3, 1), lambda a, b: _int_sub(b, a))
+_tagged: _Sequence[str] = mapped_all((1, 2), lambda i: f'#{i}')
+_console.log(f'shapes {len(kept_or((1, 2, 3), None))} {len(kept_or((1, 2, 3), above(1)))} {_list_get(_down, 0)} {_list_get(_tagged, 1)} {guarded(_risky, 0)} {guarded(_risky, 4)}')
 _console.log(f'fibonacci {_shown(_take(fibonacci(), 10))}')
 _console.log(f'collatz {_shown(_take(collatz(6), 100))}')
 _fib: _Generator[_Any, _Any, None] = fibonacci()
@@ -159,7 +220,7 @@ _gate_b: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
-def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn6(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('A', 10000)
     try:
         k = yield do_await(_gate_a)
@@ -168,11 +229,11 @@ def _fn3(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'A{k}', 10000)
 
 
-_async_launch(_fn3)
+_async_launch(_fn6)
 
 
 @_adapt_generator_factory
-def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn7(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('B', 10000)
     try:
         k = yield do_await(_gate_b)
@@ -181,11 +242,11 @@ def _fn4(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'B{k}', 10000)
 
 
-_async_launch(_fn4)
+_async_launch(_fn7)
 
 
 @_adapt_generator_factory
-def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     if False:
         yield
     _console.log('opener: calling complete')
@@ -194,4 +255,4 @@ def _fn5(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _console.log('opener: complete returned')
 
 
-_async_launch(_fn5)
+_async_launch(_fn8)

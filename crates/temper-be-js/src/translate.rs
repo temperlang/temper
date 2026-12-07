@@ -87,6 +87,12 @@ pub struct Translator<'a> {
     /// The `doAwait` parameters of the generators being translated,
     /// innermost last, which an `await` yields a call of.
     awaiters: Vec<String>,
+    /// Inside a `function` declaration in a method, which has a `this`
+    /// of its own, the `const` before it that holds the method's:
+    /// `const self = this;`.
+    receiver: Option<String>,
+    /// The names of those `const`s so far, each new one past them.
+    receivers: Vec<String>,
     /// The `let`s holding the static fields of the class being written,
     /// which go before it.
     static_lets: Vec<Stmt>,
@@ -173,6 +179,8 @@ impl<'a> Translator<'a> {
             host: None,
             uses_host: false,
             awaiters: Vec::new(),
+            receiver: None,
+            receivers: Vec::new(),
             static_lets: Vec::new(),
             type_args: HashMap::new(),
         }
@@ -1054,6 +1062,7 @@ impl<'a> Translator<'a> {
             .find(|name| {
                 !(self.p.decls.ids()).any(|d| self.names.get(d) == name)
                     && !self.awaiters.contains(name)
+                    && !self.receivers.contains(name)
             })
             .unwrap_or_default()
     }
@@ -1069,6 +1078,21 @@ impl<'a> Translator<'a> {
         named: Option<DeclId>,
     ) -> R<Stmt> {
         let p = self.p;
+        // A `function` has a `this` of its own, so one that uses the
+        // method's reads it from a `const` before it.
+        let outer_receiver = self.receiver.clone();
+        if outer_receiver.is_none() && uses_this(p, body) {
+            let name = self.fresh("self");
+            self.receivers.push(name.clone());
+            self.pre.push(Stmt::Decl {
+                export: false,
+                keyword: Keyword::Const,
+                name: name.clone(),
+                ty: None,
+                value: Some(Expr::This),
+            });
+            self.receiver = Some(name);
+        }
         let saved = (
             std::mem::take(&mut self.loops),
             std::mem::take(&mut self.labels),
@@ -1077,6 +1101,7 @@ impl<'a> Translator<'a> {
         let (loops, labels) = saved;
         self.loops = loops;
         self.labels = labels;
+        self.receiver = outer_receiver;
         let (params, result, body) = parts?;
         // A local function's name maps to the local's, and the function to
         // its declaration, as its value may be made for it (an adapter for
@@ -2014,7 +2039,10 @@ impl<'a> Translator<'a> {
                 self.imports.insert("panic");
                 Expr::name("panic").call(Vec::new())
             }
-            Node::This {} => Expr::This,
+            Node::This {} => match &self.receiver {
+                Some(name) => Expr::name(name),
+                None => Expr::This,
+            },
             // `Object.freeze([…])`, as Kotlin's.
             Node::ListLit { items } => {
                 let items = self.in_order(p.nodes.list(items))?;
@@ -2257,4 +2285,13 @@ pub fn host_path(module: &Module) -> String {
         "" => "_connected.js".to_string(),
         dir => format!("{dir}/_connected.js"),
     }
+}
+
+/// Whether a function's body uses `this`.
+fn uses_this(p: &Program, body: NodeId) -> bool {
+    let mut found = false;
+    temper_tmpl::analysis::walk(p, body, &mut |id| {
+        found |= matches!(p.nodes.get(id), Node::This {});
+    });
+    found
 }

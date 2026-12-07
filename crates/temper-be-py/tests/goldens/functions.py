@@ -1,3 +1,4 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import (
     Callable as _Callable,
     MutableSequence as _MutableSequence,
@@ -12,7 +13,9 @@ from temper_core import (
     boolean_to_string as _boolean_to_string,
     float64_to_string as _float64_to_string,
     float_cmp as _float_cmp,
+    int64_add as _int64_add,
     int64_mul as _int64_mul,
+    int64_sub as _int64_sub,
     int_add as _int_add,
     int_div as _int_div,
     int_mul as _int_mul,
@@ -21,6 +24,7 @@ from temper_core import (
     list_get as _list_get,
     list_join as _list_join,
     list_map as _list_map,
+    listed_reduce as _listed_reduce,
     listed_reduce_from as _listed_reduce_from,
     listed_sorted as _listed_sorted,
     map_constructor as _map_constructor,
@@ -38,12 +42,13 @@ from typing import (
     TypeVar as _TypeVar,
 )
 
-__all__ = ('half_of', 'Wide', 'wide_sum')
+__all__ = ('half_of', 'Wide', 'wide_sum', 'wide_applied')
 
 _T = _TypeVar('_T')
 _O = _TypeVar('_O')
 _A = _TypeVar('_A')
 _B = _TypeVar('_B')
+_T_2 = _TypeVar('_T_2', bound='_Named')
 _Counter: _TypeAlias = _Callable[[], int]
 _IntOp: _TypeAlias = _Callable[[int], int]
 
@@ -449,6 +454,10 @@ def _solved_local() -> int:
 Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
 
 
+def wide_applied(f: Wide, /) -> int:
+    return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+
+
 def _self_referring() -> str:
     step = 2
     def evenly(n: int, /) -> bool:
@@ -480,6 +489,232 @@ def _same(x: _T, /) -> _T:
 def _picked_here(c: bool, /) -> bool:
     held: _IntCheck = (lambda n: n < 0) if c else (lambda n: n > 0)
     return held(-1)
+
+
+class _Climber:
+    __slots__ = ('_limit',)
+    _limit: int
+
+    def __init__(self, /, limit: int) -> None:
+        self._limit = limit
+
+    @property
+    def limit(self, /) -> int:
+        return self._limit
+
+    def scaled(self, x: int, /) -> int:
+        return _int_mul(x, self._limit)
+
+    def evens(self, /) -> str:
+        def descend(n: int, /) -> int:
+            if n <= self._limit:
+                return 0
+            else:
+                return _int_add(descend(_int_sub(n, 2)), 1)
+        return f"{descend(10)} {_list_join(_list_map((5, 7), descend), ',', lambda n: str(n))}"
+
+    def odds(self, from_: int, /) -> int:
+        def ascend(n: int, /) -> int:
+            if n >= self._limit:
+                return n
+            else:
+                return ascend(_int_add(n, 2))
+        return ascend(from_)
+
+    def ping(self, k: int, /) -> int:
+        def pinged(j: int, /) -> int:
+            if j <= 0:
+                return self._limit
+            else:
+                return ponged(_int_sub(j, 1))
+        def ponged(j: int, /) -> int:
+            return _int_add(pinged(_int_sub(j, 1)), _list_get(_list_map((1,), lambda x: self.scaled(x)), 0))
+        return pinged(k)
+
+
+def _bumped_by(n: int, /) -> int:
+    global _voided
+    _voided = _int_add(_voided, n)
+    return n
+
+
+class _Named(metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def name(self, /) -> str:
+        ...
+
+
+class _Dog(_Named):
+    __slots__ = ('_name',)
+    _name: str
+
+    def __init__(self, /, name: str) -> None:
+        self._name = name
+
+    @property
+    def name(self, /) -> str:
+        return self._name
+
+
+_Namer: _TypeAlias = _Callable[[_T_2], str]
+
+
+def _flipped(f: _Callable[[str], int], /) -> int:
+    return f('abc')
+
+
+def _tagged(t: _Callable[[int], int], /) -> int:
+    return t(1)
+
+
+def _name_with(n: _Namer[_T_2], x: _T_2, /) -> str:
+    return f'{n(x)}/{x.name}'
+
+
+class _TagBox:
+    __slots__ = ()
+
+    def run(self, t: _Callable[[int], int], /) -> int:
+        return t(2)
+
+
+def _specialized() -> None:
+    longs = (1, 2, 3)
+    halves = (0.5, 1.5)
+    counts = (3, 1, 2)
+    by_float = _map_constructor((_Pair('a', 1.5), _Pair('b', 2.5)))
+    by_long = _map_constructor((_Pair('a', 1),))
+    by_int = _map_constructor((_Pair(1, 2),))
+    def add_d(a: float, x: float, /) -> float:
+        return a + x
+    def add_i(a2: int, x2: int, /) -> int:
+        return _int_add(a2, x2)
+    def add_l(a3: int, x3: int, /) -> int:
+        return _int64_add(a3, x3)
+    def down_l(a3: int, b: int, /) -> int:
+        if a3 < b:
+            return 1
+        elif a3 > b:
+            return -1
+        else:
+            return 0
+    _console.log(f'accumulated {_float64_to_string(_listed_reduce_from(halves, 1.0, add_d))} {_listed_reduce_from(counts, 0, add_i)} {str(_listed_reduce(longs, add_l))} {_float64_to_string(add_d(1.0, 2.0))} {add_i(1, 2)} {str(add_l(1, 2))} {str(_list_get(_listed_sorted(longs, down_l), 0))} {down_l(1, 2)}')
+    sunk = ''
+    def sink_d(x: float, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} d{_float64_to_string(x)}'
+    def sink_i(x2: int, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} i{x2}'
+    def sink_l(x3: int, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} l{str(x3)}'
+    def see_d(k: str, v: float, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} {k}{_float64_to_string(v)}'
+    def see_i(k2: int, v2: int, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} {k2}:{v2}'
+    def see_l(k: str, v3: int, /) -> None:
+        nonlocal sunk
+        sunk = f'{sunk} {k}{str(v3)}'
+    length = len(halves)
+    i = 0
+    while i < length:
+        item = _list_get(halves, i)
+        i = _int_add(i, 1)
+        sink_d(item)
+    length = len(counts)
+    i = 0
+    while i < length:
+        item2 = _list_get(counts, i)
+        i = _int_add(i, 1)
+        sink_i(item2)
+    length = len(longs)
+    i = 0
+    while i < length:
+        item3 = _list_get(longs, i)
+        i = _int_add(i, 1)
+        sink_l(item3)
+    _mapped_for_each(by_float, see_d)
+    _mapped_for_each(by_int, see_i)
+    _mapped_for_each(by_long, see_l)
+    sink_d(9.5)
+    sink_i(9)
+    sink_l(9)
+    see_d('z', 0.5)
+    see_i(7, 8)
+    see_l('y', 4)
+    _console.log(f'consumed{sunk}')
+    def mix_d(k3: float, v: float, /) -> float:
+        return k3 * v
+    def mix_i(k2: int, v2: int, /) -> int:
+        return _int_add(k2, v2)
+    def mix_l(k4: int, v3: int, /) -> int:
+        return _int64_sub(k4, v3)
+    def to_d(k: str, v: float, /) -> float:
+        return v * 2.0
+    def to_i(k: str, v3: int, /) -> int:
+        return 7
+    def to_l(k: str, v3: int, /) -> int:
+        return _int64_add(v3, 1)
+    _console.log(f"entries {_float64_to_string(mix_d(2.0, 1.5))} {mix_i(1, 2)} {str(mix_l(5, 2))} {_list_get(_mapped_to_list_with(by_int, mix_i), 0)} {_float64_to_string(_list_get(_mapped_to_list_with(by_float, to_d), 1))} {_list_get(_mapped_to_list_with(by_long, to_i), 0)} {str(_list_get(_mapped_to_list_with(by_long, to_l), 0))} {_float64_to_string(to_d('k', 1.0))} {to_i('k', 1)} {str(to_l('k', 1))}")
+    def m_dd(x: float, /) -> float:
+        return x * 2.0
+    def m_di(x: float, /) -> int:
+        if _float_cmp(x, 1.0) > 0:
+            return 1
+        else:
+            return 0
+    def m_dl(x: float, /) -> int:
+        return 2
+    def m_id(x2: int, /) -> float:
+        return float(x2) * 0.25
+    def m_ii(x2: int, /) -> int:
+        return _int_mul(x2, 10)
+    def m_il(x2: int, /) -> int:
+        return x2
+    def m_ld(x3: int, /) -> float:
+        return 0.25
+    def m_li(x3: int, /) -> int:
+        return 4
+    def m_ll(x3: int, /) -> int:
+        return _int64_mul(x3, 3)
+    def m_do(x: float, /) -> str:
+        return f'd{_float64_to_string(x)}'
+    def m_io(x2: int, /) -> str:
+        return f'i{x2}'
+    def m_lo(x3: int, /) -> str:
+        return f'l{str(x3)}'
+    def m_od(s: str, /) -> float:
+        return 1.0
+    def m_oi(s: str, /) -> int:
+        return 5
+    def m_ol(s: str, /) -> int:
+        return 9
+    _console.log(f'mapped {_float64_to_string(_list_get(_list_map(halves, m_dd), 1))} {_list_get(_list_map(halves, m_di), 1)} {str(_list_get(_list_map(halves, m_dl), 0))} {_float64_to_string(_list_get(_list_map(counts, m_id), 0))} {_list_get(_list_map(counts, m_ii), 1)} {str(_list_get(_list_map(counts, m_il), 2))} {_float64_to_string(_list_get(_list_map(longs, m_ld), 0))} {_list_get(_list_map(longs, m_li), 0)} {str(_list_get(_list_map(longs, m_ll), 2))}')
+    _console.log(f"mapped {_list_get(_list_map(halves, m_do), 0)} {_list_get(_list_map(counts, m_io), 0)} {_list_get(_list_map(longs, m_lo), 0)} {_float64_to_string(_list_get(_list_map(('s',), m_od), 0))} {_list_get(_list_map(('s',), m_oi), 0)} {str(_list_get(_list_map(('s',), m_ol), 0))}")
+    _console.log(f"mapped {_float64_to_string(m_dd(1.0))} {m_di(0.5)} {str(m_dl(0.5))} {_float64_to_string(m_id(2))} {m_ii(2)} {str(m_il(2))} {_float64_to_string(m_ld(1))} {m_li(1)} {str(m_ll(2))} {m_do(1.5)} {m_io(2)} {m_lo(3)} {_float64_to_string(m_od('s'))} {m_oi('s')} {str(m_ol('s'))}")
+    def p_d(x: float, /) -> bool:
+        return _float_cmp(x, 1.0) < 0
+    def p_i(x2: int, /) -> bool:
+        return x2 > 1
+    def p_l(n: int, /) -> bool:
+        return n > 1
+    def s_b() -> bool:
+        return True
+    def s_d() -> float:
+        return 0.5
+    def s_i() -> int:
+        return 3
+    def s_l() -> int:
+        return 7
+    maybe_l: _Callable[[int], bool] | None = p_l
+    no_l: _Callable[[int], bool] | None = None
+    _console.log(f'tested {len(_list_filter(halves, p_d))} {len(_list_filter(counts, p_i))} {len(_list_filter(longs, p_l))} {_boolean_to_string(p_d(0.5))} {_boolean_to_string(p_i(1))} {_boolean_to_string(p_l(2))} {_boolean_to_string(s_b())} {_float64_to_string(s_d())} {s_i()} {str(s_l())} {len(_list_filter(longs, (lambda n: True) if maybe_l is None else maybe_l))} {len(_list_filter(longs, (lambda n: True) if no_l is None else no_l))}')
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -628,3 +863,92 @@ _picked: _IntCheck = (lambda n: n < 0) if _check_of(None)(6) else (lambda n: n >
 _same_literal: _IntOp = _same(lambda x: _int_add(x, 2))
 _same_ref: _IntOp = _same(_add_one)
 _console.log(f'branches {_boolean_to_string(_check_of(None)(6))} {_boolean_to_string(_check_of(_self_called)(3))} {_boolean_to_string(_picked(-1))} {_same_literal(1)} {_same_ref(1)} {_boolean_to_string(_picked_here(False))}')
+_climber: _Climber = _Climber(3)
+_console.log(f'this {_climber.evens()} {_climber.odds(1)} {_climber.ping(3)}')
+_voided: int = 0
+
+
+def _fn43(n: int, /) -> None:
+    global _voided
+    _voided = _int_add(_voided, n)
+
+
+_pure_last: _Callable[[int], None] = _fn43
+
+
+def _fn44(s: str, /) -> None:
+    pass
+
+
+_compared: _Callable[[str], None] = _fn44
+
+
+def _fn45(k: str, v: int, /) -> None:
+    pass
+
+
+_empty_key: _Callable[[str, int], None] = _fn45
+
+
+def _fn46(n: int, /) -> None:
+    _bumped_by(n)
+
+
+_called_last: _Callable[[int], None] = _fn46
+
+
+def _fn47(n: int, /) -> None:
+    if n > 0:
+        _bumped_by(n)
+
+
+_short_cut: _Callable[[int], None] = _fn47
+
+
+def _fn48(n: int, /) -> None:
+    if n > 0:
+        _bumped_by(n)
+
+
+_branched_last: _Callable[[int], None] = _fn48
+_pure_last(1)
+_compared('x')
+_empty_key('', 1)
+_called_last(10)
+_short_cut(-1)
+_short_cut(100)
+_branched_last(1000)
+_list = (1, 2)
+_length2 = len(_list)
+_i3 = 0
+while _i3 < _length2:
+    _n2 = _list_get(_list, _i3)  # pyright: ignore[reportUnusedVariable]
+    _i3 = _int_add(_i3, 1)
+_list2 = (20000, 0)
+_length3 = len(_list2)
+_i4 = 0
+while _i4 < _length3:
+    _n3 = _list_get(_list2, _i4)
+    _i4 = _int_add(_i4, 1)
+    _bumped_by(_n3)
+_console.log(f'voided {_voided}')
+_any_positive: object = _positive
+_mixed: _Sequence[object] = (_positive, 1, 'two', _doubler)
+_any_map: _MappingProxyType[str, object] = _map_constructor((_Pair('p', _any_positive),))
+_maybe_any: object | None = _maybe_double
+_console.log(f'any {len(_mixed)} {len(_any_map)} {_boolean_to_string(_maybe_any is not None)}')
+
+
+def _fn49(s: str, /) -> int:
+    if s == 'abc':
+        return 3
+    else:
+        return 0
+
+
+_flip: _Callable[[str], int] = _fn49
+_tag: _Callable[[int], int] = lambda x: _int_add(x, 1)
+_namer: _Namer[_Dog] = lambda d: f'<{d.name}>'
+_shown_int: _Callable[[int], str] = lambda i: str(i)
+_console.log(f"shapes {_flipped(_flip)} {_tagged(_tag)} {_tagged(lambda x: _int_mul(x, 5))} {_TagBox().run(_tag)} {_name_with(_namer, _Dog('rex'))} {_shown_int(5)}")
+_specialized()

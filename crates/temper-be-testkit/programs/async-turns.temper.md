@@ -58,6 +58,31 @@ reaches its language as.
 passing 2
 ```
 
+More shapes host code calls with its own functions, as each language
+writes them: a nullable role, a `Comparator`, a generic `Mapper`, a role
+that Temper makes and host code calls, and one that may bubble, whose `orelse`
+also catches what a host's function throws, as its own failure.
+
+    export let keptOr(items: List<Int>, test: Predicate<Int>?): List<Int> {
+      if (test != null) { items.filter(test) } else { items }
+    }
+    export let orderedBy(items: List<Int>, order: Comparator<Int>): List<Int> {
+      items.sorted(order)
+    }
+    export let mappedAll<TIn, TOut>(items: List<TIn>, f: Mapper<TIn, TOut>): List<TOut> { items.map(f) }
+    export let above(n: Int): Predicate<Int> { fn (i) { i > n } }
+    export @fun interface Risky(n: Int): Int throws Bubble;
+    export let guarded(f: Risky, n: Int): Int { f(n) orelse -1 }
+
+    let risky: Risky = fn (n: Int): Int throws Bubble { if (n > 0) { n * 2 } else { bubble() } };
+    let down = orderedBy([2, 3, 1]) { (a: Int, b: Int): Int => b - a };
+    let tagged = mappedAll([1, 2]) { (i: Int): String => "#${i.toString()}" };
+    console.log("shapes ${keptOr([1, 2, 3], null).length.toString()} ${keptOr([1, 2, 3], above(1)).length.toString()} ${down[0].toString()} ${tagged[1]} ${guarded(risky, 0).toString()} ${guarded(risky, 4).toString()}");
+
+```log
+shapes 3 2 3 #2 -1 8
+```
+
 Generators also yield values, lazily: `fibonacci` never ends, so its
 callers take what they need, and `collatz` gets its start as its
 literal's parameter and yields from a loop that it leaves early. Host

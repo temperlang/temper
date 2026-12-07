@@ -932,7 +932,7 @@ fn result_of(t: &Translator<'_>, f: NodeId) -> TypeId {
 /// signature by its kinds, as Kotlin's helpers take ([`Translator::shape_sam`]):
 /// adapted where they differ, as `f::applyAsInt` or `order::compare`,
 /// unless it's a lambda or method reference, which Java types by where it
-/// goes.
+/// goes, or a conditional of them.
 fn fn_arg(t: &mut Translator<'_>, f: NodeId, want: Option<&str>) -> Result<Expr, NotYet> {
     let e = t.expr(f)?;
     if matches!(e, Expr::Lambda(..) | Expr::MethodRef(..)) {
@@ -946,7 +946,7 @@ fn fn_arg(t: &mut Translator<'_>, f: NodeId, want: Option<&str>) -> Result<Expr,
     Ok(if have.class == want {
         e
     } else {
-        Expr::MethodRef(Box::new(e), have.method.to_string())
+        crate::translate::method_ref(e, have.method)
     })
 }
 

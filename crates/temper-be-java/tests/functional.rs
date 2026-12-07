@@ -561,7 +561,10 @@ fn runs() {
         // standard way: it joins generated promises, also after
         // `thenApply`, blocks on one inside a turn, which fails clearly,
         // loops over a generated generator with for-each, passing a value
-        // of the library's fun interface, passes a JDK `Predicate`, and a
+        // of the library's fun interface, passes a JDK `Predicate`, the
+        // JDK's other shapes (a nullable `Predicate<Integer>`, null too, a
+        // `Comparator`, a generic `Function`), calls a role Temper made,
+        // shows that `orelse` catches a host callback's exception, and a
         // failed step leaves a generator done.
         if let Some((case, at)) = interop {
             let expected: Vec<String> = (case.expected.iter().cloned())
@@ -572,6 +575,8 @@ fn runs() {
                         "in a turn: true",
                         "for-each [0, 1, 2]",
                         "passing [2, 3] [2]",
+                        "shapes [1, 3] [1, 2, 3] [3, 2, 1] [#1, #2] true false",
+                        "guarded 6 -1",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",

@@ -1945,7 +1945,12 @@ impl Settle {
                     },
                     "else_if" => {
                         let parts = self.if_parts(&passed)?;
-                        let span = self.lib.tree.span(*delegate);
+                        // From `else if` on, as the delegate starts at
+                        // the condition.
+                        let span = Span {
+                            start: self.lib.tree.span(*key).start,
+                            end: self.lib.tree.span(*delegate).end,
+                        };
                         self.lib.add(NodeKind::If, span, 0, &parts, *delegate)
                     }
                     _ => return None,

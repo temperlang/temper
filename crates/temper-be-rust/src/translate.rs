@@ -943,7 +943,8 @@ impl<'a> Translator<'a> {
 
     /// `vis`, with clippy's `extra_unused_type_parameters` allowed where
     /// a type parameter of function or method `decl` appears in neither
-    /// its parameters' types nor its result's, as Temper allows
+    /// its parameters' types nor its result's as Rust writes them, as
+    /// Temper allows
     /// (`CONTEXT` in `combine<CONTEXT extends Context, T>(x: T): T`),
     /// which its calls spell out ([`Translator::turbofish`]).
     pub(crate) fn allow_unused_type_params(&self, decl: DeclId, vis: &'static str) -> &'static str {
@@ -951,8 +952,11 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(decl) else {
             return vis;
         };
+        // As hosts see them: a `@fun` interface's alias only by its
+        // `apply`, which needn't use its type parameters (`Tagged<T>`).
         let unused = (temper_tmpl::analysis::type_param_types(p, decl).iter()).any(|&f| {
-            !p.types.mentions(sig.result, f) && !sig.params.iter().any(|&t| p.types.mentions(t, f))
+            let host = |t| temper_tmpl::analysis::host_mentions(p, t, f);
+            !host(sig.result) && !sig.params.iter().any(|&t| host(t))
         });
         match (unused, vis) {
             (true, "pub") => "#[allow(clippy::extra_unused_type_parameters)]\npub",
@@ -1602,7 +1606,12 @@ impl<'a> Translator<'a> {
             Node::Let { local, init } => {
                 let value = init.map(|v| self.expr(v, Want::Owned)).transpose()?;
                 let ty = p.decls.get(local).ty;
+                // A `var` of a `@fun` interface holds any closure, so its
+                // type is the interface's, not its first value's.
+                let fun_var = self.is_mut(local, init.is_some())
+                    && temper_tmpl::analysis::fun_signature(p, ty).is_some();
                 let annotate = self.has_args(ty)
+                    || fun_var
                     || init.is_some_and(|v| self.branch_literals(v))
                     || value
                         .as_ref()
@@ -2087,7 +2096,7 @@ impl<'a> Translator<'a> {
     /// trait.
     /// Whether a value is a local an `if let` bound by reference, so a
     /// reference already.
-    fn bound_ref(&self, id: NodeId) -> bool {
+    pub(crate) fn bound_ref(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
             Node::NonNull { value } => matches!(
                 self.p.nodes.get(value),

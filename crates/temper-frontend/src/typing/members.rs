@@ -900,6 +900,17 @@ impl Settle {
         let Some(name) = self.lib.symbol(key) else {
             return Ok(None);
         };
+        self.dot_member_named(object, name, callee, forced)
+    }
+
+    /// [`Settle::dot_member_node`] for the member `name`.
+    pub(super) fn dot_member_named(
+        &mut self,
+        object: NodeId,
+        name: NameId,
+        callee: bool,
+        forced: bool,
+    ) -> Result<Option<(NodeId, Receiver, Option<TypeId>)>, Fact> {
         if self.lib.tree.kind(object) == NodeKind::RightName {
             if let Some(class) = (self.scopes.resolved(object)).and_then(|b| self.type_decl(b)) {
                 let receiver = self.own_receiver(class, true);

@@ -202,6 +202,31 @@ impl std::ops::Deref for AnyValue {
     }
 }
 
+// AnyValue for function values, which no `is` or `as` names: only
+// `AnyValue` sees one.
+
+struct FunAnyValue<F: ?Sized + Send + Sync + 'static>(Arc<F>);
+
+impl<F: ?Sized + Send + Sync + 'static> AnyValueTrait for FunAnyValue<F> {
+    fn cast(&self, _type_id: TypeId) -> Option<Box<dyn Any>> {
+        None
+    }
+
+    fn is(&self, _type_id: TypeId) -> bool {
+        false
+    }
+
+    fn ptr_id(&self) -> usize {
+        Arc::as_ptr(&self.0) as *const () as usize
+    }
+}
+
+/// A function value, an `Arc` of a closure or of a `dyn Fn`, as an
+/// `AnyValue`.
+pub fn fun_any_value<F: ?Sized + Send + Sync + 'static>(f: Arc<F>) -> AnyValue {
+    AnyValue::new(FunAnyValue(f))
+}
+
 // AnyValue for ()
 
 impl AnyValueTrait for () {

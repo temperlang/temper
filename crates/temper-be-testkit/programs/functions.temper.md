@@ -445,6 +445,8 @@ as a `delegate`.
     export let wideSum: Wide = fn (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) {
       a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17
     };
+    // Host code passes its own, in C#'s host interop test.
+    export let wideApplied(f: Wide): Int { f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17) }
     console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}");
 
 ```log
@@ -491,4 +493,182 @@ literal and a reference.
 
 ```log
 branches true false true 3 2 false
+```
+
+Local functions in a method that read its instance's field and call its
+methods: a typed literal that calls itself, also passed on as a value; a
+declared local function; and two that call each other, one with a
+literal of its own that calls a method.
+
+    class Climber(public limit: Int) {
+      public scaled(x: Int): Int { x * limit }
+      public evens(): String {
+        let descend: Mapper<Int, Int> = fn (n) { if (n <= limit) { 0 } else { descend(n - 2) + 1 } };
+        "${descend(10)} ${[5, 7].map(descend).join(",") { (n: Int): String => n.toString() }}"
+      }
+      public odds(from: Int): Int {
+        let ascend(n: Int): Int { if (n >= limit) { n } else { ascend(n + 2) } }
+        ascend(from)
+      }
+      public ping(k: Int): Int {
+        let pinged(j: Int): Int { if (j <= 0) { limit } else { ponged(j - 1) } }
+        let ponged(j: Int): Int { pinged(j - 1) + [1].map { (x: Int): Int => scaled(x) }[0] }
+        pinged(k)
+      }
+    }
+    let climber = new Climber(3);
+    console.log("this ${climber.evens()} ${climber.odds(1)} ${climber.ping(3)}");
+
+```log
+this 4 1,2 3 9
+```
+
+A literal for a `Void` `apply` drops its last value where that does
+nothing (an operator's, a comparison's, a getter's), and runs it where it
+calls something: in an operator's operand, after `&&`, and in an `if`.
+
+    var voided = 0;
+    let bumpedBy(n: Int): Int { voided += n; n }
+    let pureLast: Consumer<Int> = fn (n) { voided += n; n * 2 };
+    let compared: Consumer<String> = fn (s) { s == "" };
+    let emptyKey: EntryConsumer<String, Int> = fn (k, v) { k.isEmpty };
+    let calledLast: Consumer<Int> = fn (n) { bumpedBy(n) * 2 };
+    let shortCut: Consumer<Int> = fn (n) { n > 0 && bumpedBy(n) > 0 };
+    let branchedLast: Consumer<Int> = fn (n) { if (n > 0) { bumpedBy(n) } else { 0 } };
+    pureLast(1);
+    compared("x");
+    emptyKey("", 1);
+    calledLast(10);
+    shortCut(-1);
+    shortCut(100);
+    branchedLast(1000);
+    [1, 2].forEach { n => n + 1 };
+    [20000, 0].forEach { n => bumpedBy(n) + 1 };
+    console.log("voided ${voided}");
+
+```log
+voided 21111
+```
+
+A `@fun` value is an `AnyValue`, alone, nullable, and in a list and a
+map, though no `is` or `as` gets it back (F1).
+
+    let anyPositive: AnyValue = positive;
+    let mixed: List<AnyValue> = [positive, 1, "two", doubler];
+    let anyMap = new Map<String, AnyValue>([new Pair("p", anyPositive)]);
+    let maybeAny: AnyValue? = maybeDouble;
+    console.log("any ${mixed.length} ${anyMap.length} ${maybeAny != null}");
+
+```log
+any 4 1 true
+```
+
+Generic `@fun` interfaces whose `apply` takes their type parameters out
+of order, doesn't use one, which hosts can't infer from a call's
+arguments, or bounds one.
+
+    interface Named { public get name(): String; }
+    class Dog(public name: String) extends Named {}
+    @fun interface Flip<A, B>(b: B): A;
+    @fun interface Tagged<T>(x: Int): Int;
+    @fun interface Namer<T extends Named>(x: T): String;
+    let flipped(f: Flip<Int, String>): Int { f("abc") }
+    let tagged<T>(t: Tagged<T>): Int { t(1) }
+    let nameWith<T extends Named>(n: Namer<T>, x: T): String { "${n(x)}/${x.name}" }
+    class TagBox() {
+      public run<T>(t: Tagged<T>): Int { t(2) }
+    }
+    let flip: Flip<Int, String> = fn (s) { if (s == "abc") { 3 } else { 0 } };
+    let tag: Tagged<Boolean> = fn (x) { x + 1 };
+    let namer: Namer<Dog> = fn (d) { "<${d.name}>" };
+    let shownInt = Flip<String, Int>(fn (i) { i.toString() });
+    console.log("shapes ${flipped(flip)} ${tagged(tag)} ${tagged<String>(fn (x) { x * 5 })} ${new TagBox().run(tag)} ${nameWith(namer, new Dog("rex"))} ${shownInt(5)}");
+
+```log
+shapes 3 2 5 3 <rex>/rex 5
+```
+
+Every row of Java's primitive specializations (the RFC's table): each
+called, called with `apply`, and passed to core's member that takes it;
+and a nullable role's value `??` a literal, where Java has no primitive
+helper.
+
+    let specialized(): Void {
+      let longs: List<Int64> = [1i64, 2i64, 3i64];
+      let halves: List<Float64> = [0.5, 1.5];
+      let counts: List<Int> = [3, 1, 2];
+      let byFloat = new Map([new Pair("a", 1.5), new Pair("b", 2.5)]);
+      let byLong = new Map([new Pair("a", 1i64)]);
+      let byInt = new Map([new Pair(1, 2)]);
+      let addD: Accumulator<Float64, Float64> = fn (a, x) { a + x };
+      let addI: Accumulator<Int, Int> = fn (a, x) { a + x };
+      let addL: Accumulator<Int64, Int64> = fn (a, x) { a + x };
+      let downL: Comparator<Int64> = fn (a, b) { if (a < b) { 1 } else if (a > b) { -1 } else { 0 } };
+      console.log("accumulated ${halves.reduceFrom(1.0, addD)} ${counts.reduceFrom(0, addI)} ${longs.reduce(addL)} ${addD(1.0, 2.0)} ${addI.apply(1, 2)} ${addL(1i64, 2i64)} ${longs.sorted(downL)[0]} ${downL.apply(1i64, 2i64)}");
+      var sunk = "";
+      let sinkD: Consumer<Float64> = fn (x) { sunk = "${sunk} d${x}"; };
+      let sinkI: Consumer<Int> = fn (x) { sunk = "${sunk} i${x}"; };
+      let sinkL: Consumer<Int64> = fn (x) { sunk = "${sunk} l${x}"; };
+      let seeD: EntryConsumer<String, Float64> = fn (k, v) { sunk = "${sunk} ${k}${v}"; };
+      let seeI: EntryConsumer<Int, Int> = fn (k, v) { sunk = "${sunk} ${k}:${v}"; };
+      let seeL: EntryConsumer<String, Int64> = fn (k, v) { sunk = "${sunk} ${k}${v}"; };
+      halves.forEach(sinkD);
+      counts.forEach(sinkI);
+      longs.forEach(sinkL);
+      byFloat.forEach(seeD);
+      byInt.forEach(seeI);
+      byLong.forEach(seeL);
+      sinkD(9.5);
+      sinkI.apply(9);
+      sinkL(9i64);
+      seeD.apply("z", 0.5);
+      seeI(7, 8);
+      seeL.apply("y", 4i64);
+      console.log("consumed${sunk}");
+      let mixD: EntryMapper<Float64, Float64, Float64> = fn (k, v) { k * v };
+      let mixI: EntryMapper<Int, Int, Int> = fn (k, v) { k + v };
+      let mixL: EntryMapper<Int64, Int64, Int64> = fn (k, v) { k - v };
+      let toD: EntryMapper<String, Float64, Float64> = fn (k, v) { v * 2.0 };
+      let toI: EntryMapper<String, Int64, Int> = fn (k, v) { 7 };
+      let toL: EntryMapper<String, Int64, Int64> = fn (k, v) { v + 1i64 };
+      console.log("entries ${mixD(2.0, 1.5)} ${mixI.apply(1, 2)} ${mixL(5i64, 2i64)} ${byInt.toListWith(mixI)[0]} ${byFloat.toListWith(toD)[1]} ${byLong.toListWith(toI)[0]} ${byLong.toListWith(toL)[0]} ${toD.apply("k", 1.0)} ${toI("k", 1i64)} ${toL.apply("k", 1i64)}");
+      let mDD: Mapper<Float64, Float64> = fn (x) { x * 2.0 };
+      let mDI: Mapper<Float64, Int> = fn (x) { if (x > 1.0) { 1 } else { 0 } };
+      let mDL: Mapper<Float64, Int64> = fn (x) { 2i64 };
+      let mID: Mapper<Int, Float64> = fn (x) { x.toFloat64() * 0.25 };
+      let mII: Mapper<Int, Int> = fn (x) { x * 10 };
+      let mIL: Mapper<Int, Int64> = fn (x) { x.toInt64() };
+      let mLD: Mapper<Int64, Float64> = fn (x) { 0.25 };
+      let mLI: Mapper<Int64, Int> = fn (x) { 4 };
+      let mLL: Mapper<Int64, Int64> = fn (x) { x * 3i64 };
+      let mDO: Mapper<Float64, String> = fn (x) { "d${x}" };
+      let mIO: Mapper<Int, String> = fn (x) { "i${x}" };
+      let mLO: Mapper<Int64, String> = fn (x) { "l${x}" };
+      let mOD: Mapper<String, Float64> = fn (s) { 1.0 };
+      let mOI: Mapper<String, Int> = fn (s) { 5 };
+      let mOL: Mapper<String, Int64> = fn (s) { 9i64 };
+      console.log("mapped ${halves.map(mDD)[1]} ${halves.map(mDI)[1]} ${halves.map(mDL)[0]} ${counts.map(mID)[0]} ${counts.map(mII)[1]} ${counts.map(mIL)[2]} ${longs.map(mLD)[0]} ${longs.map(mLI)[0]} ${longs.map(mLL)[2]}");
+      console.log("mapped ${halves.map(mDO)[0]} ${counts.map(mIO)[0]} ${longs.map(mLO)[0]} ${["s"].map(mOD)[0]} ${["s"].map(mOI)[0]} ${["s"].map(mOL)[0]}");
+      console.log("mapped ${mDD(1.0)} ${mDI.apply(0.5)} ${mDL(0.5)} ${mID.apply(2)} ${mII(2)} ${mIL.apply(2)} ${mLD(1i64)} ${mLI.apply(1i64)} ${mLL(2i64)} ${mDO.apply(1.5)} ${mIO(2)} ${mLO.apply(3i64)} ${mOD("s")} ${mOI.apply("s")} ${mOL("s")}");
+      let pD: Predicate<Float64> = fn (x) { x < 1.0 };
+      let pI: Predicate<Int> = fn (x) { x > 1 };
+      let pL: Predicate<Int64> = fn (n) { n > 1i64 };
+      let sB: Supplier<Boolean> = fn () { true };
+      let sD: Supplier<Float64> = fn () { 0.5 };
+      let sI: Supplier<Int> = fn () { 3 };
+      let sL: Supplier<Int64> = fn () { 7i64 };
+      let maybeL: Predicate<Int64>? = pL;
+      let noL: Predicate<Int64>? = null;
+      console.log("tested ${halves.filter(pD).length} ${counts.filter(pI).length} ${longs.filter(pL).length} ${pD(0.5)} ${pI.apply(1)} ${pL(2i64)} ${sB()} ${sD.apply()} ${sI()} ${sL.apply()} ${longs.filter(maybeL ?? fn (n) { true }).length} ${longs.filter(noL ?? fn (n) { true }).length}");
+    }
+    specialized();
+
+```log
+accumulated 3.0 6 6 3.0 3 3 3 1
+consumed d0.5 d1.5 i3 i1 i2 l1 l2 l3 a1.5 b2.5 1:2 a1 d9.5 i9 l9 z0.5 7:8 y4
+entries 3.0 3 3 3 5.0 7 2 2.0 7 2
+mapped 3.0 1 2 0.75 10 2 0.25 4 9
+mapped d0.5 i3 l1 1.0 5 9
+mapped 2.0 0 2 0.5 20 2 0.25 4 6 d1.5 i2 l3 1.0 5 9
+tested 1 2 2 true false true true 0.5 3 7 2 3
 ```

@@ -1,9 +1,13 @@
 import {
   PromiseBuilder,
   adaptAwaiter,
+  bubble,
   listBuilderToList,
   listedFilter,
+  listedGet,
   listedJoin,
+  listedMap,
+  listedSorted,
   modIntInt,
   runAsync,
   type,
@@ -66,6 +70,60 @@ export function ticks(n, each) {
  */
 export function passing(items, test) {
   return listedFilter(/** @type {number[]} */ (items), test);
+}
+
+/**
+ * @param {readonly number[]} items
+ * @param {((arg0: number) => boolean) | null} test
+ * @returns {readonly number[]}
+ */
+export function keptOr(items, test) {
+  if (test != null) {
+    return listedFilter(/** @type {number[]} */ (items), test);
+  } else {
+    return items;
+  }
+}
+
+/**
+ * @param {readonly number[]} items
+ * @param {(arg0: number, arg1: number) => number} order
+ * @returns {readonly number[]}
+ */
+export function orderedBy(items, order) {
+  return listedSorted(/** @type {number[]} */ (items), order);
+}
+
+/**
+ * @template TIn
+ * @template TOut
+ * @param {readonly TIn[]} items
+ * @param {(arg0: TIn) => TOut} f
+ * @returns {readonly TOut[]}
+ */
+export function mappedAll(items, f) {
+  return listedMap(/** @type {TIn[]} */ (items), f);
+}
+
+/**
+ * @param {number} n
+ * @returns {(arg0: number) => boolean}
+ */
+export function above(n) {
+  return (i) => i > n;
+}
+
+/**
+ * @param {Risky} f
+ * @param {number} n
+ * @returns {number}
+ */
+export function guarded(f, n) {
+  try {
+    return f(n);
+  } catch {
+    return -1;
+  }
 }
 
 /**
@@ -157,6 +215,12 @@ function shown(ints) {
  * @param {number} i
  */
 
+/**
+ * @callback Risky
+ * @param {number} n
+ * @returns {number}
+ */
+
 class Counter extends type() {
   /** @type {number} */
   #n;
@@ -207,6 +271,26 @@ t.next();
 /** @type {readonly number[]} */
 const passed = passing(Object.freeze([1, 2, 3]), (i) => i !== 2);
 console.log(`passing ${passed.length}`);
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function fn3(n) {
+  if (n > 0) {
+    return Math.imul(n, 2);
+  } else {
+    bubble();
+  }
+}
+
+/** @type {Risky} */
+const risky = fn3;
+/** @type {readonly number[]} */
+const down = orderedBy(Object.freeze([2, 3, 1]), (a, b) => (b - a) | 0);
+/** @type {readonly string[]} */
+const tagged = mappedAll(Object.freeze([1, 2]), (i) => `#${i}`);
+console.log(`shapes ${keptOr(Object.freeze([1, 2, 3]), null).length} ${keptOr(Object.freeze([1, 2, 3]), above(1)).length} ${listedGet(/** @type {number[]} */ (down), 0)} ${listedGet(/** @type {string[]} */ (tagged), 1)} ${guarded(risky, 0)} ${guarded(risky, 4)}`);
 console.log(`fibonacci ${shown(take(fibonacci(), 10))}`);
 console.log(`collatz ${shown(take(collatz(6), 100))}`);
 /** @type {Generator<number>} */
@@ -223,7 +307,7 @@ const gateB = new PromiseBuilder();
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn3(doAwait) {
+function* fn6(doAwait) {
   c.bump("A", 10000);
   /** @type {number} */
   let k;
@@ -235,13 +319,13 @@ function* fn3(doAwait) {
   c.bump(`A${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn3));
+runAsync(adaptAwaiter(fn6));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn4(doAwait) {
+function* fn7(doAwait) {
   c.bump("B", 10000);
   /** @type {number} */
   let k;
@@ -253,17 +337,17 @@ function* fn4(doAwait) {
   c.bump(`B${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn4));
+runAsync(adaptAwaiter(fn7));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn5(doAwait) {
+function* fn8(doAwait) {
   console.log("opener: calling complete");
   gateA.complete(1);
   gateB.complete(2);
   console.log("opener: complete returned");
 }
 
-runAsync(adaptAwaiter(fn5));
+runAsync(adaptAwaiter(fn8));

@@ -1888,7 +1888,10 @@ Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 - They may not declare properties, getters, setters, or statics.
   This includes members implicitly added by macros like `@json`.
 - A functional interface may not be used with runtime type operators:
-  [builtin/is] or [builtin/as].
+  [builtin/is] or [builtin/as], nor a `when` branch's `is`. Its values
+  are still *AnyValue*s, but none gets one back from an *AnyValue*.
+- Its values have no member but *apply*: no `toString`, so `"${p}"` is
+  an error too, and no `==`.
 - No class or interface may extend one.
 
 A function literal, or a reference to a declared function or method,

@@ -1075,6 +1075,7 @@ impl Settle {
                 self.check_member_access(node, classes);
                 self.check_private_new(node, classes);
                 self.check_member_exists(node, scope);
+                self.check_template_parts(node, scope);
             }
             NodeKind::RightName => self.check_bare_static(node),
             _ => {}
@@ -1395,7 +1396,6 @@ impl Settle {
                 self.check_builtin_supertypes(node);
                 self.check_overrides(node);
                 self.check_fun_interface(node);
-                self.check_fun_overloads(node);
                 self.check_connected_class(node);
             }
             (NodeKind::If, Some(condition), _) => {
@@ -1776,6 +1776,23 @@ impl Settle {
         let Some(name) = self.lib.symbol(key) else {
             return;
         };
+        let tree = &self.lib.tree;
+        let callee = (self.typing.parent(node))
+            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
+        self.check_member_exists_of(object, name, callee, node, scope);
+    }
+
+    /// [`Settle::check_member_exists`] for `object.name`, called if
+    /// `callee`, written at `node`: a member read or call, or a string
+    /// template's part, which shows by its `toString()`.
+    fn check_member_exists_of(
+        &mut self,
+        object: NodeId,
+        name: NameId,
+        callee: bool,
+        node: NodeId,
+        scope: ScopeId,
+    ) {
         let names_type = self.lib.tree.kind(object) == NodeKind::RightName
             && (self.builtin_type_named(object).is_some()
                 || (self.scopes.resolved(object)).is_some_and(|b| self.type_decl(b).is_some()));
@@ -1803,9 +1820,6 @@ impl Settle {
         };
         // A method call an extension might be, which typing left as it
         // is after reporting why.
-        let tree = &self.lib.tree;
-        let callee = (self.typing.parent(node))
-            .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
         if !known
             || self.lib.diagnostics.iter().any(overlaps)
             || (callee && self.extension_visible(scope, name, node))
@@ -1820,19 +1834,50 @@ impl Settle {
         if assigned && self.has_setter(t, name) {
             return;
         }
-        let name = self.lib.names.get(name).to_string();
+        let text = self.lib.names.get(name).to_string();
         for callee in [false, true] {
-            match self.dot_member_node(object, key, callee, false) {
+            match self.dot_member_named(object, name, callee, false) {
                 Ok(None) => {}
                 _ => return,
             }
-            match self.core_member_named(object, &name, callee, false) {
+            match self.core_member_named(object, &text, callee, false) {
                 Ok(None) => {}
                 _ => return,
             }
         }
-        let message = Message::NoMember(name, self.show(t));
+        let message = Message::NoMember(text, self.show(t));
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// A string template's parts, `cat(a, b)`, each shown by its
+    /// `toString()`, as `b.toString()` is checked: a member it lacks, or a
+    /// `@fun` value's, is the same error. Not a `String`'s, shown as it
+    /// is, nor a nullable one's, shown as `null` where it's null.
+    fn check_template_parts(&mut self, node: NodeId, scope: ScopeId) {
+        let Some((callee, parts)) = (self.lib.tree.children(node).split_first())
+            .map(|(&callee, parts)| (callee, parts.to_vec()))
+        else {
+            return;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::Cat)) {
+            return;
+        }
+        // An `assert(a == b)`'s own message, which falls back to its
+        // plain one instead ([`Settle::settle_assert_messages`]).
+        if self.assert_messages.iter().any(|&(text, _)| text == node) {
+            return;
+        }
+        let to_string = self.lib.names.intern("toString");
+        for part in parts {
+            let t = self.known_type(part);
+            if t == STRING || t == UNKNOWN {
+                continue;
+            }
+            if self.check_fun_member_of(part, to_string, true, self.lib.tree.span(part)) {
+                continue;
+            }
+            self.check_member_exists_of(part, to_string, true, part, scope);
+        }
     }
 
     /// Whether an assignment's value is used, as an initializer's, an

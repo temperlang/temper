@@ -68,6 +68,9 @@ impl Translator<'_> {
                 if p.decls.captures(decl).iter().any(|c| g.members.contains(c)) {
                     captures.push_str(&format!(", {} = *this", g.var));
                 }
+                if let Some(field) = g.this_field.as_ref().filter(|_| uses_this(p, body)) {
+                    captures.push_str(&format!(", {field} = {field}"));
+                }
             }
             self.group.as_mut().unwrap().top = false;
         }

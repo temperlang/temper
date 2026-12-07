@@ -1,12 +1,15 @@
 package async_turns;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -102,6 +105,34 @@ public final class AsyncTurnsGlobal {
 
     public static List<Integer> passing(List<Integer> items, IntPredicate test) {
         return Core.listFilterInt(items, test);
+    }
+
+    public static List<Integer> keptOr(List<Integer> items, @Nullable Predicate<Integer> test) {
+        if (test != null) {
+            return Core.listFilterInt(items, test::test);
+        } else {
+            return items;
+        }
+    }
+
+    public static List<Integer> orderedBy(List<Integer> items, Comparator<Integer> order) {
+        return Core.listSortedInt(items, order::compare);
+    }
+
+    public static <TIn, TOut> List<TOut> mappedAll(List<TIn> items, Function<TIn, TOut> f) {
+        return Core.listMapObjToObj(items, f);
+    }
+
+    public static IntPredicate above(int n) {
+        return i -> i > n;
+    }
+
+    public static int guarded(Risky f, int n) {
+        try {
+            return f.apply(n);
+        } catch (RuntimeException ignored) {
+            return -1;
+        }
     }
 
     static <T> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
@@ -230,6 +261,17 @@ public final class AsyncTurnsGlobal {
         t.get();
         List<Integer> passed = passing(List.<Integer>of(1, 2, 3), i -> i != 2);
         console.log("passing " + passed.size());
+        Risky fn3 = n -> {
+            if (n > 0) {
+                return n * 2;
+            } else {
+                throw Core.bubble();
+            }
+        };
+        Risky risky = fn3;
+        List<Integer> down = orderedBy(List.<Integer>of(2, 3, 1), (a, b) -> b - a);
+        List<String> tagged = mappedAll(List.<Integer>of(1, 2), i -> "#" + i);
+        console.log("shapes " + keptOr(List.<Integer>of(1, 2, 3), null).size() + " " + keptOr(List.<Integer>of(1, 2, 3), above(1)::test).size() + " " + Core.listGet(down, 0) + " " + Core.listGet(tagged, 1) + " " + guarded(risky, 0) + " " + guarded(risky, 4));
         console.log("fibonacci " + shown(take(fibonacci(), 10)));
         console.log("collatz " + shown(take(collatz(6), 100)));
         Generator<Integer> fib = fibonacci();
@@ -238,7 +280,7 @@ public final class AsyncTurnsGlobal {
         c = new Counter();
         gateA = new CompletableFuture<>();
         gateB = new CompletableFuture<>();
-        Supplier<Generator<Optional<? super Object>>> fn3 = () -> {
+        Supplier<Generator<Optional<? super Object>>> fn6 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -295,8 +337,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn3);
-        Supplier<Generator<Optional<? super Object>>> fn4 = () -> {
+        Core.runAsync(fn6);
+        Supplier<Generator<Optional<? super Object>>> fn7 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -353,8 +395,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn4);
-        Supplier<Generator<Optional<? super Object>>> fn5 = () -> {
+        Core.runAsync(fn7);
+        Supplier<Generator<Optional<? super Object>>> fn8 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -376,6 +418,6 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn5);
+        Core.runAsync(fn8);
     }
 }

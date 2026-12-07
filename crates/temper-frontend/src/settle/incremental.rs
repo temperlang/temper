@@ -98,6 +98,13 @@ impl Incremental {
         self.s.repl_tests = allowed;
     }
 
+    /// The scope of the REPL's own functions, as `help`, whose arguments
+    /// may be any value, a function too, as `help(greet)`: the REPL reads
+    /// them, and they're never translated.
+    pub fn set_repl_prelude(&mut self, scope: ScopeId) {
+        self.s.repl_prelude = Some(scope);
+    }
+
     /// Settles what was added since the last round: `input`, a REPL
     /// input's file, in a scope chained to the previous input's, and the
     /// modules loaded for it, each in a scope of its own.

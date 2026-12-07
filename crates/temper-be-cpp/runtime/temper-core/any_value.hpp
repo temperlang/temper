@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include "temper_bubble.hpp"
+#include "nullable_param.hpp"
 
 namespace temper {
     namespace core {
@@ -23,6 +24,15 @@ namespace temper {
         template<class T>
         std::shared_ptr<AnyValueBase> any_box(T value) {
             return std::make_shared<AnyValueBox<T>>(std::move(value));
+        }
+
+        // A nullable one: null, or its value boxed.
+        template<class T>
+        std::shared_ptr<AnyValueBase> any_box(NullableParam<T> value) {
+            if (!value.has_value) {
+                return nullptr;
+            }
+            return any_box(std::move(value.value));
         }
 
     }

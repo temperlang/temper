@@ -1,8 +1,10 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/base_types.hpp>
+#include <temper-core/list.hpp>
 #include <temper-core/generator.hpp>
 #include <temper-core/promise.hpp>
 #include <cstdint>
@@ -20,6 +22,7 @@ void global_init_init();
 struct Counter;
 
 using Tick = std::function<void(int32_t)>;
+using Risky = std::function<int32_t(int32_t)>;
 
 struct Counter : public std::enable_shared_from_this<Counter> {
   int32_t n;
@@ -31,8 +34,18 @@ struct Counter : public std::enable_shared_from_this<Counter> {
 std::shared_ptr<temper::core::Promise<int32_t>> later(int32_t n);
 std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, Tick const & each);
 std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test);
+std::shared_ptr<std::vector<int32_t>> keptOr(std::shared_ptr<std::vector<int32_t>> const & items, temper::core::NullableParam<std::function<bool(int32_t)>> test);
+std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<int32_t(int32_t, int32_t)> const & order);
+std::function<bool(int32_t)> above(int32_t n);
+int32_t guarded(Risky const & f, int32_t n);
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> fibonacci();
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
+
+template <class TIn, class TOut>
+std::shared_ptr<std::vector<TOut>> mappedAll(std::shared_ptr<std::vector<TIn>> const & items, std::function<TOut(TIn)> const & f) {
+  global_init_init();
+  return temper::core::List::map(items, f);
+}
 
 }  // namespace async_turns
 
@@ -40,7 +53,6 @@ std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
 #include <async-turns/init.hpp>
 
 #include <temper-core/temper_bubble.hpp>
-#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
@@ -129,6 +141,34 @@ std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> ticks(int32_t
 std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test) {
   global_init_init();
   return core::List::filter(items, test);
+}
+
+std::shared_ptr<std::vector<int32_t>> keptOr(std::shared_ptr<std::vector<int32_t>> const & items, core::NullableParam<std::function<bool(int32_t)>> test) {
+  global_init_init();
+  if (test != nullptr) {
+    return core::List::filter(items, test.value);
+  } else {
+    return items;
+  }
+}
+
+std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<int32_t(int32_t, int32_t)> const & order) {
+  global_init_init();
+  return core::List::sorted(items, order);
+}
+
+std::function<bool(int32_t)> above(int32_t n) {
+  global_init_init();
+  return [=](int32_t i) -> bool { return i > n; };
+}
+
+int32_t guarded(Risky const & f, int32_t n) {
+  global_init_init();
+  try {
+    return f(n);
+  } catch (core::TemperBubble const &) {
+    return -1;
+  }
 }
 
 template <class T>
@@ -266,6 +306,15 @@ void global_init_init() {
     core::next(t);
     std::shared_ptr<std::vector<int32_t>> passed = async_turns::passing(core::List::make<int32_t>(1, 2, 3), [](int32_t i) -> bool { return i != 2; });
     core::Console::log(temper_globals::console.value, "passing " + std::to_string(core::List::length<int32_t>(passed)));
+    Risky risky = [](int32_t n) -> int32_t { if (n > 0) { return core::Int::mul(n, 2); } else { core::bubble(); } };
+    std::shared_ptr<std::vector<int32_t>> down = async_turns::orderedBy(core::List::make<int32_t>(2, 3, 1), [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(b, a); });
+    std::shared_ptr<std::vector<core::Str>> tagged = async_turns::mappedAll<int32_t, core::Str>(core::List::make<int32_t>(1, 2), [](int32_t i) -> core::Str { return "#" + std::to_string(i); });
+    int32_t length = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), nullptr));
+    int32_t int32 = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), above(1)));
+    int32_t get = core::List::get<int32_t>(down, 0);
+    core::Str string = core::List::get<core::Str>(tagged, 1);
+    int32_t value = async_turns::guarded(risky, 0);
+    core::Console::log(temper_globals::console.value, "shapes " + std::to_string(length) + " " + std::to_string(int32) + " " + std::to_string(get) + " " + string + " " + std::to_string(value) + " " + std::to_string(async_turns::guarded(risky, 4)));
     core::Console::log(temper_globals::console.value, "fibonacci " + async_turns::shown(async_turns::take(fibonacci(), 10)));
     core::Console::log(temper_globals::console.value, "collatz " + async_turns::shown(async_turns::take(collatz(6), 100)));
     std::shared_ptr<core::SafeGenerator<int32_t>> fib = fibonacci();
@@ -274,7 +323,7 @@ void global_init_init() {
     temper_globals::c.value = Counter::make();
     temper_globals::gateA.value = core::PromiseBuilderNs::make<int32_t>();
     temper_globals::gateB.value = core::PromiseBuilderNs::make<int32_t>();
-    auto fn3 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    auto fn6 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -319,8 +368,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn3);
-    auto fn4 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn6);
+    auto fn7 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -365,8 +414,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn4);
-    auto fn5 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn7);
+    auto fn8 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
         int32_t caseIndexLocal = (*caseIndex);
@@ -384,7 +433,7 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn5);
+    core::async_run(fn8);
   });
 }
 

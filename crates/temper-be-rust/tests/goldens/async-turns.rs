@@ -17,6 +17,30 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let passed: temper_core::List<i32> =
                 passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| i != 2));
             println!("passing {}", temper_core::ListedTrait::len(&passed));
+            let risky = Arc::new(move |n: i32| {
+                if n > 0 {
+                    Ok(n.wrapping_mul(2))
+                } else {
+                    Err(temper_core::Error::new())
+                }
+            });
+            let down: temper_core::List<i32> = ordered_by(
+                Arc::new(vec![2, 3, 1]),
+                Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)),
+            );
+            let tagged: temper_core::List<Arc<String>> = mapped_all(
+                Arc::new(vec![1, 2]),
+                Arc::new(move |i: i32| Arc::new(format!("#{i}"))),
+            );
+            println!(
+                "shapes {} {} {} {} {} {}",
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), None)),
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), Some(above(1)))),
+                temper_core::ListedTrait::get(&down, 0),
+                temper_core::ListedTrait::get(&tagged, 1),
+                guarded(risky.clone(), 0),
+                guarded(risky.clone(), 4)
+            );
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
             let fib: temper_core::SafeGenerator<i32> = fibonacci();
@@ -256,6 +280,44 @@ pub fn passing(
 ) -> temper_core::List<i32> {
     let items = items.to_list();
     temper_core::listed::filter(&items, &*test)
+}
+
+pub fn kept_or(
+    items: impl temper_core::ToList<i32>,
+    test: Option<Arc<dyn Fn(i32) -> bool + Send + Sync>>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    if let Some(test) = &test {
+        temper_core::listed::filter(&items, &**test)
+    } else {
+        items.clone()
+    }
+}
+
+pub fn ordered_by(
+    items: impl temper_core::ToList<i32>,
+    order: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::listed::sorted(&items, &*order)
+}
+
+pub fn mapped_all<TIn: Clone + Send + Sync + 'static, TOut: Clone + Send + Sync + 'static>(
+    items: impl temper_core::ToList<TIn>,
+    f: Arc<dyn Fn(TIn) -> TOut + Send + Sync>,
+) -> temper_core::List<TOut> {
+    let items = items.to_list();
+    temper_core::listed::map(&items, &*f)
+}
+
+pub fn above(n: i32) -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
+    Arc::new(move |i: i32| i > n)
+}
+
+pub type Risky = Arc<dyn Fn(i32) -> temper_core::Result<i32> + Send + Sync>;
+
+pub fn guarded(f: Risky, n: i32) -> i32 {
+    f(n).unwrap_or(-1)
 }
 
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using TemperLang.Core;
+using Risky = System.Func<int, int>;
 using Tick = System.Action<int>;
 
 namespace AsyncTurns;
@@ -63,6 +64,49 @@ public static class AsyncTurnsGlobal
     public static IReadOnlyList<int> Passing(IReadOnlyList<int> items, Func<int, bool> test)
     {
         return Listed.ToReadOnlyList(Enumerable.Where(items, test));
+    }
+
+    /// <param name="test"><c>bool Predicate&lt;int&gt;(int item)</c></param>
+    public static IReadOnlyList<int> KeptOr(IReadOnlyList<int> items, Func<int, bool>? test)
+    {
+        if (test != null)
+        {
+            return Listed.ToReadOnlyList(Enumerable.Where(items, test));
+        }
+        else
+        {
+            return items;
+        }
+    }
+
+    /// <param name="order"><c>int Comparator&lt;int&gt;(int left, int right)</c></param>
+    public static IReadOnlyList<int> OrderedBy(IReadOnlyList<int> items, Comparison<int> order)
+    {
+        return Listed.Sorted(items, order);
+    }
+
+    /// <param name="f"><c>TOut Mapper&lt;TIn, TOut&gt;(TIn item)</c></param>
+    public static IReadOnlyList<TOut> MappedAll<TIn, TOut>(IReadOnlyList<TIn> items, Func<TIn, TOut> f)
+    {
+        return Listed.ToReadOnlyList(Enumerable.Select(items, f));
+    }
+
+    public static Func<int, bool> Above(int n)
+    {
+        return (int i) => i > n;
+    }
+
+    /// <param name="f"><c>int Risky(int n)</c></param>
+    public static int Guarded(Risky f, int n)
+    {
+        try
+        {
+            return f(n);
+        }
+        catch
+        {
+            return -1;
+        }
     }
 
     /// <param name="make"><c>IEnumerable&lt;T&gt; Mapper&lt;int, IEnumerable&lt;T&gt;&gt;(int item)</c></param>
@@ -153,6 +197,21 @@ public static class AsyncTurnsGlobal
         Core.GeneratorNext(t);
         IReadOnlyList<int> passed = Passing(Listed.CreateReadOnlyList<int>(1, 2, 3), (int i) => i != 2);
         console.Log("passing " + passed.Count.ToString(CultureInfo.InvariantCulture));
+        int fn3(int n)
+        {
+            if (n > 0)
+            {
+                return n * 2;
+            }
+            else
+            {
+                return Core.Bubble<int>();
+            }
+        }
+        Risky risky = fn3;
+        IReadOnlyList<int> down = OrderedBy(Listed.CreateReadOnlyList<int>(2, 3, 1), (int a, int b) => b - a);
+        IReadOnlyList<string> tagged = MappedAll(Listed.CreateReadOnlyList<int>(1, 2), (int i) => "#" + i.ToString(CultureInfo.InvariantCulture));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"shapes {KeptOr(Listed.CreateReadOnlyList<int>(1, 2, 3), null).Count} {KeptOr(Listed.CreateReadOnlyList<int>(1, 2, 3), Above(1)).Count} {Listed.Get(down, 0)} {Listed.Get(tagged, 1)} {Guarded(risky, 0)} {Guarded(risky, 4)}"));
         console.Log("fibonacci " + Shown(Take(Fibonacci(), 10)));
         console.Log("collatz " + Shown(Take(Collatz(6), 100)));
         IEnumerable<int> fib = Fibonacci();
@@ -161,7 +220,7 @@ public static class AsyncTurnsGlobal
         c = new Counter();
         gateA = new TaskCompletionSource<int>();
         gateB = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fn3Steps1()
+        IEnumerable<Tuple<object?>> fn6Steps1()
         {
             c.Bump("A", 10000);
             int k;
@@ -193,12 +252,12 @@ public static class AsyncTurnsGlobal
             }
             c.Bump("A" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
-        IGenerator<Tuple<object?>> fn3()
+        IGenerator<Tuple<object?>> fn6()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn3Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn6Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn3);
-        IEnumerable<Tuple<object?>> fn4Steps1()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn6);
+        IEnumerable<Tuple<object?>> fn7Steps1()
         {
             c.Bump("B", 10000);
             int k;
@@ -230,12 +289,12 @@ public static class AsyncTurnsGlobal
             }
             c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
         }
-        IGenerator<Tuple<object?>> fn4()
+        IGenerator<Tuple<object?>> fn7()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn4Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn7Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn4);
-        IEnumerable<Tuple<object?>> fn5Steps1()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn7);
+        IEnumerable<Tuple<object?>> fn8Steps1()
         {
             console.Log("opener: calling complete");
             global::TemperLang.Core.Async.CompletePromise(gateA, 1);
@@ -243,10 +302,10 @@ public static class AsyncTurnsGlobal
             console.Log("opener: complete returned");
             yield break;
         }
-        IGenerator<Tuple<object?>> fn5()
+        IGenerator<Tuple<object?>> fn8()
         {
-            return Core.AdaptGenerator<Tuple<object?>>(fn5Steps1);
+            return Core.AdaptGenerator<Tuple<object?>>(fn8Steps1);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn5);
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn8);
     }
 }

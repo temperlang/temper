@@ -279,7 +279,13 @@ impl Translator<'_> {
             }
             Node::ToFun { value } | Node::FromFun { value } => self.fn_arg(value),
             _ => {
+                // `if let Some(f) = &f`'s `f` is a reference already: `&**f`.
+                let bound_ref = self.bound_ref(a);
                 let f = self.expr(a, Want::Borrowed)?;
+                let f = match bound_ref {
+                    true => Expr::unary(Unary::Deref, f),
+                    false => f,
+                };
                 Ok(Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, f)))
             }
         }

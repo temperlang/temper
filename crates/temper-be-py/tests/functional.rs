@@ -1028,6 +1028,7 @@ fn host_interop(
                 "in a turn: True",
                 "for [0, 1, 2]",
                 "passing [2, 3]",
+                "guarded 6 -1",
                 "failed step",
                 "then done",
                 "fibonacci [0, 1, 1, 2, 3, 5, 8, 13]",

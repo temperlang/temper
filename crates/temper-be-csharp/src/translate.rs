@@ -240,6 +240,10 @@ pub struct Translator<'a> {
     /// Whether types are written in full, as an alias's delegate is
     /// ([`Self::qualified`]).
     qualify: bool,
+    /// Local functions of a group that use each other, before their
+    /// `let`s or themselves (`analysis::function_groups`): local
+    /// functions, which may be called before they're declared.
+    grouped: HashSet<DeclId>,
 }
 
 /// Where a value given by statements goes ([`Translator::sink`]).
@@ -337,6 +341,7 @@ impl<'a> Translator<'a> {
             helpers: BTreeSet::new(),
             fun_aliases,
             qualify: false,
+            grouped: HashSet::new(),
         }
     }
 
@@ -2068,6 +2073,10 @@ impl<'a> Translator<'a> {
     fn block(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         match self.p.nodes.get(id) {
             Node::Block { stmts } => {
+                let groups =
+                    temper_tmpl::analysis::function_groups(self.p, self.p.nodes.list(stmts));
+                self.grouped
+                    .extend(groups.into_iter().flat_map(|g| g.members));
                 for &s in self.p.nodes.list(stmts) {
                     self.stmt(s, out)?;
                 }
@@ -2470,14 +2479,15 @@ impl<'a> Translator<'a> {
             // A block inside a block keeps its braces: its locals may
             // share names with another block's (names::RULES).
             Node::Block { .. } => out.push(Stmt::Block(self.stmts(id)?)),
-            // A local function with statements, or one that names itself
-            // (a lambda can't: CS0165), as a local function.
+            // A local function with statements, or one of a group that
+            // names itself or a later one (a lambda can't: CS0165, CS0841),
+            // as a local function.
             Node::Let {
                 local,
                 init: Some(init),
             } if !p.decls.get(local).facts.contains(Facts::VAR)
-                && matches!(p.nodes.get(init), Node::FunctionLiteral { decl, body, .. }
-                    if !single_value(p, body) || p.decls.captures(decl).contains(&local)) =>
+                && matches!(p.nodes.get(init), Node::FunctionLiteral { body, .. }
+                    if !single_value(p, body) || self.grouped.contains(&local)) =>
             {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()

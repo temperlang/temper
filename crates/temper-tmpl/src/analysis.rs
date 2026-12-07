@@ -629,6 +629,77 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
     !other
 }
 
+/// What of a value whose result is dropped must still run, for its
+/// statement, `ExprStatement`: nothing where the value is pure
+/// (literals, locals, operators that can't fail, core's
+/// [`PURE_CORE`] members), and its operands, in order, where only
+/// they may do something, so `f(x) * 2;` is `f(x);`. Anything else
+/// runs whole: the value itself, one item.
+pub fn discarded(p: &Program, id: NodeId) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    let mut pure = None;
+    discard_into(p, id, &mut pure, &mut out);
+    out
+}
+
+fn discard_into(
+    p: &Program,
+    id: NodeId,
+    pure: &mut Option<HashSet<DeclId>>,
+    out: &mut Vec<NodeId>,
+) {
+    let operands: &[NodeId] = match p.nodes.get(id) {
+        Node::BoolLit { .. }
+        | Node::Int32Lit { .. }
+        | Node::Int64Lit { .. }
+        | Node::Float64Lit { .. }
+        | Node::StringLit { .. }
+        | Node::VoidLit {}
+        | Node::Null {}
+        | Node::TypeValue { .. }
+        | Node::Local { .. }
+        | Node::GetModuleLet { .. }
+        | Node::GetStatic { .. }
+        | Node::This {}
+        | Node::FunctionRef { .. }
+        | Node::FunctionLiteral { .. } => return,
+        Node::Op {
+            may_bubble: false,
+            args,
+            ..
+        } => p.nodes.list(args),
+        Node::CallMethod {
+            method: d,
+            may_bubble: false,
+            ..
+        }
+        | Node::CallFunction {
+            callee: d,
+            may_bubble: false,
+            ..
+        } if is_external(p, d) && pure.get_or_insert_with(|| pure_core(p)).contains(&d) => {
+            p.nodes.kids(id)
+        }
+        Node::GetField { .. }
+        | Node::Upcast { .. }
+        | Node::AsNullable { .. }
+        | Node::NonNull { .. }
+        | Node::IsNull { .. }
+        | Node::Identical { .. }
+        | Node::EqNullable { .. }
+        | Node::ToFun { .. }
+        | Node::FromFun { .. }
+        | Node::ListLit { .. } => p.nodes.kids(id),
+        _ => {
+            out.push(id);
+            return;
+        }
+    };
+    for &operand in operands {
+        discard_into(p, operand, pure, out);
+    }
+}
+
 /// Core's connected declarations known to have no side effects, by qname,
 /// sorted: calls of them need no order kept among themselves. Any other
 /// connected declaration is taken to have some (`console.log` does).
@@ -988,7 +1059,33 @@ pub fn infers_type_args(p: &Program, callee: DeclId) -> bool {
         return true;
     }
     let params = p.signature(callee).map_or(&[][..], |s| s.params);
-    (formals.iter()).all(|&f| params.iter().any(|&t| p.types.mentions(t, f)))
+    (formals.iter()).all(|&f| params.iter().any(|&t| host_mentions(p, t, f)))
+}
+
+/// Whether a type, as hosts write it, mentions a type parameter: as
+/// [`Types::mentions`](crate::Types::mentions), but a `@fun`
+/// interface's type by its `apply`'s signature, which hosts write, not
+/// by its type arguments, which they drop where `apply` doesn't use one
+/// (`T` in `@fun interface Tagged<T>(x: Int): Int`).
+pub fn host_mentions(p: &Program, ty: TypeId, param: TypeId) -> bool {
+    if ty == param {
+        return true;
+    }
+    if !p.types.contains(ty) {
+        return false;
+    }
+    match p.types.get(ty) {
+        TypeData::TypeParam { .. } | TypeData::Scalar(_) => false,
+        TypeData::Nullable(inner) | TypeData::Never(inner) => host_mentions(p, inner, param),
+        TypeData::Nominal { decl, args } => match fun_apply(p, decl).and(fun_signature(p, ty)) {
+            Some(sig) => host_mentions(p, sig, param),
+            None => (p.types.list(args).iter()).any(|&a| host_mentions(p, a, param)),
+        },
+        TypeData::Function { .. } => p.types.signature(ty).is_some_and(|sig| {
+            sig.params.iter().any(|&t| host_mentions(p, t, param))
+                || host_mentions(p, sig.result, param)
+        }),
+    }
 }
 
 /// [`infers_type_args`] for a call with these arguments (aligned with
@@ -1005,7 +1102,7 @@ pub fn infers_type_args_at(p: &Program, callee: DeclId, args: &[NodeId]) -> bool
     let params = p.signature(callee).map_or(&[][..], |s| s.params);
     let skip = params.len().saturating_sub(args.len());
     !(params.iter().skip(skip).zip(args)).any(|(&t, &a)| {
-        matches!(p.nodes.get(a), Node::Null {}) && formals.iter().any(|&f| p.types.mentions(t, f))
+        matches!(p.nodes.get(a), Node::Null {}) && formals.iter().any(|&f| host_mentions(p, t, f))
     })
 }
 

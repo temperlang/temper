@@ -1,155 +1,194 @@
 # generated line:column -> source:line:column, and the text at each
-12:1 -> ../async-turns.temper.md:15:5  /** <- export let later(n: Int): Pr
-16:1 -> ../async-turns.temper.md:15:5  export function later(n) { <- export let later(n: Int): Pr
-16:17 -> ../async-turns.temper.md:15:16 (later)  later(n) { <- later(n: Int): Promise<Int>
-16:22 -> ../async-turns.temper.md:15:5  (n) { <- export let later(n: Int): Pr
-17:3 -> ../async-turns.temper.md:16:7  /** @type {import("@temperla <- let pb = new PromiseBuilder<
-18:3 -> ../async-turns.temper.md:16:7  const pb = new PromiseBuilde <- let pb = new PromiseBuilder<
-19:3 -> ../async-turns.temper.md:17:13  /** <- { (): GeneratorResult<Empty>
-23:3 -> ../async-turns.temper.md:17:13  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
-24:5 -> ../async-turns.temper.md:18:9  pb.complete(Math.imul(n, 2)) <- pb.complete(n * 2);
-26:3 -> ../async-turns.temper.md:17:7  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<
-27:3 -> ../async-turns.temper.md:20:7  return pb.promise; <- pb.promise
-30:1 -> ../async-turns.temper.md:25:5  /** <- let generated<T>(make: Suppl
-35:1 -> ../async-turns.temper.md:25:5  function generated(make) { <- let generated<T>(make: Suppl
-35:10 -> ../async-turns.temper.md:25:9 (generated)  generated(make) { <- generated<T>(make: Supplier<
-35:19 -> ../async-turns.temper.md:25:5  (make) { <- let generated<T>(make: Suppl
-36:3 -> ../async-turns.temper.md:25:76  return make(); <- make() }
-39:1 -> ../async-turns.temper.md:27:5  /** <- export let ticks(n: Int, eac
-44:1 -> ../async-turns.temper.md:27:5  export function ticks(n, eac <- export let ticks(n: Int, eac
-44:17 -> ../async-turns.temper.md:27:16 (ticks)  ticks(n, each) { <- ticks(n: Int, each: Tick): S
-44:22 -> ../async-turns.temper.md:27:5  (n, each) { <- export let ticks(n: Int, eac
-45:3 -> ../async-turns.temper.md:28:17  /** <- { (): GeneratorResult<Empty>
-49:3 -> ../async-turns.temper.md:28:17  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
-50:5 -> ../async-turns.temper.md:29:9  { <- for (var i = 0; i < n; i +=
-51:7 -> ../async-turns.temper.md:29:14  let i = 0; <- var i = 0; i < n; i += 1) {
-52:7 -> ../async-turns.temper.md:29:9  while (i < n) { <- for (var i = 0; i < n; i +=
-53:9 -> ../async-turns.temper.md:30:11  each(i); <- each(i);
-54:9 -> ../async-turns.temper.md:31:11  yield; <- yield;
-55:9 -> ../async-turns.temper.md:29:32  i = (i + 1) | 0; <- i += 1) {
-59:3 -> ../async-turns.temper.md:28:7  return generated(adaptAwaite <- generated { (): GeneratorRes
-62:1 -> ../async-turns.temper.md:50:5  /** <- export let passing(items: Li
-67:1 -> ../async-turns.temper.md:50:5  export function passing(item <- export let passing(items: Li
-67:17 -> ../async-turns.temper.md:50:16 (passing)  passing(items, test) { <- passing(items: List<Int>, te
-67:24 -> ../async-turns.temper.md:50:5  (items, test) { <- export let passing(items: Li
-68:3 -> ../async-turns.temper.md:51:7  return listedFilter(/** @typ <- items.filter(test)
-71:1 -> ../async-turns.temper.md:66:5  /** <- let startedAt<T>(start: Int,
-77:1 -> ../async-turns.temper.md:66:5  function startedAt(start, ma <- let startedAt<T>(start: Int,
-77:10 -> ../async-turns.temper.md:66:9 (startedAt)  startedAt(start, make) { <- startedAt<T>(start: Int, mak
-77:19 -> ../async-turns.temper.md:66:5  (start, make) { <- let startedAt<T>(start: Int,
-78:3 -> ../async-turns.temper.md:67:7  return make(start); <- make(start)
-81:1 -> ../async-turns.temper.md:70:5  /** @returns {Generator<numb <- export let fibonacci(): Safe
-82:1 -> ../async-turns.temper.md:70:5  export function fibonacci() <- export let fibonacci(): Safe
-82:17 -> ../async-turns.temper.md:70:16 (fibonacci)  fibonacci() { <- fibonacci(): SafeGenerator<I
-82:26 -> ../async-turns.temper.md:70:5  () { <- export let fibonacci(): Safe
-83:3 -> ../async-turns.temper.md:71:17  /** <- { (): GeneratorResult<Int> e
-87:3 -> ../async-turns.temper.md:71:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
-88:5 -> ../async-turns.temper.md:72:9  let a = 0; <- var a = 0;
-89:5 -> ../async-turns.temper.md:73:9  let b = 1; <- var b = 1;
-90:5 -> ../async-turns.temper.md:74:9  while (true) { <- while (true) {
-91:7 -> ../async-turns.temper.md:75:11  yield a; <- yield a;
-92:7 -> ../async-turns.temper.md:76:11  const next = (a + b) | 0; <- let next = a + b;
-93:7 -> ../async-turns.temper.md:77:11  a = b; <- a = b;
-94:7 -> ../async-turns.temper.md:78:11  b = next; <- b = next;
-97:3 -> ../async-turns.temper.md:71:7  return generated(adaptAwaite <- generated { (): GeneratorRes
-100:1 -> ../async-turns.temper.md:83:5  /** <- export let collatz(start: In
-104:1 -> ../async-turns.temper.md:83:5  export function collatz(star <- export let collatz(start: In
-104:17 -> ../async-turns.temper.md:83:16 (collatz)  collatz(start) { <- collatz(start: Int): SafeGen
-104:24 -> ../async-turns.temper.md:83:5  (start) { <- export let collatz(start: In
-105:3 -> ../async-turns.temper.md:84:24  /** <- { (first: Int): GeneratorRes
-110:3 -> ../async-turns.temper.md:84:24  function* fn(doAwait, first) <- { (first: Int): GeneratorRes
-111:5 -> ../async-turns.temper.md:85:9  let n = first; <- var n = first;
-112:5 -> ../async-turns.temper.md:86:9  while (true) { <- while (true) {
-113:7 -> ../async-turns.temper.md:87:11  yield n; <- yield n;
-114:7 -> ../async-turns.temper.md:88:11  if (n === 1) { <- if (n == 1) {
-115:9 -> ../async-turns.temper.md:89:13  break; <- break;
-117:7 -> ../async-turns.temper.md:91:11  if (modIntInt(n, 2) === 0) { <- if (n % 2 == 0) {
-118:9 -> ../async-turns.temper.md:92:13  n = (n / 2) | 0; <- n = n / 2;
-120:9 -> ../async-turns.temper.md:94:13  n = (Math.imul(3, n) + 1) | <- n = 3 * n + 1;
-124:3 -> ../async-turns.temper.md:84:7  return startedAt(start, adap <- startedAt(start) { (first: I
-127:1 -> ../async-turns.temper.md:104:5  /** <- let take(g: SafeGenerator<In
-132:1 -> ../async-turns.temper.md:104:5  function take(g, n) { <- let take(g: SafeGenerator<In
-132:10 -> ../async-turns.temper.md:104:9 (take)  take(g, n) { <- take(g: SafeGenerator<Int>,
-132:14 -> ../async-turns.temper.md:104:5  (g, n) { <- let take(g: SafeGenerator<In
-133:3 -> ../async-turns.temper.md:105:7  /** @type {number[]} */ <- let taken = new ListBuilder<
-134:3 -> ../async-turns.temper.md:105:7  const taken = []; <- let taken = new ListBuilder<
-135:3 -> ../async-turns.temper.md:106:7  while (taken.length < n) { <- while (taken.length < n) {
-136:5 -> ../async-turns.temper.md:107:9  /** @type {IteratorResult<nu <- let r = g.nextSafe();
-137:5 -> ../async-turns.temper.md:107:9  const r = g.next(); <- let r = g.nextSafe();
-138:5 -> ../async-turns.temper.md:108:9  if (!r.done) { <- if (r is ValueResult<Int>) {
-139:7 -> ../async-turns.temper.md:109:11  taken.push(/** @type {Iterat <- taken.add(r.value);
-141:7 -> ../async-turns.temper.md:111:11  break; <- break;
-144:3 -> ../async-turns.temper.md:114:7  return listBuilderToList(tak <- taken.toList()
-147:1 -> ../async-turns.temper.md:117:5  /** <- let shown(ints: List<Int>):
-151:1 -> ../async-turns.temper.md:117:5  function shown(ints) { <- let shown(ints: List<Int>):
-151:10 -> ../async-turns.temper.md:117:9 (shown)  shown(ints) { <- shown(ints: List<Int>): Stri
-151:15 -> ../async-turns.temper.md:117:5  (ints) { <- let shown(ints: List<Int>):
-152:3 -> ../async-turns.temper.md:118:7  return listedJoin(/** @type <- ints.join(" ") { (i: Int): S
-160:1 -> ../async-turns.temper.md:133:5  class Counter extends type() <- class Counter {
-160:7 -> ../async-turns.temper.md:133:11 (Counter)  Counter extends type() { <- Counter {
-160:14 -> ../async-turns.temper.md:133:5   extends type() { <- class Counter {
-161:3 -> ../async-turns.temper.md:134:17  /** @type {number} */ <-  n: Int = 0;
-162:3 -> ../async-turns.temper.md:134:17  #n; <-  n: Int = 0;
-164:3 -> ../async-turns.temper.md:133:5  constructor() { <- class Counter {
-166:5 -> ../async-turns.temper.md:134:17  this.#n = 0; <-  n: Int = 0;
-169:3 -> ../async-turns.temper.md:134:17  /** @returns {number} */ <-  n: Int = 0;
-170:3 -> ../async-turns.temper.md:134:17  get n() { <-  n: Int = 0;
-170:7 -> ../async-turns.temper.md:134:18 (n)  n() { <- n: Int = 0;
-174:3 -> ../async-turns.temper.md:134:17  /** @param {number} value */ <-  n: Int = 0;
-175:3 -> ../async-turns.temper.md:134:17  set n(value) { <-  n: Int = 0;
-175:7 -> ../async-turns.temper.md:134:18 (n)  n(value) { <- n: Int = 0;
-179:3 -> ../async-turns.temper.md:135:14  /** <- bump(tag: String, times: Int
-183:3 -> ../async-turns.temper.md:135:14 (bump)  bump(tag, times) { <- bump(tag: String, times: Int
-184:5 -> ../async-turns.temper.md:136:9  console.log(`${tag} start`); <- console.log("${tag} start");
-185:5 -> ../async-turns.temper.md:137:9  { <- for (var i = 0; i < times; +
-186:7 -> ../async-turns.temper.md:137:14  let i = 0; <- var i = 0; i < times; ++i) {
-187:7 -> ../async-turns.temper.md:137:9  while (i < times) { <- for (var i = 0; i < times; +
-188:9 -> ../async-turns.temper.md:138:11  const before = this.#n; <- let before = n;
-189:9 -> ../async-turns.temper.md:139:11  this.#n = (before + 1) | 0; <- n = before + 1;
-190:9 -> ../async-turns.temper.md:137:36  i = (i + 1) | 0; <- ++i) {
-193:5 -> ../async-turns.temper.md:141:9  console.log(`${tag} done n=$ <- console.log("${tag} done n=$
-197:1 -> ../async-turns.temper.md:36:22  /** @param {number} i */ <- { (i: Int): Void => console.
-198:1 -> ../async-turns.temper.md:36:22  function fn(i) { <- { (i: Int): Void => console.
-199:3 -> ../async-turns.temper.md:36:42  console.log(`tick ${i}`); <- console.log("tick ${i.toStri
-202:1 -> ../async-turns.temper.md:36:5  /** @type {Generator<{}>} */ <- let t = ticks(2) { (i: Int):
-203:1 -> ../async-turns.temper.md:36:5  const t = ticks(2, fn); <- let t = ticks(2) { (i: Int):
-204:1 -> ../async-turns.temper.md:37:5  t.next(); <- t.nextSafe();
-205:1 -> ../async-turns.temper.md:38:5  t.next(); <- t.nextSafe();
-206:1 -> ../async-turns.temper.md:39:5  t.next(); <- t.nextSafe();
-207:1 -> ../async-turns.temper.md:54:5  /** @type {readonly number[] <- let passed = passing([1, 2,
-208:1 -> ../async-turns.temper.md:54:5  const passed = passing(Objec <- let passed = passing([1, 2,
-209:1 -> ../async-turns.temper.md:55:5  console.log(`passing ${passe <- console.log("passing ${passe
-210:1 -> ../async-turns.temper.md:121:5  console.log(`fibonacci ${sho <- console.log("fibonacci ${sho
-211:1 -> ../async-turns.temper.md:122:5  console.log(`collatz ${shown <- console.log("collatz ${shown
-212:1 -> ../async-turns.temper.md:123:5  /** @type {Generator<number> <- let fib = fibonacci();
-213:1 -> ../async-turns.temper.md:123:5  const fib = fibonacci(); <- let fib = fibonacci();
-214:1 -> ../async-turns.temper.md:124:5  take(fib, 5); <- take(fib, 5);
-215:1 -> ../async-turns.temper.md:125:5  console.log(`then ${shown(ta <- console.log("then ${shown(ta
-216:1 -> ../async-turns.temper.md:145:5  const c = new Counter(); <- let c = new Counter();
-217:1 -> ../async-turns.temper.md:146:5  /** @type {import("@temperla <- let gateA = new PromiseBuild
-218:1 -> ../async-turns.temper.md:146:5  const gateA = new PromiseBui <- let gateA = new PromiseBuild
-219:1 -> ../async-turns.temper.md:147:5  /** @type {import("@temperla <- let gateB = new PromiseBuild
-220:1 -> ../async-turns.temper.md:147:5  const gateB = new PromiseBui <- let gateB = new PromiseBuild
-222:1 -> ../async-turns.temper.md:154:11  /** <- { (): GeneratorResult<Empty>
-226:1 -> ../async-turns.temper.md:154:11  function* fn3(doAwait) { <- { (): GeneratorResult<Empty>
-227:3 -> ../async-turns.temper.md:155:7  c.bump("A", 10000); <- c.bump("A", 10000);
-228:3 -> ../async-turns.temper.md:156:7  /** @type {number} */ <- let k = await gateA.promise
-229:3 -> ../async-turns.temper.md:156:7  let k; <- let k = await gateA.promise
-230:3 -> ../async-turns.temper.md:156:7  try { <- let k = await gateA.promise
-235:3 -> ../async-turns.temper.md:157:7  c.bump(`A${k}`, 10000); <- c.bump("A${k.toString()}", 1
-238:1 -> ../async-turns.temper.md:154:5  runAsync(adaptAwaiter(fn3)); <- async { (): GeneratorResult<
-240:1 -> ../async-turns.temper.md:159:11  /** <- { (): GeneratorResult<Empty>
-244:1 -> ../async-turns.temper.md:159:11  function* fn4(doAwait) { <- { (): GeneratorResult<Empty>
-245:3 -> ../async-turns.temper.md:160:7  c.bump("B", 10000); <- c.bump("B", 10000);
-246:3 -> ../async-turns.temper.md:161:7  /** @type {number} */ <- let k = await gateB.promise
-247:3 -> ../async-turns.temper.md:161:7  let k; <- let k = await gateB.promise
-248:3 -> ../async-turns.temper.md:161:7  try { <- let k = await gateB.promise
-253:3 -> ../async-turns.temper.md:162:7  c.bump(`B${k}`, 10000); <- c.bump("B${k.toString()}", 1
-256:1 -> ../async-turns.temper.md:159:5  runAsync(adaptAwaiter(fn4)); <- async { (): GeneratorResult<
-258:1 -> ../async-turns.temper.md:164:11  /** <- { (): GeneratorResult<Empty>
-262:1 -> ../async-turns.temper.md:164:11  function* fn5(doAwait) { <- { (): GeneratorResult<Empty>
-263:3 -> ../async-turns.temper.md:165:7  console.log("opener: calling <- console.log("opener: calling
-264:3 -> ../async-turns.temper.md:166:7  gateA.complete(1); <- gateA.complete(1);
-265:3 -> ../async-turns.temper.md:167:7  gateB.complete(2); <- gateB.complete(2);
-266:3 -> ../async-turns.temper.md:168:7  console.log("opener: complet <- console.log("opener: complet
-269:1 -> ../async-turns.temper.md:164:5  runAsync(adaptAwaiter(fn5)); <- async { (): GeneratorResult<
+16:1 -> ../async-turns.temper.md:15:5  /** <- export let later(n: Int): Pr
+20:1 -> ../async-turns.temper.md:15:5  export function later(n) { <- export let later(n: Int): Pr
+20:17 -> ../async-turns.temper.md:15:16 (later)  later(n) { <- later(n: Int): Promise<Int>
+20:22 -> ../async-turns.temper.md:15:5  (n) { <- export let later(n: Int): Pr
+21:3 -> ../async-turns.temper.md:16:7  /** @type {import("@temperla <- let pb = new PromiseBuilder<
+22:3 -> ../async-turns.temper.md:16:7  const pb = new PromiseBuilde <- let pb = new PromiseBuilder<
+23:3 -> ../async-turns.temper.md:17:13  /** <- { (): GeneratorResult<Empty>
+27:3 -> ../async-turns.temper.md:17:13  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
+28:5 -> ../async-turns.temper.md:18:9  pb.complete(Math.imul(n, 2)) <- pb.complete(n * 2);
+30:3 -> ../async-turns.temper.md:17:7  runAsync(adaptAwaiter(fn)); <- async { (): GeneratorResult<
+31:3 -> ../async-turns.temper.md:20:7  return pb.promise; <- pb.promise
+34:1 -> ../async-turns.temper.md:25:5  /** <- let generated<T>(make: Suppl
+39:1 -> ../async-turns.temper.md:25:5  function generated(make) { <- let generated<T>(make: Suppl
+39:10 -> ../async-turns.temper.md:25:9 (generated)  generated(make) { <- generated<T>(make: Supplier<
+39:19 -> ../async-turns.temper.md:25:5  (make) { <- let generated<T>(make: Suppl
+40:3 -> ../async-turns.temper.md:25:76  return make(); <- make() }
+43:1 -> ../async-turns.temper.md:27:5  /** <- export let ticks(n: Int, eac
+48:1 -> ../async-turns.temper.md:27:5  export function ticks(n, eac <- export let ticks(n: Int, eac
+48:17 -> ../async-turns.temper.md:27:16 (ticks)  ticks(n, each) { <- ticks(n: Int, each: Tick): S
+48:22 -> ../async-turns.temper.md:27:5  (n, each) { <- export let ticks(n: Int, eac
+49:3 -> ../async-turns.temper.md:28:17  /** <- { (): GeneratorResult<Empty>
+53:3 -> ../async-turns.temper.md:28:17  function* fn(doAwait) { <- { (): GeneratorResult<Empty>
+54:5 -> ../async-turns.temper.md:29:9  { <- for (var i = 0; i < n; i +=
+55:7 -> ../async-turns.temper.md:29:14  let i = 0; <- var i = 0; i < n; i += 1) {
+56:7 -> ../async-turns.temper.md:29:9  while (i < n) { <- for (var i = 0; i < n; i +=
+57:9 -> ../async-turns.temper.md:30:11  each(i); <- each(i);
+58:9 -> ../async-turns.temper.md:31:11  yield; <- yield;
+59:9 -> ../async-turns.temper.md:29:32  i = (i + 1) | 0; <- i += 1) {
+63:3 -> ../async-turns.temper.md:28:7  return generated(adaptAwaite <- generated { (): GeneratorRes
+66:1 -> ../async-turns.temper.md:50:5  /** <- export let passing(items: Li
+71:1 -> ../async-turns.temper.md:50:5  export function passing(item <- export let passing(items: Li
+71:17 -> ../async-turns.temper.md:50:16 (passing)  passing(items, test) { <- passing(items: List<Int>, te
+71:24 -> ../async-turns.temper.md:50:5  (items, test) { <- export let passing(items: Li
+72:3 -> ../async-turns.temper.md:51:7  return listedFilter(/** @typ <- items.filter(test)
+75:1 -> ../async-turns.temper.md:66:5  /** <- export let keptOr(items: Lis
+80:1 -> ../async-turns.temper.md:66:5  export function keptOr(items <- export let keptOr(items: Lis
+80:17 -> ../async-turns.temper.md:66:16 (keptOr)  keptOr(items, test) { <- keptOr(items: List<Int>, tes
+80:23 -> ../async-turns.temper.md:66:5  (items, test) { <- export let keptOr(items: Lis
+81:3 -> ../async-turns.temper.md:67:7  if (test != null) { <- if (test != null) { items.fi
+82:5 -> ../async-turns.temper.md:67:27  return listedFilter(/** @typ <- items.filter(test) } else {
+84:5 -> ../async-turns.temper.md:67:55  return items; <- items }
+88:1 -> ../async-turns.temper.md:69:5  /** <- export let orderedBy(items:
+93:1 -> ../async-turns.temper.md:69:5  export function orderedBy(it <- export let orderedBy(items:
+93:17 -> ../async-turns.temper.md:69:16 (orderedBy)  orderedBy(items, order) { <- orderedBy(items: List<Int>,
+93:26 -> ../async-turns.temper.md:69:5  (items, order) { <- export let orderedBy(items:
+94:3 -> ../async-turns.temper.md:70:7  return listedSorted(/** @typ <- items.sorted(order)
+97:1 -> ../async-turns.temper.md:72:5  /** <- export let mappedAll<TIn, TO
+104:1 -> ../async-turns.temper.md:72:5  export function mappedAll(it <- export let mappedAll<TIn, TO
+104:17 -> ../async-turns.temper.md:72:16 (mappedAll)  mappedAll(items, f) { <- mappedAll<TIn, TOut>(items:
+104:26 -> ../async-turns.temper.md:72:5  (items, f) { <- export let mappedAll<TIn, TO
+105:3 -> ../async-turns.temper.md:72:91  return listedMap(/** @type { <- items.map(f) }
+108:1 -> ../async-turns.temper.md:73:5  /** <- export let above(n: Int): Pr
+112:1 -> ../async-turns.temper.md:73:5  export function above(n) { <- export let above(n: Int): Pr
+112:17 -> ../async-turns.temper.md:73:16 (above)  above(n) { <- above(n: Int): Predicate<Int
+112:22 -> ../async-turns.temper.md:73:5  (n) { <- export let above(n: Int): Pr
+113:3 -> ../async-turns.temper.md:73:48  return (i) => i > n; <- fn (i) { i > n } }
+116:1 -> ../async-turns.temper.md:75:5  /** <- export let guarded(f: Risky,
+121:1 -> ../async-turns.temper.md:75:5  export function guarded(f, n <- export let guarded(f: Risky,
+121:17 -> ../async-turns.temper.md:75:16 (guarded)  guarded(f, n) { <- guarded(f: Risky, n: Int): I
+121:24 -> ../async-turns.temper.md:75:5  (f, n) { <- export let guarded(f: Risky,
+122:3 -> ../async-turns.temper.md:75:49  try { <- f(n) orelse -1 }
+129:1 -> ../async-turns.temper.md:91:5  /** <- let startedAt<T>(start: Int,
+135:1 -> ../async-turns.temper.md:91:5  function startedAt(start, ma <- let startedAt<T>(start: Int,
+135:10 -> ../async-turns.temper.md:91:9 (startedAt)  startedAt(start, make) { <- startedAt<T>(start: Int, mak
+135:19 -> ../async-turns.temper.md:91:5  (start, make) { <- let startedAt<T>(start: Int,
+136:3 -> ../async-turns.temper.md:92:7  return make(start); <- make(start)
+139:1 -> ../async-turns.temper.md:95:5  /** @returns {Generator<numb <- export let fibonacci(): Safe
+140:1 -> ../async-turns.temper.md:95:5  export function fibonacci() <- export let fibonacci(): Safe
+140:17 -> ../async-turns.temper.md:95:16 (fibonacci)  fibonacci() { <- fibonacci(): SafeGenerator<I
+140:26 -> ../async-turns.temper.md:95:5  () { <- export let fibonacci(): Safe
+141:3 -> ../async-turns.temper.md:96:17  /** <- { (): GeneratorResult<Int> e
+145:3 -> ../async-turns.temper.md:96:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> e
+146:5 -> ../async-turns.temper.md:97:9  let a = 0; <- var a = 0;
+147:5 -> ../async-turns.temper.md:98:9  let b = 1; <- var b = 1;
+148:5 -> ../async-turns.temper.md:99:9  while (true) { <- while (true) {
+149:7 -> ../async-turns.temper.md:100:11  yield a; <- yield a;
+150:7 -> ../async-turns.temper.md:101:11  const next = (a + b) | 0; <- let next = a + b;
+151:7 -> ../async-turns.temper.md:102:11  a = b; <- a = b;
+152:7 -> ../async-turns.temper.md:103:11  b = next; <- b = next;
+155:3 -> ../async-turns.temper.md:96:7  return generated(adaptAwaite <- generated { (): GeneratorRes
+158:1 -> ../async-turns.temper.md:108:5  /** <- export let collatz(start: In
+162:1 -> ../async-turns.temper.md:108:5  export function collatz(star <- export let collatz(start: In
+162:17 -> ../async-turns.temper.md:108:16 (collatz)  collatz(start) { <- collatz(start: Int): SafeGen
+162:24 -> ../async-turns.temper.md:108:5  (start) { <- export let collatz(start: In
+163:3 -> ../async-turns.temper.md:109:24  /** <- { (first: Int): GeneratorRes
+168:3 -> ../async-turns.temper.md:109:24  function* fn(doAwait, first) <- { (first: Int): GeneratorRes
+169:5 -> ../async-turns.temper.md:110:9  let n = first; <- var n = first;
+170:5 -> ../async-turns.temper.md:111:9  while (true) { <- while (true) {
+171:7 -> ../async-turns.temper.md:112:11  yield n; <- yield n;
+172:7 -> ../async-turns.temper.md:113:11  if (n === 1) { <- if (n == 1) {
+173:9 -> ../async-turns.temper.md:114:13  break; <- break;
+175:7 -> ../async-turns.temper.md:116:11  if (modIntInt(n, 2) === 0) { <- if (n % 2 == 0) {
+176:9 -> ../async-turns.temper.md:117:13  n = (n / 2) | 0; <- n = n / 2;
+178:9 -> ../async-turns.temper.md:119:13  n = (Math.imul(3, n) + 1) | <- n = 3 * n + 1;
+182:3 -> ../async-turns.temper.md:109:7  return startedAt(start, adap <- startedAt(start) { (first: I
+185:1 -> ../async-turns.temper.md:129:5  /** <- let take(g: SafeGenerator<In
+190:1 -> ../async-turns.temper.md:129:5  function take(g, n) { <- let take(g: SafeGenerator<In
+190:10 -> ../async-turns.temper.md:129:9 (take)  take(g, n) { <- take(g: SafeGenerator<Int>,
+190:14 -> ../async-turns.temper.md:129:5  (g, n) { <- let take(g: SafeGenerator<In
+191:3 -> ../async-turns.temper.md:130:7  /** @type {number[]} */ <- let taken = new ListBuilder<
+192:3 -> ../async-turns.temper.md:130:7  const taken = []; <- let taken = new ListBuilder<
+193:3 -> ../async-turns.temper.md:131:7  while (taken.length < n) { <- while (taken.length < n) {
+194:5 -> ../async-turns.temper.md:132:9  /** @type {IteratorResult<nu <- let r = g.nextSafe();
+195:5 -> ../async-turns.temper.md:132:9  const r = g.next(); <- let r = g.nextSafe();
+196:5 -> ../async-turns.temper.md:133:9  if (!r.done) { <- if (r is ValueResult<Int>) {
+197:7 -> ../async-turns.temper.md:134:11  taken.push(/** @type {Iterat <- taken.add(r.value);
+199:7 -> ../async-turns.temper.md:136:11  break; <- break;
+202:3 -> ../async-turns.temper.md:139:7  return listBuilderToList(tak <- taken.toList()
+205:1 -> ../async-turns.temper.md:142:5  /** <- let shown(ints: List<Int>):
+209:1 -> ../async-turns.temper.md:142:5  function shown(ints) { <- let shown(ints: List<Int>):
+209:10 -> ../async-turns.temper.md:142:9 (shown)  shown(ints) { <- shown(ints: List<Int>): Stri
+209:15 -> ../async-turns.temper.md:142:5  (ints) { <- let shown(ints: List<Int>):
+210:3 -> ../async-turns.temper.md:143:7  return listedJoin(/** @type <- ints.join(" ") { (i: Int): S
+224:1 -> ../async-turns.temper.md:158:5  class Counter extends type() <- class Counter {
+224:7 -> ../async-turns.temper.md:158:11 (Counter)  Counter extends type() { <- Counter {
+224:14 -> ../async-turns.temper.md:158:5   extends type() { <- class Counter {
+225:3 -> ../async-turns.temper.md:159:17  /** @type {number} */ <-  n: Int = 0;
+226:3 -> ../async-turns.temper.md:159:17  #n; <-  n: Int = 0;
+228:3 -> ../async-turns.temper.md:158:5  constructor() { <- class Counter {
+230:5 -> ../async-turns.temper.md:159:17  this.#n = 0; <-  n: Int = 0;
+233:3 -> ../async-turns.temper.md:159:17  /** @returns {number} */ <-  n: Int = 0;
+234:3 -> ../async-turns.temper.md:159:17  get n() { <-  n: Int = 0;
+234:7 -> ../async-turns.temper.md:159:18 (n)  n() { <- n: Int = 0;
+238:3 -> ../async-turns.temper.md:159:17  /** @param {number} value */ <-  n: Int = 0;
+239:3 -> ../async-turns.temper.md:159:17  set n(value) { <-  n: Int = 0;
+239:7 -> ../async-turns.temper.md:159:18 (n)  n(value) { <- n: Int = 0;
+243:3 -> ../async-turns.temper.md:160:14  /** <- bump(tag: String, times: Int
+247:3 -> ../async-turns.temper.md:160:14 (bump)  bump(tag, times) { <- bump(tag: String, times: Int
+248:5 -> ../async-turns.temper.md:161:9  console.log(`${tag} start`); <- console.log("${tag} start");
+249:5 -> ../async-turns.temper.md:162:9  { <- for (var i = 0; i < times; +
+250:7 -> ../async-turns.temper.md:162:14  let i = 0; <- var i = 0; i < times; ++i) {
+251:7 -> ../async-turns.temper.md:162:9  while (i < times) { <- for (var i = 0; i < times; +
+252:9 -> ../async-turns.temper.md:163:11  const before = this.#n; <- let before = n;
+253:9 -> ../async-turns.temper.md:164:11  this.#n = (before + 1) | 0; <- n = before + 1;
+254:9 -> ../async-turns.temper.md:162:36  i = (i + 1) | 0; <- ++i) {
+257:5 -> ../async-turns.temper.md:166:9  console.log(`${tag} done n=$ <- console.log("${tag} done n=$
+261:1 -> ../async-turns.temper.md:36:22  /** @param {number} i */ <- { (i: Int): Void => console.
+262:1 -> ../async-turns.temper.md:36:22  function fn(i) { <- { (i: Int): Void => console.
+263:3 -> ../async-turns.temper.md:36:42  console.log(`tick ${i}`); <- console.log("tick ${i.toStri
+266:1 -> ../async-turns.temper.md:36:5  /** @type {Generator<{}>} */ <- let t = ticks(2) { (i: Int):
+267:1 -> ../async-turns.temper.md:36:5  const t = ticks(2, fn); <- let t = ticks(2) { (i: Int):
+268:1 -> ../async-turns.temper.md:37:5  t.next(); <- t.nextSafe();
+269:1 -> ../async-turns.temper.md:38:5  t.next(); <- t.nextSafe();
+270:1 -> ../async-turns.temper.md:39:5  t.next(); <- t.nextSafe();
+271:1 -> ../async-turns.temper.md:54:5  /** @type {readonly number[] <- let passed = passing([1, 2,
+272:1 -> ../async-turns.temper.md:54:5  const passed = passing(Objec <- let passed = passing([1, 2,
+273:1 -> ../async-turns.temper.md:55:5  console.log(`passing ${passe <- console.log("passing ${passe
+275:1 -> ../async-turns.temper.md:77:24  /** <- fn (n: Int): Int throws Bubb
+279:1 -> ../async-turns.temper.md:77:24  function fn3(n) { <- fn (n: Int): Int throws Bubb
+280:3 -> ../async-turns.temper.md:77:57  if (n > 0) { <- if (n > 0) { n * 2 } else {
+281:5 -> ../async-turns.temper.md:77:70  return Math.imul(n, 2); <- n * 2 } else { bubble() } };
+283:5 -> ../async-turns.temper.md:77:85  bubble(); <- bubble() } };
+287:1 -> ../async-turns.temper.md:77:5  /** @type {Risky} */ <- let risky: Risky = fn (n: In
+288:1 -> ../async-turns.temper.md:77:5  const risky = fn3; <- let risky: Risky = fn (n: In
+289:1 -> ../async-turns.temper.md:78:5  /** @type {readonly number[] <- let down = orderedBy([2, 3,
+290:1 -> ../async-turns.temper.md:78:5  const down = orderedBy(Objec <- let down = orderedBy([2, 3,
+291:1 -> ../async-turns.temper.md:79:5  /** @type {readonly string[] <- let tagged = mappedAll([1, 2
+292:1 -> ../async-turns.temper.md:79:5  const tagged = mappedAll(Obj <- let tagged = mappedAll([1, 2
+293:1 -> ../async-turns.temper.md:80:5  console.log(`shapes ${keptOr <- console.log("shapes ${keptOr
+294:1 -> ../async-turns.temper.md:146:5  console.log(`fibonacci ${sho <- console.log("fibonacci ${sho
+295:1 -> ../async-turns.temper.md:147:5  console.log(`collatz ${shown <- console.log("collatz ${shown
+296:1 -> ../async-turns.temper.md:148:5  /** @type {Generator<number> <- let fib = fibonacci();
+297:1 -> ../async-turns.temper.md:148:5  const fib = fibonacci(); <- let fib = fibonacci();
+298:1 -> ../async-turns.temper.md:149:5  take(fib, 5); <- take(fib, 5);
+299:1 -> ../async-turns.temper.md:150:5  console.log(`then ${shown(ta <- console.log("then ${shown(ta
+300:1 -> ../async-turns.temper.md:170:5  const c = new Counter(); <- let c = new Counter();
+301:1 -> ../async-turns.temper.md:171:5  /** @type {import("@temperla <- let gateA = new PromiseBuild
+302:1 -> ../async-turns.temper.md:171:5  const gateA = new PromiseBui <- let gateA = new PromiseBuild
+303:1 -> ../async-turns.temper.md:172:5  /** @type {import("@temperla <- let gateB = new PromiseBuild
+304:1 -> ../async-turns.temper.md:172:5  const gateB = new PromiseBui <- let gateB = new PromiseBuild
+306:1 -> ../async-turns.temper.md:179:11  /** <- { (): GeneratorResult<Empty>
+310:1 -> ../async-turns.temper.md:179:11  function* fn6(doAwait) { <- { (): GeneratorResult<Empty>
+311:3 -> ../async-turns.temper.md:180:7  c.bump("A", 10000); <- c.bump("A", 10000);
+312:3 -> ../async-turns.temper.md:181:7  /** @type {number} */ <- let k = await gateA.promise
+313:3 -> ../async-turns.temper.md:181:7  let k; <- let k = await gateA.promise
+314:3 -> ../async-turns.temper.md:181:7  try { <- let k = await gateA.promise
+319:3 -> ../async-turns.temper.md:182:7  c.bump(`A${k}`, 10000); <- c.bump("A${k.toString()}", 1
+322:1 -> ../async-turns.temper.md:179:5  runAsync(adaptAwaiter(fn6)); <- async { (): GeneratorResult<
+324:1 -> ../async-turns.temper.md:184:11  /** <- { (): GeneratorResult<Empty>
+328:1 -> ../async-turns.temper.md:184:11  function* fn7(doAwait) { <- { (): GeneratorResult<Empty>
+329:3 -> ../async-turns.temper.md:185:7  c.bump("B", 10000); <- c.bump("B", 10000);
+330:3 -> ../async-turns.temper.md:186:7  /** @type {number} */ <- let k = await gateB.promise
+331:3 -> ../async-turns.temper.md:186:7  let k; <- let k = await gateB.promise
+332:3 -> ../async-turns.temper.md:186:7  try { <- let k = await gateB.promise
+337:3 -> ../async-turns.temper.md:187:7  c.bump(`B${k}`, 10000); <- c.bump("B${k.toString()}", 1
+340:1 -> ../async-turns.temper.md:184:5  runAsync(adaptAwaiter(fn7)); <- async { (): GeneratorResult<
+342:1 -> ../async-turns.temper.md:189:11  /** <- { (): GeneratorResult<Empty>
+346:1 -> ../async-turns.temper.md:189:11  function* fn8(doAwait) { <- { (): GeneratorResult<Empty>
+347:3 -> ../async-turns.temper.md:190:7  console.log("opener: calling <- console.log("opener: calling
+348:3 -> ../async-turns.temper.md:191:7  gateA.complete(1); <- gateA.complete(1);
+349:3 -> ../async-turns.temper.md:192:7  gateB.complete(2); <- gateB.complete(2);
+350:3 -> ../async-turns.temper.md:193:7  console.log("opener: complet <- console.log("opener: complet
+353:1 -> ../async-turns.temper.md:189:5  runAsync(adaptAwaiter(fn8)); <- async { (): GeneratorResult<

@@ -1599,11 +1599,12 @@ impl<'a> Translator<'a> {
                 let e = self.declared_expr(id)?;
                 match self.declared_sam(id)? {
                     // As its type's interface ([`Self::declared_sam`]), a
-                    // lambda or method reference by where it goes.
-                    Some(sam) if !matches!(e, Expr::Lambda(..) | Expr::MethodRef(..)) => {
-                        Expr::MethodRef(Box::new(e), sam.method.to_string())
-                    }
-                    _ => e,
+                    // lambda or method reference by where it goes, and a
+                    // conditional's branches each, as Java types a
+                    // conditional of lambdas only by where it goes, never
+                    // as a method reference's receiver.
+                    Some(sam) => method_ref(e, sam.method),
+                    None => e,
                 }
             }
         };
@@ -1714,6 +1715,11 @@ impl<'a> Translator<'a> {
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
                 self.connected(method, &all)?
+            }
+            // In a group's local class, the method's instance is its
+            // class's: `Climber.this`.
+            Node::This {} if !self.groups.is_empty() && self.this_class != DeclId::NONE => {
+                Expr::name(format!("{}.this", self.name(self.this_class)))
             }
             Node::This {} => Expr::This,
             // A std field the table connects, as `Date.year`'s `getYear()`.
@@ -2545,5 +2551,21 @@ fn host_name(name: &str) -> String {
         format!("{name}_")
     } else {
         name.to_string()
+    }
+}
+
+/// A function value as another interface's, `f::applyAsInt`: a lambda
+/// or method reference as it is, which Java types by where it goes, and
+/// a conditional's branches each.
+pub(crate) fn method_ref(e: Expr, method: &str) -> Expr {
+    match e {
+        Expr::Cond { cond, then, els } => Expr::Cond {
+            cond,
+            then: Box::new(method_ref(*then, method)),
+            els: Box::new(method_ref(*els, method)),
+        },
+        Expr::Lambda(..) | Expr::MethodRef(..) => e,
+        Expr::Name(ref n) if n == "null" => e,
+        e => Expr::MethodRef(Box::new(e), method.to_string()),
     }
 }

@@ -7,6 +7,7 @@ import {
   listedGet,
   listedJoin,
   listedMap,
+  listedReduce,
   listedReduceFrom,
   listedSorted,
   mapConstructor,
@@ -613,6 +614,14 @@ function solvedLocal() {
   return listedGet(/** @type {number[]} */ (doubled), 2);
 }
 
+/**
+ * @param {Wide} f
+ * @returns {number}
+ */
+export function wideApplied(f) {
+  return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+}
+
 /** @returns {string} */
 function selfReferring() {
   const step = 2;
@@ -673,6 +682,370 @@ function pickedHere(c) {
   /** @type {IntCheck} */
   const held = c ? ((n) => n < 0) : ((n2) => n2 > 0);
   return held(-1);
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function bumpedBy(n) {
+  voided = (voided + n) | 0;
+  return n;
+}
+
+/**
+ * @param {Flip<number, string>} f
+ * @returns {number}
+ */
+function flipped(f) {
+  return f("abc");
+}
+
+/**
+ * @template T
+ * @param {Tagged<T>} t
+ * @returns {number}
+ */
+function tagged(t) {
+  return t(1);
+}
+
+/**
+ * @template {Named} T
+ * @param {Namer<T>} n
+ * @param {T} x
+ * @returns {string}
+ */
+function nameWith(n, x) {
+  return `${n(x)}/${x.name}`;
+}
+
+function specialized() {
+  /** @type {readonly bigint[]} */
+  const longs = Object.freeze([1n, 2n, 3n]);
+  /** @type {readonly number[]} */
+  const halves = Object.freeze([0.5, 1.5]);
+  /** @type {readonly number[]} */
+  const counts = Object.freeze([3, 1, 2]);
+  /** @type {Map<string, number>} */
+  const byFloat = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1.5), pairConstructor("b", 2.5)])));
+  /** @type {Map<string, bigint>} */
+  const byLong = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1n)])));
+  /** @type {Map<number, number>} */
+  const byInt = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor(1, 2)])));
+  /**
+   * @param {number} a
+   * @param {number} x
+   * @returns {number}
+   */
+  function addD(a, x) {
+    return a + x;
+  }
+  /**
+   * @param {number} a2
+   * @param {number} x2
+   * @returns {number}
+   */
+  function addI(a2, x2) {
+    return (a2 + x2) | 0;
+  }
+  /**
+   * @param {bigint} a3
+   * @param {bigint} x3
+   * @returns {bigint}
+   */
+  function addL(a3, x3) {
+    return clampInt64(a3 + x3);
+  }
+  /**
+   * @param {bigint} a4
+   * @param {bigint} b
+   * @returns {number}
+   */
+  function downL(a4, b) {
+    if (a4 < b) {
+      return 1;
+    } else if (a4 > b) {
+      return -1;
+    } else {
+      return 0;
+    }
+  }
+  console.log(`accumulated ${float64ToString(listedReduceFrom(/** @type {number[]} */ (halves), 1.0, addD))} ${listedReduceFrom(/** @type {number[]} */ (counts), 0, addI)} ${listedReduce(/** @type {bigint[]} */ (longs), addL).toString()} ${float64ToString(addD(1.0, 2.0))} ${addI(1, 2)} ${addL(1n, 2n).toString()} ${listedGet(/** @type {bigint[]} */ (listedSorted(/** @type {bigint[]} */ (longs), downL)), 0).toString()} ${downL(1n, 2n)}`);
+  let sunk = "";
+  /** @param {number} x4 */
+  function sinkD(x4) {
+    sunk = `${sunk} d${float64ToString(x4)}`;
+  }
+  /** @param {number} x5 */
+  function sinkI(x5) {
+    sunk = `${sunk} i${x5}`;
+  }
+  /** @param {bigint} x6 */
+  function sinkL(x6) {
+    sunk = `${sunk} l${x6.toString()}`;
+  }
+  /**
+   * @param {string} k
+   * @param {number} v
+   */
+  function seeD(k, v) {
+    sunk = `${sunk} ${k}${float64ToString(v)}`;
+  }
+  /**
+   * @param {number} k2
+   * @param {number} v2
+   */
+  function seeI(k2, v2) {
+    sunk = `${sunk} ${k2}:${v2}`;
+  }
+  /**
+   * @param {string} k3
+   * @param {bigint} v3
+   */
+  function seeL(k3, v3) {
+    sunk = `${sunk} ${k3}${v3.toString()}`;
+  }
+  {
+    const length = halves.length;
+    let i = 0;
+    while (i < length) {
+      const item = listedGet(/** @type {number[]} */ (halves), i);
+      i = (i + 1) | 0;
+      sinkD(item);
+    }
+  }
+  {
+    const length = counts.length;
+    let i = 0;
+    while (i < length) {
+      const item = listedGet(/** @type {number[]} */ (counts), i);
+      i = (i + 1) | 0;
+      sinkI(item);
+    }
+  }
+  {
+    const length = longs.length;
+    let i = 0;
+    while (i < length) {
+      const item = listedGet(/** @type {bigint[]} */ (longs), i);
+      i = (i + 1) | 0;
+      sinkL(item);
+    }
+  }
+  mappedForEach(byFloat, seeD);
+  mappedForEach(byInt, seeI);
+  mappedForEach(byLong, seeL);
+  sinkD(9.5);
+  sinkI(9);
+  sinkL(9n);
+  seeD("z", 0.5);
+  seeI(7, 8);
+  seeL("y", 4n);
+  console.log(`consumed${sunk}`);
+  /**
+   * @param {number} k4
+   * @param {number} v4
+   * @returns {number}
+   */
+  function mixD(k4, v4) {
+    return k4 * v4;
+  }
+  /**
+   * @param {number} k5
+   * @param {number} v5
+   * @returns {number}
+   */
+  function mixI(k5, v5) {
+    return (k5 + v5) | 0;
+  }
+  /**
+   * @param {bigint} k6
+   * @param {bigint} v6
+   * @returns {bigint}
+   */
+  function mixL(k6, v6) {
+    return clampInt64(k6 - v6);
+  }
+  /**
+   * @param {string} k7
+   * @param {number} v7
+   * @returns {number}
+   */
+  function toD(k7, v7) {
+    return v7 * 2.0;
+  }
+  /**
+   * @param {string} k8
+   * @param {bigint} v8
+   * @returns {number}
+   */
+  function toI(k8, v8) {
+    return 7;
+  }
+  /**
+   * @param {string} k9
+   * @param {bigint} v9
+   * @returns {bigint}
+   */
+  function toL(k9, v9) {
+    return clampInt64(v9 + 1n);
+  }
+  console.log(`entries ${float64ToString(mixD(2.0, 1.5))} ${mixI(1, 2)} ${mixL(5n, 2n).toString()} ${listedGet(/** @type {number[]} */ (mappedToListWith(byInt, mixI)), 0)} ${float64ToString(listedGet(/** @type {number[]} */ (mappedToListWith(byFloat, toD)), 1))} ${listedGet(/** @type {number[]} */ (mappedToListWith(byLong, toI)), 0)} ${listedGet(/** @type {bigint[]} */ (mappedToListWith(byLong, toL)), 0).toString()} ${float64ToString(toD("k", 1.0))} ${toI("k", 1n)} ${toL("k", 1n).toString()}`);
+  /**
+   * @param {number} x7
+   * @returns {number}
+   */
+  function mDD(x7) {
+    return x7 * 2.0;
+  }
+  /**
+   * @param {number} x8
+   * @returns {number}
+   */
+  function mDI(x8) {
+    if (cmpFloat64(x8, 1.0) > 0) {
+      return 1;
+    } else {
+      return 0;
+    }
+  }
+  /**
+   * @param {number} x9
+   * @returns {bigint}
+   */
+  function mDL(x9) {
+    return 2n;
+  }
+  /**
+   * @param {number} x10
+   * @returns {number}
+   */
+  function mID(x10) {
+    return x10 * 0.25;
+  }
+  /**
+   * @param {number} x11
+   * @returns {number}
+   */
+  function mII(x11) {
+    return Math.imul(x11, 10);
+  }
+  /**
+   * @param {number} x12
+   * @returns {bigint}
+   */
+  function mIL(x12) {
+    return BigInt(x12);
+  }
+  /**
+   * @param {bigint} x13
+   * @returns {number}
+   */
+  function mLD(x13) {
+    return 0.25;
+  }
+  /**
+   * @param {bigint} x14
+   * @returns {number}
+   */
+  function mLI(x14) {
+    return 4;
+  }
+  /**
+   * @param {bigint} x15
+   * @returns {bigint}
+   */
+  function mLL(x15) {
+    return clampInt64(x15 * 3n);
+  }
+  /**
+   * @param {number} x16
+   * @returns {string}
+   */
+  function mDO(x16) {
+    return `d${float64ToString(x16)}`;
+  }
+  /**
+   * @param {number} x17
+   * @returns {string}
+   */
+  function mIO(x17) {
+    return `i${x17}`;
+  }
+  /**
+   * @param {bigint} x18
+   * @returns {string}
+   */
+  function mLO(x18) {
+    return `l${x18.toString()}`;
+  }
+  /**
+   * @param {string} s
+   * @returns {number}
+   */
+  function mOD(s) {
+    return 1.0;
+  }
+  /**
+   * @param {string} s2
+   * @returns {number}
+   */
+  function mOI(s2) {
+    return 5;
+  }
+  /**
+   * @param {string} s3
+   * @returns {bigint}
+   */
+  function mOL(s3) {
+    return 9n;
+  }
+  console.log(`mapped ${float64ToString(listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (halves), mDD)), 1))} ${listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (halves), mDI)), 1)} ${listedGet(/** @type {bigint[]} */ (listedMap(/** @type {number[]} */ (halves), mDL)), 0).toString()} ${float64ToString(listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (counts), mID)), 0))} ${listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (counts), mII)), 1)} ${listedGet(/** @type {bigint[]} */ (listedMap(/** @type {number[]} */ (counts), mIL)), 2).toString()} ${float64ToString(listedGet(/** @type {number[]} */ (listedMap(/** @type {bigint[]} */ (longs), mLD)), 0))} ${listedGet(/** @type {number[]} */ (listedMap(/** @type {bigint[]} */ (longs), mLI)), 0)} ${listedGet(/** @type {bigint[]} */ (listedMap(/** @type {bigint[]} */ (longs), mLL)), 2).toString()}`);
+  console.log(`mapped ${listedGet(/** @type {string[]} */ (listedMap(/** @type {number[]} */ (halves), mDO)), 0)} ${listedGet(/** @type {string[]} */ (listedMap(/** @type {number[]} */ (counts), mIO)), 0)} ${listedGet(/** @type {string[]} */ (listedMap(/** @type {bigint[]} */ (longs), mLO)), 0)} ${float64ToString(listedGet(/** @type {number[]} */ (listedMap(/** @type {string[]} */ (Object.freeze(["s"])), mOD)), 0))} ${listedGet(/** @type {number[]} */ (listedMap(/** @type {string[]} */ (Object.freeze(["s"])), mOI)), 0)} ${listedGet(/** @type {bigint[]} */ (listedMap(/** @type {string[]} */ (Object.freeze(["s"])), mOL)), 0).toString()}`);
+  console.log(`mapped ${float64ToString(mDD(1.0))} ${mDI(0.5)} ${mDL(0.5).toString()} ${float64ToString(mID(2))} ${mII(2)} ${mIL(2).toString()} ${float64ToString(mLD(1n))} ${mLI(1n)} ${mLL(2n).toString()} ${mDO(1.5)} ${mIO(2)} ${mLO(3n)} ${float64ToString(mOD("s"))} ${mOI("s")} ${mOL("s").toString()}`);
+  /**
+   * @param {number} x19
+   * @returns {boolean}
+   */
+  function pD(x19) {
+    return cmpFloat64(x19, 1.0) < 0;
+  }
+  /**
+   * @param {number} x20
+   * @returns {boolean}
+   */
+  function pI(x20) {
+    return x20 > 1;
+  }
+  /**
+   * @param {bigint} n
+   * @returns {boolean}
+   */
+  function pL(n) {
+    return n > 1n;
+  }
+  /** @returns {boolean} */
+  function sB() {
+    return true;
+  }
+  /** @returns {number} */
+  function sD() {
+    return 0.5;
+  }
+  /** @returns {number} */
+  function sI() {
+    return 3;
+  }
+  /** @returns {bigint} */
+  function sL() {
+    return 7n;
+  }
+  /** @type {((arg0: bigint) => boolean) | null} */
+  const maybeL = pL;
+  /** @type {((arg0: bigint) => boolean) | null} */
+  const noL = null;
+  console.log(`tested ${listedFilter(/** @type {number[]} */ (halves), pD).length} ${listedFilter(/** @type {number[]} */ (counts), pI).length} ${listedFilter(/** @type {bigint[]} */ (longs), pL).length} ${pD(0.5)} ${pI(1)} ${pL(2n)} ${sB()} ${float64ToString(sD())} ${sI()} ${sL().toString()} ${listedFilter(/** @type {bigint[]} */ (longs), maybeL == null ? ((n2) => true) : maybeL).length} ${listedFilter(/** @type {bigint[]} */ (longs), noL == null ? ((n3) => true) : noL).length}`);
 }
 
 /**
@@ -863,6 +1236,149 @@ class Tally extends type() {
  * @param {number} n
  * @returns {boolean}
  */
+
+class Climber extends type() {
+  /** @type {number} */
+  #limit;
+
+  /** @param {number} limit */
+  constructor(limit) {
+    super();
+    this.#limit = limit;
+  }
+
+  /** @returns {number} */
+  get limit() {
+    return this.#limit;
+  }
+
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
+  scaled(x) {
+    return Math.imul(x, this.#limit);
+  }
+
+  /** @returns {string} */
+  evens() {
+    const self = this;
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    function descend(n) {
+      if (n <= self.#limit) {
+        return 0;
+      } else {
+        return (descend((n - 2) | 0) + 1) | 0;
+      }
+    }
+    return `${descend(10)} ${listedJoin(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (Object.freeze([5, 7])), descend)), ",", (n2) => n2.toString())}`;
+  }
+
+  /**
+   * @param {number} from_
+   * @returns {number}
+   */
+  odds(from_) {
+    const self_1 = this;
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
+    function ascend(n) {
+      if (n >= self_1.#limit) {
+        return n;
+      } else {
+        return ascend((n + 2) | 0);
+      }
+    }
+    return ascend(from_);
+  }
+
+  /**
+   * @param {number} k
+   * @returns {number}
+   */
+  ping(k) {
+    const self_2 = this;
+    /**
+     * @param {number} j
+     * @returns {number}
+     */
+    function pinged(j) {
+      if (j <= 0) {
+        return self_2.#limit;
+      } else {
+        return ponged((j - 1) | 0);
+      }
+    }
+    const self_3 = this;
+    /**
+     * @param {number} j2
+     * @returns {number}
+     */
+    function ponged(j2) {
+      return (pinged((j2 - 1) | 0) + listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (Object.freeze([1])), (x) => self_3.scaled(x))), 0)) | 0;
+    }
+    return pinged(k);
+  }
+}
+
+class Named extends type() {
+  /** @type {string} */
+  name = /** @type {any} */ (undefined);
+}
+
+class Dog extends type(Named) {
+  /** @type {string} */
+  #name;
+
+  /** @param {string} name */
+  constructor(name) {
+    super();
+    this.#name = name;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+}
+
+/**
+ * @template A
+ * @template B
+ * @callback Flip
+ * @param {B} b
+ * @returns {A}
+ */
+
+/**
+ * @template T
+ * @callback Tagged
+ * @param {number} x
+ * @returns {number}
+ */
+
+/**
+ * @template {Named} T
+ * @callback Namer
+ * @param {T} x
+ * @returns {string}
+ */
+
+class TagBox extends type() {
+  /**
+   * @template T
+   * @param {Tagged<T>} t
+   * @returns {number}
+   */
+  run(t) {
+    return t(2);
+  }
+}
 
 const counter = makeCounter(10);
 counter();
@@ -1062,3 +1578,118 @@ const picked = checkOf(null)(6) ? ((n) => n < 0) : ((n) => n > 0);
 const sameLiteral = same(/** @type {IntOp} */ ((x) => (x + 2) | 0));
 const sameRef = same(addOne);
 console.log(`branches ${checkOf(null)(6)} ${checkOf(selfCalled)(3)} ${picked(-1)} ${sameLiteral(1)} ${sameRef(1)} ${pickedHere(false)}`);
+const climber = new Climber(3);
+console.log(`this ${climber.evens()} ${climber.odds(1)} ${climber.ping(3)}`);
+let voided = 0;
+
+/** @param {number} n */
+function fn43(n) {
+  voided = (voided + n) | 0;
+}
+
+/** @type {(arg0: number) => void} */
+const pureLast = fn43;
+
+/** @param {string} s */
+function fn44(s) {
+}
+
+/** @type {(arg0: string) => void} */
+const compared = fn44;
+
+/**
+ * @param {string} k
+ * @param {number} v
+ */
+function fn45(k, v) {
+}
+
+/** @type {(arg0: string, arg1: number) => void} */
+const emptyKey = fn45;
+
+/** @param {number} n */
+function fn46(n) {
+  bumpedBy(n);
+}
+
+/** @type {(arg0: number) => void} */
+const calledLast = fn46;
+
+/** @param {number} n */
+function fn47(n) {
+  if (n > 0) {
+    bumpedBy(n);
+  }
+}
+
+/** @type {(arg0: number) => void} */
+const shortCut = fn47;
+
+/** @param {number} n */
+function fn48(n) {
+  if (n > 0) {
+    bumpedBy(n);
+  }
+}
+
+/** @type {(arg0: number) => void} */
+const branchedLast = fn48;
+pureLast(1);
+compared("x");
+emptyKey("", 1);
+calledLast(10);
+shortCut(-1);
+shortCut(100);
+branchedLast(1000);
+{
+  /** @type {readonly number[]} */
+  const list = Object.freeze([1, 2]);
+  const length2 = list.length;
+  let i3 = 0;
+  while (i3 < length2) {
+    const n2 = listedGet(/** @type {number[]} */ (list), i3);
+    i3 = (i3 + 1) | 0;
+  }
+}
+{
+  /** @type {readonly number[]} */
+  const list2 = Object.freeze([20000, 0]);
+  const length3 = list2.length;
+  let i4 = 0;
+  while (i4 < length3) {
+    const n3 = listedGet(/** @type {number[]} */ (list2), i4);
+    i4 = (i4 + 1) | 0;
+    bumpedBy(n3);
+  }
+}
+console.log(`voided ${voided}`);
+const anyPositive = positive;
+/** @type {readonly unknown[]} */
+const mixed = Object.freeze([positive, 1, "two", doubler]);
+/** @type {Map<string, unknown>} */
+const anyMap = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("p", anyPositive)])));
+const maybeAny = maybeDouble;
+console.log(`any ${mixed.length} ${anyMap.size} ${maybeAny != null}`);
+
+/**
+ * @param {string} s
+ * @returns {number}
+ */
+function fn49(s) {
+  if (s === "abc") {
+    return 3;
+  } else {
+    return 0;
+  }
+}
+
+/** @type {Flip<number, string>} */
+const flip = fn49;
+/** @type {Tagged<boolean>} */
+const tag = (x) => (x + 1) | 0;
+/** @type {Namer<Dog>} */
+const namer = (d) => `<${d.name}>`;
+/** @type {Flip<string, number>} */
+const shownInt = (i) => i.toString();
+console.log(`shapes ${flipped(flip)} ${tagged(tag)} ${tagged((x) => Math.imul(x, 5))} ${new TagBox().run(tag)} ${nameWith(namer, new Dog("rex"))} ${shownInt(5)}`);
+specialized();

@@ -102,6 +102,28 @@ impl Translator<'_> {
             };
             inits.push((field, value));
         }
+        // The method's instance, if its functions use it: a field,
+        // `this`, which their bodies read as a closure's do.
+        let mut this_ty = None;
+        for &l in &group.lets {
+            walk(p, l, &mut |id| {
+                if matches!(p.nodes.get(id), Node::This {}) {
+                    this_ty = Some(p.nodes.ty(id));
+                }
+            });
+        }
+        if let Some(ty) = this_ty {
+            let value = match self.this.clone() {
+                super::This::Class => Expr::path("self"),
+                super::This::Local(name) => Expr::path(name),
+                _ => return not_yet("`this` in a group of local functions in an interface"),
+            };
+            if self.mentions_type_param(ty) {
+                return not_yet("a group of local functions capturing a generic value");
+            }
+            fields.push(("", "this".to_string(), self.ty(ty)?));
+            inits.push(("this".to_string(), Some(value.method("clone", Vec::new()))));
+        }
         // Its methods.
         let assoc: Vec<DeclId> = (group.lets.iter())
             .filter_map(|&l| match p.nodes.get(l) {
@@ -109,9 +131,10 @@ impl Translator<'_> {
                     local,
                     init: Some(init),
                 } => match p.nodes.get(init) {
-                    Node::FunctionLiteral { decl, .. } => (p.decls.captures(decl).iter())
+                    Node::FunctionLiteral { decl, body, .. } => ((p.decls.captures(decl).iter())
                         .all(|&c| c == local)
-                        .then_some(local),
+                        && !self.uses_this(body))
+                    .then_some(local),
                     _ => None,
                 },
                 _ => None,
@@ -137,9 +160,6 @@ impl Translator<'_> {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
                 };
-                if self.uses_this(body) {
-                    return not_yet("`this` in a group of local functions");
-                }
                 let sig = p.signature(decl);
                 if sig.is_none_or(|s| {
                     s.params
@@ -149,9 +169,24 @@ impl Translator<'_> {
                 }) {
                     return not_yet("a generic group of local functions");
                 }
-                let (ps, result, block) = self.closure_parts(init, decl, params, body)?;
+                let uses_this = self.uses_this(body);
+                let saved_this = self.this.clone();
+                if uses_this {
+                    self.this = super::This::Local("this".into());
+                }
+                let parts = self.closure_parts(init, decl, params, body);
+                self.this = saved_this;
+                let (ps, result, block) = parts?;
                 // Copies of what it captures, as a closure's.
                 let mut stmts = Vec::new();
+                if uses_this {
+                    stmts.push(Stmt::Let {
+                        name: "this".into(),
+                        mutable: false,
+                        ty: None,
+                        value: Some(Expr::path("self.this").method("clone", Vec::new())),
+                    });
+                }
                 for &c in p.decls.captures(decl) {
                     if group.members.contains(&c) {
                         continue;

@@ -17,7 +17,7 @@ with temper_core.top_level_turn():
     import async_turns  # noqa: F401  # pyright: ignore[reportUnusedImport]
 temper_core.await_safe_to_exit()
 
-from async_turns import Tick, collatz, fibonacci, later, passing, ticks  # noqa: E402
+from async_turns import Tick, collatz, fibonacci, guarded, later, passing, ticks  # noqa: E402
 
 # Outside the runner, blocking on a promise waits for it.
 print("result", later(1).result(timeout=10))
@@ -68,6 +68,15 @@ print("for", seen)
 
 # A core role name is a plain `Callable`, which a lambda fits.
 print("passing", list(passing([1, 2, 3], lambda i: i > 1)))
+
+
+# An `orelse` around a callback that may bubble also catches what the
+# host's function raises, as its own failure (RFC 667's F10).
+def fails(n: int) -> int:
+    raise ValueError("host")
+
+
+print("guarded", guarded(lambda n: n * 3, 2), guarded(fails, 2))
 
 
 # A generator stepped again after a failed step is done.

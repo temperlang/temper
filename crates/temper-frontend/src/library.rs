@@ -311,10 +311,6 @@ pub enum Message {
     /// as an untyped `let`'s value, where it declares a generic function
     /// (F6): no function value is generic.
     FunGenericLiteral,
-    /// Ours: two `@overload` methods whose parameters differ only in
-    /// `@fun` interfaces' types (F4): the later, the earlier, and the
-    /// name they answer to.
-    FunOverloads(String, String, String),
     /// Ours: a reference to a generic function as a value whose type
     /// parameter the `@fun` interface wanted doesn't solve (F5): the
     /// interface, the reference as written, and the type parameter.
@@ -697,10 +693,6 @@ impl Message {
                      Predicate<Int> = …`"
                 ),
             },
-            Message::FunOverloads(later, earlier, name) => format!(
-                "{later} and {earlier}, both @overload(\"{name}\"), differ only in @fun \
-                 interfaces' types, which a host may see as one function type"
-            ),
             Message::FunRefUnsolved(wanted, name, param) => format!(
                 "{wanted} doesn't determine {name}'s type parameter {param}; give its type \
                  arguments, as `{name}<…>`"

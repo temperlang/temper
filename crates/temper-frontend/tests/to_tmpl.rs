@@ -729,8 +729,9 @@ fn fun_interface_export_either_order() {
 /// `Check`: a value of another interface with the same signature through
 /// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
 /// type, and a generic interface's with its type arguments solved, core's
-/// too, as `Predicate`. A
-/// value whose signature only fits needs an adapter, not yet made.
+/// too, as `Predicate`. A literal wider than `apply` takes `apply`'s
+/// types, and a reference or value whose signature only fits gets an
+/// adapter literal.
 #[test]
 fn fun_interface_conversions() {
     with_stack(|| {
