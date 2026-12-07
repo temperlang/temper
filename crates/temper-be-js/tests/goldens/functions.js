@@ -614,14 +614,6 @@ function solvedLocal() {
   return listedGet(/** @type {number[]} */ (doubled), 2);
 }
 
-/**
- * @param {Wide} f
- * @returns {number}
- */
-export function wideApplied(f) {
-  return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
-}
-
 /** @returns {string} */
 function selfReferring() {
   const step = 2;
@@ -1210,28 +1202,6 @@ class Tally extends type() {
 }
 
 /**
- * @callback Wide
- * @param {number} a1
- * @param {number} a2
- * @param {number} a3
- * @param {number} a4
- * @param {number} a5
- * @param {number} a6
- * @param {number} a7
- * @param {number} a8
- * @param {number} a9
- * @param {number} a10
- * @param {number} a11
- * @param {number} a12
- * @param {number} a13
- * @param {number} a14
- * @param {number} a15
- * @param {number} a16
- * @param {number} a17
- * @returns {number}
- */
-
-/**
  * @callback IntCheck
  * @param {number} n
  * @returns {boolean}
@@ -1282,13 +1252,13 @@ class Climber extends type() {
    * @returns {number}
    */
   odds(from_) {
-    const self_1 = this;
+    const self = this;
     /**
      * @param {number} n
      * @returns {number}
      */
     function ascend(n) {
-      if (n >= self_1.#limit) {
+      if (n >= self.#limit) {
         return n;
       } else {
         return ascend((n + 2) | 0);
@@ -1302,25 +1272,24 @@ class Climber extends type() {
    * @returns {number}
    */
   ping(k) {
-    const self_2 = this;
+    const self = this;
     /**
      * @param {number} j
      * @returns {number}
      */
     function pinged(j) {
       if (j <= 0) {
-        return self_2.#limit;
+        return self.#limit;
       } else {
         return ponged((j - 1) | 0);
       }
     }
-    const self_3 = this;
     /**
      * @param {number} j2
      * @returns {number}
      */
     function ponged(j2) {
-      return (pinged((j2 - 1) | 0) + listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (Object.freeze([1])), (x) => self_3.scaled(x))), 0)) | 0;
+      return (pinged((j2 - 1) | 0) + listedGet(/** @type {number[]} */ (listedMap(/** @type {number[]} */ (Object.freeze([1])), (x) => self.scaled(x))), 0)) | 0;
     }
     return pinged(k);
   }
@@ -1563,9 +1532,7 @@ console.log(`declared ${earlyFactorial} ${halfOf(9)} ${applyTo(halfOf, 7)} ${twi
 const solvedShown = listedMap(/** @type {number[]} */ (Object.freeze([1, 22])), (n) => n.toString());
 /** @type {readonly string[]} */
 const marked = listedMap(/** @type {number[]} */ (Object.freeze([3, 4])), (x) => `${x}!`);
-/** @type {Wide} */
-export const wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) => (((((((((((((((((((((((((((((((a1 + a2) | 0) + a3) | 0) + a4) | 0) + a5) | 0) + a6) | 0) + a7) | 0) + a8) | 0) + a9) | 0) + a10) | 0) + a11) | 0) + a12) | 0) + a13) | 0) + a14) | 0) + a15) | 0) + a16) | 0) + a17) | 0;
-console.log(`solved ${listedGet(/** @type {string[]} */ (solvedShown), 1)} ${solvedLocal()} ${listedGet(/** @type {string[]} */ (marked), 0)} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}`);
+console.log(`solved ${listedGet(/** @type {string[]} */ (solvedShown), 1)} ${solvedLocal()} ${listedGet(/** @type {string[]} */ (marked), 0)}`);
 /** @type {(arg0: number) => boolean} */
 const selfCalled = (n) => n <= 0 || !selfCalled((n - 1) | 0);
 /** @type {(arg0: number) => boolean} */
@@ -1583,37 +1550,47 @@ console.log(`this ${climber.evens()} ${climber.odds(1)} ${climber.ping(3)}`);
 let voided = 0;
 
 /** @param {number} n */
-function fn43(n) {
+function fn42(n) {
   voided = (voided + n) | 0;
 }
 
 /** @type {(arg0: number) => void} */
-const pureLast = fn43;
+const pureLast = fn42;
 
 /** @param {string} s */
-function fn44(s) {
+function fn43(s) {
 }
 
 /** @type {(arg0: string) => void} */
-const compared = fn44;
+const compared = fn43;
 
 /**
  * @param {string} k
  * @param {number} v
  */
-function fn45(k, v) {
+function fn44(k, v) {
 }
 
 /** @type {(arg0: string, arg1: number) => void} */
-const emptyKey = fn45;
+const emptyKey = fn44;
 
 /** @param {number} n */
-function fn46(n) {
+function fn45(n) {
   bumpedBy(n);
 }
 
 /** @type {(arg0: number) => void} */
-const calledLast = fn46;
+const calledLast = fn45;
+
+/** @param {number} n */
+function fn46(n) {
+  if (n > 0) {
+    bumpedBy(n);
+  }
+}
+
+/** @type {(arg0: number) => void} */
+const shortCut = fn46;
 
 /** @param {number} n */
 function fn47(n) {
@@ -1623,17 +1600,7 @@ function fn47(n) {
 }
 
 /** @type {(arg0: number) => void} */
-const shortCut = fn47;
-
-/** @param {number} n */
-function fn48(n) {
-  if (n > 0) {
-    bumpedBy(n);
-  }
-}
-
-/** @type {(arg0: number) => void} */
-const branchedLast = fn48;
+const branchedLast = fn47;
 pureLast(1);
 compared("x");
 emptyKey("", 1);
@@ -1675,7 +1642,7 @@ console.log(`any ${mixed.length} ${anyMap.size} ${maybeAny != null}`);
  * @param {string} s
  * @returns {number}
  */
-function fn49(s) {
+function fn48(s) {
   if (s === "abc") {
     return 3;
   } else {
@@ -1684,7 +1651,7 @@ function fn49(s) {
 }
 
 /** @type {Flip<number, string>} */
-const flip = fn49;
+const flip = fn48;
 /** @type {Tagged<boolean>} */
 const tag = (x) => (x + 1) | 0;
 /** @type {Namer<Dog>} */

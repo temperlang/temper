@@ -431,9 +431,7 @@ declared 120 4 3 720 19
 ```
 
 A generic call's result type solved from a literal's body (F5), and a
-literal typed by a call's explicit type arguments; and an exported
-`@fun` interface of 17 parameters, past C#'s `Func`, which C# declares
-as a `delegate`.
+literal typed by a call's explicit type arguments.
 
     let solvedShown = [1, 22].map { n => n.toString() };
     let solvedLocal(): Int {
@@ -441,16 +439,10 @@ as a `delegate`.
       doubled[2]
     }
     let marked = [3, 4].map<String> { x => "${x}!" };
-    export @fun interface Wide(a1: Int, a2: Int, a3: Int, a4: Int, a5: Int, a6: Int, a7: Int, a8: Int, a9: Int, a10: Int, a11: Int, a12: Int, a13: Int, a14: Int, a15: Int, a16: Int, a17: Int): Int;
-    export let wideSum: Wide = fn (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) {
-      a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17
-    };
-    // Host code passes its own, in C#'s host interop test.
-    export let wideApplied(f: Wide): Int { f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17) }
-    console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]} ${wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}");
+    console.log("solved ${solvedShown[1]} ${solvedLocal()} ${marked[0]}");
 
 ```log
-solved 22 6 3! 153
+solved 22 6 3!
 ```
 
 Typed `let`s whose literals call themselves by the `let`'s name, at

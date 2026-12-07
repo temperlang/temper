@@ -770,7 +770,7 @@ impl<'a> Translator<'a> {
                 let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
                     return not_yet("a @fun interface without its apply");
                 };
-                let ty = self.fn_type(self.p.decls.get(apply).ty)?;
+                let ty = self.fn_parts(self.p.decls.get(apply).ty)?;
                 let names: Vec<&str> = (self.p.decls.type_params(decl).iter())
                     .map(|&t| self.p.name(t))
                     .collect();

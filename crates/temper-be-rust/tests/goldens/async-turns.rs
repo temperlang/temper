@@ -17,6 +17,44 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let passed: temper_core::List<i32> =
                 passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| i != 2));
             println!("passing {}", temper_core::ListedTrait::len(&passed));
+            WIDE_SUM
+                .set(Arc::new(
+                    move |a1: i32,
+                          a2: i32,
+                          a3: i32,
+                          a4: i32,
+                          a5: i32,
+                          a6: i32,
+                          a7: i32,
+                          a8: i32,
+                          a9: i32,
+                          a10: i32,
+                          a11: i32,
+                          a12: i32,
+                          a13: i32,
+                          a14: i32,
+                          a15: i32,
+                          a16: i32,
+                          a17: i32| {
+                        a1.wrapping_add(a2)
+                            .wrapping_add(a3)
+                            .wrapping_add(a4)
+                            .wrapping_add(a5)
+                            .wrapping_add(a6)
+                            .wrapping_add(a7)
+                            .wrapping_add(a8)
+                            .wrapping_add(a9)
+                            .wrapping_add(a10)
+                            .wrapping_add(a11)
+                            .wrapping_add(a12)
+                            .wrapping_add(a13)
+                            .wrapping_add(a14)
+                            .wrapping_add(a15)
+                            .wrapping_add(a16)
+                            .wrapping_add(a17)
+                    },
+                ))
+                .unwrap_or_else(|_| panic!());
             let risky = Arc::new(move |n: i32| {
                 if n > 0 {
                     Ok(n.wrapping_mul(2))
@@ -33,13 +71,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new(move |i: i32| Arc::new(format!("#{i}"))),
             );
             println!(
-                "shapes {} {} {} {} {} {}",
+                "shapes {} {} {} {} {} {} {}",
                 temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), None)),
                 temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), Some(above(1)))),
                 temper_core::ListedTrait::get(&down, 0),
                 temper_core::ListedTrait::get(&tagged, 1),
                 guarded(risky.clone(), 0),
-                guarded(risky.clone(), 4)
+                guarded(risky.clone(), 4),
+                wide_applied(wide_sum())
             );
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
@@ -318,6 +357,40 @@ pub type Risky = Arc<dyn Fn(i32) -> temper_core::Result<i32> + Send + Sync>;
 
 pub fn guarded(f: Risky, n: i32) -> i32 {
     f(n).unwrap_or(-1)
+}
+
+pub type Wide = Arc<
+    dyn Fn(
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+        ) -> i32
+        + Send
+        + Sync,
+>;
+
+static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
+
+pub fn wide_sum() -> Wide {
+    crate::support::initialized(|| WIDE_SUM.get()).clone()
+}
+
+pub fn wide_applied(f: Wide) -> i32 {
+    f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
 }
 
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(

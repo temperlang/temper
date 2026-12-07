@@ -22,7 +22,6 @@ public static class FunctionsGlobal
     internal static int consumed;
     internal static volatile Tally tallyNow;
     internal static volatile int tallies;
-    public static readonly Wide WideSum;
     internal static readonly Func<int, bool> selfCalled;
     internal static readonly Func<int, bool> oddAtTop;
     internal static readonly Func<int, bool> evenAtTop;
@@ -491,12 +490,6 @@ public static class FunctionsGlobal
         return Listed.Get(doubled, 2);
     }
 
-    /// <param name="f"><c>int Wide(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17)</c></param>
-    public static int WideApplied(Wide f)
-    {
-        return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
-    }
-
     internal static string SelfReferring()
     {
         int step = 2;
@@ -881,8 +874,7 @@ public static class FunctionsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"declared {earlyFactorial} {HalfOf(9)} {ApplyTo(HalfOf, 7)} {Twice(FactorialOf)(3)} {UntypedLocal()}"));
         IReadOnlyList<string> solvedShown = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(1, 22), (int n) => n.ToString(CultureInfo.InvariantCulture)));
         IReadOnlyList<string> marked = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<int>(3, 4), (int x) => x.ToString(CultureInfo.InvariantCulture) + "!"));
-        WideSum = (int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14, int a15, int a16, int a17) => a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"solved {Listed.Get(solvedShown, 1)} {SolvedLocal()} {Listed.Get(marked, 0)} {WideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}"));
+        console.Log("solved " + Listed.Get(solvedShown, 1) + " " + SolvedLocal().ToString(CultureInfo.InvariantCulture) + " " + Listed.Get(marked, 0));
         selfCalled = (int n) => n <= 0 || !selfCalled!(n - 1);
         oddAtTop = (int n) => n != 0 && evenAtTop!(n - 1);
         evenAtTop = (int n) => n == 0 || oddAtTop(n - 1);
@@ -894,23 +886,31 @@ public static class FunctionsGlobal
         Climber climber = new Climber(3);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"this {climber.Evens()} {climber.Odds(1)} {climber.Ping(3)}"));
         voided = 0;
-        void fn43(int n)
+        void fn42(int n)
         {
             lock (moduleLock)
             {
                 voided = voided + n;
             }
         }
-        Action<int> pureLast = fn43;
-        void fn44(string s)
+        Action<int> pureLast = fn42;
+        void fn43(string s)
         {
         }
-        Action<string> compared = fn44;
-        void fn45(string k, int v)
+        Action<string> compared = fn43;
+        void fn44(string k, int v)
         {
         }
-        Action<string, int> emptyKey = fn45;
+        Action<string, int> emptyKey = fn44;
         Action<int> calledLast = (int n) => BumpedBy(n);
+        void fn46(int n)
+        {
+            if (n > 0)
+            {
+                BumpedBy(n);
+            }
+        }
+        Action<int> shortCut = fn46;
         void fn47(int n)
         {
             if (n > 0)
@@ -918,15 +918,7 @@ public static class FunctionsGlobal
                 BumpedBy(n);
             }
         }
-        Action<int> shortCut = fn47;
-        void fn48(int n)
-        {
-            if (n > 0)
-            {
-                BumpedBy(n);
-            }
-        }
-        Action<int> branchedLast = fn48;
+        Action<int> branchedLast = fn47;
         pureLast(1);
         compared("x");
         emptyKey("", 1);
@@ -961,7 +953,7 @@ public static class FunctionsGlobal
         IReadOnlyDictionary<string, object> anyMap = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, object>>(new KeyValuePair<string, object>("p", anyPositive)));
         object? maybeAny = maybeDouble;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"any {mixed.Count} {anyMap.Count} {(maybeAny != null ? "true" : "false")}"));
-        int fn49(string s)
+        int fn48(string s)
         {
             if (s == "abc")
             {
@@ -972,7 +964,7 @@ public static class FunctionsGlobal
                 return 0;
             }
         }
-        Func<string, int> flip = fn49;
+        Func<string, int> flip = fn48;
         Func<int, int> tag = (int x) => x + 1;
         Func<Dog, string> namer = (Dog d) => "<" + d.Name + ">";
         Func<int, string> shownInt = (int i) => i.ToString(CultureInfo.InvariantCulture);

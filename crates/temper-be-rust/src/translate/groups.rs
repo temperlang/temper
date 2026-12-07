@@ -116,6 +116,7 @@ impl Translator<'_> {
             let value = match self.this.clone() {
                 super::This::Class => Expr::path("self"),
                 super::This::Local(name) => Expr::path(name),
+                super::This::Group => Expr::path("self.this"),
                 _ => return not_yet("`this` in a group of local functions in an interface"),
             };
             if self.mentions_type_param(ty) {
@@ -169,24 +170,14 @@ impl Translator<'_> {
                 }) {
                     return not_yet("a generic group of local functions");
                 }
-                let uses_this = self.uses_this(body);
-                let saved_this = self.this.clone();
-                if uses_this {
-                    self.this = super::This::Local("this".into());
-                }
+                // It reads `this` from its struct, a closure in it from a
+                // copy.
+                let saved_this = std::mem::replace(&mut self.this, super::This::Group);
                 let parts = self.closure_parts(init, decl, params, body);
                 self.this = saved_this;
                 let (ps, result, block) = parts?;
                 // Copies of what it captures, as a closure's.
                 let mut stmts = Vec::new();
-                if uses_this {
-                    stmts.push(Stmt::Let {
-                        name: "this".into(),
-                        mutable: false,
-                        ty: None,
-                        value: Some(Expr::path("self.this").method("clone", Vec::new())),
-                    });
-                }
                 for &c in p.decls.captures(decl) {
                     if group.members.contains(&c) {
                         continue;

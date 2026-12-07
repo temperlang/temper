@@ -378,34 +378,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 &Arc::new(vec![3, 4]),
                 &(|x: i32| Arc::new(format!("{x}!"))),
             );
-            WIDE_SUM
-                .set(Arc::new(
-                    move |a1: i32, a2: i32, a3: i32, a4: i32, a5: i32, a6: i32, a7: i32, a8: i32, a9: i32, a10: i32, a11: i32, a12: i32, a13: i32, a14: i32, a15: i32, a16: i32, a17: i32| {
-                        a1.wrapping_add(a2)
-                            .wrapping_add(a3)
-                            .wrapping_add(a4)
-                            .wrapping_add(a5)
-                            .wrapping_add(a6)
-                            .wrapping_add(a7)
-                            .wrapping_add(a8)
-                            .wrapping_add(a9)
-                            .wrapping_add(a10)
-                            .wrapping_add(a11)
-                            .wrapping_add(a12)
-                            .wrapping_add(a13)
-                            .wrapping_add(a14)
-                            .wrapping_add(a15)
-                            .wrapping_add(a16)
-                            .wrapping_add(a17)
-                    },
-                ))
-                .unwrap_or_else(|_| panic!());
             println!(
-                "solved {} {} {} {}",
+                "solved {} {} {}",
                 temper_core::ListedTrait::get(&solved_shown, 1),
                 solved_local(),
-                temper_core::ListedTrait::get(&marked, 0),
-                wide_sum()(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+                temper_core::ListedTrait::get(&marked, 0)
             );
             SELF_CALLED
                 .set(
@@ -1204,19 +1181,6 @@ pub(crate) fn solved_local() -> i32 {
     temper_core::ListedTrait::get(&doubled, 2)
 }
 
-pub type Wide =
-    Arc<dyn Fn(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32 + Send + Sync>;
-
-static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
-
-pub fn wide_sum() -> Wide {
-    crate::support::initialized(|| WIDE_SUM.get()).clone()
-}
-
-pub fn wide_applied(f: Wide) -> i32 {
-    f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
-}
-
 static SELF_CALLED: OnceLock<Arc<dyn Fn(i32) -> bool + Send + Sync>> = OnceLock::new();
 
 pub(crate) fn self_called() -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
@@ -1332,8 +1296,7 @@ impl Climber {
         }
         impl DescendGroup {
             fn descend(&self, n: i32) -> i32 {
-                let this = self.this.clone();
-                if n <= this.0.limit {
+                if n <= self.this.0.limit {
                     0
                 } else {
                     self.descend(n.wrapping_sub(2)).wrapping_add(1)
@@ -1360,8 +1323,7 @@ impl Climber {
         }
         impl AscendGroup {
             fn ascend(&self, n: i32) -> i32 {
-                let this = self.this.clone();
-                if n >= this.0.limit {
+                if n >= self.this.0.limit {
                     n
                 } else {
                     self.ascend(n.wrapping_add(2))
@@ -1380,21 +1342,19 @@ impl Climber {
         }
         impl PingedGroup {
             fn pinged(&self, j: i32) -> i32 {
-                let this = self.this.clone();
                 if j <= 0 {
-                    this.0.limit
+                    self.this.0.limit
                 } else {
                     self.ponged(j.wrapping_sub(1))
                 }
             }
 
             fn ponged(&self, j: i32) -> i32 {
-                let this = self.this.clone();
                 self.pinged(j.wrapping_sub(1)).wrapping_add(temper_core::ListedTrait::get(
-                    &temper_core::listed::map(
-                        &Arc::new(vec![1]),
-                        &*Arc::new(move |x: i32| this.scaled(x)),
-                    ),
+                    &temper_core::listed::map(&Arc::new(vec![1]), &*{
+                        let this = self.this.clone();
+                        Arc::new(move |x: i32| this.scaled(x))
+                    }),
                     0,
                 ))
             }

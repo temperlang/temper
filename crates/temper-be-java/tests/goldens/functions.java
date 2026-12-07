@@ -65,7 +65,6 @@ public final class FunctionsGlobal {
     static int consumed;
     static volatile Tally tallyNow;
     static volatile int tallies;
-    public static final Wide wideSum;
     static final IntPredicate selfCalled;
     static final IntPredicate oddAtTop;
     static final IntPredicate evenAtTop;
@@ -439,10 +438,6 @@ public final class FunctionsGlobal {
     static int solvedLocal() {
         List<Integer> doubled = Core.listMapIntToInt(List.<Integer>of(1, 2, 3), n -> n * 2);
         return Core.listGet(doubled, 2);
-    }
-
-    public static int wideApplied(Wide f) {
-        return f.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
     }
 
     static String selfReferring() {
@@ -821,8 +816,7 @@ public final class FunctionsGlobal {
         console.log("declared " + earlyFactorial + " " + halfOf(9) + " " + applyTo(FunctionsGlobal::halfOf, 7) + " " + twice(FunctionsGlobal::factorialOf).apply(3) + " " + untypedLocal());
         List<String> solvedShown = Core.listMapIntToObj(List.<Integer>of(1, 22), n -> Integer.toString(n));
         List<String> marked = Core.listMapIntToObj(List.<Integer>of(3, 4), x -> x + "!");
-        wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) -> a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
-        console.log("solved " + Core.listGet(solvedShown, 1) + " " + solvedLocal() + " " + Core.listGet(marked, 0) + " " + wideSum.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17));
+        console.log("solved " + Core.listGet(solvedShown, 1) + " " + solvedLocal() + " " + Core.listGet(marked, 0));
         selfCalled = n -> n <= 0 || !FunctionsGlobal.selfCalled.test(n - 1);
         oddAtTop = n -> n != 0 && FunctionsGlobal.evenAtTop.test(n - 1);
         evenAtTop = n -> n == 0 || oddAtTop.test(n - 1);
@@ -834,29 +828,29 @@ public final class FunctionsGlobal {
         Climber climber = new Climber(3);
         console.log("this " + climber.evens() + " " + climber.odds(1) + " " + climber.ping(3));
         voided = 0;
-        IntConsumer fn43 = n -> {
+        IntConsumer fn42 = n -> {
             voided = voided + n;
         };
-        IntConsumer pureLast = fn43;
-        Consumer<String> fn44 = s -> {
+        IntConsumer pureLast = fn42;
+        Consumer<String> fn43 = s -> {
         };
-        Consumer<String> compared = fn44;
-        ObjIntConsumer<String> fn45 = (k, v) -> {
+        Consumer<String> compared = fn43;
+        ObjIntConsumer<String> fn44 = (k, v) -> {
         };
-        ObjIntConsumer<String> emptyKey = fn45;
+        ObjIntConsumer<String> emptyKey = fn44;
         IntConsumer calledLast = n -> bumpedBy(n);
+        IntConsumer fn46 = n -> {
+            if (n > 0) {
+                bumpedBy(n);
+            }
+        };
+        IntConsumer shortCut = fn46;
         IntConsumer fn47 = n -> {
             if (n > 0) {
                 bumpedBy(n);
             }
         };
-        IntConsumer shortCut = fn47;
-        IntConsumer fn48 = n -> {
-            if (n > 0) {
-                bumpedBy(n);
-            }
-        };
-        IntConsumer branchedLast = fn48;
+        IntConsumer branchedLast = fn47;
         pureLast.accept(1);
         compared.accept("x");
         emptyKey.accept("", 1);
@@ -889,14 +883,14 @@ public final class FunctionsGlobal {
         Map<String, Object> anyMap = Core.mapConstructor(List.<Entry<String, Object>>of(new SimpleImmutableEntry<String, Object>("p", anyPositive)));
         @Nullable Object maybeAny = maybeDouble;
         console.log("any " + mixed.size() + " " + anyMap.size() + " " + (maybeAny != null));
-        Flip<Integer, String> fn49 = s -> {
+        Flip<Integer, String> fn48 = s -> {
             if (s.equals("abc")) {
                 return 3;
             } else {
                 return 0;
             }
         };
-        Flip<Integer, String> flip = fn49;
+        Flip<Integer, String> flip = fn48;
         Tagged<Boolean> tag = x -> x + 1;
         Namer<Dog> namer = d -> "<" + d.name + ">";
         Flip<String, Integer> shownInt = i -> Integer.toString(i);

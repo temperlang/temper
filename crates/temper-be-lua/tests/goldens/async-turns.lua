@@ -100,6 +100,14 @@ local function guarded(f, n)
   return t_1
 end
 
+---@alias async-turns.Wide fun(a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer): integer
+
+---@param f async-turns.Wide
+---@return integer
+local function wideApplied(f)
+  return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+end
+
 ---@generic T
 ---@param start integer
 ---@param make fun(arg0: integer): temper.Generator
@@ -201,10 +209,11 @@ temper.generator_next(t)
 temper.generator_next(t)
 local passed = passing({ 1, 2, 3 }, function(i) return i ~= 2 end)
 temper.log("passing " .. temper.list_length(passed))
+local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
 
 ---@param n integer
 ---@return integer
-local function fn3(n)
+local function fn4(n)
   if n > 0 then
     return temper.int32_mul(n, 2)
   else
@@ -212,10 +221,10 @@ local function fn3(n)
   end
 end
 
-local risky = fn3
+local risky = fn4
 local down = orderedBy({ 2, 3, 1 }, function(a, b) return temper.int32_sub(b, a) end)
 local tagged = mappedAll({ 1, 2 }, function(i) return "#" .. i end)
-temper.log("shapes " .. temper.list_length(keptOr({ 1, 2, 3 }, temper.null)) .. " " .. temper.list_length(keptOr({ 1, 2, 3 }, above(1))) .. " " .. temper.list_get(down, 0) .. " " .. temper.list_get(tagged, 1) .. " " .. guarded(risky, 0) .. " " .. guarded(risky, 4))
+temper.log("shapes " .. temper.list_length(keptOr({ 1, 2, 3 }, temper.null)) .. " " .. temper.list_length(keptOr({ 1, 2, 3 }, above(1))) .. " " .. temper.list_get(down, 0) .. " " .. temper.list_get(tagged, 1) .. " " .. guarded(risky, 0) .. " " .. guarded(risky, 4) .. " " .. wideApplied(wideSum))
 temper.log("fibonacci " .. shown(take(fibonacci(), 10)))
 temper.log("collatz " .. shown(take(collatz(6), 100)))
 local fib = fibonacci()
@@ -225,7 +234,7 @@ c = Counter()
 gateA = temper.promisebuilder_constructor()
 gateB = temper.promisebuilder_constructor()
 
-local function fn6()
+local function fn7()
   c:bump("A", 10000)
   ---@type integer
   local k
@@ -237,9 +246,9 @@ local function fn6()
   c:bump("A" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn6))
+temper.async(temper.adapt_generator_fn(fn7))
 
-local function fn7()
+local function fn8()
   c:bump("B", 10000)
   ---@type integer
   local k
@@ -251,16 +260,16 @@ local function fn7()
   c:bump("B" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn7))
+temper.async(temper.adapt_generator_fn(fn8))
 
-local function fn8()
+local function fn9()
   temper.log("opener: calling complete")
   temper.promisebuilder_complete(gateA, 1)
   temper.promisebuilder_complete(gateB, 2)
   temper.log("opener: complete returned")
 end
 
-temper.async(temper.adapt_generator_fn(fn8))
+temper.async(temper.adapt_generator_fn(fn9))
 
 return {
   later = later,
@@ -271,6 +280,8 @@ return {
   mappedAll = mappedAll,
   above = above,
   guarded = guarded,
+  wideSum = wideSum,
+  wideApplied = wideApplied,
   fibonacci = fibonacci,
   collatz = collatz,
 }

@@ -42,7 +42,7 @@ from typing import (
     TypeVar as _TypeVar,
 )
 
-__all__ = ('half_of', 'Wide', 'wide_sum', 'wide_applied')
+__all__ = ('half_of',)
 
 _T = _TypeVar('_T')
 _O = _TypeVar('_O')
@@ -451,13 +451,6 @@ def _solved_local() -> int:
     return _list_get(doubled, 2)
 
 
-Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
-
-
-def wide_applied(f: Wide, /) -> int:
-    return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
-
-
 def _self_referring() -> str:
     step = 2
     def evenly(n: int, /) -> bool:
@@ -853,8 +846,7 @@ _early_factorial: int = _factorial_of(5)
 _console.log(f'declared {_early_factorial} {half_of(9)} {_apply_to(half_of, 7)} {_twice(_factorial_of)(3)} {_untyped_local()}')
 _solved_shown: _Sequence[str] = _list_map((1, 22), lambda n: str(n))
 _marked: _Sequence[str] = _list_map((3, 4), lambda x: f'{x}!')
-wide_sum: Wide = lambda a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17: _int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(_int_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17)
-_console.log(f'solved {_list_get(_solved_shown, 1)} {_solved_local()} {_list_get(_marked, 0)} {wide_sum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)}')
+_console.log(f'solved {_list_get(_solved_shown, 1)} {_solved_local()} {_list_get(_marked, 0)}')
 _self_called: _Callable[[int], bool] = lambda n: n <= 0 or not _self_called(_int_sub(n, 1))
 _odd_at_top: _Callable[[int], bool] = lambda n: n != 0 and _even_at_top(_int_sub(n, 1))
 _even_at_top: _Callable[[int], bool] = lambda n: n == 0 or _odd_at_top(_int_sub(n, 1))
@@ -868,33 +860,41 @@ _console.log(f'this {_climber.evens()} {_climber.odds(1)} {_climber.ping(3)}')
 _voided: int = 0
 
 
-def _fn43(n: int, /) -> None:
+def _fn42(n: int, /) -> None:
     global _voided
     _voided = _int_add(_voided, n)
 
 
-_pure_last: _Callable[[int], None] = _fn43
+_pure_last: _Callable[[int], None] = _fn42
 
 
-def _fn44(s: str, /) -> None:
+def _fn43(s: str, /) -> None:
     pass
 
 
-_compared: _Callable[[str], None] = _fn44
+_compared: _Callable[[str], None] = _fn43
 
 
-def _fn45(k: str, v: int, /) -> None:
+def _fn44(k: str, v: int, /) -> None:
     pass
 
 
-_empty_key: _Callable[[str, int], None] = _fn45
+_empty_key: _Callable[[str, int], None] = _fn44
 
 
-def _fn46(n: int, /) -> None:
+def _fn45(n: int, /) -> None:
     _bumped_by(n)
 
 
-_called_last: _Callable[[int], None] = _fn46
+_called_last: _Callable[[int], None] = _fn45
+
+
+def _fn46(n: int, /) -> None:
+    if n > 0:
+        _bumped_by(n)
+
+
+_short_cut: _Callable[[int], None] = _fn46
 
 
 def _fn47(n: int, /) -> None:
@@ -902,15 +902,7 @@ def _fn47(n: int, /) -> None:
         _bumped_by(n)
 
 
-_short_cut: _Callable[[int], None] = _fn47
-
-
-def _fn48(n: int, /) -> None:
-    if n > 0:
-        _bumped_by(n)
-
-
-_branched_last: _Callable[[int], None] = _fn48
+_branched_last: _Callable[[int], None] = _fn47
 _pure_last(1)
 _compared('x')
 _empty_key('', 1)
@@ -939,14 +931,14 @@ _maybe_any: object | None = _maybe_double
 _console.log(f'any {len(_mixed)} {len(_any_map)} {_boolean_to_string(_maybe_any is not None)}')
 
 
-def _fn49(s: str, /) -> int:
+def _fn48(s: str, /) -> int:
     if s == 'abc':
         return 3
     else:
         return 0
 
 
-_flip: _Callable[[str], int] = _fn49
+_flip: _Callable[[str], int] = _fn48
 _tag: _Callable[[int], int] = lambda x: _int_add(x, 1)
 _namer: _Namer[_Dog] = lambda d: f'<{d.name}>'
 _shown_int: _Callable[[int], str] = lambda i: str(i)

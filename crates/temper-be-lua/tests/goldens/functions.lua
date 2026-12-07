@@ -617,14 +617,6 @@ local function solvedLocal()
   return temper.list_get(doubled, 2)
 end
 
----@alias functions.Wide fun(a1: integer, a2: integer, a3: integer, a4: integer, a5: integer, a6: integer, a7: integer, a8: integer, a9: integer, a10: integer, a11: integer, a12: integer, a13: integer, a14: integer, a15: integer, a16: integer, a17: integer): integer
-
----@param f functions.Wide
----@return integer
-function module.wideApplied(f)
-  return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
-end
-
 ---@return string
 function module.selfReferring()
   local step = 2
@@ -1219,8 +1211,7 @@ local earlyFactorial = factorialOf(5)
 temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(halfOf, 7) .. " " .. twice(factorialOf)(3) .. " " .. untypedLocal())
 local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
 local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
-module.wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
-temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0) .. " " .. module.wideSum(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
+temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0))
 module.selfCalled = function(n) return n <= 0 or not module.selfCalled(temper.int32_sub(n, 1)) end
 module.oddAtTop = function(n) return n ~= 0 and module.evenAtTop(temper.int32_sub(n, 1)) end
 module.evenAtTop = function(n) return n == 0 or module.oddAtTop(temper.int32_sub(n, 1)) end
@@ -1234,25 +1225,34 @@ temper.log("this " .. module.climber:evens() .. " " .. module.climber:odds(1) ..
 module.voided = 0
 
 ---@param n integer
-local function fn43(n)
+local function fn42(n)
   module.voided = temper.int32_add(module.voided, n)
 end
 
-module.pureLast = fn43
+module.pureLast = fn42
 
 ---@param s string
-local function fn44(s)
+local function fn43(s)
 end
 
-module.compared = fn44
+module.compared = fn43
 
 ---@param k string
 ---@param v integer
-local function fn45(k, v)
+local function fn44(k, v)
 end
 
-module.emptyKey = fn45
+module.emptyKey = fn44
 module.calledLast = function(n) module.bumpedBy(n) end
+
+---@param n integer
+local function fn46(n)
+  if n > 0 then
+    module.bumpedBy(n)
+  end
+end
+
+module.shortCut = fn46
 
 ---@param n integer
 local function fn47(n)
@@ -1261,16 +1261,7 @@ local function fn47(n)
   end
 end
 
-module.shortCut = fn47
-
----@param n integer
-local function fn48(n)
-  if n > 0 then
-    module.bumpedBy(n)
-  end
-end
-
-module.branchedLast = fn48
+module.branchedLast = fn47
 module.pureLast(1)
 module.compared("x")
 module.emptyKey("", 1)
@@ -1306,7 +1297,7 @@ temper.log("any " .. temper.list_length(module.mixed) .. " " .. temper.mapped_le
 
 ---@param s string
 ---@return integer
-local function fn49(s)
+local function fn48(s)
   if s == "abc" then
     return 3
   else
@@ -1314,15 +1305,11 @@ local function fn49(s)
   end
 end
 
-module.flip = fn49
+module.flip = fn48
 module.tag = function(x) return temper.int32_add(x, 1) end
 module.namer = function(d) return "<" .. d.name .. ">" end
 module.shownInt = function(i) return tostring(i) end
 temper.log("shapes " .. module.flipped(module.flip) .. " " .. module.tagged(module.tag) .. " " .. module.tagged(function(x) return temper.int32_mul(x, 5) end) .. " " .. module.TagBox():run(module.tag) .. " " .. module.nameWith(module.namer, module.Dog("rex")) .. " " .. module.shownInt(5))
 module.specialized()
 
-return {
-  halfOf = halfOf,
-  wideSum = module.wideSum,
-  wideApplied = module.wideApplied,
-}
+return { halfOf = halfOf }

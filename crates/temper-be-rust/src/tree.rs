@@ -446,7 +446,7 @@ pub enum Item {
         vis: &'static str,
         name: String,
         generics: String,
-        ty: String,
+        ty: FnType,
     },
     /// An item after attributes, each on a line of its own, as
     /// `#[cfg(test)]` for what only tests reach.
@@ -752,12 +752,8 @@ fn item_at(item: &Item, indent: usize) -> String {
             generics,
             ty,
         } => {
-            // On one line, or as rustfmt breaks it, after the `=`.
             let head = format!("{pad}{}type {name}{generics} =", vis_text(vis));
-            match width(&head) + 1 + width(ty) + 1 > MAX {
-                true => format!("{head}\n{pad}    {ty};\n"),
-                false => format!("{head} {ty};\n"),
-            }
+            fun_alias(&head, ty, indent)
         }
         Item::Static {
             vis,
@@ -769,6 +765,72 @@ fn item_at(item: &Item, indent: usize) -> String {
             static_at(&head, value, indent)
         }
     }
+}
+
+/// A function type, `Arc<dyn Fn(A, B) -> R + Send + Sync>`: its
+/// parameters' types, and its result's unless it has none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FnType {
+    pub params: Vec<String>,
+    pub result: Option<String>,
+}
+
+impl FnType {
+    /// `dyn Fn(A, B) -> R`, before its bounds.
+    fn dyn_fn(&self) -> String {
+        format!("dyn Fn({}){}", self.params.join(", "), self.arrow())
+    }
+
+    /// ` -> R`, or nothing.
+    fn arrow(&self) -> String {
+        self.result
+            .as_ref()
+            .map_or(String::new(), |r| format!(" -> {r}"))
+    }
+
+    /// The type on one line.
+    pub fn text(&self) -> String {
+        format!("Arc<{} + Send + Sync>", self.dyn_fn())
+    }
+}
+
+/// An alias of a function type, given its head up to `=`, as rustfmt
+/// lays it out: on one line; on the next; inside `Arc<` with the
+/// `dyn Fn` and its bounds on a line; with each bound on a line of its
+/// own too; and with each parameter on one too, where the first bound
+/// follows a lone `)`. A parameter's type stays on one line (rustfmt
+/// breaks one wider than its line, as a nested function type can be).
+fn fun_alias(head: &str, ty: &FnType, indent: usize) -> String {
+    let pad = pad(indent);
+    let text = ty.text();
+    // Each line with its `;`.
+    if width(head) + 1 + width(&text) < MAX {
+        return format!("{head} {text};\n");
+    }
+    if indent + 4 + width(&text) < MAX {
+        return format!("{head}\n{pad}    {text};\n");
+    }
+    let dyn_fn = ty.dyn_fn();
+    let inner = if indent + 4 + width(&dyn_fn) + width(" + Send + Sync,") <= MAX {
+        format!("{pad}    {dyn_fn} + Send + Sync,\n")
+    } else {
+        let first = if indent + 4 + width(&dyn_fn) <= MAX {
+            format!("{pad}    {dyn_fn}\n{pad}        + Send")
+        } else {
+            let params = (ty.params.iter()).fold(String::new(), |mut out, p| {
+                out.push_str(&format!("{pad}            {p},\n"));
+                out
+            });
+            match &ty.result {
+                Some(r) => {
+                    format!("{pad}    dyn Fn(\n{params}{pad}        ) -> {r}\n{pad}        + Send")
+                }
+                None => format!("{pad}    dyn Fn(\n{params}{pad}        ) + Send"),
+            }
+        };
+        format!("{first}\n{pad}        + Sync,\n")
+    };
+    format!("{head} Arc<\n{inner}{pad}>;\n")
 }
 
 /// A `static`, given its head up to `= `: its value after it, or where
@@ -1217,6 +1279,12 @@ fn broken(e: &Expr, indent: usize, col: usize) -> String {
     memo(e, indent, col, || Some(broken_made(e, indent, col))).unwrap_or_default()
 }
 
+/// Whether a closure's parameters fit on its first line at a column,
+/// `|a, b| {`, rather than each on a line of its own.
+fn params_fit(params: &[String], col: usize) -> bool {
+    col + width(&params.join(", ")) + width("|| {") <= MAX
+}
+
 /// [`broken`], made.
 fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
     match e {
@@ -1237,7 +1305,13 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
         }
         Expr::Block(b) => braced(b, indent),
         Expr::Closure(params, body) => {
-            let head = format!("|{}| ", params.join(", "));
+            // Its parameters on one line, or where that's too wide, each
+            // on a line of its own after the first's column, as rustfmt
+            // lays them out.
+            let head = match params_fit(params, col) {
+                true => format!("|{}| ", params.join(", ")),
+                false => format!("|{}| ", params.join(&format!(",\n{}", pad(col + 1)))),
+            };
             // A body that's one unlabeled loop is the loop, as rustfmt
             // writes it.
             if let ([Stmt::Loop { label: None, body }], None) =
@@ -1364,11 +1438,22 @@ fn bracketed(
                         && at + width(t) < MAX
                         && (init.is_empty() || width(&prefix) + width(t) <= CALL_WIDTH)
                 });
+                // Nor does one whose parameters break.
+                let params_break = match last {
+                    Expr::Closure(params, _) => !params_fit(params, at),
+                    Expr::Move(c) => {
+                        matches!(&**c, Expr::Closure(params, _) if !params_fit(params, at + 5))
+                    }
+                    _ => false,
+                };
                 let last = flat_closure.unwrap_or_else(|| broken(last, indent, at));
                 // A closure on one line, as rustfmt lets the last argument
                 // overflow where the line fits.
                 let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
-                if at + width(first_line(&last)) <= MAX && (last.contains('\n') || one_line) {
+                if at + width(first_line(&last)) <= MAX
+                    && (last.contains('\n') || one_line)
+                    && !params_break
+                {
                     return format!("{open}{prefix}{last}{close_ch}");
                 }
             }
@@ -2061,7 +2146,7 @@ fn expr_leaves(e: &Expr) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Block, Expr, layout, quote};
+    use super::{Block, Expr, FnType, Item, item_at, layout, quote};
 
     /// A tuple's field after a call takes a line of its own in a chain
     /// that's broken, and counts toward `chain_width` as rustfmt's other
@@ -2104,6 +2189,69 @@ mod tests {
             layout(&wide, 8, 8),
             "abcdef\n            .method_name_long(argument_one, argument_two_long_xyz)\n            .0"
         );
+    }
+
+    /// A `@fun` interface's alias, in each of rustfmt's layouts of it:
+    /// on one line; after the `=`; in `Arc<` with its function type on a
+    /// line; with its bounds on lines of their own too; and with its
+    /// parameters on lines of their own too. `tests/layout/fun-aliases.rs`
+    /// is rustfmt 1.85.0's layout of them.
+    #[test]
+    fn lays_out_fun_aliases() {
+        let nested = "Arc<dyn Fn(Arc<String>, i32) -> temper_core::Result<Option<Arc<String>>> + Send + Sync>";
+        let alias = |vis, name: &str, generics: &str, params: Vec<&str>, result: Option<&str>| {
+            Item::TypeAlias {
+                vis,
+                name: name.into(),
+                generics: generics.into(),
+                ty: FnType {
+                    params: params.into_iter().map(String::from).collect(),
+                    result: result.map(String::from),
+                },
+            }
+        };
+        let mut items = Vec::new();
+        for n in 12..20 {
+            items.push(alias(
+                "pub",
+                &format!("W{n}"),
+                "",
+                vec!["i32"; n],
+                Some("i32"),
+            ));
+        }
+        for n in 12..20 {
+            items.push(alias("pub", &format!("V{n}"), "", vec!["i32"; n], None));
+        }
+        let lists = vec![
+            "Arc<Vec<TIn>>",
+            "Arc<Vec<TOut>>",
+            "Arc<Vec<TIn>>",
+            "Arc<Vec<TOut>>",
+        ];
+        let params = [lists, vec!["Option<Arc<String>>"]].concat();
+        items.push(alias(
+            "pub",
+            "G",
+            "<TIn, TOut>",
+            params,
+            Some("Arc<Vec<TOut>>"),
+        ));
+        let params = vec!["Arc<String>", "temper_core::List<Arc<String>>", nested];
+        items.push(alias(
+            "pub",
+            "Handler",
+            "",
+            params,
+            Some("temper_core::Result<()>"),
+        ));
+        let params = vec!["T", "Arc<temper_core::Map<Arc<String>, T>>", "i32"];
+        let result = Some("temper_core::Result<Option<T>>");
+        items.push(alias("pub", "Visit", "<T>", params, result));
+        items.push(alias("pub(crate)", "Deep", "", vec![nested, nested], None));
+        items.push(alias("", "Short", "", vec![], None));
+        let text: String = items.iter().map(|item| item_at(item, 0)).collect();
+        assert_eq!(text, include_str!("../tests/layout/fun-aliases.rs"));
     }
 
     /// What rustc or clippy reject in a literal, escaped.

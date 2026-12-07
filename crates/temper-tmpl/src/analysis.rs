@@ -631,23 +631,18 @@ pub fn calls_nothing(p: &Program, value: NodeId) -> bool {
 
 /// What of a value whose result is dropped must still run, for its
 /// statement, `ExprStatement`: nothing where the value is pure
-/// (literals, locals, operators that can't fail, core's
+/// (literals, locals, pure operators that can't fail, core's
 /// [`PURE_CORE`] members), and its operands, in order, where only
 /// they may do something, so `f(x) * 2;` is `f(x);`. Anything else
-/// runs whole: the value itself, one item.
-pub fn discarded(p: &Program, id: NodeId) -> Vec<NodeId> {
+/// runs whole: the value itself, one item. `pure` keeps what it found
+/// of core's between calls.
+pub fn discarded(p: &Program, pure: &mut PureCore, id: NodeId) -> Vec<NodeId> {
     let mut out = Vec::new();
-    let mut pure = None;
-    discard_into(p, id, &mut pure, &mut out);
+    discard_into(p, id, pure, &mut out);
     out
 }
 
-fn discard_into(
-    p: &Program,
-    id: NodeId,
-    pure: &mut Option<HashSet<DeclId>>,
-    out: &mut Vec<NodeId>,
-) {
+fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<NodeId>) {
     let operands: &[NodeId] = match p.nodes.get(id) {
         Node::BoolLit { .. }
         | Node::Int32Lit { .. }
@@ -664,10 +659,10 @@ fn discard_into(
         | Node::FunctionRef { .. }
         | Node::FunctionLiteral { .. } => return,
         Node::Op {
+            op,
             may_bubble: false,
             args,
-            ..
-        } => p.nodes.list(args),
+        } if op.info().is_some_and(|info| info.pure) => p.nodes.list(args),
         Node::CallMethod {
             method: d,
             may_bubble: false,
@@ -677,9 +672,7 @@ fn discard_into(
             callee: d,
             may_bubble: false,
             ..
-        } if is_external(p, d) && pure.get_or_insert_with(|| pure_core(p)).contains(&d) => {
-            p.nodes.kids(id)
-        }
+        } if is_external(p, d) && pure.contains(p, d) => p.nodes.kids(id),
         Node::GetField { .. }
         | Node::Upcast { .. }
         | Node::AsNullable { .. }
@@ -697,6 +690,28 @@ fn discard_into(
     };
     for &operand in operands {
         discard_into(p, operand, pure, out);
+    }
+}
+
+/// [`PURE_CORE`]'s declarations in a program being built, which gains
+/// core's declarations as it uses them: found again only when asked
+/// about a declaration newer than any it looked at, so not once per
+/// statement.
+#[derive(Debug, Default)]
+pub struct PureCore {
+    pure: HashSet<DeclId>,
+    /// How many declarations the program had when they were found.
+    seen: usize,
+}
+
+impl PureCore {
+    /// Whether `d` is one of [`PURE_CORE`]'s.
+    pub fn contains(&mut self, p: &Program, d: DeclId) -> bool {
+        if d.index() >= self.seen {
+            self.pure = pure_core(p);
+            self.seen = p.decls.len();
+        }
+        self.pure.contains(&d)
     }
 }
 

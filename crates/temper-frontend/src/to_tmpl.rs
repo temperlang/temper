@@ -269,6 +269,7 @@ fn translate(
         type_params: HashMap::new(),
         gaps: gaps.is_some().then(Vec::new),
         catching: Vec::new(),
+        pure_core: Default::default(),
     };
     let result = translate_with(&mut t);
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
@@ -421,6 +422,8 @@ struct Translator<'a> {
     /// `orelse` bodies the translation is, where what may bubble is
     /// caught, so a division that may fail is fine in one that can't.
     catching: Vec<DeclId>,
+    /// Core's pure declarations, for values whose results are dropped.
+    pure_core: temper_tmpl::analysis::PureCore,
 }
 
 impl Translator<'_> {
@@ -1876,7 +1879,8 @@ impl Translator<'_> {
                 let call = self.expr(node)?;
                 // A value alone runs only what may do something, as a `Void`
                 // literal's last value (`fn (n) { f(n) * 2 }` runs `f(n)`).
-                let ran = temper_tmpl::analysis::discarded(self.b.program(), call);
+                let ran =
+                    temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, call);
                 if ran != [call] {
                     for value in ran {
                         let stmt = self.b.expr_statement(value);
@@ -3171,6 +3175,13 @@ impl Translator<'_> {
             {
                 // A local function, or a local holding a function value.
                 self.call_value(node, callee, args)
+            }
+            // A local function not declared yet: one after a statement
+            // that isn't one, which isn't in a run with the caller
+            // ([`Self::predeclare_functions`]).
+            Some(&Resolved::Decl(d)) if core::declared_fn(&self.s.library.tree, d).is_some() => {
+                let what = "a call of a local function declared after a statement between them";
+                self.not_yet(node, what)
             }
             Some(Resolved::Decl(_)) => self.not_yet(node, "a call of a member or constructor"),
             Some(Resolved::NullCheck) => self.null_check(node, f, args),

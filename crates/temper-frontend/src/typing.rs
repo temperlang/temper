@@ -1850,9 +1850,11 @@ impl Settle {
     }
 
     /// A string template's parts, `cat(a, b)`, each shown by its
-    /// `toString()`, as `b.toString()` is checked: a member it lacks, or a
-    /// `@fun` value's, is the same error. Not a `String`'s, shown as it
-    /// is, nor a nullable one's, shown as `null` where it's null.
+    /// `toString()`, as `b.toString()` is checked: a `@fun` value's,
+    /// nullable or not, is an error, as it has no members but `apply`
+    /// (F2); else one it lacks is, except for a nullable value's, shown
+    /// as `null` where it's null, as [`Settle::check_member_exists`]
+    /// skips. Not a `String`'s, shown as it is.
     fn check_template_parts(&mut self, node: NodeId, scope: ScopeId) {
         let Some((callee, parts)) = (self.lib.tree.children(node).split_first())
             .map(|(&callee, parts)| (callee, parts.to_vec()))

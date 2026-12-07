@@ -1,8 +1,7 @@
 // Host code using the generated `AsyncTurns` library the standard way,
 // for `functional.rs`'s `runs`: it prints a line per check, which the test
 // compares with what it expects. csc compiles it with nullable reference
-// types and warnings as errors, and `global using` aliases for
-// `functions`' `Wide` and `FunctionsGlobal`, whose names the test finds.
+// types and warnings as errors.
 
 using System;
 using System.Collections.Generic;
@@ -91,12 +90,12 @@ static class Interop
         // is a `Func` host code calls.
         Comparison<int> down = (a, b) => b.CompareTo(a);
         Wide ends = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) => a1 + a17;
-        var summed = FunctionsGlobal.WideSum(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        var summed = AsyncTurnsGlobal.WideSum(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
         Func<int, bool> aboveOne = AsyncTurnsGlobal.Above(1);
         var ordered = AsyncTurnsGlobal.OrderedBy(new List<int> { 2, 3, 1 }, down);
         var tagged = AsyncTurnsGlobal.MappedAll(new List<int> { 1, 2 }, i => $"#{i}");
         var kept = AsyncTurnsGlobal.KeptOr(new List<int> { 1, 2, 3 }, null);
-        Console.WriteLine($"shapes {string.Join(",", ordered)} {string.Join(",", tagged)} {kept.Count} {FunctionsGlobal.WideApplied(ends)} {summed} {aboveOne(2)}");
+        Console.WriteLine($"shapes {string.Join(",", ordered)} {string.Join(",", tagged)} {kept.Count} {AsyncTurnsGlobal.WideApplied(ends)} {summed} {aboveOne(2)}");
 
         // An `orelse` around a callback that may bubble also catches what
         // the host's function throws, as its own failure (RFC 667's F10).

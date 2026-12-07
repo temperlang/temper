@@ -57,6 +57,9 @@ pub(crate) enum This {
     Trait(DeclId),
     /// A constructor after its instance is made: a local of that name.
     Local(String),
+    /// A method of a group of local functions (`groups`): `self.this`,
+    /// its struct's field holding the instance.
+    Group,
 }
 
 /// Every class and interface node of the program, by declaration.
@@ -1678,6 +1681,8 @@ impl<'a> Translator<'a> {
             This::Trait(_) => Expr::path("self"),
             This::Local(name) if owned => Expr::path(name).method("clone", Vec::new()),
             This::Local(name) => Expr::path(name),
+            This::Group if owned => Expr::path("self.this").method("clone", Vec::new()),
+            This::Group => Expr::path("self.this"),
         })
     }
 

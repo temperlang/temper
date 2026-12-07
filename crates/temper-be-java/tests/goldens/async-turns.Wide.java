@@ -1,4 +1,4 @@
-package functions;
+package async_turns;
 
 @FunctionalInterface
 public interface Wide {

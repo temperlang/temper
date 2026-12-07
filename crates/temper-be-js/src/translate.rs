@@ -88,11 +88,11 @@ pub struct Translator<'a> {
     /// innermost last, which an `await` yields a call of.
     awaiters: Vec<String>,
     /// Inside a `function` declaration in a method, which has a `this`
-    /// of its own, the `const` before it that holds the method's:
-    /// `const self = this;`.
+    /// of its own, the `const` at the top of the method that holds the
+    /// method's: `const self = this;`.
     receiver: Option<String>,
-    /// The names of those `const`s so far, each new one past them.
-    receivers: Vec<String>,
+    /// Whether the member being written needs that `const`.
+    needs_receiver: bool,
     /// The `let`s holding the static fields of the class being written,
     /// which go before it.
     static_lets: Vec<Stmt>,
@@ -180,7 +180,7 @@ impl<'a> Translator<'a> {
             uses_host: false,
             awaiters: Vec::new(),
             receiver: None,
-            receivers: Vec::new(),
+            needs_receiver: false,
             static_lets: Vec::new(),
             type_args: HashMap::new(),
         }
@@ -952,7 +952,23 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         self.begin(item);
-        let mut stmts = self.stmts(body)?;
+        // A method's `function`s that use its `this` read it from one
+        // `const` at the top of its body (a constructor's, after `super()`).
+        let member = self.receiver.is_none();
+        let outer_needs = std::mem::replace(&mut self.needs_receiver, false);
+        let stmts = self.stmts(body);
+        let needs = std::mem::replace(&mut self.needs_receiver, outer_needs);
+        let mut stmts = stmts?;
+        if member && needs {
+            let receiver = Stmt::Decl {
+                export: false,
+                keyword: Keyword::Const,
+                name: self.fresh("self"),
+                ty: None,
+                value: Some(Expr::This),
+            };
+            stmts.insert(0, receiver);
+        }
         // A `return` without a value that ends a function says nothing.
         if result.is_none() && stmts.last().map(Stmt::bare) == Some(&Stmt::Return(None)) {
             stmts.pop();
@@ -1062,7 +1078,6 @@ impl<'a> Translator<'a> {
             .find(|name| {
                 !(self.p.decls.ids()).any(|d| self.names.get(d) == name)
                     && !self.awaiters.contains(name)
-                    && !self.receivers.contains(name)
             })
             .unwrap_or_default()
     }
@@ -1079,19 +1094,11 @@ impl<'a> Translator<'a> {
     ) -> R<Stmt> {
         let p = self.p;
         // A `function` has a `this` of its own, so one that uses the
-        // method's reads it from a `const` before it.
+        // method's reads it from a `const` at the top of the method.
         let outer_receiver = self.receiver.clone();
         if outer_receiver.is_none() && uses_this(p, body) {
-            let name = self.fresh("self");
-            self.receivers.push(name.clone());
-            self.pre.push(Stmt::Decl {
-                export: false,
-                keyword: Keyword::Const,
-                name: name.clone(),
-                ty: None,
-                value: Some(Expr::This),
-            });
-            self.receiver = Some(name);
+            self.needs_receiver = true;
+            self.receiver = Some(self.fresh("self"));
         }
         let saved = (
             std::mem::take(&mut self.loops),

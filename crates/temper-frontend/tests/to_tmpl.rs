@@ -614,6 +614,31 @@ fn gaps_go_past_a_class_not_declared() {
     });
 }
 
+/// Local functions that call each other with a statement between them,
+/// which tmpl doesn't group, say so, not that a member is called.
+#[test]
+fn local_functions_apart_say_so() {
+    with_stack(|| {
+        let source = "
+    export let f(k: Int): Int {
+      let a(n: Int): Int { if (n <= 0) { 0 } else { b(n - 1) + 1 } }
+      console.log(\"between\");
+      let b(n: Int): Int { a(n) }
+      a(k)
+    }
+";
+        let mut library = Library::new();
+        library.add_file("apart.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let error = to_tmpl(&settled, "apart").unwrap_err();
+        assert_eq!(
+            error.what, "a call of a local function declared after a statement between them",
+            "{error}"
+        );
+    });
+}
+
 /// Translates one source file, with std, into tmpl, validated.
 fn translate_source(name: &str, source: &str) -> Program {
     let (program, errors) = translate_with_errors(name, source);

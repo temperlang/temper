@@ -15,7 +15,7 @@
 //! literals to top-level functions.
 
 use super::{R, Translator, Want, not_yet};
-use crate::tree::{Block, Expr, Stmt, Unary};
+use crate::tree::{Block, Expr, FnType, Stmt, Unary};
 use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeId};
 
 impl Translator<'_> {
@@ -23,6 +23,11 @@ impl Translator<'_> {
     /// signature: `R` a `temper_core::Result` if it may bubble, and left
     /// out if `Void` and it can't.
     pub(crate) fn fn_type(&mut self, sig: TypeId) -> R<String> {
+        Ok(self.fn_parts(sig)?.text())
+    }
+
+    /// A function type's parts, as [`Self::fn_type`] spells them.
+    pub(crate) fn fn_parts(&mut self, sig: TypeId) -> R<FnType> {
         let Some(s) = self.p.types.signature(sig) else {
             return not_yet("a function type without a signature");
         };
@@ -35,16 +40,16 @@ impl Translator<'_> {
             texts.push(self.ty(t)?);
         }
         let result = match (result == TypeId::VOID, bubbles) {
-            (true, false) => String::new(),
-            (true, true) => " -> temper_core::Result<()>".to_string(),
-            (false, false) => format!(" -> {}", self.ty(result)?),
-            (false, true) => format!(" -> temper_core::Result<{}>", self.ty(result)?),
+            (true, false) => None,
+            (true, true) => Some("temper_core::Result<()>".to_string()),
+            (false, false) => Some(self.ty(result)?),
+            (false, true) => Some(format!("temper_core::Result<{}>", self.ty(result)?)),
         };
         self.uses.insert("std::sync::Arc");
-        Ok(format!(
-            "Arc<dyn Fn({}){result} + Send + Sync>",
-            texts.join(", ")
-        ))
+        Ok(FnType {
+            params: texts,
+            result,
+        })
     }
 
     /// The signature of a function value's type, a function type or a
@@ -119,13 +124,14 @@ impl Translator<'_> {
         }
         let saved_this = self.this.clone();
         if self.uses_this(body) {
-            match self.this.clone() {
-                super::This::Class => {
+            match self.this {
+                super::This::Class | super::This::Group => {
+                    let value = self.this(Want::Owned)?;
                     clones.push(Stmt::Let {
                         name: "this".into(),
                         mutable: false,
                         ty: None,
-                        value: Some(Expr::path("self").method("clone", Vec::new())),
+                        value: Some(value),
                     });
                     self.this = super::This::Local("this".into());
                 }
