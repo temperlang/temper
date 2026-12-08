@@ -1,71 +1,71 @@
 tmpl 1 model 1 library `actor-run` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  interface SafeGenerator#3<YIELD#4> extends Generator#5<YIELD#4> {
-    connected method nextSafe#13(): GeneratorResult#14<YIELD#4>;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {
+    connected method nextSafe(): GeneratorResult<YIELD>;
   }
-  interface Generator#5<YIELD#6> {}
-  class Empty#7 {}
-  interface Console#10 {
-    connected method log#11(message: String): Void;
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  interface GeneratorResult#14<YIELD#15> {}
-  class ValueResult#16<YIELD#17> extends GeneratorResult#14<YIELD#17> {
-    connected constructor constructor#18(value: YIELD#17): ValueResult#16<YIELD#17>;
+  interface GeneratorResult<YIELD~3> {}
+  class ValueResult<YIELD~4> extends GeneratorResult<YIELD~4> {
+    connected constructor constructor(value: YIELD~4): ValueResult<YIELD~4>;
   }
-  connected fn doneResult#19<YIELD#20>(): DoneResult#21<YIELD#20>;
-  class DoneResult#21<YIELD#22> extends GeneratorResult#14<YIELD#22> {}
-  connected fn empty#23(): Empty#7;
-  connected fn safeAdaptGeneratorFn#24<YIELD#25>(step: fn (SafeGenerator#3<YIELD#25>): GeneratorResult#14<YIELD#25>): SafeGenerator#3<YIELD#25>;
-  connected fn awakeUpon#26<T#27>(promise: Promise#28<T#27>, generator: SafeGenerator#3<Empty#7>): Void;
-  class Promise#28<R#29> {}
-  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31 throws Bubble;
-  class Int32#35 {
-    connected method toString#36(radix?: Int32): String;
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#37(name?: String): Console#10;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `actor-run`#0 {
-  let ~console#12: Console#10;
+module `actor-run` {
+  let ~console: Console;
 
-  fn f#1(body#8: fn (): SafeGenerator#3<Empty#7>): Void {
-    let generator#9: SafeGenerator#3<Empty#7> = body#8();
-    ~console#12.log#11("f0");
-    generator#9.nextSafe#13();
-    ~console#12.log#11("f1");
-    generator#9.nextSafe#13();
-    ~console#12.log#11("f2");
-    generator#9.nextSafe#13();
-    ~console#12.log#11("f3");
+  fn f(body: fn (): SafeGenerator<Empty>): Void {
+    let generator: SafeGenerator<Empty> = body();
+    ~console.log("f0");
+    generator.nextSafe();
+    ~console.log("f1");
+    generator.nextSafe();
+    ~console.log("f2");
+    generator.nextSafe();
+    ~console.log("f3");
   }
 
   init {
-    init ~console#12 = getConsole#37(omitted);
-    f#1((fn ~fn#32(): SafeGenerator#3<Empty#7> {
-      var ~caseIndex#40: Int32 = 0;
-      var i#33: Int32 = 0;
-      return safeAdaptGeneratorFn#24<Empty#7>((fn ~convertedCoroutine#38(~generator#39: SafeGenerator#3<Empty#7>): GeneratorResult#14<Empty#7> [i#33, ~caseIndex#40] {
-        ~loop#41: while (true) {
-          let ~caseIndexLocal#42: Int32 = ~caseIndex#40;
-          ~caseIndex#40 = -1;
-          switch (~caseIndexLocal#42) {
+    init ~console = getConsole(omitted);
+    f((fn ~fn(): SafeGenerator<Empty> {
+      var ~caseIndex: Int32 = 0;
+      var i: Int32 = 0;
+      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [i, ~caseIndex] {
+        ~loop: while (true) {
+          let ~caseIndexLocal: Int32 = ~caseIndex;
+          ~caseIndex = -1;
+          switch (~caseIndexLocal) {
             case 0 {
-              i#33 = 0;
-              ~caseIndex#40 = 1;
+              i = 0;
+              ~caseIndex = 1;
             }
             case 1 {
-              ~console#12.log#11(%String.cat("generated ", i#33.toString#36(omitted)));
-              i#33 = %Int32.add(i#33, 1);
-              ~caseIndex#40 = 1;
-              return (upcast(new constructor#18<Empty#7>(empty#23()))): GeneratorResult#14<Empty#7>;
+              ~console.log(%String.cat("generated ", i.toString(omitted)));
+              i = %Int32.add(i, 1);
+              ~caseIndex = 1;
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             default {
-              return (upcast(doneResult#19<Empty#7>())): GeneratorResult#14<Empty#7>;
+              return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
             }
           }
         }
-      }): fn (SafeGenerator#3<Empty#7>): GeneratorResult#14<Empty#7>);
-    }): fn (): SafeGenerator#3<Empty#7>);
+      }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+    }): fn (): SafeGenerator<Empty>);
   }
 }

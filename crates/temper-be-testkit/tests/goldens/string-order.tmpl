@@ -1,43 +1,43 @@
 tmpl 1 model 1 library `string-order` 0.0.0
 
-uses `temper-core`#5 0.0.0-alpha.0.0 {
-  class Int32#6 {
-    connected method toString#7(radix?: Int32): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#8 {
-    connected method toString#9(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  interface Console#10 {
-    connected method log#11(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#15(name?: String): Console#10;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `string-order`#0 {
-  let ~console#12: Console#10;
+module `string-order` {
+  let ~console: Console;
 
-  fn show#1(a#3: String, b#4: String): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cmp(a#3, b#4).toString#7(omitted), " "), %String.lt(a#3, b#4).toString#9()), " "), %String.le(a#3, b#4).toString#9()), " "), %String.gt(a#3, b#4).toString#9()), " "), %String.ge(a#3, b#4).toString#9());
+  fn show(a: String, b: String): String {
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cmp(a, b).toString(omitted), " "), %String.lt(a, b).toString~2()), " "), %String.le(a, b).toString~2()), " "), %String.gt(a, b).toString~2()), " "), %String.ge(a, b).toString~2());
   }
 
-  fn cmp#2(a#13: Float64, b#14: Float64): Int32 {
-    return %Float64.cmp(a#13, b#14);
+  fn cmp(a~2: Float64, b~2: Float64): Int32 {
+    return %Float64.cmp(a~2, b~2);
   }
 
   init {
-    init ~console#12 = getConsole#15(omitted);
-    ~console#12.log#11(show#1("｡", "😀"));
-    ~console#12.log#11(show#1("😀", "｡"));
-    ~console#12.log#11(show#1("", "𐀀"));
-    ~console#12.log#11(show#1("￿", "􏿿"));
-    ~console#12.log#11(show#1("a｡b", "a😀"));
-    ~console#12.log#11(show#1("😀", "😁"));
-    ~console#12.log#11(show#1("😀", "😀"));
-    ~console#12.log#11(show#1("😀", "😀a"));
-    ~console#12.log#11(show#1("", "😀"));
-    ~console#12.log#11(show#1("", ""));
-    ~console#12.log#11(show#1("z", "a"));
-    ~console#12.log#11(show#1("abc", "abd"));
-    ~console#12.log#11(%String.cat(%String.cat(%String.cat(%String.cat(cmp#2(2.5, 1.0).toString#7(omitted), " "), cmp#2(1.0, 2.5).toString#7(omitted)), " "), cmp#2(1.5, 1.5).toString#7(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log(show("｡", "😀"));
+    ~console.log(show("😀", "｡"));
+    ~console.log(show("", "𐀀"));
+    ~console.log(show("￿", "􏿿"));
+    ~console.log(show("a｡b", "a😀"));
+    ~console.log(show("😀", "😁"));
+    ~console.log(show("😀", "😀"));
+    ~console.log(show("😀", "😀a"));
+    ~console.log(show("", "😀"));
+    ~console.log(show("", ""));
+    ~console.log(show("z", "a"));
+    ~console.log(show("abc", "abd"));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(cmp(2.5, 1.0).toString(omitted), " "), cmp(1.0, 2.5).toString(omitted)), " "), cmp(1.5, 1.5).toString(omitted)));
   }
 }

@@ -1,73 +1,73 @@
 tmpl 1 model 1 library `zero-advance` 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module regex#2 {
-    class Regex#3 {
-      method replace#36(text: String, format: fn (Match#35): String): String;
+uses std 0.0.0-alpha.0.0 {
+  module regex {
+    class Regex {
+      method replace(text: String, format: fn (Match): String): String;
     }
-    interface RegexNode#6 {
-      method compiled#7(): Regex#3;
+    interface RegexNode {
+      method compiled(): Regex;
     }
-    class Sequence#8 extends RegexNode#6 {
-      let items#14: List#10<RegexNode#6>;
-      constructor constructor#15(items: List#10<RegexNode#6>): Sequence#8;
+    class Sequence extends RegexNode {
+      let items: List<RegexNode>;
+      constructor constructor(items: List<RegexNode>): Sequence;
     }
-    class Or#16 extends RegexNode#6 {
-      let items#17: List#10<RegexNode#6>;
-      constructor constructor#18(items: List#10<RegexNode#6>): Or#16;
+    class Or extends RegexNode {
+      let items~2: List<RegexNode>;
+      constructor constructor~2(items: List<RegexNode>): Or;
     }
-    interface Special#19 extends RegexNode#6 {}
-    let Begin#20: Special#19;
-    class CodePoints#21 extends CodePart#22 {
-      let value#23: String;
-      constructor constructor#24(value: String): CodePoints#21;
+    interface Special extends RegexNode {}
+    let Begin: Special;
+    class CodePoints extends CodePart {
+      let value: String;
+      constructor constructor~3(value: String): CodePoints;
     }
-    interface CodePart#22 extends RegexNode#6 {}
-    class Repeat#25 extends RegexNode#6 {
-      let item#26: RegexNode#6;
-      let min#27: Int32;
-      let max#28: Int32?;
-      let reluctant#29: Boolean;
-      constructor constructor#30(item: RegexNode#6, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat#25;
+    interface CodePart extends RegexNode {}
+    class Repeat extends RegexNode {
+      let item: RegexNode;
+      let min: Int32;
+      let max: Int32?;
+      let reluctant: Boolean;
+      constructor constructor~4(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
-    interface SpecialSet#31 extends CodePart#22, Special#19 {}
-    let Space#32: SpecialSet#31;
-    class Match#35 {}
+    interface SpecialSet extends CodePart, Special {}
+    let Space: SpecialSet;
+    class Match {}
   }
 }
 
-uses `temper-core`#9 0.0.0-alpha.0.0 {
-  class List#10<T#11> extends Listed#12<T#11> {}
-  interface Listed#12<T#13> {}
-  class String#39 {
-    connected method slice#40(begin: StringIndex#41, end: StringIndex#41): String;
-    connected method next#43(index: StringIndex#41): StringIndex#41;
-    connected static let begin#44: StringIndex#41;
-    connected get end#45(): StringIndex#41;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {}
+  class String {
+    connected method slice(begin: StringIndex, end: StringIndex): String;
+    connected method next(index: StringIndex): StringIndex;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
   }
-  class StringIndex#41 extends StringIndexOption#42 {}
-  interface StringIndexOption#42 {}
-  interface Console#46 {
-    connected method log#47(message: String): Void;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#49(name?: String): Console#46;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `zero-advance`#0 {
-  let ~console#48: Console#46;
+module `zero-advance` {
+  let ~console: Console;
 
-  let commaItemStartRegex#4: Regex#3;
+  let commaItemStartRegex: Regex;
 
-  export fn bulletizeList#5(text#33: String): String {
-    let replaced#34: String = commaItemStartRegex#4.replace#36(text#33, (fn ~fn#37(match#38: Match#35): String {
+  export fn bulletizeList(text: String): String {
+    let replaced: String = commaItemStartRegex.replace(text, (fn ~fn(match: Match): String {
       return "\n- ";
-    }): fn (Match#35): String);
-    return replaced#34.slice#40(replaced#34.next#43(begin#44), replaced#34.end#45());
+    }): fn (Match): String);
+    return replaced.slice(replaced.next(begin), replaced.end());
   }
 
   init {
-    init ~console#48 = getConsole#49(omitted);
-    init commaItemStartRegex#4 = ((upcast(new constructor#15((list((upcast(new constructor#18((list((upcast(Begin#20)): RegexNode#6, (upcast(new constructor#24(","))): RegexNode#6)): List#10<RegexNode#6>))): RegexNode#6, (upcast(new constructor#30((upcast(Space#32)): RegexNode#6, 0, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#6)): List#10<RegexNode#6>))): RegexNode#6).compiled#7();
-    ~console#48.log#47(bulletizeList#5("apples, bananas, cherries"));
+    init ~console = getConsole(omitted);
+    init commaItemStartRegex = ((upcast(new constructor((list((upcast(new constructor~2((list((upcast(Begin)): RegexNode, (upcast(new constructor~3(","))): RegexNode)): List<RegexNode>))): RegexNode, (upcast(new constructor~4((upcast(Space)): RegexNode, 0, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode).compiled();
+    ~console.log(bulletizeList("apples, bananas, cherries"));
   }
 }

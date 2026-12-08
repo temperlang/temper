@@ -1,50 +1,50 @@
 tmpl 1 model 1 library `mutually-referencing-types` 0.0.0
 
-uses `temper-core`#14 0.0.0-alpha.0.0 {
-  interface Console#15 {
-    connected method log#16(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Boolean#18 {
-    connected method toString#19(): String;
+  class Boolean {
+    connected method toString(): String;
   }
-  connected fn getConsole#20(name?: String): Console#15;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `mutually-referencing-types`#0 {
-  let ~console#17: Console#15;
+module `mutually-referencing-types` {
+  let ~console: Console;
 
-  class Bar#1 {
-    let x#3: Foo#2?;
-    constructor constructor#4(x#12: Foo#2?): Bar#1 {
-      this.x#3 = x#12;
+  class Bar {
+    let x: Foo?;
+    constructor constructor(x~2: Foo?): Bar {
+      this.x = x~2;
     }
   }
 
-  class Foo#2 {
-    let x#5: Bar#1?;
-    constructor constructor#6(x#13: Bar#1?): Foo#2 {
-      this.x#5 = x#13;
+  class Foo {
+    let x~3: Bar?;
+    constructor constructor~2(x~4: Bar?): Foo {
+      this.x~3 = x~4;
     }
   }
 
-  let emptyFoo#7: Foo#2;
+  let emptyFoo: Foo;
 
-  let emptyBar#8: Bar#1;
+  let emptyBar: Bar;
 
-  let nonEmptyFoo#9: Foo#2;
+  let nonEmptyFoo: Foo;
 
-  let nonEmptyBar#10: Bar#1;
+  let nonEmptyBar: Bar;
 
-  let stuffedBar#11: Bar#1;
+  let stuffedBar: Bar;
 
   init {
-    init ~console#17 = getConsole#20(omitted);
-    init emptyFoo#7 = new constructor#6((null): Bar#1?);
-    init emptyBar#8 = new constructor#4((null): Foo#2?);
-    init nonEmptyFoo#9 = new constructor#6((asNullable(emptyBar#8)): Bar#1?);
-    init nonEmptyBar#10 = new constructor#4((asNullable(emptyFoo#7)): Foo#2?);
-    init stuffedBar#11 = new constructor#4((asNullable(nonEmptyFoo#9)): Foo#2?);
-    ~console#17.log#16(%String.cat("emptyFoo.x has Foo -> ", %Boolean.not(isNull(emptyFoo#7.x#5)).toString#19()));
-    ~console#17.log#16(%String.cat("nonEmptyFoo.x has Foo -> ", %Boolean.not(isNull(nonEmptyFoo#9.x#5)).toString#19()));
+    init ~console = getConsole(omitted);
+    init emptyFoo = new constructor~2((null): Bar?);
+    init emptyBar = new constructor((null): Foo?);
+    init nonEmptyFoo = new constructor~2((asNullable(emptyBar)): Bar?);
+    init nonEmptyBar = new constructor((asNullable(emptyFoo)): Foo?);
+    init stuffedBar = new constructor((asNullable(nonEmptyFoo)): Foo?);
+    ~console.log(%String.cat("emptyFoo.x has Foo -> ", %Boolean.not(isNull(emptyFoo.x~3)).toString()));
+    ~console.log(%String.cat("nonEmptyFoo.x has Foo -> ", %Boolean.not(isNull(nonEmptyFoo.x~3)).toString()));
   }
 }

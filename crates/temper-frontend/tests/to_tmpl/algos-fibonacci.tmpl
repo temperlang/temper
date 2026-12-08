@@ -1,38 +1,38 @@
 tmpl 1 model 1 library fibonacci 0.0.0
 
-uses `temper-core`#8 0.0.0-alpha.0.0 {
-  interface Console#9 {
-    connected method log#10(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#12 {
-    connected method toString#13(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#14(name?: String): Console#9;
+  connected fn getConsole(name?: String): Console;
 }
 
-module fibonacci#0 {
-  let ~console#11: Console#9;
+module fibonacci {
+  let ~console: Console;
 
-  fn fib#1(var i#3: Int32): Int32 {
-    var a#4: Int32 = 0;
-    var b#5: Int32 = 1;
-    ~loop#6: while (%Int32.gt(i#3, 0)) {
-      let c#7: Int32 = %Int32.add(a#4, b#5);
-      a#4 = b#5;
-      b#5 = c#7;
-      i#3 = %Int32.sub(i#3, 1);
+  fn fib(var i: Int32): Int32 {
+    var a: Int32 = 0;
+    var b: Int32 = 1;
+    ~loop: while (%Int32.gt(i, 0)) {
+      let c: Int32 = %Int32.add(a, b);
+      a = b;
+      b = c;
+      i = %Int32.sub(i, 1);
     }
-    return a#4;
+    return a;
   }
 
-  var zero#2: Int32;
+  var zero: Int32;
 
   init {
-    init ~console#11 = getConsole#14(omitted);
-    init zero#2 = 0;
-    zero#2 = zero#2;
-    ~console#11.log#10(%String.cat("fib(1)=", fib#1(%Int32.add(zero#2, 1)).toString#13(omitted)));
-    ~console#11.log#10(%String.cat("fib(10)=", fib#1(%Int32.add(zero#2, 10)).toString#13(omitted)));
-    ~console#11.log#10(%String.cat("fib(20)=", fib#1(%Int32.add(zero#2, 20)).toString#13(omitted)));
+    init ~console = getConsole(omitted);
+    init zero = 0;
+    zero = zero;
+    ~console.log(%String.cat("fib(1)=", fib(%Int32.add(zero, 1)).toString(omitted)));
+    ~console.log(%String.cat("fib(10)=", fib(%Int32.add(zero, 10)).toString(omitted)));
+    ~console.log(%String.cat("fib(20)=", fib(%Int32.add(zero, 20)).toString(omitted)));
   }
 }

@@ -6,6 +6,8 @@
 //! text, byte for byte; writing then reading gives an equal program.
 //! That covers subset A and subset B's classes and interfaces, where
 //! `this` goes bare in a member's body, its class giving its type.
+//! [`view()`] writes the same text without ids, for goldens; it doesn't
+//! read back.
 //!
 //! ```text
 //! tmpl 1 model 1 library example 0.1.0
@@ -24,7 +26,7 @@ mod write;
 
 pub use read::{ReadError, read};
 pub(crate) use write::name;
-pub use write::write;
+pub use write::{view, write};
 
 use crate::Program;
 use crate::ids::NodeId;

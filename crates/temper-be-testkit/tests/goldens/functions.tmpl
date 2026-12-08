@@ -1,417 +1,417 @@
 tmpl 1 model 1 library functions 0.0.0
 
-uses `temper-core`#25 0.0.0-alpha.0.0 {
-  class List#26<T#27> extends Listed#28<T#27> {
-    connected get length#108(): Int32;
-    connected method get#109(index: Int32): T#27;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#28<T#29> {
-    connected method filter#96(predicate: fn (T#29): Boolean): List#26<T#29>;
-    connected method join#99(separator: String, stringify: fn (T#29): String): String;
-    connected method sorted#102(compare: fn (T#29, T#29): Int32): List#26<T#29>;
-    connected get isEmpty#201(): Boolean;
+  interface Listed<T~2> {
+    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
+    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method sorted(compare: fn (T~2, T~2): Int32): List<T~2>;
+    connected get isEmpty(): Boolean;
   }
-  class ListBuilder#36<T#37> extends Listed#28<T#37> {
-    connected constructor constructor#114(): ListBuilder#36<T#37>;
-    connected method add#118(newValue: T#37, at?: Int32): Void;
+  class ListBuilder<T~3> extends Listed<T~3> {
+    connected constructor constructor(): ListBuilder<T~3>;
+    connected method add(newValue: T~3, at?: Int32): Void;
   }
-  interface SafeGenerator#40<YIELD#41> extends Generator#42<YIELD#41> {
-    connected method nextSafe#127(): GeneratorResult#128<YIELD#41>;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {
+    connected method nextSafe(): GeneratorResult<YIELD>;
   }
-  interface Generator#42<YIELD#43> {}
-  class Empty#44 {}
-  class Map#58<K#59 extends MapKey#61<K#59>, V#60> extends Mapped#63<K#59, V#60> {
-    connected constructor constructor#219(entries: List#26<Pair#220<K#59, V#60>>): Map#58<K#59, V#60>;
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor~2(entries: List<Pair<K, V>>): Map<K, V>;
   }
-  interface MapKey#61<EQ#62> {}
-  interface Mapped#63<K#64 extends MapKey#61<K#64>, V#65> {}
-  class Int32#84 {
-    connected method toString#85(radix?: Int32): String;
+  interface MapKey<EQ> {}
+  interface Mapped<K~2 extends MapKey<K~2>, V~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#88 {
-    connected method log#89(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn listedMap#91<T#92, O#93>(listed: Listed#28<T#92>, transform: fn (T#92): O#93): List#26<O#93>;
-  interface GeneratorResult#128<YIELD#129> {}
-  class ValueResult#130<YIELD#131> extends GeneratorResult#128<YIELD#131> {
-    connected constructor constructor#132(value: YIELD#131): ValueResult#130<YIELD#131>;
+  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: fn (T~4): O): List<O>;
+  interface GeneratorResult<YIELD~3> {}
+  class ValueResult<YIELD~4> extends GeneratorResult<YIELD~4> {
+    connected constructor constructor~3(value: YIELD~4): ValueResult<YIELD~4>;
   }
-  connected fn doneResult#133<YIELD#134>(): DoneResult#135<YIELD#134>;
-  class DoneResult#135<YIELD#136> extends GeneratorResult#128<YIELD#136> {}
-  connected fn empty#137(): Empty#44;
-  connected fn safeAdaptGeneratorFn#138<YIELD#139>(step: fn (SafeGenerator#40<YIELD#139>): GeneratorResult#128<YIELD#139>): SafeGenerator#40<YIELD#139>;
-  connected fn awakeUpon#140<T#141>(promise: Promise#142<T#141>, generator: SafeGenerator#40<Empty#44>): Void;
-  class Promise#142<R#143> {}
-  connected fn getPromiseResultSync#144<T#145>(promise: Promise#142<T#145>): T#145 throws Bubble;
-  class StringIndex#164 extends StringIndexOption#165 {}
-  interface StringIndexOption#165 {
-    connected operator("<=>") method compareTo#173(other: StringIndexOption#165): Int32;
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~5>(promise: Promise<T~5>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~6>(promise: Promise<T~6>): T~6 throws Bubble;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {
+    connected operator("<=>") method compareTo(other: StringIndexOption): Int32;
   }
-  class String#167 {
-    connected get end#168(): StringIndex#164;
-    connected static let begin#170: StringIndex#164;
-    connected method get#174(index: StringIndex#164): Int32;
-    connected method next#175(index: StringIndex#164): StringIndex#164;
-    connected method prev#197(index: StringIndex#164): StringIndex#164;
+  class String {
+    connected get end(): StringIndex;
+    connected static let begin: StringIndex;
+    connected method get~2(index: StringIndex): Int32;
+    connected method next(index: StringIndex): StringIndex;
+    connected method prev(index: StringIndex): StringIndex;
   }
-  class Boolean#189 {
-    connected method toString#190(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn listedReduceFrom#213<T#214, O#215>(listed: Listed#28<T#214>, initial: O#215, accumulate: fn (O#215, T#214): O#215): O#215;
-  class Pair#220<K#221, V#222> {
-    connected constructor constructor#223(key: K#221, value: V#222): Pair#220<K#221, V#222>;
+  connected fn listedReduceFrom<T~7, O~2>(listed: Listed<T~7>, initial: O~2, accumulate: fn (O~2, T~7): O~2): O~2;
+  class Pair<K~3, V~3> {
+    connected constructor constructor~4(key: K~3, value: V~3): Pair<K~3, V~3>;
   }
-  connected fn mappedToListWith#224<K#225 extends MapKey#61<K#225>, V#226, T#227>(mapped: Mapped#63<K#225, V#226>, func: fn (K#225, V#226): T#227): List#26<T#227>;
-  connected fn getConsole#239(name?: String): Console#88;
+  connected fn mappedToListWith<K~4 extends MapKey<K~4>, V~4, T~8>(mapped: Mapped<K~4, V~4>, func: fn (K~4, V~4): T~8): List<T~8>;
+  connected fn getConsole(name?: String): Console;
 }
 
-module functions#0 {
-  let ~console#90: Console#88;
+module functions {
+  let ~console: Console;
 
-  fun interface Counter#1 {
-    abstract method apply#6(): Int32;
+  fun interface Counter {
+    abstract method apply(): Int32;
   }
 
-  fun interface IntOp#2 {
-    abstract method apply#7(x#73: Int32): Int32;
+  fun interface IntOp {
+    abstract method apply~2(x: Int32): Int32;
   }
 
-  fn makeCounter#18(start#74: Int32): Counter#1 {
-    var count#75: Int32 = start#74;
-    return (fn ~fn#76(): Int32 [count#75] {
-      count#75 = %Int32.add(count#75, 1);
-      return count#75;
-    }): Counter#1;
+  fn makeCounter(start: Int32): Counter {
+    var count: Int32 = start;
+    return (fn ~fn(): Int32 [count] {
+      count = %Int32.add(count, 1);
+      return count;
+    }): Counter;
   }
 
-  fn twice#19(f#77: IntOp#2): IntOp#2 {
-    return (fn ~fn#78(x#79: Int32): Int32 [f#77] {
-      return f#77(f#77(x#79));
-    }): IntOp#2;
+  fn twice(f: IntOp): IntOp {
+    return (fn ~fn~2(x~2: Int32): Int32 [f] {
+      return f(f(x~2));
+    }): IntOp;
   }
 
-  fn applyTo#20(f#80: IntOp#2, x#81: Int32): Int32 {
-    return f#80(x#81);
+  fn applyTo(f~2: IntOp, x~3: Int32): Int32 {
+    return f~2(x~3);
   }
 
-  fn addOne#21(x#82: Int32): Int32 {
-    return %Int32.add(x#82, 1);
+  fn addOne(x~4: Int32): Int32 {
+    return %Int32.add(x~4, 1);
   }
 
-  class Scaler#3 {
-    constructor constructor#9(): Scaler#3 {}
-    static fn triple#8(x#83: Int32): Int32 {
-      return %Int32.mul(x#83, 3);
+  class Scaler {
+    constructor constructor~5(): Scaler {}
+    static fn triple(x~5: Int32): Int32 {
+      return %Int32.mul(x~5, 3);
     }
   }
 
-  class Button#4 {
-    let label#10: String;
-    let onPress#11: Counter#1;
-    constructor constructor#13(label#86: String, onPress#87: Counter#1): Button#4 {
-      this.label#10 = label#86;
-      this.onPress#11 = onPress#87;
+  class Button {
+    let label: String;
+    let onPress: Counter;
+    constructor constructor~6(label~2: String, onPress~2: Counter): Button {
+      this.label = label~2;
+      this.onPress = onPress~2;
     }
-    method press#12(): String {
-      return %String.cat(%String.cat(this.label#10, " "), this.onPress#11().toString#85(omitted));
+    method press(): String {
+      return %String.cat(%String.cat(this.label, " "), this.onPress().toString(omitted));
     }
   }
 
-  let counter#22: Counter#1;
+  let counter: Counter;
 
-  let other#23: Counter#1;
+  let other: Counter;
 
-  let addTwo#24: IntOp#2;
+  let addTwo: IntOp;
 
-  let ns#30: List#26<Int32>;
+  let ns: List<Int32>;
 
-  let doubled#31: List#26<Int32>;
+  let doubled: List<Int32>;
 
-  let big#32: List#26<Int32>;
+  let big: List<Int32>;
 
-  let order#33: List#26<Int32>;
+  let order: List<Int32>;
 
-  var total#34: Int32;
+  var total: Int32;
 
-  let button#35: Button#4;
+  let button: Button;
 
-  let makers#38: ListBuilder#36<Counter#1>;
+  let makers: ListBuilder<Counter>;
 
-  fn drive#39(steps#122: Int32, body#123: fn (): SafeGenerator#40<Empty#44>): Void {
-    let g#124: SafeGenerator#40<Empty#44> = body#123();
+  fn drive(steps: Int32, body: fn (): SafeGenerator<Empty>): Void {
+    let g: SafeGenerator<Empty> = body();
     {
-      var s#125: Int32 = 0;
-      ~loop#126: while (%Int32.lt(s#125, steps#122)) {
-        g#124.nextSafe#127();
-        s#125 = %Int32.add(s#125, 1);
+      var s: Int32 = 0;
+      ~loop: while (%Int32.lt(s, steps)) {
+        g.nextSafe();
+        s = %Int32.add(s, 1);
       }
     }
   }
 
-  fn sumFrom#45(xs#155: List#26<Int32>, least#156: Int32): Int32 {
-    var sum#157: Int32 = 0;
+  fn sumFrom(xs: List<Int32>, least: Int32): Int32 {
+    var sum: Int32 = 0;
     {
-      let ~length#158: Int32 = xs#155.length#108();
-      var ~i#159: Int32 = 0;
-      ~loop#160: while (%Int32.lt(~i#159, ~length#158)) {
-        let x#161: Int32 = xs#155.get#109(~i#159);
-        ~i#159 = %Int32.add(~i#159, 1);
-        if (%Int32.lt(x#161, least#156)) {
-          continue ~loop#160;
+      let ~length: Int32 = xs.length();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let x~6: Int32 = xs.get(~i);
+        ~i = %Int32.add(~i, 1);
+        if (%Int32.lt(x~6, least)) {
+          continue ~loop~2;
         }
-        sum#157 = %Int32.add(sum#157, x#161);
+        sum = %Int32.add(sum, x~6);
       }
     }
-    return sum#157;
+    return sum;
   }
 
-  fn doubles#46(s#162: String): Int32 {
-    var n#163: Int32 = 0;
-    let end#166: StringIndex#164 = s#162.end#168();
+  fn doubles(s~2: String): Int32 {
+    var n: Int32 = 0;
+    let end~2: StringIndex = s~2.end();
     {
-      var i#169: StringIndex#164 = begin#170;
-      var prev#171: StringIndex#164 = i#169;
-      ~loop#172: while (%Int32.lt(((upcast(i#169)): StringIndexOption#165).compareTo#173((upcast(end#166)): StringIndexOption#165), 0)) {
-        if (%Int32.lt(((upcast(prev#171)): StringIndexOption#165).compareTo#173((upcast(i#169)): StringIndexOption#165), 0) && %Int32.eq(s#162.get#174(prev#171), s#162.get#174(i#169))) {
-          n#163 = %Int32.add(n#163, 1);
+      var i: StringIndex = begin;
+      var prev~2: StringIndex = i;
+      ~loop~3: while (%Int32.lt(((upcast(i)): StringIndexOption).compareTo((upcast(end~2)): StringIndexOption), 0)) {
+        if (%Int32.lt(((upcast(prev~2)): StringIndexOption).compareTo((upcast(i)): StringIndexOption), 0) && %Int32.eq(s~2.get~2(prev~2), s~2.get~2(i))) {
+          n = %Int32.add(n, 1);
         }
-        prev#171 = i#169;
-        i#169 = s#162.next#175(i#169);
+        prev~2 = i;
+        i = s~2.next(i);
       }
     }
-    return n#163;
+    return n;
   }
 
-  fn climb#47(x#176: Int32): Int32 {
-    var d#177: Int32;
-    if (%Int32.eq(x#176, 0)) {
-      let down#178: fn (Int32): Int32 = (fn ~fn#179(n#180: Int32): Int32 [x#176, down#178] {
-        if (%Int32.le(n#180, x#176)) {
+  fn climb(x~7: Int32): Int32 {
+    var d: Int32;
+    if (%Int32.eq(x~7, 0)) {
+      let down: fn (Int32): Int32 = (fn ~fn~3(n~2: Int32): Int32 [x~7, down] {
+        if (%Int32.le(n~2, x~7)) {
           return 0;
         } else {
-          return %Int32.add(down#178(%Int32.sub(n#180, 1)), 1);
+          return %Int32.add(down(%Int32.sub(n~2, 1)), 1);
         }
       }): fn (Int32): Int32;
-      d#177 = down#178(3);
+      d = down(3);
     } else {
       return %Int32.neg(1);
     }
-    d#177 = %Int32.add(d#177, 1);
+    d = %Int32.add(d, 1);
     {
-      if (%Int32.eq(d#177, 4)) {
-        let top#182: Int32 = %Int32.add(d#177, 1);
-        let up#181: fn (Int32): Int32 = (fn ~fn#183(n#184: Int32): Int32 [up#181, top#182] {
-          if (%Int32.ge(n#184, top#182)) {
-            return n#184;
+      if (%Int32.eq(d, 4)) {
+        let top: Int32 = %Int32.add(d, 1);
+        let up: fn (Int32): Int32 = (fn ~fn~4(n~3: Int32): Int32 [up, top] {
+          if (%Int32.ge(n~3, top)) {
+            return n~3;
           } else {
-            return up#181(%Int32.add(n#184, 1));
+            return up(%Int32.add(n~3, 1));
           }
         }): fn (Int32): Int32;
-        return up#181(d#177);
+        return up(d);
       } else {
-        return d#177;
+        return d;
       }
     }
   }
 
-  class Gate#5 {
-    var check#14: IntOp#2?;
-    constructor constructor#17(): Gate#5 {
-      this.check#14 = (null): IntOp#2?;
+  class Gate {
+    var check: IntOp?;
+    constructor constructor~7(): Gate {
+      this.check = (null): IntOp?;
     }
-    method allows#15(n#185: Int32): Boolean {
-      let c#186: IntOp#2? = this.check#14;
-      if (isNull(c#186)) {
+    method allows(n~4: Int32): Boolean {
+      let c: IntOp? = this.check;
+      if (isNull(c)) {
         return true;
       } else {
-        return %Int32.gt(((nonNull(c#186)): IntOp#2)(n#185), 0);
+        return %Int32.gt(((nonNull(c)): IntOp)(n~4), 0);
       }
     }
-    method passed#16(n#187: Int32): Int32 {
-      let c#188: IntOp#2? = this.check#14;
-      if (%Boolean.not(isNull(c#188))) {
-        return ((nonNull(c#188)): IntOp#2)(n#187);
+    method passed(n~5: Int32): Int32 {
+      let c~2: IntOp? = this.check;
+      if (%Boolean.not(isNull(c~2))) {
+        return ((nonNull(c~2)): IntOp)(n~5);
       } else {
-        return n#187;
+        return n~5;
       }
     }
   }
 
-  let gate#48: Gate#5;
+  let gate: Gate;
 
-  fn stringIsPalindrome#49(s#193: String): Boolean {
-    var i#194: StringIndex#164 = begin#170;
-    var j#195: StringIndex#164 = s#193.end#168();
-    ~loop#196: while (%Int32.lt(((upcast(i#194)): StringIndexOption#165).compareTo#173((upcast(j#195)): StringIndexOption#165), 0)) {
-      j#195 = s#193.prev#197(j#195);
-      if (%Boolean.not(%Int32.eq(s#193.get#174(i#194), s#193.get#174(j#195)))) {
+  fn stringIsPalindrome(s~3: String): Boolean {
+    var i~2: StringIndex = begin;
+    var j: StringIndex = s~3.end();
+    ~loop~4: while (%Int32.lt(((upcast(i~2)): StringIndexOption).compareTo((upcast(j)): StringIndexOption), 0)) {
+      j = s~3.prev(j);
+      if (%Boolean.not(%Int32.eq(s~3.get~2(i~2), s~3.get~2(j)))) {
         return false;
       }
-      i#194 = s#193.next#175(i#194);
+      i~2 = s~3.next(i~2);
     }
     return true;
   }
 
-  fn intOrZero#50(n#198: Int32?): Int32 {
+  fn intOrZero(n~6: Int32?): Int32 {
     {
-      if (isNull(n#198)) {
+      if (isNull(n~6)) {
         return 0;
       } else {
-        return (nonNull(n#198)): Int32;
+        return (nonNull(n~6)): Int32;
       }
     }
   }
 
-  fn listFirstOr#51<T#52>(ls#199: List#26<T#52>, d#200: T#52): T#52 {
-    if (ls#199.isEmpty#201()) {
-      return d#200;
+  fn listFirstOr<T~9>(ls: List<T~9>, d~2: T~9): T~9 {
+    if (ls.isEmpty()) {
+      return d~2;
     } else {
-      return ls#199.get#109(0);
+      return ls.get(0);
     }
   }
 
-  fn stringPadded#53(s#202: String, n#203: Int32, fill#204?: String?): String {
-    let fill#205: String = (coalesce(fill#204, ".")): String;
-    var out#206: String = s#202;
+  fn stringPadded(s~4: String, n~7: Int32, fill?: String?): String {
+    let fill~2: String = (coalesce(fill, ".")): String;
+    var out: String = s~4;
     {
-      var i#207: Int32 = 0;
-      ~loop#208: while (%Int32.lt(i#207, n#203)) {
-        out#206 = %String.cat(out#206, fill#205);
-        i#207 = %Int32.add(i#207, 1);
+      var i~3: Int32 = 0;
+      ~loop~5: while (%Int32.lt(i~3, n~7)) {
+        out = %String.cat(out, fill~2);
+        i~3 = %Int32.add(i~3, 1);
       }
     }
-    return out#206;
+    return out;
   }
 
-  fn gatePassed#54(g#209: Gate#5, s#210: String): String {
-    return %String.cat(%String.cat(s#210, " "), g#209.allows#15(1).toString#190());
+  fn gatePassed(g~2: Gate, s~5: String): String {
+    return %String.cat(%String.cat(s~5, " "), g~2.allows(1).toString~2());
   }
 
-  let none#55: Int32?;
+  let none: Int32?;
 
-  let tags#56: List#26<String>;
+  let tags: List<String>;
 
-  let digits#57: String;
+  let digits: String;
 
-  let named#66: Map#58<String, Int32>;
+  let named: Map<String, Int32>;
 
-  let entries#67: List#26<String>;
+  let entries: List<String>;
 
-  fn listFirstThrough#68<T#69, O#70>(ls#233: List#26<T#69>, f#234: fn (T#69): O#70): O#70 {
-    return f#234(ls#233.get#109(0));
+  fn listFirstThrough<T~10, O~3>(ls~2: List<T~10>, f~3: fn (T~10): O~3): O~3 {
+    return f~3(ls~2.get(0));
   }
 
-  let hashed#71: String;
+  let hashed: String;
 
-  let bumped#72: Int32;
+  let bumped: Int32;
 
   init {
-    init ~console#90 = getConsole#239(omitted);
-    init counter#22 = makeCounter#18(10);
-    counter#22();
-    ~console#90.log#89(%String.cat("count ", counter#22().toString#85(omitted)));
-    init other#23 = makeCounter#18(0);
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("other ", other#23().toString#85(omitted)), " count "), counter#22().toString#85(omitted)));
-    init addTwo#24 = twice#19((ref(addOne#21)): IntOp#2);
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("twice ", addTwo#24(5).toString#85(omitted)), " "), applyTo#20((ref(addOne#21)): IntOp#2, 1).toString#85(omitted)));
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("triple ", applyTo#20((ref(triple#8)): IntOp#2, 4).toString#85(omitted)), " "), twice#19((ref(triple#8)): IntOp#2)(2).toString#85(omitted)));
-    init ns#30 = (list(5, 2, 8, 1, 4)): List#26<Int32>;
-    init doubled#31 = listedMap#91<Int32, Int32>((upcast(ns#30)): Listed#28<Int32>, (fn ~fn#94(n#95: Int32): Int32 {
-      return %Int32.mul(n#95, 2);
+    init ~console = getConsole(omitted);
+    init counter = makeCounter(10);
+    counter();
+    ~console.log(%String.cat("count ", counter().toString(omitted)));
+    init other = makeCounter(0);
+    ~console.log(%String.cat(%String.cat(%String.cat("other ", other().toString(omitted)), " count "), counter().toString(omitted)));
+    init addTwo = twice((ref(addOne)): IntOp);
+    ~console.log(%String.cat(%String.cat(%String.cat("twice ", addTwo(5).toString(omitted)), " "), applyTo((ref(addOne)): IntOp, 1).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("triple ", applyTo((ref(triple)): IntOp, 4).toString(omitted)), " "), twice((ref(triple)): IntOp)(2).toString(omitted)));
+    init ns = (list(5, 2, 8, 1, 4)): List<Int32>;
+    init doubled = listedMap<Int32, Int32>((upcast(ns)): Listed<Int32>, (fn ~fn~5(n~8: Int32): Int32 {
+      return %Int32.mul(n~8, 2);
     }): fn (Int32): Int32);
-    init big#32 = doubled#31.filter#96((fn ~fn#97(n#98: Int32): Boolean {
-      return %Int32.gt(n#98, 4);
+    init big = doubled.filter((fn ~fn~6(n~9: Int32): Boolean {
+      return %Int32.gt(n~9, 4);
     }): fn (Int32): Boolean);
-    ~console#90.log#89(big#32.join#99(", ", (fn ~fn#100(n#101: Int32): String {
-      return n#101.toString#85(omitted);
+    ~console.log(big.join(", ", (fn ~fn~7(n~10: Int32): String {
+      return n~10.toString(omitted);
     }): fn (Int32): String));
-    init order#33 = ns#30.sorted#102((fn ~fn#103(a#104: Int32, b#105: Int32): Int32 {
-      return %Int32.sub(a#104, b#105);
+    init order = ns.sorted((fn ~fn~8(a: Int32, b: Int32): Int32 {
+      return %Int32.sub(a, b);
     }): fn (Int32, Int32): Int32);
-    ~console#90.log#89(order#33.join#99(" ", (fn ~fn#106(n#107: Int32): String {
-      return n#107.toString#85(omitted);
+    ~console.log(order.join(" ", (fn ~fn~9(n~11: Int32): String {
+      return n~11.toString(omitted);
     }): fn (Int32): String));
-    init total#34 = 0;
+    init total = 0;
     {
-      let ~length#110: Int32 = ns#30.length#108();
-      var ~i#111: Int32 = 0;
-      ~loop#112: while (%Int32.lt(~i#111, ~length#110)) {
-        let n#113: Int32 = ns#30.get#109(~i#111);
-        ~i#111 = %Int32.add(~i#111, 1);
-        total#34 = %Int32.add(total#34, n#113);
+      let ~length~2: Int32 = ns.length();
+      var ~i~2: Int32 = 0;
+      ~loop~6: while (%Int32.lt(~i~2, ~length~2)) {
+        let n~12: Int32 = ns.get(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
+        total = %Int32.add(total, n~12);
       }
     }
-    ~console#90.log#89(%String.cat("total ", total#34.toString#85(omitted)));
-    init button#35 = new constructor#13("hits", makeCounter#18(0));
-    button#35.press#12();
-    ~console#90.log#89(button#35.press#12());
-    init makers#38 = new constructor#114<Counter#1>();
+    ~console.log(%String.cat("total ", total.toString(omitted)));
+    init button = new constructor~6("hits", makeCounter(0));
+    button.press();
+    ~console.log(button.press());
+    init makers = new constructor<Counter>();
     {
-      var i#115: Int32 = 0;
-      ~loop#116: while (%Int32.lt(i#115, 3)) {
-        let k#117: Int32 = %Int32.mul(i#115, 10);
-        makers#38.add#118((fn ~fn#119(): Int32 [k#117] {
-          return k#117;
-        }): Counter#1, omitted);
-        i#115 = %Int32.add(i#115, 1);
+      var i~4: Int32 = 0;
+      ~loop~7: while (%Int32.lt(i~4, 3)) {
+        let k: Int32 = %Int32.mul(i~4, 10);
+        makers.add((fn ~fn~10(): Int32 [k] {
+          return k;
+        }): Counter, omitted);
+        i~4 = %Int32.add(i~4, 1);
       }
     }
-    ~console#90.log#89(makers#38.join#99(" ", (fn ~fn#120(c#121: Counter#1): String {
-      return c#121().toString#85(omitted);
-    }): fn (Counter#1): String));
-    drive#39(5, (fn generator ~fn#146(): SafeGenerator#40<Empty#44> {
-      let fs#147: ListBuilder#36<Counter#1> = new constructor#114<Counter#1>();
+    ~console.log(makers.join(" ", (fn ~fn~11(c~3: Counter): String {
+      return c~3().toString(omitted);
+    }): fn (Counter): String));
+    drive(5, (fn generator ~fn~12(): SafeGenerator<Empty> {
+      let fs: ListBuilder<Counter> = new constructor<Counter>();
       {
-        var i#148: Int32 = 0;
-        ~loop#149: while (%Int32.lt(i#148, 3)) {
-          let j#150: Int32 = %Int32.mul(i#148, 10);
-          fs#147.add#118((fn ~fn#151(): Int32 [j#150] {
-            return j#150;
-          }): Counter#1, omitted);
+        var i~5: Int32 = 0;
+        ~loop~8: while (%Int32.lt(i~5, 3)) {
+          let j~2: Int32 = %Int32.mul(i~5, 10);
+          fs.add((fn ~fn~13(): Int32 [j~2] {
+            return j~2;
+          }): Counter, omitted);
           yield;
-          fs#147.add#118((fn ~fn#152(): Int32 [j#150] {
-            return %Int32.add(j#150, 1);
-          }): Counter#1, omitted);
-          i#148 = %Int32.add(i#148, 1);
+          fs.add((fn ~fn~14(): Int32 [j~2] {
+            return %Int32.add(j~2, 1);
+          }): Counter, omitted);
+          i~5 = %Int32.add(i~5, 1);
         }
       }
-      ~console#90.log#89(fs#147.join#99(" ", (fn ~fn#153(c#154: Counter#1): String {
-        return c#154().toString#85(omitted);
-      }): fn (Counter#1): String));
+      ~console.log(fs.join(" ", (fn ~fn~15(c~4: Counter): String {
+        return c~4().toString(omitted);
+      }): fn (Counter): String));
       yield;
-    }): fn (): SafeGenerator#40<Empty#44>);
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("sum ", sumFrom#45(ns#30, 4).toString#85(omitted)), " doubles "), doubles#46("bookkeeper").toString#85(omitted)));
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("climb ", climb#47(0).toString#85(omitted)), " "), climb#47(1).toString#85(omitted)));
-    init gate#48 = new constructor#17();
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat("gate ", gate#48.allows#15(0).toString#190()), " "), gate#48.passed#16(4).toString#85(omitted)));
-    gate#48.check#14 = (asNullable((fn ~fn#191(x#192: Int32): Int32 {
-      return %Int32.sub(x#192, 1);
-    }): IntOp#2)): IntOp#2?;
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("gate ", gate#48.allows#15(1).toString#190()), " "), gate#48.allows#15(2).toString#190()), " "), gate#48.passed#16(4).toString#85(omitted)));
-    init none#55 = (if (gate#48.allows#15(0)) (asNullable(3)): Int32? else (null): Int32?): Int32?;
-    ~console#90.log#89(%String.cat(%String.cat(stringIsPalindrome#49("step on no pets").toString#190(), " "), stringIsPalindrome#49("steps").toString#190()));
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat(%String.cat(intOrZero#50(none#55).toString#85(omitted), " "), listFirstOr#51<Int32>((list(4, 5)): List#26<Int32>, 0).toString#85(omitted)), " "), listFirstOr#51<String>((list("x")): List#26<String>, "-")));
-    ~console#90.log#89(%String.cat(%String.cat(stringPadded#53("ab", 2, omitted), " "), stringPadded#53("ab", 1, (asNullable("*")): String?)));
-    ~console#90.log#89(%String.cat(%String.cat(gate#48.passed#16(4).toString#85(omitted), " "), gatePassed#54(gate#48, "gate")));
-    init tags#56 = listedMap#91<Int32, String>((upcast(ns#30)): Listed#28<Int32>, (fn ~fn#211(n#212: Int32): String {
-      return %String.cat(%String.cat("<", n#212.toString#85(omitted)), ">");
+    }): fn (): SafeGenerator<Empty>);
+    ~console.log(%String.cat(%String.cat(%String.cat("sum ", sumFrom(ns, 4).toString(omitted)), " doubles "), doubles("bookkeeper").toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("climb ", climb(0).toString(omitted)), " "), climb(1).toString(omitted)));
+    init gate = new constructor~7();
+    ~console.log(%String.cat(%String.cat(%String.cat("gate ", gate.allows(0).toString~2()), " "), gate.passed(4).toString(omitted)));
+    gate.check = (asNullable((fn ~fn~16(x~8: Int32): Int32 {
+      return %Int32.sub(x~8, 1);
+    }): IntOp)): IntOp?;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("gate ", gate.allows(1).toString~2()), " "), gate.allows(2).toString~2()), " "), gate.passed(4).toString(omitted)));
+    init none = (if (gate.allows(0)) (asNullable(3)): Int32? else (null): Int32?): Int32?;
+    ~console.log(%String.cat(%String.cat(stringIsPalindrome("step on no pets").toString~2(), " "), stringIsPalindrome("steps").toString~2()));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(intOrZero(none).toString(omitted), " "), listFirstOr<Int32>((list(4, 5)): List<Int32>, 0).toString(omitted)), " "), listFirstOr<String>((list("x")): List<String>, "-")));
+    ~console.log(%String.cat(%String.cat(stringPadded("ab", 2, omitted), " "), stringPadded("ab", 1, (asNullable("*")): String?)));
+    ~console.log(%String.cat(%String.cat(gate.passed(4).toString(omitted), " "), gatePassed(gate, "gate")));
+    init tags = listedMap<Int32, String>((upcast(ns)): Listed<Int32>, (fn ~fn~17(n~13: Int32): String {
+      return %String.cat(%String.cat("<", n~13.toString(omitted)), ">");
     }): fn (Int32): String);
-    init digits#57 = listedReduceFrom#213<Int32, String>((upcast(ns#30)): Listed#28<Int32>, "", (fn ~fn#216(s#217: String, n#218: Int32): String {
-      return %String.cat(s#217, n#218.toString#85(omitted));
+    init digits = listedReduceFrom<Int32, String>((upcast(ns)): Listed<Int32>, "", (fn ~fn~18(s~6: String, n~14: Int32): String {
+      return %String.cat(s~6, n~14.toString(omitted));
     }): fn (String, Int32): String);
-    init named#66 = new constructor#219<String, Int32>((list(new constructor#223<String, Int32>("a", 1), new constructor#223<String, Int32>("b", 2))): List#26<Pair#220<String, Int32>>);
-    init entries#67 = mappedToListWith#224<String, Int32, String>((upcast(named#66)): Mapped#63<String, Int32>, (fn ~fn#228(k#229: String, v#230: Int32): String {
-      return %String.cat(%String.cat(k#229, "="), v#230.toString#85(omitted));
+    init named = new constructor~2<String, Int32>((list(new constructor~4<String, Int32>("a", 1), new constructor~4<String, Int32>("b", 2))): List<Pair<String, Int32>>);
+    init entries = mappedToListWith<String, Int32, String>((upcast(named)): Mapped<String, Int32>, (fn ~fn~19(k~2: String, v: Int32): String {
+      return %String.cat(%String.cat(k~2, "="), v.toString(omitted));
     }): fn (String, Int32): String);
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tags#56.get#109(0), tags#56.get#109(4)), " "), digits#57), " "), entries#67.join#99(",", (fn ~fn#231(e#232: String): String {
-      return e#232;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tags.get(0), tags.get(4)), " "), digits), " "), entries.join(",", (fn ~fn~20(e: String): String {
+      return e;
     }): fn (String): String)));
-    init hashed#71 = listFirstThrough#68<Int32, String>((list(3)): List#26<Int32>, (fn ~fn#235(n#236: Int32): String {
-      return %String.cat("#", n#236.toString#85(omitted));
+    init hashed = listFirstThrough<Int32, String>((list(3)): List<Int32>, (fn ~fn~21(n~15: Int32): String {
+      return %String.cat("#", n~15.toString(omitted));
     }): fn (Int32): String);
-    init bumped#72 = listFirstThrough#68<Int32, Int32>((list(3)): List#26<Int32>, (fn ~fn#237(n#238: Int32): Int32 {
-      return %Int32.add(n#238, 1);
+    init bumped = listFirstThrough<Int32, Int32>((list(3)): List<Int32>, (fn ~fn~22(n~16: Int32): Int32 {
+      return %Int32.add(n~16, 1);
     }): fn (Int32): Int32);
-    ~console#90.log#89(%String.cat(%String.cat(%String.cat(%String.cat(hashed#71, " "), bumped#72.toString#85(omitted)), " "), listFirstOr#51<Int32>((list(4, 5)): List#26<Int32>, 0).toString#85(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(hashed, " "), bumped.toString(omitted)), " "), listFirstOr<Int32>((list(4, 5)): List<Int32>, 0).toString(omitted)));
   }
 }

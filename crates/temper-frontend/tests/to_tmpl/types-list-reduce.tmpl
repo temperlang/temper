@@ -1,57 +1,57 @@
 tmpl 1 model 1 library reduce 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  class List#2<T#3> extends Listed#4<T#3> {}
-  interface Listed#4<T#5> {
-    connected method reduce#11(accumulate: fn (T#5, T#5): T#5): T#5;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {
+    connected method reduce(accumulate: fn (T~2, T~2): T~2): T~2;
   }
-  connected fn listedReduceFrom#15<T#16, O#17>(listed: Listed#4<T#16>, initial: O#17, accumulate: fn (O#17, T#16): O#17): O#17;
-  class Int32#21 {
-    connected method toString#22(radix?: Int32): String;
+  connected fn listedReduceFrom<T~3, O>(listed: Listed<T~3>, initial: O, accumulate: fn (O, T~3): O): O;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#23 {
-    connected method log#24(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Boolean#33 {
-    connected method toString#34(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  connected fn getConsole#37(name?: String): Console#23;
+  connected fn getConsole(name?: String): Console;
 }
 
-module reduce#0 {
-  let ~console#25: Console#23;
+module reduce~2 {
+  let ~console: Console;
 
-  let vals#6: List#2<Int32>;
+  let vals: List<Int32>;
 
-  let sum#7: Int32;
+  let sum: Int32;
 
-  let poorReverseJoin#8: String;
+  let poorReverseJoin: String;
 
-  fn all#9<T#10>(items#26: Listed#4<T#10>, check#27: fn (T#10): Boolean): Boolean {
-    return listedReduceFrom#15<T#10, Boolean>(items#26, true, (fn ~fn#28(result#29: Boolean, it#30: T#10): Boolean [check#27] {
-      if (result#29) {
-        return check#27(it#30);
+  fn all<T~4>(items: Listed<T~4>, check: fn (T~4): Boolean): Boolean {
+    return listedReduceFrom<T~4, Boolean>(items, true, (fn ~fn(result: Boolean, it: T~4): Boolean [check] {
+      if (result) {
+        return check(it);
       } else {
         return false;
       }
-    }): fn (Boolean, T#10): Boolean);
+    }): fn (Boolean, T~4): Boolean);
   }
 
   init {
-    init ~console#25 = getConsole#37(omitted);
-    init vals#6 = (list(2, 3, 4)): List#2<Int32>;
-    init sum#7 = vals#6.reduce#11((fn ~fn#12(sum#13: Int32, n#14: Int32): Int32 {
-      return %Int32.add(sum#13, n#14);
+    init ~console = getConsole(omitted);
+    init vals = (list(2, 3, 4)): List<Int32>;
+    init sum = vals.reduce((fn ~fn~2(sum~2: Int32, n: Int32): Int32 {
+      return %Int32.add(sum~2, n);
     }): fn (Int32, Int32): Int32);
-    init poorReverseJoin#8 = listedReduceFrom#15<Int32, String>((upcast(vals#6)): Listed#4<Int32>, "", (fn ~fn#18(text#19: String, n#20: Int32): String {
-      return %String.cat(n#20.toString#22(omitted), text#19);
+    init poorReverseJoin = listedReduceFrom<Int32, String>((upcast(vals)): Listed<Int32>, "", (fn ~fn~3(text: String, n~2: Int32): String {
+      return %String.cat(n~2.toString(omitted), text);
     }): fn (String, Int32): String);
-    ~console#25.log#24(%String.cat(%String.cat(%String.cat("Reductions: ", sum#7.toString#22(omitted)), " "), poorReverseJoin#8));
-    ~console#25.log#24(%String.cat("All even: ", all#9<Int32>((upcast(vals#6)): Listed#4<Int32>, (fn ~fn#31(n#32: Int32): Boolean {
-      return %Int32.eq(%Int32.modSafe(n#32, 2), 0);
-    }): fn (Int32): Boolean).toString#34()));
-    ~console#25.log#24(%String.cat("All positive: ", all#9<Int32>((upcast(vals#6)): Listed#4<Int32>, (fn ~fn#35(n#36: Int32): Boolean {
-      return %Int32.gt(n#36, 0);
-    }): fn (Int32): Boolean).toString#34()));
+    ~console.log(%String.cat(%String.cat(%String.cat("Reductions: ", sum.toString(omitted)), " "), poorReverseJoin));
+    ~console.log(%String.cat("All even: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~4(n~3: Int32): Boolean {
+      return %Int32.eq(%Int32.modSafe(n~3, 2), 0);
+    }): fn (Int32): Boolean).toString~2()));
+    ~console.log(%String.cat("All positive: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~5(n~4: Int32): Boolean {
+      return %Int32.gt(n~4, 0);
+    }): fn (Int32): Boolean).toString~2()));
   }
 }

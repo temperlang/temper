@@ -1,127 +1,127 @@
 tmpl 1 model 1 library defaulting 0.0.0
 
-uses `temper-core`#19 0.0.0-alpha.0.0 {
-  interface Console#20 {
-    connected method log#21(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#23 {
-    connected method toString#24(radix?: Int32): String;
-    connected method max#51(other: Int32): Int32;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+    connected method max(other: Int32): Int32;
   }
-  class String#37 {
-    connected get isEmpty#38(): Boolean;
-    connected method countBetween#42(begin: StringIndex#43, end: StringIndex#43): Int32;
-    connected static let begin#45: StringIndex#43;
-    connected get end#46(): StringIndex#43;
+  class String {
+    connected get isEmpty(): Boolean;
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
   }
-  class Boolean#39 {
-    connected method toString#40(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  class StringIndex#43 extends StringIndexOption#44 {}
-  interface StringIndexOption#44 {}
-  connected fn getConsole#52(name?: String): Console#20;
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module defaulting#0 {
-  let ~console#22: Console#20;
+module defaulting {
+  let ~console: Console;
 
-  var fCalls#8: Int32;
+  var fCalls: Int32;
 
-  fn f#9(): Int32 {
-    fCalls#8 = %Int32.add(fCalls#8, 1);
+  fn f(): Int32 {
+    fCalls = %Int32.add(fCalls, 1);
     return 42;
   }
 
-  fn g#10(x#17?: Int32?): Int32 {
-    let x#18: Int32 = (coalesce(x#17, f#9())): Int32;
-    return x#18;
+  fn g(x?: Int32?): Int32 {
+    let x~2: Int32 = (coalesce(x, f())): Int32;
+    return x~2;
   }
 
-  fn noInline#11(): Int32? {
-    ~console#22.log#21("noInline");
+  fn noInline(): Int32? {
+    ~console.log("noInline");
     return (null): Int32?;
   }
 
-  class Thing#1 {
-    constructor constructor#5(): Thing#1 {}
-    method say#3(a#25?: String?, b#26?: String?): Void {
-      let a#27: String = (coalesce(a#25, "")): String;
-      let b#28: String = (coalesce(b#26, "")): String;
-      ~console#22.log#21(%String.cat(%String.cat("saying ", a#27), b#28));
+  class Thing {
+    constructor constructor(): Thing {}
+    method say(a?: String?, b?: String?): Void {
+      let a~2: String = (coalesce(a, "")): String;
+      let b~2: String = (coalesce(b, "")): String;
+      ~console.log(%String.cat(%String.cat("saying ", a~2), b~2));
     }
-    static fn sayStatic#4(a#29: String, b#30?: String?): Void {
-      let b#31: String = (coalesce(b#30, "")): String;
-      ~console#22.log#21(%String.cat(%String.cat("static ", a#29), b#31));
-    }
-  }
-
-  var inked#12: Int32;
-
-  class StringHolder#2 {
-    let string#6: String;
-    constructor constructor#7(string#32: String): StringHolder#2 {
-      this.string#6 = string#32;
+    static fn sayStatic(a~3: String, b~3?: String?): Void {
+      let b~4: String = (coalesce(b~3, "")): String;
+      ~console.log(%String.cat(%String.cat("static ", a~3), b~4));
     }
   }
 
-  fn maybeEmpty#13(a#33: StringHolder#2?): String {
-    inked#12 = %Int32.add(inked#12, 1);
+  var inked: Int32;
+
+  class StringHolder {
+    let string: String;
+    constructor constructor~2(string~2: String): StringHolder {
+      this.string = string~2;
+    }
+  }
+
+  fn maybeEmpty(a~4: StringHolder?): String {
+    inked = %Int32.add(inked, 1);
     {
-      let subject#34: String? = (value { let subject#35: Boolean? = (value { let subject#36: String? = (if (isNull(a#33)) (null): String? else (asNullable(((nonNull(a#33)): StringHolder#2).string#6)): String?): String?; (if (isNull(subject#36)) (null): Boolean? else (asNullable(((nonNull(subject#36)): String).isEmpty#38())): Boolean?): Boolean? }): Boolean?; (if (isNull(subject#35)) (null): String? else (asNullable(((nonNull(subject#35)): Boolean).toString#40())): String?): String? }): String?;
-      if (isNull(subject#34)) {
+      let subject: String? = (value { let subject~2: Boolean? = (value { let subject~3: String? = (if (isNull(a~4)) (null): String? else (asNullable(((nonNull(a~4)): StringHolder).string)): String?): String?; (if (isNull(subject~3)) (null): Boolean? else (asNullable(((nonNull(subject~3)): String).isEmpty())): Boolean?): Boolean? }): Boolean?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Boolean).toString~2())): String?): String? }): String?;
+      if (isNull(subject)) {
         return "null";
       } else {
-        return (nonNull(subject#34)): String;
+        return (nonNull(subject)): String;
       }
     }
   }
 
-  fn maybeLength#14(a#41: String?): Int32? {
-    inked#12 = %Int32.add(inked#12, 1);
+  fn maybeLength(a~5: String?): Int32? {
+    inked = %Int32.add(inked, 1);
     {
-      if (isNull(a#41)) {
+      if (isNull(a~5)) {
         return (null): Int32?;
       } else {
-        return (asNullable(((nonNull(a#41)): String).countBetween#42(begin#45, ((nonNull(a#41)): String).end#46()))): Int32?;
+        return (asNullable(((nonNull(a~5)): String).countBetween(begin, ((nonNull(a~5)): String).end()))): Int32?;
       }
     }
   }
 
-  fn maybeInc#15(): Int32? {
-    if (%Int32.eq(inked#12, 10)) {
+  fn maybeInc(): Int32? {
+    if (%Int32.eq(inked, 10)) {
       return (null): Int32?;
     } else {
-      inked#12 = %Int32.add(inked#12, 1);
-      return (asNullable(inked#12)): Int32?;
+      inked = %Int32.add(inked, 1);
+      return (asNullable(inked)): Int32?;
     }
   }
 
-  fn chainMore#16(a#48: String?): String {
-    return ((value { let subject#49: Int32? = (value { let subject#50: Int32? = maybeLength#14(a#48); (if (isNull(subject#50)) (null): Int32? else (asNullable(((nonNull(subject#50)): Int32).max#51(0))): Int32?): Int32? }): Int32?; (if (isNull(subject#49)) %Int32.neg(1) else (nonNull(subject#49)): Int32): Int32 }): Int32).toString#24(omitted);
+  fn chainMore(a~6: String?): String {
+    return ((value { let subject~4: Int32? = (value { let subject~5: Int32? = maybeLength(a~6); (if (isNull(subject~5)) (null): Int32? else (asNullable(((nonNull(subject~5)): Int32).max(0))): Int32?): Int32? }): Int32?; (if (isNull(subject~4)) %Int32.neg(1) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString(omitted);
   }
 
   init {
-    init ~console#22 = getConsole#52(omitted);
-    init fCalls#8 = 0;
-    ~console#22.log#21(%String.cat("fCalls=", fCalls#8.toString#24(omitted)));
-    ~console#22.log#21(%String.cat("g(   )=", g#10(omitted).toString#24(omitted)));
-    ~console#22.log#21(%String.cat("fCalls=", fCalls#8.toString#24(omitted)));
-    ~console#22.log#21(%String.cat("g(123)=", g#10((asNullable(123)): Int32?).toString#24(omitted)));
-    ~console#22.log#21(%String.cat("fCalls=", fCalls#8.toString#24(omitted)));
-    ~console#22.log#21(%String.cat("g(null)=", g#10(noInline#11()).toString#24(omitted)));
-    ~console#22.log#21(%String.cat("fCalls=", fCalls#8.toString#24(omitted)));
-    new constructor#5().say#3((asNullable("hi")): String?, omitted);
-    new constructor#5().say#3((null): String?, (asNullable("there")): String?);
-    new constructor#5().say#3((asNullable("by")): String?, (asNullable("e")): String?);
-    sayStatic#4("yall", omitted);
-    init inked#12 = 0;
-    ~console#22.log#21(%String.cat("maybeInc() -> ", ((value { let subject#47: Int32? = maybeInc#15(); (if (isNull(subject#47)) %Int32.neg(1) else (nonNull(subject#47)): Int32): Int32 }): Int32).toString#24(omitted)));
-    ~console#22.log#21(%String.cat("inked: ", inked#12.toString#24(omitted)));
-    ~console#22.log#21(%String.cat("lengthish \"ab\": ", chainMore#16((asNullable("ab")): String?)));
-    ~console#22.log#21(%String.cat("lengthish null: ", chainMore#16((null): String?)));
-    ~console#22.log#21(%String.cat("inked: ", inked#12.toString#24(omitted)));
-    ~console#22.log#21(%String.cat("maybeEmpty \"\": ", maybeEmpty#13((asNullable(new constructor#7(""))): StringHolder#2?)));
-    ~console#22.log#21(%String.cat("maybeEmpty null: ", maybeEmpty#13((null): StringHolder#2?)));
-    ~console#22.log#21(%String.cat("inked: ", inked#12.toString#24(omitted)));
+    init ~console = getConsole(omitted);
+    init fCalls = 0;
+    ~console.log(%String.cat("fCalls=", fCalls.toString(omitted)));
+    ~console.log(%String.cat("g(   )=", g(omitted).toString(omitted)));
+    ~console.log(%String.cat("fCalls=", fCalls.toString(omitted)));
+    ~console.log(%String.cat("g(123)=", g((asNullable(123)): Int32?).toString(omitted)));
+    ~console.log(%String.cat("fCalls=", fCalls.toString(omitted)));
+    ~console.log(%String.cat("g(null)=", g(noInline()).toString(omitted)));
+    ~console.log(%String.cat("fCalls=", fCalls.toString(omitted)));
+    new constructor().say((asNullable("hi")): String?, omitted);
+    new constructor().say((null): String?, (asNullable("there")): String?);
+    new constructor().say((asNullable("by")): String?, (asNullable("e")): String?);
+    sayStatic("yall", omitted);
+    init inked = 0;
+    ~console.log(%String.cat("maybeInc() -> ", ((value { let subject~6: Int32? = maybeInc(); (if (isNull(subject~6)) %Int32.neg(1) else (nonNull(subject~6)): Int32): Int32 }): Int32).toString(omitted)));
+    ~console.log(%String.cat("inked: ", inked.toString(omitted)));
+    ~console.log(%String.cat("lengthish \"ab\": ", chainMore((asNullable("ab")): String?)));
+    ~console.log(%String.cat("lengthish null: ", chainMore((null): String?)));
+    ~console.log(%String.cat("inked: ", inked.toString(omitted)));
+    ~console.log(%String.cat("maybeEmpty \"\": ", maybeEmpty((asNullable(new constructor~2(""))): StringHolder?)));
+    ~console.log(%String.cat("maybeEmpty null: ", maybeEmpty((null): StringHolder?)));
+    ~console.log(%String.cat("inked: ", inked.toString(omitted)));
   }
 }

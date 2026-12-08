@@ -1,212 +1,212 @@
 tmpl 1 model 1 library locals 0.0.0
 
-uses `temper-core`#6 0.0.0-alpha.0.0 {
-  class ListBuilder#7<T#8> extends Listed#9<T#8> {
-    connected constructor constructor#35(): ListBuilder#7<T#8>;
-    connected method add#36(newValue: T#8, at?: Int32): Void;
-    connected get length#121(): Int32;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class ListBuilder<T> extends Listed<T> {
+    connected constructor constructor(): ListBuilder<T>;
+    connected method add(newValue: T, at?: Int32): Void;
+    connected get length(): Int32;
   }
-  interface Listed#9<T#10> {
-    connected get length#40(): Int32;
-    connected method get#43(index: Int32): T#10;
-    connected method join#44(separator: String, stringify: fn (T#10): String): String;
-    connected method filter#82(predicate: fn (T#10): Boolean): List#26<T#10>;
+  interface Listed<T~2> {
+    connected get length~2(): Int32;
+    connected method get(index: Int32): T~2;
+    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
   }
-  class List#26<T#27> extends Listed#9<T#27> {
-    connected get length#85(): Int32;
-    connected method get#97(index: Int32): T#27;
+  class List<T~3> extends Listed<T~3> {
+    connected get length~3(): Int32;
+    connected method get~2(index: Int32): T~3;
   }
-  class Int32#41 {
-    connected method toString#42(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn listedMap#53<T#54, O#55>(listed: Listed#9<T#54>, transform: fn (T#54): O#55): List#26<O#55>;
-  interface Console#58 {
-    connected method log#59(message: String): Void;
+  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: fn (T~4): O): List<O>;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#129(name?: String): Console#58;
+  connected fn getConsole(name?: String): Console;
 }
 
-module locals#0 {
-  let ~console#60: Console#58;
+module locals {
+  let ~console: Console;
 
-  fn show#15(x#33: Listed#9<Int32>): String {
-    let s#34: ListBuilder#7<String> = new constructor#35<String>();
-    s#34.add#36("[", omitted);
-    var c#37: String = "";
+  fn show(x: Listed<Int32>): String {
+    let s: ListBuilder<String> = new constructor<String>();
+    s.add("[", omitted);
+    var c: String = "";
     {
-      var i#38: Int32 = 0;
-      ~loop#39: while (%Int32.lt(i#38, x#33.length#40())) {
-        s#34.add#36(c#37, omitted);
-        s#34.add#36(x#33.get#43(i#38).toString#42(omitted), omitted);
-        c#37 = ", ";
-        i#38 = %Int32.add(i#38, 1);
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, x.length~2())) {
+        s.add(c, omitted);
+        s.add(x.get(i).toString(omitted), omitted);
+        c = ", ";
+        i = %Int32.add(i, 1);
       }
     }
-    s#34.add#36("]", omitted);
-    return s#34.join#44("", (fn ~fn#45(v#46: String): String {
-      return v#46;
+    s.add("]", omitted);
+    return s.join("", (fn ~fn(v: String): String {
+      return v;
     }): fn (String): String);
   }
 
-  fn nestBlock#16<T#17>(b#47: fn (): T#17): T#17 {
-    return b#47();
+  fn nestBlock<T~5>(b: fn (): T~5): T~5 {
+    return b();
   }
 
-  fn nestBlockVoid#18(b#48: fn (): Void): Void {
-    b#48();
+  fn nestBlockVoid(b~2: fn (): Void): Void {
+    b~2();
   }
 
-  fn constantCapture#19(x#49: Listed#9<Int32>, a#50: Int32): Void {
-    let b#51: Int32 = %Int32.mul(a#50, 1);
-    let out#52: List#26<Int32> = listedMap#53<Int32, Int32>(x#49, (fn ~fn#56(n#57: Int32): Int32 [b#51] {
-      return %Int32.add(n#57, b#51);
+  fn constantCapture(x~2: Listed<Int32>, a: Int32): Void {
+    let b~3: Int32 = %Int32.mul(a, 1);
+    let out: List<Int32> = listedMap<Int32, Int32>(x~2, (fn ~fn~2(n: Int32): Int32 [b~3] {
+      return %Int32.add(n, b~3);
     }): fn (Int32): Int32);
-    ~console#60.log#59(%String.cat("constantCapture = ", show#15((upcast(out#52)): Listed#9<Int32>)));
+    ~console.log(%String.cat("constantCapture = ", show((upcast(out)): Listed<Int32>)));
   }
 
-  fn constantCaptureNested#20(x#61: Listed#9<Int32>, a#62: Int32): Void {
-    let b#63: Int32 = %Int32.mul(a#62, 1);
-    let out#64: List#26<Int32> = nestBlock#16<List#26<Int32>>((fn ~fn#65(): List#26<Int32> [x#61, b#63] {
-      return listedMap#53<Int32, Int32>(x#61, (fn ~fn#66(n#67: Int32): Int32 [b#63] {
-        return %Int32.add(n#67, b#63);
+  fn constantCaptureNested(x~3: Listed<Int32>, a~2: Int32): Void {
+    let b~4: Int32 = %Int32.mul(a~2, 1);
+    let out~2: List<Int32> = nestBlock<List<Int32>>((fn ~fn~3(): List<Int32> [x~3, b~4] {
+      return listedMap<Int32, Int32>(x~3, (fn ~fn~4(n~2: Int32): Int32 [b~4] {
+        return %Int32.add(n~2, b~4);
       }): fn (Int32): Int32);
-    }): fn (): List#26<Int32>);
-    ~console#60.log#59(%String.cat("constantCaptureNested = ", show#15((upcast(out#64)): Listed#9<Int32>)));
+    }): fn (): List<Int32>);
+    ~console.log(%String.cat("constantCaptureNested = ", show((upcast(out~2)): Listed<Int32>)));
   }
 
-  fn mutableCapture#21(x#68: Listed#9<Int32>): Void {
-    var sum#69: Int32 = 0;
-    let out#70: List#26<Int32> = listedMap#53<Int32, Int32>(x#68, (fn ~fn#71(n#72: Int32): Int32 [sum#69] {
-      sum#69 = %Int32.add(sum#69, n#72);
-      return sum#69;
+  fn mutableCapture(x~4: Listed<Int32>): Void {
+    var sum: Int32 = 0;
+    let out~3: List<Int32> = listedMap<Int32, Int32>(x~4, (fn ~fn~5(n~3: Int32): Int32 [sum] {
+      sum = %Int32.add(sum, n~3);
+      return sum;
     }): fn (Int32): Int32);
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat("mutableCapture = ", show#15((upcast(out#70)): Listed#9<Int32>)), "; sum="), sum#69.toString#42(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat("mutableCapture = ", show((upcast(out~3)): Listed<Int32>)), "; sum="), sum.toString(omitted)));
   }
 
-  fn mutableCaptureNested#22(x#73: Listed#9<Int32>): Void {
-    var sum#74: Int32 = 0;
-    let out#75: List#26<Int32> = nestBlock#16<List#26<Int32>>((fn ~fn#76(): List#26<Int32> [x#73, sum#74] {
-      return listedMap#53<Int32, Int32>(x#73, (fn ~fn#77(n#78: Int32): Int32 [sum#74] {
-        sum#74 = %Int32.add(sum#74, n#78);
-        return sum#74;
+  fn mutableCaptureNested(x~5: Listed<Int32>): Void {
+    var sum~2: Int32 = 0;
+    let out~4: List<Int32> = nestBlock<List<Int32>>((fn ~fn~6(): List<Int32> [x~5, sum~2] {
+      return listedMap<Int32, Int32>(x~5, (fn ~fn~7(n~4: Int32): Int32 [sum~2] {
+        sum~2 = %Int32.add(sum~2, n~4);
+        return sum~2;
       }): fn (Int32): Int32);
-    }): fn (): List#26<Int32>);
-    ~console#60.log#59(%String.cat(%String.cat(%String.cat("mutableCaptureNested = ", show#15((upcast(out#75)): Listed#9<Int32>)), "; sum="), sum#74.toString#42(omitted)));
+    }): fn (): List<Int32>);
+    ~console.log(%String.cat(%String.cat(%String.cat("mutableCaptureNested = ", show((upcast(out~4)): Listed<Int32>)), "; sum="), sum~2.toString(omitted)));
   }
 
-  export fn thresh#23(values#79: Listed#9<Int32>, var value#80: Int32): Void {
-    value#80 = %Int32.add(value#80, 1);
-    let result#81: List#26<Int32> = values#79.filter#82((fn ~fn#83(it#84: Int32): Boolean [value#80] {
-      return %Int32.gt(it#84, value#80);
+  export fn thresh(values: Listed<Int32>, var value: Int32): Void {
+    value = %Int32.add(value, 1);
+    let result: List<Int32> = values.filter((fn ~fn~8(it: Int32): Boolean [value] {
+      return %Int32.gt(it, value);
     }): fn (Int32): Boolean);
-    ~console#60.log#59(%String.cat("thresh length = ", result#81.length#85().toString#42(omitted)));
+    ~console.log(%String.cat("thresh length = ", result.length~3().toString(omitted)));
   }
 
-  export fn thresh2#24(values#86: Listed#9<Int32>, value#87: Int32): Void {
-    var value#88: Int32 = value#87;
-    value#88 = %Int32.add(value#88, 1);
-    let result#89: List#26<Int32> = values#86.filter#82((fn ~fn#90(it#91: Int32): Boolean [value#88] {
-      return %Int32.gt(it#91, value#88);
+  export fn thresh2(values~2: Listed<Int32>, value~2: Int32): Void {
+    var value~3: Int32 = value~2;
+    value~3 = %Int32.add(value~3, 1);
+    let result~2: List<Int32> = values~2.filter((fn ~fn~9(it~2: Int32): Boolean [value~3] {
+      return %Int32.gt(it~2, value~3);
     }): fn (Int32): Boolean);
-    ~console#60.log#59(%String.cat("thresh2 length = ", result#89.length#85().toString#42(omitted)));
+    ~console.log(%String.cat("thresh2 length = ", result~2.length~3().toString(omitted)));
   }
 
-  fn selfRecursion#25(x#92: List#26<Int32>): Void {
-    let mapper#93: fn (Int32, ListBuilder#7<Int32>): Void = (fn ~fn#94(i#95: Int32, out#96: ListBuilder#7<Int32>): Void [x#92, mapper#93] {
-      if (%Int32.lt(i#95, x#92.length#85())) {
-        out#96.add#36(%Int32.mul(x#92.get#97(i#95), 2), omitted);
-        mapper#93(%Int32.add(i#95, 1), out#96);
+  fn selfRecursion(x~6: List<Int32>): Void {
+    let mapper: fn (Int32, ListBuilder<Int32>): Void = (fn ~fn~10(i~2: Int32, out~5: ListBuilder<Int32>): Void [x~6, mapper] {
+      if (%Int32.lt(i~2, x~6.length~3())) {
+        out~5.add(%Int32.mul(x~6.get~2(i~2), 2), omitted);
+        mapper(%Int32.add(i~2, 1), out~5);
       }
-    }): fn (Int32, ListBuilder#7<Int32>): Void;
-    let out#98: ListBuilder#7<Int32> = new constructor#35<Int32>();
-    mapper#93(0, out#98);
-    ~console#60.log#59(%String.cat("selfRecursion = ", show#15((upcast(out#98)): Listed#9<Int32>)));
+    }): fn (Int32, ListBuilder<Int32>): Void;
+    let out~6: ListBuilder<Int32> = new constructor<Int32>();
+    mapper(0, out~6);
+    ~console.log(%String.cat("selfRecursion = ", show((upcast(out~6)): Listed<Int32>)));
   }
 
-  fn selfRecursionNested#28(x#99: List#26<Int32>): Void {
-    let mapper#100: fn (Int32, ListBuilder#7<Int32>): Void = (fn ~fn#101(i#102: Int32, out#103: ListBuilder#7<Int32>): Void [x#99, mapper#100] {
-      nestBlockVoid#18((fn ~fn#104(): Void [x#99, mapper#100, i#102, out#103] {
-        if (%Int32.lt(i#102, x#99.length#85())) {
-          out#103.add#36(%Int32.mul(x#99.get#97(i#102), 2), omitted);
-          mapper#100(%Int32.add(i#102, 1), out#103);
+  fn selfRecursionNested(x~7: List<Int32>): Void {
+    let mapper~2: fn (Int32, ListBuilder<Int32>): Void = (fn ~fn~11(i~3: Int32, out~7: ListBuilder<Int32>): Void [x~7, mapper~2] {
+      nestBlockVoid((fn ~fn~12(): Void [x~7, mapper~2, i~3, out~7] {
+        if (%Int32.lt(i~3, x~7.length~3())) {
+          out~7.add(%Int32.mul(x~7.get~2(i~3), 2), omitted);
+          mapper~2(%Int32.add(i~3, 1), out~7);
         }
       }): fn (): Void);
-    }): fn (Int32, ListBuilder#7<Int32>): Void;
-    let out#105: ListBuilder#7<Int32> = new constructor#35<Int32>();
-    mapper#100(0, out#105);
-    ~console#60.log#59(%String.cat("selfRecursionNested = ", show#15((upcast(out#105)): Listed#9<Int32>)));
+    }): fn (Int32, ListBuilder<Int32>): Void;
+    let out~8: ListBuilder<Int32> = new constructor<Int32>();
+    mapper~2(0, out~8);
+    ~console.log(%String.cat("selfRecursionNested = ", show((upcast(out~8)): Listed<Int32>)));
   }
 
-  fn mutualRecursion#29(x#106: List#26<Int32>): Void {
-    let walker#108: fn (Int32, ListBuilder#7<Int32>): Void = (fn ~fn#109(i#110: Int32, out#111: ListBuilder#7<Int32>): Void [x#106, putter#107] {
-      if (%Int32.lt(i#110, x#106.length#85())) {
-        putter#107(i#110, out#111);
+  fn mutualRecursion(x~8: List<Int32>): Void {
+    let walker: fn (Int32, ListBuilder<Int32>): Void = (fn ~fn~13(i~4: Int32, out~9: ListBuilder<Int32>): Void [x~8, putter] {
+      if (%Int32.lt(i~4, x~8.length~3())) {
+        putter(i~4, out~9);
       }
-    }): fn (Int32, ListBuilder#7<Int32>): Void;
-    let putter#107: fn (Int32, ListBuilder#7<Int32>): Void = (fn ~fn#112(i#113: Int32, out#114: ListBuilder#7<Int32>): Void [x#106, walker#108] {
-      out#114.add#36(%Int32.mul(x#106.get#97(i#113), 2), omitted);
-      walker#108(%Int32.add(i#113, 1), out#114);
-    }): fn (Int32, ListBuilder#7<Int32>): Void;
-    let out#115: ListBuilder#7<Int32> = new constructor#35<Int32>();
-    walker#108(0, out#115);
-    ~console#60.log#59(%String.cat("mutualRecursion = ", show#15((upcast(out#115)): Listed#9<Int32>)));
+    }): fn (Int32, ListBuilder<Int32>): Void;
+    let putter: fn (Int32, ListBuilder<Int32>): Void = (fn ~fn~14(i~5: Int32, out~10: ListBuilder<Int32>): Void [x~8, walker] {
+      out~10.add(%Int32.mul(x~8.get~2(i~5), 2), omitted);
+      walker(%Int32.add(i~5, 1), out~10);
+    }): fn (Int32, ListBuilder<Int32>): Void;
+    let out~11: ListBuilder<Int32> = new constructor<Int32>();
+    walker(0, out~11);
+    ~console.log(%String.cat("mutualRecursion = ", show((upcast(out~11)): Listed<Int32>)));
   }
 
-  fun interface Handler#1<T#3> {
-    abstract method apply#5(item#116: T#3): Void;
+  fun interface Handler<T~6> {
+    abstract method apply(item: T~6): Void;
   }
 
-  class Hub#2<T#4> {
-    private let handlers#11: ListBuilder#7<Handler#1<T#4>>;
-    constructor constructor#14(): Hub#2<T#4> {
-      this.handlers#11 = new constructor#35<Handler#1<T#4>>();
+  class Hub<T~7> {
+    private let handlers: ListBuilder<Handler<T~7>>;
+    constructor constructor~2(): Hub<T~7> {
+      this.handlers = new constructor<Handler<T~7>>();
     }
-    method onAction#12(handler#117: Handler#1<T#4>): Void {
-      this.handlers#11.add#36(handler#117, omitted);
+    method onAction(handler: Handler<T~7>): Void {
+      this.handlers.add(handler, omitted);
     }
-    method actionPerformed#13(item#118: T#4): Void {
+    method actionPerformed(item~2: T~7): Void {
       {
-        var i#119: Int32 = 0;
-        ~loop#120: while (%Int32.lt(i#119, this.handlers#11.length#121())) {
-          this.handlers#11.get#43(i#119)(item#118);
-          i#119 = %Int32.add(i#119, 1);
+        var i~6: Int32 = 0;
+        ~loop~2: while (%Int32.lt(i~6, this.handlers.length())) {
+          this.handlers.get(i~6)(item~2);
+          i~6 = %Int32.add(i~6, 1);
         }
       }
     }
   }
 
-  let hub#30: Hub#2<Int32>;
+  let hub: Hub<Int32>;
 
-  fn gatherHandlers#31(hub#122: Hub#2<Int32>): ListBuilder#7<Int32> {
-    let items#123: ListBuilder#7<Int32> = new constructor#35<Int32>();
+  fn gatherHandlers(hub~2: Hub<Int32>): ListBuilder<Int32> {
+    let items: ListBuilder<Int32> = new constructor<Int32>();
     {
-      var i#124: Int32 = 0;
-      ~loop#125: while (%Int32.lt(i#124, 3)) {
-        let i#126: Int32 = i#124;
-        hub#122.onAction#12((fn ~fn#127(item#128: Int32): Void [items#123, i#126] {
-          items#123.add#36(%Int32.add(item#128, i#126), omitted);
-        }): Handler#1<Int32>);
-        i#124 = %Int32.add(i#124, 1);
+      var i~7: Int32 = 0;
+      ~loop~3: while (%Int32.lt(i~7, 3)) {
+        let i~8: Int32 = i~7;
+        hub~2.onAction((fn ~fn~15(item~3: Int32): Void [items, i~8] {
+          items.add(%Int32.add(item~3, i~8), omitted);
+        }): Handler<Int32>);
+        i~7 = %Int32.add(i~7, 1);
       }
     }
-    return items#123;
+    return items;
   }
 
-  let items#32: ListBuilder#7<Int32>;
+  let items~2: ListBuilder<Int32>;
 
   init {
-    init ~console#60 = getConsole#129(omitted);
-    constantCapture#19((upcast((list(1, 2, 3)): List#26<Int32>)): Listed#9<Int32>, 1);
-    constantCaptureNested#20((upcast((list(1, 2, 3)): List#26<Int32>)): Listed#9<Int32>, 1);
-    mutableCapture#21((upcast((list(1, 2, 3)): List#26<Int32>)): Listed#9<Int32>);
-    mutableCaptureNested#22((upcast((list(1, 2, 3)): List#26<Int32>)): Listed#9<Int32>);
-    thresh#23((upcast((list(4, 5, 6)): List#26<Int32>)): Listed#9<Int32>, 4);
-    thresh2#24((upcast((list(4, 5, 6)): List#26<Int32>)): Listed#9<Int32>, 4);
-    selfRecursion#25((list(1, 2, 3)): List#26<Int32>);
-    selfRecursionNested#28((list(1, 2, 3)): List#26<Int32>);
-    mutualRecursion#29((list(1, 2, 3)): List#26<Int32>);
-    init hub#30 = new constructor#14<Int32>();
-    init items#32 = gatherHandlers#31(hub#30);
-    hub#30.actionPerformed#13(1);
+    init ~console = getConsole(omitted);
+    constantCapture((upcast((list(1, 2, 3)): List<Int32>)): Listed<Int32>, 1);
+    constantCaptureNested((upcast((list(1, 2, 3)): List<Int32>)): Listed<Int32>, 1);
+    mutableCapture((upcast((list(1, 2, 3)): List<Int32>)): Listed<Int32>);
+    mutableCaptureNested((upcast((list(1, 2, 3)): List<Int32>)): Listed<Int32>);
+    thresh((upcast((list(4, 5, 6)): List<Int32>)): Listed<Int32>, 4);
+    thresh2((upcast((list(4, 5, 6)): List<Int32>)): Listed<Int32>, 4);
+    selfRecursion((list(1, 2, 3)): List<Int32>);
+    selfRecursionNested((list(1, 2, 3)): List<Int32>);
+    mutualRecursion((list(1, 2, 3)): List<Int32>);
+    init hub = new constructor~2<Int32>();
+    init items~2 = gatherHandlers(hub);
+    hub.actionPerformed(1);
   }
 }

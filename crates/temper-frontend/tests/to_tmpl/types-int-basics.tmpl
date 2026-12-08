@@ -1,29 +1,29 @@
 tmpl 1 model 1 library basics 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  interface Console#2 {
-    connected method log#3(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#5 {
-    connected method toString#6(radix?: Int32): String;
-    connected method min#7(other: Int32): Int32;
-    connected method max#8(other: Int32): Int32;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+    connected method min(other: Int32): Int32;
+    connected method max(other: Int32): Int32;
   }
-  connected fn getConsole#9(name?: String): Console#2;
+  connected fn getConsole(name?: String): Console;
 }
 
-module basics#0 {
-  let ~console#4: Console#2;
+module basics {
+  let ~console: Console;
 
   init {
-    init ~console#4 = getConsole#9(omitted);
-    ~console#4.log#3("1.min(3)");
-    ~console#4.log#3(1.min#7(3).toString#6(omitted));
-    ~console#4.log#3("3.min(1)");
-    ~console#4.log#3(3.min#7(1).toString#6(omitted));
-    ~console#4.log#3("1.max(3)");
-    ~console#4.log#3(1.max#8(3).toString#6(omitted));
-    ~console#4.log#3("3.max(1)");
-    ~console#4.log#3(3.max#8(1).toString#6(omitted));
+    init ~console = getConsole(omitted);
+    ~console.log("1.min(3)");
+    ~console.log(1.min(3).toString(omitted));
+    ~console.log("3.min(1)");
+    ~console.log(3.min(1).toString(omitted));
+    ~console.log("1.max(3)");
+    ~console.log(1.max(3).toString(omitted));
+    ~console.log("3.max(1)");
+    ~console.log(3.max(1).toString(omitted));
   }
 }

@@ -390,11 +390,14 @@ pub enum MethodKind {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Member {
     /// `/** @type {T} */ name;`, `static` first if `is_static`, with
-    /// `= value` if given.
+    /// `= value` if given, and its name's span and source name, if it
+    /// maps one.
     Field {
         span: Span,
         is_static: bool,
         name: String,
+        name_span: Span,
+        source_name: String,
         ty: String,
         value: Option<Expr>,
     },
@@ -978,6 +981,8 @@ fn member(out: &mut MappedText, m: &Member, depth: usize) {
             span,
             is_static,
             name,
+            name_span,
+            source_name,
             ty,
             value,
         } => {
@@ -988,6 +993,7 @@ fn member(out: &mut MappedText, m: &Member, depth: usize) {
             if *is_static {
                 out.push_str("static ");
             }
+            out.mark_name(*name_span, source_name);
             out.push_str(name);
             if let Some(v) = value {
                 let _ = write!(out, " = {}", expr(v, ARROW));

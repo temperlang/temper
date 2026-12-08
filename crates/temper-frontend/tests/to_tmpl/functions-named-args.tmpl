@@ -1,119 +1,119 @@
 tmpl 1 model 1 library `named-args` 0.0.0
 
-uses `temper-core`#23 0.0.0-alpha.0.0 {
-  interface Console#24 {
-    connected method log#25(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#30 {
-    connected method toString#31(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Empty#56 {}
-  connected fn empty#59(): Empty#56;
-  connected fn getConsole#60(name?: String): Console#24;
+  class Empty {}
+  connected fn empty(): Empty;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `named-args`#0 {
-  let ~console#26: Console#24;
+module `named-args` {
+  let ~console: Console;
 
-  export class Greet#1 {
-    constructor constructor#4(message#19?: String?, repeat#20?: Boolean?): Greet#1 {
-      let message#21: String = (coalesce(message#19, "Hi!")): String;
-      let repeat#22: Boolean = (coalesce(repeat#20, false)): Boolean;
-      ~console#26.log#25(message#21);
-      if (repeat#22) {
-        ~console#26.log#25(message#21);
+  export class Greet {
+    constructor constructor(message?: String?, repeat?: Boolean?): Greet {
+      let message~2: String = (coalesce(message, "Hi!")): String;
+      let repeat~2: Boolean = (coalesce(repeat, false)): Boolean;
+      ~console.log(message~2);
+      if (repeat~2) {
+        ~console.log(message~2);
       }
     }
   }
 
-  var message#13: String;
+  var message~3: String;
 
-  var repeat#14: Boolean;
+  var repeat~3: Boolean;
 
-  fn changeRepeat#15(): String {
-    repeat#14 = true;
-    return message#13;
+  fn changeRepeat(): String {
+    repeat~3 = true;
+    return message~3;
   }
 
-  fn changeMessage#16(): Boolean {
-    message#13 = "Namaste!";
-    return repeat#14;
+  fn changeMessage(): Boolean {
+    message~3 = "Namaste!";
+    return repeat~3;
   }
 
-  class Person#2 {
-    let name#5: String;
-    let age#6: Int32;
-    constructor constructor#9(name#34?: String?, age#35?: Int32?): Person#2 {
-      let name#36: String = (coalesce(name#34, "Alice")): String;
-      let age#37: Int32 = (coalesce(age#35, 40)): Int32;
-      this.name#5 = name#36;
-      this.age#6 = age#37;
+  class Person {
+    let name: String;
+    let age: Int32;
+    constructor constructor~2(name~2?: String?, age~2?: Int32?): Person {
+      let name~3: String = (coalesce(name~2, "Alice")): String;
+      let age~3: Int32 = (coalesce(age~2, 40)): Int32;
+      this.name = name~3;
+      this.age = age~3;
     }
-    method toString#7(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("{ class: Person, name: ", this.name#5), ", age: "), this.age#6.toString#31(omitted)), " }");
+    method toString~2(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("{ class: Person, name: ", this.name), ", age: "), this.age.toString(omitted)), " }");
     }
-    method greet#8(greeting#32?: String?): Void {
-      let greeting#33: String = (coalesce(greeting#32, "Hi")): String;
-      ~console#26.log#25(%String.cat(%String.cat(greeting#33, ", "), this.name#5));
-    }
-  }
-
-  class CalcOptions#3 {
-    let scale#10: Int32;
-    let origin#11: Int32;
-    constructor constructor#12(scale#38?: Int32?, origin#39?: Int32?): CalcOptions#3 {
-      let scale#40: Int32 = (coalesce(scale#38, 1)): Int32;
-      let origin#41: Int32 = (coalesce(origin#39, 0)): Int32;
-      this.scale#10 = scale#40;
-      this.origin#11 = origin#41;
+    method greet(greeting?: String?): Void {
+      let greeting~2: String = (coalesce(greeting, "Hi")): String;
+      ~console.log(%String.cat(%String.cat(greeting~2, ", "), this.name));
     }
   }
 
-  fn calc#17<T#18>(n#42: Int32, transform#43: fn (Int32): T#18, options#44?: CalcOptions#3?): T#18 {
-    let options#45: CalcOptions#3 = (coalesce(options#44, new constructor#12(omitted, omitted))): CalcOptions#3;
-    let origin#46: Int32 = options#45.origin#11;
-    let scale#47: Int32 = options#45.scale#10;
-    return transform#43(%Int32.mul(%Int32.sub(n#42, origin#46), scale#47));
+  class CalcOptions {
+    let scale: Int32;
+    let origin: Int32;
+    constructor constructor~3(scale~2?: Int32?, origin~2?: Int32?): CalcOptions {
+      let scale~3: Int32 = (coalesce(scale~2, 1)): Int32;
+      let origin~3: Int32 = (coalesce(origin~2, 0)): Int32;
+      this.scale = scale~3;
+      this.origin = origin~3;
+    }
+  }
+
+  fn calc<T>(n: Int32, transform: fn (Int32): T, options?: CalcOptions?): T {
+    let options~2: CalcOptions = (coalesce(options, new constructor~3(omitted, omitted))): CalcOptions;
+    let origin~4: Int32 = options~2.origin;
+    let scale~4: Int32 = options~2.scale;
+    return transform(%Int32.mul(%Int32.sub(n, origin~4), scale~4));
   }
 
   init {
-    init ~console#26 = getConsole#60(omitted);
-    new constructor#4(omitted, omitted);
-    new constructor#4((asNullable("Bye!")): String?, omitted);
-    new constructor#4((asNullable("Hola!")): String?, (asNullable(true)): Boolean?);
-    new constructor#4((asNullable("Salut!")): String?, omitted);
-    new constructor#4((null): String?, (asNullable(true)): Boolean?);
-    new constructor#4((null): String?, (asNullable(true)): Boolean?);
+    init ~console = getConsole(omitted);
+    new constructor(omitted, omitted);
+    new constructor((asNullable("Bye!")): String?, omitted);
+    new constructor((asNullable("Hola!")): String?, (asNullable(true)): Boolean?);
+    new constructor((asNullable("Salut!")): String?, omitted);
+    new constructor((null): String?, (asNullable(true)): Boolean?);
+    new constructor((null): String?, (asNullable(true)): Boolean?);
     {
-      let arg#27: Boolean = true;
-      new constructor#4((asNullable("Ni hao!")): String?, (asNullable(arg#27)): Boolean?);
+      let arg: Boolean = true;
+      new constructor((asNullable("Ni hao!")): String?, (asNullable(arg)): Boolean?);
     }
-    init message#13 = "Hi!";
-    init repeat#14 = false;
+    init message~3 = "Hi!";
+    init repeat~3 = false;
     {
-      let arg#28: Boolean = changeMessage#16();
-      let arg#29: String = changeRepeat#15();
-      new constructor#4((asNullable(arg#29)): String?, (asNullable(arg#28)): Boolean?);
+      let arg~2: Boolean = changeMessage();
+      let arg~3: String = changeRepeat();
+      new constructor((asNullable(arg~3)): String?, (asNullable(arg~2)): Boolean?);
     }
-    ~console#26.log#25(new constructor#9(omitted, omitted).toString#7());
-    ~console#26.log#25(new constructor#9((asNullable("Bob")): String?, omitted).toString#7());
-    ~console#26.log#25(new constructor#9((asNullable("Carrie")): String?, (asNullable(50)): Int32?).toString#7());
-    new constructor#9((asNullable("Dan")): String?, omitted).greet#8((asNullable("Hallo")): String?);
-    ~console#26.log#25(calc#17<String>(2, (fn ~fn#48(n#49: Int32): String {
-      return n#49.toString#31(omitted);
+    ~console.log(new constructor~2(omitted, omitted).toString~2());
+    ~console.log(new constructor~2((asNullable("Bob")): String?, omitted).toString~2());
+    ~console.log(new constructor~2((asNullable("Carrie")): String?, (asNullable(50)): Int32?).toString~2());
+    new constructor~2((asNullable("Dan")): String?, omitted).greet((asNullable("Hallo")): String?);
+    ~console.log(calc<String>(2, (fn ~fn(n~2: Int32): String {
+      return n~2.toString(omitted);
     }): fn (Int32): String, omitted));
-    ~console#26.log#25(calc#17<String>(2, (fn ~fn#50(n#51: Int32): String {
-      return n#51.toString#31(omitted);
-    }): fn (Int32): String, (asNullable(new constructor#12((asNullable(3)): Int32?, (asNullable(4)): Int32?))): CalcOptions#3?));
-    ~console#26.log#25(calc#17<String>(2, (fn ~fn#52(n#53: Int32): String {
-      return n#53.toString#31(omitted);
-    }): fn (Int32): String, (asNullable(new constructor#12((asNullable(3)): Int32?, omitted))): CalcOptions#3?));
-    ~console#26.log#25(calc#17<String>(2, (fn ~fn#54(n#55: Int32): String {
-      return n#55.toString#31(omitted);
-    }): fn (Int32): String, (asNullable(new constructor#12((null): Int32?, (asNullable(4)): Int32?))): CalcOptions#3?));
-    calc#17<Empty#56>(2, (fn ~fn#57(n#58: Int32): Empty#56 {
-      ~console#26.log#25(n#58.toString#31(omitted));
-      return empty#59();
-    }): fn (Int32): Empty#56, (asNullable(new constructor#12((asNullable(%Int32.neg(2))): Int32?, omitted))): CalcOptions#3?);
+    ~console.log(calc<String>(2, (fn ~fn~2(n~3: Int32): String {
+      return n~3.toString(omitted);
+    }): fn (Int32): String, (asNullable(new constructor~3((asNullable(3)): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
+    ~console.log(calc<String>(2, (fn ~fn~3(n~4: Int32): String {
+      return n~4.toString(omitted);
+    }): fn (Int32): String, (asNullable(new constructor~3((asNullable(3)): Int32?, omitted))): CalcOptions?));
+    ~console.log(calc<String>(2, (fn ~fn~4(n~5: Int32): String {
+      return n~5.toString(omitted);
+    }): fn (Int32): String, (asNullable(new constructor~3((null): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
+    calc<Empty>(2, (fn ~fn~5(n~6: Int32): Empty {
+      ~console.log(n~6.toString(omitted));
+      return empty();
+    }): fn (Int32): Empty, (asNullable(new constructor~3((asNullable(%Int32.neg(2))): Int32?, omitted))): CalcOptions?);
   }
 }
