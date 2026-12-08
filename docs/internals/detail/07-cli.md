@@ -662,9 +662,11 @@ config's version, its dependencies' versions, and its host files, with
 ### test on the interpreter
 
 [`test_dir`](../../../crates/temper-frontend/src/library_tests.rs)
-finds libraries as `build` does, then for each,
-[`test_library`](../../../crates/temper-frontend/src/library_tests.rs)
-settles it, drops tests of imported libraries, and
+finds libraries as `build` does, then
+[`test_libraries`](../../../crates/temper-frontend/src/library_tests.rs)
+settles each through a
+[`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs),
+whose view drops tests of imported libraries, and
 [`run_settled_tests`](../../../crates/temper-frontend/src/library_tests.rs)
 runs them, each with `--fuel` steps, reading the JUnit report that std's `testing` writes back
 with [`parse_junit`](../../../crates/temper-frontend/src/library_tests.rs)
