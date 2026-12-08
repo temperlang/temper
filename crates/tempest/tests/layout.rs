@@ -21,9 +21,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_be_testkit::{CLASSES, COVERED, NULLABLES, copy_dir};
-
-/// The backends laid out.
-const BACKENDS: [&str; 7] = ["cpp", "csharp", "java", "js", "lua", "py", "rust"];
+use temper_driver::KNOWN;
 
 /// Every file under a directory, by its path from there with `/`.
 fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
@@ -181,7 +179,7 @@ fn layout() -> BTreeSet<String> {
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
         command.arg("build").arg("-w").arg(&root);
-        for backend in BACKENDS {
+        for backend in KNOWN {
             command.args(["-b", backend]);
         }
         let out = command.output().unwrap();
@@ -190,7 +188,7 @@ fn layout() -> BTreeSet<String> {
             "{path}: {}",
             String::from_utf8_lossy(&out.stderr)
         );
-        for backend in BACKENDS {
+        for backend in KNOWN {
             let dir = root.join("temper.out").join(backend);
             let mut found = Vec::new();
             files(&dir, &dir, &mut found);

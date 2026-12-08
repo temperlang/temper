@@ -184,7 +184,7 @@ fn first_error(parsed: &Parsed) -> Option<String> {
         let what = match &e.kind {
             Unclosed { open, line, .. } => format!("`{open}` from line {line} is never closed"),
             Unmatched => "a close bracket matches no open bracket".to_string(),
-            UnclosedAngle(_) => {
+            UnclosedAngle { .. } => {
                 let open = &parsed.source()[e.span.start as usize..e.span.end as usize];
                 format!("`{open}` is never closed")
             }

@@ -47,7 +47,7 @@ pub enum BracketErrorKind {
     /// A close bracket matches no open bracket.
     Unmatched,
     /// A `<` with no `>`, and maybe the comparison it could be, like `a < b`.
-    UnclosedAngle(Option<String>),
+    UnclosedAngle { less_than: Option<String> },
 }
 
 /// What [`balance`] changes.
@@ -400,12 +400,12 @@ impl<'a> Balancer<'a> {
         // An angle's error is at its `<`, the gap being hard to see.
         let (kind, span) = if e.kind == Kind::Angle {
             let t = self.tokens[e.token];
-            let hint = self.comparison_hint(e.token);
+            let less_than = self.comparison_hint(e.token);
             let span = Span {
                 start: t.start,
                 end: t.end,
             };
-            (BracketErrorKind::UnclosedAngle(hint), span)
+            (BracketErrorKind::UnclosedAngle { less_than }, span)
         } else {
             let line = self.line_of(self.tokens[e.token].start);
             let kind = BracketErrorKind::Unclosed { open, close, line };
@@ -498,7 +498,10 @@ mod tests {
     fn balanced_brackets_are_left_alone() {
         assert!(errors("let f(a: List<Int>): Int { g(a[0], fn { 1 }) }").is_empty());
         // A `<` open at the end gets a `>`, as before `;`.
-        assert_eq!(errors("a<b"), [r#"UnclosedAngle(Some("a < b")) at 1..2"#]);
+        assert_eq!(
+            errors("a<b"),
+            [r#"UnclosedAngle { less_than: Some("a < b") } at 1..2"#]
+        );
     }
 
     #[test]
@@ -517,7 +520,7 @@ mod tests {
         assert_eq!(errors("f(1));"), ["Unmatched at 4..5"]);
         assert_eq!(
             errors("if (a<b) { c }"),
-            [r#"UnclosedAngle(Some("a < b")) at 5..6"#]
+            [r#"UnclosedAngle { less_than: Some("a < b") } at 5..6"#]
         );
     }
 }

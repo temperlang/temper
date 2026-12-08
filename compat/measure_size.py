@@ -13,13 +13,13 @@ Its rows say what they read: `files=N;lines=N;tokens=N`.
 
     uv run compat/measure_size.py [--record] [--csv FILE] [--shares] [DIR ...]
 
-DIR defaults to the Temper, Chromarite, and Ordable checkouts beside this
-repository. `--record` also appends the results as rows to the CSV (the
-`stats` branch's, checked out at stats/, or `--csv FILE`), with today's
-date, the commit, and `tree=dirty` if the work tree has changes, through
-record_times.py, which says what else it adds in GitHub Actions; redraw
-the charts after with size_speed_charts.py. Explain them in
-notes/size-and-speed.md only where rows can't.
+DIR defaults to this repository's lib/ and crates/, as the nightly stats
+workflow passes. `--record` also appends the results as rows to the CSV
+(the `stats` branch's, checked out at stats/, or `--csv FILE`), with
+today's date, the commit, and `tree=dirty` if the work tree has changes,
+through record_times.py, which says what else it adds in GitHub Actions;
+redraw the charts after with size_speed_charts.py. Explain them in
+docs/contributing/size-and-speed.md only where rows can't.
 `--shares` also measures each backend's share of the small `tempest` and
 of wasm: the build with every backend less the build without that one
 (`backend-<name>-small`, `backend-<name>-wasm`), and what any one brings
@@ -65,6 +65,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.record:
         record_times.check_csv(args.csv)
+    files = temper_files(args.dirs)
     rows: list[tuple[str, str, str, str]] = []  # what, value, unit, conditions
     dirty = bool(record_times.git("status", "--porcelain", "--untracked-files=no"))
     if args.shares:
@@ -94,7 +95,6 @@ def main() -> int:
     print(f"temper-wasm: {kib(len(wasm))}, {kib(gzipped)} gzipped")
     rows += [("wasm-small", str(len(wasm)), "bytes", ""), ("wasm-small-gzip", str(gzipped), "bytes", "")]
 
-    files = temper_files(args.dirs)
     total = sum(os.path.getsize(f) for f in files)
     print(f"{len(files)} files, {kib(total)}")
     count = ";".join(record_times.corpus(files, [str(record_times.LEX_TOKENS)]))

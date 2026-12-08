@@ -91,13 +91,13 @@ x = new { k: v }.k
 if (a) { b </ } c
 --- tree
 (CallJoin (Curly (Paren if "(" a ")") { (Angle b </ >) }) callJoin: c)
-bracket 11..13: UnclosedAngle(None)
+bracket 11..13: UnclosedAngle { less_than: None }
 
 === an open `</` in parentheses gets a `>` before the `)`
 f(a </ b);
 --- tree
 (Semi (Paren f "(" (Angle a </ b >) ")") ;)
-bracket 4..6: UnclosedAngle(None)
+bracket 4..6: UnclosedAngle { less_than: None }
 
 === a `>` closes a `</`
 f(a </ b > c)
@@ -108,28 +108,28 @@ f(a </ b > c)
 f(a<b, c
 --- tree
 (Paren f "(" (Angle a < (Comma b , c) >) ")")
-bracket 3..4: UnclosedAngle(Some("a < b"))
+bracket 3..4: UnclosedAngle { less_than: Some("a < b") }
 bracket 8..8: Unclosed { open: "(", close: ")", line: 1 }
 
 === a `]` added at the end closes a `<` left open too
 [a<b, c
 --- tree
 (SquareGroup "[" (Angle a < (Comma b , c) >) "]")
-bracket 2..3: UnclosedAngle(Some("a < b"))
+bracket 2..3: UnclosedAngle { less_than: Some("a < b") }
 bracket 7..7: Unclosed { open: "[", close: "]", line: 1 }
 
 === a closer closing past a `[` left open also closes the `<` under it
 f(a<[b)
 --- tree
 (Paren f "(" (Angle a < (SquareGroup "[" b "]") >) ")")
-bracket 3..4: UnclosedAngle(None)
+bracket 3..4: UnclosedAngle { less_than: None }
 bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
 
 === a `<` open at the end gets a `>`, as before `;`
 a<b
 --- tree
 (Angle a < b >)
-bracket 1..2: UnclosedAngle(Some("a < b"))
+bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
 
 === a `)` left out in a block closes before the `}`, and the next line stays apart
 if (x) {
@@ -141,7 +141,7 @@ g(d)
   (Curly (Paren if "(" x ")") { (Paren f "(" (Angle a < (Comma b , c) >) ")") })
   ;
   (Paren g "(" d ")"))
-bracket 14..15: UnclosedAngle(Some("a < b"))
+bracket 14..15: UnclosedAngle { less_than: Some("a < b") }
 bracket 19..19: Unclosed { open: "(", close: ")", line: 2 }
 
 === a `>` in parentheses doesn't close the `<` around them
@@ -187,7 +187,7 @@ x = List<f(a >= b, c >> d, e -> g, [h >>= i], { j => k })>
 a<b; c >= d
 --- tree
 (Semi (Angle a < b >) ; (Ge c >= d))
-bracket 1..2: UnclosedAngle(Some("a < b"))
+bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
 
 === a `>` in a string's hole doesn't close the `<` outside
 f<T>("${a > b}", "${c >= d}")

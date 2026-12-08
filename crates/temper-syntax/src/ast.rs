@@ -197,8 +197,11 @@ pub enum Message {
     /// As Kotlin's lexer words it, for close brackets it marks as errors.
     UnmatchedCloseBracket,
     /// Ours: a `<` or `</` with no `>`, which recovery closes, and maybe
-    /// the comparison it could be, spaced.
-    UnclosedAngle(&'static str, Option<String>),
+    /// the comparison it could be, spaced, like `a < b`.
+    UnclosedAngle {
+        open: &'static str,
+        less_than: Option<String>,
+    },
     /// Ours: operands side by side with no operator between them, as in
     /// `cents 100`; the text of the first one that's stray, and what else
     /// could have gone before it, `;` or `,`.
@@ -232,7 +235,7 @@ impl Message {
             Message::NestedTooDeeply => "NestedTooDeeply",
             Message::MissingCloseBracket { .. } => "MissingCloseBracket",
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
-            Message::UnclosedAngle(..) => "UnclosedAngle",
+            Message::UnclosedAngle { .. } => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
@@ -278,8 +281,14 @@ impl Message {
                 format!("Expected `{close}` to close the `{open}` on line {line}")
             }
             Message::UnmatchedCloseBracket => "Close bracket matches no open bracket".into(),
-            Message::UnclosedAngle(open, None) => format!("`{open}` isn't closed: add `>`"),
-            Message::UnclosedAngle(open, Some(meant)) => {
+            Message::UnclosedAngle {
+                open,
+                less_than: None,
+            } => format!("`{open}` isn't closed: add `>`"),
+            Message::UnclosedAngle {
+                open,
+                less_than: Some(meant),
+            } => {
                 format!(
                     "`{open}` isn't closed: add `>`, or write `{meant}` with spaces for less-than"
                 )
@@ -311,14 +320,17 @@ pub fn build(parsed: &Parsed) -> Ast {
                     line: *line,
                 },
                 BracketErrorKind::Unmatched => Message::UnmatchedCloseBracket,
-                BracketErrorKind::UnclosedAngle(meant) => {
+                BracketErrorKind::UnclosedAngle { less_than } => {
                     let at = e.span.start as usize..e.span.end as usize;
                     let open = if &parsed.source()[at] == "</" {
                         "</"
                     } else {
                         "<"
                     };
-                    Message::UnclosedAngle(open, meant.clone())
+                    Message::UnclosedAngle {
+                        open,
+                        less_than: less_than.clone(),
+                    }
                 }
             },
             span: e.span,

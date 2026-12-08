@@ -10,9 +10,8 @@ loop's cost.
 
     uv run compat/bench_settle.py [--runs N] [--rounds N] [--record] [--csv FILE] [DIR ...]
 
-DIR defaults to the Temper, Chromarite, and Ordable checkouts beside this
-repository. `--record` appends two rows to the CSV (record_times.py's;
-the nightly stats workflow passes this repository's own Temper files):
+DIR defaults to this repository's lib/ and crates/, as the nightly stats
+workflow passes. `--record` appends two rows to the CSV (record_times.py's):
 the median of the runs' medians for each side, `lex-parse-module-ms` and
 `lex-parse-module-settle-ms`, with the runs' range in `notes`, and
 the files' count, lines, and tokens in `conditions`.
@@ -27,12 +26,9 @@ from pathlib import Path
 import record_times
 
 ROOT = record_times.ROOT
-# The Temper files measured by default; measure_size.py uses them too.
-DEFAULT_DIRS = [
-    ROOT.parent / "temper",
-    ROOT.parent / "chromarite",
-    ROOT.parent / "ordable",
-]
+# The Temper files measured by default, this repository's own;
+# measure_size.py uses them too.
+DEFAULT_DIRS = [ROOT / "lib", ROOT / "crates"]
 SKIP_PARTS = {"build", "node_modules", "temper.out"}
 
 
@@ -46,6 +42,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.record:
         record_times.check_csv(args.csv)
+    files = temper_files(args.dirs)
 
     subprocess.run(["cargo", "build", "-q", "--release"], cwd=ROOT, check=True)
     release = ROOT / "target/release"
@@ -53,7 +50,6 @@ def main() -> int:
         "module step": [str(release / "ast-tree"), "--module"],
         "settled": [str(release / "run-temper")],
     }
-    files = temper_files(args.dirs)
     medians: dict[str, list[float]] = {side: [] for side in sides}
     header = ""
     for _ in range(args.runs):
@@ -78,14 +74,18 @@ def main() -> int:
 
 
 def temper_files(dirs: list[Path]) -> list[str]:
-    """All .temper and .temper.md files under the directories, sorted."""
-    return sorted(
+    """All .temper and .temper.md files under the directories, sorted;
+    exits with a message if there are none."""
+    files = sorted(
         str(path)
         for directory in dirs
         for pattern in ("*.temper", "*.temper.md")
         for path in directory.rglob(pattern)
         if path.is_file() and not SKIP_PARTS & set(path.parts)
     )
+    if not files:
+        sys.exit(f"no .temper or .temper.md files under {', '.join(map(str, dirs))}")
+    return files
 
 
 def bench(command: list[str], warmup: int, rounds: int, files: list[str]) -> tuple[str, list[float]]:
