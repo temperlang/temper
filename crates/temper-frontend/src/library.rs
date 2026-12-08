@@ -737,6 +737,72 @@ pub struct Library {
     pub doc_comments: std::collections::HashMap<NodeId, Vec<crate::docs::Rem>>,
     next_base: u32,
     next_origin: u32,
+    /// Each file, by its path, and each module, by its directory, as
+    /// [`Library::add_file`] adds them, so finding one doesn't scan.
+    file_ids: std::collections::HashMap<String, FileId>,
+    module_ids: std::collections::HashMap<String, ModuleId>,
+}
+
+/// A source file parsed, ready for [`Library::add_parsed`], so a caller
+/// can look at what it imports ([`ParsedFile::imports`]) before choosing
+/// the library to add it to.
+pub struct ParsedFile {
+    parsed: Parsed,
+    /// Its syntax tree, unless [`ParsedFile::free_tree`] freed it.
+    ast: Option<ast::Ast>,
+}
+
+impl ParsedFile {
+    pub fn parse(source: &str, kind: SourceKind) -> ParsedFile {
+        let parsed = parse(source, kind);
+        let ast = Some(build_module(&parsed, Genre::Library));
+        ParsedFile { parsed, ast }
+    }
+
+    /// The paths its `import("…")` calls name, as written, as
+    /// [`Library::import_dirs`] finds them once it's added; none once its
+    /// tree is freed.
+    pub fn imports(&self) -> Vec<&str> {
+        let Some(ast) = &self.ast else {
+            return Vec::new();
+        };
+        let tree = ast.tree();
+        let named = |n: NodeId| ast.name(n).map(|n| ast.names().get(n));
+        (0..tree.len() as u32)
+            .map(NodeId)
+            .filter(|&n| tree.kind(n) == NodeKind::Call)
+            .filter_map(|n| import_path(tree.children(n), named, |v| ast.value(v)))
+            .collect()
+    }
+
+    /// Frees its syntax tree, which [`Library::add_parsed`] then builds
+    /// again, to hold it in less memory while others are parsed.
+    pub fn free_tree(&mut self) {
+        self.ast = None;
+    }
+}
+
+/// The path an `import("…")` call names, given its children.
+fn import_path<'a>(
+    children: &[NodeId],
+    named: impl Fn(NodeId) -> Option<&'a str>,
+    value: impl Fn(NodeId) -> Option<&'a Value>,
+) -> Option<&'a str> {
+    match *children {
+        [callee, arg] if named(callee) == Some("import") => match value(arg) {
+            Some(Value::String(path)) => Some(path),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The directory of a module that holds a file, by the file's path.
+pub fn module_dir(path: &str) -> String {
+    normalize(
+        path.rsplit_once('/')
+            .map_or(".", |(dir, _)| if dir.is_empty() { "/" } else { dir }),
+    )
 }
 
 impl Library {
@@ -746,25 +812,29 @@ impl Library {
 
     /// Parses a file and appends its tree, in the module for its directory.
     pub fn add_file(&mut self, path: &str, source: &str, kind: SourceKind) -> FileId {
-        let dir = normalize(
-            path.rsplit_once('/')
-                .map_or(".", |(dir, _)| if dir.is_empty() { "/" } else { dir }),
-        );
-        let module = match self.modules.iter().position(|m| m.dir == dir) {
-            Some(i) => ModuleId(i as u32),
+        self.add_parsed(path, ParsedFile::parse(source, kind))
+    }
+
+    /// Appends a file's tree, parsed already ([`Library::add_file`]).
+    pub fn add_parsed(&mut self, path: &str, file: ParsedFile) -> FileId {
+        let ParsedFile { parsed, ast } = file;
+        let ast = ast.unwrap_or_else(|| build_module(&parsed, Genre::Library));
+        let dir = module_dir(path);
+        let module = match self.module_ids.get(&dir) {
+            Some(&id) => id,
             None => {
+                let id = ModuleId(self.modules.len() as u32);
+                self.module_ids.insert(dir.clone(), id);
                 self.modules.push(Module {
                     dir,
                     files: Vec::new(),
                 });
-                ModuleId(self.modules.len() as u32 - 1)
+                id
             }
         };
         self.modules[module.0 as usize]
             .files
             .push(FileId(self.files.len() as u32));
-        let parsed = parse(source, kind);
-        let ast = build_module(&parsed, Genre::Library);
         let base = self.next_base;
         let origin_base = self.next_origin;
         // Library-wide names for the file's.
@@ -842,9 +912,11 @@ impl Library {
             root = self.add(NodeKind::Block, self.tree.span(root), 0, &[root], root);
         }
         // One past the end, so an empty span at a file's end is still its.
-        self.next_base = base + source.len() as u32 + 1;
+        self.next_base = base + parsed.source().len() as u32 + 1;
         self.next_origin = origin_base + parsed.tree().len() as u32;
         let core = self.is_core_file(path, parsed.source());
+        let id = FileId(self.files.len() as u32);
+        self.file_ids.entry(path.to_string()).or_insert(id);
         self.files.push(File {
             path: path.to_string(),
             module,
@@ -854,7 +926,7 @@ impl Library {
             root,
             core,
         });
-        FileId(self.files.len() as u32 - 1)
+        id
     }
 
     /// Parses Temper source that the compiler generated, as `@json`'s
@@ -894,6 +966,16 @@ impl Library {
     /// of [`Library::libraries`], as `other-lib/sub` or `other-lib`, under
     /// its root. `None` for others.
     pub fn import_dir(&self, from: ModuleId, path: &str) -> Option<String> {
+        let dir = &self.modules[from.0 as usize].dir;
+        let dir = match &self.relative_from {
+            Some((module, base)) if module == dir => base,
+            _ => dir,
+        };
+        self.import_dir_in(dir, path)
+    }
+
+    /// [`Library::import_dir`] from a module's directory, `dir`.
+    pub fn import_dir_in(&self, dir: &str, path: &str) -> Option<String> {
         if let Some(rest) = path.strip_prefix("std/") {
             return Some(normalize(&format!("{}/{rest}", self.std_root())));
         }
@@ -904,11 +986,6 @@ impl Library {
             let (_, root) = self.libraries.iter().find(|(name, _)| name == first)?;
             return Some(normalize(&format!("{root}/{rest}")));
         }
-        let dir = &self.modules[from.0 as usize].dir;
-        let dir = match &self.relative_from {
-            Some((module, base)) if module == dir => base,
-            _ => dir,
-        };
         Some(normalize(&format!("{dir}/{path}")))
     }
 
@@ -1008,10 +1085,12 @@ impl Library {
 
     /// The module for a directory, if it's loaded.
     pub fn module_at(&self, dir: &str) -> Option<ModuleId> {
-        self.modules
-            .iter()
-            .position(|m| m.dir == dir)
-            .map(|i| ModuleId(i as u32))
+        self.module_ids.get(dir).copied()
+    }
+
+    /// The file with a path, if it's loaded: the first, if added twice.
+    pub fn file_at(&self, path: &str) -> Option<FileId> {
+        self.file_ids.get(path).copied()
     }
 
     /// The directories that `import("…")` calls name ([`Library::import_dir`])
@@ -1038,40 +1117,20 @@ impl Library {
             if self.tree.kind(node) != NodeKind::Call {
                 continue;
             }
-            let path = match *self.tree.children(node) {
-                [callee, arg]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "import") =>
-                {
-                    match self.value(arg) {
-                        Some(Value::String(path)) => path,
-                        _ => continue,
+            let named = |n: NodeId| self.name(n).map(|n| self.names.get(n));
+            let children = self.tree.children(node);
+            let path = match import_path(children, named, |v| self.value(v)) {
+                Some(path) => path,
+                None => match *children {
+                    [callee, _, _] if named(callee) == Some("test") => "std/testing",
+                    [callee, _, _] if named(callee) == Some("rgx") => "std/regex",
+                    [callee, decorator, _]
+                        if named(callee) == Some("@") && named(decorator) == Some("json") =>
+                    {
+                        "std/json"
                     }
-                }
-                [callee, _, _]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "test") =>
-                {
-                    "std/testing"
-                }
-                [callee, _, _]
-                    if self
-                        .name(callee)
-                        .is_some_and(|n| self.names.get(n) == "rgx") =>
-                {
-                    "std/regex"
-                }
-                [callee, decorator, _]
-                    if self.name(callee).is_some_and(|n| self.names.get(n) == "@")
-                        && self
-                            .name(decorator)
-                            .is_some_and(|n| self.names.get(n) == "json") =>
-                {
-                    "std/json"
-                }
-                _ => continue,
+                    _ => continue,
+                },
             };
             let file = self.locate(self.tree.span(node).start).0;
             let module = self.files[file.0 as usize].module;

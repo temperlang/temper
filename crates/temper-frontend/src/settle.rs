@@ -35,7 +35,7 @@ use crate::builtins::Builtin;
 use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
-use crate::library::{Level, Library, Message, ModuleId};
+use crate::library::{Diagnostic, Level, Library, Message, ModuleId};
 use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, SymbolId, SymbolKind};
 use crate::timings::Timer;
 use crate::typing::Typing;
@@ -101,10 +101,31 @@ pub struct Settled {
     pub scopes: Scopes,
     /// Its modules in the order they run, each after those it imports.
     pub modules: Vec<SettledModule>,
-    /// Steps the loop took.
+    /// Steps the loop took: in a view of a session that grows
+    /// ([`Incremental`](incremental::Incremental)), all its rounds' so
+    /// far, not only the view's.
     pub steps: u64,
     /// Declarations' and expressions' types, as far as they're known.
     pub typing: Typing,
+}
+
+impl Settled {
+    /// The diagnostics in its modules' files, or in none, in the order
+    /// found: in an arena several libraries share
+    /// ([`crate::library_cache`]), not those of other modules.
+    pub fn diagnostics(&self) -> impl Iterator<Item = &Diagnostic> {
+        let lib = &self.library;
+        let mut in_view = vec![false; lib.files.len()];
+        for m in &self.modules {
+            for file in &lib.modules[m.id.0 as usize].files {
+                in_view[file.0 as usize] = true;
+            }
+        }
+        (lib.diagnostics.iter()).filter(move |d| {
+            let file = lib.locate(d.span.start).0;
+            in_view.get(file.0 as usize).is_none_or(|&v| v)
+        })
+    }
 }
 
 /// A module's scope, and its top-level statements in the order they run

@@ -329,10 +329,14 @@ For backends, std is also a library of its own
 from [`MODULES`](../../../crates/temper-frontend/src/stdlib.rs) once per
 `build` and translated once per backend.
 
-**Pros:** one file to install; the wasm gets std the same way.
+**Pros:** one file to install; the wasm gets std the same way. std's
+own program is a round of the libraries' shared arena
+([`with_std`](../../../crates/temper-frontend/src/library_cache.rs),
+[below](#each-library-settled-once-shared-with-what-imports-it)), so
+the std modules they imported aren't settled again.
 
-**Cons:** std's modules settle again for its own program, apart from
-the libraries' shared arena ([below](#each-library-settled-once-shared-with-what-imports-it)).
+**Cons:** the binary carries std's text, whether a build uses it or
+not.
 
 **Kotlin:** keeps std as resources inside its jar
 (`frontend/src/commonMain/resources/std/`), so it's built in there too.
@@ -445,6 +449,8 @@ does); or hand importers an exported interface
 included: Kelpto's ten libraries settled 962,530 steps before and
 327,044 after, and the frontend took about a quarter of the time, at
 the same peak memory (about 100 MiB). Its diagnostics are found once.
+A library that shares nothing with those before it starts a new arena,
+so unrelated libraries don't add up.
 
 **Cons:** a command still reports each diagnostic once by file, span,
 and message
@@ -455,9 +461,9 @@ library roots ([`library_of`](../../../crates/temper-frontend/src/project.rs)),
 and `to_tmpl` works out which declarations belong to which library from
 paths too. Core or std as the library built, and a library with a
 module missing some of its directory's files (as an ignore file can
-make it), each take a session of their own, as sharing would change
-how their files read; it's the same code, so `run`, which settles one
-library, uses it too.
+make it), each take a session of their own, dropped with its view, as
+sharing would change how their files read; it's the same code, so
+`run`, which settles one library, uses it too.
 
 **For `watch`:** a library's result depends on its name, root, config,
 files' text, and its dependencies' results, so those make its key. The

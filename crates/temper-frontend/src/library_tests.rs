@@ -17,7 +17,7 @@ use crate::ignore::IgnoreFile;
 use crate::interp::{TEST_FUEL, run_tests};
 use crate::library::{Diagnostic, Level, Library};
 use crate::library_cache::LibraryCache;
-use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic, write_json_diagnostics};
+use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic};
 use crate::project::{
     CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of, work_root,
 };
@@ -265,12 +265,6 @@ pub struct LibraryTests {
     pub steps: Vec<(String, u64)>,
     /// How the run failed, if it stopped before the tests finished.
     pub failure: Option<String>,
-    /// The library's diagnostics, a line each, with file, line and column.
-    pub diagnostics: String,
-    /// The same as JSON records ([`crate::log`]).
-    pub json_diagnostics: String,
-    /// How many of those are errors.
-    pub errors: usize,
 }
 
 /// Leaves a library's settled modules only its own tests, not those of
@@ -294,13 +288,6 @@ pub fn own_tests_only(
 /// top-level code and each test may take that many evaluation steps; a
 /// test that runs out fails alone.
 pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {
-    let mut diagnostics = String::new();
-    write_located_diagnostics(settled, &mut diagnostics);
-    let mut json_diagnostics = String::new();
-    write_json_diagnostics(settled, &mut json_diagnostics);
-    let errors = (settled.library.diagnostics.iter())
-        .filter(|d| d.level == Level::Error)
-        .count();
     let defined = settled
         .modules
         .iter()
@@ -329,9 +316,6 @@ pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {
         output,
         steps: run.test_steps,
         failure: run.failure,
-        diagnostics,
-        json_diagnostics,
-        errors,
     }
 }
 
@@ -378,7 +362,7 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
 /// Diagnostics as `path:line:column: level: message`, a line each, with
 /// the column in characters, both from 1.
 pub fn write_located_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
+    for d in s.diagnostics() {
         write_located_diagnostic(s, d, out);
     }
 }
@@ -438,7 +422,7 @@ impl Reported {
     ) -> String {
         let mut text = self.config_problems(library, log);
         let lib = &settled.library;
-        for d in &lib.diagnostics {
+        for d in settled.diagnostics() {
             if d.level == Level::Hint && !self.hints {
                 continue;
             }

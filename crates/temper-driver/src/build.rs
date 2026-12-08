@@ -208,8 +208,12 @@ pub fn build(
     // libraries that use it.
     let std = match programs.iter().any(|(_, p)| uses_std(p)) {
         true => match temper_frontend::stdlib::program_in(&mut cache, sources, &libraries) {
-            Ok(std) => Some(std),
+            Ok(Ok(std)) => Some(std),
             Err(why) => {
+                problem(options.log, err, "LibraryUnreadable", &why, &[]);
+                None
+            }
+            Ok(Err(why)) => {
                 let text = format!("std: {why}");
                 problem(
                     options.log,

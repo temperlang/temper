@@ -186,7 +186,10 @@ round gets that many for the nodes it adds, unused steps not carried
 over. Running out reports `OutOfSteps` ("Gave up after N steps", the
 round's) at the next item's node and stops the round. The library
 cache then drops the session, so later libraries settle what it left
-half done afresh, as they would alone.
+half done afresh, as they would alone. A cached round's budget counts
+only the nodes it adds, not those of modules earlier rounds settled,
+so whether a library near the limit gives up, and the N it gives,
+may differ from settling it alone.
 
 **Pros:** a runaway expansion can't hang the compiler, in the editor
 or the playground.
@@ -396,7 +399,10 @@ yet, against those settled before. Its view is its own modules and
 what they import, in the order settling it alone gives. So each module
 is parsed and settled once per process. Autoescaping plans only the
 round's own tagged strings, and a finished round's items and parse
-trees are freed, so peak memory stays about as before.
+trees are freed. A library that shares nothing with those before it
+starts a new arena, so unrelated libraries don't pile up: peak memory
+is about as before, or less (Kelpto's ten libraries about 103 MiB, as
+before; nine showcase libraries in one work root 75 MiB, against 81).
 
 **Alternatives:** settle each library once and give importers only its
 exported interface, as the design describes ("Imports across
@@ -408,11 +414,15 @@ the interpreter, which all follow `NodeId`s into imported bodies.
 fifty; cross-module forward references wait like any other. The shared
 arena reuses the REPL's rounds, with nothing new to keep in step.
 
-**Cons:** the arena only grows, so a work root of big unrelated
-libraries holds them all until the command ends. A library takes a
-session of its own when sharing could change it: core or std as the
-library itself, or a module missing some of its directory's files (as
-an ignore file can make it). Which library a file belongs to is still
+**Cons:** the arena only grows, so libraries that import each other
+are all held until the next unrelated library starts a new arena, and
+that one settles std's modules again. Whether a library is unrelated
+is judged by its own files' imports only, so one that reaches earlier
+libraries only through a library not loaded yet settles them again. A
+library takes a session of its own, dropped with its view, when
+sharing could change it: core or std as the library itself, or a
+module missing some of its directory's files (as an ignore file can
+make it). Which library a file belongs to is still
 worked out from directory prefixes. The language server still settles
 a library with its dependencies on each change.
 
@@ -543,9 +553,9 @@ behavior, copied.
 
 ## Known weaknesses and planned changes
 
-- **One arena per command** ([above](#imported-modules-settled-with-the-importer-once-per-process)): `build` and `test` settle
-  each module once, but the arena only grows, and `run`, the language
-  server, and the playground still settle dependencies per library.
+- **One arena per command** ([above](#imported-modules-settled-with-the-importer-once-per-process)): `build`, `test`, and `run`
+  settle each module once, but the arena only grows, and the language
+  server and the playground still settle dependencies per library.
   Separate compilation (importing an interface,
   [notes/library-cache.md](../../../notes/library-cache.md)) is later.
 - **Waits aren't explained.** [`Engine::chain`](../../../crates/temper-frontend/src/engine.rs)

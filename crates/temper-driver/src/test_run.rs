@@ -169,9 +169,6 @@ pub fn run(
                 output: Vec::new(),
                 steps: Vec::new(),
                 failure: None,
-                diagnostics: String::new(),
-                json_diagnostics: String::new(),
-                errors: 0,
             })
         });
         out.push((library.name.clone(), result));

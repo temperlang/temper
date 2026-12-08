@@ -131,8 +131,8 @@ const STD: &str = "    --std DIR
 
 const TIMINGS: &str = "    --timings
             At the end, print to stderr the time each phase took, per
-            library: parsing, the settle loop's rounds with their steps,
-            checks, tmpl, and each backend's translation.
+            library: loading its files, the settle loop's rounds with
+            their steps, checks, tmpl, and each backend's translation.
 ";
 
 use temper_frontend::interp::TEST_FUEL;

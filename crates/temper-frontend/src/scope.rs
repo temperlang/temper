@@ -143,6 +143,9 @@ pub struct Scopes {
     /// once its names are resolved ([`Scopes::end_aliases`]): none for
     /// one that leads into a cycle.
     alias_ends: HashMap<SymbolId, Option<SymbolId>>,
+    /// How many symbols [`Scopes::end_aliases`] has looked at: those
+    /// before a round's are settled, so their aliases' ends don't change.
+    aliases_ended: usize,
     /// The symbol each name node resolved to.
     resolved: HashMap<NodeId, SymbolId>,
     /// The scope each block, function and loop made.
@@ -542,12 +545,15 @@ impl Scopes {
     }
 
     /// Finds where each alias of a name ends, once, as each use of a name
-    /// would follow its chain again, and some chains are long.
+    /// would follow its chain again, and some chains are long: of the
+    /// symbols added since it last looked, as a round settles only what
+    /// it added ([`crate::settle::incremental`]).
     pub fn end_aliases(&mut self, tree: &Tree) {
         let mut ends = std::mem::take(&mut self.alias_ends);
-        for b in 0..self.symbols.len() as u32 {
-            self.alias_end(tree, SymbolId(b), &mut ends);
+        for b in self.aliases_ended..self.symbols.len() {
+            self.alias_end(tree, SymbolId(b as u32), &mut ends);
         }
+        self.aliases_ended = self.symbols.len();
         self.alias_ends = ends;
     }
 

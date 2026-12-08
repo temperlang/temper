@@ -49,7 +49,7 @@ pub fn write_node(s: &Settled, node: NodeId, width: usize, out: &mut String) {
 /// Appends diagnostics as `level start..end: message`, with positions in
 /// their files.
 pub fn write_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
+    for d in s.diagnostics() {
         let level = format!("{:?}", d.level).to_lowercase();
         let (_, start) = s.library.locate(d.span.start);
         let end = start + (d.span.end - d.span.start);
