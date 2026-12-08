@@ -1,8 +1,8 @@
 //! [`text::view`]: canonical text without declaration ids, for goldens and
-//! people. A name goes bare when no other declaration in the file, nor a
-//! built-in type, has it; same-named declarations take `~2`, `~3`, … in
-//! the order the text defines them, so they don't renumber when unrelated
-//! code changes, and the spans section lists them in that order.
+//! people. The first declaration of a name, in the order the text
+//! defines them, goes bare, and later ones take `~2`, `~3`, …, so they
+//! don't renumber when unrelated code changes; a built-in type's name
+//! counts as taken. The spans section lists them in that order.
 
 use temper_tmpl::text;
 

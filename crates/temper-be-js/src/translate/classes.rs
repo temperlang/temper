@@ -637,11 +637,18 @@ impl Translator<'_> {
                     // A value TypeScript takes as any type, which nothing
                     // stores, since nothing makes an interface's instance.
                     let nothing = Expr::Cast("any".into(), Box::new(Expr::Undefined));
+                    // An inherited copy maps nothing, as its span; its
+                    // name maps where it's declared.
+                    let name_span = if inherited {
+                        Span::UNKNOWN
+                    } else {
+                        p.decls.get(decl).name_span
+                    };
                     fields.push(Member::Field {
                         span,
                         is_static: false,
                         name,
-                        name_span: p.decls.get(decl).name_span,
+                        name_span,
                         source_name: p.name(decl).to_string(),
                         ty,
                         value: Some(nothing),

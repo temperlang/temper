@@ -7,7 +7,8 @@
 //!   subset B's steps cover,
 //!   translates, the validator finds no problems, the text round trips
 //!   (with its spans), and its text, viewed without ids or spans
-//!   (`temper_tmpl::text::view`), matches the golden in `tests/to_tmpl/`, named for the test's path
+//!   (`temper_tmpl::text::view`), matches the golden in
+//!   `tests/to_tmpl/`, named for the test's path
 //!   (`algos-fibonacci.tmpl`), with Temper's version as the sentinel
 //!   `0.0.0-alpha.0.0` (`temper_tmpl::version::sentinel`;
 //!   `std_library`'s `std.tmpl` names it as it is).

@@ -16,15 +16,17 @@ pub fn write(p: &Program) -> String {
 }
 
 /// Writes a program as canonical text with no ids: each declaration goes
-/// by its name, bare if no other declaration in the program has it, else
-/// followed by `~2`, `~3`, … in the order the text defines them
-/// (compiler-made names count apart, as `~loop`, `~loop~2`). A built-in
+/// by its name, the first of a name, in the order the text defines them,
+/// bare, and later ones followed by `~2`, `~3`, … (compiler-made names
+/// count apart, as `~loop`, `~loop~2`). A built-in
 /// type's name counts as taken, so a class named `Int32` is `Int32~2`,
 /// though core's class that stands for the built-in goes bare, as the
 /// built-in does. Unrelated changes don't renumber them, so goldens use
 /// this view. Its spans section lists declarations in that order too. It
 /// doesn't read back: canonical text does.
 pub fn view(p: &Program) -> String {
+    // Written once to learn the order the text defines declarations in,
+    // then again with their suffixes.
     let mut first = Writer::new(Vec::new(), Vec::new());
     first.program(p);
     let (ordinals, order) = ordinals(p, &first.defined);
@@ -138,7 +140,8 @@ impl Writer {
         }
     }
 
-    /// A declaration in text: `name#id`, or `~hint#id` if compiler-made.
+    /// A declaration in text: `name#id`, or `~hint#id` if compiler-made;
+    /// in a view, `name` or `name~N`.
     fn label(&self, p: &Program, decl: DeclId) -> String {
         if !p.decls.contains(decl) {
             // Only in an invalid program (the validator's S rules).
@@ -578,7 +581,8 @@ impl Writer {
     }
 
     /// A declaration where it's defined: `name#id`, or `~hint|alt#id` if
-    /// compiler-made.
+    /// compiler-made; in a view, a suffix in place of `#id`: nothing or
+    /// `~N` ([`Writer::suffix`]).
     fn decl(&mut self, p: &Program, decl: DeclId) {
         self.defined.push(decl);
         let d = p.decls.get(decl);
@@ -602,7 +606,8 @@ impl Writer {
         self.ty(p, p.decls.get(decl).ty);
     }
 
-    /// A use of a declaration: `name#id`, or `~hint#id`.
+    /// A use of a declaration: `name#id`, or `~hint#id`; in a view,
+    /// `name` or `name~N`.
     fn reference(&mut self, p: &Program, decl: DeclId) {
         let label = self.label(p, decl);
         self.out.push_str(&label);

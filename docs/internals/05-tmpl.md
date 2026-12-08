@@ -77,9 +77,9 @@ module triple#0 {
 
 The testkit's golden, [`triple.tmpl`](../../crates/temper-be-testkit/tests/goldens/triple.tmpl),
 shows the same program without ids, so an edit doesn't renumber the
-rest: a name goes bare unless another declaration, or a built-in type,
-has it too, then
-`~2`, `~3`, … in order (`fn triple~2`, as the module is `triple`). The
+rest: the first declaration of a name, in writing order, goes bare,
+and later ones take `~2`, `~3`, … (`fn triple~2`, as the module is
+`triple`); a built-in type's name counts as taken. The
 functional tests' tmpl goldens are in
 [`tests/to_tmpl/`](../../crates/temper-frontend/tests/to_tmpl/).
 

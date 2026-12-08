@@ -167,9 +167,9 @@ and the format needs versioning once anything stores it
 ### Goldens without ids
 
 **Chosen:** goldens use [`view`](../../../crates/temper-tmpl/src/text/write.rs),
-canonical text without ids: each declaration goes by its name, bare if
-no other declaration in the program has it, else followed by `~2`,
-`~3`, … in the order the text defines them. Compiler-made names count
+canonical text without ids: each declaration goes by its name, the
+first of a name, in the order the text defines them, bare, and later
+ones followed by `~2`, `~3`, …. Compiler-made names count
 apart (`~loop`, `~loop~2`). A built-in type's name counts as taken, so
 a class named `Int32` is `Int32~2`; core's class that stands for the
 built-in goes bare. `~` can't be in a bare name, and a
