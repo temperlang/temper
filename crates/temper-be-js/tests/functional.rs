@@ -25,12 +25,16 @@
 //!   for the path and the file (`modules.helpers.deep.internal.js`,
 //!   `testing.test.testing.js`, `modules.package.json`). To accept new or
 //!   changed output, run with `UPDATE_SNAPSHOTS=1` and review the diff.
-//! - `source_maps`: each program's `.internal.js.map`, decoded, matching
-//!   the golden `tests/goldens/NAME.map.txt`, a line per mapping with the
-//!   generated and source text there, updated as `goldens` is; and each
-//!   mapping lands where it should (a `while` on a `while`, a function's
-//!   or member's name on its source name, and code the compiler made, on
-//!   what it's made for).
+//! - `source_maps`: each program's `.internal.js.map`, decoded and
+//!   checked: every mapping lands where it should (a `while` on a
+//!   `while`, a function's or member's name on its source name, and code
+//!   the compiler made, on what it's made for), in bounds and in column
+//!   order, and every statement and declaration JS writes starts a
+//!   mapping. Two maps (`MAP_GOLDENS`) are also goldens,
+//!   `tests/goldens/NAME.map.txt`, a line per mapping with the generated
+//!   and source text there, as readable examples, updated as `goldens`
+//!   is. `map_checks_catch_broken_maps` shows the checks catch a broken
+//!   map.
 //! - `runs`: each generated package runs under Node (`node`, or `NODE`),
 //!   against `@temperlang/core`
 //!   (`crates/temper-be-js/runtime/temper-core`), and logs what the test expects
@@ -54,12 +58,14 @@
 //! - `missing_host_code`: a connected class whose `_connected.js` is
 //!   missing is `NotYet`, naming the file.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 use temper_be_js::{JS, OutFile, translate, translate_with_source_maps};
 use temper_be_testkit::{self as kit, Case, Goldens};
 use temper_tmpl::source_map::{Segment, decode_mappings};
+use temper_tmpl::{DeclId, DeclKind, Facts, Flags, NodeId, Program, Span};
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -225,6 +231,7 @@ fn missing_host_code() {
 }
 
 /// A source map's fields, read from the one line of JSON it's written as.
+#[derive(Clone)]
 struct Map {
     sources: Vec<String>,
     names: Vec<String>,
@@ -346,6 +353,174 @@ fn compiler_local(js: &str, temper: &str) -> bool {
     }
 }
 
+/// Where each statement and declaration that JS writes starts in its
+/// source, as a path and line and column (from 0, UTF-16): every
+/// statement in a block, and every declaration people wrote, each with a
+/// known span, of the program as JS translates it (errors settled, and
+/// what nothing reaches left out, as `generate` does). Left out, as JS
+/// writes no code of their own for them: what only tests reach (test
+/// files have no maps yet); `@fun` interfaces, which are function types;
+/// connected declarations, which host code supplies; a function
+/// literal's lone `return`, the expression body of an arrow, which maps
+/// at the literal; and an abstract setter beside its getter, one field
+/// mapped at the getter.
+fn statement_starts(p: &Program) -> Vec<(String, u32, u32, String)> {
+    use temper_tmpl::schema::Node;
+    let settled = temper_tmpl::errors::settle(p, &JS.profile);
+    let p = &temper_tmpl::reach::partition(
+        settled.as_ref().unwrap_or(p),
+        temper_be_js::connected::connects_std,
+    );
+    let skipped = |d: DeclId| {
+        let facts = p.decls.get(d).facts;
+        facts.contains(Facts::FUN) || facts.contains(Facts::CONNECTED)
+    };
+    let mut spans = Vec::new();
+    let mut arrow_bodies = HashSet::new();
+    let mut abstract_decls = HashSet::new();
+    let mut stack: Vec<NodeId> = (p.modules.iter())
+        .flat_map(|m| m.items.iter().copied().chain([m.init]))
+        .collect();
+    while let Some(id) = stack.pop() {
+        match p.nodes.get(id) {
+            Node::Block { stmts } => {
+                for &stmt in p.nodes.list(stmts) {
+                    let derived = p.nodes.flags(stmt).contains(Flags::DERIVED);
+                    if !derived && !arrow_bodies.contains(&stmt) {
+                        let what = format!("{:?}", p.nodes.get(stmt).kind());
+                        spans.push((p.nodes.span(stmt), what));
+                    }
+                }
+            }
+            Node::FunctionLiteral { body, .. } => {
+                if let [only] = p.nodes.kids(body) {
+                    if matches!(p.nodes.get(*only), Node::Return { .. }) {
+                        arrow_bodies.insert(*only);
+                    }
+                }
+            }
+            Node::AbstractMethod { decl, .. } => {
+                abstract_decls.insert(decl);
+            }
+            Node::Function { decl, .. }
+            | Node::Class { decl, .. }
+            | Node::Interface { decl, .. }
+                if skipped(decl) =>
+            {
+                continue;
+            }
+            _ => {}
+        }
+        stack.extend(p.nodes.kids(id).iter().filter(|&&kid| kid < id));
+    }
+    // Declarations' spans start within the items JS writes.
+    let items: Vec<Span> = (p.modules.iter())
+        .flat_map(|m| &m.items)
+        .map(|&item| p.nodes.span(item))
+        .collect();
+    let in_items = |span: Span| {
+        (items.iter()).any(|i| i.file == span.file && i.start <= span.start && span.start < i.end)
+    };
+    let getter_beside = |setter: DeclId| {
+        let d = p.decls.get(setter);
+        (p.decls.ids()).any(|other| {
+            let o = p.decls.get(other);
+            o.kind == DeclKind::Getter && o.owner == d.owner && p.name(other) == p.name(setter)
+        })
+    };
+    for decl in p.decls.ids() {
+        let d = p.decls.get(decl);
+        let declared = matches!(
+            d.kind,
+            DeclKind::Function
+                | DeclKind::Class
+                | DeclKind::Interface
+                | DeclKind::Method
+                | DeclKind::Getter
+                | DeclKind::Setter
+                | DeclKind::ModuleLet
+        );
+        let owner_skipped = p.decls.contains(d.owner) && skipped(d.owner);
+        let field_setter =
+            d.kind == DeclKind::Setter && abstract_decls.contains(&decl) && getter_beside(decl);
+        if declared
+            && !d.facts.contains(Facts::COMPILER_MADE)
+            && !skipped(decl)
+            && !owner_skipped
+            && !field_setter
+            && in_items(d.span)
+        {
+            spans.push((d.span, format!("{:?} {}", d.kind, p.name(decl))));
+        }
+    }
+    (spans.into_iter())
+        .filter(|(span, _)| span.is_known())
+        .filter_map(|(span, what)| {
+            let file = p.files.get(span.file.index())?;
+            let (line, column) = file.position(span.start)?;
+            Some((file.path.clone(), line, column, what))
+        })
+        .collect()
+}
+
+/// A UTF-16 length, as source maps count columns.
+fn units(text: &str) -> u32 {
+    text.chars().map(|c| c.len_utf16() as u32).sum()
+}
+
+/// What a map must be, whatever the program: every index and position
+/// in bounds, and each line's mappings in column order. `sources` are
+/// the map's sources' texts.
+fn shape_problems(key: &str, module: &str, map: &Map, sources: &[String]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let generated: Vec<&str> = module.lines().collect();
+    if map.lines.len() > generated.len() {
+        problems.push(format!("{key}: mappings past the last line"));
+    }
+    for (i, line) in generated.iter().enumerate() {
+        let segments = map.lines.get(i).map_or(&[][..], |s| &s[..]);
+        let at = |what: String| format!("{key}: {}: {what}", i + 1);
+        for pair in segments.windows(2) {
+            if pair[0].column >= pair[1].column {
+                problems.push(at(format!(
+                    "column {} after {}",
+                    pair[1].column + 1,
+                    pair[0].column + 1
+                )));
+            }
+        }
+        for s in segments {
+            if s.column >= units(line) {
+                problems.push(at(format!("column {} past the line's end", s.column + 1)));
+            }
+            if s.name.is_some_and(|n| n as usize >= map.names.len()) {
+                problems.push(at(format!(
+                    "name {} of {}",
+                    s.name.unwrap(),
+                    map.names.len()
+                )));
+            }
+            let Some(text) = sources.get(s.source as usize) else {
+                problems.push(at(format!("source {} of {}", s.source, sources.len())));
+                continue;
+            };
+            match text.lines().nth(s.source_line as usize) {
+                Some(source_line) if s.source_column < units(source_line) => {}
+                Some(_) => problems.push(at(format!(
+                    "source column {}:{} past its line's end",
+                    s.source_line + 1,
+                    s.source_column + 1
+                ))),
+                None => problems.push(at(format!(
+                    "source line {} past the end",
+                    s.source_line + 1
+                ))),
+            }
+        }
+    }
+    problems
+}
+
 /// A map's mappings, a line each: generated line and column, source,
 /// line and column (all from 1), name if any, and the text at both ends;
 /// and where a mapping doesn't land where it should.
@@ -463,6 +638,42 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
     (out, problems)
 }
 
+/// The programs whose decoded maps are goldens, as readable examples: a
+/// function, and a class with a getter.
+const MAP_GOLDENS: [&str; 2] = ["triple", "classes-direct-getter"];
+
+/// Where a case's maps, each with its module's text, are wrong: a
+/// mapping that doesn't land where it should ([`describe`]), out of
+/// bounds or order ([`shape_problems`]), or a statement or declaration
+/// with no mapping at its start ([`statement_starts`]), in a file that
+/// has a map.
+fn map_problems(case: &Case, program: &Program, maps: &[(String, Map)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut mapped = HashSet::new();
+    for (module, map) in maps {
+        problems.extend(describe(case, module, map).1);
+        let sources: Vec<String> = (map.sources.iter()).map(|s| source_text(case, s)).collect();
+        problems.extend(shape_problems(&case.key, module, map, &sources));
+        for s in map.lines.iter().flatten() {
+            if let Some(source) = map.sources.get(s.source as usize) {
+                let source = source.trim_start_matches("../").to_string();
+                mapped.insert((source, s.source_line, s.source_column));
+            }
+        }
+    }
+    let files: HashSet<&str> = mapped.iter().map(|(path, _, _)| path.as_str()).collect();
+    for (path, line, column, what) in statement_starts(program) {
+        if files.contains(path.as_str()) && !mapped.contains(&(path.clone(), line, column)) {
+            let (line, column) = (line + 1, column + 1);
+            problems.push(format!(
+                "{}: {what} at {path}:{line}:{column} isn't mapped",
+                case.key
+            ));
+        }
+    }
+    problems
+}
+
 #[test]
 fn source_maps() {
     kit::with_stack(|| {
@@ -486,6 +697,7 @@ fn source_maps() {
                 files.iter().filter(|f| !f.path.ends_with(".map")).collect();
             assert_eq!(unmapped.len(), plain.len(), "{}", case.key);
             let mut blocks = Vec::new();
+            let mut maps = Vec::new();
             for (f, before) in unmapped.iter().zip(&plain) {
                 assert_eq!(f.path, before.path, "{}", case.key);
                 let map_path = format!("{}.map", f.path);
@@ -505,9 +717,16 @@ fn source_maps() {
                 );
                 let map = read_map(json);
                 assert!(map.sources.iter().all(|s| s.starts_with("../")), "{json}");
-                let (text, wrong) = describe(&case, &f.text, &map);
-                problems.extend(wrong);
-                blocks.push((f.path.clone(), text));
+                blocks.push((f.path.clone(), describe(&case, &f.text, &map).0));
+                maps.push((f.text.clone(), map));
+            }
+            problems.extend(map_problems(&case, &program, &maps));
+            // Only these keep goldens, as readable examples; the checks
+            // above cover every program.
+            if !MAP_GOLDENS.contains(&case.key.as_str()) {
+                let golden = goldens.path(&name);
+                assert!(!golden.exists(), "{} isn't kept", golden.display());
+                continue;
             }
             // Several maps, each after its module's path.
             let description = match &blocks[..] {
@@ -520,6 +739,56 @@ fn source_maps() {
         }
         kit::assert_none(&problems);
         goldens.finish();
+    });
+}
+
+/// The checks that stand in for most map goldens catch a map gone wrong:
+/// a statement left unmapped, mappings out of order, and positions past
+/// either end.
+#[test]
+fn map_checks_catch_broken_maps() {
+    kit::with_stack(|| {
+        let case = (cases().into_iter()).find(|c| c.key == "triple").unwrap();
+        let program = kit::program_for(&case, &JS.rules);
+        let files = translate_with_source_maps(&program, &JS, "../").unwrap();
+        let js = files
+            .iter()
+            .find(|f| f.path.ends_with(".internal.js"))
+            .unwrap();
+        let map_path = format!("{}.map", js.path);
+        let map = read_map(&files.iter().find(|f| f.path == map_path).unwrap().text);
+        let line_of = |start: &str| {
+            (js.text.lines())
+                .position(|l| l.trim_start().starts_with(start))
+                .unwrap()
+        };
+        let broken = |change: &dyn Fn(&mut Map)| {
+            let mut map = map.clone();
+            change(&mut map);
+            map_problems(&case, &program, &[(js.text.clone(), map)]).join("\n")
+        };
+        assert_eq!(broken(&|_| {}), "");
+        let log = line_of("console.log(");
+        let problems = broken(&|m| m.lines[log].clear());
+        assert!(
+            problems.contains("ExprStatement at triple.temper.md:9:5 isn't mapped"),
+            "{problems}"
+        );
+        let function = line_of("function triple");
+        let ret = line_of("return ");
+        let problems = broken(&|m| m.lines[function].reverse());
+        assert!(problems.contains("column 1 after"), "{problems}");
+        let problems = broken(&|m| m.lines[ret][0].source_column = 1000);
+        assert!(problems.contains("past its line's end"), "{problems}");
+        let problems = broken(&|m| m.lines[ret][0].column = 1000);
+        assert!(problems.contains("past the line's end"), "{problems}");
+        let problems = broken(&|m| m.lines[ret][0].source_line = 100_000);
+        assert!(problems.contains("past the end"), "{problems}");
+        let problems = broken(&|m| m.lines.extend(vec![Vec::new(); 100]));
+        assert!(
+            problems.contains("mappings past the last line"),
+            "{problems}"
+        );
     });
 }
 
