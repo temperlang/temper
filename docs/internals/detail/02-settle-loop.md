@@ -181,8 +181,12 @@ wait.
 ### A step budget
 
 **Chosen:** `1000 + 100 × nodes` steps, set once from the tree's size at
-the start. Running out reports `OutOfSteps` ("Gave up after N steps") at
-the next item's node and stops the round.
+the start; in a session that grows (the REPL, the library cache), each
+round gets that many for the nodes it adds, unused steps not carried
+over. Running out reports `OutOfSteps` ("Gave up after N steps", the
+round's) at the next item's node and stops the round. The library
+cache then drops the session, so later libraries settle what it left
+half done afresh, as they would alone.
 
 **Pros:** a runaway expansion can't hang the compiler, in the editor
 or the playground.

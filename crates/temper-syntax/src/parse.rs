@@ -26,6 +26,8 @@ use crate::tree::{NodeId, NodeKind, Span, Tree};
 /// It keeps every lexer token, so comments and blank lines are found between
 /// node spans, and the tokens the parser saw, where synthetic ones (inserted
 /// semicolons, call joins, string parentheses, closers) are flagged.
+/// Once [`Parsed::keep_only_source`] frees them, only the source is
+/// left: the tree, tokens, names, and errors read as empty.
 #[derive(Clone, Debug)]
 pub struct Parsed {
     tree: Tree,

@@ -33,10 +33,17 @@ pub struct Incremental {
     /// While a round settles: the modules before it, and the latest
     /// input's scope before it, to go back to if it's abandoned.
     round_start: Option<(usize, Option<ScopeId>)>,
+    /// Whether the last round of [`Incremental::settle_modules`] ran out
+    /// of steps ([`Incremental::ran_out`]).
+    ran_out: bool,
     /// Makes the next round panic once settled, to test that a panic
     /// while settling is recovered from.
     #[cfg(test)]
     pub(crate) panic_next: bool,
+    /// The steps the next round may take, in place of what its size
+    /// gives, to test running out of them.
+    #[cfg(test)]
+    pub(crate) next_budget: Option<u64>,
 }
 
 /// What a round settled.
@@ -64,8 +71,11 @@ impl Incremental {
             files_settled: 0,
             nodes_settled: 0,
             round_start: None,
+            ran_out: false,
             #[cfg(test)]
             panic_next: false,
+            #[cfg(test)]
+            next_budget: None,
         }
     }
 
@@ -111,7 +121,7 @@ impl Incremental {
             .lib
             .namespace_names(self.nodes_settled..s.lib.tree.len() as u32);
         s.namespace_names.extend(added);
-        s.engine.grow_budget(1000 + 100 * new_nodes);
+        s.engine.start_round(1000 + 100 * new_nodes);
         let repl = s.lib.files[input.0 as usize].module;
         let root = s.lib.files[input.0 as usize].root;
         let first_new = s.modules.len();
@@ -206,13 +216,17 @@ impl Incremental {
             .lib
             .namespace_names(self.nodes_settled..s.lib.tree.len() as u32);
         s.namespace_names.extend(added);
-        s.engine.grow_budget(1000 + 100 * new_nodes);
+        let budget = 1000 + 100 * new_nodes;
+        #[cfg(test)]
+        let budget = self.next_budget.take().unwrap_or(budget);
+        s.engine.start_round(budget);
         let first_new = s.modules.len();
         for m in first_new..s.lib.modules.len() {
             s.queue_module(ModuleId(m as u32));
         }
         timer.stop("set up");
         let typed = s.settle_round();
+        self.ran_out = !typed;
         let timer = Timer::start();
         let mut view = Vec::new();
         for id in s.run_order_from(starts.iter().copied()) {
@@ -250,6 +264,14 @@ impl Incremental {
         self.files_settled = s.lib.files.len();
         self.nodes_settled = s.lib.tree.len() as u32;
         view
+    }
+
+    /// Whether the last round of [`Incremental::settle_modules`] ran out
+    /// of steps. Its view is as settling it alone gives, an error saying
+    /// where it stopped, but what it left undone isn't settled later, so
+    /// a later round mustn't build on it: drop the session instead.
+    pub fn ran_out(&self) -> bool {
+        self.ran_out
     }
 
     /// Ends a round that stopped partway, as when settling panicked: what

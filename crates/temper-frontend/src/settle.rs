@@ -481,7 +481,7 @@ impl Settle {
                         | Work::Type { decl: node }
                         | Work::ObjectLiteral { call: node, .. } => node,
                     };
-                    let steps = self.engine.steps();
+                    let steps = self.engine.round_steps();
                     self.lib.report(
                         Level::Error,
                         Message::OutOfSteps(steps),

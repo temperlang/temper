@@ -621,3 +621,30 @@ impl Scopes {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Renaming a symbol that shadows or is shadowed keeps each name's
+    /// symbols latest first, so lookups find the latest declared.
+    #[test]
+    fn rename_keeps_shadowing() {
+        let mut names = Names::new();
+        let mut scopes = Scopes::new(&mut names, None);
+        let (x, t) = (names.intern("x"), names.intern("t"));
+        let scope = scopes.add(BUILTINS, ScopeKind::Module, NodeId(0), true);
+        let b1 = scopes.declare(scope, x, SymbolKind::Local, None, false);
+        let b2 = scopes.declare(scope, x, SymbolKind::Local, None, false);
+        let named = |scopes: &Scopes, name| scopes.named(scope, name).collect::<Vec<_>>();
+        assert_eq!(named(&scopes, x), [b2, b1]);
+        scopes.rename(b1, t);
+        assert_eq!((named(&scopes, x), named(&scopes, t)), (vec![b2], vec![b1]));
+        scopes.rename(b1, x);
+        assert_eq!(named(&scopes, x), [b2, b1]);
+        assert!(named(&scopes, t).is_empty());
+        scopes.rename(b2, t);
+        assert_eq!(scopes.lookup(scope, x, false, 0), Lookup::Found(b1));
+        assert_eq!(scopes.lookup(scope, t, false, 0), Lookup::Found(b2));
+    }
+}

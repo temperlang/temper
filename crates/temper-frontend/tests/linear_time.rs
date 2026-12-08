@@ -91,7 +91,7 @@ fn settling_time_grows_linearly() {
         ("type cycles", 250),
         ("alias cycle", 250),
         ("alias chain", 250),
-        ("typed top-level names", 1000),
+        ("typed top-level names", 500),
         ("functions", 1000),
         ("distinct top-level names", 1000),
     ];

@@ -387,7 +387,9 @@ timings, in milliseconds:
 
 `configs` are the libraries' config files, settled and run together;
 `std` is std's own build, which libraries that import it share. Each
-library also settles what it imports. The phases are the frontend's
+module settles once, timed under the first library that loads it, so
+a library's rows include what it imports that no library before it
+did. The phases are the frontend's
 ([internals](../internals/02-settle-loop.md)). It's for finding what's
 slow; the table's shape may change.
 

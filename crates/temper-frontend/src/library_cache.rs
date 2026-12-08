@@ -22,7 +22,9 @@
 //! a round of the shared session ([`LibraryCache::with_std`]), whose
 //! modules other libraries' rounds have mostly settled already.
 //!
-//! The arena only grows, so nothing is dropped before the cache is. A
+//! The arena only grows, so nothing is dropped before the cache is, but
+//! for a session whose round ran out of steps: what it left half settled
+//! would differ from settling alone, so the next library starts afresh. A
 //! long-lived `watch` would key each library by its name, root, config,
 //! files' text, and dependencies' keys, and on a change start a new
 //! cache, or rewind to before the first changed library's round
@@ -44,6 +46,9 @@ pub struct LibraryCache {
     /// Each session, by the root of the library it's its own for, or
     /// `None` for the one the rest share.
     sessions: HashMap<Option<String>, Session>,
+    /// The steps the next round may take ([`Incremental`]'s).
+    #[cfg(test)]
+    next_budget: Option<u64>,
 }
 
 /// A growing arena and what's settled in it.
@@ -96,10 +101,16 @@ impl LibraryCache {
     ) -> Result<R, String> {
         let arena = arena_for(sources, library, all)?;
         let key = (!shareable(sources, library)).then(|| library.root.clone());
-        let session = (self.sessions.entry(key)).or_insert_with(|| Session::new(arena));
+        let session = (self.sessions.entry(key.clone())).or_insert_with(|| Session::new(arena));
+        #[cfg(test)]
+        {
+            session.settle.next_budget = self.next_budget.take();
+        }
         let mut modules = session.round(sources, &library.files)?;
         own_tests_only(&mut modules, session.settle.library(), library, all);
-        Ok(session.settle.view_of(modules, f))
+        let result = session.settle.view_of(modules, f);
+        self.drop_if_ran_out(key);
+        Ok(result)
     }
 
     /// Settles std's modules that build as a library of its own, `std`
@@ -119,7 +130,18 @@ impl LibraryCache {
         let session =
             (self.sessions.entry(None)).or_insert_with(|| Session::new(arena_naming(all)));
         let modules = (session.round(sources, &files)).expect("only files read already");
-        session.settle.view_of(modules, f)
+        let result = session.settle.view_of(modules, f);
+        self.drop_if_ran_out(None);
+        result
+    }
+
+    /// Drops a session whose last round ran out of steps, leaving
+    /// modules half settled, so the next library to need one starts a
+    /// new one and settles them again, as it would alone.
+    fn drop_if_ran_out(&mut self, key: Option<String>) {
+        if self.sessions.get(&key).is_some_and(|s| s.settle.ran_out()) {
+            self.sessions.remove(&key);
+        }
     }
 }
 
@@ -218,5 +240,89 @@ fn load(
             modules.push(module);
             files.extend(&arena.modules[module.0 as usize].files);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::library::Message;
+    use crate::project::{find_libraries, load_library};
+    use crate::settle::settle;
+
+    /// What a library's view gives: its tmpl, its modules, the
+    /// diagnostics in their files, and its tests' results.
+    fn summary(s: &Settled, name: &str) -> String {
+        let lib = &s.library;
+        let program = match crate::to_tmpl::to_tmpl(s, name) {
+            Ok(program) => temper_tmpl::text::write(&program),
+            Err(e) => e.to_string(),
+        };
+        let files: Vec<FileId> = (s.modules.iter())
+            .flat_map(|m| lib.modules[m.id.0 as usize].files.clone())
+            .collect();
+        let mut text = program;
+        for d in &lib.diagnostics {
+            let (file, start) = lib.locate(d.span.start);
+            if files.contains(&file) {
+                let path = &lib.files[file.0 as usize].path;
+                text += &format!("{path}:{start}: {}\n", d.message.text());
+            }
+        }
+        let tests = crate::library_tests::run_settled_tests(s, None);
+        text + &format!("{:?} {:?}", tests.results, tests.failure)
+    }
+
+    /// A round that runs out of steps leaves nothing behind for the next
+    /// library's: `big`'s round, given too few, stops partway through
+    /// std's json, which `small` imports too, and the error is `big`'s;
+    /// `small`'s view is then what settling it alone gives.
+    #[test]
+    fn out_of_steps_stays_in_its_round() {
+        let library = |name: &str| format!("    export let name = \"{name}\";\n");
+        let (big, small) = (library("big"), library("small"));
+        let sources = Sources::memory(&[
+            ("w/big/config.temper.md", &big),
+            (
+                "w/big/big.temper",
+                "let { JsonNull } = import(\"std/json\");\nexport let n = new JsonNull();\n",
+            ),
+            ("w/small/config.temper.md", &small),
+            (
+                "w/small/small.temper",
+                "let { JsonNull } = import(\"std/json\");\n\
+                 export let m = new JsonNull();\n\
+                 test(\"m\") { assert(m is JsonNull) }\n",
+            ),
+        ]);
+        let all = find_libraries(&sources, "w", &Default::default());
+        let mut cache = LibraryCache::new();
+        cache.next_budget = Some(50);
+        let out_of_steps = |s: &Settled| {
+            let lib = &s.library;
+            (lib.diagnostics.iter())
+                .filter(|d| matches!(d.message, Message::OutOfSteps(_)))
+                .map(|d| {
+                    lib.files[lib.locate(d.span.start).0.0 as usize]
+                        .path
+                        .clone()
+                })
+                .collect::<Vec<_>>()
+        };
+        let big = (cache.with_settled(&sources, &all[0], &all, out_of_steps)).unwrap();
+        assert_eq!(big.len(), 1, "{big:?}");
+        assert!(!big[0].starts_with("w/small/"), "{big:?}");
+        let mut alone = settle(load_library(&sources, &all[1], &all).unwrap());
+        own_tests_only(&mut alone.modules, &alone.library, &all[1], &all);
+        let shared = cache.with_settled(&sources, &all[1], &all, |s| {
+            (summary(s, "small"), out_of_steps(s))
+        });
+        let (shared, gave_up) = shared.unwrap();
+        assert_eq!(shared, summary(&alone, "small"));
+        assert!(
+            gave_up.iter().all(|p| !p.starts_with("w/small/")),
+            "{gave_up:?}"
+        );
+        assert!(shared.ends_with("[(\"m\", None)] None"), "{shared}");
     }
 }

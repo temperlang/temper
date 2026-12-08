@@ -69,6 +69,8 @@ pub struct Engine<F> {
     /// Steps that forced an item.
     forced: u64,
     budget: u64,
+    /// The steps taken before this round's budget was set.
+    round_start: u64,
 }
 
 impl<F: Copy + Eq + Hash> Engine<F> {
@@ -83,6 +85,7 @@ impl<F: Copy + Eq + Hash> Engine<F> {
             steps: 0,
             forced: 0,
             budget,
+            round_start: 0,
         }
     }
 
@@ -108,10 +111,18 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         }
     }
 
-    /// Allows `extra` more steps, as for each round of a session that
-    /// grows ([`crate::settle::Incremental`]).
-    pub fn grow_budget(&mut self, extra: u64) {
-        self.budget = self.budget.saturating_add(extra);
+    /// Starts a round of a session that grows
+    /// ([`crate::settle::Incremental`]) with `budget` steps from now: what
+    /// earlier rounds left unused doesn't carry over, so a round runs out
+    /// as settling what it adds alone would.
+    pub fn start_round(&mut self, budget: u64) {
+        self.round_start = self.steps;
+        self.budget = self.steps.saturating_add(budget);
+    }
+
+    /// Steps run since the round started.
+    pub fn round_steps(&self) -> u64 {
+        self.steps - self.round_start
     }
 
     /// Frees the items once every one is done, as after a round of a
@@ -398,5 +409,57 @@ mod tests {
     fn budget_stops_work() {
         let log = simulate(&[(0, 0, &[], None), (0, 1, &[], None)], 1);
         assert_eq!(log, ["0 done", "budget at 1"]);
+    }
+
+    /// A round's budget counts from its start: what an earlier round
+    /// left unused doesn't carry over.
+    #[test]
+    fn rounds_budget_from_their_start() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        engine.start_round(1);
+        let (b, c) = (engine.add(0, 1), engine.add(0, 2));
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.done(b);
+        assert_eq!(engine.next_step(), Next::OutOfBudget(c));
+        assert_eq!(engine.round_steps(), 1);
+    }
+
+    /// Done items are freed only once none is left, keeping the facts
+    /// published, and later ids start again at 0.
+    #[test]
+    fn forget_done_keeps_facts() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert!(!engine.forget_done());
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        engine.publish(7);
+        assert!(engine.forget_done());
+        let b = engine.add(0, 1);
+        assert_eq!(b, ItemId(0));
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.wait(b, 7);
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.done(b);
+        assert_eq!(engine.next_step(), Next::Settled);
+    }
+
+    /// A forced item that waits on the same fact again is among its
+    /// waiters twice, but runs once when it's published.
+    #[test]
+    fn forced_twice_runs_once() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.wait(a, 7);
+        assert_eq!(engine.next_step(), Next::Force(a, 7));
+        engine.wait(a, 7);
+        engine.publish(7);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        assert_eq!(engine.next_step(), Next::Settled);
     }
 }

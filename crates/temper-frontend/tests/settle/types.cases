@@ -3984,3 +3984,21 @@ error 8..12: Actual arguments do not match signature: (Int32, Int32) -> Int32 ex
 error 35..39: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Int32?]
 error 50..54: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+
+=== aliases in a cycle name no type, so `x` gets no type error; the cycle breaks where entered, as values
+let A = B;
+let B = A;
+let x: A = 1;
+--- settled
+(Block (Let ^B:1 A:0) (Let ^A:0 B:1) (Let ^x:2 A:0 1) #void)
+error 19..20: A is not initialized along branches
+Failed: A is not initialized along branches
+
+=== a chain of aliases ends at the type the last names
+let A = B;
+let B = C;
+let C = Int;
+let x: A = "s";
+--- settled
+(Block (Let ^C:2 Int) (Let ^B:1 C:2) (Let ^A:0 B:1) (Let ^x:3 A:0 "s") #void)
+error 46..49: Cannot assign to Int32 from String
