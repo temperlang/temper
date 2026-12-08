@@ -329,6 +329,7 @@ fn test_a_library() {
 /// The rows `--timings` printed to stderr, after its heading, as each
 /// row's library, phase, and what follows the milliseconds; columns are
 /// two or more spaces apart.
+#[cfg(feature = "js")]
 fn timings_rows(err: &str) -> Vec<(String, String, String)> {
     let Some((_, table)) = err.split_once("timings, in milliseconds:\n") else {
         return Vec::new();
@@ -350,8 +351,9 @@ fn timings_rows(err: &str) -> Vec<(String, String, String)> {
 
 /// `--timings` prints, to stderr, the time each phase took, per library,
 /// with the settle loop's steps; without it, nothing. The shape, not the
-/// times, is tested.
+/// times, is tested. It builds for JS, so it needs that backend.
 #[test]
+#[cfg(feature = "js")]
 fn timings() {
     let files = [(
         "a.temper",
