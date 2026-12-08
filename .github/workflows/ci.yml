@@ -1,5 +1,5 @@
-# Every push to main and every pull request, on Linux x64, in five
-# parallel jobs after a quick `changes` job, so the run takes about as
+# Every push to main and every pull request, on Linux x64, in parallel
+# jobs after a quick `changes` job, so the run takes about as
 # long as its slowest job, not the sum; then `all`, which passes only if
 # they all did (skipped counts as passed), so it's the one check `main`
 # requires. Each job builds the workspace's crates

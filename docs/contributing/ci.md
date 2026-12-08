@@ -15,7 +15,7 @@ weekly, and whenever someone asks (below).
 ### Every push and pull request: Linux x64
 
 [ci.yml](../../.github/workflows/ci.yml) runs on every push to `main`
-and every pull request, on `ubuntu-24.04`, in five parallel jobs, so a
+and every pull request, on `ubuntu-24.04`, in parallel jobs, so a
 run takes about as long as its slowest job. It can also be run by hand
 on any pushed branch (Actions, CI, "Run workflow", or `gh workflow run
 ci.yml --ref <branch>`), as for a branch not yet ready for a pull

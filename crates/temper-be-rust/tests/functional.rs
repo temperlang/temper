@@ -614,7 +614,7 @@ fn cargo_test_failures(stdout: &str) -> Option<Vec<kit::TestFailure>> {
     ran.then_some(found)
 }
 
-/// What puts the crates generated crates need in cargo's cache, from
+/// What puts the crates that generated crates need in cargo's cache, from
 /// the repository's root, as CI's toolchains action does: `temper-core`'s
 /// (`indexmap`), std's `regex` (compat/rust-std-deps), and std `net`'s
 /// `ureq`, an optional dependency of the workspace's.
