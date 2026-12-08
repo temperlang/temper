@@ -170,8 +170,13 @@ and the format needs versioning once anything stores it
 canonical text without ids: each declaration goes by its name, bare if
 no other declaration in the program has it, else followed by `~2`,
 `~3`, … in the order the text defines them. Compiler-made names count
-apart (`~loop`, `~loop~2`). `~` can't be in a bare name, and a
-backquoted name keeps its quotes, so no real name looks numbered.
+apart (`~loop`, `~loop~2`). A built-in type's name counts as taken, so
+a class named `Int32` is `Int32~2`; core's class that stands for the
+built-in goes bare. `~` can't be in a bare name, and a
+backquoted name keeps its quotes, so no real name looks numbered. A
+spans section, where a view has one, lists declarations in the same
+order. With ids out of goldens, the testkit checks that a program
+translates to the same canonical text, ids included, each time.
 Canonical text, with ids, stays the format that reads back: the core
 fixture, hand-written tests, and `run-temper --tmpl`.
 

@@ -26,15 +26,17 @@
 //!   `testing.test.testing.js`, `modules.package.json`). To accept new or
 //!   changed output, run with `UPDATE_SNAPSHOTS=1` and review the diff.
 //! - `source_maps`: each program's `.internal.js.map`, decoded and
-//!   checked: every mapping lands where it should (a `while` on a
-//!   `while`, a function's or member's name on its source name, and code
-//!   the compiler made, on what it's made for), in bounds and in column
-//!   order, and every statement and declaration JS writes starts a
-//!   mapping. Two maps (`MAP_GOLDENS`) are also goldens,
-//!   `tests/goldens/NAME.map.txt`, a line per mapping with the generated
-//!   and source text there, as readable examples, updated as `goldens`
-//!   is. `map_checks_catch_broken_maps` shows the checks catch a broken
-//!   map.
+//!   checked: none is empty; every mapping lands where it should (a
+//!   `while` on a `while`, a function's or member's name on its source
+//!   name, and code the compiler made, on what it's made for), in bounds
+//!   and in column order; every statement (those the compiler made too)
+//!   and declaration JS writes starts a mapping, and each function's,
+//!   class's, interface's, and member's name a mapping with that name;
+//!   and a block's statements are written in their order. Two maps
+//!   (`MAP_GOLDENS`) are also goldens, `tests/goldens/NAME.map.txt`, a
+//!   line per mapping with the generated and source text there, as
+//!   readable examples, updated as `goldens` is.
+//!   `map_checks_catch_broken_maps` shows the checks catch broken maps.
 //! - `runs`: each generated package runs under Node (`node`, or `NODE`),
 //!   against `@temperlang/core`
 //!   (`crates/temper-be-js/runtime/temper-core`), and logs what the test expects
@@ -58,14 +60,14 @@
 //! - `missing_host_code`: a connected class whose `_connected.js` is
 //!   missing is `NotYet`, naming the file.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 use temper_be_js::{JS, OutFile, translate, translate_with_source_maps};
 use temper_be_testkit::{self as kit, Case, Goldens};
 use temper_tmpl::source_map::{Segment, decode_mappings};
-use temper_tmpl::{DeclId, DeclKind, Facts, Flags, NodeId, Program, Span};
+use temper_tmpl::{DeclId, DeclKind, Facts, NodeId, Program, Span};
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -353,18 +355,33 @@ fn compiler_local(js: &str, temper: &str) -> bool {
     }
 }
 
+/// A place in a source that a map must have a mapping at: a path, line,
+/// and column (from 0, UTF-16), what starts there, the name the
+/// mapping must carry, if any, and for a statement, its block.
+struct Start {
+    path: String,
+    line: u32,
+    column: u32,
+    what: String,
+    name: Option<String>,
+    block: Option<NodeId>,
+}
+
 /// Where each statement and declaration that JS writes starts in its
-/// source, as a path and line and column (from 0, UTF-16): every
-/// statement in a block, and every declaration people wrote, each with a
-/// known span, of the program as JS translates it (errors settled, and
-/// what nothing reaches left out, as `generate` does). Left out, as JS
-/// writes no code of their own for them: what only tests reach (test
-/// files have no maps yet); `@fun` interfaces, which are function types;
-/// connected declarations, which host code supplies; a function
-/// literal's lone `return`, the expression body of an arrow, which maps
-/// at the literal; and an abstract setter beside its getter, one field
-/// mapped at the getter.
-fn statement_starts(p: &Program) -> Vec<(String, u32, u32, String)> {
+/// source, and each declaration's name: every statement in a block,
+/// those the compiler made (an implicit `return`) too, every declaration
+/// people wrote, and the name of each function, class, interface, and
+/// member, each with a known span, of the program as JS
+/// translates it (errors settled, and what nothing reaches left out, as
+/// `generate` does). Left out, as JS writes no code of their own for
+/// them: what only tests reach (test files have no maps yet); `@fun`
+/// interfaces, which are function types; connected declarations, which
+/// host code supplies; a function literal's lone `return`, the
+/// expression body of an arrow, which maps at the literal; and an
+/// abstract setter beside its getter, one field mapped at the getter.
+/// A module `let`'s name is left out, as JS writes `let x = …` with no
+/// name mapping.
+fn statement_starts(p: &Program) -> Vec<Start> {
     use temper_tmpl::schema::Node;
     let settled = temper_tmpl::errors::settle(p, &JS.profile);
     let p = &temper_tmpl::reach::partition(
@@ -381,14 +398,34 @@ fn statement_starts(p: &Program) -> Vec<(String, u32, u32, String)> {
     let mut stack: Vec<NodeId> = (p.modules.iter())
         .flat_map(|m| m.items.iter().copied().chain([m.init]))
         .collect();
+    let mut seen: HashSet<NodeId> = stack.iter().copied().collect();
     while let Some(id) = stack.pop() {
         match p.nodes.get(id) {
             Node::Block { stmts } => {
-                for &stmt in p.nodes.list(stmts) {
-                    let derived = p.nodes.flags(stmt).contains(Flags::DERIVED);
-                    if !derived && !arrow_bodies.contains(&stmt) {
+                let stmts = p.nodes.list(stmts);
+                let inside = |inner: Span, outer: Span| {
+                    inner.file == outer.file && outer.start <= inner.start && inner.end <= outer.end
+                };
+                // Which statements keep their block's order: not one
+                // within a sibling's span, or with the same span as a
+                // later one, which it's made for (a `for` loop's
+                // variable, a value its statement needs first, the
+                // console that a module's first `console.log` gets); nor
+                // one outside the block's span, moved in (a `for` loop's
+                // update, at its body's end).
+                let block = p.nodes.span(id);
+                let ordered = |k: usize| {
+                    let span = p.nodes.span(stmts[k]);
+                    !(stmts.iter().enumerate()).any(|(j, &o)| {
+                        let other = p.nodes.span(o);
+                        j != k && inside(span, other) && (other != span || j > k)
+                    }) && (!block.is_known() || inside(span, block))
+                };
+                for (k, &stmt) in stmts.iter().enumerate() {
+                    if !arrow_bodies.contains(&stmt) {
                         let what = format!("{:?}", p.nodes.get(stmt).kind());
-                        spans.push((p.nodes.span(stmt), what));
+                        let block = ordered(k).then_some(id);
+                        spans.push((p.nodes.span(stmt), what, None, block));
                     }
                 }
             }
@@ -411,7 +448,7 @@ fn statement_starts(p: &Program) -> Vec<(String, u32, u32, String)> {
             }
             _ => {}
         }
-        stack.extend(p.nodes.kids(id).iter().filter(|&&kid| kid < id));
+        stack.extend(p.nodes.kids(id).iter().filter(|&&kid| seen.insert(kid)));
     }
     // Declarations' spans start within the items JS writes.
     let items: Vec<Span> = (p.modules.iter())
@@ -450,15 +487,38 @@ fn statement_starts(p: &Program) -> Vec<(String, u32, u32, String)> {
             && !field_setter
             && in_items(d.span)
         {
-            spans.push((d.span, format!("{:?} {}", d.kind, p.name(decl))));
+            let what = format!("{:?} {}", d.kind, p.name(decl));
+            spans.push((d.span, what.clone(), None, None));
+            if d.kind != DeclKind::ModuleLet {
+                let name = Some(p.name(decl).to_string());
+                spans.push((d.name_span, format!("{what}'s name"), name, None));
+            }
+        }
+    }
+    // A file's path is its name in its module's directory.
+    let mut dirs = HashMap::new();
+    for m in &p.modules {
+        for &node in m.items.iter().chain([&m.init]) {
+            dirs.insert(p.nodes.span(node).file, m.path.as_str());
         }
     }
     (spans.into_iter())
-        .filter(|(span, _)| span.is_known())
-        .filter_map(|(span, what)| {
+        .filter(|(span, ..)| span.is_known())
+        .filter_map(|(span, what, name, block)| {
             let file = p.files.get(span.file.index())?;
             let (line, column) = file.position(span.start)?;
-            Some((file.path.clone(), line, column, what))
+            let path = match dirs.get(&span.file) {
+                Some(dir) if !dir.is_empty() => format!("{dir}/{}", file.path),
+                _ => file.path.clone(),
+            };
+            Some(Start {
+                path,
+                line,
+                column,
+                what,
+                name,
+                block,
+            })
         })
         .collect()
 }
@@ -529,13 +589,16 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
         String::from("# generated line:column -> source:line:column, and the text at each\n");
     let mut problems = Vec::new();
     let generated: Vec<&str> = module.lines().collect();
-    for (i, segments) in map.lines.iter().enumerate() {
+    // What's out of bounds, [`shape_problems`] says.
+    for (i, (segments, line)) in map.lines.iter().zip(&generated).enumerate() {
         for s in segments {
-            let source = &map.sources[s.source as usize];
+            let Some(source) = map.sources.get(s.source as usize) else {
+                continue;
+            };
             let text = source_text(case, source);
             let source_line = text.lines().nth(s.source_line as usize).unwrap_or("");
             let (js, temper) = (
-                from_column(generated[i], s.column),
+                from_column(line, s.column),
                 from_column(source_line, s.source_column).to_string(),
             );
             let snippet = |t: &str| {
@@ -545,7 +608,10 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
                     .trim_end()
                     .to_string()
             };
-            let name = s.name.map(|n| map.names[n as usize].as_str());
+            let name = s
+                .name
+                .and_then(|n| map.names.get(n as usize))
+                .map(String::as_str);
             out.push_str(&format!(
                 "{}:{} -> {source}:{}:{}{}  {} <- {}\n",
                 i + 1,
@@ -642,33 +708,102 @@ fn describe<'a>(case: &'a Case, module: &'a str, map: &Map) -> (String, Vec<Stri
 /// function, and a class with a getter.
 const MAP_GOLDENS: [&str; 2] = ["triple", "classes-direct-getter"];
 
-/// Where a case's maps, each with its module's text, are wrong: a
-/// mapping that doesn't land where it should ([`describe`]), out of
-/// bounds or order ([`shape_problems`]), or a statement or declaration
-/// with no mapping at its start ([`statement_starts`]), in a file that
-/// has a map.
+/// Where a case's maps, each with its module's text, are wrong: a map
+/// with no mappings; a mapping that doesn't land where it should
+/// ([`describe`]), or out of bounds or order ([`shape_problems`]); or,
+/// for what [`statement_starts`] gives, in any of the program's files, a
+/// statement or declaration with no mapping at its start, a
+/// declaration's name with no mapping carrying it, or a block's
+/// statements written out of the block's order: each must start a
+/// generated line (a mapping at its first column that isn't a space)
+/// after a line the statement before it starts. The block's order is
+/// tmpl's, which is the source's but at a module's top level, where
+/// values come before what uses them. What JS writes for a statement
+/// before it, as a function literal declared first, maps inside the
+/// statement, so it doesn't count; nor do declarations, as JS writes a
+/// module's in its own order (base classes first), and class members.
 fn map_problems(case: &Case, program: &Program, maps: &[(String, Map)]) -> Vec<String> {
     let mut problems = Vec::new();
     let mut mapped = HashSet::new();
-    for (module, map) in maps {
-        problems.extend(describe(case, module, map).1);
+    // The generated lines each source position starts, as a module and
+    // a line, in order.
+    let mut written = HashMap::new();
+    for (m, (module, map)) in maps.iter().enumerate() {
+        let first = module.lines().next().unwrap_or("");
+        if map.lines.iter().all(Vec::is_empty) {
+            problems.push(format!(
+                "{}: the map of `{first}` has no mappings",
+                case.key
+            ));
+        }
         let sources: Vec<String> = (map.sources.iter()).map(|s| source_text(case, s)).collect();
         problems.extend(shape_problems(&case.key, module, map, &sources));
-        for s in map.lines.iter().flatten() {
-            if let Some(source) = map.sources.get(s.source as usize) {
-                let source = source.trim_start_matches("../").to_string();
-                mapped.insert((source, s.source_line, s.source_column));
+        problems.extend(describe(case, module, map).1);
+        let path = |source: u32| {
+            let source = map.sources.get(source as usize)?;
+            Some(source.trim_start_matches("../").to_string())
+        };
+        for (i, (segments, line)) in map.lines.iter().zip(module.lines()).enumerate() {
+            let indent = units(line) - units(line.trim_start());
+            for s in segments {
+                let Some(path) = path(s.source) else {
+                    continue;
+                };
+                let at = (path, s.source_line, s.source_column);
+                if s.column == indent {
+                    written
+                        .entry(at.clone())
+                        .or_insert_with(Vec::new)
+                        .push((m, i));
+                }
+                let name = s.name.and_then(|n| map.names.get(n as usize)).cloned();
+                mapped.insert((at.clone(), None));
+                mapped.insert((at, name));
             }
         }
     }
-    let files: HashSet<&str> = mapped.iter().map(|(path, _, _)| path.as_str()).collect();
-    for (path, line, column, what) in statement_starts(program) {
-        if files.contains(path.as_str()) && !mapped.contains(&(path.clone(), line, column)) {
-            let (line, column) = (line + 1, column + 1);
-            problems.push(format!(
-                "{}: {what} at {path}:{line}:{column} isn't mapped",
-                case.key
-            ));
+    // Each block's statements, each with what it is, where it starts,
+    // and the lines it starts.
+    let mut blocks: BTreeMap<NodeId, Vec<_>> = BTreeMap::new();
+    for start in statement_starts(program) {
+        let Start {
+            path,
+            line,
+            column,
+            what,
+            name,
+            block,
+        } = start;
+        // A name the source doesn't spell there, which a decorator
+        // makes (`@auto("==")`'s `eq`), has no name to map.
+        let spelled = name.as_ref().is_none_or(|name| {
+            let text = source_text(case, &path);
+            let line = text.lines().nth(line as usize).unwrap_or("");
+            from_column(line, column).starts_with(name.as_str())
+        });
+        let at = (path, line, column);
+        let place = format!("{what} at {}:{}:{}", at.0, line + 1, column + 1);
+        if spelled && !mapped.contains(&(at.clone(), name)) {
+            problems.push(format!("{}: {place} isn't mapped", case.key));
+        }
+        if let (Some(block), Some(lines)) = (block, written.get(&at)) {
+            blocks.entry(block).or_default().push((place, lines));
+        }
+    }
+    // Each statement starts a line after the one the statement before
+    // it starts, taking the first such line.
+    for stmts in blocks.into_values() {
+        let mut last: Option<(&(usize, usize), &str)> = None;
+        for (place, lines) in &stmts {
+            match last {
+                Some((after, above)) => match lines.iter().find(|&l| l > after) {
+                    Some(line) => last = Some((line, place)),
+                    None => {
+                        problems.push(format!("{}: {place} is written before {above}", case.key))
+                    }
+                },
+                None => last = Some((&lines[0], place)),
+            }
         }
     }
     problems
@@ -742,53 +877,146 @@ fn source_maps() {
     });
 }
 
+/// A case's program, and each JS module that has a map, with its text
+/// and decoded map.
+fn mapped(key: &str) -> (Case, Program, Vec<(String, Map)>) {
+    let case = (cases().into_iter()).find(|c| c.key == key).unwrap();
+    let program = kit::program_for(&case, &JS.rules);
+    let files = translate_with_source_maps(&program, &JS, "../").unwrap();
+    let maps = (files.iter())
+        .filter_map(|f| {
+            let map = files.iter().find(|m| m.path == format!("{}.map", f.path))?;
+            Some((f.text.clone(), read_map(&map.text)))
+        })
+        .collect();
+    (case, program, maps)
+}
+
 /// The checks that stand in for most map goldens catch a map gone wrong:
-/// a statement left unmapped, mappings out of order, and positions past
-/// either end.
+/// an empty map, a statement or declaration's name left unmapped or
+/// mapped elsewhere, statements out of their source order, mappings out
+/// of column order, and positions at or past either end.
 #[test]
 fn map_checks_catch_broken_maps() {
     kit::with_stack(|| {
-        let case = (cases().into_iter()).find(|c| c.key == "triple").unwrap();
-        let program = kit::program_for(&case, &JS.rules);
-        let files = translate_with_source_maps(&program, &JS, "../").unwrap();
-        let js = files
-            .iter()
-            .find(|f| f.path.ends_with(".internal.js"))
-            .unwrap();
-        let map_path = format!("{}.map", js.path);
-        let map = read_map(&files.iter().find(|f| f.path == map_path).unwrap().text);
+        let (case, program, maps) = mapped("triple");
+        let [(js, map)] = &maps[..] else {
+            panic!("triple has one map")
+        };
         let line_of = |start: &str| {
-            (js.text.lines())
+            (js.lines())
                 .position(|l| l.trim_start().starts_with(start))
                 .unwrap()
         };
         let broken = |change: &dyn Fn(&mut Map)| {
             let mut map = map.clone();
             change(&mut map);
-            map_problems(&case, &program, &[(js.text.clone(), map)]).join("\n")
+            map_problems(&case, &program, &[(js.clone(), map)]).join("\n")
         };
         assert_eq!(broken(&|_| {}), "");
+        let problems = broken(&|m| m.lines.clear());
+        assert!(problems.contains("has no mappings"), "{problems}");
         let log = line_of("console.log(");
-        let problems = broken(&|m| m.lines[log].clear());
+        let problems = broken(&|m| m.lines[log][0].source_column += 1);
         assert!(
             problems.contains("ExprStatement at triple.temper.md:9:5 isn't mapped"),
             "{problems}"
         );
-        let function = line_of("function triple");
+        // The implicit `return` that the compiler made.
         let ret = line_of("return ");
+        let problems = broken(&|m| m.lines[ret][0].source_column = 15);
+        assert!(
+            problems.contains("Return at triple.temper.md:8:31 isn't mapped"),
+            "{problems}"
+        );
+        // The function's name: unnamed, gone, or at another `triple`.
+        let function = line_of("function triple");
+        let name_missing = "Function triple's name at triple.temper.md:8:9 isn't mapped";
+        let problems = broken(&|m| m.lines[function].iter_mut().for_each(|s| s.name = None));
+        assert!(problems.contains(name_missing), "{problems}");
+        let problems = broken(&|m| m.lines[function].retain(|s| s.name.is_none()));
+        assert!(problems.contains(name_missing), "{problems}");
+        let problems = broken(&|m| {
+            for s in m.lines[function].iter_mut().filter(|s| s.name.is_some()) {
+                (s.source_line, s.source_column) = (8, 32);
+            }
+        });
+        assert!(problems.contains(name_missing), "{problems}");
+        // Columns out of order, or twice.
         let problems = broken(&|m| m.lines[function].reverse());
         assert!(problems.contains("column 1 after"), "{problems}");
-        let problems = broken(&|m| m.lines[ret][0].source_column = 1000);
+        let problems = broken(&|m| {
+            let first = m.lines[function][0];
+            m.lines[function].insert(1, first);
+        });
+        assert!(problems.contains("column 1 after 1"), "{problems}");
+        // Positions just past either end.
+        let source = &case.sources[0].1;
+        let problems = broken(&|m| {
+            let s = &mut m.lines[ret][0];
+            s.source_column = units(source.lines().nth(s.source_line as usize).unwrap());
+        });
         assert!(problems.contains("past its line's end"), "{problems}");
-        let problems = broken(&|m| m.lines[ret][0].column = 1000);
+        let problems = broken(&|m| m.lines[ret][0].column = units(js.lines().nth(ret).unwrap()));
         assert!(problems.contains("past the line's end"), "{problems}");
-        let problems = broken(&|m| m.lines[ret][0].source_line = 100_000);
+        let problems = broken(&|m| m.lines[ret][0].source_line = source.lines().count() as u32);
         assert!(problems.contains("past the end"), "{problems}");
+        let past = js.lines().count();
+        let problems = broken(&|m| {
+            let s = m.lines[ret][0];
+            m.lines.resize(past + 1, Vec::new());
+            m.lines[past].push(s);
+        });
+        assert!(
+            problems.contains("mappings past the last line"),
+            "{problems}"
+        );
         let problems = broken(&|m| m.lines.extend(vec![Vec::new(); 100]));
         assert!(
             problems.contains("mappings past the last line"),
             "{problems}"
         );
+
+        // Two statements of a block, each mapped where the other starts.
+        let (case, program, maps) = mapped("types-int-basics");
+        let [(js, map)] = &maps[..] else {
+            panic!("types-int-basics has one map")
+        };
+        let lines: Vec<&str> = js.lines().collect();
+        let log = (lines.windows(2))
+            .position(|pair| {
+                pair.iter()
+                    .all(|l| l.trim_start().starts_with("console.log("))
+            })
+            .unwrap();
+        let mut swapped = map.clone();
+        let (a, b) = (swapped.lines[log][0], swapped.lines[log + 1][0]);
+        (
+            swapped.lines[log][0].source_line,
+            swapped.lines[log][0].source_column,
+        ) = (b.source_line, b.source_column);
+        (
+            swapped.lines[log + 1][0].source_line,
+            swapped.lines[log + 1][0].source_column,
+        ) = (a.source_line, a.source_column);
+        assert_eq!(map_problems(&case, &program, &maps).join("\n"), "");
+        let problems = map_problems(&case, &program, &[(js.clone(), swapped)]).join("\n");
+        assert!(
+            problems.contains("is written before ExprStatement"),
+            "{problems}"
+        );
+
+        // One module's map of several emptied.
+        let (case, program, maps) = mapped("modules");
+        assert!(maps.len() > 1);
+        assert_eq!(map_problems(&case, &program, &maps).join("\n"), "");
+        for i in 0..maps.len() {
+            let mut maps = maps.clone();
+            maps[i].1.lines.clear();
+            let problems = map_problems(&case, &program, &maps).join("\n");
+            assert!(problems.contains("has no mappings"), "{problems}");
+            assert!(problems.contains("isn't mapped"), "{i}: {problems}");
+        }
     });
 }
 

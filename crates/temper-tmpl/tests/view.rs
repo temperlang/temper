@@ -1,7 +1,8 @@
 //! [`text::view`]: canonical text without declaration ids, for goldens and
-//! people. A name goes bare when no other declaration in the file has it;
-//! same-named declarations take `~2`, `~3`, … in the order the text
-//! defines them, so they don't renumber when unrelated code changes.
+//! people. A name goes bare when no other declaration in the file, nor a
+//! built-in type, has it; same-named declarations take `~2`, `~3`, … in
+//! the order the text defines them, so they don't renumber when unrelated
+//! code changes, and the spans section lists them in that order.
 
 use temper_tmpl::text;
 
@@ -341,5 +342,87 @@ spans {
     assert_eq!(
         spans,
         "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n~2 0:30-36;\n  @2 0:15-16;\n}\n"
+    );
+}
+
+/// A declaration named as a built-in type is told apart from it: it
+/// counts after the built-in, as `Int32~2`, with or without core's class
+/// that stands for the built-in, which goes bare, as the built-in does.
+#[test]
+fn builtin_type_names_count_as_taken() {
+    let core = "uses `temper-core`#7 0.0.0 {
+  class Int32#8 {
+    connected method toString#9(radix?: Int32): String;
+  }
+}
+";
+    for uses in ["", core] {
+        let canonical = format!(
+            "tmpl 1 model 1 library clash 0.0.0
+{}
+module clash#0 {{
+  class Int32#1 {{
+    let v#2: String;
+    constructor constructor#3(v#4: String): Int32#1 {{
+      this.v#2 = v#4;
+    }}
+  }}
+
+  fn f#5(a#6: Int32, b#10: Int32#1): Int32#1 {{
+    return b#10;
+  }}
+
+  init {{}}
+}}
+",
+            if uses.is_empty() {
+                String::new()
+            } else {
+                format!("\n{uses}")
+            }
+        );
+        let shown = view(&canonical);
+        if !uses.is_empty() {
+            assert!(shown.contains("  class Int32 {\n    connected"), "{shown}");
+        }
+        assert!(shown.contains("  class Int32~2 {\n    let v"), "{shown}");
+        assert!(
+            shown.contains("fn f(a: Int32, b: Int32~2): Int32~2"),
+            "{shown}"
+        );
+    }
+}
+
+/// A spans section lists declarations in the order the text defines
+/// them, as the view numbers them, not by id.
+#[test]
+fn spans_list_declarations_in_writing_order() {
+    let canonical = r#"tmpl 1 model 1 library spanned 0.0.0
+
+module spanned#0 {
+  fn f#3(n#4: Int32): Int32 {
+    return n#4;
+  }
+
+  fn g#1(n#2: Int32): Int32 {
+    return n#2;
+  }
+
+  init {}
+}
+
+spans {
+  file 0 "spanned.temper" 000102030405060708090a0b0c0d0e0f;
+  #1 0:30-50 name 0:34-35;
+  #2 0:36-37;
+  #3 0:0-20 name 0:4-5;
+  #4 0:6-7;
+}
+"#;
+    let shown = view(canonical);
+    let spans = &shown[shown.find("spans {").expect("a spans section")..];
+    assert_eq!(
+        spans,
+        "spans {\n  file 0 \"spanned.temper\" 000102030405060708090a0b0c0d0e0f;\n  f 0:0-20 name 0:4-5;\n  n 0:6-7;\n  g 0:30-50 name 0:34-35;\n  n~2 0:36-37;\n}\n"
     );
 }

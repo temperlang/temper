@@ -15,9 +15,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 }
 
 module mine in "mine" {
-  export class String {
+  export class String~2 {
     let text: Int32;
-    constructor constructor(text~2: Int32): String {
+    constructor constructor(text~2: Int32): String~2 {
       this.text = text~2;
     }
     get doubled(): Int32 {
@@ -36,16 +36,16 @@ module mine in "mine" {
     return %Int32.add(x, 1);
   }
 
-  let Boolean: Int32;
+  let Boolean~2: Int32;
 
   export fn summary(): Int32 {
-    let s: String = new constructor(3);
+    let s: String~2 = new constructor(3);
     let l: List~2 = new constructor~2(4);
-    return %Int32.add(%Int32.add(%Int32.add(%Int32.add(s.text, s.doubled()), l.n), ignore(10)), Boolean);
+    return %Int32.add(%Int32.add(%Int32.add(%Int32.add(s.text, s.doubled()), l.n), ignore(10)), Boolean~2);
   }
 
   init {
-    init Boolean = 7;
+    init Boolean~2 = 7;
   }
 }
 

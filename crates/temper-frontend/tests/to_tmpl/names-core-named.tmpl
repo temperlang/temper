@@ -29,16 +29,16 @@ module `core-named` {
 
   var builtins: Int32;
 
-  class String {
+  class String~2 {
     let n~2: Int32;
-    constructor constructor(n~3: Int32): String {
+    constructor constructor(n~3: Int32): String~2 {
       this.n~2 = n~3;
     }
   }
 
   let s: String;
 
-  let mine: String;
+  let mine: String~2;
 
   fn twice(core~3: Int32): Int32 {
     return %Int32.mul(core~3, 2);

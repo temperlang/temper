@@ -5,43 +5,62 @@ use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId, Span, TypeId};
 use crate::nodes::{Flags, Kids};
 use crate::schema::{Kind, Node};
-use crate::{Module, Program, Uses};
+use crate::{Module, Program, Scalar, TypeTable, Uses};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
 /// Writes a program as canonical text, with its spans section if it has
 /// spans. Expects a structurally sound program (the validator's S rules).
 pub fn write(p: &Program) -> String {
-    Writer::new(Vec::new()).program(p)
+    Writer::new(Vec::new(), Vec::new()).program(p)
 }
 
 /// Writes a program as canonical text with no ids: each declaration goes
 /// by its name, bare if no other declaration in the program has it, else
 /// followed by `~2`, `~3`, … in the order the text defines them
-/// (compiler-made names count apart, as `~loop`, `~loop~2`). Unrelated
-/// changes don't renumber them, so goldens use this view. It doesn't read
-/// back: canonical text does.
+/// (compiler-made names count apart, as `~loop`, `~loop~2`). A built-in
+/// type's name counts as taken, so a class named `Int32` is `Int32~2`,
+/// though core's class that stands for the built-in goes bare, as the
+/// built-in does. Unrelated changes don't renumber them, so goldens use
+/// this view. Its spans section lists declarations in that order too. It
+/// doesn't read back: canonical text does.
 pub fn view(p: &Program) -> String {
-    let mut first = Writer::new(Vec::new());
+    let mut first = Writer::new(Vec::new(), Vec::new());
     first.program(p);
-    let ordinals = ordinals(p, &first.defined);
-    Writer::new(ordinals).program(p)
+    let (ordinals, order) = ordinals(p, &first.defined);
+    Writer::new(ordinals, order).program(p)
 }
 
-/// Each declaration's place among those of its name, from 1, by id: for
-/// those the text defines in that order, then any others in id order.
-fn ordinals(p: &Program, defined: &[DeclId]) -> Vec<u32> {
+/// Each declaration's place among those of its name, from 1, and the
+/// declarations in that order: those the text defines, as it does, then
+/// any others in id order.
+fn ordinals(p: &Program, defined: &[DeclId]) -> (Vec<u32>, Vec<DeclId>) {
     let mut ordinals = vec![0; p.decls.len()];
-    let mut counts: HashMap<(bool, &str), u32> = HashMap::new();
+    let mut order = Vec::new();
+    // The built-in types' names, taken.
+    let mut counts: HashMap<(bool, &str), u32> = (Scalar::ALL.iter().map(|s| s.name()))
+        .chain(["Never"])
+        .map(|name| ((false, name), 1))
+        .collect();
     for decl in defined.iter().copied().chain(p.decls.ids()) {
-        if ordinals[decl.index()] == 0 {
-            let made = p.decls.get(decl).facts.contains(Facts::COMPILER_MADE);
-            let count = counts.entry((made, p.name(decl))).or_insert(0);
-            *count += 1;
-            ordinals[decl.index()] = *count;
+        if ordinals[decl.index()] != 0 {
+            continue;
         }
+        order.push(decl);
+        let d = p.decls.get(decl);
+        let name = p.name(decl);
+        let builtin = matches!(d.kind, DeclKind::Class | DeclKind::Interface)
+            && TypeTable::scalar_named(name) == Some(d.ty);
+        if builtin {
+            ordinals[decl.index()] = 1;
+            continue;
+        }
+        let made = d.facts.contains(Facts::COMPILER_MADE);
+        let count = counts.entry((made, name)).or_insert(0);
+        *count += 1;
+        ordinals[decl.index()] = *count;
     }
-    ordinals
+    (ordinals, order)
 }
 
 struct Writer {
@@ -54,18 +73,22 @@ struct Writer {
     this: TypeId,
     /// [`view`]'s ordinals, by declaration; empty for canonical text.
     ordinals: Vec<u32>,
+    /// [`view`]'s declarations in the order it numbers them; empty for
+    /// canonical text, which keeps id order.
+    order: Vec<DeclId>,
     /// Declarations in the order the text defines them.
     defined: Vec<DeclId>,
 }
 
 impl Writer {
-    fn new(ordinals: Vec<u32>) -> Writer {
+    fn new(ordinals: Vec<u32>, order: Vec<DeclId>) -> Writer {
         Writer {
             out: String::new(),
             indent: 0,
             flat: false,
             this: TypeId::NONE,
             ordinals,
+            order,
             defined: Vec::new(),
         }
     }
@@ -92,12 +115,13 @@ impl Writer {
         }
         if p.has_spans {
             self.out.push('\n');
-            // Canonical text keys declarations by id alone.
+            // Canonical text keys declarations by id alone, in id order.
             let mut spans = String::new();
             if self.ordinals.is_empty() {
-                write_spans(p, &|d| format!("#{}", d.0), &mut spans);
+                let ids: Vec<DeclId> = p.decls.ids().collect();
+                write_spans(p, &ids, &|d| format!("#{}", d.0), &mut spans);
             } else {
-                write_spans(p, &|d| self.label(p, d), &mut spans);
+                write_spans(p, &self.order, &|d| self.label(p, d), &mut spans);
             }
             self.out.push_str(&spans);
         }
@@ -1158,9 +1182,9 @@ fn quote(text: &str, out: &mut String) {
     out.push('"');
 }
 
-/// The trailing section: files, then declarations' spans by id, then
-/// nodes' by writing order.
-fn write_spans(p: &Program, key: &dyn Fn(DeclId) -> String, out: &mut String) {
+/// The trailing section: files, then declarations' spans in `decls`'
+/// order, then nodes' by writing order.
+fn write_spans(p: &Program, decls: &[DeclId], key: &dyn Fn(DeclId) -> String, out: &mut String) {
     out.push_str("spans {\n");
     for (i, file) in p.files.iter().enumerate() {
         let _ = write!(out, "  file {i} ");
@@ -1171,7 +1195,7 @@ fn write_spans(p: &Program, key: &dyn Fn(DeclId) -> String, out: &mut String) {
         }
         out.push_str(";\n");
     }
-    for decl in p.decls.ids() {
+    for &decl in decls {
         let d = p.decls.get(decl);
         if d.kind == DeclKind::Removed || !(d.span.is_known() || d.name_span.is_known()) {
             continue;

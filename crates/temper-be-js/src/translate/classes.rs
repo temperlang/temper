@@ -542,6 +542,9 @@ impl Translator<'_> {
                         span,
                         is_static: false,
                         name: storage.clone(),
+                        // Its getter maps its name.
+                        name_span: Span::UNKNOWN,
+                        source_name: String::new(),
                         ty: ty.clone(),
                         value: None,
                     });
@@ -638,6 +641,8 @@ impl Translator<'_> {
                         span,
                         is_static: false,
                         name,
+                        name_span: p.decls.get(decl).name_span,
+                        source_name: p.name(decl).to_string(),
                         ty,
                         value: Some(nothing),
                     });

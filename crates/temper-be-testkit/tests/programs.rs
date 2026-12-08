@@ -6,7 +6,8 @@
 //!   it is checked against the interpreter; one expected to fail
 //!   (`expectRunFailure = true`) must end in a panic.
 //! - `programs_translate_to_tmpl`: each Temper program translates to
-//!   valid tmpl, as its golden shows.
+//!   valid tmpl, as its golden shows, and the same, ids included, each
+//!   time.
 //! - `panics_on_the_interpreter`: each functional test whose run must
 //!   panic (its ` ```panic ` block) panics so on the interpreter.
 //! - `net_tests_on_the_interpreter`: std `net`'s functional tests
@@ -111,7 +112,8 @@ fn net_tests_translate_alike_each_run() {
 
 /// Each Temper program translates to valid tmpl, which matches its golden
 /// (`tests/goldens/NAME.tmpl`, viewed without ids or spans), so what
-/// backends start from shows in review.
+/// backends start from shows in review; and translates the same, ids
+/// and spans too, each time, which the goldens no longer show.
 #[test]
 fn programs_translate_to_tmpl() {
     kit::with_stack(|| {
@@ -122,6 +124,12 @@ fn programs_translate_to_tmpl() {
                 continue;
             }
             let mut program = kit::program(&case);
+            let again = temper_tmpl::text::write(&kit::program(&case));
+            assert!(
+                temper_tmpl::text::write(&program) == again,
+                "{} translates differently each time",
+                case.key
+            );
             program.has_spans = false;
             goldens.check(
                 &format!("{}.tmpl", case.key),
