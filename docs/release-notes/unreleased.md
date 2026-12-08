@@ -599,9 +599,9 @@ in place of the generated powersort: still stable, 2 to 12 times as
 fast on Lua 5.4, and on LuaJIT 1 to 2 times as fast on shuffled input
 and up to 5 times on sorted or reversed input. Input already in a few
 long runs sorts about as fast as before on LuaJIT, at times a little
-slower. A comparison that fails now leaves
-the list as it was, instead of partly sorted. The runtime no longer has
-a `temper-core/powersort` module.
+slower. A comparison that fails now leaves the list as it was, instead
+of partly sorted. The runtime no longer has a `temper-core/powersort`
+module.
 
 ## C++: `Float64.toString` as on the JVM
 

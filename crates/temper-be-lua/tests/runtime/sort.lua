@@ -1,7 +1,8 @@
--- The runtime's `listbuilder_sort` and `listed_sorted`, for
--- `functional.rs`'s `runtime_sorts`: against a reference stable sort on
--- fixed and fuzzed inputs, and with a comparison that fails. Prints
--- `ok` at the end; any failure raises, naming the input.
+-- The runtime's `listbuilder_sort`, for `functional.rs`'s
+-- `runtime_sorts`, on what only Lua checks: how many comparisons it
+-- makes, and a comparison that fails. The functional test
+-- `types/list/sorting` checks what it sorts to, on every backend.
+-- Prints `ok` at the end; any failure raises, naming the input.
 
 local temper = require("temper-core")
 
@@ -18,22 +19,11 @@ local function compare(a, b)
     if a.k < b.k then return -1 elseif a.k > b.k then return 1 else return 0 end
 end
 
--- Items keyed by `keys`, each knowing its first place.
+-- Items keyed by `keys`, each its own table, so `same` tells them apart.
 local function items(keys)
     local list = {}
-    for i = 1, #keys do list[i] = {k = keys[i], i = i} end
+    for i = 1, #keys do list[i] = {k = keys[i]} end
     return list
-end
-
--- Stable by construction: ties fall back on first places.
-local function reference(list)
-    local out = {}
-    for i = 1, #list do out[i] = list[i] end
-    table.sort(out, function(a, b)
-        if a.k ~= b.k then return a.k < b.k end
-        return a.i < b.i
-    end)
-    return out
 end
 
 local function same(a, b, what)
@@ -80,27 +70,6 @@ local names = {}
 for name in pairs(shapes) do names[#names + 1] = name end
 table.sort(names)
 
-local sizes = {}
-for n = 0, 40 do sizes[#sizes + 1] = n end
-for _, n in ipairs({63, 64, 65, 100, 257, 1000, 3001}) do sizes[#sizes + 1] = n end
-
-for _, name in ipairs(names) do
-    for _, n in ipairs(sizes) do
-        for _ = 1, 3 do
-            local list = items(shapes[name](n))
-            local want = reference(list)
-            local before = {}
-            for i = 1, #list do before[i] = list[i] end
-            local what = name .. " " .. n
-            -- `sorted` gives a new list, leaving its input alone.
-            same(temper.listed_sorted(list, compare), want, what .. " sorted")
-            same(list, before, what .. " sorted's input")
-            temper.listbuilder_sort(list, compare)
-            same(list, want, what)
-        end
-    end
-end
-
 -- Sorted and strictly reversed input take one pass.
 for _, name in ipairs({"sorted", "reversed"}) do
     compares = 0
@@ -118,21 +87,6 @@ for _, name in ipairs(names) do
         local most = n * math.ceil(math.log(n) / math.log(2)) + n
         if linear[name] then most = 3 * n end
         assert(compares <= most, name .. " " .. n .. ": " .. compares .. " compares, over " .. most)
-    end
-end
-
--- Only a comparison's sign matters, not its size.
-for _, scale in ipairs({1, 0.25, 1e6}) do
-    local function difference(a, b) return (a.k - b.k) * scale end
-    for _, name in ipairs(names) do
-        for _, n in ipairs({2, 13, 100, 1000}) do
-            local list = items(shapes[name](n))
-            local want = reference(list)
-            local what = name .. " " .. n .. " by difference * " .. scale
-            same(temper.listed_sorted(list, difference), want, what .. " sorted")
-            temper.listbuilder_sort(list, difference)
-            same(list, want, what)
-        end
     end
 end
 

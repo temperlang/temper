@@ -1299,10 +1299,10 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
 }
 
 /// `tests/runtime/sort.lua`, on the runtime alone: `ListBuilder.sort`
-/// and `sorted` match a stable reference sort on sorted, nearly sorted,
-/// reversed, duplicate, sawtooth, short, empty, and fuzzed inputs, within
-/// bounds on comparisons, and a failing comparison's error comes through
-/// with the list left as it was.
+/// stays within bounds on comparisons (one pass on sorted or reversed
+/// input, near n log2 n otherwise), and a failing comparison's error
+/// comes through with the list left as it was. What it sorts to is the
+/// functional test `types/list/sorting`'s, on every backend.
 /// Skipped without `lua` (or `LUA`).
 #[test]
 fn runtime_sorts() {
