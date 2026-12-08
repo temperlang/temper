@@ -1072,7 +1072,10 @@ fn builder_class(
 /// optional, as Kotlin's: each leaves out one more, passing null for it,
 /// which gives its default; a constructor's call `this(…)`, a generic
 /// method's names its type arguments, `this.<T>get(…)` or
-/// `Class.<T>make(…)` (`type_args`, [`Translator::type_args`]).
+/// `Class.<T>make(…)` (`type_args`, [`Translator::type_args`]), so the
+/// call keeps the overload's own `T`, where NullAway's JSpecify mode
+/// would infer a nullable `T` from the null and call the result
+/// nullable.
 fn member_overloads(m: &Member, k: usize, class: &str, type_args: &str) -> Vec<Member> {
     let callee = match m.kind {
         MemberKind::Constructor => Expr::name("this"),

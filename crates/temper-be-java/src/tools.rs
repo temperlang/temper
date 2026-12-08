@@ -20,8 +20,9 @@
 //! `TEMPER_STRICT_WARNINGS` is set ([`strict_warnings`]): then the
 //! tests compile std, the libraries, and their tests with every lint as
 //! an error, as this crate's own tests do, and the runtime, Kotlin's, on
-//! its own, quietly. With `TEMPER_NULLAWAY=1` ([`nullaway_jars`]), each
-//! javac also runs NullAway, the runtime's too, failing where it can't.
+//! its own, quietly. With `TEMPER_JAVA_NULL_CHECKS=1`
+//! ([`nullaway_jars`]), each javac also runs NullAway, the runtime's
+//! too, failing where it can't.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -486,30 +487,34 @@ pub fn junit_jars() -> Result<Vec<PathBuf>, PathBuf> {
 /// Jars in Maven's local repository (`~/.m2/repository`), or the first
 /// that's missing.
 fn m2_jars(paths: &[&str]) -> Result<Vec<PathBuf>, PathBuf> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let jars: Vec<PathBuf> = (paths.iter())
-        .map(|j| home.join(".m2/repository").join(j))
-        .collect();
+    let home = std::env::var_os("HOME");
+    let repository = m2_repository(home.as_deref(), std::env::var_os("USERPROFILE").as_deref());
+    let jars: Vec<PathBuf> = paths.iter().map(|j| repository.join(j)).collect();
     match jars.iter().find(|j| !j.exists()) {
         Some(missing) => Err(missing.clone()),
         None => Ok(jars),
     }
 }
 
+/// Maven's local repository, under `home`, or `profile` (Windows'
+/// `USERPROFILE`) where that's unset or empty, as outside a Unix shell.
+fn m2_repository(home: Option<&std::ffi::OsStr>, profile: Option<&std::ffi::OsStr>) -> PathBuf {
+    let home = home.filter(|h| !h.is_empty()).or(profile);
+    PathBuf::from(home.unwrap_or_default()).join(".m2/repository")
+}
+
 /// Whether NullAway, Error Prone's null checker, can run, so that a
 /// type that's null where it isn't `@Nullable` fails javac
 /// ([`nullaway_options`]): where its jars ([`NULLAWAY_JARS`]) are in
 /// Maven's local repository and javac ([`jspecify_javac`]) can run its
-/// JSpecify mode; `Off` with `TEMPER_NULLAWAY=0`. Found once per
+/// JSpecify mode; `Off` with `TEMPER_JAVA_NULL_CHECKS=0`. Found once per
 /// process. This crate's tests run it wherever it can, as pyright,
 /// tsc, and LuaLS check other backends' output there; `temper test` and
 /// `temper run` only when asked ([`nullaway_jars`]).
 pub fn nullaway() -> &'static NullAway {
     static FOUND: std::sync::OnceLock<NullAway> = std::sync::OnceLock::new();
     FOUND.get_or_init(|| {
-        if nullaway_setting(std::env::var_os("TEMPER_NULLAWAY").as_deref()) == Some(false) {
+        if nullaway_setting(std::env::var_os("TEMPER_JAVA_NULL_CHECKS").as_deref()) == Some(false) {
             return NullAway::Off;
         }
         let jars = match m2_jars(&NULLAWAY_JARS) {
@@ -545,7 +550,7 @@ pub fn nullaway() -> &'static NullAway {
 pub enum NullAway {
     /// It can, with these jars.
     On(Vec<PathBuf>),
-    /// Turned off (`TEMPER_NULLAWAY=0`, or empty).
+    /// Turned off (`TEMPER_JAVA_NULL_CHECKS=0`, or empty).
     Off,
     /// It can't, for this reason: its jars are missing, or javac is too
     /// old.
@@ -553,14 +558,14 @@ pub enum NullAway {
 }
 
 /// Whether `temper test` and `temper run` are asked to run NullAway:
-/// `TEMPER_NULLAWAY` on ([`nullaway_setting`]). Users' builds don't run
-/// it otherwise, as they run no other backend's checker.
+/// `TEMPER_JAVA_NULL_CHECKS` on ([`nullaway_setting`]). Users' builds
+/// don't run it otherwise, as they run no other backend's checker.
 pub fn nullaway_asked() -> bool {
-    nullaway_setting(std::env::var_os("TEMPER_NULLAWAY").as_deref()) == Some(true)
+    nullaway_setting(std::env::var_os("TEMPER_JAVA_NULL_CHECKS").as_deref()) == Some(true)
 }
 
-/// What a `TEMPER_NULLAWAY` value says: off if empty or `0`, on if
-/// anything else, nothing if unset.
+/// What a `TEMPER_JAVA_NULL_CHECKS` value says: off if empty or `0`, on
+/// if anything else, nothing if unset.
 fn nullaway_setting(value: Option<&std::ffi::OsStr>) -> Option<bool> {
     value.map(|v| !v.is_empty() && v != "0")
 }
@@ -579,7 +584,7 @@ fn asked_jars(found: &NullAway) -> Result<Option<&[PathBuf]>, String> {
     match found {
         NullAway::On(jars) => Ok(Some(jars)),
         NullAway::Off => Ok(None),
-        NullAway::Unavailable(why) => Err(format!("{why} (asked for by TEMPER_NULLAWAY)")),
+        NullAway::Unavailable(why) => Err(format!("{why} (asked for by TEMPER_JAVA_NULL_CHECKS)")),
     }
 }
 
@@ -883,6 +888,21 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    /// Maven's local repository is under `HOME`, or on Windows outside
+    /// a Unix shell, where that's unset, `USERPROFILE`.
+    #[test]
+    fn m2_repository_in_home() {
+        use super::m2_repository;
+        let at = |home: Option<&str>, profile: Option<&str>| {
+            m2_repository(home.map(OsStr::new), profile.map(OsStr::new))
+        };
+        let m2 = |home: &str| PathBuf::from(home).join(".m2/repository");
+        assert_eq!(at(Some("/home/a"), Some("C:/b")), m2("/home/a"));
+        assert_eq!(at(None, Some("C:/b")), m2("C:/b"));
+        assert_eq!(at(Some(""), Some("C:/b")), m2("C:/b"));
+        assert_eq!(at(None, None), m2(""));
+    }
+
     /// Asked for, NullAway runs where it can, and where it can't, says
     /// why, as an error.
     #[test]
@@ -906,7 +926,7 @@ mod tests {
         let old = NullAway::Unavailable("javac is 17".into());
         assert_eq!(
             asked_jars(&old),
-            Err("javac is 17 (asked for by TEMPER_NULLAWAY)".into())
+            Err("javac is 17 (asked for by TEMPER_JAVA_NULL_CHECKS)".into())
         );
     }
 

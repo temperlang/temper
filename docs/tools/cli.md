@@ -153,8 +153,9 @@ interpreter with `-b interp`. It prints the tests that failed, or with
   it uses, the packages configs list, or how it's compiled changes. A
   change of compiler or its settings (`CXX`, `CXXFLAGS`,
   `CMAKE_GENERATOR` and other CMake
-  variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache,
-  `TEMPER_STRICT_WARNINGS`, `TEMPER_NULLAWAY`) builds afresh. **`--clean`** builds everything afresh: it removes the
+  variables, `DEVELOPER_DIR`, `JAVA_HOME`, ccache, and the
+  [development switches](../contributing/README.md#development-switches)
+  for compilers' warnings and Java's null checks) builds afresh. **`--clean`** builds everything afresh: it removes the
   backend's build directories before writing any code (C++'s `.build` and
   `LIBRARY/build`, Rust's `target`, Java's `.build` and
   `LIBRARY/target/temper`, C#'s `bin` and `obj`), not generated files
@@ -214,6 +215,12 @@ What `test -b` and `run -b` start (`lua`, `python3`, Node and Mocha,
 
 Python runs in UTF-8 mode (`PYTHONUTF8=1`), so what it logs reads the
 same on every system.
+
+`TEMPER_TIMEOUT`, `TEMPER_MEMORY_LIMIT`, and `TEMPER_CXX_JOBS` are
+the settings meant for users; the
+[development switches](../contributing/README.md#development-switches)
+are only for testing Temper itself, and may change or go away without
+notice.
 
 On Windows, a command that runs over is killed, but not what it
 started, and nothing dies with `temper` yet. A program run in its own

@@ -373,9 +373,12 @@ on a small copy of it (`split_shape`, beside Java's `java-split`), each
 backend's limits set low, against goldens; set `TEMPER_HUGE=1`
 locally to run the huge program too.
 
-## Real libraries' Python types, nightly
+## Real libraries' Java and Python types, nightly
 
-Each nightly `libraries` job that tests a library on `py` then
+Each nightly `libraries` job runs `temper test -b java` with
+`TEMPER_JAVA_NULL_CHECKS=1`, so NullAway's findings in a library's
+generated Java fail it ([Java nullness](README.md#java-nullness)). Each
+`libraries` job that tests a library on `py` then
 type-checks the library's generated packages, tests aside, with mypy
 and pyright, strict and at their pins, as the Python backend's tests
 check theirs ([check_library_py.py](../../.github/ci-tools/check_library_py.py),

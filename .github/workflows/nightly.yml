@@ -315,6 +315,11 @@ jobs:
           # C#'s and Java's compiler warnings on generated code fail the
           # tests, as in the backends' own tests.
           TEMPER_STRICT_WARNINGS: "1"
+          # Java's null checks (NullAway), as the Python type checks
+          # below check Python's: the java action above fetches its jars
+          # and Java 21's latest update (javac 21.0.8 or later), and
+          # without either, the Java tests fail rather than skip them.
+          TEMPER_JAVA_NULL_CHECKS: "1"
       # The library's generated Python, as `temper test -b py` left it
       # in temper.out/py, its packages (not its tests, std, or the
       # runtime) checked by mypy and pyright, strict, as the Python

@@ -109,8 +109,9 @@ each language's toolchain (`temper test -b` on small fixture libraries
 for every backend among them), the wasm build, and the functional
 tests, all on Rust 1.85.0. A nightly job tests C++ on more compilers
 and under sanitizers, and runs real libraries' tests on every backend,
-and type-checks their generated Python against a ratchet of allowed
-errors ([CI](ci.md), "Real libraries' Python types, nightly"), from a
+with Java's null checks, and type-checks their generated Python against
+a ratchet of allowed errors
+([CI](ci.md#real-libraries-java-and-python-types-nightly)), from a
 list (`.github/nightly-libraries.json`;
 [test speed](../../notes/test-speed.md), "Real libraries, nightly").
 [CI and supply chain](ci.md) says what CI pins (actions, crates, and
@@ -131,9 +132,10 @@ these jars in Maven's local repository:
 
 Without them, or with an older javac, the tests skip it, saying why;
 with `TEMPER_REQUIRE_CHECKERS` set, as in CI, that's an error.
-`TEMPER_NULLAWAY=0`, or empty, turns it off. `temper test -b java` and `temper
-run -b java` run it only when asked, with `TEMPER_NULLAWAY=1`, and then
-fail without the jars or a new enough javac.
+`TEMPER_JAVA_NULL_CHECKS=0`, or empty, turns it off. `temper test -b
+java` and `temper run -b java` run it only when asked, with
+`TEMPER_JAVA_NULL_CHECKS=1`, as the nightly run of real libraries
+does, and then fail without the jars or a new enough javac.
 
 What generated code says for it: a type parameter without bounds takes
 nullable types (`<T extends @Nullable Object>`); fields the compiler
@@ -142,6 +144,32 @@ sets after construction, before they're read, are `@LateInit`
 out: captured variables' cells, a state machine's variables, and
 statics that the module's initializer sets from another class.
 javac takes about half as long again, and 50 to 100 MB more.
+
+### Development switches
+
+These environment variables are for testing Temper itself. They may
+change or go away without notice; users' settings are in
+[the command line](../tools/cli.md#what-tools-start).
+
+| Variable | What it does |
+|---|---|
+| `UPDATE_SNAPSHOTS=1` | Tests write new or changed goldens instead of failing; review the diff |
+| `TEMPER_CASES=a,b` | Backends' functional tests run only these cases |
+| `TEMPER_REQUIRE_CHECKERS` | A missing tool or checker (pyright, mypy, tsc, LuaLS, NullAway, compilers) fails the tests instead of skipping them, as in CI |
+| `TEMPER_ALLOW_MISSING=LuaLS` | Under `TEMPER_REQUIRE_CHECKERS`, these (comma-separated words) may still be missing ([CI](ci.md)) |
+| `TEMPER_REQUIRE_COMPARATORS` | tmpl's `version_order` test fails, instead of skipping, where an ecosystem's version comparator is missing |
+| `TEMPER_JAVA_NULL_CHECKS` | `0` or empty turns NullAway off in the Java backend's tests; `1` turns it on in `temper test` and `temper run -b java` ([Java nullness](#java-nullness)) |
+| `TEMPER_STRICT_WARNINGS` | `temper test -b csharp` and `-b java` fail on compiler warnings in std, the libraries, and their tests |
+| `TEMPER_STRICT_CXX="g++-14 clang++"` | The compilers C++'s `strict` tests use, instead of `g++-12` and `g++-14` |
+| `TEMPER_CXXFLAGS` | C++'s functional tests add these options to every build but ThreadSanitizer's |
+| `TEMPER_CPP_BULK=0`, `TEMPER_PY_BULK=0` | C++'s and Python's functional tests build or run each case alone, not in a batch |
+| `TEMPER_HUGE=1` | Backends' runs add the huge program, at the real limits (nightly) |
+| `TEMPER_NETWORK_TESTS` | The CLI's tests of connected packages fetch them from each registry (nightly) |
+| `REPL_DOCS_FIX=1`, `REPL_DOCS_PAGE=name` | The REPL docs test rewrites the pages' transcripts; runs only matching pages |
+| `CORE_BODIES_SHOW=1`, `CORE_BODIES_LIBRARY=dir` | The core bodies test prints every case's results; writes the cases as a library in `dir` |
+| `SETTLE_FUZZ_SEED`, `SETTLE_FUZZ_ROUNDS`, `SETTLE_FUZZ_DIR` | The settle fuzz test's seed, edits per case, and extra Temper files |
+| `TMPL_FUZZ_SEED`, `TMPL_FUZZ_ROUNDS` | tmpl's round-trip fuzz test's seed and rounds |
+| `TEMPER_VERSION=0.7.0-rc.1` | A build's version, instead of git's ([versions](../internals/detail/06-backends.md#versions-one-version-spelled-for-each-ecosystem)) |
 
 ### Unsafe code
 

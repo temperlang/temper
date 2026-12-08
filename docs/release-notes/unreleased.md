@@ -606,9 +606,11 @@ types (`<T extends @Nullable Object>`), as the runtime's do, so
 `List<@Nullable String>` is a list of maybe-null strings, not an error;
 and a field the compiler sets after construction, before it's read, is
 `@LateInit` (`temper.core.LateInit`). Temper's own tests check its
-Java output with NullAway; `TEMPER_NULLAWAY=1` has `temper test -b
-java` check a library's too, given NullAway's jars and javac 21.0.8 or
-later ([contributing](../contributing/README.md#java-nullness)).
+Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
+[development switch](../contributing/README.md#development-switches),
+has `temper test -b java` check a library's too, given NullAway's jars
+and javac 21.0.8 or later
+([contributing](../contributing/README.md#java-nullness)).
 
 ## `temper` and its `TEMPER_*` settings
 

@@ -3,8 +3,9 @@
 # (`JUNIT` in crates/temper-be-java/src/tools.rs lists the jars; keep
 # the two in step), with Error Prone's and NullAway's, which every javac
 # of the tests runs on generated code (`NULLAWAY_JARS` there), as does
-# `temper test -b java` with TEMPER_NULLAWAY=1. NullAway's JSpecify mode needs
-# 21.0.8 or later, which `21`, the latest update, is; under
+# `temper test -b java` with TEMPER_JAVA_NULL_CHECKS=1 (nightly.yml's
+# `libraries` sets it). NullAway's JSpecify mode needs 21.0.8 or
+# later, which `21`, the latest update, is; under
 # TEMPER_REQUIRE_CHECKERS, the tests fail on an older one, or without
 # the jars. The tests themselves run javac and java, not Maven,
 # so these fetches are the only time CI resolves anything from Maven

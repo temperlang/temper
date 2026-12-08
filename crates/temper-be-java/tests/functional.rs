@@ -51,8 +51,8 @@
 //!   also runs NullAway ([`tools::nullaway_options`]) where its jars are
 //!   in Maven's cache and javac is 21.0.8 or later
 //!   ([`tools::nullaway`]); without them, it's skipped, saying so, or
-//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_NULLAWAY=0`, or
-//!   empty, turns it off.
+//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_JAVA_NULL_CHECKS=0`,
+//!   or empty, turns it off.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -289,7 +289,7 @@ fn javac(
         command.arg("-cp").arg(cp);
     }
     // NullAway too, as `temper test -b java` runs it with
-    // `TEMPER_NULLAWAY=1`.
+    // `TEMPER_JAVA_NULL_CHECKS=1`.
     if let Some(jars) = nullaway() {
         let cp = classpath.map_or(Default::default(), |cp| cp.as_os_str());
         let options = tools::nullaway_options(jars, cp, files);
@@ -652,28 +652,30 @@ fn runs() {
 /// runtime's `@Nullable`, and takes it where it is; on a field left
 /// unset, unless it's `@LateInit`; and on a nullable type argument,
 /// in JSpecify mode, unless the type parameter's bound is nullable, as
-/// the translator writes them. A check that NullAway runs, in JSpecify
-/// mode, and reads the runtime's annotations.
+/// the translator writes them. `Core.cast` and `Core.castToNonNull`
+/// take a maybe-null value, and the latter's result is non-null, even
+/// for a nullable type argument. A check that NullAway runs, in
+/// JSpecify mode, and reads the runtime's annotations, from its
+/// classes as a library's javac reads them.
 #[test]
 fn nullaway_reads_our_annotations() {
-    let (Some(javac_tool), Some(_)) = (kit::tool("JAVAC", "javac"), nullaway()) else {
+    let (Some((javac_tool, version)), Some(_)) =
+        (kit::tool_with("JAVAC", "javac", "--version"), nullaway())
+    else {
         return;
     };
-    // The runtime's annotations compiled beside it, as `runs` may be
-    // compiling the runtime.
-    let annotations =
-        ["Nullable", "LateInit"].map(|a| runtime().join(format!("temper/core/{a}.java")));
+    let runtime = runtime_classes(&javac_tool, &version);
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-nullaway");
     let compile = |members: &str| {
         let source = root.join("src/checked/Checked.java");
         fs::create_dir_all(source.parent().unwrap()).unwrap();
         let text = format!(
-            "package checked;\n\nimport temper.core.LateInit;\nimport temper.core.Nullable;\n\n\
-             public final class Checked {{\n{members}\n}}\n"
+            "package checked;\n\nimport temper.core.Core;\nimport temper.core.LateInit;\n\
+             import temper.core.Nullable;\n\npublic final class Checked {{\n{members}\n}}\n"
         );
         fs::write(&source, text).unwrap();
-        let files = [&[source][..], &annotations].concat();
-        let built = javac(&javac_tool, LINTS, None, &root.join("classes"), &files);
+        let classes = root.join("classes");
+        let built = javac(&javac_tool, LINTS, Some(&runtime), &classes, &[source]);
         let stderr = String::from_utf8_lossy(&built.stderr).into_owned();
         (built.status.success(), stderr)
     };
@@ -691,6 +693,23 @@ fn nullaway_reads_our_annotations() {
         (
             &format!("{nullable_slot}    public @Nullable Slot<@Nullable String> slot;"),
             true,
+        ),
+        // A maybe-null value in; out, non-null from `castToNonNull`,
+        // even where `T` is nullable, and maybe null from `cast`.
+        (
+            "    static int f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>castToNonNull(String.class, o).length();\n    }",
+            true,
+        ),
+        (
+            "    static @Nullable String f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>cast(String.class, o);\n    }",
+            true,
+        ),
+        (
+            "    static int f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>cast(String.class, o).length();\n    }",
+            false,
         ),
     ] {
         let (built, stderr) = compile(members);

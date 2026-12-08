@@ -78,10 +78,10 @@ public final class Core {
     /**
      * @param klass the class literal to cast to
      * @param value the value to cast
-     * @return the value cast to the new type
+     * @return the value cast to the new type, null if it's null
      * @param <T> the governing type
      */
-    public static <T extends @Nullable Object> T cast(Class<? extends T> klass, Object value) {
+    public static <T extends @Nullable Object> @Nullable T cast(Class<? extends T> klass, @Nullable Object value) {
         // TODO Inline?
         return klass.cast(value);
     }
@@ -90,10 +90,10 @@ public final class Core {
      * Casts but throws [{@link NullPointerException}] if value is null.
      * @param klass the class literal to cast to
      * @param value the value to cast
-     * @return the value cast to the new type
+     * @return the value cast to the new type, never null
      * @param <T> the governing type
      */
-    public static <T extends @Nullable Object> T castToNonNull(Class<? extends T> klass, Object value) {
+    public static <T extends @Nullable Object> @NonNull T castToNonNull(Class<? extends T> klass, @Nullable Object value) {
         if (value == null) {
             throw new NullPointerException();
         }
