@@ -136,7 +136,7 @@ the only way to make one.
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
     class GeneratorFnWrapper<YIELD extends AnyValue>
-    extends Generator<YIELD> {
+        extends Generator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD> throws Bubble;
       private var _done: Boolean = false;
 
@@ -170,7 +170,7 @@ the only way to make one.
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
     class SafeGeneratorFnWrapper<YIELD extends AnyValue>
-    extends SafeGenerator<YIELD> {
+        extends SafeGenerator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD>;
       private var _done: Boolean = false;
 

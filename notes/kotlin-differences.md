@@ -1240,6 +1240,22 @@ edits by `mutated_inputs_keep_parser_properties`; the stack overflow and
 exponential time in parse.rs, `deep_and_nested_inputs_parse`; the
 unclosed fence and `"\` in temper-syntax/tests/edge-cases.cases.
 
+**Quoted names after space** (2026-12-03; `lex.rs`, `quoted_name`).
+`nym`, then spaces or tabs, then a closed backtick string with no
+`${…}` lexes as one quoted name, as `` nym`a` `` does, its text the
+compact form (`Token::text`), so `` nym `a` `` and `` nym`a` `` are the
+same name, and `temper fmt` writes the compact form. Kotlin joins only
+the compact form, and the spaced one had no meaning, `nym` being
+reserved. Only `nym` itself joins: Kotlin joins any word starting with
+`nym` (`` nymph`x` `` became the word `` nymph`x` ``, not a tagged
+string). Recommended for Kotlin (`Lexer.kt`, the `quotedNamePrefix`
+check), or dropped once we no longer compare. The `quoted-name`
+deviation in `compat/deviations.py`.
+Test: temper-syntax/tests/edge-cases.cases, "nym quotes a name after
+spaces too…" and "nym and identifiers…"; ast/edge-cases.cases, "a quoted
+name after spaces is the compact one"; fmt/rules.cases, "a quoted name
+hugs its `nym`…".
+
 **Bracket recovery** (ours, 2026-11-06; `temper-syntax/src/balance.rs`).
 In Kotlin, one missing `)` or `]`, a stray `}`, or `a<b` without spaces
 makes the rest of the file one "Expected a TopLevel here", and a missing
